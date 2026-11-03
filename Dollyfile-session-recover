@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # session-recover copies the files a saved session holds under /home and
 # /workspace into a new directory.
-FROM /v0.1.4/Dollyfile-system-build 366e3b94c5ae445590f40051091750b3941325938ac55a3dc671dc3faf93f67a
+FROM /v0.1.4/Dollyfile-system-build 44712a2d589bde83104ebe600c2c708c3fd0eb5d90b0ca0f5f5da3a75ec5db2e
 
 REQUIRES HEADER libc
 REQUIRES TOOL cc

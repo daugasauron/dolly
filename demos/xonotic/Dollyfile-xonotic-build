@@ -9,18 +9,18 @@ REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 
-FROM /v0.1.4/Dollyfile-system-tools af05a27e8d5bd5418d948c87befbd83907dbe91df8b4375f7f9c766e1c681fec
-INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9
+FROM /v0.1.4/Dollyfile-system-tools 797cc2d7f8ff933a0352f4f99f2406ddd2363908f47267277e4498760f4c923b
+INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa
 # FreeType (with its libpng) for the client's fonts, libjpeg for its textures,
 # Vorbis (with its Ogg) for its sounds.
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-libvorbis 009fc2385e8c06b3ef75ff3bcaa748fcc756be6ca42e3d215c1b4efafc9dccac
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-libjpeg 8a7c42beeaa4f475bd26b4e8e4a60f76c15e1bfe92746c208e1d2a83ae483c1f
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-freetype e45722d26ea5a93cdec0251ecb3ff7e94cc39e5734430b34d016b94e79927f40
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-libvorbis 75fb8c1f727588bc8bbe6dfb05bf3075cb6b79c30116b3a746a62b92f14dfa80
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-libjpeg 8f14d4eff0b302fd85aa2ab5452515be5c3b61fc2f2ab2aa78992e8fe9b78aec
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-freetype fcf91570114e87927069723bb6f79f3191e48436d3e302f581f023a8a52c34bb
 # gmqcc, which compiles the game logic.
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-gmqcc 301f1f25f846f042c495d7d7317272653534d0cfeaffa1c6746ba71fe8ef6435
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-gmqcc ce74ad6ba25bf1a122cc49ce85caed67bab2611e68f886a20156935a22837331
 # The gpu@0 client the render path draws with, and its shaders.
-INSTALL /v0.1.4/Dollyfile-libdolly-gpu 7bd495ff83f671168ea6aa9d6e5e80aab102b8bbcaeb19deef6e35c044f672e8
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-xonotic-shaders d860889a1079b3c251a705486b71ef40a9a99659bc554fab7113303337fba3b8
+INSTALL /v0.1.4/Dollyfile-libdolly-gpu 803e4ad08afbf128b52acacf4443be465393d90017e87314c45c09429329458b
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-xonotic-shaders cbeb62bda374dbf96af4973580afc843d13891503c41f561bebdaca355ff8e67
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2

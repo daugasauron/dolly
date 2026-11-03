@@ -10,8 +10,8 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /v0.1.4/Dollyfile-system c2cbab2b18d89d756a8ec3f6554a5c85072a097848f355d2d592984d2a326357
-INSTALL /v0.1.4/demos/codex/Dollyfile-codex 0b114edc093ebb2d762cd795ce560d3129c03b75440f7845e0b2218ad83bb571
+FROM /v0.1.4/Dollyfile-system d2c01ca4bf4a5a4dfb22dbb7a58cb2bff72b95aedc7951afb06b4ff73eb1d56a
+INSTALL /v0.1.4/demos/codex/Dollyfile-codex c037cedbd45690b0260bc48d21248de819a145f63991e548fc4ce7b647667783
 REQUIRES TOOL codex
 REQUIRES TOOL sh
 

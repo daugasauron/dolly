@@ -7,10 +7,10 @@ REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 
 # The shell, its tools and the terminal, and fingers in front of them.
-INSTALL /v0.1.4/Dollyfile-core b1a4ab4ae54420f12cd6f410dfedfe5eb6dbfef361f8b5baf4108bc379e41e75
-INSTALL /v0.1.4/Dollyfile-posix ef76228bd8498ac62a7c87ebc428501a521a781c4d04299515f5d8af90b82618
-INSTALL /v0.1.4/Dollyfile-display 06fc36105da98ccf18c5c7c3ed5731554157d836994faddd0f50f9955ca76b1a
-INSTALL /v0.1.4/demos/fingers/Dollyfile-fingers-build e5ea4bfed68279a90f3f6f66fd83b8575148173d25754251f473c981e00435c5
+INSTALL /v0.1.4/Dollyfile-core 4fba6eaa67020876cef8e0865e2deaf0cc8bccf276b5ba5688ee7e7b0d24e787
+INSTALL /v0.1.4/Dollyfile-posix aafa15ab181f7be3cd33f33fe31592b9a3714c9f4d789918567fd01654c5a74c
+INSTALL /v0.1.4/Dollyfile-display d6073fe2294453d9c5666878c3f8a7cdc44fcf2dabc5ebaaf392b9a5d21c4a0d
+INSTALL /v0.1.4/demos/fingers/Dollyfile-fingers-build 5a01f3743719608a47f2480470ca0459368eb20f33fbae3615d0de8522ba4bba
 FILE /etc/dolly/init.slop
     /usr/bin/fingers
     printf '\nDolly: fingers has ended; this is the recovery Slop shell.\n'

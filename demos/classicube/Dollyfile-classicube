@@ -12,11 +12,11 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /v0.1.4/demos/pi/Dollyfile-pi-runtime 27a5a220e9d238017b0a321d5177f9bae4be964902e4e8f42c7d891d05df31f9
-COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 24ed4112dd3682432f2c0fcffafaaa442051b431725c23b5308a00909971904e /usr/bin/classicube /usr/bin/classicube
-COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 24ed4112dd3682432f2c0fcffafaaa442051b431725c23b5308a00909971904e /usr/share/classicube /home/dolly/classicube
-COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 24ed4112dd3682432f2c0fcffafaaa442051b431725c23b5308a00909971904e /usr/share/licenses/classicube /usr/share/licenses/classicube
-INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9
+FROM /v0.1.4/demos/pi/Dollyfile-pi-runtime 1ce243bd9ada900fcbc0a6d482607771ff8974f88b2c3385c8c2edef4a2d3003
+COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 5e44db6c7a83be1d367def691c2aa91b65847c8650638b4a32c533f5c3b0b95d /usr/bin/classicube /usr/bin/classicube
+COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 5e44db6c7a83be1d367def691c2aa91b65847c8650638b4a32c533f5c3b0b95d /usr/share/classicube /home/dolly/classicube
+COPY /v0.1.4/demos/classicube/Dollyfile-classicube-build 5e44db6c7a83be1d367def691c2aa91b65847c8650638b4a32c533f5c3b0b95d /usr/share/licenses/classicube /usr/share/licenses/classicube
+INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa
 EXPORTS TOOL classicube
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner

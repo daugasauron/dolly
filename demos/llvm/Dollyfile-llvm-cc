@@ -12,8 +12,8 @@ REQUIRES HOST threads@0
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /v0.1.4/demos/llvm/Dollyfile-llvm-tablegen 0f99a72756392f8e2d3115b2fe7def79b12138a3676a062cc529f6006ee64b9e
-COPY /v0.1.4/demos/llvm/Dollyfile-llvm-build 0f3802d338cb36af82a82d4981c48b3acd69288d1e627fb8243395fcafd30c9e /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /v0.1.4/demos/llvm/Dollyfile-llvm-tablegen bdf38c08f87299bc66bc89cfe34ee2973ae6ae2c46520ff5357c6414d675d54d
+COPY /v0.1.4/demos/llvm/Dollyfile-llvm-build 4a30ce7f3c72ca56d1a1218faae03eda8d16b9488c18b4cc894f4b0d250318c9 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip

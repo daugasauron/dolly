@@ -17,9 +17,9 @@ REQUIRES HOST upload@0
 
 # packages, threads and dso are for what amy installs into a pane, as in default.
 
-FROM /v0.1.4/Dollyfile-system c2cbab2b18d89d756a8ec3f6554a5c85072a097848f355d2d592984d2a326357
-INSTALL /v0.1.4/Dollyfile-amy de8d4c2404adfd43bb54bc492688aa8ba6d7e7d388889cb4b965e018800bafe6
-INSTALL /v0.1.4/demos/tmux/Dollyfile-tmux 347550a9f0149bff6e34ce52006be9c525b9a8e974e101b5062dcdb102c6a32e
+FROM /v0.1.4/Dollyfile-system d2c01ca4bf4a5a4dfb22dbb7a58cb2bff72b95aedc7951afb06b4ff73eb1d56a
+INSTALL /v0.1.4/Dollyfile-amy 76b4937256db322bbc165e8f451d73fd4a80cd1c9c25e36f1f33d0bd366f0f86
+INSTALL /v0.1.4/demos/tmux/Dollyfile-tmux e144f4699cc4ac04cffa00f75f981317514da181b19ecc43ca5bc45a55d141a8
 
 FILE /usr/share/tmux/welcome.txt
     tmux inside Dolly: two shells, each on a pseudo-terminal.

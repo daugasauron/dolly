@@ -9,8 +9,8 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
 
-FROM /v0.1.4/Dollyfile-system c2cbab2b18d89d756a8ec3f6554a5c85072a097848f355d2d592984d2a326357
-INSTALL /v0.1.4/demos/emacs/Dollyfile-emacs a7b5b85509bebf4762fefc2f76e0ca35f9184d7783f044635839b860b368dd81
+FROM /v0.1.4/Dollyfile-system d2c01ca4bf4a5a4dfb22dbb7a58cb2bff72b95aedc7951afb06b4ff73eb1d56a
+INSTALL /v0.1.4/demos/emacs/Dollyfile-emacs 5adb3e794b853db279937d1c2ac04d521036350e69c94c0e184e61c49bb006b3
 
 FILE /usr/share/emacs/welcome.txt
     GNU Emacs inside Dolly

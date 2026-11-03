@@ -10,7 +10,7 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /v0.1.4/Dollyfile-system c2cbab2b18d89d756a8ec3f6554a5c85072a097848f355d2d592984d2a326357
-INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 7de6f1a3ae25f11f43f8cb7ba6fd3f3f03ee7ad0f592202a92b9bdec92eeadc8
+FROM /v0.1.4/Dollyfile-system d2c01ca4bf4a5a4dfb22dbb7a58cb2bff72b95aedc7951afb06b4ff73eb1d56a
+INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 94023f7c2f8a1e077aaeeee1144406b48a69bb678ce3b05e41b60adb648a99f5
 
 ENTRY /bin/foreground -i /bin/slop

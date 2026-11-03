@@ -17,9 +17,9 @@ REQUIRES HOST threads@0
 # - pthreads, required: every program linked with these needs threads@0.
 # It knows Clang by the banner of cc -v and compresses its resources with the
 # gzip package, which also unpacks the archive here.
-FROM /v0.1.4/Dollyfile-system-tools af05a27e8d5bd5418d948c87befbd83907dbe91df8b4375f7f9c766e1c681fec
-USE /v0.1.4/Dollyfile-gzip f38751cfb56f3726afaa8c6438d35a6900e5b9676ae30986e5aea5ef5e1b9647
-INSTALL /v0.1.4/Dollyfile-zlib 9cfec80035841129241b745ef516b95e26d86e5fa3b1272a3fd8b63274464b71
+FROM /v0.1.4/Dollyfile-system-tools 797cc2d7f8ff933a0352f4f99f2406ddd2363908f47267277e4498760f4c923b
+USE /v0.1.4/Dollyfile-gzip 022ad80bc43d59dc18cb752aa853a0ba871dc12cb5f1376f40d5d4a5b3f9e082
+INSTALL /v0.1.4/Dollyfile-zlib 49961f0d567c37f5dd27432093c4128dd19eace3f64ef0fef76101409c9d8275
 
 REQUIRES HEADER libc
 REQUIRES HEADER zlib

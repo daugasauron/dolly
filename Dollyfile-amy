@@ -7,8 +7,8 @@ REQUIRES HOST packages@0
 # amy and the recipe engine it runs (the dollyfile package): what a session needs
 # to install packages. amy asks the site for the package index of the version it
 # was built for.
-FROM /v0.1.4/Dollyfile-system-build 366e3b94c5ae445590f40051091750b3941325938ac55a3dc671dc3faf93f67a
-INSTALL /v0.1.4/Dollyfile-dollyfile e4c928d99da31ddd16c8c285a3a3e104cd74d5094f94ca7c3db35bfaaf956c7d
+FROM /v0.1.4/Dollyfile-system-build 44712a2d589bde83104ebe600c2c708c3fd0eb5d90b0ca0f5f5da3a75ec5db2e
+INSTALL /v0.1.4/Dollyfile-dollyfile 3f5446e36b88acd7c4dcda291ca9260ae5706e74c41e440a14f82011204196b3
 REQUIRES HEADER libc
 REQUIRES HEADER http
 REQUIRES TOOL cc

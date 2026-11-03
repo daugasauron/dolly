@@ -19,13 +19,13 @@ REQUIRES HOST upload@0
 # and the page's file exchange.
 # It holds no compiler; amy installs what a session needs, and nena enables
 # the host modules a package needs beyond these (nena@0).
-INSTALL /v0.1.4/Dollyfile-core b1a4ab4ae54420f12cd6f410dfedfe5eb6dbfef361f8b5baf4108bc379e41e75
-INSTALL /v0.1.4/Dollyfile-posix ef76228bd8498ac62a7c87ebc428501a521a781c4d04299515f5d8af90b82618
-INSTALL /v0.1.4/Dollyfile-display 06fc36105da98ccf18c5c7c3ed5731554157d836994faddd0f50f9955ca76b1a
-INSTALL /v0.1.4/Dollyfile-curl 0b359fe54713f7b735702be014933245b3aea43460ad99aba9efc020a6aaaec3
-INSTALL /v0.1.4/Dollyfile-amy de8d4c2404adfd43bb54bc492688aa8ba6d7e7d388889cb4b965e018800bafe6
-INSTALL /v0.1.4/Dollyfile-nena c178ca1752cdd95bf79fad652be90724128620c5d7183097660d38565aee519e
-INSTALL /v0.1.4/Dollyfile-transfer aca5fcb3b7aecd64761cd6dbb00292be833963deee1d437c77dbcec316439834
+INSTALL /v0.1.4/Dollyfile-core 4fba6eaa67020876cef8e0865e2deaf0cc8bccf276b5ba5688ee7e7b0d24e787
+INSTALL /v0.1.4/Dollyfile-posix aafa15ab181f7be3cd33f33fe31592b9a3714c9f4d789918567fd01654c5a74c
+INSTALL /v0.1.4/Dollyfile-display d6073fe2294453d9c5666878c3f8a7cdc44fcf2dabc5ebaaf392b9a5d21c4a0d
+INSTALL /v0.1.4/Dollyfile-curl 0c3ddc1a0b5f443719cda7276b48d3f759640d3c1e6ffb48d7381b11bba27478
+INSTALL /v0.1.4/Dollyfile-amy 76b4937256db322bbc165e8f451d73fd4a80cd1c9c25e36f1f33d0bd366f0f86
+INSTALL /v0.1.4/Dollyfile-nena aad3a637a7b2e980215bf803df908f2eb7ad9ae9381e8eebba528a0deaceeeea
+INSTALL /v0.1.4/Dollyfile-transfer 6e424ab195f10bf0198262a0ce1680cbfa95d114b783347774bc65c9bf27d219
 INSTALL /v0.1.4/Dollyfile-ps 39cdf2bfaa3fb52f3c161672634f9600381754e6f006971896d6f79b6b345b77
 REQUIRES TOOL foreground
 REQUIRES TOOL test

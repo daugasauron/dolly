@@ -14,10 +14,10 @@ REQUIRES HOST threads@0
 REQUIRES HOST touch@0
 REQUIRES HOST upload@0
 
-FROM /v0.1.4/demos/pi/Dollyfile-pi-runtime 27a5a220e9d238017b0a321d5177f9bae4be964902e4e8f42c7d891d05df31f9
-INSTALL /v0.1.4/Dollyfile-amy de8d4c2404adfd43bb54bc492688aa8ba6d7e7d388889cb4b965e018800bafe6
+FROM /v0.1.4/demos/pi/Dollyfile-pi-runtime 1ce243bd9ada900fcbc0a6d482607771ff8974f88b2c3385c8c2edef4a2d3003
+INSTALL /v0.1.4/Dollyfile-amy 76b4937256db322bbc165e8f451d73fd4a80cd1c9c25e36f1f33d0bd366f0f86
 # nena enables the host modules a package needs beyond these, as in default.
-INSTALL /v0.1.4/Dollyfile-nena c178ca1752cdd95bf79fad652be90724128620c5d7183097660d38565aee519e
+INSTALL /v0.1.4/Dollyfile-nena aad3a637a7b2e980215bf803df908f2eb7ad9ae9381e8eebba528a0deaceeeea
 REQUIRES TOOL foreground
 REQUIRES TOOL test
 REQUIRES TOOL printf

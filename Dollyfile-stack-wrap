@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # stack-wrap, which makes a program continue deep recursion on fresh browser
 # stacks (host/stack, docs/browser-stack.md). A program it has rewritten
 # records stack@0, which an image that holds one declares.
-FROM /v0.1.4/Dollyfile-system-build 366e3b94c5ae445590f40051091750b3941325938ac55a3dc671dc3faf93f67a
+FROM /v0.1.4/Dollyfile-system-build 44712a2d589bde83104ebe600c2c708c3fd0eb5d90b0ca0f5f5da3a75ec5db2e
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL rm

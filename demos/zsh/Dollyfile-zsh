@@ -7,9 +7,9 @@ REQUIRES HOST runtime@0
 # (prepare-zsh.sh); Dolly compiles every object and links in the modules
 # zsh links statically, through Binaryen's cast emulation: zsh calls its
 # hooks, builtins and callbacks through pointers of a common type.
-FROM /v0.1.4/demos/tools/Dollyfile-tools-build 200eedf2d1b025a5b1b5949453e86ac73703bc70d9a8d43712155e11a34dd5dd
-USE /v0.1.4/demos/tmux/Dollyfile-libterminfo 74c7813687eab997373cbab777bc01bc8ffa26e9087fa6f00e86cee1947877d4
-USE /v0.1.4/demos/tools/Dollyfile-binaryen 076a57970780ceaa0118cd573b2ab76012a77643ff868806f151876c137ee54d
+FROM /v0.1.4/demos/tools/Dollyfile-tools-build 8706de16ae83e186d81083cffccc4493c015823b28a2f24ed58748f3f81f6b2d
+USE /v0.1.4/demos/tmux/Dollyfile-libterminfo 8e660a55b06c966c6af8dab45f68630619007e1c15f4ec3d1b769fbd35cfa629
+USE /v0.1.4/demos/tools/Dollyfile-binaryen a830e1b4a9c4d0c033e070b5ead237554b953e5d4d6737c346a284aaa5c9c0bb
 
 REQUIRES HEADER libc
 REQUIRES HEADER termcap

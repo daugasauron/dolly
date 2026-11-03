@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # softpipe in the program itself (mesa-dolly.patch; its parsers are made on the
 # host, prepare-mesa.sh), and libepoxy taking that GLX from the program
 # (epoxy-dolly.patch). Static libraries in /usr/lib.
-FROM /v0.1.4/demos/gtk/Dollyfile-gtk-build 5eace4fdf2da76d01c167f2f2af2e248533666cd54d8108023b55b6c777587af
+FROM /v0.1.4/demos/gtk/Dollyfile-gtk-build 9b1715ad51da3131ecce3ca260060492831a2108e58bc19d7f3a1ac38ea9d3fe
 
 REQUIRES TOOL   ar
 REQUIRES TOOL   c++

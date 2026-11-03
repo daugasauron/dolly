@@ -13,13 +13,13 @@ REQUIRES HOST threads@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
-FROM /v0.1.4/demos/zero-ad/Dollyfile-zero-ad-deps 64ecc40e957e2f9f47a78e4543e0de172d84ecded79afad78fc1972eaf4f1810
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-premake fa60a3614ccc2d092977af9d76b4ac9ba3a9330b76def11a5e12f8113fdc1c7a
-INSTALL /v0.1.4/Dollyfile-libdolly-gpu 7bd495ff83f671168ea6aa9d6e5e80aab102b8bbcaeb19deef6e35c044f672e8
-INSTALL /v0.1.4/Dollyfile-libdolly-audio 7d481b12c5f2e3f6b9dbcb6d6714afd91ebb4038153ac7b85e0f274bc034f2c1
-INSTALL /v0.1.4/Dollyfile-libdolly-touch 7af9966e84dc5209fcbd51c1c0564375b863cd07481913be6d43365421076295
+FROM /v0.1.4/demos/zero-ad/Dollyfile-zero-ad-deps 235feffe461f98596c7f3208f86aea2d267429f29af60a716a993833d86f1ea8
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-premake c00d794584585cd7bfce27b75bd0c62da8981ff59e262aeba203df1dd2d9d747
+INSTALL /v0.1.4/Dollyfile-libdolly-gpu 803e4ad08afbf128b52acacf4443be465393d90017e87314c45c09429329458b
+INSTALL /v0.1.4/Dollyfile-libdolly-audio 4c0d60d929108e4ad79ae0ecb4291e9d81b488cfb86ccf1a95e30e576674139b
+INSTALL /v0.1.4/Dollyfile-libdolly-touch 5ad78deb37f16d3868b9f06a2363b605cadc6d25c15fbb11599bdc1c3df16c01
 # download, which the engine's test takes its logs out with.
-INSTALL /v0.1.4/Dollyfile-transfer aca5fcb3b7aecd64761cd6dbb00292be833963deee1d437c77dbcec316439834
+INSTALL /v0.1.4/Dollyfile-transfer 6e424ab195f10bf0198262a0ce1680cbfa95d114b783347774bc65c9bf27d219
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL ar
@@ -36,7 +36,7 @@ SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-spidermonkey baff95298e90cfcf2cd6b538919cb8d05abb2f9c054ea7401d3e74dfa2c9eebe
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-spidermonkey d4cb04be871d86203e6e75b476341fb2e74fd4e91c99c8c29bbccd19fb5272dd
 
 # Probe for test/0ad-spidermonkey-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad

@@ -7,10 +7,10 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /v0.1.4/Dollyfile-system-build 366e3b94c5ae445590f40051091750b3941325938ac55a3dc671dc3faf93f67a
-INSTALL /v0.1.4/Dollyfile-zlib 9cfec80035841129241b745ef516b95e26d86e5fa3b1272a3fd8b63274464b71
-INSTALL /v0.1.4/Dollyfile-gzip f38751cfb56f3726afaa8c6438d35a6900e5b9676ae30986e5aea5ef5e1b9647
-INSTALL /v0.1.4/Dollyfile-curl 0b359fe54713f7b735702be014933245b3aea43460ad99aba9efc020a6aaaec3
+FROM /v0.1.4/Dollyfile-system-build 44712a2d589bde83104ebe600c2c708c3fd0eb5d90b0ca0f5f5da3a75ec5db2e
+INSTALL /v0.1.4/Dollyfile-zlib 49961f0d567c37f5dd27432093c4128dd19eace3f64ef0fef76101409c9d8275
+INSTALL /v0.1.4/Dollyfile-gzip 022ad80bc43d59dc18cb752aa853a0ba871dc12cb5f1376f40d5d4a5b3f9e082
+INSTALL /v0.1.4/Dollyfile-curl 0c3ddc1a0b5f443719cda7276b48d3f759640d3c1e6ffb48d7381b11bba27478
 REQUIRES LIB z
 REQUIRES LIB curl
 REQUIRES TOOL cc
@@ -55,6 +55,6 @@ EXPORTS FOLDER rust-sdk /opt/rust-sdk
 EXPORTS FOLDER rust-licenses /usr/share/licenses/rust
 SLOP rustc --version --verbose
 SLOP cargo --version
-INSTALL /v0.1.4/Dollyfile-display 06fc36105da98ccf18c5c7c3ed5731554157d836994faddd0f50f9955ca76b1a
+INSTALL /v0.1.4/Dollyfile-display d6073fe2294453d9c5666878c3f8a7cdc44fcf2dabc5ebaaf392b9a5d21c4a0d
 
 ENTRY /bin/foreground -i /bin/slop

@@ -12,17 +12,17 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
 
-FROM /v0.1.4/Dollyfile-system c2cbab2b18d89d756a8ec3f6554a5c85072a097848f355d2d592984d2a326357
-COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build 6eda573a465daf0a9d8a791712f451e0e13abc402cadaaec5da3a16eb8149662 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-xonotic-shaders d860889a1079b3c251a705486b71ef40a9a99659bc554fab7113303337fba3b8
-COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build 6eda573a465daf0a9d8a791712f451e0e13abc402cadaaec5da3a16eb8149662 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
-COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+FROM /v0.1.4/Dollyfile-system d2c01ca4bf4a5a4dfb22dbb7a58cb2bff72b95aedc7951afb06b4ff73eb1d56a
+COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build bb55333e2913363278e8048f301e9f0c5b3cd63ccdf68e5034b36dc12cef4e3f /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-xonotic-shaders cbeb62bda374dbf96af4973580afc843d13891503c41f561bebdaca355ff8e67
+COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build bb55333e2913363278e8048f301e9f0c5b3cd63ccdf68e5034b36dc12cef4e3f /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 # Licences of the libraries linked into the client.
-COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build 6eda573a465daf0a9d8a791712f451e0e13abc402cadaaec5da3a16eb8149662 /usr/share/licenses/libjpeg /usr/share/licenses/libjpeg
-COPY /v0.1.4/demos/zero-ad/Dollyfile-freetype e45722d26ea5a93cdec0251ecb3ff7e94cc39e5734430b34d016b94e79927f40 /usr/share/licenses/freetype /usr/share/licenses/freetype
-COPY /v0.1.4/demos/zero-ad/Dollyfile-libpng a3cd5cded815026f0232be9467882657fad7746a022a34fb2cd7ea7af6295582 /usr/share/licenses/libpng /usr/share/licenses/libpng
-COPY /v0.1.4/demos/xonotic/Dollyfile-libogg 651fc3414b48a132a5e265295313a3cf963808904d44cf4344a8d110df391903 /usr/share/licenses/libogg /usr/share/licenses/libogg
-COPY /v0.1.4/demos/xonotic/Dollyfile-libvorbis 009fc2385e8c06b3ef75ff3bcaa748fcc756be6ca42e3d215c1b4efafc9dccac /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+COPY /v0.1.4/demos/xonotic/Dollyfile-xonotic-build bb55333e2913363278e8048f301e9f0c5b3cd63ccdf68e5034b36dc12cef4e3f /usr/share/licenses/libjpeg /usr/share/licenses/libjpeg
+COPY /v0.1.4/demos/zero-ad/Dollyfile-freetype fcf91570114e87927069723bb6f79f3191e48436d3e302f581f023a8a52c34bb /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /v0.1.4/demos/zero-ad/Dollyfile-libpng 1f03f1a108ad11234dd3d5b8e58bbb18b3658a2dfd0d4a6909515ced017be1ef /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /v0.1.4/demos/xonotic/Dollyfile-libogg d5eefb7845f142464aa8ca9cca53911e995a3423fc1f2961f8ed1ed9bccb7b8a /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /v0.1.4/demos/xonotic/Dollyfile-libvorbis 75fb8c1f727588bc8bbe6dfb05bf3075cb6b79c30116b3a746a62b92f14dfa80 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
 # Dolly's notices for this image: the IJG sentence, the fonts' terms and the
 # Bitstream Vera glyph sheet (the release carries no notice for it).
 FILE /usr/share/licenses/xonotic/NOTICE

@@ -10,18 +10,18 @@ REQUIRES HOST threads@0
 # Build-only: the libraries the 0 A.D. engine links, installed from their
 # packages, and ENet with Dolly's transport built here from the pinned upstream
 # source of build-sources.tsv; pkgconf for its premake scripts.
-FROM /v0.1.4/Dollyfile-system-tools af05a27e8d5bd5418d948c87befbd83907dbe91df8b4375f7f9c766e1c681fec
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-openal 273eece0e7be9281625d0069ae23a0853e3787810e4e17aa94f283626f4f0621
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-pkgconf b1fe14e53de9cf9cd6be9d1eb5805552bebb3bcf52e2566ec5217144d736b247
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-freetype e45722d26ea5a93cdec0251ecb3ff7e94cc39e5734430b34d016b94e79927f40
-INSTALL /v0.1.4/demos/xonotic/Dollyfile-libvorbis 009fc2385e8c06b3ef75ff3bcaa748fcc756be6ca42e3d215c1b4efafc9dccac
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-fmt c8f03d29bb5c0e34bc765fcd65d22c65a6db8351dd8755c4ed6de15c83790300
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-libxml2 a222be7de848869b843e1f1c8b0fded43424896b5c459deab0e26f0f6f12a93d
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-libsodium 9ff5e310d5b4bcce79b4d9303eb57f1cb8cc66a94d5930aeae07a7928717350f
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-boost-headers 37bc7f5b980988541afcb0cab788530302832672d9898581a3e4f5b8c9039074
-INSTALL /v0.1.4/demos/zero-ad/Dollyfile-icu 82fea89ce2295adef3c413dd3f102b2aac82d35f9a41fb6398530376fe399070
-COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9 /usr/include/SDL2 /usr/include/SDL2
-COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9 /usr/lib/libSDL2.a /usr/lib/libSDL2.a
+FROM /v0.1.4/Dollyfile-system-tools 797cc2d7f8ff933a0352f4f99f2406ddd2363908f47267277e4498760f4c923b
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-openal 04017812ce6889a315399d2c7223b252904272287c05f4e239a866612f7646f9
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-pkgconf 9f637d21e0a548761be76f238fd775617e3344df2a2ac66b9194e80dbe0d1fb9
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-freetype fcf91570114e87927069723bb6f79f3191e48436d3e302f581f023a8a52c34bb
+INSTALL /v0.1.4/demos/xonotic/Dollyfile-libvorbis 75fb8c1f727588bc8bbe6dfb05bf3075cb6b79c30116b3a746a62b92f14dfa80
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-fmt 9d0e1d88d34d1a97ce749359b1e2f5af46499f54d82fb2514479be4a9ae1a199
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-libxml2 7a61e9e8d0599456c28edfa9e5af4c753594112c5ede43a5a8d872e898b90f21
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-libsodium 95c4d86b778c234f835d566c2423796326e1e800d830583e01c53b3f4757b448
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-boost-headers c2ecf9723398aed857af00f6f28ab3c842b3cc98247d88e3c37b0f560aafa864
+INSTALL /v0.1.4/demos/zero-ad/Dollyfile-icu 5530b247c6045923e154f76b806eff723ee2834f649f24185567b0e04b7b214d
+COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa /usr/include/SDL2 /usr/include/SDL2
+COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa /usr/lib/libSDL2.a /usr/lib/libSDL2.a
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -37,7 +37,7 @@ REQUIRES TOOL rm
 SOURCE /v0.1.4/dist/static/zero-ad-build/deps.tar.gz 18922d6461ca5e99d0c62930aae4c3f7f65f5c19d20fe98a711e225e9e8c3048 /tmp/zad/deps.tar.gz
 SLOP gzip -dc /tmp/zad/deps.tar.gz | tar -xf - -C /
 # Licences of the libraries the engine links; zero-ad copies them.
-COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+COPY /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 FOLDER /usr/share/licenses
 
 # ENet keeps its protocol; dolly.c replaces the unix.c and win32.c socket backends.

@@ -13,12 +13,12 @@ REQUIRES HOST threads@0
 # the download tool of Pi's Dolly extension (Janis links its client), and html
 # for its ask_user and show_html tools (the html command). The recipe engine
 # lets an npm user build an image FROM it (dolly-build).
-INSTALL /v0.1.4/Dollyfile-core b1a4ab4ae54420f12cd6f410dfedfe5eb6dbfef361f8b5baf4108bc379e41e75
-INSTALL /v0.1.4/Dollyfile-dollyfile e4c928d99da31ddd16c8c285a3a3e104cd74d5094f94ca7c3db35bfaaf956c7d
-INSTALL /v0.1.4/Dollyfile-posix ef76228bd8498ac62a7c87ebc428501a521a781c4d04299515f5d8af90b82618
-INSTALL /v0.1.4/Dollyfile-display 06fc36105da98ccf18c5c7c3ed5731554157d836994faddd0f50f9955ca76b1a
-INSTALL /v0.1.4/Dollyfile-curl 0b359fe54713f7b735702be014933245b3aea43460ad99aba9efc020a6aaaec3
-INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 7de6f1a3ae25f11f43f8cb7ba6fd3f3f03ee7ad0f592202a92b9bdec92eeadc8
+INSTALL /v0.1.4/Dollyfile-core 4fba6eaa67020876cef8e0865e2deaf0cc8bccf276b5ba5688ee7e7b0d24e787
+INSTALL /v0.1.4/Dollyfile-dollyfile 3f5446e36b88acd7c4dcda291ca9260ae5706e74c41e440a14f82011204196b3
+INSTALL /v0.1.4/Dollyfile-posix aafa15ab181f7be3cd33f33fe31592b9a3714c9f4d789918567fd01654c5a74c
+INSTALL /v0.1.4/Dollyfile-display d6073fe2294453d9c5666878c3f8a7cdc44fcf2dabc5ebaaf392b9a5d21c4a0d
+INSTALL /v0.1.4/Dollyfile-curl 0c3ddc1a0b5f443719cda7276b48d3f759640d3c1e6ffb48d7381b11bba27478
+INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 94023f7c2f8a1e077aaeeee1144406b48a69bb678ce3b05e41b60adb648a99f5
 REQUIRES TOOL foreground
 REQUIRES TOOL printf
 REQUIRES TOOL pi

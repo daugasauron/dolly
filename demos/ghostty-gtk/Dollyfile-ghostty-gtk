@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # mesa-build: libadwaita, blueprint-compiler for its interface files, and
 # Ghostty's own build.zig
 # (ghostty-dolly.patch; its packages fetched on the host, prepare-ghostty.sh).
-FROM /v0.1.4/demos/ghostty-gtk/Dollyfile-mesa-build fcd9eccb544c06ea9e39479a016579d966a12baffc40eefa77c2dcd64b0f44c7
-USE /v0.1.4/demos/zig/Dollyfile-zig-llvm a37a6323bb7bd42a58e2de0aa4e5cb9d2949bc0e97d203dfa3eca0b5a31e401c
+FROM /v0.1.4/demos/ghostty-gtk/Dollyfile-mesa-build f1b928b0a45b88dbabfcae5118429f2504169ef35d5b5f205b80aa1a83f29688
+USE /v0.1.4/demos/zig/Dollyfile-zig-llvm 7d4f2d6fef875287726457d5ecb67a221551d31fd35f52c636081e8735f5efc8
 
 REQUIRES TOOL   c++
 REQUIRES TOOL   cc

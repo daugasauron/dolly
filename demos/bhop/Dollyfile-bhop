@@ -12,10 +12,10 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /v0.1.4/demos/slopyard/Dollyfile-gamedev-sdk c480f1ca60a47a94349792dc35ae1fc47b19c57c050003632f5eedb20149e63a
-INSTALL /v0.1.4/demos/javascript/Dollyfile-janis e549d828b0aab6bb544d6b93e4781d14bbe7435293fc187651a7427926d65c56
-INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 7de6f1a3ae25f11f43f8cb7ba6fd3f3f03ee7ad0f592202a92b9bdec92eeadc8
-INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 b1ad6a7a935db07a18c869cca76a5eccd365a56e56a0b20ec49503608ae267b9
+FROM /v0.1.4/demos/slopyard/Dollyfile-gamedev-sdk fa7765468432d12eab5b1ea7b8ae7dea1f57f4c0cdebd048ae403a5bc17ad8a3
+INSTALL /v0.1.4/demos/javascript/Dollyfile-janis 784f4de4eea6ccfd0e90ddba421cffbdbee93fef3de47912725550036c1ab4e3
+INSTALL /v0.1.4/demos/pi/Dollyfile-pi-dolly 94023f7c2f8a1e077aaeeee1144406b48a69bb678ce3b05e41b60adb648a99f5
+INSTALL /v0.1.4/demos/sdl2/Dollyfile-sdl2 f7d4270139b19a957a79ff4276ccb3785ef27d5c7c816e448692cd25304b38aa
 REQUIRES TOOL cc
 REQUIRES TOOL make
 REQUIRES TOOL c++

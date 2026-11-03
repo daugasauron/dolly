@@ -13,10 +13,10 @@ REQUIRES HOST threads@0
 # code xcb-proto's Python generator writes), libX11 and the libraries of the
 # Athena toolkit's stack. Static libraries in /usr/lib, as the packages and
 # programs of this demo link them. Python serves xcb's generator.
-FROM /v0.1.4/demos/tools/Dollyfile-tools-build 200eedf2d1b025a5b1b5949453e86ac73703bc70d9a8d43712155e11a34dd5dd
-INSTALL /v0.1.4/demos/python/Dollyfile-python 6117836da671777fe682a498daa94ec6d6455f54cdfdda594d34afa11493a2bb
+FROM /v0.1.4/demos/tools/Dollyfile-tools-build 8706de16ae83e186d81083cffccc4493c015823b28a2f24ed58748f3f81f6b2d
+INSTALL /v0.1.4/demos/python/Dollyfile-python 794e1d777f650b0008116ec94ff0f6d19b0d53c85afa5ffc387969271f842c66
 # sockets@0's client, which every X program here links (pkg-config names it).
-INSTALL /v0.1.4/Dollyfile-libdolly-sockets b2e86570181578165b21cd1af0dd5bb7657613fe766f729b32ef686a362ee09b
+INSTALL /v0.1.4/Dollyfile-libdolly-sockets ee5841a66a420b61c91fb3e8815caf6c0d6a66d3fe5ce61c4fc63abed7d6954d
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar
