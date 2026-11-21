@@ -104,7 +104,10 @@ with `e_t` the shock in units of the interval's starting deviation and 0.798
 the mean size of a normal one. Three numbers: `keep`, the share of the state
 that lasts a day; `swing`, what a large day adds to the next day's volatility;
 `lean`, what a fall adds that a rise takes away. They are fitted with the
-weights. A smile's skew and its fat tails over weeks can then come from days
+weights; `keep` starts at 0.97, and the start matters, since two months of
+quotes fit a short memory with a strong `lean` as well as a long one with a
+mild one (measured 2026-11-21, task dh-41: started at 0.90, 0.97 and 0.99 it
+ends at 0.90, 0.956 and 0.977 with the same loss). A smile's skew and its fat tails over weeks can then come from days
 that cluster and lean, where a law of independent days can only make them out
 of rare jumps. Event dates (decision 18) are not in it. `x` is in units of
 the forward the quotes themselves imply by put-call parity, expiry by expiry

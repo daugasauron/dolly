@@ -916,8 +916,13 @@ struct Model(Movable):
                 self.logits[interval * KERNELS + k] = Float32(
                     max(-0.5 * z * z + log(Float64(self.grid[k + 2] - self.grid[k]) / 2), -30)
                 )
-        # The state keeps 0.9 of itself a day and moves a tenth with a shock's size.
-        self.state = [Float32(2.2), Float32(0.1), Float32(0)]
+        # The state starts keeping 0.97 of itself a day (a logit of 3.476) and moving a tenth
+        # with a shock's size. The start matters: the quotes of two months do not tell a short
+        # memory with a strong answer to a fall from a long one with a mild answer, and the fit
+        # stays near where it starts (0.90 stays, 0.97 ends at 0.956, 0.99 at 0.977, the loss
+        # the same). 0.97 is the stock's own: its days' sizes go together at 0.20 a day apart
+        # and still 0.11 twenty days apart.
+        self.state = [Float32(3.476), Float32(0.1), Float32(0)]
         self.weights = List[Float32](length=self.intervals * KERNELS, fill=0)
         self.phi = List[Float32](length=PARAMS, fill=0)
         var state = seed

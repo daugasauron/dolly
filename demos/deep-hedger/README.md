@@ -172,7 +172,10 @@ does not price, can be worth more than half its band (THEORY.md, conflict 6).
 generator's kernel weights (49 an interval) and its volatility state's three
 numbers, and the hedger's network (7 inputs, 16 and 16 units, one position:
 417 numbers). A fit starts from a normal law at each expiry's own
-at-the-money volatility and a random hedger, never from stored ones.
+at-the-money volatility, a volatility state that keeps 0.97 of itself a day,
+and a random hedger, never from stored ones. Where the state starts matters:
+two months of quotes do not tell a short memory with a strong answer to a fall
+from a long memory with a mild one (below).
 Everything else of an iteration is these kernels:
 
 | Kernel | A thread is | It makes |
@@ -252,7 +255,14 @@ on this chain 0.100 a contract for 0.093, the far calls a little lower in the
 market's band. The other numbers of this section were measured before that. The volatility state settles within 320 iterations at a keep of 0.90 a day
 (a burst half gone in 6.5 days) and +60% on the next day's volatility after a
 fall of two usual sizes, -6% after a rise; the typical path's volatility stays
-at 0.86 to 0.90 of the start's over the 41 days. A pick is by its definition a
+at 0.86 to 0.90 of the start's over the 41 days. Started at 0.90 the state stays there
+(+53% after a fall of two usual sizes, the stock held to the forward); started
+at 0.97 it settles at 0.956, half gone in 15 days, +39%; started at 0.99, at
+0.977, 29 days, +31%; the loss a contract is 0.100, 0.104 and 0.106 and the
+smile the same to a tenth of a point. The stock's own days of fifteen years
+remember for a month and more and answer a fall of more than two sizes with
++55% the next day (a rise of that size with +40%, where the model has -3%):
+the fit starts at 0.97 since 2026-11-21. A pick is by its definition a
 contract whose break-even
 lies outside the market's band, so the picks are these misses; of 28 that
 came or went between two reports, 26 had a gain under twice its noise.
@@ -297,7 +307,7 @@ contract selected in a plot of the Chain tab and one in a row of the Table
 tab, 200 s of fitting, Pause, a third contract selected, Ctrl+C with the fit
 paused, then the fit's numbers and `dh-fit check` in the shell. It passes in
 Chrome 156 and in Firefox 159: 800 and 700 iterations in the 200 s, the loss
-from 0.56 to 0.06 and 0.05 (2.01 to 0.09 before the stock was held to the
+from 0.79 to 0.05 and 0.06 (2.01 to 0.09 before the stock was held to the
 forward), the two selected contracts the ones the fit's
 reports hedge, the third hedged from the paused fit's last report without
 another iteration, 7% of the unhedged risk left, the Network tab's lines of

@@ -671,3 +671,44 @@ now, with the owner's words and the measurement; the README's kernel table and m
 too; the Fit tab's column shows the model's forward at the quotes'. No rate, dividend or curve.
 The gradient check and the browser test pass on the merge in Chrome 156 and Firefox 159
 (`test-14.log`: the loss from 0.56 to 0.058 and 0.054, risk left 7%).
+
+## The state's memory: where the fit starts decides it (2026-11-21, 23:30)
+
+Round 6's first two items. Three fits of the same chain and seed, the stock held to the
+forward, differing only in the logit the state's `keep` starts at
+(`build/dh-ui-evidence/edits/exp-keep.py`; `capture-martingale`, `capture-keep97`,
+`capture-keep99`; last ten reports of each):
+
+| `keep` starts at | 0.90 (as it was) | 0.97 | 0.99 |
+|---|---|---|---|
+| ends at (settled from about iteration 800) | 0.902 | 0.956 | 0.977 |
+| a burst half gone in | 6.7 days | 15 days | 29 days |
+| the next day's volatility after a fall of two units, a rise | +53%, -4% | +39%, -3% | +31%, -2% |
+| loss a contract, all / out of the money | 0.100 / 0.179 | 0.104 / 0.185 | 0.106 / 0.189 |
+| bids and asks inside | 67% | 67% | 68% |
+| far calls / far puts: place in the market's band | 0.01 / 0.31 | -0.01 / 0.31 | -0.04 / 0.31 |
+| risk left, out of the money | 37% | 35% | 34% |
+| the 2-day smile: 25-delta risk reversal, butterfly (market 6.4 to 7.8, 0.8 to 1.5) | 5.4 to 5.7, 0.5 to 0.6 | 5.5 to 5.8, 0.8 to 0.8 | 5.6 to 6.0, 0.9 to 1.0 |
+| 41-day smile: at the money, 25-delta risk reversal (market 23.4 to 24.1, 5.1 to 5.2) | 23.6 to 24.2, 5.0 to 5.2 | 23.5 to 24.2, 5.0 to 5.2 | 23.5 to 24.1, 4.9 to 5.2 |
+
+Two months of quotes fit a short memory with a strong answer to a fall as well as a long
+memory with a mild one: the loss, the share inside and the smile do not tell them apart, and
+the fit ends near where it starts. The stock's own days do tell them apart (above): a month's
+memory and more. **Kept: the fit starts at 0.97** (a commit of its own), which ends at 0.956
+with a burst half gone in 15 days; at a fall of 3.0 units, the mean size of the history's falls
+beyond two (measured), its answer is +72% to the history's +55%, and to a rise of 2.9 units
+-1% to the history's +40%. It is a starting value, not an input:
+nothing of the history enters the loss (decision 1), and decision 25 has the past's lessons
+enter as properties of the law. It touches task `dh-31`, which is the owner's ("where a fit
+starts"): a line to undo if the owner reads it otherwise.
+
+What this does not mend: a rise of two units still lowers the model's volatility (-3%) where
+the stock's own large rises raise it (+40% the next day). That is `lean` doing the smile's
+slope, the one lever it has; a second state for the answer to rises, or a slope that comes from
+the kernels' own skew instead, is a change of the law's form, not of a start.
+
+Also seen on the way: with the stock held to the forward, the days' skew by period is negative
+nearly throughout (-0.7, -1.2, +0.1, -0.1, -0.7, -0.2, -1.2, -0.5 at 0.90; -0.8, -1.7, -0.4,
++0.1, -0.5, 0.0, -0.2, -0.1 at 0.97) where it wandered about zero from the third period on, and
+the 2-day smile has its curvature (a butterfly of 0.5 to 0.8 for -0.3): both were round 5's and
+6's findings (3 and 6), and the free mean had been part of them.
