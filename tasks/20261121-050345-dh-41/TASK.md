@@ -375,10 +375,11 @@ to 0.08 of the band), the puts' a third of the way up. By expiry it grows with t
 bid's error -0.08 to -0.27 for 2 to 9 days, -0.28 to -0.67 for 16 to 41). What the law has for a
 far call at 41 days is its daily kernels compounded and the volatility state, whose fitted lean
 lowers the scale after a rise (+62% after a shock of two units down, -8% after one up): a thin
-right tail by construction of the state, which the near strikes fix. Not tried, and why: giving
-the state a second number for the upper side is a change of the law (decision 25's "properties
-with their own parameters") and of `dh-fit`'s three hand-written backward passes, not a cheap
-one; it is what I would try first, with the far calls' place in the band as its measure.
+right tail as fitted. I first wrote that the state lacked a number for the upper side and
+that giving it one was the thing to try: that was wrong, read again. `swing * (|e| - 0.798) +
+lean * e` is a slope of `swing + lean` for a rise and `swing - lean` for a fall, two free
+numbers already, and the fit chose the one for a rise below zero. There is nothing to add
+there; the far calls are where the fit of this law to all 208 contracts leaves them.
 
 **The picks are the fit's misses.** A pick is defined as a break-even outside the market's band
 (round 3, finding 3); so the list is the far calls above and a few short puts, a seventh of a
