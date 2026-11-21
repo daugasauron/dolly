@@ -28,8 +28,12 @@ doesn't exist" and two GTK warnings of deprecated style properties in its own CS
 galculator and GPicView print nothing.
 
 Left, of the work: `gtk-build` changed (gdk-pixbuf's XPM loader and the SVG hook), so
-`libadwaita` and `ghostty-gtk`, which this tree cannot build (Zig's chain), are stale here until
-a round; Ghostty gets SVG icons only if its link names the loader (`demos/gtk/README.md`).
+`libadwaita` and `ghostty-gtk` are repinned (`872414125`). `libadwaita` is rebuilt over it here;
+`ghostty-gtk` is not: its Zig build reached 5,744 MiB and the 6 GiB build slot ended Chrome
+("Target crashed", 2026-11-21 20:55), so it needs the round's larger slot, and its test was not
+run on the new `gtk-build`. Ghostty gets SVG icons only if its link names the loader
+(`demos/gtk/README.md`). Each program grew about 6 MB with `-rdynamic` and the SVG loader
+(GPicView 15.8 to 22.0 MB, PCManFM 16.8 to 23.0 MB, Emacs 33.9 to 40.0 MB).
 
 For the X11 desktop agent (passed on by the integrator, 2026-11-21): `ghostty-gtk` installs
 `gtk-runtime` in place of its own `fonts.conf` and `gschemas.compiled`; its GTK settings name
