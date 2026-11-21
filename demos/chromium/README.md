@@ -60,3 +60,29 @@ AIX and z/OS:
   Dolly has no assembler, and a WebAssembly code section holds no bytes of another machine.
 - A conservative stack scan gets the frame's address in linear memory: WebAssembly's locals are
   in no memory and cannot be scanned. V8's heap does not need the scan.
+
+### Speed
+
+The simulator is the cost. Octane 2.0's first six programs at a fixed number of runs
+(2026-11-21, one machine; `d8` in a session in Chrome, the others native):
+
+| Program, ms a run | V8's interpreter, native | arm64 simulator, native | `d8` in Dolly |
+|---|---|---|---|
+| Richards | 2.5 | 805 | 1,089 |
+| DeltaBlue | 4.4 | 1,500 | 1,878 |
+| Crypto | 92 | 41,565 | 52,767 |
+| RayTrace | 21 | 6,164 | 5,960 |
+| Splay | 1.6 | 221 | 169 |
+
+WebAssembly adds a third at most to the native simulator; the simulator runs JavaScript some
+300 times slower than V8's interpreter does on the machine. About half of that is arm64's
+pointer authentication, which the simulator computes in software: built natively with
+`v8_control_flow_integrity=false`, the five programs take 376, 718, 19,933, 3,046 and 147 ms.
+The package is not yet built so.
+
+### Limits
+
+- No compiler tier, no WebAssembly, no `Intl` (ICU is left out), no Temporal.
+- Built in Chrome, which is what builds images: 87 minutes at four jobs, of which the 231
+  generated initializers that only `mksnapshot` runs are the long part, and 5.0 GB at the peak.
+- Recursion ends in a `RangeError` after some 12,800 frames.
