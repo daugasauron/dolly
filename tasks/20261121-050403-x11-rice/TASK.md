@@ -213,8 +213,14 @@ browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15
   so the window is put to the server again: two frames each 0.6 s that show nothing new. The
   fix is in `ghostty-dolly.patch` (do not present a frame whose rows all match, or do not arm
   the timer while the mode is off): with ghostty-gtk's next rebuild, a `bigbuild`.
-- Not measured: a browser with a window (the canvas scaled, the compositor), where the
-  owner sat; no V8 trace was taken, the pointer being found by counting frames.
+- **In a window** (Chromium on a private Xvfb, drawn by the GPU, pinned to processors 5-7 and
+  13-15 while the 0.1.9 round ran, load 13 to 14), beside a headless run at the same moment:
+  sixty pointer moves 2 frames and 2; a key in Ghostty 43 ms and 61 ms; a key in Mousepad
+  29 and 16 ms; the menu 28 and 23 ms; a drag 40 and 39 frames a second; a screen of output
+  in Ghostty 60 and 60 ms. A window costs nothing the headless page does not; what moved
+  the numbers that night was the round's load on three processors. The clock stops at
+  Dolly's frame, not at the monitor: no capture of the screen was taken.
+- No V8 trace was taken, the pointer being found by counting frames.
 - Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
   output (66 ms).
 
