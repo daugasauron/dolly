@@ -1,0 +1,47 @@
+DOLLY 8
+PACKAGE gtksourceview4
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# GtkSourceView 4, the source code widget of GTK 3 editors (Mousepad), from
+# upstream's release by its own Meson over the gtk3 and libxml2 packages, as
+# a static library with its language definitions and style schemes, which a
+# program that links it carries. Upstream always builds the library shared:
+# the build is told to build the default library, static here. Only the
+# library is compiled; its tests would each link GTK.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+REQUIRES TOOL cp
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/gtksourceview-4.8.4.tar.xz 7ec9d18fb283d1f84a3a3eff3b7a72b09a10c9c006597b3fbabbb5958420a87d /tmp/gtksourceview.tar.xz
+SLOP CWD /tmp xz -dc gtksourceview.tar.xz | tar -xf -
+SLOP CWD /tmp/gtksourceview-4.8.4/gtksourceview sed 's/^gtksource_lib = shared_library(/gtksource_lib = library(/' meson.build > meson.static && mv meson.static meson.build
+SLOP CWD /tmp meson setup gtksourceview-build gtksourceview-4.8.4 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+  --buildtype=release -Ddefault_library=static -Dgir=false -Dvapi=false -Dgtk_doc=false -Dglade_catalog=false \
+  -Dinstall_tests=false
+SLOP meson compile -C /tmp/gtksourceview-build gtksourceview-4 && meson install --no-rebuild -C /tmp/gtksourceview-build
+# Its resources (the completion interface, its style sheet) are registered by
+# a constructor in an object nothing names, which a static link leaves out: a
+# program that links the library exports the function beside it, and wasm-ld
+# keeps the object.
+SLOP CWD /usr/lib/pkgconfig sed 's/^Libs: \(.*\)$/Libs: \1 -Wl,--export=gtksourceview_get_resource/' gtksourceview-4.pc > /tmp/gtksourceview-4.pc && \
+  mv /tmp/gtksourceview-4.pc gtksourceview-4.pc
+SLOP mkdir -p /usr/share/licenses/gtksourceview4
+SLOP cp /tmp/gtksourceview-4.8.4/COPYING /usr/share/licenses/gtksourceview4/COPYING
+
+EXPORTS LIB    gtksourceview-4 /usr/lib/libgtksourceview-4.a
+EXPORTS HEADER gtksourceview-4 /usr/include/gtksourceview-4
+EXPORTS FOLDER gtksourceview-4-data /usr/share/gtksourceview-4
+FILE /usr/lib/pkgconfig/gtksourceview-4.pc
+FILE /usr/share/licenses/gtksourceview4/COPYING
+SLOP rm -rf /tmp/gtksourceview-4.8.4 /tmp/gtksourceview-build /tmp/gtksourceview.tar.xz

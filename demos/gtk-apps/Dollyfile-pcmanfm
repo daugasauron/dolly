@@ -1,0 +1,175 @@
+DOLLY 8
+PACKAGE pcmanfm
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# PCManFM, LXDE's file manager, with its library libfm and menu-cache's client
+# library, each from upstream's release, over the gtk3 package, for an X
+# server. Slop does not run their configure scripts: the Makefile and the two
+# config.h say what they would find here, and the three are linked into one
+# program. libfm's modules (the trash and application menus, the search and
+# menu locations) are libraries it would load, which a static program cannot,
+# and its custom actions are Vala: both are left out. Three patches.
+# menu-cache-dolly.patch: the library ends the program where its daemon is not
+# installed; the daemon is started by fork, which Dolly has not, so the
+# library says it cannot connect, and "Open with" lists no applications but
+# takes a command.
+# pcmanfm-dolly.patch: PCManFM gives up where SO_REUSEADDR cannot be set on
+# the local socket of its one instance, an option sockets@0 has not and a
+# local socket does not need, and it marks its tool bar for a super user,
+# which user 0 is not here. libfm-dolly.patch: libfm starts a file's application with a function to
+# run in the child between fork and exec and has GLib close the child's other
+# descriptors there, and Dolly has no fork; without the two GLib starts the
+# program by posix_spawn (its own descriptors are closed on exec).
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy baca23aaa4ae9928b5c8218b729b719d7ad8816bb6e45fa466e63a65f6c1017d
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e16ad25aedc0d069f9bdb23e215526770fc0735ccee6d75ccceb44ae835aa38a
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL glib-genmarshal
+REQUIRES TOOL gzip
+REQUIRES TOOL ln
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL patch
+REQUIRES TOOL pkg-config
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gtk-apps/menu-cache-1.1.1.tar.gz e8af90467df271c3c8700c840ca470ca2915699c6f213c502a87d74608748f08 /tmp/pcmanfm/menu-cache.tar.gz
+SOURCE /dist/static/gtk-apps/libfm-1.4.0.tar.gz 7d7b616411992389a4b7f35796109d605f30bc2ceab84d4081d1665254ebbf82 /tmp/pcmanfm/libfm.tar.gz
+SOURCE /dist/static/gtk-apps/pcmanfm-1.4.0.tar.gz cda4f5ad7e049dcdf3b051b9de4c779adcd55bd720e9c96c45275389aa84264e /tmp/pcmanfm/pcmanfm.tar.gz
+SOURCE /dist/static/gtk-apps/libfm-dolly.patch 08e75a0edc8c0589c2d7149ddd694d25c0d5712cda1be88da9196f7b14539ec6 /tmp/pcmanfm/libfm-dolly.patch
+SOURCE /dist/static/gtk-apps/pcmanfm-dolly.patch 1c7c07b200af12dcef5b106a41a52a1255be20c5dcb4f496fd0a52fa2050e195 /tmp/pcmanfm/pcmanfm-dolly.patch
+SOURCE /dist/static/gtk-apps/menu-cache-dolly.patch db190864efc3f0f1751d2c35f6c61d47b5c9fd56f7c96de74e0e70080d33c6ca /tmp/pcmanfm/menu-cache-dolly.patch
+SLOP CWD /tmp/pcmanfm for archive in *.tar.gz; do gzip -dc $archive | tar -xf -; done
+SLOP patch -p1 -d /tmp/pcmanfm/libfm-1.4.0 -i /tmp/pcmanfm/libfm-dolly.patch
+SLOP patch -p1 -d /tmp/pcmanfm/pcmanfm-1.4.0 -i /tmp/pcmanfm/pcmanfm-dolly.patch
+SLOP patch -p1 -d /tmp/pcmanfm/menu-cache-1.1.1 -i /tmp/pcmanfm/menu-cache-dolly.patch
+
+FILE /tmp/pcmanfm/libfm-1.4.0/config.h
+    #define PACKAGE "libfm"
+    #define PACKAGE_VERSION "1.4.0"
+    #define VERSION "1.4.0"
+    #define GETTEXT_PACKAGE "libfm"
+    #define HAVE_DECL_ENVIRON 1
+    #define HAVE_LIBINTL_H 1
+    #define HAVE_LOCALE_H 1
+    #define HAVE_MATH_H 1
+    #define HAVE_MEMORY_H 1
+    #define HAVE_MENU_CACHE_DIR_LIST_CHILDREN 1
+    #define HAVE_SCHEME_HANDLER 1
+    #define HAVE_STDLIB_H 1
+    #define HAVE_STRING_H 1
+FILE /tmp/pcmanfm/pcmanfm-1.4.0/config.h
+    #define PACKAGE "pcmanfm"
+    #define PACKAGE_VERSION "1.4.0"
+    #define VERSION "1.4.0"
+    #define GETTEXT_PACKAGE "pcmanfm"
+
+# The headers upstream's configure writes, the marshallers its Makefile
+# generates, and libfm's headers under the name PCManFM includes them by.
+SLOP CWD /tmp/pcmanfm sed 's/@MC_VERSION_M[A-Z]*@/1/' menu-cache-1.1.1/libmenu-cache/menu-cache.h.in > menu-cache-1.1.1/libmenu-cache/menu-cache.h && \
+  sed -e 's/@FM_VERSION_MAJOR@/1/' -e 's/@FM_VERSION_MINOR@/4/' -e 's/@FM_VERSION_MICRO@/0/' libfm-1.4.0/src/fm-version.h.in > libfm-1.4.0/src/fm-version.h && \
+  mkdir include && ln -s /tmp/pcmanfm/libfm-1.4.0/src include/libfm
+SLOP CWD /tmp/pcmanfm/libfm-1.4.0/src glib-genmarshal --header --prefix=fm_marshal base/fm-marshal.list > base/fm-marshal.h && \
+  glib-genmarshal --body --prefix=fm_marshal base/fm-marshal.list > base/fm-marshal.c && \
+  glib-genmarshal --header --prefix=fm_marshal gtk/fm-gtk-marshal.list > gtk/fm-gtk-marshal.h && \
+  glib-genmarshal --body --prefix=fm_marshal gtk/fm-gtk-marshal.list > gtk/fm-gtk-marshal.c
+
+FILE /tmp/pcmanfm/pcmanfm.mk
+    .RECIPEPREFIX := >
+    .DELETE_ON_ERROR:
+    MAKEFLAGS += -r
+    T := /tmp/pcmanfm
+    MC := $(T)/menu-cache-1.1.1/libmenu-cache
+    FM := $(T)/libfm-1.4.0/src
+    PC := $(T)/pcmanfm-1.4.0/src
+    CFLAGS := -O2 -pthread -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 $(shell pkg-config --cflags gtk+-3.0) \
+      -I$(MC) -I$(FM) -I$(FM)/base -I$(FM)/job -I$(FM)/gtk -I$(T)/include -DPACKAGE_LOCALE_DIR='"/usr/share/locale"'
+    BASE := fm-action fm-app-info fm-archiver fm-bookmarks fm-config fm-dummy-monitor fm-file fm-file-info \
+      fm-file-launcher fm-folder fm-folder-config fm-icon fm-list fm-marshal fm-mime-type fm-module fm-monitor \
+      fm-nav-history fm-path fm-templates fm-terminal fm-thumbnail-loader fm-thumbnailer fm-utils
+    JOB := fm-deep-count-job fm-dir-list-job fm-file-info-job fm-file-ops-job fm-file-ops-job-change-attr \
+      fm-file-ops-job-delete fm-file-ops-job-xfer fm-job fm-simple-job
+    GTK := exo/exo-icon-view exo/exo-private exo/exo-tree-view exo/exo-marshal exo/exo-string \
+      fm-app-chooser-combo-box fm-app-chooser-dlg fm-app-menu-view fm-cell-renderer-pixbuf fm-cell-renderer-text \
+      fm-clipboard fm-dir-tree-model fm-dir-tree-view fm-dnd-auto-scroll fm-dnd-dest fm-dnd-src fm-file-menu \
+      fm-file-properties fm-folder-model fm-folder-view fm-gtk-file-launcher fm-gtk-utils fm-gtk-marshal \
+      fm-icon-pixbuf fm-menu-tool-item fm-path-bar fm-path-entry fm-places-model fm-places-view fm-progress-dlg \
+      fm-side-pane fm-standard-view fm-tab-label fm-thumbnail
+    PCMANFM := pcmanfm app-config main-win tab-page desktop volume-manager pref single-inst connect-server
+    LIBFM := $(addprefix $(FM)/,fm.o glib-compat.o fm-gtk.o gtk-compat.o) $(addprefix $(FM)/base/,$(addsuffix .o,$(BASE))) \
+      $(addprefix $(FM)/job/,$(addsuffix .o,$(JOB))) $(addprefix $(FM)/gtk/,$(addsuffix .o,$(GTK)))
+    /usr/bin/pcmanfm: $(MC)/menu-cache.o $(LIBFM) $(addprefix $(PC)/,$(addsuffix .o,$(PCMANFM)))
+    >cc -pthread -rdynamic $^ -o $@ $(shell pkg-config --static --libs gtk+-3.0) -lm
+    $(MC)/menu-cache.o: $(MC)/menu-cache.c
+    >cc $(CFLAGS) -I$(T)/menu-cache-1.1.1 -DMENUCACHE_LIBEXECDIR='"/usr/libexec/menu-cache"' -c $< -o $@
+    $(FM)/%.o: $(FM)/%.c
+    >cc $(CFLAGS) -DHAVE_CONFIG_H -I$(T)/libfm-1.4.0 -DPACKAGE_DATA_DIR='"/usr/share/libfm"' -DPACKAGE_MODULES_DIR='"/usr/lib/libfm/modules"' \
+       -DPACKAGE_UI_DIR='"/usr/share/libfm/ui"' -DPACKAGE_THEME_DIR='"/usr/share/libfm/images"' -c $< -o $@
+    $(PC)/%.o: $(PC)/%.c
+    >cc $(CFLAGS) -DHAVE_CONFIG_H -I$(T)/pcmanfm-1.4.0 -DPACKAGE_DATA_DIR='"/usr/share/pcmanfm"' -DPACKAGE_MODULES_DIR='"/usr/lib/pcmanfm"' \
+       -DPACKAGE_UI_DIR='"/usr/share/pcmanfm/ui"' -c $< -o $@
+SLOP make -k -j4 -f /tmp/pcmanfm/pcmanfm.mk
+
+# Their data: the interface files (GtkBuilder reads upstream's .glade files as
+# they are; its Makefile only strips their comments), the two configurations,
+# libfm's lists of archivers and terminals, and the desktop entry with the
+# names intltool would translate.
+# The entry's icon is the legacy Adwaita theme's.
+SLOP mkdir -p /usr/share/libfm/ui /usr/share/libfm/images /usr/share/pcmanfm/ui /etc/xdg/libfm /etc/xdg/pcmanfm/default \
+  /usr/share/applications /usr/share/icons/hicolor/48x48/apps /usr/share/licenses/pcmanfm /usr/share/licenses/libfm \
+  /usr/share/licenses/menu-cache
+SLOP CWD /tmp/pcmanfm/libfm-1.4.0/data for file in ui/*.glade; do name=${file#ui/}; cp $file /usr/share/libfm/ui/${name%.glade}.ui; done && \
+  cp ui/choose-icon.ui /usr/share/libfm/ui/ && cp images/unknown.png images/folder.png /usr/share/libfm/images/ && \
+  cp archivers.list terminals.list /usr/share/libfm/ && cp libfm.conf /etc/xdg/libfm/ && cp ../COPYING /usr/share/licenses/libfm/
+SLOP CWD /tmp/pcmanfm/pcmanfm-1.4.0/data for file in ui/*.glade; do name=${file#ui/}; cp $file /usr/share/pcmanfm/ui/${name%.glade}.ui; done && \
+  sed 's/@VERSION@/1.4.0/' ui/about.glade.in > /usr/share/pcmanfm/ui/about.ui && cp pcmanfm.conf /etc/xdg/pcmanfm/default/ && \
+  sed 's/^_\([A-Za-z]*=\)/\1/' pcmanfm.desktop.in > /usr/share/applications/pcmanfm.desktop && cp ../COPYING /usr/share/licenses/pcmanfm/
+SLOP cp /tmp/pcmanfm/menu-cache-1.1.1/COPYING /usr/share/licenses/menu-cache/ && \
+  cp /usr/share/icons/AdwaitaLegacy/48x48/legacy/system-file-manager.png /usr/share/icons/hicolor/48x48/apps/
+
+# Which of this demo's programs opens a type of file. GIO finds the programs
+# that name a type from update-desktop-database's cache of the installed
+# desktop entries, which nothing writes when amy installs a package; a
+# default named here is used where its program is installed.
+FILE /usr/share/applications/mimeapps.list
+    [Default Applications]
+    inode/directory=pcmanfm.desktop
+    text/plain=org.xfce.mousepad.desktop
+    image/png=gpicview.desktop
+    image/jpeg=gpicview.desktop
+
+# The directories libfm and PCManFM look for modules in, as their installs
+# make them: empty, since a static program loads none.
+SLOP mkdir -p /usr/lib/libfm/modules /usr/lib/pcmanfm
+FOLDER /usr/lib/libfm/modules
+FOLDER /usr/lib/pcmanfm
+EXPORTS TOOL pcmanfm
+FOLDER /usr/share/libfm
+FOLDER /usr/share/pcmanfm
+FILE /etc/xdg/libfm/libfm.conf
+FILE /etc/xdg/pcmanfm/default/pcmanfm.conf
+FILE /usr/share/applications/pcmanfm.desktop
+FILE /usr/share/icons/hicolor/48x48/apps/system-file-manager.png
+FILE /usr/share/licenses/pcmanfm/COPYING
+FILE /usr/share/licenses/libfm/COPYING
+FILE /usr/share/licenses/menu-cache/COPYING
+FILE /usr/share/man/cat1/pcmanfm.1
+    pcmanfm: PCManFM 1.4.0, LXDE's file manager, built inside Dolly from
+    upstream's release, for an X server (x11-desktop starts one).
+    
+      pcmanfm                  a window on the home directory
+      pcmanfm DIRECTORY...     a window on each directory
+      pcmanfm --help           the options
+    
+    A double click opens a directory, or a file with the program whose
+    desktop entry names its type (a text file with Mousepad, a picture with
+    GPicView, where they are installed). Ctrl+Shift+N makes a directory, F2
+    renames, Delete moves to the trash, Ctrl+C and Ctrl+V copy files, Ctrl+T
+    opens a tab, Ctrl+L edits the path. No search, application menu, custom
+    actions or volumes. Upstream's documentation: https://wiki.lxde.org/en/PCManFM

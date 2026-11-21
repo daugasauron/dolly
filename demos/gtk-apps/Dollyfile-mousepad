@@ -1,0 +1,84 @@
+DOLLY 8
+PACKAGE mousepad
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Mousepad, Xfce's text editor, from upstream's release by its own Meson over
+# the gtk3 and gtksourceview4 packages, for an X server. Its settings are kept
+# in a file (upstream's keyfile option: Dolly has no dconf), without the
+# plugins that need gspell and libxfce4ui. One patch (mousepad-dolly.patch):
+# the desktop entry is installed as upstream wrote it, where the build would
+# merge translations into it with GNU gettext's msgfmt, which Dolly has not;
+# and the window has no bar that warns of the root account, which Mousepad
+# shows to user 0, the one user every Dolly program runs as.
+# Its data directory is its own, so that its settings schema is compiled where
+# no other package writes; Mousepad adds that directory to the schemas GLib
+# reads. The desktop entry and the icons go where a desktop looks for them.
+# --prefer-static has Meson ask pkg-config for what a static GTK links. The
+# patch also has the program export mousepad_get_resource: a constructor
+# beside it, in an object nothing names, registers Mousepad's menus and
+# interface files, and a static link would leave the object out.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/gtk/Dollyfile-gtksourceview4 1273752adc452907a610d1379899898340f12ca0ed330962a108f1539af34ce2
+USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e16ad25aedc0d069f9bdb23e215526770fc0735ccee6d75ccceb44ae835aa38a
+REQUIRES TOOL cp
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL patch
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk-apps/mousepad-0.7.0.tar.xz e86c59feb08126d4cace368432c16b2dee8e519aaca8a9d2b409ae1cdd200802 /tmp/mousepad.tar.xz
+SOURCE /dist/static/gtk-apps/mousepad-dolly.patch 18514e681d1d2ed21be7a40787ddda04516cb4561617ba804d74227e7843d820 /tmp/mousepad-dolly.patch
+SLOP CWD /tmp xz -dc mousepad.tar.xz | tar -xf -
+SLOP patch -p1 -d /tmp/mousepad-0.7.0 -i /tmp/mousepad-dolly.patch
+SLOP CWD /tmp meson setup mousepad-build mousepad-0.7.0 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+  --datadir=share/mousepad --buildtype=release -Ddefault_library=static --prefer-static -Dgtksourceview4=enabled \
+  -Dpolkit=disabled -Dgspell-plugin=disabled -Dshortcuts-plugin=disabled -Dkeyfile-settings=true \
+  -Dc_link_args=-rdynamic
+# Mousepad ignores a file's changes for this long after it saves, so as not to
+# take its own for another program's. GLib watches a file by reading its
+# state every five seconds here, where no kernel reports changes: upstream's
+# half second would ask to reload after every save. The install compiles this
+# override with the schema.
+FILE /usr/share/mousepad/glib-2.0/schemas/10_dolly.gschema.override
+    [org.xfce.mousepad.preferences.file]
+    monitor-disabling-timer=6000
+SLOP meson compile -C /tmp/mousepad-build && meson install --no-rebuild -C /tmp/mousepad-build
+SLOP mousepad --version | grep -q 'Mousepad 0.7.0'
+
+SLOP mkdir -p /usr/share/applications /usr/share/licenses/mousepad
+SLOP cp /usr/share/mousepad/applications/org.xfce.mousepad.desktop /usr/share/applications/
+SLOP CWD /usr/share/mousepad/icons/hicolor for size in 16x16 48x48 128x128 scalable; do \
+  mkdir -p /usr/share/icons/hicolor/$size/apps && cp $size/apps/org.xfce.mousepad.* /usr/share/icons/hicolor/$size/apps/; done
+SLOP cp /tmp/mousepad-0.7.0/COPYING /usr/share/licenses/mousepad/COPYING
+
+EXPORTS TOOL mousepad
+FILE /usr/share/mousepad/glib-2.0/schemas/gschemas.compiled
+FILE /usr/share/applications/org.xfce.mousepad.desktop
+FOLDER /usr/share/icons/hicolor/16x16/apps
+FOLDER /usr/share/icons/hicolor/48x48/apps
+FOLDER /usr/share/icons/hicolor/128x128/apps
+FOLDER /usr/share/icons/hicolor/scalable/apps
+# GtkSourceView's language definitions and style schemes, read as it starts.
+FOLDER /usr/share/gtksourceview-4
+FILE /usr/share/licenses/mousepad/COPYING
+FILE /usr/share/licenses/gtksourceview4/COPYING
+FILE /usr/share/licenses/libxml2/Copyright
+FILE /usr/share/man/cat1/mousepad.1
+    mousepad: Mousepad 0.7, Xfce's text editor, built inside Dolly from
+    upstream's release, for an X server (x11-desktop starts one).
+    
+      mousepad                 an empty document
+      mousepad FILE...         the files, each in a tab
+      mousepad --preferences   its preferences
+      mousepad --help          the options
+    
+    Ctrl+O opens a file, Ctrl+S saves, Ctrl+F searches; View > Color Scheme
+    and Document > Filetype choose the highlighting. Settings are kept in
+    ~/.config/Mousepad/settings.conf. No spell checking or shortcut editor.
+    Upstream's documentation: https://docs.xfce.org/apps/mousepad/start

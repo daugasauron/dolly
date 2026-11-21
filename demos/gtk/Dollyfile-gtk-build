@@ -62,12 +62,14 @@ SOURCE /dist/static/gtk/fontconfig-dolly.patch af0db174251c4d6b1be7800c7c802dac3
 SOURCE /dist/static/gtk/cairo-1.18.6.tar.xz 1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4 /tmp/gtk/cairo.tar.xz
 SOURCE /dist/static/gtk/graphene-1.10.8.tar.xz a37bb0e78a419dcbeaa9c7027bcff52f5ec2367c25ec859da31dfde2928f279a /tmp/gtk/graphene.tar.xz
 SOURCE /dist/static/gtk/gdk-pixbuf-2.44.8.tar.xz 919f529512961a12e81cd4b4b466a48c3933469e7f9a310c6513cd4fb252ba3c /tmp/gtk/gdk-pixbuf.tar.xz
+SOURCE /dist/static/gtk/gdk-pixbuf-dolly.patch 21b128d55e0670e5e0cc9f09ce20b7293ace3dcb4bc023345fe88d6a36dd56c7 /tmp/gtk/gdk-pixbuf-dolly.patch
 SOURCE /dist/static/gtk/pango-1.58.2.tar.xz 342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a /tmp/gtk/pango.tar.xz
 SOURCE /dist/static/gtk/gtk-4.24.1.tar.xz e98abe720e16129c8c0f50761dee0a2e9ae2478055e31018f6cf977fcf6513e9 /tmp/gtk/gtk.tar.xz
 SOURCE /dist/static/gtk/gtk-dolly.patch 7fbb4f8428b26569454e2958144447a294c29c15545362c69c178e7baec1d71b /tmp/gtk/gtk-dolly.patch
 SLOP CWD /tmp/gtk for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
 SLOP patch -p1 -d /tmp/gtk/fontconfig-2.18.3 -i /tmp/gtk/fontconfig-dolly.patch
 SLOP patch -p1 -d /tmp/gtk/gtk-4.24.1 -i /tmp/gtk/gtk-dolly.patch
+SLOP patch -p1 -d /tmp/gtk/gdk-pixbuf-2.44.8 -i /tmp/gtk/gdk-pixbuf-dolly.patch
 
 # The fonts and their shaping, over the FreeType package: FriBidi (whose table generators hold
 # more static data than cc's 16 MiB of initial memory), HarfBuzz and fontconfig.
@@ -93,11 +95,14 @@ SLOP CWD /tmp/gtk meson setup build-graphene graphene-1.10.8 --wrap-mode=nodownl
   -Dinstalled_tests=false -Dgobject_types=true -Dsse2=false -Darm_neon=false -Dgcc_vector=false
 SLOP meson compile -C /tmp/gtk/build-graphene && meson install --no-rebuild -C /tmp/gtk/build-graphene
 
-# gdk-pixbuf with its PNG and JPEG loaders built in (no glycin, which is Rust's
-# processes, and no MIME sniffing database), pango, and GTK with its X11
+# gdk-pixbuf with its PNG, JPEG and XPM loaders built in (no glycin, which is
+# Rust's processes, and no MIME sniffing database) and, by
+# gdk-pixbuf-dolly.patch, an SVG loader where the program links one: its
+# loaders are modules otherwise, which no program here loads. Pango, and GTK with its X11
 # backend alone; GTK's library is built static (gtk-dolly.patch).
 SLOP CWD /tmp/gtk meson setup build-pixbuf gdk-pixbuf-2.44.8 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Dpng=enabled -Djpeg=enabled \
-  -Dtiff=disabled -Dgif=disabled -Dglycin=disabled -Dothers=disabled -Dbuiltin_loaders=png,jpeg \
+  -Dtiff=disabled -Dgif=disabled -Dglycin=disabled -Dothers=disabled -Dlegacy_xpm=enabled \
+  -Dbuiltin_loaders=png,jpeg,xpm \
   -Dintrospection=disabled -Dman=false -Dtests=false -Dinstalled_tests=false -Dthumbnailer=disabled \
   -Dgtk_doc=false -Dgio_sniffing=false
 SLOP meson compile -C /tmp/gtk/build-pixbuf && meson install --no-rebuild -C /tmp/gtk/build-pixbuf

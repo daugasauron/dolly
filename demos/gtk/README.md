@@ -9,7 +9,16 @@ upstream release.
 - `pcre2`: PCRE2's 8-bit library, GLib's regular expressions.
 - `glib`: GLib, GObject and GIO, with their tools.
 - `libepoxy`: libepoxy, the OpenGL function pointer dispatch, with EGL and GLX, a library for programs the `cc` package builds, by upstream's Meson; it brings the `x11-libs` and `mesa` packages its pkg-config file requires, and no compiler.
-- `gtk-build`: A build stage: GTK 4 with its X11 backend and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf, graphene, libepoxy and the rest), as static libraries.
+- `gtk-build`: A build stage: GTK 4 with its X11 backend and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf with its PNG, JPEG and XPM loaders, graphene, libepoxy and the rest), as static libraries.
+- `gtk3`: GTK 3 with its X11 backend and ATK, static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
+- `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
+- `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; it brings `adwaita-icon-theme-legacy` and `shared-mime-info`, and a package of a GTK program installs it.
+- `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons, PNG pictures of actions, places, file types and devices: the icon theme of GTK 3 programs.
+- `desktop-file-utils`: `update-desktop-database`, which writes the cache from which GIO learns the programs that open a type of file, with `desktop-file-validate` and `desktop-file-install`; a desktop runs it after it installs a program.
+- `libhandy`: libhandy, GNOME's adaptive widgets for GTK 3, a static library for GTK 3 programs the `gtk-build` toolchain builds.
+- `librsvg2.40`: librsvg 2.40, the last written in C, with libcroco: gdk-pixbuf's SVG loader, which a GTK 3 program links through the `gtk3` package.
+- `urw-base35-fonts`: URW's base 35 fonts, of the widths of Helvetica, Times, Courier, Symbol and Zapf Dingbats, with fontconfig's names for them: what Poppler draws a PDF document's unembedded text in.
+- `shared-mime-info`: freedesktop.org's database of file types, compiled, with `update-mime-database`: how GIO names a file's type.
 
 ## Use
 
@@ -40,4 +49,45 @@ for libffi.
   with an `#error`; [`gtk-dolly.patch`](gtk-dolly.patch) builds GTK's library
   as the build's default library asks, static here, where upstream always
   builds it shared (every package exports static libraries).
+- gdk-pixbuf loads a picture's format from a module, and a static program
+  loads none: PNG, JPEG and XPM are built in, and
+  [`gdk-pixbuf-dolly.patch`](gdk-pixbuf-dolly.patch) takes an SVG loader
+  where the program links one. That loader is
+  [`librsvg2.40`](Dollyfile-librsvg2.40), the last librsvg written in C (2.40.21,
+  with libcroco): today's librsvg is Rust, and gdk-pixbuf's own newer loader,
+  glycin, runs each format in a sandboxed process. GTK 3 draws its check and
+  radio marks and every symbolic icon from SVG, recoloured through XInclude
+  and CSS, which a smaller SVG reader does not do. The `gtk3` package's
+  pkg-config file names the loader, so a GTK 3 program holds it; a GTK 4
+  program (Ghostty) has to name it itself
+  (`-Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2`).
 - [`Dollyfile-libepoxy`](Dollyfile-libepoxy): libepoxy by its Meson build, as GTK built it.
+- [`Dollyfile-gtk3`](Dollyfile-gtk3): ATK, the stub library alone of
+  at-spi2-core, and GTK 3 by their Meson builds, with the input methods built
+  in. [`gtk3-dolly.patch`](gtk3-dolly.patch) leaves out the accessibility
+  bridge, which GTK's X11 backend always links and which speaks D-Bus: Dolly
+  has no bus, and the query of GIO modules after the install, whose tool the
+  `glib` package has not. Until the seed's libc takes `AT_NO_AUTOMOUNT`
+  ([task](../../tasks/20261121-055631-statx-automount/TASK.md)) the package
+  wraps `statx` for the programs that link it. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
+  its library as the default library, static, where upstream builds it shared.
+- [`Dollyfile-gtk-runtime`](Dollyfile-gtk-runtime): the files a static link
+  leaves out, once for every GTK program
+  ([applications](../gtk-apps/README.md)). GLib reads one compiled file of
+  schemas per data directory, so it holds GTK's alone; a program with its own
+  compiles them into a directory of its own.
+- fontconfig's configuration (`gtk-runtime`) reads `/etc/fonts/conf.d`, where
+  [`urw-base35-fonts`](Dollyfile-urw-base35-fonts) names its fonts for the
+  PostScript families they stand in for, and ends every family list with the
+  terminal's font: a family the image has no font for (GTK's `Sans`) stays
+  that font when a package adds fonts.
+- [`Dollyfile-adwaita-icon-theme-legacy`](Dollyfile-adwaita-icon-theme-legacy):
+  GTK 3's own theme, Adwaita, is SVG pictures, whose gdk-pixbuf loader is
+  librsvg, a Rust library; the legacy theme has the same names as PNG. A
+  desktop names it in its GTK settings (`gtk-icon-theme-name = AdwaitaLegacy`
+  in `/etc/gtk-3.0/settings.ini`), where it sets GTK's style: the packages
+  carry no setting or style of their own.
+- [`Dollyfile-shared-mime-info`](Dollyfile-shared-mime-info):
+  `update-mime-database` by one `c++` command, run on upstream's description
+  of the types as written: its Meson merges translations into it with GNU
+  gettext's `msgfmt`, which Dolly has not.

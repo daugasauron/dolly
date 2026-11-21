@@ -1,0 +1,87 @@
+DOLLY 8
+PACKAGE evince
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Evince, GNOME's document viewer, for PDF: from upstream's release by its own
+# Meson over the gtk3, libhandy and poppler packages, for an X server. Evince
+# loads each kind of document from a module; a static program loads none, so
+# evince-dolly.patch links the PDF backend into the program, which looks its
+# entry up in itself (it is linked with -rdynamic, as galculator is), and
+# builds Evince's two libraries as the default library, static. The patch also
+# installs the desktop entry and the backend's description as upstream wrote
+# them (the build merges translations with GNU gettext's msgfmt, which Dolly
+# has not), leaves the icon cache and desktop database to the desktop, and
+# asks pkg-config for zlib, which upstream looks for as a file in directories
+# Dolly's cc does not list.
+# No comics, DjVu, DVI, PostScript, TIFF or XPS, no D-Bus, keyring, spelling,
+# thumbnailer or previewer. Its settings schema is compiled in a data
+# directory of its own, where no other package writes; evince, Dolly's part,
+# names that directory to GLib and runs upstream's program
+# (/usr/libexec/evince).
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/gtk/Dollyfile-libhandy b24bf6222a7b6322df3e328ee55e51a090be263d8c76b4592f6f64bf9686cf84
+USE /demos/gtk-apps/Dollyfile-poppler f020a7237418c9947b25d8fcaeaec2afeea83ddeb66a4749ca1838c5da6bdca1
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 38a025e907559ca82c4a8a4a436b73dfec6c2c902baf93a8d82efb1767b8d37a
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e16ad25aedc0d069f9bdb23e215526770fc0735ccee6d75ccceb44ae835aa38a
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL patch
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk-apps/evince-48.1.tar.xz 7d8b9a6fa3a05d3f5b9048859027688c73a788ff6e923bc3945126884943fa10 /tmp/evince.tar.xz
+SOURCE /dist/static/gtk-apps/evince-dolly.patch be6aa35aad6c2286cfc34503cf1a66bf04bd34dbf298730892c697821496f668 /tmp/evince-dolly.patch
+SLOP CWD /tmp xz -dc evince.tar.xz | tar -xf -
+SLOP patch -p1 -d /tmp/evince-48.1 -i /tmp/evince-dolly.patch
+SLOP CWD /tmp meson setup evince-build evince-48.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib --datadir=share/evince \
+  --buildtype=release -Ddefault_library=static --prefer-static -Dviewer=true -Dpreviewer=false -Dthumbnailer=false \
+  -Dnautilus=false -Dcomics=disabled -Ddjvu=disabled -Ddvi=disabled -Dpdf=enabled -Dps=disabled -Dtiff=disabled \
+  -Dxps=disabled -Dgtk_doc=false -Duser_doc=false -Dintrospection=false -Ddbus=false -Dkeyring=disabled \
+  -Dgtk_unix_print=disabled -Dthumbnail_cache=disabled -Dmultimedia=disabled -Dgspell=disabled \
+  -Dinternal_synctex=true -Dsystemduserunitdir=no
+SLOP meson compile -C /tmp/evince-build && meson install --no-rebuild -C /tmp/evince-build
+
+FILE /tmp/evince-launch.c
+    #include <stdlib.h>
+    #include <unistd.h>
+    int main(int argc, char **argv) {
+      (void)argc;
+      setenv("GSETTINGS_SCHEMA_DIR", "/usr/share/evince/glib-2.0/schemas", 0);
+      execv("/usr/libexec/evince", argv);
+      return 127;
+    }
+SLOP mkdir -p /usr/libexec && mv /usr/bin/evince /usr/libexec/evince && cc -O2 /tmp/evince-launch.c -o /usr/bin/evince
+SLOP evince --version | grep -q 48.1
+
+SLOP mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps /usr/share/licenses/evince
+SLOP cp /usr/share/evince/applications/org.gnome.Evince.desktop /usr/share/applications/ && \
+  cp /usr/share/evince/icons/hicolor/scalable/apps/org.gnome.Evince.svg /usr/share/icons/hicolor/scalable/apps/ && \
+  cp /tmp/evince-48.1/COPYING /usr/share/licenses/evince/ && cp /usr/share/licenses/poppler/COPYING /usr/share/licenses/evince/poppler-COPYING && \
+  cp /usr/share/licenses/libhandy/COPYING /usr/share/licenses/evince/libhandy-COPYING
+
+EXPORTS TOOL evince
+FILE /usr/libexec/evince
+FILE /usr/share/evince/glib-2.0/schemas/gschemas.compiled
+FOLDER /usr/lib/evince
+FILE /usr/share/applications/org.gnome.Evince.desktop
+FILE /usr/share/icons/hicolor/scalable/apps/org.gnome.Evince.svg
+FOLDER /usr/share/licenses/evince
+FILE /usr/share/man/cat1/evince.1
+    evince: Evince 48, GNOME's document viewer, built inside Dolly from
+    upstream's release, for an X server (x11-desktop starts one). It reads
+    PDF, through Poppler.
+    
+      evince FILE.pdf          the document in a window
+      evince --page-label=N    opens at a page
+      evince --help            the options
+    
+    Page Up and Page Down turn pages, Ctrl with + and - zoom, Ctrl+F
+    searches, F9 shows the side pane of thumbnails and the outline. No
+    printing, no other formats, and one process a window.
