@@ -1,0 +1,212 @@
+# Chromium inside Dolly, built there from its release
+
+- STATUS: OPEN
+- PRIORITY: 150
+- TAGS: chromium,port,0.1.9
+
+The owner (2026-11-21): "a serious attempt to try to run chromium inside dolly, everything done
+by the book". By the book: upstream's release at a pin, built inside Dolly by Dolly's compiler and
+build tools, unchanged where upstream has a portable path, the smallest patch where it has none,
+capabilities reported truthfully, no new browser authority.
+
+## State (2026-11-21, 15:00): milestone 1, the measured plan
+
+Done: the plan below, every number in it measured today on `port/chromium` at main `2afb415aa`
+(Chrome 156 headless, the build browser). Nothing is built yet and no file outside this task is
+changed. Left: milestone 2 (stages 0 and 1: GN, then `d8`), then the stages in order. A wall is
+recorded here with its measurement and the smallest contract that would pass it; none is met yet,
+two are in sight (threads a process, the browser stack).
+
+Done when: `headless_shell --single-process --screenshot` draws a page inside Dolly, from sources
+built there, with a browser test in Chromium and Firefox; or the attempt stops at a measured wall
+with the contract that would pass it written here.
+
+## The pin
+
+- Chromium 158.0.8127.36, Linux stable on 2026-11-21 (chromiumdash). The `-lite` release archive:
+  `chromium-158.0.8127.36-lite.tar.xz`, 991,116,980 bytes, SHA-256
+  `8a93030a68231ea046479c47d6b26dfae43becef1b5343cf95f8146109291d6d` (matches upstream's `.hashes`);
+  7.6 GB and 625,604 files unpacked, so it is unpacked per component, never whole.
+- In it: V8 15.8.62.31, GN at `938087829fcb` (`tools/gn`, 218 units), Ninja 1.12.1 named in DEPS.
+  Its build expects clang `llvmorg-24-init-14453-ge063be79` (2026-10-15) and Rust at
+  `8a9dd7abdf01` with Crubit `d757594f`.
+
+## What was measured
+
+### The build graph (GN run natively on the archive's build files)
+
+`gn gen` for Linux, Ozone headless, release, no symbols; `ninja -t commands TARGET`, counted by
+`classify.py`:
+
+| Target | C/C++ units | of generated sources | rustc | Python actions | links |
+|---|---|---|---|---|---|
+| `headless_shell` | 33,085 | 8,771 | 264 | 4,157 | 28 |
+| `d8` as Chromium configures it | 3,144 | 906 | 79 | 134 | 11 |
+| `d8`, V8 alone: no ICU, Perfetto, Temporal (Rust), sandbox or pointer compression | 1,730 | 480 | 0 | 7 | 4 |
+| the same without WebAssembly and the optimizing tiers | 1,627 | 468 | 0 | 7 | 4 |
+
+- `headless_shell` by component: Blink 9,187 (4,064 generated); content, components, services,
+  device, storage 5,872; graphics (Skia, ui, cc, gpu, ANGLE, Dawn, SwiftShader, Vulkan and SPIR-V
+  tools) 5,225; base, abseil, ICU, protobuf, Perfetto, BoringSSL, Mojo and the small libraries
+  3,486; PDFium, TFLite, XNNPACK 3,117; media, WebRTC, codecs 3,045; V8 1,536; net 1,121; rest 496.
+- Upstream's switches do not make it small: with the DevTools front end, Dawn, SwiftShader, Vulkan,
+  VR, AV1 and TFLite switched off where GN accepts it, 32,585 units remain. `--root-target=//headless`
+  still loads `//chrome` (its tests), which asserts on PDF, printing and Safe Browsing being on.
+- The closure's sources are at most 2.8 GB in 197,000 files (the archive's listing, by component).
+- Node runs 404 actions, all for the DevTools front end, and 399 of them remain with
+  `enable_devtools_frontend=false`; 116 edges are validations (`|@`).
+- Rust is not optional: `base` includes generated `*.rs.h` (cxx), `//build/rust/std` asserts a
+  Crubit root, and bindgen (9 actions) needs libclang.
+- V8 runs a new generator, `tools/metagen`: Python that loads libclang through `ctypes` and asks
+  `gn desc` for the flags, at build time. libclang 18 refuses Chromium's flags; it wants the build's
+  own clang.
+
+### Dolly's compile rate
+
+A seeded random sample of ten units from each of eleven components, reduced to each unit's own
+flags (defines, include paths, language, `-O2`; libc++ the toolchain's), compiled natively (zig's
+clang 21, the one C++23 compiler on this machine) and in a session of `llvm-cc` (Dolly's clang 24,
+`4bfd08c2`, 2026-08-19). 89 compile natively; the others include headers a generator writes.
+
+| | units | native CPU s | Dolly CPU s | Dolly wall s | Dolly/native |
+|---|---|---|---|---|---|
+| All that compile in Dolly | 67 of 89 | 0.78 | 1.83 | 1.68 | 2.3 |
+| abseil 10/10, ICU 9/10, Skia 9/9, BoringSSL 10/10, RE2 10/10 | 48 | 0.2 to 1.7 | 0.7 to 3.3 | | 1.9 to 2.7 |
+| net 6/8, url 4/8, base 3/9, zlib 6/10 | 19 | 0.2 to 1.1 | 0.3 to 3.2 | | 1.6 to 5.3 |
+
+- CPU is the browser's process tree, per unit, at load 8 to 18; at load 36 to 48 the same units
+  took 2.60 CPU s (ratio 3.0). All 89 one after another: 154 s; `make -j4` 28 to 45 s; `-j8` 16 to
+  33 s (`nproc` is 4; eight jobs still gain).
+- 67 objects are 745 KB (11 KB each); LLVM's were 79 KB each.
+- The sample is light: a unit that needs generated headers (Blink, most of V8) is not in it. V8's
+  two that compiled natively took 1.4 and 3.5 s, and those that failed had run 4 to 5 s before.
+  LLVM's round is the heavier bound: 2,559 units in 2,581 s at four jobs.
+- Python starts in 0.06 s (0.31 s with `json`, `argparse`, `subprocess`); 50 `subprocess.run` take
+  0.48 s. Extracting 10,752 files (22 MB gzip) takes 11 s.
+- **None of the 22 failures is the compiler's age.** Ten: `base/synchronization/lock_subtle.h`
+  has no `YieldProcessor()` for the architecture. Three: Perfetto, "OS not supported". Two: V8,
+  "Host architecture was not detected". One each: double-conversion's target, PartitionAlloc's
+  freelist entry (a static assertion on the bucket size), `base/debug/dwarf_line_no.cc` (ELF's
+  `Shdr`). Four: zlib's x86 files, which GN chose for the native target.
+- The driver refuses `-frtti` with status 64 (it knows `-fno-rtti`); ICU's ten units compile
+  without the flag. A line for the toolchain's flags, not a change to the driver.
+
+### What the interface gives (probe programs, in the same session)
+
+| Asked | Answer |
+|---|---|
+| two `MAP_SHARED` mappings of one file, in one process | not one memory (as `docs/process-model.md` says) |
+| `shm_open`; `memfd_create` | `ENOENT`; declared and undefined at the link |
+| `munmap` of a mapping's tail | `EINVAL` |
+| `mmap` 4 GiB `PROT_NONE`; 1 MiB, then `mprotect` and `MADV_DONTNEED` | `ENOMEM`; works |
+| `mmap` with `PROT_EXEC` | `ENOTSUP` |
+| `socketpair(AF_UNIX, SOCK_STREAM)` with `-ldolly-sockets`; `poll` on it | works |
+| `sendmsg` with `SCM_RIGHTS`; `SOCK_SEQPACKET` | `ENOTSUP`; `EPROTOTYPE` |
+| `socket(AF_INET)`, stream and datagram | `EAFNOSUPPORT` |
+| `epoll_create1`; `eventfd`, `timerfd`, `inotify` | `ENOSYS`; no header |
+| `fork`; `posix_spawn` | `ENOSYS`; works |
+| threads in one process | 31 beside the first, then refused |
+| `sigaltstack`; the thread CPU clock | `ENOSYS`; `EINVAL` |
+| processors; page size; `ctypes` in Python | 4; 65,536; works |
+
+Native Chrome 156, headless, one page, 16 processors: 28 threads in the browser process, 28 in
+the GPU process, 15 in the network service, 12 to 23 in a renderer. (Chrome itself crashes with
+`--single-process`; `headless_shell` and `content_shell` are what upstream runs so.)
+
+### Upstream's own position on WebAssembly
+
+- `build/build_config.h` takes `__wasm__` for `OS_ASMJS`, 32 bits. `base/BUILD.gn` asserts
+  `!is_wasm`: "base must not be built in most wasm toolchains". The wasm toolchain
+  (`build/toolchain/wasm`) is Emscripten's, secondary, "NOT to be used to build any Chromium code".
+- `v8/include/v8config.h` knows ten host architectures and no WebAssembly; it allows an arm64
+  target on an arm64 or x64 host only. V8 has a platform file an operating system
+  (`platform-fuchsia.cc`, `-zos`, `-starboard`, `-aix`, `-qnx`, …).
+- GN's `build/gen.py` has a list of fourteen platforms; `src/util/build_config.h` ends in
+  "Please add support for your platform".
+
+So Chromium has no portable path to an unknown POSIX system: every layer is a list of systems.
+The by-the-book port is one more entry in each list, as Fuchsia, AIX, z/OS and Serenity are:
+`target_os = "dolly"`, `current_cpu = "wasm64"`, a GN toolchain whose `cc`, `cxx` and `ar` are
+Dolly's, and a platform file where upstream has one a system. Never Linux, never Emscripten.
+
+## The hard problems, each with its decision
+
+1. **V8 has no code generator for this host.** Measured: the header refuses the host, and no
+   configuration is without `mksnapshot`'s machine-code builtins (the jitless build above still
+   compiles 1,627 units, the compiler among them). Decision: V8 for arm64 on its own simulator,
+   `--jitless` first: the simulator is C++, V8's bots run it, and wasm64 is the 64-bit
+   little-endian host it assumes. The patch: the host in `v8config.h`, `platform-dolly.cc` (aligned
+   allocation without `munmap` of a part, no reservation of a cage: pointer compression and the
+   sandbox are upstream's switches, off), and the embedded builtins written as data, since a Wasm
+   object's code section takes no raw bytes. `PROT_EXEC` is refused, which jitless never asks for.
+   Not measured: the simulator's speed. A native simulator `d8` was started for it and stopped at
+   metagen's libclang; stage 1 measures it in Dolly, where it matters. `metagen` needs libclang of
+   Dolly's clang as a module Python loads: Clang's libraries are in `llvm-build`, its C API
+   (`libclang`) is not built there; building it and loading it through `dso@0` is stage 1's first
+   question.
+2. **Processes.** Processes share no memory here, `fork` does not exist, and a descriptor cannot
+   be sent. Decision: one process, upstream's `--single-process` with the GPU and network services
+   in it; never the zygote or the sandbox. Shared memory inside the one process: a Dolly
+   `platform_shared_memory_region` in base (upstream has one a system) whose regions are heap
+   blocks found by descriptor, since two mappings of a file are two memories. base's I/O message
+   pump: a `poll` pump, as Fuchsia, kqueue and epoll have theirs (no `epoll`, no `eventfd`).
+   In sight: threads. One process is given 32; Chrome's four kinds of process hold 83 to 94
+   between them on 16 processors. `headless_shell` in Dolly sees four; stage 8 counts. The number
+   is the browser host's own (`docs/process-model.md`), so the contract would be that number.
+3. **Drawing.** Ozone's headless platform and the software compositor (`--disable-gpu`), Skia on
+   the CPU: nine of nine sampled Skia units compile unchanged. SwiftShader is out: it compiles
+   shaders to machine code. Then Ozone's X11 platform on Dolly's X libraries, and the GPU through
+   Dawn or ANGLE on `gpu@0`, decided after stage 8.
+4. **Network.** `AF_INET` is refused, as designed. `net` is built for what content needs of it
+   (URLs, HTTP, cookies, cache) and reaches no socket. `file:` and `data:` first; then a
+   `URLLoaderFactory` in the embedder that asks `http@0`, the one broker. No WebSocket, WebRTC or
+   QUIC; TLS is the browser's. No new authority.
+5. **The build.**
+   - GN: C++23, 218 units, 315 CPU s natively; `dolly` added to its two lists.
+   - Ninja: Samurai, Dolly's `ninja`, plans V8's whole graph (1,680 edges) and stops at the first
+     validation of `headless_shell`'s. Decision: Samurai through stage 1, then upstream Ninja
+     1.12.1 as a package of its own.
+   - Clang: Dolly's is eight weeks older than Chromium's and no sampled unit showed it.
+   - Rust: Dolly builds 1.98.1; Chromium wants a nightly and Crubit, which links rustc's
+     internals and Clang's. Unmeasured; stage 2 starts with it, because base needs it.
+   - Node: Dolly has Janis on QuickJS, not Node. The 399 actions build the DevTools front end,
+     which `headless_shell` serves and no page needs; the switch leaves them in the graph. Undecided
+     until stage 8: its targets taken out of `headless_shell`'s dependencies by a patch, or run.
+   - Size: an image imports at most 2 GiB and 100,000 paths, a build slot is 6 GB, the kernel's
+     memory 8 GiB. So a stage unpacks one component's sources, builds, and keeps archives,
+     generated headers and the headers the next stages include. Blink is three stages.
+   - The program: an executable may be 512 MiB. Dolly's compiler is 96 MB, the Godot editor
+     182 MB; `headless_shell` is some thirteen times the compiler's units. Measured at stage 8;
+     what does not fit is left out by upstream's switches first.
+
+## The order, with what proves each stage
+
+Time is the image build at four jobs: units × 1.8 to 4 CPU s (the sample, LLVM's round), over the
+3.4 measured for four jobs, plus LLVM's seven minutes a stage for unpacking and the snapshot.
+
+| | Stage (images in `demos/chromium/`) | Units | Time | Kept | Proof |
+|---|---|---|---|---|---|
+| 0 | `gn`, package; later `ninja-upstream` | 218; 50 | 10 min | 5 MB | `gn gen` and `ninja` build a two-file project in Dolly |
+| 1 | `v8`: torque, mksnapshot, `d8` | 1,560 | 0.5 to 1.5 h | 0.3 GB | `d8 --jitless -e 'print([1,2,3].map(x => x * 2))'`; a benchmark against QuickJS |
+| 2 | `chromium-base`: Rust's part, base, abseil, ICU, zlib, protobuf, Perfetto, BoringSSL, url, Mojo, ipcz | 3,486 | 1 to 2 h | 0.5 GB | a program on `base::RunLoop`, the thread pool, a Mojo pipe and a shared region |
+| 3 | `chromium-skia`: Skia and its codecs, FreeType, HarfBuzz, `ui/gfx` | about 1,700 | 0.5 to 1 h | 0.3 GB | text and a gradient rastered on the CPU to a PNG |
+| 4 | `chromium-net` | 1,121 | 0.5 h | 0.2 GB | a `URLRequest` for a `data:` and a `file:` URL |
+| 5 | `chromium-gfx`: ui, cc, viz, gpu's software path; ANGLE, Dawn, SwiftShader, Vulkan left out | about 2,000 | 0.5 to 1 h | 0.4 GB | a compositor frame of two layers to a PNG |
+| 6 | `chromium-media`, `chromium-pdf`: what content links, each by upstream's switch or whole | 6,162 | 1.5 to 3 h | 1 GB | they link |
+| 7 | `chromium-blink-platform`, `-core`, `-modules` | 9,187 | 2 to 4 h | 1.5 GB | Blink's `blink_platform_unittests` subset for text shaping |
+| 8 | `chromium`: content, components, services, headless; the link | 5,872 | 1.5 to 3 h | 1 GB | `headless_shell --single-process --screenshot=page.png file:///page.html` |
+| 9 | the page on the X server; `http:` through the broker; the GPU | | | | a page in a window; `https://example.com` drawn |
+
+All of it: 33,085 units, 9 to 20 hours of image builds (the arithmetic gives 7 to 14; the sample
+is light, and Rust and the 4,157 actions are not in it), about 5 GB of images and 3 GB of staged
+sources beside the 1 GB archive; the first two stages are an afternoon. Stage 1's measured time
+replaces the range for the heavy components.
+
+## Evidence (this machine, `work/chromium/build/chromium-evidence/`)
+
+- `dl/`: the archive and its hashes. `src/`: build files, and the sources of V8, base, Skia, net
+  and the small libraries. `src/out/h`, `src/out/v8mid`: the generated Ninja files.
+- `bin/classify.py`, `sample.py`, `measure.mjs`, `analyze.py`, `probe.c`, `probe2.c`: the counts,
+  the sample, the session that compiled it, and the probes. `sample/dolly-idle.json`,
+  `dolly.json` (loaded machine), `dolly-icu.json`, `probe-only.json`: the results.
+- `hs-commands.txt`, `d8-*-commands.txt`, `lean-commands.txt`: the command lists counted.
