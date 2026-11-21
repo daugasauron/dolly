@@ -1,4 +1,4 @@
-// Mousepad, galculator, GPicView, PCManFM, Emacs and Evince on x11-desktop:
+// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince and mtPaint on x11-desktop:
 // amy installs them from xterm's shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
@@ -8,6 +8,7 @@
 // a key. PCManFM shows a directory, starts Mousepad for its text file at a
 // double click and makes a directory. Emacs's GTK window edits and saves a
 // file. Evince shows a PDF document's page and makes it smaller at a key.
+// mtPaint paints a line at a drag and saves the picture as PNG.
 // The shell then ends the server, and the terminal's shell reads the files,
 // finds the directory and has Poppler's tools read the document.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
@@ -29,6 +30,8 @@ const manager = { place: [900, 360], inside: [1120, 560, 380, 200], file: [1105,
 const launched = { place: [560, 640], inside: [570, 700, 300, 150] };
 // word is where Evince draws the page's one word, at the size it opens the page with.
 const reader = { place: [960, 250], inside: [980, 620, 400, 150], word: [1000, 400, 320, 160] };
+// mtPaint's window goes over the calculator's; stroke is a line across its canvas, which is black.
+const painter = { place: [560, 30], inside: [580, 80, 400, 60], stroke: [700, 200, 900, 300] };
 // Emacs's window covers the top of xterm's: line is the first line of its buffer, below the tool bar.
 const emacs = { place: [40, 30], inside: [60, 110, 300, 150], line: [340, 123] };
 // A PDF document of one page with one word; Poppler rebuilds the cross-reference table it leaves out.
@@ -107,7 +110,7 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   let appears = await placed(page, calculator, "galculator");
   const started = performance.now();
   await type(page, writeCommand("/tmp/page.pdf", pdf) + "\n");
-  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -234,13 +237,46 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
     async () => `Evince's word is ${await inked()} pixels after Ctrl+minus, ${large} before`);
   await page.screenshot({ path: `${evidence}${browser}-evince.png` });
 
+  // mtPaint: F4 takes the paint tool, a drag draws a line in the first colour, red, and Ctrl+S
+  // asks for a name in a window of its own at the screen's corner and saves the picture there.
+  await toShell();
+  appears = await placed(page, painter, "mtPaint");
+  await type(page, "mtpaint &\n");
+  await appears();
+  const [fromX, fromY, toX, toY] = painter.stroke;
+  await page.mouse.move(...await at(page, fromX, fromY));
+  await delay(500);
+  await page.keyboard.press("F4");
+  await delay(500);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) {
+    await page.mouse.move(...await at(page, fromX + (toX - fromX) * step / 10, fromY + (toY - fromY) * step / 10));
+    await delay(50);
+  }
+  await page.mouse.up();
+  const red = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) count++;
+    return count;
+  }, [fromX - 10, fromY - 10, toX - fromX + 20, toY - fromY + 20]); };
+  await until(async () => await red() > 100, 40, async () => `mtPaint's stroke is ${await red()} red pixels`);
+  const corner = [0, 0, 70, 22], withoutPicker = (await region(page, corner)).digest;
+  await page.keyboard.press("Control+KeyS");
+  await until(async () => (await region(page, corner)).digest !== withoutPicker, 80, () => "mtPaint asked for no file name");
+  await delay(1000);
+  await type(page, "paint.png\n");
+  await until(async () => (await region(page, corner)).digest === withoutPicker, 80, () => "mtPaint's file window stayed");
+  await page.screenshot({ path: `${evidence}${browser}-mtpaint.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("grep -qx 'dolly 42' /tmp/files/note.txt && test -d /tmp/files/made && grep -qx 'dolly emacs' /tmp/files/emacs.txt");
-  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs mtpaint; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("od -A n -t x1 -N 4 /home/dolly/paint.png | grep -q '89 *50 *4e *47'");
   // Poppler's tools read the page's word and draw the page.
   await run("amy install poppler > /tmp/amy-poppler 2>&1 && pdftotext /tmp/page.pdf - | grep -q Dolly && " +
     "pdftoppm -png -r 72 /tmp/page.pdf /tmp/page && test -s /tmp/page-1.png");
-  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince; do test -s /usr/share/applications/$name.desktop || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

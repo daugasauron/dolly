@@ -9,12 +9,12 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 20:45)
+## State (2026-11-21, 22:00)
 
-Done: GTK 3 as a package and six applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and seven applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
 viewer), PCManFM (file manager, which starts the others for a file's type), Emacs's GTK build
-(`emacs-gtk`) and Evince (document viewer, PDF through Poppler). `poppler` (its tools), `urw-base35-fonts`,
+(`emacs-gtk`), Evince (document viewer, PDF through Poppler) and mtPaint (image editor). `poppler` (its tools), `urw-base35-fonts`,
 `desktop-file-utils`, `librsvg2.40`, `libhandy`, `adwaita-icon-theme-legacy` and
 `shared-mime-info` are packages. gdk-pixbuf reads PNG, JPEG, XPM and, in GTK 3 programs, SVG.
 `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium and Firefox.
@@ -205,6 +205,13 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   files also make the URW fonts sans-serif, serif and monospace; they are not installed, and
   `gtk-runtime`'s configuration appends the terminal's font to every family list, so the
   windows' text is unchanged (compared in the test's screenshots).
+- mtPaint (2026-11-21) relies on common symbols: its headers define some 300 variables in
+  every file, and upstream's configure passes `-fcommon` to GCC 10 and clang 11 or later.
+  Dolly's cc refuses `-fcommon` (wasm has no common symbols). `--allow-multiple-definition`
+  alone links, and keeps the first definition met, a zero one: `can_zoom`, 1 in `canvas.c`,
+  was 0, and the zoom box divided by it ("divide by zero" at start). The recipe turns the
+  headers' definitions into declarations with sed and links one file of the unchanged
+  headers last. Built in under two minutes; the binary is 22.7 MB.
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package
@@ -219,6 +226,8 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 - `ee545424e`: where the clipboard stops; the licence document.
 - `5dfd5d46a`: PCManFM with libfm and menu-cache, adwaita-icon-theme-legacy, shared-mime-info.
 - `6f748c7dd`: Emacs's GTK build, desktop-file-utils, the root warnings gone.
-- gdk-pixbuf's XPM and SVG loaders, `-rdynamic`, Poppler and Evince: this commit.
+- `bc5b960f1`: gdk-pixbuf's XPM and SVG loaders, `-rdynamic`, Poppler and Evince.
+- `c6b210f65`: `urw-base35-fonts`; GLib's file monitors read.
+- mtPaint: this commit.
 
 ## Next

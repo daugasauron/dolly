@@ -34,3 +34,6 @@ if has_image evince; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh evince)" gtk-apps/evince-48.1.tar.xz
   copy_static demos/gtk-apps/evince-dolly.patch gtk-apps/evince-dolly.patch
 fi
+if has_image mtpaint; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh mtpaint)" gtk-apps/mtpaint-8304376e.tar.gz
+fi

@@ -13,6 +13,7 @@ its desktop entry and icon.
 - `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.
 - `evince`: Evince, GNOME's document viewer, for PDF documents, a package; it needs an X server.
 - `poppler`: Poppler, the PDF library, with its tools: `pdftoppm`, `pdftocairo`, `pdftotext`, `pdfinfo` and the rest.
+- `mtpaint`: mtPaint, a painting program for pixel art and photographs, with layers, palettes and effects, a package; it needs an X server.
 - `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
 Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk evince`,
@@ -111,6 +112,9 @@ GPicView.
   drawn in URW's fonts of those widths (`urw-base35-fonts`, which `evince`
   and `poppler` install); text in another font it does not embed is drawn in
   the terminal's font.
+- mtPaint's file window takes a name within the directory it shows; its
+  "File Actions", which start other programs by fork, do nothing here, and it
+  has no JPEG 2000, WebP or colour management (libraries the image lacks).
 - No translations (the builds have no gettext), no printing (GTK loads its
   print backends as modules, which a static program has not), no spell
   checking, and no D-Bus: a second `mousepad` is a second process.
