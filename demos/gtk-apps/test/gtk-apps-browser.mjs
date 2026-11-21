@@ -1,4 +1,4 @@
-// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince, mtPaint and Geany on x11-desktop:
+// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince, mtPaint, Geany and NetSurf on x11-desktop:
 // amy installs them from xterm's shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
@@ -9,12 +9,15 @@
 // double click and makes a directory. Emacs's GTK window edits and saves a
 // file. Evince shows a PDF document's page and makes it smaller at a key.
 // mtPaint paints a line at a drag and saves the picture as PNG. Geany builds
-// a C file with Dolly's compiler and learns that the build ended.
+// a C file with Dolly's compiler and learns that the build ended. NetSurf
+// fetches a page of this test's server with its style sheet and pictures
+// through the HTTP broker, and shows its error page for a refused address.
 // The shell then ends the server, and the terminal's shell reads the files,
 // finds the directory and has Poppler's tools read the document.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
+import assert from "node:assert/strict";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay, writeCommand } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/gtk-apps-evidence/", import.meta.url).pathname;
@@ -36,6 +39,8 @@ const painter = { place: [560, 30], inside: [580, 80, 400, 60], stroke: [700, 20
 // Geany's window goes over mtPaint's; inside is its editor, and ended the second line of its
 // compiler messages, where it writes in blue that the build succeeded once the compiler has ended.
 const ide = { place: [560, 30], inside: [860, 220, 400, 180], ended: [650, 512, 500, 16] };
+// NetSurf's window is the largest; inside is the page below its tool bar.
+const web = { place: [560, 30], inside: [580, 620, 400, 100] };
 // Emacs's window covers the top of xterm's: line is the first line of its buffer, below the tool bar.
 const emacs = { place: [40, 30], inside: [60, 110, 300, 150], line: [340, 123] };
 // A PDF document of one page with one word; Poppler rebuilds the cross-reference table it leaves out.
@@ -72,7 +77,7 @@ async function until(condition, tries, failure) {
 // Where the page shows the middle of the X frame's pixel (x, y).
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
+const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal", ":": "Semicolon", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -99,9 +104,31 @@ async function placed(page, { place, inside }, name) {
   };
 }
 
-for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop", timeout: 900_000, browser }, async ({ open }) => {
+// NetSurf's pages are the Wine demo's fixtures (demos/wine/test/fixtures/netsurf), each request noted.
+const requests = [];
+async function serveFixtures(request, response, path, headers) {
+  const [, name, kind] = path.match(/^\/fixture\/netsurf\/([a-z]+\.(html|css|png|jpg))$/) ?? [];
+  if (!name) return false;
+  requests.push(`${request.method} ${name}`);
+  response.writeHead(200, { ...headers, "content-type": { html: "text/html", css: "text/css", png: "image/png", jpg: "image/jpeg" }[kind] });
+  response.end(await readFile(new URL(`../../wine/test/fixtures/netsurf/${name}`, import.meta.url)));
+  return true;
+}
+// How many pixels of the frame are near a colour.
+const coloured = async (page, colour, tolerance = 0) => { await snapshotDisplay(page); return page.evaluate(([[r, g, b], tolerance]) => {
+  const data = displaySnapshot.getContext("2d").getImageData(0, 0, displaySnapshot.width, displaySnapshot.height).data;
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.abs(data[i] - r) <= tolerance && Math.abs(data[i + 1] - g) <= tolerance && Math.abs(data[i + 2] - b) <= tolerance) count++;
+  }
+  return count;
+}, [colour, tolerance]); };
+
+for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop", timeout: 900_000, browser, server: { handle: serveFixtures } }, async ({ open, server }) => {
   await mkdir(evidence, { recursive: true });
-  const { page, run, prompt } = await open({ prompt: null, policy: { rules: [] } });
+  // The HTTP policy admits the fixtures alone: every other address is refused.
+  const { page, run, prompt } = await open({ prompt: null, policy: { rules: [
+    { origin: server.origin, pathPrefix: "/fixture/netsurf/", methods: ["GET"] }] } });
   await page.waitForFunction(([width, height]) => __dolly.transport.graphicsActive() &&
     document.querySelector("#display").width === width && document.querySelector("#display").height === height,
   [width, height], { timeout: 120_000, polling: 100 });
@@ -116,7 +143,7 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await type(page, writeCommand("/tmp/page.pdf", pdf) + "\n");
   await type(page, "mkdir /tmp/code\n");
   await type(page, writeCommand("/tmp/code/hello.c", 'int puts(const char *);\nint main(void) { return puts("built in geany") < 0; }\n') + "\n");
-  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint geany cc > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint geany cc netsurf > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -293,6 +320,27 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await until(async () => await message() > 30, 240, async () => `Geany wrote no end of its build: ${await message()} blue pixels`);
   await page.screenshot({ path: `${evidence}${browser}-geany.png` });
 
+  // NetSurf fetches a page through libcurl and the HTTP broker and draws it: the style sheet's
+  // two boxes, a PNG and a JPEG. An address the policy refuses ends in NetSurf's error page.
+  await toShell();
+  appears = await placed(page, web, "NetSurf");
+  requests.length = 0;
+  await type(page, `netsurf-gtk ${server.origin}/fixture/netsurf/page.html &\n`);
+  await appears();
+  const blue = [0x20, 0x40, 0xc0], orange = [0xf0, 0x80, 0x20], green = [0x00, 0xa0, 0x40], jpegRed = [0xd0, 0x20, 0x20];
+  await until(async () => await coloured(page, blue) === 12000, 120, async () => `NetSurf's blue box is ${await coloured(page, blue)} pixels`);
+  await until(async () => await coloured(page, orange) === 12000 && await coloured(page, green) === 9600 && await coloured(page, jpegRed, 12) >= 9600, 60,
+    async () => `NetSurf drew ${await coloured(page, orange)} orange, ${await coloured(page, green)} green and ${await coloured(page, jpegRed, 12)} red pixels`);
+  assert.deepEqual([...new Set(requests)].sort(), ["GET green.png", "GET page.html", "GET red.jpg", "GET style.css"]);
+  await page.screenshot({ path: `${evidence}${browser}-netsurf.png` });
+  await page.mouse.move(...await at(page, web.inside[0], web.inside[1]));
+  await delay(300);
+  await page.keyboard.press("Control+KeyL");
+  await delay(500);
+  await type(page, "https://dolly.invalid/\n");
+  await until(async () => await coloured(page, blue) === 0 && await coloured(page, orange) === 0, 120, () => "NetSurf kept the page after a refused address");
+  await page.screenshot({ path: `${evidence}${browser}-netsurf-refused.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
@@ -303,5 +351,5 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   // Poppler's tools read the page's word and draw the page.
   await run("amy install poppler > /tmp/amy-poppler 2>&1 && pdftotext /tmp/page.pdf - | grep -q Dolly && " +
     "pdftoppm -png -r 72 /tmp/page.pdf /tmp/page && test -s /tmp/page-1.png");
-  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint geany; do test -s /usr/share/applications/$name.desktop || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint geany netsurf-gtk; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

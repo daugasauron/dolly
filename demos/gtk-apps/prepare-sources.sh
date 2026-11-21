@@ -41,3 +41,11 @@ if has_image geany; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh geany)" gtk-apps/geany-2.1.0.tar.gz
   copy_static demos/gtk-apps/geany-dolly.patch gtk-apps/geany-dolly.patch
 fi
+if has_image netsurf; then
+  # NetSurf as the Wine demo prepares it, with the GTK front end of the same release beside its Windows one.
+  netsurf_core_dir="$(bash demos/wine/prepare-netsurf.sh)"
+  node scripts/build-source-tar.mjs "${static_dir}/gtk-apps/netsurf-gtk.tar.gz" \
+    "${netsurf_core_dir}" /tmp/netsurf \
+    "$(bash demos/gtk-apps/prepare-netsurf-gtk.sh)" /tmp/netsurf/netsurf/frontends/gtk \
+    demos/wine/programs/netsurf/curl-dolly.h /tmp/netsurf/curl-dolly.h
+fi

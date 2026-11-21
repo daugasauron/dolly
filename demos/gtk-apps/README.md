@@ -14,6 +14,7 @@ its desktop entry and icon.
 - `evince`: Evince, GNOME's document viewer, for PDF documents, a package; it needs an X server.
 - `poppler`: Poppler, the PDF library, with its tools: `pdftoppm`, `pdftocairo`, `pdftotext`, `pdfinfo` and the rest.
 - `geany`: Geany, a programmer's editor with a symbol list and build commands that run Dolly's compilers, a package; it needs an X server.
+- `netsurf`: NetSurf, a web browser (HTML, CSS and images, no JavaScript) in a GTK 3 window, fetching through the HTTP broker, a package; it needs an X server.
 - `mtpaint`: mtPaint, a painting program for pixel art and photographs, with layers, palettes and effects, a package; it needs an X server.
 - `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
@@ -113,6 +114,16 @@ GPicView.
   drawn in URW's fonts of those widths (`urw-base35-fonts`, which `evince`
   and `poppler` install); text in another font it does not embed is drawn in
   the terminal's font.
+- NetSurf is the Wine demo's NetSurf with the GTK front end of the same
+  release ([its notes](../wine/README.md#netsurf) say what fetching through
+  the browser means: simple requests, CORS, redirects, no cookies, `site:/`).
+  [`prepare-netsurf-gtk.sh`](prepare-netsurf-gtk.sh) takes that demo's
+  prepared tree, patch and `curl-dolly.h` and adds the front end; nothing of
+  the release is pinned or patched twice. It draws no SVG (the `librsvg2.40`
+  package has the library for gdk-pixbuf, not its headers) and runs no
+  JavaScript. Besides a page it asks for the site's `favicon.ico` and for its
+  search provider's icon (`www.google.com/favicon.ico`), which a policy of
+  explicit rules refuses with a notice.
 - Geany has no plugins, no terminal tab and no single instance (a second
   `geany` is a second process). Its build commands run through `/bin/sh`
   with Geany's descriptors open, and those for C and C++ name `cc` and `c++`
