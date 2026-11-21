@@ -89,17 +89,23 @@ try {
       assert.deepEqual(requested.splice(0).map(path => path.replace(/\/$/, "")), ["/fixture/marketdata/v1/options/chain/AAPL"]);
       await click(844, 18);  // Fit
       await coloured([64, 156, 255]);
-      // Stop, and Fit again: the first fit's lines go, the second's come.
-      await click(844, 18);
-      await delay(1000);
-      await click(844, 18);
+      // Start over: the first fit's lines go, the second's come.
+      await click(920, 18);
       await coloured([64, 156, 255], false);
       await coloured([64, 156, 255]);
-      // A row of the Quotes tab clicked: the fit's next reports hedge that contract.
-      await click(322, 57);
-      await click(400, 150);
+      // A contract clicked in a plot of the Chain tab and another in a row of the Table tab:
+      // both are selected, and the fit's next reports hedge those two.
+      await click(300, 420);
+      await click(77, 92);
+      await click(400, 260);
       await delay(200_000);
-      // Ctrl+C, the fit running: dh-gui and its dh-fit end, and the shell is in front.
+      // Pause: the fit stops at its next report, and a third contract selected then is
+      // hedged from that report without another iteration.
+      await click(851, 18);
+      await delay(15_000);
+      await click(400, 400);
+      await delay(5_000);
+      // Ctrl+C, the fit paused: dh-gui and its dh-fit end, and the shell is in front.
       await page.keyboard.press("Control+C");
       await page.waitForFunction(() => !__dolly.transport.graphicsActive(), null, { timeout: 30_000 });
       await page.evaluate(([source, flags]) => __dolly.waitForInteractiveTerminal(new RegExp(source, flags), "terminal prompt", 0), [shellPrompt.source, shellPrompt.flags]);
@@ -127,9 +133,10 @@ try {
         assert.ok(Math.abs(forward - 1) < 0.004, `${name}: forward ${forward}`);
         assert.ok(Math.abs(deviation / (volatility / Math.sqrt(252)) - 1) < 0.12, `${name}: a day's deviation ${deviation}`);
       }
-      const shown = (await run("cat /tmp/dh/chain.txt.shown; echo; awk '/^DH residual/ { before = last; last = $3 } END { print before; print last }' /tmp/dh/fit.out"))
-        .split("\n").map(line => line.trim()).filter(line => /^\d+$/.test(line));
-      assert.ok(shown.length === 3 && shown[1] === shown[0] && shown[2] === shown[0], `${name}: the row clicked and the contracts hedged: ${shown}`);
+      const lines = await run("printf 'selected '; cat /tmp/dh/chain.txt.shown; echo; awk '/^DH iteration/ { last = \"\"; paused = 0 } /^DH shown/ { last = \"\"; paused = 1 } /^DH residual/ { last = last \" \" $3 } END { print \"hedged\" last; print \"paused\", paused }' /tmp/dh/fit.out");
+      const [selected, hedged] = ["selected", "hedged"].map(word => [...new Set(new RegExp(`^${word}((?: \\d+)*)\\s*$`, "m").exec(lines)?.[1].match(/\d+/g))].sort());
+      assert.ok(selected.length === 3 && hedged.join() === selected.join(), `${name}: the contracts selected ${selected} and those hedged ${hedged}`);
+      assert.match(lines, /^paused 1\s*$/m, `${name}: the third contract's hedge came from the paused fit`);
       // What the Network tab draws: the hedger's 417 numbers, the law's 49 for each of the
       // fixture's four intervals and the state's three, each with Adam's two moments.
       const net = await run("awk '/^DH net/ { sizes[$3 $4] = NF - 4 } END { for (key in sizes) print \"net\", key, sizes[key] }' /tmp/dh/fit.out");

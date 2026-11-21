@@ -9,10 +9,12 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, phase 1)
+## State (2026-11-21, phase 2, before the trader's first report)
 
-Done: the test user's harness and this audit of the GUI as 0.1.8 published it. Left: the
-trader's first report, then the reconciliation in `dh-gui.cpp`, a round at a time (phase 2).
+Done: the harness, the audit, and the first reconciliation of `dh-gui.cpp` from the audit
+(below, "Reconciled, round 0"). Left: the image built and the browser test passed on it in
+Chrome and Firefox; the trader's round-1 report read and each finding fixed or answered here;
+the build served on 9060 for round 2.
 
 ## The test user's harness (outside git: `work/dh-trader/`)
 
@@ -153,3 +155,92 @@ message in white. The tabs appear once a chain is loaded, in the order they were
 
 What stays: every measured number, the three closures, the Network tab. Decisions on each
 point follow the trader's first report: a finding of its own outranks my guess of it.
+
+## Reconciled, round 0 (from the audit alone; `dh-gui.cpp`)
+
+Decisions, each with its reason:
+
+- **Vocabulary**: a comment at the head of the drawing code and a table in the README are the
+  one list. "Break-even" (to buy, to sell) replaces "replicating it costs", "manufacturing it
+  costs" and "model's value": it is the price at which the hedged trade gains nothing on
+  average, which is what a trader compares a quote with. "Inside" replaces "in band" and its
+  variants (a trader's "inside the market"). "Risk" is one deviation of a hedged result, "risk
+  left" its share of the unhedged; "worst 1 in 20" replaces "worst twentieth" and "worst 1/20".
+  "Closure" stays, as THEORY.md's word, explained in the Spreads tab's first lines; the state
+  line no longer names it (it flipped between reports). "Period" replaces "interval" (Law,
+  Network): the stretch from one expiry to the next.
+- **Colours**: blue and orange are the two sides of the market and nothing else: the model's
+  bid and a sale at the market's bid; the model's ask and a purchase at the market's ask
+  (0.1.8 had the sale in the ask's colour). A gain is green, a failure red. Closures, periods,
+  lowest and highest paths and the network's signs take three series colours (violet, teal,
+  yellow). Hedge's paths are bright in the money and faint out of it; single lines are white.
+- **Units**: strikes in dollars at the ends of every strike axis (the spacing stays
+  logarithmic, so expiries line up at the forward); volatility in percent on the axis; the
+  Spreads tab plots whole spreads, as the Fit tab's table has them, on a logarithmic axis
+  labelled in dollars, with floors in cents of spread; days paid for labelled in days; one date
+  (`Dec 11`) and one contract name (`Dec 11 300 call`); a closure's miss as a factor
+  (`exp` of dh-fit's number, a spread of log ratios) in place of the bare number.
+- **One selection**: `selected` (three at most, as dh-fit hedges three) is changed by a click on
+  a contract on any tab (Chain and Spreads plots: the contract nearest the pointer; Table and
+  Picks rows), named under the buttons with a button each to drop it, ringed in the plots and
+  highlighted in the tables. It is cleared when a chain is loaded: 0.1.8 kept the row numbers of
+  the chain before, which then named other contracts. A plot's click no longer enlarges an
+  expiry: "expiry: all, Nov 23, ..." above the plots does, for Chain and Spreads alike.
+- **One pointer**: a contract's box is one function, the same on Chain and Spreads; every other
+  plot shows the pointer's values in its axes' units along its lower edge.
+- **Order**: Chain (Volatility and Price as one tab with a switch), Table (was Quotes), Picks,
+  Hedge, Spreads, Law, Fit, Network. Each tab begins with a wrapped paragraph in one grey: the
+  question it answers, how to read it, what a click does.
+- **Buttons**: Enter in `symbol` loads; Fit is greyed until a chain is loaded and says why
+  under the pointer; `stock cost`, `paths`, the token and Quit explain themselves under the
+  pointer; inputs changed during a fit say "at the next Fit"; the state line reads "Fitting" or
+  "Stopped", "still improving", "settled" or "getting worse", and an error is red.
+- Not done, and why: Picks' rows show both their trade's colour and the selection's highlight,
+  which hides the trade's word on a selected row (cosmetic). The Network tab stays, last, named
+  as the developer's view.
+
+The loop used: `build/dh-ui-evidence/native/` builds `dh-gui` for the host against ImGui
+1.92.9b (the pin) and tours it on Xvfb `:153` with stand-ins for `curl` and `dh-fit`
+(`tour.sh click:X:Y shot:NAME ...`), 10 s a round, no GPU. Its click tool lost a release when it
+exited before the X server had taken it (`XSync` and a close fixed it): not a fault of `dh-gui`.
+
+## Trader round 1 (0.1.8 as published; `work/dh-trader/reports/round-1.md`, its pictures in `shots/`)
+
+Each finding, how it was reproduced, and what was done.
+
+| # | The trader's finding | Reproduced | Done |
+|---|---|---|---|
+| 1 | The Hedge plot of a put sold is a flat line at zero (`shots/043.png`) | The plot's axis was 0 to 1 and `Plot::at` clamps: `dh-fit` holds short stock against a put sold (`policy` takes the contract's sign), so every point lay on the lower edge | The axis is -1 to 0 where the holdings are below zero. The title has the holding now and the Black delta at the market's middle, the trader's yardstick ("I expect about -0.25 to -0.3") |
+| 2 | A selection shows only while the fit runs, and Fit again threw the fit away | Stop killed `dh-fit`; Fit starts from a normal law (THEORY, decision on where a fit starts) | **Pause** in place of Stop: `dh-gui` writes `/tmp/dh/chain.txt.hold`, and `dh-fit` then waits after its next report, answering a changed selection from that report's batch (`DH shown`, its residuals and hedges, `DH end`). **Resume** removes the file. **Start over** is the old Stop and Fit, named for what it does |
+| 3 | Picks and gains change at every report; nothing says the fit is done | The fit has no last iteration (the README said so; the GUI did not). One report's average over 20 x 1,024 paths of a result that deviates by 1.95 has a standard error of 0.014: the trader's +0.023 to +0.036 | The state line says the fit has no last iteration and that Pause holds the numbers; "Settled" once the loss is level. Picks has each gain's **noise** (the risk over the root of the report's paths), **gain / noise**, and in how many of the last ten reports the contract was a pick. Hedge's averages, of one batch, carry their noise too (0.061 for that put: the +0.023 to +0.104 the trader saw) |
+| 4 | Two thirds inside, a model spread a quarter of the market's, a model bid under zero | The first two are the model's numbers, shown as they are (integrator: leave them to the model). The bid: `model_bid` is a break-even less a charge, under zero where the charge is larger | A model bid of zero or less reads `none` in the table and the box, and the Chain tab says where the bid line stops. The box now splits a model quote into its break-even and the charge a side, which the trader missed ("nothing shows that split") |
+| 5 | "The picks did not hold up" stands under the picks | Seen in `shots/042.png` | It is the Picks tab's first sentence now: "What the model would trade, not advice: on AAPL's history such picks did not hold up (the table below)" |
+| 6 | A click on a pick does nothing; 208 rows cannot be sorted | Picks' rows were plain text; the table had no sorting | Round 0's shared selection (a pick's row selects). The Table sorts by any column on a click of its header and shows all expiries or one |
+| 7 | No greeks, stock price, strike axis, size or multiplier, exit before expiry | - | See "What belongs here" below |
+| 8 | Words: "deviations" three ways, "days paid for", "risk left", "the floor", "law", "chain of dealers" | - | "Deviation" is gone as a bare word: "risk" (dollars), "standard deviation of the stock's move to expiry" (near the money), a closure's number by its name ("price of a day's risk", "price of the risk", "days to get out"). "Risk left" says what over 100% means. The floor is "a part of the spread every contract pays whatever its risk, as a tick is". The Law tab is **Stock**, and its table's column "volatility, a year" is named as the model's term structure. The three closures are each said in a clause on the Spreads tab |
+| 9 | A two-day-old close shown as the chain; the token box suggests an account | The status read "quotes of 2026-11-19 21:00 UTC" two days later | The chain's line: symbol, the stock's price, the quotes' weekday and time, their age, and without a token "(the service gives the last session's close, not live quotes)". The token's field shows "none needed for AAPL" while empty |
+| 10 | SPY fails with a cut-off raw error and AAPL's screen stays up under SPY | Native build with a stand-in `curl` that answers as the service did: the same line | The message is the service's own words in a sentence, red, wrapped: `SPY: the service gave no chain: "Invalid token header. No credentials provided." Without a token it gives AAPL alone. Still showing AAPL.` The chain's line keeps naming what is shown |
+
+Also from the report's body: nothing moved for the first eight seconds of a fit ("Fitting: the
+first prices come with the first report, after 20 iterations" now); the Price tab "shows nothing I
+can use" (prices on a logarithmic axis now, where a far option's cent shows as a near one's
+dollar does); the Network tab "sits between the two tabs I need" (last, since round 0); how the
+26 contracts an expiry were chosen and how early exercise and dividends are treated (the Table
+tab's first paragraph says both).
+
+### What belongs here (finding 7 and the wishes), and why
+
+- **In**: the stock's price (the chain's line); strikes in dollars on every axis, with the
+  forward's value named; the Black delta beside the model's holding (Hedge's title, the
+  contract's box): the one greek the model has a counterpart of; "a listed contract is 100
+  shares" where results are per share.
+- **Not in the GUI, the model's to answer**: gamma, vega and theta (the model has no volatility
+  to differentiate by: THEORY, decision 4; a Black vega beside its numbers would be another
+  model's); an exit before expiry at the market (the model prices a trade held and hedged to
+  expiry; `dh-37` is that question); commission and borrow (inputs of the model's costs, of
+  which the stock's is typed); early exercise and dividends (`dh-12`, `dh-16`); the straddle
+  hedged with other contracts (measured in the backtest, `dh-39`, not a thing `dh-fit` computes
+  on a loaded chain); live quotes (`dh-20`, a token).
+- **Not in**: positions, multi-leg tickets, an own price, copying out: it shows a model, it is
+  not a trading screen. A sortable "edge in vol points" column: the Picks tab is that list, in
+  dollars and basis points, with its noise.

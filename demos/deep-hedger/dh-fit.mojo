@@ -14,7 +14,7 @@ from std.collections.array import Array
 from std.math import exp, log, sqrt, tanh
 from std.pathlib import Path
 from std.sys import argv
-from std.time import perf_counter_ns
+from std.time import perf_counter_ns, sleep
 
 from gpu import global_idx
 from gpu.host import DeviceBuffer, DeviceContext
@@ -1361,6 +1361,55 @@ def shown_contracts(chain: Chain, path: String) -> List[Int]:
     return chosen^
 
 
+def report_hedges(mut model: Model, chain: Chain, path: String):
+    """For each contract shown: what its hedge left on every path of the last batch,
+    short and long, and what the hedger holds along the first paths, short it."""
+    comptime HEDGED_PATHS = 12
+    var line = String("")
+    # What the hedger holds along the first paths shown, short each contract shown.
+    var inputs = Array[Float32, INPUTS](fill=0)
+    var first_layer = Array[Float32, HIDDEN](fill=0)
+    var second_layer = Array[Float32, HIDDEN](fill=0)
+    var hedge = 0
+    # And what each of those hedges left on every path, short and long.
+    for chosen in shown_contracts(chain, path):
+        for side in range(2):
+            line = String("DH residual ") + String(chosen) + " " + String(side)
+            for p in range(model.paths):
+                line += " " + String(model.residual[p * model.books + 2 * chosen + side])
+            print(line)
+        var expiry = Int(chain.contracts[chosen * CONTRACT + 1])
+        var log_strike = log(chain.contracts[chosen * CONTRACT])
+        for p in range(HEDGED_PATHS):
+            line = String("DH hedge ") + String(hedge) + " " + String(chosen)
+            hedge += 1
+            var position = Float32(0)
+            for u in range(expiry):
+                position = policy(
+                    rebind[Floats](model.phi.unsafe_ptr()),
+                    model.logx[p * (model.days + 1) + u] - log_strike,
+                    Float32(expiry - u),
+                    chain.contracts[chosen * CONTRACT + 2],
+                    1,
+                    model.draw[(p * model.days + u) * DRAW + 1],
+                    position,
+                    inputs,
+                    first_layer,
+                    second_layer,
+                    HIDDEN,
+                )
+                line += " " + String(position)
+            print(line)
+
+
+def selection(path: String) -> String:
+    """The contracts dh-gui selected, as it wrote them beside the chain."""
+    try:
+        return Path(path + ".shown").read_text()
+    except:
+        return String("")
+
+
 def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iterations: Int) raises:
     """Generator and hedger move together, each by its own loss, on fresh
     paths every iteration. A report is the mean of the iterations since the
@@ -1368,7 +1417,6 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
     comptime REPORT = 20
     comptime RANDOM_PATHS = 28
     comptime EXTREME_PATHS = 10
-    comptime HEDGED_PATHS = 12
     var training = Training(model.intervals)
     var contracts = chain.count()
     var window = List[Float64](length=contracts * RESULT, fill=0)
@@ -1381,7 +1429,17 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
         line += " " + String(model.grid[j])
     print(line, flush=True)
     var iteration = 0
+    var reported = String("")  # the selection the last report's hedges were of
     while iterations == 0 or iteration < iterations:
+        # dh-gui's Pause (PATH.hold): after a report nothing moves while it is there, and a
+        # change of the contracts selected is answered from that report's batch.
+        while iteration > 0 and iteration % REPORT == 0 and Path(path + ".hold").exists():
+            sleep(0.25)
+            if selection(path) != reported:
+                reported = selection(path)
+                print("DH shown")
+                report_hedges(model, chain, path)
+                print("DH end", iteration, flush=True)
         iteration += 1
         training.step(model, UInt32((seed + UInt64(iteration)) * 2654435761 & 0xFFFFFFFF))
         window_loss += model.loss()
@@ -1611,40 +1669,8 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                 for t in range(model.days):
                     line += " " + String(exp(model.draw[(shown[index] * model.days + t) * DRAW + 1]))
                 print(line)
-            # What the hedger holds along the first paths shown, short each contract shown.
-            var inputs = Array[Float32, INPUTS](fill=0)
-            var first_layer = Array[Float32, HIDDEN](fill=0)
-            var second_layer = Array[Float32, HIDDEN](fill=0)
-            var hedge = 0
-            # And what each of those hedges left on every path, short and long.
-            for chosen in shown_contracts(chain, path):
-                for side in range(2):
-                    line = String("DH residual ") + String(chosen) + " " + String(side)
-                    for p in range(model.paths):
-                        line += " " + String(model.residual[p * model.books + 2 * chosen + side])
-                    print(line)
-                var expiry = Int(chain.contracts[chosen * CONTRACT + 1])
-                var log_strike = log(chain.contracts[chosen * CONTRACT])
-                for p in range(HEDGED_PATHS):
-                    line = String("DH hedge ") + String(hedge) + " " + String(chosen)
-                    hedge += 1
-                    var position = Float32(0)
-                    for u in range(expiry):
-                        position = policy(
-                            rebind[Floats](model.phi.unsafe_ptr()),
-                            model.logx[p * (model.days + 1) + u] - log_strike,
-                            Float32(expiry - u),
-                            chain.contracts[chosen * CONTRACT + 2],
-                            1,
-                            model.draw[(p * model.days + u) * DRAW + 1],
-                            position,
-                            inputs,
-                            first_layer,
-                            second_layer,
-                            HIDDEN,
-                        )
-                        line += " " + String(position)
-                    print(line)
+            reported = selection(path)
+            report_hedges(model, chain, path)
             training.hedger.report(0, model.phi)
             training.generator.report(1, model.logits)
             training.state.report(2, model.state)
