@@ -1547,7 +1547,9 @@ static void fit_tab() {
         ImGui::TableNextColumn(), ImGui::Text("%d", expiry.business_days);
         ImGui::TableNextColumn(), ImGui::Text("%.2f", expiry.forward);
         ImGui::TableNextColumn();
-        if (double forward = model_forward(e); forward > 0) ImGui::Text("%.2f (%+.2f)", forward, forward - expiry.forward);
+        // Less than half a cent apart is no distance: not "-0.00".
+        if (double forward = model_forward(e); forward > 0)
+          ImGui::Text("%.2f (%+.2f)", forward, fabs(forward - expiry.forward) < 0.005 ? 0.0 : forward - expiry.forward);
         ImGui::TableNextColumn(), ImGui::Text("%.4f", expiry.discount);
       }
       if (!fitted) continue;
