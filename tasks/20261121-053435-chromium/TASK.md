@@ -100,12 +100,25 @@ of iterations a program, which the simulator does not finish in an hour):
 | Octane's score, its own loop | 49,340 | 1,954 to 2,734 | | |
 
 So V8's arm64 simulator runs JavaScript some 300 times slower than V8's interpreter does on
-the machine, before WebAssembly's own factor, and the interpreter is 20 to 25 times slower
-than the compilers. With DCHECKs on (Chromium's default for a build that is not official) it
-is twice that again. This is the plan's central number: stage 1 works, and a page's scripts
-would run at a thousandth of a browser's interpreter. Being measured next: arm64's pointer
-authentication, which the simulator computes in software at every call and return
-(`v8_control_flow_integrity`, on by default), and what the session's `d8` adds in Dolly.
+the machine, and the interpreter is 20 to 25 times slower than the compilers. With DCHECKs on
+(Chromium's default for a build that is not official) it is twice that again.
+
+**`d8` built in Dolly runs, at the native simulator's speed** (20:00, a session in Chrome, the
+same driver): Richards 1,089 ms a run, DeltaBlue 1,878, Crypto 52,767, RayTrace 5,960, Splay 169,
+NavierStokes 31,897. WebAssembly costs 1.0 to 1.35 of the native simulator; the simulator is
+the whole cost. `d8` is 14.4 MB, `mksnapshot` 26 MB; a script's first line prints in 0.37 s;
+recursion ends in a `RangeError` at 12,800 to 25,600 frames, not in the browser's stack.
+
+**Half of it is arm64's pointer authentication**, which the simulator computes in software
+(`v8_control_flow_integrity`, on by default for arm64): natively without it Richards 376 ms,
+DeltaBlue 718, Crypto 19,933, RayTrace 3,046, Splay 147, NavierStokes 18,612. The switch
+goes into the recipe; the simulator is then some 150 times the interpreter. Being measured:
+V8's riscv64 simulator, a plain decoder where arm64's is a visitor.
+
+This is the plan's central number. Stage 1 works, and a page's scripts would run at a
+hundredth to a thousandth of a browser's interpreter: pages that are mostly layout would
+draw, script-heavy ones would not be usable. A code generator for the host is the other
+path: V8 has an interpreter for WebAssembly modules (DrumBrake) but none for its own builtins.
 
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
