@@ -26,6 +26,25 @@ take a press and release within one frame (the browser test found the same).
 1536x864: the picture is not scaled down when a model reads it (1568 is the limit), so the
 coordinates it reads are the page's.
 
+## My own session through the harness (2026-11-21 14:08 to 14:13, the published 0.1.8 page)
+
+`ui open https://slopshare.dev/v0.1.8/deep-hedger/` (9 min 17 s, of which 9 min waiting for the
+GPU lock a recording held; the page itself is up in seconds), Load quotes (208 contracts, 8
+expiries, quotes of 2026-11-19 21:00 UTC), Fit (2.6 iterations a second on "nvidia blackwell"),
+the pointer on a plot, every tab, a Quotes row clicked and shown in Hedge two reports later,
+scroll, drag, type, key, close: unit inactive, Xvfb gone, lock released. Pictures:
+`work/dh-trader/shots/002.png` to `015.png`. Seen there, beyond the reading of the code:
+
+- The state line changes its words between reports: "spreads as held to expiry, over 0.5
+  cents" at iteration 100, "spreads as a chain of dealers, over 0.0 cents" at 180.
+- Enter in the `symbol` field does not load; only the button does.
+- At 1536x864 the Law tab's third title is cut ("a day's return is its shock times it"), and
+  Spreads' second legend line ends at the window's edge.
+- Hedge with one contract chosen is one plot the window's width; a two-day expiry's lines end
+  mid-plot. The histograms carry unnamed grey upright lines (zero, and the bins' edges).
+- Network fills two thirds of the window and Picks' table of eight rows keeps a fixed 42%:
+  both leave a third of the window empty, while Quotes scrolls.
+
 ## The GUI as it is (0.1.8, `dh-gui.cpp` at `2afb415aa`)
 
 Above the tabs: `symbol`, `marketdata.app token`, **Load quotes**, `stock cost, bp`, `paths`,
