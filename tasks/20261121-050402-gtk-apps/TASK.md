@@ -14,7 +14,7 @@ installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 Done: GTK 3 as a package and six applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
 viewer), PCManFM (file manager, which starts the others for a file's type), Emacs's GTK build
-(`emacs-gtk`) and Evince (document viewer, PDF through Poppler). `poppler` (its tools),
+(`emacs-gtk`) and Evince (document viewer, PDF through Poppler). `poppler` (its tools), `urw-base35-fonts`,
 `desktop-file-utils`, `librsvg2.40`, `libhandy`, `adwaita-icon-theme-legacy` and
 `shared-mime-info` are packages. gdk-pixbuf reads PNG, JPEG, XPM and, in GTK 3 programs, SVG.
 `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium and Firefox.
@@ -185,6 +185,26 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   explained.
 - Evince 48 needs libhandy, which carries a copy of GTK's progress tracker under GTK's names
   (renamed by `-D`, as libadwaita's five helpers are).
+- The "Failed to create file monitor … Unable to find default local file monitor type" warning
+  (read in GLib 2.90.1, 2026-11-21): GLib has no polling backend to select. Its local monitors
+  are implementations of the `gio-local-file-monitor` extension point, which
+  `GIO_USE_FILE_MONITOR` chooses among: inotify, kqueue, FEN, Windows, each a kernel's. Dolly's
+  GLib has none. `GPollFileMonitor` is not at that extension point: `g_file_monitor_file` falls
+  back to it by itself (which is why Mousepad's own file is watched, every five seconds), and
+  `g_file_monitor_directory` has no fallback. The warning is the keyfile settings backend's
+  directory monitor (`gkeyfilesettingsbackend.c` prints the file's name for it); its file
+  monitor polls. Nothing to switch on: silence needs a directory monitor, so either a change
+  notification in Dolly's substrate (inotify's shape, the owner's design) or a polling
+  directory monitor registered at the extension point, which upstream does not have. The same
+  lack is why PCManFM does not see another program's change to an open directory until it
+  reloads (libfm takes its dummy monitor).
+- PDF fonts (2026-11-21): `urw-base35-fonts` (Artifex's 20200910, the 35 OpenType files, 3.2 MB)
+  with a fontconfig file of the PostScript names. Measured in Evince at 180%: the word of a
+  page that names Helvetica without holding it was drawn in Iosevka with its letters run
+  together (three runs of ink), and is drawn in Nimbus Sans with five. Upstream's fontconfig
+  files also make the URW fonts sans-serif, serif and monospace; they are not installed, and
+  `gtk-runtime`'s configuration appends the terminal's font to every family list, so the
+  windows' text is unchanged (compared in the test's screenshots).
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package

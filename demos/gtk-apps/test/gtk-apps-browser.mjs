@@ -208,6 +208,24 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
     return count;
   }, reader.word); };
   await until(async () => await inked() > 300, 120, async () => `Evince drew ${await inked()} pixels of the page's word`);
+  // The page names Helvetica and holds no font: Poppler draws the word in the font of
+  // Helvetica's widths (urw-base35-fonts), so its five letters stand apart, each a run of
+  // inked columns; in a font of other widths they run into one another.
+  const letters = await page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let runs = 0, inside = false;
+    for (let column = 0; column < w; column++) {
+      let ink = false;
+      for (let row = 0; row < h && !ink; row++) {
+        const i = (row * w + column) * 4;
+        ink = data[i] + data[i + 1] + data[i + 2] < 300;
+      }
+      if (ink && !inside) runs++;
+      inside = ink;
+    }
+    return runs;
+  }, reader.word);
+  if (letters !== 5) throw new Error(`Evince's word has ${letters} letters apart, not 5`);
   const large = await inked();
   await page.mouse.move(...await at(page, reader.word[0] + 100, reader.word[1] + 100));
   await delay(500);

@@ -14,6 +14,9 @@ REQUIRES HOST threads@0
 # pictures, and gdk-pixbuf here reads none; the desktop's settings name the
 # theme, as they name its style) and the database of file types (whose
 # update-mime-database is a GLib program: the two host modules above are its).
+# fontconfig also reads what a fonts package puts in /etc/fonts/conf.d, and a
+# family it has no font for (Sans, a generic one) stays the image's font, the
+# terminal's, whatever fonts a package adds.
 # A program with schemas of its own keeps them compiled in a directory of its
 # own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
 FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
@@ -49,4 +52,6 @@ FILE /etc/fonts/fonts.conf
     <fontconfig>
       <dir>/usr/share/fonts</dir>
       <cachedir>/tmp/fontconfig</cachedir>
+      <include ignore_missing="yes">/etc/fonts/conf.d</include>
+      <match target="pattern"><edit name="family" mode="append_last"><string>Iosevka Term</string></edit></match>
     </fontconfig>

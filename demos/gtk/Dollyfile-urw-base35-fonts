@@ -1,0 +1,45 @@
+DOLLY 8
+PACKAGE urw-base35-fonts
+REQUIRES HOST runtime@0
+
+# The fonts a PDF document may name without holding them: URW's base 35, of
+# the widths of Helvetica, Times, Courier, Symbol and Zapf Dingbats (Nimbus
+# Sans, Nimbus Roman, Nimbus Mono PS, Standard Symbols PS, D050000L) and of
+# the rest of PostScript's 35, from Artifex's release, unchanged, as OpenType.
+# Ghostscript and Poppler draw with them. The fontconfig file names each for
+# the PostScript family it stands in for and for the metric-compatible family
+# documents name as often (Arial, Times New Roman, Courier New); upstream's own
+# files also make these fonts every program's sans-serif, serif and monospace,
+# which here stays the image's font, so they are not installed.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gtk/urw-base35-fonts-20200910.tar.gz e0d9b7f11885fdfdc4987f06b2aa0565ad2a4af52b22e5ebf79e1a98abd0ae2f /tmp/urw.tar.gz
+SLOP gzip -dc /tmp/urw.tar.gz | tar -xf - -C /tmp
+SLOP mkdir -p /usr/share/fonts/urw-base35 /usr/share/licenses/urw-base35-fonts
+SLOP CWD /tmp/urw-base35-fonts-20200910 cp fonts/*.otf /usr/share/fonts/urw-base35/ && cp COPYING LICENSE /usr/share/licenses/urw-base35-fonts/
+FOLDER /usr/share/fonts/urw-base35
+FOLDER /usr/share/licenses/urw-base35-fonts
+FILE /etc/fonts/conf.d/61-urw-base35.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias binding="same"><family>Helvetica</family><accept><family>Nimbus Sans</family></accept></alias>
+      <alias binding="same"><family>Arial</family><accept><family>Nimbus Sans</family></accept></alias>
+      <alias binding="same"><family>Helvetica Narrow</family><accept><family>Nimbus Sans Narrow</family></accept></alias>
+      <alias binding="same"><family>Times</family><accept><family>Nimbus Roman</family></accept></alias>
+      <alias binding="same"><family>Times New Roman</family><accept><family>Nimbus Roman</family></accept></alias>
+      <alias binding="same"><family>Courier</family><accept><family>Nimbus Mono PS</family></accept></alias>
+      <alias binding="same"><family>Courier New</family><accept><family>Nimbus Mono PS</family></accept></alias>
+      <alias binding="same"><family>Symbol</family><accept><family>Standard Symbols PS</family></accept></alias>
+      <alias binding="same"><family>ZapfDingbats</family><accept><family>D050000L</family></accept></alias>
+      <alias binding="same"><family>ITC Zapf Dingbats</family><accept><family>D050000L</family></accept></alias>
+      <alias binding="same"><family>ITC Avant Garde Gothic</family><accept><family>URW Gothic</family></accept></alias>
+      <alias binding="same"><family>ITC Bookman</family><accept><family>URW Bookman</family></accept></alias>
+      <alias binding="same"><family>New Century Schoolbook</family><accept><family>C059</family></accept></alias>
+      <alias binding="same"><family>Palatino</family><accept><family>P052</family></accept></alias>
+      <alias binding="same"><family>ITC Zapf Chancery</family><accept><family>Z003</family></accept></alias>
+    </fontconfig>

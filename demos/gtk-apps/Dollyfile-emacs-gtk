@@ -14,7 +14,7 @@ REQUIRES HOST threads@0
 FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
 USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
 INSTALL /demos/emacs/Dollyfile-emacs cf6dc962874189add1c7a535bbe1de04b51cb47428ec183dd980606fe5f16eda
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 8220927dc3e887e001871e1968fef25fb79ad1ab03e0b9d7784bcffc46e019b6
+INSTALL /demos/gtk/Dollyfile-gtk-runtime e16ad25aedc0d069f9bdb23e215526770fc0735ccee6d75ccceb44ae835aa38a
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat

@@ -17,6 +17,7 @@ upstream release.
 - `desktop-file-utils`: `update-desktop-database`, which writes the cache from which GIO learns the programs that open a type of file, with `desktop-file-validate` and `desktop-file-install`; a desktop runs it after it installs a program.
 - `libhandy`: libhandy, GNOME's adaptive widgets for GTK 3, a static library for GTK 3 programs the `gtk-build` toolchain builds.
 - `librsvg2.40`: librsvg 2.40, the last written in C, with libcroco: gdk-pixbuf's SVG loader, which a GTK 3 program links through the `gtk3` package.
+- `urw-base35-fonts`: URW's base 35 fonts, of the widths of Helvetica, Times, Courier, Symbol and Zapf Dingbats, with fontconfig's names for them: what Poppler draws a PDF document's unembedded text in.
 - `shared-mime-info`: freedesktop.org's database of file types, compiled, with `update-mime-database`: how GIO names a file's type.
 
 ## Use
@@ -75,6 +76,11 @@ for libffi.
   ([applications](../gtk-apps/README.md)). GLib reads one compiled file of
   schemas per data directory, so it holds GTK's alone; a program with its own
   compiles them into a directory of its own.
+- fontconfig's configuration (`gtk-runtime`) reads `/etc/fonts/conf.d`, where
+  [`urw-base35-fonts`](Dollyfile-urw-base35-fonts) names its fonts for the
+  PostScript families they stand in for, and ends every family list with the
+  terminal's font: a family the image has no font for (GTK's `Sans`) stays
+  that font when a package adds fonts.
 - [`Dollyfile-adwaita-icon-theme-legacy`](Dollyfile-adwaita-icon-theme-legacy):
   GTK 3's own theme, Adwaita, is SVG pictures, whose gdk-pixbuf loader is
   librsvg, a Rust library; the legacy theme has the same names as PNG. A

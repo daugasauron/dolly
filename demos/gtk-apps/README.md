@@ -106,9 +106,11 @@ GPicView.
   program that asks for CLIPBOARD gets what galculator or Mousepad copied.
 - galculator keeps its settings only where `~/.config` exists.
 - GPicView shows PNG, JPEG, XPM and SVG pictures, the loaders these programs have.
-- Evince reads PDF alone, opens one window a process, and draws text whose
-  font the document does not embed in the terminal's font, at that font's
-  widths: the image has no font of Helvetica's or Times's shape.
+- Evince reads PDF alone and opens one window a process. Text in Helvetica,
+  Times, Courier, Symbol or Zapf Dingbats that a document does not embed is
+  drawn in URW's fonts of those widths (`urw-base35-fonts`, which `evince`
+  and `poppler` install); text in another font it does not embed is drawn in
+  the terminal's font.
 - No translations (the builds have no gettext), no printing (GTK loads its
   print backends as modules, which a static program has not), no spell
   checking, and no D-Bus: a second `mousepad` is a second process.

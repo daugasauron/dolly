@@ -54,3 +54,6 @@ fi
 if has_image libhandy; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh libhandy)" gtk/libhandy-1.8.3.tar.xz
 fi
+if has_image urw-base35-fonts; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh urw_base35_fonts)" gtk/urw-base35-fonts-20200910.tar.gz
+fi
