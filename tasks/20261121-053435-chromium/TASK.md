@@ -68,6 +68,45 @@ with the contract that would pass it written here.
   2,539 s at five jobs with the machine at load 25 to 38, and no unit failed to compile: the 22
   failures of the plan's sample were all the lists the patches now extend.
 
+- **The image build compiled all of it**: the generators 348 s, then 1,343 edges to `mksnapshot`
+  in 5,226 s at four jobs (machine at load 25 to 38, a session of mine building beside it), peak
+  5,103 MiB of the 6 GB slot. Six jobs in a session passed the cap: the tab was killed at 5.95 GB.
+  `mksnapshot` linked with cast emulation, ran, and stopped at V8's check that the embedded
+  code's pages took `kReadExecute`: `platform-dolly.cc` refused it as Dolly refuses `PROT_EXEC`.
+  On this host no machine code runs, the pages are the simulator's input, so the platform now
+  grants what V8 marks executable as memory that is read.
+- **In V8's own project GN gives `v8_initializers` no order after the generated headers**
+  (in Chromium's tree the same targets have it): a clean `ninja d8` compiled
+  `interpreter-generator-tsa.cc` before `bytecodes-builtins-list.h` existed. The recipe builds
+  the two generators' targets first.
+- **The Dolly writer of the embedded blob is checked natively**: a native `mksnapshot` with
+  `--target_os=dolly` writes a 44 MB `embedded.c` that a C compiler takes, with the blob's four
+  symbols.
+
+### The simulator's speed, measured natively (2026-11-21, 19:00)
+
+The same V8 (15.8.62.31, arm64 on its simulator, an x64 host, release, no DCHECKs,
+`d8 --jitless`) against Node 22's V8 12.4 on the same machine, load 20, by Octane 2.0's first
+six programs at a fixed number of runs (`octane/src/short.js`: Octane's own loop wants thousands
+of iterations a program, which the simulator does not finish in an hour):
+
+| Program | native V8, JIT | native V8, `--jitless` | arm64 simulator, `--jitless` | simulator / jitless |
+|---|---|---|---|---|
+| Richards | | 2.5 ms a run | 805 ms | 320 |
+| DeltaBlue | | 4.4 ms | 1,500 ms | 340 |
+| Crypto | | 92 ms | 41,565 ms | 450 |
+| RayTrace | | 21 ms | 6,164 ms | 290 |
+| Splay | | 1.6 ms | 221 ms | 140 |
+| Octane's score, its own loop | 49,340 | 1,954 to 2,734 | | |
+
+So V8's arm64 simulator runs JavaScript some 300 times slower than V8's interpreter does on
+the machine, before WebAssembly's own factor, and the interpreter is 20 to 25 times slower
+than the compilers. With DCHECKs on (Chromium's default for a build that is not official) it
+is twice that again. This is the plan's central number: stage 1 works, and a page's scripts
+would run at a thousandth of a browser's interpreter. Being measured next: arm64's pointer
+authentication, which the simulator computes in software at every call and return
+(`v8_control_flow_integrity`, on by default), and what the session's `d8` adds in Dolly.
+
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
 The integrator (2026-11-21): base's shared memory "can be plain allocations shared by threads";
@@ -106,6 +145,12 @@ cannot be off);
 also warns that a libc++ other than its bundled one is deprecated ("we plan to remove this
 option in M138"; it is still an argument in 158): stage 2 decides between Dolly's libc++ and
 building the bundled one.
+
+The size of base's own port, by its neighbours: base has 65 `_posix` files, which Dolly takes,
+22 `_linux` ones, which it does not, and Fuchsia's 21 files of its own (2,878 lines) for what
+POSIX does not cover: paths, the message pump, threads' names and priorities, process handles,
+metrics, launch and kill, system information, the stack trace, shared memory's region and
+mapper. Dolly's list is that one: a `poll` pump, `posix_spawn` for launch, the mapper above.
 
 ## The pin
 
