@@ -1508,8 +1508,8 @@ static void fit_tab() {
           "(OTM) the model's spread is set at each report to match the market's in size, so the match is arranged, not found, and about half inside is the most "
           "there can be. In the money (ITM) the market's spread is far wider than the model's. The hedge is no better than Black-Scholes' on history (Picks).",
           "Columns: forward, what the quotes imply by put-call parity; model's, the forward the model's own prices imply by the same parity, with its distance from "
-          "the quotes' (the model's mean is not held to the quotes' forward: it is fitted with everything else, and where it is off, every call of the expiry is "
-          "that much dear and every put that much cheap); discount, what the quotes imply from today to expiry; break-evens in, the share inside for the "
+          "the quotes': the model's stock is held to the quotes' forward, so the two agree to a cent (no interest rate or dividend is modelled: the forward "
+          "is the quotes' own); discount, what the quotes imply from today to expiry; break-evens in, the share inside for the "
           "quotes less their charge, an easier test; spreads, means in dollars, the market's then the model's; hedge cost, what the hedge's stock trades cost; risk "
           "left, what the hedge leaves as a share of the unhedged risk. Days are business days. A model quote is a break-even less or plus a charge for the risk the "
           "hedge leaves; the charge is not fitted to prices but set from the market's own spreads, one number an expiry, so that half the expiry's out-of-the-money "

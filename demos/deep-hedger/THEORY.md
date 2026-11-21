@@ -89,7 +89,9 @@ then divided by `D F` and every strike by `F`. The model has no rate.
 close and held to the next (decision 9). A book trades from the day it is
 opened to the last day before its expiry.
 
-**The path law.** `x_0 = 1`, `log x_{t+1} = log x_t + s_t z_t`. The shock
+**The path law.** `x_0 = 1`, `log x_{t+1} = log x_t + s_t z_t - log(1 + g_t)`,
+with `g_t` the day's mean move at its scale (below), so that `x` is a
+martingale: its mean at every expiry is 1, the forward. The shock
 `z_t` is drawn from a density that is a weighted sum of N fixed kernels on a
 fixed grid; the weights are parameters, one set an interval between listed
 expiries, started normal at the expiry's own at-the-money volatility. The
@@ -104,22 +106,24 @@ that lasts a day; `swing`, what a large day adds to the next day's volatility;
 `lean`, what a fall adds that a rise takes away. They are fitted with the
 weights. A smile's skew and its fat tails over weeks can then come from days
 that cluster and lean, where a law of independent days can only make them out
-of rare jumps. Event dates (decision 18) are not in it. No constraint is put
-on the mean: `x` is in forward units, and a law whose mean leaves 1 puts calls
-above and puts below their bands, so the forward is fitted with everything
-else ("there is an implied forward price in the option chains that I sort of
-hope will" emerge, boom, 07-22).
+of rare jumps. Event dates (decision 18) are not in it. `x` is in units of
+the forward the quotes themselves imply by put-call parity, expiry by expiry
+("there is an implied forward price in the option chains that I sort of hope
+will" emerge, boom, 07-22), and since 2026-11-21 the law's mean is held to it
+(conflict 3): `g_t = E[exp(s_t z_t)] - 1` given the day's scale is taken off
+each day's return. No rate, no dividend and no curve is modelled: nothing
+beyond what the quotes give.
 
 **Frictions.** A stock trade pays a fraction `c` of its value, the stock's
 half-spread and slippage: a measured quantity of the name, not a fitted one.
 An option trade crosses the model's own bid or ask (decision 12).
 
-**Carry of the hedge.** The stock is bought forward, at the law's own mean
-move `g_u` of the day on its path, which the day's scale decides: a position
-earns the day's move less that mean. Holding
-stock is then a fair game under any law, and nothing can be earned from a
-drift (conflict 3). It is the ledger's statement that a forward costs its
-forward price; the law itself is not corrected.
+**Carry of the hedge.** The stock is bought forward and a position earns the
+day's move. The law's stock being a martingale in forward units (the path
+law), holding stock is a fair game and nothing can be earned from a drift
+(conflict 3). Until 2026-11-21 the law's mean was free and the ledger took the
+day's mean move `g_u` off what a position earned instead; the correction is
+now in the path, where it also sets the options' forward right.
 
 **The hedger.** A function of what a trader can see on the day: the contract's
 terms relative to the stock, the time left, the side, the position held, the
@@ -146,8 +150,8 @@ minimize the difference between the payoff to hedge and the \"replication
 PL\""; "ES for example has a side, but MSE is symmetric so it doesn't have the
 drift problem"). Here: it makes the deviation of each book's residual small.
 Costs are inside the residual. Nothing in the hedger prefers a gain to a loss,
-so a drift pays it nothing; the stock is still carried at the law's mean move
-(section 3), which keeps a drift out of the price as well.
+so a drift pays it nothing; and the law has none (section 3), which keeps a
+drift out of the price as well.
 
 **The middle of a quote is what replication costs on average**: `m = mean(L)`,
 for the short book the expected payoff plus the hedge's costs, for the long
@@ -286,11 +290,25 @@ Each was taken back to the owner's last and most specific words; the tasks
    except for the genrator" (sig-mmd, 07-07), as the owner did on 10-23.
 2. **Historical returns.** Decided (decisions 1 and 25, task dh-13): none; the
    law's memory is a property with its own parameters.
-3. **Drift.** Decided as far as the owner spoke (task dh-09): the forward
-   emerges, no rate, nothing corrected in the generator. That the hedge is
-   carried at the law's own mean move (section 3) is this document's, for the
-   owner to confirm (task dh-15): without it a hedger that minimizes `rho` is
-   paid for holding a drift and the generator supplies one, measured.
+3. **Drift.** Decided by the owner on 2026-11-21, against "nothing corrected
+   in the generator" as it stood here since task dh-09: "I'm ok with the
+   forward correction in this context. Use it [...] The case where the forward
+   is implied by put call parity by market quotes is reasonable, I just don't
+   want to include any modeling of interest rates etc." The forward is the one
+   the quotes imply by put-call parity, expiry by expiry, and the law's stock
+   is held to it: a martingale in forward units (section 3). No rate, no
+   dividend, no curve. Measured on AAPL's chain of 2026-11-19 (task dh-41):
+   with the mean free, the forward the model's own prices implied by parity
+   was 4 to 21 cents over the quotes' (1 to 6 bp, the same at every strike of
+   an expiry: every call that much dear, every put that much cheap); held, it
+   is the quotes' to a tenth of a cent. The fit's loss on that chain is 0.100
+   a contract for 0.093, and the far calls sit a little lower in the market's
+   band (their break-evens at 0.01 of it, the far puts' at 0.31 for 0.34): the
+   free mean had been lifting them. On a chain whose forward is known (the
+   test's) the loss ends at 0.050 for 0.084. Before this, the hedge was
+   carried at the law's own mean move instead (task dh-15): without either a
+   hedger that minimizes `rho` is paid for holding a drift and the generator
+   supplies one, measured.
 4. **Option prices along a path.** Settled by the owner on 2026-11-17, against
    decision 13 as it was read here: "there is no such thing as a \"pathwise
    rule\"". On every day of a path the stock's price with its spread and every

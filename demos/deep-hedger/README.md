@@ -177,7 +177,7 @@ Everything else of an iteration is these kernels:
 
 | Kernel | A thread is | It makes |
 | --- | --- | --- |
-| `simulate` | a path | each day's shock, the day's law at a hashed uniform number, times the path's scale; the scale's next state; the day's mean move at that scale; paths in antithetic pairs |
+| `simulate` | a path | each day's shock, the day's law at a hashed uniform number, times the path's scale, less the logarithm of the day's mean move at that scale (the stock is a martingale in forward units); the scale's next state; paths in antithetic pairs |
 | `roll` | a path and an eighth of the books | each book hedged day by day to its expiry: its residual, its costs, and what the hedge had gained before each of ten check days |
 | `quote` | a contract | the mean and the deviation of its two books' residuals: the two middles, the generator's loss, the hedger's |
 | `adjoint` | as `roll` | backward through every day's position and the position it was decided from: the hedger's gradient; the loss's derivative by the path's levels and by each day's mean move |
@@ -241,11 +241,15 @@ days: 23.5 to 24.1 at the money against the market's 23.4 to 24.1, a 10-delta
 risk reversal of 9.9 to 10.4 against 10.2 to 10.3). The 2-day expiry is too
 flat: a 25-delta risk reversal of 4.9 to 5.1 against 6.4 to 7.8, a butterfly
 of -0.3 to -0.2 against 0.8 to 1.5. What else it misses lies beyond 10 delta.
-The model's forward is not the quotes': by parity of its own break-evens it
-is 14 to 21 cents (4 to 6 bp) over the quotes' forward for the four first
-expiries and 4 to 11 cents after, the same at every strike of an expiry: the
-law's mean is free (THEORY.md, the path law), and the fit lifts the calls with
-it. The volatility state settles within 320 iterations at a keep of 0.90 a day
+With the law's mean free, as it was until 2026-11-21, the model's forward was
+not the quotes': by parity of its own break-evens it was 14 to 21 cents (4 to
+6 bp) over the quotes' forward for the four first expiries and 4 to 11 cents
+after, the same at every strike of an expiry, and the fit lifted the calls
+with it. The law's stock is now held to the forward the quotes imply by
+put-call parity (THEORY.md, conflict 3; no rate, dividend or curve is
+modelled): the model's forward is the quotes' to a tenth of a cent, the loss
+on this chain 0.100 a contract for 0.093, the far calls a little lower in the
+market's band. The other numbers of this section were measured before that. The volatility state settles within 320 iterations at a keep of 0.90 a day
 (a burst half gone in 6.5 days) and +60% on the next day's volatility after a
 fall of two usual sizes, -6% after a rise; the typical path's volatility stays
 at 0.86 to 0.90 of the start's over the 41 days. A pick is by its definition a
@@ -292,10 +296,11 @@ answer being a lognormal chain of its own: Load quotes, Fit, Start over, a
 contract selected in a plot of the Chain tab and one in a row of the Table
 tab, 200 s of fitting, Pause, a third contract selected, Ctrl+C with the fit
 paused, then the fit's numbers and `dh-fit check` in the shell. It passes in
-Chrome 156 and in Firefox 159: 700 to 780 and 680 to 700 iterations in the
-200 s over three runs, the loss from 2.01 to 0.09 and 0.08, the two selected contracts the ones the fit's
+Chrome 156 and in Firefox 159: 800 and 700 iterations in the 200 s, the loss
+from 0.56 to 0.06 and 0.05 (2.01 to 0.09 before the stock was held to the
+forward), the two selected contracts the ones the fit's
 reports hedge, the third hedged from the paused fit's last report without
-another iteration, 9% of the unhedged risk left, the Network tab's lines of
+another iteration, 7% of the unhedged risk left, the Network tab's lines of
 their sizes, the Picks tab's table in the image, forward and daily
 deviation the chain's, every gradient at its difference. Software adapters
 cannot run the test: headless Chrome's SwiftShader takes 25 s for what the GPU

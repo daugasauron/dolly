@@ -660,3 +660,14 @@ What changed in the test, so that the next one is attributable where these were 
 a colour that runs out now fails with a picture of the screen (`build/deep-hedger-test/`) and
 the list of what was fetched, and a page that does not boot fails with its boot log. Neither
 retries anything. Today's count stands at 3 failed of 21 whole runs, none of the last 8.
+
+## The forward correction is in (the owner, 2026-11-21, through the integrator)
+
+"I'm ok with the forward correction in this context. Use it, don't split into a separate image.
+The case where the forward is implied by put call parity by market quotes is reasonable, I just
+don't want to include any modeling of interest rates etc." `feature/dh-martingale` is merged
+into `feature/dh-ui`; THEORY.md's path law, carry of the hedge and conflict 3 say what holds
+now, with the owner's words and the measurement; the README's kernel table and measurements
+too; the Fit tab's column shows the model's forward at the quotes'. No rate, dividend or curve.
+The gradient check and the browser test pass on the merge in Chrome 156 and Firefox 159
+(`test-14.log`: the loss from 0.56 to 0.058 and 0.054, risk left 7%).
