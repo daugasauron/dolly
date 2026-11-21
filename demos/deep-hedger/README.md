@@ -262,7 +262,12 @@ at 0.97 it settles at 0.956, half gone in 15 days, +39%; started at 0.99, at
 smile the same to a tenth of a point. The stock's own days of fifteen years
 remember for a month and more and answer a fall of more than two sizes with
 +55% the next day (a rise of that size with +40%, where the model has -3%):
-the fit starts at 0.97 since 2026-11-21. A pick is by its definition a
+the fit starts at 0.97 since 2026-11-21. Since 2026-11-22 a day's law is held
+to a mean shock of zero and pays 0.1 of its relative entropy to the normal law
+it starts as (THEORY.md, the path law): held to the forward and left to the
+quotes alone it grew two needles of up to 0.30 of a day's mass each, at no
+gain (0.104 a contract with them, 0.105 without; 67% inside both times). The
+days' excess kurtosis by period is then 1.9 to 8.9 for 0.6 to 6.4. A pick is by its definition a
 contract whose break-even
 lies outside the market's band, so the picks are these misses; of 28 that
 came or went between two reports, 26 had a gain under twice its noise.
@@ -307,10 +312,10 @@ contract selected in a plot of the Chain tab and one in a row of the Table
 tab, 200 s of fitting, Pause, a third contract selected, Ctrl+C with the fit
 paused, then the fit's numbers and `dh-fit check` in the shell. It passes in
 Chrome 156 and in Firefox 159: 800 and 700 iterations in the 200 s, the loss
-from 0.79 to 0.05 and 0.06 (2.01 to 0.09 before the stock was held to the
+from 0.80 to 0.06 and 0.07 (2.01 to 0.09 before the stock was held to the
 forward), the two selected contracts the ones the fit's
 reports hedge, the third hedged from the paused fit's last report without
-another iteration, 7% of the unhedged risk left, the Network tab's lines of
+another iteration, 8% of the unhedged risk left, the Network tab's lines of
 their sizes, the Picks tab's table in the image, forward and daily
 deviation the chain's, every gradient at its difference. Software adapters
 cannot run the test: headless Chrome's SwiftShader takes 25 s for what the GPU

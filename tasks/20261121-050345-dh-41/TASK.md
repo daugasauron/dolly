@@ -712,3 +712,42 @@ nearly throughout (-0.7, -1.2, +0.1, -0.1, -0.7, -0.2, -1.2, -0.5 at 0.90; -0.8,
 +0.1, -0.5, 0.0, -0.2, -0.1 at 0.97) where it wandered about zero from the third period on, and
 the 2-day smile has its curvature (a butterfly of 0.5 to 0.8 for -0.3): both were round 5's and
 6's findings (3 and 6), and the free mean had been part of them.
+
+## Round 7's item 1: the needles are the law's, and the quotes did not ask for them (2026-11-22, 00:00 to 01:30)
+
+Not the plot: the weights themselves (`DH law`). Period 7 of `capture-keep97` has 0.30 of a
+day's mass on kernel 18 (-1.0%) and 0.29 on kernel 34 (+2.1%); none in any capture before the
+stock was held to the forward (`needles.py`: the largest kernel over its neighbours 1.2 to 1.3
+times in `capture-long`, 9.4 times here). The same thing is item 3 (two points have no tails)
+and part of item 10. Six fits of the same chain and seed, 1,300 iterations each
+(`experiment.sh NAME`; `capture-NAME`, `analyse-NAME.log`, `smile-NAME.log`):
+
+| fit | a day's law, late periods | loss a contract, all / OTM | inside | days' excess kurtosis by period |
+|---|---|---|---|---|
+| as committed (`keep97`) | two needles, 0.18 to 0.30 of the mass each | 0.104 / 0.185 | 67% | 1.7 6.4 3.7 2.6 8.4 5.3 2.3 0.6 |
+| one optimiser scale a period, not a logit (`shared`) | needles half as high, still growing | 0.109 / 0.194 | 67% | 0.9 2.5 3.3 1.4 1.4 1.9 1.5 0.3 |
+| a price on roughness (`smooth02`) | two smooth humps | 0.106 / 0.188 | 68% | 1.8 3.0 2.6 2.3 1.5 2.1 1.8 0.4 |
+| the state deaf to a day's size (`noswing`) | two humps; the fit worse | 0.176 / 0.316 | 68% | (one period at 36) |
+| mean shock held to zero (`centred`) | needles, mostly the lower one | 0.109 / 0.194 | 67% | 1.7 6.3 3.8 3.0 7.7 6.9 2.4 1.2 |
+| zero mean and roughness (`both`) | two humps, lower | 0.107 / 0.190 | 67% | 1.0 2.6 2.6 3.4 1.7 2.7 2.1 0.6 |
+| zero mean and 0.1 of the relative entropy to the start (`entropy`) | one flat-topped hill | 0.105 / 0.188 | 67% | 1.9 5.4 3.1 2.3 8.9 6.6 3.1 2.9 |
+
+What they say:
+- The loss and the share inside do not move (0.104 to 0.109) whatever a day's law looks like:
+  the quotes do not fix one day's shape, and what grew there grew on gradients a fifth of their
+  own noise (`DH net 1`), which an optimiser with a scale a logit follows at full speed.
+- It is not the state's answer to a day's size being cancelled (my guess; `noswing` refutes it).
+- Held to the forward, the law's mean shock moves no price and went to +0.1 to +0.2 deviations a
+  day in seven of eight periods (0.00 to -0.02 before): a lever on the state nobody meant.
+- **Kept:** the mean shock held to zero and the entropy term, both in the generator's loss and
+  written into THEORY.md's path law for the owner to confirm. The days' tails are then the
+  fattest of the seven (last period 2.9 for 0.6), the state a little shorter (keeps 0.941, half
+  gone in 11 days, +42% after a fall).
+- Not mended: a day's law is a flat-topped hill, not a peak; the screen says so.
+
+Item 2, corrected: I wrote that the answer to a rise needs a change of the law's form. The
+form has it (`swing` answers size on both sides, `lean` the side): the history's +54% and +48%
+would be `swing` near 0.35 and `lean` near zero. The fit puts `lean` at -0.09 because that is
+where the smile's slope comes from; the quotes' skew and the stock's own symmetric answer are
+two things one `lean` cannot both be. Giving the skew another source is a change of form, and
+whether the history may decide between them is decision 1's question: the owner's.

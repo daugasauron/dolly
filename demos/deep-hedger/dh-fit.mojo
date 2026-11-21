@@ -66,6 +66,10 @@ comptime DRAW = 4
 
 # The days at which a book's cost-to-go is looked at again: 1, 2, 3, 5, 8, 12, 17, 23, 30, 38.
 comptime CHECKS = 10
+# What a unit of a day's law's relative entropy to its starting law costs, in the generator's loss.
+comptime NEAR_START = 0.1
+# What the square of a day's mean shock, in the period's units, costs in the generator's loss.
+comptime CENTRE = 10.0
 # The paths nearest in the stock over which a check day's cost-to-go is averaged.
 comptime NEAR = 64
 
@@ -1117,6 +1121,42 @@ struct Model(Movable):
                 gradient[at] = Float64(self.weights[at]) * (Float64(self.result[PARAMS + at]) - mean)
         return gradient^
 
+    def start_gradient(self) -> List[Float64]:
+        """By the logits, of each period's distance from the law it started as (the normal one
+        at the period's unit): the relative entropy, sum of w log(w / start)."""
+        var gradient = List[Float64](length=self.intervals * KERNELS, fill=0)
+        var ratio = List[Float64](length=KERNELS, fill=0)
+        for interval in range(self.intervals):
+            var base = interval * KERNELS
+            var total = Float64(0)
+            var start = List[Float64](length=KERNELS, fill=0)
+            for k in range(KERNELS):
+                var z = Float64(self.grid[k + 1]) / Float64(self.unit[interval])
+                start[k] = exp(max(-0.5 * z * z, -30)) * Float64(self.grid[k + 2] - self.grid[k])
+                total += start[k]
+            var entropy = Float64(0)
+            for k in range(KERNELS):
+                var weight = max(Float64(self.weights[base + k]), 1e-30)
+                ratio[k] = log(weight * total / start[k])
+                entropy += weight * ratio[k]
+            for k in range(KERNELS):
+                gradient[base + k] = Float64(self.weights[base + k]) * (ratio[k] - entropy)
+        return gradient^
+
+    def centre_gradient(self) -> List[Float64]:
+        """By the logits, of the square of each period's mean shock in the period's unit."""
+        var gradient = List[Float64](length=self.intervals * KERNELS, fill=0)
+        for interval in range(self.intervals):
+            var base = interval * KERNELS
+            var unit = Float64(self.unit[interval])
+            var mean = Float64(0)
+            for k in range(KERNELS):
+                mean += Float64(self.weights[base + k]) * Float64(self.grid[k] + self.grid[k + 1] + self.grid[k + 2]) / 3
+            for k in range(KERNELS):
+                var centre = Float64(self.grid[k] + self.grid[k + 1] + self.grid[k + 2]) / 3
+                gradient[base + k] = 2 * mean * Float64(self.weights[base + k]) * (centre - mean) / (unit * unit)
+        return gradient^
+
     def state_gradient(self) -> List[Float64]:
         """By the state's numbers as they are stored: the kept share's logit, the two others."""
         var at = PARAMS + self.intervals * KERNELS
@@ -1142,7 +1182,17 @@ struct Training(Movable):
         model.backward()
         model.read()
         var hedger_gradient = model.hedger_gradient()
+        # The stock being held to the forward, a law's mean shock moves no price; left free it
+        # steers the volatility state, which answers the shock (measured, task dh-41: +0.2
+        # deviations a day). It is held to zero: the state answers a day's surprise.
         var generator_gradient = model.generator_gradient()
+        var centre_gradient = model.centre_gradient()
+        # And the quotes say little of a single day's shape: left to them alone a day's law
+        # grows needles or two humps at no gain in the loss (measured). Of the laws they cannot
+        # tell apart, the one nearest the law the fit starts from.
+        var start_gradient = model.start_gradient()
+        for n in range(len(generator_gradient)):
+            generator_gradient[n] += CENTRE * centre_gradient[n] + NEAR_START * start_gradient[n]
         var state_gradient = model.state_gradient()
         self.hedger.step(model.phi, hedger_gradient)
         self.generator.step(model.logits, generator_gradient)

@@ -117,6 +117,21 @@ will" emerge, boom, 07-22), and since 2026-11-21 the law's mean is held to it
 each day's return. No rate, no dividend and no curve is modelled: nothing
 beyond what the quotes give.
 
+Two things follow from holding the mean, both this document's and both for
+the owner to confirm (2026-11-22, task dh-41). They are in the generator's
+loss, not in the law's form. *A day's law has a mean shock of zero*, by a
+price on its square: the mean no longer moves a price, and left free it went
+to +0.2 deviations a day and steered the volatility state, which answers the
+shock. *Of the laws the quotes cannot tell apart, the one nearest its start*:
+the generator's loss has 0.1 of each period's relative entropy to the normal
+law it started as. Without it a day's law grew two needles, up to 0.30 of its
+mass each on one kernel near one deviation either side of zero, and with a
+smoothness price in its place two humps; the loss a contract was 0.104 with
+the needles, 0.107 with the humps, 0.105 with this, the share of quotes inside
+67% each time. The quotes say that little about one day's shape. It is not a
+targeted statistic (decision 6): it names no moment and no shape but the
+start's.
+
 **Frictions.** A stock trade pays a fraction `c` of its value, the stock's
 half-spread and slippage: a measured quantity of the name, not a fitted one.
 An option trade crosses the model's own bid or ask (decision 12).

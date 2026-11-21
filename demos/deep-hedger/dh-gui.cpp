@@ -936,7 +936,8 @@ static void stock_tab() {
           "from one expiry to the next) and the moments of the stock's whole move to each expiry; under them, in grey, the stock's own days of the last one and two years: is the model's stock this stock?",
           text("A day's return is a move drawn from the period's distribution (left), times the path's own volatility multiple (right), which clusters: its logarithm "
                "keeps %.2f of itself a day, a move of two usual sizes down raises the next day's volatility by %+.0f%%, two up by %+.0f%% (the leverage effect, as "
-               "fitted). The table is the last report's days by period. Skewness and excess kurtosis are of a day's return; a first period of two days has few days to "
+               "fitted). Option quotes say little about the shape of one day: many shapes give the same prices. Of those, the fit takes the one nearest the bell "
+               "curve it starts from, so the left plot is flatter on top than a stock's day and its fat tails come mostly from the volatility's bursts. The table is the last report's days by period. Skewness and excess kurtosis are of a day's return; a first period of two days has few days to "
                "show fat tails with. Volatility a year counts 252 business days a year, where the Chain's and the Smile's "
                "Black volatility counts calendar days: over a weekend the two differ. The grey line and the grey rows are the stock's own daily closes from the same service: how its moves' size answered a large day, to set beside the "
                "model's line above it, and its last one and two years counted as the model's days are. They are no input of the model, which sees today's "
