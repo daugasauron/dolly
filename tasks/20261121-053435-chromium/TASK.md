@@ -127,6 +127,29 @@ hundredth to a thousandth of a browser's interpreter: pages that are mostly layo
 draw, script-heavy ones would not be usable. A code generator for the host is the other
 path: V8 has an interpreter for WebAssembly modules (DrumBrake) but none for its own builtins.
 
+### Stage 2 begins with Rust (owner, 2026-11-21: "give it your best shot. Running Chromium as a browser is more important than JavaScript speed.")
+
+Measured on `headless_shell`'s graph (native GN, `bin/rustcount.sh`):
+
+| | crates for the browser | crates for the host's tools |
+|---|---|---|
+| as released | 194 | 65 |
+| every switch off that GN accepts | 152 | 57 |
+
+- The switches: `enable_harfrust`, `enable_jxl_decoder`, `media_use_symphonia` and its two,
+  `rtc_rust`, `use_rust_mdns_parser`, `use_rust_rtp_parser`, `v8_enable_ecma402_icu4x`,
+  `v8_enable_temporal_support`. `pdf_enable_rust_png=false` does not load: PDFium's own libpng
+  is not in Chromium's checkout.
+- What no switch removes: base (its JSON reader, its log bridge), net (structured field
+  values), url, crypto and BoringSSL's bindings, Skia's PNG codec and its fonts (Fontations:
+  `read_fonts`, `skrifa`), Blink's fonts and its ICU4X (`icu_capi` and 20 data and locale
+  crates), CBOR and web bundles, the XML data decoder, AVIF (`crabbyavif`), and `cxx` under
+  all of them. For the host: `cxxbridge`, and twelve procedural macros, which rustc loads as
+  shared libraries.
+- So Rust cannot be switched out of Chromium 158; a fifth of it can. The decision is between
+  Dolly's rustc 1.98.1 and building 1.101-dev: measured next by compiling these crates with a
+  rustc of Dolly's age.
+
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
 The integrator (2026-11-21): base's shared memory "can be plain allocations shared by threads";
@@ -355,9 +378,13 @@ replaces the range for the heavy components.
 
 ## Evidence (this machine, `work/chromium/build/chromium-evidence/`)
 
-- `dl/`: the archive and its hashes. `src/`: build files, and the sources of V8, base, Skia, net
-  and the small libraries. `src/out/h`, `src/out/v8mid`: the generated Ninja files.
-- `bin/classify.py`, `sample.py`, `measure.mjs`, `analyze.py`, `probe.c`, `probe2.c`: the counts,
-  the sample, the session that compiled it, and the probes. `sample/dolly-idle.json`,
-  `dolly.json` (loaded machine), `dolly-icu.json`, `probe-only.json`: the results.
-- `hs-commands.txt`, `d8-*-commands.txt`, `lean-commands.txt`: the command lists counted.
+Trimmed on 2026-11-21 to 1.8 GB; the archive restores the rest.
+
+- `dl/`: the archive and its hashes. `src/`: a scratch Git repository of `build/`, V8, base,
+  GN and V8's libraries, where the patches are made (`bin/mkpatch.sh` writes them into the demo).
+- `bin/classify.py`, `sample.py`, `measure.mjs`, `analyze.py`, `probe.c`, `probe2.c`, `probe3.c`:
+  the counts, the sample, the session that compiled it, and the probes; `session.mjs` and
+  `repl.mjs` run steps in a session. `sample/dolly-idle.json`, `dolly.json` (loaded machine),
+  `dolly-icu.json`, `probe-only.json`: the results.
+- `hs-commands.txt`, `d8-*-commands.txt`: the command lists counted. `octane/`: Octane 2.0 at
+  `570ad1cc` and `short.js`, the driver of the speed measurements. `logs/`: the image builds.
