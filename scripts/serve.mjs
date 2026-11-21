@@ -85,8 +85,12 @@ export function createReleaseServer(releases) {
         response.end(robotsText(about.toString(), [base.slice(1, -1)]));
         return;
       }
+      // A directory's address ends in a slash, as its page's relative links expect: the version's too.
+      if (`${path}/` === base) {
+        response.writeHead(308, { ...isolationHeaders, location: base }).end();
+        return;
+      }
       if (!path.startsWith(base)) throw new Error("unversioned path");
-      // A directory's address ends in a slash, as its page's relative links expect.
       const relative = path.slice(base.length), page = `${relative}${relative && !relative.endsWith("/") ? "/" : ""}index.html`;
       const file = files.has(relative) ? relative : page;
       if (!files.has(file)) throw new Error("not published");
