@@ -28,12 +28,20 @@ Left:
    `ghostty-desktop`'s rows and installs `gtk-runtime` in place of its own schemas and
    `fonts.conf` (the GTK apps agent's note: after a GTK 3 program, Ghostty's copy drops GTK
    3's file chooser schema; in `desktop`, `gtk-runtime` is installed after it).
-2. The session's time zone, the X locale data and the visual's coverage in the round
-   (Findings).
-3. amy-gui draws its first frames for the size it asked for when IceWM gives it another
-   (SDL's X11 driver hears of the size at the next event); Escape in an IceWM menu;
-   `icesh list` (Findings).
-4. Notifications need D-Bus (none in Dolly).
+2. The clipboard (the GTK apps agent's finding): X's selections work between X programs, and
+   Ctrl+V never reaches one, since the page takes it as the user's paste. Xsdl would own
+   CLIPBOARD for the page's clipboard and hand the key on. Not started: first measure how
+   the page's paste reaches Xsdl; a change to the page's paste handling is core.
+3. File types: GIO finds a type's programs in `update-desktop-database`'s cache; run it after
+   installs once the GTK apps agent's `desktop-file-utils` exists.
+4. The session's time zone and the visual's coverage in the round (Findings).
+5. amy-gui draws its first frames for the size it asked for when IceWM gives it another
+   (SDL's X11 driver hears of the size at the next event); the instant click, Escape in an
+   IceWM menu and `icesh list` (Findings).
+6. The image's recipe is 650 lines, most of them XPM rows (the frame's 32 one-pixel pieces):
+   a `home/` directory in the demo, staged as an archive, would hold the same files as
+   files.
+7. Notifications need D-Bus (none in Dolly).
 
 ## Decisions
 
