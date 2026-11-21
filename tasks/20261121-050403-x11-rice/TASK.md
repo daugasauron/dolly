@@ -210,3 +210,10 @@ browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15
   owner sat; no V8 trace was taken, the pointer being found by counting frames.
 - Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
   output (66 ms).
+
+## xcompmgr removed (2026-11-22)
+
+The package is gone from `demos/x11`: it left the image when the owner ruled shadows out, no
+test installed it and no recipe built with it (`demos/packages.test.mjs` failed the round's
+source suite on it). What was measured stays above: it composites on Xsdl through Composite,
+Damage and Render, unchanged, should a compositor be wanted again.

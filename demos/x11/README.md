@@ -18,7 +18,6 @@ own under a stock window manager.
 - `xclock`: xclock, the Athena clock.
 - `xeyes`: xeyes, the eyes that follow the pointer.
 - `x11-locale`: Xlib's locale data from libX11's release (its locales, encodings and compose sequences): with it Xlib supports a client's locale and opens an input method.
-- `xcompmgr`: xcompmgr, X.Org's sample compositing manager: shadows, translucency and fades through the Composite, Damage and Render extensions.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
 - `x11-build`: A build stage: the `x11-libs` package and Python, where X's programs and libraries are built.
 - `x11-libs`: X's client libraries, Xlib, libxcb and libXau to the Athena widgets and the extension libraries GTK links, static, with their headers, the protocol headers and pkg-config files: for what a session or another package compiles.

@@ -62,7 +62,6 @@ done <<'ARCHIVES'
 twm twm-1.0.13.1.tar.gz
 xclock xclock-1.2.1.tar.gz
 xeyes xeyes-1.3.1.tar.gz
-xcompmgr xcompmgr-1.1.10.tar.xz
 ARCHIVES
 if has_image xterm; then
   # The release as GitHub archives it, and xterm-pty.c, Dolly's part.
