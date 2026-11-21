@@ -1,3 +1,4 @@
 [
-{"name": "Chromium", "use": "GN, from Chromium's release archive (the gn package)", "licence": "BSD-3-Clause", "repository": "https://chromium.googlesource.com/chromium/src", "pins": ["CHROMIUM"], "sources": ["dist/static/chromium/gn.tar"]}
+{"name": "Chromium", "use": "The release archive every component of the chromium demo is staged from; GN out of it (the gn package)", "licence": "BSD-3-Clause", "repository": "https://chromium.googlesource.com/chromium/src", "pins": ["CHROMIUM"], "sources": ["dist/static/chromium/gn.tar"]},
+{"name": "V8", "use": "The JavaScript engine and its shell (the d8 package), from Chromium's release archive with the libraries it links: Abseil, zlib, Highway, simdutf, fast_float, Dragonbox, FP16 and LLVM's libc", "licence": "BSD-3-Clause AND Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSL-1.0 AND MIT AND Zlib", "repository": "https://chromium.googlesource.com/v8/v8", "sources": ["dist/static/chromium/v8.tar.gz"]}
 ]

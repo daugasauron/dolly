@@ -20,6 +20,30 @@
       "why": "GN answers questions about the graph it loaded.",
       "script": "gn desc out //:hello sources | grep -q //hello.c && gn --version | grep -q 938087829fcb",
       "status": 0
+    },
+    {
+      "fresh": true,
+      "why": "d8 installed alone into a default session runs JavaScript: V8's interpreter and the builtins on the arm64 simulator.",
+      "script": "amy install d8",
+      "status": 0
+    },
+    {
+      "script": "test \"$(d8 -e 'print([1, 2, 3].map(x => x * 2))')\" = 2,4,6",
+      "status": 0
+    },
+    {
+      "why": "A script file: classes, closures, generators, a regular expression, BigInt, JSON, a typed array, a Map, and a promise's reaction after the script.",
+      "script": "printf '%s\\n' 'class Counter { #n = 0; next() { return ++this.#n; } }' 'const counter = new Counter(); function* twice(values) { for (const value of values) { yield value; yield value; } }' 'const words = [...twice([\"dolly\"])].map(word => word.replace(/(l+)/, (_, ls) => ls.toUpperCase()));' 'const sum = new Float64Array([1.5, 2.25]).reduce((a, b) => a + b); const seen = new Map([[counter.next(), sum]]);' 'Promise.resolve(2n ** 64n).then(big => print(JSON.stringify({ words, seen: [...seen], big: String(big), next: counter.next() })));' > script.js && test \"$(d8 script.js)\" = '{\"words\":[\"doLLy\",\"doLLy\"],\"seen\":[[1,3.75]],\"big\":\"18446744073709551616\",\"next\":2}'",
+      "status": 0
+    },
+    {
+      "why": "An uncaught error is the script's failure, with its message.",
+      "script": "d8 -e 'null.x' > error.txt",
+      "status": 1
+    },
+    {
+      "script": "grep -q TypeError error.txt",
+      "status": 0
     }
   ]
 }
