@@ -1,18 +1,19 @@
 # Desktop
 
-A desktop on Dolly's X server ([`x11`](../x11/README.md)): IceWM manages the
-windows, Ghostty ([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal,
-and amy-gui is a window over `amy`. Each program is a package built inside
-Dolly; the image is those packages and the configuration files of a home
-directory.
+A desktop on Dolly's X server ([`x11`](../x11/README.md)) that looks like
+Dolly's terminal: IceWM manages the windows, Ghostty
+([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal, dmenu the
+launcher, and amy-gui a window over `amy`. Each program is a package built
+inside Dolly; the image is those packages and the configuration files of a
+home directory.
 
 ## Images
 
-- `desktop`: an X session with IceWM's taskbar and menus, a wallpaper, Ghostty as the terminal and amy-gui to install packages; the applications a package installs appear in the menu.
+- `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
 - `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
 - `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
-- `amy-gui`: a GTK 4 window over `amy`: it lists, searches, installs and removes packages and opens the applications they bring; it needs an X server.
-- `desktop-wallpaper`: the desktop's wallpaper, a night sky over ridges that a cairo program draws.
+- `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; it needs an X server.
+- `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
 
@@ -21,10 +22,11 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | | |
 | --- | --- |
 | Super+Enter, Ctrl+Alt+T, the taskbar's Terminal | Ghostty |
+| Super+D | the launcher: type a part of an application's name, Enter starts it |
 | Super+P, the taskbar's Packages | amy-gui |
 | Super, Super+Space, a press on the wallpaper | the menu: Terminal, Packages, Applications |
 | Super+Left, Right, Up, Down | tile the window to a half, maximize, restore |
-| Super+Q, the dot in a title bar | close the window |
+| Super+Q, the square in a title bar | close the window |
 | a double click on a title bar | maximize, restore |
 | Alt+Tab | the next window |
 
@@ -36,9 +38,21 @@ shell is back.
 An application is a desktop entry, `/usr/share/applications/NAME.desktop`,
 with its icon under `/usr/share/icons/hicolor`: files a package installs.
 IceWM's menu runs `icewm-menu-fdo` each time it opens, which reads them, so
-what `amy install` brought is there, and gone when its files are. amy-gui
-finds a package's applications the same way, among the files
-`/etc/dolly/files/NAME` records for it.
+what `amy install` brought is there, and gone when its files are. The launcher
+is `~/.icewm/launch.slop`, a few lines of Slop: the names in the desktop
+entries go to `dmenu`, and the entry chosen is started. amy-gui finds a
+package's applications the same way, among the files `/etc/dolly/files/NAME`
+records for it.
+
+## The look
+
+Dolly's site: its ground (`#262626`), its text (`#e8e3d7`), one yellow
+(`#f2d45c`) for titles and the focus, Iosevka Term for every word. No corner
+is round and no line wider than a pixel; nothing has a shadow or a gradient.
+IceWM's theme, GTK 3's and GTK 4's style sheets, Ghostty's configuration,
+dmenu's options and amy-gui's ImGui style each say so in their own words;
+IceWM frames every window (Ghostty asks for the server's decoration), and the
+wallpaper is a tile of the ground with a dot.
 
 ## How it is built
 
@@ -48,16 +62,22 @@ finds a package's applications the same way, among the files
   [`icewm-dolly.patch`](icewm-dolly.patch) starts programs and menu generators
   with `posix_spawn`, since Dolly has no `fork`, and splits a command into
   words in the program, since libc has no `wordexp`.
-- [`amy-gui.c`](amy-gui.c) runs `amy list`, `amy install NAME` and `amy remove
-  NAME`, shows what they print and keeps no state of its own.
+- [`amy-gui/amy-gui.zig`](amy-gui/amy-gui.zig) runs `amy list`, `amy install
+  NAME` and `amy remove NAME`, shows what they print and keeps no state of its
+  own. It calls Dear ImGui through cimgui, upstream's C binding, at the tag of
+  the `imgui` package's version; [`Dollyfile-amy-gui`](Dollyfile-amy-gui)
+  compiles ImGui, cimgui and the SDL2 backends with `c++` over `sdl2-x11`, and
+  `zig build` (the `zig-llvm` package) links the program on them.
+  [`amy-gui/amy-gui-io.c`](amy-gui/amy-gui-io.c) sets two fields of a structure
+  Zig's translation of the header cannot hold.
+- [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.3, unchanged, with upstream's
+  default `config.h`: the colours and the font are options.
 - [`Dollyfile-desktop`](Dollyfile-desktop) holds the configuration: IceWM's
-  theme (a flat look, with the frame's pieces and the close button as small
-  XPM files), preferences, keys, toolbar, menu and window options in
-  `~/.icewm`, GTK's settings and style sheet in `~/.config/gtk-4.0`, Ghostty's
-  in `~/.config/ghostty`, with what a new terminal prints first. One palette
-  (Tokyo Night's) and one font (Iosevka Term) in the three, and IceWM frames
-  every window: Ghostty asks for the server's decoration and amy-gui has no
-  header bar.
+  theme (a flat look, with the frame's pieces, the close button and the
+  wallpaper's tile as small XPM files), preferences, keys, toolbar, menu,
+  window options and the launcher in `~/.icewm`, GTK's settings and style
+  sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
+  `~/.config/ghostty`, with what a new terminal prints first.
 
 ## Limits
 
@@ -65,9 +85,8 @@ finds a package's applications the same way, among the files
   programs through `fork`): the image's start-up script starts `icewmbg` and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- `xcompmgr` ([`x11`](../x11/README.md)) is installed and not started:
-  `xcompmgr -c &` in a terminal composites the windows with shadows, through
-  the server's Composite, Damage and Render extensions.
+- The clock is UTC: no interface gives a session the page's time zone.
+  `export TZ=JST-9` before `icewm` in `/etc/dolly/init.slop` sets one.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no
   tray applets; IceWM's CPU, memory, network and battery applets read `/proc`.
 - `ghostty-gtk` has no desktop entry of its own yet: the `ghostty-desktop`

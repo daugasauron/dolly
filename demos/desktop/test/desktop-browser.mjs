@@ -1,8 +1,9 @@
-// The desktop image: IceWM's taskbar and the wallpaper are drawn, Super+Enter
-// opens Ghostty, whose shell takes the page's keys, and Super+P opens amy-gui,
-// which lists the packages, finds xeyes and installs it. IceWM's menu then
-// holds the application the package brought (icewm-menu-fdo writes it from
-// the desktop entry, and the menu starts it), and amy-gui removes it again.
+// The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
+// colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
+// Super+P opens amy-gui, which lists the packages, finds Mousepad and
+// installs it. IceWM's menu then holds the application the package brought
+// (icewm-menu-fdo writes it from the desktop entry) and starts it, the
+// launcher starts it by a part of its name, and amy-gui removes it again.
 // The shell of the page reads what Ghostty's shell wrote once the server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-browser.mjs
 import { mkdir } from "node:fs/promises";
@@ -11,12 +12,13 @@ import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../..
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
-// IceWM places Ghostty, the first window, under the taskbar's left end, and
-// amy-gui where the configuration says (~/.icewm/winoptions).
-const terminal = [8, 56, 780, 560], packages = { x: 760, y: 120 };
-// amy-gui's search field, the column of the rows' buttons and the first row's, in its frame.
-const search = [packages.x + 357, packages.y + 53], column = [packages.x + 715, packages.y + 85, 105, 560];
-const action = [column[0], column[1], column[2], 65], press = [packages.x + 766, packages.y + 112];
+// IceWM places Ghostty, the first window, under the taskbar's left end, where
+// its taskbar button is the first, and amy-gui where the configuration says
+// (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
+const terminal = [8, 50, 780, 560], terminalButton = [330, 11], packages = { x: 761, y: 143 };
+// In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
+const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
+const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 773, packages.y + 58];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -41,7 +43,7 @@ async function type(page, text) {
     else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
   }
 }
-const bar = [0x16, 0x16, 0x1e], accent = [0x7a, 0xa2, 0xf7], yellow = [0xe0, 0xaf, 0x68];
+const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c], dot = [0x55, 0x52, 0x4c];
 
 for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
@@ -50,16 +52,17 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.waitForFunction(([width, height]) => __dolly.transport.graphicsActive() &&
     document.querySelector("#display").width === width && document.querySelector("#display").height === height,
   [width, height], { timeout: 120_000, polling: 100 });
-  // The taskbar across the top in the theme's colour, and the wallpaper's moon under it.
-  await until(async () => await near(page, [400, 2, 800, 20], bar) > 8000 && await near(page, [1100, 220, 100, 100], [0xd8, 0xdc, 0xf8], 60) > 3000,
-    240, () => "no taskbar and wallpaper");
+  // The taskbar with the first workspace's button in the accent, and under it
+  // the wallpaper: the ground with a dot every 24 pixels.
+  await until(async () => await near(page, [0, 0, 400, 24], accent) > 200 && await near(page, [1000, 300, 240, 240], dot) >= 90 &&
+    await near(page, [1000, 300, 240, 240], ground) > 57_000, 240, () => "no taskbar and wallpaper");
   const desktop = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
 
-  // Super+Enter: Ghostty, focused; its greeting shows the palette, yellow among it.
+  // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
   await page.mouse.move(...await at(page, 800, 700));
   await page.keyboard.press("Meta+Enter");
-  await until(async () => await near(page, terminal, yellow, 30) > 20, 240, () => "no Ghostty window");
+  await until(async () => await near(page, terminal, accent, 30) > 20, 240, () => "no Ghostty window");
   const ghostty = performance.now();
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
@@ -68,47 +71,55 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await type(page, `clear; ${command}; printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'\n`);
     await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
   };
-  await shell("test ! -e /usr/bin/xeyes && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-before");
+  await shell("test ! -e /usr/bin/mousepad && icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-before");
 
-  // Super+P: amy-gui lists the packages, each with its button.
+  // Super+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Meta+p");
-  const buttons = () => near(page, column, accent);
-  await until(async () => await buttons() > 8000, 240, () => "amy-gui lists no packages");
+  await until(async () => await near(page, below, text, 30) > 500, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
-  // The search leaves xeyes, the one row; its button installs it and then offers to remove it.
+  // The search leaves Mousepad, the one row; its button installs it, and an
+  // installed package's name is in the accent.
   await page.mouse.click(...await at(page, ...search));
   await delay(1500);
-  await type(page, "xeyes");
-  await until(async () => { const left = await buttons(); return left > 1000 && left < 4000; }, 60, () => "the search did not leave one package");
+  await type(page, "mousepad");
+  await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
   await page.mouse.click(...await at(page, ...press));
-  await until(async () => await near(page, action, accent) === 0, 240, () => "amy-gui did not install xeyes");
+  await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install Mousepad");
   const installed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
-  // The menu holds the application now: Super+Space, Applications, Utility, XEyes.
+  // The menu holds the application now: Super+Space, Applications, Utility, Mousepad.
   await page.keyboard.press("Meta+Space");
   await delay(1000);
-  for (const key of "aux") { await page.keyboard.press(key); await delay(1500); }
-  await delay(3000);
-  await page.screenshot({ path: `${evidence}${browser}-xeyes.png` });
-  await page.mouse.click(...await at(page, terminal[0] + 300, terminal[1] + 300));
+  for (const key of "aum") { await page.keyboard.press(key); await delay(1500); }
+  await delay(5000);
+  // So does the launcher: Super+D, a part of its name, Enter.
+  await page.keyboard.press("Meta+d");
+  await delay(2000);
+  await type(page, "mouse\n");
+  await delay(6000);
+  await page.screenshot({ path: `${evidence}${browser}-mousepad.png` });
+  // Ghostty's taskbar button gives it the keyboard back; its shell counts the
+  // two Mousepads and ends them.
+  await page.mouse.click(...await at(page, ...terminalButton));
   await delay(1500);
-  await shell("test -x /usr/bin/xeyes && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-after; ps | grep -c xeyes > /tmp/eyes-running");
+  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-after; ps | grep -c mousepad > /tmp/mousepads; " +
+    "for pid in $(ps | grep mousepad | sed 's/ .*//'); do kill $pid; done");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await page.mouse.click(...await at(page, ...press));
-  await until(async () => await near(page, action, accent) > 1000, 240, () => "amy-gui did not remove xeyes");
-  await page.mouse.click(...await at(page, terminal[0] + 300, terminal[1] + 300));
+  await until(async () => await near(page, first, accent, 30) === 0 && await near(page, first, text, 30) > 20, 240, () => "amy-gui did not remove Mousepad");
+  await page.mouse.click(...await at(page, ...terminalButton));
   await delay(1500);
-  await shell("test ! -e /usr/bin/xeyes && test ! -e /usr/share/applications/xeyes.desktop && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-removed");
+  await shell("test ! -e /usr/bin/mousepad && icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });
   console.log(`desktop ${browser}: taskbar and wallpaper ${((desktop - started) / 1000).toFixed(1)}s after navigation, ` +
     `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Super+Enter, amy-gui's list ` +
-    `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, xeyes installed in ${((installed - listed) / 1000).toFixed(1)}s`);
+    `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, Mousepad installed in ${((installed - listed) / 1000).toFixed(1)}s`);
 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
-  await run("test \"$(cat /tmp/eyes-running)\" -ge 1");
+  await run("test \"$(cat /tmp/mousepads)\" = 2");
 });

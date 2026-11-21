@@ -1,0 +1,346 @@
+// amy-gui: a window over the amy command, in Dear ImGui. It lists the site's
+// packages by running `amy list`, installs and removes one with `amy install
+// NAME` and `amy remove NAME`, and starts the applications an installed
+// package brought: the desktop entries among the files `/etc/dolly/files/NAME`
+// records. It keeps no state of its own; what it shows is what amy prints.
+const std = @import("std");
+const c = @import("c");
+
+// Dolly's palette (page/browser.mjs): one accent on a dark ground.
+const background = colour(0x262626);
+const panel = colour(0x30302e);
+const raised = colour(0x45453f);
+const text = colour(0xe8e3d7);
+const muted = colour(0x77736c);
+const accent = colour(0xf2d45c);
+const font_path = "/usr/share/fonts/IosevkaTerm-SemiBold.ttf";
+
+fn colour(rgb: u32) c.ImVec4_c {
+    return .{
+        .x = @as(f32, @floatFromInt(rgb >> 16 & 255)) / 255.0,
+        .y = @as(f32, @floatFromInt(rgb >> 8 & 255)) / 255.0,
+        .z = @as(f32, @floatFromInt(rgb & 255)) / 255.0,
+        .w = 1,
+    };
+}
+
+const Application = struct { label: [:0]const u8, exec: [:0]const u8 };
+const Package = struct {
+    name: [:0]const u8,
+    description: [:0]const u8,
+    installed: bool,
+    applications: []const Application,
+};
+
+const allocator = std.heap.c_allocator;
+// What the last `amy list` said; the arena holds its strings.
+var arena = std.heap.ArenaAllocator.init(allocator);
+var packages: []const Package = &.{};
+var installed_count: usize = 0;
+
+// The one amy that runs at a time: its pid, the pipe both its streams write
+// to, what it has written, and what to do with that once it ends.
+var running: c.pid_t = 0;
+var output_fd: c_int = -1;
+var output: std.ArrayList(u8) = .empty;
+var then_list = false;
+var status_line: [512:0]u8 = @splat(0);
+
+fn setStatus(line: []const u8) void {
+    const length = @min(line.len, status_line.len);
+    @memcpy(status_line[0..length], line[0..length]);
+    status_line[length] = 0;
+}
+
+// Runs `amy FIRST [SECOND]`; its output is read as frames go by.
+fn amy(first: [*:0]const u8, second: ?[*:0]const u8) void {
+    if (running != 0) return;
+    var fds: [2]c_int = undefined;
+    if (c.pipe(&fds) != 0) return;
+    var arguments = [_:null]?[*:0]const u8{ "amy", first, second };
+    var actions: c.posix_spawn_file_actions_t = undefined;
+    _ = c.posix_spawn_file_actions_init(&actions);
+    _ = c.posix_spawn_file_actions_adddup2(&actions, fds[1], 1);
+    _ = c.posix_spawn_file_actions_adddup2(&actions, fds[1], 2);
+    _ = c.posix_spawn_file_actions_addclose(&actions, fds[0]);
+    _ = c.posix_spawn_file_actions_addclose(&actions, fds[1]);
+    var pid: c.pid_t = 0;
+    const failed = c.posix_spawnp(&pid, "amy", &actions, null, @ptrCast(&arguments), c.environ);
+    _ = c.posix_spawn_file_actions_destroy(&actions);
+    _ = c.close(fds[1]);
+    if (failed != 0) {
+        _ = c.close(fds[0]);
+        setStatus("cannot start amy");
+        return;
+    }
+    _ = c.fcntl(fds[0], c.F_SETFL, c.O_NONBLOCK);
+    running = pid;
+    output_fd = fds[0];
+    output.clearRetainingCapacity();
+    then_list = std.mem.orderZ(u8, first, "list") != .eq;
+    var line: [256]u8 = undefined;
+    setStatus(std.fmt.bufPrint(&line, "amy {s} {s}", .{ first, second orelse "" }) catch "amy");
+}
+
+// Reads what the running amy wrote since the last frame; at its end, lists
+// again after a change, or takes the list it printed.
+fn poll() void {
+    if (running == 0) return;
+    var bytes: [4096]u8 = undefined;
+    while (true) {
+        const count = c.read(output_fd, &bytes, bytes.len);
+        if (count > 0) {
+            output.appendSlice(allocator, bytes[0..@intCast(count)]) catch return;
+            const written = std.mem.trimEnd(u8, output.items, "\n");
+            const last = if (std.mem.lastIndexOfScalar(u8, written, '\n')) |newline| newline + 1 else 0;
+            if (then_list) setStatus(written[last..]);
+            continue;
+        }
+        if (count < 0) return; // Nothing yet.
+        break;
+    }
+    _ = c.close(output_fd);
+    var status: c_int = 0;
+    _ = c.waitpid(running, &status, 0);
+    running = 0;
+    if (then_list) {
+        // amy's last line stays in the status line until the list is read.
+        if (status == 0) amy("list", null);
+    } else if (status == 0) {
+        listed();
+    } else {
+        setStatus(std.mem.trimEnd(u8, output.items, "\n"));
+    }
+}
+
+fn readFile(path: [*:0]const u8) ?[]const u8 {
+    const file = c.fopen(path, "rb") orelse return null;
+    defer _ = c.fclose(file);
+    var contents: std.ArrayList(u8) = .empty;
+    var bytes: [4096]u8 = undefined;
+    while (true) {
+        const count = c.fread(&bytes, 1, bytes.len, file);
+        if (count == 0) break;
+        contents.appendSlice(arena.allocator(), bytes[0..count]) catch return null;
+    }
+    return contents.items;
+}
+
+// The value of a desktop entry's first KEY= line.
+fn entryValue(entry: []const u8, key: []const u8) ?[]const u8 {
+    var lines = std.mem.tokenizeScalar(u8, entry, '\n');
+    while (lines.next()) |line| {
+        if (std.mem.startsWith(u8, line, key) and line.len > key.len and line[key.len] == '=') return line[key.len + 1 ..];
+    }
+    return null;
+}
+
+// The applications among an installed package's files, "SIZE PATH" lines.
+fn applications(name: []const u8) []const Application {
+    const scratch = arena.allocator();
+    const record = std.fmt.allocPrintSentinel(scratch, "/etc/dolly/files/{s}", .{name}, 0) catch return &.{};
+    const files = readFile(record) orelse return &.{};
+    var found: std.ArrayList(Application) = .empty;
+    var lines = std.mem.tokenizeScalar(u8, files, '\n');
+    while (lines.next()) |line| {
+        const space = std.mem.indexOfScalar(u8, line, ' ') orelse continue;
+        const path = line[space + 1 ..];
+        if (!std.mem.startsWith(u8, path, "/usr/share/applications/") or !std.mem.endsWith(u8, path, ".desktop")) continue;
+        const entry = readFile(scratch.dupeSentinel(u8, path, 0) catch continue) orelse continue;
+        const label = entryValue(entry, "Name") orelse continue;
+        const exec = entryValue(entry, "Exec") orelse continue;
+        found.append(scratch, .{
+            .label = std.fmt.allocPrintSentinel(scratch, "open {s}", .{label}, 0) catch continue,
+            .exec = scratch.dupeSentinel(u8, exec, 0) catch continue,
+        }) catch continue;
+    }
+    return found.items;
+}
+
+// `amy list` prints NAME, installed or -, and the description, a line each.
+fn listed() void {
+    _ = arena.reset(.retain_capacity);
+    const scratch = arena.allocator();
+    var list: std.ArrayList(Package) = .empty;
+    installed_count = 0;
+    var lines = std.mem.tokenizeScalar(u8, output.items, '\n');
+    while (lines.next()) |line| {
+        var words = std.mem.tokenizeScalar(u8, line, ' ');
+        const name = words.next() orelse continue;
+        const state = words.next() orelse continue;
+        const installed = std.mem.eql(u8, state, "installed");
+        installed_count += @intFromBool(installed);
+        list.append(scratch, .{
+            .name = scratch.dupeSentinel(u8, name, 0) catch return,
+            .description = scratch.dupeSentinel(u8, std.mem.trim(u8, words.rest(), " "), 0) catch return,
+            .installed = installed,
+            .applications = if (installed) applications(name) else &.{},
+        }) catch return;
+    }
+    packages = list.items;
+    var line: [128]u8 = undefined;
+    setStatus(std.fmt.bufPrint(&line, "{d} packages, {d} installed", .{ packages.len, installed_count }) catch "");
+}
+
+// Starts a desktop entry's Exec line, without its field codes (%f, %U and the rest).
+fn start(exec: []const u8) void {
+    var arguments: [32:null]?[*:0]const u8 = @splat(null);
+    var count: usize = 0;
+    var words = std.mem.tokenizeScalar(u8, exec, ' ');
+    while (words.next()) |word| {
+        if (word[0] == '%' or count == arguments.len) continue;
+        arguments[count] = allocator.dupeSentinel(u8, word, 0) catch return;
+        count += 1;
+    }
+    var pid: c.pid_t = 0;
+    if (count == 0 or c.posix_spawnp(&pid, arguments[0], null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start it");
+    for (arguments[0..count]) |argument| allocator.free(std.mem.span(argument.?));
+}
+
+// A terminal's look: square corners, one-pixel borders, the palette.
+fn style() void {
+    const s: *c.ImGuiStyle = c.igGetStyle();
+    s.WindowRounding = 0;
+    s.ChildRounding = 0;
+    s.FrameRounding = 0;
+    s.PopupRounding = 0;
+    s.ScrollbarRounding = 0;
+    s.GrabRounding = 0;
+    s.TabRounding = 0;
+    s.WindowBorderSize = 0;
+    s.FrameBorderSize = 1;
+    s.WindowPadding = .{ .x = 12, .y = 10 };
+    s.FramePadding = .{ .x = 8, .y = 3 };
+    s.CellPadding = .{ .x = 8, .y = 4 };
+    s.ItemSpacing = .{ .x = 8, .y = 6 };
+    s.ScrollbarSize = 10;
+    const colours = [_]struct { c_int, c.ImVec4_c }{
+        .{ c.ImGuiCol_Text, text },                 .{ c.ImGuiCol_TextDisabled, muted },
+        .{ c.ImGuiCol_WindowBg, background },       .{ c.ImGuiCol_ChildBg, background },
+        .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, muted },
+        .{ c.ImGuiCol_FrameBg, panel },             .{ c.ImGuiCol_FrameBgHovered, raised },
+        .{ c.ImGuiCol_FrameBgActive, raised },      .{ c.ImGuiCol_Button, panel },
+        .{ c.ImGuiCol_ButtonHovered, raised },      .{ c.ImGuiCol_ButtonActive, muted },
+        .{ c.ImGuiCol_CheckMark, accent },          .{ c.ImGuiCol_Separator, muted },
+        .{ c.ImGuiCol_ScrollbarBg, background },    .{ c.ImGuiCol_ScrollbarGrab, muted },
+        .{ c.ImGuiCol_ScrollbarGrabHovered, text }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
+        .{ c.ImGuiCol_TextSelectedBg, muted },      .{ c.ImGuiCol_NavCursor, accent },
+        .{ c.ImGuiCol_TableBorderLight, panel },    .{ c.ImGuiCol_TableBorderStrong, muted },
+        .{ c.ImGuiCol_InputTextCursor, accent },
+    };
+    for (colours) |entry| s.Colors[@intCast(entry[0])] = entry[1];
+}
+
+var search: [128:0]u8 = @splat(0);
+var installed_only = false;
+
+fn shown(package: Package) bool {
+    if (installed_only and !package.installed) return false;
+    const wanted = std.mem.sliceTo(&search, 0);
+    return std.ascii.findIgnoreCase(package.name, wanted) != null or std.ascii.findIgnoreCase(package.description, wanted) != null;
+}
+
+fn frame() void {
+    c.igSetNextWindowPos(.{ .x = 0, .y = 0 }, c.ImGuiCond_Always, .{ .x = 0, .y = 0 });
+    c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
+    _ = c.igBegin("amy", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
+        c.ImGuiWindowFlags_NoBringToFrontOnFocus);
+    c.igAlignTextToFramePadding();
+    c.igTextColored(accent, "amy");
+    c.igSameLine(0, -1);
+    c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 130);
+    _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
+    c.igSameLine(0, -1);
+    _ = c.igCheckbox("installed", &installed_only);
+    c.igSeparator();
+
+    const footer = c.igGetFrameHeightWithSpacing();
+    if (c.igBeginChild_Str("packages", .{ .x = 0, .y = -footer }, 0, 0)) {
+        c.igBeginDisabled(running != 0);
+        if (c.igBeginTable("list", 3, c.ImGuiTableFlags_BordersInnerH, .{ .x = 0, .y = 0 }, 0)) {
+            c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 190, 0);
+            c.igTableSetupColumn("description", c.ImGuiTableColumnFlags_WidthStretch, 1, 0);
+            c.igTableSetupColumn("actions", c.ImGuiTableColumnFlags_WidthFixed, 0, 0);
+            for (packages, 0..) |package, index| {
+                if (!shown(package)) continue;
+                c.igTableNextRow(0, 0);
+                _ = c.igTableNextColumn();
+                c.igAlignTextToFramePadding();
+                c.igTextColored(if (package.installed) accent else text, "%s", package.name.ptr);
+                _ = c.igTableNextColumn();
+                c.igPushStyleColor_Vec4(c.ImGuiCol_Text, muted);
+                c.igAlignTextToFramePadding();
+                c.igTextWrapped("%s", package.description.ptr);
+                c.igPopStyleColor(1);
+                _ = c.igTableNextColumn();
+                c.igPushID_Int(@intCast(index));
+                for (package.applications) |application| {
+                    if (c.igButton(application.label.ptr, .{ .x = 0, .y = 0 })) start(application.exec);
+                    c.igSameLine(0, -1);
+                }
+                if (c.igButton(if (package.installed) "remove" else "install", .{ .x = 70, .y = 0 })) {
+                    amy(if (package.installed) "remove" else "install", package.name.ptr);
+                }
+                c.igPopID();
+            }
+            c.igEndTable();
+        }
+        c.igEndDisabled();
+    }
+    c.igEndChild();
+    c.igSeparator();
+    c.igAlignTextToFramePadding();
+    c.igTextColored(if (running != 0) accent else muted, "%s", @as([*:0]const u8, &status_line));
+    c.igEnd();
+}
+
+pub fn main() u8 {
+    // The window's class, by which a window manager knows it.
+    _ = c.setenv("SDL_VIDEO_X11_WMCLASS", "amy-gui", 1);
+    if (c.SDL_Init(c.SDL_INIT_VIDEO) != 0) {
+        _ = c.fprintf(c.stderr, "amy-gui: %s\n", c.SDL_GetError());
+        return 1;
+    }
+    const window = c.SDL_CreateWindow("Packages", c.SDL_WINDOWPOS_UNDEFINED, c.SDL_WINDOWPOS_UNDEFINED, 900, 640, c.SDL_WINDOW_RESIZABLE);
+    const renderer = c.SDL_CreateRenderer(window, -1, c.SDL_RENDERER_SOFTWARE);
+    if (window == null or renderer == null) {
+        _ = c.fprintf(c.stderr, "amy-gui: %s\n", c.SDL_GetError());
+        return 1;
+    }
+    _ = c.igCreateContext(null);
+    c.amy_gui_io(font_path, 16);
+    style();
+    _ = c.ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
+    _ = c.ImGui_ImplSDLRenderer2_Init(renderer);
+
+    amy("list", null);
+    // A frame is drawn for an event, and ten a second while amy runs; two
+    // more follow each, since ImGui settles a layout over frames.
+    var settle: u32 = 3;
+    while (true) {
+        var event: c.SDL_Event = undefined;
+        if (settle == 0 and c.SDL_WaitEventTimeout(&event, if (running != 0) 100 else 1000) != 0) {
+            _ = c.SDL_PushEvent(&event);
+            settle = 3;
+        }
+        while (c.SDL_PollEvent(&event) != 0) {
+            _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
+            if (event.type == c.SDL_QUIT) return 0;
+            settle = 3;
+        }
+        const before = running;
+        poll();
+        if (running != 0 or before != 0) settle = @max(settle, 1);
+        if (settle == 0) continue;
+        settle -= 1;
+        c.ImGui_ImplSDLRenderer2_NewFrame();
+        c.ImGui_ImplSDL2_NewFrame();
+        c.igNewFrame();
+        frame();
+        c.igRender();
+        _ = c.SDL_SetRenderDrawColor(renderer, 0x26, 0x26, 0x26, 255);
+        _ = c.SDL_RenderClear(renderer);
+        c.ImGui_ImplSDLRenderer2_RenderDrawData(c.igGetDrawData(), renderer);
+        c.SDL_RenderPresent(renderer);
+    }
+}

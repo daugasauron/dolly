@@ -1,42 +1,63 @@
 DOLLY 8
 PACKAGE amy-gui
 REQUIRES HOST runtime@0
-REQUIRES HOST dso@0
 REQUIRES HOST sockets@0
-REQUIRES HOST threads@0
 
-# amy-gui, a GTK 4 window over the amy command (amy-gui.c): it lists, installs
-# and removes packages by running amy and starts the applications a package
-# brought, from their desktop entries. For a session that has amy and an X
-# server.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+# amy-gui, a window over the amy command, in Zig and Dear ImGui
+# (amy-gui/amy-gui.zig): it lists, installs and removes packages by running
+# amy and starts the applications a package brought, from their desktop
+# entries. For a session that has amy and an X server. Zig calls ImGui
+# through cimgui, upstream's C binding at the tag of the imgui package's
+# version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
+# by c++ over the sdl2-x11 package, and zig build links the program on them.
+FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
+USE /demos/sdl2/Dollyfile-sdl2-x11 c63f179f60c73dfd5da447d8834ab5fbc64c769d9ca44720817ee9c6cfaea7eb
+USE /demos/zig/Dollyfile-zig-llvm f3629ce2c84a41427a65caad88636216ed8a8d7c7190b4b7f95b47f2b184dfcf
+REQUIRES TOOL ar
+REQUIRES TOOL c++
 REQUIRES TOOL cc
-REQUIRES TOOL glib-compile-schemas
-REQUIRES TOOL pkg-config
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL ln
+REQUIRES TOOL mkdir
 REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL zig
 
-SOURCE /dist/static/desktop/amy-gui.c 7ffbbd2b987271b0e2e97f13fc39f9bda4a75c9450062e69909f8d373c319db7 /tmp/amy-gui.c
-SLOP cc -O2 -pthread -Wall -Wextra /tmp/amy-gui.c -o /usr/bin/amy-gui $(pkg-config --cflags --libs gtk4)
-# Its icon, which a cairo program draws at the sizes a menu and a taskbar ask for.
-SOURCE /dist/static/desktop/amy-gui-icon.c 62a4f99f6396131e60a764c2ae9ae22a54ca1e689ab81e9644e97412360b83be /tmp/amy-gui-icon.c
-SLOP cc -O2 /tmp/amy-gui-icon.c -o /tmp/amy-gui-icon $(pkg-config --cflags --libs cairo) -lm
-SLOP for size in 16 32 48 128; do mkdir -p /usr/share/icons/hicolor/${size}x$size/apps && \
-  /tmp/amy-gui-icon $size /usr/share/icons/hicolor/${size}x$size/apps/amy-gui.png || exit 1; done
+SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
+SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 011536c23455378cbc5bccba8d7a35e38572cf9bce424513558917d1aea682b0 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.h ef6efd74b939b77f63230f49cef895d2087b170d374b6aeec56f4fbc52c0d388 /tmp/amy-gui/amy-gui.h
+SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 4ac2f49226d5bf11276e4e75f7efacda5409fb84d999818df89fbb139e041b63 /tmp/amy-gui/amy-gui-io.c
+SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig
+SLOP tar -xf /tmp/imgui.tar -C /
+SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
+# cimgui includes ./imgui, its submodule: the imgui package's source.
+SLOP CWD /tmp/cimgui-1.92.9b rm -rf imgui && ln -s /tmp/imgui/source imgui
+# The backends' functions get C linkage, as cimgui's own build gives them;
+# cimgui binds the demo window, whose code is left out.
+SLOP CWD /tmp/cimgui-1.92.9b for unit in cimgui imgui/imgui imgui/imgui_draw imgui/imgui_tables imgui/imgui_widgets imgui/imgui_demo \
+  imgui/backends/imgui_impl_sdl2 imgui/backends/imgui_impl_sdlrenderer2; do \
+  c++ -O2 -fno-exceptions -fno-rtti '-DIMGUI_IMPL_API=extern "C"' -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1 -DIMGUI_DISABLE_DEMO_WINDOWS \
+    -I. -Iimgui -I/usr/include/sdl2-x11/SDL2 -c $unit.cpp -o /tmp/amy-gui/${unit##*/}.o || exit 1; done
+SLOP cc -O2 -I/tmp/cimgui-1.92.9b -c /tmp/amy-gui/amy-gui-io.c -o /tmp/amy-gui/amy-gui-io.o
+SLOP CWD /tmp/amy-gui ar rcs libcimgui.a *.o
+# Zig hands its link to cc: this one links the program as C++ (ImGui's
+# runtime) with SDL2's X11 build and the X libraries under it.
+FILE /tmp/amy-gui/bin/cc
+    #!/bin/slop
+    for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
+    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+SLOP CWD /tmp/amy-gui PATH=/tmp/amy-gui/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
+  -Dcimgui=/tmp/amy-gui/libcimgui.a -Dinclude=/tmp/cimgui-1.92.9b:/usr/include/sdl2-x11/SDL2 --summary none
+SLOP cp /tmp/amy-gui/zig-out/bin/amy-gui.wasm /usr/bin/amy-gui
 
-# What GTK's libraries read as they start, which a static link leaves out
-# (the ghostty-gtk package carries the same): its settings schemas, compiled,
-# and fontconfig's configuration, for the fonts in /usr/share/fonts.
-SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
-FILE /usr/share/glib-2.0/schemas/gschemas.compiled
-FILE /etc/fonts/fonts.conf
-    <?xml version="1.0"?>
-    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-    <fontconfig>
-      <dir>/usr/share/fonts</dir>
-      <cachedir>/tmp/fontconfig</cachedir>
-    </fontconfig>
-
+SLOP mkdir -p /usr/share/licenses/amy-gui
+SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/amy-gui/imgui-LICENSE.txt
+SLOP cp /tmp/cimgui-1.92.9b/LICENSE /usr/share/licenses/amy-gui/cimgui-LICENSE
+SLOP cp /usr/share/licenses/sdl2-x11/LICENSE.txt /usr/share/licenses/amy-gui/SDL2-LICENSE.txt
 EXPORTS TOOL amy-gui
+FOLDER /usr/share/licenses/amy-gui
 FILE /usr/share/applications/amy-gui.desktop
     [Desktop Entry]
     Type=Application
@@ -46,20 +67,67 @@ FILE /usr/share/applications/amy-gui.desktop
     Exec=amy-gui
     Icon=amy-gui
     Categories=System;PackageManager;
-FILE /usr/share/icons/hicolor/16x16/apps/amy-gui.png
-FILE /usr/share/icons/hicolor/32x32/apps/amy-gui.png
-FILE /usr/share/icons/hicolor/48x48/apps/amy-gui.png
-FILE /usr/share/icons/hicolor/128x128/apps/amy-gui.png
-# The licences of the libraries it links.
-FOLDER /usr/share/licenses/gtk
-FOLDER /usr/share/licenses/glib
-FOLDER /usr/share/licenses/pango
-FOLDER /usr/share/licenses/cairo
-FOLDER /usr/share/licenses/harfbuzz
-FOLDER /usr/share/licenses/fontconfig
-FOLDER /usr/share/licenses/fribidi
-FOLDER /usr/share/licenses/graphene
-FOLDER /usr/share/licenses/gdk-pixbuf
+# Its icon: an arrow into a tray.
+FILE /usr/share/icons/hicolor/16x16/apps/amy-gui.xpm
+    /* XPM */
+    static char *icon[] = {
+    "16 16 2 1",
+    "a c #f2d45c",
+    "b c #262626",
+    "aaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaa",
+    "aaaaaaabbaaaaaaa",
+    "aaaaaaabbaaaaaaa",
+    "aaaaaaabbaaaaaaa",
+    "aaaaaaabbaaaaaaa",
+    "aaaaabbbbbbaaaaa",
+    "aaaaaabbbbaaaaaa",
+    "aaaaaaabbaaaaaaa",
+    "aaabbaaaaaabbaaa",
+    "aaabbaaaaaabbaaa",
+    "aaabbbbbbbbbbaaa",
+    "aaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaa"};
+FILE /usr/share/icons/hicolor/32x32/apps/amy-gui.xpm
+    /* XPM */
+    static char *icon[] = {
+    "32 32 2 1",
+    "a c #f2d45c",
+    "b c #262626",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaaaaabbbbbbbbbbbbbbaaaaaaaaa",
+    "aaaaaaaaaabbbbbbbbbbbbaaaaaaaaaa",
+    "aaaaaaaaaaabbbbbbbbbbaaaaaaaaaaa",
+    "aaaaaaaaaaaabbbbbbbbaaaaaaaaaaaa",
+    "aaaaaaaaaaaaabbbbbbaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaabbbbaaaaaaaaaaaaaa",
+    "aaaaaabbbbaaaaabbaaaaabbbbaaaaaa",
+    "aaaaaabbbbaaaaaaaaaaaabbbbaaaaaa",
+    "aaaaaabbbbaaaaaaaaaaaabbbbaaaaaa",
+    "aaaaaabbbbaaaaaaaaaaaabbbbaaaaaa",
+    "aaaaaabbbbbbbbbbbbbbbbbbbbaaaaaa",
+    "aaaaaabbbbbbbbbbbbbbbbbbbbaaaaaa",
+    "aaaaaabbbbbbbbbbbbbbbbbbbbaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
 FILE /usr/share/man/cat1/amy-gui.1
     amy-gui: a window over the amy command, for an X server.
     
@@ -69,4 +137,4 @@ FILE /usr/share/man/cat1/amy-gui.1
     It runs `amy list`, `amy install NAME` and `amy remove NAME`, shows what
     they print, and reads the desktop entries (/usr/share/applications)
     among the files /etc/dolly/files/NAME records for a package.
-SLOP rm -f /tmp/amy-gui.c /tmp/amy-gui-icon.c /tmp/amy-gui-icon
+SLOP rm -rf /tmp/amy-gui /tmp/imgui /usr/share/licenses/imgui /tmp/imgui.tar /tmp/cimgui-1.92.9b /tmp/cimgui.tar.gz

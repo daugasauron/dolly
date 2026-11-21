@@ -8,30 +8,14 @@ The owner (2026-11-21): a riced X11 image in a parallel workstream, Ghostty as t
 terminal, a GUI for amy, applications through amy, in line with the project's philosophy.
 Brief: `work/briefs-2026-11-21/x11-rice.md`. Branch `feature/x11-rice`, demo `demos/desktop`.
 
-## State (2026-11-21, 16:15)
+## State (2026-11-21, evening)
 
-Done, on `feature/x11-rice`: the image `desktop` (`demos/desktop`) boots in Chromium and Firefox
-into IceWM with its taskbar, the wallpaper and one theme; Super+Enter opens Ghostty, Super+P
-amy-gui, which lists the 210 packages, installs and removes one (`amy remove`, new) and opens
-its applications; IceWM's menu lists what is installed from the desktop entries.
-`demos/desktop/test/desktop-browser.mjs` proves it with xeyes in both browsers; the x11 and
-ghostty-gtk tests pass on the changed server in both.
+The owner saw the first screenshot (Tokyo Night, GTK 4 amy-gui) and redirected (2026-11-21):
+no rounded corners anywhere, the look of Dolly's site and its terminal (ground `#262626`, text
+`#e8e3d7`, yellow `#f2d45c`, Iosevka Term), and amy's GUI in Dear ImGui, in Zig. The sections
+below say what replaced what; this section is rewritten at each checkpoint.
 
-Left, in this order:
-
-1. Merge `feature/gtk-apps` (Mousepad, galculator, GPicView, `gtk-runtime`): amy-gui installs
-   `gtk-runtime` in place of its own schemas and `fonts.conf`; the test installs a GTK
-   application; link its built images from `work/gtk-apps/dist` rather than rebuild GTK 3.
-2. Fold `ghostty-desktop` into `ghostty-gtk` at a round that can rebuild it (a `bigbuild` slot),
-   with `gtk-runtime` there too (the GTK apps agent's note).
-3. A proportional font for GTK's windows (a package; Iosevka Term is all an image has).
-4. The compositor by default once its cost is measured; a launcher that searches (dmenu or
-   rofi) beside IceWM's menu; notifications need D-Bus (none in Dolly).
-5. `docs/licences.md` has no rows for IceWM (LGPL-2.0-or-later, static: its source archive and
-   recipe are served) and libXft: the document is pinned in `dolly-docs`; add them with the
-   round. The core suite's `test/amy-browser.mjs` has no case for `amy remove` (the desktop
-   test covers it): it could not be run in a narrowed catalog.
-6. Escape in an IceWM menu and `icesh list` (Findings).
+STATE-BODY
 
 ## Decisions
 
@@ -54,20 +38,40 @@ Left, in this order:
   directories want gettext, asciidoctor and perl.
 - **Text is Xft's.** The server has two fonts of its own; `libxft` is a package of its own
   because GTK's stack does not build it (pango's Xft backend is off).
-- **One font and one palette**: Iosevka Term (the `display` package's, already in every
-  image) and Tokyo Night's colours, in IceWM's theme (flat, no pixmaps: a text file),
-  GTK's `gtk.css` (libadwaita's named colours for Ghostty, rules for GTK's own theme) and
-  Ghostty's configuration.
-- **The wallpaper is drawn**, by a cairo program as its package is built: no image to
-  licence or download, and its colours are the palette's.
+- **The look is Dolly's site** (owner, 2026-11-21; first it was Tokyo Night's colours, which
+  read as a web app): the ground, the text, one yellow for titles and the focus, the muted
+  grey, Iosevka Term for every word (the `display` package's, already in every image), square
+  corners, one-pixel lines, no shadow or gradient. Said five times, once a toolkit: IceWM's
+  theme, GTK 3's and GTK 4's `gtk.css` (one set of rules, `border-radius: 0` on everything),
+  Ghostty's configuration (its 16 colours are the page's terminal's: black the ground, yellow
+  the accent, bright black muted, the rest the text), dmenu's options, amy-gui's ImGui style.
+- **The wallpaper is a 24-pixel XPM tile** of the ground with one dot, which IceWM repeats: a
+  text file of the theme. (First a night sky drawn by a cairo program as a package: gone
+  with the palette.) xcompmgr stays a package of `demos/x11` and left the image: no shadows.
+- **The launcher is dmenu 5.3** with a script of the configuration (`~/.icewm/launch.slop`):
+  the desktop entries' names in, the chosen entry's `Exec` started. dmenu is a terminal's
+  kind of launcher, takes its look from options, and is two C files over libXft.
 - **Every window has IceWM's frame**: Ghostty with `window-decoration = server`, amy-gui
   without a header bar. One renderer draws the title bars, the borders (the accent around the
   active window) and the close button, from one theme; GTK's client-side frames looked
   different in each toolkit (libadwaita's, and GTK's own white `solid-csd` border).
-- **amy-gui is plain GTK 4 in C**, no libadwaita and no GApplication (no session bus in
-  Dolly): a window, a list, a search field. It runs `amy` with `posix_spawn` and reads its
-  output from a pipe in GLib's main loop; it finds a package's applications among the files
-  `/etc/dolly/files/NAME` records. It builds in under a minute.
+- **amy-gui is Zig over Dear ImGui** (owner, 2026-11-21; first it was GTK 4 in C, commit
+  `cba07becc` to `fa1679ec3`). It runs `amy` with `posix_spawn`, reads its output from a
+  non-blocking pipe between frames, and finds a package's applications among the files
+  `/etc/dolly/files/NAME` records. A frame is drawn for an event and ten a second while amy
+  runs, not sixty a second: SDL's software renderer redraws the whole window.
+- **Zig calls ImGui through cimgui**, upstream's generated C API, not through C++: Zig
+  imports C headers and has no C++ interop to measure. cimgui has a tag for every ImGui
+  release, `1.92.9b` among them, the `imgui` package's version, so the binding is upstream's
+  at a pin and matches the ImGui source the package already stages. The SDL_Renderer backend,
+  which cimgui does not bind, needs no binding: ImGui's backends take `IMGUI_IMPL_API`, and
+  `extern "C"` there gives their functions C linkage (cimgui's own build does the same).
+  Measured on the host with Zig 0.17: `translate-c` turns `ImGuiContext` into an opaque type
+  and then cannot hold `ImGuiIO`, which points at it; the two fields amy-gui sets are set by
+  twelve lines of C (`amy-gui-io.c`).
+- **The C++ is compiled by `c++`, the Zig by `zig build`**: ImGui, cimgui and the backends
+  into a static library over `sdl2-x11`, and Zig's link goes through a `cc` that links as
+  C++ with SDL2 and the X libraries, as ghostty-gtk's recipe does.
 - **The image is `desktop`**; `x11-desktop` stays the plain session.
 - **Applications**: `xeyes` and `xclock` carry desktop entries now, so there is something to
   install whose application the menu then shows.
@@ -107,3 +111,23 @@ Left, in this order:
   (`g_set_prgname`), and IceWM's `winoptions` then place it and its taskbar button has its icon.
 - `amy remove`: see the commit; a package of the image's own recipe is refused, and nothing
   records which packages need another.
+- **The clock is UTC.** Nothing gives a session the page's time zone: `runtime@0`'s clocks
+  are UTC seconds, the kernel's environment (`kernel/dolly.c`) has no `TZ`, and no host
+  module or page code names a zone (`grep -ri timezone kernel page host process include`:
+  nothing). musl reads `TZ` as a POSIX string without zone files, so `export TZ=JST-9` in the
+  session's start-up works. The smallest contract that would serve it: the page puts `TZ`
+  in the environment a session starts with, as it puts `LANG` (a POSIX string from
+  `Intl.DateTimeFormat().resolvedOptions()` and the offset). Not done: an interface.
+- **Xt's warnings** ("locale not supported by Xlib", "Unable to load any usable fontset") are
+  not the image's configuration: `x11-libs` has no locale data (`/usr/share/X11/locale`, from
+  libX11's `nls/`), and `LANG` is `en_US.UTF-8`; the font set fails because the server has
+  only `fixed` and `cursor` (an `*fontSet: fixed` resource through `XENVIRONMENT` did not
+  change it, measured). A package of libX11's locale data would end the first; it belongs to
+  `x11-libs`, which the round rebuilds, not this branch.
+- **X images on the changed visual** (red at `0xff0000`), tested here in Chromium and Firefox:
+  `x11-desktop` (twm, xclock, xeyes, xterm, imgui-x11 on `sdl2-x11`, by `x11-browser.mjs`),
+  ghostty-gtk on it (`ghostty-gtk-browser.mjs`), `desktop` (IceWM, Ghostty, amy-gui, dmenu,
+  Mousepad). For the 0.1.9 round to cover: the programs that draw through `x11-window`
+  (Godot's editor and games, PhotoCraft: they swap bytes they copied before, and need a GPU
+  run), `gtk-apps-browser.mjs` (galculator, GPicView), and the workbench video's Neovim in
+  Ghostty.
