@@ -18,3 +18,12 @@ if has_image pcmanfm; then
   copy_static demos/gtk-apps/pcmanfm-dolly.patch gtk-apps/pcmanfm-dolly.patch
   copy_static demos/gtk-apps/menu-cache-dolly.patch gtk-apps/menu-cache-dolly.patch
 fi
+if has_image emacs-gtk; then
+  # Emacs configured for GTK (prepare-emacs-gtk.sh); its Lisp and data are the emacs package's.
+  emacs_gtk_dir="$(bash demos/gtk-apps/prepare-emacs-gtk.sh)"
+  emacs_gtk_inputs=()
+  for path in COPYING config.status configure.ac m4 admin build-aux lib lib-src lwlib src lisp/Makefile leim/Makefile; do
+    emacs_gtk_inputs+=("${emacs_gtk_dir}/${path}" "/tmp/emacs/${path}")
+  done
+  node scripts/build-source-tar.mjs "${static_dir}/gtk-apps/emacs-gtk.tar.gz" "${emacs_gtk_inputs[@]}"
+fi

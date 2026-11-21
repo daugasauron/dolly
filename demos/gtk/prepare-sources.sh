@@ -43,3 +43,6 @@ fi
 if has_image shared-mime-info; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh shared_mime_info)" gtk/shared-mime-info-2.5.1.tar.gz
 fi
+if has_image desktop-file-utils; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh desktop_file_utils)" gtk/desktop-file-utils-0.29.tar.xz
+fi

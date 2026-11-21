@@ -1,0 +1,81 @@
+DOLLY 8
+PACKAGE emacs-gtk
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# GNU Emacs 31.1 in a GTK 3 window on X, drawing with cairo and shaping with
+# HarfBuzz: the program and its dump, over the gtk3 package. Its Lisp is the
+# emacs package's, which it installs: the bytecode that package compiled is
+# copied beside the sources here, so that this build compiles C and dumps.
+# demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
+# outside, as the emacs package's is; Dolly compiles every object.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
+INSTALL /demos/emacs/Dollyfile-emacs cf6dc962874189add1c7a535bbe1de04b51cb47428ec183dd980606fe5f16eda
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+REQUIRES TOOL ar
+REQUIRES TOOL awk
+REQUIRES TOOL cat
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL find
+REQUIRES TOOL grep
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL sh
+REQUIRES TOOL tar
+REQUIRES TOOL touch
+REQUIRES TOOL xargs
+
+SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz ffa1eea2a7b036777b04a3716c7cdde2c454334aff737f0fdd070183db475460 /tmp/emacs-gtk.tar.gz
+SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
+
+# The deeper stack, as the emacs package asks for it (docs/browser-stack.md).
+FILE /tmp/emacs-stack.c
+    __asm__(".section .custom_section.dolly.process.stack,\"\",@\n.byte 1\n");
+SLOP cat /tmp/emacs-stack.c >> /tmp/emacs/src/emacs.c
+
+# The emacs package's Lisp and data where upstream's Makefile looks for them:
+# the sources uncompressed, the bytecode newer than they are.
+SLOP mkdir -p /tmp/emacs/lisp /tmp/emacs/etc && cp -R /usr/share/emacs/31.1/lisp/. /tmp/emacs/lisp/ && \
+  cp -R /usr/share/emacs/31.1/etc/. /tmp/emacs/etc/
+SLOP find /tmp/emacs/lisp -name '*.el.gz' | xargs gzip -d
+SLOP find /tmp/emacs/lisp -name '*.elc' | xargs touch
+# Upstream's Makefile writes these two again in any build, and makes one that
+# exists writable first, with chmod, which Dolly has not.
+SLOP rm -f /tmp/emacs/lisp/international/charprop.el /tmp/emacs/lisp/international/emoji-labels.el
+
+SLOP make -C /tmp/emacs/lib -j4
+# LDFLAGS names the directory of configure's empty libraries: not here.
+SLOP make -C /tmp/emacs/lib-src -j4 LDFLAGS= make-docfile make-fingerprint
+SLOP make -C /tmp/emacs/src -j4 LDFLAGS=
+# Emacs looks for its dump beside the program, under the program's name.
+SLOP cp /tmp/emacs/src/emacs /usr/bin/emacs-gtk && cp /tmp/emacs/src/emacs.pdmp /usr/bin/emacs-gtk.pdmp
+SLOP emacs-gtk --batch --eval '(princ (list emacs-version (featurep (quote x)) (featurep (quote gtk)) (featurep (quote cairo))))' | grep -qx '(31.1 t t t)'
+
+SLOP mkdir -p /usr/share/applications /usr/share/icons/hicolor/48x48/apps /usr/share/icons/hicolor/scalable/apps
+SLOP CWD /usr/share/emacs/31.1/etc sed 's/^Exec=emacs /Exec=emacs-gtk /' emacs.desktop > /usr/share/applications/emacs.desktop && \
+  cp images/icons/hicolor/48x48/apps/emacs.png /usr/share/icons/hicolor/48x48/apps/ && \
+  cp images/icons/hicolor/scalable/apps/emacs.svg /usr/share/icons/hicolor/scalable/apps/
+
+EXPORTS TOOL emacs-gtk
+FILE /usr/bin/emacs-gtk.pdmp
+FILE /usr/share/applications/emacs.desktop
+FILE /usr/share/icons/hicolor/48x48/apps/emacs.png
+FILE /usr/share/icons/hicolor/scalable/apps/emacs.svg
+FILE /usr/share/man/cat1/emacs-gtk.1
+    emacs-gtk: GNU Emacs 31.1 in a GTK 3 window, built inside Dolly from the
+    pinned release, for an X server (x11-desktop starts one). The emacs
+    package, which comes with it, is Emacs for the terminal and its Lisp.
+    
+      emacs-gtk FILE       edits FILE in a window: menus, a tool bar, the mouse
+      emacs-gtk -nw FILE   in the terminal, as emacs does
+    
+    What emacs's page says of processes and C-g holds here. Text is drawn
+    with cairo and shaped by HarfBuzz; pictures are PNG. No input methods of
+    X, session management or D-Bus.

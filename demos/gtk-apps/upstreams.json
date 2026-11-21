@@ -4,5 +4,6 @@
 {"name": "GPicView", "use": "LXDE's image viewer, a GTK 3 window on the X server", "licence": "GPL-2.0-or-later", "repository": "https://github.com/lxde/gpicview", "pins": ["GPICVIEW"], "sources": ["dist/static/gtk-apps/gpicview-*.tar.gz"]},
 {"name": "PCManFM", "use": "LXDE's file manager, a GTK 3 window on the X server", "licence": "GPL-2.0-or-later", "repository": "https://github.com/lxde/pcmanfm", "pins": ["PCMANFM"], "sources": ["dist/static/gtk-apps/pcmanfm-*"]},
 {"name": "libfm", "use": "PCManFM's library: folders, file operations and their GTK widgets", "licence": "LGPL-2.1-or-later", "repository": "https://github.com/lxde/libfm", "pins": ["LIBFM"], "sources": ["dist/static/gtk-apps/libfm-*"]},
-{"name": "menu-cache", "use": "The client library of LXDE's application menu cache, which libfm links", "licence": "LGPL-2.1-or-later", "repository": "https://github.com/lxde/menu-cache", "pins": ["MENU_CACHE"], "sources": ["dist/static/gtk-apps/menu-cache-*"]}
+{"name": "menu-cache", "use": "The client library of LXDE's application menu cache, which libfm links", "licence": "LGPL-2.1-or-later", "repository": "https://github.com/lxde/menu-cache", "pins": ["MENU_CACHE"], "sources": ["dist/static/gtk-apps/menu-cache-*"]},
+{"name": "GNU Emacs (GTK)", "use": "Emacs in a GTK 3 window on the X server, from the emacs demo's pinned release", "licence": "GPL-3.0-or-later", "repository": "https://git.savannah.gnu.org/cgit/emacs.git", "pins": [], "sources": ["dist/static/gtk-apps/emacs-gtk.tar.gz"]}
 ]

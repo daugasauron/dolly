@@ -10,7 +10,9 @@ REQUIRES HOST threads@0
 # in a file (upstream's keyfile option: Dolly has no dconf), without the
 # plugins that need gspell and libxfce4ui. One patch (mousepad-dolly.patch):
 # the desktop entry is installed as upstream wrote it, where the build would
-# merge translations into it with GNU gettext's msgfmt, which Dolly has not.
+# merge translations into it with GNU gettext's msgfmt, which Dolly has not;
+# and the window has no bar that warns of the root account, which Mousepad
+# shows to user 0, the one user every Dolly program runs as.
 # Its data directory is its own, so that its settings schema is compiled where
 # no other package writes; Mousepad adds that directory to the schemas GLib
 # reads. The desktop entry and the icons go where a desktop looks for them.
@@ -31,7 +33,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL xz
 
 SOURCE /dist/static/gtk-apps/mousepad-0.7.0.tar.xz e86c59feb08126d4cace368432c16b2dee8e519aaca8a9d2b409ae1cdd200802 /tmp/mousepad.tar.xz
-SOURCE /dist/static/gtk-apps/mousepad-dolly.patch 3d36228b73725eb2ad1c48f33ce6f58d2de90e5ce882454d0a463ef32a7a067f /tmp/mousepad-dolly.patch
+SOURCE /dist/static/gtk-apps/mousepad-dolly.patch 18514e681d1d2ed21be7a40787ddda04516cb4561617ba804d74227e7843d820 /tmp/mousepad-dolly.patch
 SLOP CWD /tmp xz -dc mousepad.tar.xz | tar -xf -
 SLOP patch -p1 -d /tmp/mousepad-0.7.0 -i /tmp/mousepad-dolly.patch
 SLOP CWD /tmp meson setup mousepad-build mousepad-0.7.0 --wrap-mode=nodownload --prefix=/usr --libdir=lib \

@@ -10,11 +10,13 @@ its desktop entry and icon.
 - `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package; it needs an X server.
 - `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
 - `gpicview`: GPicView, LXDE's image viewer for PNG and JPEG pictures, a package; it needs an X server.
+- `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.
 - `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
-Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm`,
+Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk`,
 then `mousepad FILE &`, `galculator &`, `gpicview PICTURE &` or
-`pcmanfm DIRECTORY &`: twm places the window where the pointer clicks. A
+`pcmanfm DIRECTORY &` or `emacs-gtk FILE &`: twm places the window where
+the pointer clicks. A
 double click in PCManFM opens a text file in Mousepad and a picture in
 GPicView.
 
@@ -52,6 +54,20 @@ GPicView.
   directory of its own, which it adds to the ones GLib reads: one package
   cannot add to another's `gschemas.compiled`.
 
+- [`Dollyfile-emacs-gtk`](Dollyfile-emacs-gtk): Emacs for GTK 3 with cairo and
+  HarfBuzz, the program and its dump alone: it installs the
+  [`emacs`](../emacs/README.md) package and builds on that package's
+  bytecode, so its build compiles C and dumps.
+  [`prepare-emacs-gtk.sh`](prepare-emacs-gtk.sh) runs the release's
+  `configure` in the pinned Emscripten container, as the emacs demo's does
+  ([bootstrap exceptions](../../docs/sources.md#bootstrap-exceptions)); every
+  object is compiled in Dolly. The container has no GTK or X:
+  [`emacs-gtk-pkg-config`](emacs-gtk-pkg-config) states what pkg-config
+  prints in `gtk-build` with `gtk3`, the named libraries are empty archives
+  there, and the script states the few results that need the real ones.
+- Mousepad's and PCManFM's patches also take out their warning of the root
+  account: every Dolly program runs as user 0, and neither has a setting.
+
 ## Limits
 
 - Text is drawn in the terminal's font, the one an image has in
@@ -68,8 +84,7 @@ GPicView.
   page's clipboard do not meet. Between X programs the selections work: a
   selection made with the pointer is pasted by the middle button, and a
   program that asks for CLIPBOARD gets what galculator or Mousepad copied.
-- Mousepad warns that it runs as root, which every Dolly program does.
-  galculator keeps its settings only where `~/.config` exists.
+- galculator keeps its settings only where `~/.config` exists.
 - GPicView shows PNG and JPEG pictures, the loaders `gtk-build`'s gdk-pixbuf has.
 - No translations (the builds have no gettext), no printing (GTK loads its
   print backends as modules, which a static program has not), no spell
