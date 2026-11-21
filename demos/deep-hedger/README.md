@@ -11,66 +11,127 @@ model, its assumptions and where they come from: [THEORY.md](THEORY.md).
 
 ## Using it
 
-Open `/deep-hedger/`. **Load quotes** fetches AAPL's chain; **Fit** starts
-`dh-fit` on it and **Stop** ends it. A fit has no last iteration: it runs
-until stopped, on fresh paths every iteration. **Quit** leaves the shell.
+Open `/deep-hedger/`. **Load quotes** (or Enter in the symbol's field) fetches
+AAPL's chain; the line under the buttons then says what is shown: the symbol,
+the stock's price, when the quotes are from and how old they are. **Fit**
+starts `dh-fit` on it. A fit has no last iteration: it runs on fresh paths
+every iteration, so its numbers move with each report. **Pause** holds it at
+its next report: every tab then stays still, and a contract selected is still
+hedged for the Hedge tab, from that report. **Resume** goes on; **Start over**
+throws the fit away for a new one. **Quit** leaves the shell. The next line is
+the fit's state: the iteration, the share of the model's bids and asks inside
+the market's and how far the others lie outside, the share of its break-evens
+inside, and whether the loss still falls.
 
-- **Volatility** and **Price**: for each expiry its calls and its puts. A
-  market quote is a bar from bid to ask; the model's bid and ask are lines:
-  what replicating the contract costs on average, less or plus the charge of
-  the Spreads tab's nearest closure. The volatility is Black's at the forward
-  the quotes imply; the model has none. Under the pointer, the nearest
-  contract's numbers; a click shows the plot's expiry alone, another all
-  again.
-- **Spreads**: what the market's spreads imply (THEORY.md, section 4). Above,
-  for each expiry, half the market's spread of every contract and the
-  model's under each of the three closures, each with the floor every
-  contract pays and its one number for the expiry. Below, the days of the
-  hedged book's risk each market spread pays for: the unit in which a spread
-  in the money and one at the money are comparable.
-- **Law**: the density of a day's shock in each interval between expiries;
-  paths, 28 as they come and the batch's ten lowest and ten highest; those
-  paths' scale by day; what the volatility state does; and the batch's days
-  by interval: deviation, skewness, excess kurtosis, and how a day's size
-  goes with the day before's.
+The tabs use one vocabulary. Each begins with a line or two on what it
+answers; the **more** button before them opens its definitions under them.
+
+| Word | Meaning |
+| --- | --- |
+| market bid, market ask | the chain's quotes |
+| break-even | the price at which a trade, hedged to expiry, gains nothing on average over the model's paths: one to buy, one to sell |
+| model bid, model ask | the break-even to buy less a charge for the risk, the break-even to sell plus it; the charge is the nearest closure's (Internals) |
+| inside | a model quote between the market's bid and ask |
+| risk, risk left | one standard deviation of a hedged trade's result; that as a share of the unhedged trade's |
+| noise | one standard error of an average over the model's paths: what the average moves by from one report to the next |
+| worst 1 in 20 | the mean result of the worst twentieth of the paths |
+| sell at bid, buy at ask | a trade at the market's price, hedged to expiry by the model |
+
+A model bid that would be under zero is shown as `none`: the charge is more
+than the break-even, and the model would not bid. One meaning a colour: grey is the market; blue the bid's side (the model's
+bid, a sale at the market's bid); orange the ask's side (the model's ask, a
+purchase at the market's ask); green a gain; red a failure. Closures, periods
+and paths take three other colours. A date is `Dec 11`, a contract
+`Dec 11 300 call`, money is dollars a share (a listed contract is 100), strikes
+are in dollars on every axis (spaced by their logarithm), volatility is in
+percent.
+
+A click on a contract selects it, on any tab: a bar or a circle of a plot, a
+row of a table. Up to three are selected, named under the buttons and marked
+on every tab; `dh-fit` hedges them from its next report, for the Hedge tab.
+Under the pointer a contract shows its numbers in the same box everywhere,
+and any other plot the values at the pointer.
+
+The model has no vega and no theta, and the Table and Hedge tabs say so
+where a trader looks for them: it has no volatility to move and no clock apart
+from its paths (THEORY.md, section 8). What the stock cannot hedge is read as
+the risk left, the worst 1 in 20 and the Hedge tab's histogram; Black's
+volatility and Black's delta are shown as Black's, to compare with.
+
+An average result (of a sale at the bid, of a purchase at the ask) is one
+number on every tab: the report's, the mean over its twenty iterations'
+batches of paths, with that mean's noise. The Hedge tab's histogram is the
+last of those batches.
+
+- **Chain**: is the model where the market is? For each expiry its calls and
+  its puts: a market quote is a bar from bid to ask, the model's bid and ask
+  are lines, as implied volatility or as price on a logarithmic scale. The
+  volatility is Black's at the forward the quotes imply; the model has none.
+  All expiries, or one alone.
+- **Smile**: is the model's smile the market's? For each expiry what a trader
+  reads off a smile, from the bids to the asks, the market's beside the
+  model's: the volatility at the money, the risk reversal and the butterfly at
+  25 and at 10 delta (Black's deltas at each curve's own volatility), red
+  where the model's range lies outside the market's by more than a quarter of
+  a point; and the level and the slope by expiry as plots.
+- **Table**: every contract's market and model quotes, which of the model's
+  are inside, the hedge's cost, the risk left, and the result of buying at
+  the ask or selling at the bid, hedged: its average and its worst 1 in 20.
+  A click on a header sorts; the expiries are all or one.
+- **Picks**: where the model disagrees with the market, and the tab's first
+  words say that this is no edge: an out-of-the-money contract whose bid is
+  over the break-even to sell, or whose ask is under the break-even to buy, is
+  a contract the fit misses. Each with the average gain, in dollars and in
+  basis points of the forward, the risk, the gain's noise, in how many of the
+  last ten reports it was there, and whether the strike is within 1.5
+  standard deviations of the forward; a gain within twice its noise is faint.
+  Under it what such trades did on AAPL's history,
+  [`backtest.tsv`](backtest.tsv), which the image carries: they lost.
 - **Hedge**: what the hedger does, the part of the model no quote shows, for
-  the contracts whose rows were clicked in the Quotes tab, three at most, or
-  else three calls of the middle expiry (its lowest strike, the one nearest
-  the forward, its highest). Above, the stock it holds from each day, short one,
-  along twelve of the Law tab's paths. Below, as histograms over the last
-  batch's paths, what selling the contract at the market's bid, or buying it at
-  the market's ask, and hedging to expiry came to: the mean says whether the
-  trade is worth doing on average, the worst twentieth what that risks.
-- **Quotes**: every contract's bid and ask, the market's and the model's, in
-  currency; the days its spread pays for; and for a trade at the market's
-  price, hedged, its mean result over the paths, a gain in colour, and the
-  mean of its worst twentieth.
-- **Fit**: by expiry, the forward the quotes imply and the model's, how many
-  model bids and asks are inside the market's band, the market's mean spread
-  and the model's, how much of the model's is hedging cost, the risk the
-  hedger leaves as a share of not hedging, the days its spreads pay for and
-  its number under the nearest closure; and by iteration the loss and the
-  share of the middles in band.
-- **Network**: what the fit holds at its last report, a cell a number, blue
-  below zero and orange above: the hedger's weights and offsets by layer,
-  the law's weights by interval and kernel (as the probabilities its logits
-  give, an interval's summing to one: the logits themselves are large and
-  negative away from the middle, and a grid of them is one colour; the logit
-  is under the pointer), and the volatility state's three numbers; and beside each value Adam's mean of its gradient, the root of
-  Adam's mean of the gradient's square, and their ratio, which times the
-  learning rate is the step Adam takes. Each grid has its own scale, shown
-  under it; the number of a cell is under the pointer. `dh-fit` writes these
-  numbers with each report (three `DH net` lines for each of the three).
-- **Picks**: the trades the model would pick on the loaded chain (an
-  out-of-the-money contract whose bid is over what manufacturing it costs on
-  average, or whose ask is under what holding it recovers), with the mean
-  gain, the deviation the hedge leaves and whether the strike is within 1.5
-  deviations of the forward; and under it what such picks did on AAPL's
-  history, [`backtest.tsv`](backtest.tsv), which the image carries.
-
-The line under the buttons is the fit's state: the iteration, the share of
-the model's bids and asks inside the market's bands, the loss and whether it
-still falls, and the closure the spreads are nearest to.
+  the selected contracts, or else three calls of the middle expiry (its
+  lowest strike, the one nearest the forward, its highest). Above, the stock
+  it holds from each day, short one, along twelve of the Stock tab's paths:
+  from zero to one against a call, from minus one to zero against a put; the
+  title has the holding now and the Black delta at the market's middle
+  beside it, and under it what the hedger would hold were the stock 1% lower
+  or higher today, again beside Black's, and the risk left. Below, as histograms over the last
+  batch's paths, what selling the contract at the market's bid, or buying it
+  at the market's ask, and hedging to expiry came to, with the report's
+  average and its noise.
+- **Stock**: the model's law of the stock. The density of a day's move in
+  each period between expiries; paths, 28 as they come and the batch's ten
+  lowest and ten highest; the volatility by day of the 28 as they come, with
+  their median; what the volatility state does, in a trader's words (what a
+  fall does to the next day's volatility, how long a burst lasts, where the
+  typical path ends); the batch's days by period (volatility, skewness, excess
+  kurtosis, and how a day's size goes with the day before's); and the same
+  moments of the stock's whole move from today to each expiry (`DH whole`).
+- **Fit**: by expiry, the forward the quotes imply and the one the model's
+  own prices imply by the same put-call parity, the share
+  of the model's bids and asks inside the market's and how far the others lie
+  outside, in market spreads (what the fit's loss is of), the share of its
+  break-evens inside, the market's mean spread and the model's, out of the
+  money and in it apart, the hedge's cost and the risk left; where the model
+  is off and which way (its middle less the market's, in spreads, for far
+  puts, near puts, near calls and far calls); and by iteration the loss and
+  the two shares inside.
+- **Internals**, for whoever works on the model, in two tabs of its own:
+  - **Spreads**: how the charge for risk is set from the market's spreads
+    (THEORY.md, section 4). For each expiry, the market's spread of every
+    contract and the model's under each of the three closures, each with the
+    floor every contract pays and its one number for the expiry; and beside
+    it the days of the hedged risk each market spread pays for.
+  - **Network**: what the fit holds at its last
+  report, a cell a number: the hedger's weights and offsets by layer, the
+  law's weights by period and kernel (as the probabilities its logits give, a
+  period's summing to one: the logits themselves are large and negative away
+  from the middle, and a grid of them is one colour; the logit is under the
+  pointer), and the volatility state's three numbers; and beside each value
+  Adam's mean of its gradient, the root of Adam's mean of the gradient's
+  square, and their ratio, which times the learning rate is the step Adam
+  takes. Each grid has its own scale, shown under it; the number of a cell is
+  under the pointer. `dh-fit` writes these numbers with each report (three
+  `DH net` lines for each of the three).
 
 **stock cost** is what a stock trade pays, in basis points of its value: it is
 typed, the feed having no quote of the stock. **paths** is the batch. Changing
@@ -115,7 +176,12 @@ From `carry`'s numbers the host reads, at each report, what the market's
 spreads imply under each closure.
 
 The backward pass is written by hand, as the forward is; nothing is
-differentiated automatically. `dh-fit` also runs alone, on a chain as `dh-gui`
+differentiated automatically. At each report `dh-fit` reads the contracts
+`dh-gui` selected (`/tmp/dh/chain.txt.shown`) and writes their hedges; while
+`/tmp/dh/chain.txt.hold` exists it waits after a report (`DH held`), and
+answers a changed selection from that report's batch. With a contract's hedges
+goes `DH move`: what the hedger would hold today were the stock 1% lower, as
+it is, 1% higher. `dh-fit` also runs alone, on a chain as `dh-gui`
 writes it (`/tmp/dh/chain.txt`; the format is in `dh-fit.mojo`):
 
 ```sh
@@ -133,6 +199,47 @@ every gradient agrees with its central difference to a few percent of its
 section's largest. An iteration of 1,024 paths on 208 contracts takes about a
 third of a second, two a second with `dh-gui` drawing beside it. The Network
 tab's lines cost 1.75 ms a report, 0.03% of the fit.
+
+**One fit of AAPL's chain, read closely** (the close of 2026-11-19, 208
+contracts, 1,000 iterations of 1,024 paths in Chrome on the RTX 5070; the
+fit's whole output taken out of the session and counted, last ten reports;
+`tasks/20261121-050345-dh-41` has the tables). The loss is of the model's
+bids and asks, which carry the closure's charge: 66% of them lie between the
+market's bid and ask, and the others are outside by a fifth of a market
+spread (median). Out of the money within 1.5 standard deviations of the
+forward the model's spread is as wide as the market's (0.43 dollars both, the
+closure's number being set so), its bid is under the market's by 0.12 of a
+spread on average and its ask over it by 0.13: centred, and as near as two
+quotes of that width come. Beyond 1.5 deviations the bid is under by 0.33 and
+the ask over by 0.12: the model prices far options under the market, its
+break-evens a quarter of the way up the market's band where they are at its
+middle nearer the money; the picks, sales of far options at the bid, come
+from there. In the money the market's spread is 2.49 dollars and the model's
+0.34, about what it is out of the money: the closing quotes of in-the-money
+contracts are seven times wider than the model's, and 95% of its quotes are
+inside them. Without the charge, 96% of the break-evens are inside. A fit
+three times as long (3,140 iterations) leaves every one of these numbers where
+it was, and one of four times the paths (4,096) moves the far break-evens
+from 0.27 to 0.34 of the band: the far wings are where this model stands, not
+an unfinished fit. Read as a trader reads a smile (level, risk reversal, butterfly, each from
+the bids' curve to the asks'; the long fit, volatilities on business time),
+the model's ranges overlap the market's or lie within two tenths of a point
+of them at 25 and at 10 delta for every expiry of 7 days and more (at 41
+days: 23.5 to 24.1 at the money against the market's 23.4 to 24.1, a 10-delta
+risk reversal of 9.9 to 10.4 against 10.2 to 10.3). The 2-day expiry is too
+flat: a 25-delta risk reversal of 4.9 to 5.1 against 6.4 to 7.8, a butterfly
+of -0.3 to -0.2 against 0.8 to 1.5. What else it misses lies beyond 10 delta.
+The model's forward is not the quotes': by parity of its own break-evens it
+is 14 to 21 cents (4 to 6 bp) over the quotes' forward for the four first
+expiries and 4 to 11 cents after, the same at every strike of an expiry: the
+law's mean is free (THEORY.md, the path law), and the fit lifts the calls with
+it. The volatility state settles within 320 iterations at a keep of 0.90 a day
+(a burst half gone in 6.5 days) and +60% on the next day's volatility after a
+fall of two usual sizes, -6% after a rise; the typical path's volatility stays
+at 0.86 to 0.90 of the start's over the 41 days. A pick is by its definition a
+contract whose break-even
+lies outside the market's band, so the picks are these misses; of 28 that
+came or went between two reports, 26 had a gain under twice its noise.
 
 **The model on AAPL's history** (THEORY.md, section 8, and
 `tasks/20261118-140000-dh-39` have the tables, the commands and what was
@@ -169,13 +276,15 @@ What a single chain's spreads imply under the closures of THEORY.md, section
 `tasks/20261118-000000-dh-36`; it has not been measured again.
 
 The test ([`test/`](test)) drives the image as a user does, the service's
-answer being a lognormal chain of its own: Load quotes, Fit, Stop, Fit again,
-a row of the Quotes tab clicked, 200 s of fitting, Ctrl+C with the fit
-running, then the fit's numbers and `dh-fit check` in the shell. It passes in
-Chrome 156 and in Firefox 159: 700 and 680 iterations in the 200 s, the loss
-from 2.01 to 0.09 and 0.08, the clicked row's contract the one the fit's
-reports hedge from then on, 9% of the unhedged risk left, the Network tab's
-lines of their sizes, the Picks tab's table in the image, forward and daily
+answer being a lognormal chain of its own: Load quotes, Fit, Start over, a
+contract selected in a plot of the Chain tab and one in a row of the Table
+tab, 200 s of fitting, Pause, a third contract selected, Ctrl+C with the fit
+paused, then the fit's numbers and `dh-fit check` in the shell. It passes in
+Chrome 156 and in Firefox 159: 700 to 780 and 680 to 700 iterations in the
+200 s over three runs, the loss from 2.01 to 0.09 and 0.08, the two selected contracts the ones the fit's
+reports hedge, the third hedged from the paused fit's last report without
+another iteration, 9% of the unhedged risk left, the Network tab's lines of
+their sizes, the Picks tab's table in the image, forward and daily
 deviation the chain's, every gradient at its difference. Software adapters
 cannot run the test: headless Chrome's SwiftShader takes 25 s for what the GPU
 does in 0.05 s, and its GPU process ends creating `adjoint`'s pipeline. So it
