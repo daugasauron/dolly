@@ -22,9 +22,10 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Super+Enter, Ctrl+Alt+T, the taskbar's Terminal | Ghostty |
+| Super+Enter, Ctrl+Alt+T, the taskbar's `terminal` | Ghostty |
+| the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
 | Super+D | the launcher: type a part of an application's name, Enter starts it |
-| Super+P, the taskbar's Packages | amy-gui |
+| Super+P, the taskbar's `packages` | amy-gui |
 | Super, Super+Space, a press on the wallpaper | the menu: Terminal, Packages, Applications |
 | Super+Left, Right, Up, Down | tile the window to a half, maximize, restore |
 | Super+Q, the square in a title bar | close the window |
@@ -41,7 +42,9 @@ with its icon under `/usr/share/icons/hicolor`: files a package installs.
 IceWM's menu runs `icewm-menu-fdo` each time it opens, which reads them, so
 what `amy install` brought is there, and gone when its files are. The launcher
 is `~/.icewm/launch.slop`, a few lines of Slop: the names in the desktop
-entries go to `dmenu`, and the entry chosen is started. amy-gui finds a
+entries go to `dmenu`, and the entry chosen is started. amy-gui's "x11 applications" filter
+leaves the packages that bring one, installed or not: those `amy applications`
+prints, the rows of the index whose recipe keeps a desktop entry. amy-gui finds a
 package's applications the same way, among the files `/etc/dolly/files/NAME`
 records for it.
 
@@ -94,4 +97,5 @@ same greys, with a small yellow moon.
 - `ghostty-gtk` has no desktop entry of its own yet: the `ghostty-desktop`
   package brings it and the icons.
 
-Test: `node demos/desktop/test/desktop-browser.mjs [chromium|firefox ...]`.
+Test: `node demos/desktop/test/desktop-browser.mjs [chromium|firefox ...]`;
+`node demos/desktop/test/desktop-latency.mjs` prints what an input costs.

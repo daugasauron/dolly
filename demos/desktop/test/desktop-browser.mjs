@@ -1,7 +1,7 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
-// Super+P opens amy-gui, which lists the packages, finds galculator and
-// installs it. IceWM's menu then holds the application the package brought
+// Super+P opens amy-gui, which lists the packages, filters them to those with a
+// window of their own, finds galculator and installs it. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
 // launcher starts it by a part of its name, the taskbar's buttons start
 // PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
@@ -21,6 +21,7 @@ const terminal = [8, 50, 780, 560], terminalButton = [520, 11], packages = { x: 
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
+const x11Filter = [packages.x + 643, packages.y + 22];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -97,6 +98,17 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
+  // Its filter leaves the packages that bring a program with a window of its
+  // own (amy applications names them): few enough that the list's lower rows
+  // are empty, which hold descriptions without it.
+  const lower = [packages.x + 215, packages.y + 548, 480, 54], muted = [0x77, 0x73, 0x6c];
+  const described = () => near(page, lower, muted, 40);
+  await until(async () => await described() > 100, 60, () => "amy-gui's list is short before its filter");
+  await click(page, x11Filter);
+  await until(async () => await described() === 0, 60, () => "the filter for X11 applications left the list long");
+  await page.screenshot({ path: `${evidence}${browser}-filtered.png` });
+  await click(page, x11Filter);
+  await until(async () => await described() > 100, 60, () => "the list did not come back");
   // The search leaves galculator, the one row; its button installs it, and an
   // installed package's name is in the accent.
   await delay(3000);

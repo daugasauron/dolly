@@ -167,6 +167,18 @@ Left:
   run), `gtk-apps-browser.mjs` (galculator, GPicView), and the workbench video's Neovim in
   Ghostty.
 
+## X11 applications in amy-gui (owner, 2026-11-21)
+
+The rule: a package is an X11 application when its recipe keeps a desktop entry, a `FILE
+/usr/share/applications/NAME.desktop` row. That is what the menus, the launcher and amy-gui
+already read after an install; before it, amy knew only a package's index row. So the row
+ends with a tab and the entries' names where a recipe has them (`scripts/generate-routes.mjs`;
+the two other writers of an index copy descriptions through `indexDescriptions`, and the
+field with them), `amy applications` prints `NAME ENTRY.desktop...` for those rows, and
+amy-gui's "x11 applications" filter is the names it prints. A recipe that keeps its entry in a
+`FOLDER` row is not seen; none does. `ghostty-gtk` has no entry of its own until it is
+rebuilt: `ghostty-desktop` is the row that shows.
+
 ## Speed (2026-11-21, the owner: "the performance is HORRIBLE", "even just moving the mouse is slow")
 
 Measured by `demos/desktop/test/desktop-latency.mjs`: the page's clock from an input sent to

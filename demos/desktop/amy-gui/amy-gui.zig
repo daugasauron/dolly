@@ -29,13 +29,15 @@ const Package = struct {
     name: [:0]const u8,
     description: [:0]const u8,
     installed: bool,
+    // Whether it brings a program with a window: `amy applications` names it.
+    windowed: bool,
     applications: []const Application,
 };
 
 const allocator = std.heap.c_allocator;
 // What the last `amy list` said; the arena holds its strings.
 var arena = std.heap.ArenaAllocator.init(allocator);
-var packages: []const Package = &.{};
+var packages: []Package = &.{};
 var installed_count: usize = 0;
 
 // The one amy that runs at a time: its pid, the pipe both its streams write
@@ -44,6 +46,8 @@ var running: c.pid_t = 0;
 var output_fd: c_int = -1;
 var output: std.ArrayList(u8) = .empty;
 var then_list = false;
+// Which of amy's answers the running one is.
+var asked: enum { list, applications, change } = .list;
 var status_line: [512:0]u8 = @splat(0);
 
 fn setStatus(line: []const u8) void {
@@ -77,7 +81,8 @@ fn amy(first: [*:0]const u8, second: ?[*:0]const u8) void {
     running = pid;
     output_fd = fds[0];
     output.clearRetainingCapacity();
-    then_list = std.mem.orderZ(u8, first, "list") != .eq;
+    asked = if (std.mem.orderZ(u8, first, "list") == .eq) .list else if (std.mem.orderZ(u8, first, "applications") == .eq) .applications else .change;
+    then_list = asked == .change;
     var line: [256]u8 = undefined;
     setStatus(std.fmt.bufPrint(&line, "amy {s} {s}", .{ first, second orelse "" }) catch "amy");
 }
@@ -106,8 +111,11 @@ fn poll() void {
     if (then_list) {
         // amy's last line stays in the status line until the list is read.
         if (status == 0) amy("list", null);
-    } else if (status == 0) {
+    } else if (status == 0 and asked == .list) {
         listed();
+        amy("applications", null);
+    } else if (status == 0) {
+        windowed();
     } else {
         setStatus(std.mem.trimEnd(u8, output.items, "\n"));
     }
@@ -174,10 +182,26 @@ fn listed() void {
             .name = scratch.dupeSentinel(u8, name, 0) catch return,
             .description = scratch.dupeSentinel(u8, std.mem.trim(u8, words.rest(), " "), 0) catch return,
             .installed = installed,
+            .windowed = false,
             .applications = if (installed) applications(name) else &.{},
         }) catch return;
     }
     packages = list.items;
+    var line: [128]u8 = undefined;
+    setStatus(std.fmt.bufPrint(&line, "{d} packages, {d} installed", .{ packages.len, installed_count }) catch "");
+}
+
+// `amy applications` prints NAME and its desktop entries, a line a package
+// that brings a program with a window of its own.
+fn windowed() void {
+    var lines = std.mem.tokenizeScalar(u8, output.items, '\n');
+    while (lines.next()) |line| {
+        var words = std.mem.tokenizeScalar(u8, line, ' ');
+        const name = words.next() orelse continue;
+        for (packages) |*package| {
+            if (std.mem.eql(u8, package.name, name)) package.windowed = true;
+        }
+    }
     var line: [128]u8 = undefined;
     setStatus(std.fmt.bufPrint(&line, "{d} packages, {d} installed", .{ packages.len, installed_count }) catch "");
 }
@@ -233,9 +257,11 @@ fn style() void {
 
 var search: [128:0]u8 = @splat(0);
 var installed_only = false;
+var windowed_only = false;
 
 fn shown(package: Package) bool {
     if (installed_only and !package.installed) return false;
+    if (windowed_only and !package.windowed) return false;
     const wanted = std.mem.sliceTo(&search, 0);
     return std.ascii.findIgnoreCase(package.name, wanted) != null or std.ascii.findIgnoreCase(package.description, wanted) != null;
 }
@@ -248,10 +274,12 @@ fn frame() void {
     c.igAlignTextToFramePadding();
     c.igTextColored(accent, "amy");
     c.igSameLine(0, -1);
-    c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 130);
+    c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 290);
     _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
     c.igSameLine(0, -1);
     _ = c.igCheckbox("installed", &installed_only);
+    c.igSameLine(0, -1);
+    _ = c.igCheckbox("x11 applications", &windowed_only);
     c.igSeparator();
 
     const footer = c.igGetFrameHeightWithSpacing();
