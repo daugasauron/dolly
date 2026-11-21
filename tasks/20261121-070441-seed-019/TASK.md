@@ -10,7 +10,12 @@ of `20261121-055631-statx-automount` and `20261121-055631-cc-whole-archive` on
 
 ## State (2026-11-21)
 
-In work: see "Proof" for what is measured so far.
+Done on `fix/seed-0.1.9`, proved in Chromium and Firefox on the final seed (image inputs
+`5368a811…`, compiler pin `536cc7a8…`); a third defect, tar's end of archive, came from the
+integrator and is folded in. Left for the round: every image rebuilds, and its compiler stage
+shows whether the pinned compiler is the fixed point (expected: see "What the seed change
+costs"). Left for the GTK agent: removing the `gtk3` package's `statx` wrapper. The task stays
+open until the round has passed on it.
 
 ## Proof
 
@@ -41,39 +46,41 @@ with `-Wl,--whole-archive libmember.a -Wl,--no-whole-archive` and with
 Commits: `db62c9010` (libc, closes the libc part of `20261121-055631-statx-automount`),
 `63733f245` (driver, closes `20261121-055631-cc-whole-archive`), `ae79a1bd3` (the pin).
 
+## tar: the end of an archive (from the integrator, `20261121-090524-tar-end-blocks` on main)
+
+- `programs/commands/tar.c` (`0fa489e51`): the file ending where a header would start, after
+  at least one member, is the end of the archive, as GNU tar reads it. An empty file is still
+  no archive, and a file cut inside a header or a member is still refused. Test: an assertion of
+  `test/core-browser.mjs` cuts the fixture archive after its last member (read, the file is
+  there) and inside a header and a member (refused). Before, in Chromium and Firefox:
+  `tar: /tmp/core-ended.tar: read header ./dated/file: I/O error`.
+- sbase's tar, the `tar` package (`72cfdc2ad`): `demos/tools/sbase-tar-end-blocks.patch` (two
+  lines) writes the two blocks after the last member, staged and applied beside the package's
+  spawn patch, with its row in `config/upstreams.json`. Test: the package's case in
+  `demos/tools/test/amy-cases.json` checks that the last 1,024 bytes of an archive it writes are
+  zeros. Before: that check exits 1 on an archive written by 0.1.8's `tar` (the binary of the
+  released image, run in a session), in both browsers; and the fixed `tar.c` reads that archive,
+  the reported case. After: the tar session of the case file passes in both browsers.
+
+## The final state, measured
+
+On the seed of `72cfdc2ad` (image inputs `5368a811…`), with `system`, `default`, `curl`,
+`transfer`, the two client libraries and `tar` rebuilt on it (38 images): `test/core-browser.mjs`
+passes whole in Chromium (39 s) and Firefox (64 s), the three seed fixes' tests in it;
+the tar package's session passes in both; the source suite passes (401). Not run: the rest of
+the browser suite and the demos, which need the catalog on this seed.
+
 ## What the seed change costs
 
-Every image rebuilds (image inputs `c22a18a7…` to `cfbc5506…`). The compiler pinned here was
-linked on the old seed, so it holds the old `fstatat`: `llvm-cc` built on the new seed links
-other bytes, and a round's compiler stage would repin and ask for a second round, unless the
-compiler is rebuilt on the new seed and pinned first (see State).
+Every image rebuilds: image inputs `c22a18a7…` (main `aab65ad87`) to `5368a811…`.
 
-## The fixes
-
-1. `__syscall_newfstatat` (`process/libc-adapter.c`) takes `AT_NO_AUTOMOUNT` (no automounts: met
-   by doing nothing) and `AT_EMPTY_PATH`. Closes `20261121-055631-statx-automount`'s libc part
-   (its Mousepad part, removing the `gtk3` package's `statx` wrapper, is the GTK agent's).
-   - `AT_EMPTY_PATH` is implemented, not refused: with an empty path the call is `fstat` of the
-     descriptor (`FD_STAT`, which the adapter already has), or of the working directory for
-     `AT_FDCWD`; with any other path Linux ignores the flag, and so does this. GIO reads an open
-     file's information that way (`statx(fd, "", AT_EMPTY_PATH | …)`: `g_file_input_stream_query_info`,
-     which `g_file_load_contents` uses for the size). An empty path without the flag stays `ENOENT`.
-   - The adapter's other `*at` calls (`utimensat`, `fchmodat2`, `fchownat`, `faccessat`,
-     `unlinkat`) keep refusing `AT_NO_AUTOMOUNT`: Linux defines it for `fstatat` and `statx`
-     alone and answers `EINVAL` for it elsewhere too.
-2. `cc` (`programs/compiler.cpp`) keeps each `-Wl,` option's place among the inputs. An option
-   records how many inputs came before it and is put on wasm-ld's line there; the three link
-   functions take one list. `-Wl,-lNAME` is `-lNAME` at its place. Closes
-   `20261121-055631-cc-whole-archive`.
-   - What changes for a link that used no positional option: options given after the last input
-     now come before the runtime libraries the driver adds (libc and the rest) instead of after
-     them, as with Clang. For an option that is no input that is no difference. A library or
-     archive given through `-Wl,` is now searched in its place, so before libc: Clang's order.
-   - `--start-group` and `--end-group` are still dropped (wasm-ld rescans archives).
-   - What becomes effective in the catalog: Zig's patch (`demos/zig/zig-0.17.0-dolly-llvm.patch`)
-     gives `-Wl,--whole-archive PATH -Wl,--no-whole-archive` for a `must_link` object, and any
-     upstream build that used the option now gets what it asked for. The workarounds the GTK
-     task lists (`-Wl,--export=NAME`) keep working and can go when their owners choose.
+The compiler was pinned twice. `ae79a1bd3` pins `llvm-cc` built on the old seed with the new
+driver (`c7b61dda…`): it holds the old libc. `3d52796e0` pins `llvm-cc` built again by that
+compiler on the seed with the fixed libc (`536cc7a8…`; python, llvm-tablegen and llvm-build
+rebuilt for it, 2 h 40 min at one job on a loaded machine): new driver, new libc. A round builds
+`llvm-cc` from the same sources and libc (tar is no part of it) with a compiler that generates
+the same code, so the same bytes are expected and one round should do. That was not measured:
+it takes the LLVM chain once more.
 
 ## Other seed tasks
 
