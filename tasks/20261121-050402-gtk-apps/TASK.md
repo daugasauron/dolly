@@ -16,12 +16,14 @@ with its desktop entry and icon: Mousepad (text editor), galculator (calculator)
 viewer). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (38 s) and Firefox (43 s).
 
 Left, in order: a file manager (PCManFM with libfm; libfm's modules are loaded with `dlopen`,
-which a static program has not, so they would be built in); the clipboard between programs
-(below); Emacs's GTK build; a document viewer (poppler or MuPDF first). For the X11 desktop
+which a static program has not, so they would be built in); Emacs's GTK build; a document viewer (poppler or MuPDF first). For the X11 desktop
 agent: `ghostty-gtk` should install `gtk-runtime` in place of its own `fonts.conf` and
 `gschemas.compiled` (see Decisions); a proportional font in `/usr/share/fonts` would serve
 every GTK window, which now draw their text in Iosevka Term; `~/.config` in the session's home
-lets galculator keep its settings.
+lets galculator keep its settings; the X server should hold `clipboard@0` (Findings: the
+clipboard). When the seed's libc takes `AT_NO_AUTOMOUNT` (the integrator's branch, for the
+0.1.9 round): remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the
+`sed` on `gdk-3.0.pc` and the README's sentence, and rebuild `gtk3` and the applications.
 
 ## Decisions
 
@@ -86,9 +88,18 @@ lets galculator keep its settings.
   and GSettings' keyfile backend warns once that it cannot watch its file. Mousepad's schema
   override (`monitor-disabling-timer=6000`) keeps it from asking to reload after its own save,
   which it did with upstream's 500 ms.
-- The clipboard does not cross programs: "Copy Display Value" in galculator (menu or Ctrl+C),
-  then Ctrl+V in Mousepad pastes nothing; copy and paste inside Mousepad work. Not yet
-  investigated (the selection's owner, the request or the X server's part).
+- The clipboard between programs (measured 2026-11-21, Chromium, with an Xlib program built in
+  the session that asks for a selection): X's selections and GTK work. After "Copy Display
+  Value" galculator owns CLIPBOARD and answers `UTF8_STRING` with `42` and `TARGETS` with ten
+  atoms; Mousepad owns PRIMARY for a selected word and answers `UTF8_STRING` and `STRING`; a
+  word selected in one Mousepad or in xterm is pasted into another Mousepad by the middle
+  button. What fails is Ctrl+V: the page takes it (and Shift+Insert) as the user's paste while a
+  program holds the input lease (`host/input/input.mjs`, `programPaste`) and delivers the
+  browser's clipboard as text, nothing where that is empty; the key never reaches the X server,
+  so no X client asks for CLIPBOARD. The X server holds no `clipboard@0`: with it the page
+  sends the chord as keys, and a server that also owns CLIPBOARD for the page's text and writes
+  what a client copies would join the two clipboards (as XWayland and XQuartz do). That is
+  `demos/x11/xsdl`, the X11 desktop agent's.
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package

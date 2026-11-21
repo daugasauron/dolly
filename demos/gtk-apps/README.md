@@ -40,8 +40,12 @@ the window where the pointer clicks.
 - Text is drawn in the terminal's font, the one an image has in
   `/usr/share/fonts`. Icons are the ones GTK 3 carries (its stock icons); no
   icon theme is installed, so another themed icon is GTK's missing-image mark.
-- The clipboard does not cross programs: a value copied in galculator is not
-  pasted in Mousepad (measured 2026-11-21; within Mousepad copy and paste work).
+- Ctrl+V is not a key here: the page takes it, and Shift+Insert, as the user's
+  paste, and types the browser's clipboard into the window under the pointer;
+  the X server holds no `clipboard@0`, so X's CLIPBOARD selection and the
+  page's clipboard do not meet. Between X programs the selections work: a
+  selection made with the pointer is pasted by the middle button, and a
+  program that asks for CLIPBOARD gets what galculator or Mousepad copied.
 - Mousepad warns that it runs as root, which every Dolly program does.
   galculator keeps its settings only where `~/.config` exists.
 - GPicView shows PNG and JPEG pictures, the loaders `gtk-build`'s gdk-pixbuf has.
