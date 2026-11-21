@@ -9,20 +9,19 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, 17:20: three rounds answered, the last GUI round's build served)
+## State (2026-11-21, 21:10: five trader rounds answered; the realism build served for round 6)
 
-Done: the harness, the audit, the reconciliation (round 0), the trader's three reports answered
-finding by finding (below), and the model's weak points measured on three captured fits (last
-section). The build for the trader's last GUI round is served on
-`http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-5` (unit
-`dolly-dh-ui-serve`); what changed is in `work/dh-trader/reports/round-4-build.md`. The browser
-test passes on this commit in Chrome 156 and Firefox 159 (`build/dh-ui-evidence/test-6.log`).
-The run before it (`test-5.log`, the same build) passed in Chrome and then timed out in Firefox
-waiting 180 s for the page to be ready, with the machine's load at 27 on 16 processors; not
-attributed further, it passed 9 minutes later at a load of 34. Left: the trader's round 4; the
-plain `npm run image` to widen `dist/dolly-images.mjs` again before a merge (narrowed to
-`deep-hedger,default`; its plan is all reuse). Not started: the experiment on the hedger's loss
-(`build/dh-ui-evidence/edits/exp-relative.py`: each book's deviation over its payoff's own).
+Done: the harness; the audit; the reconciliation and four trader rounds on the GUI (rounds 0 to
+4 below); the owner's turn to calibration (the trader judges realism, the screen helps it:
+Smile tab, Stock's plain statements and typical path, Fit's forward and regions; no vega or
+theta, said on screen); round 5 set against five captured fits; three experiments on the model,
+each measured, none kept on this branch (the hedger's loss by relative risk: not better; the
+volatility state's upper side: nothing to add; the stock held to the forward: does what it is
+for, corrects the generator against a decided conflict, on `feature/dh-martingale` for the
+owner). The build for round 6 is served on `http://127.0.0.1:9060/deep-hedger/`
+(`work/dh-trader/reports/round-6-build.md`). Left: the trader's round 6 and what it finds; the
+owner's word on the forward; AAPL's own history beside the model on the Stock tab, which the
+trader asked for and the image has no source of.
 
 ## The test user's harness (outside git: `work/dh-trader/`)
 
@@ -509,3 +508,51 @@ AAPL's own history beside the model (no source of it in the image; decision 1 ke
 of the model, not off the screen: a later task), a histogram of the paths' ends with the
 market-implied density over it, the model's delta less Black's across strikes, the spreads with
 one charge for all expiries, moments averaged over several fits.
+
+## The law's stock held to the forward: tried, measured, left to the owner (2026-11-21, 21:00)
+
+Round 5's finding 8, measured above: the model's forward is 4 to 25 cents over the quotes'. The
+cause is an assumption (THEORY.md, section 3: "no constraint is put on the mean"; conflict 3,
+decided: "the forward emerges, no rate, nothing corrected in the generator").
+
+**The experiment** (`build/dh-ui-evidence/edits/exp-martingale.py`; committed as `b6510f877`
+on the branch `feature/dh-martingale`, one commit over `6c35c6259`, not on `feature/dh-ui`):
+in `simulate` a day's return is its scaled shock less the logarithm of the day's mean move at
+that scale, which the kernel already computes, so the stock is a martingale in forward units
+and its mean at every expiry is 1; `roll`, `adjoint` and the host's ledger let a position earn
+the plain move; `return_adjoint` takes the mean move's derivative through the return
+(`-later / (1 + g)`) and reads the shock back from the return plus `log(1 + g)`, as
+`law_gradient` does.
+
+**Measured.**
+- `dh-fit check` (the browser test, Chrome 156 and Firefox 159, `test-mart.log`): every
+  gradient at its difference, as before. On the test's lognormal chain the loss starts at 0.56
+  where it started at 2.01 and ends at 0.050 and 0.054 where it ended at 0.084 and 0.083; the
+  risk left is 7% where it was 9%.
+- AAPL's chain of 2026-11-19, same seed, iterations 460 to 640 of each (`capture-martingale`
+  against `capture-1`):
+
+| | as it is | held to the forward |
+|---|---|---|
+| the model's forward less the quotes', by parity of its own break-evens, by expiry, $ | +0.12, +0.01, +0.14, +0.25, +0.07, +0.13, +0.11, +0.01 | 0.00 at every expiry (at most 0.002) |
+| bids and asks inside / break-evens inside | 66% / 96% | 67% / 95% |
+| loss a contract, all / out of the money | 0.093 / 0.166 | 0.100 / 0.179 |
+| beyond 1.5 deviations: bid under, ask over, in spreads; place in the band | -0.35, +0.14; 0.28 | -0.37, +0.11; 0.24 |
+| far calls / far puts: place in the band | 0.01 / 0.34 | 0.01 / 0.31 |
+| risk left, out of the money, median | 39% | 37% |
+
+It does what it is for: the model's calls and puts agree with the quotes' parity. It does not
+fit AAPL's quotes better by the fit's own loss (0.100 for 0.093, one run each), and the far
+wing is a little lower: the free mean was lifting it. On a chain whose forward is known (the
+test's) it fits better.
+
+**Not kept on this branch, and why.** It corrects the generator, which conflict 3 decided
+against in the owner's words. Whether a forward that "emerges" 4 to 25 cents from put-call
+parity is wanted is the owner's to say; the commit is there to take.
+
+**Two test runs that failed and were not attributed** (2026-11-21, 20:57 and 21:04,
+`build/dh-ui-evidence/test-10.log`, `test-11.log`): in Chrome the wait for the market's bars
+after Load quotes ran out its 240 s. The same steps with a picture taken (`diag.mjs`) showed the
+chain loaded and 6,640 pixels of the bars' colour where the test asks for 300, and the test
+itself passed whole in both browsers at 21:09 on the build of `test-11` (`test-12.log`). With
+the Firefox start that timed out at 17:07 that is three runs of today's thirteen.

@@ -715,8 +715,8 @@ static void chain_tab() {
   ImGui::SameLine(), ImGui::TextColored(ImColor(frame_colour), "  | faint: no volatility at the bid");
   ImGui::SameLine(), ImGui::TextColored(ImColor(bid_colour), "  model bid");
   ImGui::SameLine(), ImGui::TextColored(ImColor(ask_colour), "  model ask");
-  ImGui::SameLine(0, 16), ImGui::RadioButton("implied volatility", &volatility, 1);
-  ImGui::SameLine(), ImGui::RadioButton("price (log scale)", &volatility, 0);
+  ImGui::SameLine(0, 16), ImGui::RadioButton("volatility", &volatility, 1);
+  ImGui::SameLine(), ImGui::RadioButton("price (log)", &volatility, 0);
   ImGui::SameLine(0, 16), choose_expiry();
   double x0, x1;
   strike_range(x0, x1);
@@ -919,7 +919,7 @@ static void stock_tab() {
   size_t typical = std::min<size_t>(28, state.scales.size());
   float largest = 2;
   for (size_t index = 0; index < typical; index++) largest = std::max(largest, *std::max_element(state.scales[index].begin(), state.scales[index].end()));
-  Plot scales("28 paths. volatility by day (start: 1); bright, their median", size, 0, days, 0, largest, {"business day", whole}, {"volatility multiple", plain});
+  Plot scales("28 paths as they come: volatility by day (start: 1); bright, their median", size, 0, days, 0, largest, {"business day", whole}, {"volatility multiple", plain});
   std::vector<ImVec2> median;
   for (size_t index = 0; index < typical; index++) {
     std::vector<ImVec2> line;
