@@ -1,0 +1,46 @@
+DOLLY 8
+PACKAGE desktop-file-utils
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+
+# freedesktop.org's tools for desktop entries, from upstream's release,
+# unchanged, by its own Meson: update-desktop-database writes
+# /usr/share/applications/mimeinfo.cache, from which GIO learns which
+# installed programs name a type of file (a file manager's "open with"),
+# desktop-file-validate checks an entry and desktop-file-install edits and
+# installs one. amy runs nothing after an install: a desktop that installs a
+# program with a desktop entry runs update-desktop-database afterwards.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+REQUIRES TOOL cp
+REQUIRES TOOL grep
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/desktop-file-utils-0.29.tar.xz 661f225be4c667abc4962f075717db4252b63c84480f6d37b26050d029da8fa0 /tmp/desktop-file-utils.tar.xz
+SLOP CWD /tmp xz -dc desktop-file-utils.tar.xz | tar -xf -
+SLOP CWD /tmp meson setup desktop-file-utils-build desktop-file-utils-0.29 --wrap-mode=nodownload --prefix=/usr \
+  --buildtype=release --prefer-static
+SLOP meson compile -C /tmp/desktop-file-utils-build && meson install --no-rebuild -C /tmp/desktop-file-utils-build
+SLOP mkdir -p /usr/share/licenses/desktop-file-utils && cp /tmp/desktop-file-utils-0.29/COPYING /usr/share/licenses/desktop-file-utils/
+
+# An entry that names a type is found for it in the cache the tool writes.
+FILE /tmp/desktop-check/applications/check.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Check
+    Exec=check %f
+    MimeType=text/plain;
+SLOP desktop-file-validate /tmp/desktop-check/applications/check.desktop && \
+  update-desktop-database /tmp/desktop-check/applications && \
+  grep -qx 'text/plain=check.desktop;' /tmp/desktop-check/applications/mimeinfo.cache
+
+EXPORTS TOOL update-desktop-database
+EXPORTS TOOL desktop-file-validate
+EXPORTS TOOL desktop-file-install
+FILE /usr/share/licenses/desktop-file-utils/COPYING
+FILE /usr/share/man/man1/update-desktop-database.1
+FILE /usr/share/man/man1/desktop-file-validate.1
+FILE /usr/share/man/man1/desktop-file-install.1

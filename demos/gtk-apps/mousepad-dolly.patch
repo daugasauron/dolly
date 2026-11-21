@@ -39,3 +39,15 @@
    install: true,
    install_dir: get_option('prefix') / get_option('bindir'),
  )
+--- a/mousepad/mousepad-window.c
++++ b/mousepad/mousepad-window.c
+@@ -1318,9 +1318,6 @@
+   gtk_box_pack_start (GTK_BOX (window->box), window->toolbar_box, FALSE, FALSE, 0);
+   gtk_widget_show (window->toolbar_box);
+ 
+-  /* create the root-warning bar (if needed) */
+-  mousepad_window_create_root_warning (window);
+-
+   /* create the notebook */
+   mousepad_window_create_notebook (window);
+ 

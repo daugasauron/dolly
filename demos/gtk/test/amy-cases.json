@@ -8,8 +8,27 @@
       "script": "amy install libepoxy",
       "status": 0
     },
-    { "script": "amy install cc", "status": 0 },
-    { "script": "amy install pkgconf", "status": 0 },
-    { "script": "printf '%s\\n' '#include <epoxy/gl.h>' 'int main(void) {' '  return epoxy_extension_in_string(\"GL_ARB_one GL_ARB_two\", \"GL_ARB_two\") &&' '      !epoxy_extension_in_string(\"GL_ARB_one GL_ARB_two\", \"GL_ARB_t\") ? 0 : 1;' '}' > /tmp/amy-libepoxy.c && cc $(pkg-config --cflags epoxy) /tmp/amy-libepoxy.c $(pkg-config --libs epoxy) -o /tmp/amy-libepoxy && /tmp/amy-libepoxy", "status": 0 }
+    {
+      "script": "amy install cc",
+      "status": 0
+    },
+    {
+      "script": "amy install pkgconf",
+      "status": 0
+    },
+    {
+      "script": "printf '%s\\n' '#include <epoxy/gl.h>' 'int main(void) {' '  return epoxy_extension_in_string(\"GL_ARB_one GL_ARB_two\", \"GL_ARB_two\") &&' '      !epoxy_extension_in_string(\"GL_ARB_one GL_ARB_two\", \"GL_ARB_t\") ? 0 : 1;' '}' > /tmp/amy-libepoxy.c && cc $(pkg-config --cflags epoxy) /tmp/amy-libepoxy.c $(pkg-config --libs epoxy) -o /tmp/amy-libepoxy && /tmp/amy-libepoxy",
+      "status": 0
+    },
+    {
+      "fresh": true,
+      "why": "update-desktop-database writes the cache in which GIO finds the program that names a type of file.",
+      "script": "amy install desktop-file-utils",
+      "status": 0
+    },
+    {
+      "script": "mkdir -p /tmp/amy-desktop && printf '%s\\n' '[Desktop Entry]' 'Type=Application' 'Name=Check' 'Exec=check %f' 'MimeType=text/plain;' > /tmp/amy-desktop/check.desktop && desktop-file-validate /tmp/amy-desktop/check.desktop && update-desktop-database /tmp/amy-desktop && grep -qx 'text/plain=check.desktop;' /tmp/amy-desktop/mimeinfo.cache",
+      "status": 0
+    }
   ]
 }

@@ -9,14 +9,16 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 17:40)
+## State (2026-11-21, 18:50)
 
-Done: GTK 3 as a package and four applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and five applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
-viewer), PCManFM (file manager, which starts the others for a file's type).
-`demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (55 s) and Firefox (63 s).
+viewer), PCManFM (file manager, which starts the others for a file's type) and Emacs's GTK build
+(`emacs-gtk`). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (75 s) and
+Firefox (88 s). `desktop-file-utils` (`update-desktop-database`) is a package.
 
-Left, in order: Emacs's GTK build; a document viewer (poppler or MuPDF first).
+Left: a document viewer. It needs a PDF library first (poppler by CMake, with poppler-glib) and
+then Evince or Atril, whose builds ask for libhandy, gettext's msgfmt and itstool: not started.
 
 For the X11 desktop agent (passed on by the integrator, 2026-11-21): `ghostty-gtk` installs
 `gtk-runtime` in place of its own `fonts.conf` and `gschemas.compiled`; its GTK settings name
@@ -133,6 +135,22 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   smallest contract that needs no patch (the owner's design).
 - Dolly's files are all executable (no permission bits): libfm's check for an executable text
   file did not get in the way of opening `note.txt`.
+- Emacs's GTK build (2026-11-21): configure runs in the Emscripten container, where no GTK or X
+  library exists. With pkg-config's answers stated and nothing else, every link check made after
+  configure had added GTK's libraries failed, for libc's functions too: `config.h` lost
+  `HAVE_SNPRINTF`, `HAVE_SELECT`, `HAVE_POSIX_SPAWN` and forty more, Emacs built its own
+  `snprintf` over libc's, and musl's gettext, called by GTK, ended Emacs at start ("Invalid
+  format operation %.*s%.*s/%s/%s.mo"). With empty archives under the libraries' names the
+  configuration differs from the terminal build's by the X and GTK definitions alone
+  (compared). Xlib's five functions that Emacs otherwise replaces by reading `Display`'s
+  private fields are stated (`llvm-nm` on `libX11.a`).
+- `emacs-gtk` is 33.9 MB (the program, cast-emulated, and its dump); its build takes the
+  bytecode of the `emacs` package and is about four minutes after staging, where `emacs` compiles
+  all Lisp. Upstream's Makefile writes `charprop.el` again in any build and calls `chmod` on an
+  existing one: the recipe removes the two files it would `chmod`.
+- Mousepad and PCManFM warn of the root account on `geteuid() == 0` with no setting: patched out
+  (the integrator, 2026-11-21). galculator and GPicView have no such check; libfm's file
+  properties let user 0 edit any file's owner, which is true here.
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package
@@ -145,6 +163,7 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 
 - `bb8a4f557`: GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView, their test.
 - `ee545424e`: where the clipboard stops; the licence document.
-- PCManFM with libfm and menu-cache, adwaita-icon-theme-legacy and shared-mime-info: this commit.
+- `5dfd5d46a`: PCManFM with libfm and menu-cache, adwaita-icon-theme-legacy, shared-mime-info.
+- Emacs's GTK build, desktop-file-utils, the root warnings gone: this commit.
 
 ## Next

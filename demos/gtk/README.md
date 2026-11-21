@@ -14,6 +14,7 @@ upstream release.
 - `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
 - `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; it brings `adwaita-icon-theme-legacy` and `shared-mime-info`, and a package of a GTK program installs it.
 - `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons, PNG pictures of actions, places, file types and devices: the icon theme of GTK 3 programs.
+- `desktop-file-utils`: `update-desktop-database`, which writes the cache from which GIO learns the programs that open a type of file, with `desktop-file-validate` and `desktop-file-install`; a desktop runs it after it installs a program.
 - `shared-mime-info`: freedesktop.org's database of file types, compiled, with `update-mime-database`: how GIO names a file's type.
 
 ## Use
