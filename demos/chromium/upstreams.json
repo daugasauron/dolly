@@ -1,0 +1,3 @@
+[
+{"name": "Chromium", "use": "GN, from Chromium's release archive (the gn package)", "licence": "BSD-3-Clause", "repository": "https://chromium.googlesource.com/chromium/src", "pins": ["CHROMIUM"], "sources": ["dist/static/chromium/gn.tar"]}
+]

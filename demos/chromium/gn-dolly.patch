@@ -1,0 +1,174 @@
+diff -ruN a/tools/gn/build/build_dolly.ninja.template b/tools/gn/build/build_dolly.ninja.template
+--- a/tools/gn/build/build_dolly.ninja.template
++++ b/tools/gn/build/build_dolly.ninja.template
+@@ -0,0 +1,13 @@
++rule cxx
++  command = $cxx -MMD -MF $out.d $includes $cflags -c $in -o $out
++  description = CXX $out
++  depfile = $out.d
++  deps = gcc
++
++rule alink_thin
++  command = rm -f $out && $ar rcs $out $in
++  description = AR $out
++
++rule link
++  command = $ld $ldflags -o $out $in $libs $solibs
++  description = LINK $out
+diff -ruN a/tools/gn/build/gen.py b/tools/gn/build/gen.py
+--- a/tools/gn/build/gen.py
++++ b/tools/gn/build/gen.py
+@@ -56,10 +56,12 @@
+       self._platform = 'zos'
+     elif self._platform.startswith('serenity'):
+       self._platform = 'serenity'
++    elif self._platform.startswith('dolly'):
++      self._platform = 'dolly'
+ 
+   @staticmethod
+   def known_platforms():
+-    return ['linux', 'darwin', 'mingw', 'msys', 'msvc', 'aix', 'fuchsia', 'freebsd', 'netbsd', 'openbsd', 'haiku', 'solaris', 'zos', 'serenity']
++    return ['linux', 'darwin', 'mingw', 'msys', 'msvc', 'aix', 'fuchsia', 'freebsd', 'netbsd', 'openbsd', 'haiku', 'solaris', 'zos', 'serenity', 'dolly']
+ 
+   def platform(self):
+     return self._platform
+@@ -92,7 +94,7 @@
+     return self._platform == 'solaris'
+ 
+   def is_posix(self):
+-    return self._platform in ['linux', 'freebsd', 'darwin', 'aix', 'openbsd', 'haiku', 'solaris', 'msys', 'netbsd', 'serenity']
++    return self._platform in ['linux', 'freebsd', 'darwin', 'aix', 'openbsd', 'haiku', 'solaris', 'msys', 'netbsd', 'serenity', 'dolly']
+ 
+   def is_zos(self):
+     return self._platform == 'zos'
+@@ -100,6 +102,9 @@
+   def is_serenity(self):
+     return self._platform == 'serenity'
+ 
++  def is_dolly(self):
++    return self._platform == 'dolly'
++
+   @property
+   def exe_suffix(self):
+     return '.exe' if self.is_windows() else ''
+@@ -366,6 +371,7 @@
+       'netbsd': 'build_linux.ninja.template',
+       'zos': 'build_zos.ninja.template',
+       'serenity': 'build_linux.ninja.template',
++      'dolly': 'build_dolly.ninja.template',
+   }[platform.platform()])
+ 
+   with open(template_filename) as f:
+@@ -632,6 +638,10 @@
+         '-std=c++23'
+     ])
+ 
++    if platform.is_dolly():
++      # Dolly's driver names the options it takes; this one it takes with a value.
++      cflags.remove('-fdiagnostics-color')
++
+     if is_gcc(cxx):
+       cflags.append('-Wno-redundant-move')
+       # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=104336
+diff -ruN a/tools/gn/src/gn/args.cc b/tools/gn/src/gn/args.cc
+--- a/tools/gn/src/gn/args.cc
++++ b/tools/gn/src/gn/args.cc
+@@ -360,6 +360,8 @@
+   return "zos";
+ #elif defined(OS_SERENITY)
+   return "serenity";
++#elif defined(OS_DOLLY)
++  return "dolly";
+ #else
+ #error Unknown OS type.
+ #endif
+@@ -381,6 +383,7 @@
+   static const char kRISCV64[] = "riscv64";
+   static const char kE2K[] = "e2k";
+   static const char kLOONG64[] = "loong64";
++  static const char kWasm64[] = "wasm64";
+ 
+   // Set the host CPU architecture based on the underlying OS, not
+   // whatever the current bit-tedness of the GN binary is.
+@@ -414,6 +417,8 @@
+     return kE2K;
+   if (os_arch == "loongarch64")
+     return kLOONG64;
++  if (os_arch == "wasm64")
++    return kWasm64;
+ 
+   CHECK(false) << "OS architecture not handled. (" << os_arch << ")";
+   return nullptr;
+diff -ruN a/tools/gn/src/gn/exec_process.cc b/tools/gn/src/gn/exec_process.cc
+--- a/tools/gn/src/gn/exec_process.cc
++++ b/tools/gn/src/gn/exec_process.cc
+@@ -23,6 +23,9 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <signal.h>
++#if defined(OS_DOLLY)
++#include <spawn.h>
++#endif
+ #include <sys/select.h>
+ #include <sys/time.h>
+ #include <sys/wait.h>
+@@ -201,7 +204,27 @@
+   if (out_read.get() >= FD_SETSIZE || err_read.get() >= FD_SETSIZE)
+     return false;
+ 
++#if defined(OS_DOLLY)
++  // Dolly has no fork: posix_spawn gives the child its descriptors and
++  // its directory.
++  for (size_t i = 0; i < argv.size(); i++)
++    argv_cstr[i] = const_cast<char*>(argv[i].c_str());
++  argv_cstr[argv.size()] = nullptr;
++  posix_spawn_file_actions_t actions;
++  posix_spawn_file_actions_init(&actions);
++  posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null",
++                                   O_WRONLY, 0);
++  posix_spawn_file_actions_adddup2(&actions, out_write.get(), STDOUT_FILENO);
++  posix_spawn_file_actions_adddup2(&actions, err_write.get(), STDERR_FILENO);
++  posix_spawn_file_actions_addchdir_np(&actions, startup_dir.value().c_str());
++  if (posix_spawnp(&pid, argv_cstr[0], &actions, nullptr, argv_cstr.get(),
++                   environ) != 0)
++    pid = -1;
++  posix_spawn_file_actions_destroy(&actions);
++  switch (pid) {
++#else
+   switch (pid = fork()) {
++#endif
+     case -1:  // error
+       return false;
+     case 0:  // child
+diff -ruN a/tools/gn/src/util/build_config.h b/tools/gn/src/util/build_config.h
+--- a/tools/gn/src/util/build_config.h
++++ b/tools/gn/src/util/build_config.h
+@@ -61,6 +61,8 @@
+ #define OS_ZOS 1
+ #elif defined(__serenity__)
+ #define OS_SERENITY 1
++#elif defined(__dolly__)
++#define OS_DOLLY 1
+ #else
+ #error Please add support for your platform in build_config.h
+ #endif
+@@ -77,7 +79,8 @@
+     defined(OS_FREEBSD) || defined(OS_LINUX) || defined(OS_MACOSX) || \
+     defined(OS_NACL) || defined(OS_NETBSD) || defined(OS_OPENBSD) ||  \
+     defined(OS_QNX) || defined(OS_SOLARIS) || defined(OS_HAIKU) ||    \
+-    defined(OS_MSYS) || defined(OS_ZOS) || defined(OS_SERENITY)
++    defined(OS_MSYS) || defined(OS_ZOS) || defined(OS_SERENITY) || \
++    defined(OS_DOLLY)
+ #define OS_POSIX 1
+ #endif
+ 
+@@ -143,6 +146,9 @@
+ #elif defined(__pnacl__) || defined(__asmjs__)
+ #define ARCH_CPU_32_BITS 1
+ #define ARCH_CPU_LITTLE_ENDIAN 1
++#elif defined(__wasm64__)
++#define ARCH_CPU_64_BITS 1
++#define ARCH_CPU_LITTLE_ENDIAN 1
+ #elif defined(__MIPSEL__)
+ #if defined(__LP64__)
+ #define ARCH_CPU_MIPS_FAMILY 1

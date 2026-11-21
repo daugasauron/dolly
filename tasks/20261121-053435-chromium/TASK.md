@@ -21,6 +21,45 @@ Done when: `headless_shell --single-process --screenshot` draws a page inside Do
 built there, with a browser test in Chromium and Firefox; or the attempt stops at a measured wall
 with the contract that would pass it written here.
 
+## Milestone 2 as it goes (2026-11-21)
+
+- **GN is a package** (`demos/chromium/Dollyfile-gn`): 218 units in 200 s at four jobs in the image
+  build, a 4.6 MB snapshot. `gn-dolly.patch` (174 lines) adds Dolly to GN's lists of systems and
+  starts `exec_script`'s program with `posix_spawn`. In Dolly `host_os` is `dolly`, `host_cpu`
+  `wasm64`. Dolly's driver names the options it takes: `-fdiagnostics-color` without a value is
+  not one, which is one line of the patch.
+- **V8 needs no libclang**: `v8_use_metagen=false` is upstream's switch (Torque writes the
+  instance types, the path V8 keeps as its reference). The plan's first question is gone.
+- **V8 is built as upstream builds it alone**: V8's own tree as the root with `build/`,
+  `buildtools/` and its `third_party/` libraries from the same archive, and
+  `gn gen --root-pattern=//:d8`, which defines `d8`'s 247 targets and loads no test's build file.
+  In Chromium's layout V8's dependencies load `//base`, which needs Rust and Crubit to load.
+- **Chromium's build files take a new system in six places** (`build-dolly.patch`): the
+  toolchain (`//build/toolchain/dolly`, upstream's `gcc_toolchain` with Dolly's `cc`, `c++`,
+  `ar`), the two toolchain choices in `BUILDCONFIG.gn`, the host's library suffix, Clang's
+  runtime library (the driver links its own), `ar`'s word order, and the options Dolly's driver
+  does not take, each behind `current_os != "dolly"`: `-fno-delete-null-pointer-checks`,
+  `-fno-ident`, the Clang diagnostics block, `-fcrash-diagnostics-dir`, `-mllvm`,
+  `-no-canonical-prefixes`, `-frtti`, `-fno-unique-section-names`, the trapping sanitizers,
+  `-fmodule-name`. The others are upstream's arguments (`use_custom_libcxx=false`,
+  `clang_use_chrome_plugins=false`, `simple_template_names=false`, `init_stack_vars=false`,
+  `use_lld=false`, `clang_base_path="/usr"`). With them every flag of `d8`'s 1,554 units is one
+  the driver takes. Samurai builds this graph.
+- **Torque and the bytecode list generator are built and run in Dolly.**
+- **The simulator calls C++ through one function type**, twenty 64-bit arguments, whatever
+  the function's own; WebAssembly traps on that. Dolly has the answer already: the link's
+  `--dolly-cast-emulation` (Binaryen). And a function that returns one word cannot be called as
+  one returning a pair, as on Windows x64, whose path in `simulator-arm64.cc` the WebAssembly host
+  takes too.
+- **The embedded builtins are written as C**, two arrays of bytes
+  (`platform-embedded-file-writer-dolly`): Dolly has no assembler and a Wasm code section takes no
+  foreign bytes.
+- **Finding for Blink (stage 7): a conservative stack scan cannot see WebAssembly locals.** V8's
+  own heap is precise and does not need it; Oilpan scans the stack conservatively when it
+  collects with one. Emscripten's answer spills locals (Asyncify); to be measured there.
+- The generated CSA initializers (231 units, which only `mksnapshot` runs) are the heavy
+  part: natively 38 s each on average, 297 s the longest, over 1 GB apiece.
+
 ## The pin
 
 - Chromium 158.0.8127.36, Linux stable on 2026-11-21 (chromiumdash). The `-lite` release archive:

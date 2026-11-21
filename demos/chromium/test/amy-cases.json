@@ -1,0 +1,25 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-chromium",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "GN installed alone into a default session, with the Python its project's script needs: it generates Ninja files, running the script on the way, and Ninja builds the program.",
+      "script": "amy install gn python",
+      "status": 0
+    },
+    {
+      "script": "printf '%s\\n' 'buildconfig = \"//BUILDCONFIG.gn\"' 'script_executable = \"python\"' > .gn && printf '%s\\n' 'set_default_toolchain(\"//:dolly\")' > BUILDCONFIG.gn && printf '%s\\n' 'toolchain(\"dolly\") {' '  tool(\"cc\") {' '    command = \"cc {{defines}} -c {{source}} -o {{output}}\"' '    outputs = [ \"{{source_out_dir}}/{{source_name_part}}.o\" ]' '  }' '  tool(\"link\") {' '    command = \"cc {{inputs}} -o {{output}}\"' '    outputs = [ \"{{root_out_dir}}/{{target_output_name}}\" ]' '  }' '  tool(\"stamp\") {' '    command = \"touch {{output}}\"' '  }' '}' 'greeting = exec_script(\"greeting.py\", [ host_os, host_cpu ], \"trim string\")' 'executable(\"hello\") {' '  sources = [ \"hello.c\" ]' '  defines = [ \"GREETING=\\\"$greeting\\\"\" ]' '}' > BUILD.gn && printf '%s\\n' 'import sys' 'print(\"gn-on-\" + \"-\".join(sys.argv[1:]))' > greeting.py && printf '%s\\n' '#include <stdio.h>' 'int main(void) { puts(GREETING); return 0; }' > hello.c",
+      "status": 0
+    },
+    {
+      "script": "gn gen out && ninja -C out hello && test \"$(out/hello)\" = gn-on-dolly-wasm64",
+      "status": 0
+    },
+    {
+      "why": "GN answers questions about the graph it loaded.",
+      "script": "gn desc out //:hello sources | grep -q //hello.c && gn --version | grep -q 938087829fcb",
+      "status": 0
+    }
+  ]
+}

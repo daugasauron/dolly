@@ -1,0 +1,83 @@
+DOLLY 8
+PACKAGE gn
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# GN, the generator of Chromium's Ninja files, from Chromium's release archive
+# at the revision the release builds with, by its own build: gen.py writes a
+# Ninja file and Ninja builds it. gn-dolly.patch (applied where the sources
+# are staged) adds Dolly to the lists of systems in gen.py, build_config.h and
+# args.cc, and starts exec_script's program with posix_spawn, since there is
+# no fork. GN loads build files on threads; a script it runs needs Python,
+# which a project that has one installs.
+FROM /demos/tools/Dollyfile-tools-build f848aebbca736e17aa72bca3fb0387176bf8695f829e6c49d1664a4ed6b7868d
+USE /demos/python/Dollyfile-python caf80d3cd27594e1ed0bc4bbd8d586359be411b6f5328e5d3fe89c4a6951576f
+INSTALL /Dollyfile-ninja 5b6bed3a5e954430fefe806d2a93b3ecf726c32eefde5f8976a22ec1a094a949
+
+REQUIRES TOOL c++
+REQUIRES TOOL ar
+REQUIRES TOOL cp
+REQUIRES TOOL ninja
+REQUIRES TOOL python
+REQUIRES TOOL tar
+REQUIRES TOOL test
+
+SOURCE /dist/static/chromium/gn.tar cbb1277db32a5aaef30b2a93f62a61e32d8f6bc424191aecba7b9c6326113aec /tmp/gn.tar
+SLOP tar -xf /tmp/gn.tar -C /
+# The staged tree is no Git checkout, where gen.py writes no revision: the
+# header is upstream's own, as Chromium's bootstrap takes it. GN's warnings are
+# errors for the compiler its bots run, not for a newer one.
+SLOP CWD /tmp/gn CXX=c++ AR=ar python build/gen.py --allow-warnings --out-path /tmp/gn/out
+SLOP cp /tmp/gn/bootstrap/last_commit_position.h /tmp/gn/out/last_commit_position.h
+SLOP time ninja -j4 -C /tmp/gn/out gn
+SLOP cp /tmp/gn/out/gn /usr/bin/gn
+
+# A project of one program, whose greeting a script prints while GN generates.
+FILE /tmp/gn-check/.gn
+    buildconfig = "//BUILDCONFIG.gn"
+    script_executable = "python"
+FILE /tmp/gn-check/BUILDCONFIG.gn
+    set_default_toolchain("//:dolly")
+FILE /tmp/gn-check/BUILD.gn
+    toolchain("dolly") {
+      tool("cc") {
+        depfile = "{{output}}.d"
+        command = "cc -MMD -MF $depfile {{defines}} -c {{source}} -o {{output}}"
+        depsformat = "gcc"
+        outputs = [ "{{source_out_dir}}/{{source_name_part}}.o" ]
+      }
+      tool("link") {
+        command = "cc {{inputs}} -o {{output}}"
+        outputs = [ "{{root_out_dir}}/{{target_output_name}}" ]
+      }
+      tool("stamp") {
+        command = "touch {{output}}"
+      }
+    }
+    greeting = exec_script("greeting.py", [ host_os, host_cpu ], "trim string")
+    executable("hello") {
+      sources = [ "hello.c" ]
+      defines = [ "GREETING=\"$greeting\"" ]
+    }
+FILE /tmp/gn-check/greeting.py
+    import sys
+    print("gn-on-" + "-".join(sys.argv[1:]))
+FILE /tmp/gn-check/hello.c
+    #include <stdio.h>
+    int main(void) { puts(GREETING); return 0; }
+SLOP CWD /tmp/gn-check gn gen out && ninja -C out hello && test "$(out/hello)" = gn-on-dolly-wasm64
+SLOP test "$(gn --version)" = "2603 (938087829fcb)"
+
+EXPORTS TOOL gn
+FILE /usr/share/licenses/gn/LICENSE
+FILE /usr/share/doc/gn/reference.md
+FILE /usr/share/man/cat1/gn.1
+    gn: GN, which writes Ninja build files from a project's BUILD.gn files.
+    
+      gn gen OUT          write OUT/build.ninja and its files; ninja -C OUT builds
+      gn args OUT --list  the project's build arguments and their values
+      gn desc OUT TARGET  what a target is built from
+      gn help [TOPIC]     GN's own reference, also /usr/share/doc/gn/reference.md
+    
+    Here host_os is "dolly" and host_cpu "wasm64". A project's scripts
+    (exec_script, actions) run with the interpreter its .gn names.
