@@ -59,6 +59,14 @@ with the contract that would pass it written here.
   collects with one. Emscripten's answer spills locals (Asyncify); to be measured there.
 - The generated CSA initializers (231 units, which only `mksnapshot` runs) are the heavy
   part: natively 38 s each on average, 297 s the longest, over 1 GB apiece.
+- **Oilpan's cage is on by default for a 64-bit target**: `cppgc::InitializeProcess` reserves
+  16 GB at start, with pointer compression and a young generation on it. A WebAssembly memory
+  has no address space beyond what it holds, so `cppgc_enable_caged_heap=false` (upstream's
+  switch), beside the sandbox and V8's own pointer compression. Blink builds on that cage by
+  default: stage 7 takes the same switch.
+- In a session, `mksnapshot`'s first 815 of 1,339 edges (the 231 initializers among them) took
+  2,539 s at five jobs with the machine at load 25 to 38, and no unit failed to compile: the 22
+  failures of the plan's sample were all the lists the patches now extend.
 
 ## The pin
 
