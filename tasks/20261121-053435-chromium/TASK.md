@@ -9,13 +9,19 @@ by the book". By the book: upstream's release at a pin, built inside Dolly by Do
 build tools, unchanged where upstream has a portable path, the smallest patch where it has none,
 capabilities reported truthfully, no new browser authority.
 
-## State (2026-11-21, 15:00): milestone 1, the measured plan
+## State (2026-11-21, 20:30): milestones 1 and 2
 
-Done: the plan below, every number in it measured today on `port/chromium` at main `2afb415aa`
-(Chrome 156 headless, the build browser). Nothing is built yet and no file outside this task is
-changed. Left: milestone 2 (stages 0 and 1: GN, then `d8`), then the stages in order. A wall is
-recorded here with its measurement and the smallest contract that would pass it; none is met yet,
-two are in sight (threads a process, the browser stack).
+Done: the measured plan below; stage 0, the `gn` package (`aefdc13d0`); stage 1, the `d8`
+package (`cd9bfc516`): V8 built inside Dolly runs scripts, tested with `gn` in Chromium and
+Firefox (`npm run test:demos -- chromium`, both passed 20:16). No file outside
+`demos/chromium/`, `demos/README.md` and this task is changed; the seed is untouched.
+
+Left, in order: rebuild `d8` with `v8_control_flow_integrity = false` (one line of the recipe's
+arguments, an image build of 90 minutes; measured natively to halve the simulator's time);
+then the owner's decision the speed below asks for, before stage 2: the simulator runs scripts
+150 to 300 times slower than V8's interpreter. Stage 2 (base) starts with Rust (1.101-dev
+against Dolly's 1.98.1, Crubit, a target triple in `rust.gni`). No wall met: nothing needed a
+new interface or authority.
 
 Done when: `headless_shell --single-process --screenshot` draws a page inside Dolly, from sources
 built there, with a browser test in Chromium and Firefox; or the attempt stops at a measured wall
@@ -112,8 +118,9 @@ recursion ends in a `RangeError` at 12,800 to 25,600 frames, not in the browser'
 **Half of it is arm64's pointer authentication**, which the simulator computes in software
 (`v8_control_flow_integrity`, on by default for arm64): natively without it Richards 376 ms,
 DeltaBlue 718, Crypto 19,933, RayTrace 3,046, Splay 147, NavierStokes 18,612. The switch
-goes into the recipe; the simulator is then some 150 times the interpreter. Being measured:
-V8's riscv64 simulator, a plain decoder where arm64's is a visitor.
+goes into the recipe; the simulator is then some 150 times the interpreter. V8's riscv64
+simulator is no faster (natively 473, 798, 23,008, 3,455, 121 and 18,644 ms): the choice of
+simulated processor does not change the order.
 
 This is the plan's central number. Stage 1 works, and a page's scripts would run at a
 hundredth to a thousandth of a browser's interpreter: pages that are mostly layout would
