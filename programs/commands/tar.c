@@ -168,13 +168,21 @@ static int extract(const char *archive_path, const char *directory) {
   char *long_path = NULL;
   struct directory_time *directories = NULL;
   size_t directory_count = 0;
+  size_t members = 0;
   for (;;) {
     stage = "read header";
-    if (read_exact(archive, header, sizeof(header)) != 0) {
+    // An archive may end without its blocks of zeros, as GNU tar reads it:
+    // the file ends where a header would start, after a member.
+    ssize_t first;
+    do first = read(archive, header, sizeof(header)); while (first < 0 && errno == EINTR);
+    if (first == 0 && members != 0) break;
+    if (first <= 0 || read_exact(archive, header + first, sizeof(header) - (size_t)first) != 0) {
+      if (first == 0) errno = EIO;
       status = -1;
       break;
     }
     if (all_zero(header, sizeof(header))) break;
+    members++;
     uint64_t declared_checksum;
     uint64_t size;
     uint64_t modified;

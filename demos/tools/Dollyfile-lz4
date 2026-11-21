@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # with the files and flags of upstream's Makefiles for one thread (a -pthread
 # program would need threads@0). unlz4 and lz4cat are lz4 under the names it
 # looks for. The library is BSD-licensed and the program GPL-2.0-or-later.
-FROM /demos/tools/Dollyfile-tools-build f848aebbca736e17aa72bca3fb0387176bf8695f829e6c49d1664a4ed6b7868d
+FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # nostd types (OPENTELEMETRY_STL_VERSION=2020), as the Mojo compiler takes its
 # headers. The archives and their CMake package and pkg-config files are in
 # /usr/lib/opentelemetry-cpp, the headers in /usr/include/opentelemetry.
-FROM /demos/cmake/Dollyfile-cmake-build ec172ae8a3b79bf8dcf9ea2b9c070699dcf05b337ea738e2b6657bb1d0fb7004
+FROM /demos/cmake/Dollyfile-cmake-build ca039795654a25ced1cf70e6d6df132570674eff59c71c8ef49d1f9101f423a2
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

@@ -6,15 +6,15 @@ REQUIRES HOST runtime@0
 # builds with Bazel, the standard library and the package gpu it precompiles,
 # and what a program links against: mojo build NAME.mojo makes a Dolly
 # executable.
-FROM /demos/mojo/Dollyfile-mojo-llvm d24080a0e2a58d5665ab05d7b391654860590569348531a1637aba45daecf757
+FROM /demos/mojo/Dollyfile-mojo-llvm 877f57960de34236b7db7ab4c7f9ff55d4a6530c44fdafcedd77f7b5f6a119ba
 # mojo build links what it compiles with the C toolchain.
-INSTALL /Dollyfile-libdolly-gpu e3d09def5ec1b5113da429c6165bc288646fbd48dda2bdb6471e22e2d8867b3f
-INSTALL /Dollyfile-cc 3c50048026aec1c0c21ac6c0b74d93f53b5c0a3fa83b5c9930d86924a3b59eaa
+INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
+INSTALL /Dollyfile-cc 6ff5c7d8d24c9dbbe74e6100a5a10d4dfa838c20b925704eca9c097ec493992f
 # {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
 # headers; mojo-llvm brings Zstandard's package.
-USE /demos/tools/Dollyfile-fmt 99497886647d758ab09efd99bb518614ce57c30e7ce15c144a3a13eaec825723
-USE /demos/mojo/Dollyfile-xxhash e6c0894c4beeca848ff3913723e56952dd79e6d2dd7652707f71a50f33a8f581
-USE /demos/mojo/Dollyfile-opentelemetry-cpp a0a949daddf02db45bdd1374e07e4dc6f8bbee2d610fb3428e62ab22c53ef9ae
+USE /demos/tools/Dollyfile-fmt b08e6ba2f3d56709e6091299e47c675367707a310c16c4b84e763c13db8a501f
+USE /demos/mojo/Dollyfile-xxhash 11a15ff6e34ed5118d890777fe5dd8e0f8da64432deed754d70addc573cdcb81
+USE /demos/mojo/Dollyfile-opentelemetry-cpp 20f664473fbde037fecea0e91b32ef21d55c7fc33de05ff542f01bfe4c89b866
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL cmake

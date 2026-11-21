@@ -12,16 +12,16 @@ REQUIRES HOST threads@0
 
 # Runs Claude Code, which the launcher downloads from the npm registry into
 # the session after the notice: the image holds nothing of it.
-INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
-INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
-INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-INSTALL /Dollyfile-amy 95b7ecb251d9d5c3d28eb8aaa63b6bd2a465fac35756bdf95b520884a61547e4
-INSTALL /demos/javascript/Dollyfile-janis-install 49ac0a17d652e8a1f249b399354ca4ad55b19df09397ccc28328406013cf4cb4
-INSTALL /demos/closed-source-agent/Dollyfile-secretenv 5486fdd9ea56dc2548493724774e9f6eeffe67b07019ee6aceadd654a9b1a551
-INSTALL /demos/closed-source-agent/Dollyfile-anykey 77b27f70bc88545d47fd11a17929eb41f89dce1f06c16a1dffaf88a484cfddaf
-INSTALL /demos/rust/Dollyfile-ripgrep f1645cc725226a27bf8936a4bfa214c7a047f7d0d2686cb4c2a66fc348e33b1d
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+INSTALL /Dollyfile-amy 372061427ac7f8db478db9b963eb78cb187d10eda439d55193e48e8400a62f35
+INSTALL /demos/javascript/Dollyfile-janis-install 23d2276708ef8d227742535497c9c064ccecda8223e85f5a190d803fa7656ccf
+INSTALL /demos/closed-source-agent/Dollyfile-secretenv 9a967b636eaaadfa44e55d7f9f77fd8b6764071fa52d8680a533403b55a0bee3
+INSTALL /demos/closed-source-agent/Dollyfile-anykey 9590baf1570ad0b5ef7fbd26c9ab7c360f098d452326362ca206788a109dfd13
+INSTALL /demos/rust/Dollyfile-ripgrep 05ccaf9e2997210ff610acbe0745956dc1375946b0bbf7ef4b8bdb78456b990b
 # download and upload, which move files in and out of the agent's workspace (transfer).
-INSTALL /Dollyfile-transfer 06c7f7e4b4d53f6ef7d342f48293d1e61af6e9a330d4d857b597f26471ce8c07
+INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 REQUIRES TOOL foreground
 REQUIRES TOOL janis
 REQUIRES TOOL janis-install
