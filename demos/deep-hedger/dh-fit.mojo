@@ -154,8 +154,6 @@ def simulate(
         var step = min(2 * mass / (height + root + 1e-30), width)
         var shock = left + step
         var scale = exp(log_scale)
-        level += scale * shock
-        logx[unsafe_offset=p * (days + 1) + t + 1] = level
         # The day's mean move under its law at this scale, and how it moves with the scale.
         var growth = Float32(0)
         var growth_slope = Float32(0)
@@ -172,6 +170,10 @@ def simulate(
             growth_slope += weight * front * (
                 scale * peak * body + (peak - a) * down * curve_slope(down) + (b - peak) * up * curve_slope(up)
             )
+        # The return is the scaled shock less the logarithm of that mean move: the stock is a
+        # martingale, and its mean at every expiry is the forward.
+        level += scale * shock - log(1 + growth)
+        logx[unsafe_offset=p * (days + 1) + t + 1] = level
         var d = (p * days + t) * DRAW
         draw[unsafe_offset=d] = max(height + slope * step, 0.01)
         draw[unsafe_offset=d + 1] = log_scale
@@ -243,9 +245,9 @@ def roll(
 ):
     """Every book of a path, hedged from empty to its expiry: what is left
     with the dealer, and what the hedge paid in costs. A position decided on
-    day u's close is bought at that close and held to the next; it is bought
-    forward, so a day earns it the move less the day's mean move on its path,
-    and holding stock is a fair game under any law. The hedger sees the
+    day u's close is bought at that close and held to the next, and earns the
+    day's move: the law's stock is a martingale in forward units (simulate), so
+    holding stock is a fair game. The hedger sees the
     volatility state of that close. What the hedge has gained before
     each check day is kept, for `carry`. Neighbouring threads
     are neighbouring paths on the same books, so a block runs in step."""
@@ -288,8 +290,7 @@ def roll(
                 hidden,
             )
             var fee = cost * abs(target - position) * price
-            var grown = 1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]
-            cash += target * (exp(logx[unsafe_offset=row + u + 1]) - grown * price) - fee
+            cash += target * (exp(logx[unsafe_offset=row + u + 1]) - price) - fee
             fees += fee
             position = target
         var last = exp(logx[unsafe_offset=row + expiry])
@@ -531,9 +532,7 @@ def adjoint(
             )
             # Row u + 1 holds the position bought on day u; row 0 is the empty book before it.
             held_rows[unsafe_offset=(u + 1) * threads + thread] = after
-            cash += after * (
-                exp(logx[unsafe_offset=row + u + 1]) - (1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]) * price
-            ) - cost * abs(after - before) * price
+            cash += after * (exp(logx[unsafe_offset=row + u + 1]) - price) - cost * abs(after - before) * price
             before = after
         var last = exp(logx[unsafe_offset=row + expiry])
         var closing = before
@@ -552,11 +551,8 @@ def adjoint(
             var now = held_rows[unsafe_offset=(u + 1) * threads + thread]
             var earlier = held_rows[unsafe_offset=u * threads + thread]
             var turn = direction(now - earlier)
-            var grown = 1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]
-            level_rows[unsafe_offset=u * threads + thread] += loss_seed * (grown * now - earlier + cost * abs(now - earlier))
-            # The day's mean move is the law's too: the loss's derivative by it, after the levels'.
-            level_rows[unsafe_offset=(MAX_DAYS + 1 + u) * threads + thread] += loss_seed * now * price
-            var on_position = carry - seed * (exp(logx[unsafe_offset=row + u + 1]) - grown * price - cost * turn * price)
+            level_rows[unsafe_offset=u * threads + thread] += loss_seed * (now - earlier + cost * abs(now - earlier))
+            var on_position = carry - seed * (exp(logx[unsafe_offset=row + u + 1]) - price - cost * turn * price)
             _ = policy(
                 phi,
                 logx[unsafe_offset=row + u] - log_strike,
@@ -635,15 +631,15 @@ def return_adjoint(
     var t = days - 1
     while t >= 0:
         var on_level = Float32(0)
-        var on_growth = Float32(0)
         for group in range(GROUPS):
             on_level += level_rows[unsafe_offset=(t + 1) * threads + group * paths + p]
-            on_growth += level_rows[unsafe_offset=(MAX_DAYS + 1 + t) * threads + group * paths + p]
         later += on_level * exp(logx[unsafe_offset=p * (days + 1) + t + 1])
         var d = (p * days + t) * DRAW
         var log_scale = draw[unsafe_offset=d + 1]
         var scale = exp(log_scale)
-        var moved = logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t]
+        # The day's return is its scaled shock less the logarithm of its mean move.
+        var on_growth = -later / (1 + draw[unsafe_offset=d + 2])
+        var moved = logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t] + log(1 + draw[unsafe_offset=d + 2])
         var unit = law[unsafe_offset=tail + STATE + Int(interval_of_day[unsafe_offset=t])]
         var e = moved / (scale * unit)
         var next = keep * log_scale + swing * (abs(e) - MEAN_SIZE) + lean * e
@@ -700,7 +696,7 @@ def law_gradient(
             for p in range(paths):
                 var d = (p * days + t) * DRAW
                 var scale = exp(draw[unsafe_offset=d + 1])
-                var r = (logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t]) / scale
+                var r = (logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t] + log(1 + draw[unsafe_offset=d + 2])) / scale
                 var below = Float32(1)
                 if r <= lo:
                     below = 0
@@ -1201,10 +1197,7 @@ def ledger(mut model: Model, chain: Chain, seed: UInt32, position: Float64) rais
             for p in range(model.paths):
                 var cash = Float64(0)
                 for u in range(expiry):
-                    cash += position * (
-                        exp(Float64(model.logx[p * row + u + 1]))
-                        - (1 + Float64(model.draw[(p * model.days + u) * DRAW + 2])) * exp(Float64(model.logx[p * row + u]))
-                    )
+                    cash += position * (exp(Float64(model.logx[p * row + u + 1])) - exp(Float64(model.logx[p * row + u])))
                 # Bought once on day 0, sold once at the expiry.
                 cash -= Float64(model.cost) * abs(position) * (
                     exp(Float64(model.logx[p * row])) + exp(Float64(model.logx[p * row + expiry]))
@@ -1641,10 +1634,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                     whole[1] += to_expiry * to_expiry
                     whole[2] += to_expiry * to_expiry * to_expiry
                     whole[3] += to_expiry * to_expiry * to_expiry * to_expiry
-                    var product = Float64(1)
-                    for t in range(expiry):
-                        product *= 1 + Float64(model.draw[(p * model.days + t) * DRAW + 2])
-                    correction += exp(Float64(model.logx[p * row + expiry])) * (1 - 1 / product)
+                    correction += exp(Float64(model.logx[p * row + expiry])) - 1
                     for t in range(day, expiry):
                         var moved = Float64(model.logx[p * row + t + 1] - model.logx[p * row + t])
                         count += 1
