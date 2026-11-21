@@ -124,8 +124,8 @@ static int DollyUpdateFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *rec
         return SDL_SetError("Dolly framebuffer geometry changed");
     for (Uint32 y = 0; y < frame.height; ++y) {
         Uint8 *row = frame.pixels + (size_t)y * frame.stride;
+        /* The fourth byte goes as it is: the page shows a frame opaque. */
         SDL_memcpy(row, (Uint8 *)video->pixels->pixels + (size_t)y * video->pixels->pitch, frame.width * 4);
-        for (Uint32 x = 0; x < frame.width; ++x) row[x * 4 + 3] = 255;
     }
     error = dolly_display_present(video->display.generation, frame.buffer_index);
     (void)rects;
@@ -316,15 +316,36 @@ static void DollyPumpEvents(_THIS)
     }
 }
 
+static SDL_Cursor *DollyCreateSystemCursor(SDL_SystemCursor id)
+{
+    static const uint32_t kinds[SDL_NUM_SYSTEM_CURSORS] = {
+        [SDL_SYSTEM_CURSOR_ARROW] = DOLLY_DISPLAY_CURSOR_DEFAULT, [SDL_SYSTEM_CURSOR_IBEAM] = DOLLY_DISPLAY_CURSOR_TEXT,
+        [SDL_SYSTEM_CURSOR_WAIT] = DOLLY_DISPLAY_CURSOR_WAIT, [SDL_SYSTEM_CURSOR_CROSSHAIR] = DOLLY_DISPLAY_CURSOR_CROSSHAIR,
+        [SDL_SYSTEM_CURSOR_WAITARROW] = DOLLY_DISPLAY_CURSOR_PROGRESS, [SDL_SYSTEM_CURSOR_SIZENWSE] = DOLLY_DISPLAY_CURSOR_NWSE_RESIZE,
+        [SDL_SYSTEM_CURSOR_SIZENESW] = DOLLY_DISPLAY_CURSOR_NESW_RESIZE, [SDL_SYSTEM_CURSOR_SIZEWE] = DOLLY_DISPLAY_CURSOR_EW_RESIZE,
+        [SDL_SYSTEM_CURSOR_SIZENS] = DOLLY_DISPLAY_CURSOR_NS_RESIZE, [SDL_SYSTEM_CURSOR_SIZEALL] = DOLLY_DISPLAY_CURSOR_MOVE,
+        [SDL_SYSTEM_CURSOR_NO] = DOLLY_DISPLAY_CURSOR_NOT_ALLOWED, [SDL_SYSTEM_CURSOR_HAND] = DOLLY_DISPLAY_CURSOR_POINTER };
+    SDL_Cursor *cursor = SDL_calloc(1, sizeof(SDL_Cursor));
+    if (cursor) cursor->driverdata = (void *)(uintptr_t)(kinds[id] + 1);
+    return cursor;
+}
+
+static void DollyFreeCursor(SDL_Cursor *cursor)
+{
+    SDL_free(cursor);
+}
+
 static int DollyShowCursor(SDL_Cursor *cursor)
 {
     SDL_VideoDevice *device = SDL_GetVideoDevice();
     DollyVideo *video = device->driverdata;
-    /* A crosshair asks for the click that lets the page capture the pointer. */
+    /* A crosshair asks for the click that lets the page capture the pointer.
+       A system cursor is the page's cursor of that shape (its kind, plus one,
+       is the cursor's driver data); any other is the page's default. */
     int error = dolly_display_set_cursor(video->display.generation,
         video->relative ? DOLLY_DISPLAY_CURSOR_CROSSHAIR :
-        SDL_GetMouse()->cursor_shown ? DOLLY_DISPLAY_CURSOR_DEFAULT : DOLLY_DISPLAY_CURSOR_HIDDEN);
-    (void)cursor;
+        !SDL_GetMouse()->cursor_shown ? DOLLY_DISPLAY_CURSOR_HIDDEN :
+        cursor && cursor->driverdata ? (uint32_t)(uintptr_t)cursor->driverdata - 1 : DOLLY_DISPLAY_CURSOR_DEFAULT);
     return error ? DollyError("cursor", error) : 0;
 }
 
@@ -335,7 +356,7 @@ static int DollySetRelativeMouseMode(SDL_bool enabled)
     int error = dolly_input_set_pointer_relative(video->input, enabled);
     if (error) return DollyError("relative mouse", error);
     video->relative = enabled;
-    return DollyShowCursor(NULL);
+    return DollyShowCursor(SDL_GetMouse()->cur_cursor);
 }
 
 static void DollyWarpMouse(SDL_Window *window, int x, int y)
@@ -371,6 +392,8 @@ static SDL_VideoDevice *DollyCreateDevice(void)
     device->DestroyWindowFramebuffer = DollyDestroyFramebuffer;
     device->PumpEvents = DollyPumpEvents;
     device->free = DollyDeleteDevice;
+    SDL_GetMouse()->CreateSystemCursor = DollyCreateSystemCursor;
+    SDL_GetMouse()->FreeCursor = DollyFreeCursor;
     SDL_GetMouse()->ShowCursor = DollyShowCursor;
     SDL_GetMouse()->SetRelativeMouseMode = DollySetRelativeMouseMode;
     SDL_GetMouse()->WarpMouse = DollyWarpMouse;
