@@ -25,7 +25,7 @@ REQUIRES TOOL c++
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 
-SOURCE /dist/static/deep-hedger/dh-gui.cpp ab91947193d3ca2a586603687e93a1a4ca4fbb419d6dc7340d758d4fa5603069 /tmp/deep-hedger/dh-gui.cpp
+SOURCE /dist/static/deep-hedger/dh-gui.cpp 85d250def759ec65eb4f81666cbca37469ab093327cc65e6fdce6597e28928bf /tmp/deep-hedger/dh-gui.cpp
 SOURCE /dist/static/deep-hedger/dh-fit.mojo debfee9d007bb4f056ce6702cffa782802ddd3fae6110db2bb18670cff521016 /tmp/deep-hedger/dh-fit.mojo
 SLOP c++ -O2 -std=c++17 -I/usr/include/imgui -I/usr/include/SDL2 /tmp/deep-hedger/dh-gui.cpp -o /usr/bin/dh-gui -limgui -lSDL2 -lm
 SLOP mojo build -o /usr/bin/dh-fit /tmp/deep-hedger/dh-fit.mojo

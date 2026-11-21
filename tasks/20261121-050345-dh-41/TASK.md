@@ -395,3 +395,50 @@ path nears the strike; the risk it leaves there (42% to 49%) is near the out-of-
 sample mean, not a drift: `DH forward` is one plus the batch's mean correction, and 1,024 paths
 of a stock that deviates by 10% over 41 days have a mean that deviates by 0.3%, a dollar. The
 Fit tab's column is named for what it is.
+
+## The two ideas tried on the model (2026-11-21, 17:30)
+
+**1. The volatility state's upper side: nothing to try.** The state already has a slope for a
+rise and one for a fall (above); the fit chose them.
+
+**2. The hedger's loss as the sum of each book's deviation over its payoff's own (the risk
+left), in place of the sum of the deviations: tried, not better, not kept.**
+`build/dh-ui-evidence/edits/exp-relative.py` (in `quote`, the book's deviation times its
+payoff's own deviation, floored at 1e-4 of the forward, is what `adjoint` divides by;
+`Model.funding` divides likewise, for the gradient check). The same chain, seed and 420 s as
+`capture-1`, counted the same way (`capture-relative`, `analyse-relative.log`, 980 iterations):
+
+| last ten reports | the sum of deviations (as it is) | deviations over the payoffs' own |
+|---|---|---|
+| risk left, median: out of the money within 1.5 deviations / beyond / in the money | 35% / 45% / 11% | 35% / 44% / 11% |
+| risk left on the three far calls of the picks (41, 41 and 21 days) | 49%, 42%, 46% | 53%, 45%, 51% |
+| the 41-day 1.166 call's holding at the start (Black +0.034) | 0.000, deviation 0.007 | +0.013, deviation 0.008 |
+| bids and asks inside / break-evens inside | 66% / 96% | 66% / 96% |
+| beyond 1.5 deviations: bid under, ask over, in spreads; break-evens' place in the band | -0.33, +0.12; 0.27 | -0.32, +0.12; 0.26 |
+| loss a contract, out of the money | 0.157 | 0.156 |
+
+The hedger then starts a far call with a little stock, as Black does, and leaves as much risk or
+a little more; nothing else moves. The far options' risk is not what the weighting of the loss
+withholds from them: it is what daily hedging with the stock leaves on an option 15% out of the
+money. `dh-fit.mojo` is as it was.
+
+## Trader round 4, the last (the round-3 build, `05b6e3a05`; `work/dh-trader/reports/round-4.md`)
+
+Ten minutes for the five tasks; "a colleague could use the screen without me"; "the screen is
+now honest, in places more severe about the model than I was". No fifth round: what follows was
+checked by me in both browsers.
+
+| # | Finding | Measured or reproduced | Done |
+|---|---|---|---|
+| 1, 3 | The put's gain was +0.048 (gain / noise 3.5) in round 3 and +0.020 (1.5) now: "fitting the same quotes again changed the answer", and noise and "10 of 10" read as more confidence than there is | It was the same fit looked at at another report. Two runs of one seed are identical to the last digit (`capture-1` and `capture-long` to iteration 1,000: all eight picks' ten-report means equal). A fit with other random paths (`capture-seed2`, Start over) has seven of the first one's eight picks, their ten-report means within 0.3 of a noise (`twofits-seed2.log`). Within a fit a gain's deviation over ten reports is 0.9 of its stated noise: the put ran from +0.016 to +0.054 over ten reports. So the noise is right, and two looks can differ by two or three times it | The Picks tab's visible line ends: "A gain is one report's: it moves by about its noise from one report to the next, so two looks can differ by two or three times that." Its definitions say what the noise counts and does not, with these measurements, and that "seen (this fit)" is no second opinion. The integrator asked for a line that a new fit can rank picks differently: the measurement says a new fit ranks them the same and a new report does not, and the line says that |
+| 2, 4, 8 | The model's ceiling, tickets, vega | - | The model's or out of scope, as decided |
+| 5 | Green gains and blue "sell at bid" under "not an edge" | Seen in `shots/101.png` | On Picks the gain and the trade are plain text; a faint row stays faint |
+| 6 | Chain's tall faint bars read as huge volatilities | Seen in `shots/095.png` | The legend has them: "faint: no volatility at the bid", in their colour |
+| 7 | The Fit table needs its eight-line paragraph, where the admissions are | - | The admissions are the tab's visible lines (the match out of the money is arranged, about half inside is the most there can be, in the money the market is far wider, the hedge is no better than Black-Scholes' on history); the columns' definitions are under more |
+| 9 | The status line and headers cut | Seen in `shots/100.png`, `103.png` | The line's last words are short enough for one row, and it wraps where a window is narrower; "worst 1 in 20", "clustering", "out by", "seen (this fit)" fit their columns |
+| 10 | Modeller's words on Stock and Spreads; Spreads lacks Network's notice | - | Stock's plots are "one day's move ... how likely each size is" and "volatility by day, as a multiple of the start's"; its definitions name the leverage effect and why a two-day period shows no fat tails. Spreads begins "For whoever works on the model; not needed to read its prices." |
+
+Also: "Settled" read as finished ("No longer improving: Pause holds the numbers still."); the
+Hedge tab's default three are called examples; the Table's line says that a green gain there is
+a row of Picks and that risk left over 100% means the hedge adds risk. Not done: the rate behind
+the discount, saving or copying, a name for the histograms' overlap colour.
