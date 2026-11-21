@@ -60,6 +60,12 @@ finds a package's applications the same way, among the files
   programs through `fork`): the image's start-up script starts `icewmbg` and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- No compositor, notifications or tray applets: see the task.
+- `xcompmgr` ([`x11`](../x11/README.md)) is installed and not started:
+  `xcompmgr -c &` in a terminal composites the windows with shadows, through
+  the server's Composite, Damage and Render extensions.
+- No notifications (their protocol is D-Bus, which Dolly has none of) and no
+  tray applets; IceWM's CPU, memory, network and battery applets read `/proc`.
+- `ghostty-gtk` has no desktop entry of its own yet: the `ghostty-desktop`
+  package brings it and the icons.
 
 Test: `node demos/desktop/test/desktop-browser.mjs [chromium|firefox ...]`.

@@ -15,8 +15,13 @@ REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL pkg-config
 REQUIRES TOOL rm
 
-SOURCE /dist/static/desktop/amy-gui.c 9b5377b1786aa15dd2310fc2a9260be13f4d2e0af3a649cad66c25a58dfc8e21 /tmp/amy-gui.c
+SOURCE /dist/static/desktop/amy-gui.c 815a976fe769daed244e40fcc1082a72a28d67de95fc2ecf8213c810881f4dfa /tmp/amy-gui.c
 SLOP cc -O2 -pthread -Wall -Wextra /tmp/amy-gui.c -o /usr/bin/amy-gui $(pkg-config --cflags --libs gtk4)
+# Its icon, which a cairo program draws at the sizes a menu and a taskbar ask for.
+SOURCE /dist/static/desktop/amy-gui-icon.c 62a4f99f6396131e60a764c2ae9ae22a54ca1e689ab81e9644e97412360b83be /tmp/amy-gui-icon.c
+SLOP cc -O2 /tmp/amy-gui-icon.c -o /tmp/amy-gui-icon $(pkg-config --cflags --libs cairo) -lm
+SLOP for size in 16 32 48 128; do mkdir -p /usr/share/icons/hicolor/${size}x$size/apps && \
+  /tmp/amy-gui-icon $size /usr/share/icons/hicolor/${size}x$size/apps/amy-gui.png || exit 1; done
 
 # What GTK's libraries read as they start, which a static link leaves out
 # (the ghostty-gtk package carries the same): its settings schemas, compiled,
@@ -39,8 +44,12 @@ FILE /usr/share/applications/amy-gui.desktop
     GenericName=Package Manager
     Comment=Install and remove packages with amy
     Exec=amy-gui
-    Icon=system-software-install
+    Icon=amy-gui
     Categories=System;PackageManager;
+FILE /usr/share/icons/hicolor/16x16/apps/amy-gui.png
+FILE /usr/share/icons/hicolor/32x32/apps/amy-gui.png
+FILE /usr/share/icons/hicolor/48x48/apps/amy-gui.png
+FILE /usr/share/icons/hicolor/128x128/apps/amy-gui.png
 # The licences of the libraries it links.
 FOLDER /usr/share/licenses/gtk
 FOLDER /usr/share/licenses/glib
@@ -60,4 +69,4 @@ FILE /usr/share/man/cat1/amy-gui.1
     It runs `amy list`, `amy install NAME` and `amy remove NAME`, shows what
     they print, and reads the desktop entries (/usr/share/applications)
     among the files /etc/dolly/files/NAME records for a package.
-SLOP rm -f /tmp/amy-gui.c
+SLOP rm -f /tmp/amy-gui.c /tmp/amy-gui-icon.c /tmp/amy-gui-icon

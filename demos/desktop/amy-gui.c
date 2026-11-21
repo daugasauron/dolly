@@ -235,6 +235,8 @@ static void filter_changed(GtkWidget *widget, gpointer data) {
 }
 
 int main(void) {
+  // The window's class, by which a window manager knows it; GTK reads no argv here.
+  g_set_prgname("amy-gui");
   gtk_init();
   output = g_string_new(NULL);
   GMainLoop *loop = g_main_loop_new(NULL, FALSE);

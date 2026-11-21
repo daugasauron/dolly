@@ -9,6 +9,7 @@ if has_image icewm; then
 fi
 if has_image amy-gui; then
   copy_static demos/desktop/amy-gui.c desktop/amy-gui.c
+  copy_static demos/desktop/amy-gui-icon.c desktop/amy-gui-icon.c
 fi
 if has_image desktop-wallpaper; then
   copy_static demos/desktop/wallpaper.c desktop/wallpaper.c

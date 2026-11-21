@@ -46,3 +46,39 @@ In progress: see the sections below; this section is rewritten at each checkpoin
 - **The image is `desktop`**; `x11-desktop` stays the plain session.
 - **Applications**: `xeyes` and `xclock` carry desktop entries now, so there is something to
   install whose application the menu then shows.
+
+## Findings
+
+- **The server's visual had red in the low byte** (the SDL window surface's masks, the page's
+  RGBA). IceWM's PNG, JPEG and scaling code writes `A<<24|R<<16|G<<8|B` whatever the visual's
+  masks, so the wallpaper and its icons came out with red and blue exchanged (measured: the
+  first boot's wallpaper was brown, GTK's and IceWM's own colours right). Fixed in the server,
+  not in IceWM: Xsdl's screen is now a surface of its own with the masks every other X server
+  has (`0xff0000` red), and damage is blitted to the window's surface, SDL converting. Cost: one
+  conversion of the damaged rectangles a frame, and `x11-window` (Godot, PhotoCraft in X) now
+  swaps bytes it copied before.
+- **`icesh list` hangs** (20 s until Ctrl+C, Chromium): not investigated; `icesh` is in the
+  package and unused by the session.
+- **Escape and Enter do not close or activate an IceWM menu** from the page's keyboard in the
+  test (Playwright), while letters (the items' hotkeys) and arrows do. Not investigated: the
+  test drives the menu by hotkeys.
+- **No `fork`**: IceWM (2 places), `icewmbg --fork`, `icewm-session` (not built). **No
+  `wordexp`, `daemon`, `getprogname`** in libc: the patch splits words itself, as IceWM asks
+  for no expansion (`WRDE_NOCMD`).
+- `icewm-menu-fdo` writes the menu in 24 ms; IceWM runs it at each opening of Applications.
+- Build times (Chromium, `slot.sh build`): icewm 56 s to package (compile about 3 min),
+  amy-gui 53 s, libxft and the wallpaper under a minute, xorg-server 170 s, the `desktop`
+  image 12 s. The image is 122 MB.
+- **ghostty-gtk does not rebuild in a `build` slot** (6 GB): Chrome's tab crashed after about
+  15 minutes of `zig build` with the build's peak at 6014 MiB (integrate-018 built it at a peak
+  of 5932 MiB). So its desktop entry and icons, which are four rows of its recipe, are the
+  package `ghostty-desktop` for now, built from the same source archive without compiling
+  anything. To fold into `ghostty-gtk` at the round that next rebuilds it (a `bigbuild` slot).
+- **A compositor runs**: xcompmgr 1.1.10 (X.Org's, unchanged, a package of `demos/x11`) draws
+  the session through Composite, Damage and Render on Xsdl (Chromium, 2026-11-21): windows and
+  text stay right. It is installed and not started: its shadows hardly show on the dark
+  wallpaper, and its cost a frame is not measured yet.
+- **GTK without GApplication has no program name**, so no `WM_CLASS`: amy-gui sets it
+  (`g_set_prgname`), and IceWM's `winoptions` then place it and its taskbar button has its icon.
+- `amy remove`: see the commit; a package of the image's own recipe is refused, and nothing
+  records which packages need another.
