@@ -10,8 +10,8 @@ DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libun
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.9/dolly-seed-compiler-c7b61dda8eb3e46a437db224e6ed974c05f57e07e89c77fdd1df9214bce5c521.tar'
-DOLLY_SEED_COMPILER_SHA256=c7b61dda8eb3e46a437db224e6ed974c05f57e07e89c77fdd1df9214bce5c521
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.9/dolly-seed-compiler-536cc7a84125e0c8ccd092ea18356bc6c9e1904e9e6b055e2fcb3040eb747b57.tar'
+DOLLY_SEED_COMPILER_SHA256=536cc7a84125e0c8ccd092ea18356bc6c9e1904e9e6b055e2fcb3040eb747b57
 
 DOLLY_SBASE_COMMIT=c546c3a5724c81cee9a11d816a38ccdf17472129
 DOLLY_SBASE_URL='https://git.suckless.org/sbase'
