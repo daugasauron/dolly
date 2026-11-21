@@ -25,7 +25,7 @@ INSTALL /demos/x11/Dollyfile-xeyes 0fd0b492b262cec9e08bcc99216617b47e997cc8a556a
 INSTALL /demos/x11/Dollyfile-xterm 4aef5844b975dc6f9e102c0f6a35b97601bfbeb8cb0b98d839f20ebb7cd3d271
 # amy installs packages into the session (tmux, nvim and the rest); nena
 # enables the host modules they need.
-INSTALL /Dollyfile-amy b845de8451ed815f0c8a7bc40710ca710b3d5c5db9c6c7b39e405a22312a2730
+INSTALL /Dollyfile-amy d0c49ecf50672877adbf6514e3f163a02f62d4a31ad3848c84149b2576e859dc
 INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /demos/sdl2/Dollyfile-imgui-x11 e78e9f6077fb98467cf2b35a1fbb9e11e3cd93758709eea905d812f9e27ee32a
 

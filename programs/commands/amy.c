@@ -36,12 +36,13 @@ static const char files_dir[] = "/etc/dolly/files";
 enum { MAX_INDEX_BYTES = 64 * 1024, MAX_RECEIPT_BYTES = 16 * 1024 * 1024, MAX_SERVER_BYTES = 2048 };
 static char server[MAX_SERVER_BYTES + 1];
 
-typedef struct { char *name, *recipe, *sha256, *description; } Package;
+typedef struct { char *name, *recipe, *sha256, *description, *applications; } Package;
 typedef struct { Package *items; size_t count; char *text; } Packages;
 
 static void usage(FILE *stream) {
   fputs("usage: amy list              the site's packages: NAME, installed, description\n"
         "       amy info NAME         its description and INSTALL row\n"
+        "       amy applications      the packages that bring an application: NAME ENTRY.desktop...\n"
         "       amy install NAME...   install packages; says what each added\n"
         "       amy remove NAME...    remove packages a session installed: their files that no\n"
         "                             other installed package records, and their rows\n"
@@ -152,8 +153,9 @@ static const char *package_name(const char *recipe) {
   return strncmp(file, "Dollyfile-", 10) == 0 ? file + 10 : "default";
 }
 
-// Index rows are NAME PATH SHA256 DESCRIPTION. The record's are INSTALL PATH
-// SHA256, where the name is the one the path names.
+// Index rows are NAME PATH SHA256 DESCRIPTION, and after a tab the desktop
+// entries the package brings, if any. The record's are INSTALL PATH SHA256,
+// where the name is the one the path names.
 static int parse_rows(Packages *packages, const char *source) {
   for (char *line = packages->text, *next; line != NULL && *line != '\0'; line = next) {
     next = strchr(line, '\n');
@@ -173,9 +175,12 @@ static int parse_rows(Packages *packages, const char *source) {
     if (grown == NULL) return -1;
     packages->items = grown;
     const int recorded = strcmp(words[0], "INSTALL") == 0;
+    char *applications = strchr(words[3], '\t');
+    if (applications != NULL) *applications++ = '\0';
     packages->items[packages->count++] = (Package){
         .name = (char *)(recorded ? package_name(words[1]) : words[0]),
-        .recipe = words[1], .sha256 = words[2], .description = words[3]};
+        .recipe = words[1], .sha256 = words[2], .description = words[3],
+        .applications = applications != NULL ? applications : ""};
   }
   return 0;
 }
@@ -576,11 +581,12 @@ int main(int argc, char **argv) {
   const int listing = argc == 2 && strcmp(command, "list") == 0;
   const int recorded = argc == 2 && strcmp(command, "installed") == 0;
   const int describing = argc == 3 && strcmp(command, "info") == 0;
+  const int applying = argc == 2 && strcmp(command, "applications") == 0;
   const int naming = argc == 3 && strcmp(command, "files") == 0;
   const int installing = argc >= 3 && strcmp(command, "install") == 0;
   const int removing = argc >= 3 && strcmp(command, "remove") == 0;
   const int serving = (argc == 2 || argc == 3) && strcmp(command, "server") == 0;
-  if (!listing && !recorded && !describing && !naming && !installing && !removing && !serving) {
+  if (!listing && !recorded && !describing && !applying && !naming && !installing && !removing && !serving) {
     usage(stderr);
     return 2;
   }
@@ -615,6 +621,10 @@ int main(int argc, char **argv) {
       printf("%-16s %-9s %s\n", package->name,
              find_row(&installed, package->recipe, package->sha256) ? "installed" : "-", package->description);
     }
+  }
+  for (size_t position = 0; status == 0 && applying && position < index.count; ++position) {
+    const Package *package = &index.items[position];
+    if (package->applications[0] != '\0') printf("%s %s\n", package->name, package->applications);
   }
   const Package *package = status == 0 && describing ? find_name(&index, argv[2]) : NULL;
   if (describing && package == NULL) status = -1;

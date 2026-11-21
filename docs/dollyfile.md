@@ -401,6 +401,10 @@ EXPORTS TOOL rg
   `amy list` prints each name,
   whether the record holds it (the image's packages among them) and the
   description; `amy info NAME` adds the `INSTALL` row.
+  A row whose recipe keeps a desktop entry (`FILE
+  /usr/share/applications/NAME.desktop`) ends with a tab and the entries' names:
+  the package brings an application with a window of its own, and `amy
+  applications` lists those packages, installed or not.
 - `amy install NAME` executes that row in a running session: the page's
   `packages@0` service ([browser boundary](browser-boundary.md#host-modules))
   hands over the verified snapshot of that pin from the server, and `dollyfile install RECIPE

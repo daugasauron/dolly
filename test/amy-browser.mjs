@@ -124,6 +124,10 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   // A package not installed has no record, and nothing is fetched for it.
   const absent = packages.find(name => !preinstalled.includes(name));
   await run(`! amy files ${absent} 2> /tmp/amy-error && grep -q ${absent} /tmp/amy-error && test ! -e /etc/dolly/artifacts`);
+  // The packages that bring an application, by the desktop entries the index names; a description holds none of it.
+  const bringing = index.split("\n").filter(line => line.includes("\t")).map(line => `${line.split(" ")[0]} ${line.split("\t")[1]}`);
+  assert.ok(bringing.length > 0);
+  await run(`test "$(amy applications | wc -l)" -eq ${bringing.length} && amy applications | grep -qx '${bringing[0]}' && ! amy list | grep -q '\\.desktop$'`);
   await run("test \"$(amy install ps)\" = 'amy: ps is already installed'");
   await run("! amy install nosuch-package 2> /tmp/amy-error && grep -q nosuch-package /tmp/amy-error");
   await run("! amy 2> /dev/null && ! amy frobnicate 2> /dev/null");
