@@ -9,14 +9,16 @@ its desktop entry and icon.
 
 - `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package; it needs an X server.
 - `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
-- `gpicview`: GPicView, LXDE's image viewer for PNG and JPEG pictures, a package; it needs an X server.
+- `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG pictures, a package; it needs an X server.
 - `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.
+- `evince`: Evince, GNOME's document viewer, for PDF documents, a package; it needs an X server.
+- `poppler`: Poppler, the PDF library, with its tools: `pdftoppm`, `pdftocairo`, `pdftotext`, `pdfinfo` and the rest.
 - `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
-Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk`,
+Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk evince`,
 then `mousepad FILE &`, `galculator &`, `gpicview PICTURE &` or
-`pcmanfm DIRECTORY &` or `emacs-gtk FILE &`: twm places the window where
-the pointer clicks. A
+`pcmanfm DIRECTORY &`, `emacs-gtk FILE &` or `evince FILE.pdf &`: twm
+places the window where the pointer clicks. A
 double click in PCManFM opens a text file in Mousepad and a picture in
 GPicView.
 
@@ -48,6 +50,10 @@ GPicView.
   directory, a text file and a picture: GIO learns which programs name a type
   from `update-desktop-database`'s cache, which nothing writes when amy
   installs a package.
+- Each program is linked with `-rdynamic`, as GModule's pkg-config file
+  expects of a program that looks symbols up in itself: GTK does at start, and
+  GtkBuilder for a type or handler it is given by name. Without it GLib
+  printed two or three criticals a program.
 - Each package holds `/usr/share/applications/NAME.desktop` and its icon
   under `/usr/share/icons/hicolor/`, and installs `gtk-runtime`. A program
   with settings schemas of its own (Mousepad) keeps them compiled in a data
@@ -65,6 +71,20 @@ GPicView.
   [`emacs-gtk-pkg-config`](emacs-gtk-pkg-config) states what pkg-config
   prints in `gtk-build` with `gtk3`, the named libraries are empty archives
   there, and the script states the few results that need the real ones.
+- [`Dollyfile-poppler`](Dollyfile-poppler): Poppler by its CMake, with two
+  one-line changes made by `sed`: `-pthread` where its CMake gives clang
+  `-fno-check-new` (Dolly's `c++` does not take the flag, and the CMake drops
+  the caller's flags), and `Object`'s constructor takes an array's
+  `unique_ptr` by reference, as libc++ needs where `Array` is only declared.
+- [`Dollyfile-evince`](Dollyfile-evince), [`evince-dolly.patch`](evince-dolly.patch):
+  Evince loads each kind of document from a module. The patch links the PDF
+  backend into the program, which looks the backend's entry up in itself
+  (`g_module_open (NULL)`, with `-rdynamic`), builds Evince's two libraries
+  static, installs the desktop entry and the backend's description without
+  `msgfmt`, and finds zlib by pkg-config. Its schema is compiled in a data
+  directory of its own; `/usr/bin/evince` is a launcher that names the
+  directory (`GSETTINGS_SCHEMA_DIR`) and runs upstream's program, since
+  Evince, unlike Mousepad, does not add it itself.
 - Mousepad's and PCManFM's patches also take out their warning of the root
   account: every Dolly program runs as user 0, and neither has a setting.
 
@@ -85,7 +105,10 @@ GPicView.
   selection made with the pointer is pasted by the middle button, and a
   program that asks for CLIPBOARD gets what galculator or Mousepad copied.
 - galculator keeps its settings only where `~/.config` exists.
-- GPicView shows PNG and JPEG pictures, the loaders `gtk-build`'s gdk-pixbuf has.
+- GPicView shows PNG, JPEG, XPM and SVG pictures, the loaders these programs have.
+- Evince reads PDF alone, opens one window a process, and draws text whose
+  font the document does not embed in the terminal's font, at that font's
+  widths: the image has no font of Helvetica's or Times's shape.
 - No translations (the builds have no gettext), no printing (GTK loads its
   print backends as modules, which a static program has not), no spell
   checking, and no D-Bus: a second `mousepad` is a second process.

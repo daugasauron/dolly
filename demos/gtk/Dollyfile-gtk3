@@ -11,8 +11,13 @@ REQUIRES HOST threads@0
 # static libraries for GTK programs the gtk-build toolchain builds. One patch
 # (gtk3-dolly.patch): GTK's X11 backend always links the accessibility bridge,
 # which speaks D-Bus, and Dolly has no bus.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+# GDK's pkg-config file names librsvg's loader, so that a program that links
+# GTK 3 holds it (nothing else refers to it by more than a weak symbol).
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+# The SVG loader a GTK 3 program links (its check marks and symbolic icons are
+# SVG), with the libxml2 it reads through; whoever builds with gtk3 gets both.
+INSTALL /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+INSTALL /demos/gtk/Dollyfile-librsvg2.40 40a8774cef66e3d4d02d2ef36eda1acf71448769a4aba2ccea3ced4f60aebc8d
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp
@@ -56,7 +61,7 @@ FILE /tmp/gtk3/statx.c
       return __real_statx(directory, path, flags & ~AT_NO_AUTOMOUNT, mask, result);
     }
 SLOP cc -O2 -c /tmp/gtk3/statx.c -o /tmp/gtk3/statx.o && ar rcs /usr/lib/libgtk3-statx.a /tmp/gtk3/statx.o
-SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -lgtk3-statx|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
+SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -lgtk3-statx -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
   mv /tmp/gtk3/gdk-3.0.pc gdk-3.0.pc
 
 FILE /tmp/gtk3/check.c

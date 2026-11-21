@@ -6,13 +6,13 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # GPicView, LXDE's image viewer, from upstream's release, unchanged, over the
-# gtk3 package, for an X server: PNG and JPEG pictures, the loaders gtk-build's
-# gdk-pixbuf has, with zoom, rotation and the next picture of a directory.
+# gtk3 package, for an X server: PNG, JPEG, XPM and SVG pictures, the loaders
+# a GTK 3 program has here, with zoom, rotation and the next picture of a directory.
 # Slop does not run its configure script: config.h says what it would find
 # here and one cc command builds the program.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 8220927dc3e887e001871e1968fef25fb79ad1ab03e0b9d7784bcffc46e019b6
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
@@ -26,7 +26,7 @@ SLOP gzip -dc /tmp/gpicview.tar.gz | tar -xf - -C /tmp
 FILE /tmp/gpicview-0.3.1/config.h
     #define GETTEXT_PACKAGE "gpicview"
     #define VERSION "0.3.1"
-SLOP CWD /tmp/gpicview-0.3.1/src cc -O2 -pthread -DHAVE_CONFIG_H -I.. '-DPACKAGE_DATA_DIR="/usr/share"' \
+SLOP CWD /tmp/gpicview-0.3.1/src cc -O2 -pthread -rdynamic -DHAVE_CONFIG_H -I.. '-DPACKAGE_DATA_DIR="/usr/share"' \
   '-DPACKAGE_LOCALE_DIR="/usr/share/locale"' $(pkg-config --cflags gtk+-3.0) gpicview.c image-list.c main-win.c \
   image-view.c working-area.c ptk-menu.c file-dlgs.c jpeg-tran.c tran-supp.c pref.c jhead.c exif.c jpgfile.c \
   -o /usr/bin/gpicview $(pkg-config --static --libs gtk+-3.0) -ljpeg -lm

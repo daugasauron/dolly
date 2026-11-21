@@ -16,10 +16,10 @@ REQUIRES HOST threads@0
 # update-mime-database is a GLib program: the two host modules above are its).
 # A program with schemas of its own keeps them compiled in a directory of its
 # own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
-INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 087ad8c4cd6cbf8f2ea3df429fa30a2712b8f6e58f5c373d0d5e5f484d734b6f
-INSTALL /demos/gtk/Dollyfile-shared-mime-info 7915ce0fc107bb614c5f73c94805fa435347c8c9d62f677f9481c762ebed360a
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy baca23aaa4ae9928b5c8218b729b719d7ad8816bb6e45fa466e63a65f6c1017d
+INSTALL /demos/gtk/Dollyfile-shared-mime-info a3718421f3450ef98a0318fee545fd96dbe7a749327f28960c6df18df15caedd
 REQUIRES TOOL cp
 REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL mkdir

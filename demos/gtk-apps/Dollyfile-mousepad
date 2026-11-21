@@ -20,11 +20,11 @@ REQUIRES HOST threads@0
 # patch also has the program export mousepad_get_resource: a constructor
 # beside it, in an object nothing names, registers Mousepad's menus and
 # interface files, and a static link would leave the object out.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
-USE /demos/gtk/Dollyfile-gtksourceview4 9ddeb3a424425ed5a9460fe5f6628030d74dd1b08d1d7b2f6eac24198e4b933d
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/gtk/Dollyfile-gtksourceview4 1273752adc452907a610d1379899898340f12ca0ed330962a108f1539af34ce2
 USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 8220927dc3e887e001871e1968fef25fb79ad1ab03e0b9d7784bcffc46e019b6
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir
@@ -38,7 +38,8 @@ SLOP CWD /tmp xz -dc mousepad.tar.xz | tar -xf -
 SLOP patch -p1 -d /tmp/mousepad-0.7.0 -i /tmp/mousepad-dolly.patch
 SLOP CWD /tmp meson setup mousepad-build mousepad-0.7.0 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
   --datadir=share/mousepad --buildtype=release -Ddefault_library=static --prefer-static -Dgtksourceview4=enabled \
-  -Dpolkit=disabled -Dgspell-plugin=disabled -Dshortcuts-plugin=disabled -Dkeyfile-settings=true
+  -Dpolkit=disabled -Dgspell-plugin=disabled -Dshortcuts-plugin=disabled -Dkeyfile-settings=true \
+  -Dc_link_args=-rdynamic
 # Mousepad ignores a file's changes for this long after it saves, so as not to
 # take its own for another program's. GLib watches a file by reading its
 # state every five seconds here, where no kernel reports changes: upstream's

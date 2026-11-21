@@ -1,5 +1,5 @@
-// Mousepad, galculator, GPicView, PCManFM and Emacs on x11-desktop: amy installs them from xterm's
-// shell, with their desktop entries and icons, and twm places each window
+// Mousepad, galculator, GPicView, PCManFM, Emacs and Evince on x11-desktop:
+// amy installs them from xterm's shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
 // opens a file the shell wrote; a click of the pointer puts its caret at the
@@ -7,12 +7,13 @@
 // question about its own change. GPicView shows a picture and enlarges it at
 // a key. PCManFM shows a directory, starts Mousepad for its text file at a
 // double click and makes a directory. Emacs's GTK window edits and saves a
-// file. The shell then ends the server, and the terminal's shell reads the
-// files and finds the directory.
+// file. Evince shows a PDF document's page and makes it smaller at a key.
+// The shell then ends the server, and the terminal's shell reads the files,
+// finds the directory and has Poppler's tools read the document.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
+import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay, writeCommand } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/gtk-apps-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -26,8 +27,24 @@ const viewer = { place: [560, 420], inside: [570, 450, 300, 100], picture: [760,
 // launched is the window of the program it starts.
 const manager = { place: [900, 360], inside: [1120, 560, 380, 200], file: [1105, 480], blank: [1340, 700] };
 const launched = { place: [560, 640], inside: [570, 700, 300, 150] };
+// word is where Evince draws the page's one word, at the size it opens the page with.
+const reader = { place: [960, 250], inside: [980, 620, 400, 150], word: [1000, 400, 320, 160] };
 // Emacs's window covers the top of xterm's: line is the first line of its buffer, below the tool bar.
 const emacs = { place: [40, 30], inside: [60, 110, 300, 150], line: [340, 123] };
+// A PDF document of one page with one word; Poppler rebuilds the cross-reference table it leaves out.
+const pdf = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 36 >>
+stream
+BT /F1 24 Tf 20 40 Td (Dolly) Tj ET
+endstream
+endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+trailer << /Root 1 0 R >>
+%%EOF
+`;
 
 // A digest of the frame's pixels in a box, and how many are not the root window's black.
 const region = async (page, [x, y, w, h]) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
@@ -48,7 +65,7 @@ async function until(condition, tries, failure) {
 // Where the page shows the middle of the X frame's pixel (x, y).
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal" };
+const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -89,7 +106,8 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
 
   let appears = await placed(page, calculator, "galculator");
   const started = performance.now();
-  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, writeCommand("/tmp/page.pdf", pdf) + "\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -127,10 +145,11 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await page.screenshot({ path: `${evidence}${browser}-mousepad.png` });
   if ((await region(page, editor.asked)).digest !== blank) throw new Error("Mousepad asked about its own save");
 
-  // GPicView shows its own icon, 48 pixels wide, in the middle of its window, and + enlarges it.
+  // GPicView shows Mousepad's icon, an SVG picture (gdk-pixbuf reads it with the loader the
+  // program links), in the middle of its window, and + enlarges it.
   await toShell();
   appears = await placed(page, viewer, "GPicView");
-  await type(page, "gpicview /usr/share/icons/hicolor/48x48/apps/gpicview.png &\n");
+  await type(page, "gpicview /usr/share/icons/hicolor/scalable/apps/org.xfce.mousepad.svg &\n");
   await appears();
   const painted = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
     const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -177,10 +196,33 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await delay(3000);
   await page.screenshot({ path: `${evidence}${browser}-emacs.png` });
 
+  // Evince shows the document's page, drawn by Poppler, and Ctrl+minus makes it smaller.
+  await toShell();
+  appears = await placed(page, reader, "Evince");
+  await type(page, "evince /tmp/page.pdf &\n");
+  await appears();
+  const inked = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) count += data[i] + data[i + 1] + data[i + 2] < 150;
+    return count;
+  }, reader.word); };
+  await until(async () => await inked() > 300, 120, async () => `Evince drew ${await inked()} pixels of the page's word`);
+  const large = await inked();
+  await page.mouse.move(...await at(page, reader.word[0] + 100, reader.word[1] + 100));
+  await delay(500);
+  await page.keyboard.press("Control+Minus");
+  await until(async () => { const now = await inked(); return now > 50 && now < large * 0.85; }, 60,
+    async () => `Evince's word is ${await inked()} pixels after Ctrl+minus, ${large} before`);
+  await page.screenshot({ path: `${evidence}${browser}-evince.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("grep -qx 'dolly 42' /tmp/files/note.txt && test -d /tmp/files/made && grep -qx 'dolly emacs' /tmp/files/emacs.txt");
   await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
-  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs; do test -s /usr/share/applications/$name.desktop || exit 1; done");
+  // Poppler's tools read the page's word and draw the page.
+  await run("amy install poppler > /tmp/amy-poppler 2>&1 && pdftotext /tmp/page.pdf - | grep -q Dolly && " +
+    "pdftoppm -png -r 72 /tmp/page.pdf /tmp/page && test -s /tmp/page-1.png");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

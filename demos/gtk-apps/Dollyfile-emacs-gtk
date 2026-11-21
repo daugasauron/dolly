@@ -11,10 +11,10 @@ REQUIRES HOST threads@0
 # copied beside the sources here, so that this build compiles C and dumps.
 # demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
 # outside, as the emacs package's is; Dolly compiles every object.
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
 INSTALL /demos/emacs/Dollyfile-emacs cf6dc962874189add1c7a535bbe1de04b51cb47428ec183dd980606fe5f16eda
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 8220927dc3e887e001871e1968fef25fb79ad1ab03e0b9d7784bcffc46e019b6
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat
@@ -32,7 +32,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL touch
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz ffa1eea2a7b036777b04a3716c7cdde2c454334aff737f0fdd070183db475460 /tmp/emacs-gtk.tar.gz
+SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz e8db2d1a9e1ebb248c44d2704104227c5e9dee20de5f66ca5b2b25c8279d7008 /tmp/emacs-gtk.tar.gz
 SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
 
 # The deeper stack, as the emacs package asks for it (docs/browser-stack.md).
@@ -53,7 +53,7 @@ SLOP rm -f /tmp/emacs/lisp/international/charprop.el /tmp/emacs/lisp/internation
 SLOP make -C /tmp/emacs/lib -j4
 # LDFLAGS names the directory of configure's empty libraries: not here.
 SLOP make -C /tmp/emacs/lib-src -j4 LDFLAGS= make-docfile make-fingerprint
-SLOP make -C /tmp/emacs/src -j4 LDFLAGS=
+SLOP make -C /tmp/emacs/src -j4 LDFLAGS=-rdynamic
 # Emacs looks for its dump beside the program, under the program's name.
 SLOP cp /tmp/emacs/src/emacs /usr/bin/emacs-gtk && cp /tmp/emacs/src/emacs.pdmp /usr/bin/emacs-gtk.pdmp
 SLOP emacs-gtk --batch --eval '(princ (list emacs-version (featurep (quote x)) (featurep (quote gtk)) (featurep (quote cairo))))' | grep -qx '(31.1 t t t)'
