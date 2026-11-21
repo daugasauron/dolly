@@ -1,0 +1,81 @@
+DOLLY 8
+PACKAGE librsvg2.40
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# librsvg 2.40, the last release of the SVG library written in C, with the CSS
+# library it parses styles with (libcroco), over libxml2, cairo and pango: the
+# SVG loader of gdk-pixbuf for GTK programs, which draw their own check marks,
+# radio marks and symbolic icons from SVG. Today's librsvg is Rust, and
+# gdk-pixbuf's other SVG loader (glycin) starts sandboxed processes. The
+# loader is linked into the program (gdk-pixbuf-dolly.patch in gtk-build takes
+# it where it is linked); the gtk3 package's pkg-config file names it. Slop
+# does not run the two configure scripts: the config.h files say what they
+# would find here. librsvg's error handler for libxml2 takes the error without
+# the const that libxml2 has given it since: clang is told to let that pass.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL pkg-config
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/libcroco-0.6.13.tar.xz 767ec234ae7aa684695b3a735548224888132e063f92db585759b422570621d4 /tmp/rsvg/libcroco.tar.xz
+SOURCE /dist/static/gtk/librsvg-2.40.21.tar.xz f7628905f1cada84e87e2b14883ed57d8094dca3281d5bcb24ece4279e9a92ba /tmp/rsvg/librsvg.tar.xz
+SLOP CWD /tmp/rsvg for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
+
+FILE /tmp/rsvg/libcroco-0.6.13/config.h
+    #define VERSION "0.6.13"
+SLOP CWD /tmp/rsvg/libcroco-0.6.13/src sed -e 's/@LIBCROCO_VERSION_NUMBER@/613/' -e 's/@LIBCROCO_VERSION@/0.6.13/' \
+  -e 's/@G_DISABLE_CHECKS@/0/' libcroco-config.h.in > libcroco-config.h
+SLOP CWD /tmp/rsvg/libcroco-0.6.13/src for file in cr-utils cr-input cr-enc-handler cr-num cr-rgb cr-token cr-tknzr cr-term cr-attr-sel \
+  cr-pseudo cr-additional-sel cr-simple-sel cr-selector cr-doc-handler cr-parser cr-declaration cr-statement \
+  cr-stylesheet cr-cascade cr-om-parser cr-style cr-sel-eng cr-fonts cr-prop-list cr-parsing-location cr-string; do \
+  cc -O2 -pthread -DHAVE_CONFIG_H -I.. -I. $(pkg-config --cflags glib-2.0 libxml-2.0) -c $file.c -o $file.o || exit 1; done
+SLOP CWD /tmp/rsvg/libcroco-0.6.13/src ar rcs /usr/lib/libcroco-0.6.a *.o && mkdir -p /tmp/rsvg/include/libcroco && \
+  cp *.h /tmp/rsvg/include/libcroco/
+
+# The loader's two entry points get the names gdk-pixbuf gives a loader that
+# is built in.
+FILE /tmp/rsvg/librsvg-2.40.21/config.h
+    #define VERSION "2.40.21"
+    #define HAVE_LOCALE_H 1
+    #define HAVE_STRINGS_H 1
+    #define HAVE_STRTOK_R 1
+SLOP CWD /tmp/rsvg/librsvg-2.40.21 for file in librsvg-features rsvg-css rsvg-defs rsvg-image rsvg-io rsvg-paint-server rsvg-path \
+  rsvg-base-file-util rsvg-filter rsvg-marker rsvg-mask rsvg-shapes rsvg-structure rsvg-styles rsvg-text rsvg-cond \
+  rsvg-base librsvg-enum-types rsvg-cairo-draw rsvg-cairo-render rsvg-cairo-clip rsvg rsvg-gobject rsvg-file-util \
+  rsvg-size-callback rsvg-xml gdk-pixbuf-loader/io-svg; do \
+  cc -O2 -pthread -Wno-incompatible-function-pointer-types -DHAVE_CONFIG_H -DRSVG_COMPILATION -DGDK_PIXBUF_ENABLE_BACKEND '-DG_LOG_DOMAIN="librsvg"' -I. -I/tmp/rsvg/include \
+    -Dfill_vtable=_gdk_pixbuf__svg_fill_vtable -Dfill_info=_gdk_pixbuf__svg_fill_info \
+    $(pkg-config --cflags gdk-pixbuf-2.0 pangocairo cairo-png gio-2.0 libxml-2.0) -c $file.c -o $file.o || exit 1; done
+SLOP CWD /tmp/rsvg/librsvg-2.40.21 ar rcs /usr/lib/librsvg-2.a *.o gdk-pixbuf-loader/io-svg.o
+
+# A program that links both and names the loader, which nothing else refers
+# to by more than a weak symbol, reads an SVG picture through gdk-pixbuf.
+FILE /tmp/rsvg/check.svg
+    <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#ff0000"/></svg>
+FILE /tmp/rsvg/check.c
+    #include <gdk-pixbuf/gdk-pixbuf.h>
+    int main(void) {
+      GdkPixbuf *picture = gdk_pixbuf_new_from_file("/tmp/rsvg/check.svg", NULL);
+      if (!picture || gdk_pixbuf_get_width(picture) != 8) return 1;
+      const guchar *pixel = gdk_pixbuf_get_pixels(picture);
+      return pixel[0] == 255 && pixel[1] == 0 && pixel[2] == 0 ? 0 : 2;
+    }
+SLOP cc -O1 -pthread /tmp/rsvg/check.c -o /tmp/rsvg/check $(pkg-config --cflags gdk-pixbuf-2.0) \
+  -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 $(pkg-config --static --libs gdk-pixbuf-2.0 pangocairo libxml-2.0) && \
+  /tmp/rsvg/check
+
+SLOP mkdir -p /usr/share/licenses/librsvg2.40 /usr/share/licenses/libcroco
+SLOP cp /tmp/rsvg/librsvg-2.40.21/COPYING.LIB /usr/share/licenses/librsvg2.40/ && cp /tmp/rsvg/libcroco-0.6.13/COPYING.LIB /usr/share/licenses/libcroco/
+EXPORTS LIB rsvg-2    /usr/lib/librsvg-2.a
+EXPORTS LIB croco-0.6 /usr/lib/libcroco-0.6.a
+FILE /usr/share/licenses/librsvg2.40/COPYING.LIB
+FILE /usr/share/licenses/libcroco/COPYING.LIB

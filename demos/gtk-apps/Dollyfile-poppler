@@ -1,0 +1,109 @@
+DOLLY 8
+PACKAGE poppler
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Poppler, the PDF library, from upstream's release by its own
+# CMake over gtk-build's FreeType, fontconfig, cairo, libjpeg-turbo and
+# libpng: its command line tools (pdftoppm, pdftocairo, pdftotext, pdfinfo and
+# the rest) and its libraries, with the GLib one a GTK document viewer links.
+# Without Boost (Splash's faster paths), OpenJPEG, LCMS, NSS, GPGME, curl, the
+# C++ and Qt wrappers or its tests.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+# It installs fontconfig's configuration (gtk-runtime) and the fonts of the
+# widths of PDF's base 14, in which it draws text whose font a document names
+# and does not hold.
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 868c7395ead641dc49978c53403404f2f2ca1dd346a6c963a03fe8c04af7e02d
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 38a025e907559ca82c4a8a4a436b73dfec6c2c902baf93a8d82efb1767b8d37a
+REQUIRES TOOL c++
+REQUIRES TOOL cc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL grep
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL ninja
+REQUIRES TOOL pkg-config
+REQUIRES TOOL python3
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk-apps/poppler-26.11.0.tar.xz 41c32680160addf5a8dd7a830e4869c01e9f6bee1abb91e44fabd1ba9d7828fb /tmp/poppler.tar.xz
+SLOP CWD /tmp xz -dc poppler.tar.xz | tar -xf -
+# CMake finds FreeType, fontconfig and cairo as archives, without the libraries
+# those need in a static link (Brotli, expat, pixman, X): pkg-config names
+# them for every program's link.
+# Poppler's CMake sets its own compiler flags over the caller's and gives
+# clang -fno-check-new, which Dolly's c++ does not take (it is what clang does
+# without it): -pthread, which every object of a GLib program needs, goes in
+# its place.
+SLOP CWD /tmp/poppler-26.11.0/cmake/modules sed 's/add_compile_options("-fno-check-new")/add_compile_options("-pthread")/' PopplerMacros.cmake > PopplerMacros.new && \
+  mv PopplerMacros.new PopplerMacros.cmake
+# Object's constructor takes an array's unique_ptr by value where Array is
+# only declared, which libc++ refuses (it asserts the type is complete where
+# the parameter is destroyed): by reference, as its constructor for a
+# dictionary takes one.
+SLOP CWD /tmp/poppler-26.11.0/poppler sed 's/explicit Object(std::unique_ptr<Array> arrayA)/explicit Object(std::unique_ptr<Array> \&\&arrayA)/' Object.h > Object.new && \
+  mv Object.new Object.h
+SLOP cmake -G Ninja -S /tmp/poppler-26.11.0 -B /tmp/poppler-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DENABLE_BOOST=OFF -DENABLE_QT5=OFF -DENABLE_QT6=OFF -DENABLE_CPP=OFF -DENABLE_GLIB=ON -DENABLE_UTILS=ON \
+  -DENABLE_GOBJECT_INTROSPECTION=OFF -DENABLE_LIBOPENJPEG=OFF -DENABLE_LCMS=OFF -DENABLE_LIBCURL=OFF \
+  -DENABLE_NSS3=OFF -DENABLE_GPGME=OFF -DENABLE_LIBTIFF=OFF -DENABLE_BROTLI=OFF -DENABLE_HARFBUZZ=OFF \
+  -DBUILD_GTK_TESTS=OFF -DBUILD_CPP_TESTS=OFF -DBUILD_MANUAL_TESTS=OFF -DRUN_GPERF_IF_PRESENT=OFF \
+  "-DCMAKE_CXX_STANDARD_LIBRARIES=$(pkg-config --static --libs fontconfig freetype2 cairo libpng)"
+SLOP cmake --build /tmp/poppler-build -j4
+SLOP cmake --install /tmp/poppler-build
+
+# A page of one word: pdftotext reads it and pdftoppm draws it. Poppler
+# rebuilds the cross-reference table this file leaves out.
+FILE /tmp/poppler-check.pdf
+    %PDF-1.4
+    1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+    2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+    3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+    4 0 obj << /Length 36 >>
+    stream
+    BT /F1 24 Tf 20 40 Td (Dolly) Tj ET
+    endstream
+    endobj
+    5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+    trailer << /Root 1 0 R >>
+    %%EOF
+SLOP pdftotext /tmp/poppler-check.pdf - | grep -q Dolly
+SLOP pdftoppm -png -r 72 /tmp/poppler-check.pdf /tmp/poppler-check && test -s /tmp/poppler-check-1.png
+
+SLOP mkdir -p /usr/share/licenses/poppler && cp /tmp/poppler-26.11.0/COPYING /tmp/poppler-26.11.0/README-XPDF /usr/share/licenses/poppler/
+EXPORTS TOOL pdftoppm
+EXPORTS TOOL pdftocairo
+EXPORTS TOOL pdftotext
+EXPORTS TOOL pdfinfo
+EXPORTS TOOL pdfimages
+EXPORTS TOOL pdffonts
+EXPORTS TOOL pdfseparate
+EXPORTS TOOL pdfunite
+EXPORTS TOOL pdftops
+EXPORTS TOOL pdftohtml
+EXPORTS LIB poppler      /usr/lib/libpoppler.a
+EXPORTS LIB poppler-glib /usr/lib/libpoppler-glib.a
+EXPORTS HEADER poppler   /usr/include/poppler
+FILE /usr/lib/pkgconfig/poppler.pc
+FILE /usr/lib/pkgconfig/poppler-glib.pc
+FOLDER /usr/share/licenses/poppler
+FILE /usr/share/man/cat1/pdftoppm.1
+    Poppler 26.11 inside Dolly: the PDF library's tools, built from upstream's
+    release.
+    
+      pdftoppm -png FILE.pdf PREFIX     each page as PREFIX-N.png
+      pdftocairo -png|-svg|-pdf ...     the same through cairo, and to SVG
+      pdftotext FILE.pdf [OUT.txt]      the text; - writes it to the output
+      pdfinfo, pdffonts, pdfimages      what a document holds
+      pdfseparate, pdfunite             pages apart and together
+      pdftops, pdftohtml                to PostScript and HTML
+    
+    Text in Helvetica, Times, Courier, Symbol or Zapf Dingbats that the
+    document does not embed is drawn in URW's fonts of the same widths. Each
+    tool prints its options with -h.

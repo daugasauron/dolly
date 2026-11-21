@@ -27,3 +27,17 @@ if has_image emacs-gtk; then
   done
   node scripts/build-source-tar.mjs "${static_dir}/gtk-apps/emacs-gtk.tar.gz" "${emacs_gtk_inputs[@]}"
 fi
+if has_image poppler; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh poppler)" gtk-apps/poppler-26.11.0.tar.xz
+fi
+if has_image evince; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh evince)" gtk-apps/evince-48.1.tar.xz
+  copy_static demos/gtk-apps/evince-dolly.patch gtk-apps/evince-dolly.patch
+fi
+if has_image mtpaint; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh mtpaint)" gtk-apps/mtpaint-8304376e.tar.gz
+fi
+if has_image geany; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh geany)" gtk-apps/geany-2.1.0.tar.gz
+  copy_static demos/gtk-apps/geany-dolly.patch gtk-apps/geany-dolly.patch
+fi

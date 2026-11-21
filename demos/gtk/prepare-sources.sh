@@ -25,6 +25,7 @@ gtk gtk-4.24.1.tar.xz
 ARCHIVES
   copy_static demos/gtk/fontconfig-dolly.patch gtk/fontconfig-dolly.patch
   copy_static demos/gtk/gtk-dolly.patch gtk/gtk-dolly.patch
+  copy_static demos/gtk/gdk-pixbuf-dolly.patch gtk/gdk-pixbuf-dolly.patch
 fi
 if has_image gtk3; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh at_spi2_core)" gtk/at-spi2-core-2.62.1.tar.xz
@@ -45,4 +46,14 @@ if has_image shared-mime-info; then
 fi
 if has_image desktop-file-utils; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh desktop_file_utils)" gtk/desktop-file-utils-0.29.tar.xz
+fi
+if has_image librsvg2.40; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh librsvg_c)" gtk/librsvg-2.40.21.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libcroco)" gtk/libcroco-0.6.13.tar.xz
+fi
+if has_image libhandy; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libhandy)" gtk/libhandy-1.8.3.tar.xz
+fi
+if has_image urw-base35-fonts; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh urw_base35_fonts)" gtk/urw-base35-fonts-20200910.tar.gz
 fi

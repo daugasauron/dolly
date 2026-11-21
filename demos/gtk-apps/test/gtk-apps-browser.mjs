@@ -1,5 +1,5 @@
-// Mousepad, galculator, GPicView, PCManFM and Emacs on x11-desktop: amy installs them from xterm's
-// shell, with their desktop entries and icons, and twm places each window
+// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince, mtPaint and Geany on x11-desktop:
+// amy installs them from xterm's shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
 // opens a file the shell wrote; a click of the pointer puts its caret at the
@@ -7,12 +7,15 @@
 // question about its own change. GPicView shows a picture and enlarges it at
 // a key. PCManFM shows a directory, starts Mousepad for its text file at a
 // double click and makes a directory. Emacs's GTK window edits and saves a
-// file. The shell then ends the server, and the terminal's shell reads the
-// files and finds the directory.
+// file. Evince shows a PDF document's page and makes it smaller at a key.
+// mtPaint paints a line at a drag and saves the picture as PNG. Geany builds
+// a C file with Dolly's compiler and learns that the build ended.
+// The shell then ends the server, and the terminal's shell reads the files,
+// finds the directory and has Poppler's tools read the document.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
+import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay, writeCommand } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/gtk-apps-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -26,8 +29,29 @@ const viewer = { place: [560, 420], inside: [570, 450, 300, 100], picture: [760,
 // launched is the window of the program it starts.
 const manager = { place: [900, 360], inside: [1120, 560, 380, 200], file: [1105, 480], blank: [1340, 700] };
 const launched = { place: [560, 640], inside: [570, 700, 300, 150] };
+// word is where Evince draws the page's one word, at the size it opens the page with.
+const reader = { place: [960, 250], inside: [980, 620, 400, 150], word: [1000, 400, 320, 160] };
+// mtPaint's window goes over the calculator's; stroke is a line across its canvas, which is black.
+const painter = { place: [560, 30], inside: [580, 80, 400, 60], stroke: [700, 200, 900, 300] };
+// Geany's window goes over mtPaint's; inside is its editor, and ended the second line of its
+// compiler messages, where it writes in blue that the build succeeded once the compiler has ended.
+const ide = { place: [560, 30], inside: [860, 220, 400, 180], ended: [650, 512, 500, 16] };
 // Emacs's window covers the top of xterm's: line is the first line of its buffer, below the tool bar.
 const emacs = { place: [40, 30], inside: [60, 110, 300, 150], line: [340, 123] };
+// A PDF document of one page with one word; Poppler rebuilds the cross-reference table it leaves out.
+const pdf = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 36 >>
+stream
+BT /F1 24 Tf 20 40 Td (Dolly) Tj ET
+endstream
+endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+trailer << /Root 1 0 R >>
+%%EOF
+`;
 
 // A digest of the frame's pixels in a box, and how many are not the root window's black.
 const region = async (page, [x, y, w, h]) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
@@ -48,7 +72,7 @@ async function until(condition, tries, failure) {
 // Where the page shows the middle of the X frame's pixel (x, y).
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal" };
+const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -89,7 +113,10 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
 
   let appears = await placed(page, calculator, "galculator");
   const started = performance.now();
-  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, writeCommand("/tmp/page.pdf", pdf) + "\n");
+  await type(page, "mkdir /tmp/code\n");
+  await type(page, writeCommand("/tmp/code/hello.c", 'int puts(const char *);\nint main(void) { return puts("built in geany") < 0; }\n') + "\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint geany cc > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -127,10 +154,11 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await page.screenshot({ path: `${evidence}${browser}-mousepad.png` });
   if ((await region(page, editor.asked)).digest !== blank) throw new Error("Mousepad asked about its own save");
 
-  // GPicView shows its own icon, 48 pixels wide, in the middle of its window, and + enlarges it.
+  // GPicView shows Mousepad's icon, an SVG picture (gdk-pixbuf reads it with the loader the
+  // program links), in the middle of its window, and + enlarges it.
   await toShell();
   appears = await placed(page, viewer, "GPicView");
-  await type(page, "gpicview /usr/share/icons/hicolor/48x48/apps/gpicview.png &\n");
+  await type(page, "gpicview /usr/share/icons/hicolor/scalable/apps/org.xfce.mousepad.svg &\n");
   await appears();
   const painted = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
     const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -177,10 +205,103 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await delay(3000);
   await page.screenshot({ path: `${evidence}${browser}-emacs.png` });
 
+  // Evince shows the document's page, drawn by Poppler, and Ctrl+minus makes it smaller.
+  await toShell();
+  appears = await placed(page, reader, "Evince");
+  await type(page, "evince /tmp/page.pdf &\n");
+  await appears();
+  const inked = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) count += data[i] + data[i + 1] + data[i + 2] < 150;
+    return count;
+  }, reader.word); };
+  await until(async () => await inked() > 300, 120, async () => `Evince drew ${await inked()} pixels of the page's word`);
+  // The page names Helvetica and holds no font: Poppler draws the word in the font of
+  // Helvetica's widths (urw-base35-fonts), so its five letters stand apart, each a run of
+  // inked columns; in a font of other widths they run into one another.
+  const letters = await page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let runs = 0, inside = false;
+    for (let column = 0; column < w; column++) {
+      let ink = false;
+      for (let row = 0; row < h && !ink; row++) {
+        const i = (row * w + column) * 4;
+        ink = data[i] + data[i + 1] + data[i + 2] < 300;
+      }
+      if (ink && !inside) runs++;
+      inside = ink;
+    }
+    return runs;
+  }, reader.word);
+  if (letters !== 5) throw new Error(`Evince's word has ${letters} letters apart, not 5`);
+  const large = await inked();
+  await page.mouse.move(...await at(page, reader.word[0] + 100, reader.word[1] + 100));
+  await delay(500);
+  await page.keyboard.press("Control+Minus");
+  await until(async () => { const now = await inked(); return now > 50 && now < large * 0.85; }, 60,
+    async () => `Evince's word is ${await inked()} pixels after Ctrl+minus, ${large} before`);
+  await page.screenshot({ path: `${evidence}${browser}-evince.png` });
+
+  // mtPaint: F4 takes the paint tool, a drag draws a line in the first colour, red, and Ctrl+S
+  // asks for a name in a window of its own at the screen's corner and saves the picture there.
+  await toShell();
+  appears = await placed(page, painter, "mtPaint");
+  await type(page, "mtpaint &\n");
+  await appears();
+  const [fromX, fromY, toX, toY] = painter.stroke;
+  await page.mouse.move(...await at(page, fromX, fromY));
+  await delay(500);
+  await page.keyboard.press("F4");
+  await delay(500);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) {
+    await page.mouse.move(...await at(page, fromX + (toX - fromX) * step / 10, fromY + (toY - fromY) * step / 10));
+    await delay(50);
+  }
+  await page.mouse.up();
+  const red = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 60 && data[i + 2] < 60) count++;
+    return count;
+  }, [fromX - 10, fromY - 10, toX - fromX + 20, toY - fromY + 20]); };
+  await until(async () => await red() > 100, 40, async () => `mtPaint's stroke is ${await red()} red pixels`);
+  const corner = [0, 0, 70, 22], withoutPicker = (await region(page, corner)).digest;
+  await page.keyboard.press("Control+KeyS");
+  await until(async () => (await region(page, corner)).digest !== withoutPicker, 80, () => "mtPaint asked for no file name");
+  await delay(1000);
+  await type(page, "paint.png\n");
+  await until(async () => (await region(page, corner)).digest === withoutPicker, 80, () => "mtPaint's file window stayed");
+  await page.screenshot({ path: `${evidence}${browser}-mtpaint.png` });
+
+  // Geany opens a C file, and F9 builds it with Dolly's cc: Geany starts the compiler, reads
+  // what it prints and learns that it ended.
+  await toShell();
+  appears = await placed(page, ide, "Geany");
+  await type(page, "geany /tmp/code/hello.c &\n");
+  await appears();
+  await page.mouse.move(...await at(page, ide.inside[0] + 50, ide.inside[1] + 50));
+  await delay(500);
+  const message = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 2] > 180 && data[i] < 120) count++;
+    return count;
+  }, ide.ended); };
+  await page.keyboard.press("F9");
+  await until(async () => await message() > 30, 240, async () => `Geany wrote no end of its build: ${await message()} blue pixels`);
+  await page.screenshot({ path: `${evidence}${browser}-geany.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("grep -qx 'dolly 42' /tmp/files/note.txt && test -d /tmp/files/made && grep -qx 'dolly emacs' /tmp/files/emacs.txt");
-  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
-  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs; do test -s /usr/share/applications/$name.desktop || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs mtpaint geany; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("od -A n -t x1 -N 4 /home/dolly/paint.png | grep -q '89 *50 *4e *47'");
+  await run("/tmp/code/hello | grep -qx 'built in geany'");
+  // Poppler's tools read the page's word and draw the page.
+  await run("amy install poppler > /tmp/amy-poppler 2>&1 && pdftotext /tmp/page.pdf - | grep -q Dolly && " +
+    "pdftoppm -png -r 72 /tmp/page.pdf /tmp/page && test -s /tmp/page-1.png");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint geany; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

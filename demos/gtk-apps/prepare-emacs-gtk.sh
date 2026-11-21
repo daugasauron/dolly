@@ -36,9 +36,9 @@ patch --silent --fuzz=0 --no-backup-if-mismatch -d "${tree}" -p1 \
 # feature out (XRender, XKB, session management, the extensions).
 # The libraries those answers name are empty archives here, so that a check of
 # libc made after configure has added them still links (without them it found
-# no snprintf or select, and Emacs built its own): cc leaves out the one flag
-# that is Dolly's cc's alone.
-printf '%s\n' '#!/bin/sh' 'for argument; do shift; test "$argument" = --dolly-cast-emulation || set -- "$@" "$argument"; done' \
+# no snprintf or select, and Emacs built its own): cc leaves out the flag that
+# is Dolly's cc's alone and the one that asks for a symbol of those libraries.
+printf '%s\n' '#!/bin/sh' 'for argument; do shift; case $argument in --dolly-cast-emulation|-Wl,--undefined=*) ;; *) set -- "$@" "$argument" ;; esac; done' \
   'exec emcc -m64 "$@"' > "${temporary}/bin/cc"
 cp "${project_dir}/demos/gtk-apps/emacs-gtk-pkg-config" "${temporary}/bin/pkg-config"
 chmod +x "${temporary}/bin/cc" "${temporary}/bin/pkg-config"

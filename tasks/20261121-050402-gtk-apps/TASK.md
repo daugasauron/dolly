@@ -9,16 +9,32 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 18:50)
+## State (2026-11-21, 23:00)
 
-Done: GTK 3 as a package and five applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and eight applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
-viewer), PCManFM (file manager, which starts the others for a file's type) and Emacs's GTK build
-(`emacs-gtk`). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (75 s) and
-Firefox (88 s). `desktop-file-utils` (`update-desktop-database`) is a package.
+viewer), PCManFM (file manager, which starts the others for a file's type), Emacs's GTK build
+(`emacs-gtk`), Evince (document viewer, PDF through Poppler), mtPaint (image editor) and Geany (programmer's editor
+that builds with Dolly's cc). `poppler` (its tools), `urw-base35-fonts`,
+`desktop-file-utils`, `librsvg2.40`, `libhandy`, `adwaita-icon-theme-legacy` and
+`shared-mime-info` are packages. gdk-pixbuf reads PNG, JPEG, XPM and, in GTK 3 programs, SVG.
+`demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium and Firefox.
 
-Left: a document viewer. It needs a PDF library first (poppler by CMake, with poppler-glib) and
-then Evince or Atril, whose builds ask for libhandy, gettext's msgfmt and itstool: not started.
+Left, of what the programs print (measured 2026-11-21, after `-rdynamic` and the loaders): no
+GModule critical and no gdk-pixbuf warning in any of them. Still printed: GLib's "Failed to
+create file monitor … Unable to find default local file monitor type" once in Mousepad and Evince
+(GSettings' keyfile backend watches its file; no switch, and GLib has no monitor without
+inotify); Mousepad's message that its plugin directory is not found; PCManFM's "~/Templates
+doesn't exist" and two GTK warnings of deprecated style properties in its own CSS. Emacs,
+galculator and GPicView print nothing.
+
+Left, of the work: `gtk-build` changed (gdk-pixbuf's XPM loader and the SVG hook), so
+`libadwaita` and `ghostty-gtk` are repinned (`872414125`). `libadwaita` is rebuilt over it here;
+`ghostty-gtk` is not: its Zig build reached 5,744 MiB and the 6 GiB build slot ended Chrome
+("Target crashed", 2026-11-21 20:55), so it needs the round's larger slot, and its test was not
+run on the new `gtk-build`. Ghostty gets SVG icons only if its link names the loader
+(`demos/gtk/README.md`). Each program grew about 6 MB with `-rdynamic` and the SVG loader
+(GPicView 15.8 to 22.0 MB, PCManFM 16.8 to 23.0 MB, Emacs 33.9 to 40.0 MB).
 
 For the X11 desktop agent (passed on by the integrator, 2026-11-21): `ghostty-gtk` installs
 `gtk-runtime` in place of its own `fonts.conf` and `gschemas.compiled`; its GTK settings name
@@ -151,6 +167,65 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 - Mousepad and PCManFM warn of the root account on `geteuid() == 0` with no setting: patched out
   (the integrator, 2026-11-21). galculator and GPicView have no such check; libfm's file
   properties let user 0 edit any file's owner, which is true here.
+- SVG (2026-11-21): gdk-pixbuf 2.44 reads SVG through glycin (Rust, a sandboxed process a
+  format) or a loader module (librsvg's): neither exists in a static Dolly program. Weighed:
+  today's librsvg (Rust, with its C API by cargo: the Rust toolchain's chain, an unknown port,
+  hours) against librsvg 2.40.21, the last in C, with libcroco (53 C files, built in two
+  minutes). A smaller reader (nanosvg, plutosvg) would not do: GTK recolours symbolic icons by
+  wrapping them in an SVG that uses XInclude and CSS classes, which only librsvg implements.
+  Chosen: 2.40.21, unmaintained since 2020, reading pictures the image itself installs.
+  gdk-pixbuf has no way to register a loader that is linked in, so `gdk-pixbuf-dolly.patch`
+  adds one (weak references to the loader's two entry points). A weak reference pulls nothing
+  out of an archive: the program's link names the symbol, through `gdk-3.0.pc`.
+- `cc -c` takes one source a command; Dolly's `c++` refuses `-fno-check-new`; Meson's
+  `cc.find_library('z')` finds nothing, since `cc` lists no search directories (Evince).
+- Meson passes `-Wl,--export=NAME` from a pkg-config file to the link, and the object that
+  defines a hidden NAME is kept (GtkSourceView, libhandy); `-Wl,--undefined=NAME` in
+  `libhandy-1.pc` did not keep libhandy's resource object in Evince (its themes were missing and
+  `hdy_init` asserted), though the same form keeps the SVG loader through `gdk-3.0.pc`. Not
+  explained.
+- Evince 48 needs libhandy, which carries a copy of GTK's progress tracker under GTK's names
+  (renamed by `-D`, as libadwaita's five helpers are).
+- The "Failed to create file monitor … Unable to find default local file monitor type" warning
+  (read in GLib 2.90.1, 2026-11-21): GLib has no polling backend to select. Its local monitors
+  are implementations of the `gio-local-file-monitor` extension point, which
+  `GIO_USE_FILE_MONITOR` chooses among: inotify, kqueue, FEN, Windows, each a kernel's. Dolly's
+  GLib has none. `GPollFileMonitor` is not at that extension point: `g_file_monitor_file` falls
+  back to it by itself (which is why Mousepad's own file is watched, every five seconds), and
+  `g_file_monitor_directory` has no fallback. The warning is the keyfile settings backend's
+  directory monitor (`gkeyfilesettingsbackend.c` prints the file's name for it); its file
+  monitor polls. Nothing to switch on: silence needs a directory monitor, so either a change
+  notification in Dolly's substrate (inotify's shape, the owner's design) or a polling
+  directory monitor registered at the extension point, which upstream does not have. The same
+  lack is why PCManFM does not see another program's change to an open directory until it
+  reloads (libfm takes its dummy monitor).
+- PDF fonts (2026-11-21): `urw-base35-fonts` (Artifex's 20200910, the 35 OpenType files, 3.2 MB)
+  with a fontconfig file of the PostScript names. Measured in Evince at 180%: the word of a
+  page that names Helvetica without holding it was drawn in Iosevka with its letters run
+  together (three runs of ink), and is drawn in Nimbus Sans with five. Upstream's fontconfig
+  files also make the URW fonts sans-serif, serif and monospace; they are not installed, and
+  `gtk-runtime`'s configuration appends the terminal's font to every family list, so the
+  windows' text is unchanged (compared in the test's screenshots).
+- GLib's child watches never fired (2026-11-21): `sigaction` refuses `SA_NOCLDSTOP`, task
+  `sigaction-nocldstop`, measured with a probe program; the `gtk3` package wraps it meanwhile.
+  `emacs-gtk-pkg-config` still states the link flags without that wrap: Emacs takes SIGCHLD
+  itself.
+- Geany (2026-11-21): 295 Meson targets in about three minutes; one patch of 124 lines. GLib
+  starts a program by `posix_spawn` only without a working directory and with
+  `G_SPAWN_LEAVE_DESCRIPTORS_OPEN`, so the patch has `/bin/sh` change directory. F9 on a C
+  file: `cc` ran, its messages were read, "Compilation finished successfully" came once the
+  child watch worked.
+- An archive tool was measured and left: Xarchiver starts archivers at six places by
+  `g_spawn_command_line_sync` (fork here), adds files with a working directory, and reads
+  GNU tar's `-tvf` columns, which Dolly's tar (sbase) does not print. It needs a GNU tar or
+  bsdtar package first.
+- mtPaint (2026-11-21) relies on common symbols: its headers define some 300 variables in
+  every file, and upstream's configure passes `-fcommon` to GCC 10 and clang 11 or later.
+  Dolly's cc refuses `-fcommon` (wasm has no common symbols). `--allow-multiple-definition`
+  alone links, and keeps the first definition met, a zero one: `can_zoom`, 1 in `canvas.c`,
+  was 0, and the zoom box divided by it ("divide by zero" at start). The recipe turns the
+  headers' definitions into declarations with sed and links one file of the unchanged
+  headers last. Built in under two minutes; the binary is 22.7 MB.
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package
@@ -164,6 +239,10 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 - `bb8a4f557`: GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView, their test.
 - `ee545424e`: where the clipboard stops; the licence document.
 - `5dfd5d46a`: PCManFM with libfm and menu-cache, adwaita-icon-theme-legacy, shared-mime-info.
-- Emacs's GTK build, desktop-file-utils, the root warnings gone: this commit.
+- `6f748c7dd`: Emacs's GTK build, desktop-file-utils, the root warnings gone.
+- `bc5b960f1`: gdk-pixbuf's XPM and SVG loaders, `-rdynamic`, Poppler and Evince.
+- `c6b210f65`: `urw-base35-fonts`; GLib's file monitors read.
+- `622b8dbca`: mtPaint (the last commit in the 0.1.9 round).
+- Geany, GLib's child watches (the `sigaction` wrapper): this commit, for the next round.
 
 ## Next

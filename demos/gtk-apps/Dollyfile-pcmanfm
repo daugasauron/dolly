@@ -23,10 +23,10 @@ REQUIRES HOST threads@0
 # run in the child between fork and exec and has GLib close the child's other
 # descriptors there, and Dolly has no fork; without the two GLib starts the
 # program by posix_spawn (its own descriptors are closed on exec).
-FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
-USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
-USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 087ad8c4cd6cbf8f2ea3df429fa30a2712b8f6e58f5c373d0d5e5f484d734b6f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 2fe80cebfefc51c3402fb3fc70c28bbb11f6b208bd166696a99983dc3ca1951c
+USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy baca23aaa4ae9928b5c8218b729b719d7ad8816bb6e45fa466e63a65f6c1017d
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 868c7395ead641dc49978c53403404f2f2ca1dd346a6c963a03fe8c04af7e02d
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL glib-genmarshal
@@ -105,7 +105,7 @@ FILE /tmp/pcmanfm/pcmanfm.mk
     LIBFM := $(addprefix $(FM)/,fm.o glib-compat.o fm-gtk.o gtk-compat.o) $(addprefix $(FM)/base/,$(addsuffix .o,$(BASE))) \
       $(addprefix $(FM)/job/,$(addsuffix .o,$(JOB))) $(addprefix $(FM)/gtk/,$(addsuffix .o,$(GTK)))
     /usr/bin/pcmanfm: $(MC)/menu-cache.o $(LIBFM) $(addprefix $(PC)/,$(addsuffix .o,$(PCMANFM)))
-    >cc -pthread $^ -o $@ $(shell pkg-config --static --libs gtk+-3.0) -lm
+    >cc -pthread -rdynamic $^ -o $@ $(shell pkg-config --static --libs gtk+-3.0) -lm
     $(MC)/menu-cache.o: $(MC)/menu-cache.c
     >cc $(CFLAGS) -I$(T)/menu-cache-1.1.1 -DMENUCACHE_LIBEXECDIR='"/usr/libexec/menu-cache"' -c $< -o $@
     $(FM)/%.o: $(FM)/%.c
@@ -144,6 +144,11 @@ FILE /usr/share/applications/mimeapps.list
     image/png=gpicview.desktop
     image/jpeg=gpicview.desktop
 
+# The directories libfm and PCManFM look for modules in, as their installs
+# make them: empty, since a static program loads none.
+SLOP mkdir -p /usr/lib/libfm/modules /usr/lib/pcmanfm
+FOLDER /usr/lib/libfm/modules
+FOLDER /usr/lib/pcmanfm
 EXPORTS TOOL pcmanfm
 FOLDER /usr/share/libfm
 FOLDER /usr/share/pcmanfm
