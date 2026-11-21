@@ -11,7 +11,6 @@ with Zig and LLVM built in Dolly ([zig](../zig/README.md)).
 - `mesa`: Mesa's OpenGL through EGL's surfaceless platform, drawing with softpipe in the program, a library for programs the `cc` package builds (Ghostty, Godot); `gtk-build` installs it.
 - `libadwaita`: libadwaita, GNOME's widgets and styles for GTK 4, a static library for GTK programs the `gtk-build` toolchain builds.
 - `ghostty-gtk`: Ghostty's GTK application, a package; it needs an X server.
-- `ghostty-desktop`: Ghostty's desktop entry and icons from its release, which a desktop's menus show for `ghostty-gtk`'s program.
 
 Open `/x11-desktop/` and, in its xterm, `amy install ghostty-gtk`, then
 `ghostty &`: twm places Ghostty's window where the pointer clicks, drawn by
@@ -61,10 +60,12 @@ softpipe, with `$SHELL` in its terminal.
   with debug information unless they strip it: glslang's is stripped, as
   Ghostty strips its program, since clang 22 took over 8 GiB for its
   `SPIRV/doc.cpp` with it ([task](../../tasks/20261103-110119-ghostty-egl/TASK.md)).
-- The package carries what GTK's libraries read as they start and a static
-  link leaves out: GTK's settings schemas, compiled (the emoji chooser of a
-  text field aborts without its own), and a fontconfig configuration for
-  the fonts an image has in `/usr/share/fonts`.
+- The package installs `gtk-runtime` ([GTK](../gtk/README.md)), what GTK's
+  libraries read as they start and a static link leaves out, and carries its
+  desktop entry (upstream's template) and icons.
+- A cursor that does not blink draws no frame at the renderer's cursor timer
+  (every 0.6 s upstream wakes the renderer whatever the mode; here each frame
+  goes through the page).
 - Made outside Dolly, as bootstrap exceptions: Mesa's parsers and scanners by
   the host's Bison and flex ([`prepare-mesa.sh`](prepare-mesa.sh)); Ghostty's
   Zig packages, fetched by the host's Zig

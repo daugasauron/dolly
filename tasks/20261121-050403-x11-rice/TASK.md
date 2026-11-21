@@ -24,10 +24,7 @@ with Mousepad.
 
 Left:
 
-1. `ghostty-gtk`'s next rebuild (a `bigbuild` slot: 6 GB is not enough) takes
-   `ghostty-desktop`'s rows and installs `gtk-runtime` in place of its own schemas and
-   `fonts.conf` (the GTK apps agent's note: after a GTK 3 program, Ghostty's copy drops GTK
-   3's file chooser schema; in `desktop`, `gtk-runtime` is installed after it).
+1. (Done 2026-11-21 night: ghostty-gtk rebuilt, see the last section.)
 2. The clipboard (the GTK apps agent's finding): X's selections work between X programs, and
    Ctrl+V never reaches one, since the page takes it as the user's paste. Xsdl would own
    CLIPBOARD for the page's clipboard and hand the key on. Not started: first measure how
@@ -263,3 +260,20 @@ holder was.
   not rebuild in a `build` slot: `desktop` could not be built here after it. It merges once a
   round has rebuilt ghostty-gtk (a `bigbuild`); icewm, libxft, dmenu and the wallpaper then
   rebuild on the new `gtk-build` too, a few minutes each.
+
+## Ghostty rebuilt (2026-11-21, 23:40)
+
+In a `bigbuild` slot (9 GB): 1110 s on three processors, peak 5998 MiB. One rebuild for three
+things:
+
+- **The cursor timer** (`ghostty-dolly.patch`, `renderer/Thread.zig`): the renderer is woken at
+  its 0.6 s tick only for a cursor that blinks. Six idle seconds with Ghostty focused were
+  about 26 frames before (the clock's 6 and two each 0.6 s, from the frames' times of the
+  evening's runs) and are 6 after, in Chromium and in Firefox: the clock's alone.
+- **`gtk-runtime`** in place of the package's own schemas and `fonts.conf`, and **its desktop
+  entry and icons** in the package: `ghostty-desktop` is gone.
+- **On the GTK applications branch's tip** (merged: Poppler and Evince, the URW fonts, mtPaint,
+  Geany, SVG and XPM in gdk-pixbuf): IceWM, libXft, dmenu and the wallpaper are rebuilt on its
+  `gtk-build`. The image installs Evince and `urw-base35-fonts` and is 190 MB.
+
+Tests on it, Chromium and Firefox: desktop, ghostty-gtk, x11, gtk-apps.

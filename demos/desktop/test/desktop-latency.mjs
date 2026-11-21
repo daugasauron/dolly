@@ -86,6 +86,11 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
 
   say("Ghostty's start, Super+Enter", await key(page, "Meta+Enter", starting));
   await delay(3000);
+  // Nothing happens for six seconds: the frames are the clock's (one a second)
+  // and whatever else redraws unasked.
+  const idle = await frameSequence(page);
+  await delay(6000);
+  console.log(`desktop ${browser}: six idle seconds with Ghostty focused: ${await frameSequence(page) - idle} frames`);
   say("a key in Ghostty", await median(() => key(page, "e")));
   await page.keyboard.press("Control+c");
   await delay(500);
