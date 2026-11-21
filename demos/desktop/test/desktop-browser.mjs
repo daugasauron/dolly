@@ -1,7 +1,8 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
 // Super+P opens amy-gui, which lists the packages, filters them to those with a
-// window of their own, finds galculator and installs it. IceWM's menu then holds the application the package brought
+// window of their own, takes the browser's clipboard as its search (galculator)
+// and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
 // launcher starts it by a part of its name, the taskbar's buttons start
 // PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
@@ -64,7 +65,9 @@ async function type(page, text) {
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
 
-for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
+// Firefox reads and writes its clipboard for a test under this preference.
+for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser,
+  launch: browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
   const started = performance.now();
   const { page, run, prompt } = await open({ prompt: null, policy: { rules: [] } });
@@ -114,11 +117,22 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(3000);
   await click(page, search);
   await delay(1500);
-  await type(page, "galculator");
+  // The browser's clipboard is X's (x11-clipboard): the user's paste is the
+  // field's Ctrl+V, and the text it asks the selection for is the browser's.
+  await page.evaluate(() => navigator.clipboard.writeText("galculator"));
+  await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
   await click(page, press);
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
+  // And X's is the browser's: the field's text, selected and copied there.
+  await page.evaluate(() => navigator.clipboard.writeText("something else"));
+  await click(page, search);
+  await delay(500);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+c");
+  await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "galculator"), 20,
+    async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after a copy in amy-gui`);
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
   // The menu holds the application now: Super+Space, Applications, Utility, galculator.

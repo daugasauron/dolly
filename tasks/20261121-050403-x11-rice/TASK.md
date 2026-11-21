@@ -203,10 +203,44 @@ browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15
   within a few milliseconds, a key in Ghostty 48 ms.
 - Starts, from the frames' times (Chromium): Ghostty's window by 1.1 s and its prompt by 2.3 s;
   Mousepad 0.8 s; PCManFM 0.7 s; amy-gui 0.23 s.
-- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty's cursor every 0.6 s
-  (`cursor-style-blink = false` is in its configuration and did not stop it: not
-  investigated) and GTK 3's text cursor every 0.4 s: each a whole frame through the page.
+- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty every 0.6 s and GTK
+  3's text cursor every 0.4 s: each a whole frame through the page.
+- **Ghostty's 0.6 s frames are not a blinking cursor.** `cursor-style-blink = false` is read
+  (`termio/Termio.zig`: the terminal's blinking mode is off) and the cursor stays drawn. But
+  the renderer's cursor timer (`renderer/Thread.zig`, `cursorTimerCallback`) runs every 600 ms
+  whatever the mode, flips its flag and wakes the renderer, which updates and draws a frame;
+  the Dolly patch then redraws no row, since none changed, and still hands GTK the surface,
+  so the window is put to the server again: two frames each 0.6 s that show nothing new. The
+  fix is in `ghostty-dolly.patch` (do not present a frame whose rows all match, or do not arm
+  the timer while the mode is off): with ghostty-gtk's next rebuild, a `bigbuild`.
 - Not measured: a browser with a window (the canvas scaled, the compositor), where the
   owner sat; no V8 trace was taken, the pointer being found by counting frames.
 - Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
   output (66 ms).
+
+## The clipboard (2026-11-21, night)
+
+Measured first: the page already takes the user's paste (Ctrl+V, Shift+Insert) as a paste,
+writes its text to `clipboard@0`'s mailbox, and then sends the chord's keys to the program
+holding the input lease, when some program holds the clipboard (`host/input/input.mjs`,
+`deliverPaste`). Nothing held it in an X session, so the text was typed into the terminal's
+input instead and no key reached an X client. So no change to the page was needed: a
+holder was.
+
+- **`x11-clipboard` is an X client, not code in Xsdl.** It holds `clipboard@0` and owns
+  CLIPBOARD, as X's clipboard managers are clients: Xsdl stays free of Dolly and of
+  selections (owning one inside the server is what VNC servers carry some hundreds of lines
+  for). The paste's Ctrl+V reaches the focused program through Xsdl as a key; the program
+  asks the selection's owner, and the answer is the mailbox's text read then. A program's
+  copy: the client asks for its targets and its UTF-8 text, writes the text to the mailbox
+  (the page offers it to the browser inside the user's key press) and, where the copy was
+  text alone, takes the selection back, so the next paste is answered from the mailbox,
+  which a paste made in the browser has just filled. A copy that offers more than text
+  (PCManFM's files) keeps its selection; the client then looks at the mailbox five times a
+  second and takes the selection when the page has written a text it did not.
+- Proved in `desktop-browser.mjs`, Chromium and Firefox: the browser's clipboard pasted into
+  amy-gui's search field (SDL's X11 clipboard) with Ctrl+V, and the field's text copied with
+  Ctrl+C read back from `navigator.clipboard`.
+- Left: the page's Paste button (a touch device) sends the chord's `v` with a Control
+  modifier and no Control key, which an X client reads as a plain `v`; PRIMARY (the middle
+  button) is not joined; texts over 256 KiB (the mailbox's size) are not offered.
