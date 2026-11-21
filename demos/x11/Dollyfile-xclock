@@ -18,6 +18,14 @@ SLOP cp /tmp/xclock-1.2.1/COPYING /usr/share/licenses/xclock/
 SLOP text-page /tmp/xclock-1.2.1/man/xclock.man && mv /usr/share/man/cat1/xclock.man /usr/share/man/cat1/xclock.1
 
 EXPORTS TOOL xclock
+# Its desktop entry: a desktop's menus list it.
+FILE /usr/share/applications/xclock.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=XClock
+    Comment=A clock
+    Exec=xclock
+    Categories=Utility;
 FILE /usr/share/X11/app-defaults/XClock
 FILE /usr/share/X11/app-defaults/XClock-color
 FILE /usr/share/licenses/xclock/COPYING

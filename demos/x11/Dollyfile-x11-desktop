@@ -20,8 +20,8 @@ INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e0
 INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
 INSTALL /demos/x11/Dollyfile-xorg-server 8c11ffc7d15af149b73ebf9167d1ee96b651f6123a81a0ff976c34a3b3fea35c
 INSTALL /demos/x11/Dollyfile-twm 7ea5cb5c41affb48cb5f5ca1d687ab1868bf6932947aff0280d677dc53cd3a36
-INSTALL /demos/x11/Dollyfile-xclock 3eac370368242bc5081b5db3cfdf9b744b3077eb9a03dc43782bc3d3c2b039f2
-INSTALL /demos/x11/Dollyfile-xeyes 521369cbd0b488814cfe0c39d9c7b4fbc0fbf1a997f5ffe9a3fbb4e12d69f4f3
+INSTALL /demos/x11/Dollyfile-xclock da0e550932c3244c1bb399e0070864a414c00a70a3f3da124c13ccdc2c5c6b1b
+INSTALL /demos/x11/Dollyfile-xeyes 0fd0b492b262cec9e08bcc99216617b47e997cc8a556abedbb18783e8125aa5d
 INSTALL /demos/x11/Dollyfile-xterm 4aef5844b975dc6f9e102c0f6a35b97601bfbeb8cb0b98d839f20ebb7cd3d271
 # amy installs packages into the session (tmux, nvim and the rest); nena
 # enables the host modules they need.
