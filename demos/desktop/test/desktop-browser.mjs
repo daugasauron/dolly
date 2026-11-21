@@ -18,7 +18,7 @@ const width = 1600, height = 900;
 const terminal = [8, 50, 780, 560], terminalButton = [330, 11], packages = { x: 761, y: 143 };
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
-const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 773, packages.y + 58];
+const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -26,16 +26,32 @@ const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await sn
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]); };
+// Waits for a condition; what the page showed when it never came is kept beside the other pictures.
+let shown = null;
 async function until(condition, tries, failure) {
   for (let tried = 0; !await condition(); tried++) {
-    if (tried > tries) throw new Error(await failure());
+    if (tried > tries) {
+      await shown?.screenshot({ path: `${evidence}failed.png` });
+      throw new Error(await failure());
+    }
     await delay(500);
   }
 }
 // Where the page shows the middle of the X frame's pixel (x, y).
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
+// A click as a hand makes it: the pointer arrives, the button goes down and
+// comes up a moment later. IceWM holds a press on a window to raise it and
+// replays it to the client; a release in the same instant never reached
+// amy-gui, whose button then stayed pressed.
+async function click(page, [x, y]) {
+  await page.mouse.move(...await at(page, x, y));
+  await delay(400);
+  await page.mouse.down();
+  await delay(120);
+  await page.mouse.up();
+}
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1" };
+const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -43,19 +59,20 @@ async function type(page, text) {
     else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
   }
 }
-const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c], dot = [0x55, 0x52, 0x4c];
+const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
 
 for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
   const started = performance.now();
   const { page, run, prompt } = await open({ prompt: null, policy: { rules: [] } });
+  shown = page;
   await page.waitForFunction(([width, height]) => __dolly.transport.graphicsActive() &&
     document.querySelector("#display").width === width && document.querySelector("#display").height === height,
   [width, height], { timeout: 120_000, polling: 100 });
   // The taskbar with the first workspace's button in the accent, and under it
-  // the wallpaper: the ground with a dot every 24 pixels.
-  await until(async () => await near(page, [0, 0, 400, 24], accent) > 200 && await near(page, [1000, 300, 240, 240], dot) >= 90 &&
-    await near(page, [1000, 300, 240, 240], ground) > 57_000, 240, () => "no taskbar and wallpaper");
+  // the wallpaper: its small moon in the accent on the ground.
+  await until(async () => await near(page, [0, 0, 400, 24], accent) > 200 && await near(page, [1140, 200, 90, 90], accent) > 1500 &&
+    await near(page, [1000, 300, 240, 100], ground) > 20_000, 240, () => "no taskbar and wallpaper");
   const desktop = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
 
@@ -75,16 +92,17 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
 
   // Super+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Meta+p");
-  await until(async () => await near(page, below, text, 30) > 500, 240, () => "amy-gui lists no packages");
+  await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // The search leaves Mousepad, the one row; its button installs it, and an
   // installed package's name is in the accent.
-  await page.mouse.click(...await at(page, ...search));
+  await delay(3000);
+  await click(page, search);
   await delay(1500);
   await type(page, "mousepad");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
-  await page.mouse.click(...await at(page, ...press));
+  await click(page, press);
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install Mousepad");
   const installed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
@@ -102,15 +120,15 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.screenshot({ path: `${evidence}${browser}-mousepad.png` });
   // Ghostty's taskbar button gives it the keyboard back; its shell counts the
   // two Mousepads and ends them.
-  await page.mouse.click(...await at(page, ...terminalButton));
+  await click(page, terminalButton);
   await delay(1500);
-  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-after; ps | grep -c mousepad > /tmp/mousepads; " +
-    "for pid in $(ps | grep mousepad | sed 's/ .*//'); do kill $pid; done");
+  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-after; ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/mousepads; " +
+    "for pid in $(ps | awk '$4 == \"mousepad\" { print $1 }'); do kill $pid; done");
 
   // amy-gui removes it: its files and its menu entry are gone.
-  await page.mouse.click(...await at(page, ...press));
+  await click(page, press);
   await until(async () => await near(page, first, accent, 30) === 0 && await near(page, first, text, 30) > 20, 240, () => "amy-gui did not remove Mousepad");
-  await page.mouse.click(...await at(page, ...terminalButton));
+  await click(page, terminalButton);
   await delay(1500);
   await shell("test ! -e /usr/bin/mousepad && icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });

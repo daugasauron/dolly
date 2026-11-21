@@ -22,12 +22,14 @@ INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cf
 INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
 INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
 INSTALL /demos/x11/Dollyfile-xorg-server fe2f32483aa28ea1d00dd221f29cfb8fdb9b54b821f74185a9abddad4f8d5f76
+INSTALL /demos/x11/Dollyfile-x11-locale d74e32981be8d1d164242d230a4cb5df63a1c7ccdaeb272b8cf1d4d9c1eafe82
 INSTALL /demos/desktop/Dollyfile-icewm 9c3856b9b7d4c1f3b043b4911ea9a898e4638ea2cc54a632b3cf04622c9ebd13
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 416570dab8be5cc721567d628ac54986f00feffd408e567bde2e9f34642b5f4c
 INSTALL /demos/desktop/Dollyfile-dmenu 0f96b9dade634e0e7c2a68db9f40ce488e5d971beffb51f4a588f7e1842ee678
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop b4c53fa1122955117ec210cd57699275a105eefa4beef131c0a74b91f30ed38b
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 2051a813e99529f31e4bf07b20b555550d7fc295f18bb8c8d7e88da8e3537455
-INSTALL /demos/desktop/Dollyfile-amy-gui 533c5e2512c8de836565cc7183682090cdf93834d56db9714e50e82f3c611091
+INSTALL /demos/desktop/Dollyfile-amy-gui 85bd6989df8b0423e89d3c68884518703e5240e96ae5f286b788b3eae17d5395
 INSTALL /Dollyfile-amy b845de8451ed815f0c8a7bc40710ca710b3d5c5db9c6c7b39e405a22312a2730
 INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
@@ -42,6 +44,7 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     Look=flat
     TitleBarHeight=22
     TitleBarJustify=0
+    TitleBarHorzOffset=8
     TitleButtonsLeft=""
     TitleButtonsRight="x"
     TitleButtonsSupported="x"
@@ -130,40 +133,8 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     ColorClockText="#f2d45c"
     ColorDisabledMenuItemShadow=""
     DesktopBackgroundColor="#262626"
-    DesktopBackgroundImage="/home/dolly/.icewm/themes/dolly/grid.xpm"
-    DesktopBackgroundScaled=0
-    DesktopBackgroundCenter=0
-# The wallpaper: the ground with a dot every 24 pixels, a tile IceWM repeats.
-FILE /home/dolly/.icewm/themes/dolly/grid.xpm
-    /* XPM */
-    static char *pixmap[] = {
-    "24 24 2 1",
-    "a c #262626",
-    "b c #55524c",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaabaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "aaaaaaaaaaaaaaaaaaaaaaaa"};
+    DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
+    DesktopBackgroundScaled=1
 # The one title button, to close: a square, and the same pressed below it.
 FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
     /* XPM */
@@ -501,7 +472,7 @@ FILE /home/dolly/.icewm/keys
     key "Super+d" slop /home/dolly/.icewm/launch.slop
 # Where the first windows open: the terminal at the left, amy-gui beside it.
 FILE /home/dolly/.icewm/winoptions
-    amy-gui.geometry: 820x640+760+120
+    amy-gui.geometry: +760+120
     amy-gui.icon: amy-gui
 FILE /home/dolly/.icewm/toolbar
     prog "Terminal" com.mitchellh.ghostty ghostty
@@ -514,14 +485,11 @@ FILE /home/dolly/.icewm/menu
     separator
     menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sub-cats
 # The launcher: the names of the desktop entries to dmenu, which narrows them
-# as one types, and the one chosen is started. dmenu opens its input method
-# in the C locale, the one Xlib has here.
+# as one types, and the one chosen is started.
 FILE /home/dolly/.icewm/launch.slop
-    export LC_ALL=C
     cd /usr/share/applications || exit 1
     name=$(for entry in *.desktop; do sed -n 's/^Name=//p' "$entry" | head -n 1; done | sort | dmenu -i -p run -fn 'Iosevka Term:pixelsize=15' -nb '#262626' -nf '#e8e3d7' -sb '#f2d45c' -sf '#262626')
     test -n "$name" || exit 0
-    unset LC_ALL
     for entry in *.desktop; do
       if test "$(sed -n 's/^Name=//p' "$entry" | head -n 1)" = "$name"; then
         slop -c "$(sed -n 's/^Exec=//p' "$entry" | head -n 1 | sed 's/ %[a-zA-Z]//g')" &
@@ -569,7 +537,7 @@ FILE /home/dolly/.config/gtk-4.0/gtk.css
     menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
     separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
     scrollbar { background-color: #262626; border: none; }
-    scrollbar slider { background-color: #55524c; border: none; min-width: 8px; min-height: 8px; }
+    scrollbar slider { background-color: #55524c; }
     tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
     .dim-label, label:disabled { color: #77736c; opacity: 1; }
 FILE /home/dolly/.config/gtk-3.0/gtk.css
@@ -584,7 +552,7 @@ FILE /home/dolly/.config/gtk-3.0/gtk.css
     menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
     separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
     scrollbar { background-color: #262626; border: none; }
-    scrollbar slider { background-color: #55524c; border: none; min-width: 8px; min-height: 8px; }
+    scrollbar slider { background-color: #55524c; }
     tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
     .dim-label, label:disabled { color: #77736c; opacity: 1; }
 # The page's terminal has its ground for black, its yellow for yellow, a

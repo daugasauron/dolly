@@ -17,6 +17,7 @@ own under a stock window manager.
 - `twm`: twm, the Tab Window Manager.
 - `xclock`: xclock, the Athena clock.
 - `xeyes`: xeyes, the eyes that follow the pointer.
+- `x11-locale`: Xlib's locale data from libX11's release (its locales, encodings and compose sequences): with it Xlib supports a client's locale and opens an input method.
 - `xcompmgr`: xcompmgr, X.Org's sample compositing manager: shadows, translucency and fades through the Composite, Damage and Render extensions.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
 - `x11-build`: A build stage: the `x11-libs` package and Python, where X's programs and libraries are built.
@@ -98,7 +99,8 @@ Copy and paste are `clipboard@0`'s while the program holds it.
   layout types.
 - Fonts are the server's built-in `fixed` and `cursor`; twm's Helvetica falls
   back to `fixed`.
-- Xlib has no locale data: clients say the locale is not supported and run in
-  C, and xterm opens no input method.
+- Xlib's locale data is the `x11-locale` package, which `x11-desktop` does not
+  install: its clients say the locale is not supported and run in C, and xterm
+  opens no input method.
 
 Test: `node demos/x11/test/x11-browser.mjs [chromium|firefox ...]` ([`test/`](test/)).

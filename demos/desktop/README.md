@@ -13,6 +13,7 @@ home directory.
 - `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
 - `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
 - `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; it needs an X server.
+- `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours that a cairo program draws.
 - `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
@@ -52,7 +53,8 @@ is round and no line wider than a pixel; nothing has a shadow or a gradient.
 IceWM's theme, GTK 3's and GTK 4's style sheets, Ghostty's configuration,
 dmenu's options and amy-gui's ImGui style each say so in their own words;
 IceWM frames every window (Ghostty asks for the server's decoration), and the
-wallpaper is a tile of the ground with a dot.
+wallpaper ([`wallpaper.c`](wallpaper.c)) is a night sky over flat ridges in the
+same greys, with a small yellow moon.
 
 ## How it is built
 
@@ -73,8 +75,8 @@ wallpaper is a tile of the ground with a dot.
 - [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.3, unchanged, with upstream's
   default `config.h`: the colours and the font are options.
 - [`Dollyfile-desktop`](Dollyfile-desktop) holds the configuration: IceWM's
-  theme (a flat look, with the frame's pieces, the close button and the
-  wallpaper's tile as small XPM files), preferences, keys, toolbar, menu,
+  theme (a flat look, with the frame's pieces and the close button as small
+  XPM files), preferences, keys, toolbar, menu,
   window options and the launcher in `~/.icewm`, GTK's settings and style
   sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
   `~/.config/ghostty`, with what a new terminal prints first.

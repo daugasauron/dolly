@@ -15,7 +15,25 @@ no rounded corners anywhere, the look of Dolly's site and its terminal (ground `
 `#e8e3d7`, yellow `#f2d45c`, Iosevka Term), and amy's GUI in Dear ImGui, in Zig. The sections
 below say what replaced what; this section is rewritten at each checkpoint.
 
-STATE-BODY
+Done, on `feature/x11-rice` (with `feature/gtk-apps` merged): the image `desktop`
+(`demos/desktop`) is IceWM, Ghostty, dmenu and amy-gui in Dolly's look; amy-gui (Zig, Dear
+ImGui) lists the packages, installs and removes one (`amy remove`, new, with its case in
+`test/amy-browser.mjs`) and opens its applications; IceWM's menu and the launcher list what
+is installed from the desktop entries. `demos/desktop/test/desktop-browser.mjs` proves it
+with Mousepad.
+
+Left:
+
+1. `ghostty-gtk`'s next rebuild (a `bigbuild` slot: 6 GB is not enough) takes
+   `ghostty-desktop`'s rows and installs `gtk-runtime` in place of its own schemas and
+   `fonts.conf` (the GTK apps agent's note: after a GTK 3 program, Ghostty's copy drops GTK
+   3's file chooser schema; in `desktop`, `gtk-runtime` is installed after it).
+2. The session's time zone, the X locale data and the visual's coverage in the round
+   (Findings).
+3. amy-gui draws its first frames for the size it asked for when IceWM gives it another
+   (SDL's X11 driver hears of the size at the next event); Escape in an IceWM menu;
+   `icesh list` (Findings).
+4. Notifications need D-Bus (none in Dolly).
 
 ## Decisions
 
@@ -45,9 +63,11 @@ STATE-BODY
   theme, GTK 3's and GTK 4's `gtk.css` (one set of rules, `border-radius: 0` on everything),
   Ghostty's configuration (its 16 colours are the page's terminal's: black the ground, yellow
   the accent, bright black muted, the rest the text), dmenu's options, amy-gui's ImGui style.
-- **The wallpaper is a 24-pixel XPM tile** of the ground with one dot, which IceWM repeats: a
-  text file of the theme. (First a night sky drawn by a cairo program as a package: gone
-  with the palette.) xcompmgr stays a package of `demos/x11` and left the image: no shadows.
+- **The wallpaper is drawn** by a cairo program as its package is built (`wallpaper.c`,
+  `desktop-wallpaper`), at the session's 1600 by 900: a night sky over flat ridges in the
+  site's greys, sparse dim stars and a small yellow moon, low in contrast (owner, 2026-11-21:
+  a low-key picture like the first, blue one; a dot tile in between was too bare). xcompmgr
+  stays a package of `demos/x11` and left the image: no shadows.
 - **The launcher is dmenu 5.3** with a script of the configuration (`~/.icewm/launch.slop`):
   the desktop entries' names in, the chosen entry's `Exec` started. dmenu is a terminal's
   kind of launcher, takes its look from options, and is two C files over libXft.
@@ -118,12 +138,19 @@ STATE-BODY
   session's start-up works. The smallest contract that would serve it: the page puts `TZ`
   in the environment a session starts with, as it puts `LANG` (a POSIX string from
   `Intl.DateTimeFormat().resolvedOptions()` and the offset). Not done: an interface.
-- **Xt's warnings** ("locale not supported by Xlib", "Unable to load any usable fontset") are
-  not the image's configuration: `x11-libs` has no locale data (`/usr/share/X11/locale`, from
-  libX11's `nls/`), and `LANG` is `en_US.UTF-8`; the font set fails because the server has
-  only `fixed` and `cursor` (an `*fontSet: fixed` resource through `XENVIRONMENT` did not
-  change it, measured). A package of libX11's locale data would end the first; it belongs to
-  `x11-libs`, which the round rebuilds, not this branch.
+- **Xlib had no locale data**, so no client's locale was supported: Xt warned, SDL's window
+  had no title (amy-gui's title bar and taskbar button were empty) and dmenu ended with
+  "XOpenIM failed", in the C locale too. `x11-locale` is the data, made from libX11's `nls`
+  directory as its Makefile makes it, a package `desktop` installs: titles and dmenu work
+  with it (measured). `x11-desktop` does not install it. Xaw's "Unable to load any usable
+  fontset" stays: the server has only `fixed` and `cursor`.
+- **A press and its release in the same instant** (Playwright's `mouse.click`) left amy-gui's
+  button pressed: IceWM holds a press on a client to raise it and replays it, and the
+  release never came to SDL. A press held 120 ms, as a hand's is, arrives whole; GTK's
+  buttons took both. Not investigated further.
+- `ps | sed 's/ .*//'` gave an empty word for a padded line and `kill ''` ended the session's
+  process group, IceWM and Ghostty with it: the test selects with awk now. (Whether Slop's
+  `kill` should refuse an empty operand is the core's question.)
 - **X images on the changed visual** (red at `0xff0000`), tested here in Chromium and Firefox:
   `x11-desktop` (twm, xclock, xeyes, xterm, imgui-x11 on `sdl2-x11`, by `x11-browser.mjs`),
   ghostty-gtk on it (`ghostty-gtk-browser.mjs`), `desktop` (IceWM, Ghostty, amy-gui, dmenu,

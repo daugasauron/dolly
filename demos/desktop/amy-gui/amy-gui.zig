@@ -260,7 +260,7 @@ fn frame() void {
         if (c.igBeginTable("list", 3, c.ImGuiTableFlags_BordersInnerH, .{ .x = 0, .y = 0 }, 0)) {
             c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 190, 0);
             c.igTableSetupColumn("description", c.ImGuiTableColumnFlags_WidthStretch, 1, 0);
-            c.igTableSetupColumn("actions", c.ImGuiTableColumnFlags_WidthFixed, 0, 0);
+            c.igTableSetupColumn("action", c.ImGuiTableColumnFlags_WidthFixed, 70, 0);
             for (packages, 0..) |package, index| {
                 if (!shown(package)) continue;
                 c.igTableNextRow(0, 0);
@@ -272,12 +272,12 @@ fn frame() void {
                 c.igAlignTextToFramePadding();
                 c.igTextWrapped("%s", package.description.ptr);
                 c.igPopStyleColor(1);
-                _ = c.igTableNextColumn();
                 c.igPushID_Int(@intCast(index));
-                for (package.applications) |application| {
+                for (package.applications, 0..) |application, position| {
+                    if (position != 0) c.igSameLine(0, -1);
                     if (c.igButton(application.label.ptr, .{ .x = 0, .y = 0 })) start(application.exec);
-                    c.igSameLine(0, -1);
                 }
+                _ = c.igTableNextColumn();
                 if (c.igButton(if (package.installed) "remove" else "install", .{ .x = 70, .y = 0 })) {
                     amy(if (package.installed) "remove" else "install", package.name.ptr);
                 }
@@ -301,7 +301,7 @@ pub fn main() u8 {
         _ = c.fprintf(c.stderr, "amy-gui: %s\n", c.SDL_GetError());
         return 1;
     }
-    const window = c.SDL_CreateWindow("Packages", c.SDL_WINDOWPOS_UNDEFINED, c.SDL_WINDOWPOS_UNDEFINED, 900, 640, c.SDL_WINDOW_RESIZABLE);
+    const window = c.SDL_CreateWindow("Packages", c.SDL_WINDOWPOS_UNDEFINED, c.SDL_WINDOWPOS_UNDEFINED, 820, 640, c.SDL_WINDOW_RESIZABLE);
     const renderer = c.SDL_CreateRenderer(window, -1, c.SDL_RENDERER_SOFTWARE);
     if (window == null or renderer == null) {
         _ = c.fprintf(c.stderr, "amy-gui: %s\n", c.SDL_GetError());
@@ -314,19 +314,21 @@ pub fn main() u8 {
     _ = c.ImGui_ImplSDLRenderer2_Init(renderer);
 
     amy("list", null);
-    // A frame is drawn for an event, and ten a second while amy runs; two
-    // more follow each, since ImGui settles a layout over frames.
-    var settle: u32 = 3;
+    // A frame is drawn for an event, and ten a second while amy runs; a few
+    // more follow each, since ImGui takes queued input and settles a layout
+    // over frames.
+    const frames = 6;
+    var settle: u32 = frames;
     while (true) {
         var event: c.SDL_Event = undefined;
         if (settle == 0 and c.SDL_WaitEventTimeout(&event, if (running != 0) 100 else 1000) != 0) {
             _ = c.SDL_PushEvent(&event);
-            settle = 3;
+            settle = frames;
         }
         while (c.SDL_PollEvent(&event) != 0) {
             _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
             if (event.type == c.SDL_QUIT) return 0;
-            settle = 3;
+            settle = frames;
         }
         const before = running;
         poll();

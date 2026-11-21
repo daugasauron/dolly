@@ -16,3 +16,6 @@ if has_image amy-gui; then
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
 fi
+if has_image desktop-wallpaper; then
+  copy_static demos/desktop/wallpaper.c desktop/wallpaper.c
+fi
