@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
-FROM /demos/pi/Dollyfile-pi-runtime 7f9a684f7ffa92a8cfa19fa52afcf48e5c8d5d836239bb45fff09dccb42194bb
+FROM /demos/pi/Dollyfile-pi-runtime a34a6e1e4b4a58c8e0a9daab88f74baa3ffe374d10dd7486f0a64dcd4028aa76
 USE /demos/sdl2/Dollyfile-sdl2 c97e06a748047bdd6682181dd0fed4476124d959e6e0b2d2bb6b9b28f06bb3ba
 COPY /demos/rts/Dollyfile-rts-build 26722f794d625439b774aea1be671347d75fe702b0d9f2064653fdafe854c10d /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
 COPY /demos/rts/Dollyfile-rts-build 26722f794d625439b774aea1be671347d75fe702b0d9f2064653fdafe854c10d /usr/share/7kaa /usr/share/7kaa

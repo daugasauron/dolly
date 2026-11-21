@@ -19,7 +19,7 @@ INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29
 INSTALL /demos/xonotic/Dollyfile-gmqcc 8104fad46893b50bd77cf057ff27f18c8fcf88e9f1a7148bae803cbf4b348682
 # The gpu@0 client the render path draws with, and its shaders.
 INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 1f38dea147720b4ae634f67fb1a7794622639da7be22fb7d3be62572796bd6a6
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 699444db82af5cc37c2764291cf44c779606dde7b30a81b337154ffbf9eb8fe3
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2

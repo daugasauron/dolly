@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # gpu@0 path (dpgpurast.c) reads: dpshaders.c rewrites DarkPlaces' GLSL as
 # naga's GLSL front end reads it, and naga translates it.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-USE /demos/rust/Dollyfile-naga fa37db09d222913fc9510d2805f91a2e5646866e539d515c73c5f081e722badd
+USE /demos/rust/Dollyfile-naga 1bcd1b5195dc355574fe304cbbf0f6f0cce33388d4006360f341ba32e4c69157
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL make
