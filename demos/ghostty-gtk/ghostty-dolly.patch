@@ -367,6 +367,25 @@
          if (target.exportDmabuf(self.device.display, self.egl_context)) |dmabuf| {
              return .{ .dmabuf = dmabuf };
          } else |_| {
+--- a/src/renderer/Thread.zig
++++ b/src/renderer/Thread.zig
+@@ -674,7 +674,15 @@
+     };
+ 
+     t.flags.cursor_blink_visible = !t.flags.cursor_blink_visible;
+-    t.wakeup.notify() catch {};
++    // A cursor that does not blink shows nothing new at its tick, and a
++    // frame is costly where every one goes through a page (Dolly): the
++    // renderer is woken for a cursor that blinks.
++    const blinking = blinking: {
++        if (!t.state.mutex.tryLock()) break :blinking true;
++        defer t.state.mutex.unlock(global.io());
++        break :blinking t.state.terminal.modes.get(.cursor_blinking);
++    };
++    if (blinking) t.wakeup.notify() catch {};
+ 
+     t.cursor_h.run(
+         &t.loop,
 --- a/src/renderer/generic.zig
 +++ b/src/renderer/generic.zig
 @@ -387,6 +387,15 @@
