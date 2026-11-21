@@ -277,3 +277,10 @@ things:
   `gtk-build`. The image installs Evince and `urw-base35-fonts` and is 190 MB.
 
 Tests on it, Chromium and Firefox: desktop, ghostty-gtk, x11, gtk-apps.
+
+## xcompmgr removed (2026-11-22)
+
+The package is gone from `demos/x11`: it left the image when the owner ruled shadows out, no
+test installed it and no recipe built with it (`demos/packages.test.mjs` failed the round's
+source suite on it). What was measured stays above: it composites on Xsdl through Composite,
+Damage and Render, unchanged, should a compositor be wanted again.
