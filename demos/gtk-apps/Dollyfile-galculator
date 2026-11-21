@@ -1,0 +1,74 @@
+DOLLY 8
+PACKAGE galculator
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# galculator, a GTK calculator with algebraic, RPN and formula entry modes,
+# from upstream's release, unchanged, over the gtk3 package, for an X server.
+# Slop does not run its configure script: config.h says what it would find
+# here, the flex package writes the formula parser and one cc command builds
+# the program. GtkBuilder connects the interface's signals to the program's
+# functions by name, so it is linked with -rdynamic, as upstream links it
+# (-export-dynamic). Two of its files define prefs, which linkers merged as a
+# common symbol when it was written; WebAssembly has none, so the link is
+# told to take the first definition.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
+USE /demos/tools/Dollyfile-flex 65214ef09184db2fbba7c2998d0c228e1f11ee31d71b1ecb6c8fe4135730c16b
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2051a813e99529f31e4bf07b20b555550d7fc295f18bb8c8d7e88da8e3537455
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL flex
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL pkg-config
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gtk-apps/galculator-2.1.4.tar.gz dcbdb48ddf8a3f68b9aa5902f880f174fd269de2b7410988148d05871012e142 /tmp/galculator.tar.gz
+SLOP gzip -dc /tmp/galculator.tar.gz | tar -xf - -C /tmp
+FILE /tmp/galculator-2.1.4/config.h
+    #define PACKAGE "galculator"
+    #define VERSION "2.1.4"
+    #define GETTEXT_PACKAGE "galculator"
+    #define HAVE_LOCALE_H 1
+    #define HAVE_STDLIB_H 1
+    #define HAVE_STRING_H 1
+    #define HAVE_UNISTD_H 1
+SLOP CWD /tmp/galculator-2.1.4/src flex -o flex_parser.c flex_parser.l
+SLOP CWD /tmp/galculator-2.1.4/src cc -O2 -pthread -rdynamic -DHAVE_CONFIG_H -I.. \
+  '-DPACKAGE_LOCALE_DIR="/usr/share/locale"' '-DPACKAGE_UI_DIR="/usr/share/galculator/ui"' \
+  '-DPACKAGE_PIXMAPS_DIR="/usr/share/pixmaps"' -DGDK_DISABLE_DEPRECATED -DGTK_DISABLE_DEPRECATED -DGSEAL_ENABLE \
+  $(pkg-config --cflags gtk+-3.0) main.c math_functions.c display.c general_functions.c calc_basic.c \
+  config_file.c callbacks.c ui.c flex_parser.c -o /usr/bin/galculator $(pkg-config --static --libs gtk+-3.0) -lm \
+  -Wl,--allow-multiple-definition
+
+# The interface files, with the version upstream's configure writes into the
+# About dialog; the desktop entry with the comment intltool would translate.
+SLOP mkdir -p /usr/share/galculator/ui /usr/share/pixmaps /usr/share/applications \
+  /usr/share/icons/hicolor/48x48/apps /usr/share/icons/hicolor/scalable/apps /usr/share/licenses/galculator
+SLOP CWD /tmp/galculator-2.1.4 cp ui/*.ui /usr/share/galculator/ui/ && \
+  sed 's/@VERSION@/2.1.4/' ui/about.ui.in > /usr/share/galculator/ui/about.ui && \
+  sed 's/^_Comment=/Comment=/' galculator.desktop.in > /usr/share/applications/galculator.desktop && \
+  cp pixmaps/galculator.png /usr/share/pixmaps/ && cp pixmaps/galculator.png /usr/share/icons/hicolor/48x48/apps/ && \
+  cp pixmaps/galculator.svg /usr/share/icons/hicolor/scalable/apps/ && cp COPYING /usr/share/licenses/galculator/
+
+EXPORTS TOOL galculator
+FOLDER /usr/share/galculator
+FILE /usr/share/pixmaps/galculator.png
+FILE /usr/share/applications/galculator.desktop
+FILE /usr/share/icons/hicolor/48x48/apps/galculator.png
+FILE /usr/share/icons/hicolor/scalable/apps/galculator.svg
+FILE /usr/share/licenses/galculator/COPYING
+FILE /usr/share/man/cat1/galculator.1
+    galculator: galculator 2.1.4, a GTK calculator, built inside Dolly from
+    upstream's release, for an X server (x11-desktop starts one).
+    
+      galculator               the calculator
+    
+    View chooses basic or scientific buttons, Calculator the entry mode:
+    algebraic, reverse Polish or formula entry. Digits and operators are
+    keys; Enter or = computes. Its settings are in ~/.config/galculator.
+    Upstream: http://galculator.mnim.org

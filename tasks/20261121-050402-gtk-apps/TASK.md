@@ -1,0 +1,105 @@
+# GTK applications for the X11 desktop: GTK 3 beside GTK 4, a text editor, a calculator and the rest
+
+- STATUS: OPEN
+- PRIORITY: 200
+- TAGS: gtk,x11,packages,0.1.9
+
+The owner (2026-11-21): "I want to move more applications to be usable in gtk". Applications a
+user of the X11 desktop wants, as GTK windows, each built inside Dolly from its upstream release,
+installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
+(`work/briefs-2026-11-21/gtk-apps.md`).
+
+## State (2026-11-21, 15:40)
+
+Done: GTK 3 as a package and three applications on it, each installed by amy in `x11-desktop`
+with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
+viewer). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (38 s) and Firefox (43 s).
+
+Left, in order: a file manager (PCManFM with libfm; libfm's modules are loaded with `dlopen`,
+which a static program has not, so they would be built in); the clipboard between programs
+(below); Emacs's GTK build; a document viewer (poppler or MuPDF first). For the X11 desktop
+agent: `ghostty-gtk` should install `gtk-runtime` in place of its own `fonts.conf` and
+`gschemas.compiled` (see Decisions); a proportional font in `/usr/share/fonts` would serve
+every GTK window, which now draw their text in Iosevka Term; `~/.config` in the session's home
+lets galculator keep its settings.
+
+## Decisions
+
+- **GTK 3 first, as the `gtk3` package beside GTK 4.** The desktop applications written in C with
+  no Rust or Vala in their build are GTK 3's: Mousepad, galculator, gpicview, PCManFM, Emacs's GTK
+  build. GTK 4's (GNOME's) are Rust (Loupe, Papers), Vala (Calculator) or need libadwaita with
+  tinysparql, gnome-desktop and libspelling (Text Editor, Files). GTK 3 is one build of 3.24.52
+  `FROM gtk-build`, over the same GLib, pango, cairo, gdk-pixbuf and X libraries: no second copy.
+- **ATK from at-spi2-core with `-Datk_only=true`**, the stub library; GTK 3's X11 backend also
+  links the accessibility bridge (`atk-bridge-2.0`), which is at-spi2-core's D-Bus half and needs
+  libdbus and a bus Dolly has not: `gtk3-dolly.patch` removes the dependency and its one call.
+- **`gtk-runtime`**: fontconfig's configuration, GTK 3's and 4's schemas compiled, hicolor's
+  `index.theme`. `ghostty-gtk` carries the first two itself with GTK 4's schemas alone: installed
+  after a GTK 3 program it would replace `gschemas.compiled` with one that lacks GTK 3's file
+  chooser schema. It should install `gtk-runtime` in place of its own two files (the X11 desktop
+  agent's recipe).
+- **A program's own schemas** cannot go into that file (a package is files, no step runs when amy
+  installs it): Mousepad is configured with a data directory of its own
+  (`--datadir=share/mousepad`), where its build compiles its schema and which Mousepad itself adds
+  to `GSETTINGS_SCHEMA_DIR`; the desktop entry and icons are copied to `/usr/share`.
+- **Order, by cost and value**: (1) Mousepad, a text editor: Meson, needs GtkSourceView 4 and
+  libxml2 (a package already). (2) galculator: nine C files, no dependency beyond GTK 3.
+  (3) an image viewer (gpicview) and an icon theme with PNGs, which GTK 3 needs for toolbar and
+  file chooser icons (Adwaita's are SVG, whose loader is librsvg, Rust). (4) a file manager
+  (PCManFM with libfm, or Thunar). (5) Emacs's GTK build: Emacs already runs in xterm, its
+  configure runs in the host's container and would need GTK's headers there, and its build is the
+  catalog's longest at `-O0`; the new categories are worth more per hour. (6) a document viewer
+  needs poppler or MuPDF first.
+- Meson's `i18n.merge_file` needs GNU gettext's `msgfmt`, which Dolly has not: Mousepad's patch
+  installs its desktop entry untranslated. Every GNOME or Xfce application's build will ask the
+  same; a `gettext` package would remove these patches (autotools with gnulib: not small).
+
+## Measured (2026-11-21, 16 cores, other agents building)
+
+- `gtk3` builds in 5.5 minutes with its staging (686 Meson steps; snapshot 17.0 MB); the round
+  of the three applications, GtkSourceView and gtk-runtime over a built `gtk3` took 180 s, two
+  builds at a time. Snapshots: `gtksourceview4` 4.1 MB, `gtk-runtime` 0.8 MB, `mousepad` 23.4 MB,
+  `galculator` 21.1 MB (its program exports every symbol, for GtkBuilder), `gpicview` 15.8 MB.
+  Each program holds its own GTK, statically.
+- In `x11-desktop`: amy installs the three and galculator's window is drawn 10 s after the
+  command in Chromium, 12 s in Firefox; Mousepad's window 5 s after its command.
+- `fstatat(AT_FDCWD, "/", &s, AT_NO_AUTOMOUNT)` returns -1 with `EINVAL` (a program built with
+  `cc` in the session): task `20261121-055631-statx-automount`. With the `gtk3` package's
+  wrapper Mousepad opens, edits and saves the file.
+
+## Findings
+
+- A static library's GResource bundle is registered by a constructor in an object nothing
+  names, which the link leaves out: Mousepad trapped at start (`null function`, in
+  `g_menu_model_get_n_items` on the menu its bundle should hold). `link_whole` does not help:
+  `cc` moves `-Wl,--whole-archive` away from its archive (task
+  `20261121-055631-cc-whole-archive`). The program exports the bundle's function instead.
+- A trap's stack has no names (cast emulation; no name section), but a program linked with
+  `--export-dynamic`, as GModule's pkg-config file asks, exports its functions: the export
+  section names the frames.
+- Meson asks pkg-config for a static GTK's private libraries (libepoxy) only with
+  `--prefer-static`; a `cc` command needs `pkg-config --static`.
+- GTK 3 prints two GModule criticals at start, as GTK 4 does (`dlopen(NULL)` in a program
+  without `-rdynamic`: `tasks/20261113-101500-ghostty-gtk-leftovers`). galculator, linked
+  `-rdynamic`, prints none, and GtkBuilder finds its handlers by name.
+- GLib finds no local file monitor (no inotify): `g_file_monitor_file` polls every five seconds,
+  and GSettings' keyfile backend warns once that it cannot watch its file. Mousepad's schema
+  override (`monitor-disabling-timer=6000`) keeps it from asking to reload after its own save,
+  which it did with upstream's 500 ms.
+- The clipboard does not cross programs: "Copy Display Value" in galculator (menu or Ctrl+C),
+  then Ctrl+V in Mousepad pastes nothing; copy and paste inside Mousepad work. Not yet
+  investigated (the selection's owner, the request or the X server's part).
+- galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
+  `-Wl,--allow-multiple-definition`.
+- GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package
+  does not keep it, since a static program cannot load it.
+- The `packages-02`, `-03`, `-04`, `-06`, `-07`, `-08` and `-11` tasks describe work that is
+  in main and built in 0.1.8 (`gtk-build` installs those packages); their State sections say
+  done and they are still open: for the integrator to close.
+
+## Done
+
+- GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView and their test: see the
+  branch's commits.
+
+## Next

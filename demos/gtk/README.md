@@ -10,6 +10,9 @@ upstream release.
 - `glib`: GLib, GObject and GIO, with their tools.
 - `libepoxy`: libepoxy, the OpenGL function pointer dispatch, with EGL and GLX, a library for programs the `cc` package builds, by upstream's Meson; it brings the `x11-libs` and `mesa` packages its pkg-config file requires, and no compiler.
 - `gtk-build`: A build stage: GTK 4 with its X11 backend and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf, graphene, libepoxy and the rest), as static libraries.
+- `gtk3`: GTK 3 with its X11 backend and ATK, static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
+- `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
+- `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; a package of a GTK program installs it.
 
 ## Use
 
@@ -41,3 +44,17 @@ for libffi.
   as the build's default library asks, static here, where upstream always
   builds it shared (every package exports static libraries).
 - [`Dollyfile-libepoxy`](Dollyfile-libepoxy): libepoxy by its Meson build, as GTK built it.
+- [`Dollyfile-gtk3`](Dollyfile-gtk3): ATK, the stub library alone of
+  at-spi2-core, and GTK 3 by their Meson builds, with the input methods built
+  in. [`gtk3-dolly.patch`](gtk3-dolly.patch) leaves out the accessibility
+  bridge, which GTK's X11 backend always links and which speaks D-Bus: Dolly
+  has no bus, and the query of GIO modules after the install, whose tool the
+  `glib` package has not. Until the seed's libc takes `AT_NO_AUTOMOUNT`
+  ([task](../../tasks/20261121-055631-statx-automount/TASK.md)) the package
+  wraps `statx` for the programs that link it. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
+  its library as the default library, static, where upstream builds it shared.
+- [`Dollyfile-gtk-runtime`](Dollyfile-gtk-runtime): the files a static link
+  leaves out, once for every GTK program
+  ([applications](../gtk-apps/README.md)). GLib reads one compiled file of
+  schemas per data directory, so it holds GTK's alone; a program with its own
+  compiles them into a directory of its own.

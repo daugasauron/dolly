@@ -1,0 +1,11 @@
+# The gtk-apps demo's upstream source pins, sourced by config/source-pins.sh.
+
+DOLLY_MOUSEPAD_VERSION=0.7.0
+DOLLY_MOUSEPAD_URL='https://archive.xfce.org/src/apps/mousepad/0.7/mousepad-0.7.0.tar.xz'
+DOLLY_MOUSEPAD_SHA256=e86c59feb08126d4cace368432c16b2dee8e519aaca8a9d2b409ae1cdd200802
+DOLLY_GALCULATOR_VERSION=2.1.4
+DOLLY_GALCULATOR_URL='https://github.com/galculator/galculator/archive/refs/tags/v2.1.4.tar.gz'
+DOLLY_GALCULATOR_SHA256=dcbdb48ddf8a3f68b9aa5902f880f174fd269de2b7410988148d05871012e142
+DOLLY_GPICVIEW_VERSION=0.3.1
+DOLLY_GPICVIEW_URL='https://github.com/lxde/gpicview/archive/refs/tags/0.3.1.tar.gz'
+DOLLY_GPICVIEW_SHA256=b65dd991368ed2b08645a50cb6d4831e21e3c0d0f7d72394d40105ddba754533
