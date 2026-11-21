@@ -16,12 +16,16 @@ package (`cd9bfc516`): V8 built inside Dolly runs scripts, tested with `gn` in C
 Firefox (`npm run test:demos -- chromium`, both passed 20:16). No file outside
 `demos/chromium/`, `demos/README.md` and this task is changed; the seed is untouched.
 
-Left, in order: rebuild `d8` with `v8_control_flow_integrity = false` (one line of the recipe's
-arguments, an image build of 90 minutes; measured natively to halve the simulator's time);
-then the owner's decision the speed below asks for, before stage 2: the simulator runs scripts
-150 to 300 times slower than V8's interpreter. Stage 2 (base) starts with Rust (1.101-dev
-against Dolly's 1.98.1, Crubit, a target triple in `rust.gni`). No wall met: nothing needed a
-new interface or authority.
+Since then (21:45): `d8` is rebuilt without pointer authentication (`989844560`) and measured
+in both browsers beside QuickJS; the owner decided to go on to the browser; Rust is decided by
+measurement (below): Chromium's pinned rustc and Crubit are built inside Dolly.
+
+Left, in order: stage 2. First whether Dolly's rustc 1.98.1 builds rustc `8a9dd7abdf01` (and
+how long), then Crubit and bindgen against it, the Dolly entry in `rust.gni`, then base with
+its Dolly files (a `poll` pump, `posix_spawn`, the shared memory mapper verified below). No
+wall met: nothing needed a new interface or authority. This tree's `dist/dolly-images.*` names
+`gn`, `d8`, `default`, `binaryen`, `quickjs` and what they are built from; a plain
+`npm run image` restores the whole catalog (it stages every demo's sources, 5 GB).
 
 Done when: `headless_shell --single-process --screenshot` draws a page inside Dolly, from sources
 built there, with a browser test in Chromium and Firefox; or the attempt stops at a measured wall
@@ -121,6 +125,13 @@ DeltaBlue 718, Crypto 19,933, RayTrace 3,046, Splay 147, NavierStokes 18,612. Th
 goes into the recipe; the simulator is then some 150 times the interpreter. V8's riscv64
 simulator is no faster (natively 473, 798, 23,008, 3,455, 121 and 18,644 ms): the choice of
 simulated processor does not change the order.
+
+**The package is built without it** (`989844560`, 21:35): in Chrome 437, 744, 21,537, 3,506,
+137 and 18,960 ms, within a sixth of the native simulator; in Firefox 803, 1,506, 36,379, 5,588,
+209 and 38,015. QuickJS's `qjs` in the same sessions: 6.9, 11.8, 181, 73, 4.1 and 133 ms in
+Chrome (5.8, 8.8, 172, 57, 3.2, 103 in Firefox), so `d8` is 34 to 143 times slower than the
+interpreter Dolly already has. The owner (2026-11-21): the browser matters more than this
+speed; nothing more is spent on it.
 
 This is the plan's central number. Stage 1 works, and a page's scripts would run at a
 hundredth to a thousandth of a browser's interpreter: pages that are mostly layout would

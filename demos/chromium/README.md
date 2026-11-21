@@ -63,26 +63,31 @@ AIX and z/OS:
 
 ### Speed
 
-The simulator is the cost. Octane 2.0's first six programs at a fixed number of runs
-(2026-11-21, one machine; `d8` in a session in Chrome, the others native):
+The simulator is the cost. Octane 2.0's first six programs at a fixed number of runs, in
+milliseconds a run (2026-11-21, one machine; `d8` and QuickJS's `qjs` in sessions, the others
+native):
 
-| Program, ms a run | V8's interpreter, native | arm64 simulator, native | `d8` in Dolly |
-|---|---|---|---|
-| Richards | 2.5 | 805 | 1,089 |
-| DeltaBlue | 4.4 | 1,500 | 1,878 |
-| Crypto | 92 | 41,565 | 52,767 |
-| RayTrace | 21 | 6,164 | 5,960 |
-| Splay | 1.6 | 221 | 169 |
+| Program | V8's interpreter, native | arm64 simulator, native | `d8`, Chrome | `d8`, Firefox | `qjs`, Chrome | `qjs`, Firefox |
+|---|---|---|---|---|---|---|
+| Richards | 2.5 | 376 | 437 | 803 | 6.9 | 5.8 |
+| DeltaBlue | 4.4 | 718 | 744 | 1,506 | 11.8 | 8.8 |
+| Crypto | 92 | 19,933 | 21,537 | 36,379 | 181 | 172 |
+| RayTrace | 21 | 3,046 | 3,506 | 5,588 | 73 | 57 |
+| Splay | 1.6 | 147 | 137 | 209 | 4.1 | 3.2 |
+| NavierStokes | 86 | 18,612 | 18,960 | 38,015 | 133 | 103 |
 
-WebAssembly adds a third at most to the native simulator; the simulator runs JavaScript some
-300 times slower than V8's interpreter does on the machine. About half of that is arm64's
-pointer authentication, which the simulator computes in software: built natively with
-`v8_control_flow_integrity=false`, the five programs take 376, 718, 19,933, 3,046 and 147 ms.
-The package is not yet built so.
+- In Chrome, WebAssembly adds a sixth at most to the native simulator; Firefox takes about
+  twice Chrome's time. The simulator runs JavaScript 90 to 220 times slower than V8's
+  interpreter does on the machine, and `d8` here is 34 to 143 times slower than QuickJS here.
+- The package is built without arm64's pointer authentication
+  (`v8_control_flow_integrity = false`), which the simulator computes in software: with it the
+  first five programs took 1,089, 1,878, 52,767, 5,960 and 169 ms in Chrome.
+- V8's riscv64 simulator is no faster natively (473, 798, 23,008, 3,455, 121, 18,644 ms).
 
 ### Limits
 
 - No compiler tier, no WebAssembly, no `Intl` (ICU is left out), no Temporal.
-- Built in Chrome, which is what builds images: 87 minutes at four jobs, of which the 231
-  generated initializers that only `mksnapshot` runs are the long part, and 5.0 GB at the peak.
+- Built in Chrome, which is what builds images: 52 minutes at four jobs on a quiet machine (87
+  beside other builds), of which the 231 generated initializers that only `mksnapshot` runs
+  are the long part, and 5.1 GB at the peak.
 - Recursion ends in a `RangeError` after some 12,800 frames.
