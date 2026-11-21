@@ -68,6 +68,44 @@ with the contract that would pass it written here.
   2,539 s at five jobs with the machine at load 25 to 38, and no unit failed to compile: the 22
   failures of the plan's sample were all the lists the patches now extend.
 
+### Decided for stage 2: shared memory in one process is ordinary memory
+
+The integrator (2026-11-21): base's shared memory "can be plain allocations shared by threads";
+anything it needs of the kernel or a host module is a finding, not a change. Read against base's
+sources, it needs neither:
+
+- A region stays what it is on POSIX: a descriptor of an unlinked file
+  (`platform_shared_memory_region_posix.cc`; with no `memfd_create` and no `/dev/shm`, base's own
+  fallback is a file in the temporary directory). The descriptor is what Mojo carries and
+  duplicates, and it needs no shared memory to exist.
+- The mapping is where Dolly differs, and base has one mapper a system
+  (`platform_shared_memory_mapper_{posix,android,apple,fuchsia,win}.cc`): a
+  `platform_shared_memory_mapper_dolly.cc` maps a file once and counts. A table keyed by the
+  file (`st_dev`, `st_ino`) holds one `mmap(MAP_SHARED)` of the whole file; every `Map` of that
+  file returns the same memory at its offset; the last `Unmap` is the `munmap`, where Dolly writes
+  the pages back to the file, so a later `Map` reads them again. Threads of the one process share
+  it as they share any allocation.
+- To verify at stage 2 with the smallest program: that a file's `st_ino` is its own while it is
+  open and unlinked, and a region written through one mapping and read through another, mapped
+  before and after the first is unmapped.
+
+The thread limit is measured where it is hit: `d8` first (below), `headless_shell` at stage 8.
+
+Rust, measured for stage 2: Chromium 158 builds with rustc 1.101.0-dev of 2026-10-15
+(`8a9dd7abdf01`) and its unstable features; Dolly's `rust` is 1.98.1. Upstream has
+`rustc_nightly_capability=false` "without bots that test it". Validations (`|@`) are the DevTools
+front end's alone, so Samurai may serve every stage if that front end is left out.
+
+`//base`'s build files loaded for the Dolly target (native GN, `--root-target=//base`), in the
+order they stop: PartitionAlloc's list of 64-bit processors (`partition_alloc.gni`, one word);
+`rust_static_library` asserts `enable_rust` (base's own targets, and its C++ component depends
+on two of them: its JSON reader is `serde_json_lenient`, its log bridge `rust_logger`; so Rust
+cannot be off);
+`rust.gni` asserts an ABI target for the system, a list of triples by `current_os`. Chromium
+also warns that a libc++ other than its bundled one is deprecated ("we plan to remove this
+option in M138"; it is still an argument in 158): stage 2 decides between Dolly's libc++ and
+building the bundled one.
+
 ## The pin
 
 - Chromium 158.0.8127.36, Linux stable on 2026-11-21 (chromiumdash). The `-lite` release archive:
