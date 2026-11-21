@@ -69,9 +69,14 @@ await writeFile(resolve(site, "index.html"),
 await mkdir(resolve(site, "licences"), { recursive: true });
 await writeFile(resolve(site, "licences/index.html"),
   renderLicencesPage(menu, await upstreamInventory(projectDir, definitions)));
+// A package's row ends with the desktop entries its recipe keeps (FILE
+// /usr/share/applications/NAME.desktop), after a tab: the applications it
+// brings, which amy applications lists. Most rows have none and no tab.
+const applications = ({ files }) => files.map(({ path }) => /^\/usr\/share\/applications\/([^/]+\.desktop)$/.exec(path)?.[1]).filter(Boolean);
 await writeFile(resolve(site, "amy-index.txt"), amyIndex(definitions.filter(({ parsed }) => parsed.role === "package")
   .map(({ image, filename, source }) => ({ image, dollyfile: filename, sha256: createHash("sha256").update(source).digest("hex") })),
-  descriptions));
+  new Map(definitions.map(({ image, parsed }) => [image, descriptions.get(image) +
+    (applications(parsed).length ? `\t${applications(parsed).join(" ")}` : "")]))));
 // What the engine executes for each recipe (its recipe.rows), by the recipe's SHA-256: a host
 // rebuilds a catalog image from them without a parser of its own.
 await mkdir(resolve(site, "dist/rows"), { recursive: true });

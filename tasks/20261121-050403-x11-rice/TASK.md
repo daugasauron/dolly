@@ -1,0 +1,212 @@
+# A riced X11 desktop image: IceWM, Ghostty, a GUI for amy
+
+- STATUS: OPEN
+- PRIORITY: 150
+- TAGS: demo,x11,0.1.9
+
+The owner (2026-11-21): a riced X11 image in a parallel workstream, Ghostty as the default
+terminal, a GUI for amy, applications through amy, in line with the project's philosophy.
+Brief: `work/briefs-2026-11-21/x11-rice.md`. Branch `feature/x11-rice`, demo `demos/desktop`.
+
+## State (2026-11-21, evening)
+
+The owner saw the first screenshot (Tokyo Night, GTK 4 amy-gui) and redirected (2026-11-21):
+no rounded corners anywhere, the look of Dolly's site and its terminal (ground `#262626`, text
+`#e8e3d7`, yellow `#f2d45c`, Iosevka Term), and amy's GUI in Dear ImGui, in Zig. The sections
+below say what replaced what; this section is rewritten at each checkpoint.
+
+Done, on `feature/x11-rice` (with `feature/gtk-apps` merged): the image `desktop`
+(`demos/desktop`) is IceWM, Ghostty, dmenu and amy-gui in Dolly's look; amy-gui (Zig, Dear
+ImGui) lists the packages, installs and removes one (`amy remove`, new, with its case in
+`test/amy-browser.mjs`) and opens its applications; IceWM's menu and the launcher list what
+is installed from the desktop entries. `demos/desktop/test/desktop-browser.mjs` proves it
+with Mousepad.
+
+Left:
+
+1. `ghostty-gtk`'s next rebuild (a `bigbuild` slot: 6 GB is not enough) takes
+   `ghostty-desktop`'s rows and installs `gtk-runtime` in place of its own schemas and
+   `fonts.conf` (the GTK apps agent's note: after a GTK 3 program, Ghostty's copy drops GTK
+   3's file chooser schema; in `desktop`, `gtk-runtime` is installed after it).
+2. The clipboard (the GTK apps agent's finding): X's selections work between X programs, and
+   Ctrl+V never reaches one, since the page takes it as the user's paste. Xsdl would own
+   CLIPBOARD for the page's clipboard and hand the key on. Not started: first measure how
+   the page's paste reaches Xsdl; a change to the page's paste handling is core.
+3. File types: GIO finds a type's programs in `update-desktop-database`'s cache; run it after
+   installs once the GTK apps agent's `desktop-file-utils` exists.
+4. The session's time zone and the visual's coverage in the round (Findings).
+5. amy-gui draws its first frames for the size it asked for when IceWM gives it another
+   (SDL's X11 driver hears of the size at the next event); the instant click, Escape in an
+   IceWM menu and `icesh list` (Findings).
+6. The image's recipe is 650 lines, most of them XPM rows (the frame's 32 one-pixel pieces):
+   a `home/` directory in the demo, staged as an archive, would hold the same files as
+   files.
+7. Notifications need D-Bus (none in Dolly).
+
+## Decisions
+
+- **Window manager: IceWM 4.1.0.** One upstream program brings the window manager, the bar
+  (taskbar with workspaces, window buttons, clock, toolbar buttons), the menus, a generator of
+  menus from desktop entries (`icewm-menu-fdo`, plain C++, no GLib), the wallpaper (`icewmbg`)
+  and a shell tool (`icesh`), all configured by text files read at run time. It needs only
+  what `gtk-build` already holds (Xlib, the extension libraries, libpng, libjpeg-turbo, libXpm,
+  fontconfig, FreeType) plus libXft, and starts programs at two places, so its `fork` is
+  replaced by `posix_spawn` in a 70-line patch. Considered: dwm (configuration is compiled
+  in; gaps need patches), i3, bspwm with sxhkd and polybar, spectrwm, awesome (xcb extension
+  libraries `x11-libs` does not build, several programs each with `fork`, or Lua with
+  GObject introspection): each a larger port for one screenshot's difference. A tiling WM
+  stays possible as a further package; the session's configuration is the only thing tied
+  to IceWM.
+- **Its release tarball is lzip**, which no package reads: the source is the archive GitHub
+  makes of the release tag (no generated configure script, which the Makefile in the recipe
+  does not need).
+- **Built by a Makefile in the recipe**, not upstream's CMake: its `po`, `doc` and `man`
+  directories want gettext, asciidoctor and perl.
+- **Text is Xft's.** The server has two fonts of its own; `libxft` is a package of its own
+  because GTK's stack does not build it (pango's Xft backend is off).
+- **The look is Dolly's site** (owner, 2026-11-21; first it was Tokyo Night's colours, which
+  read as a web app): the ground, the text, one yellow for titles and the focus, the muted
+  grey, Iosevka Term for every word (the `display` package's, already in every image), square
+  corners, one-pixel lines, no shadow or gradient. Said five times, once a toolkit: IceWM's
+  theme, GTK 3's and GTK 4's `gtk.css` (one set of rules, `border-radius: 0` on everything),
+  Ghostty's configuration (its 16 colours are the page's terminal's: black the ground, yellow
+  the accent, bright black muted, the rest the text), dmenu's options, amy-gui's ImGui style.
+- **The wallpaper is drawn** by a cairo program as its package is built (`wallpaper.c`,
+  `desktop-wallpaper`), at the session's 1600 by 900: a night sky over flat ridges in the
+  site's greys, sparse dim stars and a small yellow moon, low in contrast (owner, 2026-11-21:
+  a low-key picture like the first, blue one; a dot tile in between was too bare). xcompmgr
+  stays a package of `demos/x11` and left the image: no shadows.
+- **The launcher is dmenu 5.3** with a script of the configuration (`~/.icewm/launch.slop`):
+  the desktop entries' names in, the chosen entry's `Exec` started. dmenu is a terminal's
+  kind of launcher, takes its look from options, and is two C files over libXft.
+- **Every window has IceWM's frame**: Ghostty with `window-decoration = server`, amy-gui
+  without a header bar. One renderer draws the title bars, the borders (the accent around the
+  active window) and the close button, from one theme; GTK's client-side frames looked
+  different in each toolkit (libadwaita's, and GTK's own white `solid-csd` border).
+- **amy-gui is Zig over Dear ImGui** (owner, 2026-11-21; first it was GTK 4 in C, commit
+  `cba07becc` to `fa1679ec3`). It runs `amy` with `posix_spawn`, reads its output from a
+  non-blocking pipe between frames, and finds a package's applications among the files
+  `/etc/dolly/files/NAME` records. A frame is drawn for an event and ten a second while amy
+  runs, not sixty a second: SDL's software renderer redraws the whole window.
+- **Zig calls ImGui through cimgui**, upstream's generated C API, not through C++: Zig
+  imports C headers and has no C++ interop to measure. cimgui has a tag for every ImGui
+  release, `1.92.9b` among them, the `imgui` package's version, so the binding is upstream's
+  at a pin and matches the ImGui source the package already stages. The SDL_Renderer backend,
+  which cimgui does not bind, needs no binding: ImGui's backends take `IMGUI_IMPL_API`, and
+  `extern "C"` there gives their functions C linkage (cimgui's own build does the same).
+  Measured on the host with Zig 0.17: `translate-c` turns `ImGuiContext` into an opaque type
+  and then cannot hold `ImGuiIO`, which points at it; the two fields amy-gui sets are set by
+  twelve lines of C (`amy-gui-io.c`).
+- **The C++ is compiled by `c++`, the Zig by `zig build`**: ImGui, cimgui and the backends
+  into a static library over `sdl2-x11`, and Zig's link goes through a `cc` that links as
+  C++ with SDL2 and the X libraries, as ghostty-gtk's recipe does.
+- **The image is `desktop`**; `x11-desktop` stays the plain session.
+- **Applications**: `xeyes` and `xclock` carry desktop entries now, so there is something to
+  install whose application the menu then shows.
+
+## Findings
+
+- **The server's visual had red in the low byte** (the SDL window surface's masks, the page's
+  RGBA). IceWM's PNG, JPEG and scaling code writes `A<<24|R<<16|G<<8|B` whatever the visual's
+  masks, so the wallpaper and its icons came out with red and blue exchanged (measured: the
+  first boot's wallpaper was brown, GTK's and IceWM's own colours right). Fixed in the server,
+  not in IceWM: Xsdl's screen is now a surface of its own with the masks every other X server
+  has (`0xff0000` red), and damage is blitted to the window's surface, SDL converting. Cost: one
+  conversion of the damaged rectangles a frame, and `x11-window` (Godot, PhotoCraft in X) now
+  swaps bytes it copied before.
+- **`icesh list` hangs** (20 s until Ctrl+C, Chromium): not investigated; `icesh` is in the
+  package and unused by the session.
+- **Escape and Enter do not close or activate an IceWM menu** from the page's keyboard in the
+  test (Playwright), while letters (the items' hotkeys) and arrows do. Not investigated: the
+  test drives the menu by hotkeys.
+- **No `fork`**: IceWM (2 places), `icewmbg --fork`, `icewm-session` (not built). **No
+  `wordexp`, `daemon`, `getprogname`** in libc: the patch splits words itself, as IceWM asks
+  for no expansion (`WRDE_NOCMD`).
+- `icewm-menu-fdo` writes the menu in 24 ms; IceWM runs it at each opening of Applications.
+- Build times (Chromium, `slot.sh build`): icewm 56 s to package (compile about 3 min),
+  amy-gui 53 s, libxft and the wallpaper under a minute, xorg-server 170 s, the `desktop`
+  image 12 s. The image is 122 MB.
+- **ghostty-gtk does not rebuild in a `build` slot** (6 GB): Chrome's tab crashed after about
+  15 minutes of `zig build` with the build's peak at 6014 MiB (integrate-018 built it at a peak
+  of 5932 MiB). So its desktop entry and icons, which are four rows of its recipe, are the
+  package `ghostty-desktop` for now, built from the same source archive without compiling
+  anything. To fold into `ghostty-gtk` at the round that next rebuilds it (a `bigbuild` slot).
+- **A compositor runs**: xcompmgr 1.1.10 (X.Org's, unchanged, a package of `demos/x11`) draws
+  the session through Composite, Damage and Render on Xsdl (Chromium, 2026-11-21): windows and
+  text stay right. It is installed and not started: its shadows hardly show on the dark
+  wallpaper, and its cost a frame is not measured yet.
+- **GTK without GApplication has no program name**, so no `WM_CLASS`: amy-gui sets it
+  (`g_set_prgname`), and IceWM's `winoptions` then place it and its taskbar button has its icon.
+- `amy remove`: see the commit; a package of the image's own recipe is refused, and nothing
+  records which packages need another.
+- **The clock is UTC.** Nothing gives a session the page's time zone: `runtime@0`'s clocks
+  are UTC seconds, the kernel's environment (`kernel/dolly.c`) has no `TZ`, and no host
+  module or page code names a zone (`grep -ri timezone kernel page host process include`:
+  nothing). musl reads `TZ` as a POSIX string without zone files, so `export TZ=JST-9` in the
+  session's start-up works. The smallest contract that would serve it: the page puts `TZ`
+  in the environment a session starts with, as it puts `LANG` (a POSIX string from
+  `Intl.DateTimeFormat().resolvedOptions()` and the offset). Not done: an interface.
+- **Xlib had no locale data**, so no client's locale was supported: Xt warned, SDL's window
+  had no title (amy-gui's title bar and taskbar button were empty) and dmenu ended with
+  "XOpenIM failed", in the C locale too. `x11-locale` is the data, made from libX11's `nls`
+  directory as its Makefile makes it, a package `desktop` installs: titles and dmenu work
+  with it (measured). `x11-desktop` does not install it. Xaw's "Unable to load any usable
+  fontset" stays: the server has only `fixed` and `cursor`.
+- **A press and its release in the same instant** (Playwright's `mouse.click`) left amy-gui's
+  button pressed: IceWM holds a press on a client to raise it and replays it, and the
+  release never came to SDL. A press held 120 ms, as a hand's is, arrives whole; GTK's
+  buttons took both. Not investigated further.
+- `ps | sed 's/ .*//'` gave an empty word for a padded line and `kill ''` ended the session's
+  process group, IceWM and Ghostty with it: the test selects with awk now. (Whether Slop's
+  `kill` should refuse an empty operand is the core's question.)
+- **X images on the changed visual** (red at `0xff0000`), tested here in Chromium and Firefox:
+  `x11-desktop` (twm, xclock, xeyes, xterm, imgui-x11 on `sdl2-x11`, by `x11-browser.mjs`),
+  ghostty-gtk on it (`ghostty-gtk-browser.mjs`), `desktop` (IceWM, Ghostty, amy-gui, dmenu,
+  Mousepad). For the 0.1.9 round to cover: the programs that draw through `x11-window`
+  (Godot's editor and games, PhotoCraft: they swap bytes they copied before, and need a GPU
+  run), `gtk-apps-browser.mjs` (galculator, GPicView), and the workbench video's Neovim in
+  Ghostty.
+
+## X11 applications in amy-gui (owner, 2026-11-21)
+
+The rule: a package is an X11 application when its recipe keeps a desktop entry, a `FILE
+/usr/share/applications/NAME.desktop` row. That is what the menus, the launcher and amy-gui
+already read after an install; before it, amy knew only a package's index row. So the row
+ends with a tab and the entries' names where a recipe has them (`scripts/generate-routes.mjs`;
+the two other writers of an index copy descriptions through `indexDescriptions`, and the
+field with them), `amy applications` prints `NAME ENTRY.desktop...` for those rows, and
+amy-gui's "x11 applications" filter is the names it prints. A recipe that keeps its entry in a
+`FOLDER` row is not seen; none does. `ghostty-gtk` has no entry of its own until it is
+rebuilt: `ghostty-desktop` is the row that shows.
+
+## Speed (2026-11-21, the owner: "the performance is HORRIBLE", "even just moving the mouse is slow")
+
+Measured by `demos/desktop/test/desktop-latency.mjs`: the page's clock from an input sent to
+the page to the display's next frame (`data-frame-sequence`), headless, 1600 by 900, the
+browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15.
+
+- **The pointer was the cost.** kdrive drew its software sprite into the screen, so every
+  motion was a frame: the damaged rectangles blitted, then SDL's driver copying the whole
+  1600 by 900 frame and setting its alpha, the page copying it again, setting its alpha again
+  and `putImageData`. Sixty moves in a second over the bare wallpaper were 61 frames
+  (Chromium) and 59 (Firefox); the page's own cursor moved at once and X's sprite trailed
+  it. Now the pointer is SDL's system cursor, which the Dolly driver maps to the page's
+  cursor kinds (`display@0`'s `set_cursor`, as Wine's desktop uses it), Xsdl draws no sprite,
+  maps a client's font cursor by its glyph (remembered at `CreateGlyphCursor`) and tells
+  clients the last of the motions read at one waking. The same sixty moves: 2 frames and 1
+  (IceWM's clock, once a second). The driver's alpha pass is gone (the page's stays).
+- The rest, before and after (the change does not touch them; Chromium / Firefox):
+  a key in Ghostty 32 / 54 ms and 32 / 51 ms; a key in Mousepad 15-23 / 17 ms and 29 / 16 ms;
+  the menu 12-28 / 30 ms and 16 / 38 ms; a screen of `ls -la /usr/bin` in Ghostty 37-48 / 92 ms
+  and 23 / 66 ms; a drag of Ghostty's window 47 / 40 and 45 / 43 frames a second (the test
+  moves the pointer 30 to 40 times a second); unpinned Chromium under the load: the same
+  within a few milliseconds, a key in Ghostty 48 ms.
+- Starts, from the frames' times (Chromium): Ghostty's window by 1.1 s and its prompt by 2.3 s;
+  Mousepad 0.8 s; PCManFM 0.7 s; amy-gui 0.23 s.
+- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty's cursor every 0.6 s
+  (`cursor-style-blink = false` is in its configuration and did not stop it: not
+  investigated) and GTK 3's text cursor every 0.4 s: each a whole frame through the page.
+- Not measured: a browser with a window (the canvas scaled, the compositor), where the
+  owner sat; no V8 trace was taken, the pointer being found by counting frames.
+- Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
+  output (66 ms).

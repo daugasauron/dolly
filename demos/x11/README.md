@@ -17,6 +17,8 @@ own under a stock window manager.
 - `twm`: twm, the Tab Window Manager.
 - `xclock`: xclock, the Athena clock.
 - `xeyes`: xeyes, the eyes that follow the pointer.
+- `x11-locale`: Xlib's locale data from libX11's release (its locales, encodings and compose sequences): with it Xlib supports a client's locale and opens an input method.
+- `xcompmgr`: xcompmgr, X.Org's sample compositing manager: shadows, translucency and fades through the Composite, Damage and Render extensions.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
 - `x11-build`: A build stage: the `x11-libs` package and Python, where X's programs and libraries are built.
 - `x11-libs`: X's client libraries, Xlib, libxcb and libXau to the Athena widgets and the extension libraries GTK links, static, with their headers, the protocol headers and pkg-config files: for what a session or another package compiles.
@@ -51,10 +53,17 @@ is back.
   is that driver ported to SDL 2 and to today's kdrive, and
   [`xorg-server-xsdl.patch`](xorg-server-xsdl.patch) puts it back in the
   build as `-Dxsdl=true`. It knows nothing of Dolly: the `sdl2` package draws
-  it into the display lease. The window's surface is the screen: damage is
-  copied to it at most once every 16 ms, SDL's events are read when the
+  it into the display lease. The screen is a surface of the server's own, with
+  red in a pixel's third byte as X clients expect (IceWM's image loaders write
+  no other); damage is copied from it to the window's surface, which SDL
+  converts to, at most once every 16 ms, SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
-  keycodes of the default keymap (`us`, `pc105`). While it has the keyboard
+  keycodes of the default keymap (`us`, `pc105`). The pointer is SDL's
+  cursor, the page's own: the server draws none into its screen, so a motion
+  alone is no frame (it was one whole frame a motion until 2026-11-21), and a
+  client's font cursor (the I-beam, the hand, the resize arrows) is the page's
+  cursor of that shape. Of the motions read at one waking the server tells its
+  clients the last. While it has the keyboard
   it clears `ISIG` on the terminal it was started at, as kdrive's Linux
   keyboard driver sets its console raw: Ctrl+C is a key of the window under
   the pointer, where it interrupts a shell's command, and no signal to the
@@ -95,7 +104,8 @@ Copy and paste are `clipboard@0`'s while the program holds it.
   layout types.
 - Fonts are the server's built-in `fixed` and `cursor`; twm's Helvetica falls
   back to `fixed`.
-- Xlib has no locale data: clients say the locale is not supported and run in
-  C, and xterm opens no input method.
+- Xlib's locale data is the `x11-locale` package, which `x11-desktop` does not
+  install: its clients say the locale is not supported and run in C, and xterm
+  opens no input method.
 
 Test: `node demos/x11/test/x11-browser.mjs [chromium|firefox ...]` ([`test/`](test/)).

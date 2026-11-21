@@ -401,6 +401,10 @@ EXPORTS TOOL rg
   `amy list` prints each name,
   whether the record holds it (the image's packages among them) and the
   description; `amy info NAME` adds the `INSTALL` row.
+  A row whose recipe keeps a desktop entry (`FILE
+  /usr/share/applications/NAME.desktop`) ends with a tab and the entries' names:
+  the package brings an application with a window of its own, and `amy
+  applications` lists those packages, installed or not.
 - `amy install NAME` executes that row in a running session: the page's
   `packages@0` service ([browser boundary](browser-boundary.md#host-modules))
   hands over the verified snapshot of that pin from the server, and `dollyfile install RECIPE
@@ -430,6 +434,11 @@ EXPORTS TOOL rg
   `amy install` then says what it added (files, bytes and the commands now in
   `/bin` or `/usr/bin`), and `amy files NAME` prints the list; a package not
   installed has none.
+- `amy remove NAME` takes a package a session installed away again: the
+  files of its record that no other installed package records, the
+  directories that leaves empty, the record and the row. A package the
+  image's recipe (`/etc/dolly/Dollyfile`) installs is refused. Nothing records
+  which packages need another, and exported variables stay.
 - Installed files are session files, within the 8 GiB a save holds. Exported
   variables apply when the session is next loaded; the current shell keeps its
   environment ([sessions](sessions.md)).

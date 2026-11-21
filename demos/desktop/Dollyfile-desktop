@@ -1,0 +1,626 @@
+DOLLY 8
+APPLICATION desktop
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
+REQUIRES HOST pty@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+
+# A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
+# menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
+# window over amy. Every program is a package; what makes them one desktop is
+# the configuration below, files in the home directory as a person would
+# write them.
+INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
+INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
+INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
+INSTALL /demos/x11/Dollyfile-xorg-server d83c94bc37ceea615d2b3de5fb87bfb4cc74d06131327f1e56ef0bc5214816dd
+INSTALL /demos/x11/Dollyfile-x11-locale d74e32981be8d1d164242d230a4cb5df63a1c7ccdaeb272b8cf1d4d9c1eafe82
+INSTALL /demos/desktop/Dollyfile-icewm 9c3856b9b7d4c1f3b043b4911ea9a898e4638ea2cc54a632b3cf04622c9ebd13
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 416570dab8be5cc721567d628ac54986f00feffd408e567bde2e9f34642b5f4c
+INSTALL /demos/desktop/Dollyfile-dmenu 0f96b9dade634e0e7c2a68db9f40ce488e5d971beffb51f4a588f7e1842ee678
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop b4c53fa1122955117ec210cd57699275a105eefa4beef131c0a74b91f30ed38b
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
+INSTALL /demos/desktop/Dollyfile-amy-gui f61cdbbe7cc9a9c703c686f28fd3bbd65b72036e5d742921b1e7a9f0a241e8e9
+INSTALL /demos/gtk-apps/Dollyfile-mousepad d8f4445c2197cdac0dea70707e4b6ef6576ad92778e4ed4d3d94645a0b84381f
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm db311adcf48bd2a4cd11f6937ac6d3e4e398be3b2c56a185814ab764f1ed6594
+INSTALL /Dollyfile-amy d0c49ecf50672877adbf6514e3f163a02f62d4a31ad3848c84149b2576e859dc
+INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
+INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
+
+# The look is Dolly's site: its ground, its text, one yellow for titles and
+# the focus, Iosevka Term for every word, square corners and one-pixel lines.
+FILE /home/dolly/.icewm/theme
+    Theme="dolly/default.theme"
+FILE /home/dolly/.icewm/themes/dolly/default.theme
+    ThemeDescription="Dolly: a terminal's look"
+    ThemeAuthor="Dolly"
+    Look=flat
+    TitleBarHeight=22
+    TitleBarJustify=0
+    TitleBarHorzOffset=8
+    TitleButtonsLeft=""
+    TitleButtonsRight="x"
+    TitleButtonsSupported="x"
+    BorderSizeX=1
+    BorderSizeY=1
+    DlgBorderSizeX=1
+    DlgBorderSizeY=1
+    CornerSizeX=12
+    CornerSizeY=12
+    ScrollBarX=10
+    ScrollBarY=10
+    MenuIconSize=16
+    SmallIconSize=16
+    TitleFontNameXft="Iosevka Term:pixelsize=15"
+    MenuFontNameXft="Iosevka Term:pixelsize=15"
+    StatusFontNameXft="Iosevka Term:pixelsize=15"
+    QuickSwitchFontNameXft="Iosevka Term:pixelsize=15"
+    NormalButtonFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ToolButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    MinimizedWindowFontNameXft="Iosevka Term:pixelsize=15"
+    ListBoxFontNameXft="Iosevka Term:pixelsize=15"
+    ToolTipFontNameXft="Iosevka Term:pixelsize=15"
+    ClockFontNameXft="Iosevka Term:pixelsize=15"
+    LabelFontNameXft="Iosevka Term:pixelsize=15"
+    InputFontNameXft="Iosevka Term:pixelsize=15"
+    ColorNormalBorder="#55524c"
+    ColorActiveBorder="#f2d45c"
+    ColorNormalTitleBar="#262626"
+    ColorNormalTitleBarText="#77736c"
+    ColorActiveTitleBar="#262626"
+    ColorActiveTitleBarText="#f2d45c"
+    ColorNormalTitleButton="#262626"
+    ColorNormalTitleButtonText="#f2d45c"
+    ColorDialog="#262626"
+    ColorNormalButton="#30302e"
+    ColorNormalButtonText="#e8e3d7"
+    ColorActiveButton="#f2d45c"
+    ColorActiveButtonText="#262626"
+    ColorToolButton="#262626"
+    ColorToolButtonText="#f2d45c"
+    ColorNormalWorkspaceButton="#262626"
+    ColorNormalWorkspaceButtonText="#77736c"
+    ColorActiveWorkspaceButton="#f2d45c"
+    ColorActiveWorkspaceButtonText="#262626"
+    ColorNormalMenu="#262626"
+    ColorNormalMenuItemText="#e8e3d7"
+    ColorActiveMenuItem="#f2d45c"
+    ColorActiveMenuItemText="#262626"
+    ColorDisabledMenuItemText="#77736c"
+    ColorMoveSizeStatus="#262626"
+    ColorMoveSizeStatusText="#e8e3d7"
+    ColorQuickSwitch="#262626"
+    ColorQuickSwitchText="#e8e3d7"
+    ColorQuickSwitchActive="#30302e"
+    ColorDefaultTaskBar="#262626"
+    ColorNormalTaskBarApp="#262626"
+    ColorNormalTaskBarAppText="#77736c"
+    ColorActiveTaskBarApp="#30302e"
+    ColorActiveTaskBarAppText="#f2d45c"
+    ColorMinimizedTaskBarApp="#262626"
+    ColorMinimizedTaskBarAppText="#55524c"
+    ColorInvisibleTaskBarApp="#262626"
+    ColorInvisibleTaskBarAppText="#55524c"
+    ColorScrollBar="#262626"
+    ColorScrollBarSlider="#55524c"
+    ColorScrollBarButton="#262626"
+    ColorScrollBarArrow="#77736c"
+    ColorListBox="#262626"
+    ColorListBoxText="#e8e3d7"
+    ColorListBoxSelection="#f2d45c"
+    ColorListBoxSelectionText="#262626"
+    ColorToolTip="#30302e"
+    ColorToolTipText="#e8e3d7"
+    ColorLabel="#262626"
+    ColorLabelText="#e8e3d7"
+    ColorInput="#30302e"
+    ColorInputText="#e8e3d7"
+    ColorInputSelection="#f2d45c"
+    ColorInputSelectionText="#262626"
+    ColorClock="#262626"
+    ColorClockText="#f2d45c"
+    ColorDisabledMenuItemShadow=""
+    DesktopBackgroundColor="#262626"
+    DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
+    DesktopBackgroundScaled=1
+# The one title button, to close: a square, and the same pressed below it.
+FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c None",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c None",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+# The frame's pieces, from which IceWM draws a flat look's border: one pixel,
+# yellow around the window that has the keyboard.
+FILE /home/dolly/.icewm/themes/dolly/frameATL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameATR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameABL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameABR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeATL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeATR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeABL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeABR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameITL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameITR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIBL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIBR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeITL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeITR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIBL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIBR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+# The taskbar on top: the menu, the workspaces, the windows and a clock.
+# Dolly has no /proc, battery or mail for its other applets to read.
+FILE /home/dolly/.icewm/preferences
+    TerminalCommand="ghostty"
+    TaskBarAtTop=1
+    TaskBarShowClock=1
+    TaskBarClockLeds=0
+    TimeFormat="%a %d %b %H:%M"
+    TaskBarShowAPMStatus=0
+    TaskBarShowMailboxStatus=0
+    TaskBarShowCPUStatus=0
+    TaskBarShowMEMStatus=0
+    TaskBarShowNetStatus=0
+    TaskBarShowShowDesktopButton=0
+    TaskBarShowWindowListMenu=0
+    TaskBarShowCollapseButton=0
+    WorkspaceNames=" 1 ", " 2 ", " 3 ", " 4 "
+    ShowProgramsMenu=0
+    ShowSettingsMenu=0
+    ShowFocusModeMenu=0
+    ShowThemesMenu=0
+    ShowLogoutMenu=0
+    ShowHelp=0
+    ShowRun=0
+    Win95Keys=1
+    KeySysMenu="Super+Space"
+    KeyWinClose="Super+q"
+    KeyWinMaximize="Super+Up"
+    KeyWinRestore="Super+Down"
+    KeyWinTileLeft="Super+Left"
+    KeyWinTileRight="Super+Right"
+# Ghostty is the terminal: Super+Enter, the taskbar's button and the menu.
+# Super+D is the launcher, Super+P amy-gui.
+FILE /home/dolly/.icewm/keys
+    key "Super+Return" ghostty
+    key "Alt+Ctrl+t" ghostty
+    key "Super+p" amy-gui
+    key "Super+d" slop /home/dolly/.icewm/launch.slop
+# Where the first windows open: the terminal at the left, amy-gui beside it.
+FILE /home/dolly/.icewm/winoptions
+    amy-gui.geometry: +760+120
+    amy-gui.icon: amy-gui
+# The taskbar's buttons name what they start.
+FILE /home/dolly/.icewm/toolbar
+    prog "terminal" - ghostty
+    prog "files" - pcmanfm
+    prog "editor" - mousepad
+    prog "packages" - amy-gui
+# The applications are the desktop entries in /usr/share/applications, read
+# by icewm-menu-fdo each time the menu opens: what amy installs is there.
+FILE /home/dolly/.icewm/menu
+    prog "Terminal" com.mitchellh.ghostty ghostty
+    prog "Files" system-file-manager pcmanfm
+    prog "Editor" org.xfce.mousepad mousepad
+    prog "Packages" amy-gui amy-gui
+    separator
+    menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sub-cats
+# The launcher: the names of the desktop entries to dmenu, which narrows them
+# as one types, and the one chosen is started.
+FILE /home/dolly/.icewm/launch.slop
+    cd /usr/share/applications || exit 1
+    name=$(for entry in *.desktop; do sed -n 's/^Name=//p' "$entry" | head -n 1; done | sort | dmenu -i -p run -fn 'Iosevka Term:pixelsize=15' -nb '#262626' -nf '#e8e3d7' -sb '#f2d45c' -sf '#262626')
+    test -n "$name" || exit 0
+    for entry in *.desktop; do
+      if test "$(sed -n 's/^Name=//p' "$entry" | head -n 1)" = "$name"; then
+        slop -c "$(sed -n 's/^Exec=//p' "$entry" | head -n 1 | sed 's/ %[a-zA-Z]//g')" &
+        exit 0
+      fi
+    done
+# GTK 3 and GTK 4 read the same rules: no corner is round, no line is wider
+# than a pixel, nothing has a shadow or a gradient. libadwaita's named colours
+# are Ghostty's window's.
+FILE /home/dolly/.config/gtk-4.0/settings.ini
+    [Settings]
+    gtk-application-prefer-dark-theme=1
+    gtk-font-name=Iosevka Term 11
+    gtk-enable-animations=0
+# GTK 3 draws file and folder icons from the legacy Adwaita theme gtk-runtime brings.
+FILE /home/dolly/.config/gtk-3.0/settings.ini
+    [Settings]
+    gtk-application-prefer-dark-theme=1
+    gtk-font-name=Iosevka Term 11
+    gtk-enable-animations=0
+    gtk-icon-theme-name=AdwaitaLegacy
+FILE /home/dolly/.config/gtk-4.0/gtk.css
+    @define-color accent_color #f2d45c;
+    @define-color accent_bg_color #f2d45c;
+    @define-color accent_fg_color #262626;
+    @define-color window_bg_color #262626;
+    @define-color window_fg_color #e8e3d7;
+    @define-color view_bg_color #262626;
+    @define-color view_fg_color #e8e3d7;
+    @define-color headerbar_bg_color #262626;
+    @define-color headerbar_fg_color #f2d45c;
+    @define-color headerbar_backdrop_color #262626;
+    @define-color popover_bg_color #30302e;
+    @define-color popover_fg_color #e8e3d7;
+    @define-color dialog_bg_color #262626;
+    @define-color dialog_fg_color #e8e3d7;
+    @define-color card_bg_color #30302e;
+    @define-color card_fg_color #e8e3d7;
+    * { border-radius: 0; box-shadow: none; text-shadow: none; background-image: none; outline-offset: 0; }
+    window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
+    headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
+    button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; }
+    button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
+    button.suggested-action, button.destructive-action { color: #f2d45c; }
+    entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
+    menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
+    separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
+    scrollbar { background-color: #262626; border: none; }
+    scrollbar slider { background-color: #55524c; }
+    tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    .dim-label, label:disabled { color: #77736c; opacity: 1; }
+FILE /home/dolly/.config/gtk-3.0/gtk.css
+    * { border-radius: 0; box-shadow: none; text-shadow: none; background-image: none; outline-offset: 0; }
+    window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
+    headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
+    button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; }
+    button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
+    button.suggested-action, button.destructive-action { color: #f2d45c; }
+    entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
+    menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
+    separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
+    scrollbar { background-color: #262626; border: none; }
+    scrollbar slider { background-color: #55524c; }
+    tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    .dim-label, label:disabled { color: #77736c; opacity: 1; }
+# The page's terminal has its ground for black, its yellow for yellow, a
+# muted bright black and its text for every other colour: so has Ghostty.
+FILE /home/dolly/.config/ghostty/config
+    font-family = Iosevka Term
+    font-size = 11
+    window-decoration = server
+    window-padding-x = 8
+    window-padding-y = 6
+    gtk-single-instance = false
+    confirm-close-surface = false
+    cursor-style-blink = false
+    command = /bin/slop /home/dolly/.config/ghostty/welcome.slop
+    background = 262626
+    foreground = e8e3d7
+    cursor-color = f2d45c
+    selection-background = f2d45c
+    selection-foreground = 262626
+    palette = 0=#262626
+    palette = 1=#e8e3d7
+    palette = 2=#e8e3d7
+    palette = 3=#f2d45c
+    palette = 4=#e8e3d7
+    palette = 5=#e8e3d7
+    palette = 6=#e8e3d7
+    palette = 7=#e8e3d7
+    palette = 8=#77736c
+    palette = 9=#e8e3d7
+    palette = 10=#e8e3d7
+    palette = 11=#f2d45c
+    palette = 12=#e8e3d7
+    palette = 13=#e8e3d7
+    palette = 14=#e8e3d7
+    palette = 15=#e8e3d7
+# What a new terminal says first.
+FILE /home/dolly/.config/ghostty/welcome.slop
+    printf '\n  \033[1;33m%s\033[0m on Dolly\n\n' "$(cat /etc/dolly/image)"
+    printf '  \033[90mwm\033[0m        IceWM\n'
+    printf '  \033[90mterminal\033[0m  Ghostty\n'
+    printf '  \033[90mshell\033[0m     Slop\n'
+    printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
+    printf '  \033[90mkeys\033[0m      Super+Enter terminal, Super+D launcher, Super+P packages\n\n'
+    /bin/foreground -i /bin/slop
+
+# The server takes the display, the keyboard and the pointer until it ends
+# (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and
+# this shell's terminal is back.
+FILE /etc/dolly/init.slop
+    export DISPLAY=:0
+    Xsdl :0 -screen 1600x900 -nolock -dumbSched -s 0 &
+    server=$!
+    echo $server > /tmp/.X0-pid
+    tries=0
+    until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
+    icewmbg &
+    icewm 2> /tmp/icewm.log &
+    wait $server
+    printf 'The X server has ended.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
