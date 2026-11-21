@@ -98,8 +98,8 @@ wherever that is: the broker takes the path `/FILE` for it and
 never tells a program the origin, so NetSurf has a scheme for it, fetched by
 the same curl fetcher. `site:/` is the release's landing page;
 its relative links stay in the scheme (`site:/licences/`). The home page is
-`https://www.w3.org/`, the owner's choice among the few well-known sites
-that let another origin read them.
+`https://slopshare.dev/`, Dolly's site, which lets another origin read it:
+its current release's landing page, wherever this release is served from.
 NetSurf spells such an address `site:///…`, as it does `file:///…`. Where
 the site itself redirects a `site:` address (a directory without its slash),
 the broker still reports the path asked for, and relative links resolve
