@@ -430,6 +430,11 @@ EXPORTS TOOL rg
   `amy install` then says what it added (files, bytes and the commands now in
   `/bin` or `/usr/bin`), and `amy files NAME` prints the list; a package not
   installed has none.
+- `amy remove NAME` takes a package a session installed away again: the
+  files of its record that no other installed package records, the
+  directories that leaves empty, the record and the row. A package the
+  image's recipe (`/etc/dolly/Dollyfile`) installs is refused. Nothing records
+  which packages need another, and exported variables stay.
 - Installed files are session files, within the 8 GiB a save holds. Exported
   variables apply when the session is next loaded; the current shell keeps its
   environment ([sessions](sessions.md)).

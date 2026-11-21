@@ -12,6 +12,7 @@
 // needs that the session lacks; elsewhere the engine refuses the row.
 #define _POSIX_C_SOURCE 200809L
 
+#include <dirent.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -42,6 +43,8 @@ static void usage(FILE *stream) {
   fputs("usage: amy list              the site's packages: NAME, installed, description\n"
         "       amy info NAME         its description and INSTALL row\n"
         "       amy install NAME...   install packages; says what each added\n"
+        "       amy remove NAME...    remove packages a session installed: their files that no\n"
+        "                             other installed package records, and their rows\n"
         "       amy files NAME        installed package NAME's files outside /etc/dolly: SIZE PATH\n"
         "       amy installed         the installed rows: NAME PATH SHA256\n"
         "       amy server            the image directory packages come from\n"
@@ -448,6 +451,107 @@ static int install(const Packages *index, const char *name) {
   return install_row(name, package->recipe, package->sha256);
 }
 
+static int by_path(const void *left, const void *right) { return strcmp(*(char *const *)left, *(char *const *)right); }
+
+// The paths the records of installed packages other than NAME hold, sorted;
+// `texts` keeps the records they point into.
+static int other_paths(const char *name, char ***paths, size_t *count, Packages *texts) {
+  DIR *records = opendir(files_dir);
+  if (records == NULL) return -1;
+  int status = 0;
+  for (struct dirent *entry; status == 0 && (entry = readdir(records)) != NULL;) {
+    if (entry->d_name[0] == '.' || strcmp(entry->d_name, name) == 0) continue;
+    char record[sizeof(files_dir) + 256];
+    files_path(record, sizeof(record), entry->d_name);
+    size_t size;
+    char *text = read_file(record, &size);
+    Package *grown = text != NULL ? realloc(texts->items, (texts->count + 1) * sizeof(*grown)) : NULL;
+    if (grown == NULL) { free(text); status = -1; break; }
+    texts->items = grown;
+    texts->items[texts->count++].name = text;
+    for (char *line = text, *next; line != NULL && *line != '\0'; line = next) {
+      next = strchr(line, '\n');
+      if (next != NULL) *next++ = '\0';
+      char *path = strchr(line, ' ');
+      char **more = path != NULL ? realloc(*paths, (*count + 1) * sizeof(*more)) : *paths;
+      if (more == NULL) { status = -1; break; }
+      *paths = more;
+      if (path != NULL) (*paths)[(*count)++] = path + 1;
+    }
+  }
+  closedir(records);
+  if (status == 0 && *count != 0) qsort(*paths, *count, sizeof(**paths), by_path);
+  return status;
+}
+
+// Whether the image's own recipe, which the image keeps, installs NAME.
+static int image_installs(const char *name) {
+  size_t size;
+  char *recipe = read_file("/etc/dolly/Dollyfile", &size), *cursor = NULL;
+  int found = 0;
+  for (char *line = recipe != NULL ? strtok_r(recipe, "\n", &cursor) : NULL; line != NULL && !found; line = strtok_r(NULL, "\n", &cursor)) {
+    char path[4096];
+    found = sscanf(line, "INSTALL %4095s", path) == 1 && strcmp(package_name(path), name) == 0;
+  }
+  free(recipe);
+  return found;
+}
+
+// amy remove NAME: unlinks the files NAME's record lists that no other
+// installed package records, with the directories that leaves empty, then
+// drops the record and the row. A package the image's recipe installs stays.
+// Nothing knows which packages need NAME, and the variables it exported stay.
+static int remove_package(const Packages *installed, const char *name) {
+  if (image_installs(name)) {
+    fprintf(stderr, "amy: %s is part of this image: its recipe installs it\n", name);
+    return -1;
+  }
+  char record[sizeof(files_dir) + 128];
+  files_path(record, sizeof(record), name);
+  size_t size;
+  char *text = strchr(name, '/') == NULL ? read_file(record, &size) : NULL;
+  if (text == NULL) {
+    fprintf(stderr, "amy: %s is not installed\n", name);
+    return -1;
+  }
+  char **kept = NULL;
+  size_t kept_count = 0;
+  Packages texts = {0};
+  int status = other_paths(name, &kept, &kept_count, &texts);
+  unsigned long long files = 0, bytes = 0;
+  for (char *line = text, *next; status == 0 && line != NULL && *line != '\0'; line = next) {
+    next = strchr(line, '\n');
+    if (next != NULL) *next++ = '\0';
+    char *path = strchr(line, ' ');
+    if (path++ == NULL || (kept_count != 0 && bsearch(&path, kept, kept_count, sizeof(*kept), by_path) != NULL)) continue;
+    if (unlink(path) != 0) continue;
+    files++;
+    bytes += strtoull(line, NULL, 10);
+    for (char *slash; (slash = strrchr(path, '/')) != NULL && slash != path;) {
+      *slash = '\0';
+      if (rmdir(path) != 0) break;
+    }
+  }
+  FILE *rows = status == 0 ? fopen(installed_path, "w") : NULL;
+  if (rows == NULL) status = -1;
+  for (size_t index = 0; status == 0 && index < installed->count; ++index) {
+    const Package *row = &installed->items[index];
+    if (strcmp(row->name, name) != 0 && fprintf(rows, "INSTALL %s %s\n", row->recipe, row->sha256) < 0) status = -1;
+  }
+  if (rows != NULL && fclose(rows) != 0) status = -1;
+  if (status == 0 && unlink(record) != 0) status = -1;
+  for (size_t index = 0; index < texts.count; ++index) free(texts.items[index].name);
+  free(texts.items);
+  free(kept);
+  free(text);
+  if (status != 0) {
+    fprintf(stderr, "amy: %s: not removed: %s\n", name, strerror(errno));
+    return -1;
+  }
+  printf("amy: %s removed: %llu files, %llu bytes\n", name, files, bytes);
+  return 0;
+}
+
 // The record the engine left when it installed NAME, here or in the image's
 // build; needs no index.
 static int print_record(const char *name) {
@@ -474,8 +578,9 @@ int main(int argc, char **argv) {
   const int describing = argc == 3 && strcmp(command, "info") == 0;
   const int naming = argc == 3 && strcmp(command, "files") == 0;
   const int installing = argc >= 3 && strcmp(command, "install") == 0;
+  const int removing = argc >= 3 && strcmp(command, "remove") == 0;
   const int serving = (argc == 2 || argc == 3) && strcmp(command, "server") == 0;
-  if (!listing && !recorded && !describing && !naming && !installing && !serving) {
+  if (!listing && !recorded && !describing && !naming && !installing && !removing && !serving) {
     usage(stderr);
     return 2;
   }
@@ -484,6 +589,14 @@ int main(int argc, char **argv) {
   if (naming) return print_record(argv[2]) == 0 ? 0 : 1;
   Packages index = {0}, installed = {0};
   int status = read_installed(&installed);
+  for (int argument = 2; status == 0 && removing && argument < argc; ++argument) {
+    status = remove_package(&installed, argv[argument]);
+    // The next removal reads the record this one wrote.
+    free(installed.items);
+    free(installed.text);
+    installed = (Packages){0};
+    if (status == 0) status = read_installed(&installed);
+  }
   if (status == 0 && recorded) {
     for (size_t position = 0; position < installed.count; ++position) {
       const Package *package = &installed.items[position];
@@ -491,7 +604,7 @@ int main(int argc, char **argv) {
     }
   }
   char index_url[MAX_SERVER_BYTES + 16];
-  if (status == 0 && !recorded && (status = find_server()) == 0) {
+  if (status == 0 && !recorded && !removing && (status = find_server()) == 0) {
     snprintf(index_url, sizeof(index_url), "%samy-index.txt", server);
     status = channel_text(DOLLY_PACKAGES_KIND_INDEX, server, &index, index_url);
     if (status == 0) status = parse_rows(&index, index_url);

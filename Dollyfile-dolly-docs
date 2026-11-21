@@ -13,7 +13,7 @@ SOURCE /docs/gpu.md 97a2983d1e0b380eada17e17201f854e973c88b8de4f5db8a6245b4b230b
 SOURCE /docs/audio.md 973cf72bbe2221a36a94fd6ac99956c1624f39f279f7c190d7d0a63e337ce26c /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db515c619 /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
-SOURCE /docs/dollyfile.md a39544455aa667ba9ba7804aa930f7e882612bb2b44d4c37e593a10e53f96993 /usr/share/doc/dolly/docs/dollyfile.md
+SOURCE /docs/dollyfile.md ed5067474dc424a24702c1fe836fdb2d5aa9c922a12f7c9618d943349975f4da /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/architecture.md 7cd8c5e92c784b60c3ecabf585200ce43a9f31e6553aad162314226bebdfdae8 /usr/share/doc/dolly/docs/architecture.md
 SOURCE /docs/browser-boundary.md e5ba495ef21d3c831d7a5a1e97493c276ea9156519ca53ef1441926b2beb37a9 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/image-build-service.md de733a5e52ee826f6e19a45747ade9aafa8a7778e29690d1465cd56850075d1c /usr/share/doc/dolly/docs/image-build-service.md
