@@ -7,5 +7,5 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # NumPy: its root of python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-python caf80d3cd27594e1ed0bc4bbd8d586359be411b6f5328e5d3fe89c4a6951576f
-COPY /demos/python/Dollyfile-python-data-build 236e593c67b631833132a34dd09a66ad19b7fed5619b7231fa469e33de47008d /opt/python-data/numpy /
+INSTALL /demos/python/Dollyfile-python 18e2fb84c61919981874debafcc60b122c925fece2972a66ea84d098382b0dce
+COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/numpy /

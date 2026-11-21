@@ -11,12 +11,12 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /Dollyfile-system 5eb06684bc61be6a1d9af98b8a740fba55b22ff4216f6cdb117c6ff6583104f0
-INSTALL /Dollyfile-libdolly-sockets 6b09a69a442e3002873b97f13b5ebef36beea3b660a40b55b3a58f8eddf41af0
-INSTALL /demos/rust/Dollyfile-cargo 80ca2a3f9b9e0470ea4b0d48639be86660d8b143b9ed375efeb2accc88d9cf83
+FROM /Dollyfile-system dd4a66c96ed9e15506a752fd4553c5486947dd523a9f3b6c36fbea8f94dcc39c
+INSTALL /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
+INSTALL /demos/rust/Dollyfile-cargo 1241f79a9ca20252e878f20841995e84c91b830fd6bc547676b710bd678cfcb1
 # Cargo fetches a Git dependency with git, whose HTTP helpers are git-http's.
-INSTALL /Dollyfile-git-http fe182caf88022592ea0a2dda7a7e9fd53a31f46d92d2ffa37e97a12782ded615
+INSTALL /Dollyfile-git-http d87473640a0cb6303d2912a6d856ca2a9da3330dde3088b77df1bf51d559bcb5
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 06c7f7e4b4d53f6ef7d342f48293d1e61af6e9a330d4d857b597f26471ce8c07
+INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 
 ENTRY /bin/foreground -i /bin/slop

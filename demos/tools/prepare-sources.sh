@@ -160,7 +160,9 @@ if has_image toybox; then
     "${tool_dir}/generated/tags.h" /tmp/toybox/generated/tags.h \
     "${tool_dir}/LICENSE" /usr/share/licenses/toybox/LICENSE
 fi
-# sbase's tar starts its compressor with posix_spawn instead of fork.
+# sbase's tar starts its compressor with posix_spawn instead of fork, and ends
+# an archive with its two blocks of zeros.
 if has_image tar; then
   copy_static demos/tools/sbase-tar-spawn.patch tools/sbase-tar-spawn.patch
+  copy_static demos/tools/sbase-tar-end-blocks.patch tools/sbase-tar-end-blocks.patch
 fi

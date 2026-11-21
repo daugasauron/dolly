@@ -9,9 +9,9 @@ REQUIRES HOST threads@0
 # a finite node:* surface over Dolly's files, processes and HTTP. The runner
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
-FROM /Dollyfile-system-tools 7dc08859cff6c590c9bf42278822be15b530cc9d18438481449469995c2bf8fe
-INSTALL /demos/javascript/Dollyfile-quickjs e498c5604366d34f2a27f1a6439c851a7316a9bef46b0f2cbc7c2f4c17f4c4f3
-INSTALL /Dollyfile-libdolly-download c4fcb208423787a23dba384fa56a9e7a94680d3fbe8a107e3e59b2237ab6dc16
+FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
+INSTALL /demos/javascript/Dollyfile-quickjs d0a4c17e2448d270dc319e2e5f12e125902a0816c4073b4de3fb999c324dff12
+INSTALL /Dollyfile-libdolly-download a14455140b1b5a3119eb1efdc0f753ca9d9fc83e704de082b293d815fb803790
 
 REQUIRES HEADER libc
 REQUIRES HEADER runtime

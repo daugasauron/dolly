@@ -1216,8 +1216,13 @@ int __syscall_lstat64(const char *path, struct stat *metadata) {
 
 int __syscall_newfstatat(int directory, const char *path,
                          struct stat *metadata, int flags) {
-  const int known = AT_SYMLINK_NOFOLLOW;
+  /* No automounts: AT_NO_AUTOMOUNT is met by doing nothing. */
+  const int known = AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT | AT_EMPTY_PATH;
   if ((flags & ~known) != 0) return -EINVAL;
+  if ((flags & AT_EMPTY_PATH) != 0 && path != NULL && path[0] == '\0') {
+    return directory == AT_FDCWD ? stat_path(AT_FDCWD, ".", metadata, 0)
+                                 : __syscall_fstat64(directory, metadata);
+  }
   return stat_path(directory, path, metadata,
                    (flags & AT_SYMLINK_NOFOLLOW) != 0
                        ? DOLLY_PROCESS_PATH_NOFOLLOW : 0);

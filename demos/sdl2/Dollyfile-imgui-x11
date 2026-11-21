@@ -7,8 +7,8 @@ REQUIRES HOST sockets@0
 # with upstream's X11 video driver in place of Dolly's, so it draws on the
 # server DISPLAY names. ImGui and the example are the imgui package's
 # sources, unchanged.
-FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
-USE /demos/sdl2/Dollyfile-sdl2-x11 c63f179f60c73dfd5da447d8834ab5fbc64c769d9ca44720817ee9c6cfaea7eb
+FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
+USE /demos/sdl2/Dollyfile-sdl2-x11 bcac3b2d526e8517aaa6f76b2649a4c2ba0318058a8837f031085cc4eb2af521
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++

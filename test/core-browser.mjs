@@ -58,6 +58,11 @@ await browserTest("core", { image }, async ({ server, open }) => {
   assert.equal(await submit(`mkdir /tmp/core-tar; curl -fsS ${server.origin}/fixture/root.tar -o /tmp/core.tar && tar -xf /tmp/core.tar -C /tmp/core-tar && test "$(cat /tmp/core-tar/dated/file)" = 'root preserved' && ` +
     // Members get their recorded times, a directory after the file created in it.
     `test "$(stat -c %Y /tmp/core-tar/dated/file)" = 1200000000 && test "$(stat -c %Y /tmp/core-tar/dated)" = 1000000000 && rm -rf /tmp/core-tar /tmp/core.tar`), 0);
+  // An archive may end after a member, without its two blocks of zeros; one cut inside a member or a header is refused.
+  assert.equal(await submit(`mkdir /tmp/core-tar; curl -fsS ${server.origin}/fixture/root.tar -o /tmp/core.tar && dd if=/tmp/core.tar of=/tmp/core-ended.tar bs=512 count=4 && ` +
+    `tar -xf /tmp/core-ended.tar -C /tmp/core-tar && test "$(cat /tmp/core-tar/dated/file)" = "root preserved" && read=0; for cut in 5 7; do ` +
+    `dd if=/tmp/core.tar of=/tmp/core-cut.tar bs=256 count=$cut; tar -xf /tmp/core-cut.tar -C /tmp/core-tar 2> /dev/null && read=1; done; ` +
+    `rm -rf /tmp/core-tar /tmp/core.tar /tmp/core-ended.tar /tmp/core-cut.tar; test $read = 0`), 0);
   // A file that is no tar archive is refused; gzip data, short or not, is refused with
   // the command that reads it here, and a file that is neither gets no such command.
   const reads = file => `gzip -dc ${file} | tar -xf -`;
