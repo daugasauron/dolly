@@ -1,0 +1,222 @@
+diff --git a/build/config/BUILDCONFIG.gn b/build/config/BUILDCONFIG.gn
+index 179b9b7..2c69da2 100644
+--- a/build/config/BUILDCONFIG.gn
++++ b/build/config/BUILDCONFIG.gn
+@@ -251,6 +251,8 @@ if (host_toolchain == "") {
+     host_toolchain = "//build/toolchain/aix:$host_cpu"
+   } else if (host_os == "zos") {
+     host_toolchain = "//build/toolchain/zos:$host_cpu"
++  } else if (host_os == "dolly") {
++    host_toolchain = "//build/toolchain/dolly:$host_cpu"
+   } else {
+     assert(false, "Unsupported host_os: $host_os")
+   }
+@@ -295,6 +297,8 @@ if (target_os == "android") {
+   _default_toolchain = "//build/toolchain/aix:$target_cpu"
+ } else if (target_os == "zos") {
+   _default_toolchain = "//build/toolchain/zos:$target_cpu"
++} else if (target_os == "dolly") {
++  _default_toolchain = "//build/toolchain/dolly:$target_cpu"
+ } else if (target_os == "emscripten") {
+   # Because it's too hard to remove all targets from //BUILD.gn that do not work
+   # with it.
+diff --git a/build/config/clang/BUILD.gn b/build/config/clang/BUILD.gn
+index f81d22c..a12db92 100644
+--- a/build/config/clang/BUILD.gn
++++ b/build/config/clang/BUILD.gn
+@@ -178,7 +178,8 @@ group("llvm-symbolizer_data") {
+ }
+ 
+ template("clang_lib") {
+-  if (!defined(invoker.libname) || is_wasm) {
++  if (!defined(invoker.libname) || is_wasm || current_os == "dolly") {
++    # The drivers of Emscripten and of Dolly link their own runtime.
+     not_needed(invoker, "*")
+ 
+     config(target_name) {
+diff --git a/build/config/compiler/BUILD.gn b/build/config/compiler/BUILD.gn
+index c267546..2f8fa51 100644
+--- a/build/config/compiler/BUILD.gn
++++ b/build/config/compiler/BUILD.gn
+@@ -367,6 +367,8 @@ config("compiler") {
+     configs += [ "//build/config/aix:compiler" ]
+   } else if (current_os == "zos") {
+     configs += [ "//build/config/zos:compiler" ]
++  } else if (current_os == "dolly") {
++    configs += [ "//build/config/dolly:compiler" ]
+   }
+ 
+   configs += [
+@@ -397,7 +399,7 @@ config("compiler") {
+   # compiling constexpr code when this is defined, so only enable it if
+   # using_clang. See: https://gcc.gnu.org/PR97913
+   # TODO(mpdenton): remove is_clang once GCC bug is fixed.
+-  if (!is_ubsan && is_clang) {
++  if (!is_ubsan && is_clang && current_os != "dolly") {
+     cflags += [ "-fno-delete-null-pointer-checks" ]
+   }
+ 
+@@ -415,7 +417,7 @@ config("compiler") {
+   # Don't emit the GCC version ident directives, they just end up in the
+   # .comment section or debug info taking up binary size, and makes comparing
+   # .o files built with different compiler versions harder.
+-  if (!is_win || is_clang) {
++  if ((!is_win || is_clang) && current_os != "dolly") {
+     cflags += [ "-fno-ident" ]
+   }
+ 
+@@ -591,7 +593,9 @@ config("compiler") {
+ 
+   # Clang-specific compiler flags setup.
+   # ------------------------------------
+-  if (is_clang) {
++  # Dolly's driver is Clang's behind a list of the options it takes, which
++  # has none of these.
++  if (is_clang && current_os != "dolly") {
+     # Flags for diagnostics.
+     cflags += [ "-fcolor-diagnostics" ]
+     if (!is_wasm) {
+@@ -623,7 +627,7 @@ config("compiler") {
+     }
+   }
+ 
+-  if (is_clang) {
++  if (is_clang && current_os != "dolly") {
+     cflags += [ "-fcrash-diagnostics-dir=" + clang_diagnostic_dir ]
+     if (save_reproducers_on_lld_crash && use_lld) {
+       ldflags += [
+@@ -1454,7 +1458,7 @@ config("compiler_deterministic") {
+   # Tells the compiler not to use absolute paths when passing the default
+   # paths to the tools it invokes. We don't want this because we don't
+   # really need it and it can mess up the RBE cache entries.
+-  if (is_clang) {
++  if (is_clang && current_os != "dolly") {
+     cflags += [ "-no-canonical-prefixes" ]
+ 
+     # Same for links: Let the compiler driver invoke the linker
+@@ -2353,7 +2357,8 @@ config("noshadowing") {
+ config("rtti") {
+   if (is_win) {
+     cflags_cc = [ "/GR" ]
+-  } else {
++  } else if (current_os != "dolly") {
++    # Dolly's driver has -fno-rtti and no word for the default.
+     cflags_cc = [ "-frtti" ]
+   }
+ }
+@@ -2593,7 +2598,7 @@ if (is_win) {
+       "-fdata-sections",
+       "-ffunction-sections",
+     ]
+-    if (is_clang) {
++    if (is_clang && current_os != "dolly") {
+       # We don't care about unique section names, this makes object files a bit
+       # smaller.
+       common_optimize_on_cflags += [ "-fno-unique-section-names" ]
+diff --git a/build/config/dolly/BUILD.gn b/build/config/dolly/BUILD.gn
+new file mode 100644
+index 0000000..79b6ddf
+--- /dev/null
++++ b/build/config/dolly/BUILD.gn
+@@ -0,0 +1,11 @@
++# Copyright 2026 The Chromium Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++# This is included by reference in the //build/config/compiler config that
++# is applied to all targets. It is here to separate out the logic.
++
++config("compiler") {
++  # A Dolly program has threads when its link asks for the thread runtime.
++  ldflags = [ "-pthread" ]
++}
+diff --git a/build/config/sanitizers/sanitizers.gni b/build/config/sanitizers/sanitizers.gni
+index fd208b7..f9e1a02 100644
+--- a/build/config/sanitizers/sanitizers.gni
++++ b/build/config/sanitizers/sanitizers.gni
+@@ -526,7 +526,7 @@ template("ubsan_hardening") {
+     # *   the build is not for Wasm, which doesn't recognize any of
+     #     these sanitizer flags (see https://crrev.com/c/7911761), and
+     # *   the build is Clang, which provides the UBSan instrumentation.
+-    _condition = !is_ubsan && !is_wasm && is_clang
++    _condition = !is_ubsan && !is_wasm && is_clang && current_os != "dolly"
+     if (defined(invoker.condition)) {
+       _condition = invoker.condition && _condition
+     }
+diff --git a/build/toolchain/dolly/BUILD.gn b/build/toolchain/dolly/BUILD.gn
+new file mode 100644
+index 0000000..6fea98d
+--- /dev/null
++++ b/build/toolchain/dolly/BUILD.gn
+@@ -0,0 +1,32 @@
++# Copyright 2026 The Chromium Authors
++# Use of this source code is governed by a BSD-style license that can be
++# found in the LICENSE file.
++
++import("//build/toolchain/gcc_toolchain.gni")
++
++# Dolly: a POSIX-like system for wasm64 whose compiler driver is on PATH.
++# It builds for itself only, so this is both the host and the target toolchain.
++gcc_toolchain("wasm64") {
++  cc = "cc"
++  cxx = "c++"
++  ar = "ar"
++  nm = "nm"
++  readelf = "readelf"
++  ld = cxx
++
++  toolchain_args = {
++    current_cpu = "wasm64"
++    current_os = "dolly"
++    is_clang = true
++    use_remoteexec = false
++    use_debug_fission = false
++    clang_use_chrome_plugins = false
++    is_component_build = false
++    use_clang_profiling = false
++    use_clang_coverage = false
++
++    # The system's libc++ is the one its programs link.
++    use_custom_libcxx = false
++    use_custom_libcxx_for_host = false
++  }
++}
+diff --git a/build/toolchain/gcc_toolchain.gni b/build/toolchain/gcc_toolchain.gni
+index 482f7c9..e2689fc 100644
+--- a/build/toolchain/gcc_toolchain.gni
++++ b/build/toolchain/gcc_toolchain.gni
+@@ -327,7 +327,7 @@ template("single_gcc_toolchain") {
+ 
+     # -fmodule-name is not supported by gcc.
+     module_name_flag = ""
+-    if (is_clang) {
++    if (is_clang && current_os != "dolly") {
+       module_name_flag = " -fmodule-name=\"{{cc_module_name}}_Private\""
+     }
+ 
+@@ -399,6 +399,11 @@ template("single_gcc_toolchain") {
+         # AIX does not support either -D (deterministic output) or response
+         # files.
+         command = "$ar -X64 {{arflags}} -r -c {{output}} {{inputs}}"
++      } else if (current_os == "dolly") {
++        # Dolly's ar takes the operation as one word and writes whole archives.
++        rspfile = "{{output}}.rsp"
++        rspfile_content = "{{inputs}}"
++        command = "$ar rcs {{output}} @\"$rspfile\""
+       } else {
+         rspfile = "{{output}}.rsp"
+         rspfile_content = "{{inputs}}"
+diff --git a/build/toolchain/toolchain.gni b/build/toolchain/toolchain.gni
+index 9aafac8..14aeb03 100644
+--- a/build/toolchain/toolchain.gni
++++ b/build/toolchain/toolchain.gni
+@@ -64,7 +64,8 @@ if (host_os == "mac") {
+   host_shlib_extension = ".dylib"
+ } else if (host_os == "win") {
+   host_shlib_extension = ".dll"
+-} else if (host_os == "linux" || host_os == "aix" || host_os == "zos") {
++} else if (host_os == "linux" || host_os == "aix" || host_os == "zos" ||
++           host_os == "dolly") {
+   host_shlib_extension = ".so"
+ } else {
+   assert(false, "Host platform not supported")

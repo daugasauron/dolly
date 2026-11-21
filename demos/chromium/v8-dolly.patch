@@ -1,0 +1,555 @@
+diff --git a/v8/BUILD.gn b/v8/BUILD.gn
+index d0531ca..7808428 100644
+--- a/v8/BUILD.gn
++++ b/v8/BUILD.gn
+@@ -1742,6 +1742,14 @@ config("toolchain") {
+   cflags = []
+   ldflags = []
+ 
++  if (current_os == "dolly" && v8_current_cpu != current_cpu) {
++    # A simulator calls every C++ function of the runtime through one function
++    # type. WebAssembly traps on a call through another type than the
++    # function's own, so Dolly's linker makes the program's indirect calls
++    # agree (Binaryen's --fpcast-emu).
++    ldflags += [ "--dolly-cast-emulation" ]
++  }
++
+   if (v8_current_cpu == "arm") {
+     defines += [
+       "V8_TARGET_ARCH_ARM",
+@@ -3252,7 +3260,9 @@ template("run_mksnapshot") {
+ 
+     data = []
+ 
+-    if (current_os != "zos") {
++    if (current_os == "dolly") {
++      ext = "c"
++    } else if (current_os != "zos") {
+       ext = "S"
+     } else {
+       ext = "s"
+@@ -3744,7 +3754,10 @@ v8_source_set("v8_snapshot") {
+     deps += [ ":asm_to_inline_asm_default" ]
+     sources += [ "$target_gen_dir/embedded.cc" ]
+   } else {
+-    if (current_os != "zos") {
++    if (current_os == "dolly") {
++      # Written as C: see platform-embedded-file-writer-dolly.h.
++      sources += [ "$target_gen_dir/embedded.c" ]
++    } else if (current_os != "zos") {
+       sources += [ "$target_gen_dir/embedded.S" ]
+     } else {
+       sources += [ "$target_gen_dir/embedded.s" ]
+@@ -7969,6 +7982,11 @@ v8_component("v8_libbase") {
+     configs += [ "//build/config/compiler:no_exit_time_destructors" ]
+ 
+     data_deps += [ "//build/win:runtime_libs" ]
++  } else if (current_os == "dolly") {
++    sources += [
++      "src/base/debug/stack_trace_posix.cc",
++      "src/base/platform/platform-dolly.cc",
++    ]
+   } else if (current_os == "zos") {
+     sources += [
+       "src/base/debug/stack_trace_zos.cc",
+@@ -8213,6 +8231,8 @@ v8_source_set("v8_heap_base") {
+     sources += [ "src/heap/base/asm/loong64/push_registers_asm.cc" ]
+   } else if (current_cpu == "riscv64" || current_cpu == "riscv32") {
+     sources += [ "src/heap/base/asm/riscv/push_registers_asm.cc" ]
++  } else if (current_cpu == "wasm64") {
++    sources += [ "src/heap/base/asm/wasm64/push_registers.cc" ]
+   }
+ 
+   configs = [ ":internal_config" ]
+@@ -8564,6 +8584,8 @@ if (current_toolchain == v8_snapshot_toolchain) {
+       "src/snapshot/embedded/platform-embedded-file-writer-aix.h",
+       "src/snapshot/embedded/platform-embedded-file-writer-base.cc",
+       "src/snapshot/embedded/platform-embedded-file-writer-base.h",
++      "src/snapshot/embedded/platform-embedded-file-writer-dolly.cc",
++      "src/snapshot/embedded/platform-embedded-file-writer-dolly.h",
+       "src/snapshot/embedded/platform-embedded-file-writer-generic.cc",
+       "src/snapshot/embedded/platform-embedded-file-writer-generic.h",
+       "src/snapshot/embedded/platform-embedded-file-writer-mac.cc",
+diff --git a/v8/include/v8config.h b/v8/include/v8config.h
+index b7aeead..b9b291d 100644
+--- a/v8/include/v8config.h
++++ b/v8/include/v8config.h
+@@ -95,6 +95,7 @@ path. Add it with -I<path> to the command line
+ //  V8_OS_AIX           - AIX
+ //  V8_OS_WIN           - Microsoft Windows
+ //  V8_OS_ZOS           - z/OS
++//  V8_OS_DOLLY         - Dolly
+ 
+ #if defined(__ANDROID__)
+ # define V8_OS_ANDROID 1
+@@ -183,6 +184,11 @@ path. Add it with -I<path> to the command line
+ # define V8_OS_POSIX 1
+ # define V8_OS_ZOS 1
+ # define V8_OS_STRING "zos"
++
++#elif defined(__dolly__)
++# define V8_OS_DOLLY 1
++# define V8_OS_POSIX 1
++# define V8_OS_STRING "dolly"
+ #endif
+ 
+ // -----------------------------------------------------------------------------
+@@ -923,6 +929,11 @@ V8 shared library set USING_V8_SHARED.
+ #else
+ #error "Cannot detect Riscv's bitwidth"
+ #endif
++#elif defined(__wasm64__)
++// WebAssembly with 64-bit pointers. V8 generates no code for it: it is a host
++// for the simulator of a target architecture only.
++#define V8_HOST_ARCH_WASM64 1
++#define V8_HOST_ARCH_64_BIT 1
+ #else
+ #error "Host architecture was not detected as supported by v8"
+ #endif
+@@ -1010,8 +1021,9 @@ V8 shared library set USING_V8_SHARED.
+ #if (V8_TARGET_ARCH_ARM && !(V8_HOST_ARCH_IA32 || V8_HOST_ARCH_ARM))
+ #error Target architecture arm is only supported on arm and ia32 host
+ #endif
+-#if (V8_TARGET_ARCH_ARM64 && !(V8_HOST_ARCH_X64 || V8_HOST_ARCH_ARM64))
+-#error Target architecture arm64 is only supported on arm64 and x64 host
++#if (V8_TARGET_ARCH_ARM64 && \
++     !(V8_HOST_ARCH_X64 || V8_HOST_ARCH_ARM64 || V8_HOST_ARCH_WASM64))
++#error Target architecture arm64 is only supported on arm64, x64 and wasm64 host
+ #endif
+ #if (V8_TARGET_ARCH_MIPS64 && !(V8_HOST_ARCH_X64 || V8_HOST_ARCH_MIPS64))
+ #error Target architecture mips64 is only supported on mips64 and x64 host
+diff --git a/v8/src/base/platform/platform-dolly.cc b/v8/src/base/platform/platform-dolly.cc
+new file mode 100644
+index 0000000..ec86dd8
+--- /dev/null
++++ b/v8/src/base/platform/platform-dolly.cc
+@@ -0,0 +1,141 @@
++// Copyright 2026 the V8 project authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Platform-specific code for Dolly goes here. For the POSIX-compatible
++// parts, the implementation is in platform-posix.cc.
++//
++// A Dolly process is one WebAssembly memory: it has no page tables, so pages
++// are blocks of the heap, zeroed where POSIX would hand out fresh pages. A
++// range has no protection, and part of a block cannot be given back before
++// the rest. Nothing here runs machine code: V8 generates none for this host,
++// which only ever simulates its target, so memory that V8 marks executable
++// holds the simulator's input and is granted as memory that is read.
++
++#include <stdlib.h>
++#include <string.h>
++
++#include "src/base/logging.h"
++#include "src/base/platform/platform-posix-time.h"
++#include "src/base/platform/platform-posix.h"
++#include "src/base/platform/platform.h"
++
++namespace v8 {
++namespace base {
++
++TimezoneCache* OS::CreateTimezoneCache() {
++  return new PosixDefaultTimezoneCache();
++}
++
++std::vector<OS::SharedLibraryAddress> OS::GetSharedLibraryAddresses() {
++  return {};
++}
++
++void OS::SignalCodeMovingGC() {}
++
++void OS::AdjustSchedulingParams() {}
++
++std::optional<OS::MemoryRange> OS::GetFirstFreeMemoryRangeWithin(
++    OS::Address boundary_start, OS::Address boundary_end, size_t minimum_size,
++    size_t alignment) {
++  return std::nullopt;
++}
++
++// static
++void* OS::Allocate(void* hint, size_t size, size_t alignment,
++                   MemoryPermission access,
++                   std::optional<SharedMemoryHandle> handle) {
++  DCHECK_EQ(0, size % AllocatePageSize());
++  DCHECK_EQ(0, alignment % AllocatePageSize());
++  if (handle.has_value()) return nullptr;
++  void* result = nullptr;
++  if (posix_memalign(&result, alignment, size) != 0) return nullptr;
++  memset(result, 0, size);
++  return result;
++}
++
++// static
++void* OS::AllocateShared(size_t size, MemoryPermission access) {
++  return nullptr;
++}
++
++// static
++void* OS::AllocateShared(void* hint, size_t size, MemoryPermission access,
++                         SharedMemoryHandle handle, uint64_t offset) {
++  return nullptr;
++}
++
++// static
++void OS::Free(void* address, size_t size) { free(address); }
++
++// static
++void OS::FreeShared(void* address, size_t size) { UNREACHABLE(); }
++
++// static
++void OS::Release(void* address, size_t size) {
++  // The tail of a block stays with the block until OS::Free.
++}
++
++// static
++bool OS::SetPermissions(void* address, size_t size, MemoryPermission access) {
++  return true;
++}
++
++// static
++void OS::SetDataReadOnly(void* address, size_t size) {}
++
++// static
++bool OS::SetMemoryRegionName(const void* address, size_t size,
++                             const char* name) {
++  return false;
++}
++
++// static
++bool OS::RecommitPages(void* address, size_t size, MemoryPermission access) {
++  return SetPermissions(address, size, access);
++}
++
++// static
++bool OS::DiscardSystemPages(void* address, size_t size) { return true; }
++
++// static
++bool OS::DecommitPages(void* address, size_t size) {
++  // Decommitted pages read as zero when they are next used.
++  memset(address, 0, size);
++  return true;
++}
++
++// static
++bool OS::SealPages(void* address, size_t size) { return false; }
++
++// static
++bool OS::CanReserveAddressSpace() { return false; }
++
++// static
++std::optional<AddressSpaceReservation> OS::CreateAddressSpaceReservation(
++    void* hint, size_t size, size_t alignment, MemoryPermission max_permission,
++    std::optional<SharedMemoryHandle> handle) {
++  return {};
++}
++
++// static
++void OS::FreeAddressSpaceReservation(AddressSpaceReservation reservation) {
++  UNREACHABLE();
++}
++
++// static
++std::optional<SharedMemoryHandle> OS::CreateSharedMemoryHandleForTesting(
++    size_t size) {
++  return std::nullopt;
++}
++
++// static
++void OS::DestroySharedMemoryHandle(SharedMemoryHandle handle) {
++  UNREACHABLE();
++}
++
++// static
++bool OS::HasLazyCommits() { return false; }
++
++}  // namespace base
++}  // namespace v8
+diff --git a/v8/src/base/platform/platform-posix.cc b/v8/src/base/platform/platform-posix.cc
+index f8c5b3e..0ee7d27 100644
+--- a/v8/src/base/platform/platform-posix.cc
++++ b/v8/src/base/platform/platform-posix.cc
+@@ -470,7 +470,8 @@ void* OS::GetRandomMmapAddr() {
+ }
+ 
+ // TODO(bbudge) Move Cygwin and Fuchsia stuff into platform-specific files.
+-#if !V8_OS_CYGWIN && !V8_OS_FUCHSIA
++// Cygwin, Fuchsia and Dolly have their own memory functions.
++#if !V8_OS_CYGWIN && !V8_OS_FUCHSIA && !V8_OS_DOLLY
+ #if !V8_OS_ZOS
+ // static
+ void* OS::Allocate(void* hint, size_t size, size_t alignment,
+@@ -791,7 +792,7 @@ bool OS::HasLazyCommits() {
+ #endif
+ }
+ #endif  // !V8_OS_ZOS
+-#endif  // !V8_OS_CYGWIN && !V8_OS_FUCHSIA
++#endif  // !V8_OS_CYGWIN && !V8_OS_FUCHSIA && !V8_OS_DOLLY
+ 
+ const char* OS::GetGCFakeMMapFile() {
+   return g_gc_fake_mmap;
+@@ -846,6 +847,8 @@ void OS::DebugBreak() {
+   asm("ebreak");
+ #elif V8_HOST_ARCH_RISCV32
+   asm("ebreak");
++#elif V8_HOST_ARCH_WASM64
++  __builtin_debugtrap();
+ #else
+ #error Unsupported host architecture.
+ #endif
+@@ -938,7 +941,7 @@ int OS::GetCurrentThreadIdInternal() {
+   return static_cast<int>(thread_self());
+ #elif V8_OS_FUCHSIA
+   return static_cast<int>(zx_thread_self());
+-#elif V8_OS_SOLARIS
++#elif V8_OS_SOLARIS || V8_OS_DOLLY
+   return static_cast<int>(pthread_self());
+ #elif V8_OS_ZOS
+   return __tcbtid();
+diff --git a/v8/src/execution/arm64/simulator-arm64.cc b/v8/src/execution/arm64/simulator-arm64.cc
+index 955522f..8353f0c 100644
+--- a/v8/src/execution/arm64/simulator-arm64.cc
++++ b/v8/src/execution/arm64/simulator-arm64.cc
+@@ -506,7 +506,7 @@ void Simulator::RunFrom(Instruction* start) {
+ // uses the ObjectPair structure.
+ // The simulator assumes all runtime calls return two 64-bits values. If they
+ // don't, register x1 is clobbered. This is fine because x1 is caller-saved.
+-#if defined(V8_OS_WIN)
++#if defined(V8_OS_WIN) || defined(V8_HOST_ARCH_WASM64)
+ using SimulatorRuntimeCall_ReturnPtr = int64_t (*)(
+     int64_t arg0, int64_t arg1, int64_t arg2, int64_t arg3, int64_t arg4,
+     int64_t arg5, int64_t arg6, int64_t arg7, int64_t arg8, int64_t arg9,
+@@ -789,12 +789,13 @@ void Simulator::DoRuntimeCall(Instruction* instr) {
+       UNREACHABLE();
+ 
+     case ExternalReference::BUILTIN_CALL:
+-#if defined(V8_OS_WIN)
++#if defined(V8_OS_WIN) || defined(V8_HOST_ARCH_WASM64)
+     {
+       // Object f(v8::internal::Arguments).
+       TraceSim("Type: BUILTIN_CALL\n");
+ 
+-      // When this simulator runs on Windows x64 host, function with ObjectPair
++      // When this simulator runs on Windows x64 host or on a WebAssembly host,
++      // function with ObjectPair
+       // return type accepts an implicit pointer to caller allocated memory for
+       // ObjectPair as return value. This diverges the calling convention from
+       // function which returns primitive type, so function returns ObjectPair
+diff --git a/v8/src/heap/base/asm/wasm64/push_registers.cc b/v8/src/heap/base/asm/wasm64/push_registers.cc
+new file mode 100644
+index 0000000..4c3e2a3
+--- /dev/null
++++ b/v8/src/heap/base/asm/wasm64/push_registers.cc
+@@ -0,0 +1,16 @@
++// Copyright 2026 the V8 project authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// WebAssembly has no registers to push, and its locals are not in memory at
++// all: a conservative scan of the stack sees what the compiler placed in
++// linear memory and nothing else. The callback gets this frame's address
++// there as the end of the stack.
++
++#include "src/heap/base/stack.h"
++
++extern "C" void PushAllRegistersAndIterateStack(
++    heap::base::Stack* stack, void* argument,
++    heap::base::Stack::IterateStackCallback callback) {
++  callback(stack, argument, __builtin_frame_address(0));
++}
+diff --git a/v8/src/snapshot/embedded/platform-embedded-file-writer-base.cc b/v8/src/snapshot/embedded/platform-embedded-file-writer-base.cc
+index d0e0d04..7b0478e 100644
+--- a/v8/src/snapshot/embedded/platform-embedded-file-writer-base.cc
++++ b/v8/src/snapshot/embedded/platform-embedded-file-writer-base.cc
+@@ -8,6 +8,7 @@
+ 
+ #include "src/common/globals.h"
+ #include "src/snapshot/embedded/platform-embedded-file-writer-aix.h"
++#include "src/snapshot/embedded/platform-embedded-file-writer-dolly.h"
+ #include "src/snapshot/embedded/platform-embedded-file-writer-generic.h"
+ #include "src/snapshot/embedded/platform-embedded-file-writer-mac.h"
+ #include "src/snapshot/embedded/platform-embedded-file-writer-win.h"
+@@ -122,6 +123,8 @@ EmbeddedTargetOs DefaultEmbeddedTargetOs() {
+   return EmbeddedTargetOs::kWin;
+ #elif defined(V8_OS_ZOS)
+   return EmbeddedTargetOs::kZOS;
++#elif defined(V8_OS_DOLLY)
++  return EmbeddedTargetOs::kDolly;
+ #else
+   return EmbeddedTargetOs::kGeneric;
+ #endif
+@@ -150,6 +153,8 @@ EmbeddedTargetOs ToEmbeddedTargetOs(const char* s) {
+     return EmbeddedTargetOs::kStarboard;
+   } else if (string == "zos") {
+     return EmbeddedTargetOs::kZOS;
++  } else if (string == "dolly") {
++    return EmbeddedTargetOs::kDolly;
+   } else {
+     return EmbeddedTargetOs::kGeneric;
+   }
+@@ -195,6 +200,9 @@ std::unique_ptr<PlatformEmbeddedFileWriterBase> NewPlatformEmbeddedFileWriter(
+   } else if (embedded_target_os == EmbeddedTargetOs::kZOS) {
+     return std::make_unique<PlatformEmbeddedFileWriterZOS>(embedded_target_arch,
+                                                            embedded_target_os);
++  } else if (embedded_target_os == EmbeddedTargetOs::kDolly) {
++    return std::make_unique<PlatformEmbeddedFileWriterDolly>(
++        embedded_target_arch, embedded_target_os);
+   } else {
+     return std::make_unique<PlatformEmbeddedFileWriterGeneric>(
+         embedded_target_arch, embedded_target_os);
+diff --git a/v8/src/snapshot/embedded/platform-embedded-file-writer-base.h b/v8/src/snapshot/embedded/platform-embedded-file-writer-base.h
+index 7291bbc..5832bad 100644
+--- a/v8/src/snapshot/embedded/platform-embedded-file-writer-base.h
++++ b/v8/src/snapshot/embedded/platform-embedded-file-writer-base.h
+@@ -37,6 +37,7 @@ enum class EmbeddedTargetOs {
+   kWin,
+   kStarboard,
+   kZOS,
++  kDolly,
+   kGeneric,  // Everything not covered above falls in here.
+ };
+ 
+diff --git a/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.cc b/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.cc
+new file mode 100644
+index 0000000..4f0cf73
+--- /dev/null
++++ b/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.cc
+@@ -0,0 +1,67 @@
++// Copyright 2026 the V8 project authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#include "src/snapshot/embedded/platform-embedded-file-writer-dolly.h"
++
++#include "src/common/globals.h"
++
++namespace v8 {
++namespace internal {
++
++void PlatformEmbeddedFileWriterDolly::AlignToCodeAlignment() {
++  alignment_ = static_cast<int>(kCodeAlignment);
++}
++
++void PlatformEmbeddedFileWriterDolly::AlignToDataAlignment() {
++  alignment_ = 8;
++}
++
++void PlatformEmbeddedFileWriterDolly::EndArray() {
++  if (in_array_) fprintf(fp_, "};\n");
++  in_array_ = false;
++}
++
++void PlatformEmbeddedFileWriterDolly::DeclareUint32(const char* name,
++                                                    uint32_t value) {
++  EndArray();
++  fprintf(fp_, "const unsigned int %s = %u;\n", name, value);
++}
++
++void PlatformEmbeddedFileWriterDolly::DeclareSymbolGlobal(const char* name) {
++  global_ = name;
++}
++
++// A global label begins one of the blob's arrays; the labels of the builtins
++// inside it have no place in an array and are left out.
++void PlatformEmbeddedFileWriterDolly::DeclareLabel(const char* name) {
++  if (global_ != name) return;
++  EndArray();
++  fprintf(fp_, "const unsigned char %s[] __attribute__((aligned(%d))) = {\n",
++          name, alignment_);
++  in_array_ = true;
++  array_has_bytes_ = false;
++}
++
++void PlatformEmbeddedFileWriterDolly::Comment(const char* string) {
++  fprintf(fp_, "// %s\n", string);
++}
++
++void PlatformEmbeddedFileWriterDolly::FileEpilogue() { EndArray(); }
++
++// Begins a line of bytes; the writer puts commas between a line's bytes only.
++int PlatformEmbeddedFileWriterDolly::IndentedDataDirective(
++    DataDirective directive) {
++  DCHECK_EQ(directive, kByte);
++  DCHECK(in_array_);
++  const char* separator = array_has_bytes_ ? " ," : "  ";
++  array_has_bytes_ = true;
++  return fprintf(fp_, "%s", separator);
++}
++
++int PlatformEmbeddedFileWriterDolly::WriteByteChunk(const uint8_t* data) {
++  return HexLiteral(*data);
++}
++
++}  // namespace internal
++}  // namespace v8
+diff --git a/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.h b/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.h
+new file mode 100644
+index 0000000..ed1bac4
+--- /dev/null
++++ b/v8/src/snapshot/embedded/platform-embedded-file-writer-dolly.h
+@@ -0,0 +1,65 @@
++// Copyright 2026 the V8 project authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef V8_SNAPSHOT_EMBEDDED_PLATFORM_EMBEDDED_FILE_WRITER_DOLLY_H_
++#define V8_SNAPSHOT_EMBEDDED_PLATFORM_EMBEDDED_FILE_WRITER_DOLLY_H_
++
++#include <string>
++
++#include "src/base/macros.h"
++#include "src/snapshot/embedded/platform-embedded-file-writer-base.h"
++
++namespace v8 {
++namespace internal {
++
++// Dolly's programs are WebAssembly, whose code section holds no bytes of
++// another machine, and its compiler has no assembler. The embedded blob is
++// what a simulator reads, so it is written as C: each of the blob's two
++// symbols an array of bytes, each size a constant.
++class PlatformEmbeddedFileWriterDolly : public PlatformEmbeddedFileWriterBase {
++ public:
++  PlatformEmbeddedFileWriterDolly(EmbeddedTargetArch target_arch,
++                                  EmbeddedTargetOs target_os) {
++    USE(target_arch);
++    DCHECK_EQ(target_os, EmbeddedTargetOs::kDolly);
++  }
++
++  void SectionText() override {}
++  void SectionRoData() override {}
++
++  void AlignToCodeAlignment() override;
++  void AlignToDataAlignment() override;
++
++  void DeclareUint32(const char* name, uint32_t value) override;
++  void DeclareSymbolGlobal(const char* name) override;
++  void DeclareLabel(const char* name) override;
++
++  void SourceInfo(int fileid, const char* filename, int line) override {}
++  void DeclareFunctionBegin(const char* name, uint32_t size) override {}
++  void DeclareFunctionEnd(const char* name) override {}
++
++  void Comment(const char* string) override;
++
++  void FilePrologue() override {}
++  void DeclareExternalFilename(int fileid, const char* filename) override {}
++  void FileEpilogue() override;
++
++  int IndentedDataDirective(DataDirective directive) override;
++
++  DataDirective ByteChunkDataDirective() const override { return kByte; }
++  int WriteByteChunk(const uint8_t* data) override;
++
++ private:
++  void EndArray();
++
++  std::string global_;
++  int alignment_ = 1;
++  bool in_array_ = false;
++  bool array_has_bytes_ = false;
++};
++
++}  // namespace internal
++}  // namespace v8
++
++#endif  // V8_SNAPSHOT_EMBEDDED_PLATFORM_EMBEDDED_FILE_WRITER_DOLLY_H_

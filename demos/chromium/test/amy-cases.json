@@ -1,0 +1,49 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-chromium",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "GN installed alone into a default session, with the Python its project's script needs: it generates Ninja files, running the script on the way, and Ninja builds the program.",
+      "script": "amy install gn python",
+      "status": 0
+    },
+    {
+      "script": "printf '%s\\n' 'buildconfig = \"//BUILDCONFIG.gn\"' 'script_executable = \"python\"' > .gn && printf '%s\\n' 'set_default_toolchain(\"//:dolly\")' > BUILDCONFIG.gn && printf '%s\\n' 'toolchain(\"dolly\") {' '  tool(\"cc\") {' '    command = \"cc {{defines}} -c {{source}} -o {{output}}\"' '    outputs = [ \"{{source_out_dir}}/{{source_name_part}}.o\" ]' '  }' '  tool(\"link\") {' '    command = \"cc {{inputs}} -o {{output}}\"' '    outputs = [ \"{{root_out_dir}}/{{target_output_name}}\" ]' '  }' '  tool(\"stamp\") {' '    command = \"touch {{output}}\"' '  }' '}' 'greeting = exec_script(\"greeting.py\", [ host_os, host_cpu ], \"trim string\")' 'executable(\"hello\") {' '  sources = [ \"hello.c\" ]' '  defines = [ \"GREETING=\\\"$greeting\\\"\" ]' '}' > BUILD.gn && printf '%s\\n' 'import sys' 'print(\"gn-on-\" + \"-\".join(sys.argv[1:]))' > greeting.py && printf '%s\\n' '#include <stdio.h>' 'int main(void) { puts(GREETING); return 0; }' > hello.c",
+      "status": 0
+    },
+    {
+      "script": "gn gen out && ninja -C out hello && test \"$(out/hello)\" = gn-on-dolly-wasm64",
+      "status": 0
+    },
+    {
+      "why": "GN answers questions about the graph it loaded.",
+      "script": "gn desc out //:hello sources | grep -q //hello.c && gn --version | grep -q 938087829fcb",
+      "status": 0
+    },
+    {
+      "fresh": true,
+      "why": "d8 installed alone into a default session runs JavaScript: V8's interpreter and the builtins on the arm64 simulator.",
+      "script": "amy install d8",
+      "status": 0
+    },
+    {
+      "script": "test \"$(d8 -e 'print([1, 2, 3].map(x => x * 2))')\" = 2,4,6",
+      "status": 0
+    },
+    {
+      "why": "A script file: classes, closures, generators, a regular expression, BigInt, JSON, a typed array, a Map, and a promise's reaction after the script.",
+      "script": "printf '%s\\n' 'class Counter { #n = 0; next() { return ++this.#n; } }' 'const counter = new Counter(); function* twice(values) { for (const value of values) { yield value; yield value; } }' 'const words = [...twice([\"dolly\"])].map(word => word.replace(/(l+)/, (_, ls) => ls.toUpperCase()));' 'const sum = new Float64Array([1.5, 2.25]).reduce((a, b) => a + b); const seen = new Map([[counter.next(), sum]]);' 'Promise.resolve(2n ** 64n).then(big => print(JSON.stringify({ words, seen: [...seen], big: String(big), next: counter.next() })));' > script.js && test \"$(d8 script.js)\" = '{\"words\":[\"doLLy\",\"doLLy\"],\"seen\":[[1,3.75]],\"big\":\"18446744073709551616\",\"next\":2}'",
+      "status": 0
+    },
+    {
+      "why": "An uncaught error is the script's failure, with its message.",
+      "script": "d8 -e 'null.x' > error.txt",
+      "status": 1
+    },
+    {
+      "script": "grep -q TypeError error.txt",
+      "status": 0
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+DOLLY 8
+PACKAGE d8
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# d8, V8's shell, from Chromium's release archive: V8 as its own project
+# builds it, with GN and Ninja, by Dolly's compiler. V8 generates machine code
+# and has no generator for WebAssembly, so this is V8 for arm64 on V8's own
+# simulator of it, without the compilers (--jitless): Ignition interprets
+# bytecode, and the builtins mksnapshot compiled for arm64 run in the
+# simulator. build-dolly.patch and v8-dolly.patch are applied where the sources
+# are staged (demos/chromium/README.md says what each part is for).
+FROM /demos/tools/Dollyfile-tools-build f848aebbca736e17aa72bca3fb0387176bf8695f829e6c49d1664a4ed6b7868d
+USE /demos/python/Dollyfile-python caf80d3cd27594e1ed0bc4bbd8d586359be411b6f5328e5d3fe89c4a6951576f
+USE /demos/chromium/Dollyfile-gn 57d393408c13e324fdcdec42a7e75099fbd8ded1ebf09e04699cf2e7047dd47b
+USE /demos/tools/Dollyfile-binaryen c2aed2b9b7b56e03f139b58f6c295403d5ccab0d072d8f7bbcbe6bb0c9a8217b
+
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL gn
+REQUIRES TOOL gzip
+REQUIRES TOOL ninja
+REQUIRES TOOL python
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL test
+REQUIRES TOOL wasm-opt
+
+SOURCE /dist/static/chromium/v8.tar.gz de5b10d5f49a736688a131adb2db3e5e9696d85a1422692f587f8f7a5820a981 /tmp/v8.tar.gz
+SLOP gzip -dc /tmp/v8.tar.gz | tar -xf - -C /
+SLOP rm /tmp/v8.tar.gz
+
+# What gclient writes from V8's DEPS for a checkout of V8 alone; the archive's
+# is Chromium's.
+FILE /tmp/v8/build/config/gclient_args.gni
+    # Generated from 'DEPS'
+    android_ndk_version = "2@30.0.16248370"
+    checkout_src_internal = false
+# - The target is Dolly, the processor it simulates arm64, and no compiler tier
+#   is built: a WebAssembly program cannot run code it generates.
+# - arm64's pointer authentication is off: the simulator computes every
+#   signature in software, half of its time (measured), to guard return
+#   addresses that no machine code here can reach.
+# - Upstream's switches for what a shell needs none of: ICU, Perfetto,
+#   Temporal (Rust), WebAssembly, Metagen (libclang; Torque writes the
+#   instance types instead), and the sandbox, pointer compression and
+#   Oilpan's cage, each of which reserves gigabytes of address space: a
+#   WebAssembly memory has none beyond what it holds.
+# - The snapshot is linked into d8, which is then one file.
+# - Dolly's own libc++ and compiler: no bundled libc++, plugins, sysroot or
+#   lld options, and the options of Chromium's Clang that the driver does not
+#   take are switched off where upstream has a switch.
+FILE /tmp/v8/out/dolly/args.gn
+    target_os = "dolly"
+    target_cpu = "wasm64"
+    v8_target_cpu = "arm64"
+    is_debug = false
+    symbol_level = 0
+    v8_jitless = true
+    v8_enable_sparkplug = false
+    v8_enable_maglev = false
+    v8_enable_turbofan = false
+    v8_enable_webassembly = false
+    v8_control_flow_integrity = false
+    v8_enable_i18n_support = false
+    icu_use_data_file = false
+    v8_use_perfetto = false
+    v8_enable_temporal_support = false
+    enable_rust = false
+    v8_enable_sandbox = false
+    v8_enable_pointer_compression = false
+    cppgc_enable_caged_heap = false
+    v8_use_metagen = false
+    v8_use_external_startup_data = false
+    use_custom_libcxx = false
+    use_custom_libcxx_for_host = false
+    clang_base_path = "/usr"
+    clang_version = "24"
+    clang_use_chrome_plugins = false
+    use_sysroot = false
+    use_lld = false
+    use_siso = false
+    simple_template_names = false
+    init_stack_vars = false
+    treat_warnings_as_errors = false
+    is_component_build = false
+# Only d8's targets are defined: V8's root build file also names its tests.
+SLOP CWD /tmp/v8 gn gen out/dolly --script-executable=python --root-pattern=//:d8
+# The headers Torque and the bytecode list generator write come first: in
+# V8's own project GN gives v8_initializers' units no order after them (in
+# Chromium's tree the same targets have it), and a clean build compiled
+# interpreter-generator-tsa.cc before bytecodes-builtins-list.h existed.
+# Upstream's usual configuration compiles against checked-in copies of these
+# headers. Four jobs, as many as nproc reports.
+SLOP time ninja -C /tmp/v8/out/dolly -j4 generate_bytecode_builtins_list run_torque
+SLOP time ninja -C /tmp/v8/out/dolly -j4 d8
+SLOP cp /tmp/v8/out/dolly/d8 /usr/bin/d8
+
+SLOP test "$(d8 -e 'print([1, 2, 3].map(x => x * 2))')" = 2,4,6
+
+EXPORTS TOOL d8
+FILE /usr/share/licenses/v8/LICENSE
+FILE /usr/share/licenses/v8/LICENSE.v8
+FILE /usr/share/licenses/v8/LICENSE.fdlibm
+FILE /usr/share/licenses/v8/LICENSE.strongtalk
+FILE /usr/share/licenses/v8/abseil-cpp-LICENSE
+FILE /usr/share/licenses/v8/zlib-LICENSE
+FILE /usr/share/licenses/v8/simdutf-LICENSE
+FILE /usr/share/licenses/v8/highway-LICENSE
+FILE /usr/share/licenses/v8/fast_float-LICENSE-MIT
+FILE /usr/share/licenses/v8/dragonbox-LICENSE-Boost
+FILE /usr/share/licenses/v8/fp16-LICENSE
+FILE /usr/share/licenses/v8/llvm-libc-LICENSE.TXT
+FILE /usr/share/man/cat1/d8.1
+    d8: V8's shell, which runs JavaScript.
+    
+      d8 FILE...         run the scripts in order
+      d8 -e 'SOURCE'     run the source given
+      d8                 read and evaluate lines
+      d8 --help          every option of V8
+    
+    print() writes a line, load() runs another file, read() returns a file's
+    text. This is V8 for arm64 on its simulator, interpreting (--jitless): a
+    WebAssembly program cannot run machine code that V8 would generate.
