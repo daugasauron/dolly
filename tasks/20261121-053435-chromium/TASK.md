@@ -146,9 +146,25 @@ Measured on `headless_shell`'s graph (native GN, `bin/rustcount.sh`):
   crates), CBOR and web bundles, the XML data decoder, AVIF (`crabbyavif`), and `cxx` under
   all of them. For the host: `cxxbridge`, and twelve procedural macros, which rustc loads as
   shared libraries.
-- So Rust cannot be switched out of Chromium 158; a fifth of it can. The decision is between
-  Dolly's rustc 1.98.1 and building 1.101-dev: measured next by compiling these crates with a
-  rustc of Dolly's age.
+- So Rust cannot be switched out of Chromium 158; a fifth of it can.
+- **An older rustc compiles nearly all of it.** With the switches off, 181 of the 211 Rust
+  outputs can be built natively from the archive's Rust sources and headers alone (the other 30
+  wait for C++ objects or for Crubit). rustc 1.99.1 (2026-10-13, a release after Dolly's 1.98.1,
+  two before Chromium's 1.101-dev), with `RUSTC_BOOTSTRAP=1` for the `-Z` options the build
+  passes, built 155 of them and failed one: `bytemuck`, whose `nightly_portable_simd` feature
+  names `core::simd::LaneCount`, gone from the newer library; the 25 others wait on it (the
+  font crates). bindgen 0.73 with a libclang wrote all nine bindings.
+- **Crubit is what ties the build to one rustc.** Eight outputs come from
+  `cc_bindings_from_rs` (C++ headers for `core`, `alloc` and `std`, CBOR, web bundles ×2,
+  Blink's font format and patcher). That tool is a rustc driver: it links rustc's own
+  libraries, so it exists only for the rustc it was built with, and Chromium pins the pair
+  (rustc `8a9dd7abdf01`, Crubit `d757594f`).
+- **Decision: build Chromium's pinned Rust inside Dolly**, as `demos/rust` builds its own
+  (rustc, the standard library, then Crubit and bindgen against it, with Dolly's 1.98.1 as
+  the compiler that starts it), and keep the switches above off-by-choice only where a part is
+  not wanted. The other path, Dolly's rustc with one patched crate, stops at Crubit: there is
+  no Crubit for 1.98. First step, to measure: whether 1.98.1 builds rustc `8a9dd7abdf01`'s
+  stage 1 in Dolly, and its time; `rust-build` took the longest image build of the catalog.
 
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
