@@ -109,8 +109,16 @@ fn poll() void {
     _ = c.waitpid(running, &status, 0);
     running = 0;
     if (then_list) {
-        // amy's last line stays in the status line until the list is read.
-        if (status == 0) amy("list", null);
+        // What a package installs or takes away may be a desktop entry: the
+        // cache from which GIO learns the programs of a file type is written
+        // again, where the session has the tool. amy's last line stays in the
+        // status line until the list is read.
+        if (status == 0) {
+            var update = [_:null]?[*:0]const u8{"update-desktop-database"};
+            var pid: c.pid_t = 0;
+            if (c.posix_spawnp(&pid, update[0], null, null, @ptrCast(&update), c.environ) == 0) _ = c.waitpid(pid, null, 0);
+            amy("list", null);
+        }
     } else if (status == 0 and asked == .list) {
         listed();
         amy("applications", null);

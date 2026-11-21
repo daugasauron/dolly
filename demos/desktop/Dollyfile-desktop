@@ -31,9 +31,10 @@ INSTALL /demos/desktop/Dollyfile-dmenu 0f96b9dade634e0e7c2a68db9f40ce488e5d971be
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop b4c53fa1122955117ec210cd57699275a105eefa4beef131c0a74b91f30ed38b
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
-INSTALL /demos/desktop/Dollyfile-amy-gui f61cdbbe7cc9a9c703c686f28fd3bbd65b72036e5d742921b1e7a9f0a241e8e9
-INSTALL /demos/gtk-apps/Dollyfile-mousepad d8f4445c2197cdac0dea70707e4b6ef6576ad92778e4ed4d3d94645a0b84381f
-INSTALL /demos/gtk-apps/Dollyfile-pcmanfm db311adcf48bd2a4cd11f6937ac6d3e4e398be3b2c56a185814ab764f1ed6594
+INSTALL /demos/gtk/Dollyfile-desktop-file-utils 919b345c863291637c40591d8a990be6ef88e995d086007ddfc75365548907cf
+INSTALL /demos/desktop/Dollyfile-amy-gui 01631f218818ff292895abc85fb5297b02bcecaacc6928a91b871436b3b8e0fa
+INSTALL /demos/gtk-apps/Dollyfile-mousepad 0630c3a6510df2f79808691d72b165db69ec2d0d68da9d05de8ec58d351ad437
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm cfbe89c19b552a355b81a6426d7c3265bb9f01fe1631609636f436ead4fb2759
 INSTALL /Dollyfile-amy d0c49ecf50672877adbf6514e3f163a02f62d4a31ad3848c84149b2576e859dc
 INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
@@ -609,6 +610,9 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mkeys\033[0m      Super+Enter terminal, Super+D launcher, Super+P packages\n\n'
     /bin/foreground -i /bin/slop
 
+# update-desktop-database writes the cache from which GIO learns the programs
+# of a file type (PCManFM's "open with"); amy-gui writes it again after an
+# install.
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and
 # this shell's terminal is back.
@@ -619,6 +623,7 @@ FILE /etc/dolly/init.slop
     echo $server > /tmp/.X0-pid
     tries=0
     until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
+    update-desktop-database
     x11-clipboard &
     icewmbg &
     icewm 2> /tmp/icewm.log &

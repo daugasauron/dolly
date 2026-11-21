@@ -244,3 +244,16 @@ holder was.
 - Left: the page's Paste button (a touch device) sends the chord's `v` with a Control
   modifier and no Control key, which an X client reads as a plain `v`; PRIMARY (the middle
   button) is not joined; texts over 256 KiB (the mailbox's size) are not offered.
+
+## The GTK applications' branch (2026-11-21, night)
+
+- Merged up to `6f748c7dd` (Emacs in a GTK 3 window, `desktop-file-utils`, Mousepad and PCManFM
+  without their root warnings), built here: the filter for X11 applications lists nine,
+  `emacs-gtk` among them. The image installs `desktop-file-utils` and runs
+  `update-desktop-database` as the session starts; amy-gui runs it after an install or a
+  removal (amy runs nothing after one).
+- **Not merged: the branch's tip** (Poppler and Evince, the URW fonts, mtPaint). It changes
+  `gtk-build` (SVG and XPM for gdk-pixbuf), which repins `ghostty-gtk`, and ghostty-gtk does
+  not rebuild in a `build` slot: `desktop` could not be built here after it. It merges once a
+  round has rebuilt ghostty-gtk (a `bigbuild`); icewm, libxft, dmenu and the wallpaper then
+  rebuild on the new `gtk-build` too, a few minutes each.

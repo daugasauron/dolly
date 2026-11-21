@@ -2,7 +2,7 @@
 // sent to the page to the display's next frame, and to its last frame before
 // a quiet quarter second (or five seconds of frames), for a key in Ghostty and in Mousepad, a menu, a
 // click and each program's start; and the frames a second of a window's drag.
-// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-latency.mjs
+// Usage: [DOLLY_BROWSER=firefox] [DOLLY_WINDOW=1] node demos/desktop/test/desktop-latency.mjs
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
 
@@ -56,7 +56,9 @@ async function median(measure) {
   return values.filter(Boolean).sort((a, b) => a.first - b.first)[2] ?? null;
 }
 
-for (const browser of browsers) await demoTest("desktop latency", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
+// DOLLY_WINDOW=1 measures Chromium in a window of its own on DISPLAY, drawn by the GPU.
+for (const browser of browsers) await demoTest("desktop latency", { image: "desktop", timeout: 900_000, browser,
+  webgpu: process.env.DOLLY_WINDOW ? "window" : false }, async ({ open }) => {
   const { page } = await open({ prompt: null, policy: { rules: [] }, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await delay(6000);

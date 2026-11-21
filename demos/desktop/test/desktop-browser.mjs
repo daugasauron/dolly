@@ -102,16 +102,18 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const listed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // Its filter leaves the packages that bring a program with a window of its
-  // own (amy applications names them): few enough that the list's lower rows
-  // are empty, which hold descriptions without it.
-  const lower = [packages.x + 215, packages.y + 548, 480, 54], muted = [0x77, 0x73, 0x6c];
-  const described = () => near(page, lower, muted, 40);
-  await until(async () => await described() > 100, 60, () => "amy-gui's list is short before its filter");
+  // own (amy applications names them): a search for "lib" finds libraries, and
+  // none of them with the filter on.
+  await click(page, search);
+  await delay(1000);
+  await type(page, "lib");
+  const named = async () => await near(page, first, text, 60) + await near(page, first, accent, 30);
+  await until(async () => await named() > 20, 60, () => "the search for lib found no package");
   await click(page, x11Filter);
-  await until(async () => await described() === 0, 60, () => "the filter for X11 applications left the list long");
+  await until(async () => await named() === 0, 60, () => "the filter for X11 applications left a library");
   await page.screenshot({ path: `${evidence}${browser}-filtered.png` });
   await click(page, x11Filter);
-  await until(async () => await described() > 100, 60, () => "the list did not come back");
+  await until(async () => await named() > 20, 60, () => "the list did not come back");
   // The search leaves galculator, the one row; its button installs it, and an
   // installed package's name is in the accent.
   await delay(3000);
@@ -120,6 +122,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   // The browser's clipboard is X's (x11-clipboard): the user's paste is the
   // field's Ctrl+V, and the text it asks the selection for is the browser's.
   await page.evaluate(() => navigator.clipboard.writeText("galculator"));
+  await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
   await click(page, press);
