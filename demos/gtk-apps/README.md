@@ -60,8 +60,8 @@ GPicView.
   the desktop's settings name the legacy Adwaita theme `gtk-runtime`
   installs; another themed icon is GTK's missing-image mark till then.
 - PCManFM has no search, application menu ("Open with" takes a command),
-  custom actions, volumes or thumbnails of its own making, and "Open in
-  Terminal" does not start one: those start programs by fork.
+  custom actions or volumes. "Open in Terminal" and thumbnailer programs
+  do not start: libfm starts those by fork.
 - Ctrl+V is not a key here: the page takes it, and Shift+Insert, as the user's
   paste, and types the browser's clipboard into the window under the pointer;
   the X server holds no `clipboard@0`, so X's CLIPBOARD selection and the
