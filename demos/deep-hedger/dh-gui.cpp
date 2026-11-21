@@ -53,8 +53,10 @@ struct State {
   std::vector<double> nodes;
   std::vector<std::vector<float>> paths, scales;  // the shown paths' log levels by day, and their days' scales
   std::vector<std::vector<float>> hedges;  // contract, then the position bought each day, a path each
+  std::vector<std::vector<float>> moves;   // contract, then what the hedger would hold today were the stock 1% lower, as it is, 1% higher
+  bool held = false;                       // dh-fit waits after this report (Pause)
   std::vector<std::vector<float>> residuals;  // contract, side (0 short, 1 long), then what the hedge left on each path
-  std::vector<float> losses, inside;  // by report: the loss, the share of the model's bids and asks in the market's bands
+  std::vector<float> losses, inside;  // by report: the loss, the share of the model's break-evens between the market's bid and ask
   // What the market's spreads imply under each closure of THEORY.md, section 4: a floor every
   // contract pays (over the forward), each expiry's number (the price of a day's deviation, of
   // the whole residual's, the days to get out), and how far those leave the model's spreads
@@ -283,6 +285,20 @@ static void stop(pid_t &pid) {
   pid = -1;
 }
 
+// Of the contracts of an expiry (-1: all) that are out of the money (side 1), in it (-1) or either (0),
+// the share of the model's break-evens between the market's bid and ask: what the fit's loss is about.
+static double break_evens_inside(const State &of, int expiry_index, int side) {
+  int inside = 0, count = 0;
+  for (const Contract &c : of.contracts) {
+    const Expiry &expiry = of.expiries[c.expiry];
+    bool out_of_the_money = (c.strike >= expiry.forward) == (c.call > 0);
+    if (!c.fitted || (expiry_index >= 0 && c.expiry != expiry_index) || (side && (side > 0) != out_of_the_money)) continue;
+    double unit = expiry.discount * expiry.forward;
+    for (double break_even : {c.model[0] * unit, c.model[1] * unit}) count++, inside += break_even >= c.bid - 1e-9 && break_even <= c.ask + 1e-9;
+  }
+  return count ? (double)inside / count : 0;
+}
+
 // The number after a word of a report's line, or zero.
 static double named(const std::string &line, const char *word) {
   size_t at = line.find(word);
@@ -312,9 +328,12 @@ static void read_fit(FILE *output, std::string &pending, State &staged) {
     std::string name = kind;
     if (name == "nodes") state.nodes = numbers;
     else if (double loss, seconds; name == "iteration" && sscanf(line.c_str(), "DH iteration %d loss %lf seconds %lf", &index, &loss, &seconds) == 3)
-      staged.iteration = index, staged.losses.push_back((float)loss), staged.inside.push_back((float)named(line, " inside ")), staged.seconds = seconds, staged.residuals.clear(),
+      staged.iteration = index, staged.losses.push_back((float)loss), staged.seconds = seconds, staged.residuals.clear(),
+      staged.moves.clear(), staged.held = false,
       staged.keep = named(line, " keep "), staged.swing = named(line, " swing "), staged.lean = named(line, " lean ");
-    else if (name == "shown") staged.residuals.clear();  // the hedges of another selection follow, from the same report
+    else if (name == "shown") staged.residuals.clear(), staged.moves.clear();  // the hedges of another selection follow, from the same report
+    else if (name == "held") staged.held = state.held = true;
+    else if (name == "move" && numbers.size() == 4) staged.moves.emplace_back(numbers.begin(), numbers.end());
     else if (name == "residual" && numbers.size() > 2) staged.residuals.emplace_back(numbers.begin(), numbers.end());
     else if (name == "net" && numbers.size() > 2 && numbers[0] >= 0 && numbers[0] < 3 && numbers[1] >= 0 && numbers[1] < 3)
       staged.net[(int)numbers[0]][(int)numbers[1]].assign(numbers.begin() + 2, numbers.end());
@@ -344,6 +363,7 @@ static void read_fit(FILE *output, std::string &pending, State &staged) {
       if (numbers[0] == 0) staged.hedges.clear();
       staged.hedges.emplace_back(numbers.begin() + 1, numbers.end());
     } else if (name == "end") {
+      if (staged.inside.size() < staged.losses.size()) staged.inside.push_back((float)break_evens_inside(staged, -1, 0));
       std::string status = state.status;
       bool failed = state.failed;
       std::vector<double> nodes = state.nodes;
@@ -433,12 +453,28 @@ struct Axis {
   double unit = 1;
 };
 
-// The words every tab starts with: what it answers and how to read it.
-static void explain(const char *words) {
+// The words every tab starts with: what it answers and how to read it, in a line or two;
+// the rest, the definitions, under the pointer on "[more]".
+static void explain(const char *words, const char *more) {
+  ImGui::TextColored(ImColor(line_colour), "[more]");
+  if (ImGui::IsItemHovered()) {
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 70);
+    ImGui::TextUnformatted(more);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+  }
+  ImGui::SameLine();
   ImGui::PushStyleColor(ImGuiCol_Text, text_colour);
   ImGui::TextWrapped("%s", words);
   ImGui::PopStyleColor();
 }
+
+// The days a spread pays for, as a trader reads a number.
+static std::string days_text(double days) { return days < 0 ? "> expiry" : days < 0.01 ? "< 0.01" : text("%.2f", days); }
+// One standard error of a report's average of a result that deviates by `deviation`:
+// a quote is the mean of a report's iterations, each of a batch of paths.
+static double noise_of(double deviation) { return deviation / sqrt((double)REPORT * std::max(fit_paths, 1)); }
 
 struct Plot {
   ImVec2 origin, size;
@@ -446,7 +482,7 @@ struct Plot {
   ImDrawList *draw;
   bool hovered, clicked;
   // Three faint lines across with their values, the ends of the x axis with theirs and its name
-  // between them; under the pointer, in the name's place, the pointer's own values.
+  // between them; at the pointer, in a box, the pointer's own values.
   Plot(const char *title, ImVec2 size, double x0, double x1, double y0, double y1, Axis x, Axis y, bool readout = true) : size(size), x0(x0), x1(x1), y0(y0), y1(y1) {
     origin = ImGui::GetCursorScreenPos();
     draw = ImGui::GetWindowDrawList();
@@ -472,12 +508,12 @@ struct Plot {
     if (hovered && readout) {
       double px = x0 + (pointer.x - origin.x - margin) / (size.x - 2 * margin) * (x1 - x0), py = y0 + (origin.y + size.y - 20 - pointer.y) / (size.y - 42) * (y1 - y0);
       if (px >= x0 && px <= x1 && py >= y0 && py <= y1) {
-        middle = std::string(x.name) + " " + x.label(px, x.unit) + ", " + y.name + " " + y.label(py, y.unit);
         draw->AddLine(ImVec2(pointer.x, origin.y + 22), ImVec2(pointer.x, origin.y + size.y - 20), grid_colour);
         draw->AddLine(ImVec2(origin.x + 1, pointer.y), ImVec2(origin.x + size.x - 1, pointer.y), grid_colour);
+        ImGui::SetTooltip("%s %s, %s %s", x.name, x.label(px, x.unit).c_str(), y.name, y.label(py, y.unit).c_str());
       }
     }
-    draw->AddText(ImVec2(origin.x + (size.x - ImGui::CalcTextSize(middle.c_str()).x) / 2, origin.y + size.y - 17), hovered && readout ? line_colour : text_colour, middle.c_str());
+    draw->AddText(ImVec2(origin.x + (size.x - ImGui::CalcTextSize(middle.c_str()).x) / 2, origin.y + size.y - 17), text_colour, middle.c_str());
   }
   ImVec2 at(double x, double y) const {
     const float margin = 14;
@@ -489,7 +525,7 @@ struct Plot {
 enum { CHAIN, WHOLE, OUT };
 static const char *closure_names[3] = {"a chain of dealers", "held to expiry", "out after some days"};
 // What a closure's number for an expiry is.
-static const char *closure_numbers[3] = {"price of a day's risk", "price of the risk", "days to get out"};
+static const char *closure_numbers[3] = {"charge / a day's risk", "charge / risk to expiry", "days to get out"};
 // The closure whose one number leaves the spreads nearest the market's.
 static int best_closure() {
   int best = CHAIN;
@@ -524,8 +560,7 @@ static void contract_tooltip(const Contract &c) {
     ImGui::Text("risk left %.0f%% of the unhedged risk; hedge cost %.3f; Black delta at the market's middle %+.2f",
                 c.model[7] > 0 ? 50 * (c.model[4] + c.model[5]) / c.model[7] : 0.0, (c.model[2] + c.model[3]) * unit,
                 black_delta(implied_volatility((c.bid + c.ask) / 2 / unit, strike, c.call, years), strike, c.call, years));
-    if (c.model[10] < 0) ImGui::TextUnformatted("days paid for: more than to expiry");
-    else ImGui::Text("days paid for: %.2g", c.model[10]);
+    ImGui::Text("days paid for: %s", days_text(c.model[10]).c_str());
     ImGui::TextColored(ImColor(bid_colour), "sell at bid, hedged: average %+.3f, worst 1 in 20 %+.2f", c.bid - c.model[1] * unit, c.bid - c.model[8] * unit);
     ImGui::TextColored(ImColor(ask_colour), "buy at ask, hedged:  average %+.3f, worst 1 in 20 %+.2f", -c.ask + c.model[0] * unit, -c.ask - c.model[9] * unit);
   }
@@ -609,9 +644,12 @@ static void quotes_plot(int expiry_index, int call, bool volatility, ImVec2 size
 
 static void chain_tab() {
   static int volatility = 1;
-  explain("Is the model where the market is? Each plot is one expiry's calls or puts by strike: a grey bar runs from the market's bid to its ask, the lines are the model's bid "
-          "and ask. A faint bar: the bid is under the option's value at expiry and has no volatility. Where the model's bid line stops, the model would not bid. "
-          "Point at a contract for its numbers; click it to select it.");
+  explain("Is the model where the market is? A plot for each expiry's calls and puts, by strike: a grey bar runs from the market's bid to its ask, the lines are the model's "
+          "bid and ask. Point at a contract for its numbers; click it to select it.",
+          "A faint bar: the market's bid is under the option's value at expiry and has no volatility. Where the model's bid line stops, the model would not bid: its "
+          "charge for the risk is more than its break-even. The volatility is Black's at the forward the quotes imply; the model itself has none. The upright line is "
+          "the forward. In a contract's box: the model's bid is its break-even to buy less the charge, its ask the break-even to sell plus it; a break-even is the price "
+          "at which the trade, hedged to expiry by the model, gains nothing on average.");
   ImGui::TextColored(ImColor(market_colour), "| market bid to ask");
   ImGui::SameLine(), ImGui::TextColored(ImColor(bid_colour), "  model bid");
   ImGui::SameLine(), ImGui::TextColored(ImColor(ask_colour), "  model ask");
@@ -649,15 +687,16 @@ static void chain_tab() {
 
 static void stock_tab() {
   if (state.nodes.empty() || state.expiries[0].law.empty()) {
-    explain("What the model takes the stock to do (its law): shown once the fit has reported.");
+    ImGui::TextUnformatted("What the model takes the stock to do is shown once the fit has reported.");
     return;
   }
   // What the state does to the next day's scale after a shock of two units, down and up.
   auto after = [](double e) { return 100 * (exp(state.swing * (fabs(e) - 0.7978846) + state.lean * e) - 1); };
-  explain(text("What the model takes the stock to do, as fitted to the chain: its law of the stock, from which every price and hedge on the other tabs comes. A day's return "
-               "is a shock, drawn from the period's density (left), times the path's scale (right), which is the path's own volatility and clusters: its logarithm keeps "
-               "%.2f of itself a day, a shock of two units down moves the next day's scale by %+.0f%%, two up by %+.0f%%. A period runs from one expiry to the next. "
-               "The table is the last report's days by period: its volatility a year is the model's term structure.", state.keep, after(-2), after(2)).c_str());
+  explain("What the model takes the stock to do, as fitted to the chain: every price and hedge on the other tabs comes from paths like these. The table's volatility a "
+          "year, by period, is the model's term structure.",
+          text("The model's law of the stock. A day's return is a shock, drawn from the period's density (left), times the path's scale (right), which is the path's own "
+               "volatility and clusters: its logarithm keeps %.2f of itself a day, a shock of two units down moves the next day's scale by %+.0f%%, two up by %+.0f%%. "
+               "A period runs from one expiry to the next. The table is the last report's days by period.", state.keep, after(-2), after(2)).c_str());
   ImGui::TextColored(ImColor(series_colours[0]), "periods, early dark to late light");
   ImGui::SameLine(), ImGui::TextColored(ImColor(text_colour), "  28 paths as they come");
   ImGui::SameLine(), ImGui::TextColored(ImColor(series_colours[1]), "  the 10 lowest");
@@ -697,7 +736,7 @@ static void stock_tab() {
   }
   if (ImGui::BeginTable("law", 8, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
     for (const char *column : {"period ends", "business day", "mean of a day, bp", "volatility, a day", "volatility, a year", "skewness", "excess kurtosis",
-                               "a day's size with the day before's"})
+                               "size with the day before's"})
       ImGui::TableSetupColumn(column);
     ImGui::TableHeadersRow();
     for (const Expiry &expiry : state.expiries) {
@@ -718,44 +757,41 @@ static void stock_tab() {
 // A trade at the market's price, hedged to expiry: its result on every path, as a histogram.
 struct Outcome {
   std::vector<double> results;  // in dollars, sorted
-  double mean = 0, worst = 0;   // the mean, and the mean of the worst twentieth
+  double worst = 0;             // the mean of the worst twentieth
   explicit Outcome(std::vector<double> values) : results(std::move(values)) {
     std::sort(results.begin(), results.end());
     size_t tail = std::max<size_t>(1, results.size() / 20);
-    for (double result : results) mean += result / results.size();
     for (size_t i = 0; i < tail; i++) worst += results[i] / tail;
-  }
-  // One standard error of the mean.
-  double noise() const {
-    double variance = 0;
-    for (double result : results) variance += (result - mean) * (result - mean) / results.size();
-    return sqrt(variance / results.size());
   }
   std::vector<int> counts(double low, double high, int bins) const {
     std::vector<int> counts(bins);
     for (double result : results) counts[std::min(bins - 1, std::max(0, (int)((result - low) / (high - low) * bins)))]++;
     return counts;
   }
-  void draw(const Plot &plot, int bins, ImU32 colour) const {
+  // The histogram, and an upright line at `average`.
+  void draw(const Plot &plot, int bins, ImU32 colour, double average) const {
     std::vector<int> counts = this->counts(plot.x0, plot.x1, bins);
     for (int bin = 0; bin < bins; bin++) {
       double left = plot.x0 + (plot.x1 - plot.x0) * bin / bins, right = plot.x0 + (plot.x1 - plot.x0) * (bin + 1) / bins;
       ImVec2 low = plot.at(left, 0), high = plot.at(right, (double)counts[bin] / results.size());
       plot.draw->AddRectFilled(ImVec2(low.x, high.y), ImVec2(high.x, low.y), (colour & 0x00FFFFFF) | 0x90000000);
     }
-    plot.draw->AddLine(plot.at(mean, 0), plot.at(mean, plot.y1), colour, 2);
+    plot.draw->AddLine(plot.at(average, 0), plot.at(average, plot.y1), colour, 2);
   }
 };
 
 // The selected contracts, or three calls of the middle expiry. Above: the stock the hedger
-// holds, short one, along the first paths of the Law tab. Below: what selling it at the market's
+// holds, short one, along the first paths of the Stock tab. Below: what selling it at the market's
 // bid, or buying it at the market's ask, and hedging to expiry came to on every path of the last batch.
 static void hedge_tab() {
-  explain("How the model hedges a contract, and what a hedged trade risks. Above: the shares of stock held against one share of the option sold, day by day, on twelve of "
-          "the model's paths: above zero is stock bought (against a call sold), below zero stock sold short (against a put sold); the title has the holding now and the "
-          "Black delta to compare. Below: over all the paths of the last report, the result at expiry of a trade at the market's price, hedged that way, in dollars a "
-          "share (a listed contract is 100 shares); an upright line is a trade's average, and its noise is one standard error of that average. "
-          "It shows the selected contracts, three at most: click a contract on the Chain, Table, Picks or Spreads tab.");
+  explain("How the model hedges a selected contract, and what the hedged trade risks. Above: the shares of stock held against one share of the option sold, by day, on "
+          "twelve of the model's paths. Below: the result at expiry of a trade at the market's price, hedged that way, over the paths of the report's last batch.",
+          "Above zero is stock bought (against a call sold), below zero stock sold short (against a put sold). The title has the holding now and the Black delta at the "
+          "market's middle to compare; under it, what the model would hold were the stock 1% lower or higher today, which is how fast the hedge moves (a trader's gamma). "
+          "The averages and their noise are the report's, over its twenty batches of paths, the same numbers as on the Table and Picks tabs; the histogram is the last "
+          "of those batches, and worst 1 in 20 is its worst twentieth's mean. Results are dollars a share: a listed contract is 100 shares, and a commission of 65 cents "
+          "a contract would take 0.0065 off. Up to three contracts are shown: click one on the Chain, Table, Picks or Spreads tab. With none selected: three calls of "
+          "the middle expiry.");
   if (state.hedges.empty()) {
     ImGui::TextUnformatted("The hedges are shown once the fit has reported.");
     return;
@@ -764,10 +800,8 @@ static void hedge_tab() {
   std::vector<int> shown;
   for (size_t at = 0; at < state.hedges.size(); at++)
     if (at == 0 || state.hedges[at][0] != state.hedges[at - 1][0]) shown.push_back((int)state.hedges[at][0]);
-  ImGui::TextColored(ImColor(line_colour), "above: paths that end in the money");
-  ImGui::SameLine(), ImGui::TextColored(ImColor(faint_colour), "  paths that end out of it");
-  ImGui::SameLine(), ImGui::TextColored(ImColor(bid_colour), "    below: sell at bid");
-  ImGui::SameLine(), ImGui::TextColored(ImColor(ask_colour), "  buy at ask");
+  ImGui::TextColored(ImColor(line_colour), "bright: paths that end in the money");
+  ImGui::SameLine(), ImGui::TextColored(ImColor(faint_colour), "  faint: paths that end out of it");
   if (selected.empty()) ImGui::SameLine(0, 32), ImGui::TextColored(ImColor(text_colour), "none selected: three calls of the middle expiry");
   else if (selected.size() != shown.size() || !std::is_permutation(selected.begin(), selected.end(), shown.begin()))
     ImGui::SameLine(0, 32), ImGui::TextColored(ImColor(text_colour), "the selection is shown from the fit's next report, while it runs");
@@ -778,7 +812,8 @@ static void hedge_tab() {
     const Contract &c = state.contracts[(size_t)state.hedges[at][0]];
     const Expiry &expiry = state.expiries[c.expiry];
     double strike = c.strike / expiry.forward, years = expiry.calendar_days / 365.0;
-    double delta = black_delta(implied_volatility((c.bid + c.ask) / 2 / (expiry.discount * expiry.forward), strike, c.call, years), strike, c.call, years);
+    double volatility = implied_volatility((c.bid + c.ask) / 2 / (expiry.discount * expiry.forward), strike, c.call, years);
+    double delta = black_delta(volatility, strike, c.call, years);
     // Against a call sold the hedger holds stock, zero to one; against a put sold it is short
     // stock, minus one to zero; the axis is wider where a holding is outside that by more than a fiftieth.
     double lowest = c.call > 0 ? 0 : -1, highest = lowest + 1;
@@ -786,7 +821,12 @@ static void hedge_tab() {
       for (size_t u = 1; u < state.hedges[row].size(); u++)
         lowest = std::min(lowest, floor((state.hedges[row][u] + 0.02) * 4.0) / 4), highest = std::max(highest, ceil((state.hedges[row][u] - 0.02) * 4.0) / 4);
     Plot plot(text("%s sold: stock held, now %+.2f (Black delta %+.2f)", name(c).c_str(), state.hedges[at].size() > 1 ? state.hedges[at][1] : 0.0f, delta).c_str(), size,
-              0, expiry.business_days, lowest, highest, {"business day", whole}, {"shares held", plain});
+              0, expiry.business_days - 1, lowest, highest, {"business day", whole}, {"shares held", plain});
+    for (const std::vector<float> &move : state.moves)
+      if (move[0] == state.hedges[at][0])
+        plot.draw->AddText(ImVec2(plot.origin.x + 6, plot.origin.y + 22), text_colour,
+                           text("were the stock 1%% lower today: %+.2f (Black %+.2f); 1%% higher: %+.2f (Black %+.2f)", move[1],
+                                black_delta(volatility, strike * 1.01, c.call, years), move[3], black_delta(volatility, strike / 1.01, c.call, years)).c_str());
     for (size_t path = 0; at < state.hedges.size() && state.hedges[at][0] == state.hedges[at - path][0]; at++, path++) {
       const std::vector<float> &held = state.hedges[at];
       // held[1 + u] is the position bought at day u's close.
@@ -822,12 +862,14 @@ static void hedge_tab() {
     ImVec2 zero = plot.at(0, plot.y1);
     plot.draw->AddLine(plot.at(0, 0), zero, frame_colour);
     if (low - margin < 0 && high + margin > 0) plot.draw->AddText(ImVec2(zero.x + 3, plot.at(0, 0).y - 16), text_colour, "$0");
-    selling.draw(plot, bins, bid_colour);
-    buying.draw(plot, bins, ask_colour);
+    // The averages are the report's, as on the Table and Picks tabs: this batch is one of its twenty.
+    double sell = c.bid - c.model[1] * unit, buy = -c.ask + c.model[0] * unit;
+    selling.draw(plot, bins, bid_colour, sell);
+    buying.draw(plot, bins, ask_colour, buy);
     plot.draw->AddText(ImVec2(plot.origin.x + 6, plot.origin.y + 22), bid_colour,
-                       text("sell at bid %.2f: average %+.3f (noise %.3f), worst 1 in 20 %+.2f", c.bid, selling.mean, selling.noise(), selling.worst).c_str());
+                       text("sell at bid %.2f: average %+.3f (noise %.3f), worst 1 in 20 %+.2f", c.bid, sell, noise_of(c.model[4] * unit), selling.worst).c_str());
     plot.draw->AddText(ImVec2(plot.origin.x + 6, plot.origin.y + 38), ask_colour,
-                       text("buy at ask %.2f: average %+.3f (noise %.3f), worst 1 in 20 %+.2f", c.ask, buying.mean, buying.noise(), buying.worst).c_str());
+                       text("buy at ask %.2f: average %+.3f (noise %.3f), worst 1 in 20 %+.2f", c.ask, buy, noise_of(c.model[5] * unit), buying.worst).c_str());
     if (index + 1 < shown.size()) ImGui::SameLine(0, 8);
   }
 }
@@ -853,12 +895,13 @@ static void contract_cells(const Contract &c, int id) {
 // Every contract: the market's bid and ask and the model's, in dollars a share. A row is
 // its cells' numbers, by which a click on a header sorts; NAN is an empty cell.
 static void table_tab() {
-  explain("Every contract kept, in dollars a share (a listed contract is 100 shares). Inside: which of the model's bid and ask lie between the market's. Risk left: what "
-          "the hedge leaves, as a share of the unhedged risk (over 100%: the hedge adds risk). Days paid for: the days of that risk the market's spread pays for. Buy at "
-          "ask, sell at bid: a trade at the market's price, hedged to expiry by the model: its average result over the model's paths, a gain in green, and its worst 1 in "
-          "20, the mean of the worst twentieth of the paths. Click a header to sort, a row to select the contract. Kept are expiries 2 to 64 business days out, 13 strikes "
-          "a side around the forward, bids of three cents or more; options are priced as exercised at expiry only, so in-the-money puts whose early exercise matters "
-          "are left out, and no dividend is assumed before expiry.");
+  explain("Every contract kept, in dollars a share. Buy at ask, sell at bid: the average result of a trade at the market's price, hedged to expiry by the model; a gain "
+          "is green. Click a header to sort, a row to select the contract.",
+          "Inside: which of the model's bid and ask lie between the market's. Hedge cost: what the hedge's stock trades cost. Risk left: what the hedge leaves, as a share of "
+          "the unhedged risk (over 100%: the hedge adds risk). Days paid for: the days of that risk the market's spread pays for. Its worst 1 in 20: the mean of the worst "
+          "twentieth of the paths. A model bid of none: the model would not bid. A listed contract is 100 shares. Kept are expiries 2 to 64 business days out, 13 "
+          "strikes a side around the forward, bids of three cents or more; options are priced as exercised at expiry only, so in-the-money puts whose early exercise "
+          "matters are left out, and no dividend is assumed before expiry.");
   choose_expiry();
   if (!ImGui::BeginTable("table", 15, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable)) return;
   ImGui::TableSetupScrollFreeze(0, 1);
@@ -908,8 +951,7 @@ static void table_tab() {
     ImGui::TableNextColumn();
     if (!std::isnan(cell[9])) ImGui::Text("%.0f%%", cell[9]);
     ImGui::TableNextColumn();
-    if (cell[10] > 1e8) ImGui::TextUnformatted("> expiry");
-    else ImGui::Text("%.2f", cell[10]);
+    ImGui::TextUnformatted(days_text(cell[10] > 1e8 ? -1 : cell[10]).c_str());
     for (int n = 11; n < 15; n++) result_cell(cell[n]);
   }
   ImGui::EndTable();
@@ -978,11 +1020,12 @@ static void grid(const char *title, const std::vector<double> &values, const std
 }
 
 static void network_tab() {
-  explain("For whoever works on the model, not needed to read its prices: what the fit holds at its last report, a cell a number. Its value, Adam's mean of its gradient (first "
-          "moment), the root of Adam's mean of the gradient's square (second moment), and their ratio, which times the learning rate is the step Adam takes. Each grid has its "
-          "own scale, under it: 98 in 100 of its numbers are within it. Point at a cell for its number. The hedger's rows are the units of a hidden layer: their weights from "
-          "the seven inputs, their offsets (b), the second layer's weights from the first, its offsets, and each unit's weight in the position with the position's offset. "
-          "The law's values are its logits read as probabilities: a period's kernels sum to one; the moments and the step are the logits'.");
+  explain("For whoever works on the model; not needed to read its prices. What the fit holds at its last report, a cell a number; point at a cell for its number.",
+          "Its value, Adam's mean of its gradient (first moment), the root of Adam's mean of the gradient's square (second moment), and their ratio, which times the "
+          "learning rate is the step Adam takes. Each grid has its own scale, under it: 98 in 100 of its numbers are within it. The hedger's rows are the units of a "
+          "hidden layer: their weights from the seven inputs, their offsets (b), the second layer's weights from the first, its offsets, and each unit's weight in the "
+          "position with the position's offset. The law's values are its logits read as probabilities: a period's kernels sum to one; the moments and the step are "
+          "the logits'.");
   if (state.net[0][0].empty()) {
     ImGui::TextUnformatted("The network is shown once the fit has reported.");
     return;
@@ -1064,12 +1107,13 @@ static void remember_picks() {
 }
 
 static void picks_tab() {
-  explain("What the model would trade, not advice: on AAPL's history such picks did not hold up (the table below). A pick is an out-of-the-money contract the market "
-          "quotes on the wrong side of the model's break-even: a bid over the break-even to sell, or an ask under the break-even to buy. Average gain: the hedged "
-          "trade's, in dollars a share (a listed contract is 100 shares, and no commission is taken off), over the model's paths; in bp: over the forward, as the "
-          "history counts. Risk: one standard deviation of that result. Noise: one standard error of the average gain; a gain within twice its noise may not be there "
-          "at the next report. Reports: of the last ten, how many had this pick. Near the money: the strike is within 1.5 standard deviations of the stock's move to "
-          "expiry, where the model fits the market. Click a row to select the contract.");
+  explain("What the model would trade, not advice: on AAPL's history such picks did not hold up (the table below). A pick is an out-of-the-money contract whose market bid "
+          "is over the model's break-even to sell, or whose ask is under its break-even to buy. Click a row to select the contract.",
+          "Average gain: the hedged trade's, in dollars a share, over the model's paths (a listed contract is 100 shares; a commission of 65 cents a contract would take "
+          "0.0065 off). In bp of stock: the same gain over the forward, the unit the history below counts in. Risk: one standard deviation of that result. Noise: "
+          "one standard error of the average gain; a gain within twice its noise may not be there at the next report, and its row is faint. Reports: of the last ten, "
+          "how many had this pick. "
+          "Near the money: the strike is within 1.5 standard deviations of the stock's move to expiry, where the model fits the market.");
   std::vector<Pick> picks = find_picks();
   // The table is as high as its picks, to two fifths of the tab.
   float height = std::min(ImGui::GetContentRegionAvail().y * 0.4f, (picks.size() + 1) * ImGui::GetTextLineHeightWithSpacing() + 6);
@@ -1077,26 +1121,32 @@ static void picks_tab() {
   else if (picks.empty()) ImGui::TextUnformatted("No pick: every out-of-the-money quote is on the right side of the model's break-even.");
   else if (ImGui::BeginTable("picks", 13, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY, ImVec2(0, height))) {
     ImGui::TableSetupScrollFreeze(0, 1);
-    for (const char *column : {"expiry", "type", "strike", "trade", "at", "break-even", "average gain", "the same, bp", "risk", "noise", "gain / noise", "reports",
+    for (const char *column : {"expiry", "type", "strike", "trade", "at", "break-even", "average gain", "in bp of stock", "risk", "noise", "gain / noise", "reports",
                                "near the money"})
       ImGui::TableSetupColumn(column);
     ImGui::TableHeadersRow();
     for (const Pick &pick : picks) {
-      // A quote is the mean of a report's iterations, each of a batch of paths.
-      double noise = pick.deviation / sqrt((double)REPORT * std::max(fit_paths, 1));
+      // A gain within twice its noise comes and goes with the reports: its row is faint.
+      double noise = noise_of(pick.deviation);
+      bool weak = pick.gain() < 2 * noise;
+      ImGui::PushStyleColor(ImGuiCol_Text, weak ? faint_colour : ImGui::GetColorU32(ImGuiCol_Text));
       int reports = 0;
       for (const std::vector<int> &before : picks_before) reports += std::find(before.begin(), before.end(), pick.key()) != before.end();
       contract_cells(*pick.contract, (int)(&pick - picks.data()));
-      ImGui::TableNextColumn(), ImGui::TextColored(ImColor(pick.sell ? bid_colour : ask_colour), pick.sell ? "sell at bid" : "buy at ask");
+      // On a selected row the highlight is the bid's colour: the trade's word is plain there.
+      ImGui::TableNextColumn(), ImGui::TextColored(ImColor(is_selected(index_of(*pick.contract)) ? line_colour : weak ? faint_colour : pick.sell ? bid_colour : ask_colour),
+                                                   pick.sell ? "sell at bid" : "buy at ask");
       ImGui::TableNextColumn(), ImGui::Text("%.2f", pick.price);
       ImGui::TableNextColumn(), ImGui::Text("%.3f", pick.value);
-      result_cell(pick.gain());
+      if (weak) ImGui::TableNextColumn(), ImGui::Text("%+.3f", pick.gain());
+      else result_cell(pick.gain());
       ImGui::TableNextColumn(), ImGui::Text("%+.2f", 1e4 * pick.gain() / state.expiries[pick.contract->expiry].forward);
       ImGui::TableNextColumn(), ImGui::Text("%.3f", pick.deviation);
       ImGui::TableNextColumn(), ImGui::Text("%.3f", noise);
       ImGui::TableNextColumn(), ImGui::Text("%.1f", pick.gain() / noise);
       ImGui::TableNextColumn(), ImGui::Text("%d of %d", reports, (int)picks_before.size());
       ImGui::TableNextColumn(), ImGui::TextUnformatted(pick.near ? "yes" : "no");
+      ImGui::PopStyleColor();
     }
     ImGui::EndTable();
   }
@@ -1135,32 +1185,37 @@ static void picks_tab() {
 }
 
 static void fit_tab() {
-  explain(text("How well the model fits, by expiry and as the fit goes on. Inside: the share of the model's bids and asks between the market's. Spreads are means, in dollars. "
-               "A model quote is a break-even less or plus a charge for the risk; the charge is as the Spreads tab's nearest closure has it (%s), and the last column is "
-               "that closure's number for the expiry. Risk left: what the hedge leaves, as a share of the unhedged risk. Days paid for: the days of that risk a market spread "
-               "pays for, the median over the contracts. "
-               "The loss is how far the break-evens lie outside the market's bid and ask, in spreads, squared, on average.", closure_names[best_closure()]).c_str());
-  if (ImGui::BeginTable("fit", 13, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
-    for (const char *column : {"expiry", "business days", "forward, market", "forward, model", "discount", "contracts", "inside", "market spread", "model spread", "hedge cost",
-                               "risk left", "days paid for", closure_numbers[best_closure()]})
-      ImGui::TableSetupColumn(column);
+  explain("How well the model fits, by expiry and as the fit goes on. Break-evens inside: the share of the model's break-evens between the market's bid and ask, which "
+          "is what the fit works on. Spreads are means in dollars, the market's and then the model's, out of the money (OTM) and in it (ITM) apart. Days are business days.",
+          text("A model quote is a break-even less or plus a charge for the risk. The charge is not fitted to prices: it is as the Spreads tab's nearest closure has it (%s), "
+               "one number an expiry (the last column) set at each report so that half the expiry's out-of-the-money contracts have a wider model spread than market "
+               "spread. So out of the money the two spreads agree by construction, in size though not strike by strike; in the money the model's spread is what the same "
+               "risk costs, and a market's is often far wider, most of all at a close. Bid and ask inside: the share of the model's bids and asks between the market's; "
+               "where the model's spread is as wide as the market's, both can be inside only if they coincide, so half is as good as it gets there. Risk left: what the "
+               "hedge leaves, as a share of the unhedged risk. Days paid for: the days of that risk a market spread pays for, the median over the contracts. The loss is "
+               "how far the break-evens lie outside the market's bid and ask, in spreads, squared, on average: it is what the fit lowers.", closure_names[best_closure()]).c_str());
+  if (ImGui::BeginTable("fit", 15, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+    for (const char *column : {"expiry", "days", "forward", "model's##forward", "discount", "break-evens in", "bid, ask in", "spread, OTM", "model's##OTM",
+                               "spread, ITM", "model's##ITM", "hedge cost", "risk left", "days paid for", closure_numbers[best_closure()]})
+      ImGui::TableSetupColumn(column, ImGuiTableColumnFlags_WidthStretch, column == closure_numbers[best_closure()] ? 1.9f : strchr(column, ' ') ? 1.3f : 0.9f);
     ImGui::TableHeadersRow();
     for (int e = 0; e <= (int)state.expiries.size(); e++) {
       bool all = e == (int)state.expiries.size();
-      int count = 0, within = 0, fitted = 0;
-      double market = 0, model = 0, cost = 0, deviation = 0, unhedged = 0;
+      int within = 0, fitted = 0, counts[2] = {};
+      double market[2] = {}, model[2] = {}, cost = 0, deviation = 0, unhedged = 0;  // spreads: out of the money, in it
       std::vector<double> days;
       for (const Contract &c : state.contracts) {
         if (!all && c.expiry != e) continue;
         const Expiry &expiry = state.expiries[c.expiry];
         double unit = expiry.discount * expiry.forward;
-        count++, market += c.ask - c.bid;
         if (!c.fitted) continue;
         fitted++;
+        int in_the_money = (c.strike >= expiry.forward) != (c.call > 0);
         double quotes[2] = {model_bid(c, best_closure()) * unit, model_ask(c, best_closure()) * unit};
         for (double quote : quotes) within += inside(quote, c);
         days.push_back(c.model[10] < 0 ? 1e9 : c.model[10]);
-        model += quotes[1] - quotes[0], cost += (c.model[2] + c.model[3]) * unit, deviation += (c.model[4] + c.model[5]) * unit, unhedged += 2 * c.model[7] * unit;
+        counts[in_the_money]++, market[in_the_money] += c.ask - c.bid, model[in_the_money] += quotes[1] - quotes[0];
+        cost += (c.model[2] + c.model[3]) * unit, deviation += (c.model[4] + c.model[5]) * unit, unhedged += 2 * c.model[7] * unit;
       }
       ImGui::TableNextRow();
       if (all) {
@@ -1175,21 +1230,21 @@ static void fit_tab() {
         if (expiry.model_forward > 0) ImGui::Text("%.2f", expiry.model_forward * expiry.forward);
         ImGui::TableNextColumn(), ImGui::Text("%.4f", expiry.discount);
       }
-      ImGui::TableNextColumn(), ImGui::Text("%d", count);
+      if (!fitted) continue;
+      ImGui::TableNextColumn(), ImGui::Text("%.0f%%", 100 * break_evens_inside(state, all ? -1 : e, 0));
+      ImGui::TableNextColumn(), ImGui::Text("%.0f%%", 50.0 * within / fitted);
+      for (int in_the_money : {0, 1}) {
+        ImGui::TableNextColumn();
+        if (counts[in_the_money]) ImGui::Text("%.3f", market[in_the_money] / counts[in_the_money]);
+        ImGui::TableNextColumn();
+        if (counts[in_the_money]) ImGui::Text("%.3f", model[in_the_money] / counts[in_the_money]);
+      }
+      ImGui::TableNextColumn(), ImGui::Text("%.3f", cost / fitted);
       ImGui::TableNextColumn();
-      if (fitted) ImGui::Text("%.0f%%", 50.0 * within / fitted);
-      ImGui::TableNextColumn(), ImGui::Text("%.3f", market / count);
-      ImGui::TableNextColumn();
-      if (fitted) ImGui::Text("%.3f", model / fitted);
-      ImGui::TableNextColumn();
-      if (fitted) ImGui::Text("%.3f", cost / fitted);
-      ImGui::TableNextColumn();
-      if (fitted && unhedged > 0) ImGui::Text("%.0f%%", 100 * deviation / unhedged);
-      ImGui::TableNextColumn();
+      if (unhedged > 0) ImGui::Text("%.0f%%", 100 * deviation / unhedged);
       // The median over the contracts of the days of the hedged book's risk a market spread pays for.
       std::sort(days.begin(), days.end());
-      if (fitted && days[days.size() / 2] > 1e8) ImGui::TextUnformatted("> expiry");
-      else if (fitted) ImGui::Text("%.2f", days[days.size() / 2]);
+      ImGui::TableNextColumn(), ImGui::TextUnformatted(days_text(days[days.size() / 2] > 1e8 ? -1 : days[days.size() / 2]).c_str());
       ImGui::TableNextColumn();
       if (!all && (size_t)e < state.closure_numbers[best_closure()].size()) ImGui::Text("%.2g", state.closure_numbers[best_closure()][e]);
     }
@@ -1206,45 +1261,41 @@ static void fit_tab() {
     for (size_t i = 0; i < state.losses.size(); i++) line.push_back(plot.at(20.0 * i, log10(state.losses[i] + 1e-12)));
     plot.draw->AddPolyline(line.data(), (int)line.size(), line_colour, 2.0f);
     ImGui::SameLine(0, 8);
-    Plot share("share of the model's bids and asks inside the market", size, 0, last, 0, 1, {"iteration", whole}, {"inside", percent});
+    Plot share("share of the model's break-evens inside the market's bid and ask", size, 0, last, 0, 1, {"iteration", whole}, {"inside", percent});
     line.clear();
     for (size_t i = 0; i < state.inside.size(); i++) line.push_back(share.at(20.0 * i, state.inside[i]));
     share.draw->AddPolyline(line.data(), (int)line.size(), line_colour, 2.0f);
   }
 }
 
-// How the fit stands, in a line: where it is, how its quotes sit inside the market,
+// How the fit stands, in a line: where it is, how its break-evens sit inside the market,
 // and whether the loss still falls (its last five reports against the five before).
 static void verdict(bool running, bool paused) {
   if (!state.iteration) {
     if (running) ImGui::TextUnformatted("Fitting: the first prices come with the first report, after 20 iterations.");
     return;
   }
-  int within = 0, fitted = 0;
-  for (const Contract &c : state.contracts) {
-    if (!c.fitted) continue;
-    double unit = state.expiries[c.expiry].discount * state.expiries[c.expiry].forward;
-    fitted += 2;
-    for (double quote : {model_bid(c, best_closure()) * unit, model_ask(c, best_closure()) * unit}) within += inside(quote, c);
-  }
   size_t reports = state.losses.size();
-  const char *trend = running && !paused ? " The fit has no last iteration: Pause holds the numbers still." : "";
+  const char *trend = running && !paused ? " Just started: these are not fitted prices yet." : "";
   if (reports >= 10 && running && !paused) {
     double recent = 0, before = 0;
     for (size_t i = 0; i < 5; i++) recent += state.losses[reports - 1 - i], before += state.losses[reports - 6 - i];
-    trend = recent < 0.9 * before ? " Still improving." : recent > 1.1 * before ? " Getting worse." :
+    trend = recent < 0.9 * before ? " Still improving. It has no last iteration: Pause holds the numbers still." : recent > 1.1 * before ? " Getting worse." :
             " Settled: it is no longer improving; the numbers still move with each report's paths, and Pause holds them still.";
   }
-  ImGui::Text("%s: iteration %d, %.1f a second; %.0f%% of the model's bids and asks inside the market.%s",
-              paused ? "Paused" : running ? "Fitting" : "Ended", state.iteration, state.iteration / std::max(state.seconds, 1e-9), fitted ? 100.0 * within / fitted : 0.0, trend);
+  ImGui::Text("%s: iteration %d, %.1f a second; %.0f%% of the model's break-evens inside the market's bid and ask.%s",
+              paused ? state.held ? "Paused" : "Pausing at the next report" : running ? "Fitting" : "Ended", state.iteration, state.iteration / std::max(state.seconds, 1e-9), 100 * break_evens_inside(state, -1, 0), trend);
 }
 
 // The market's spreads against the model's under each closure, and the days each pays for.
 static void spreads_tab() {
-  explain("What do the market's spreads pay for? The model's spread is its two break-evens' distance plus a charge for the risk the hedge leaves, and three closures say how "
-          "the charge is set: by a chain of dealers who each hold the risk a day, by holding it to expiry, or by getting out after some days. Each has a floor, a part of the spread every contract pays whatever its risk, as a tick is, "
-          "and one number an expiry (in its plot's title). Left of each pair: the market's spread of every contract and the model's under each closure. Right: the days of "
-          "the hedged risk each market spread pays for (at the top: more than to expiry). In the money is faint; the scales are logarithmic. Click a contract to select it.");
+  explain("What do the market's spreads pay for? Left of each pair: every contract's market spread (circles; in the money faint) and the model's under three closures "
+          "(lines). Right: the days of the hedged risk each market spread pays for. The scales are logarithmic. Click a contract to select it.",
+          "The model's spread is its two break-evens' distance plus, on each side, a charge for the risk the hedge leaves. A closure is a rule for that charge: a chain of "
+          "dealers who each hold the risk a day (the charge is a share of one day's risk), holding it to expiry (a share of the whole risk to expiry), or getting "
+          "out after some days (the risk of that many days). Each closure has a floor, a part of the spread every contract pays whatever its risk, as a tick is, and "
+          "one number an expiry, in the title of its plot; both are found from the market's spreads at each report. Off by a factor: how far the closure's spreads "
+          "then lie from the market's, typically. Days paid for at the top edge: more than the days to expiry.");
   choose_expiry();
   ImGui::TextColored(ImColor(market_colour), "o market spread");
   for (int n = 0; n < 3; n++) {
@@ -1266,7 +1317,8 @@ static void spreads_tab() {
       std::string title = date(expiry) + (row ? ": days paid for" : ": spread");
       // The expiry's number under the nearest closure.
       if (row == 0 && (size_t)e < state.closure_numbers[best_closure()].size())
-        title += text(", %s %.2g", closure_numbers[best_closure()], state.closure_numbers[best_closure()][e]);
+        title += text(best_closure() == CHAIN ? " (charge: %.2g of a day's risk)" : best_closure() == WHOLE ? " (charge: %.2g of the risk to expiry)" : " (out after %.2g days)",
+                      state.closure_numbers[best_closure()][e]);
       Plot plot(title.c_str(), size, x0, x1, row ? -4 : -2, row ? 2 : 1, {"strike", strike_of_log, expiry.forward},
                 row ? Axis{"days", number_of_log10} : Axis{"spread", dollars_of_log10}, false);
       plot.draw->AddLine(plot.at(0, plot.y0), plot.at(0, plot.y1), frame_colour);
@@ -1324,7 +1376,11 @@ int main(int, char **) {
     if (ended(download, status)) {
       // The fit of the chain before goes on until another chain is there.
       if (load_chain(symbol, token[0] != 0)) stop(fit), paused = false, staged = state, selected.clear(), write_selected(), picks_before.clear();
-      else if (status != 0) state.status += " (curl ended with " + std::to_string(WEXITSTATUS(status)) + ")";
+      else {
+        if (status != 0) state.status += " (curl ended with " + std::to_string(WEXITSTATUS(status)) + ")";
+        // The field names what is shown again.
+        if (!state.symbol.empty()) snprintf(symbol, sizeof symbol, "%s", state.symbol.c_str());
+      }
     }
     int reported = state.iteration;
     if (output) read_fit(output, pending, staged);
@@ -1369,16 +1425,20 @@ int main(int, char **) {
     if (ImGui::Button(fit <= 0 ? "Fit" : paused ? "Resume" : "Pause")) {
       if (fit <= 0) start_fit = true;
       else if ((paused = !paused)) fclose(fopen(hold_text, "w"));
-      else unlink(hold_text);
+      else unlink(hold_text), state.held = staged.held = false;
     }
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_ForTooltip))
       ImGui::SetTooltip("%s", state.contracts.empty() ? "Load quotes first." :
                         fit <= 0 ? "Fits the model to the loaded quotes, from the start. It has no last iteration: it runs until paused." :
                         paused ? "Goes on fitting from where it paused." :
                         "Holds the fit at its next report (20 iterations): the numbers on every tab then stay still,\nand a contract selected is still shown on the Hedge tab.");
+    ImGui::SameLine();
+    if (ImGui::Button("Quit")) done = true;  // the fit is stopped below, and the shell is in front again
+    ImGui::SetItemTooltip("Ends the program and leaves Dolly's shell; the command dh-gui starts it again.");
+    // Away from Pause: it throws the fit away.
     if (fit > 0) {
-      ImGui::SameLine();
+      ImGui::SameLine(0, 48);
       if (ImGui::Button("Start over")) stop(fit), start_fit = true;
       ImGui::SetItemTooltip("Throws this fit away and fits again from the start, with other random paths.");
     }
@@ -1386,7 +1446,7 @@ int main(int, char **) {
       paths = std::max(64, paths / 64 * 64);
       write_chain(cost_bp * 1e-4);
       for (Contract &c : state.contracts) c.fitted = false;
-      state.losses.clear(), state.inside.clear(), state.iteration = 0, state.status.clear(), state.failed = false;
+      state.losses.clear(), state.inside.clear(), state.iteration = 0, state.status.clear(), state.failed = false, state.held = false;
       staged = state, pending.clear(), picks_before.clear();
       if (output) fclose(output);
       unlink(hold_text), paused = false;
@@ -1394,9 +1454,6 @@ int main(int, char **) {
       output = fopen(fit_output, "r");
       fitted_cost_bp = cost_bp, fit_paths = paths;
     }
-    ImGui::SameLine();
-    if (ImGui::Button("Quit")) done = true;  // the fit is stopped below, and the shell is in front again
-    ImGui::SetItemTooltip("Ends the program and leaves Dolly's shell; the command dh-gui starts it again.");
     if (fit > 0 && (cost_bp != fitted_cost_bp || paths != fit_paths))
       ImGui::SameLine(), ImGui::TextColored(ImColor(text_colour), "stock cost and paths as changed: from the next Start over");
     if (!state.about.empty()) ImGui::TextUnformatted(state.about.c_str());

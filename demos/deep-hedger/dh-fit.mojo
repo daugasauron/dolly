@@ -1380,6 +1380,23 @@ def report_hedges(mut model: Model, chain: Chain, path: String):
             print(line)
         var expiry = Int(chain.contracts[chosen * CONTRACT + 1])
         var log_strike = log(chain.contracts[chosen * CONTRACT])
+        # What the hedger would hold today were the stock 1% lower, as it is, 1% higher.
+        line = String("DH move ") + String(chosen)
+        for step in range(-1, 2):
+            line += " " + String(policy(
+                rebind[Floats](model.phi.unsafe_ptr()),
+                Float32(0.01 * Float64(step)) - log_strike,
+                Float32(expiry),
+                chain.contracts[chosen * CONTRACT + 2],
+                1,
+                model.draw[1],
+                0,
+                inputs,
+                first_layer,
+                second_layer,
+                HIDDEN,
+            ))
+        print(line)
         for p in range(HEDGED_PATHS):
             line = String("DH hedge ") + String(hedge) + " " + String(chosen)
             hedge += 1
@@ -1433,6 +1450,8 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
     while iterations == 0 or iteration < iterations:
         # dh-gui's Pause (PATH.hold): after a report nothing moves while it is there, and a
         # change of the contracts selected is answered from that report's batch.
+        if iteration > 0 and iteration % REPORT == 0 and Path(path + ".hold").exists():
+            print("DH held", flush=True)
         while iteration > 0 and iteration % REPORT == 0 and Path(path + ".hold").exists():
             sleep(0.25)
             if selection(path) != reported:

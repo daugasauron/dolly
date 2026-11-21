@@ -90,7 +90,7 @@ try {
       await click(844, 18);  // Fit
       await coloured([64, 156, 255]);
       // Start over: the first fit's lines go, the second's come.
-      await click(920, 18);
+      await click(1004, 18);
       await coloured([64, 156, 255], false);
       await coloured([64, 156, 255]);
       // A contract clicked in a plot of the Chain tab and another in a row of the Table tab:

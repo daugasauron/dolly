@@ -19,10 +19,11 @@ every iteration, so its numbers move with each report. **Pause** holds it at
 its next report: every tab then stays still, and a contract selected is still
 hedged for the Hedge tab, from that report. **Resume** goes on; **Start over**
 throws the fit away for a new one. **Quit** leaves the shell. The next line is
-the fit's state: the iteration, the share of the model's bids and asks inside
-the market, and whether the loss still falls.
+the fit's state: the iteration, the share of the model's break-evens inside
+the market's bid and ask, and whether the loss still falls.
 
-The tabs use one vocabulary, and each begins with what it answers:
+The tabs use one vocabulary. Each begins with a line or two on what it
+answers; its definitions are under the pointer on `[more]`.
 
 | Word | Meaning |
 | --- | --- |
@@ -51,6 +52,11 @@ on every tab; `dh-fit` hedges them from its next report, for the Hedge tab.
 Under the pointer a contract shows its numbers in the same box everywhere,
 and any other plot the values at the pointer.
 
+An average result (of a sale at the bid, of a purchase at the ask) is one
+number on every tab: the report's, the mean over its twenty iterations'
+batches of paths, with that mean's noise. The Hedge tab's histogram is the
+last of those batches.
+
 - **Chain**: is the model where the market is? For each expiry its calls and
   its puts: a market quote is a bar from bid to ask, the model's bid and ask
   are lines, as implied volatility or as price on a logarithmic scale. The
@@ -65,18 +71,21 @@ and any other plot the values at the pointer.
   whose ask is under the break-even to buy), with the average gain, in
   dollars and in basis points of the forward, the risk, the gain's noise, in
   how many of the last ten reports it was a pick, and whether the strike is
-  within 1.5 standard deviations of the forward; and under it what such picks
-  did on AAPL's history, [`backtest.tsv`](backtest.tsv), which the image
-  carries. The tab's first words say that those picks did not hold up.
+  within 1.5 standard deviations of the forward; a gain within twice its
+  noise is faint. Under it what such picks did on AAPL's history,
+  [`backtest.tsv`](backtest.tsv), which the image carries. The tab's first
+  words say that those picks did not hold up.
 - **Hedge**: what the hedger does, the part of the model no quote shows, for
   the selected contracts, or else three calls of the middle expiry (its
   lowest strike, the one nearest the forward, its highest). Above, the stock
   it holds from each day, short one, along twelve of the Stock tab's paths:
   from zero to one against a call, from minus one to zero against a put; the
   title has the holding now and the Black delta at the market's middle
-  beside it. Below, as histograms over the last batch's paths, what selling
-  the contract at the market's bid, or buying it at the market's ask, and
-  hedging to expiry came to, each average with its noise.
+  beside it, and under it what the hedger would hold were the stock 1% lower
+  or higher today, again beside Black's. Below, as histograms over the last
+  batch's paths, what selling the contract at the market's bid, or buying it
+  at the market's ask, and hedging to expiry came to, with the report's
+  average and its noise.
 - **Spreads**: what the market's spreads imply (THEORY.md, section 4). For
   each expiry, the market's spread of every contract and the model's under
   each of the three closures, each with the floor every contract pays and its
@@ -87,10 +96,11 @@ and any other plot the values at the pointer.
   by period: deviation, skewness, excess kurtosis, and how a day's size goes
   with the day before's.
 - **Fit**: by expiry, the forward the quotes imply and the model's, the share
-  of the model's bids and asks inside the market, the market's mean spread
-  and the model's, the hedge's cost, the risk left, the days paid for and the
-  expiry's number under the nearest closure; and by iteration the loss and
-  the share inside.
+  of the model's break-evens inside the market's bid and ask (what the fit
+  works on) and of its bids and asks, the market's mean spread and the
+  model's, out of the money and in it apart, the hedge's cost, the risk left,
+  the days paid for and the expiry's number under the nearest closure; and by
+  iteration the loss and the share of break-evens inside.
 - **Network**: for whoever works on the model. What the fit holds at its last
   report, a cell a number: the hedger's weights and offsets by layer, the
   law's weights by period and kernel (as the probabilities its logits give, a
@@ -148,8 +158,10 @@ spreads imply under each closure.
 The backward pass is written by hand, as the forward is; nothing is
 differentiated automatically. At each report `dh-fit` reads the contracts
 `dh-gui` selected (`/tmp/dh/chain.txt.shown`) and writes their hedges; while
-`/tmp/dh/chain.txt.hold` exists it waits after a report, and answers a changed
-selection from that report's batch. `dh-fit` also runs alone, on a chain as `dh-gui`
+`/tmp/dh/chain.txt.hold` exists it waits after a report (`DH held`), and
+answers a changed selection from that report's batch. With a contract's hedges
+goes `DH move`: what the hedger would hold today were the stock 1% lower, as
+it is, 1% higher. `dh-fit` also runs alone, on a chain as `dh-gui`
 writes it (`/tmp/dh/chain.txt`; the format is in `dh-fit.mojo`):
 
 ```sh
@@ -167,6 +179,23 @@ every gradient agrees with its central difference to a few percent of its
 section's largest. An iteration of 1,024 paths on 208 contracts takes about a
 third of a second, two a second with `dh-gui` drawing beside it. The Network
 tab's lines cost 1.75 ms a report, 0.03% of the fit.
+
+**One fit of AAPL's chain, read closely** (the close of 2026-11-19, 208
+contracts, 1,000 iterations of 1,024 paths in Chrome on the RTX 5070; the
+fit's whole output taken out of the session and counted, last ten reports;
+`tasks/20261121-050345-dh-41` has the table). 96% of the model's break-evens
+lie between the market's bid and ask: 98% out of the money within 1.5 standard
+deviations of the forward, 83% out of the money beyond, 99% in the money. Of
+its bids and asks, which carry the closure's charge, 66% do: out of the money
+the model's spread is as wide as the market's (0.37 against 0.37 dollars, the
+closure's number being set so), and two quotes of one width are both inside
+only where they coincide. In the money the market's spread is 2.49 dollars and
+the model's 0.34, about what it is out of the money: the closing quotes of
+in-the-money contracts are seven times wider than the model's. Beyond 1.5 deviations the model's
+break-evens sit low in the market's band (a quarter of the way up from the
+bid, against the middle within): the picks, sales of far options at the bid,
+come from there. Of 28 picks that came or went between two reports, 26 had a
+gain under twice its noise.
 
 **The model on AAPL's history** (THEORY.md, section 8, and
 `tasks/20261118-140000-dh-39` have the tables, the commands and what was
@@ -207,8 +236,8 @@ answer being a lognormal chain of its own: Load quotes, Fit, Start over, a
 contract selected in a plot of the Chain tab and one in a row of the Table
 tab, 200 s of fitting, Pause, a third contract selected, Ctrl+C with the fit
 paused, then the fit's numbers and `dh-fit check` in the shell. It passes in
-Chrome 156 and in Firefox 159: 780 and 700 iterations in the 200 s, the loss
-from 2.01 to 0.09 in both, the two selected contracts the ones the fit's
+Chrome 156 and in Firefox 159: 700 to 780 and 680 to 700 iterations in the
+200 s over three runs, the loss from 2.01 to 0.09 and 0.08, the two selected contracts the ones the fit's
 reports hedge, the third hedged from the paused fit's last report without
 another iteration, 9% of the unhedged risk left, the Network tab's lines of
 their sizes, the Picks tab's table in the image, forward and daily

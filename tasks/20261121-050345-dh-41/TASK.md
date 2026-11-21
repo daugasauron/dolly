@@ -263,3 +263,43 @@ tab's first paragraph says both).
   snapshot kept its digest through the next image build here.
 - `work/round1113` went away during the afternoon, and with it the `node_modules` this tree's
   link pointed to through `work/integrate-018`: the link now points at the root checkout's.
+
+## Trader round 2 (the round-1 build; `work/dh-trader/reports/round-2.md`)
+
+All five tasks in 20 minutes without getting stuck; it would still not trade on it. Each of its
+ten, how it was reproduced or measured, and what was done.
+
+**The measurement.** `build/dh-ui-evidence/capture.mjs` ran the served build in Chrome on the
+GPU: AAPL's chain of 2026-11-19 (208 contracts), 1,000 iterations of 1,024 paths, the three first
+picks selected after a minute; then, from the Dolly shell, `curl` posted `/tmp/dh/chain.txt` and
+the fit's whole output (12.8 MB, 50 reports) through the HTTP broker to a server of the script's.
+`build/dh-ui-evidence/analyse.py` counts it (`analyse-1.log`). Means over the last ten reports:
+
+| contracts | n | both break-evens inside | bids and asks inside | model bid under market bid | model ask over market ask | market spread, $ | model spread, $ | median model / market | risk left |
+|---|---|---|---|---|---|---|---|---|---|
+| out of the money, within 1.5 deviations | 78 | 97% | 45% | 57% | 54% | 0.426 | 0.426 | 1.01 | 35% |
+| out of the money, beyond | 36 | 82% | 40% | 83% | 34% | 0.262 | 0.244 | 1.00 | 45% |
+| in the money | 93 | 99% | 95% | 7% | 2% | 2.488 | 0.339 | 0.11 | 11% |
+| all | 208 | 95% | 66% | 39% | 27% | 1.319 | 0.355 | 0.63 | 27% |
+
+The middle of the two break-evens sits at 0.50 of the market's band (quartiles 0.38 to 0.62) out
+of the money within 1.5 deviations, at 0.27 (0.10 to 0.45) beyond, at 0.45 in the money.
+
+| # | Finding | Measured | Done |
+|---|---|---|---|
+| 1 | Two averages for one trade: +0.043 on Picks and Table, -0.022 on Hedge, noise 0.014 and 0.065 | Both were true and of different things: Picks and Table show the report's mean over its 20 iterations' batches, Hedge showed the mean of the last batch alone; 0.065 / 0.014 is the root of 20 | One computation: Hedge's averages, their noise and its upright lines are the report's; its histogram is said to be the last batch |
+| 2 | "66% inside, 50% for January, and more fitting does not help" | The 66% counted bids and asks, which carry the closure's charge. Of the break-evens, which are what the loss is about, 95% are inside. Out of the money the model's spread is as wide as the market's (the closure's number is set so), and two quotes of one width are both inside only where they coincide: 45% there is about what a perfect match scores | The state line, the Fit tab's plot and a column of its table are of the break-evens; "bid, ask in" stays beside it, and `[more]` says why half is its ceiling out of the money |
+| 3 | "The model's spread is a third of the market's" | Out of the money 0.368 against 0.374; in the money 0.339 against 2.488: the mean over all contracts was the in-the-money closing quotes | The Fit tab's spreads are out of the money and in it apart, and `[more]` says the out-of-the-money agreement is by construction. "Off by a factor of 1.57" stays: it is how well one number an expiry gives the shape |
+| 4 | Picks are sales of far wings, where the fit is worst | Beyond 1.5 deviations the break-evens sit a quarter of the way up the market's band: the model prices far options under the market, as the backtest's README said. The model's, and the backtest's verdict stands above the list | "Near the money" stays a column; nothing hidden |
+| 5 | No spreads, size, own price, exit, commission | - | The commission's arithmetic is said (65 cents a contract is 0.0065 a share: the size of the smallest picks' gains). The rest is left out: see round 1's "What belongs here" |
+| 6 | One greek, no hedge by day | - | The hedge's answer to a move: `dh-fit` reports what the hedger would hold today were the stock 1% lower or higher (`DH move`), and the Hedge tab shows it beside Black's deltas at those prices: the model's own counterpart of gamma. The pointer on a hedge plot shows its day and holding in a box (the trader had not seen the line at the plot's foot). Vega and theta: no (round 1) |
+| 7 | A sold far call starts short (-0.01 against Black +0.03) | Over 25 reports the three far calls' starting holdings have means +0.004, 0.000, 0.000 and a deviation of 0.007 from report to report (range -0.014 to +0.020); Black's are +0.015 to +0.034. The sign is the hedger's jitter between reports around zero; that it holds nothing where Black holds two or three hundredths is the model's | Nothing in the GUI: the number is shown as it is |
+| 8 | The pick list still changes, also after pausing | Of 28 picks that came or went between two reports of the fit's second half, 26 had a gain under twice its noise; 6 of the last 8 were picks in each of the last ten reports. After Pause one more report arrives, as the fit stops at its next | A pick within twice its noise is faint. The state line reads "Pausing at the next report" until `dh-fit` says it holds (`DH held`), then "Paused" |
+| 9 | A 33-hour-old close, AAPL only | - | A token's matter (`dh-20`) |
+| 10 | Wording and length | - | Each tab starts with one or two lines; the definitions are under the pointer on `[more]`. A closure's number is said as what it is ("charge: 0.017 of a day's risk", "out after 3 days"). Days under a hundredth read "< 0.01". "In bp of stock". Start over stands apart from Pause. The symbol's field returns to what is shown after a failed load. The lines of a two-day hedge fill their plot |
+
+What I tried on 2 to 4 and did not change: nothing in `dh-fit`'s loss or law. The measurement
+says the fit does what its loss asks (95% of break-evens inside); what the trader read as a bad
+fit was two summary numbers of the GUI. Where the model is off the market (far wings low in the
+band, in-the-money spreads a seventh of the market's closing quotes) is the model's own
+statement, and the backtest (`dh-39`) is its test.
