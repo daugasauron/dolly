@@ -1,6 +1,6 @@
 # Deploying the showcase later: work/-only tooling, a menu link that 404s, a second packaging
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,repo,release,deployment,0.1.8
 
@@ -96,3 +96,14 @@ One of these two:
 
 The next release's deployments are made by scripts in the repository alone, and no published
 menu links to a path that answers 404.
+
+## Closed (2026-11-21)
+
+v0.1.8 was deployed without its showcase (11:40, `b0c0ee5a`), the demos page recorded on
+https://slopshare.dev/v0.1.8/ and committed alone under `sites/slopshare.dev/agents/` (`cb916dc04`),
+then `package-pages.sh RELEASES slopshare.dev` and `release-checklist.sh --showcase` passed
+(16,163 files, every version booting from the assembled deployment) and its printed steps 6 to 8
+deployed it (15:17, `67def12d`), verified the new files live, and put the version in the archive
+in place of the first. Every one of the 594 links of https://slopshare.dev/v0.1.8/ answers 200,
+`agents/` among them. The only lines beside the printed commands were the machine's own: the
+Cloudflare account and token read at run time and the systemd unit (`work/release-0.1.8/`).

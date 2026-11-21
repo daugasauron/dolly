@@ -1,6 +1,6 @@
 # An image declares its own narrow network: HTTP rows, in npm's template and its video
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: 0.1.8,boundary,npm,http
 
@@ -179,3 +179,10 @@ output: `build/npm-policy-evidence/pi-measure/` of this tree (`run.mjs`, `reques
   project's recipe, Pi answering through the model, `curl` to another host refused with the page's
   notice, and the customization (tmux with the owner's config, Pi and Neovim) with one more row
   answering at its path only.
+
+## Closed (2026-11-21)
+
+The release made the video again from the published packages: `npm-pi-agent.mp4` (2:47) was built
+from registry.npmjs.org's 0.1.8 with an empty cache and recorded for the demos page
+(`cb916dc04`); the key comes in through the page's upload dialog and shows in no frame (OCR-checked).
+How it was made: `work/videos-2026-11-21/npm-pi-agent-live/`.

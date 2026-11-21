@@ -140,3 +140,9 @@ key.
 A fresh checkout builds `rust-build` and `go` from pinned seeds without Podman or a host
 compiler run; a crate patch change rebuilds only images, and a contract change takes a round as
 the C compiler's does (`docs/sources.md`, "The seed's compiler").
+
+## State (2026-11-21)
+
+v0.1.8's GitHub release carries the Rust and Go seeds (`dolly-rust-seed-8b77…`, `dolly-go-seed-fd1b…`),
+each fetched back and verified against its pin. Left for the done-when: a round in a tree without
+the seeds cached builds `rust-build` and `go` from those downloads.

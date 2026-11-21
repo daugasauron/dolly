@@ -1,6 +1,6 @@
 # Release steps 4 to 8 are rewritten in work/ each release: the checklist prints commands that do not work as printed
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: audit,repo,release,deployment,0.1.8
 
@@ -111,3 +111,16 @@ This departs from "Development iteration speed is king". A release step that exi
 
 0.1.8 is released with the checklist's printed commands and no `work/` script beyond the machine's
 own lines (credentials, the unit).
+
+## Closed (2026-11-21)
+
+v0.1.8 was released with the checklist's printed steps 4 to 8: tag and push, the GitHub release with
+the three seeds fetched back and verified, `publish-npm.sh` (67 packages, byte for byte the tested
+tarballs), the deployment, both domains booted in Chromium and Firefox, the file-by-file verify and
+the archive; then the showcase the same way. The `work/` scripts held only the machine's lines
+(credentials at run time, the units). What the release found is fixed on main (`1488cde39`):
+the order file named tarballs by absolute paths into the tree that packed them (it names them now,
+found beside it), npm's sign-in and approval links are drawn as QR codes for the phone that holds
+the passkey, and `serve.mjs` leads `/vX.Y.Z` to `/vX.Y.Z/` as Pages does. npm showed one package
+(pandas) as missing for about 90 minutes after publishing it: its reads lag, and the script's
+check waits for that.
