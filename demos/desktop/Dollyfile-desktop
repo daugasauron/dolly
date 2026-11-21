@@ -21,7 +21,7 @@ REQUIRES HOST nena@0
 INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
 INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
 INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-INSTALL /demos/x11/Dollyfile-xorg-server fe2f32483aa28ea1d00dd221f29cfb8fdb9b54b821f74185a9abddad4f8d5f76
+INSTALL /demos/x11/Dollyfile-xorg-server d83c94bc37ceea615d2b3de5fb87bfb4cc74d06131327f1e56ef0bc5214816dd
 INSTALL /demos/x11/Dollyfile-x11-locale d74e32981be8d1d164242d230a4cb5df63a1c7ccdaeb272b8cf1d4d9c1eafe82
 INSTALL /demos/desktop/Dollyfile-icewm 9c3856b9b7d4c1f3b043b4911ea9a898e4638ea2cc54a632b3cf04622c9ebd13
 INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 416570dab8be5cc721567d628ac54986f00feffd408e567bde2e9f34642b5f4c
@@ -29,7 +29,9 @@ INSTALL /demos/desktop/Dollyfile-dmenu 0f96b9dade634e0e7c2a68db9f40ce488e5d971be
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop b4c53fa1122955117ec210cd57699275a105eefa4beef131c0a74b91f30ed38b
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
-INSTALL /demos/desktop/Dollyfile-amy-gui 85bd6989df8b0423e89d3c68884518703e5240e96ae5f286b788b3eae17d5395
+INSTALL /demos/desktop/Dollyfile-amy-gui 2ff2ddce3437e83495ecade81c7277bb67526ea521f129859e30345dbd485555
+INSTALL /demos/gtk-apps/Dollyfile-mousepad d8f4445c2197cdac0dea70707e4b6ef6576ad92778e4ed4d3d94645a0b84381f
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm db311adcf48bd2a4cd11f6937ac6d3e4e398be3b2c56a185814ab764f1ed6594
 INSTALL /Dollyfile-amy b845de8451ed815f0c8a7bc40710ca710b3d5c5db9c6c7b39e405a22312a2730
 INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
@@ -89,7 +91,7 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     ColorActiveButton="#f2d45c"
     ColorActiveButtonText="#262626"
     ColorToolButton="#262626"
-    ColorToolButtonText="#e8e3d7"
+    ColorToolButtonText="#f2d45c"
     ColorNormalWorkspaceButton="#262626"
     ColorNormalWorkspaceButtonText="#77736c"
     ColorActiveWorkspaceButton="#f2d45c"
@@ -474,13 +476,18 @@ FILE /home/dolly/.icewm/keys
 FILE /home/dolly/.icewm/winoptions
     amy-gui.geometry: +760+120
     amy-gui.icon: amy-gui
+# The taskbar's buttons name what they start.
 FILE /home/dolly/.icewm/toolbar
-    prog "Terminal" com.mitchellh.ghostty ghostty
-    prog "Packages" amy-gui amy-gui
+    prog "terminal" - ghostty
+    prog "files" - pcmanfm
+    prog "editor" - mousepad
+    prog "packages" - amy-gui
 # The applications are the desktop entries in /usr/share/applications, read
 # by icewm-menu-fdo each time the menu opens: what amy installs is there.
 FILE /home/dolly/.icewm/menu
     prog "Terminal" com.mitchellh.ghostty ghostty
+    prog "Files" system-file-manager pcmanfm
+    prog "Editor" org.xfce.mousepad mousepad
     prog "Packages" amy-gui amy-gui
     separator
     menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sub-cats
@@ -567,6 +574,7 @@ FILE /home/dolly/.config/ghostty/config
     window-padding-y = 6
     gtk-single-instance = false
     confirm-close-surface = false
+    cursor-style-blink = false
     command = /bin/slop /home/dolly/.config/ghostty/welcome.slop
     background = 262626
     foreground = e8e3d7

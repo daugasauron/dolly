@@ -1,10 +1,12 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
-// Super+P opens amy-gui, which lists the packages, finds Mousepad and
+// Super+P opens amy-gui, which lists the packages, finds galculator and
 // installs it. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
-// launcher starts it by a part of its name, and amy-gui removes it again.
-// The shell of the page reads what Ghostty's shell wrote once the server ends.
+// launcher starts it by a part of its name, the taskbar's buttons start
+// PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
+// again. The shell of the page reads what Ghostty's shell wrote once the
+// server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
@@ -15,7 +17,7 @@ const width = 1600, height = 900;
 // IceWM places Ghostty, the first window, under the taskbar's left end, where
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
-const terminal = [8, 50, 780, 560], terminalButton = [330, 11], packages = { x: 761, y: 143 };
+const terminal = [8, 50, 780, 560], terminalButton = [520, 11], packages = { x: 761, y: 143 };
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
@@ -88,56 +90,68 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await type(page, `clear; ${command}; printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'\n`);
     await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
   };
-  await shell("test ! -e /usr/bin/mousepad && icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-before");
+  await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-before");
 
   // Super+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Meta+p");
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
-  // The search leaves Mousepad, the one row; its button installs it, and an
+  // The search leaves galculator, the one row; its button installs it, and an
   // installed package's name is in the accent.
   await delay(3000);
   await click(page, search);
   await delay(1500);
-  await type(page, "mousepad");
+  await type(page, "galculator");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
   await click(page, press);
-  await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install Mousepad");
+  await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
-  // The menu holds the application now: Super+Space, Applications, Utility, Mousepad.
+  // The menu holds the application now: Super+Space, Applications, Utility, galculator.
   await page.keyboard.press("Meta+Space");
   await delay(1000);
-  for (const key of "aum") { await page.keyboard.press(key); await delay(1500); }
+  for (const key of "aug") { await page.keyboard.press(key); await delay(1500); }
   await delay(5000);
   // So does the launcher: Super+D, a part of its name, Enter.
   await page.keyboard.press("Meta+d");
   await delay(2000);
-  await type(page, "mouse\n");
+  await type(page, "galc\n");
   await delay(6000);
-  await page.screenshot({ path: `${evidence}${browser}-mousepad.png` });
+  await page.screenshot({ path: `${evidence}${browser}-galculator.png` });
   // Ghostty's taskbar button gives it the keyboard back; its shell counts the
-  // two Mousepads and ends them.
+  // two galculators and ends them.
   await click(page, terminalButton);
   await delay(1500);
-  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-after; ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/mousepads; " +
-    "for pid in $(ps | awk '$4 == \"mousepad\" { print $1 }'); do kill $pid; done");
+  await shell("icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-after; ps | awk '$4 == \"galculator\"' | grep -c . > /tmp/galculators; " +
+    "for pid in $(ps | awk '$4 == \"galculator\" { print $1 }'); do kill $pid; done");
+
+  // The taskbar's buttons start the file manager and the editor the image holds.
+  await click(page, [144, 11]);
+  await delay(4000);
+  await click(page, [192, 11]);
+  await delay(5000);
+  await page.screenshot({ path: `${evidence}${browser}-programs.png` });
+  await click(page, terminalButton);
+  await delay(1500);
+  await shell("ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\"' | grep -c . > /tmp/started; " +
+    "for pid in $(ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\" { print $1 }'); do kill $pid; done");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await click(page, press);
-  await until(async () => await near(page, first, accent, 30) === 0 && await near(page, first, text, 30) > 20, 240, () => "amy-gui did not remove Mousepad");
+  await until(async () => await near(page, first, accent, 30) === 0 && await near(page, first, text, 30) > 20, 240, () => "amy-gui did not remove galculator");
   await click(page, terminalButton);
   await delay(1500);
-  await shell("test ! -e /usr/bin/mousepad && icewm-menu-fdo --no-sub-cats | grep -c -i mousepad > /tmp/menu-removed");
+  await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });
   console.log(`desktop ${browser}: taskbar and wallpaper ${((desktop - started) / 1000).toFixed(1)}s after navigation, ` +
     `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Super+Enter, amy-gui's list ` +
-    `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, Mousepad installed in ${((installed - listed) / 1000).toFixed(1)}s`);
+    `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, galculator installed in ${((installed - listed) / 1000).toFixed(1)}s`);
 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
-  await run("test \"$(cat /tmp/mousepads)\" = 2");
+  await run("test \"$(cat /tmp/galculators)\" = 2");
+  await run("test \"$(cat /tmp/started)\" = 2");
 });

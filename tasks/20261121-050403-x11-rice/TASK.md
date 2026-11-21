@@ -166,3 +166,35 @@ Left:
   (Godot's editor and games, PhotoCraft: they swap bytes they copied before, and need a GPU
   run), `gtk-apps-browser.mjs` (galculator, GPicView), and the workbench video's Neovim in
   Ghostty.
+
+## Speed (2026-11-21, the owner: "the performance is HORRIBLE", "even just moving the mouse is slow")
+
+Measured by `demos/desktop/test/desktop-latency.mjs`: the page's clock from an input sent to
+the page to the display's next frame (`data-frame-sequence`), headless, 1600 by 900, the
+browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15.
+
+- **The pointer was the cost.** kdrive drew its software sprite into the screen, so every
+  motion was a frame: the damaged rectangles blitted, then SDL's driver copying the whole
+  1600 by 900 frame and setting its alpha, the page copying it again, setting its alpha again
+  and `putImageData`. Sixty moves in a second over the bare wallpaper were 61 frames
+  (Chromium) and 59 (Firefox); the page's own cursor moved at once and X's sprite trailed
+  it. Now the pointer is SDL's system cursor, which the Dolly driver maps to the page's
+  cursor kinds (`display@0`'s `set_cursor`, as Wine's desktop uses it), Xsdl draws no sprite,
+  maps a client's font cursor by its glyph (remembered at `CreateGlyphCursor`) and tells
+  clients the last of the motions read at one waking. The same sixty moves: 2 frames and 1
+  (IceWM's clock, once a second). The driver's alpha pass is gone (the page's stays).
+- The rest, before and after (the change does not touch them; Chromium / Firefox):
+  a key in Ghostty 32 / 54 ms and 32 / 51 ms; a key in Mousepad 15-23 / 17 ms and 29 / 16 ms;
+  the menu 12-28 / 30 ms and 16 / 38 ms; a screen of `ls -la /usr/bin` in Ghostty 37-48 / 92 ms
+  and 23 / 66 ms; a drag of Ghostty's window 47 / 40 and 45 / 43 frames a second (the test
+  moves the pointer 30 to 40 times a second); unpinned Chromium under the load: the same
+  within a few milliseconds, a key in Ghostty 48 ms.
+- Starts, from the frames' times (Chromium): Ghostty's window by 1.1 s and its prompt by 2.3 s;
+  Mousepad 0.8 s; PCManFM 0.7 s; amy-gui 0.23 s.
+- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty's cursor every 0.6 s
+  (`cursor-style-blink = false` is in its configuration and did not stop it: not
+  investigated) and GTK 3's text cursor every 0.4 s: each a whole frame through the page.
+- Not measured: a browser with a window (the canvas scaled, the compositor), where the
+  owner sat; no V8 trace was taken, the pointer being found by counting frames.
+- Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
+  output (66 ms).

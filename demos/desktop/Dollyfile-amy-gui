@@ -11,7 +11,7 @@ REQUIRES HOST sockets@0
 # version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
 # by c++ over the sdl2-x11 package, and zig build links the program on them.
 FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
-USE /demos/sdl2/Dollyfile-sdl2-x11 c63f179f60c73dfd5da447d8834ab5fbc64c769d9ca44720817ee9c6cfaea7eb
+USE /demos/sdl2/Dollyfile-sdl2-x11 07085231adab17b3e16dae082bc98e3545ac257d2ed4792182d6142117b38c99
 USE /demos/zig/Dollyfile-zig-llvm f3629ce2c84a41427a65caad88636216ed8a8d7c7190b4b7f95b47f2b184dfcf
 REQUIRES TOOL ar
 REQUIRES TOOL c++
