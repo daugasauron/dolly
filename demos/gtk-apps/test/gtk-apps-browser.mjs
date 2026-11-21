@@ -1,4 +1,4 @@
-// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince and mtPaint on x11-desktop:
+// Mousepad, galculator, GPicView, PCManFM, Emacs, Evince, mtPaint and Geany on x11-desktop:
 // amy installs them from xterm's shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
@@ -8,7 +8,8 @@
 // a key. PCManFM shows a directory, starts Mousepad for its text file at a
 // double click and makes a directory. Emacs's GTK window edits and saves a
 // file. Evince shows a PDF document's page and makes it smaller at a key.
-// mtPaint paints a line at a drag and saves the picture as PNG.
+// mtPaint paints a line at a drag and saves the picture as PNG. Geany builds
+// a C file with Dolly's compiler and learns that the build ended.
 // The shell then ends the server, and the terminal's shell reads the files,
 // finds the directory and has Poppler's tools read the document.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
@@ -32,6 +33,9 @@ const launched = { place: [560, 640], inside: [570, 700, 300, 150] };
 const reader = { place: [960, 250], inside: [980, 620, 400, 150], word: [1000, 400, 320, 160] };
 // mtPaint's window goes over the calculator's; stroke is a line across its canvas, which is black.
 const painter = { place: [560, 30], inside: [580, 80, 400, 60], stroke: [700, 200, 900, 300] };
+// Geany's window goes over mtPaint's; inside is its editor, and ended the second line of its
+// compiler messages, where it writes in blue that the build succeeded once the compiler has ended.
+const ide = { place: [560, 30], inside: [860, 220, 400, 180], ended: [650, 512, 500, 16] };
 // Emacs's window covers the top of xterm's: line is the first line of its buffer, below the tool bar.
 const emacs = { place: [40, 30], inside: [60, 110, 300, 150], line: [340, 123] };
 // A PDF document of one page with one word; Poppler rebuilds the cross-reference table it leaves out.
@@ -68,7 +72,7 @@ async function until(condition, tries, failure) {
 // Where the page shows the middle of the X frame's pixel (x, y).
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal" };
+const shifted = { ">": "Period", "<": "Comma", "$": "Digit4", "%": "Digit5", "(": "Digit9", ")": "Digit0", "*": "Digit8", "&": "Digit7", "+": "Equal", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -110,7 +114,9 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   let appears = await placed(page, calculator, "galculator");
   const started = performance.now();
   await type(page, writeCommand("/tmp/page.pdf", pdf) + "\n");
-  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, "mkdir /tmp/code\n");
+  await type(page, writeCommand("/tmp/code/hello.c", 'int puts(const char *);\nint main(void) { return puts("built in geany") < 0; }\n') + "\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; echo dolly > /tmp/files/emacs.txt; amy install mousepad galculator gpicview pcmanfm emacs-gtk evince mtpaint geany cc > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -269,14 +275,33 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await until(async () => (await region(page, corner)).digest === withoutPicker, 80, () => "mtPaint's file window stayed");
   await page.screenshot({ path: `${evidence}${browser}-mtpaint.png` });
 
+  // Geany opens a C file, and F9 builds it with Dolly's cc: Geany starts the compiler, reads
+  // what it prints and learns that it ended.
+  await toShell();
+  appears = await placed(page, ide, "Geany");
+  await type(page, "geany /tmp/code/hello.c &\n");
+  await appears();
+  await page.mouse.move(...await at(page, ide.inside[0] + 50, ide.inside[1] + 50));
+  await delay(500);
+  const message = async () => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 2] > 180 && data[i] < 120) count++;
+    return count;
+  }, ide.ended); };
+  await page.keyboard.press("F9");
+  await until(async () => await message() > 30, 240, async () => `Geany wrote no end of its build: ${await message()} blue pixels`);
+  await page.screenshot({ path: `${evidence}${browser}-geany.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("grep -qx 'dolly 42' /tmp/files/note.txt && test -d /tmp/files/made && grep -qx 'dolly emacs' /tmp/files/emacs.txt");
-  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs mtpaint; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager emacs mtpaint geany; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
   await run("od -A n -t x1 -N 4 /home/dolly/paint.png | grep -q '89 *50 *4e *47'");
+  await run("/tmp/code/hello | grep -qx 'built in geany'");
   // Poppler's tools read the page's word and draw the page.
   await run("amy install poppler > /tmp/amy-poppler 2>&1 && pdftotext /tmp/page.pdf - | grep -q Dolly && " +
     "pdftoppm -png -r 72 /tmp/page.pdf /tmp/page && test -s /tmp/page-1.png");
-  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint; do test -s /usr/share/applications/$name.desktop || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm emacs org.gnome.Evince mtpaint geany; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

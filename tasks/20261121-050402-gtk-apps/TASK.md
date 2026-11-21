@@ -9,12 +9,13 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 22:00)
+## State (2026-11-21, 23:00)
 
-Done: GTK 3 as a package and seven applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and eight applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
 viewer), PCManFM (file manager, which starts the others for a file's type), Emacs's GTK build
-(`emacs-gtk`), Evince (document viewer, PDF through Poppler) and mtPaint (image editor). `poppler` (its tools), `urw-base35-fonts`,
+(`emacs-gtk`), Evince (document viewer, PDF through Poppler), mtPaint (image editor) and Geany (programmer's editor
+that builds with Dolly's cc). `poppler` (its tools), `urw-base35-fonts`,
 `desktop-file-utils`, `librsvg2.40`, `libhandy`, `adwaita-icon-theme-legacy` and
 `shared-mime-info` are packages. gdk-pixbuf reads PNG, JPEG, XPM and, in GTK 3 programs, SVG.
 `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium and Firefox.
@@ -205,6 +206,19 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   files also make the URW fonts sans-serif, serif and monospace; they are not installed, and
   `gtk-runtime`'s configuration appends the terminal's font to every family list, so the
   windows' text is unchanged (compared in the test's screenshots).
+- GLib's child watches never fired (2026-11-21): `sigaction` refuses `SA_NOCLDSTOP`, task
+  `sigaction-nocldstop`, measured with a probe program; the `gtk3` package wraps it meanwhile.
+  `emacs-gtk-pkg-config` still states the link flags without that wrap: Emacs takes SIGCHLD
+  itself.
+- Geany (2026-11-21): 295 Meson targets in about three minutes; one patch of 124 lines. GLib
+  starts a program by `posix_spawn` only without a working directory and with
+  `G_SPAWN_LEAVE_DESCRIPTORS_OPEN`, so the patch has `/bin/sh` change directory. F9 on a C
+  file: `cc` ran, its messages were read, "Compilation finished successfully" came once the
+  child watch worked.
+- An archive tool was measured and left: Xarchiver starts archivers at six places by
+  `g_spawn_command_line_sync` (fork here), adds files with a working directory, and reads
+  GNU tar's `-tvf` columns, which Dolly's tar (sbase) does not print. It needs a GNU tar or
+  bsdtar package first.
 - mtPaint (2026-11-21) relies on common symbols: its headers define some 300 variables in
   every file, and upstream's configure passes `-fcommon` to GCC 10 and clang 11 or later.
   Dolly's cc refuses `-fcommon` (wasm has no common symbols). `--allow-multiple-definition`
@@ -228,6 +242,7 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 - `6f748c7dd`: Emacs's GTK build, desktop-file-utils, the root warnings gone.
 - `bc5b960f1`: gdk-pixbuf's XPM and SVG loaders, `-rdynamic`, Poppler and Evince.
 - `c6b210f65`: `urw-base35-fonts`; GLib's file monitors read.
-- mtPaint: this commit.
+- `622b8dbca`: mtPaint (the last commit in the 0.1.9 round).
+- Geany, GLib's child watches (the `sigaction` wrapper): this commit, for the next round.
 
 ## Next

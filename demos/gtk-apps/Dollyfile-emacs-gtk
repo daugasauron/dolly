@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
 # outside, as the emacs package's is; Dolly compiles every object.
 FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
-USE /demos/gtk/Dollyfile-gtk3 3611da11d5279123122f034825fa905221a3cf57d1f51362f45dd9b6573060f2
+USE /demos/gtk/Dollyfile-gtk3 2fe80cebfefc51c3402fb3fc70c28bbb11f6b208bd166696a99983dc3ca1951c
 INSTALL /demos/emacs/Dollyfile-emacs cf6dc962874189add1c7a535bbe1de04b51cb47428ec183dd980606fe5f16eda
-INSTALL /demos/gtk/Dollyfile-gtk-runtime e16ad25aedc0d069f9bdb23e215526770fc0735ccee6d75ccceb44ae835aa38a
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 868c7395ead641dc49978c53403404f2f2ca1dd346a6c963a03fe8c04af7e02d
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat

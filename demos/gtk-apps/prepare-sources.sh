@@ -37,3 +37,7 @@ fi
 if has_image mtpaint; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh mtpaint)" gtk-apps/mtpaint-8304376e.tar.gz
 fi
+if has_image geany; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh geany)" gtk-apps/geany-2.1.0.tar.gz
+  copy_static demos/gtk-apps/geany-dolly.patch gtk-apps/geany-dolly.patch
+fi

@@ -60,8 +60,21 @@ FILE /tmp/gtk3/statx.c
     int __wrap_statx(int directory, const char *restrict path, int flags, unsigned mask, struct statx *restrict result) {
       return __real_statx(directory, path, flags & ~AT_NO_AUTOMOUNT, mask, result);
     }
-SLOP cc -O2 -c /tmp/gtk3/statx.c -o /tmp/gtk3/statx.o && ar rcs /usr/lib/libgtk3-statx.a /tmp/gtk3/statx.o
-SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -lgtk3-statx -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
+# Interim too (task sigaction-nocldstop): GLib takes SIGCHLD with SA_NOCLDSTOP,
+# which Dolly's sigaction refuses with ENOTSUP; GLib does not look at the
+# result, so no child watch fires and a program never learns that the
+# command it started ended. The wrapper drops the flag: Dolly stops no child.
+FILE /tmp/gtk3/sigaction.c
+    #include <signal.h>
+    int __real_sigaction(int, const struct sigaction *restrict, struct sigaction *restrict);
+    int __wrap_sigaction(int number, const struct sigaction *restrict action, struct sigaction *restrict old) {
+      struct sigaction without;
+      if (action && (action->sa_flags & SA_NOCLDSTOP)) { without = *action; without.sa_flags &= ~SA_NOCLDSTOP; action = &without; }
+      return __real_sigaction(number, action, old);
+    }
+SLOP cc -O2 -c /tmp/gtk3/statx.c -o /tmp/gtk3/statx.o && cc -O2 -c /tmp/gtk3/sigaction.c -o /tmp/gtk3/sigaction.o && \
+  ar rcs /usr/lib/libgtk3-statx.a /tmp/gtk3/statx.o /tmp/gtk3/sigaction.o
+SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -Wl,--wrap=sigaction -lgtk3-statx -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
   mv /tmp/gtk3/gdk-3.0.pc gdk-3.0.pc
 
 FILE /tmp/gtk3/check.c
