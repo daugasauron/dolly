@@ -25,8 +25,12 @@ bytes; Cargo 5 min 31 s with two jobs; image build 382 s idle, 792 s beside a ro
 
 Left:
 
-- The repository of the row in `demos/donna/upstreams.json`: Donna has none public. The row
-  names where a release serves the archive, `https://slopshare.dev/static/donna/donna.tar.gz`.
+- The repository of the row in `demos/donna/upstreams.json`: Donna has none public, and the
+  inventory requires an https URL (`test/upstreams.test.mjs`). The row names the archive where
+  the release that first ships it serves it, as 0.1.8 serves its sources
+  (`https://slopshare.dev/v0.1.8/dist/static/tmux/tmux-3.8.tar.gz` answers 200):
+  `https://slopshare.dev/v0.1.9/dist/static/donna/donna.tar.gz`. It serves nothing until 0.1.9
+  is released, and must follow the version if the package ships in another.
 - The image builds only under `slot.sh bigbuild` (below): a round must give it that cap.
 - This tree's catalog is narrowed to `donna,x11-desktop,default` (85 images): the plain
   `npm run image` plans to rebuild `wine-build` and `wine` ("recipe changed"), which is not this
