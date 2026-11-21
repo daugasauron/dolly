@@ -181,6 +181,31 @@ Measured on `headless_shell`'s graph (native GN, `bin/rustcount.sh`):
   anything is built, since `demos/rust` builds rustc with Cargo and its own patches, not with
   Rust's bootstrap. LLVM is not in the way: rustc links `rust-llvm`'s LLVM 22.
 
+### The chain to Chromium's rustc (measured 2026-11-21, 21:50, before any of it is built)
+
+Rust 1.98.1 does not build rustc `8a9dd7abdf01` (1.101.0-dev): with upstream's own 1.98.1
+(the release `demos/rust` pins), `--cfg bootstrap` and `RUSTC_BOOTSTRAP=1`,
+`cargo check -p rustc-main` stops at the first four crates under everything, `rustc_arena`,
+`rustc_serialize`, `rustc_proc_macro` and `rustc_macros` (the `!` type, and library features
+1.98's standard library does not have). That source names its own compiler: 1.100.0-beta.1.
+So the chain is Rust's own, each built inside Dolly by the one before:
+
+| | Built by | Source | Hours |
+|---|---|---|---|
+| Rust 1.99.1 | Dolly's `rust` (1.98.1) | upstream's tag and its `rust-src` | 2 |
+| Rust 1.100.0 | 1.99.1 | the same of 1.100.0 (2026-11-12) | 2 |
+| rustc 1.101.0-dev `8a9dd7abdf01`, its standard library | 1.100.0 | Chromium's pin | 2 to 3 |
+| Crubit `d757594f`, bindgen | that rustc, Dolly's Clang libraries | Chromium's pins | unknown: 3 or more |
+
+- Hours are mine to carry `demos/rust`'s patches to each version (`rust.patch` over six
+  compiler files, `std.patch`, the libc crate's, the procedural-macro host's) plus the build:
+  in Dolly a rustc is 251 crates in 8.5 minutes at four jobs and its standard library one
+  more (`rust-build`, measured in earlier rounds), with a peak of 8.6 GB, which is over the
+  6 GB slot: two jobs here, and slower beside tonight's round.
+- Every rustc of the chain links `rust-llvm`'s LLVM 22, which Dolly has; an intermediate
+  compiler needs no rustdoc, no Cargo of its own and no second generation.
+- Nine hours or more in all, so the chain is the night's work and Crubit the next question.
+
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
 The integrator (2026-11-21): base's shared memory "can be plain allocations shared by threads";
