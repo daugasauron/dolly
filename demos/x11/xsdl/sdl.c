@@ -1,8 +1,10 @@
 /*
  * Xsdl: the kdrive X server in an SDL window. Revived from xorg-server's
  * hw/kdrive/sdl/sdl.c, removed by commit 52bc6d94 ("kdrive: Purge Xsdl",
- * 2009), and ported to SDL 2 and today's kdrive: the screen is the window's
- * surface, damage is copied to the window at most once a frame, and SDL's
+ * 2009), and ported to SDL 2 and today's kdrive: the screen is a surface with
+ * red in a pixel's third byte, the visual X clients know (some, IceWM's image
+ * loaders among them, write pixels for no other); damage is copied from it to
+ * the window's surface, whatever its format, at most once a frame, and SDL's
  * scancodes are the evdev keycodes the default keymap expects.
  *
  * Copyright © 2004 PillowElephantBadgerBankPond
@@ -43,6 +45,7 @@ int dix_main(int argc, char *argv[], char *envp[]);
 #define FRAME_INTERVAL 16
 
 static SDL_Window *window;
+static SDL_Surface *screenSurface;
 static DamagePtr damage;
 static ScreenBlockHandlerProcPtr screenBlockHandler;
 static ScreenWakeupHandlerProcPtr screenWakeupHandler;
@@ -64,13 +67,10 @@ sdlScreenInit(KdScreenInfo *screen)
     window = SDL_CreateWindow("Xsdl", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                               screen->width, screen->height, 0);
     surface = window ? SDL_GetWindowSurface(window) : NULL;
+    if (surface)
+        surface = screenSurface = SDL_CreateRGBSurfaceWithFormat(0, surface->w, surface->h, 32, SDL_PIXELFORMAT_RGB888);
     if (!surface) {
         ErrorF("Xsdl: %s\n", SDL_GetError());
-        return FALSE;
-    }
-    if (surface->format->BitsPerPixel != 32) {
-        ErrorF("Xsdl: the window surface has %d bits per pixel, not 32\n",
-               surface->format->BitsPerPixel);
         return FALSE;
     }
     screen->width = surface->w;
@@ -99,8 +99,10 @@ sdlCopyDamage(void)
 
     if (!rects)
         return;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < count; i++) {
         rects[i] = (SDL_Rect) { box[i].x1, box[i].y1, box[i].x2 - box[i].x1, box[i].y2 - box[i].y1 };
+        SDL_BlitSurface(screenSurface, &rects[i], SDL_GetWindowSurface(window), &rects[i]);
+    }
     if (SDL_UpdateWindowSurfaceRects(window, rects, count) < 0)
         ErrorF("Xsdl: %s\n", SDL_GetError());
     free(rects);
