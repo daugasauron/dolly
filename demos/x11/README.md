@@ -58,7 +58,12 @@ is back.
   no other); damage is copied from it to the window's surface, which SDL
   converts to, at most once every 16 ms, SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
-  keycodes of the default keymap (`us`, `pc105`). While it has the keyboard
+  keycodes of the default keymap (`us`, `pc105`). The pointer is SDL's
+  cursor, the page's own: the server draws none into its screen, so a motion
+  alone is no frame (it was one whole frame a motion until 2026-11-21), and a
+  client's font cursor (the I-beam, the hand, the resize arrows) is the page's
+  cursor of that shape. Of the motions read at one waking the server tells its
+  clients the last. While it has the keyboard
   it clears `ISIG` on the terminal it was started at, as kdrive's Linux
   keyboard driver sets its console raw: Ctrl+C is a key of the window under
   the pointer, where it interrupts a shell's command, and no signal to the

@@ -5,7 +5,9 @@
  * red in a pixel's third byte, the visual X clients know (some, IceWM's image
  * loaders among them, write pixels for no other); damage is copied from it to
  * the window's surface, whatever its format, at most once a frame, and SDL's
- * scancodes are the evdev keycodes the default keymap expects.
+ * scancodes are the evdev keycodes the default keymap expects. The pointer is
+ * SDL's cursor, which the window's system draws and moves: the server draws
+ * none into the screen, so a motion alone is no frame.
  *
  * Copyright © 2004 PillowElephantBadgerBankPond
  *
@@ -32,6 +34,11 @@
 #endif
 #include "kdrive.h"
 #include "damage.h"
+#include "mipointer.h"
+#include "cursorstr.h"
+#include "dixstruct.h"
+#include <X11/Xproto.h>
+#include <X11/cursorfont.h>
 #include <SDL.h>
 #include <fcntl.h>
 #include <termios.h>
@@ -195,18 +202,28 @@ static void
 sdlWakeupHandler(ScreenPtr pScreen, int result)
 {
     SDL_Event event;
+    Bool moved = FALSE;
+    int x = 0, y = 0;
 
     pScreen->WakeupHandler = screenWakeupHandler;
     (*pScreen->WakeupHandler) (pScreen, result);
     screenWakeupHandler = pScreen->WakeupHandler;
     pScreen->WakeupHandler = sdlWakeupHandler;
 
+    /* Of the motions read at one waking the last is where the pointer is:
+     * the ones before it are told to nobody, unless a button or a key came
+     * between. */
     while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_MOUSEMOTION) {
+            moved = TRUE;
+            x = event.motion.x;
+            y = event.motion.y;
+            continue;
+        }
+        if (moved && sdlPointer)
+            KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+        moved = FALSE;
         switch (event.type) {
-        case SDL_MOUSEMOTION:
-            if (sdlPointer)
-                KdEnqueuePointerEvent(sdlPointer, buttonState, event.motion.x, event.motion.y, 0);
-            break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (sdlPointer && sdlButtonBit(event.button.button))
@@ -228,6 +245,8 @@ sdlWakeupHandler(ScreenPtr pScreen, int result)
             break;
         }
     }
+    if (moved && sdlPointer)
+        KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
 }
 
 /* The damage goes before the damage layer, which closes first among those
@@ -274,11 +293,118 @@ sdlScreenFini(KdScreenInfo *screen)
     window = NULL;
 }
 
+/* A client's cursor is nearly always a glyph of the cursor font
+ * (XCreateFontCursor, and libXcursor without a theme): the request that makes
+ * one is remembered by its id, and the pointer takes SDL's system cursor of
+ * that shape. Any other cursor is the arrow. */
+#define GLYPH_CURSORS 512
+static struct { XID id; unsigned glyph; } glyphCursors[GLYPH_CURSORS];
+static unsigned glyphCursorCount;
+static int (*createGlyphCursor) (ClientPtr);
+static SDL_Cursor *systemCursors[SDL_NUM_SYSTEM_CURSORS];
+
+static int
+sdlCreateGlyphCursor(ClientPtr client)
+{
+    REQUEST(xCreateGlyphCursorReq);
+    XID id = client->swapped ? 0 : stuff->cid;
+    unsigned glyph = stuff->sourceChar;
+    int status = (*createGlyphCursor) (client);
+
+    if (status == Success && id) {
+        glyphCursors[glyphCursorCount % GLYPH_CURSORS].id = id;
+        glyphCursors[glyphCursorCount++ % GLYPH_CURSORS].glyph = glyph;
+    }
+    return status;
+}
+
+static SDL_SystemCursor
+sdlCursorShape(CursorPtr cursor)
+{
+    unsigned count = glyphCursorCount < GLYPH_CURSORS ? glyphCursorCount : GLYPH_CURSORS;
+
+    for (unsigned i = 0; cursor && i < count; i++) {
+        if (glyphCursors[i].id != cursor->id)
+            continue;
+        switch (glyphCursors[i].glyph) {
+        case XC_xterm: return SDL_SYSTEM_CURSOR_IBEAM;
+        case XC_hand1: case XC_hand2: return SDL_SYSTEM_CURSOR_HAND;
+        case XC_watch: return SDL_SYSTEM_CURSOR_WAIT;
+        case XC_crosshair: case XC_cross: case XC_tcross: return SDL_SYSTEM_CURSOR_CROSSHAIR;
+        case XC_fleur: return SDL_SYSTEM_CURSOR_SIZEALL;
+        case XC_sb_h_double_arrow: case XC_left_side: case XC_right_side: return SDL_SYSTEM_CURSOR_SIZEWE;
+        case XC_sb_v_double_arrow: case XC_top_side: case XC_bottom_side: return SDL_SYSTEM_CURSOR_SIZENS;
+        case XC_top_left_corner: case XC_bottom_right_corner: return SDL_SYSTEM_CURSOR_SIZENWSE;
+        case XC_top_right_corner: case XC_bottom_left_corner: return SDL_SYSTEM_CURSOR_SIZENESW;
+        }
+    }
+    return SDL_SYSTEM_CURSOR_ARROW;
+}
+
+static Bool
+sdlRealizeCursor(DeviceIntPtr dev, ScreenPtr screen, CursorPtr cursor)
+{
+    return TRUE;
+}
+
+static Bool
+sdlUnrealizeCursor(DeviceIntPtr dev, ScreenPtr screen, CursorPtr cursor)
+{
+    return TRUE;
+}
+
+static void
+sdlSetCursor(DeviceIntPtr dev, ScreenPtr screen, CursorPtr cursor, int x, int y)
+{
+    SDL_SystemCursor shape = sdlCursorShape(cursor);
+
+    if (!systemCursors[shape])
+        systemCursors[shape] = SDL_CreateSystemCursor(shape);
+    if (systemCursors[shape])
+        SDL_SetCursor(systemCursors[shape]);
+}
+
+static void
+sdlMoveCursor(DeviceIntPtr dev, ScreenPtr screen, int x, int y)
+{
+}
+
+static Bool
+sdlDeviceCursorInitialize(DeviceIntPtr dev, ScreenPtr screen)
+{
+    return TRUE;
+}
+
+static void
+sdlDeviceCursorCleanup(DeviceIntPtr dev, ScreenPtr screen)
+{
+}
+
+static miPointerSpriteFuncRec sdlSpriteFuncs = {
+    sdlRealizeCursor,
+    sdlUnrealizeCursor,
+    sdlSetCursor,
+    sdlMoveCursor,
+    sdlDeviceCursorInitialize,
+    sdlDeviceCursorCleanup
+};
+
+static Bool
+sdlCursorInit(ScreenPtr screen)
+{
+    if (!createGlyphCursor) {
+        createGlyphCursor = ProcVector[X_CreateGlyphCursor];
+        ProcVector[X_CreateGlyphCursor] = sdlCreateGlyphCursor;
+    }
+    return miPointerInitialize(screen, &sdlSpriteFuncs, &kdPointerScreenFuncs, FALSE);
+}
+
 static KdCardFuncs sdlFuncs = {
     .scrinit = sdlScreenInit,
     .finishInitScreen = sdlFinishInitScreen,
     .createRes = sdlCreateResources,
     .scrfini = sdlScreenFini,
+    .initCursor = sdlCursorInit,
 };
 
 static Status
