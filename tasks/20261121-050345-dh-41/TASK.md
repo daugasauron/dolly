@@ -442,3 +442,70 @@ Also: "Settled" read as finished ("No longer improving: Pause holds the numbers 
 Hedge tab's default three are called examples; the Table's line says that a green gain there is
 a row of Picks and that risk left over 100% means the hedge adds risk. Not done: the rate behind
 the discount, saving or copying, a name for the histograms' overlap colour.
+
+## Calibration, as a trader reads it (2026-11-21, 18:00; the owner: the model is being calibrated, the trader judges realism)
+
+**The smile's level, slope and curvature, the model's against the market's**
+(`build/dh-ui-evidence/smile.py` on `capture-long`, last ten reports; volatility points on
+business time; each figure from the bids' curve to the asks', out-of-the-money contracts,
+Black's deltas at each curve's own volatility):
+
+| days | at the money: market, model | 25-delta risk reversal | 25-delta butterfly | 10-delta risk reversal | 10-delta butterfly |
+|---|---|---|---|---|---|
+| 2 | 29.2 to 30.7, 30.0 to 31.1 | 6.4 to 7.8, **4.9 to 5.1** | 0.8 to 1.5, **-0.3 to -0.2** | 9.9 to 10.8, 10.1 to 10.7 | 1.9 to 1.9, 1.2 to 1.7 |
+| 4 | 26.8 to 30.1, 26.6 to 28.1 | 5.6 to 6.5, 5.3 to 5.9 | -1.0 to 0.0, 0.5 to 0.7 | 11.0 to 11.8, 10.7 to 12.2 | 0.4 to 1.8, 1.9 to 2.7 |
+| 7 | 23.5 to 26.2, 23.4 to 26.4 | 4.3 to 6.0, 4.4 to 5.5 | 0.7 to 0.9, 0.2 to 0.5 | 8.6 to 13.1, 9.0 to 11.7 | 0.6 to 2.9, 1.1 to 2.6 |
+| 9 | 24.2 to 26.5, 23.4 to 27.4 | 3.5 to 6.2, 4.5 to 6.0 | -0.8 to 0.6, 0.0 to 0.4 | 9.1 to 12.8, 8.9 to 12.6 | -0.9 to 3.5, 0.7 to 2.7 |
+| 16 | 23.9 to 25.3, 24.0 to 25.3 | 5.1 to 6.1, 5.2 to 5.8 | 0.5 to 0.6, 0.5 to 0.6 | 11.2 to 12.9, 10.4 to 11.6 | 1.8 to 2.7, 1.7 to 2.4 |
+| 21 | 24.0 to 24.9, 24.0 to 24.8 | 5.3 to 5.6, 5.3 to 5.6 | 0.3 to 0.4, 0.5 to 0.5 | 10.8 to 11.8, 10.5 to 11.3 | 2.1 to 2.1, 1.7 to 2.1 |
+| 30 | 23.0 to 24.2, 22.7 to 24.9 | 5.1 to 6.1, 4.9 to 5.7 | 0.1 to 1.2, 0.3 to 0.5 | 11.1 to 11.4, 9.6 to 11.6 | 1.2 to 2.2, 1.1 to 2.2 |
+| 41 | 23.4 to 24.1, 23.5 to 24.1 | 5.1 to 5.2, 5.1 to 5.3 | 0.3 to 0.3, 0.2 to 0.3 | 10.2 to 10.3, 9.9 to 10.4 | 1.4 to 1.6, 1.3 to 1.5 |
+
+To 10 delta the model's smile is the market's from 7 days out: level, slope and curvature
+overlap or lie within two tenths of a point. The 2-day expiry is too flat (bold): its period's
+days have an excess kurtosis of 0.6 where the later periods have 3 to 5, and two days are few to
+make a smile from clustering. What the fit misses elsewhere (the far calls above) lies beyond 10
+delta, on options of 3 to 30 cents.
+
+**For the screen** (the owner: wherever a moment or comparison lets a trader see the model is
+right or wrong): a **Smile** tab with this table, live, the model's figures red where they lie
+outside the market's by more than a quarter of a point, and the level and the slope by expiry as
+plots; on the Stock tab the moments of the stock's whole move to each expiry beside the days'
+(`DH whole`, a line of `dh-fit` an expiry: deviation, skewness, excess kurtosis of the stock's
+logarithm at the expiry over the batch).
+
+**No vega, no theta** (the owner, through the integrator, 18:10: "There IS NO VEGA AND THETA in
+this model. That's like a core part."). The trader asked for them three rounds running because
+the screen never said why they are absent. The Table's and the Hedge tab's visible lines say it
+now, and their definitions say what stands in their place, after THEORY.md, section 8: the
+spread of the hedged result across the law's paths (risk left, worst 1 in 20, the histogram),
+the charge the model takes for it, and for time the same strike at the next expiry. Black's
+volatility and delta are labelled Black's. I had begun, on the integrator's message before that
+one, a patch that would have printed a "vega" and a "theta" from re-rolled books; it was never
+applied and is deleted.
+
+## Trader round 5, the first on realism (the round-4 build; `work/dh-trader/reports/round-5.md`)
+
+"Nothing I saw was completely wrong." Each of its ten, set against the captured fits.
+
+| # | The trader | Measured | What follows |
+|---|---|---|---|
+| 1 | Volatility paths: the typical path's scale sinks from 0.9 to 0.4 to 0.5 over 41 days while a few spike past 4.48 and are back in a day or two | Of the 28 paths as they come, ten reports (280 paths): the median scale is 0.87, 0.82, 0.90, 0.89 on days 5, 10, 20, 40 (`capture-1`; 0.86 to 0.89 in `capture-long`), a tenth under 0.56 to 0.63, a tenth over 1.4 to 1.7, 2% to 6% over 2. After a path first passes 2, its scale is 0.85 of that a day later, 0.78 two days later, 0.71 five days later. The plot drew the batch's ten lowest and ten highest stock paths over the others, in colour: the ten lowest are the wild ones | The picture misled, not the law: the plot now has the 28 paths as they come and their median, bright, and a line above the plots says what a fall does, how long a burst lasts and where the typical path ends |
+| 2 | "+60% after a fall of two units": the direction is right, the size several times too large | The state's numbers are settled by iteration 320 of a fit and stay to 3,140: keep 0.90, +57% to +63% after a fall of two units, -5% to -7% after a rise (`capture-long`). The fit's choice, not an unfinished one | The model's, as fitted: all the smile's slope comes from this (the days' own skew is small and of either sign, 3). Not changed |
+| 3 | A day's skew changes sign by period and from fit to fit | By period, ten-report means, two seeds and the long fit: -0.55/-0.62/-0.55, -0.57/-0.55/-0.59, -0.04/-0.11/-0.09, +0.22/+0.01/+0.01, +0.10/+0.12/+0.06, -0.07/+0.05/-0.00, -0.23/-0.26/-0.51, -0.15/-0.17/-0.10. The first two periods are steadily negative; from the third on it is within 0.3 of zero and its sign is not determined | True: the quotes do not pin a day's skew once the state supplies the slope. Shown as it is |
+| 4 | No upside wing: the Jan 15 430 call at 18.2% to 19.7% against 20.6% to 24.4% | The far calls of "The model's weak points": break-evens at the market's bid, 2.7 times the bid's error of the ask's, unmoved by a longer fit or more paths. In smile terms it is beyond 10 delta: to 10 delta the risk reversal and butterfly agree (table above) | The Fit tab now says where the model is off and which way: far puts, near puts, near calls, far calls, the model's middle less the market's in spreads (-0.18, -0.03, +0.03, -0.46 on `capture-1`) |
+| 5 | "Keeps 0.90 a day": a burst half gone in a week | 0.90, settled (2): half gone in 6.5 days | Said on the Stock tab in those words. The model's, as fitted |
+| 6 | The first period is another distribution: kurtosis 0.6, a peak near +1% and a hump below | Kurtosis 0.6 to 1.2 over three fits against 2.7 to 5.6 after; the 2-day smile is too flat at 25 delta (table above) | Two days are the fit's free hand for the nearest expiry; shown |
+| 7 | The fit stalls at about iteration 100 | 66%, 67%, 66% inside at 1,000, 3,140 and 560 x 4,096 | Known: about half inside is the ceiling out of the money |
+| 8 | The model's prices sit around a forward 8 to 12 cents above the quotes' | **The trader is right and the screen was wrong.** I had written that the "paths' mean" was off the forward by sampling noise. Over the last 60 reports of `capture-long` the paths' mean over the forward is +4.3, +4.6, +6.3, +4.8 bp for the four first expiries (standard errors 0.3 to 0.8) and +0.1 to +2.4 after; and the forward the model's own break-evens imply by parity (call less put plus strike, every strike with both) is +4.0, +4.3, +6.0, +4.7, +1.3, +1.9, +3.2, +1.2 bp: 14, 15, 21, 16, 5, 7, 11 and 4 cents, the same at every strike of an expiry to a tenth of a cent. THEORY.md leaves the law's mean free ("no constraint is put on the mean [...] the forward is fitted with everything else"); the fit uses that freedom to lift the calls | The Fit tab's column is the model's forward by parity from its own prices, with its distance from the quotes'; its definitions say what it does to calls and puts. An experiment that holds the law's mean to the forward is below |
+| 9 | Spreads across expiries are the market's own number; the two shortest come out at 60% | By construction (the closure's number an expiry); 0.077 against 0.132 for the 2-day expiry | Known; shown on the Fit tab |
+| 10 | A far call is not hedged; at the money the hedge leans 8 to 9 deltas from Black | The far calls: round 3. The lean is the +60% of 2 in the hedge | Shown beside Black's |
+
+What it asked to see, and what the next build has: the smile's three numbers by expiry, model
+and market (the Smile tab); the reaction to a fall and the life of a burst in plain words, the
+typical path's volatility (Stock); the miss by region with its sign and the model's own forward
+beside the market's (Fit); the moments of the whole move to each expiry (Stock). Not built:
+AAPL's own history beside the model (no source of it in the image; decision 1 keeps history out
+of the model, not off the screen: a later task), a histogram of the paths' ends with the
+market-implied density over it, the model's delta less Black's across strikes, the spreads with
+one charge for all expiries, moments averaged over several fits.

@@ -52,6 +52,12 @@ on every tab; `dh-fit` hedges them from its next report, for the Hedge tab.
 Under the pointer a contract shows its numbers in the same box everywhere,
 and any other plot the values at the pointer.
 
+The model has no vega and no theta, and the Table and Hedge tabs say so
+where a trader looks for them: it has no volatility to move and no clock apart
+from its paths (THEORY.md, section 8). What the stock cannot hedge is read as
+the risk left, the worst 1 in 20 and the Hedge tab's histogram; Black's
+volatility and Black's delta are shown as Black's, to compare with.
+
 An average result (of a sale at the bid, of a purchase at the ask) is one
 number on every tab: the report's, the mean over its twenty iterations'
 batches of paths, with that mean's noise. The Hedge tab's histogram is the
@@ -62,6 +68,12 @@ last of those batches.
   are lines, as implied volatility or as price on a logarithmic scale. The
   volatility is Black's at the forward the quotes imply; the model has none.
   All expiries, or one alone.
+- **Smile**: is the model's smile the market's? For each expiry what a trader
+  reads off a smile, from the bids to the asks, the market's beside the
+  model's: the volatility at the money, the risk reversal and the butterfly at
+  25 and at 10 delta (Black's deltas at each curve's own volatility), red
+  where the model's range lies outside the market's by more than a quarter of
+  a point; and the level and the slope by expiry as plots.
 - **Table**: every contract's market and model quotes, which of the model's
   are inside, the hedge's cost, the risk left, and the result of buying at
   the ask or selling at the bid, hedged: its average and its worst 1 in 20.
@@ -86,17 +98,23 @@ last of those batches.
   batch's paths, what selling the contract at the market's bid, or buying it
   at the market's ask, and hedging to expiry came to, with the report's
   average and its noise.
-- **Stock**: the model's law of the stock. The density of a day's shock in each period between expiries;
-  paths, 28 as they come and the batch's ten lowest and ten highest; those
-  paths' scale by day; what the volatility state does; and the batch's days
-  by period: deviation, skewness, excess kurtosis, and how a day's size goes
-  with the day before's.
-- **Fit**: by expiry, the forward the quotes imply and the model's, the share
+- **Stock**: the model's law of the stock. The density of a day's move in
+  each period between expiries; paths, 28 as they come and the batch's ten
+  lowest and ten highest; the volatility by day of the 28 as they come, with
+  their median; what the volatility state does, in a trader's words (what a
+  fall does to the next day's volatility, how long a burst lasts, where the
+  typical path ends); the batch's days by period (volatility, skewness, excess
+  kurtosis, and how a day's size goes with the day before's); and the same
+  moments of the stock's whole move from today to each expiry (`DH whole`).
+- **Fit**: by expiry, the forward the quotes imply and the one the model's
+  own prices imply by the same put-call parity, the share
   of the model's bids and asks inside the market's and how far the others lie
   outside, in market spreads (what the fit's loss is of), the share of its
   break-evens inside, the market's mean spread and the model's, out of the
-  money and in it apart, the hedge's cost and the risk left; and by iteration
-  the loss and the two shares inside.
+  money and in it apart, the hedge's cost and the risk left; where the model
+  is off and which way (its middle less the market's, in spreads, for far
+  puts, near puts, near calls and far calls); and by iteration the loss and
+  the two shares inside.
 - **Internals**, for whoever works on the model, in two tabs of its own:
   - **Spreads**: how the charge for risk is set from the market's spreads
     (THEORY.md, section 4). For each expiry, the market's spread of every
@@ -203,7 +221,23 @@ inside them. Without the charge, 96% of the break-evens are inside. A fit
 three times as long (3,140 iterations) leaves every one of these numbers where
 it was, and one of four times the paths (4,096) moves the far break-evens
 from 0.27 to 0.34 of the band: the far wings are where this model stands, not
-an unfinished fit. A pick is by its definition a contract whose break-even
+an unfinished fit. Read as a trader reads a smile (level, risk reversal, butterfly, each from
+the bids' curve to the asks'; the long fit, volatilities on business time),
+the model's ranges overlap the market's or lie within two tenths of a point
+of them at 25 and at 10 delta for every expiry of 7 days and more (at 41
+days: 23.5 to 24.1 at the money against the market's 23.4 to 24.1, a 10-delta
+risk reversal of 9.9 to 10.4 against 10.2 to 10.3). The 2-day expiry is too
+flat: a 25-delta risk reversal of 4.9 to 5.1 against 6.4 to 7.8, a butterfly
+of -0.3 to -0.2 against 0.8 to 1.5. What else it misses lies beyond 10 delta.
+The model's forward is not the quotes': by parity of its own break-evens it
+is 14 to 21 cents (4 to 6 bp) over the quotes' forward for the four first
+expiries and 4 to 11 cents after, the same at every strike of an expiry: the
+law's mean is free (THEORY.md, the path law), and the fit lifts the calls with
+it. The volatility state settles within 320 iterations at a keep of 0.90 a day
+(a burst half gone in 6.5 days) and +60% on the next day's volatility after a
+fall of two usual sizes, -6% after a rise; the typical path's volatility stays
+at 0.86 to 0.90 of the start's over the 41 days. A pick is by its definition a
+contract whose break-even
 lies outside the market's band, so the picks are these misses; of 28 that
 came or went between two reports, 26 had a gain under twice its noise.
 

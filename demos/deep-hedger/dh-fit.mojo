@@ -1633,7 +1633,14 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                 var count = Float64(0)
                 var moments = [Float64(0), Float64(0), Float64(0), Float64(0)]
                 var sizes = [Float64(0), Float64(0), Float64(0), Float64(0), Float64(0)]
+                # And the stock's whole move to the expiry, as the batch has it: its moments too.
+                var whole = [Float64(0), Float64(0), Float64(0), Float64(0)]
                 for p in range(model.paths):
+                    var to_expiry = Float64(model.logx[p * row + expiry])
+                    whole[0] += to_expiry
+                    whole[1] += to_expiry * to_expiry
+                    whole[2] += to_expiry * to_expiry * to_expiry
+                    whole[3] += to_expiry * to_expiry * to_expiry * to_expiry
                     var product = Float64(1)
                     for t in range(expiry):
                         product *= 1 + Float64(model.draw[(p * model.days + t) * DRAW + 2])
@@ -1659,6 +1666,17 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                 var fourth = (
                     moments[3] / count - 4 * mean * moments[2] / count + 6 * mean * mean * moments[1] / count
                     - 3 * mean * mean * mean * mean
+                )
+                var whole_mean = whole[0] / Float64(model.paths)
+                var whole_variance = whole[1] / Float64(model.paths) - whole_mean * whole_mean
+                var whole_third = whole[2] / Float64(model.paths) - 3 * whole_mean * whole[1] / Float64(model.paths) + 2 * whole_mean * whole_mean * whole_mean
+                var whole_fourth = (
+                    whole[3] / Float64(model.paths) - 4 * whole_mean * whole[2] / Float64(model.paths)
+                    + 6 * whole_mean * whole_mean * whole[1] / Float64(model.paths) - 3 * whole_mean * whole_mean * whole_mean * whole_mean
+                )
+                print(
+                    "DH whole", interval, sqrt(whole_variance), whole_third / (whole_variance * sqrt(whole_variance)),
+                    whole_fourth / (whole_variance * whole_variance) - 3,
                 )
                 var size_mean = (sizes[1] + sizes[2]) / (2 * sizes[0])
                 var together = (sizes[3] / sizes[0] - size_mean * size_mean) / (sizes[4] / (2 * sizes[0]) - size_mean * size_mean)

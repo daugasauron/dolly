@@ -96,7 +96,7 @@ try {
       // A contract clicked in a plot of the Chain tab and another in a row of the Table tab:
       // both are selected, and the fit's next reports hedge those two.
       await click(300, 420);
-      await click(77, 92);
+      await click(125, 92);
       await click(400, 260);
       await delay(200_000);
       // Pause: the fit stops at its next report, and a third contract selected then is
