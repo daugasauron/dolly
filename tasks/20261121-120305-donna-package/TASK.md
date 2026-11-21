@@ -28,6 +28,9 @@ Left:
 - The repository of the row in `demos/donna/upstreams.json`: Donna has none public. The row
   names where a release serves the archive, `https://slopshare.dev/static/donna/donna.tar.gz`.
 - The image builds only under `slot.sh bigbuild` (below): a round must give it that cap.
+- This tree's catalog is narrowed to `donna,x11-desktop,default` (85 images): the plain
+  `npm run image` plans to rebuild `wine-build` and `wine` ("recipe changed"), which is not this
+  branch's, so it was not run.
 - rustc's larger stack belongs in `rust-build` (below); the recipe's row then goes.
 
 ## Decisions

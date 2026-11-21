@@ -27,7 +27,7 @@ the page's.
 
 ## Measured
 
-2026-11-21, headless Chrome 138 and Firefox 153 ([test](test/donna-browser.mjs)): from the command
+2026-11-21, headless Chrome 156 and Playwright's Firefox ([test](test/donna-browser.mjs)): from the command
 line above typed as one line, twm asks for the window's place after 11 to 12 s, and the nested
 shell's prompt is in the window within 8 s of the click. `echo $((6*7))` typed there prints 42.
 The package is 45.7 MB. Cargo compiles it in 5 min 31 s with two jobs on an idle machine; the image
