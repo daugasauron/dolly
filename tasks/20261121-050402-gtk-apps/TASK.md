@@ -17,8 +17,15 @@ viewer), PCManFM (file manager, which starts the others for a file's type) and E
 (`emacs-gtk`). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (75 s) and
 Firefox (88 s). `desktop-file-utils` (`update-desktop-database`) is a package.
 
-Left: a document viewer. It needs a PDF library first (poppler by CMake, with poppler-glib) and
-then Evince or Atril, whose builds ask for libhandy, gettext's msgfmt and itstool: not started.
+Left: a document viewer, not started. What it takes, from reading the sources: a PDF library
+(poppler by CMake, which `gtk-build` has, with its GLib front end, over the FreeType, fontconfig,
+cairo, libjpeg-turbo and libpng already there), then the viewer. Evince and Atril load their
+document backends as modules (`libpdfdocument.so` through GModule), which a static program has
+not: either the PDF backend is linked into the program (a patch of the backend registry), or the
+viewer is a `-rdynamic` host that loads a backend built `cc -shared`, which needs poppler in the
+host and so `--whole-archive` (`20261121-055631-cc-whole-archive`). Evince also needs libhandy
+and, like every Meson desktop program, msgfmt for its desktop entry. MuPDF's own viewers are
+Xlib and OpenGL programs, not GTK.
 
 For the X11 desktop agent (passed on by the integrator, 2026-11-21): `ghostty-gtk` installs
 `gtk-runtime` in place of its own `fonts.conf` and `gschemas.compiled`; its GTK settings name
