@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packages this checkout as npm packages, one directory and one tarball each under OUT, and
-// prints the tarballs in the order to publish them: each after the packages it depends on, so a
-// publish npm refuses stops before anything that needs it is out.
+// prints the tarballs' names in the order to publish them: each after the packages it depends
+// on, so a publish npm refuses stops before anything that needs it is out.
 //   node scripts/package-npm.mjs OUT [VERSION]
 // VERSION is the checkout's (page/version.mjs) or a prerelease of it, such as 0.1.4-rc.0,
 // which npm publishes beside the release without taking its number.
@@ -214,4 +214,4 @@ const place = (name, from) => {
   order.push(entry.tarball);
 };
 for (const { name } of packed) place(name, name);
-console.log(order.map(name => join(out, name)).join("\n"));
+console.log(order.join("\n"));

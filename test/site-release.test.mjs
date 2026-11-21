@@ -107,6 +107,7 @@ test("the release server serves the current release as deployed: its files under
   const get = path => fetch(origin + path, { redirect: "manual", signal: AbortSignal.timeout(5000) });
   const answer = async path => { const response = await get(path); return [response.status, response.headers.get("location")]; };
   assert.deepEqual(await answer("/"), [302, "/v1.2.3/"]);
+  assert.deepEqual(await answer("/v1.2.3"), [308, "/v1.2.3/"]);
   assert.deepEqual(await answer("/v1.2.3/default"), [308, "/v1.2.3/default/"]);
   // The pages are the release's own: relative links, no rewriting.
   assert.equal(await (await get("/v1.2.3/")).text(), "<html>menu</html>");
