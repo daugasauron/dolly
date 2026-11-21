@@ -1,0 +1,44 @@
+DOLLY 8
+PACKAGE gtk-runtime
+REQUIRES HOST runtime@0
+
+# What GTK's libraries read as they start and a static link leaves out, for
+# every package of a GTK program to install: the settings schemas of GTK 3
+# and GTK 4, compiled (a file chooser aborts without its own), fontconfig's
+# configuration for the fonts an image has in /usr/share/fonts, and the index
+# of hicolor, the icon theme in which programs install their own icons; and
+# the licences of GTK and the libraries under it, which each program links.
+# A program with schemas of its own keeps them compiled in a directory of its
+# own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
+REQUIRES TOOL cp
+REQUIRES TOOL glib-compile-schemas
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/hicolor-icon-theme-0.18.tar.xz db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7 /tmp/hicolor.tar.xz
+SLOP CWD /tmp xz -dc hicolor.tar.xz | tar -xf -
+SLOP mkdir -p /usr/share/icons/hicolor /usr/share/licenses/hicolor-icon-theme
+SLOP cp /tmp/hicolor-icon-theme-0.18/index.theme /usr/share/icons/hicolor/index.theme
+SLOP cp /tmp/hicolor-icon-theme-0.18/COPYING /usr/share/licenses/hicolor-icon-theme/COPYING
+FILE /usr/share/icons/hicolor/index.theme
+FILE /usr/share/licenses/hicolor-icon-theme/COPYING
+
+# The licences of the libraries a GTK program links, static, under GTK's.
+SLOP CWD /usr/share/licenses for library in glib pcre2 libffi fribidi harfbuzz fontconfig freetype libpng zlib expat \
+  cairo pixman gdk-pixbuf libjpeg-turbo pango graphene libepoxy gtk gtk3 atk libX11 libxcb libXau libXext libXrender \
+  libXfixes libXi libXrandr libXcursor libXdamage libXcomposite libXinerama; do \
+  mkdir -p gtk-runtime/$library && cp -R $library/. gtk-runtime/$library/; done
+FOLDER /usr/share/licenses/gtk-runtime
+
+SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+FILE /usr/share/glib-2.0/schemas/gschemas.compiled
+FILE /etc/fonts/fonts.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>/usr/share/fonts</dir>
+      <cachedir>/tmp/fontconfig</cachedir>
+    </fontconfig>

@@ -26,3 +26,14 @@ ARCHIVES
   copy_static demos/gtk/fontconfig-dolly.patch gtk/fontconfig-dolly.patch
   copy_static demos/gtk/gtk-dolly.patch gtk/gtk-dolly.patch
 fi
+if has_image gtk3; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh at_spi2_core)" gtk/at-spi2-core-2.62.1.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh gtk3)" gtk/gtk-3.24.52.tar.xz
+  copy_static demos/gtk/gtk3-dolly.patch gtk/gtk3-dolly.patch
+fi
+if has_image gtksourceview4; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh gtksourceview4)" gtk/gtksourceview-4.8.4.tar.xz
+fi
+if has_image gtk-runtime; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh hicolor_icon_theme)" gtk/hicolor-icon-theme-0.18.tar.xz
+fi

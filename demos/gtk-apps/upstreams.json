@@ -1,0 +1,5 @@
+[
+{"name": "Mousepad", "use": "Xfce's text editor, a GTK 3 window on the X server", "licence": "GPL-2.0-or-later", "repository": "https://gitlab.xfce.org/apps/mousepad", "pins": ["MOUSEPAD"], "sources": ["dist/static/gtk-apps/mousepad-*"]},
+{"name": "galculator", "use": "A GTK 3 calculator on the X server", "licence": "GPL-2.0-or-later", "repository": "https://github.com/galculator/galculator", "pins": ["GALCULATOR"], "sources": ["dist/static/gtk-apps/galculator-*.tar.gz"]},
+{"name": "GPicView", "use": "LXDE's image viewer, a GTK 3 window on the X server", "licence": "GPL-2.0-or-later", "repository": "https://github.com/lxde/gpicview", "pins": ["GPICVIEW"], "sources": ["dist/static/gtk-apps/gpicview-*.tar.gz"]}
+]
