@@ -165,6 +165,10 @@ Measured on `headless_shell`'s graph (native GN, `bin/rustcount.sh`):
   not wanted. The other path, Dolly's rustc with one patched crate, stops at Crubit: there is
   no Crubit for 1.98. First step, to measure: whether 1.98.1 builds rustc `8a9dd7abdf01`'s
   stage 1 in Dolly, and its time; `rust-build` took the longest image build of the catalog.
+  Rust's own rule is that a compiler is built by the release before it, which from 1.98 to
+  1.101 would be three builds in a row (1.99, 1.100, then Chromium's): to measure before
+  anything is built, since `demos/rust` builds rustc with Cargo and its own patches, not with
+  Rust's bootstrap. LLVM is not in the way: rustc links `rust-llvm`'s LLVM 22.
 
 ### Decided for stage 2: shared memory in one process is ordinary memory
 
