@@ -267,7 +267,9 @@ to a mean shock of zero and pays 0.1 of its relative entropy to the normal law
 it starts as (THEORY.md, the path law): held to the forward and left to the
 quotes alone it grew two needles of up to 0.30 of a day's mass each, at no
 gain (0.104 a contract with them, 0.105 without; 67% inside both times). The
-days' excess kurtosis by period is then 1.9 to 8.9 for 0.6 to 6.4. A pick is by its definition a
+days' excess kurtosis by period, a mean of twenty reports, is then 1.5, 2.6,
+2.5, 2.7, 3.3, 2.9, 2.8, 2.6 for 1.5, 3.4, 3.2, 3.2, 2.9, 2.0, 1.6, 0.2: the
+late periods have their tails back. A pick is by its definition a
 contract whose break-even
 lies outside the market's band, so the picks are these misses; of 28 that
 came or went between two reports, 26 had a gain under twice its noise.

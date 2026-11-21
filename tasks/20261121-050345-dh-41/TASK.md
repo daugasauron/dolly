@@ -744,6 +744,12 @@ What they say:
   fattest of the seven (last period 2.9 for 0.6), the state a little shorter (keeps 0.941, half
   gone in 11 days, +42% after a fall).
 - Not mended: a day's law is a flat-topped hill, not a peak; the screen says so.
+- **A correction of the table's last column**: it is one report's, and one report's kurtosis is
+  noise (the same fit's next report differs by several units). The mean of the last twenty
+  reports: as committed 1.5 3.4 3.2 3.2 2.9 2.0 1.6 0.2; `centred` 1.4 3.2 3.4 3.9 2.9 2.8 2.2
+  1.0; `both` 1.4 3.2 3.2 3.7 3.0 2.9 2.2 1.4; `entropy` 1.5 2.6 2.5 2.7 3.3 2.9 2.8 2.6. So
+  the kept terms give the late periods their tails back (2.6 for 0.2) and take a little from
+  periods 2 to 4 (2.6 for 3.3); "the fattest of the seven" was a single report's luck.
 
 Item 2, corrected: I wrote that the answer to a rise needs a change of the law's form. The
 form has it (`swing` answers size on both sides, `lean` the side): the history's +54% and +48%
@@ -751,3 +757,28 @@ would be `swing` near 0.35 and `lean` near zero. The fit puts `lean` at -0.09 be
 where the smile's slope comes from; the quotes' skew and the stock's own symmetric answer are
 two things one `lean` cannot both be. Giving the skew another source is a change of form, and
 whether the history may decide between them is decision 1's question: the owner's.
+
+## Round 8 (the trader's fourth realism look), and what was tried after it (2026-11-22, 02:00 on)
+
+The harness first: my own look at the frozen copy went through the trader's `ui` while its
+round ran, and each of us clicked in the other's window. `ui open` now refuses a taken window
+(open, or still waiting for the graphics card), every other command needs the four-letter word
+`open` answered, and my own window is a tool of its own (`build/dh-ui-evidence/look/ui`,
+display :153). Tried as two users: second open, no word, wrong word, wrong close all refused.
+
+| fit (as round 8's build, one thing changed) | state at the end | loss, all / OTM | what it says |
+|---|---|---|---|
+| `entropy` (round 8's build) | keeps 0.941, swing 0.129, lean -0.099 | 0.105 / 0.188 | |
+| `swing02`: swing starts at 0.2, AAPL's own | swing 0.114 at the first report, 0.131 at the end, lean -0.104 | 0.108 / 0.194 | unlike the memory, the answer to a day's size is the quotes': it does not stay where it starts |
+| `near003`: the nearness priced at 0.03 | keeps 0.947, swing 0.121, lean -0.092 | 0.106 / 0.190 | a shoulder comes back at -1% (density 29 for 23); the 2-day smile's risk reversal 5.5 to 5.8 for 5.3 to 5.6; not worth it, 0.1 stays |
+
+Item 1 (no answer to a rally) is therefore the option quotes' own as this law reads them: the
+law has a slope for each side already, and the quotes put the rise's at -4%. The history's +48%
+is not what the smile's slope says; decision 1 keeps the history out.
+| `square`: the state answers (e^2 - 1) / 2 where it answered the size less 0.798 (a change of form, tried only) | keeps 0.943, swing 0.097, lean -0.099 | 0.103 / 0.185 | a rise of two units -5%, of three +10% (a fall +41%, +99%); far calls at +0.02 of their band for -0.06, far puts the same: within what two fits of one law differ by. Not kept. |
+
+Open after round 8, for the owner where it is the law's form or the loss's: the answer to a
+rally (item 1); the far wings, which the loss counts linearly beyond one width (2); a day that
+is a bell where the stock's has a sharp peak, the start being a normal law (3); the state's
+logarithm running away on about one path in a hundred (4); the memory, which with the nearness
+term drifts down during a fit (0.968 to 0.938 in 1,220 iterations, not settled) (6).
