@@ -38,6 +38,9 @@ FILE /tmp/v8/build/config/gclient_args.gni
     checkout_src_internal = false
 # - The target is Dolly, the processor it simulates arm64, and no compiler tier
 #   is built: a WebAssembly program cannot run code it generates.
+# - arm64's pointer authentication is off: the simulator computes every
+#   signature in software, half of its time (measured), to guard return
+#   addresses that no machine code here can reach.
 # - Upstream's switches for what a shell needs none of: ICU, Perfetto,
 #   Temporal (Rust), WebAssembly, Metagen (libclang; Torque writes the
 #   instance types instead), and the sandbox, pointer compression and
@@ -58,6 +61,7 @@ FILE /tmp/v8/out/dolly/args.gn
     v8_enable_maglev = false
     v8_enable_turbofan = false
     v8_enable_webassembly = false
+    v8_control_flow_integrity = false
     v8_enable_i18n_support = false
     icu_use_data_file = false
     v8_use_perfetto = false
