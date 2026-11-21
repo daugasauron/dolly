@@ -1,6 +1,6 @@
 # GTK and Blender each build expat, at 2.8.5 and 2.7.5
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -50,3 +50,12 @@ Python edits, saves and loads a scene, Cycles renders a PNG that Blender loads b
 - Its own build: upstream's CMake, static, without tools, examples, tests and documentation.
 - Verdict: done. Wine's GIMP keeps its expat 2.7.1, compiled into its Winelib module
   (`packages-00`).
+
+## Closed (2026-11-21)
+
+Done: `d6dbba425`, in main and in v0.1.8 (`2afb415aa`), whose catalog was built over the `expat` package:
+`npm run image -- --plan` at that commit reuses every image, `gtk-build` and `x11-desktop` among
+them. On `feature/gtk-apps` (2026-11-21) the `gtk3` package and Mousepad, galculator and GPicView
+were built `FROM` that `gtk-build`, and `demos/gtk-apps/test/gtk-apps-browser.mjs` passed on that
+`x11-desktop` in Chromium and Firefox. What the State above records as built and tested in
+`work/packages` (Blender, Pillow, Xonotic) was not run again here.
