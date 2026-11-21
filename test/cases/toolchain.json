@@ -54,6 +54,11 @@
       "status": 0
     },
     {
+      "why": "A -Wl option keeps its place among the inputs: --whole-archive keeps the member nothing names, and its constructor runs.",
+      "script": "printf 'void note(void);\\n__attribute__((constructor)) static void member(void) { note(); }\\n' > member.c && printf 'static int noted;\\nvoid note(void) { noted = 1; }\\nint main(void) { return !noted; }\\n' > whole.c && cc -c member.c && ar rcs libmember.a member.o && cc whole.c libmember.a -o whole && ! ./whole && cc whole.c -Wl,--whole-archive libmember.a -Wl,--no-whole-archive -o whole && ./whole && cc -L. whole.c -Wl,--whole-archive,-lmember,--no-whole-archive -o whole && ./whole",
+      "status": 0
+    },
+    {
       "script": "cp library.a saved.a",
       "status": 0
     },

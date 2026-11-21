@@ -119,7 +119,11 @@ struct DriverOptions {
   std::string dependency_target;
   std::vector<std::string> frontend_options;
   std::vector<std::string> inputs;
-  std::vector<std::string> linker_options;
+  // A linker option holds its place on the link line, as Clang gives it: among
+  // the inputs, where --whole-archive or -Bstatic applies to those after it.
+  struct LinkerOption { size_t inputs_before; std::string text; };
+  std::vector<LinkerOption> linker_options;
+  void linker_option(const std::string &text) { linker_options.push_back({inputs.size(), text}); }
 };
 
 struct LoadedWasm {
@@ -522,7 +526,7 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
       options.debug_info = DebugInfoKind::None;
     } else if (argument == "-s") {
       // As Clang's driver passes it: the linker leaves out the name section too.
-      options.linker_options.push_back("--strip-all");
+      options.linker_option("--strip-all");
     } else if (starts_with(argument, "-Wp,")) {
       // As GCC and Clang: each comma-separated ARG goes to the preprocessor,
       // cc1 here. Zig asks `cc -E -Wp,-v` for the libc's include directories.
@@ -572,12 +576,12 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
               ? std::string::npos : comma - begin);
         }
         if (starts_with(option, "-l") && option.size() > 2) {
-          add_library(options, option.substr(2), options.linker_options);
+          add_library(options, option.substr(2), options.inputs);
         } else if (option == "-h") {
           // GNU ld's short soname spelling; wasm-ld names the module with it.
-          options.linker_options.push_back("--soname");
+          options.linker_option("--soname");
         } else if (starts_with(option, "-h")) {
-          options.linker_options.push_back("--soname=" + option.substr(2));
+          options.linker_option("--soname=" + option.substr(2));
         } else if (option == "--version" || option == "-v") {
           options.linker_version = true;
         } else if (option == "--start-group" || option == "--end-group") {
@@ -593,7 +597,7 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
                    option != "--allow-shlib-undefined") {
           // Dolly links no ELF shared libraries, so these policies have no
           // meaning; the typed import validation after linking decides.
-          options.linker_options.push_back(option);
+          options.linker_option(option);
         }
         if (comma == std::string::npos) break;
         begin = comma + 1;
@@ -942,7 +946,6 @@ bool run_frontend(const std::string &source, const std::string &language,
 
 bool link_side_module(const std::string &output,
                       const std::vector<std::string> &inputs,
-                      const std::vector<std::string> &linker_options,
                       bool bind_defined_locally, bool strip_debug) {
   std::vector<std::string> arguments = {
       "wasm-ld",
@@ -966,7 +969,6 @@ bool link_side_module(const std::string &output,
   if (bind_defined_locally) arguments.push_back("-Bsymbolic");
   arguments.push_back("-L/usr/lib");
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
-  arguments.insert(arguments.end(), linker_options.begin(), linker_options.end());
   arguments.insert(arguments.end(), {
       "-mwasm64",
   });
@@ -1023,7 +1025,6 @@ bool read_symbols(const std::string &path, std::vector<std::string> &symbols) {
 
 bool link_process_executable(const std::string &output,
                              const std::vector<std::string> &inputs,
-                             const std::vector<std::string> &linker_options,
                              bool needs_cxx_runtime,
                              bool export_dynamic,
                              bool strip_debug, bool pthread) {
@@ -1107,7 +1108,6 @@ bool link_process_executable(const std::string &output,
   if (llvm::sys::fs::exists(std::string(kProcessSysroot) + "/libunwind-ww-wasmexcept.a")) {
     arguments.push_back("-lunwind-ww-wasmexcept");
   }
-  arguments.insert(arguments.end(), linker_options.begin(), linker_options.end());
   arguments.insert(arguments.end(), {
       "-mwasm64",
       "-mllvm", "-combiner-global-alias-analysis=false",
@@ -1148,7 +1148,6 @@ bool emulate_casts(const std::string &path) {
 
 bool link_process_shared_object(const std::string &output,
                                 const std::vector<std::string> &inputs,
-                                const std::vector<std::string> &linker_options,
                                 bool strip_debug) {
   std::vector<std::string> arguments = {
       "wasm-ld",
@@ -1185,7 +1184,6 @@ bool link_process_shared_object(const std::string &output,
   // dynamic imports resolved from the owning -rdynamic process.  There must
   // be exactly one instance of their mutable runtime state per process.
   arguments.push_back("-lclang_rt.builtins-wasmsjlj-ww");
-  arguments.insert(arguments.end(), linker_options.begin(), linker_options.end());
   arguments.insert(arguments.end(), {
       "-mwasm64",
       "-mllvm", "-combiner-global-alias-analysis=false",
@@ -1830,7 +1828,15 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   std::vector<std::string> link_inputs;
   bool needs_cxx_runtime = options.link_cxx_runtime ||
       (default_language == DOLLY_TOOLCHAIN_CXX && !options.no_standard_cxx_runtime);
+  size_t placed = 0;
+  const auto place_linker_options = [&](size_t inputs_before) {
+    for (; placed < options.linker_options.size() &&
+           options.linker_options[placed].inputs_before <= inputs_before; placed++) {
+      link_inputs.push_back(options.linker_options[placed].text);
+    }
+  };
   for (size_t index = 0; index < options.inputs.size(); index++) {
+    place_linker_options(index);
     const std::string &input = options.inputs[index];
     const std::string language = source_language(
         input, default_language, options.forced_language);
@@ -1850,6 +1856,7 @@ int compile_and_link(const DriverOptions &options, int default_language) {
     temporary_objects.push_back(object);
     link_inputs.push_back(object);
   }
+  place_linker_options(options.inputs.size());
 
   // Compiler-generated helpers are part of the target runtime, not Dolly's
   // platform substrate. A plugin links them so operations such as 128-bit
@@ -1862,15 +1869,13 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   const StagedLink staged(temporary_path(output, options.inputs.size() + 1, ""), output);
   const std::string &linked = staged.file;
   const bool linked_ok = options.kernel_plugin
-      ? link_side_module(linked, link_inputs, options.linker_options,
+      ? link_side_module(linked, link_inputs,
                          needs_cxx_runtime,
                          options.debug_info == DebugInfoKind::None)
       : (options.shared_library
              ? link_process_shared_object(linked, link_inputs,
-                                          options.linker_options,
                                           options.debug_info == DebugInfoKind::None)
              : link_process_executable(linked, link_inputs,
-                                       options.linker_options,
                                        needs_cxx_runtime,
                                        options.export_dynamic,
                                        options.debug_info == DebugInfoKind::None, options.pthread));
