@@ -1,0 +1,11 @@
+--- a/tar.c
++++ b/tar.c
+@@ -635,6 +635,8 @@
+ 			eprintf("chdir %s:", dir);
+ 		for (; *argv; argc--, argv++)
+ 			recurse(AT_FDCWD, *argv, NULL, &r);
++		/* An archive ends with two blocks of zeros (POSIX ustar). */
++		ewrite(tarfd, (char[2 * BLKSIZ]){ 0 }, 2 * BLKSIZ);
+ 		break;
+ 	case 't':
+ 	case 'x':

@@ -188,7 +188,7 @@
       "status": 0
     },
     { "why": "-z, -j and -J start gzip, bzip2 and xz, which the package installs, and wait for them: each archive is whole when tar ends.", "script": "amy install tar", "status": 0 },
-    { "script": "cd /tmp/amy-tar && tar -cf in.tar in && tar -xf in.tar -C out && cmp out/in/deep/numbers in/deep/numbers && test \"$(readlink out/in/link)\" = deep/numbers && tar -czf in.tgz in && tar -tzf in.tgz | grep -qx in/link && tar -cjf in.tbz in && tar -tjf in.tbz | grep -qx in/link && tar -cJf in.txz in && tar -tJf in.txz | grep -qx in/link", "status": 0 },
+    { "script": "cd /tmp/amy-tar && tar -cf in.tar in && test -z \"$(tail -c 1024 in.tar | od -An -v -tx1 | tr -d ' 0\\n')\" && tar -xf in.tar -C out && cmp out/in/deep/numbers in/deep/numbers && test \"$(readlink out/in/link)\" = deep/numbers && tar -czf in.tgz in && tar -tzf in.tgz | grep -qx in/link && tar -cjf in.tbz in && tar -tjf in.tbz | grep -qx in/link && tar -cJf in.txz in && tar -tJf in.txz | grep -qx in/link", "status": 0 },
     { "script": "man tar > /tmp/amy-man && grep -q 'archive' /tmp/amy-man && ! grep -Eq '^[.](TH|SH|Dd|Sh) ' /tmp/amy-man", "status": 0 },
     {
       "fresh": true,

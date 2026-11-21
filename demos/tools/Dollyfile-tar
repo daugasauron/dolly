@@ -8,10 +8,10 @@ REQUIRES HOST runtime@0
 # comes first on PATH. Its -z, -j and -J start gzip, bzip2 or xz from PATH,
 # by posix_spawn instead of fork (sbase-tar-spawn.patch), and tar waits for it:
 # the three come with it.
-FROM /demos/tools/Dollyfile-tools-build f848aebbca736e17aa72bca3fb0387176bf8695f829e6c49d1664a4ed6b7868d
-INSTALL /Dollyfile-gzip cef69a22c3b9f73889f4c819fcfaee2fb4487474ea4efa364117b8796465d1a4
-INSTALL /demos/tools/Dollyfile-bzip2 ae99f712af0274f3d4c3e05cf8b1651c2df751547d062ab604c24778943fb217
-INSTALL /demos/tools/Dollyfile-xz 1ee07b9f2944f5dc4599228939c64a0918ccac7f591bbcced5d13338b2671024
+FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
+INSTALL /Dollyfile-gzip 6dd38bac405ab856132dce925d67ecf185f15e9774f6191c33dba76ca8b5566d
+INSTALL /demos/tools/Dollyfile-bzip2 5e260ed6066d08959c4c3012ee42e62d91c68b23fbe01e07cebb6f503e698bd9
+INSTALL /demos/tools/Dollyfile-xz c8daeab519e424f14be5a4ff7fffae1efb8891b6659f19aba9972362084875a2
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -30,6 +30,9 @@ SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3db
 SOURCE /dist/static/tools/sbase-tar-spawn.patch 3c7c19e521a33229eb18435f81af7f47160a03c97f61e3e6c508b41648487463 /tmp/sbase-tar-spawn.patch
 SLOP tar -xf /tmp/sbase.tar -C /
 SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-spawn.patch
+# sbase ends an archive after its last member; readers expect the two blocks of zeros.
+SOURCE /dist/static/tools/sbase-tar-end-blocks.patch a329ab254ddf4cb8179d1c432d7ed868b521cc42273bedd00e58caa2f9bed52c /tmp/sbase-tar-end-blocks.patch
+SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-end-blocks.patch
 
 FILE /tmp/sbase/dolly.mk
     .RECIPEPREFIX := >
