@@ -199,9 +199,13 @@ middle nearer the money; the picks, sales of far options at the bid, come
 from there. In the money the market's spread is 2.49 dollars and the model's
 0.34, about what it is out of the money: the closing quotes of in-the-money
 contracts are seven times wider than the model's, and 95% of its quotes are
-inside them. Without the charge, 96% of the break-evens are inside. Of 28
-picks that came or went between two reports, 26 had a gain under twice its
-noise.
+inside them. Without the charge, 96% of the break-evens are inside. A fit
+three times as long (3,140 iterations) leaves every one of these numbers where
+it was, and one of four times the paths (4,096) moves the far break-evens
+from 0.27 to 0.34 of the band: the far wings are where this model stands, not
+an unfinished fit. A pick is by its definition a contract whose break-even
+lies outside the market's band, so the picks are these misses; of 28 that
+came or went between two reports, 26 had a gain under twice its noise.
 
 **The model on AAPL's history** (THEORY.md, section 8, and
 `tasks/20261118-140000-dh-39` have the tables, the commands and what was

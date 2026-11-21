@@ -9,17 +9,19 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, 16:40: three rounds answered, the last GUI round's build tested)
+## State (2026-11-21, 17:20: three rounds answered, the last GUI round's build served)
 
 Done: the harness, the audit, the reconciliation (round 0), the trader's three reports answered
 finding by finding (below), and the model's weak points measured on three captured fits (last
-section). The browser test passes in Chrome 156 and Firefox 159 on this commit. Left: freeze
-and serve it for the trader's last GUI round (`build/dh-ui-evidence/freeze.sh 5`, port 9060,
-then `work/dh-trader/reports/round-4-build.md`), after the Fit tab's "model's" forward is renamed
-"paths' mean" (`build/dh-ui-evidence/edits/paths-mean.py`, set aside while the machine had to be
-quiet: it needs an image build to repin); the plain `npm run image` to widen
-`dist/dolly-images.mjs` again before a merge (narrowed to `deep-hedger,default`; its plan is all
-reuse). Not started: the experiment on the hedger's loss
+section). The build for the trader's last GUI round is served on
+`http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-5` (unit
+`dolly-dh-ui-serve`); what changed is in `work/dh-trader/reports/round-4-build.md`. The browser
+test passes on this commit in Chrome 156 and Firefox 159 (`build/dh-ui-evidence/test-6.log`).
+The run before it (`test-5.log`, the same build) passed in Chrome and then timed out in Firefox
+waiting 180 s for the page to be ready, with the machine's load at 27 on 16 processors; not
+attributed further, it passed 9 minutes later at a load of 34. Left: the trader's round 4; the
+plain `npm run image` to widen `dist/dolly-images.mjs` again before a merge (narrowed to
+`deep-hedger,default`; its plan is all reuse). Not started: the experiment on the hedger's loss
 (`build/dh-ui-evidence/edits/exp-relative.py`: each book's deviation over its payoff's own).
 
 ## The test user's harness (outside git: `work/dh-trader/`)

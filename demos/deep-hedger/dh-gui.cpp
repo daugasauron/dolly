@@ -1207,12 +1207,13 @@ static void fit_tab() {
           "tab has how). So out of the money the two spreads agree in size, though not strike by strike; and where the model's spread is as wide as the market's or "
           "wider, its bid and ask cannot both be inside: half inside, the others a little outside on either side, is as good as it gets there. Break-evens in: the same "
           "count for the quotes less their charge, an easier test. In the money the model's spread is about what it is out of the money, and a market's is often far "
-          "wider, most of all at a close. Forward: what the quotes imply by put-call parity, and the mean of the model's paths. Discount: what the quotes imply from "
+          "wider, most of all at a close. Forward: what the quotes imply by put-call parity. Paths' mean: the mean of the last batch's paths at the expiry; it is off the forward by the batch's "
+          "sampling noise (a dollar or so at 40 days), not by a drift of the model's. Discount: what the quotes imply from "
           "today to expiry. Risk left: what the hedge leaves, as a share of the unhedged risk. Days are business days. The loss is how far the model's bids and asks lie "
           "outside the market's, in spreads, squared, on average: it is what the fit lowers; it has no good value of its own, and it rises and falls from report to "
           "report with the paths drawn.");
   if (ImGui::BeginTable("fit", 14, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
-    for (const char *column : {"expiry", "days", "forward", "model's##forward", "discount", "inside", "outside by", "break-evens in", "spread, OTM", "model's##OTM",
+    for (const char *column : {"expiry", "days", "forward", "paths' mean", "discount", "inside", "outside by", "break-evens in", "spread, OTM", "model's##OTM",
                                "spread, ITM", "model's##ITM", "hedge cost", "risk left"})
       ImGui::TableSetupColumn(column, ImGuiTableColumnFlags_WidthStretch, strchr(column, ' ') ? 1.3f : 0.9f);
     ImGui::TableHeadersRow();
