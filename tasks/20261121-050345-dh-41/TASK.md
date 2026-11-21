@@ -9,17 +9,18 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, 15:45: rounds 1 and 2 answered, round 3's build served)
+## State (2026-11-21, 16:40: three rounds answered, the last GUI round's build tested)
 
-Done: the harness, the audit, the reconciliation (round 0), and the trader's two reports
-answered finding by finding (rounds 1 and 2, below), the second with a captured fit counted. The
-browser test passes in Chrome 156 and Firefox 159 at `3f858f776`. The build for round 3 is
-served on `http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-3` (unit
-`dolly-dh-ui-serve`; `build/dh-ui-evidence/freeze.sh N` makes and serves a copy); what changed is
-in `work/dh-trader/reports/round-3-build.md`. The round-1 build was also opened in Firefox 159
-with WebGPU on its own (`build/dh-ui-evidence/firefox-1/`): every tab, a sort, three selected,
-Pause. Left: the trader's round 3; the plain `npm run image` to widen `dist/dolly-images.mjs`
-again before a merge (this tree's is narrowed to `deep-hedger,default`; its plan is all reuse).
+Done: the harness, the audit, the reconciliation (round 0), the trader's three reports answered
+finding by finding (below), and the model's weak points measured on three captured fits (last
+section). The browser test passes in Chrome 156 and Firefox 159 on this commit. Left: freeze
+and serve it for the trader's last GUI round (`build/dh-ui-evidence/freeze.sh 5`, port 9060,
+then `work/dh-trader/reports/round-4-build.md`), after the Fit tab's "model's" forward is renamed
+"paths' mean" (`build/dh-ui-evidence/edits/paths-mean.py`, set aside while the machine had to be
+quiet: it needs an image build to repin); the plain `npm run image` to widen
+`dist/dolly-images.mjs` again before a merge (narrowed to `deep-hedger,default`; its plan is all
+reuse). Not started: the experiment on the hedger's loss
+(`build/dh-ui-evidence/edits/exp-relative.py`: each book's deviation over its payoff's own).
 
 ## The test user's harness (outside git: `work/dh-trader/`)
 
@@ -306,3 +307,88 @@ GUI text ("the two middles' distance outside the bands") had it wrong before me 
 on. The tree after `frozen-3` says it as it is: the state line and the Fit tab give the share of
 bids and asks inside and how far the others lie outside, in market spreads, and the break-evens'
 share is a column and the faint line beside them.
+
+## Trader round 3 (the round-2 build, `3f858f776`; `work/dh-trader/reports/round-3.md`)
+
+All five tasks in 20 minutes; the put reads the same on Picks, Table, Hedge and the Chain's box
+(+0.048, noise 0.014, worst 1 in 20 -4.85); "the screen mostly explains itself"; it still would
+not trade, "and the reasons are now almost all about the model and the evidence".
+
+| # | Finding | Measured or reproduced | Done |
+|---|---|---|---|
+| 1 | The history says the picks lost and the hedge was no better than Black | The model's evidence (`dh-39`) | Picks says it first (see 3) |
+| 2 | The headline became "96% of break-evens inside", an easier test; the 65% is on the Fit tab only | True, and my reason for it was wrong (see "Corrected" above) | The line has both: the bids' and asks' share with how far the others are out, and the break-evens' |
+| 3 | The best pick is a contract the model does not fit ("inside: neither") | By definition: a pick is an out-of-the-money contract whose market bid is over the break-even to sell (or ask under the one to buy), which is a break-even outside the market's band. In the captured fit 7.4 picks a report against 8.7 out-of-the-money contracts with a break-even outside; a pick's gain is 0.14 of the market's spread (median); the risk left on picks is 67% against 37% on the other out-of-the-money contracts | The Picks tab's first words: "Where the model disagrees with the market: not an edge, and not advice. [...] these are the contracts the fit misses. On AAPL's history, trading them lost" |
+| 4 | The Jan 15 410 call is held at -0.01 against Black's +0.03 and does not move with the stock | Round 2's measurement (0.000 +- 0.007 over 25 reports) and the trader's 1% moves: the hedger holds nothing at the start of an option 17% out of the money and takes stock as a path nears the strike. Its risk left is 42% to 49% on the three far calls, against 37% for out-of-the-money contracts at large: not unhedged, hedged later than Black | The Hedge plot's second line has the risk left, and the tab's definitions say what the model does far from the money |
+| 5, 6, 8 | Tickets, a live chain, vega and theta | - | As decided in rounds 1 and 2 |
+| 7 | Spreads is the tab it cannot use | It answers how the charge is set, a question of the model's maker | Spreads and Network are two tabs under one last tab, **Internals**. "Closure", "chain of dealers", "floor", "charge / risk to expiry" and "days paid for" are on no other tab: the Table and the Fit tab lost those columns, the contract's box that line |
+| 9 | `[more]` looks like a click, opens on pointing, covers the table | Seen in `shots/078.png` | A button, **more** and then **less**, that opens the definitions under the tab's line and pushes the content down |
+| 10 | Wording | - | "Getting worse." is "The loss rose over the last reports, as it does between falls: wait for Settled." The history's table (`backtest.tsv`) no longer names THEORY.md or seeds, and says what bp is. The Fit tab's definitions say what forward, discount and the loss are |
+
+Also from its body: the Hedge tab's line said "over the paths of the report's last batch" of
+averages that are the report's (reworded); "the model's forward is 5 to 54 cents over the
+market's" (a finding for the model: below).
+
+**The served copy broke at 15:48.** `frozen-3` refused its own snapshot ("metadata does not match
+this Dolly build") after an image build in this tree: the build writes `dist/dolly-images.json`
+in place, and the copy's was a hard link to it. Round 3's report was written by then (15:49),
+and its numbers are whole; a session that reloaded after 15:48 would have failed to start.
+`freeze.sh` now copies `dist/`'s small top-level files instead of linking them, and a copy served
+through a build boots (checked headless).
+
+## The model's weak points, measured (2026-11-21, for the integrator's question)
+
+Three fits of the same chain (AAPL, close of 2026-11-19, 208 contracts) captured whole from the
+served build and counted by `build/dh-ui-evidence/analyse.py` over each one's last ten reports
+(`analyse-1.log`, `analyse-long.log`, `analyse-4096.log`; the captures are in
+`build/dh-ui-evidence/capture-1`, `capture-long`, `capture-4096`):
+
+| | 1,000 iterations of 1,024 paths | 3,140 of 1,024 | 560 of 4,096 |
+|---|---|---|---|
+| bids and asks inside the market's, all contracts | 66% | 67% | 66% |
+| break-evens inside, all | 96% | 95% | 97% |
+| out of the money within 1.5 deviations (78): the model's bid under the market's, its ask over, in market spreads | -0.12, +0.13 | -0.13, +0.14 | -0.12, +0.13 |
+| out of the money beyond (36): the same | -0.33, +0.12 | -0.33, +0.12 | -0.27, +0.16 |
+| beyond: where the break-evens sit in the market's band (0 the bid, 1 the ask), median | 0.27 | 0.28 | 0.34 |
+| beyond, calls (10) and puts (26) | 0.04 and 0.34 | 0.02 and 0.35 | 0.08 and 0.41 |
+| model spread over market spread out of the money, median | 1.00 | 1.00 | 1.00 |
+| risk left out of the money, median | 38% | 37% | 39% |
+
+**Out of the money the model's spread equals the market's: a property of the calibration, not
+of the fit.** At each report the nearest closure's number is set, expiry by expiry, so that half
+the expiry's out-of-the-money contracts have a wider model spread than market spread
+(`dh-fit.mojo`, the closures' search). The median ratio of 1.00 is that rule's doing and says
+nothing about the law. Its consequence for the loss: a model quote as wide as the market's or
+wider cannot have both ends inside, so the loss has a floor above zero, which the fit reaches
+within 1.5 deviations by centring (-0.12, +0.13). The "inside" share of bids and asks therefore
+cannot pass about a half out of the money however good the law. The measure that says how good
+the fit is there is how far outside the quotes are, which the GUI now gives.
+
+**Beyond 1.5 deviations the model prices under the market, and neither a longer fit nor more
+paths moves it: a property of the model as it stands, not an unfinished fit.** The bid's error is
+2.7 times the ask's, so the loss does pull the prices up, and three times the iterations leave
+every number where it was; four times the paths move the centre from 0.27 to 0.34 of the band in
+the one run made, the bid's error from -0.33 to -0.27. It is the calls: their break-evens lie at the market's bid (0.02
+to 0.08 of the band), the puts' a third of the way up. By expiry it grows with the horizon (the
+bid's error -0.08 to -0.27 for 2 to 9 days, -0.28 to -0.67 for 16 to 41). What the law has for a
+far call at 41 days is its daily kernels compounded and the volatility state, whose fitted lean
+lowers the scale after a rise (+62% after a shock of two units down, -8% after one up): a thin
+right tail by construction of the state, which the near strikes fix. Not tried, and why: giving
+the state a second number for the upper side is a change of the law (decision 25's "properties
+with their own parameters") and of `dh-fit`'s three hand-written backward passes, not a cheap
+one; it is what I would try first, with the far calls' place in the band as its measure.
+
+**The picks are the fit's misses.** A pick is defined as a break-even outside the market's band
+(round 3, finding 3); so the list is the far calls above and a few short puts, a seventh of a
+spread each, and the backtest (`dh-39`) says they lost. The Picks tab says so first.
+
+**The hedger holds nothing at the start of a far option** (round 3, finding 4): 0.000 to +0.007
+with a deviation of 0.007 between reports, where Black holds 0.02 to 0.03, and takes stock as a
+path nears the strike; the risk it leaves there (42% to 49%) is near the out-of-the-money median
+(37%). The hedger's loss is the sum of the books' deviations in the forward's units
+(`Model.funding`), so a far option's cents weigh little in it beside a near one's dollars.
+
+**"The model's forward is 5 to 54 cents over the market's"** (round 3) is the last batch's
+sample mean, not a drift: `DH forward` is one plus the batch's mean correction, and 1,024 paths
+of a stock that deviates by 10% over 41 days have a mean that deviates by 0.3%, a dollar. The
+Fit tab's column is named for what it is.

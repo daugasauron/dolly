@@ -20,22 +20,21 @@ its next report: every tab then stays still, and a contract selected is still
 hedged for the Hedge tab, from that report. **Resume** goes on; **Start over**
 throws the fit away for a new one. **Quit** leaves the shell. The next line is
 the fit's state: the iteration, the share of the model's bids and asks inside
-the market's, how far the others lie outside, and whether the loss still
-falls.
+the market's and how far the others lie outside, the share of its break-evens
+inside, and whether the loss still falls.
 
 The tabs use one vocabulary. Each begins with a line or two on what it
-answers; its definitions are under the pointer on `[more]`.
+answers; the **more** button before them opens its definitions under them.
 
 | Word | Meaning |
 | --- | --- |
 | market bid, market ask | the chain's quotes |
 | break-even | the price at which a trade, hedged to expiry, gains nothing on average over the model's paths: one to buy, one to sell |
-| model bid, model ask | the break-even to buy less a charge for the risk, the break-even to sell plus it; the charge is the Spreads tab's nearest closure's |
+| model bid, model ask | the break-even to buy less a charge for the risk, the break-even to sell plus it; the charge is the nearest closure's (Internals) |
 | inside | a model quote between the market's bid and ask |
 | risk, risk left | one standard deviation of a hedged trade's result; that as a share of the unhedged trade's |
 | noise | one standard error of an average over the model's paths: what the average moves by from one report to the next |
 | worst 1 in 20 | the mean result of the worst twentieth of the paths |
-| days paid for | the days of the hedged risk a market spread pays for: the unit in which a spread in the money and one at the money are comparable |
 | sell at bid, buy at ask | a trade at the market's price, hedged to expiry by the model |
 
 A model bid that would be under zero is shown as `none`: the charge is more
@@ -64,18 +63,18 @@ last of those batches.
   volatility is Black's at the forward the quotes imply; the model has none.
   All expiries, or one alone.
 - **Table**: every contract's market and model quotes, which of the model's
-  are inside, the hedge's cost, the risk left, the days paid for, and the
-  result of buying at the ask or selling at the bid, hedged: its average and
-  its worst 1 in 20. A click on a header sorts; the expiries are all or one.
-- **Picks**: the trades the model would pick on the loaded chain (an
-  out-of-the-money contract whose bid is over the break-even to sell, or
-  whose ask is under the break-even to buy), with the average gain, in
-  dollars and in basis points of the forward, the risk, the gain's noise, in
-  how many of the last ten reports it was a pick, and whether the strike is
-  within 1.5 standard deviations of the forward; a gain within twice its
-  noise is faint. Under it what such picks did on AAPL's history,
-  [`backtest.tsv`](backtest.tsv), which the image carries. The tab's first
-  words say that those picks did not hold up.
+  are inside, the hedge's cost, the risk left, and the result of buying at
+  the ask or selling at the bid, hedged: its average and its worst 1 in 20.
+  A click on a header sorts; the expiries are all or one.
+- **Picks**: where the model disagrees with the market, and the tab's first
+  words say that this is no edge: an out-of-the-money contract whose bid is
+  over the break-even to sell, or whose ask is under the break-even to buy, is
+  a contract the fit misses. Each with the average gain, in dollars and in
+  basis points of the forward, the risk, the gain's noise, in how many of the
+  last ten reports it was there, and whether the strike is within 1.5
+  standard deviations of the forward; a gain within twice its noise is faint.
+  Under it what such trades did on AAPL's history,
+  [`backtest.tsv`](backtest.tsv), which the image carries: they lost.
 - **Hedge**: what the hedger does, the part of the model no quote shows, for
   the selected contracts, or else three calls of the middle expiry (its
   lowest strike, the one nearest the forward, its highest). Above, the stock
@@ -83,14 +82,10 @@ last of those batches.
   from zero to one against a call, from minus one to zero against a put; the
   title has the holding now and the Black delta at the market's middle
   beside it, and under it what the hedger would hold were the stock 1% lower
-  or higher today, again beside Black's. Below, as histograms over the last
+  or higher today, again beside Black's, and the risk left. Below, as histograms over the last
   batch's paths, what selling the contract at the market's bid, or buying it
   at the market's ask, and hedging to expiry came to, with the report's
   average and its noise.
-- **Spreads**: what the market's spreads imply (THEORY.md, section 4). For
-  each expiry, the market's spread of every contract and the model's under
-  each of the three closures, each with the floor every contract pays and its
-  one number for the expiry; and beside it the days paid for.
 - **Stock**: the model's law of the stock. The density of a day's shock in each period between expiries;
   paths, 28 as they come and the batch's ten lowest and ten highest; those
   paths' scale by day; what the volatility state does; and the batch's days
@@ -100,10 +95,15 @@ last of those batches.
   of the model's bids and asks inside the market's and how far the others lie
   outside, in market spreads (what the fit's loss is of), the share of its
   break-evens inside, the market's mean spread and the model's, out of the
-  money and in it apart, the hedge's cost, the risk left, the days paid for
-  and the expiry's number under the nearest closure; and by iteration the
-  loss and the two shares inside.
-- **Network**: for whoever works on the model. What the fit holds at its last
+  money and in it apart, the hedge's cost and the risk left; and by iteration
+  the loss and the two shares inside.
+- **Internals**, for whoever works on the model, in two tabs of its own:
+  - **Spreads**: how the charge for risk is set from the market's spreads
+    (THEORY.md, section 4). For each expiry, the market's spread of every
+    contract and the model's under each of the three closures, each with the
+    floor every contract pays and its one number for the expiry; and beside
+    it the days of the hedged risk each market spread pays for.
+  - **Network**: what the fit holds at its last
   report, a cell a number: the hedger's weights and offsets by layer, the
   law's weights by period and kernel (as the probabilities its logits give, a
   period's summing to one: the logits themselves are large and negative away
