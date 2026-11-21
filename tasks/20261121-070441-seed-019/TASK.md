@@ -110,6 +110,16 @@ it takes the LLVM chain once more.
 Before (seed of `72cfdc2ad`, image inputs `5368a811…`), `test/process-browser.mjs` in Chromium
 and Firefox: `sigchld` and `lifecycle` exit 1, and nothing else fails.
 
+After (`4d0b7af65`, `6a3fdc244`; image inputs `09db1d12…`, `system` and its closure rebuilt):
+`test/process-browser.mjs` passes whole in Chromium and Firefox.
+
+The compiler for this seed (`caa512960`, pin `a737d133…`): `llvm-cc` built again on the seed with
+both changes, since both are in the libc the compiler links (the LLVM chain once more, 2 h 50 min
+beside the round). Final image inputs `55126e0d…`; on it, with `system` rebuilt,
+`test/process-browser.mjs` (Chromium 63 s, Firefox 64 s) and `test/core-browser.mjs` (43 s, 49 s)
+pass, and the source suite (401). As before, that a round's `llvm-cc` gives the pinned bytes is
+expected and not measured.
+
 ## Other seed tasks
 
 `tatr ls :seed` has three more open: `modules-r4` (a design change), `cc-flto` (done, waits for
