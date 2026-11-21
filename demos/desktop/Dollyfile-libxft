@@ -1,0 +1,39 @@
+DOLLY 8
+PACKAGE libxft
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+
+# libXft from X.Org's release archive, unchanged: text drawn in the program
+# with FreeType, chosen by fontconfig and composited by the Render extension,
+# for X programs the gtk-build toolchain builds (the server has two fonts of
+# its own). A static library with its header and pkg-config file.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL pkg-config
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/desktop/libXft-2.3.9.tar.xz 60a25b78945ed6932635b3bb1899a517d31df7456e69867ffba27f89ff3976f5 /tmp/libXft.tar.xz
+SLOP CWD /tmp xz -dc libXft.tar.xz | tar -xf -
+SLOP CWD /tmp/libXft-2.3.9/src for c in *.c; do cc -O2 -I../include/X11/Xft $(pkg-config --cflags xrender fontconfig freetype2) -c $c || exit 1; done
+SLOP CWD /tmp/libXft-2.3.9/src ar rcs /usr/lib/libXft.a *.o
+SLOP mkdir -p /usr/include/X11/Xft /usr/share/licenses/libXft
+SLOP CWD /tmp/libXft-2.3.9 cp include/X11/Xft/Xft.h include/X11/Xft/XftCompat.h /usr/include/X11/Xft/ && cp COPYING /usr/share/licenses/libXft/
+FILE /usr/lib/pkgconfig/xft.pc
+    prefix=/usr
+    Name: Xft
+    Description: X FreeType library
+    Version: 2.3.9
+    Requires: xproto
+    Requires.private: xrender fontconfig freetype2
+    Libs: -L/usr/lib -lXft
+    Cflags: -I/usr/include
+
+EXPORTS LIB Xft /usr/lib/libXft.a
+EXPORTS HEADER xft /usr/include/X11/Xft
+FILE /usr/share/licenses/libXft/COPYING
+SLOP rm -rf /tmp/libXft-2.3.9 /tmp/libXft.tar.xz

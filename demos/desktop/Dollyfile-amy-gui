@@ -1,0 +1,63 @@
+DOLLY 8
+PACKAGE amy-gui
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# amy-gui, a GTK 4 window over the amy command (amy-gui.c): it lists, installs
+# and removes packages by running amy and starts the applications a package
+# brought, from their desktop entries. For a session that has amy and an X
+# server.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+REQUIRES TOOL cc
+REQUIRES TOOL glib-compile-schemas
+REQUIRES TOOL pkg-config
+REQUIRES TOOL rm
+
+SOURCE /dist/static/desktop/amy-gui.c 9b5377b1786aa15dd2310fc2a9260be13f4d2e0af3a649cad66c25a58dfc8e21 /tmp/amy-gui.c
+SLOP cc -O2 -pthread -Wall -Wextra /tmp/amy-gui.c -o /usr/bin/amy-gui $(pkg-config --cflags --libs gtk4)
+
+# What GTK's libraries read as they start, which a static link leaves out
+# (the ghostty-gtk package carries the same): its settings schemas, compiled,
+# and fontconfig's configuration, for the fonts in /usr/share/fonts.
+SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+FILE /usr/share/glib-2.0/schemas/gschemas.compiled
+FILE /etc/fonts/fonts.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>/usr/share/fonts</dir>
+      <cachedir>/tmp/fontconfig</cachedir>
+    </fontconfig>
+
+EXPORTS TOOL amy-gui
+FILE /usr/share/applications/amy-gui.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Packages
+    GenericName=Package Manager
+    Comment=Install and remove packages with amy
+    Exec=amy-gui
+    Icon=system-software-install
+    Categories=System;PackageManager;
+# The licences of the libraries it links.
+FOLDER /usr/share/licenses/gtk
+FOLDER /usr/share/licenses/glib
+FOLDER /usr/share/licenses/pango
+FOLDER /usr/share/licenses/cairo
+FOLDER /usr/share/licenses/harfbuzz
+FOLDER /usr/share/licenses/fontconfig
+FOLDER /usr/share/licenses/fribidi
+FOLDER /usr/share/licenses/graphene
+FOLDER /usr/share/licenses/gdk-pixbuf
+FILE /usr/share/man/cat1/amy-gui.1
+    amy-gui: a window over the amy command, for an X server.
+    
+      amy-gui        list the site's packages; search them; install or
+                     remove one; open the applications of an installed one
+    
+    It runs `amy list`, `amy install NAME` and `amy remove NAME`, shows what
+    they print, and reads the desktop entries (/usr/share/applications)
+    among the files /etc/dolly/files/NAME records for a package.
+SLOP rm -f /tmp/amy-gui.c

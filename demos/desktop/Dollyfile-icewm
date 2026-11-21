@@ -1,0 +1,156 @@
+DOLLY 8
+PACKAGE icewm
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# IceWM from its release tag: the window manager with its taskbar, menus and
+# themes, icewmbg (the background), icesh (windows from a shell), icewmhint
+# and icewm-menu-fdo, which writes a menu of the desktop entries in
+# /usr/share/applications. Text by the libxft package; images by libpng,
+# libjpeg-turbo and libXpm. A Makefile states what upstream's CMake project
+# would find. icewm-dolly.patch: programs and menu generators start by
+# posix_spawn, Dolly having no fork; commands are split into words in the
+# program, libc having no wordexp; icewmbg --fork says there is no daemon.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+USE /demos/desktop/Dollyfile-libxft a6b45baea6610597d85e7f8b2c771fb93f0b5ee2da78aef916e8b8766342946a
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL patch
+REQUIRES TOOL pkg-config
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+
+SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
+SOURCE /dist/static/desktop/icewm-dolly.patch a6a5122ca219688e6148472adf51889197c6fd2bfd7b0e7d95dadaf3efafad72 /tmp/icewm-dolly.patch
+SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
+SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
+
+# What src/config.cmake.h.in becomes here: Xft text, the PNG, JPEG and XPM
+# loaders, Shape, RandR and Xinerama; no session management, translations,
+# FriBidi, XRes or sound. BSD's getprogname, which libc lacks, is the name
+# IceWM keeps, as its Hurd build has it.
+FILE /tmp/icewm-4.1.0/src/config.h
+    #ifndef __CONFIG_H__
+    #define __CONFIG_H__
+    #define PACKAGE "icewm"
+    #define PACKAGE_BUGREPORT "https://github.com/ice-wm/icewm/issues"
+    #define PACKAGE_NAME "icewm"
+    #define PACKAGE_TARNAME "icewm"
+    #define PACKAGE_VERSION "4.1.0"
+    #define PACKAGE_STRING "icewm 4.1.0"
+    #define PACKAGE_URL "https://ice-wm.org"
+    #define VERSION "4.1.0"
+    #define HOSTCPU "wasm64"
+    #define HOSTOS "Dolly"
+    #define SELECT_TYPE_ARG1 int
+    #define SELECT_TYPE_ARG234 (fd_set *)
+    #define SELECT_TYPE_ARG5 (struct timeval *)
+    #define HAVE_MEMRCHR 1
+    #define HAVE_STRLCAT 1
+    #define HAVE_STRLCPY 1
+    #define HAVE_SCHED_H 1
+    #define LIBDIR "/usr/share/icewm"
+    #define CFGDIR "/etc/icewm"
+    #define DOCDIR "/usr/share/doc/icewm"
+    #define LOCDIR "/usr/share/locale"
+    #define DATADIR "/usr/share"
+    #define ICEHELPIDX "/usr/share/doc/icewm/icewm.html"
+    #define CONFIG_XPM 1
+    #define CONFIG_LIBPNG 1
+    #define CONFIG_LIBJPEG 1
+    #define CONFIG_I18N 1
+    #define CONFIG_SHAPE 1
+    #define HAVE_XINTERNATOMS 1
+    #define CONFIG_XRANDR 1
+    #define CONFIG_XFREETYPE 2
+    #define XINERAMA 1
+    #define XTERMCMD xterm
+    #define CONFIG_DEFAULT_THEME "icedesert/default.theme"
+    #define CONFIG_DEFAULT_BACKGROUND ""
+    #endif
+FILE /tmp/icewm-4.1.0/src/dolly.mk
+    .RECIPEPREFIX := >
+    .DELETE_ON_ERROR:
+    MAKEFLAGS += -r
+    PACKAGES := xft fontconfig xrandr xinerama xcomposite xdamage xcursor xfixes xrender xext xpm libpng libjpeg x11
+    CXXFLAGS := -O2 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 -DHAVE_CONFIG_H -include config.h -I. '-Dgetprogname()=ApplicationName' \
+      -Wno-deprecated-declarations -Wno-c++11-narrowing $(shell pkg-config --cflags $(PACKAGES))
+    LIBS := $(shell pkg-config --libs --static $(PACKAGES))
+    ice := udir upath yapp yxapp ytimer yprefs ywindow ypaint ypopup ycursor ysocket ypipereader yxembed yconfig \
+      yfont ysvg ypixmap yimage2 yimage_gdk yximage ycolor ytooltip ylocale yarray yfileio ytime ystring mstring \
+      ref keysyms wmkey logevent misc yfontxft
+    itk := ymenu ylabel yscrollview ymenuitem bindkey yscrollbar ybutton ylistbox yinputline globit yicon \
+      wmconfig wmsave wpixres
+    icewm := ymsgbox ydialog yurl wmsession wmwinlist wmtaskbar wmwinmenu wmdialog wmabout wmswitch wmstatus \
+      wmoption wmcontainer wmclient wmmgr wmapp wmframe wmbutton wmminiicon wmtitle movesize themes theminst \
+      decorate browse objbar objbutton objmenu wmdock wmmenu wmprog wmpref atasks aworkspaces amailbox aclock \
+      acpustatus amemstatus applet apppstatus aaddressbar preview akeyboard aapm atray ysmapp yxtray
+    programs := icewm icewmbg icesh icewmhint icewm-menu-fdo genpref
+    all: $(programs)
+    %.o: %.cc
+    > c++ $(CXXFLAGS) -c $< -o $@
+    libice.a: $(ice:=.o)
+    > ar rcs $@ $^
+    libitk.a: $(itk:=.o)
+    > ar rcs $@ $^
+    icewm: $(icewm:=.o) libitk.a libice.a
+    icewmbg: icewmbg.o libice.a
+    icesh: icesh.o libice.a
+    icewmhint: icewmhint.o libice.a
+    icewm-menu-fdo: fdomenu.o libice.a
+    genpref: genpref.o libice.a
+    $(programs):
+    > c++ -O2 -o $@ $^ $(LIBS)
+SLOP CWD /tmp/icewm-4.1.0/src make -k -j8 -f dolly.mk
+SLOP CWD /tmp/icewm-4.1.0/src cp icewm icewmbg icesh icewmhint icewm-menu-fdo /usr/bin/
+
+# The files lib/CMakeLists.txt installs: the example configuration, with the
+# default preferences genpref writes, the icons and the themes.
+SLOP mkdir -p /usr/share/icewm/themes /usr/share/licenses/icewm
+SLOP CWD /tmp/icewm-4.1.0/lib for name in keys menu programs toolbar winoptions; do \
+  sed -e 's|@PACKAGE_STRING@|icewm 4.1.0|' -e 's|@LIBDIR@|/usr/share/icewm|' -e 's|@CFGDIR@|/etc/icewm|' -e 's|@XTERMCMD@|xterm|g' \
+    $name.in > /usr/share/icewm/$name || exit 1; done
+SLOP CWD /tmp/icewm-4.1.0/src ./genpref -o /usr/share/icewm/preferences -s
+SLOP CWD /tmp/icewm-4.1.0/lib cp -r mailbox taskbar icons ledclock /usr/share/icewm/ && \
+  for theme in CrystalBlue Helix Infadel2 NanoBlue default icedesert metal2 motif win95; do cp -r themes/$theme /usr/share/icewm/themes/ || exit 1; done
+SLOP cp /tmp/icewm-4.1.0/COPYING /usr/share/licenses/icewm/COPYING
+SLOP cp /usr/share/licenses/libXft/COPYING /usr/share/licenses/icewm/libXft-COPYING
+
+# fontconfig's configuration, which Xft reads, for the fonts an image has in
+# /usr/share/fonts (the ghostty-gtk and amy-gui packages carry the same).
+FILE /etc/fonts/fonts.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>/usr/share/fonts</dir>
+      <cachedir>/tmp/fontconfig</cachedir>
+    </fontconfig>
+
+EXPORTS TOOL icewm
+EXPORTS TOOL icewmbg
+EXPORTS TOOL icesh
+EXPORTS TOOL icewmhint
+EXPORTS TOOL icewm-menu-fdo
+FOLDER /usr/share/icewm
+FOLDER /usr/share/licenses/icewm
+FILE /usr/share/man/cat1/icewm.1
+    icewm: the IceWM window manager, built inside Dolly from its release,
+    for an X server.
+    
+      icewm                      manage the windows of $DISPLAY
+      icewmbg                    draw the desktop's background
+      icesh                      list and change windows from a shell
+      icewm-menu-fdo             print a menu of /usr/share/applications
+      icewm --help               its options
+    
+    It reads ~/.icewm (preferences, keys, menu, toolbar, winoptions, theme)
+    and then /etc/icewm and /usr/share/icewm, which holds the examples and
+    /usr/share/icewm/preferences, every option with its default.
+    Upstream's manual: https://ice-wm.org/man/
+SLOP rm -rf /tmp/icewm-4.1.0 /tmp/icewm.tar.gz /tmp/icewm-dolly.patch

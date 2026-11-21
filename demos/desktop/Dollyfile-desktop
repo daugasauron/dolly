@@ -1,0 +1,264 @@
+DOLLY 8
+APPLICATION desktop
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
+REQUIRES HOST pty@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+
+# A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
+# menus, Ghostty as the terminal and amy-gui, the window over amy. Every
+# program is a package; what makes them one desktop is the configuration
+# below, files in the home directory as a person would write them.
+INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
+INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
+INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
+INSTALL /demos/x11/Dollyfile-xorg-server 8c11ffc7d15af149b73ebf9167d1ee96b651f6123a81a0ff976c34a3b3fea35c
+INSTALL /demos/desktop/Dollyfile-icewm 9c3856b9b7d4c1f3b043b4911ea9a898e4638ea2cc54a632b3cf04622c9ebd13
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 07d2945dbc8438d5d6c92a5bcd29f711575ed7ade47e6dc545d16a0cf7f450a2
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
+INSTALL /demos/desktop/Dollyfile-amy-gui ecdd504547045bc02fa36fed56dbb98c89c5ecbb5b9bb760b30580f1ce80e9c8
+INSTALL /Dollyfile-amy 95b7ecb251d9d5c3d28eb8aaa63b6bd2a465fac35756bdf95b520884a61547e4
+INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
+
+# One palette (Tokyo Night's) and one font (Iosevka Term, the display
+# package's) in IceWM's theme, GTK's style sheet and Ghostty's configuration.
+FILE /home/dolly/.icewm/theme
+    Theme="night/default.theme"
+FILE /home/dolly/.icewm/themes/night/default.theme
+    ThemeDescription="Night: flat, in Tokyo Night's colours"
+    ThemeAuthor="Dolly"
+    Look=flat
+    TitleBarHeight=26
+    TitleBarJustify=50
+    TitleButtonsLeft=""
+    TitleButtonsRight="imx"
+    TitleButtonsSupported="xmi"
+    BorderSizeX=2
+    BorderSizeY=2
+    DlgBorderSizeX=2
+    DlgBorderSizeY=2
+    CornerSizeX=16
+    CornerSizeY=16
+    ScrollBarX=10
+    ScrollBarY=10
+    MenuIconSize=16
+    SmallIconSize=16
+    TitleFontNameXft="Iosevka Term:size=11"
+    MenuFontNameXft="Iosevka Term:size=11"
+    StatusFontNameXft="Iosevka Term:size=11"
+    QuickSwitchFontNameXft="Iosevka Term:size=11"
+    NormalButtonFontNameXft="Iosevka Term:size=11"
+    ActiveButtonFontNameXft="Iosevka Term:size=11"
+    NormalTaskBarFontNameXft="Iosevka Term:size=11"
+    ActiveTaskBarFontNameXft="Iosevka Term:size=11"
+    ToolButtonFontNameXft="Iosevka Term:size=11"
+    NormalWorkspaceFontNameXft="Iosevka Term:size=11"
+    ActiveWorkspaceFontNameXft="Iosevka Term:size=11"
+    MinimizedWindowFontNameXft="Iosevka Term:size=11"
+    ListBoxFontNameXft="Iosevka Term:size=11"
+    ToolTipFontNameXft="Iosevka Term:size=10"
+    ClockFontNameXft="Iosevka Term:size=11"
+    LabelFontNameXft="Iosevka Term:size=11"
+    InputFontNameXft="Iosevka Term:size=11"
+    ColorNormalBorder="#16161e"
+    ColorActiveBorder="#7aa2f7"
+    ColorNormalTitleBar="#16161e"
+    ColorNormalTitleBarText="#565f89"
+    ColorActiveTitleBar="#1a1b26"
+    ColorActiveTitleBarText="#c0caf5"
+    ColorNormalTitleButton="#16161e"
+    ColorNormalTitleButtonText="#7aa2f7"
+    ColorDialog="#1a1b26"
+    ColorNormalButton="#24283b"
+    ColorNormalButtonText="#c0caf5"
+    ColorActiveButton="#7aa2f7"
+    ColorActiveButtonText="#16161e"
+    ColorToolButton="#16161e"
+    ColorToolButtonText="#7aa2f7"
+    ColorNormalWorkspaceButton="#16161e"
+    ColorNormalWorkspaceButtonText="#565f89"
+    ColorActiveWorkspaceButton="#7aa2f7"
+    ColorActiveWorkspaceButtonText="#16161e"
+    ColorNormalMenu="#16161e"
+    ColorNormalMenuItemText="#c0caf5"
+    ColorActiveMenuItem="#283457"
+    ColorActiveMenuItemText="#c0caf5"
+    ColorDisabledMenuItemText="#565f89"
+    ColorDisabledMenuItemShadow=""
+    ColorMoveSizeStatus="#16161e"
+    ColorMoveSizeStatusText="#c0caf5"
+    ColorQuickSwitch="#16161e"
+    ColorQuickSwitchText="#c0caf5"
+    ColorQuickSwitchActive="#283457"
+    ColorDefaultTaskBar="#16161e"
+    ColorNormalTaskBarApp="#16161e"
+    ColorNormalTaskBarAppText="#a9b1d6"
+    ColorActiveTaskBarApp="#283457"
+    ColorActiveTaskBarAppText="#c0caf5"
+    ColorMinimizedTaskBarApp="#16161e"
+    ColorMinimizedTaskBarAppText="#565f89"
+    ColorInvisibleTaskBarApp="#16161e"
+    ColorInvisibleTaskBarAppText="#414868"
+    ColorScrollBar="#16161e"
+    ColorScrollBarSlider="#414868"
+    ColorScrollBarButton="#16161e"
+    ColorScrollBarArrow="#565f89"
+    ColorListBox="#1a1b26"
+    ColorListBoxText="#c0caf5"
+    ColorListBoxSelection="#283457"
+    ColorListBoxSelectionText="#c0caf5"
+    ColorToolTip="#24283b"
+    ColorToolTipText="#c0caf5"
+    ColorLabel="#1a1b26"
+    ColorLabelText="#c0caf5"
+    ColorInput="#24283b"
+    ColorInputText="#c0caf5"
+    ColorInputSelection="#7aa2f7"
+    ColorInputSelectionText="#16161e"
+    ColorClock="#16161e"
+    ColorClockText="#bb9af7"
+    DesktopBackgroundColor="#1a1b26"
+    DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
+    DesktopBackgroundScaled=1
+# The taskbar on top: the menu, the workspaces, the windows and a clock.
+# Dolly has no /proc, battery or mail for its other applets to read.
+FILE /home/dolly/.icewm/preferences
+    TerminalCommand="ghostty"
+    TaskBarAtTop=1
+    TaskBarShowClock=1
+    TaskBarClockLeds=0
+    TimeFormat="%a %d %b  %H:%M"
+    TaskBarShowAPMStatus=0
+    TaskBarShowMailboxStatus=0
+    TaskBarShowCPUStatus=0
+    TaskBarShowMEMStatus=0
+    TaskBarShowNetStatus=0
+    TaskBarShowShowDesktopButton=0
+    TaskBarShowWindowListMenu=0
+    TaskBarShowCollapseButton=0
+    WorkspaceNames=" 1 ", " 2 ", " 3 ", " 4 "
+    ShowProgramsMenu=0
+    ShowSettingsMenu=0
+    ShowFocusModeMenu=0
+    ShowThemesMenu=0
+    ShowLogoutMenu=0
+    ShowHelp=0
+    ShowRun=0
+    Win95Keys=1
+    KeySysMenu="Super+Space"
+    KeyWinClose="Super+q"
+    KeyWinMaximize="Super+Up"
+    KeyWinRestore="Super+Down"
+    KeyWinTileLeft="Super+Left"
+    KeyWinTileRight="Super+Right"
+# Ghostty is the terminal: Super+Enter, the taskbar's button and the menu.
+FILE /home/dolly/.icewm/keys
+    key "Super+Return" ghostty
+    key "Alt+Ctrl+t" ghostty
+    key "Super+p" amy-gui
+FILE /home/dolly/.icewm/toolbar
+    prog "Terminal" utilities-terminal ghostty
+    prog "Packages" system-software-install amy-gui
+# The applications are the desktop entries in /usr/share/applications, read
+# by icewm-menu-fdo each time the menu opens: what amy installs is there.
+FILE /home/dolly/.icewm/menu
+    prog "Terminal" utilities-terminal ghostty
+    prog "Packages" system-software-install amy-gui
+    separator
+    menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sep-others
+FILE /home/dolly/.config/gtk-4.0/settings.ini
+    [Settings]
+    gtk-application-prefer-dark-theme=1
+    gtk-font-name=Iosevka Term 11
+    gtk-enable-animations=0
+# libadwaita's named colours, which Ghostty's window takes, and rules for
+# GTK's own theme, whose colours are not named.
+FILE /home/dolly/.config/gtk-4.0/gtk.css
+    @define-color accent_color #7aa2f7;
+    @define-color accent_bg_color #7aa2f7;
+    @define-color accent_fg_color #16161e;
+    @define-color destructive_bg_color #f7768e;
+    @define-color destructive_fg_color #16161e;
+    @define-color window_bg_color #1a1b26;
+    @define-color window_fg_color #c0caf5;
+    @define-color view_bg_color #1a1b26;
+    @define-color view_fg_color #c0caf5;
+    @define-color headerbar_bg_color #16161e;
+    @define-color headerbar_fg_color #c0caf5;
+    @define-color headerbar_backdrop_color #16161e;
+    @define-color popover_bg_color #24283b;
+    @define-color popover_fg_color #c0caf5;
+    @define-color dialog_bg_color #1a1b26;
+    @define-color dialog_fg_color #c0caf5;
+    @define-color card_bg_color #24283b;
+    @define-color card_fg_color #c0caf5;
+    window, .background { background-color: #1a1b26; color: #c0caf5; }
+    headerbar { background: #16161e; color: #c0caf5; border-color: #16161e; box-shadow: none; min-height: 38px; }
+    list, listview, scrolledwindow, textview { background-color: #1a1b26; color: #c0caf5; }
+    list > row { border-bottom: 1px solid #24283b; }
+    list > row:hover { background-color: #1f2335; }
+    button { background-image: none; background-color: #24283b; color: #c0caf5; border-color: #414868; box-shadow: none; text-shadow: none; }
+    button:hover { background-color: #2f3549; }
+    button:checked { background-color: #283457; }
+    button.suggested-action { background-color: #7aa2f7; color: #16161e; border-color: #7aa2f7; }
+    button.destructive-action { background-color: #24283b; color: #f7768e; border-color: #414868; }
+    entry { background-color: #24283b; color: #c0caf5; border-color: #414868; box-shadow: none; }
+    entry:focus-within { border-color: #7aa2f7; }
+    .dim-label { color: #7982a9; opacity: 1; }
+    separator { background-color: #24283b; }
+    selection { background-color: #283457; color: #c0caf5; }
+FILE /home/dolly/.config/ghostty/config
+    font-family = Iosevka Term
+    font-size = 11
+    window-theme = ghostty
+    window-padding-x = 8
+    window-padding-y = 6
+    gtk-single-instance = false
+    confirm-close-surface = false
+    background = 1a1b26
+    foreground = c0caf5
+    cursor-color = c0caf5
+    selection-background = 283457
+    selection-foreground = c0caf5
+    palette = 0=#15161e
+    palette = 1=#f7768e
+    palette = 2=#9ece6a
+    palette = 3=#e0af68
+    palette = 4=#7aa2f7
+    palette = 5=#bb9af7
+    palette = 6=#7dcfff
+    palette = 7=#a9b1d6
+    palette = 8=#414868
+    palette = 9=#f7768e
+    palette = 10=#9ece6a
+    palette = 11=#e0af68
+    palette = 12=#7aa2f7
+    palette = 13=#bb9af7
+    palette = 14=#7dcfff
+    palette = 15=#c0caf5
+
+# The server takes the display, the keyboard and the pointer until it ends
+# (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and
+# this shell's terminal is back.
+FILE /etc/dolly/init.slop
+    export DISPLAY=:0
+    Xsdl :0 -screen 1600x900 -nolock -dumbSched -s 0 &
+    server=$!
+    echo $server > /tmp/.X0-pid
+    tries=0
+    until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
+    icewmbg &
+    icewm 2> /tmp/icewm.log &
+    wait $server
+    printf 'The X server has ended.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
