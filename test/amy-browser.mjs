@@ -206,6 +206,14 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   await run("test -x /usr/bin/zig && test \"$ZIG_LIB_DIR\" = /usr/lib/zig && test \"$CC\" = cc");
   await run(`amy installed | grep -qx "zig ${pin("zig")}" && test "$(cat /usr/share/connects)" = 'needs sockets'`);
   await run(`test "$(cat /usr/share/needs)" = top && amy installed | grep -qx "needed ${newer.url} ${newer.sha256}"`);
+  // amy remove takes away what a session installed: zig's own files, its record
+  // and its row. cc, which zig's install brought first, stays whole, and a
+  // package the image's recipe installs is refused.
+  await run("amy remove zig > /tmp/amy-removed && grep -q '^amy: zig removed: [1-9][0-9]* files, [1-9][0-9]* bytes$' /tmp/amy-removed");
+  await run("test ! -e /usr/bin/zig && ! amy installed | grep -q '^zig ' && ! amy files zig 2> /dev/null && amy list | grep -q '^zig  *-  '");
+  await run("test -x /bin/cc && amy installed | grep -q '^cc ' && amy files cc | while read size path; do test -e \"$path\" || exit 1; done");
+  await run("! amy remove ps 2> /tmp/amy-error && grep -q ps /tmp/amy-error && test -x /bin/ps && amy installed | grep -q '^ps '");
+  await run("! amy remove zig 2> /tmp/amy-error && grep -q zig /tmp/amy-error");
 });
 
 // Another directory comes over packages@0's channel too, in an image without
