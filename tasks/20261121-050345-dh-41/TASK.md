@@ -9,16 +9,17 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, 15:00: round 1 answered, round 2's build served)
+## State (2026-11-21, 15:45: rounds 1 and 2 answered, round 3's build served)
 
-Done: the harness, the audit, the reconciliation from the audit (round 0) and the trader's
-first report answered finding by finding (round 1, below). The browser test passes on it in
-Chrome 156 and Firefox 159. The build for the trader's second round is served on
-`http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-2`, a copy of hard links
-(`build/dh-ui-evidence/freeze.sh N`; unit `dolly-dh-ui-serve`); what changed is in
-`work/dh-trader/reports/round-2-build.md`. Left: the trader's round 2, its findings fixed or
-answered here; the plain `npm run image` to widen `dist/dolly-images.mjs` again before a merge
-(this tree's is narrowed to `deep-hedger,default`).
+Done: the harness, the audit, the reconciliation (round 0), and the trader's two reports
+answered finding by finding (rounds 1 and 2, below), the second with a captured fit counted. The
+browser test passes in Chrome 156 and Firefox 159 at `3f858f776`. The build for round 3 is
+served on `http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-3` (unit
+`dolly-dh-ui-serve`; `build/dh-ui-evidence/freeze.sh N` makes and serves a copy); what changed is
+in `work/dh-trader/reports/round-3-build.md`. The round-1 build was also opened in Firefox 159
+with WebGPU on its own (`build/dh-ui-evidence/firefox-1/`): every tab, a sort, three selected,
+Pause. Left: the trader's round 3; the plain `npm run image` to widen `dist/dolly-images.mjs`
+again before a merge (this tree's is narrowed to `deep-hedger,default`; its plan is all reuse).
 
 ## The test user's harness (outside git: `work/dh-trader/`)
 
