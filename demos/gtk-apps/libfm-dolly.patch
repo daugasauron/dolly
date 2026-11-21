@@ -1,0 +1,12 @@
+--- a/src/base/fm-app-info.c
++++ b/src/base/fm-app-info.c
+@@ -367,7 +367,7 @@
+                         /* only absolute path is usable, ignore others */
+         ret = g_spawn_async((path && path[0] == '/') ? path : NULL, argv, NULL,
+-                            G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD,
+-                            child_setup, &data, &pid, err);
++                            G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_LEAVE_DESCRIPTORS_OPEN,
++                            NULL, NULL, &pid, err);
+         if (ret)
+             /* Ensure that we don't double fork and break pkexec */
+             g_child_watch_add(pid, child_watch, NULL);

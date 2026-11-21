@@ -22,7 +22,7 @@ FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d
 USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
 USE /demos/gtk/Dollyfile-gtksourceview4 9ddeb3a424425ed5a9460fe5f6628030d74dd1b08d1d7b2f6eac24198e4b933d
 USE /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2051a813e99529f31e4bf07b20b555550d7fc295f18bb8c8d7e88da8e3537455
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir

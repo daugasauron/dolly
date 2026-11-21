@@ -10,10 +10,13 @@ its desktop entry and icon.
 - `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package; it needs an X server.
 - `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
 - `gpicview`: GPicView, LXDE's image viewer for PNG and JPEG pictures, a package; it needs an X server.
+- `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
-Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview`,
-then `mousepad FILE &`, `galculator &` or `gpicview PICTURE &`: twm places
-the window where the pointer clicks.
+Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm`,
+then `mousepad FILE &`, `galculator &`, `gpicview PICTURE &` or
+`pcmanfm DIRECTORY &`: twm places the window where the pointer clicks. A
+double click in PCManFM opens a text file in Mousepad and a picture in
+GPicView.
 
 ## Key files
 
@@ -29,6 +32,20 @@ the window where the pointer clicks.
   command. It is linked with `-rdynamic`, as upstream links it: GtkBuilder
   finds the functions its interface files name in the program.
 - [`Dollyfile-gpicview`](Dollyfile-gpicview): GPicView, unchanged, the same way.
+- [`Dollyfile-pcmanfm`](Dollyfile-pcmanfm): PCManFM, libfm and menu-cache's
+  client library by one Makefile, linked into one program, without libfm's
+  modules (libraries it would load) and its Vala custom actions. Three patches
+  of a line each, for what Dolly has not:
+  [`libfm-dolly.patch`](libfm-dolly.patch) starts a file's program in the form
+  GLib runs by `posix_spawn` (no function between fork and exec);
+  [`menu-cache-dolly.patch`](menu-cache-dolly.patch) has the library report
+  that its daemon, which it would fork, is not there, where it ended the
+  program; [`pcmanfm-dolly.patch`](pcmanfm-dolly.patch) goes on where
+  `SO_REUSEADDR` cannot be set on its local socket. The package's
+  `/usr/share/applications/mimeapps.list` names this demo's program for a
+  directory, a text file and a picture: GIO learns which programs name a type
+  from `update-desktop-database`'s cache, which nothing writes when amy
+  installs a package.
 - Each package holds `/usr/share/applications/NAME.desktop` and its icon
   under `/usr/share/icons/hicolor/`, and installs `gtk-runtime`. A program
   with settings schemas of its own (Mousepad) keeps them compiled in a data
@@ -38,8 +55,13 @@ the window where the pointer clicks.
 ## Limits
 
 - Text is drawn in the terminal's font, the one an image has in
-  `/usr/share/fonts`. Icons are the ones GTK 3 carries (its stock icons); no
-  icon theme is installed, so another themed icon is GTK's missing-image mark.
+  `/usr/share/fonts`. The packages carry no GTK setting or style: the look
+  is the desktop's. Icons are the ones GTK 3 carries (its stock icons) until
+  the desktop's settings name the legacy Adwaita theme `gtk-runtime`
+  installs; another themed icon is GTK's missing-image mark till then.
+- PCManFM has no search, application menu ("Open with" takes a command),
+  custom actions, volumes or thumbnails of its own making, and "Open in
+  Terminal" does not start one: those start programs by fork.
 - Ctrl+V is not a key here: the page takes it, and Shift+Insert, as the user's
   paste, and types the browser's clipboard into the window under the pointer;
   the X server holds no `clipboard@0`, so X's CLIPBOARD selection and the

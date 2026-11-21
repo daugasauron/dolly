@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # here and one cc command builds the program.
 FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
 USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2051a813e99529f31e4bf07b20b555550d7fc295f18bb8c8d7e88da8e3537455
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2d1ccc178a6dace8770d2d7a3c7cf82deb124560e20de74493c592373271b381
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip

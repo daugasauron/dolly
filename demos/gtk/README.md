@@ -12,7 +12,9 @@ upstream release.
 - `gtk-build`: A build stage: GTK 4 with its X11 backend and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf, graphene, libepoxy and the rest), as static libraries.
 - `gtk3`: GTK 3 with its X11 backend and ATK, static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
 - `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
-- `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; a package of a GTK program installs it.
+- `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; it brings `adwaita-icon-theme-legacy` and `shared-mime-info`, and a package of a GTK program installs it.
+- `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons, PNG pictures of actions, places, file types and devices: the icon theme of GTK 3 programs.
+- `shared-mime-info`: freedesktop.org's database of file types, compiled, with `update-mime-database`: how GIO names a file's type.
 
 ## Use
 
@@ -58,3 +60,13 @@ for libffi.
   ([applications](../gtk-apps/README.md)). GLib reads one compiled file of
   schemas per data directory, so it holds GTK's alone; a program with its own
   compiles them into a directory of its own.
+- [`Dollyfile-adwaita-icon-theme-legacy`](Dollyfile-adwaita-icon-theme-legacy):
+  GTK 3's own theme, Adwaita, is SVG pictures, whose gdk-pixbuf loader is
+  librsvg, a Rust library; the legacy theme has the same names as PNG. A
+  desktop names it in its GTK settings (`gtk-icon-theme-name = AdwaitaLegacy`
+  in `/etc/gtk-3.0/settings.ini`), where it sets GTK's style: the packages
+  carry no setting or style of their own.
+- [`Dollyfile-shared-mime-info`](Dollyfile-shared-mime-info):
+  `update-mime-database` by one `c++` command, run on upstream's description
+  of the types as written: its Meson merges translations into it with GNU
+  gettext's `msgfmt`, which Dolly has not.
