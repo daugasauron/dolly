@@ -779,12 +779,14 @@ static void hedge_tab() {
     const Expiry &expiry = state.expiries[c.expiry];
     double strike = c.strike / expiry.forward, years = expiry.calendar_days / 365.0;
     double delta = black_delta(implied_volatility((c.bid + c.ask) / 2 / (expiry.discount * expiry.forward), strike, c.call, years), strike, c.call, years);
-    // Against a call sold the hedger holds stock; against a put sold it is short stock.
-    bool short_stock = false;
+    // Against a call sold the hedger holds stock, zero to one; against a put sold it is short
+    // stock, minus one to zero; the axis is wider where a holding is outside that by more than a fiftieth.
+    double lowest = c.call > 0 ? 0 : -1, highest = lowest + 1;
     for (size_t row = at; row < state.hedges.size() && state.hedges[row][0] == state.hedges[at][0]; row++)
-      for (size_t u = 1; u < state.hedges[row].size(); u++) short_stock |= state.hedges[row][u] < -0.005f;
+      for (size_t u = 1; u < state.hedges[row].size(); u++)
+        lowest = std::min(lowest, floor((state.hedges[row][u] + 0.02) * 4.0) / 4), highest = std::max(highest, ceil((state.hedges[row][u] - 0.02) * 4.0) / 4);
     Plot plot(text("%s sold: stock held, now %+.2f (Black delta %+.2f)", name(c).c_str(), state.hedges[at].size() > 1 ? state.hedges[at][1] : 0.0f, delta).c_str(), size,
-              0, expiry.business_days, short_stock ? -1 : 0, short_stock ? 0 : 1, {"business day", whole}, {"shares held", plain});
+              0, expiry.business_days, lowest, highest, {"business day", whole}, {"shares held", plain});
     for (size_t path = 0; at < state.hedges.size() && state.hedges[at][0] == state.hedges[at - path][0]; at++, path++) {
       const std::vector<float> &held = state.hedges[at];
       // held[1 + u] is the position bought at day u's close.
@@ -1320,7 +1322,8 @@ int main(int, char **) {
     }
     int status;
     if (ended(download, status)) {
-      if (load_chain(symbol, token[0] != 0)) staged = state, selected.clear(), write_selected(), picks_before.clear();
+      // The fit of the chain before goes on until another chain is there.
+      if (load_chain(symbol, token[0] != 0)) stop(fit), paused = false, staged = state, selected.clear(), write_selected(), picks_before.clear();
       else if (status != 0) state.status += " (curl ended with " + std::to_string(WEXITSTATUS(status)) + ")";
     }
     int reported = state.iteration;
@@ -1344,7 +1347,6 @@ int main(int, char **) {
     ImGui::SameLine();
     load |= ImGui::Button("Load quotes");
     if (load && download <= 0) {
-      stop(fit);
       // The contracts of the next 100 days around the money, in one request.
       time_t now = time(nullptr), until = now + 100 * 86400;
       char from[16], to[16];
@@ -1354,7 +1356,6 @@ int main(int, char **) {
       command.push_back(std::string("https://api.marketdata.app/v1/options/chain/") + symbol + "/?expiration=all&from=" + from + "&to=" + to + "&strikeLimit=60");
       unlink(chain_json);
       download = start(command, "/tmp/dh/curl.out");
-      paused = false;
       state.status = download > 0 ? std::string("Loading ") + symbol + "'s quotes..." : "curl did not start.", state.failed = download <= 0;
     }
     ImGui::SameLine(0, 24), ImGui::SetNextItemWidth(60), ImGui::InputFloat("stock cost, bp", &cost_bp, 0, 0, "%.2f");

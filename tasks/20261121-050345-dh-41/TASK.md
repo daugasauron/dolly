@@ -9,12 +9,16 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
-## State (2026-11-21, phase 2, before the trader's first report)
+## State (2026-11-21, 15:00: round 1 answered, round 2's build served)
 
-Done: the harness, the audit, and the first reconciliation of `dh-gui.cpp` from the audit
-(below, "Reconciled, round 0"). Left: the image built and the browser test passed on it in
-Chrome and Firefox; the trader's round-1 report read and each finding fixed or answered here;
-the build served on 9060 for round 2.
+Done: the harness, the audit, the reconciliation from the audit (round 0) and the trader's
+first report answered finding by finding (round 1, below). The browser test passes on it in
+Chrome 156 and Firefox 159. The build for the trader's second round is served on
+`http://127.0.0.1:9060/deep-hedger/` from `build/dh-ui-evidence/frozen-2`, a copy of hard links
+(`build/dh-ui-evidence/freeze.sh N`; unit `dolly-dh-ui-serve`); what changed is in
+`work/dh-trader/reports/round-2-build.md`. Left: the trader's round 2, its findings fixed or
+answered here; the plain `npm run image` to widen `dist/dolly-images.mjs` again before a merge
+(this tree's is narrowed to `deep-hedger,default`).
 
 ## The test user's harness (outside git: `work/dh-trader/`)
 
@@ -244,3 +248,18 @@ tab's first paragraph says both).
 - **Not in**: positions, multi-leg tickets, an own price, copying out: it shows a model, it is
   not a trading screen. A sortable "edge in vol points" column: the Picks tab is that list, in
   dollars and basis points, with its noise.
+
+### After my own session on the round-1 build (2026-11-21 14:52, `shots/045.png` to `051.png`)
+
+- A call's hedge plot took the put's axis when one holding dipped under zero, and its
+  holdings above zero were clamped out of sight: the axis is the contract's own now (zero to one
+  for a call, minus one to zero for a put), widened by quarters where a holding is outside it.
+- A failed load ended the running fit before it knew the chain would not come: the fit now ends
+  only when another chain is there.
+- Measured: an image build of `deep-hedger` after a change of `dh-gui.cpp` or `dh-fit.mojo` takes
+  65 to 95 s (the first in a tree 7 min, 290 s of it preparing sources); the browser test 8 to 14 min
+  for both browsers. `scripts/package-pages.sh` packages the whole catalog (21 of 268 images
+  accepted in 7 min), so the trader's copy is `cp -al` of the tree instead: measured, the copy's
+  snapshot kept its digest through the next image build here.
+- `work/round1113` went away during the afternoon, and with it the `node_modules` this tree's
+  link pointed to through `work/integrate-018`: the link now points at the root checkout's.
