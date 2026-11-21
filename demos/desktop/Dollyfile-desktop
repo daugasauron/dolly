@@ -26,7 +26,7 @@ INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 07d2945dbc8438d5d6c92a5bcd29f
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 661d7d9f6a83ff9f4aaafbda47ab6a3d85d0594d1fc17aa3be85464fa88622b0
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop b4c53fa1122955117ec210cd57699275a105eefa4beef131c0a74b91f30ed38b
 INSTALL /demos/x11/Dollyfile-xcompmgr 9bec58f46a57c27c93b5c381db39357f7fbef6ad88a3105548d387d3562c36c9
-INSTALL /demos/desktop/Dollyfile-amy-gui 15d008d148916767c58b81969aa0a995c3e9234c9562c7acc5d6f35446d6c7cd
+INSTALL /demos/desktop/Dollyfile-amy-gui ef252c083c52c6caf62f00e059ea09386ecbeedc18a253717c4871f6316a8592
 INSTALL /Dollyfile-amy b845de8451ed815f0c8a7bc40710ca710b3d5c5db9c6c7b39e405a22312a2730
 INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
@@ -42,8 +42,8 @@ FILE /home/dolly/.icewm/themes/night/default.theme
     TitleBarHeight=26
     TitleBarJustify=50
     TitleButtonsLeft=""
-    TitleButtonsRight="imx"
-    TitleButtonsSupported="xmi"
+    TitleButtonsRight="x"
+    TitleButtonsSupported="x"
     BorderSizeX=2
     BorderSizeY=2
     DlgBorderSizeX=2
@@ -54,23 +54,23 @@ FILE /home/dolly/.icewm/themes/night/default.theme
     ScrollBarY=10
     MenuIconSize=16
     SmallIconSize=16
-    TitleFontNameXft="Iosevka Term:size=11"
-    MenuFontNameXft="Iosevka Term:size=11"
-    StatusFontNameXft="Iosevka Term:size=11"
-    QuickSwitchFontNameXft="Iosevka Term:size=11"
-    NormalButtonFontNameXft="Iosevka Term:size=11"
-    ActiveButtonFontNameXft="Iosevka Term:size=11"
-    NormalTaskBarFontNameXft="Iosevka Term:size=11"
-    ActiveTaskBarFontNameXft="Iosevka Term:size=11"
-    ToolButtonFontNameXft="Iosevka Term:size=11"
-    NormalWorkspaceFontNameXft="Iosevka Term:size=11"
-    ActiveWorkspaceFontNameXft="Iosevka Term:size=11"
-    MinimizedWindowFontNameXft="Iosevka Term:size=11"
-    ListBoxFontNameXft="Iosevka Term:size=11"
-    ToolTipFontNameXft="Iosevka Term:size=10"
-    ClockFontNameXft="Iosevka Term:size=11"
-    LabelFontNameXft="Iosevka Term:size=11"
-    InputFontNameXft="Iosevka Term:size=11"
+    TitleFontNameXft="Iosevka Term:pixelsize=15:bold"
+    MenuFontNameXft="Iosevka Term:pixelsize=15"
+    StatusFontNameXft="Iosevka Term:pixelsize=15"
+    QuickSwitchFontNameXft="Iosevka Term:pixelsize=15"
+    NormalButtonFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ToolButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    MinimizedWindowFontNameXft="Iosevka Term:pixelsize=15"
+    ListBoxFontNameXft="Iosevka Term:pixelsize=15"
+    ToolTipFontNameXft="Iosevka Term:pixelsize=14"
+    ClockFontNameXft="Iosevka Term:pixelsize=15"
+    LabelFontNameXft="Iosevka Term:pixelsize=15"
+    InputFontNameXft="Iosevka Term:pixelsize=15"
     ColorNormalBorder="#16161e"
     ColorActiveBorder="#7aa2f7"
     ColorNormalTitleBar="#16161e"
@@ -131,6 +131,351 @@ FILE /home/dolly/.icewm/themes/night/default.theme
     DesktopBackgroundColor="#1a1b26"
     DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
     DesktopBackgroundScaled=1
+# The one title button, to close: a dot, and the same pressed below it.
+FILE /home/dolly/.icewm/themes/night/closeA.xpm
+    /* XPM */
+    static char *button[] = {
+    "26 52 3 1",
+    ". c None",
+    "a c #f7768e",
+    "b c #c0caf5",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........aaaaaa..........",
+    ".........aaaaaaaa.........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    ".........aaaaaaaa.........",
+    "..........aaaaaa..........",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........bbbbbb..........",
+    ".........bbbbbbbb.........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    ".........bbbbbbbb.........",
+    "..........bbbbbb..........",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    ".........................."};
+FILE /home/dolly/.icewm/themes/night/closeI.xpm
+    /* XPM */
+    static char *button[] = {
+    "26 52 3 1",
+    ". c None",
+    "a c #414868",
+    "b c #c0caf5",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........aaaaaa..........",
+    ".........aaaaaaaa.........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    "........aaaaaaaaaa........",
+    ".........aaaaaaaa.........",
+    "..........aaaaaa..........",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........bbbbbb..........",
+    ".........bbbbbbbb.........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    "........bbbbbbbbbb........",
+    ".........bbbbbbbb.........",
+    "..........bbbbbb..........",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    "..........................",
+    ".........................."};
+# The frame's pieces: IceWM draws a flat look's border from pixmaps, here two
+# pixels of the accent around the active window and of the bar's colour around the rest.
+FILE /home/dolly/.icewm/themes/night/frameATL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameAT.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameATR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameAL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameAR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameABL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameAB.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameABR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeATL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeAT.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeATR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeAL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeAR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeABL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeAB.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeABR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #7aa2f7",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameITL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIT.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameITR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIBL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIB.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/frameIBR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeITL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIT.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeITR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIBL.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIB.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
+FILE /home/dolly/.icewm/themes/night/dframeIBR.xpm
+    /* XPM */
+    static char *frame[] = {
+    "2 2 1 1",
+    "a c #24283b",
+    "aa",
+    "aa"};
 # The taskbar on top: the menu, the workspaces, the windows and a clock.
 # Dolly has no /proc, battery or mail for its other applets to read.
 FILE /home/dolly/.icewm/preferences
@@ -207,8 +552,6 @@ FILE /home/dolly/.config/gtk-4.0/gtk.css
     @define-color card_bg_color #24283b;
     @define-color card_fg_color #c0caf5;
     window, .background { background-color: #1a1b26; color: #c0caf5; }
-    window.solid-csd { padding: 0; border: none; box-shadow: none; }
-    headerbar { background: #16161e; color: #c0caf5; border-color: #16161e; box-shadow: none; min-height: 38px; }
     list, listview, scrolledwindow, textview { background-color: #1a1b26; color: #c0caf5; }
     list > row { border-bottom: 1px solid #24283b; }
     list > row:hover { background-color: #1f2335; }
@@ -225,11 +568,12 @@ FILE /home/dolly/.config/gtk-4.0/gtk.css
 FILE /home/dolly/.config/ghostty/config
     font-family = Iosevka Term
     font-size = 11
-    window-theme = ghostty
+    window-decoration = server
     window-padding-x = 8
     window-padding-y = 6
     gtk-single-instance = false
     confirm-close-surface = false
+    command = /bin/slop /home/dolly/.config/ghostty/welcome.slop
     background = 1a1b26
     foreground = c0caf5
     cursor-color = c0caf5
@@ -251,6 +595,16 @@ FILE /home/dolly/.config/ghostty/config
     palette = 13=#bb9af7
     palette = 14=#7dcfff
     palette = 15=#c0caf5
+# What a new terminal says first: the session in a few lines and the palette.
+FILE /home/dolly/.config/ghostty/welcome.slop
+    printf '\n  \033[1;34m%s\033[0m on Dolly\n\n' "$(cat /etc/dolly/image)"
+    printf '  \033[35mwm\033[0m        IceWM\n'
+    printf '  \033[35mterminal\033[0m  Ghostty\n'
+    printf '  \033[35mshell\033[0m     Slop\n'
+    printf '  \033[35mpackages\033[0m  %s installed, amy list shows the rest\n\n  ' "$(amy installed | wc -l)"
+    for colour in 1 2 3 4 5 6 7; do printf '\033[4%sm   ' $colour; done
+    printf '\033[0m\n\n'
+    /bin/foreground -i /bin/slop
 
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and

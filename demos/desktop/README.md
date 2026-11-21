@@ -24,7 +24,8 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | Super+P, the taskbar's Packages | amy-gui |
 | Super, Super+Space, a press on the wallpaper | the menu: Terminal, Packages, Applications |
 | Super+Left, Right, Up, Down | tile the window to a half, maximize, restore |
-| Super+Q | close the window |
+| Super+Q, the dot in a title bar | close the window |
+| a double click on a title bar | maximize, restore |
 | Alt+Tab | the next window |
 
 `kill $(cat /tmp/.X0-pid)` in a terminal ends the server, and the page's
@@ -50,9 +51,13 @@ finds a package's applications the same way, among the files
 - [`amy-gui.c`](amy-gui.c) runs `amy list`, `amy install NAME` and `amy remove
   NAME`, shows what they print and keeps no state of its own.
 - [`Dollyfile-desktop`](Dollyfile-desktop) holds the configuration: IceWM's
-  theme, preferences, keys, toolbar and menu in `~/.icewm`, GTK's settings and
-  style sheet in `~/.config/gtk-4.0`, Ghostty's in `~/.config/ghostty`. One
-  palette (Tokyo Night's) and one font (Iosevka Term) in the three.
+  theme (a flat look, with the frame's pieces and the close button as small
+  XPM files), preferences, keys, toolbar, menu and window options in
+  `~/.icewm`, GTK's settings and style sheet in `~/.config/gtk-4.0`, Ghostty's
+  in `~/.config/ghostty`, with what a new terminal prints first. One palette
+  (Tokyo Night's) and one font (Iosevka Term) in the three, and IceWM frames
+  every window: Ghostty asks for the server's decoration and amy-gui has no
+  header bar.
 
 ## Limits
 

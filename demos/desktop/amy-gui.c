@@ -247,14 +247,17 @@ int main(void) {
   g_signal_connect_swapped(window, "destroy", G_CALLBACK(g_main_loop_quit), loop);
 
   search = gtk_search_entry_new();
-  gtk_widget_set_size_request(search, 320, -1);
   g_signal_connect(search, "search-changed", G_CALLBACK(filter_changed), NULL);
   installed_only = gtk_toggle_button_new_with_label("Installed");
   g_signal_connect(installed_only, "toggled", G_CALLBACK(filter_changed), NULL);
-  GtkWidget *header = gtk_header_bar_new();
-  gtk_header_bar_set_title_widget(GTK_HEADER_BAR(header), search);
-  gtk_header_bar_pack_start(GTK_HEADER_BAR(header), installed_only);
-  gtk_window_set_titlebar(GTK_WINDOW(window), header);
+  gtk_widget_set_hexpand(search, TRUE);
+  GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_widget_set_margin_start(bar, 12);
+  gtk_widget_set_margin_end(bar, 12);
+  gtk_widget_set_margin_top(bar, 8);
+  gtk_widget_set_margin_bottom(bar, 8);
+  gtk_box_append(GTK_BOX(bar), search);
+  gtk_box_append(GTK_BOX(bar), installed_only);
 
   list = gtk_list_box_new();
   gtk_list_box_set_selection_mode(GTK_LIST_BOX(list), GTK_SELECTION_NONE);
@@ -278,6 +281,7 @@ int main(void) {
   gtk_box_append(GTK_BOX(status), spinner);
 
   GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_box_append(GTK_BOX(content), bar);
   gtk_box_append(GTK_BOX(content), scrolled);
   gtk_box_append(GTK_BOX(content), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
   gtk_box_append(GTK_BOX(content), status);

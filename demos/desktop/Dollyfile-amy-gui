@@ -15,7 +15,7 @@ REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL pkg-config
 REQUIRES TOOL rm
 
-SOURCE /dist/static/desktop/amy-gui.c 815a976fe769daed244e40fcc1082a72a28d67de95fc2ecf8213c810881f4dfa /tmp/amy-gui.c
+SOURCE /dist/static/desktop/amy-gui.c 7ffbbd2b987271b0e2e97f13fc39f9bda4a75c9450062e69909f8d373c319db7 /tmp/amy-gui.c
 SLOP cc -O2 -pthread -Wall -Wextra /tmp/amy-gui.c -o /usr/bin/amy-gui $(pkg-config --cflags --libs gtk4)
 # Its icon, which a cairo program draws at the sizes a menu and a taskbar ask for.
 SOURCE /dist/static/desktop/amy-gui-icon.c 62a4f99f6396131e60a764c2ae9ae22a54ca1e689ab81e9644e97412360b83be /tmp/amy-gui-icon.c

@@ -13,10 +13,10 @@ const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pa
 const width = 1600, height = 900;
 // IceWM places Ghostty, the first window, under the taskbar's left end, and
 // amy-gui where the configuration says (~/.icewm/winoptions).
-const terminal = [20, 90, 760, 500], packages = { x: 760, y: 120 };
-// amy-gui's search field, the column of the rows' buttons and the first row's, in its window.
-const search = [packages.x + 410, packages.y + 27], column = [packages.x + 700, packages.y + 50, 115, 560];
-const action = [column[0], column[1], column[2], 65];
+const terminal = [8, 56, 780, 560], packages = { x: 760, y: 120 };
+// amy-gui's search field, the column of the rows' buttons and the first row's, in its frame.
+const search = [packages.x + 357, packages.y + 53], column = [packages.x + 715, packages.y + 85, 105, 560];
+const action = [column[0], column[1], column[2], 65], press = [packages.x + 766, packages.y + 112];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -24,12 +24,6 @@ const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await sn
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]); };
-const digest = async (page, [x, y, w, h]) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
-  const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
-  let value = 0;
-  for (let i = 0; i < data.length; i += 4) value = (value * 31 + data[i] + 7 * data[i + 1] + 13 * data[i + 2]) >>> 0;
-  return value;
-}, [x, y, w, h]); };
 async function until(condition, tries, failure) {
   for (let tried = 0; !await condition(); tried++) {
     if (tried > tries) throw new Error(await failure());
@@ -62,18 +56,17 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const desktop = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
 
-  // Super+Enter: Ghostty, focused, with Slop's prompt in the palette's yellow.
+  // Super+Enter: Ghostty, focused; its greeting shows the palette, yellow among it.
   await page.mouse.move(...await at(page, 800, 700));
   await page.keyboard.press("Meta+Enter");
-  const prompts = () => near(page, terminal, yellow, 30);
-  await until(async () => await prompts() > 20, 240, () => "no prompt in Ghostty");
+  await until(async () => await near(page, terminal, yellow, 30) > 20, 240, () => "no Ghostty window");
   const ghostty = performance.now();
-  // Ghostty's shell answers a command with its next prompt.
+  // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
+  let commands = 0;
   const shell = async command => {
-    const before = await digest(page, terminal);
-    await type(page, `clear; ${command}\n`);
-    await until(async () => await digest(page, terminal) !== before && await prompts() > 20, 120, () => `no prompt after ${command}`);
-    await delay(300);
+    const done = [1, 200, 40 * ++commands];
+    await type(page, `clear; ${command}; printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'\n`);
+    await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
   };
   await shell("test ! -e /usr/bin/xeyes && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-before");
 
@@ -88,7 +81,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(1500);
   await type(page, "xeyes");
   await until(async () => { const left = await buttons(); return left > 1000 && left < 4000; }, 60, () => "the search did not leave one package");
-  await page.mouse.click(...await at(page, packages.x + 760, packages.y + 80));
+  await page.mouse.click(...await at(page, ...press));
   await until(async () => await near(page, action, accent) === 0, 240, () => "amy-gui did not install xeyes");
   const installed = performance.now();
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
@@ -104,14 +97,14 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("test -x /usr/bin/xeyes && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-after; ps | grep -c xeyes > /tmp/eyes-running");
 
   // amy-gui removes it: its files and its menu entry are gone.
-  await page.mouse.click(...await at(page, packages.x + 760, packages.y + 80));
+  await page.mouse.click(...await at(page, ...press));
   await until(async () => await near(page, action, accent) > 1000, 240, () => "amy-gui did not remove xeyes");
   await page.mouse.click(...await at(page, terminal[0] + 300, terminal[1] + 300));
   await delay(1500);
   await shell("test ! -e /usr/bin/xeyes && test ! -e /usr/share/applications/xeyes.desktop && icewm-menu-fdo --no-sub-cats | grep -c xeyes > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });
   console.log(`desktop ${browser}: taskbar and wallpaper ${((desktop - started) / 1000).toFixed(1)}s after navigation, ` +
-    `Ghostty's prompt ${((ghostty - desktop) / 1000).toFixed(1)}s after Super+Enter, amy-gui's list ` +
+    `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Super+Enter, amy-gui's list ` +
     `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, xeyes installed in ${((installed - listed) / 1000).toFixed(1)}s`);
 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
