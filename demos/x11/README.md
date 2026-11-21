@@ -17,6 +17,7 @@ own under a stock window manager.
 - `twm`: twm, the Tab Window Manager.
 - `xclock`: xclock, the Athena clock.
 - `xeyes`: xeyes, the eyes that follow the pointer.
+- `x11-clipboard`: X's CLIPBOARD selection and the page's clipboard as one: a paste in the browser reaches the focused X program, and a text an X program copies becomes the browser's.
 - `x11-locale`: Xlib's locale data from libX11's release (its locales, encodings and compose sequences): with it Xlib supports a client's locale and opens an input method.
 - `xcompmgr`: xcompmgr, X.Org's sample compositing manager: shadows, translucency and fades through the Composite, Damage and Render extensions.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
