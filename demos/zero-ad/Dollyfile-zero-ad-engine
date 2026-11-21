@@ -13,15 +13,15 @@ REQUIRES HOST threads@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 3b4f2ce076d4bde638cb5e9bf767d03d9dfb40cb88193eea9e425c8f7a8f0d6e
-INSTALL /demos/zero-ad/Dollyfile-premake 5d01b86d02850fb379ee91c53f6fbd5191cddf6cc33356083828cad6417ed88c
-INSTALL /Dollyfile-libdolly-gpu e3d09def5ec1b5113da429c6165bc288646fbd48dda2bdb6471e22e2d8867b3f
-INSTALL /Dollyfile-libdolly-audio a4064796256e039400d5ea30faae6dfeccb9c09d62a8b6dd09daebc16fbf1f7f
-INSTALL /Dollyfile-libdolly-touch e575ebfcfdeb0bd32c82b34d59b0a25b627a1189a5a5ebdcc930073fe86594f0
-INSTALL /Dollyfile-libdolly-display afbf05e4d39eda376f6195f86762fb635a3effb3f2e5414ef1ffa70b298af919
-INSTALL /Dollyfile-libdolly-input 22d9db2a107fd5721f70d9662921b2e3fd9432549056e9e27e0ee36e6a898c84
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 092de91008732ddda89e3ad74912fbb6b80dc679dd37377309d26328cb5eb3ee
+INSTALL /demos/zero-ad/Dollyfile-premake 1aa9125730880f7e085ba58fcc7f35483003e9a1ba5fc3a7a9001d19767c23b3
+INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
+INSTALL /Dollyfile-libdolly-audio 2188e75be8ff8d8849eae2c4a41d92719db6c0fca0d84d0d61c32e9efe891baa
+INSTALL /Dollyfile-libdolly-touch e2bfc6ccddc7b6a1c0a822a697fd652a53987642f24ba52dc4081d7d590d47d4
+INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
+INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 # download, which the engine's test takes its logs out with.
-INSTALL /Dollyfile-transfer 06c7f7e4b4d53f6ef7d342f48293d1e61af6e9a330d4d857b597f26471ce8c07
+INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL ar
@@ -38,7 +38,7 @@ SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey 233736000470eae2a3deaaaf4714f50aa09e72588daf3bd197782ad676c00f9b
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey d3986dc902998906ef7d926700f385aca84db6e12da1fe7be50987b6114ac53a
 
 # Probe for test/0ad-spidermonkey-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad

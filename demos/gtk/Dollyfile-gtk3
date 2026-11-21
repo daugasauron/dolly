@@ -13,11 +13,11 @@ REQUIRES HOST threads@0
 # which speaks D-Bus, and Dolly has no bus.
 # GDK's pkg-config file names librsvg's loader, so that a program that links
 # GTK 3 holds it (nothing else refers to it by more than a weak symbol).
-FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
 # The SVG loader a GTK 3 program links (its check marks and symbolic icons are
 # SVG), with the libxml2 it reads through; whoever builds with gtk3 gets both.
-INSTALL /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
-INSTALL /demos/gtk/Dollyfile-librsvg2.40 40a8774cef66e3d4d02d2ef36eda1acf71448769a4aba2ccea3ced4f60aebc8d
+INSTALL /demos/zero-ad/Dollyfile-libxml2 52aa6601304e5346a940a13533d367bac277d306d84012c62e8c24a1733c9834
+INSTALL /demos/gtk/Dollyfile-librsvg2.40 7d86c1a703cdad55780e5391780ae71c6c70dea1485ab08ec6a729e6e2720025
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp
