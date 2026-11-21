@@ -53,10 +53,12 @@ Under the pointer a contract shows its numbers in the same box everywhere,
 and any other plot the values at the pointer.
 
 The model has no vega and no theta, and the Table and Hedge tabs say so
-where a trader looks for them: it has no volatility to move and no clock apart
-from its paths (THEORY.md, section 8). What the stock cannot hedge is read as
-the risk left, the worst 1 in 20 and the Hedge tab's histogram; Black's
-volatility and Black's delta are shown as Black's, to compare with.
+where a trader looks for them, with the reason under **more**: it has no
+volatility to raise, only paths fitted to today's quotes, and it makes no price
+for tomorrow (THEORY.md, section 8). Nothing on the screen stands for them:
+the risk left and the worst 1 in 20 are what the stock cannot hedge, not a
+vega. Black's volatility and Black's delta are shown as Black's, to compare
+with.
 
 An average result (of a sale at the bid, of a purchase at the ask) is one
 number on every tab: the report's, the mean over its twenty iterations'
@@ -104,8 +106,13 @@ last of those batches.
   their median; what the volatility state does, in a trader's words (what a
   fall does to the next day's volatility, how long a burst lasts, where the
   typical path ends); the batch's days by period (volatility, skewness, excess
-  kurtosis, and how a day's size goes with the day before's); and the same
-  moments of the stock's whole move from today to each expiry (`DH whole`).
+  kurtosis, and how a day's size goes with the day before's); the same
+  moments of the stock's whole move from today to each expiry (`DH whole`);
+  and under them, in grey, the stock's own days of the last one and two
+  years, counted the same way; over the plots, in grey, how the stock's own
+  moves answered a large fall and a large rise over the last fifteen years. Those are for the eye: the model sees nothing
+  of the past (THEORY.md, decision 1), and a law fitted to option prices need
+  not have the past's moments.
 - **Fit**: by expiry, the forward the quotes imply and the one the model's
   own prices imply by the same put-call parity, the share
   of the model's bids and asks inside the market's and how far the others lie
@@ -146,6 +153,11 @@ serves AAPL alone, with the last session's quotes; a token typed into the GUI
 is sent as the request's `Authorization` header to that host and kept nowhere.
 Yahoo, Cboe and Nasdaq serve chains too, without that header, so a page
 cannot read them.
+
+A second request, once a chain is loaded, fetches the stock's daily closes of
+the last fifteen years from the same service
+(`/v1/stocks/candles/D/SYMBOL/`), for the Stock tab's grey rows; without a
+token it answers for AAPL as the chain does.
 
 Of the chain `dh-gui` keeps expiries 2 to 64 business days out (weekdays: it
 has no holiday calendar), at most 8 of them, strikes within a band around the

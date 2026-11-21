@@ -566,3 +566,97 @@ and removed what it had written (77 GB free again). `dist/dolly-images.mjs` ther
 names `deep-hedger` and `default` only: the integration tree, which has those sources, is where
 the whole catalog is named again after the merge. Two of its processes outlived the unit's stop
 (`slot.sh` puts the build in a scope of its own) and were ended by their PIDs.
+
+## The stock's own history beside the model (2026-11-21, 21:45; the trader's first wish of round 5)
+
+**The source.** The service the chain comes from answers
+`api.marketdata.app/v1/stocks/candles/D/AAPL/?from=...&to=...` without a token, with
+`access-control-allow-origin: *` as the chain's answer has: 502 daily closes for two years
+(measured with `curl` from the host, 2026-11-21). It is the same host through the same HTTP
+broker, so no authority is added; `backtest.tsv` has no prices in it.
+
+**What is shown.** Two grey rows under the Stock tab's table, the last 250 and 500 days of the
+stock itself, counted as `dh-fit` counts the law's days (mean, volatility a day and a year,
+skewness, excess kurtosis, clustering). For AAPL to 2026-11-20: 250 days 1.57% a day, 25.0% a
+year, skewness -0.47, excess kurtosis 3.4, clustering 0.09; 500 days 1.82%, 28.9%, +0.30, 10.0,
+0.28 (the 500 have the days of April 2025 in them: a fall of 9.7% and a rise of 14.3%).
+
+**What is honest to say with it**, and the tab's definitions say: the rows are no input of the
+model (decision 1) and no target of the fit; a law fitted to option prices is of what may come
+and of its risk, so a steeper skew and fatter tails than the past's are usual. Beside the model's
+periods (volatility a year 22% to 31%, skewness -0.6 to +0.3, excess kurtosis 1 to 5, clustering
+0.2 to 0.3) the last year's days are of the same size and tails; the model's clustering is two
+to three times the last year's and equal to the two years'.
+
+Not shown, and why: the reaction to a fall and the life of a burst in the history (ten days of
+500 are falls of two usual sizes: too few to put a number beside the model's +60%); the largest
+fall and rise and the days beyond 5% (the model's side would need the whole batch's days from
+`dh-fit`, not the 48 paths the screen has).
+
+## Trader round 6 (the realism build, `f7b8b4420`; `work/dh-trader/reports/round-6.md`)
+
+"Nothing completely wrong"; the screen now lets it judge realism itself. It took back round
+5's reading of the volatility paths (0.83, not halved). Its ten are round 5's with the new
+figures; what is new to answer:
+
+- **8, the explanation of the absent vega and theta "gives substitutes that are not
+  substitutes".** Right: risk left is what cannot be hedged, vega is what one hedges with
+  another option. Rewritten to the honest answer: nothing on the screen does their job. What a
+  price does when the market's volatility rises is another fit to other quotes; setting one
+  option against another is, in this model, how two contracts' hedged results move together
+  across the paths (THEORY.md, section 8), which the screen does not show; the model makes no
+  price for tomorrow, so it has no decay to show, and the next expiry is a calendar spread.
+- **1 and 2, the volatility state: "+67% after a fall, several times too strong", "a burst half
+  gone in 6.5 days where AAPL's last weeks to months".** Set against AAPL's own days (below):
+  the fall's size is the history's; the memory is too short, as the trader says; and what the
+  trader did not see, the answer to a rise has the wrong sign.
+- The Hedge plot's line under the title overprinted with three contracts: the moves on one
+  line, the risk left on the next.
+
+## The volatility state against AAPL's own days (2026-11-21, 22:00)
+
+`build/dh-ui-evidence/history/history.py` on the service's daily closes of 2012-01 to 2026-11
+(3,742 days after two days of a bad print in 2016-07 are left out; `history.log`): a day 1.78%,
+a year 28.3%, skewness -0.18, excess kurtosis 6.5.
+
+| | AAPL's days, 15 years | the model as fitted (three fits) |
+|---|---|---|
+| after a fall of more than two usual sizes (136 days): the next day's size | +55% of the 20 days before | +57% to +63% on the next day's volatility after a fall of two units |
+| the same 5, 20 and 40 days later | +38%, +59%, +38% | the state keeps 0.90 a day: 59%, 12% and 1.5% of the first day's rise are left |
+| after a rise of more than two (150 days): the next day's size | +40%; +44% five days later | -5% to -7% |
+| a day's size with the size 1, 5, 20, 40 days before (correlation) | 0.20, 0.16, 0.11, 0.06 | 0.2 to 0.3 at one day |
+
+So: the reaction to a fall is the right size; a rise of that size raises the stock's
+volatility too, where the model lowers it; and the stock's volatility remembers for a month or
+two, where the model's forgets in a week. And the 0.90 is not the fit's finding: `dh-fit` starts
+the state at a logit of 2.2, which is 0.900, and it ends at 0.899 to 0.903 after 320 and after
+3,140 iterations. The quotes do not move it; it is where the fit starts (the open question of
+task `dh-31`).
+
+## The three test flakes: looked for, not reproduced, made to say more (2026-11-21, 21:35 to 22:40)
+
+What failed: one Firefox run whose page said neither ready nor failed in 180 s (17:07, load 27),
+two Chrome runs whose wait for the market's bars after Load quotes ran out its 240 s (20:57 and
+21:04, load 11).
+
+What was tried, each on the build of the day's last commit, GPU lock per run
+(`build/dh-ui-evidence/flake.mjs`: the test's own steps to the bars, a browser a run, timed):
+
+| what | runs | failed |
+|---|---|---|
+| Chrome, boot, first frame, Load, bars | 12 + 12 | 0 (ready in 0.4 s, first frame 0.1 to 0.2 s later, bars 0.4 to 0.5 s after the click) |
+| the same in the minute after an image build (as both Chrome failures were) | 3 | 0 |
+| Firefox, the same | 30 | 0 (ready in 0.8 to 1.0 s, once 10 s) |
+| Chrome with the press held 5 ms where the test holds 120 | 12 | 0 |
+| the whole test, both browsers (`repeat-1.log` to `repeat-6.log`, 21:46 to 22:35, the integration round running beside it) | 6 | 0 |
+
+Ruled out by these: the program not holding the input at its first frame
+(`inputTransport.leased()` was true each time); a press shorter than a frame being lost (5 ms is
+taken); a cold start after a build; ordinary load. Not ruled out, because nothing showed it:
+whatever made a page stand still for minutes on those three occasions. The Load path does not
+touch the GPU (the display's frames are painted from a Worker; the fit is what uses the adapter).
+
+What changed in the test, so that the next one is attributable where these were not: a wait for
+a colour that runs out now fails with a picture of the screen (`build/deep-hedger-test/`) and
+the list of what was fetched, and a page that does not boot fails with its boot log. Neither
+retries anything. Today's count stands at 3 failed of 21 whole runs, none of the last 8.

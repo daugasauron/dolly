@@ -44,6 +44,12 @@ function chain() {
   return `{"s":"ok",${Object.entries(columns).map(([name, values]) => `"${name}":[${values.map(text).join(",")}]`).join(",")}}`;
 }
 
+// The stock's own days as the service answers them: 300 closes that step 1% up and down.
+function candles() {
+  const days = Array.from({ length: 300 }, (_, index) => index);
+  return `{"s":"ok","t":[${days.map(index => 1700000000 + index * day).join(",")}],"c":[${days.map(index => (spot * (1 + 0.01 * (index % 2))).toFixed(2)).join(",")}]}`;
+}
+
 const launches = {
   chromium: () => chromium.launch({ channel: "chrome", headless: false,
     args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] }),
@@ -54,7 +60,7 @@ const server = await startBrowserServer(root.pathname, "deep-hedger", { handle(r
   if (!path.startsWith("/fixture/marketdata/")) return false;
   requested.push(path);
   response.writeHead(200, { ...headers, "content-type": "application/json" });
-  response.end(chain());
+  response.end(path.includes("/stocks/candles/") ? candles() : chain());
   return true;
 } });
 try {
@@ -65,16 +71,23 @@ try {
       page.setDefaultTimeout(120_000);
       await redirectFetch("https://api.marketdata.app", `${server.origin}/fixture/marketdata`)(page);
       await page.goto(`${server.origin}/deep-hedger/`);
-      await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
+      // A page that never says ready or failed says how far its boot came.
+      await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 })
+        .catch(async error => { throw new Error(`${name}: the page did not boot: ${await page.locator("#bootstrap-log").textContent().catch(() => "no log")}`, { cause: error }); });
       assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready", await page.locator("#bootstrap-log").textContent());
       await page.waitForFunction(() => __dolly.transport.graphicsActive());
       // Pixels of one colour in the frame, there or gone: the market's bars, the model's bid line.
+      // A wait that runs out says what the screen showed and what was fetched.
       const coloured = ([r, g, b], there = true) => waitForDisplay(page, ([r, g, b, there]) => {
         const pixels = displaySnapshot.getContext("2d").getImageData(0, 0, displaySnapshot.width, displaySnapshot.height).data;
         let count = 0;
         for (let index = 0; index < pixels.length; index += 4) count += pixels[index] === r && pixels[index + 1] === g && pixels[index + 2] === b;
         return (count > 300) === there;
-      }, [r, g, b, there], { timeout: 240_000 });
+      }, [r, g, b, there], { timeout: 240_000 }).catch(async error => {
+        const picture = `${process.env.TMPDIR}/${name}-no-${r}-${g}-${b}.png`;
+        await page.screenshot({ path: picture });
+        throw new Error(`${name}: ${there ? "no" : "still"} pixels of ${[r, g, b]}; the screen is in ${picture}; fetched ${JSON.stringify(requested)}`, { cause: error });
+      });
       // A press and a release some frames apart, as a hand does: ImGui did not take Playwright's click on a tab.
       const click = async (x, y) => {
         await page.mouse.move(...await framePoint(page, x, y));
@@ -86,7 +99,10 @@ try {
       await coloured([255, 255, 255]);  // dh-gui has drawn its labels
       await click(476, 18);  // Load quotes
       await coloured([205, 205, 205]);
-      assert.deepEqual(requested.splice(0).map(path => path.replace(/\/$/, "")), ["/fixture/marketdata/v1/options/chain/AAPL"]);
+      // Two requests and no other: the chain, and then the stock's own days for the Stock tab.
+      for (const deadline = Date.now() + 30_000; requested.length < 2 && Date.now() < deadline;) await delay(100);
+      assert.deepEqual(requested.splice(0).map(path => path.replace(/\/$/, "")),
+        ["/fixture/marketdata/v1/options/chain/AAPL", "/fixture/marketdata/v1/stocks/candles/D/AAPL"]);
       await click(844, 18);  // Fit
       await coloured([64, 156, 255]);
       // Start over: the first fit's lines go, the second's come.
