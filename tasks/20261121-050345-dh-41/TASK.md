@@ -556,3 +556,13 @@ after Load quotes ran out its 240 s. The same steps with a picture taken (`diag.
 chain loaded and 6,640 pixels of the bars' colour where the test asks for 300, and the test
 itself passed whole in both browsers at 21:09 on the build of `test-11` (`test-12.log`). With
 the Firefox start that timed out at 17:07 that is three runs of today's thirteen.
+
+**The plain `npm run image` was started and stopped** (2026-11-21, 21:20 to 21:31, unit
+`dolly-dh-ui-image`). In this tree it prepares the sources of all 268 images before it builds
+none (every image is a reuse in its plan): in eleven minutes it had written 13 GB of staging
+under `dist/` and 10 GB of Rust, Codex, PhotoCraft and Go sources under `build/`, was fetching
+more, and the disk went from 82 to 63 GB free against this tree's budget of 3 GB. I stopped it
+and removed what it had written (77 GB free again). `dist/dolly-images.mjs` therefore still
+names `deep-hedger` and `default` only: the integration tree, which has those sources, is where
+the whole catalog is named again after the merge. Two of its processes outlived the unit's stop
+(`slot.sh` puts the build in a scope of its own) and were ended by their PIDs.
