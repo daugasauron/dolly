@@ -1,6 +1,8 @@
 DOLLY 8
 PACKAGE gtk-runtime
 REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
 
 # What GTK's libraries read as they start and a static link leaves out, for
 # every package of a GTK program to install: the settings schemas of GTK 3
@@ -8,10 +10,16 @@ REQUIRES HOST runtime@0
 # configuration for the fonts an image has in /usr/share/fonts, and the index
 # of hicolor, the icon theme in which programs install their own icons; and
 # the licences of GTK and the libraries under it, which each program links.
+# It brings the legacy Adwaita icons (GTK's own default theme, Adwaita, is SVG
+# pictures, and gdk-pixbuf here reads none; the desktop's settings name the
+# theme, as they name its style) and the database of file types (whose
+# update-mime-database is a GLib program: the two host modules above are its).
 # A program with schemas of its own keeps them compiled in a directory of its
 # own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
 FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
 USE /demos/gtk/Dollyfile-gtk3 ea9e57d298f05c7a9f400cc337def5921a344004439afd2e779008b38d24890f
+INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 087ad8c4cd6cbf8f2ea3df429fa30a2712b8f6e58f5c373d0d5e5f484d734b6f
+INSTALL /demos/gtk/Dollyfile-shared-mime-info 7915ce0fc107bb614c5f73c94805fa435347c8c9d62f677f9481c762ebed360a
 REQUIRES TOOL cp
 REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL mkdir

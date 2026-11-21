@@ -1,0 +1,11 @@
+--- a/libmenu-cache/menu-cache.c
++++ b/libmenu-cache/menu-cache.c
+@@ -1561,7 +1561,7 @@
+ 
+     if (!g_file_test (MENUCACHE_LIBEXECDIR "/menu-cached", G_FILE_TEST_IS_EXECUTABLE))
+     {
+-        g_error("failed to find menu-cached");
++        return FALSE;
+     }
+ 
+     /* Start daemon */

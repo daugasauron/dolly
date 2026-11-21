@@ -37,3 +37,9 @@ fi
 if has_image gtk-runtime; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh hicolor_icon_theme)" gtk/hicolor-icon-theme-0.18.tar.xz
 fi
+if has_image adwaita-icon-theme-legacy; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh adwaita_icon_theme_legacy)" gtk/adwaita-icon-theme-legacy-46.2.tar.xz
+fi
+if has_image shared-mime-info; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh shared_mime_info)" gtk/shared-mime-info-2.5.1.tar.gz
+fi

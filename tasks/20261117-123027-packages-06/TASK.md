@@ -1,6 +1,6 @@
 # gtk-build builds gperf for fontconfig with a Makefile of its own
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -30,3 +30,10 @@ the next round builds it and runs that test.
 - What the consumers lose: gtk-build's 20-line Makefile and the archive's staging.
 - Its own build: the Makefile (gperf 3.1 is the last release without gnulib's configure).
 - Verdict: done.
+
+## Closed (2026-11-21)
+
+Done: `d6dbba425`, in main and in v0.1.8 (`2afb415aa`), whose catalog was built over the `gperf` package, which `gtk-build` installs for fontconfig's build.
+The test the State above left for a round, `demos/ghostty-gtk/test/ghostty-gtk-browser.mjs`, passed
+in Chromium and Firefox on `feature/gtk-apps` (2026-11-21), on that catalog's `ghostty-gtk` and
+`x11-desktop` (`npm run test:demos -- ghostty-gtk`).

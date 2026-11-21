@@ -10,3 +10,11 @@ fi
 if has_image gpicview; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh gpicview)" gtk-apps/gpicview-0.3.1.tar.gz
 fi
+if has_image pcmanfm; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh menu_cache)" gtk-apps/menu-cache-1.1.1.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libfm)" gtk-apps/libfm-1.4.0.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh pcmanfm)" gtk-apps/pcmanfm-1.4.0.tar.gz
+  copy_static demos/gtk-apps/libfm-dolly.patch gtk-apps/libfm-dolly.patch
+  copy_static demos/gtk-apps/pcmanfm-dolly.patch gtk-apps/pcmanfm-dolly.patch
+  copy_static demos/gtk-apps/menu-cache-dolly.patch gtk-apps/menu-cache-dolly.patch
+fi

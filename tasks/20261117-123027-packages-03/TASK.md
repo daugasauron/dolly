@@ -1,6 +1,6 @@
 # GTK and Blender each build libtiff, at 4.7.2 and 4.7.1 with the same options
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -38,3 +38,12 @@ Python edits, saves and loads a scene, Cycles renders a PNG that Blender loads b
 - What the consumers lose: a CMake build each, and GTK's and Blender's staging of the archive.
 - Its own build: upstream's CMake, static, without its tools, tests and documentation.
 - Verdict: done.
+
+## Closed (2026-11-21)
+
+Done: `d6dbba425`, in main and in v0.1.8 (`2afb415aa`), whose catalog was built over the `libtiff` package:
+`npm run image -- --plan` at that commit reuses every image, `gtk-build` and `x11-desktop` among
+them. On `feature/gtk-apps` (2026-11-21) the `gtk3` package and Mousepad, galculator and GPicView
+were built `FROM` that `gtk-build`, and `demos/gtk-apps/test/gtk-apps-browser.mjs` passed on that
+`x11-desktop` in Chromium and Firefox. What the State above records as built and tested in
+`work/packages` (Blender, Pillow, Xonotic) was not run again here.

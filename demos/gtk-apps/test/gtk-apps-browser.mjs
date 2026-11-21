@@ -1,11 +1,13 @@
-// Mousepad, galculator and GPicView on x11-desktop: amy installs them from xterm's
+// Mousepad, galculator, GPicView and PCManFM on x11-desktop: amy installs them from xterm's
 // shell, with their desktop entries and icons, and twm places each window
 // where the pointer clicks. The page's keyboard reaches galculator through
 // the X server and GTK 3: 6*7 is displayed as the number 42 is. Mousepad
 // opens a file the shell wrote; a click of the pointer puts its caret at the
 // end of the line, where the keyboard types, and Ctrl+S saves, without a
 // question about its own change. GPicView shows a picture and enlarges it at
-// a key. The shell then ends the server, and the terminal's shell reads the file.
+// a key. PCManFM shows a directory, starts Mousepad for its text file at a
+// double click and makes a directory. The shell then ends the server, and the
+// terminal's shell reads the file and finds the directory.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-apps-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
@@ -19,6 +21,10 @@ const calculator = { place: [560, 30], inside: [570, 60, 320, 150] };
 const editor = { place: [860, 30], inside: [870, 60, 400, 320], text: [870, 112], asked: [960, 250, 300, 100] };
 // picture is the middle of the viewer's window, where it draws a small picture on white.
 const viewer = { place: [560, 420], inside: [570, 450, 300, 100], picture: [760, 560, 260, 200] };
+// file is the first icon of the manager's folder view and blank a place below the icons;
+// launched is the window of the program it starts.
+const manager = { place: [900, 360], inside: [1120, 560, 380, 200], file: [1105, 480], blank: [1340, 700] };
+const launched = { place: [560, 640], inside: [570, 700, 300, 150] };
 
 // A digest of the frame's pixels in a box, and how many are not the root window's black.
 const region = async (page, [x, y, w, h]) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h]) => {
@@ -80,7 +86,7 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
 
   let appears = await placed(page, calculator, "galculator");
   const started = performance.now();
-  await type(page, "echo dolly > /tmp/note.txt; amy install mousepad galculator gpicview > /tmp/amy-gtk-apps 2>&1; galculator &\n");
+  await type(page, "mkdir /tmp/files; echo dolly > /tmp/files/note.txt; amy install mousepad galculator gpicview pcmanfm > /tmp/amy-gtk-apps 2>&1; galculator &\n");
   await appears();
   console.log(`gtk-apps ${browser}: all installed and galculator's window drawn in ${((performance.now() - started) / 1000).toFixed(1)}s`);
   // The keyboard goes to the window under the pointer.
@@ -101,7 +107,7 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await toShell();
   appears = await placed(page, editor, "Mousepad");
   const opened = performance.now();
-  await type(page, "mousepad /tmp/note.txt &\n");
+  await type(page, "mousepad /tmp/files/note.txt &\n");
   await appears();
   console.log(`gtk-apps ${browser}: Mousepad's window drawn in ${((performance.now() - opened) / 1000).toFixed(1)}s`);
   // A click right of the file's one line puts the caret at its end.
@@ -137,10 +143,27 @@ for (const browser of browsers) await demoTest("gtk-apps", { image: "x11-desktop
   await until(async () => await painted() > small * 1.2, 60, async () => `GPicView's picture is ${await painted()} pixels after +, ${small} before`);
   await page.screenshot({ path: `${evidence}${browser}-gpicview.png` });
 
+  // PCManFM shows the directory. A double click on its one file starts the program that the
+  // file's type names, Mousepad, in a window of its own; Ctrl+Shift+N and a name make a directory.
+  await toShell();
+  appears = await placed(page, manager, "PCManFM");
+  await type(page, "pcmanfm /tmp/files &\n");
+  await appears();
+  appears = await placed(page, launched, "the program PCManFM starts");
+  await page.mouse.dblclick(...await at(page, ...manager.file));
+  await appears();
+  await page.mouse.click(...await at(page, ...manager.blank));
+  await delay(500);
+  await page.keyboard.press("Control+Shift+KeyN");
+  await delay(3000);
+  await type(page, "made\n");
+  await delay(3000);
+  await page.screenshot({ path: `${evidence}${browser}-pcmanfm.png` });
+
   await toShell();
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
-  await run("grep -qx 'dolly 42' /tmp/note.txt");
-  await run("for name in org.xfce.mousepad galculator gpicview; do test -s /usr/share/applications/$name.desktop && " +
-    "test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("grep -qx 'dolly 42' /tmp/files/note.txt && test -d /tmp/files/made");
+  await run("for name in org.xfce.mousepad galculator gpicview system-file-manager; do test -s /usr/share/icons/hicolor/48x48/apps/$name.png || exit 1; done");
+  await run("for name in org.xfce.mousepad galculator gpicview pcmanfm; do test -s /usr/share/applications/$name.desktop || exit 1; done");
 });

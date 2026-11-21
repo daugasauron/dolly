@@ -9,21 +9,25 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 15:40)
+## State (2026-11-21, 17:40)
 
-Done: GTK 3 as a package and three applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and four applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
-viewer). `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (38 s) and Firefox (43 s).
+viewer), PCManFM (file manager, which starts the others for a file's type).
+`demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium (55 s) and Firefox (63 s).
 
-Left, in order: a file manager (PCManFM with libfm; libfm's modules are loaded with `dlopen`,
-which a static program has not, so they would be built in); Emacs's GTK build; a document viewer (poppler or MuPDF first). For the X11 desktop
-agent: `ghostty-gtk` should install `gtk-runtime` in place of its own `fonts.conf` and
-`gschemas.compiled` (see Decisions); a proportional font in `/usr/share/fonts` would serve
-every GTK window, which now draw their text in Iosevka Term; `~/.config` in the session's home
-lets galculator keep its settings; the X server should hold `clipboard@0` (Findings: the
-clipboard). When the seed's libc takes `AT_NO_AUTOMOUNT` (the integrator's branch, for the
-0.1.9 round): remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the
-`sed` on `gdk-3.0.pc` and the README's sentence, and rebuild `gtk3` and the applications.
+Left, in order: Emacs's GTK build; a document viewer (poppler or MuPDF first).
+
+For the X11 desktop agent (passed on by the integrator, 2026-11-21): `ghostty-gtk` installs
+`gtk-runtime` in place of its own `fonts.conf` and `gschemas.compiled`; its GTK settings name
+the icon theme (`gtk-icon-theme-name = AdwaitaLegacy`); a proportional font; `~/.config` in the
+session's home; the X server holds `clipboard@0` (Findings: the clipboard); a desktop that
+installs packages runs `update-desktop-database` after it, once a `desktop-file-utils` package
+exists (Findings: default applications).
+
+When the seed's libc takes `AT_NO_AUTOMOUNT` (the integrator's branch, for the 0.1.9 round):
+remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `sed` on
+`gdk-3.0.pc` and the README's sentence, and rebuild `gtk3` and the applications.
 
 ## Decisions
 
@@ -100,6 +104,35 @@ clipboard). When the seed's libc takes `AT_NO_AUTOMOUNT` (the integrator's branc
   sends the chord as keys, and a server that also owns CLIPBOARD for the page's text and writes
   what a client copies would join the two clipboards (as XWayland and XQuartz do). That is
   `demos/x11/xsdl`, the X11 desktop agent's.
+- GLib starts a child by `posix_spawn` only where the caller gives no child setup function, no
+  working directory and `G_SPAWN_LEAVE_DESCRIPTORS_OPEN` with `G_SPAWN_DO_NOT_REAP_CHILD`
+  (`glib/gspawn-posix.c`, `fork_exec`); every other `g_spawn_async` forks, which Dolly has not.
+  libfm's launcher is patched to that form (`libfm-dolly.patch`); its terminal, custom action
+  and thumbnailer launches are not.
+- GLib's programs that use no GObject need cast emulation too (`update-mime-database`: "function
+  signature mismatch" at its first hash table callback): `glib-2.0.pc` does not ask for it, only
+  `gobject-2.0.pc`; the program's own link names `--dolly-cast-emulation`.
+- Packages carry no GTK setting or style (the owner, 2026-11-21: the desktop's theme is the X11
+  desktop agent's). The legacy Adwaita icons are installed by `gtk-runtime` and used once the
+  desktop's `/etc/gtk-3.0/settings.ini` says `gtk-icon-theme-name = AdwaitaLegacy`; until then
+  GTK 3 shows its own stock icons and its missing-image mark for the rest.
+- Default applications: GIO takes the programs that name a file type from
+  `/usr/share/applications/mimeinfo.cache`, which `update-desktop-database` (desktop-file-utils)
+  writes from the installed desktop entries; without it `gio mime text/plain` says "No default
+  applications" with Mousepad's entry installed (measured), and PCManFM asks which program to
+  use. amy runs nothing after an install, so no package can keep that cache true, as none can
+  keep `gschemas.compiled`. The `pcmanfm` package names this demo's programs in
+  `/usr/share/applications/mimeapps.list`, which GIO reads beside the cache; the mechanism that
+  serves every package is a step after install (the amy GUI's, or the session's start).
+- menu-cache's client library ends the program (`g_error`) where its daemon is not installed,
+  and starts it by `fork`: PCManFM died at "Open with" and at a double click on a file without a
+  default application, until `menu-cache-dolly.patch`.
+- sockets@0 refuses every `setsockopt` (`ENOPROTOOPT`); PCManFM treats a refused `SO_REUSEADDR`
+  on its local socket as fatal and ended without a word or a window. Linux takes the option on a
+  local socket and does nothing with it; taking it in `host/sockets/client.c` would be the
+  smallest contract that needs no patch (the owner's design).
+- Dolly's files are all executable (no permission bits): libfm's check for an executable text
+  file did not get in the way of opening `note.txt`.
 - galculator defines `prefs` in two files (a common symbol until GCC 10); wasm has none:
   `-Wl,--allow-multiple-definition`.
 - GTK 3's meson builds its file print backend as a module (`cc -shared` links it); the package
@@ -110,7 +143,8 @@ clipboard). When the seed's libc takes `AT_NO_AUTOMOUNT` (the integrator's branc
 
 ## Done
 
-- GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView and their test: see the
-  branch's commits.
+- `bb8a4f557`: GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView, their test.
+- `ee545424e`: where the clipboard stops; the licence document.
+- PCManFM with libfm and menu-cache, adwaita-icon-theme-legacy and shared-mime-info: this commit.
 
 ## Next

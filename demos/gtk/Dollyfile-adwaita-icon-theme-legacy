@@ -1,0 +1,23 @@
+DOLLY 8
+PACKAGE adwaita-icon-theme-legacy
+REQUIRES HOST runtime@0
+
+# GNOME's legacy Adwaita icons, from upstream's release, unchanged: the full
+# colour icons of actions, places, file types and devices as PNG pictures of
+# 16 to 48 pixels, which gdk-pixbuf reads without an SVG loader. GTK 3 programs
+# name them in toolbars, menus and file lists; gtk-runtime installs the theme
+# and makes it GTK's. The files are copied as upstream's Meson would install
+# them; its icon cache is left out.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/adwaita-icon-theme-legacy-46.2.tar.xz 548480f58589a54b72d18833b755b15ffbd567e3187249d74e2e1f8f99f22fb4 /tmp/adwaita-legacy.tar.xz
+SLOP CWD /tmp xz -dc adwaita-legacy.tar.xz | tar -xf -
+SLOP mkdir -p /usr/share/icons /usr/share/licenses/adwaita-icon-theme-legacy
+SLOP CWD /tmp/adwaita-icon-theme-legacy-46.2 cp -R AdwaitaLegacy /usr/share/icons/AdwaitaLegacy && \
+  cp index.theme /usr/share/icons/AdwaitaLegacy/ && cp COPYING COPYING_CCBYSA3 COPYING_LGPL /usr/share/licenses/adwaita-icon-theme-legacy/
+FOLDER /usr/share/icons/AdwaitaLegacy
+FOLDER /usr/share/licenses/adwaita-icon-theme-legacy

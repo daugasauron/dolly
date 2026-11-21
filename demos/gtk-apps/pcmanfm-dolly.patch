@@ -1,0 +1,11 @@
+--- a/src/single-inst.c
++++ b/src/single-inst.c
+@@ -219,7 +219,7 @@
+ 
+     reuse = 1;
+     ret = setsockopt( data->sock, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse) );
+-    if(ret || bind(data->sock, (struct sockaddr*)&addr, addr_len) == -1)
++    if(bind(data->sock, (struct sockaddr*)&addr, addr_len) == -1)
+         return SINGLE_INST_ERROR;
+ 
+     data->io_channel = g_io_channel_unix_new(data->sock);
