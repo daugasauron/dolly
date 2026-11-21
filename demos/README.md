@@ -10,6 +10,7 @@ README. Demos may use each other; the core never uses a demo.
 - [blender](blender/README.md): Blender 5.3 headless, built inside Dolly by its own CMake: `blender -b` with its Python and Cycles on the CPU, as a package.
 - [codex](codex/README.md): the Codex CLI built from Rust source inside Dolly.
 - [deep-hedger](deep-hedger/README.md): an option-pricing model fitted to a live option chain in Mojo kernels on WebGPU, behind an ImGui program; its theory.
+- [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on `x11-desktop`, as a package.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package and an application.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [fingers](fingers/README.md): a figure that fingers on a touchscreen move and zoom, through SDL2's finger events.

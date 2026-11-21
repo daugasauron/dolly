@@ -1,0 +1,56 @@
+DOLLY 8
+PACKAGE donna
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Donna, the host of Dolly's interface on wasmtime, as a program inside Dolly: Cargo compiles it
+# from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
+# opens a nested Dolly session in a GTK window on the X server DISPLAY names (x11-desktop); its
+# images are amy's server's unless --images names another.
+FROM /demos/gtk/Dollyfile-gtk-build d669480ef8c389e2b97ec595f10f773a19792330fa5d56870573915141b2714c
+USE /demos/rust/Dollyfile-cargo 80ca2a3f9b9e0470ea4b0d48639be86660d8b143b9ed375efeb2accc88d9cf83
+REQUIRES TOOL cargo
+REQUIRES TOOL pkg-config
+REQUIRES TOOL wasm-opt
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL cp
+
+SOURCE /dist/static/donna/donna.tar.gz d144e7a341b839612ef5812687406f812f7192734587338395022c42636186ff /tmp/donna.tar.gz
+SLOP CWD /tmp gzip -dc donna.tar.gz | tar -xf -
+# rustc's type checker recurses deeper on wasmtime-environ than a Chrome Worker's stack holds: for
+# this build its executable asks for the larger stack, as cc's does (docs/browser-stack.md).
+SLOP printf '\000\025\023dolly.process.stack\001' >> /opt/rust-sdk/bin/rustc-real
+# Donna's compile script, with two jobs of its four.
+SLOP CWD /tmp/donna DOLLY=/tmp/donna/contracts cargo rustc -j 2 --offline --bin donna -- -C "link-args=$(pkg-config --static --libs gtk4)"
+SLOP cp /tmp/donna/target/debug/donna /usr/bin/donna
+SLOP /usr/bin/donna --version
+# Its licence, those its crates carry, and those of the libraries linked into it.
+SLOP mkdir -p /usr/share/licenses/donna/crates && cp /tmp/donna/LICENSE /usr/share/licenses/donna/
+SLOP CWD /tmp/donna/vendor for crate in *; do for file in $crate/LICEN* $crate/COPY* $crate/NOTICE* $crate/UNLICENSE*; do \
+  if test -f $file; then mkdir -p /usr/share/licenses/donna/crates/$crate && cp $file /usr/share/licenses/donna/crates/$crate/; fi; done; done
+SLOP for library in gtk glib pango cairo gdk-pixbuf graphene harfbuzz fribidi fontconfig freetype libepoxy pixman \
+  libpng libjpeg-turbo libtiff expat pcre2 libffi brotli zlib libX11 libxcb libXau libXext libXi libXrandr libXcursor \
+  libXfixes libXdamage libXinerama libXrender; do cp -R /usr/share/licenses/$library /usr/share/licenses/donna/$library; done
+FOLDER /usr/share/licenses/donna
+EXPORTS TOOL donna
+FILE /usr/bin/donna
+FILE /usr/share/applications/donna.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Donna
+    Comment=A nested Dolly session in a window
+    Exec=donna run default
+    Categories=System;
+FILE /usr/share/man/cat1/donna.1
+    donna: Donna 0.0.0, Dolly's interface on wasmtime, built inside Dolly.
+    
+      donna run IMAGE      opens IMAGE (default, core, ...) as a nested session in a
+                           GTK window; it needs an X server (x11-desktop)
+      donna --help         its other commands
+    
+    The images come from amy's server unless --images URL names another. wasmtime
+    interprets here, so programs start and run slower than on the page.

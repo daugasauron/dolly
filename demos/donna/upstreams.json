@@ -1,0 +1,3 @@
+[
+{"name": "Donna", "use": "The donna package: Dolly's interface on wasmtime, here inside Dolly, with its crates vendored (demos/donna)", "licence": "MIT", "repository": "https://slopshare.dev/static/donna/donna.tar.gz", "pins": ["DONNA"], "sources": ["dist/static/donna/donna.tar.gz"]}
+]
