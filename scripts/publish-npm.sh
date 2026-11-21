@@ -11,7 +11,8 @@ set -euo pipefail
 dir="${1:?usage: publish-npm.sh build/npm-vX.Y.Z}"
 order="${dir}.order"
 version="${dir##*/npm-v}"
-mapfile -t tarballs < "${order}"
+mapfile -t names < "${order}"
+tarballs=("${names[@]/#/${dir}/}")
 [[ "${#tarballs[@]}" == "$(compgen -G "${dir}/*.tgz" | wc -l)" ]] || { echo "${order} does not list every tarball of ${dir}" >&2; exit 1; }
 registry=(--registry https://registry.npmjs.org/)
 name() { tar -xzOf "$1" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0)).name'; }
