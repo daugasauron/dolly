@@ -100,12 +100,18 @@ SLOP CWD /tmp/netsurf cc -pthread -rdynamic -Wl,--allow-multiple-definition $(fi
 SLOP mkdir -p /usr/share/applications /usr/share/pixmaps /usr/share/icons/hicolor/16x16/apps /usr/share/licenses/netsurf
 SLOP CWD /tmp/netsurf/netsurf/frontends/gtk/res cp netsurf-gtk.desktop /usr/share/applications/ && cp netsurf.png netsurf.xpm /usr/share/pixmaps/ && \
   cp netsurf-16x16.xpm /usr/share/icons/hicolor/16x16/apps/netsurf.xpm
+# The release's list of search providers, where NetSurf looks for it, with
+# its own picture as each one's icon: NetSurf fetches the chosen provider's
+# icon as it starts, and without the list that is www.google.com/favicon.ico.
+# Nothing is asked of a provider until the user searches.
+SLOP mkdir -p /usr/share/netsurf && sed 's#|[^|]*|$#|resource:icons/search.png|#' /tmp/netsurf/netsurf/resources/SearchEngines > /usr/share/netsurf/SearchEngines
 SLOP CWD /tmp/netsurf cp netsurf/COPYING /usr/share/licenses/netsurf/COPYING && cp libutf8proc/LICENSE.md /usr/share/licenses/netsurf/libutf8proc-LICENSE.md && \
   for library in libwapcaplet libparserutils libhubbub libdom libcss libnsbmp libnsgif libnsutils libnspsl; do \
     cp $library/COPYING /usr/share/licenses/netsurf/$library-COPYING || exit 1; done
 
 EXPORTS TOOL netsurf-gtk
 FILE /usr/share/applications/netsurf-gtk.desktop
+FILE /usr/share/netsurf/SearchEngines
 FILE /usr/share/pixmaps/netsurf.png
 FILE /usr/share/pixmaps/netsurf.xpm
 FILE /usr/share/icons/hicolor/16x16/apps/netsurf.xpm

@@ -217,6 +217,11 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   defines `gettext` itself, a duplicate of libc's in a static link:
   `--allow-multiple-definition` keeps the program's. A recipe added while an image build ran
   broke that build's pin stage ("unknown directive"): new recipes wait for the build too.
+- NetSurf asked `www.google.com/favicon.ico` at start (its built-in provider list); with the
+  package's `SearchEngines` it asks no provider (no such request in the page's console,
+  2026-11-21). By hand under the page's default policy, Chromium: `netsurf-gtk` opened
+  `https://slopshare.dev/`, followed its redirect to `/v0.1.8/` and drew the landing page
+  ("Done (0.3s)"); screenshot `build/gtk-apps-evidence/netsurf-home.png`, not in git.
 - Geany (2026-11-21): 295 Meson targets in about three minutes; one patch of 124 lines. GLib
   starts a program by `posix_spawn` only without a working directory and with
   `G_SPAWN_LEAVE_DESCRIPTORS_OPEN`, so the patch has `/bin/sh` change directory. F9 on a C

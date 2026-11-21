@@ -121,9 +121,11 @@ GPicView.
   prepared tree, patch and `curl-dolly.h` and adds the front end; nothing of
   the release is pinned or patched twice. It draws no SVG (the `librsvg2.40`
   package has the library for gdk-pixbuf, not its headers) and runs no
-  JavaScript. Besides a page it asks for the site's `favicon.ico` and for its
-  search provider's icon (`www.google.com/favicon.ico`), which a policy of
-  explicit rules refuses with a notice.
+  JavaScript. Besides a page it asks for the site's `favicon.ico`. NetSurf
+  fetches its search provider's icon as it starts and has no option against
+  that: the package installs the release's provider list
+  (`/usr/share/netsurf/SearchEngines`) with NetSurf's own picture as every
+  icon, so a provider is asked nothing until the user searches.
 - Geany has no plugins, no terminal tab and no single instance (a second
   `geany` is a second process). Its build commands run through `/bin/sh`
   with Geany's descriptors open, and those for C and C++ name `cc` and `c++`
