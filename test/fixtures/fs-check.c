@@ -1,4 +1,4 @@
-#define _DEFAULT_SOURCE
+#define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -28,6 +28,13 @@ static int write_file(const char *directory) {
   if (write(descriptor, payload, sizeof(payload)) != (ssize_t)sizeof(payload)) return 13;
   struct stat metadata;
   if (fstat(descriptor, &metadata) != 0 || metadata.st_size != sizeof(payload)) return 16;
+  /* As GIO asks through statx: there is no automount to trigger, and an empty path is the descriptor. */
+  metadata.st_size = 0;
+  if (fstatat(AT_FDCWD, "first.txt", &metadata, AT_NO_AUTOMOUNT) != 0 || metadata.st_size != sizeof(payload)) return 40;
+  struct statx extended;
+  if (statx(descriptor, "", AT_EMPTY_PATH | AT_NO_AUTOMOUNT, STATX_SIZE, &extended) != 0 ||
+      extended.stx_size != sizeof(payload)) return 41;
+  if (fstatat(descriptor, "", &metadata, 0) != -1 || errno != ENOENT) return 42;
   if (close(descriptor) != 0) return 17;
   if (rename("first.txt", "second.txt") != 0) return 18;
   if (stat("second.txt", &metadata) != 0 || metadata.st_size != sizeof(payload)) return 19;
