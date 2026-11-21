@@ -289,7 +289,7 @@ of the money within 1.5 deviations, at 0.27 (0.10 to 0.45) beyond, at 0.45 in th
 | # | Finding | Measured | Done |
 |---|---|---|---|
 | 1 | Two averages for one trade: +0.043 on Picks and Table, -0.022 on Hedge, noise 0.014 and 0.065 | Both were true and of different things: Picks and Table show the report's mean over its 20 iterations' batches, Hedge showed the mean of the last batch alone; 0.065 / 0.014 is the root of 20 | One computation: Hedge's averages, their noise and its upright lines are the report's; its histogram is said to be the last batch |
-| 2 | "66% inside, 50% for January, and more fitting does not help" | The 66% counted bids and asks, which carry the closure's charge. Of the break-evens, which are what the loss is about, 95% are inside. Out of the money the model's spread is as wide as the market's (the closure's number is set so), and two quotes of one width are both inside only where they coincide: 45% there is about what a perfect match scores | The state line, the Fit tab's plot and a column of its table are of the break-evens; "bid, ask in" stays beside it, and `[more]` says why half is its ceiling out of the money |
+| 2 | "66% inside, 50% for January, and more fitting does not help" | The 66% counted bids and asks, which carry the closure's charge. Of the break-evens, the quotes less their charge, 95% are inside. Out of the money the model's spread is as wide as the market's (the closure's number is set so), and two quotes of one width are both inside only where they coincide: 45% there is about what a perfect match scores | The state line, the Fit tab's plot and a column of its table are of the break-evens; "bid, ask in" stays beside it, and `[more]` says why half is its ceiling out of the money |
 | 3 | "The model's spread is a third of the market's" | Out of the money 0.368 against 0.374; in the money 0.339 against 2.488: the mean over all contracts was the in-the-money closing quotes | The Fit tab's spreads are out of the money and in it apart, and `[more]` says the out-of-the-money agreement is by construction. "Off by a factor of 1.57" stays: it is how well one number an expiry gives the shape |
 | 4 | Picks are sales of far wings, where the fit is worst | Beyond 1.5 deviations the break-evens sit a quarter of the way up the market's band: the model prices far options under the market, as the backtest's README said. The model's, and the backtest's verdict stands above the list | "Near the money" stays a column; nothing hidden |
 | 5 | No spreads, size, own price, exit, commission | - | The commission's arithmetic is said (65 cents a contract is 0.0065 a share: the size of the smallest picks' gains). The rest is left out: see round 1's "What belongs here" |
@@ -299,8 +299,10 @@ of the money within 1.5 deviations, at 0.27 (0.10 to 0.45) beyond, at 0.45 in th
 | 9 | A 33-hour-old close, AAPL only | - | A token's matter (`dh-20`) |
 | 10 | Wording and length | - | Each tab starts with one or two lines; the definitions are under the pointer on `[more]`. A closure's number is said as what it is ("charge: 0.017 of a day's risk", "out after 3 days"). Days under a hundredth read "< 0.01". "In bp of stock". Start over stands apart from Pause. The symbol's field returns to what is shown after a failed load. The lines of a two-day hedge fill their plot |
 
-What I tried on 2 to 4 and did not change: nothing in `dh-fit`'s loss or law. The measurement
-says the fit does what its loss asks (95% of break-evens inside); what the trader read as a bad
-fit was two summary numbers of the GUI. Where the model is off the market (far wings low in the
-band, in-the-money spreads a seventh of the market's closing quotes) is the model's own
-statement, and the backtest (`dh-39`) is its test.
+**Corrected on 2026-11-21, 16:00.** The round-3 build's Fit tab and state line say the
+break-evens are "what the fit works on". That is wrong: `quote` in `dh-fit.mojo` takes the loss
+of the model's bid and ask with the closure's charge on (THEORY.md, "Calibration"); 0.1.8's
+GUI text ("the two middles' distance outside the bands") had it wrong before me and I carried it
+on. The tree after `frozen-3` says it as it is: the state line and the Fit tab give the share of
+bids and asks inside and how far the others lie outside, in market spreads, and the break-evens'
+share is a column and the faint line beside them.

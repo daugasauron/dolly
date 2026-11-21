@@ -56,7 +56,8 @@ struct State {
   std::vector<std::vector<float>> moves;   // contract, then what the hedger would hold today were the stock 1% lower, as it is, 1% higher
   bool held = false;                       // dh-fit waits after this report (Pause)
   std::vector<std::vector<float>> residuals;  // contract, side (0 short, 1 long), then what the hedge left on each path
-  std::vector<float> losses, inside;  // by report: the loss, the share of the model's break-evens between the market's bid and ask
+  // By report: the loss, the share of the model's bids and asks between the market's, and that of its break-evens.
+  std::vector<float> losses, inside, break_evens;
   // What the market's spreads imply under each closure of THEORY.md, section 4: a floor every
   // contract pays (over the forward), each expiry's number (the price of a day's deviation, of
   // the whole residual's, the days to get out), and how far those leave the model's spreads
@@ -286,7 +287,7 @@ static void stop(pid_t &pid) {
 }
 
 // Of the contracts of an expiry (-1: all) that are out of the money (side 1), in it (-1) or either (0),
-// the share of the model's break-evens between the market's bid and ask: what the fit's loss is about.
+// the share of the model's break-evens between the market's bid and ask: the model's quotes less their charge.
 static double break_evens_inside(const State &of, int expiry_index, int side) {
   int inside = 0, count = 0;
   for (const Contract &c : of.contracts) {
@@ -328,7 +329,7 @@ static void read_fit(FILE *output, std::string &pending, State &staged) {
     std::string name = kind;
     if (name == "nodes") state.nodes = numbers;
     else if (double loss, seconds; name == "iteration" && sscanf(line.c_str(), "DH iteration %d loss %lf seconds %lf", &index, &loss, &seconds) == 3)
-      staged.iteration = index, staged.losses.push_back((float)loss), staged.seconds = seconds, staged.residuals.clear(),
+      staged.iteration = index, staged.losses.push_back((float)loss), staged.inside.push_back((float)named(line, " inside ")), staged.seconds = seconds, staged.residuals.clear(),
       staged.moves.clear(), staged.held = false,
       staged.keep = named(line, " keep "), staged.swing = named(line, " swing "), staged.lean = named(line, " lean ");
     else if (name == "shown") staged.residuals.clear(), staged.moves.clear();  // the hedges of another selection follow, from the same report
@@ -363,7 +364,7 @@ static void read_fit(FILE *output, std::string &pending, State &staged) {
       if (numbers[0] == 0) staged.hedges.clear();
       staged.hedges.emplace_back(numbers.begin() + 1, numbers.end());
     } else if (name == "end") {
-      if (staged.inside.size() < staged.losses.size()) staged.inside.push_back((float)break_evens_inside(staged, -1, 0));
+      if (staged.break_evens.size() < staged.losses.size()) staged.break_evens.push_back((float)break_evens_inside(staged, -1, 0));
       std::string status = state.status;
       bool failed = state.failed;
       std::vector<double> nodes = state.nodes;
@@ -537,6 +538,27 @@ static int best_closure() {
 static double model_bid(const Contract &c, int closure) { return c.model[0] - c.model[11 + closure]; }
 static double model_ask(const Contract &c, int closure) { return c.model[1] + c.model[11 + closure]; }
 static bool inside(double quote, const Contract &c) { return quote >= c.bid - 1e-9 && quote <= c.ask + 1e-9; }
+// How the model's bids and asks of an expiry's contracts (-1: all) sit against the market's: the share
+// inside, and how far the others lie outside, in market spreads, on average. It is what the fit's
+// loss is of (dh-fit counts a market spread as three ticks at least).
+struct Against {
+  double inside = 0, outside = 0;
+  explicit Against(int expiry_index) {
+    int quotes = 0, out = 0;
+    for (const Contract &c : state.contracts) {
+      if (!c.fitted || (expiry_index >= 0 && c.expiry != expiry_index)) continue;
+      double unit = state.expiries[c.expiry].discount * state.expiries[c.expiry].forward;
+      for (double quote : {model_bid(c, best_closure()) * unit, model_ask(c, best_closure()) * unit}) {
+        double beyond = quote > c.ask ? quote - c.ask : quote < c.bid ? c.bid - quote : 0;
+        quotes++;
+        if (beyond > 1e-9) out++, outside += beyond / std::max(c.ask - c.bid, 0.03);
+      }
+    }
+    if (quotes) inside = 1 - (double)out / quotes;
+    if (out) outside /= out;
+  }
+};
+
 // A model bid in dollars: none where the charge is more than the break-even, and the model would not bid.
 static std::string bid_text(double bid) { return bid > 0 ? text("%8.3f", bid) : std::string("    none"); }
 
@@ -1185,23 +1207,24 @@ static void picks_tab() {
 }
 
 static void fit_tab() {
-  explain("How well the model fits, by expiry and as the fit goes on. Break-evens inside: the share of the model's break-evens between the market's bid and ask, which "
-          "is what the fit works on. Spreads are means in dollars, the market's and then the model's, out of the money (OTM) and in it (ITM) apart. Days are business days.",
+  explain("How well the model fits, by expiry and as the fit goes on. The fit moves the model's bids and asks into the market's bid and ask: inside is their share there, "
+          "outside by how far the others are out, in market spreads. Spreads are means in dollars, the market's then the model's, out of the money (OTM) and in it (ITM).",
           text("A model quote is a break-even less or plus a charge for the risk. The charge is not fitted to prices: it is as the Spreads tab's nearest closure has it (%s), "
                "one number an expiry (the last column) set at each report so that half the expiry's out-of-the-money contracts have a wider model spread than market "
-               "spread. So out of the money the two spreads agree by construction, in size though not strike by strike; in the money the model's spread is what the same "
-               "risk costs, and a market's is often far wider, most of all at a close. Bid and ask inside: the share of the model's bids and asks between the market's; "
-               "where the model's spread is as wide as the market's, both can be inside only if they coincide, so half is as good as it gets there. Risk left: what the "
-               "hedge leaves, as a share of the unhedged risk. Days paid for: the days of that risk a market spread pays for, the median over the contracts. The loss is "
-               "how far the break-evens lie outside the market's bid and ask, in spreads, squared, on average: it is what the fit lowers.", closure_names[best_closure()]).c_str());
-  if (ImGui::BeginTable("fit", 15, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
-    for (const char *column : {"expiry", "days", "forward", "model's##forward", "discount", "break-evens in", "bid, ask in", "spread, OTM", "model's##OTM",
+               "spread. So out of the money the two spreads agree in size, though not strike by strike; and where the model's spread is as wide as the market's or wider, "
+               "its bid and ask cannot both be inside: half inside, the others a little outside on either side, is as good as it gets there. Break-evens in: the same "
+               "count for the quotes less their charge. In the money the model's spread is about what it is out of the money, and a market's is often far wider, most "
+               "of all at a close. Risk left: what the hedge leaves, as a share of the unhedged risk. Days paid for: the days of that risk a market spread pays for, the "
+               "median over the contracts. Days are business days. The loss is how far the model's bids and asks lie outside the market's, in spreads, squared, on "
+               "average: it is what the fit lowers.", closure_names[best_closure()]).c_str());
+  if (ImGui::BeginTable("fit", 16, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+    for (const char *column : {"expiry", "days", "forward", "model's##forward", "discount", "inside", "outside by", "break-evens in", "spread, OTM", "model's##OTM",
                                "spread, ITM", "model's##ITM", "hedge cost", "risk left", "days paid for", closure_numbers[best_closure()]})
       ImGui::TableSetupColumn(column, ImGuiTableColumnFlags_WidthStretch, column == closure_numbers[best_closure()] ? 1.9f : strchr(column, ' ') ? 1.3f : 0.9f);
     ImGui::TableHeadersRow();
     for (int e = 0; e <= (int)state.expiries.size(); e++) {
       bool all = e == (int)state.expiries.size();
-      int within = 0, fitted = 0, counts[2] = {};
+      int fitted = 0, counts[2] = {};
       double market[2] = {}, model[2] = {}, cost = 0, deviation = 0, unhedged = 0;  // spreads: out of the money, in it
       std::vector<double> days;
       for (const Contract &c : state.contracts) {
@@ -1212,7 +1235,6 @@ static void fit_tab() {
         fitted++;
         int in_the_money = (c.strike >= expiry.forward) != (c.call > 0);
         double quotes[2] = {model_bid(c, best_closure()) * unit, model_ask(c, best_closure()) * unit};
-        for (double quote : quotes) within += inside(quote, c);
         days.push_back(c.model[10] < 0 ? 1e9 : c.model[10]);
         counts[in_the_money]++, market[in_the_money] += c.ask - c.bid, model[in_the_money] += quotes[1] - quotes[0];
         cost += (c.model[2] + c.model[3]) * unit, deviation += (c.model[4] + c.model[5]) * unit, unhedged += 2 * c.model[7] * unit;
@@ -1231,8 +1253,10 @@ static void fit_tab() {
         ImGui::TableNextColumn(), ImGui::Text("%.4f", expiry.discount);
       }
       if (!fitted) continue;
+      Against against(all ? -1 : e);
+      ImGui::TableNextColumn(), ImGui::Text("%.0f%%", 100 * against.inside);
+      ImGui::TableNextColumn(), ImGui::Text("%.2f", against.outside);
       ImGui::TableNextColumn(), ImGui::Text("%.0f%%", 100 * break_evens_inside(state, all ? -1 : e, 0));
-      ImGui::TableNextColumn(), ImGui::Text("%.0f%%", 50.0 * within / fitted);
       for (int in_the_money : {0, 1}) {
         ImGui::TableNextColumn();
         if (counts[in_the_money]) ImGui::Text("%.3f", market[in_the_money] / counts[in_the_money]);
@@ -1261,14 +1285,16 @@ static void fit_tab() {
     for (size_t i = 0; i < state.losses.size(); i++) line.push_back(plot.at(20.0 * i, log10(state.losses[i] + 1e-12)));
     plot.draw->AddPolyline(line.data(), (int)line.size(), line_colour, 2.0f);
     ImGui::SameLine(0, 8);
-    Plot share("share of the model's break-evens inside the market's bid and ask", size, 0, last, 0, 1, {"iteration", whole}, {"inside", percent});
-    line.clear();
-    for (size_t i = 0; i < state.inside.size(); i++) line.push_back(share.at(20.0 * i, state.inside[i]));
-    share.draw->AddPolyline(line.data(), (int)line.size(), line_colour, 2.0f);
+    Plot share("share inside the market's bid and ask: the model's bids and asks; faint, its break-evens", size, 0, last, 0, 1, {"iteration", whole}, {"inside", percent});
+    for (const std::vector<float> *series : {&state.break_evens, &state.inside}) {
+      line.clear();
+      for (size_t i = 0; i < series->size(); i++) line.push_back(share.at(20.0 * i, (*series)[i]));
+      share.draw->AddPolyline(line.data(), (int)line.size(), series == &state.inside ? line_colour : faint_colour, 2.0f);
+    }
   }
 }
 
-// How the fit stands, in a line: where it is, how its break-evens sit inside the market,
+// How the fit stands, in a line: where it is, how its quotes sit against the market's,
 // and whether the loss still falls (its last five reports against the five before).
 static void verdict(bool running, bool paused) {
   if (!state.iteration) {
@@ -1283,8 +1309,9 @@ static void verdict(bool running, bool paused) {
     trend = recent < 0.9 * before ? " Still improving. It has no last iteration: Pause holds the numbers still." : recent > 1.1 * before ? " Getting worse." :
             " Settled: it is no longer improving; the numbers still move with each report's paths, and Pause holds them still.";
   }
-  ImGui::Text("%s: iteration %d, %.1f a second; %.0f%% of the model's break-evens inside the market's bid and ask.%s",
-              paused ? state.held ? "Paused" : "Pausing at the next report" : running ? "Fitting" : "Ended", state.iteration, state.iteration / std::max(state.seconds, 1e-9), 100 * break_evens_inside(state, -1, 0), trend);
+  Against against(-1);
+  ImGui::Text("%s: iteration %d, %.1f a second; %.0f%% of the model's bids and asks inside the market's, the others outside by %.2f of a spread.%s",
+              paused ? state.held ? "Paused" : "Pausing at the next report" : running ? "Fitting" : "Ended", state.iteration, state.iteration / std::max(state.seconds, 1e-9), 100 * against.inside, against.outside, trend);
 }
 
 // The market's spreads against the model's under each closure, and the days each pays for.
@@ -1446,7 +1473,7 @@ int main(int, char **) {
       paths = std::max(64, paths / 64 * 64);
       write_chain(cost_bp * 1e-4);
       for (Contract &c : state.contracts) c.fitted = false;
-      state.losses.clear(), state.inside.clear(), state.iteration = 0, state.status.clear(), state.failed = false, state.held = false;
+      state.losses.clear(), state.inside.clear(), state.break_evens.clear(), state.iteration = 0, state.status.clear(), state.failed = false, state.held = false;
       staged = state, pending.clear(), picks_before.clear();
       if (output) fclose(output);
       unlink(hold_text), paused = false;

@@ -19,8 +19,9 @@ every iteration, so its numbers move with each report. **Pause** holds it at
 its next report: every tab then stays still, and a contract selected is still
 hedged for the Hedge tab, from that report. **Resume** goes on; **Start over**
 throws the fit away for a new one. **Quit** leaves the shell. The next line is
-the fit's state: the iteration, the share of the model's break-evens inside
-the market's bid and ask, and whether the loss still falls.
+the fit's state: the iteration, the share of the model's bids and asks inside
+the market's, how far the others lie outside, and whether the loss still
+falls.
 
 The tabs use one vocabulary. Each begins with a line or two on what it
 answers; its definitions are under the pointer on `[more]`.
@@ -96,11 +97,12 @@ last of those batches.
   by period: deviation, skewness, excess kurtosis, and how a day's size goes
   with the day before's.
 - **Fit**: by expiry, the forward the quotes imply and the model's, the share
-  of the model's break-evens inside the market's bid and ask (what the fit
-  works on) and of its bids and asks, the market's mean spread and the
-  model's, out of the money and in it apart, the hedge's cost, the risk left,
-  the days paid for and the expiry's number under the nearest closure; and by
-  iteration the loss and the share of break-evens inside.
+  of the model's bids and asks inside the market's and how far the others lie
+  outside, in market spreads (what the fit's loss is of), the share of its
+  break-evens inside, the market's mean spread and the model's, out of the
+  money and in it apart, the hedge's cost, the risk left, the days paid for
+  and the expiry's number under the nearest closure; and by iteration the
+  loss and the two shares inside.
 - **Network**: for whoever works on the model. What the fit holds at its last
   report, a cell a number: the hedger's weights and offsets by layer, the
   law's weights by period and kernel (as the probabilities its logits give, a
@@ -183,19 +185,23 @@ tab's lines cost 1.75 ms a report, 0.03% of the fit.
 **One fit of AAPL's chain, read closely** (the close of 2026-11-19, 208
 contracts, 1,000 iterations of 1,024 paths in Chrome on the RTX 5070; the
 fit's whole output taken out of the session and counted, last ten reports;
-`tasks/20261121-050345-dh-41` has the table). 96% of the model's break-evens
-lie between the market's bid and ask: 98% out of the money within 1.5 standard
-deviations of the forward, 83% out of the money beyond, 99% in the money. Of
-its bids and asks, which carry the closure's charge, 66% do: out of the money
-the model's spread is as wide as the market's (0.37 against 0.37 dollars, the
-closure's number being set so), and two quotes of one width are both inside
-only where they coincide. In the money the market's spread is 2.49 dollars and
-the model's 0.34, about what it is out of the money: the closing quotes of
-in-the-money contracts are seven times wider than the model's. Beyond 1.5 deviations the model's
-break-evens sit low in the market's band (a quarter of the way up from the
-bid, against the middle within): the picks, sales of far options at the bid,
-come from there. Of 28 picks that came or went between two reports, 26 had a
-gain under twice its noise.
+`tasks/20261121-050345-dh-41` has the tables). The loss is of the model's
+bids and asks, which carry the closure's charge: 66% of them lie between the
+market's bid and ask, and the others are outside by a fifth of a market
+spread (median). Out of the money within 1.5 standard deviations of the
+forward the model's spread is as wide as the market's (0.43 dollars both, the
+closure's number being set so), its bid is under the market's by 0.12 of a
+spread on average and its ask over it by 0.13: centred, and as near as two
+quotes of that width come. Beyond 1.5 deviations the bid is under by 0.33 and
+the ask over by 0.12: the model prices far options under the market, its
+break-evens a quarter of the way up the market's band where they are at its
+middle nearer the money; the picks, sales of far options at the bid, come
+from there. In the money the market's spread is 2.49 dollars and the model's
+0.34, about what it is out of the money: the closing quotes of in-the-money
+contracts are seven times wider than the model's, and 95% of its quotes are
+inside them. Without the charge, 96% of the break-evens are inside. Of 28
+picks that came or went between two reports, 26 had a gain under twice its
+noise.
 
 **The model on AAPL's history** (THEORY.md, section 8, and
 `tasks/20261118-140000-dh-39` have the tables, the commands and what was
