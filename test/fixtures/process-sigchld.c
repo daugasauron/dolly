@@ -59,7 +59,8 @@ int main(int argc, char **argv) {
   int wake[2];
   CHECK(pipe(wake) == 0);
   wake_writer = wake[1];
-  struct sigaction action = {.sa_handler = child_ready, .sa_flags = SA_RESTART}, previous;
+  /* As GLib installs its handler: no child stops, so SA_NOCLDSTOP asks for nothing. */
+  struct sigaction action = {.sa_handler = child_ready, .sa_flags = SA_RESTART | SA_NOCLDSTOP}, previous;
   CHECK(sigaction(SIGCHLD, &action, &previous) == 0);
   child = spawn_child(argv[0], "quiet");
   char byte;
