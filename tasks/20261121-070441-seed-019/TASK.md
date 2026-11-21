@@ -82,6 +82,34 @@ rebuilt for it, 2 h 40 min at one job on a loaded machine): new driver, new libc
 the same code, so the same bytes are expected and one round should do. That was not measured:
 it takes the LLVM chain once more.
 
+## Second batch, for the next round (from the integrator, 2026-11-21 22:57)
+
+1. `sigaction` (`process/signal.c`) takes `SA_NOCLDSTOP`: no child stops in Dolly (`SIGSTOP` is
+   refused), so the flag is met by doing nothing. `SA_NOCLDWAIT` stays refused: it changes what
+   `wait` returns. Closes the libc part of `20261121-221312-sigaction-nocldstop` on
+   `feature/gtk-apps` (removing the `gtk3` wrapper and Geany's build are the GTK agent's).
+   Test: `test/fixtures/process-sigchld.c` installs its SIGCHLD handler as GLib does
+   (`SA_RESTART | SA_NOCLDSTOP`) and is called when its child ends.
+2. `getpwuid(0)`. Finding: no session has an entry for user 0, and none can: the process
+   library's `getpw*` (`process/libc-stubs.c`) answered "not found" for every lookup by design
+   ("no user or group database"), and nothing reads `/etc/passwd`, which no image holds. So
+   `getpwuid(getuid())` failed, which POSIX programs do not expect of their own user: GLib warns
+   and calls the user "somebody".
+   Decision: the entry belongs in the process library, not in an image's `/etc/passwd`. There is
+   one user in every image, the kernel already gives each session its home (`HOME=/home/dolly`,
+   `kernel/dolly.c`), and a file would need a parser in libc and a copy in each of 268 images
+   that could then disagree with the kernel. `getpwuid(0)`, `getpwuid_r`, `getpwnam("dolly")`
+   and `getpwnam_r` answer one entry: name `dolly` (the name the kernel's home already carries),
+   uid and gid 0, directory `$HOME` (`/home/dolly` without one), shell `/bin/slop`; any other id
+   or name is not found, without an error, as POSIX has it; `getpwent` yields the entry once.
+   Groups stay as they were (no entry): nothing met needs one, and a group name would be a
+   second invention. Still no `id` or `whoami` command: that is the owner's (docs/slop.md).
+   Test: `test/fixtures/process-lifecycle.c` (the entry by id, by name, reentrant, `ERANGE`,
+   another id, the walk).
+
+Before (seed of `72cfdc2ad`, image inputs `5368a811…`), `test/process-browser.mjs` in Chromium
+and Firefox: `sigchld` and `lifecycle` exit 1, and nothing else fails.
+
 ## Other seed tasks
 
 `tatr ls :seed` has three more open: `modules-r4` (a design change), `cc-flto` (done, waits for
