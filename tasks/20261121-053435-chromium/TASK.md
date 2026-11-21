@@ -85,9 +85,10 @@ sources, it needs neither:
   file returns the same memory at its offset; the last `Unmap` is the `munmap`, where Dolly writes
   the pages back to the file, so a later `Map` reads them again. Threads of the one process share
   it as they share any allocation.
-- To verify at stage 2 with the smallest program: that a file's `st_ino` is its own while it is
-  open and unlinked, and a region written through one mapping and read through another, mapped
-  before and after the first is unmapped.
+- Verified in Dolly (Chrome, `bin/probe3.c`, 80 lines of this mapper): an unlinked file keeps
+  its `st_dev` and `st_ino` through `dup` and a second `open`, and another file has another; three
+  mappings of it are one memory, which a second thread writes too; after the last unmapping the
+  file holds the bytes and the next mapping reads them. No kernel or host module change.
 
 The thread limit is measured where it is hit: `d8` first (below), `headless_shell` at stage 8.
 
