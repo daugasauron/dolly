@@ -1,5 +1,5 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
-// colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
+// colours, the pointer is the page's cursor in the shape X asks for, Super+Enter opens Ghostty, whose shell takes the page's keys, and
 // Super+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
@@ -9,6 +9,7 @@
 // again. The shell of the page reads what Ghostty's shell wrote once the
 // server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-browser.mjs
+import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
@@ -54,6 +55,13 @@ async function click(page, [x, y]) {
   await delay(120);
   await page.mouse.up();
 }
+// The pointer is the page's cursor, which no screenshot holds: the cursor the
+// browser draws over the display, once the pointer rests at a frame's pixel.
+async function cursorAt(page, [x, y]) {
+  await page.mouse.move(...await at(page, x, y));
+  await delay(700);
+  return page.evaluate(() => getComputedStyle(document.querySelector("#display")).cursor);
+}
 // X maps keys, not characters: a shifted character is Shift and its key.
 const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
@@ -80,6 +88,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await until(async () => await near(page, [0, 0, 400, 24], accent) > 200 && await near(page, [1140, 200, 90, 90], accent) > 1500 &&
     await near(page, [1000, 300, 240, 100], ground) > 20_000, 240, () => "no taskbar and wallpaper");
   const desktop = performance.now();
+  const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
 
   // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
@@ -87,6 +96,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Meta+Enter");
   await until(async () => await near(page, terminal, accent, 30) > 20, 240, () => "no Ghostty window");
   const ghostty = performance.now();
+  cursors.terminal = await cursorAt(page, [400, 400]);
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
   const shell = async command => {
@@ -100,6 +110,12 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Meta+p");
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
+  // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam
+  // over the terminal's text and a text field: X's cursors as the page's.
+  cursors.list = await cursorAt(page, [packages.x + 400, packages.y + 300]);
+  cursors.field = await cursorAt(page, search);
+  console.log(`desktop ${browser}: the page's cursor: ${JSON.stringify(cursors)}`);
+  assert.deepEqual(cursors, { wallpaper: "default", taskbar: "default", terminal: "text", list: "default", field: "text" });
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // Its filter leaves the packages that bring a program with a window of its
   // own (amy applications names them): a search for "lib" finds libraries, and

@@ -281,8 +281,6 @@ sdlFinishInitScreen(ScreenPtr pScreen)
     pScreen->BlockHandler = sdlBlockHandler;
     screenWakeupHandler = pScreen->WakeupHandler;
     pScreen->WakeupHandler = sdlWakeupHandler;
-    /* The server draws its own cursor into the screen. */
-    SDL_ShowCursor(SDL_DISABLE);
     return TRUE;
 }
 

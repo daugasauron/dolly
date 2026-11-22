@@ -284,3 +284,21 @@ The package is gone from `demos/x11`: it left the image when the owner ruled sha
 test installed it and no recipe built with it (`demos/packages.test.mjs` failed the round's
 source suite on it). What was measured stays above: it composites on Xsdl through Composite,
 Damage and Render, unchanged, should a compositor be wanted again.
+
+## No pointer at all (2026-11-22, the owner: "I dont see a mouse at all now")
+
+`718110eae` took the server's sprite away and left Xsdl's `SDL_ShowCursor(SDL_DISABLE)`, which
+had hidden the page's cursor while the server drew its own: no pointer was drawn by anyone.
+No test saw it, a screenshot holding no cursor. Measured as the display element's computed
+CSS `cursor` with the pointer resting there, Chromium (Firefox the same after):
+
+| | before | after |
+| --- | --- | --- |
+| the wallpaper | none | default |
+| the taskbar | none | default |
+| Ghostty's text | none | text |
+| amy-gui's list | none | default |
+| amy-gui's search field | none | text |
+
+The line is gone, and `desktop-browser.mjs` asserts the five. A cursor Xsdl does not know by
+its glyph is the arrow; so is one a client made invisible on purpose (not told apart).
