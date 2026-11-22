@@ -27,6 +27,10 @@ libepoxy Mesa's `egl.pc`; its check links and runs a GTK program.
 (`demos/ghostty-gtk/test/`); it builds on Zig's chain (`zig-llvm`), which this tree does not build:
 the next round builds it and runs that test.
 
+Run on `feature/gtk-apps` (2026-11-21), on v0.1.8's catalog: `demos/ghostty-gtk/test/` passed in
+Chromium and Firefox over the `mesa` package. Left before closing: Godot's tests on `godot` and
+`godot-editor` built `FROM system-tools` (they need a GPU window; not run here).
+
 ## Candidate
 
 - Who installs it: GTK's build (headers), Ghostty, Godot; sessions with a GL program.

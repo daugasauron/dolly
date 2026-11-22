@@ -1,0 +1,28 @@
+#!/bin/sh
+# What pkg-config prints in gtk-build with the gtk3 package, for the modules Emacs asks about.
+mode=exists
+modules=
+for argument; do
+  case $argument in
+    --atleast-pkgconfig-version|--version) exit 0 ;;
+    --cflags|--libs|--modversion|--exists) mode=${argument#--} ;;
+    --*) ;;
+    *) modules="$modules $argument" ;;
+  esac
+done
+answer=
+for module in $modules; do
+  case $module in
+    [0-9]*|">="|">"|"="|"<="|"<"|"!=") continue ;;
+    gtk+-3.0) case $mode in modversion) answer="$answer 3.24.52" ;; cflags) answer="$answer -pthread -DXXH_FORCE_ALIGN_CHECK=0 -DXXH_FORCE_MEMORY_ACCESS=0 -DGALLIUM_SOFTPIPE -pthread -DPCRE2_STATIC -I/usr/include/gtk-3.0 -I/usr/include/gio-unix-2.0 -I/usr/include/pango-1.0 -I/usr/include/fribidi -I/usr/include/harfbuzz -I/usr/include/atk-1.0 -I/usr/include/cairo -I/usr/include/freetype2 -I/usr/include/pixman-1 -I/usr/include/gdk-pixbuf-2.0 -I/usr/include/libpng16 -I/usr/include/glib-2.0 -I/usr/lib/glib-2.0/include" ;; libs) answer="$answer -lgtk-3 -lgdk-3 -Wl,--wrap=statx -Wl,--wrap=sigaction -lgtk3-statx -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz -lXi -lXrandr -lXcursor -lXcomposite -lXdamage -lXfixes -lXinerama -lepoxy -ldl -lEGL -pthread -lm -lgallium_dri -lpthread -lpangocairo-1.0 -lm -lpangoft2-1.0 -lm -lpango-1.0 -lm -lfribidi -lharfbuzz -pthread -lm -latk-1.0 -lcairo-gobject -lm -ldl -lcairo -lm -ldl -lfontconfig -pthread -lm -lexpat -lm -lfreetype -lbrotlidec -lbrotlicommon -lm -lXext -lXrender -lX11 -lxcb -ldolly-sockets -lXau -lpixman-1 -lm -lgdk_pixbuf-2.0 -lm -lpng16 -lz -lm -ljpeg -lgio-2.0 -lgobject-2.0 --dolly-cast-emulation -lffi -lgmodule-2.0 -pthread -lglib-2.0 -lm -pthread -lpcre2-8 -lz" ;; esac ;;
+    glib-2.0) case $mode in modversion) answer="$answer 2.90.1" ;; cflags) answer="$answer -pthread -DPCRE2_STATIC -I/usr/include/glib-2.0 -I/usr/lib/glib-2.0/include" ;; libs) answer="$answer -lglib-2.0 -lm -pthread -lpcre2-8" ;; esac ;;
+    gobject-2.0) case $mode in modversion) answer="$answer 2.90.1" ;; cflags) answer="$answer -pthread -DPCRE2_STATIC -I/usr/include/glib-2.0 -I/usr/lib/glib-2.0/include" ;; libs) answer="$answer -lgobject-2.0 --dolly-cast-emulation -lglib-2.0 -lm -pthread -lpcre2-8 -lffi" ;; esac ;;
+    cairo) case $mode in modversion) answer="$answer 1.18.6" ;; cflags) answer="$answer -pthread -I/usr/include/cairo -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/pixman-1" ;; libs) answer="$answer -lcairo -lm -ldl -lfontconfig -pthread -lm -lexpat -lm -lfreetype -lpng16 -lz -lm -lz -lbrotlidec -lbrotlicommon -lm -lXext -lXrender -lX11 -lxcb -ldolly-sockets -lXau -lpixman-1 -lm" ;; esac ;;
+    freetype2) case $mode in modversion) answer="$answer 26.6.20" ;; cflags) answer="$answer -I/usr/include/freetype2 -I/usr/include/libpng16" ;; libs) answer="$answer -lfreetype -lpng16 -lz -lm -lz -lbrotlidec -lbrotlicommon -lm" ;; esac ;;
+    fontconfig) case $mode in modversion) answer="$answer 2.18.3" ;; cflags) answer="$answer -pthread -I/usr/include/freetype2 -I/usr/include/libpng16" ;; libs) answer="$answer -lfontconfig -pthread -lm -lfreetype -lpng16 -lz -lm -lz -lbrotlidec -lbrotlicommon -lm -lexpat -lm" ;; esac ;;
+    harfbuzz) case $mode in modversion) answer="$answer 14.6.0" ;; cflags) answer="$answer -pthread -DPCRE2_STATIC -I/usr/include/harfbuzz -I/usr/include/freetype2 -I/usr/include/libpng16 -I/usr/include/glib-2.0 -I/usr/lib/glib-2.0/include" ;; libs) answer="$answer -lharfbuzz -pthread -lm -lfreetype -lpng16 -lz -lm -lz -lbrotlidec -lbrotlicommon -lm -lglib-2.0 -lm -pthread -lpcre2-8" ;; esac ;;
+    libpng) case $mode in modversion) answer="$answer 1.6.59" ;; cflags) answer="$answer -I/usr/include/libpng16" ;; libs) answer="$answer -lpng16 -lz -lm -lz" ;; esac ;;
+    *) exit 1 ;;
+  esac
+done
+test $mode = exists || echo $answer

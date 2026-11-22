@@ -1,0 +1,32 @@
+--- a/gdk-pixbuf/gdk-pixbuf-io.c
++++ b/gdk-pixbuf/gdk-pixbuf-io.c
+@@ -595,6 +595,10 @@
+ 	return ret;
+ }
+ 
++/* An SVG loader that the program links, where no module can be loaded. */
++extern void _gdk_pixbuf__svg_fill_info   (GdkPixbufFormat *info) __attribute__ ((weak));
++extern void _gdk_pixbuf__svg_fill_vtable (GdkPixbufModule *module) __attribute__ ((weak));
++
+ static void
+ gdk_pixbuf_io_init_builtin (void)
+ {
+@@ -636,6 +640,8 @@
+ #ifdef INCLUDE_xbm
+         load_one_builtin_module (xbm);
+ #endif
++        if (_gdk_pixbuf__svg_fill_vtable != NULL)
++                load_one_builtin_module (svg);
+ #ifdef INCLUDE_tga
+         load_one_builtin_module (tga);
+ #endif
+@@ -859,6 +865,9 @@
+ #ifdef INCLUDE_xpm
+         try_module (legacy-xpm,xpm);
+ #endif
++        if (_gdk_pixbuf__svg_fill_vtable != NULL) {
++                try_module (svg,svg);
++        }
+ #ifdef INCLUDE_xbm
+         try_module (xbm,xbm);
+ #endif

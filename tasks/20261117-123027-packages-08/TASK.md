@@ -1,6 +1,6 @@
 # x11-libs is a view of x11-build, and gtk-build builds five more X libraries for itself
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,x11,0.1.9
 
@@ -36,3 +36,12 @@ Firefox (xeyes, a drag, xterm, ImGui at 55 frames/s, tmux;
   view of a toolchain becomes the build.
 - Its own build: the Makefile x11-build had.
 - Verdict: done.
+
+## Closed (2026-11-21)
+
+Done: `d6dbba425`, in main and in v0.1.8 (`2afb415aa`), whose catalog was built over `x11-libs` with the five X libraries GTK links:
+`npm run image -- --plan` at that commit reuses every image, `gtk-build` and `x11-desktop` among
+them. On `feature/gtk-apps` (2026-11-21) the `gtk3` package and Mousepad, galculator and GPicView
+were built `FROM` that `gtk-build`, and `demos/gtk-apps/test/gtk-apps-browser.mjs` passed on that
+`x11-desktop` in Chromium and Firefox. What the State above records as built and tested in
+`work/packages` (Blender, Pillow, Xonotic) was not run again here.

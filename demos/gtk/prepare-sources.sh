@@ -25,4 +25,35 @@ gtk gtk-4.24.1.tar.xz
 ARCHIVES
   copy_static demos/gtk/fontconfig-dolly.patch gtk/fontconfig-dolly.patch
   copy_static demos/gtk/gtk-dolly.patch gtk/gtk-dolly.patch
+  copy_static demos/gtk/gdk-pixbuf-dolly.patch gtk/gdk-pixbuf-dolly.patch
+fi
+if has_image gtk3; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh at_spi2_core)" gtk/at-spi2-core-2.62.1.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh gtk3)" gtk/gtk-3.24.52.tar.xz
+  copy_static demos/gtk/gtk3-dolly.patch gtk/gtk3-dolly.patch
+fi
+if has_image gtksourceview4; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh gtksourceview4)" gtk/gtksourceview-4.8.4.tar.xz
+fi
+if has_image gtk-runtime; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh hicolor_icon_theme)" gtk/hicolor-icon-theme-0.18.tar.xz
+fi
+if has_image adwaita-icon-theme-legacy; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh adwaita_icon_theme_legacy)" gtk/adwaita-icon-theme-legacy-46.2.tar.xz
+fi
+if has_image shared-mime-info; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh shared_mime_info)" gtk/shared-mime-info-2.5.1.tar.gz
+fi
+if has_image desktop-file-utils; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh desktop_file_utils)" gtk/desktop-file-utils-0.29.tar.xz
+fi
+if has_image librsvg2.40; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh librsvg_c)" gtk/librsvg-2.40.21.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libcroco)" gtk/libcroco-0.6.13.tar.xz
+fi
+if has_image libhandy; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libhandy)" gtk/libhandy-1.8.3.tar.xz
+fi
+if has_image urw-base35-fonts; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh urw_base35_fonts)" gtk/urw-base35-fonts-20200910.tar.gz
 fi

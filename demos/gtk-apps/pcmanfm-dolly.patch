@@ -1,0 +1,22 @@
+--- a/src/single-inst.c
++++ b/src/single-inst.c
+@@ -219,7 +219,7 @@
+ 
+     reuse = 1;
+     ret = setsockopt( data->sock, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse) );
+-    if(ret || bind(data->sock, (struct sockaddr*)&addr, addr_len) == -1)
++    if(bind(data->sock, (struct sockaddr*)&addr, addr_len) == -1)
+         return SINGLE_INST_ERROR;
+ 
+     data->io_channel = g_io_channel_unix_new(data->sock);
+--- a/src/main-win.c
++++ b/src/main-win.c
+@@ -955,7 +955,7 @@
+     /* the location bar */
+     win->location = fm_path_entry_new();
+     g_signal_connect(win->location, "activate", G_CALLBACK(on_location_activate), win);
+-    if(geteuid() == 0) /* if we're using root, Give the user some warnings */
++    if(FALSE) /* Dolly's one user is 0 */
+     {
+         GtkWidget* warning = gtk_image_new_from_stock(GTK_STOCK_DIALOG_WARNING, GTK_ICON_SIZE_SMALL_TOOLBAR);
+         gtk_widget_set_tooltip_markup(warning, _("You are in super user mode"));

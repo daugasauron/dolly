@@ -1,0 +1,57 @@
+DOLLY 8
+PACKAGE gtk-runtime
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+
+# What GTK's libraries read as they start and a static link leaves out, for
+# every package of a GTK program to install: the settings schemas of GTK 3
+# and GTK 4, compiled (a file chooser aborts without its own), fontconfig's
+# configuration for the fonts an image has in /usr/share/fonts, and the index
+# of hicolor, the icon theme in which programs install their own icons; and
+# the licences of GTK and the libraries under it, which each program links.
+# It brings the legacy Adwaita icons (GTK's own default theme, Adwaita, is SVG
+# pictures, and gdk-pixbuf here reads none; the desktop's settings name the
+# theme, as they name its style) and the database of file types (whose
+# update-mime-database is a GLib program: the two host modules above are its).
+# fontconfig also reads what a fonts package puts in /etc/fonts/conf.d, and a
+# family it has no font for (Sans, a generic one) stays the image's font, the
+# terminal's, whatever fonts a package adds.
+# A program with schemas of its own keeps them compiled in a directory of its
+# own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/gtk/Dollyfile-gtk3 2fe80cebfefc51c3402fb3fc70c28bbb11f6b208bd166696a99983dc3ca1951c
+INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy baca23aaa4ae9928b5c8218b729b719d7ad8816bb6e45fa466e63a65f6c1017d
+INSTALL /demos/gtk/Dollyfile-shared-mime-info a3718421f3450ef98a0318fee545fd96dbe7a749327f28960c6df18df15caedd
+REQUIRES TOOL cp
+REQUIRES TOOL glib-compile-schemas
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/hicolor-icon-theme-0.18.tar.xz db0e50a80aa3bf64bb45cbca5cf9f75efd9348cf2ac690b907435238c3cf81d7 /tmp/hicolor.tar.xz
+SLOP CWD /tmp xz -dc hicolor.tar.xz | tar -xf -
+SLOP mkdir -p /usr/share/icons/hicolor /usr/share/licenses/hicolor-icon-theme
+SLOP cp /tmp/hicolor-icon-theme-0.18/index.theme /usr/share/icons/hicolor/index.theme
+SLOP cp /tmp/hicolor-icon-theme-0.18/COPYING /usr/share/licenses/hicolor-icon-theme/COPYING
+FILE /usr/share/icons/hicolor/index.theme
+FILE /usr/share/licenses/hicolor-icon-theme/COPYING
+
+# The licences of the libraries a GTK program links, static, under GTK's.
+SLOP CWD /usr/share/licenses for library in glib pcre2 libffi fribidi harfbuzz fontconfig freetype libpng zlib expat \
+  cairo pixman gdk-pixbuf libjpeg-turbo pango graphene libepoxy gtk gtk3 atk libX11 libxcb libXau libXext libXrender \
+  libXfixes libXi libXrandr libXcursor libXdamage libXcomposite libXinerama; do \
+  mkdir -p gtk-runtime/$library && cp -R $library/. gtk-runtime/$library/; done
+FOLDER /usr/share/licenses/gtk-runtime
+
+SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+FILE /usr/share/glib-2.0/schemas/gschemas.compiled
+FILE /etc/fonts/fonts.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>/usr/share/fonts</dir>
+      <cachedir>/tmp/fontconfig</cachedir>
+      <include ignore_missing="yes">/etc/fonts/conf.d</include>
+      <match target="pattern"><edit name="family" mode="append_last"><string>Iosevka Term</string></edit></match>
+    </fontconfig>

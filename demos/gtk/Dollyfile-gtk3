@@ -1,0 +1,110 @@
+DOLLY 8
+PACKAGE gtk3
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# GTK 3 beside GTK 4, for the applications that are written for it: ATK (the
+# stub library alone of at-spi2-core, whose build asks for libxml2) and GTK 3
+# with its X11 backend, each by its own Meson over gtk-build's libraries, as
+# static libraries for GTK programs the gtk-build toolchain builds. One patch
+# (gtk3-dolly.patch): GTK's X11 backend always links the accessibility bridge,
+# which speaks D-Bus, and Dolly has no bus.
+# GDK's pkg-config file names librsvg's loader, so that a program that links
+# GTK 3 holds it (nothing else refers to it by more than a weak symbol).
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+# The SVG loader a GTK 3 program links (its check marks and symbolic icons are
+# SVG), with the libxml2 it reads through; whoever builds with gtk3 gets both.
+INSTALL /demos/zero-ad/Dollyfile-libxml2 5727f1e93b73de7c87856998fc3f0fb7e81789c487104fc189ed4aaa9e33253f
+INSTALL /demos/gtk/Dollyfile-librsvg2.40 40a8774cef66e3d4d02d2ef36eda1acf71448769a4aba2ccea3ced4f60aebc8d
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL patch
+REQUIRES TOOL rm
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/gtk/at-spi2-core-2.62.1.tar.xz cca6b6a86e4389d89b370288761ce2385ddeceb10c4412da78689bc30c88af2d /tmp/gtk3/at-spi2-core.tar.xz
+SOURCE /dist/static/gtk/gtk-3.24.52.tar.xz 80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f /tmp/gtk3/gtk.tar.xz
+SOURCE /dist/static/gtk/gtk3-dolly.patch 256c5ce560c6d6687dae918255165cbaefeb4938af00b881578f9e4c5d61bd1d /tmp/gtk3/gtk3-dolly.patch
+SLOP CWD /tmp/gtk3 for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
+SLOP patch -p1 -d /tmp/gtk3/gtk-3.24.52 -i /tmp/gtk3/gtk3-dolly.patch
+
+SLOP CWD /tmp/gtk3 meson setup build-atk at-spi2-core-2.62.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Datk_only=true -Dx11=disabled \
+  -Dintrospection=disabled -Ddocs=false
+SLOP meson compile -C /tmp/gtk3/build-atk && meson install --no-rebuild -C /tmp/gtk3/build-atk
+
+# The input methods are built in, since a static program loads no module; the
+# print backend that writes a file is the one GTK asks for on Unix.
+SLOP CWD /tmp/gtk3 meson setup build-gtk gtk-3.24.52 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Dx11_backend=true -Dwayland_backend=false \
+  -Dbroadway_backend=false -Dwin32_backend=false -Dquartz_backend=false -Dprint_backends=file -Dcolord=no \
+  -Dintrospection=false -Ddemos=false -Dexamples=false -Dtests=false -Dbuiltin_immodules=all
+SLOP meson compile -C /tmp/gtk3/build-gtk && meson install --no-rebuild -C /tmp/gtk3/build-gtk
+
+# Interim, until the seed's libc takes the flag (the gtk-apps task): GIO stats
+# a file with statx and AT_NO_AUTOMOUNT, which Dolly's fstatat refuses with
+# EINVAL, so that no GFile's information can be read and no document opens.
+# A program that links GDK 3 calls statx through this wrapper, which drops
+# the flag: Dolly mounts nothing by itself.
+FILE /tmp/gtk3/statx.c
+    #define _GNU_SOURCE
+    #include <fcntl.h>
+    #include <sys/stat.h>
+    int __real_statx(int, const char *restrict, int, unsigned, struct statx *restrict);
+    int __wrap_statx(int directory, const char *restrict path, int flags, unsigned mask, struct statx *restrict result) {
+      return __real_statx(directory, path, flags & ~AT_NO_AUTOMOUNT, mask, result);
+    }
+# Interim too (task sigaction-nocldstop): GLib takes SIGCHLD with SA_NOCLDSTOP,
+# which Dolly's sigaction refuses with ENOTSUP; GLib does not look at the
+# result, so no child watch fires and a program never learns that the
+# command it started ended. The wrapper drops the flag: Dolly stops no child.
+FILE /tmp/gtk3/sigaction.c
+    #include <signal.h>
+    int __real_sigaction(int, const struct sigaction *restrict, struct sigaction *restrict);
+    int __wrap_sigaction(int number, const struct sigaction *restrict action, struct sigaction *restrict old) {
+      struct sigaction without;
+      if (action && (action->sa_flags & SA_NOCLDSTOP)) { without = *action; without.sa_flags &= ~SA_NOCLDSTOP; action = &without; }
+      return __real_sigaction(number, action, old);
+    }
+SLOP cc -O2 -c /tmp/gtk3/statx.c -o /tmp/gtk3/statx.o && cc -O2 -c /tmp/gtk3/sigaction.c -o /tmp/gtk3/sigaction.o && \
+  ar rcs /usr/lib/libgtk3-statx.a /tmp/gtk3/statx.o /tmp/gtk3/sigaction.o
+SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -Wl,--wrap=sigaction -lgtk3-statx -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
+  mv /tmp/gtk3/gdk-3.0.pc gdk-3.0.pc
+
+FILE /tmp/gtk3/check.c
+    #include <gtk/gtk.h>
+    int main(void) { return gtk_get_major_version() == 3 ? 0 : 1; }
+SLOP cc -O1 -pthread /tmp/gtk3/check.c -o /tmp/gtk3/check $(pkg-config --cflags --libs gtk+-3.0) && /tmp/gtk3/check
+
+SLOP mkdir -p /usr/share/licenses/gtk3 /usr/share/licenses/atk
+SLOP cp /tmp/gtk3/gtk-3.24.52/COPYING /usr/share/licenses/gtk3/COPYING
+SLOP cp /tmp/gtk3/at-spi2-core-2.62.1/COPYING /usr/share/licenses/atk/COPYING
+EXPORTS LIB    gtk-3      /usr/lib/libgtk-3.a
+EXPORTS LIB    gdk-3      /usr/lib/libgdk-3.a
+EXPORTS LIB    gailutil-3 /usr/lib/libgailutil-3.a
+EXPORTS LIB    atk-1.0    /usr/lib/libatk-1.0.a
+EXPORTS HEADER gtk-3.0    /usr/include/gtk-3.0
+EXPORTS HEADER gail-3.0   /usr/include/gail-3.0
+EXPORTS HEADER atk-1.0    /usr/include/atk-1.0
+FILE /usr/lib/libgtk3-statx.a
+FILE /usr/lib/pkgconfig/atk.pc
+FILE /usr/lib/pkgconfig/gdk-3.0.pc
+FILE /usr/lib/pkgconfig/gdk-x11-3.0.pc
+FILE /usr/lib/pkgconfig/gtk+-3.0.pc
+FILE /usr/lib/pkgconfig/gtk+-x11-3.0.pc
+FILE /usr/lib/pkgconfig/gtk+-unix-print-3.0.pc
+FILE /usr/lib/pkgconfig/gail-3.0.pc
+# GTK 3's settings schemas, beside GTK 4's.
+FILE /usr/share/glib-2.0/schemas/org.gtk.Settings.FileChooser.gschema.xml
+FILE /usr/share/glib-2.0/schemas/org.gtk.Settings.ColorChooser.gschema.xml
+FILE /usr/share/glib-2.0/schemas/org.gtk.Settings.EmojiChooser.gschema.xml
+FILE /usr/share/glib-2.0/schemas/org.gtk.Settings.Debug.gschema.xml
+FILE /usr/share/licenses/gtk3/COPYING
+FILE /usr/share/licenses/atk/COPYING
+SLOP rm -rf /tmp/gtk3
