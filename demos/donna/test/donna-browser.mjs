@@ -100,5 +100,5 @@ for (const browser of browsers) await demoTest("donna", { image: "x11-desktop", 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("grep -q 'donna installed' /tmp/amy && tail -n 1 /tmp/amy | grep -qx 0");
-  await run("! grep -q panicked /tmp/donna");
+  await run("! grep -q -e panicked -e 'Fontconfig error' /tmp/donna");
 });

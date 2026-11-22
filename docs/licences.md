@@ -153,8 +153,9 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   FreeType, graphene, libepoxy, pixman and the X client libraries. The
   archive holds the crates' sources, and the libraries' sources are served
   with the recipes that build them, so the program can be relinked. The
-  package keeps Donna's licence, each crate's and each library's in
-  `/usr/share/licenses/donna`.
+  package keeps Donna's licence and each crate's in
+  `/usr/share/licenses/donna`; the libraries' come with `gtk-runtime`, which
+  it installs.
 - `godot` and `godot-editor` are each one executable of Godot (MIT), the
   third-party libraries its release carries, each named with its licence in
   Godot's `COPYRIGHT.txt` (FreeType under the FTL among them: portions of this

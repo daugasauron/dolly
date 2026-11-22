@@ -13,29 +13,29 @@ Done when, in `x11-desktop`, in Chromium and Firefox, as a browser test: `amy in
 `donna run default` in xterm opens a GTK window after one click to place it; `echo $((6*7))` typed
 there prints 42.
 
-## State (2026-11-21)
+## State (2026-11-22)
 
-Branch `feature/donna-package`. The done-when passes: `demos/donna/test/donna-browser.mjs` in
-headless Chromium and Firefox (38 s and 39 s; window asked for its place 12 s and 11 s after the
-command, nested prompt within 8 s of the click). The owner allowed the package and the publishing
-of Donna's source with it (through the integrator, 2026-11-21); its licence is MIT, "Copyright
-(c) 2026 Donna contributors", `donna/LICENSE` in the archive (SHA-256 `d144e7a3…`), made from
-Donna's commit `9d9c98284923` (local, `demos/donna/source-pins.sh`). The package: 45,657,834
-bytes; Cargo 5 min 31 s with two jobs; image build 382 s idle, 792 s beside a round, peak 7.9 GB.
+Branch `feature/donna-package`, with `feature/gtk-apps` merged for `gtk-runtime`. The done-when
+passes: `demos/donna/test/donna-browser.mjs` in headless Chromium and Firefox (33 s and 36 s;
+window asked for its place 9 s and 10 s after the command, nested prompt within 6 s of the click;
+no fontconfig error in what Donna prints). The owner allowed the package and the publishing of
+Donna's source with it (through the integrator, 2026-11-21); its licence is MIT, "Copyright (c)
+2026 Donna contributors", `donna/LICENSE` in the archive (SHA-256 `dfe9cc0e…`), made from
+Donna's commit `e7179533579a` (local, `demos/donna/source-pins.sh`). The recipe calls Donna's
+`compile` (two jobs), installs `gtk-runtime` (fontconfig's configuration, the libraries'
+licences) and Donna's icon, `hicolor/scalable/apps/donna.svg`, which GPicView showed on
+x11-desktop (`build/donna-evidence/icon-chromium.png`). The package: 45,423,982 bytes; image
+build 491 s beside a round, peak 7.8 GB.
 
 Left:
 
-- The repository of the row in `demos/donna/upstreams.json`: Donna has none public, and the
-  inventory requires an https URL (`test/upstreams.test.mjs`). The row names the archive where
-  the release that first ships it serves it, as 0.1.8 serves its sources
-  (`https://slopshare.dev/v0.1.8/dist/static/tmux/tmux-3.8.tar.gz` answers 200):
-  `https://slopshare.dev/v0.1.9/dist/static/donna/donna.tar.gz`. It serves nothing until 0.1.9
-  is released, and must follow the version if the package ships in another.
 - The image builds only under `slot.sh bigbuild` (below): a round must give it that cap.
-- This tree's catalog is narrowed to `donna,x11-desktop,default` (85 images): the plain
-  `npm run image` plans to rebuild `wine-build` and `wine` ("recipe changed"), which is not this
-  branch's, so it was not run.
 - rustc's larger stack belongs in `rust-build` (below); the recipe's row then goes.
+- The upstream row's URL (`https://slopshare.dev/v0.1.9/dist/static/donna/donna.tar.gz`: Donna
+  has no public repository and the inventory requires an https URL) serves nothing until 0.1.9
+  is released, and must follow the version if the package ships in another.
+- This tree's catalog is narrowed to `donna,x11-desktop,default,gpicview`; the images of
+  `feature/gtk-apps` are hard links to `work/gtk-apps/dist`.
 
 ## Decisions
 
@@ -44,7 +44,6 @@ Left:
   `build.py` writes in this tree alone and only reads `~/dev/donna`.
 - The archive holds this tree's contracts, so its SHA-256 follows them: a contract change needs
   `update-recipe-pins.mjs --sources` after staging, as any generated source does.
-- A desktop entry (`/usr/share/applications/donna.desktop`) without an icon: Donna has none.
 - The test reads the nested terminal by its pixels: the nested session shares no file with the
   outer one. The line `echo $((6*7))` prints must be the line `echo 42` prints.
 
@@ -67,13 +66,12 @@ Left:
 - `EXPORTS ENV` of a package reaches a session only when it is next loaded (amy says so), so the
   draft's `FONTCONFIG_FILE` never reached `donna` after `amy install donna`. The window drew its
   title without it (fontconfig prints `Cannot load default config file` and finds
-  `/usr/share/fonts`), so the package has no fontconfig file.
+  `/usr/share/fonts`). The package installs `gtk-runtime` instead, whose `/etc/fonts/fonts.conf`
+  fontconfig reads without a variable: the error is gone.
 
 ## For the Donna session
 
-- `dolly/compile` has `-j 4` fixed; a recipe needs fewer.
 - Donna prints at start, in x11-desktop: three `GModule-CRITICAL` lines (known there), `Fontconfig
   error: Cannot load default config file`, and `Gtk-WARNING: Unable to acquire session bus`.
-- Donna has no icon for a desktop entry.
 - Its window is wider than what is left of a 1600 pixel screen beside xterm; twm lets it pass
   the screen's edge.

@@ -8,8 +8,9 @@ server, which `x11-desktop` has.
 
 ## Image
 
-- `donna`: the `donna` command, its desktop entry, and its licence with those of its crates and of
-  the libraries linked into it (`/usr/share/licenses/donna`).
+- `donna`: the `donna` command, its desktop entry and icon, and its licence with those of its
+  crates (`/usr/share/licenses/donna`). It installs `gtk-runtime`: fontconfig's configuration and
+  the licences of the libraries linked into it.
 
 ## Use
 
@@ -27,18 +28,16 @@ the page's.
 
 ## Measured
 
-2026-11-21, headless Chrome 156 and Playwright's Firefox ([test](test/donna-browser.mjs)): from the command
-line above typed as one line, twm asks for the window's place after 11 to 12 s, and the nested
-shell's prompt is in the window within 8 s of the click. `echo $((6*7))` typed there prints 42.
-The package is 45.7 MB. Cargo compiles it in 5 min 31 s with two jobs on an idle machine; the image
-build took 382 s so, 792 s beside a catalog round, and its browser reached 7.9 GB.
-
-Donna prints three GLib criticals, a fontconfig error and a GTK warning about the session bus
-when it starts; its window is wider than the screen has room for beside xterm.
+2026-11-22, headless Chrome 156 and Playwright's Firefox ([test](test/donna-browser.mjs)): from the
+command line above typed as one line, twm asks for the window's place after 9 to 10 s, and the
+nested shell's prompt is in the window within 6 s of the click. `echo $((6*7))` typed there
+prints 42, and Donna prints no fontconfig error. The package is 45.4 MB. Cargo compiles it in
+5 min 31 s with two jobs on an idle machine (6 min 56 s beside a catalog round); the image build
+took 382 s idle, and its browser reached 7.8 GB, so it needs the 9 GB build slot.
 
 ## Source
 
-Donna's repository, at commit `9d9c98284923` (`source-pins.sh`), writes the archive the recipe
+Donna's repository, at commit `e7179533579a` (`source-pins.sh`), writes the archive the recipe
 builds, `dist/static/donna/donna.tar.gz`:
 
 ```sh
