@@ -370,17 +370,12 @@ Findings:
   seconds after a finger, with the touch read between them. Smallest contract
   that would end it: touch records through input@0's read, or one wait over
   both leases.
-- The idle desktop publishes a frame a second in every variant; not traced.
 - A second copy 4 ms after the first one following a pause (so that the second
   part of an answer does not wait 16 ms) measured no gain: the menu settled in
   26 / 61 ms with it, 29 / 30 ms without. Removed. The page paints a frame at
   the first animation frame after it is published (`FramebufferPresenter`,
   which requests frames while a program has the display): no frame of delay of
   its own, read from the code, not measured.
-- Keys typed in the first moments after Ghostty's greeting reach nobody, with
-  the thread and with polling alike; it came with this round's desktop
-  (PCManFM's desktop window is the suspect, unconfirmed). The test waits a
-  second there.
-- A window that opened under a still pointer shows its cursor at the next move.
-- PCManFM's desktop shows no icon of `~/Desktop`'s launchers: open.
+- Early keys, the desktop's missing launchers and the idle frame a second:
+  `tasks/20261123-132255-desktop-early-keys`.
 - The file manager's taskbar button opens a window of the desktop's process.
