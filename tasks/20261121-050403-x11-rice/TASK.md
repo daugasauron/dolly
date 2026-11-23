@@ -422,3 +422,21 @@ was at 64 (Chromium), 49 for 65 (Firefox); the first frame is no earlier (48
 for 36): it used to be a piece of the window, now it is the answer.
 The build that keeps function names failed: wasm-opt cannot read the DWARF 5
 some linked objects carry. Not pursued.
+
+The socket's buffer (sockets@0 holds 64 KiB a direction, two buffers a
+connection allocated as it connects: at most 8 MiB for the kernel's 64
+connections; 1 MiB a direction would be 128 MiB). Tried at 1 MiB with the
+runtime alone rebuilt, maximized windows, an Enter that scrolls, two runs each
+interleaved by build, load 23-27:
+
+| | 64 KiB | 1 MiB |
+|---|---|---|
+| Ghostty, numbered lines scrolling: frames a key | 4.3, 4.6 | 3.5, 3.5 |
+| its busiest thread, at work a key | 152, 152 ms | 146, 154 ms |
+| the second | 52, 58 ms | 49, 50 ms |
+| Mousepad, Enter in a document: frames a key | 1.4, 1.3 | 1.4, 1.3 |
+| its busiest thread | 17.9, 16.1 ms | 16.9, 17.0 ms |
+
+About a frame a key fewer where a whole window is put, nothing else: not
+worth 16 times the memory. No kernel change. (GTK 3 repaints what changed, so
+Mousepad's key is no whole-window put; none was found for a GTK 3 program.)
