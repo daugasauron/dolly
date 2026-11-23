@@ -887,3 +887,20 @@ number, the same one, not another fit's.
 Items 6, 7 (and expectations 14, 15) are the spread's form: the charge is one number an expiry
 times a risk, the same on both sides of a contract; question 3 of
 `tasks/20261123-132255-dh-owner-questions` (on main) is that question.
+
+## Round 10, and the measurements for the owner's question 4 (2026-11-24)
+
+Round 10's first four findings are one question: with the clustering from the history, where
+does the smile's slope sit. The comparison is in `tasks/20261123-132255-dh-owner-questions`,
+question 4: nine fits on the replayed chain (`slope-runs.sh`, `capture-r-NAME`,
+`slope.py`, `lawshape.py`; the variants' sources `edits/dh-fit.*.mojo`, `edits/dh-gui.*.cpp`).
+Nothing of it is in the model: the owner chooses first.
+
+On the way:
+- The service's chain changed during the night (a later session's quotes), and two fits were
+  on another market than the rest before I saw it. `capture.mjs` now replays a saved chain and
+  history (`REPLAY=`), and every fit of the table is on the chain of 2026-11-19.
+- My first reference for "the stock's own days" was a histogram with half a day in every empty
+  bin, which is a great deal of weight at moves of 10% to 20%: at a high price it made the days'
+  tails far fatter than the stock's. Student's law with the history's own degrees of freedom
+  took its place for the table; at the lower price the two agree.
