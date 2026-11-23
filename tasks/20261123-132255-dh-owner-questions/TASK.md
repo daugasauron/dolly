@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: dh,owner
+- TAGS: dh
 
 Raised by the deep hedger's developer agent with round 9's build (2026-11-23, feature/dh-ui
 d1336d737), after reconciling THEORY.md with the owner's digest (work/dh-trader/OWNER-INPUT.md):
@@ -59,7 +59,17 @@ d1336d737), after reconciling THEORY.md with the owner's digest (work/dh-trader/
    history's memory and answer to size (it would be a clustering parameter from the quotes,
    against decision 34); a second, slow state; a charge that depends on the path's state.
 
+## The owner's answer (2026-11-24)
+
+> I have no idea... this is a research question. It seems to be you're currently overfitting on
+> apple, I want the next iterations to see how this model does on ther tickers, more/less liquid.
+
+So these are research questions for the developer: measure, decide, record why in THEORY.md.
+They go back to the owner only as a choice of the model's form with measurements on more than
+one name. The next iterations fit and judge the model on other tickers, more and less liquid
+than AAPL (with `dh-11`, the illiquid name never tested).
+
 ## Done when
 
-Each answer is recorded here and in THEORY.md with the owner's words and date, and the model
-follows it.
+Each question has a measured answer on AAPL and at least two other tickers, one less liquid,
+recorded here and in THEORY.md, and the model follows it.
