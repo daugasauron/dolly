@@ -392,7 +392,39 @@ machine before anything is concluded. The desktop image itself (`IMAGE=desktop`)
 to compare: IceWM's clock draws a frame a second, and the tool's places are not those of
 IceWM's maximized window.
 
-Not done: PCManFM's and Emacs's menus laid out from traces; Ghostty.
+**Ghostty, a key** (2026-11-24; the desktop agent's `desktop` image at 4a8c8dbc6 read from
+`work/rice`, Chromium, the machine's load average 19 to 24, so the times are high and the
+counts are what to read; nothing under `demos/ghostty-gtk` was changed). Ten keys 0.6 s apart,
+by the same clock, and Chrome's trace of ten more; the program is stripped, so the work is
+told by thread, not by function:
+
+| a key, per key | its window as it opens | the screen's size |
+|---|---|---|
+| first frame | 17 to 85 ms, mostly 35 to 55 | 34 to 77 ms, mostly 42 to 53 |
+| last frame | 60 to 100 ms | 110 to 160 ms |
+| frames through the page | 2 to 5 | 5 to 9 |
+| the thread that draws (the busiest of Ghostty's) | 31 ms | 39 ms |
+| Ghostty's GTK thread | 10 ms | 16 ms |
+| the X server | 14 ms | 25 ms |
+| the runtime Worker (kernel calls, the page's paint) | 62 ms | 90 ms |
+
+- **One character is several frames, each of the whole window.** The X server's and the GTK
+  thread's work grow with the window (`DollyUpdateFramebuffer`, SDL's blit; in Ghostty
+  `wasm-function[34200]`, 22 ms for ten keys small and 40 ms large), and the frames a key
+  costs double: the rows that changed are all that is shaded, but what is handed to GTK and
+  put to the server is the window.
+- **A thread is started for every key.** Each traced key has a Worker that lives about 0.52 s
+  and spends 26 to 39 ms starting (its module's `onmessage`, `instantiate`), then waits in
+  the same stack as a thread that stays: a pool's worker that gives up after half a second,
+  which is GLib's thread pool. Keys sent 0.1 s apart, while that thread still waits, were
+  not answered measurably sooner (31 to 56 ms against 23 to 72), so the frame does not seem
+  to wait for it; it is 30 ms of a processor a key all the same.
+- Not known: what the drawing thread's 31 to 39 ms are (`wasm-function[5531]`, `[5401]`,
+  `[822]`, of which `[822]` doubles with the window: a copy or a readback). That needs a
+  build with names (link without cast emulation, `wasm-opt --fpcast-emu -g` after), in the
+  desktop agent's slot.
+
+Not done: PCManFM's and Emacs's menus laid out from traces.
 
 ## Done
 
