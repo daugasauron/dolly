@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: gtk,display,owner
+- TAGS: gtk,display
 
 The owner (2026-11-23): "Regarding chromium, and dolly apps in general, ideally they can run both
 'standalone' and also through X, using the same 'base'." One build of a program that either draws
@@ -26,10 +26,11 @@ straight to the page (`display@0`, `input@0`) or is a window on Dolly's X server
 
 Nothing was built to measure the backend itself.
 
-## For the owner to decide
+## The owner's decision (2026-11-24)
 
-Whether a Dolly GDK backend (GTK 3, GTK 4, or both) is worth writing, against a private Xsdl per
-standalone GTK program.
+Asked whether a Dolly GDK backend is worth writing, against a private Xsdl per standalone GTK
+program, the owner answered "Yes". GTK 3 first, since the desktop's applications use it; GTK 4
+after, measured the same way.
 
 ## Done when
 
