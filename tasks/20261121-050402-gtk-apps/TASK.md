@@ -9,12 +9,13 @@ user of the X11 desktop wants, as GTK windows, each built inside Dolly from its 
 installed by amy with its desktop entry and icon. Branch `feature/gtk-apps`
 (`work/briefs-2026-11-21/gtk-apps.md`).
 
-## State (2026-11-21, 22:00)
+## State (2026-11-21, 23:45)
 
-Done: GTK 3 as a package and seven applications on it, each installed by amy in `x11-desktop`
+Done: GTK 3 as a package and nine applications on it, each installed by amy in `x11-desktop`
 with its desktop entry and icon: Mousepad (text editor), galculator (calculator), GPicView (image
 viewer), PCManFM (file manager, which starts the others for a file's type), Emacs's GTK build
-(`emacs-gtk`), Evince (document viewer, PDF through Poppler) and mtPaint (image editor). `poppler` (its tools), `urw-base35-fonts`,
+(`emacs-gtk`), Evince (document viewer, PDF through Poppler), mtPaint (image editor), Geany (programmer's editor
+that builds with Dolly's cc) and NetSurf (web browser over the HTTP broker). `poppler` (its tools), `urw-base35-fonts`,
 `desktop-file-utils`, `librsvg2.40`, `libhandy`, `adwaita-icon-theme-legacy` and
 `shared-mime-info` are packages. gdk-pixbuf reads PNG, JPEG, XPM and, in GTK 3 programs, SVG.
 `demos/gtk-apps/test/gtk-apps-browser.mjs` passes in Chromium and Firefox.
@@ -205,6 +206,31 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   files also make the URW fonts sans-serif, serif and monospace; they are not installed, and
   `gtk-runtime`'s configuration appends the terminal's font to every family list, so the
   windows' text is unchanged (compared in the test's screenshots).
+- GLib's child watches never fired (2026-11-21): `sigaction` refuses `SA_NOCLDSTOP`, task
+  `sigaction-nocldstop`, measured with a probe program; the `gtk3` package wraps it meanwhile.
+  `emacs-gtk-pkg-config` states it too; configure's cc leaves `--wrap` out, since its stub
+  libraries have no wrappers.
+- NetSurf GTK (2026-11-21): the Wine demo's prepared release plus `frontends/gtk`, compiled by
+  cc loops (about 800 files, five minutes on three cores), linked with libcurl. First run:
+  its error page for the refused home page; then the Wine fixtures' page with style sheet,
+  PNG and JPEG drawn at the exact pixel counts that demo's test expects. Its front end
+  defines `gettext` itself, a duplicate of libc's in a static link:
+  `--allow-multiple-definition` keeps the program's. A recipe added while an image build ran
+  broke that build's pin stage ("unknown directive"): new recipes wait for the build too.
+- NetSurf asked `www.google.com/favicon.ico` at start (its built-in provider list); with the
+  package's `SearchEngines` it asks no provider (no such request in the page's console,
+  2026-11-21). By hand under the page's default policy, Chromium: `netsurf-gtk` opened
+  `https://slopshare.dev/`, followed its redirect to `/v0.1.8/` and drew the landing page
+  ("Done (0.3s)"); screenshot `build/gtk-apps-evidence/netsurf-home.png`, not in git.
+- Geany (2026-11-21): 295 Meson targets in about three minutes; one patch of 124 lines. GLib
+  starts a program by `posix_spawn` only without a working directory and with
+  `G_SPAWN_LEAVE_DESCRIPTORS_OPEN`, so the patch has `/bin/sh` change directory. F9 on a C
+  file: `cc` ran, its messages were read, "Compilation finished successfully" came once the
+  child watch worked.
+- An archive tool was measured and left: Xarchiver starts archivers at six places by
+  `g_spawn_command_line_sync` (fork here), adds files with a working directory, and reads
+  GNU tar's `-tvf` columns, which Dolly's tar (sbase) does not print. It needs a GNU tar or
+  bsdtar package first.
 - mtPaint (2026-11-21) relies on common symbols: its headers define some 300 variables in
   every file, and upstream's configure passes `-fcommon` to GCC 10 and clang 11 or later.
   Dolly's cc refuses `-fcommon` (wasm has no common symbols). `--allow-multiple-definition`
@@ -220,6 +246,111 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   in main and built in 0.1.8 (`gtk-build` installs those packages); their State sections say
   done and they are still open: for the integrator to close.
 
+## Standalone and X from one build (the owner's question, 2026-11-23; not built)
+
+"One build that can draw straight to the page or be an X window, chosen at start." GDK is
+made for that: a GTK library holds several backends and takes one at start (`GDK_BACKEND`, or
+the first whose display opens), and no application is rebuilt differently for it. Read from the
+sources in `.cache`, lines of C under `gdk/`:
+
+| backend | GTK 3.24.52 | GTK 4.24.1 |
+|---|---|---|
+| x11 | 28,989 | 27,245 |
+| wayland | 20,154 | 20,827 |
+| broadway | 8,940 | 8,162 |
+
+- **Broadway as it is does not fit.** It is upstream's backend for a browser, and the smallest:
+  `broadwayd` is a web server that sends drawing over a WebSocket to its own JavaScript in a
+  page. Here that is a listening socket the page would connect to and a second script with
+  its own canvas: a path around `display@0` and the broker, which the porting rules exclude.
+- **A GDK backend on `display@0` and `input@0`** is the fitting one, and Broadway is the
+  measure of its size: some 8,000 to 9,000 lines for GTK 3 and as many again for GTK 4, since
+  the two GDKs differ. Smaller here than there, where no protocol is serialized: a toplevel is
+  a cairo image surface presented with `display@0`, events are `input@0`'s records, the
+  clipboard is `clipboard@0`'s. What it has to decide is what X decides today: one toplevel
+  fills the page, and menus, combo boxes, tooltips and dialogs are further toplevels that the
+  backend must composite itself, with their stacking, grabs and focus (Broadway does this in
+  its server; a window manager does it under X). Not measured: nothing was built.
+- **What exists**: `x11-window` (`demos/x11`) is a program's own X window for a platform on
+  `display@0`; the other way round, a GTK program standalone today is the program with a
+  private Xsdl and no window manager, which is one build already and costs the server's
+  process and its frame path.
+- Cost to keep in mind, from the latency work (below): under X a frame waits for the server's
+  input poll (8 ms), its damage copy (16 ms) and the page's animation frame. A backend that
+  presents its own surface would lose the first two; that, more than any drawing cost, is
+  what standalone would buy.
+
+## Responsiveness (the owner, 2026-11-22: "more reactive to hovering over things", "snappier")
+
+Measured with `demos/gtk-apps/test/gtk-apps-latency.mjs`, by the clock of the desktop agent's
+`desktop-latency.mjs` (an input sent to the page until the display's next frame; the last
+frame before a quiet quarter second; the frames between). The stand-in session: `x11-desktop`
+of this tree with `feature/x11-rice`'s pointer change (Xsdl draws no sprite) applied locally and
+not committed, twm restarted with a key that zooms a window to the screen, the desktop image's
+GTK 3 `settings.ini` and `gtk.css`, the text cursor not blinking. Chromium, headless, 1600 by
+900, 2026-11-22 and 23. Firefox was not measured.
+
+| first frame, ms | key | wheel notch | pointer onto a button | menu by a press | a menu's next item |
+|---|---|---|---|---|---|
+| Mousepad | 16-20 | 31-36 | (none in its window) | 40-51 | 15-20 |
+| PCManFM | | (probe fault) | 19 | 51-62 | 21-25 |
+| Evince | | 36-38 | 19-26 | 12-24 | |
+| NetSurf | | 32-36 | (not measured) | 14-17 | 21-28 |
+| Emacs | 27 | 32 | | 79 | 16 |
+
+Thirty notches of the wheel in a second make 30 to 32 frames in each (46 in Emacs); a change of
+the window's size answers in 10 to 32 ms. Idle, none draws a frame once the cursor does not
+blink (with it, 14 frames in 5 s; GTK stops blinking after `gtk-cursor-blink-timeout`, 10 s);
+Emacs blinks its own, 10 frames in 5 s.
+
+**The applications are not the cost.** Chrome traces with V8's samples, one run of all the
+measurements per application (some hundred interactions in 80 to 130 s): the application's
+thread worked 0.46 s (Mousepad), 0.17 s (Evince), 0.23 s (NetSurf), 0.12 s (PCManFM), 0.69 s
+(Emacs); the X server 0.33 to 0.70 s; the runtime Worker (kernel calls, `display@0`'s paint)
+1.2 to 1.7 s; the page's main thread 0.04 s. Around one wheel notch in Mousepad: the program
+works about 2 ms, the server blits 4 to 7 ms (`fast_path_fill`, SDL's
+`Blit_3or4_to_3or4__inversed_rgb`), the paint with `putImageData` takes about 3 ms. The rest of
+the 16 to 36 ms is waiting between them:
+
+- Xsdl looks for input every 8 ms (`POLL_INTERVAL`, `demos/x11/xsdl/sdl.c`) and copies damage
+  at most every 16 ms (`FRAME_INTERVAL`);
+- the page paints at its next animation frame: paint samples 8 to 15 ms after the server's blit;
+- a wheel notch costs about 16 ms more than a key or a hover; whether that is the browser
+  holding wheel events to its frame was not tested.
+
+A round trip to the X server is cheap: a probe program measured `XSync` at 0.10 ms and
+`XQueryPointer` at 0.13 ms each in Chromium, 0.15 and 0.14 ms in Firefox, and 5,000 requests
+with one reply in 2 to 4 ms. So GTK's many round trips for a menu's window do not explain a
+menu's 40 to 79 ms.
+
+**A menu's first frame is not the menu.** In Mousepad's trace, from the moment the program
+starts on the press: it works at 0 to 1.6 ms and again at 4.7 to 10.7 ms (some 8 ms in all:
+the bar's item, then the menu's new window and its drawing); the server copies damage at 8 to
+10 ms and again at 26 to 27 ms; the page paints at 24 to 27 ms and at 41 to 42 ms. GTK draws
+in two steps a few milliseconds apart, the server copies the first at once (it had been idle)
+and holds the second for its 16 ms interval, so the whole menu is on the page with the second
+paint, some 17 ms after the first. The tool's "first frame" (40 to 51 ms, with the wait before
+the program starts) is the first of them; "settled" (56 to 69 ms, 2 frames) is the menu. A
+copy made a few milliseconds after the first damage instead of at once, or again as soon as
+the clients are quiet, would put both steps in one frame; a change that is measured by the
+first frame alone would not show it. A test of that, thrown away after (the server's poll at
+2 ms and its copy interval at 4 ms, in a local copy of `xsdl/sdl.c`): a menu's first frame
+stayed at 47 to 49 ms and its settled time fell from 56-69 to 52-56 ms (Mousepad) and from
+68-78 to 52 ms (PCManFM); a key 14 ms for 16-20, the pointer onto a menu's item 16-22 ms for
+22-35. Nothing in GTK's settings joins the two steps:
+`gtk-menu-bar-popup-delay` is 0 and animations are off.
+
+The frames about 280 ms after a menu's item changes are probably GTK's submenu delay (225 ms
+by default), an item with a submenu being among those stepped over; not confirmed.
+
+No change to GTK or to an application came out of this: nothing measured here is theirs to
+save. For the X server and the page (the desktop agent's): the input poll, the damage
+interval and the animation frame are each a wait of up to 8, 16 and 16 ms in every answer.
+
+Not done: Firefox; PCManFM's wheel (`/usr/bin` and `/bin` did not scroll); NetSurf's buttons and
+menu items; the desktop image itself, whose tree was being rebuilt (`IMAGE=desktop` measures
+it; Mousepad there, with the blink on: key 20 ms, wheel 36 ms, menu 32 ms).
+
 ## Done
 
 - `bb8a4f557`: GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView, their test.
@@ -228,6 +359,8 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
 - `6f748c7dd`: Emacs's GTK build, desktop-file-utils, the root warnings gone.
 - `bc5b960f1`: gdk-pixbuf's XPM and SVG loaders, `-rdynamic`, Poppler and Evince.
 - `c6b210f65`: `urw-base35-fonts`; GLib's file monitors read.
-- mtPaint: this commit.
+- `622b8dbca`: mtPaint (the last commit in the 0.1.9 round).
+- `0078d9445`: Geany, GLib's child watches (the `sigaction` wrapper), for the next round.
+- NetSurf's GTK front end; `emacs-gtk` states the `sigaction` wrap: this commit.
 
 ## Next

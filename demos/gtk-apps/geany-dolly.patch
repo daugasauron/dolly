@@ -1,0 +1,124 @@
+diff --git a/icons/meson.build b/icons/meson.build
+--- a/icons/meson.build
++++ b/icons/meson.build
+@@ -37,10 +37,3 @@
+ foreach icon : class_icons
+     install_data(join_paths('16x16', icon), install_dir: join_paths(icons_dir, '16x16', 'apps'))
+ endforeach
+-
+-if meson.version().version_compare('>=0.57.0')
+-    gnome.post_install(gtk_update_icon_cache: true)
+-else
+-    warning('You may need to run `gtk-update-icon-cache` yourself after installing')
+-    warning('E.g. gtk-update-icon-cache -f -t ' + join_paths(prefix, icons_dir))
+-endif
+diff --git a/meson.build b/meson.build
+--- a/meson.build
++++ b/meson.build
+@@ -153,9 +153,6 @@
+ pcconf.set('localedir', join_paths('${datarootdir}', 'locale'))
+ 
+ # needed programs
+-sh = find_program('sh')
+-cp = find_program('cp')
+-ln = find_program('ln')
+ doxygen = find_program('doxygen', required: get_option('api-docs'))
+ python = pymod.find_installation('python3', modules: doxygen.found() and get_option('gtkdoc') ? ['lxml'] : [])
+ # These two are truly optional
+@@ -762,11 +759,7 @@
+ )
+ 
+ # Generate signallist.i
+-gen_src = custom_target('gen-signallist',
+-	input : [ 'data/geany.glade' ],
+-	output : [ 'signallist.i' ],
+-	command : [find_program('scripts/gen-signallist.sh'), '@INPUT@', '@OUTPUT@' ]
+-)
++gen_src = []
+ 
+ win_src = []
+ win_deps = []
+@@ -832,7 +825,7 @@
+ 	subdir: 'geany'
+ )
+ 
+-libgeany = shared_library('geany',
++libgeany = static_library('geany',
+ 	'src/about.c',
+ 	'src/about.h',
+ 	'src/app.h',
+@@ -918,7 +911,6 @@
+ 	gen_src,
+ 	win_src,
+ 	osx_src,
+-	soversion: '0',
+ 	c_args: geany_cflags + [ '-DG_LOG_DOMAIN="Geany"' ],
+ 	include_directories: [iscintilla],
+ 	dependencies: [dep_tagmanager, dep_ctags, dep_scintilla] + deps + win_deps + osx_deps,
+@@ -941,24 +933,17 @@
+ 	win_subsystem: 'windows',
+ )
+ 
+-i18n = import('i18n')
+-
+ desktop_file = 'geany.desktop'
+-desktop_output_file = i18n.merge_file(
+-	type: 'desktop',
++desktop_output_file = configure_file(
+ 	input: desktop_file + '.in',
+ 	output: desktop_file,
+-	po_dir: 'po',
++	copy: true,
+ 	install: true,
+ 	install_dir: join_paths(get_option('datadir'), 'applications')
+ )
+ 
+-subdir('po')
+ subdir('data')
+-subdir('doc')
+ subdir('icons')
+-subdir('plugins')
+-subdir('tests')
+ 
+ install_data('COPYING', rename: 'GPL-2')
+ install_data(
+diff --git a/src/spawn.c b/src/spawn.c
+--- a/src/spawn.c
++++ b/src/spawn.c
+@@ -696,9 +696,33 @@
+ 	else
+ 		full_argv = argv;
+ 
+-	spawned = g_spawn_async_with_pipes(working_directory, full_argv, envp,
+-		G_SPAWN_SEARCH_PATH | (child_pid ? G_SPAWN_DO_NOT_REAP_CHILD : 0), NULL, NULL,
+-		child_pid, stdin_fd, stdout_fd, stderr_fd, &gerror);
++	/* Dolly has no fork: GLib starts a program by posix_spawn only if it is to change
++	 * no directory and close no descriptor, so a shell changes the directory. */
++	if (working_directory)
++	{
++		gchar *quoted = g_shell_quote(working_directory);
++		GString *line = g_string_new("cd ");
++		gchar *sh_argv[] = { "/bin/sh", "-c", NULL, NULL };
++		gchar **arg;
++
++		g_string_append_printf(line, "%s && exec", quoted);
++		g_free(quoted);
++		for (arg = full_argv; *arg; arg++)
++		{
++			quoted = g_shell_quote(*arg);
++			g_string_append_printf(line, " %s", quoted);
++			g_free(quoted);
++		}
++		sh_argv[2] = line->str;
++		spawned = g_spawn_async_with_pipes(NULL, sh_argv, envp,
++			G_SPAWN_LEAVE_DESCRIPTORS_OPEN | (child_pid ? G_SPAWN_DO_NOT_REAP_CHILD : 0), NULL, NULL,
++			child_pid, stdin_fd, stdout_fd, stderr_fd, &gerror);
++		g_string_free(line, TRUE);
++	}
++	else
++		spawned = g_spawn_async_with_pipes(NULL, full_argv, envp,
++			G_SPAWN_SEARCH_PATH | G_SPAWN_LEAVE_DESCRIPTORS_OPEN | (child_pid ? G_SPAWN_DO_NOT_REAP_CHILD : 0),
++			NULL, NULL, child_pid, stdin_fd, stdout_fd, stderr_fd, &gerror);
+ 
+ 	if (!spawned)
+ 	{

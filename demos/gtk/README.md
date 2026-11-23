@@ -69,7 +69,9 @@ for libffi.
   has no bus, and the query of GIO modules after the install, whose tool the
   `glib` package has not. Until the seed's libc takes `AT_NO_AUTOMOUNT`
   ([task](../../tasks/20261121-055631-statx-automount/TASK.md)) the package
-  wraps `statx` for the programs that link it. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
+  wraps `statx` for the programs that link it, and until its `sigaction`
+  takes `SA_NOCLDSTOP` ([task](../../tasks/20261121-221312-sigaction-nocldstop/TASK.md))
+  that call too, so that GLib learns of a child's end. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
   its library as the default library, static, where upstream builds it shared.
 - [`Dollyfile-gtk-runtime`](Dollyfile-gtk-runtime): the files a static link
   leaves out, once for every GTK program
