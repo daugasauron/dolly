@@ -321,7 +321,24 @@ the 16 to 36 ms is waiting between them:
 A round trip to the X server is cheap: a probe program measured `XSync` at 0.10 ms and
 `XQueryPointer` at 0.13 ms each in Chromium, 0.15 and 0.14 ms in Firefox, and 5,000 requests
 with one reply in 2 to 4 ms. So GTK's many round trips for a menu's window do not explain a
-menu's 40 to 79 ms; what does was not found.
+menu's 40 to 79 ms.
+
+**A menu's first frame is not the menu.** In Mousepad's trace, from the moment the program
+starts on the press: it works at 0 to 1.6 ms and again at 4.7 to 10.7 ms (some 8 ms in all:
+the bar's item, then the menu's new window and its drawing); the server copies damage at 8 to
+10 ms and again at 26 to 27 ms; the page paints at 24 to 27 ms and at 41 to 42 ms. GTK draws
+in two steps a few milliseconds apart, the server copies the first at once (it had been idle)
+and holds the second for its 16 ms interval, so the whole menu is on the page with the second
+paint, some 17 ms after the first. The tool's "first frame" (40 to 51 ms, with the wait before
+the program starts) is the first of them; "settled" (56 to 69 ms, 2 frames) is the menu. A
+copy made a few milliseconds after the first damage instead of at once, or again as soon as
+the clients are quiet, would put both steps in one frame; a change that is measured by the
+first frame alone would not show it. A test of that, thrown away after (the server's poll at
+2 ms and its copy interval at 4 ms, in a local copy of `xsdl/sdl.c`): a menu's first frame
+stayed at 47 to 49 ms and its settled time fell from 56-69 to 52-56 ms (Mousepad) and from
+68-78 to 52 ms (PCManFM); a key 14 ms for 16-20, the pointer onto a menu's item 16-22 ms for
+22-35. Nothing in GTK's settings joins the two steps:
+`gtk-menu-bar-popup-delay` is 0 and animations are off.
 
 The frames about 280 ms after a menu's item changes are probably GTK's submenu delay (225 ms
 by default), an item with a submenu being among those stepped over; not confirmed.
