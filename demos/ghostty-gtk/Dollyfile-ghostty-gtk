@@ -70,7 +70,7 @@ SLOP cc -O1 /tmp/ghostty-cc/cc.c -o /tmp/ghostty-cc/cc
 # Ghostty's build finds libdolly-sockets and libdolly-pty under a prefix's lib.
 SLOP mkdir -p /tmp/ghostty-prefix && ln -s /usr/lib /tmp/ghostty-prefix/lib
 
-SOURCE /dist/static/ghostty-gtk/ghostty.tar.gz d6e7d4029aeef8b26cdac8cbdad800c2d19807d2a976f28a49a106fb070fa690 /tmp/ghostty.tar.gz
+SOURCE /dist/static/ghostty-gtk/ghostty.tar.gz 37bae9ebf8d93018579daca94348c9ec5046066d652966d7b4e4098bddf767ff /tmp/ghostty.tar.gz
 SLOP gzip -dc /tmp/ghostty.tar.gz | tar -xf - -C /
 # Ghostty's threads share the program's memory, so its code needs wasm's
 # atomics, which Zig's baseline for Emscripten lacks: the CPU Dolly's cc

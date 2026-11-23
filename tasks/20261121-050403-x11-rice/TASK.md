@@ -395,3 +395,30 @@ Findings:
 - Open: the idle desktop publishes a frame a second (30 in 30 s, no window
   open), in every input variant; not traced.
 - The file manager's taskbar button opens a window of the desktop's process.
+
+## Ghostty's cost a key (2026-11-24)
+
+The GTK agent's trace: a character costs 2-5 frames, 5-9 at screen size; the
+cost doubles with the window; a thread starts at every key. Where the frame
+goes: the renderer shades only the rows that changed, but then reads the whole
+target back (`glReadPixels`), hands GTK a new texture of the whole window, GTK
+paints all of it with cairo and puts the whole image to the X server, through
+a socket of 64 KiB a direction (sockets@0): a window of 3 MB is some fifty
+writes, each a call into the kernel and a wake of the reader.
+
+Baseline, the build of 494956b2a, 20 keys 0.3 s apart in a shell, by V8's
+sampling of every thread (`build/rice-evidence/trace-keys.mjs`; a thread's time
+in the one function it waits in is left out), Chromium, load 15-19:
+3.6 frames a key; at work a key: the kernel's Worker 37 ms (calls 3.9 ms,
+their answers 5.3 ms, the display's paint 5.6 ms), Ghostty's busiest thread
+22 ms, the X server 9.7 ms, another of Ghostty's 7.8 ms.
+
+With the rows that changed alone read back and named to GTK as the texture's
+update region (load 24): 1.3 frames a key; the kernel's Worker 24.6 ms, the X
+server 3.4 ms, Ghostty's busiest thread 26.8 ms (its own work, not the put). The
+whole window had gone through the socket in pieces and the server copied each
+as a frame. By the latency script, a key is whole on the page at 48 ms where it
+was at 64 (Chromium), 49 for 65 (Firefox); the first frame is no earlier (48
+for 36): it used to be a piece of the window, now it is the answer.
+The build that keeps function names failed: wasm-opt cannot read the DWARF 5
+some linked objects carry. Not pursued.
