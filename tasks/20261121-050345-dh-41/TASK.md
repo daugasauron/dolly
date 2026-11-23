@@ -782,3 +782,71 @@ rally (item 1); the far wings, which the loss counts linearly beyond one width (
 is a bell where the stock's has a sharp peak, the start being a normal law (3); the state's
 logarithm running away on about one path in a hundred (4); the memory, which with the nearness
 term drifts down during a fit (0.968 to 0.938 in 1,220 iterations, not settled) (6).
+
+## The calibration split: clustering from the stock's history, the rest from the quotes (2026-11-22)
+
+The owner, through the integrator: "this is volatility clustering which can't be implied from
+todays quotes, I think these kind of parameters should compe separately from historical stock
+only time series." (The memory's start at 0.97: "Its fine for now"; the two loss terms:
+"confirm for now, I want to reconcile later".) THEORY.md: decision 34, the path law, conflict 2.
+
+What was built:
+- `dh-gui` reads the state's three numbers off the fifteen years of daily closes it already
+  fetched: the likeliest `keep`, `swing`, `lean` under the paths' own state equation, the days
+  Student's, with the usual day's deviation and the degrees of freedom beside them (a simplex
+  search, five numbers). It writes `state KEEP SWING LEAN LEVEL` into the chain file. Fit waits
+  for the history; without it there is no fit and the status says why.
+- `dh-fit` takes them from the chain file and holds them. Their gradient (the backward pass's
+  three sums, the kernels' extra threads), their optimiser and their check are gone.
+- The law starts normal at the history's usual day in every interval, not at each expiry's
+  at-the-money implied volatility, and that day is the unit of a shock; the nearness term is to
+  a normal law of the period's own deviation. So no implied volatility is inside the model
+  (the digest's gap 2).
+- The Stock tab says which numbers are the stock's past and which the quotes'. The line of
+  "+48% after a rise" is gone: it compared a large day with the twenty before it, which mostly
+  says that large days come in bursts, and was not what the model's line says. By the
+  likelihood, AAPL's volatility the day after a rise of two usual days is unchanged.
+- The test's fixture serves 2,000 independent days at a volatility of 20% where its chain is
+  Black's at 30%; the test asserts the chain file carries back no answer to a day's size (under
+  0.06) or side (under 0.03) and that usual day (within a twentieth), and that the fit's last
+  report still has the chain file's three numbers. Two earlier fixtures failed, and rightly: a
+  history that leans, or one that clusters, against a chain priced with independent days is two
+  worlds, and the fit then ends at a loss of 0.9 or 0.14; with this one it ends at 0.08 in
+  Chrome and 0.06 in Firefox, from 8.9 (`test-20.log`).
+
+Measured (the chain of 2026-11-19, seed and 1,300 iterations as before; `capture-entropy` is
+round 8's build, `capture-split` holds the history's state, `capture-level` also starts at the
+history's usual day; `experiment-NAME.log`):
+
+| | round 8: state fitted to the quotes | state from the history | and the start from the history |
+|---|---|---|---|
+| keep (half gone in), swing, lean | 0.941 (11 d), 0.129, -0.099 | 0.959 (17 d), 0.084, -0.050 | the same |
+| next day's volatility after a fall, a rise of two usual days | +42%, -4% | +22%, 0% | the same |
+| loss a contract, all / OTM | 0.105 / 0.188 | 0.121 / 0.215 | 0.124 / 0.220 |
+| bids and asks inside | 67% | 67% | 67% |
+| first report's loss | 1.41 | 1.36 | 2.49 |
+| far calls / far puts: place in the market's band | -0.06 / 0.28 | -0.07 / 0.16 | -0.08 / 0.16 |
+| 25-delta risk reversal, model's bid to ask: 7 d (market 4.3 to 6.0), 9 d (3.5 to 6.2), 41 d (5.1 to 5.2) | 4.5 to 5.7, 4.3 to 6.0, 5.0 to 5.3 | 4.3 to 5.3, 3.8 to 5.2, 5.0 to 5.2 | 4.1 to 5.2, 3.7 to 5.1, 4.9 to 5.1 |
+| a day's skewness by period (mean of 20 reports) | -0.8 -0.8 -0.3 0.0 -0.1 0.0 0.1 0.0 | -1.0 -1.7 -1.1 -0.6 -1.7 -0.9 -0.9 -0.6 | -1.0 -1.7 -1.0 -0.7 -2.1 -1.2 -1.2 -0.8 |
+| a day's excess kurtosis | 1.5 2.6 2.5 2.7 3.3 2.9 2.8 2.6 | 2.3 5.0 3.5 1.9 5.9 3.2 3.3 2.3 | 2.3 5.4 3.6 2.2 8.6 4.5 4.6 2.7 |
+| clustering of a day's size with the day before's | 0.17 to 0.28 | 0.10 to 0.21 | 0.09 to 0.18 |
+
+Against the history (the Stock tab's grey rows: skewness -0.47 and +0.30, excess kurtosis 3.4
+and 10.0, clustering 0.09 and 0.28 over one and two years): the answer to a rally and to a fall
+and the persistence are now the history's by construction; the days' tails are in its range;
+the days' skew is now steeper than the history's, because the smile's slope has to come from
+somewhere and `lean` at the history's -0.05 gives half of it.
+
+What it costs against the quotes: a seventh more loss, the far puts lower in their band, the
+7- and 9-day risk reversals half a point lower. The share inside does not move.
+
+## THEORY.md against the owner's digest (2026-11-22)
+
+`work/dh-trader/OWNER-INPUT.md` (outside git), read whole. By its section 13:
+1 (clustering from history): done, above. 2 (implied volatility in the start and the unit):
+done, above. 3 (stock as the only hedge): stated more plainly, not changed. 4 (the floor in
+ticks): marked as against decision 29 in the table and in section 9; not changed. 5 to 12 (the
+document's own): each marked where it stands or in the new section 9. 13, 14 (Expected
+Shortfall's leftovers): removed or marked. 15 to 25 (not carried): the phase and the trader's
+verdict are at the top and decisions 35, 36; the rest in section 9. 26 (constants): named in
+the code; listed in section 9. Decisions 34 to 36 are new, with the owner's words.

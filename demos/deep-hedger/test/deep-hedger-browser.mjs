@@ -45,9 +45,16 @@ function chain() {
 }
 
 // The stock's own days as the service answers them: 300 closes that step 1% up and down.
+// The stock's own days: 2,000 closes of a stock whose days are independent, as the chain's Black
+// prices take them to be, at a volatility of its own: for dh-gui to read off that nothing
+// clusters, and for the fit to start away from the chain's volatility.
+const past = 0.2;
 function candles() {
-  const days = Array.from({ length: 300 }, (_, index) => index);
-  return `{"s":"ok","t":[${days.map(index => 1700000000 + index * day).join(",")}],"c":[${days.map(index => (spot * (1 + 0.01 * (index % 2))).toFixed(2)).join(",")}]}`;
+  let seed = 7, close = spot;
+  const uniform = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const closes = Array.from({ length: 2000 }, () =>
+    (close *= Math.exp(past / Math.sqrt(252) * Math.sqrt(-2 * Math.log(uniform() + 1e-12)) * Math.cos(2 * Math.PI * uniform()))).toFixed(4));
+  return `{"s":"ok","t":[${closes.map((_, index) => 1500000000 + index * day).join(",")}],"c":[${closes.join(",")}]}`;
 }
 
 const launches = {
@@ -99,10 +106,11 @@ try {
       await coloured([255, 255, 255]);  // dh-gui has drawn its labels
       await click(476, 18);  // Load quotes
       await coloured([205, 205, 205]);
-      // Two requests and no other: the chain, and then the stock's own days for the Stock tab.
+      // Two requests and no other: the chain, and then the stock's own days, which say how volatility clusters.
       for (const deadline = Date.now() + 30_000; requested.length < 2 && Date.now() < deadline;) await delay(100);
       assert.deepEqual(requested.splice(0).map(path => path.replace(/\/$/, "")),
         ["/fixture/marketdata/v1/options/chain/AAPL", "/fixture/marketdata/v1/stocks/candles/D/AAPL"]);
+      await delay(2000);  // the days are read and their likeliest state found
       await click(844, 18);  // Fit
       await coloured([64, 156, 255]);
       // Start over: the first fit's lines go, the second's come.
@@ -153,25 +161,25 @@ try {
       const [selected, hedged] = ["selected", "hedged"].map(word => [...new Set(new RegExp(`^${word}((?: \\d+)*)\\s*$`, "m").exec(lines)?.[1].match(/\d+/g))].sort());
       assert.ok(selected.length === 3 && hedged.join() === selected.join(), `${name}: the contracts selected ${selected} and those hedged ${hedged}`);
       assert.match(lines, /^paused 1\s*$/m, `${name}: the third contract's hedge came from the paused fit`);
-      // What the Network tab draws: the hedger's 417 numbers, the law's 49 for each of the
-      // fixture's four intervals and the state's three, each with Adam's two moments.
+      // What the Network tab draws: the hedger's 417 numbers and the law's 49 for each of the
+      // fixture's four intervals, each with Adam's two moments.
       const net = await run("awk '/^DH net/ { sizes[$3 $4] = NF - 4 } END { for (key in sizes) print \"net\", key, sizes[key] }' /tmp/dh/fit.out");
       assert.deepEqual(Object.fromEntries([...net.matchAll(/^net (\d\d) (\d+)$/gm)].map(match => [match[1], Number(match[2])])),
-        { "00": 417, "01": 417, "02": 417, 10: 196, 11: 196, 12: 196, 20: 3, 21: 3, 22: 3 }, net);
+        { "00": 417, "01": 417, "02": 417, 10: 196, 11: 196, 12: 196 }, net);
+      // The volatility state is the history's and is held: the chain file carries what the
+      // candles were made with (days that answer neither a day's size nor its side, at their
+      // own volatility), and the fit's last report still has those numbers.
+      const held = await run("awk '/^state/ { print \"chain\", $2, $3, $4, $5 }' /tmp/dh/chain.txt; awk '/^DH iteration/ { for (i = 1; i < NF; i++) if ($i == \"keep\") last = $(i + 1) \" \" $(i + 3) \" \" $(i + 5) } END { print \"fit\", last }' /tmp/dh/fit.out");
+      const [fromHistory, fromFit] = ["chain", "fit"].map(word => new RegExp(`^${word} (\\S+) (\\S+) (\\S+)(?: (\\S+))?\\s*$`, "m").exec(held)?.slice(1).map(Number));
+      assert.ok(fromHistory && Math.abs(fromHistory[1]) < 0.06 && Math.abs(fromHistory[2]) < 0.03 && Math.abs(fromHistory[3] / (past / Math.sqrt(252)) - 1) < 0.05, held);
+      assert.ok(fromFit && fromFit.slice(0, 3).every((value, index) => Math.abs(value - fromHistory[index]) < 1e-5), held);
       // The Picks tab's table of the backtest is a file of the image.
       const table = await run("awk 'END { print \"table rows\", NR }' /usr/share/deep-hedger/backtest.tsv");
       assert.ok(Number(/^table rows (\d+)$/m.exec(table)?.[1]) > 5, table);
       // dh-fit check: the kernels' bids and asks beside the host's own ledger on the same
       // paths, and each gradient beside its central difference, its section's largest
-      // gradients to a few percent; the same for the state's three numbers.
+      // gradients to a few percent.
       const checked = await run("dh-fit check /tmp/dh/chain.txt 256");
-      const named = [...checked.matchAll(/^DH check state \d (\S+) (\S+)$/gm)].map(match => [Number(match[1]), Number(match[2])]);
-      assert.equal(named.length, 3, checked);
-      for (const [gradient, difference] of named) {
-        // The state's loss has kinks a difference steps over: a twentieth of the largest besides.
-        assert.ok(Math.abs(gradient - difference) <= 0.05 * Math.abs(difference) + 0.05 * Math.max(...named.map(pair => Math.abs(pair[1]))),
-          `${name}: gradient ${gradient}, difference ${difference}`);
-      }
       const [hedger, generator] = checked.split("DH check generator").map(section =>
         [...section.matchAll(/^DH check \d+ (\S+) (\S+)$/gm)].map(match => [Number(match[1]), Number(match[2])]));
       assert.deepEqual([hedger.length, generator.length], [7, 7], checked);
