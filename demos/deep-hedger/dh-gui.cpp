@@ -23,6 +23,7 @@
 
 extern char **environ;
 
+static const char *history_json = "/tmp/dh/history.json";
 static const char *chain_json = "/tmp/dh/chain.json", *chain_text = "/tmp/dh/chain.txt", *fit_output = "/tmp/dh/fit.out",
                   *selected_text = "/tmp/dh/chain.txt.shown", *hold_text = "/tmp/dh/chain.txt.hold";
 enum { MAX_DAYS = 64, MAX_EXPIRIES = 8, STRIKES_PER_SIDE = 13, KERNELS = 49, INPUTS = 7, HIDDEN = 16 };
@@ -64,10 +65,10 @@ struct State {
   // from the market's.
   double closure_floor[3] = {}, closure_miss[3] = {};
   std::vector<double> closure_numbers[3];
-  double keep = 0, swing = 0, lean = 0;  // the volatility state's numbers, as fitted
-  // dh-fit's "DH net" lines: by group (the hedger's network, the law's logits, the volatility state's numbers),
+  double keep = 0, swing = 0, lean = 0;  // the volatility state's numbers, as the fit was given them
+  // dh-fit's "DH net" lines: by group (the hedger's network, the law's logits),
   // the values, then Adam's first and second moments of their gradients.
-  std::vector<double> net[3][3];
+  std::vector<double> net[2][3];
   double spot = 0;
   long quoted = 0;      // epoch seconds of the newest quote
   int iteration = 0;
@@ -241,11 +242,139 @@ static bool load_chain(const char *symbol, bool with_token) {
   return true;
 }
 
+// The stock's own past: its daily closes of the last fifteen years, from the same service. How
+// volatility clusters is read off them and nothing else (THEORY.md, decision 34): the state's
+// three numbers, which dh-fit holds while it fits the rest to the quotes.
+struct History {
+  std::string symbol;
+  std::vector<double> closes;
+  std::vector<long> days;  // days since 1970
+  bool estimated = false;
+  double keep = 0, swing = 0, lean = 0;  // the volatility state's numbers
+  double level = 0, tails = 0;           // beside them: the usual day's deviation, the days' degrees of freedom
+  // The days with the clustering taken out: each over the volatility the state gave it, times the usual day's.
+  std::vector<double> calmed;
+} history;
+
+// Minus the logarithm of the likelihood of the days `moved` under the paths' own state equation,
+// log s' = keep log s + swing (|e| - 0.798) + lean e with e = move / (level s), the days being
+// Student's with unit deviation. at: keep's logit, swing, lean, log level, log(tails - 2).
+static double unlikelihood(const std::vector<double> &moved, const double at[5]) {
+  double keep = 1 / (1 + exp(-at[0])), level = exp(at[3]), tails = 2 + exp(at[4]), state = 0, total = 0;
+  for (double move : moved) {
+    double e = move / (level * exp(state));
+    total += state + (tails + 1) / 2 * log(1 + e * e / (tails - 2));
+    state = std::clamp(keep * state + at[1] * (fabs(e) - 0.7978846) + at[2] * e, -3.0, 3.0);
+  }
+  return total + moved.size() * (at[3] + lgamma(tails / 2) - lgamma((tails + 1) / 2) + 0.5 * log(M_PI * (tails - 2)));
+}
+
+// The likeliest state numbers for the history's days, by Nelder and Mead's simplex.
+static void estimate_state() {
+  std::vector<double> moved;
+  double mean = 0, squares = 0;
+  for (size_t i = 1; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1])), mean += moved.back();
+  mean /= moved.size();
+  for (double &move : moved) move -= mean, squares += move * move;
+  const int n = 5;
+  double points[n + 1][n], values[n + 1];
+  for (int i = 0; i <= n; i++) {
+    double start[n] = {3.5, 0.1, 0, 0.5 * log(squares / moved.size()), 1.5};
+    if (i < n) start[i] += 0.3;
+    std::copy(start, start + n, points[i]), values[i] = unlikelihood(moved, points[i]);
+  }
+  for (int step = 0; step < 2000; step++) {
+    int order[n + 1];
+    for (int i = 0; i <= n; i++) order[i] = i;
+    std::sort(order, order + n + 1, [&](int a, int b) { return values[a] < values[b]; });
+    int best = order[0], worst = order[n];
+    if (values[worst] - values[best] < 1e-7) break;
+    double centre[n] = {}, tried[n], further[n];
+    for (int i = 0; i < n; i++)
+      for (int j = 0; j < n; j++) centre[j] += points[order[i]][j] / n;
+    for (int j = 0; j < n; j++) tried[j] = 2 * centre[j] - points[worst][j], further[j] = 3 * centre[j] - 2 * points[worst][j];
+    double value = unlikelihood(moved, tried);
+    if (value < values[best]) {
+      double beyond = unlikelihood(moved, further);
+      if (beyond < value) std::copy(further, further + n, tried), value = beyond;
+    } else if (value >= values[order[n - 1]]) {
+      for (int j = 0; j < n; j++) tried[j] = (centre[j] + points[worst][j]) / 2;
+      value = unlikelihood(moved, tried);
+      if (value >= values[worst]) {
+        for (int i = 1; i <= n; i++) {
+          for (int j = 0; j < n; j++) points[order[i]][j] = (points[best][j] + points[order[i]][j]) / 2;
+          values[order[i]] = unlikelihood(moved, points[order[i]]);
+        }
+        continue;
+      }
+    }
+    std::copy(tried, tried + n, points[worst]), values[worst] = value;
+  }
+  const double *at = points[std::min_element(values, values + n + 1) - values];
+  history.keep = 1 / (1 + exp(-at[0])), history.swing = at[1], history.lean = at[2], history.level = exp(at[3]), history.tails = 2 + exp(at[4]);
+  history.estimated = true;
+  double state = 0;
+  for (double move : moved) {
+    double e = move / (history.level * exp(state));
+    history.calmed.push_back(e * history.level);
+    state = std::clamp(history.keep * state + history.swing * (fabs(e) - 0.7978846) + history.lean * e, -3.0, 3.0);
+  }
+}
+
+static void load_history(const char *symbol) {
+  std::string json = read_file(history_json);
+  auto closes = column(json, "c"), times = column(json, "t");
+  history = History();
+  if (closes.size() < 30 || times.size() != closes.size()) return;
+  history.symbol = symbol;
+  for (size_t i = 0; i < closes.size(); i++) {
+    double close = atof(closes[i].c_str());
+    // A close a quarter away from both its neighbours is a bad print, not a day: left out.
+    if (i > 0 && i + 1 < closes.size() && fabs(log(close / history.closes.back())) > 0.25 && fabs(log(close / atof(closes[i + 1].c_str()))) > 0.25) continue;
+    history.closes.push_back(close), history.days.push_back(atol(times[i].c_str()) / 86400);
+  }
+  // A year of days at the least, to say how volatility clusters.
+  if (history.closes.size() > 250) estimate_state();
+}
+
+// The year the history begins.
+static std::string history_since() {
+  if (history.days.empty()) return "";
+  char since[16];
+  time_t first = history.days.front() * 86400;
+  strftime(since, sizeof since, "%Y", gmtime(&first));
+  return since;
+}
+
+// The moments of the last `count` daily returns of the history, as dh-fit counts the law's days:
+// mean, deviation, skewness, excess kurtosis, and how a day's size goes with the day before's.
+static void days_moments(const std::vector<double> &moved, double moments[5]) {
+  double sums[4] = {}, sizes[4] = {};
+  for (size_t i = 0; i < moved.size(); i++) {
+    double power = 1;
+    for (double &sum : sums) power *= moved[i], sum += power / moved.size();
+    if (i) sizes[0] += fabs(moved[i]), sizes[1] += fabs(moved[i - 1]), sizes[2] += fabs(moved[i]) * fabs(moved[i - 1]), sizes[3] += moved[i] * moved[i] + moved[i - 1] * moved[i - 1];
+  }
+  double mean = sums[0], variance = sums[1] - mean * mean, pairs = (double)moved.size() - 1, size = (sizes[0] + sizes[1]) / (2 * pairs);
+  moments[0] = mean, moments[1] = sqrt(variance);
+  moments[2] = (sums[2] - 3 * mean * sums[1] + 2 * mean * mean * mean) / (variance * moments[1]);
+  moments[3] = (sums[3] - 4 * mean * sums[2] + 6 * mean * mean * sums[1] - 3 * mean * mean * mean * mean) / (variance * variance) - 3;
+  moments[4] = (sizes[2] / pairs - size * size) / (sizes[3] / (2 * pairs) - size * size);
+}
+
+static bool past_days(size_t count, double moments[5]) {
+  if (history.closes.size() < count + 1) return false;
+  std::vector<double> moved;
+  for (size_t i = history.closes.size() - count; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1]));
+  days_moments(moved, moments);
+  return true;
+}
+
 // What dh-fit reads: prices over D F, strikes over F (dh-fit.mojo, Chain).
 static void write_chain(double cost) {
   FILE *file = fopen(chain_text, "w");
   // The options' tick is a cent.
-  fprintf(file, "cost %.9g tick %.9g\ndays", cost, 0.01 / state.spot);
+  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level);
   for (const Expiry &expiry : state.expiries) fprintf(file, " %d", expiry.business_days);
   fprintf(file, "\n");
   for (const Contract &c : state.contracts) {
@@ -336,7 +465,7 @@ static void read_fit(FILE *output, std::string &pending, State &staged) {
     else if (name == "held") staged.held = state.held = true;
     else if (name == "move" && numbers.size() == 4) staged.moves.emplace_back(numbers.begin(), numbers.end());
     else if (name == "residual" && numbers.size() > 2) staged.residuals.emplace_back(numbers.begin(), numbers.end());
-    else if (name == "net" && numbers.size() > 2 && numbers[0] >= 0 && numbers[0] < 3 && numbers[1] >= 0 && numbers[1] < 3)
+    else if (name == "net" && numbers.size() > 2 && numbers[0] >= 0 && numbers[0] < 2 && numbers[1] >= 0 && numbers[1] < 3)
       staged.net[(int)numbers[0]][(int)numbers[1]].assign(numbers.begin() + 2, numbers.end());
     else if (name == "closure" && numbers.size() == 3 * (2 + staged.expiries.size()))
       for (size_t n = 0, at = 0; n < 3; n++, at += 2 + staged.expiries.size()) {
@@ -869,32 +998,53 @@ static void stock_tab() {
   }
   // What the state does to the next day's scale after a shock of two units, down and up.
   auto after = [](double e) { return 100 * (exp(state.swing * (fabs(e) - 0.7978846) + state.lean * e) - 1); };
-  explain("What the model takes the stock to do, as fitted to the chain: every price and hedge on the other tabs comes from paths like these. The table has the days' moments by period (a period runs "
-          "from one expiry to the next) and, last, the moments of the stock's whole move to each expiry: is that how this stock moves?",
+  explain("What the model takes the stock to do: every price and hedge on the other tabs comes from paths like these. How volatility clusters is the stock's own past; the rest is fitted to the chain. The table has the days' moments by period (a period runs "
+          "from one expiry to the next) and the moments of the stock's whole move to each expiry; under them, in grey, the stock's own days of the last one and two years: is the model's stock this stock?",
           text("A day's return is a move drawn from the period's distribution (left), times the path's own volatility multiple (right), which clusters: its logarithm "
-               "keeps %.2f of itself a day, a move of two usual sizes down raises the next day's volatility by %+.0f%%, two up by %+.0f%% (the leverage effect, as "
-               "fitted). The table is the last report's days by period. Skewness and excess kurtosis are of a day's return; a first period of two days has few days to "
+               "keeps %.2f of itself a day, a move of two usual sizes down raises the next day's volatility by %+.0f%%, two up by %+.0f%%. Those three numbers are not "
+               "fitted to the option quotes: today's quotes do not say how volatility clusters. They are the likeliest ones for the stock's own daily closes of the "
+               "last fifteen years under the same rule, and the fit holds them. From the quotes come each period's distribution of a day and its level of volatility. Option quotes say little about the shape of one day: many shapes give the same prices. Of those, the fit takes the one nearest the bell "
+               "curve it starts from, so the left plot is flatter on top than a stock's day and its fat tails come mostly from the volatility's bursts. The table is the last report's days by period. Skewness and excess kurtosis are of a day's return; a first period of two days has few days to "
                "show fat tails with. Volatility a year counts 252 business days a year, where the Chain's and the Smile's "
-               "Black volatility counts calendar days: over a weekend the two differ. Clustering: how a day's size goes with the day before's, as a correlation. The last three columns are of the stock's whole move from today to the expiry (its "
+               "Black volatility counts calendar days: over a weekend the two differ. The grey rows are the stock's own daily closes from the same service, counted as the model's days are: its last one and two years, all "
+               "fifteen, and last its days with the clustering taken out (each day over the volatility the rule gave it), which is what the left plot's "
+               "grey curve shows and what a period's distribution there is to be set beside. They are there for the eye. A distribution fitted to option prices need not have the past's moments: options are priced "
+               "for what may come and for the risk of it, so a steeper skew and fatter tails than history's are usual, and a volatility a year at this month's level, "
+               "not the last year's. Clustering: how a day's size goes with the day before's, as a correlation. The last three columns are of the stock's whole move from today to the expiry (its "
                "logarithm): what a density drawn from the expiry's smile would have as volatility, skewness and excess kurtosis.", state.keep, after(-2), after(2)).c_str());
   // The state's dynamics as a trader would check them, and the typical path's volatility at the end.
   std::vector<float> last_scales;
   for (size_t index = 0; index < state.scales.size() && index < 28; index++)
     if (!state.scales[index].empty()) last_scales.push_back(state.scales[index].back());
   std::sort(last_scales.begin(), last_scales.end());
-  ImGui::TextWrapped("After a fall of two usual days' size, the next day's volatility is %+.0f%%; after such a rise, %+.0f%%. A burst of volatility is half gone in %.1f days. "
-              "The typical path's volatility on the last day: %.2f of the start's (the median of the 28 paths as they come).",
-              after(-2), after(2), state.keep > 0 && state.keep < 1 ? log(0.5) / log(state.keep) : 0.0, last_scales.empty() ? 0.0f : last_scales[last_scales.size() / 2]);
+  ImGui::TextWrapped("How the model's volatility answers a day is %s's own, not the quotes': the likeliest numbers for its %d days since %s, used as they are. So for the "
+                     "stock and for the model alike: after a fall of two usual days' size the next day's volatility is %+.0f%%; after such a rise, %+.0f%%; a burst of "
+                     "volatility is half gone in %.1f days. From the quotes: each period's distribution (left) and level. "
+                     "The typical path's volatility on the last day: %.2f of the start's (the median of the 28 paths as they come).",
+                     history.symbol.c_str(), (int)history.calmed.size(), history_since().c_str(), after(-2), after(2),
+                     state.keep > 0 && state.keep < 1 ? log(0.5) / log(state.keep) : 0.0, last_scales.empty() ? 0.0f : last_scales[last_scales.size() / 2]);
   ImGui::TextColored(ImColor(series_colours[0]), "periods, early dark to late light");
+  ImGui::SameLine(), ImGui::TextColored(ImColor(market_colour), "  broad grey: %s's own days, the clustering taken out", history.symbol.c_str());
   ImGui::SameLine(), ImGui::TextColored(ImColor(text_colour), "  28 paths as they come");
   ImGui::SameLine(), ImGui::TextColored(ImColor(series_colours[1]), "  the 10 lowest of the batch");
   ImGui::SameLine(), ImGui::TextColored(ImColor(series_colours[2]), "  the 10 highest (middle plot)");
   ImVec2 available = ImGui::GetContentRegionAvail();
-  ImVec2 size((available.x - 16) / 3, std::max(200.0f, available.y - 40 - 20 * (float)state.expiries.size()));
+  ImVec2 size((available.x - 16) / 3, std::max(200.0f, available.y - 40 - 20 * (float)(state.expiries.size() + (history.estimated ? 2 : 0))));
   double peak = 0;
   for (const Expiry &expiry : state.expiries)
     for (int k = 0; k < KERNELS; k++) peak = std::max(peak, expiry.law[k] * 2 / (state.nodes[k + 2] - state.nodes[k]));
   Plot density("one day's move at the starting volatility: how likely each size is", size, -0.08, 0.08, 0, peak * 1.05, {"move", percent}, {"density", plain});
+  // The stock's own days with the clustering taken out, on the kernels' grid: what a period's law is to be set beside.
+  if (history.estimated) {
+    std::vector<ImVec2> line;
+    for (int k = 0; k < KERNELS; k++) {
+      double lower = (state.nodes[k] + state.nodes[k + 1]) / 2, upper = (state.nodes[k + 1] + state.nodes[k + 2]) / 2;
+      if (fabs(state.nodes[k + 1]) > 0.08) continue;
+      size_t inside = std::count_if(history.calmed.begin(), history.calmed.end(), [&](double move) { return move >= lower && move < upper; });
+      line.push_back(density.at(state.nodes[k + 1], std::min(peak * 1.05, inside / (history.calmed.size() * (upper - lower)))));
+    }
+    density.draw->AddPolyline(line.data(), (int)line.size(), IM_COL32(150, 150, 150, 150), 5.0f);
+  }
   for (size_t e = 0; e < state.expiries.size(); e++) {
     std::vector<ImVec2> line;
     for (int k = 0; k < KERNELS; k++)
@@ -937,7 +1087,7 @@ static void stock_tab() {
   if (ImGui::BeginTable("law", 11, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
     for (const char *column : {"period ends", "business day", "mean of a day, bp", "volatility, a day", "volatility, a year", "skewness", "excess kurtosis",
                                "clustering", "vol to expiry", "skewness##whole", "excess kurtosis##whole"})
-      ImGui::TableSetupColumn(column);
+      ImGui::TableSetupColumn(column, ImGuiTableColumnFlags_WidthStretch, strstr(column, "period") ? 1.8f : 1.0f);
     ImGui::TableHeadersRow();
     for (const Expiry &expiry : state.expiries) {
       ImGui::TableNextRow();
@@ -952,6 +1102,29 @@ static void stock_tab() {
       ImGui::TableNextColumn(), ImGui::Text("%.1f%%", 100 * expiry.whole[0] * sqrt(252.0 / expiry.business_days));
       ImGui::TableNextColumn(), ImGui::Text("%.2f", expiry.whole[1]);
       ImGui::TableNextColumn(), ImGui::Text("%.1f", expiry.whole[2]);
+    }
+    // The stock's own days, for the eye: the last year's and the last two years'.
+    for (size_t count : {(size_t)250, (size_t)500, history.closes.size() - 1, (size_t)0}) {
+      double moments[5];
+      if (!history.estimated && count == 0) continue;
+      if (count == 0) days_moments(history.calmed, moments);
+      else if (!past_days(count, moments)) continue;
+      char since[32];
+      time_t first = history.days[history.days.size() - std::max(count, (size_t)1)] * 86400;
+      strftime(since, sizeof since, "%b %d %Y", gmtime(&first));
+      ImGui::TableNextRow();
+      ImGui::PushStyleColor(ImGuiCol_Text, market_colour);
+      ImGui::TableNextColumn();
+      if (count) ImGui::Text("%s itself, since %s", history.symbol.c_str(), since);
+      else ImGui::Text("its days, clustering out");
+      ImGui::TableNextColumn(), ImGui::Text("%d days", (int)(count ? count : history.calmed.size()));
+      ImGui::TableNextColumn(), ImGui::Text("%.2f", moments[0] * 1e4);
+      ImGui::TableNextColumn(), ImGui::Text("%.2f%%", moments[1] * 100);
+      ImGui::TableNextColumn(), ImGui::Text("%.1f%%", moments[1] * sqrt(252.0) * 100);
+      ImGui::TableNextColumn(), ImGui::Text("%.2f", moments[2]);
+      ImGui::TableNextColumn(), ImGui::Text("%.1f", moments[3]);
+      ImGui::TableNextColumn(), ImGui::Text("%.2f", moments[4]);
+      ImGui::PopStyleColor();
     }
     ImGui::EndTable();
   }
@@ -989,15 +1162,15 @@ struct Outcome {
 static void hedge_tab() {
   explain("How the model hedges a selected contract, and what the hedged trade risks. Above: the shares of stock held against one share of the option sold, by day, on "
           "twelve of the model's paths. Below: the result at expiry of a trade at the market's price, hedged that way: its average over the report, and a histogram of "
-          "the report's last batch of paths. There is no vega or theta: the model has no volatility to move, only paths; the histogram's width is the exposure the "
-          "stock cannot hedge.",
-          "No vega or theta: this model has none. It has no volatility parameter to move and no clock apart from its paths: a price is what hedging the option costs along "
-          "the paths of the fitted law of the stock (the Stock tab), each path with its own volatility state, which rises and falls with the path's own days. What "
-          "takes the place of vega is what the stock hedge cannot remove, the spread of the hedged result across paths that come out quiet or wild, with thin or fat "
-          "tails: read it as risk left, as the worst 1 in 20, and on the Hedge tab as the histogram's width. The model charges for that risk in its bid and ask "
-          "(the charge a side, in a contract's box). What takes the place of theta is that every path runs day by day to expiry; to see what time is worth, compare "
-          "the same strike at the next expiry on the Chain or Table tab. Black's volatility (Chain, Smile) and Black's delta (Hedge) are shown as Black's, to compare "
-          "with; they are not in the model. "
+          "the report's last batch of paths. No vega or theta: the model has neither, and nothing here stands for them (more says why).",
+          "No vega and no theta, and nothing on this screen that does their job. Vega answers what a price does if the market's volatility rises a point. This model has no "
+          "volatility to raise: it has paths, fitted to today's quotes. Were the market's volatility a point higher, the quotes would be other quotes and the fit to "
+          "them another fit; one fit cannot say what the next would give. Each path does carry a volatility of its own (the Stock tab), and a price already "
+          "averages over the quiet paths and the wild ones. Vega's use, setting one option against another, is done in this model by how two contracts' hedged "
+          "results move together across the paths; the screen does not show that yet. Theta answers what a day costs. The model prices a contract held and hedged "
+          "from today to its expiry; it does not make tomorrow's price of the same contract, so it has no difference of the two to show, and the same strike at the "
+          "next expiry is a calendar spread, not decay. Risk left and worst 1 in 20 are what the stock cannot hedge away: the model's measure of what is left, not a "
+          "vega. Black's volatility (Chain, Smile) and Black's delta (Hedge) are shown as Black's, to compare with; they are not in the model. "
           "Above zero is stock bought (against a call sold), below zero stock sold short (against a put sold). The title has the holding now and the Black delta at the "
           "market's middle to compare; under it, what the model would hold were the stock 1% lower or higher today, which is how fast the hedge moves (a trader's gamma), "
           "and the risk left: what the hedge leaves, as a share of the unhedged risk. Far from the money the model holds next to nothing where Black holds a few "
@@ -1038,9 +1211,10 @@ static void hedge_tab() {
     for (const std::vector<float> &move : state.moves)
       if (move[0] == state.hedges[at][0])
         plot.draw->AddText(ImVec2(plot.origin.x + 6, plot.origin.y + 22), text_colour,
-                           text("stock 1%% lower: %+.2f (Black %+.2f); 1%% higher: %+.2f (Black %+.2f); risk left %.0f%%", move[1],
-                                black_delta(volatility, strike * 1.01, c.call, years), move[3], black_delta(volatility, strike / 1.01, c.call, years),
-                                c.model[7] > 0 ? 50 * (c.model[4] + c.model[5]) / c.model[7] : 0.0).c_str());
+                           text("stock 1%% lower: %+.2f (Black %+.2f); 1%% higher: %+.2f (Black %+.2f)", move[1], black_delta(volatility, strike * 1.01, c.call, years),
+                                move[3], black_delta(volatility, strike / 1.01, c.call, years)).c_str()),
+        plot.draw->AddText(ImVec2(plot.origin.x + 6, plot.origin.y + 38), text_colour,
+                           text("risk left %.0f%%", c.model[7] > 0 ? 50 * (c.model[4] + c.model[5]) / c.model[7] : 0.0).c_str());
     for (size_t path = 0; at < state.hedges.size() && state.hedges[at][0] == state.hedges[at - path][0]; at++, path++) {
       const std::vector<float> &held = state.hedges[at];
       // held[1 + u] is the position bought at day u's close.
@@ -1110,15 +1284,16 @@ static void contract_cells(const Contract &c, int id) {
 // its cells' numbers, by which a click on a header sorts; NAN is an empty cell.
 static void table_tab() {
   explain("Every contract kept, in dollars a share. Buy at ask, sell at bid: the average result of a trade at the market's price, hedged to expiry by the model; a gain "
-          "is green, and is a row of the Picks tab, whose first words say what it is worth. Risk left over 100%: the hedge adds risk. No vega or theta columns: the model has none, and "
-          "risk left and worst 1 in 20 stand where they would (more). Click a header to sort, a row to select the contract.",
-          "No vega or theta: this model has none. It has no volatility parameter to move and no clock apart from its paths: a price is what hedging the option costs along "
-          "the paths of the fitted law of the stock (the Stock tab), each path with its own volatility state, which rises and falls with the path's own days. What "
-          "takes the place of vega is what the stock hedge cannot remove, the spread of the hedged result across paths that come out quiet or wild, with thin or fat "
-          "tails: read it as risk left, as the worst 1 in 20, and on the Hedge tab as the histogram's width. The model charges for that risk in its bid and ask "
-          "(the charge a side, in a contract's box). What takes the place of theta is that every path runs day by day to expiry; to see what time is worth, compare "
-          "the same strike at the next expiry on the Chain or Table tab. Black's volatility (Chain, Smile) and Black's delta (Hedge) are shown as Black's, to compare "
-          "with; they are not in the model. "
+          "is green, and is a row of the Picks tab, whose first words say what it is worth. Risk left over 100%: the hedge adds risk. No vega or theta columns: the model has neither, and nothing "
+          "here stands for them (more says why). Click a header to sort, a row to select the contract.",
+          "No vega and no theta, and nothing on this screen that does their job. Vega answers what a price does if the market's volatility rises a point. This model has no "
+          "volatility to raise: it has paths, fitted to today's quotes. Were the market's volatility a point higher, the quotes would be other quotes and the fit to "
+          "them another fit; one fit cannot say what the next would give. Each path does carry a volatility of its own (the Stock tab), and a price already "
+          "averages over the quiet paths and the wild ones. Vega's use, setting one option against another, is done in this model by how two contracts' hedged "
+          "results move together across the paths; the screen does not show that yet. Theta answers what a day costs. The model prices a contract held and hedged "
+          "from today to its expiry; it does not make tomorrow's price of the same contract, so it has no difference of the two to show, and the same strike at the "
+          "next expiry is a calendar spread, not decay. Risk left and worst 1 in 20 are what the stock cannot hedge away: the model's measure of what is left, not a "
+          "vega. Black's volatility (Chain, Smile) and Black's delta (Hedge) are shown as Black's, to compare with; they are not in the model. "
           "Inside: which of the model's bid and ask lie between the market's. Hedge cost: what the hedge's stock trades cost. Risk left: what the hedge leaves, as a share of "
           "the unhedged risk (over 100%: the hedge adds risk). Its worst 1 in 20: the mean of the worst twentieth of the paths. A model bid of none: the model would not "
           "bid. A listed contract is 100 shares. Kept are expiries 2 to 64 business days out, 13 strikes a side around the forward, bids of three cents or more; options "
@@ -1254,11 +1429,10 @@ static void network_tab() {
   const std::vector<Block> hedger = {{"in", HIDDEN, INPUTS, 0, INPUTS, 1}, {"b", HIDDEN, 1, HIDDEN * INPUTS, 1, 0}, {"hidden", HIDDEN, HIDDEN, W2, HIDDEN, 1},
                                      {"b", HIDDEN, 1, W2 + HIDDEN * HIDDEN, 1, 0}, {"o", HIDDEN, 1, W3, 1, 0}, {"b", 1, 1, W3 + HIDDEN, 0, 0}};
   const std::vector<Block> law = {{"a row a period, a column a kernel", (int)state.expiries.size(), KERNELS, 0, KERNELS, 1}};
-  const std::vector<Block> vol = {{"keep, swing, lean", 1, 3, 0, 0, 1}};
   ImVec2 available = ImGui::GetContentRegionAvail();
   float width = (available.x - 24) / 4, law_height = 62 + 14.0f * state.expiries.size();
-  float hedger_height = std::max(160.0f, std::min(available.y - law_height - 76 - 16, (width - 42) / (float)(INPUTS + HIDDEN + 4) * (float)HIDDEN + 58));
-  const char *groups[3] = {"hedger", "law's weights", "volatility state"};
+  float hedger_height = std::max(160.0f, std::min(available.y - law_height - 8, (width - 42) / (float)(INPUTS + HIDDEN + 4) * (float)HIDDEN + 58));
+  const char *groups[2] = {"hedger", "law's weights"};
   // The law's values are shown as what they mean: each period's logits as its kernels' probabilities.
   std::vector<double> probability(state.net[1][0].size());
   for (size_t row = 0; row + KERNELS <= probability.size(); row += KERNELS) {
@@ -1266,9 +1440,9 @@ static void network_tab() {
     for (int k = 0; k < KERNELS; k++) sum += probability[row + k] = exp(state.net[1][0][row + k] - largest);
     for (int k = 0; k < KERNELS; k++) probability[row + k] /= sum;
   }
-  const std::vector<Block> *blocks[3] = {&hedger, &law, &vol};
-  float heights[3] = {hedger_height, law_height, 76};
-  for (int group = 0; group < 3; group++) {
+  const std::vector<Block> *blocks[2] = {&hedger, &law};
+  float heights[2] = {hedger_height, law_height};
+  for (int group = 0; group < 2; group++) {
     const std::vector<double> &value = state.net[group][0], &first = state.net[group][1], &second = state.net[group][2];
     std::vector<double> root(second.size()), step(second.size());
     for (size_t i = 0; i < second.size() && i < first.size(); i++) root[i] = sqrt(second[i]), step[i] = first[i] / (root[i] + 1e-8);
@@ -1409,8 +1583,8 @@ static void fit_tab() {
           "(OTM) the model's spread is set at each report to match the market's in size, so the match is arranged, not found, and about half inside is the most "
           "there can be. In the money (ITM) the market's spread is far wider than the model's. The hedge is no better than Black-Scholes' on history (Picks).",
           "Columns: forward, what the quotes imply by put-call parity; model's, the forward the model's own prices imply by the same parity, with its distance from "
-          "the quotes' (the model's mean is not held to the quotes' forward: it is fitted with everything else, and where it is off, every call of the expiry is "
-          "that much dear and every put that much cheap); discount, what the quotes imply from today to expiry; break-evens in, the share inside for the "
+          "the quotes': the model's stock is held to the quotes' forward, so the two agree to a cent (no interest rate or dividend is modelled: the forward "
+          "is the quotes' own); discount, what the quotes imply from today to expiry; break-evens in, the share inside for the "
           "quotes less their charge, an easier test; spreads, means in dollars, the market's then the model's; hedge cost, what the hedge's stock trades cost; risk "
           "left, what the hedge leaves as a share of the unhedged risk. Days are business days. A model quote is a break-even less or plus a charge for the risk the "
           "hedge leaves; the charge is not fitted to prices but set from the market's own spreads, one number an expiry, so that half the expiry's out-of-the-money "
@@ -1448,7 +1622,9 @@ static void fit_tab() {
         ImGui::TableNextColumn(), ImGui::Text("%d", expiry.business_days);
         ImGui::TableNextColumn(), ImGui::Text("%.2f", expiry.forward);
         ImGui::TableNextColumn();
-        if (double forward = model_forward(e); forward > 0) ImGui::Text("%.2f (%+.2f)", forward, forward - expiry.forward);
+        // Less than half a cent apart is no distance: not "-0.00".
+        if (double forward = model_forward(e); forward > 0)
+          ImGui::Text("%.2f (%+.2f)", forward, fabs(forward - expiry.forward) < 0.005 ? 0.0 : forward - expiry.forward);
         ImGui::TableNextColumn(), ImGui::Text("%.4f", expiry.discount);
       }
       if (!fitted) continue;
@@ -1593,7 +1769,14 @@ int main(int, char **) {
   float cost_bp = 0.25f, fitted_cost_bp = 0;
   int paths = 1024, seed = 1;
   bool paused = false;
-  pid_t download = -1, fit = -1;
+  pid_t download = -1, past = -1, fit = -1;
+  // curl for a URL of the service into a file, with the token when one is typed.
+  auto request = [&](const std::string &url, const char *into) {
+    std::vector<std::string> command = {"curl", "-s", "-m", "60", "-o", into};
+    if (token[0]) command.push_back("-H"), command.push_back(std::string("Authorization: Bearer ") + token);
+    command.push_back(url);
+    return command;
+  };
   FILE *output = nullptr;
   std::string pending;
   State staged;
@@ -1605,12 +1788,24 @@ int main(int, char **) {
     int status;
     if (ended(download, status)) {
       // The fit of the chain before goes on until another chain is there.
-      if (load_chain(symbol, token[0] != 0)) stop(fit), paused = false, staged = state, selected.clear(), write_selected(), picks_before.clear();
-      else {
+      if (load_chain(symbol, token[0] != 0)) {
+        stop(fit), paused = false, staged = state, selected.clear(), write_selected(), picks_before.clear();
+        // And the stock's own last fifteen years of days, for the Stock tab.
+        time_t now = time(nullptr), since = now - 15 * 365 * 86400L;
+        char from[16], to[16];
+        strftime(from, sizeof from, "%Y-%m-%d", gmtime(&since)), strftime(to, sizeof to, "%Y-%m-%d", gmtime(&now));
+        unlink(history_json), history = History();
+        past = start(request(std::string("https://api.marketdata.app/v1/stocks/candles/D/") + symbol + "/?from=" + from + "&to=" + to, history_json), "/tmp/dh/curl.out");
+      } else {
         if (status != 0) state.status += " (curl ended with " + std::to_string(WEXITSTATUS(status)) + ")";
         // The field names what is shown again.
         if (!state.symbol.empty()) snprintf(symbol, sizeof symbol, "%s", state.symbol.c_str());
       }
+    }
+    if (ended(past, status)) {
+      load_history(state.symbol.c_str());
+      if (!history.estimated) state.status = "The stock's own past days did not load, and the model takes how volatility clusters from them: no fit without. Load quotes again.";
+      else state.status = text("Fit gives the model's prices. How volatility clusters is read off %s's %d days since %s.", history.symbol.c_str(), (int)history.closes.size() - 1, history_since().c_str());
     }
     int reported = state.iteration;
     if (output) read_fit(output, pending, staged);
@@ -1637,11 +1832,9 @@ int main(int, char **) {
       time_t now = time(nullptr), until = now + 100 * 86400;
       char from[16], to[16];
       strftime(from, sizeof from, "%Y-%m-%d", gmtime(&now)), strftime(to, sizeof to, "%Y-%m-%d", gmtime(&until));
-      std::vector<std::string> command = {"curl", "-s", "-m", "60", "-o", chain_json};
-      if (token[0]) command.push_back("-H"), command.push_back(std::string("Authorization: Bearer ") + token);
-      command.push_back(std::string("https://api.marketdata.app/v1/options/chain/") + symbol + "/?expiration=all&from=" + from + "&to=" + to + "&strikeLimit=60");
       unlink(chain_json);
-      download = start(command, "/tmp/dh/curl.out");
+      download = start(request(std::string("https://api.marketdata.app/v1/options/chain/") + symbol + "/?expiration=all&from=" + from + "&to=" + to + "&strikeLimit=60",
+                               chain_json), "/tmp/dh/curl.out");
       state.status = download > 0 ? std::string("Loading ") + symbol + "'s quotes..." : "curl did not start.", state.failed = download <= 0;
     }
     ImGui::SameLine(0, 24), ImGui::SetNextItemWidth(60), ImGui::InputFloat("stock cost, bp", &cost_bp, 0, 0, "%.2f");
@@ -1651,7 +1844,7 @@ int main(int, char **) {
     ImGui::SameLine();
     // Fit starts a fit; Pause holds it at its next report, Resume lets it go on; Start over ends it for a new one.
     bool start_fit = false;
-    ImGui::BeginDisabled(state.contracts.empty());
+    ImGui::BeginDisabled(state.contracts.empty() || !history.estimated);
     if (ImGui::Button(fit <= 0 ? "Fit" : paused ? "Resume" : "Pause")) {
       if (fit <= 0) start_fit = true;
       else if ((paused = !paused)) fclose(fopen(hold_text, "w"));
@@ -1659,7 +1852,7 @@ int main(int, char **) {
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_ForTooltip))
-      ImGui::SetTooltip("%s", state.contracts.empty() ? "Load quotes first." :
+      ImGui::SetTooltip("%s", state.contracts.empty() ? "Load quotes first." : !history.estimated ? "The stock's own past days are not here yet." :
                         fit <= 0 ? "Fits the model to the loaded quotes, from the start. It has no last iteration: it runs until paused." :
                         paused ? "Goes on fitting from where it paused." :
                         "Holds the fit at its next report (20 iterations): the numbers on every tab then stay still,\nand a contract selected is still shown on the Hedge tab.");
@@ -1732,7 +1925,7 @@ int main(int, char **) {
     SDL_RenderPresent(renderer);
     SDL_Delay(30);
   }
-  stop(fit), stop(download);
+  stop(fit), stop(download), stop(past);
   ImGui_ImplSDLRenderer2_Shutdown();
   ImGui_ImplSDL2_Shutdown();
   ImGui::DestroyContext();
