@@ -252,7 +252,7 @@ fn style() void {
         .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, muted },
         .{ c.ImGuiCol_FrameBg, panel },             .{ c.ImGuiCol_FrameBgHovered, raised },
         .{ c.ImGuiCol_FrameBgActive, raised },      .{ c.ImGuiCol_Button, panel },
-        .{ c.ImGuiCol_ButtonHovered, raised },      .{ c.ImGuiCol_ButtonActive, muted },
+        .{ c.ImGuiCol_ButtonHovered, muted },       .{ c.ImGuiCol_ButtonActive, accent },
         .{ c.ImGuiCol_CheckMark, accent },          .{ c.ImGuiCol_Separator, muted },
         .{ c.ImGuiCol_ScrollbarBg, background },    .{ c.ImGuiCol_ScrollbarGrab, muted },
         .{ c.ImGuiCol_ScrollbarGrabHovered, text }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
@@ -353,7 +353,7 @@ pub fn main() u8 {
     // A frame is drawn for an event, and ten a second while amy runs; a few
     // more follow each, since ImGui takes queued input and settles a layout
     // over frames.
-    const frames = 6;
+    const frames = 3;
     var settle: u32 = frames;
     while (true) {
         var event: c.SDL_Event = undefined;

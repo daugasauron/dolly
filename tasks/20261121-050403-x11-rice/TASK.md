@@ -302,3 +302,85 @@ CSS `cursor` with the pointer resting there, Chromium (Firefox the same after):
 
 The line is gone, and `desktop-browser.mjs` asserts the five. A cursor Xsdl does not know by
 its glyph is the arrow; so is one a client made invisible on purpose (not told apart).
+
+## One build, standalone or through X (owner, 2026-11-23)
+
+The owner: "ideally they can run both 'standalone' and also through X, using
+the same 'base'": one build of a program that draws straight to the page
+(display@0, input@0) or is a window on the X server, chosen at start. Where the
+desktop's programs stand; no work on it here yet.
+
+- SDL programs: not yet at start. There are two libSDL2: the `sdl2` package has
+  Dolly's video driver alone, `sdl2-x11` upstream's X11 driver "in place of
+  Dolly's", on paths of its own. A program links one, so the choice is made
+  when it is built. SDL chooses among the drivers one library holds at start
+  (`SDL_VIDEODRIVER`): one libSDL2 with both drivers would give the choice the
+  owner asks for. What that needs: the X11 driver's libraries (x11-libs,
+  sockets@0) in every SDL program's link, and its XFixes mismatch stays out.
+- amy-gui: ImGui over SDL's renderer, linked with `sdl2-x11`: X only today. It
+  uses nothing of X itself, so with one libSDL2 of both drivers it runs both
+  ways unchanged.
+- Ghostty: two builds of one source: the framebuffer one (the `ghostty`
+  package, Dolly's terminal) and the GTK one (`ghostty-gtk`), an X client.
+- GTK applications (Mousepad, PCManFM, Evince, the others): X only; GTK has no
+  backend for Dolly's display.
+- Xsdl is the server: Dolly's driver alone, by its nature.
+
+This round's changes tie nothing further: the wait added to SDL's Dolly driver
+(SDL_WaitEvent sleeps in input@0's read) is in that driver alone and changes no
+program's choice; the X server's threads are the server's.
+
+## Reactivity (2026-11-22/23, the owner: "more reactive to hovering", "a select box on the desktop ... super snappy")
+
+Measured with `demos/desktop/test/desktop-latency.mjs` (the page's
+`data-frame-sequence` clock: from the event to the frame the page painted),
+headless, 1600x900, Chromium / Firefox; `build/rice-evidence/idle.mjs` for the
+processor time of the browser's processes over 30 idle seconds.
+
+The desktop is PCManFM's (`pcmanfm --desktop`): it draws the wallpaper and the
+box a drag selects with; a right press is IceWM's menu. `icewmbg` is gone.
+
+Xsdl's input, three variants of one tree:
+
+| | 8 ms poll (before) | adaptive poll (8 ms, 2 ms for a second after input) | input thread |
+|---|---|---|---|
+| pointer arriving on a taskbar button | 16-17 ms (Chromium) | 14 / 14 ms | 10 / 8 ms |
+| the menu, Super+Space | 16 ms | 15 / 16 ms | 12 / 12 ms |
+| a menu's next item | 15 ms | 15 / 13 ms | 12 / 11 ms |
+| a key in Mousepad | 29 ms | 15 / 15 ms | 14 / 18 ms |
+| a key in Ghostty | 32 ms | 33 / 36 ms | 44 / 30 ms |
+| pointer arriving on amy-gui's button | 29 ms | 17 / 26 ms | 24 / 17 ms (13 in another run) |
+| a selection box, a step every 12 ms | | 57 / 55 frames a second | 57 / 53 |
+| one more step of the box | 25 ms | 22 / 4 ms | 7 / 3 ms |
+| idle desktop, of one processor | | 3.3 / 7.5 % | 4.0 / 3.5 % |
+
+The thread is kept: 3-5 ms ahead on hover and menus, level elsewhere (Ghostty's
+and amy-gui's rows are within their noise), no polling. Xorg is built with
+`-Dinput_thread=true` for its input lock; Xsdl starts a thread of its own that
+sleeps in `SDL_WaitEvent` and queues under that lock, and a byte in a pipe
+wakes the server (Xorg's own input thread waits on descriptors, and SDL's
+window has none: it is not started). SDL's Dolly driver gained the wait
+(`WaitEventTimeout`: input@0's read with a timeout), which repinned the
+recipes over sdl2; x11-desktop and desktop declare threads@0 for the server.
+
+Findings:
+
+- input@0 and touch@0 have no wait in common: with a touch lease held (every
+  image of the sdl2 package) the wait is cut into sleeps of 50 ms, 4 ms for two
+  seconds after a finger, with the touch read between them. Smallest contract
+  that would end it: touch records through input@0's read, or one wait over
+  both leases.
+- The idle desktop publishes a frame a second in every variant; not traced.
+- A second copy 4 ms after the first one following a pause (so that the second
+  part of an answer does not wait 16 ms) measured no gain: the menu settled in
+  26 / 61 ms with it, 29 / 30 ms without. Removed. The page paints a frame at
+  the first animation frame after it is published (`FramebufferPresenter`,
+  which requests frames while a program has the display): no frame of delay of
+  its own, read from the code, not measured.
+- Keys typed in the first moments after Ghostty's greeting reach nobody, with
+  the thread and with polling alike; it came with this round's desktop
+  (PCManFM's desktop window is the suspect, unconfirmed). The test waits a
+  second there.
+- A window that opened under a still pointer shows its cursor at the next move.
+- PCManFM's desktop shows no icon of `~/Desktop`'s launchers: open.
+- The file manager's taskbar button opens a window of the desktop's process.

@@ -23,6 +23,8 @@ const terminal = [8, 50, 780, 560], terminalButton = [520, 11], packages = { x: 
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
+// The menu bar of the file manager's window, where IceWM puts it.
+const filesMenu = [968, 420, 330, 26];
 const x11Filter = [packages.x + 643, packages.y + 22];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
@@ -96,7 +98,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Meta+Enter");
   await until(async () => await near(page, terminal, accent, 30) > 20, 240, () => "no Ghostty window");
   const ghostty = performance.now();
-  cursors.terminal = await cursorAt(page, [400, 400]);
+  // (Keys typed in the window's first moments reach nobody.)
+  await delay(1000);
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
   const shell = async command => {
@@ -105,6 +108,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
   };
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-before");
+  cursors.terminal = await cursorAt(page, [400, 400]);
 
   // Super+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Meta+p");
@@ -178,10 +182,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await click(page, [192, 11]);
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-programs.png` });
+  assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");
   await click(page, terminalButton);
   await delay(1500);
-  await shell("ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\"' | grep -c . > /tmp/started; " +
-    "for pid in $(ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\" { print $1 }'); do kill $pid; done");
+  // (The file manager's window is the desktop's process, which stays.)
+  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started; kill $(ps | awk '$4 == \"mousepad\" { print $1 }')");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await click(page, press);
@@ -198,5 +203,5 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
   await run("test \"$(cat /tmp/galculators)\" = 2");
-  await run("test \"$(cat /tmp/started)\" = 2");
+  await run("test \"$(cat /tmp/started)\" = 1");
 });
