@@ -226,6 +226,14 @@ root process's standard streams that the host holds, a pseudo-terminal's
 master or three pipes: no program calls it, and its terminals are the
 kernel's, through `kernel/pty-kernel.h`.
 
+## The time zone
+
+`timezone@0` has no import, no page side and no client: its Worker side asks
+the browser its time zone's name once and hands it to the kernel before the
+image is restored, which makes it `TZ` of the environment every process
+starts from. An image's own environment replaces it, and the rules are the
+image's (`tzdata`); programs read `TZ` as anywhere.
+
 ## Runtimes
 
 A runtime is a module whose manifest says `"provides": "kernel"`; `runtime@0`
