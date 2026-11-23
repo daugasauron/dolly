@@ -12,28 +12,32 @@ REQUIRES HOST dso@0
 REQUIRES HOST threads@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST clipboard@0
 
 # A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
 # menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
 # window over amy. Every program is a package; what makes them one desktop is
 # the configuration below, files in the home directory as a person would
 # write them.
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
-INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
-INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/x11/Dollyfile-xorg-server bc13e0048f80f44d326662ab6dfee16e44d9745a32758dd9a3f11700763a9f09
-INSTALL /demos/x11/Dollyfile-x11-locale c7a5db553f53ba22eeb9e66f281371d99f103699c2f6b50114525a2ded27d9a7
-INSTALL /demos/desktop/Dollyfile-icewm f157e248b7a582c1fdc6737c4f386c0927a349244f46860ddf3fb86fb6b6c815
-INSTALL /demos/desktop/Dollyfile-desktop-wallpaper c5da1912332e01682f75265ec9f9331cbf350c20f6397974c5d1d4512334080f
-INSTALL /demos/desktop/Dollyfile-dmenu b6590d10414d8b272d204bf0812f21929f6fa62cbbfea21d2fa1b2117b3dba9c
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 39ae86a48fb0ca193a8fbf49c4dd32a124985019ce0f5b83903bae4b4f30fd1c
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-desktop 03c23ed91c7aa1808c6da47dee3086e8fab0663d4ac5f4b9111e7682efb2627b
-INSTALL /demos/gtk/Dollyfile-gtk-runtime e26d94b5be96ca7eb84423f2dd015a6d7d13c32e9a34d948dde69d1e44f2a187
-INSTALL /demos/desktop/Dollyfile-amy-gui 4b7b8575b011ffb077090f334f606afe5270a7147948b9ad08578e86e19b2d32
-INSTALL /demos/gtk-apps/Dollyfile-mousepad e55a1637783d9d0a662cc56d5b52c52202d709f3a040bdb841d9b8f8fdfa2d30
-INSTALL /demos/gtk-apps/Dollyfile-pcmanfm ac9c194430465824643aaa55bda90dd491fe0b94651b2a1426f4bfc8124219f9
-INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
-INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
+INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
+INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
+INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
+INSTALL /demos/x11/Dollyfile-xorg-server 542fdecf2ba8a7db4c1ca1e96cb225ee75a0b585d8f574974b9ee17220052529
+INSTALL /demos/x11/Dollyfile-x11-locale d74e32981be8d1d164242d230a4cb5df63a1c7ccdaeb272b8cf1d4d9c1eafe82
+INSTALL /demos/x11/Dollyfile-x11-clipboard 505534fda25fd8e488dfeabbc4c827bba676312cd0256e01ab604ef82173460d
+INSTALL /demos/desktop/Dollyfile-icewm a49c8a5c6c398a5c66878b613d8627ee588774ec80c7b1ff80a39d9cfdb580a0
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper b483007f86c627aa8b4422616b593d39451cda78742a28c2d6786d5ca98e61b4
+INSTALL /demos/desktop/Dollyfile-dmenu 11b25a229050ceb43b0ba7191761eb37925a08d5c159758433bcb17abe7a58e5
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 3b08ade8cc3c94316632999dcf1b44efc1c74e0612ac275842b1a3b21cde9a70
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 868c7395ead641dc49978c53403404f2f2ca1dd346a6c963a03fe8c04af7e02d
+INSTALL /demos/gtk/Dollyfile-desktop-file-utils bc7fadbf5763de2079b94f1b9a55d9bef67fc628b5eaa1954ee0c38ee04e171f
+INSTALL /demos/desktop/Dollyfile-amy-gui 06c0842f0180cf79aa014f35d2da3fbc6e9507355c50c7f79aad409744d7e170
+INSTALL /demos/gtk-apps/Dollyfile-mousepad 9894a2a195b6b4aae099462f7046eb88db03e17cf9a892f5f79e64e1db0ee16f
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm a4b88dc6d523e7e56cbcaf19d727587e7807128654e6d88ca49fdf7cf8ef42a2
+INSTALL /demos/gtk-apps/Dollyfile-evince 174961fc7b0c4c44087a7d268ac12d7a0e49522ea8b043dd63127d38533331bf
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 38a025e907559ca82c4a8a4a436b73dfec6c2c902baf93a8d82efb1767b8d37a
+INSTALL /Dollyfile-amy d0c49ecf50672877adbf6514e3f163a02f62d4a31ad3848c84149b2576e859dc
+INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
@@ -539,7 +543,7 @@ FILE /home/dolly/.config/gtk-4.0/gtk.css
     window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
     headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
     button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
-    button:hover, notebook > header tab:hover { background-color: #45453f; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; border-color: #f2d45c; color: #f2d45c; }
     button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
     button.suggested-action, button.destructive-action { color: #f2d45c; }
     entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
@@ -554,7 +558,7 @@ FILE /home/dolly/.config/gtk-3.0/gtk.css
     window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
     headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
     button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
-    button:hover, notebook > header tab:hover { background-color: #45453f; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; border-color: #f2d45c; color: #f2d45c; }
     button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
     button.suggested-action, button.destructive-action { color: #f2d45c; }
     entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
@@ -607,6 +611,50 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mkeys\033[0m      Super+Enter terminal, Super+D launcher, Super+P packages\n\n'
     /bin/foreground -i /bin/slop
 
+# The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
+# icons of ~/Desktop and the box a drag selects them with; a right press is
+# IceWM's menu.
+FILE /home/dolly/.config/pcmanfm/default/desktop-items-0.conf
+    [*]
+    wallpaper_mode=stretch
+    wallpaper_common=1
+    wallpaper=/usr/share/backgrounds/night-ridges.png
+    desktop_bg=#262626
+    desktop_fg=#e8e3d7
+    desktop_shadow=#262626
+    desktop_font=Iosevka Term 11
+    folder=/home/dolly/Desktop
+    show_wm_menu=1
+    show_documents=0
+    show_trash=0
+    show_mounts=0
+FILE /home/dolly/Desktop/terminal.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Terminal
+    Exec=ghostty
+    Icon=com.mitchellh.ghostty
+FILE /home/dolly/Desktop/files.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Files
+    Exec=pcmanfm
+    Icon=system-file-manager
+FILE /home/dolly/Desktop/editor.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Editor
+    Exec=mousepad
+    Icon=org.xfce.mousepad
+FILE /home/dolly/Desktop/packages.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Packages
+    Exec=amy-gui
+    Icon=amy-gui
+# update-desktop-database writes the cache from which GIO learns the programs
+# of a file type (PCManFM's "open with"); amy-gui writes it again after an
+# install.
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and
 # this shell's terminal is back.
@@ -617,7 +665,9 @@ FILE /etc/dolly/init.slop
     echo $server > /tmp/.X0-pid
     tries=0
     until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
-    icewmbg &
+    update-desktop-database
+    x11-clipboard &
+    pcmanfm --desktop 2> /tmp/pcmanfm-desktop.log &
     icewm 2> /tmp/icewm.log &
     wait $server
     printf 'The X server has ended.\n'

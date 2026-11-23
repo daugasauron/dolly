@@ -10,9 +10,9 @@ REQUIRES HOST sockets@0
 # through cimgui, upstream's C binding at the tag of the imgui package's
 # version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
 # by c++ over the sdl2-x11 package, and zig build links the program on them.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-USE /demos/sdl2/Dollyfile-sdl2-x11 5b3b7e8d0c34f4cd6cf2ad10bd47820a8ecb32ce9ce30cd77ccbe7a824cb2d34
-USE /demos/zig/Dollyfile-zig-llvm 85b6efe9b780e51c81f1fdd3411c5e5fd1947783dbbd093b654516857c6d7e4f
+FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
+USE /demos/sdl2/Dollyfile-sdl2-x11 26ea6254113029e5991f9a0202405620d8fa9177d1cd1ce031cc72a981674111
+USE /demos/zig/Dollyfile-zig-llvm f3629ce2c84a41427a65caad88636216ed8a8d7c7190b4b7f95b47f2b184dfcf
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
@@ -26,7 +26,7 @@ REQUIRES TOOL zig
 
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 0ce98b7786cd01cb55fee84c511adcb536c0be36369f2de2e4736912755766e2 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig e463a7278e1f6ab3a660f3f77ea818d2564b0a953a034e958aff3501651dd324 /tmp/amy-gui/amy-gui.zig
 SOURCE /dist/static/desktop/amy-gui/amy-gui.h ef6efd74b939b77f63230f49cef895d2087b170d374b6aeec56f4fbc52c0d388 /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 4ac2f49226d5bf11276e4e75f7efacda5409fb84d999818df89fbb139e041b63 /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig

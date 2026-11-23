@@ -94,8 +94,6 @@ same greys, with a small yellow moon.
   `export TZ=JST-9` before `icewm` in `/etc/dolly/init.slop` sets one.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no
   tray applets; IceWM's CPU, memory, network and battery applets read `/proc`.
-- `ghostty-gtk` has no desktop entry of its own yet: the `ghostty-desktop`
-  package brings it and the icons.
 
 Test: `node demos/desktop/test/desktop-browser.mjs [chromium|firefox ...]`;
 `node demos/desktop/test/desktop-latency.mjs` prints what an input costs.

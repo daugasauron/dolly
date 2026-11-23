@@ -109,8 +109,16 @@ fn poll() void {
     _ = c.waitpid(running, &status, 0);
     running = 0;
     if (then_list) {
-        // amy's last line stays in the status line until the list is read.
-        if (status == 0) amy("list", null);
+        // What a package installs or takes away may be a desktop entry: the
+        // cache from which GIO learns the programs of a file type is written
+        // again, where the session has the tool. amy's last line stays in the
+        // status line until the list is read.
+        if (status == 0) {
+            var update = [_:null]?[*:0]const u8{"update-desktop-database"};
+            var pid: c.pid_t = 0;
+            if (c.posix_spawnp(&pid, update[0], null, null, @ptrCast(&update), c.environ) == 0) _ = c.waitpid(pid, null, 0);
+            amy("list", null);
+        }
     } else if (status == 0 and asked == .list) {
         listed();
         amy("applications", null);
@@ -244,7 +252,7 @@ fn style() void {
         .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, muted },
         .{ c.ImGuiCol_FrameBg, panel },             .{ c.ImGuiCol_FrameBgHovered, raised },
         .{ c.ImGuiCol_FrameBgActive, raised },      .{ c.ImGuiCol_Button, panel },
-        .{ c.ImGuiCol_ButtonHovered, raised },      .{ c.ImGuiCol_ButtonActive, muted },
+        .{ c.ImGuiCol_ButtonHovered, muted },       .{ c.ImGuiCol_ButtonActive, accent },
         .{ c.ImGuiCol_CheckMark, accent },          .{ c.ImGuiCol_Separator, muted },
         .{ c.ImGuiCol_ScrollbarBg, background },    .{ c.ImGuiCol_ScrollbarGrab, muted },
         .{ c.ImGuiCol_ScrollbarGrabHovered, text }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
@@ -345,7 +353,7 @@ pub fn main() u8 {
     // A frame is drawn for an event, and ten a second while amy runs; a few
     // more follow each, since ImGui takes queued input and settles a layout
     // over frames.
-    const frames = 6;
+    const frames = 3;
     var settle: u32 = frames;
     while (true) {
         var event: c.SDL_Event = undefined;

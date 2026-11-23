@@ -12,8 +12,8 @@ REQUIRES HOST threads@0
 # would find. icewm-dolly.patch: programs and menu generators start by
 # posix_spawn, Dolly having no fork; commands are split into words in the
 # program, libc having no wordexp; icewmbg --fork says there is no daemon.
-FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
-USE /demos/desktop/Dollyfile-libxft bd4e0ba677b3fa942d68c7e13d3a0e2ff5c589dcbf6b0e5e817b85555b3fffbd
+FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
+USE /demos/desktop/Dollyfile-libxft a52c117ad5ab551141029901e76da7965dde091c4d6fbe017e9c698978954ac1
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp

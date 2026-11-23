@@ -1,13 +1,15 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
-// colours, Super+Enter opens Ghostty, whose shell takes the page's keys, and
+// colours, the pointer is the page's cursor in the shape X asks for, Super+Enter opens Ghostty, whose shell takes the page's keys, and
 // Super+P opens amy-gui, which lists the packages, filters them to those with a
-// window of their own, finds galculator and installs it. IceWM's menu then holds the application the package brought
+// window of their own, takes the browser's clipboard as its search (galculator)
+// and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
 // launcher starts it by a part of its name, the taskbar's buttons start
 // PCManFM and Mousepad, which the image holds, and amy-gui removes galculator
 // again. The shell of the page reads what Ghostty's shell wrote once the
 // server ends.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-browser.mjs
+import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
@@ -21,6 +23,8 @@ const terminal = [8, 50, 780, 560], terminalButton = [520, 11], packages = { x: 
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
+// The menu bar of the file manager's window, where IceWM puts it.
+const filesMenu = [968, 420, 330, 26];
 const x11Filter = [packages.x + 643, packages.y + 22];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
@@ -53,6 +57,13 @@ async function click(page, [x, y]) {
   await delay(120);
   await page.mouse.up();
 }
+// The pointer is the page's cursor, which no screenshot holds: the cursor the
+// browser draws over the display, once the pointer rests at a frame's pixel.
+async function cursorAt(page, [x, y]) {
+  await page.mouse.move(...await at(page, x, y));
+  await delay(700);
+  return page.evaluate(() => getComputedStyle(document.querySelector("#display")).cursor);
+}
 // X maps keys, not characters: a shifted character is Shift and its key.
 const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
 async function type(page, text) {
@@ -64,7 +75,9 @@ async function type(page, text) {
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
 
-for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
+// Firefox reads and writes its clipboard for a test under this preference.
+for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser,
+  launch: browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
   const started = performance.now();
   const { page, run, prompt } = await open({ prompt: null, policy: { rules: [] } });
@@ -77,6 +90,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await until(async () => await near(page, [0, 0, 400, 24], accent) > 200 && await near(page, [1140, 200, 90, 90], accent) > 1500 &&
     await near(page, [1000, 300, 240, 100], ground) > 20_000, 240, () => "no taskbar and wallpaper");
   const desktop = performance.now();
+  const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
 
   // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
@@ -84,6 +98,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Meta+Enter");
   await until(async () => await near(page, terminal, accent, 30) > 20, 240, () => "no Ghostty window");
   const ghostty = performance.now();
+  // (Keys typed in the window's first moments reach nobody.)
+  await delay(1000);
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
   const shell = async command => {
@@ -92,11 +108,18 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
   };
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-before");
+  cursors.terminal = await cursorAt(page, [400, 400]);
 
   // Super+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Meta+p");
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
+  // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam
+  // over the terminal's text and a text field: X's cursors as the page's.
+  cursors.list = await cursorAt(page, [packages.x + 400, packages.y + 300]);
+  cursors.field = await cursorAt(page, search);
+  console.log(`desktop ${browser}: the page's cursor: ${JSON.stringify(cursors)}`);
+  assert.deepEqual(cursors, { wallpaper: "default", taskbar: "default", terminal: "text", list: "default", field: "text" });
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // Its filter leaves the packages that bring a program with a window of its
   // own (amy applications names them): a search for "lib" finds libraries, and
@@ -116,12 +139,23 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(3000);
   await click(page, search);
   await delay(1500);
+  // The browser's clipboard is X's (x11-clipboard): the user's paste is the
+  // field's Ctrl+V, and the text it asks the selection for is the browser's.
+  await page.evaluate(() => navigator.clipboard.writeText("galculator"));
   await page.keyboard.press("Control+a");
-  await type(page, "galculator");
+  await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
   await click(page, press);
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
+  // And X's is the browser's: the field's text, selected and copied there.
+  await page.evaluate(() => navigator.clipboard.writeText("something else"));
+  await click(page, search);
+  await delay(500);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+c");
+  await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "galculator"), 20,
+    async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after a copy in amy-gui`);
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
   // The menu holds the application now: Super+Space, Applications, Utility, galculator.
@@ -148,10 +182,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await click(page, [192, 11]);
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-programs.png` });
+  assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");
   await click(page, terminalButton);
   await delay(1500);
-  await shell("ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\"' | grep -c . > /tmp/started; " +
-    "for pid in $(ps | awk '$4 == \"pcmanfm\" || $4 == \"mousepad\" { print $1 }'); do kill $pid; done");
+  // (The file manager's window is the desktop's process, which stays.)
+  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started; kill $(ps | awk '$4 == \"mousepad\" { print $1 }')");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await click(page, press);
@@ -168,5 +203,5 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
   await run("test \"$(cat /tmp/galculators)\" = 2");
-  await run("test \"$(cat /tmp/started)\" = 2");
+  await run("test \"$(cat /tmp/started)\" = 1");
 });

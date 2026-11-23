@@ -24,10 +24,7 @@ with Mousepad.
 
 Left:
 
-1. `ghostty-gtk`'s next rebuild (a `bigbuild` slot: 6 GB is not enough) takes
-   `ghostty-desktop`'s rows and installs `gtk-runtime` in place of its own schemas and
-   `fonts.conf` (the GTK apps agent's note: after a GTK 3 program, Ghostty's copy drops GTK
-   3's file chooser schema; in `desktop`, `gtk-runtime` is installed after it).
+1. (Done 2026-11-21 night: ghostty-gtk rebuilt, see the last section.)
 2. The clipboard (the GTK apps agent's finding): X's selections work between X programs, and
    Ctrl+V never reaches one, since the page takes it as the user's paste. Xsdl would own
    CLIPBOARD for the page's clipboard and hand the key on. Not started: first measure how
@@ -203,13 +200,83 @@ browser pinned to processors 4-7 and 12-15 while the machine's load was 11 to 15
   within a few milliseconds, a key in Ghostty 48 ms.
 - Starts, from the frames' times (Chromium): Ghostty's window by 1.1 s and its prompt by 2.3 s;
   Mousepad 0.8 s; PCManFM 0.7 s; amy-gui 0.23 s.
-- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty's cursor every 0.6 s
-  (`cursor-style-blink = false` is in its configuration and did not stop it: not
-  investigated) and GTK 3's text cursor every 0.4 s: each a whole frame through the page.
-- Not measured: a browser with a window (the canvas scaled, the compositor), where the
-  owner sat; no V8 trace was taken, the pointer being found by counting frames.
+- Frames nobody asked for: IceWM's clock redraws once a second, Ghostty every 0.6 s and GTK
+  3's text cursor every 0.4 s: each a whole frame through the page.
+- **Ghostty's 0.6 s frames are not a blinking cursor.** `cursor-style-blink = false` is read
+  (`termio/Termio.zig`: the terminal's blinking mode is off) and the cursor stays drawn. But
+  the renderer's cursor timer (`renderer/Thread.zig`, `cursorTimerCallback`) runs every 600 ms
+  whatever the mode, flips its flag and wakes the renderer, which updates and draws a frame;
+  the Dolly patch then redraws no row, since none changed, and still hands GTK the surface,
+  so the window is put to the server again: two frames each 0.6 s that show nothing new. The
+  fix is in `ghostty-dolly.patch` (do not present a frame whose rows all match, or do not arm
+  the timer while the mode is off): with ghostty-gtk's next rebuild, a `bigbuild`.
+- **In a window** (Chromium on a private Xvfb, drawn by the GPU, pinned to processors 5-7 and
+  13-15 while the 0.1.9 round ran, load 13 to 14), beside a headless run at the same moment:
+  sixty pointer moves 2 frames and 2; a key in Ghostty 43 ms and 61 ms; a key in Mousepad
+  29 and 16 ms; the menu 28 and 23 ms; a drag 40 and 39 frames a second; a screen of output
+  in Ghostty 60 and 60 ms. A window costs nothing the headless page does not; what moved
+  the numbers that night was the round's load on three processors. The clock stops at
+  Dolly's frame, not at the monitor: no capture of the screen was taken.
+- No V8 trace was taken, the pointer being found by counting frames.
 - Over the target: Firefox's key in Ghostty (51 ms; softpipe's frame) and its screen of
   output (66 ms).
+
+## The clipboard (2026-11-21, night)
+
+Measured first: the page already takes the user's paste (Ctrl+V, Shift+Insert) as a paste,
+writes its text to `clipboard@0`'s mailbox, and then sends the chord's keys to the program
+holding the input lease, when some program holds the clipboard (`host/input/input.mjs`,
+`deliverPaste`). Nothing held it in an X session, so the text was typed into the terminal's
+input instead and no key reached an X client. So no change to the page was needed: a
+holder was.
+
+- **`x11-clipboard` is an X client, not code in Xsdl.** It holds `clipboard@0` and owns
+  CLIPBOARD, as X's clipboard managers are clients: Xsdl stays free of Dolly and of
+  selections (owning one inside the server is what VNC servers carry some hundreds of lines
+  for). The paste's Ctrl+V reaches the focused program through Xsdl as a key; the program
+  asks the selection's owner, and the answer is the mailbox's text read then. A program's
+  copy: the client asks for its targets and its UTF-8 text, writes the text to the mailbox
+  (the page offers it to the browser inside the user's key press) and, where the copy was
+  text alone, takes the selection back, so the next paste is answered from the mailbox,
+  which a paste made in the browser has just filled. A copy that offers more than text
+  (PCManFM's files) keeps its selection; the client then looks at the mailbox five times a
+  second and takes the selection when the page has written a text it did not.
+- Proved in `desktop-browser.mjs`, Chromium and Firefox: the browser's clipboard pasted into
+  amy-gui's search field (SDL's X11 clipboard) with Ctrl+V, and the field's text copied with
+  Ctrl+C read back from `navigator.clipboard`.
+- Left: the page's Paste button (a touch device) sends the chord's `v` with a Control
+  modifier and no Control key, which an X client reads as a plain `v`; PRIMARY (the middle
+  button) is not joined; texts over 256 KiB (the mailbox's size) are not offered.
+
+## The GTK applications' branch (2026-11-21, night)
+
+- Merged up to `6f748c7dd` (Emacs in a GTK 3 window, `desktop-file-utils`, Mousepad and PCManFM
+  without their root warnings), built here: the filter for X11 applications lists nine,
+  `emacs-gtk` among them. The image installs `desktop-file-utils` and runs
+  `update-desktop-database` as the session starts; amy-gui runs it after an install or a
+  removal (amy runs nothing after one).
+- **Not merged: the branch's tip** (Poppler and Evince, the URW fonts, mtPaint). It changes
+  `gtk-build` (SVG and XPM for gdk-pixbuf), which repins `ghostty-gtk`, and ghostty-gtk does
+  not rebuild in a `build` slot: `desktop` could not be built here after it. It merges once a
+  round has rebuilt ghostty-gtk (a `bigbuild`); icewm, libxft, dmenu and the wallpaper then
+  rebuild on the new `gtk-build` too, a few minutes each.
+
+## Ghostty rebuilt (2026-11-21, 23:40)
+
+In a `bigbuild` slot (9 GB): 1110 s on three processors, peak 5998 MiB. One rebuild for three
+things:
+
+- **The cursor timer** (`ghostty-dolly.patch`, `renderer/Thread.zig`): the renderer is woken at
+  its 0.6 s tick only for a cursor that blinks. Six idle seconds with Ghostty focused were
+  about 26 frames before (the clock's 6 and two each 0.6 s, from the frames' times of the
+  evening's runs) and are 6 after, in Chromium and in Firefox: the clock's alone.
+- **`gtk-runtime`** in place of the package's own schemas and `fonts.conf`, and **its desktop
+  entry and icons** in the package: `ghostty-desktop` is gone.
+- **On the GTK applications branch's tip** (merged: Poppler and Evince, the URW fonts, mtPaint,
+  Geany, SVG and XPM in gdk-pixbuf): IceWM, libXft, dmenu and the wallpaper are rebuilt on its
+  `gtk-build`. The image installs Evince and `urw-base35-fonts` and is 190 MB.
+
+Tests on it, Chromium and Firefox: desktop, ghostty-gtk, x11, gtk-apps.
 
 ## xcompmgr removed (2026-11-22)
 
@@ -217,3 +284,102 @@ The package is gone from `demos/x11`: it left the image when the owner ruled sha
 test installed it and no recipe built with it (`demos/packages.test.mjs` failed the round's
 source suite on it). What was measured stays above: it composites on Xsdl through Composite,
 Damage and Render, unchanged, should a compositor be wanted again.
+
+## No pointer at all (2026-11-22, the owner: "I dont see a mouse at all now")
+
+`718110eae` took the server's sprite away and left Xsdl's `SDL_ShowCursor(SDL_DISABLE)`, which
+had hidden the page's cursor while the server drew its own: no pointer was drawn by anyone.
+No test saw it, a screenshot holding no cursor. Measured as the display element's computed
+CSS `cursor` with the pointer resting there, Chromium (Firefox the same after):
+
+| | before | after |
+| --- | --- | --- |
+| the wallpaper | none | default |
+| the taskbar | none | default |
+| Ghostty's text | none | text |
+| amy-gui's list | none | default |
+| amy-gui's search field | none | text |
+
+The line is gone, and `desktop-browser.mjs` asserts the five. A cursor Xsdl does not know by
+its glyph is the arrow; so is one a client made invisible on purpose (not told apart).
+
+## One build, standalone or through X (owner, 2026-11-23)
+
+The owner: "ideally they can run both 'standalone' and also through X, using
+the same 'base'": one build of a program that draws straight to the page
+(display@0, input@0) or is a window on the X server, chosen at start. Where the
+desktop's programs stand; no work on it here yet.
+
+- SDL programs: not yet at start. There are two libSDL2: the `sdl2` package has
+  Dolly's video driver alone, `sdl2-x11` upstream's X11 driver "in place of
+  Dolly's", on paths of its own. A program links one, so the choice is made
+  when it is built. SDL chooses among the drivers one library holds at start
+  (`SDL_VIDEODRIVER`): one libSDL2 with both drivers would give the choice the
+  owner asks for. What that needs: the X11 driver's libraries (x11-libs,
+  sockets@0) in every SDL program's link, and its XFixes mismatch stays out.
+- amy-gui: ImGui over SDL's renderer, linked with `sdl2-x11`: X only today. It
+  uses nothing of X itself, so with one libSDL2 of both drivers it runs both
+  ways unchanged.
+- Ghostty: two builds of one source: the framebuffer one (the `ghostty`
+  package, Dolly's terminal) and the GTK one (`ghostty-gtk`), an X client.
+- GTK applications (Mousepad, PCManFM, Evince, the others): X only; GTK has no
+  backend for Dolly's display.
+- Xsdl is the server: Dolly's driver alone, by its nature.
+
+This round's changes tie nothing further: the wait added to SDL's Dolly driver
+(SDL_WaitEvent sleeps in input@0's read) is in that driver alone and changes no
+program's choice; the X server's threads are the server's.
+
+## Reactivity (2026-11-22/23, the owner: "more reactive to hovering", "a select box on the desktop ... super snappy")
+
+Measured with `demos/desktop/test/desktop-latency.mjs` (the page's
+`data-frame-sequence` clock: from the event to the frame the page painted),
+headless, 1600x900, Chromium / Firefox; `build/rice-evidence/idle.mjs` for the
+processor time of the browser's processes over 30 idle seconds.
+
+The desktop is PCManFM's (`pcmanfm --desktop`): it draws the wallpaper and the
+box a drag selects with; a right press is IceWM's menu. `icewmbg` is gone.
+
+Xsdl's input, three variants of one tree:
+
+| | 8 ms poll (before) | adaptive poll (8 ms, 2 ms for a second after input) | input thread |
+|---|---|---|---|
+| pointer arriving on a taskbar button | 16-17 ms (Chromium) | 14 / 14 ms | 10 / 8 ms |
+| the menu, Super+Space | 16 ms | 15 / 16 ms | 12 / 12 ms |
+| a menu's next item | 15 ms | 15 / 13 ms | 12 / 11 ms |
+| a key in Mousepad | 29 ms | 15 / 15 ms | 14 / 18 ms |
+| a key in Ghostty | 32 ms | 33 / 36 ms | 44 / 30 ms |
+| pointer arriving on amy-gui's button | 29 ms | 17 / 26 ms | 24 / 17 ms (13 in another run) |
+| a selection box, a step every 12 ms | | 57 / 55 frames a second | 57 / 53 |
+| one more step of the box | 25 ms | 22 / 4 ms | 7 / 3 ms |
+| idle desktop, of one processor | | 3.3 / 7.5 % | 4.0 / 3.5 % |
+
+The thread is kept: 3-5 ms ahead on hover and menus, level elsewhere (Ghostty's
+and amy-gui's rows are within their noise), no polling. Xorg is built with
+`-Dinput_thread=true` for its input lock; Xsdl starts a thread of its own that
+sleeps in `SDL_WaitEvent` and queues under that lock, and a byte in a pipe
+wakes the server (Xorg's own input thread waits on descriptors, and SDL's
+window has none: it is not started). SDL's Dolly driver gained the wait
+(`WaitEventTimeout`: input@0's read with a timeout), which repinned the
+recipes over sdl2; x11-desktop and desktop declare threads@0 for the server.
+
+Findings:
+
+- input@0 and touch@0 have no wait in common: with a touch lease held (every
+  image of the sdl2 package) the wait is cut into sleeps of 50 ms, 4 ms for two
+  seconds after a finger, with the touch read between them. Smallest contract
+  that would end it: touch records through input@0's read, or one wait over
+  both leases.
+- After a pause, a second copy may follow the first after 4 ms, not 16: GTK
+  draws a menu in two parts 4-10 ms apart (the GTK agent's trace), and the
+  second waited a whole interval. By when the answer is whole (the last frame
+  of its burst), without / with, Chromium and Firefox: Mousepad's File menu
+  30 and 46 ms / 30 and 29; the pointer arriving on amy-gui's button 80 and
+  81 / 71 and 70; one more step of the select box 36 and 36 / 21 and 35; a key
+  in Ghostty 59 and 64 / 57 and 62; a window's drag 48 and 52 frames a second
+  either way. Kept. A first frame is not moved by it. The page paints a frame
+  at the first animation frame after it is published (`FramebufferPresenter`):
+  no frame of delay of its own, read from the code, not measured.
+- Early keys, the desktop's missing launchers and the idle frame a second:
+  `tasks/20261123-132255-desktop-early-keys`.
+- The file manager's taskbar button opens a window of the desktop's process.
