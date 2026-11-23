@@ -347,9 +347,52 @@ No change to GTK or to an application came out of this: nothing measured here is
 save. For the X server and the page (the desktop agent's): the input poll, the damage
 interval and the animation frame are each a wait of up to 8, 16 and 16 ms in every answer.
 
-Not done: Firefox; PCManFM's wheel (`/usr/bin` and `/bin` did not scroll); NetSurf's buttons and
-menu items; the desktop image itself, whose tree was being rebuilt (`IMAGE=desktop` measures
-it; Mousepad there, with the blink on: key 20 ms, wheel 36 ms, menu 32 ms).
+**Both browsers, and the desktop agent's X server (2026-11-23 and 24).** The probes fixed
+first: PCManFM opens a directory of 400 files (`/bin`'s 82 fit one screen), NetSurf's and
+Evince's targets are their buttons. First frame / settled, ms, the stand-in on this tree's X
+server (poll 8 ms, copy interval 16 ms), one run each:
+
+| | Chromium | Firefox |
+|---|---|---|
+| Mousepad, a key | 16 / 43 | 24 / 235 |
+| Mousepad, a wheel notch | 33 / 37 | 25 / 33 |
+| Mousepad, a menu by a press | 35 / 51 | 44 / 61 |
+| PCManFM, the pointer onto a button | 16 / 101 | 16 / 123 |
+| PCManFM, a wheel notch | 37 / 43 | 44 / 56 |
+| PCManFM, a menu by a press | 47 / 63 | 65 / 81 |
+| Evince, the pointer onto a button | 15 / 82 | 19 / 102 |
+| Evince, a wheel notch | 35 / 44 | 40 / 53 |
+| Evince, a menu by a press | 12 / 146 | 28 / 179 |
+| NetSurf, the pointer onto a button | 20 / 38 | 22 / 48 |
+| NetSurf, a wheel notch | 31 / 34 | 28 / 30 |
+| NetSurf, a menu by a press | 30 / 145 | 19 / 167 |
+
+The desktop agent's server (`feature/x11-rice` 4a8c8dbc6: input thread, a second copy 4 ms
+after the first), its `xsdl/sdl.c`, SDL driver and server recipe taken into the stand-in
+locally and discarded after: **no gain could be shown, because the machine was loaded** (load
+average 20 to 27 on 16 processors, other agents' builds). The two servers by turns, Chromium,
+first frame in ms, runs new/old/new/old:
+
+| | new | old | new | old |
+|---|---|---|---|---|
+| Mousepad, a key | 17 | 19 | 15 | 19 |
+| Mousepad, a wheel notch | 30 | 42 | 35 | 34 |
+| Mousepad, a menu by a press | 52 | 79 | 63 | 48 |
+| Mousepad, the pointer onto a menu's item | 23 | 15 | 27 | 21 |
+| PCManFM, the pointer onto a button | 27 | 17 | 24 | 18 |
+| PCManFM, a wheel notch | 85 | 81 | 82 | 62 |
+| PCManFM, a menu by a press | 84 | 53 | 112 | 54 |
+| PCManFM, the pointer onto a menu's item | 25 | 15 | 31 | 14 |
+
+A key is 2 to 4 ms sooner with the new server both times; the pointer's answers are 6 to 17 ms
+later with it both times, which is the opposite of what the desktop agent measured on its own
+build (hover 8 to 10 ms) and may be the load's effect on a server that now needs a second
+thread woken; menus and the wheel are within their own spread. To be measured again on a quiet
+machine before anything is concluded. The desktop image itself (`IMAGE=desktop`) gave nothing
+to compare: IceWM's clock draws a frame a second, and the tool's places are not those of
+IceWM's maximized window.
+
+Not done: PCManFM's and Emacs's menus laid out from traces; Ghostty.
 
 ## Done
 
