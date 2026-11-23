@@ -904,3 +904,52 @@ On the way:
   bin, which is a great deal of weight at moves of 10% to 20%: at a high price it made the days'
   tails far fatter than the stock's. Student's law with the history's own degrees of freedom
   took its place for the table; at the lower price the two agree.
+
+## Two measurements, no change of the model (2026-11-24)
+
+**Why the two-day expiry's smile reads too flat.** Strike by strike (`twoday.py capture-r-base
+0`: the chain of 2026-11-19, the model as it is, a mean of the last ten reports; volatility in
+percent, bid to ask):
+
+| strike over forward | market | model | the model's middle in the market's band | market spread, bp of the forward |
+|---|---|---|---|---|
+| 0.930 put | 42.8 to 47.8 | 40.8 to 43.1 | -0.12 | 3.4 |
+| 0.944 put | 39.5 to 41.0 | 38.8 to 40.6 | +0.13 | 1.4 |
+| 0.959 put | 36.4 to 37.9 | 36.5 to 38.0 | +0.61 | 2.3 |
+| 0.966 put | 35.2 to 36.3 | 35.3 to 36.7 | +0.70 | 2.3 |
+| 0.980 put | 33.4 to 36.1 | 32.6 to 33.8 | -0.06 | 7.7 |
+| 0.994 put | 29.8 to 30.7 | 30.0 to 31.1 | +0.84 | 3.2 |
+| 1.009 call | 27.2 to 29.7 | 27.9 to 28.9 | +0.47 | 8.3 |
+| 1.023 call | 26.6 to 27.6 | 26.6 to 27.6 | +0.54 | 2.3 |
+| 1.037 call | 26.0 to 27.1 | 26.0 to 27.2 | +0.53 | 1.1 |
+| 1.059 call | 27.6 to 32.2 | 25.5 to 27.7 | -0.11 | 1.7 |
+
+The model is on the market at seven of the ten strikes. The 25-delta put of a two-day option
+is at 0.98 of the forward, and that one quote is the expiry's odd one: three times as wide as
+its neighbours, and its middle 4.6 points over the next strike up where the strike after it is
+1 point further. A risk reversal read at 25 delta is read off that quote. The model's law is
+smooth across it, and the loss counts a miss in units of the quote's own width, so the widest
+quote of the expiry is the cheapest to miss (0.06 of its width under its bid). The other two
+misses are the farthest strike each side, as at every expiry. So: not a flatness of the
+model's two days, but one wide quote where the measure looks, and the far wings.
+
+**Why the hedge sits under Black's delta on three-week options.** Looked at in the served
+build on the live chain (AAPL at 342.95, quotes of 2026-11-20, the fit at iteration 520; the
+Hedge tab's own figures, `look/shots/006.png`):
+
+| contract (Dec 11, 14 days) | stock held | Black's delta | stock 1% lower, higher | Black's there |
+|---|---|---|---|---|
+| 360 call | +0.15 | +0.25 | +0.10, +0.21 | +0.20, +0.30 |
+| 385 call | +0.00 | +0.02 | +0.00, +0.02 | +0.01, +0.03 |
+| 320 put | -0.27 | -0.21 | -0.29, -0.25 | -0.24, -0.18 |
+
+The hedge is under Black's on calls and on puts alike, by 6 to 10 deltas at 25 delta, and it
+moves with the stock as Black's does (0.055 a percent for 0.05). That is what a hedge that
+makes the residual's deviation small holds where a fall of the stock comes with more
+volatility: the option gains from the volatility what the stock position need not cover. A
+count of it: the state's `lean` (-0.049 a usual day of 1.89%) is 2.6% more volatility for 1%
+less stock, about 0.8 points at 30%; a 14-day 25-delta option's price moves 0.27 for a point
+(Black's vega), so 0.21 for 1% of stock (3.43), which is 6 deltas. The put's 6 is that; the
+call's 10 is that and 4 more, which this count does not explain (a day's own lean to the left
+is not in it). Black's delta takes volatility as fixed when the stock moves; the model's law
+does not. Not a fault by this measurement; the screen does not say why, which it could.
