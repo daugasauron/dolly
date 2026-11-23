@@ -14,7 +14,7 @@ REQUIRES HOST touch@0
 # sdl2 package's audio@0 driver: libSDL2_mixer.a with its header, pkg-config
 # file and CMake package, for programs the cc package builds with SDL2.
 FROM /demos/cmake/Dollyfile-cmake-build ec172ae8a3b79bf8dcf9ea2b9c070699dcf05b337ea738e2b6657bb1d0fb7004
-INSTALL /demos/sdl2/Dollyfile-sdl2 ec3fcd31018c0b091b020c66f5f1bd2c897d226789a741095226ca8f9f727b21
+INSTALL /demos/sdl2/Dollyfile-sdl2 4efd54aa1185af8fd45aeb47763be7b61c99c81019eafb815ea7331b3783d13b
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2

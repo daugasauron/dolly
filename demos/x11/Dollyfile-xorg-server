@@ -6,6 +6,7 @@ REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
 
 # Xsdl, the X server on Dolly's display: X.Org's kdrive in an SDL window
 # (xsdl/), drawn by the sdl2 package into Dolly's display, from X.Org's release
@@ -15,7 +16,7 @@ REQUIRES HOST sockets@0
 FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
 USE /demos/tools/Dollyfile-meson e388b70e271dd313d88f9ef1de369f9dde67e1598f77f56bb15fb89eaebb447f
 USE /demos/tools/Dollyfile-pkgconf 7aa2fb7ca6d1e11fc4a062fa683ca4a6980bcc85f06fbedee1d11b3fe99f9011
-USE /demos/sdl2/Dollyfile-sdl2 ec3fcd31018c0b091b020c66f5f1bd2c897d226789a741095226ca8f9f727b21
+USE /demos/sdl2/Dollyfile-sdl2 4efd54aa1185af8fd45aeb47763be7b61c99c81019eafb815ea7331b3783d13b
 USE /demos/x11/Dollyfile-pixman 0c37cd3b60703ad1769540ef0e214f07e5a7dfb02b84753d559d80503542b7d5
 USE /demos/x11/Dollyfile-libxkbfile f4dcd0361c73c90faa8629f9cbd4c8662ceffef037af7365a5e07ae7a624e340
 USE /demos/x11/Dollyfile-libmd fa5da615a9b069419110fce533e22b89bb7521b311887e96650ece65540a8050
@@ -34,7 +35,7 @@ REQUIRES TOOL patch
 REQUIRES TOOL pkg-config
 
 SOURCE /dist/static/x11/xorg-server-21.1.25.tar.gz fdb5ec9b4ab7371745b182b68c7054ed72fc4d13e185fc369cfc45e0c3a174e7 /tmp/xorg/xorg-server.tar.gz
-SOURCE /dist/static/x11/xsdl.tar 4aaa433df05c56e49fb89de51188b000c03b8dd73d21f432ed209d0dbad1004a /tmp/xorg/xsdl.tar
+SOURCE /dist/static/x11/xsdl.tar 1f012dd1c05bca7444fbbf10d303db18b0f1f00a65c8bfe05fb355f5b83279b8 /tmp/xorg/xsdl.tar
 SLOP CWD /tmp/xorg gzip -dc xorg-server.tar.gz | tar -xf -
 SLOP tar -xf /tmp/xorg/xsdl.tar -C /
 SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.25 -i /tmp/xorg/xorg-server-xsdl.patch
@@ -45,16 +46,20 @@ SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.25 -i /tmp/xorg/xorg-server-dolly.p
 # would find: __stub_ names it so, as glibc does.
 # Its sockets are sockets@0's, which it asks for when it links: set after
 # setup, which would link its linker probe with them.
+# It has threads for its input: input@0's read is a call that waits, not a
+# descriptor the server could wait on with its clients', so Xsdl reads it in
+# a thread and queues events under Xorg's input lock (-Dinput_thread=true),
+# and the server sleeps until a client or an input event wakes it.
 SLOP meson setup /tmp/xorg/build/server /tmp/xorg/xorg-server-21.1.25 --prefix=/usr --libdir=lib \
-  --buildtype=release -Dc_args=-D__stub_epoll_create1 \
+  --buildtype=release '-Dc_args=-D__stub_epoll_create1 -pthread' \
   -Dxsdl=true -Dxorg=false -Dxephyr=false -Dxnest=false -Dxvfb=false -Dxwin=false -Dxquartz=false \
   -Dglamor=false -Dglx=false -Ddri1=false -Ddri2=false -Ddri3=false -Ddrm=false -Dudev=false \
   -Dudev_kms=false -Dhal=false -Dsystemd_logind=false -Dxdmcp=false -Dxdm-auth-1=false \
-  -Dsecure-rpc=false -Dipv6=false -Dinput_thread=false -Dmitshm=false -Dxselinux=false \
+  -Dsecure-rpc=false -Dipv6=false -Dinput_thread=true -Dmitshm=false -Dxselinux=false \
   -Dlinux_apm=false -Dlinux_acpi=false -Dpciaccess=false -Dint10=false -Dvgahw=false -Ddga=false \
   -Dxv=false -Dxvmc=false -Ddocs=false -Ddevel-docs=false -Dsha1=libmd -Dlibunwind=false \
   -Ddefault_font_path=built-ins -Dxkb_output_dir=/tmp
-SLOP meson configure -Dc_link_args=-ldolly-sockets /tmp/xorg/build/server
+SLOP meson configure '-Dc_link_args=-pthread -ldolly-sockets' /tmp/xorg/build/server
 SLOP meson compile -C /tmp/xorg/build/server && meson install --no-rebuild -C /tmp/xorg/build/server
 SLOP text-page /usr/share/man/man1/Xserver.1
 SLOP mkdir -p /usr/share/licenses/xorg-server

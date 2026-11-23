@@ -7,7 +7,10 @@
  * the window's surface, whatever its format, at most once a frame, and SDL's
  * scancodes are the evdev keycodes the default keymap expects. The pointer is
  * SDL's cursor, which the window's system draws and moves: the server draws
- * none into the screen, so a motion alone is no frame.
+ * none into the screen, so a motion alone is no frame. Input is read by a
+ * thread that sleeps in SDL's wait and queues events under the input lock, as
+ * Xorg's input thread does a device's: SDL's window has no descriptor the
+ * server could wait on with its clients'.
  *
  * Copyright © 2004 PillowElephantBadgerBankPond
  *
@@ -41,21 +44,19 @@
 #include <X11/cursorfont.h>
 #include <SDL.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <termios.h>
 #include <unistd.h>
 
 int dix_main(int argc, char *argv[], char *envp[]);
 
-/* How often an idle server looks for SDL events, and the least time between
- * two copies to the window, in milliseconds. */
-#define POLL_INTERVAL 8
+/* The least time between two copies to the window, in milliseconds. */
 #define FRAME_INTERVAL 16
 
 static SDL_Window *window;
 static SDL_Surface *screenSurface;
 static DamagePtr damage;
 static ScreenBlockHandlerProcPtr screenBlockHandler;
-static ScreenWakeupHandlerProcPtr screenWakeupHandler;
 static CloseScreenProcPtr screenCloseScreen;
 static CARD32 lastCopy;
 static KdKeyboardInfo *sdlKeyboard;
@@ -118,7 +119,7 @@ sdlCopyDamage(void)
 }
 
 /* Before the server waits: copy damage once its frame is due, and wake in
- * time for the next copy and to look for input. */
+ * time for the next copy. */
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
@@ -135,7 +136,6 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
         else
             AdjustWaitForDelay(timeout, FRAME_INTERVAL - since);
     }
-    AdjustWaitForDelay(timeout, POLL_INTERVAL);
 }
 
 /* SDL's scancodes are USB usages; X's keymap is evdev's, Linux key codes
@@ -197,23 +197,17 @@ sdlButtonBit(Uint8 button)
     }
 }
 
-/* After the server waited: SDL's events become the server's. */
-static void
-sdlWakeupHandler(ScreenPtr pScreen, int result)
+/* SDL's events become the server's, from the one given to the last SDL has.
+ * Of the motions read together the last is where the pointer is: the ones
+ * before it are told to nobody, unless a button or a key came between.
+ * False once SDL has no more to give. */
+static Bool
+sdlQueueEvents(SDL_Event event)
 {
-    SDL_Event event;
     Bool moved = FALSE;
     int x = 0, y = 0;
 
-    pScreen->WakeupHandler = screenWakeupHandler;
-    (*pScreen->WakeupHandler) (pScreen, result);
-    screenWakeupHandler = pScreen->WakeupHandler;
-    pScreen->WakeupHandler = sdlWakeupHandler;
-
-    /* Of the motions read at one waking the last is where the pointer is:
-     * the ones before it are told to nobody, unless a button or a key came
-     * between. */
-    while (SDL_PollEvent(&event)) {
+    do {
         if (event.type == SDL_MOUSEMOTION) {
             moved = TRUE;
             x = event.motion.x;
@@ -224,6 +218,8 @@ sdlWakeupHandler(ScreenPtr pScreen, int result)
             KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
         moved = FALSE;
         switch (event.type) {
+        case SDL_QUIT:
+            return FALSE;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (sdlPointer && sdlButtonBit(event.button.button))
@@ -244,9 +240,38 @@ sdlWakeupHandler(ScreenPtr pScreen, int result)
                                        event.type == SDL_KEYUP);
             break;
         }
-    }
+    } while (SDL_PollEvent(&event));
     if (moved && sdlPointer)
         KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+    return TRUE;
+}
+
+/* A byte in this pipe wakes the server to dispatch what the thread queued. */
+static int sdlWakePipe[2];
+
+static void *
+sdlInputThread(void *arg)
+{
+    SDL_Event event;
+    Bool more = TRUE;
+
+    while (more) {
+        if (!SDL_WaitEvent(&event))
+            break;
+        input_lock();
+        more = sdlQueueEvents(event);
+        input_unlock();
+        (void) !write(sdlWakePipe[1], "", 1);
+    }
+    return NULL;
+}
+
+static void
+sdlWoken(int fd, int ready, void *data)
+{
+    char bytes[64];
+
+    (void) !read(fd, bytes, sizeof bytes);
 }
 
 /* The damage goes before the damage layer, which closes first among those
@@ -279,8 +304,6 @@ sdlFinishInitScreen(ScreenPtr pScreen)
 {
     screenBlockHandler = pScreen->BlockHandler;
     pScreen->BlockHandler = sdlBlockHandler;
-    screenWakeupHandler = pScreen->WakeupHandler;
-    pScreen->WakeupHandler = sdlWakeupHandler;
     return TRUE;
 }
 
@@ -531,6 +554,20 @@ InitInput(int argc, char **argv)
     pi->driver = &sdlMouseDriver;
     KdAddPointer(pi);
     KdInitInput();
+    if (!sdlWakePipe[1]) {
+        pthread_t thread;
+
+        if (pipe(sdlWakePipe) < 0 || fcntl(sdlWakePipe[0], F_SETFL, O_NONBLOCK) < 0 ||
+            pthread_create(&thread, NULL, sdlInputThread, NULL) != 0)
+            FatalError("Xsdl: no input thread\n");
+    }
+    SetNotifyFd(sdlWakePipe[0], sdlWoken, X_NOTIFY_READ, NULL);
+}
+
+/* Xorg's own input thread, which waits on descriptors, is not started. */
+void
+ddxInputThreadInit(void)
+{
 }
 
 void
