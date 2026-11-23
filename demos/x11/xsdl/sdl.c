@@ -50,8 +50,10 @@
 
 int dix_main(int argc, char *argv[], char *envp[]);
 
-/* The least time between two copies to the window, in milliseconds. */
+/* The least time between two copies to the window, in milliseconds; and how
+ * soon the first copy after a pause may be followed by a second. */
 #define FRAME_INTERVAL 16
+#define SETTLE_INTERVAL 4
 
 static SDL_Window *window;
 static SDL_Surface *screenSurface;
@@ -59,6 +61,7 @@ static DamagePtr damage;
 static ScreenBlockHandlerProcPtr screenBlockHandler;
 static CloseScreenProcPtr screenCloseScreen;
 static CARD32 lastCopy;
+static Bool mayFollow;
 static KdKeyboardInfo *sdlKeyboard;
 static KdPointerInfo *sdlPointer;
 static unsigned long buttonState;
@@ -118,8 +121,12 @@ sdlCopyDamage(void)
     lastCopy = GetTimeInMillis();
 }
 
-/* Before the server waits: copy damage once its frame is due, and wake in
- * time for the next copy. */
+/* Before the server waits, when it has drawn all its clients asked so far:
+ * copy damage once its frame is due, and wake in time for the next copy. A
+ * frame is due FRAME_INTERVAL after the last. A toolkit often draws its
+ * answer to an event in two parts a few milliseconds apart (GTK's menus):
+ * after a pause the second part follows the first without that wait, so the
+ * page paints both in one frame of its own. */
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
@@ -131,10 +138,14 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
     if (damage && RegionNotEmpty(DamageRegion(damage))) {
         CARD32 since = GetTimeInMillis() - lastCopy;
 
-        if (since >= FRAME_INTERVAL)
+        if (since >= FRAME_INTERVAL) {
+            mayFollow = since >= 2 * FRAME_INTERVAL;
             sdlCopyDamage();
-        else
-            AdjustWaitForDelay(timeout, FRAME_INTERVAL - since);
+        } else if (mayFollow && since >= SETTLE_INTERVAL) {
+            mayFollow = FALSE;
+            sdlCopyDamage();
+        } else
+            AdjustWaitForDelay(timeout, (mayFollow ? SETTLE_INTERVAL : FRAME_INTERVAL) - since);
     }
 }
 

@@ -35,7 +35,7 @@ REQUIRES TOOL patch
 REQUIRES TOOL pkg-config
 
 SOURCE /dist/static/x11/xorg-server-21.1.25.tar.gz fdb5ec9b4ab7371745b182b68c7054ed72fc4d13e185fc369cfc45e0c3a174e7 /tmp/xorg/xorg-server.tar.gz
-SOURCE /dist/static/x11/xsdl.tar 1f012dd1c05bca7444fbbf10d303db18b0f1f00a65c8bfe05fb355f5b83279b8 /tmp/xorg/xsdl.tar
+SOURCE /dist/static/x11/xsdl.tar d6d3e2bf90b77726d3b959fa982aa5fd4cfe18f79102afa2d803ada1dc9c1876 /tmp/xorg/xsdl.tar
 SLOP CWD /tmp/xorg gzip -dc xorg-server.tar.gz | tar -xf -
 SLOP tar -xf /tmp/xorg/xsdl.tar -C /
 SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.25 -i /tmp/xorg/xorg-server-xsdl.patch

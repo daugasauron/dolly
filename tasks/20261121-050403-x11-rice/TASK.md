@@ -370,12 +370,16 @@ Findings:
   seconds after a finger, with the touch read between them. Smallest contract
   that would end it: touch records through input@0's read, or one wait over
   both leases.
-- A second copy 4 ms after the first one following a pause (so that the second
-  part of an answer does not wait 16 ms) measured no gain: the menu settled in
-  26 / 61 ms with it, 29 / 30 ms without. Removed. The page paints a frame at
-  the first animation frame after it is published (`FramebufferPresenter`,
-  which requests frames while a program has the display): no frame of delay of
-  its own, read from the code, not measured.
+- After a pause, a second copy may follow the first after 4 ms, not 16: GTK
+  draws a menu in two parts 4-10 ms apart (the GTK agent's trace), and the
+  second waited a whole interval. By when the answer is whole (the last frame
+  of its burst), without / with, Chromium and Firefox: Mousepad's File menu
+  30 and 46 ms / 30 and 29; the pointer arriving on amy-gui's button 80 and
+  81 / 71 and 70; one more step of the select box 36 and 36 / 21 and 35; a key
+  in Ghostty 59 and 64 / 57 and 62; a window's drag 48 and 52 frames a second
+  either way. Kept. A first frame is not moved by it. The page paints a frame
+  at the first animation frame after it is published (`FramebufferPresenter`):
+  no frame of delay of its own, read from the code, not measured.
 - Early keys, the desktop's missing launchers and the idle frame a second:
   `tasks/20261123-132255-desktop-early-keys`.
 - The file manager's taskbar button opens a window of the desktop's process.
