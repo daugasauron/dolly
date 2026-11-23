@@ -390,6 +390,8 @@ Findings:
   So the way from the page to an X client is under 3 ms now; the medians (12,
   12, 14, 14, 22, 36 ms) are those plus the wait for an animation frame.
   Ghostty's 32 ms are its own (it draws with softpipe).
-- Early keys, the desktop's missing launchers and the idle frame a second:
-  `tasks/20261123-132255-desktop-early-keys`.
+- Early keys and the desktop's launchers: `tasks/20261123-132255-desktop-early-keys`
+  (closed: the test's mistake; the launchers show).
+- Open: the idle desktop publishes a frame a second (30 in 30 s, no window
+  open), in every input variant; not traced.
 - The file manager's taskbar button opens a window of the desktop's process.
