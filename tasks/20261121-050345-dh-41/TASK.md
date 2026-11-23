@@ -850,3 +850,40 @@ document's own): each marked where it stands or in the new section 9. 13, 14 (Ex
 Shortfall's leftovers): removed or marked. 15 to 25 (not carried): the phase and the trader's
 verdict are at the top and decisions 35, 36; the rest in section 9. 26 (constants): named in
 the code; listed in section 9. Decisions 34 to 36 are new, with the owner's words.
+
+## Round 9 (the trader against the owner's expectations), and round 10's build (2026-11-23)
+
+Met by its count: expectations 1, 2, 5, 9 near the money, 12, 13, 18. Missed: 8 (curvature and
+wings at the longer expiries), 14, 15. Not shown: 6, 20.
+
+**Item 9, the typical path's volatility falling to 0.75 of its start: traced, mine.** With the
+start at the stock's usual day I had made that day (1.89%, 30% a year) the unit of a shock for
+every period. The quotes put the periods' days at 21% to 27% a year but for the first, so a day
+of the law was 0.85 of a unit, its mean size 0.68 where the state's rule expects 0.798, and the
+state sank each day by 0.084 x 0.12: to exp(-0.25) = 0.78 at rest. The unit is now each
+period's own day, taken at a report and held to the next (`measure_units`). Measured
+(`capture-units` against `capture-level`): the median of the 28 paths' volatility on the last
+day 0.93 for 0.86 (0.75 to 0.78 on the trader's and my screens); the loss a contract 0.114 for
+0.124, out of the money 0.203 for 0.220; far puts at 0.22 of their band for 0.16; 67% inside
+both. The 0.93 that is left: the law's days are skewed and fat-tailed, their mean size under a
+normal's 0.798; the history's own days are the same (Student's with 4.7 degrees of freedom).
+
+**Item 4, like for like.** The Stock tab's left plot has the stock's own days with the
+clustering taken out (each day over the volatility the rule gave it, times the usual day) as a
+broad grey curve under the periods' laws; the table has all fifteen years and those calmed days
+as grey rows; the white line says the model's answer to a fall and to a rise is the stock's own
+number, the same one, not another fit's.
+
+**Items 1, 2, 3: one cause or not** (`capture-entropy`, round 8, against the split's):
+- 3, a day's skew: the split's. -0.8 to 0.0 by period before, -0.7 to -1.8 after: `lean` at the
+  history's -0.05 gives half the slope the smile has, and the rest is in each day's shape.
+- 2, far wings: the far puts, partly the split's (their break-evens at 0.28 of the band before,
+  0.22 now); the far calls not (-0.06 before and after, and at the market's bid since round 3).
+- 1, the long smiles' curvature: not the split's. The 41-day 25-delta butterfly was 0.2 in
+  round 8's fit and is 0.2 now, against the market's 0.3; the whole move's excess kurtosis to
+  the 30- and 41-day expiries, a mean of twenty reports, 3.8 and 3.3 before, 4.5 and 3.8
+  after. One report's figure for it, which is what the screen shows, moves by 2.
+
+Items 6, 7 (and expectations 14, 15) are the spread's form: the charge is one number an expiry
+times a risk, the same on both sides of a contract; question 3 of
+`tasks/20261123-132255-dh-owner-questions` (on main) is that question.

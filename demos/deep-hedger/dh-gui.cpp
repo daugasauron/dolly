@@ -252,6 +252,8 @@ struct History {
   bool estimated = false;
   double keep = 0, swing = 0, lean = 0;  // the volatility state's numbers
   double level = 0, tails = 0;           // beside them: the usual day's deviation, the days' degrees of freedom
+  // The days with the clustering taken out: each over the volatility the state gave it, times the usual day's.
+  std::vector<double> calmed;
 } history;
 
 // Minus the logarithm of the likelihood of the days `moved` under the paths' own state equation,
@@ -311,6 +313,12 @@ static void estimate_state() {
   const double *at = points[std::min_element(values, values + n + 1) - values];
   history.keep = 1 / (1 + exp(-at[0])), history.swing = at[1], history.lean = at[2], history.level = exp(at[3]), history.tails = 2 + exp(at[4]);
   history.estimated = true;
+  double state = 0;
+  for (double move : moved) {
+    double e = move / (history.level * exp(state));
+    history.calmed.push_back(e * history.level);
+    state = std::clamp(history.keep * state + history.swing * (fabs(e) - 0.7978846) + history.lean * e, -3.0, 3.0);
+  }
 }
 
 static void load_history(const char *symbol) {
@@ -340,10 +348,7 @@ static std::string history_since() {
 
 // The moments of the last `count` daily returns of the history, as dh-fit counts the law's days:
 // mean, deviation, skewness, excess kurtosis, and how a day's size goes with the day before's.
-static bool past_days(size_t count, double moments[5]) {
-  if (history.closes.size() < count + 1) return false;
-  std::vector<double> moved;
-  for (size_t i = history.closes.size() - count; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1]));
+static void days_moments(const std::vector<double> &moved, double moments[5]) {
   double sums[4] = {}, sizes[4] = {};
   for (size_t i = 0; i < moved.size(); i++) {
     double power = 1;
@@ -355,6 +360,13 @@ static bool past_days(size_t count, double moments[5]) {
   moments[2] = (sums[2] - 3 * mean * sums[1] + 2 * mean * mean * mean) / (variance * moments[1]);
   moments[3] = (sums[3] - 4 * mean * sums[2] + 6 * mean * mean * sums[1] - 3 * mean * mean * mean * mean) / (variance * variance) - 3;
   moments[4] = (sizes[2] / pairs - size * size) / (sizes[3] / (2 * pairs) - size * size);
+}
+
+static bool past_days(size_t count, double moments[5]) {
+  if (history.closes.size() < count + 1) return false;
+  std::vector<double> moved;
+  for (size_t i = history.closes.size() - count; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1]));
+  days_moments(moved, moments);
   return true;
 }
 
@@ -994,8 +1006,9 @@ static void stock_tab() {
                "last fifteen years under the same rule, and the fit holds them. From the quotes come each period's distribution of a day and its level of volatility. Option quotes say little about the shape of one day: many shapes give the same prices. Of those, the fit takes the one nearest the bell "
                "curve it starts from, so the left plot is flatter on top than a stock's day and its fat tails come mostly from the volatility's bursts. The table is the last report's days by period. Skewness and excess kurtosis are of a day's return; a first period of two days has few days to "
                "show fat tails with. Volatility a year counts 252 business days a year, where the Chain's and the Smile's "
-               "Black volatility counts calendar days: over a weekend the two differ. The grey rows are the stock's own daily closes from the same service, its last one and two years counted as the model's days are; they "
-               "are there for the eye. A distribution fitted to option prices need not have the past's moments: options are priced "
+               "Black volatility counts calendar days: over a weekend the two differ. The grey rows are the stock's own daily closes from the same service, counted as the model's days are: its last one and two years, all "
+               "fifteen, and last its days with the clustering taken out (each day over the volatility the rule gave it), which is what the left plot's "
+               "grey curve shows and what a period's distribution there is to be set beside. They are there for the eye. A distribution fitted to option prices need not have the past's moments: options are priced "
                "for what may come and for the risk of it, so a steeper skew and fatter tails than history's are usual, and a volatility a year at this month's level, "
                "not the last year's. Clustering: how a day's size goes with the day before's, as a correlation. The last three columns are of the stock's whole move from today to the expiry (its "
                "logarithm): what a density drawn from the expiry's smile would have as volatility, skewness and excess kurtosis.", state.keep, after(-2), after(2)).c_str());
@@ -1004,21 +1017,34 @@ static void stock_tab() {
   for (size_t index = 0; index < state.scales.size() && index < 28; index++)
     if (!state.scales[index].empty()) last_scales.push_back(state.scales[index].back());
   std::sort(last_scales.begin(), last_scales.end());
-  ImGui::TextWrapped("From %s's own days since %s, not from the quotes: after a fall of two usual days' size, the next day's volatility is %+.0f%%; after such a rise, "
-                     "%+.0f%%; a burst of volatility is half gone in %.1f days. From the quotes: each period's distribution (left) and level. "
+  ImGui::TextWrapped("How the model's volatility answers a day is %s's own, not the quotes': the likeliest numbers for its %d days since %s, used as they are. So for the "
+                     "stock and for the model alike: after a fall of two usual days' size the next day's volatility is %+.0f%%; after such a rise, %+.0f%%; a burst of "
+                     "volatility is half gone in %.1f days. From the quotes: each period's distribution (left) and level. "
                      "The typical path's volatility on the last day: %.2f of the start's (the median of the 28 paths as they come).",
-                     history.symbol.c_str(), history_since().c_str(), after(-2), after(2), state.keep > 0 && state.keep < 1 ? log(0.5) / log(state.keep) : 0.0,
-                     last_scales.empty() ? 0.0f : last_scales[last_scales.size() / 2]);
+                     history.symbol.c_str(), (int)history.calmed.size(), history_since().c_str(), after(-2), after(2),
+                     state.keep > 0 && state.keep < 1 ? log(0.5) / log(state.keep) : 0.0, last_scales.empty() ? 0.0f : last_scales[last_scales.size() / 2]);
   ImGui::TextColored(ImColor(series_colours[0]), "periods, early dark to late light");
+  ImGui::SameLine(), ImGui::TextColored(ImColor(market_colour), "  broad grey: %s's own days, the clustering taken out", history.symbol.c_str());
   ImGui::SameLine(), ImGui::TextColored(ImColor(text_colour), "  28 paths as they come");
   ImGui::SameLine(), ImGui::TextColored(ImColor(series_colours[1]), "  the 10 lowest of the batch");
   ImGui::SameLine(), ImGui::TextColored(ImColor(series_colours[2]), "  the 10 highest (middle plot)");
   ImVec2 available = ImGui::GetContentRegionAvail();
-  ImVec2 size((available.x - 16) / 3, std::max(200.0f, available.y - 40 - 20 * (float)state.expiries.size()));
+  ImVec2 size((available.x - 16) / 3, std::max(200.0f, available.y - 40 - 20 * (float)(state.expiries.size() + (history.estimated ? 2 : 0))));
   double peak = 0;
   for (const Expiry &expiry : state.expiries)
     for (int k = 0; k < KERNELS; k++) peak = std::max(peak, expiry.law[k] * 2 / (state.nodes[k + 2] - state.nodes[k]));
   Plot density("one day's move at the starting volatility: how likely each size is", size, -0.08, 0.08, 0, peak * 1.05, {"move", percent}, {"density", plain});
+  // The stock's own days with the clustering taken out, on the kernels' grid: what a period's law is to be set beside.
+  if (history.estimated) {
+    std::vector<ImVec2> line;
+    for (int k = 0; k < KERNELS; k++) {
+      double lower = (state.nodes[k] + state.nodes[k + 1]) / 2, upper = (state.nodes[k + 1] + state.nodes[k + 2]) / 2;
+      if (fabs(state.nodes[k + 1]) > 0.08) continue;
+      size_t inside = std::count_if(history.calmed.begin(), history.calmed.end(), [&](double move) { return move >= lower && move < upper; });
+      line.push_back(density.at(state.nodes[k + 1], std::min(peak * 1.05, inside / (history.calmed.size() * (upper - lower)))));
+    }
+    density.draw->AddPolyline(line.data(), (int)line.size(), IM_COL32(150, 150, 150, 150), 5.0f);
+  }
   for (size_t e = 0; e < state.expiries.size(); e++) {
     std::vector<ImVec2> line;
     for (int k = 0; k < KERNELS; k++)
@@ -1078,16 +1104,20 @@ static void stock_tab() {
       ImGui::TableNextColumn(), ImGui::Text("%.1f", expiry.whole[2]);
     }
     // The stock's own days, for the eye: the last year's and the last two years'.
-    for (size_t count : {(size_t)250, (size_t)500}) {
+    for (size_t count : {(size_t)250, (size_t)500, history.closes.size() - 1, (size_t)0}) {
       double moments[5];
-      if (!past_days(count, moments)) continue;
+      if (!history.estimated && count == 0) continue;
+      if (count == 0) days_moments(history.calmed, moments);
+      else if (!past_days(count, moments)) continue;
       char since[32];
-      time_t first = history.days[history.days.size() - count] * 86400;
+      time_t first = history.days[history.days.size() - std::max(count, (size_t)1)] * 86400;
       strftime(since, sizeof since, "%b %d %Y", gmtime(&first));
       ImGui::TableNextRow();
       ImGui::PushStyleColor(ImGuiCol_Text, market_colour);
-      ImGui::TableNextColumn(), ImGui::Text("%s itself, since %s", history.symbol.c_str(), since);
-      ImGui::TableNextColumn(), ImGui::Text("%d days", (int)count);
+      ImGui::TableNextColumn();
+      if (count) ImGui::Text("%s itself, since %s", history.symbol.c_str(), since);
+      else ImGui::Text("its days, clustering out");
+      ImGui::TableNextColumn(), ImGui::Text("%d days", (int)(count ? count : history.calmed.size()));
       ImGui::TableNextColumn(), ImGui::Text("%.2f", moments[0] * 1e4);
       ImGui::TableNextColumn(), ImGui::Text("%.2f%%", moments[1] * 100);
       ImGui::TableNextColumn(), ImGui::Text("%.1f%%", moments[1] * sqrt(252.0) * 100);

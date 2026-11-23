@@ -889,8 +889,8 @@ struct Model(Movable):
             var u = GRID_STRETCH * (2 * Float64(j) / Float64(NODES - 1) - 1)
             self.grid[j] = Float32(GRID_SCALE * (exp(u) - exp(-u)) / 2)
         # The law starts normal in every interval, at the stock's own usual day: no quote and no
-        # implied volatility is in the start. That deviation is also the unit in which the state
-        # measures a shock, as in the history the state's numbers were read off.
+        # implied volatility is in the start. That deviation is the first unit in which the
+        # state measures a shock (measure_units).
         self.logits = List[Float32](length=self.intervals * KERNELS, fill=0)
         self.unit = List[Float32](length=self.intervals, fill=chain.state[3])
         for interval in range(self.intervals):
@@ -947,6 +947,21 @@ struct Model(Movable):
         self.logx = List[Float32](length=paths * (self.days + 1), fill=0)
         self.draw = List[Float32](length=paths * self.days * DRAW, fill=0)
         self.residual = List[Float32](length=paths * self.books, fill=0)
+
+    def measure_units(mut self):
+        """Each interval's unit is its own law's deviation: a shock is measured in the days of
+        its period, as a day of the history was in the days of its time. It is taken at a
+        report and held to the next, like the closures' numbers; left at the start's, a law
+        whose days are smaller than the stock's usual one reads every day as a quiet one and
+        the state sinks (measured: to 0.78 of its start over 41 days)."""
+        for interval in range(self.intervals):
+            var variance = Float64(0)
+            for k in range(KERNELS):
+                var a = Float64(self.grid[k])
+                var peak = Float64(self.grid[k + 1])
+                var b = Float64(self.grid[k + 2])
+                variance += Float64(self.weights[interval * KERNELS + k]) * (a * a + peak * peak + b * b + a * peak + peak * b + a * b) / 6
+            self.unit[interval] = Float32(sqrt(variance))
 
     def law(mut self) -> List[Float32]:
         """Each interval's density at the nodes and its cumulative mass there;
@@ -1705,6 +1720,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
             report_hedges(model, chain, path)
             training.hedger.report(0, model.phi)
             training.generator.report(1, model.logits)
+            model.measure_units()
             print("DH end", iteration, flush=True)
             window_loss = 0
 

@@ -277,10 +277,11 @@ not from the quotes (the owner's decision, THEORY.md, decision 34), and the
 law starts at the stock's usual day and not at an implied volatility. On this
 chain (`build/dh-ui-evidence/capture-level`, 1,300 iterations): the history's
 numbers are a memory of 0.959 a day, 0.084 and -0.050, a usual day of 1.89%;
-the loss a contract is 0.124 for 0.105, out of the money 0.220 for 0.188; 67%
+the loss a contract is 0.114 for 0.105, out of the money 0.203 for 0.188
+(`capture-units`: a shock measured in its own period's days); 67%
 of the model's bids and asks inside, as before; the next day's volatility
 +22% after a fall of two usual days and 0% after a rise; a day's skewness
--0.7 to -2.1 by period. Every number of this section above this paragraph was
+-0.7 to -1.8 by period. Every number of this section above this paragraph was
 measured with the state fitted to the quotes. A pick is by its definition a
 contract whose break-even
 lies outside the market's band, so the picks are these misses; of 28 that

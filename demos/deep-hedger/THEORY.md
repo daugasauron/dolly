@@ -119,8 +119,14 @@ is the path's volatility state, made of the path's own past shocks:
 
     log s_{t+1} = keep * log s_t + swing * (|e_t| - 0.798) + lean * e_t,    s_0 = 1
 
-with `e_t` the shock in units of the stock's usual day and 0.798 the mean size
-of a normal one. Three numbers: `keep`, the share of the state that lasts a
+with `e_t` the shock in units of its own period's day (the deviation of that
+interval's law, taken at each report and held to the next) and 0.798 the mean
+size of a normal one. A day of the history was measured the same way, in the
+days of its time. With one unit for every period, the stock's usual day, a law
+whose days are smaller reads each as a quiet day and the state sinks: measured,
+the typical path's volatility ended at 0.78 of its start, and at 0.93 with the
+period's own unit (what is left is the law's days being less normal than
+0.798 takes them to be). Three numbers: `keep`, the share of the state that lasts a
 day; `swing`, what a large day adds to the next day's volatility; `lean`, what
 a fall adds that a rise takes away.
 
@@ -132,7 +138,7 @@ stock's own daily closes of the last fifteen years under the same equation,
 the days being Student's with a deviation `level * s_t`: `keep`, `swing`,
 `lean`, and beside them the usual day's deviation `level` and the days'
 degrees of freedom. The fit to the quotes holds the three and takes `level`
-as its unit and as the deviation every interval's law starts at. No return of
+as the deviation every interval's law starts at. No return of
 the history is in the fit to the quotes (decisions 1, 25), and no quote is in
 the three numbers. Until that day they were fitted to the quotes with the
 weights, and the fit had shown what the owner then said: started at a memory
@@ -142,15 +148,15 @@ Measured on AAPL (about 3,750 days, 2011 to 2026-11-20; the chain of 2026-11-19;
 1,300 iterations; task dh-41): the history gives `keep` 0.959 (a burst half
 gone in 17 days), `swing` 0.084, `lean` -0.050, a usual day of 1.89% (30.0% a
 year), 4.7 degrees of freedom on the days to 2026-11-19. The quotes had put them at 0.941, 0.129 and
--0.099. Held at the history's, the loss a contract is 0.124 for 0.105 (out of
-the money 0.220 for 0.188), the share of bids and asks inside 67% both times,
+-0.099. Held at the history's, the loss a contract is 0.114 for 0.105 (out of
+the money 0.203 for 0.188), the share of bids and asks inside 67% both times,
 the smile to 25 delta the same to a few tenths of a point but for a risk
 reversal half a point lower at the 7- and 9-day expiries. What moves: the
 next day's volatility after a fall of two usual days is +22% for +42%, after
 such a rise 0% for -4%; the skew the smile needs, which `lean` no longer
-supplies, is in a day's law (a day's skewness -0.7 to -2.1 by period for
--0.8 to 0.0, its excess kurtosis 2.2 to 8.6 for 1.5 to 3.3); and the far puts
-sit lower in the market's band (their break-evens at 0.16 of it for 0.28).
+supplies, is in a day's law (a day's skewness -0.7 to -1.8 by period for
+-0.8 to 0.0, its excess kurtosis 2.3 to 7.3 for 1.5 to 3.3); and the far puts
+sit lower in the market's band (their break-evens at 0.22 of it for 0.28).
 
 This document's own in it, not the owner's: the equation's form, an
 exponential memory (the owner on 07-25 wanted "more \"pure\" parameters
@@ -167,7 +173,8 @@ no implied volatility is in the model (decision 4), and a fit starts away from
 the market ("I am very suspicious of how \"good\" the starting point is",
 braut, 08-11). Until 2026-11-22 it started at each expiry's own at-the-money
 implied volatility. Measured: the first report's loss is 2.49 a contract for
-1.36, and the fit ends at the same place (0.124 for 0.121).
+1.36, and the fit ends at the same place (0.124 for 0.121, both with the
+usual day as the one unit).
 
 A smile's skew and its fat tails over weeks can come from days
 that cluster and lean, where a law of independent days can only make them out
