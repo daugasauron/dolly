@@ -67,9 +67,10 @@ export async function observe(root) {
   fs.writeFileSync(`${root}/require/main/package.json`, JSON.stringify({ main: "lib/entry" }));
   fs.writeFileSync(`${root}/require/main/lib/entry.js`, "module.exports = 'main';");
   fs.writeFileSync(`${root}/require/main/index.js`, "module.exports = 'index';");
+  fs.writeFileSync(`${root}/require/main/lib/up.js`, "module.exports = require('..');");
   const require = createRequire(`${root}/require/entry.cjs`);
   cases.require = [require("./helper"), require("condition-order"), require("condition-order/default-first"),
-    require("./main"), require(`${root}/require/main`)];
+    require("./main"), require(`${root}/require/main`), require("./main/lib/up")];
   // Unicode-set expressions as Pi's TUI builds them: properties, set subtraction, emoji strings.
   cases.unicodeSets = await Promise.all([["^\\p{Mark}$", "\u0301"], ["^[\\p{Spacing_Mark}--[\\u1734]]$", "\u0903"],
     ["^[\\p{Spacing_Mark}--[\\u1734]]$", "\u1734"], ["^\\p{Default_Ignorable_Code_Point}+$", "\u200b\u2060"],

@@ -2810,7 +2810,8 @@ function createJanisRequire(filename = "/usr/lib/janis/index.js") {
     const value = String(specifier);
     const name = value.replace(/^node:/, "");
     if (janisBuiltinModuleNames.includes(name)) return value.startsWith("node:") ? value : name;
-    if (!value.startsWith("/") && !value.startsWith("./") && !value.startsWith("../"))
+    // "." and ".." are the directory and its parent, as "./" and "../" are.
+    if (!value.startsWith("/") && !value.startsWith("./") && !value.startsWith("../") && value !== "." && value !== "..")
       return janisResolveModule(value, filename, true);
     const candidate = value.startsWith("/") ? normalizePath(value) : resolvePath(base, value);
     const resolved = [candidate, `${candidate}.js`, `${candidate}.cjs`, `${candidate}.json`].find(isFile) ??
