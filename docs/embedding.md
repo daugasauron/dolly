@@ -10,14 +10,14 @@ with your tools and skills, as a static site.
 | Package | What it holds |
 | --- | --- |
 | `@daugasauron/dolly` | The runtime: `boot()`, the kernel, the process runtime, its image builder, and the host modules that are its own machinery (`runtime`, `http`, `threads`, `dso`, `stack`, `nena`, `snapshot`, `packages`) |
-| `@daugasauron/dolly-host-NAME` | One device host module each: `display` (Ghostty's terminal and programs' frames), `input`, `gpu`, `audio`, `microphone`, `touch`, `download` (as `dolly-host-save`: npm takes no new name with the word), `upload`, `html`, `clipboard` (what a program copies, and the user's paste), `sockets`, `pty`, `console` ([a terminal into the session](#a-terminal-into-the-session)) |
+| `@daugasauron/dolly-host-NAME` | One device host module each: `display` (Ghostty's terminal and programs' frames), `input`, `gpu`, `audio`, `microphone`, `touch`, `download` (as `dolly-host-save`: npm takes no new name with the word), `upload`, `html`, `clipboard` (what a program copies, and the user's paste), `sockets`, `pty`, `console` ([a terminal into the session](#a-terminal-into-the-session)), `timezone` (the browser's time zone, by name, as `TZ`) |
 | `@daugasauron/dolly-image-NAME` | An image's directory for `boot()`: `default` (a shell, its text tools, the terminal, `amy`, `nena`, `ps`), `pi-minimal` (the Pi coding agent with JavaScript, a shell, POSIX tools, curl, ripgrep and fd, on `display`, `input`, `download` and `html` alone: the README's "Pi with npm"), `python-data` (`default` with Python 3.14, pip, the C compiler, NumPy, pandas, Matplotlib and seaborn). Its README gives the install line and the `FROM` row of a recipe built on it. Its `amy-index.txt` lists the packages the image holds, so `amy list` and `amy info` describe them |
 | `@daugasauron/dolly-package-NAME`, `@daugasauron/dolly-build` | Packages for an image of your own, and the command that builds it ([Dolly from npm](npm.md)) |
 
 ```sh
 npm install @daugasauron/dolly @daugasauron/dolly-image-default \
   @daugasauron/dolly-host-display @daugasauron/dolly-host-input @daugasauron/dolly-host-save \
-  @daugasauron/dolly-host-upload @daugasauron/dolly-host-html
+  @daugasauron/dolly-host-upload @daugasauron/dolly-host-html @daugasauron/dolly-host-timezone
 ```
 
 Each host module and image depends on the runtime alone, at its own version, and

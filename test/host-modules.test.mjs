@@ -23,7 +23,7 @@ test("every image declares its complete host set itself", async () => {
   // fetch; default installs packages with amy, which has nena enable what a
   // package needs beyond these (curl's http@0).
   const core = {
-    default: [...terminal, "download@0", "snapshot@0", "upload@0", "packages@0", "nena@0"],
+    default: [...terminal, "download@0", "snapshot@0", "upload@0", "packages@0", "nena@0", "timezone@0"],
     system: [...terminal, "snapshot@0", "threads@0"],
     "system-build": ["runtime@0"], "zig-build": ["runtime@0"],
     "ghostty-build": terminal,
