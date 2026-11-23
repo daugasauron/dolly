@@ -30,6 +30,10 @@ enum {
 
 static int janis_interrupted;
 
+// quickjs-wasm.c: the functions under the WebAssembly namespace.
+int dolly_wasm_install(JSContext *context, JSValueConst dolly);
+void dolly_wasm_release(JSContext *context);
+
 static void print_exception(JSContext *context);
 
 static int quickjs_interrupt_handler(JSRuntime *runtime, void *opaque) {
@@ -1533,7 +1537,8 @@ static int install_dolly_backend(JSContext *context) {
   JS_SetPropertyStr(context, dolly, "stderr",
                     JS_NewCFunctionMagic(context, js_dolly_write, "stderr", 1,
                                          JS_CFUNC_generic_magic, 1));
-  if (JS_SetPropertyStr(context, global, "Dolly", dolly) < 0) {
+  if (dolly_wasm_install(context, dolly) < 0 ||
+      JS_SetPropertyStr(context, global, "Dolly", dolly) < 0) {
     JS_FreeValue(context, global);
     return -1;
   }
@@ -1963,6 +1968,7 @@ int dolly_quickjs_embed(int argc, char **argv, const char *default_module,
                         strcmp(name, "-") == 0 ? "[stdin]" : name, module_mode);
   if (janis_interrupted) status = 128 + SIGINT;
   if (cleanup_janis(context) != 0 && status == 0) status = 1;
+  dolly_wasm_release(context);
   JS_FreeContext(context);
   JS_FreeRuntime(runtime);
   free(owned_source);

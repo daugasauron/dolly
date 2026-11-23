@@ -2740,6 +2740,8 @@ function janisResolveModule(specifier, baseName, forRequire = false) {
   specifier = String(specifier);
   if (specifier.startsWith("#"))
     return janisPackageImport(specifier, baseName, forRequire);
+  // import() of a file URL, as a program does with a path it resolved itself.
+  if (specifier.startsWith("file:")) return fileURLToPath(specifier);
   if (specifier.startsWith("node:") ||
       janisBuiltinModuleNames.includes(specifier)) {
     return `node:${specifier.replace(/^node:/, "")}`;

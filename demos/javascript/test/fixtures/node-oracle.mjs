@@ -300,7 +300,65 @@ export async function observe(root) {
       .map(([value, unit]) => new Intl.RelativeTimeFormat("en", { style, numeric }).format(value, unit)))),
     (12345.678).toLocaleString("en-US"), String(new Intl.Locale("en-US")),
   ];
+
+  cases.webAssembly = await webAssembly();
   return JSON.parse(JSON.stringify(cases));
+}
+
+// wat2wasm of:
+// (module
+//   (import "host" "add" (func $add (param i32 i32) (result i32)))
+//   (import "host" "fail" (func $fail))
+//   (memory (export "memory") 1 3)
+//   (table (export "table") 2 funcref)
+//   (elem (i32.const 0) $double)
+//   (global (export "counter") (mut i32) (i32.const 7))
+//   (global (export "fixed") i64 (i64.const 9007199254740993))
+//   (func $double (export "double") (param f64) (result f64) local.get 0 f64.const 2 f64.mul)
+//   (func (export "sum") (param i32 i32) (result i32) local.get 0 local.get 1 call $add)
+//   (func (export "wide") (param i64) (result i64) local.get 0 i64.const 1 i64.add)
+//   (func (export "single") (param f32) (result f32) local.get 0)
+//   (func (export "pair") (result i32 i64) i32.const 1 i64.const 2)
+//   (func (export "trap") unreachable)
+//   (func (export "raise") call $fail)
+//   (func (export "grow") (param i32) (result i32) local.get 0 memory.grow)
+//   (func (export "fill") (param i32 i32 i32) local.get 0 local.get 1 local.get 2 memory.fill)
+//   (func (export "extend") (param i32) (result i32) local.get 0 i32.extend8_s)
+//   (func (export "count") (result i32) global.get 0)
+//   (data (i32.const 16) "dolly"))
+const wasmModule = Buffer.from("AGFzbQEAAAABLQlgAn9/AX9gAABgAXwBfGABfgF+YAF9AX1gAAJ/fmABfwF/YAN/f38AYAABfwIYAgRob3N0A2FkZAAABGhvc3QEZmFpbAABAwwLAgADBAUBAQYHBggEBAFwAAIFBAEBAQMGEgJ/AUEHC34AQoGAgICAgIAQCwd4DwZtZW1vcnkCAAV0YWJsZQEAB2NvdW50ZXIDAAVmaXhlZAMBBmRvdWJsZQACA3N1bQADBHdpZGUABAZzaW5nbGUABQRwYWlyAAYEdHJhcAAHBXJhaXNlAAgEZ3JvdwAJBGZpbGwACgZleHRlbmQACwVjb3VudAAMCQcBAEEACwECClQLDgAgAEQAAAAAAAAAQKILCAAgACABEAALBwAgAEIBfAsEACAACwYAQQFCAgsDAAALBAAQAQsGACAAQAALCwAgACABIAL8CwALBQAgAMALBAAjAAsLCwEAQRALBWRvbGx5", "base64");
+
+async function webAssembly() {
+  const thrown = new Error("from the host"), calls = [];
+  const imports = { host: { add(a, b) { calls.push([a, b]); return a + b; }, fail() { throw thrown; } } };
+  const module = new WebAssembly.Module(wasmModule);
+  const { exports } = new WebAssembly.Instance(module, imports);
+  const { memory, table, counter, fixed } = exports;
+  const first = memory.buffer, text = String.fromCharCode(...new Uint8Array(first, 16, 5));
+  exports.fill(32, 65, 3);
+  const filled = [...new Uint8Array(memory.buffer, 31, 5)], sameBuffer = memory.buffer === first;
+  const grownInWasm = exports.grow(1), afterWasm = memory.buffer;
+  const grownInJs = memory.grow(1), afterJs = memory.buffer;
+  counter.value = 9;
+  const asynchronous = await WebAssembly.instantiate(wasmModule, imports);
+  return {
+    validate: [WebAssembly.validate(wasmModule), WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 9]))],
+    shape: [WebAssembly.Module.imports(module), WebAssembly.Module.exports(module), Object.isFrozen(exports),
+      memory instanceof WebAssembly.Memory, table instanceof WebAssembly.Table, counter instanceof WebAssembly.Global,
+      module instanceof WebAssembly.Module, typeof exports.sum, exports.sum.length, String(WebAssembly)],
+    calls: [exports.sum(2, 3), exports.sum(), exports.sum(2 ** 32 + 5, "7"), calls, String(exports.wide(2n ** 40n)), exports.single(0.1),
+      exports.double(1.5), exports.pair().map(String), exports.extend(255), await outcome(() => exports.wide(1))],
+    failures: [await outcome(() => new WebAssembly.Module(new Uint8Array([0, 1, 2]))), await outcome(() => new WebAssembly.Instance(module, {})),
+      await outcome(() => new WebAssembly.Instance(module, { host: { add() {} } })), await outcome(() => exports.trap()),
+      await outcome(() => exports.raise()), (() => { try { exports.raise(); } catch (error) { return error === thrown; } })(),
+      exports.sum(1, 1), await outcome(() => WebAssembly.compile(new Uint8Array(3)))],
+    memory: [text, filled, sameBuffer, grownInWasm, first.byteLength, afterWasm.byteLength, grownInJs, afterWasm.byteLength, afterJs.byteLength,
+      new Uint8Array(afterJs, 32, 3).join(), exports.grow(1), await outcome(() => memory.grow(1)), memory.buffer === afterJs],
+    table: [table.length, table.get(0)(4), table.get(1), await outcome(() => table.get(2))],
+    globals: [exports.count(), counter.value, String(fixed.value), await outcome(() => { fixed.value = 1n; })],
+    asynchronous: [asynchronous.module instanceof WebAssembly.Module, asynchronous.instance.exports.sum(4, 5),
+      (await WebAssembly.instantiate(await WebAssembly.compile(wasmModule), imports)).exports.double(2)],
+  };
 }
 
 if (process.argv[1]?.endsWith("node-oracle.mjs")) {
