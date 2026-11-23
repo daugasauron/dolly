@@ -92,14 +92,15 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const desktop = performance.now();
   const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
+  // PCManFM's desktop shows ~/Desktop's launchers: the first one's icon is a white sheet.
+  assert.ok(await near(page, [40, 60, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
 
   // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
   await page.mouse.move(...await at(page, 800, 700));
   await page.keyboard.press("Meta+Enter");
-  await until(async () => await near(page, terminal, accent, 30) > 20, 240, () => "no Ghostty window");
+  // (Its greeting's words, right of the desktop's launchers, which hold the accent too.)
+  await until(async () => await near(page, [95, 110, 400, 100], text, 30) > 50, 240, () => "no Ghostty window");
   const ghostty = performance.now();
-  // (Keys typed in the window's first moments reach nobody.)
-  await delay(1000);
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
   const shell = async command => {

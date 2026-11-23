@@ -380,6 +380,126 @@ Findings:
   either way. Kept. A first frame is not moved by it. The page paints a frame
   at the first animation frame after it is published (`FramebufferPresenter`):
   no frame of delay of its own, read from the code, not measured.
-- Early keys, the desktop's missing launchers and the idle frame a second:
-  `tasks/20261123-132255-desktop-early-keys`.
+- The input's way (the GTK agent's trace of the 8 ms poll build had about
+  20 ms between the page's event and Mousepad starting to work). The least of
+  nine samples waited least for the page's animation frame and holds the
+  input's way to the program, its work, the server's copy and the page's
+  paint together; Chromium, the build of 4a8c8dbc6: the pointer arriving on a
+  taskbar button 4 ms, IceWM's next menu item 3 ms, a key in Mousepad 10 ms,
+  Mousepad's File menu 11 ms, amy-gui's button 11 ms, a key in Ghostty 32 ms.
+  So the way from the page to an X client is under 3 ms now; the medians (12,
+  12, 14, 14, 22, 36 ms) are those plus the wait for an animation frame.
+  Ghostty's 32 ms are its own (it draws with softpipe).
+- Early keys and the desktop's launchers: `tasks/20261123-132255-desktop-early-keys`
+  (closed: the test's mistake; the launchers show).
+- The idle desktop's frame a second: IceWM's clock (below, fixed).
 - The file manager's taskbar button opens a window of the desktop's process.
+
+## Ghostty's cost a key (2026-11-24)
+
+The GTK agent's trace: a character costs 2-5 frames, 5-9 at screen size; the
+cost doubles with the window; a thread starts at every key. Where the frame
+goes: the renderer shades only the rows that changed, but then reads the whole
+target back (`glReadPixels`), hands GTK a new texture of the whole window, GTK
+paints all of it with cairo and puts the whole image to the X server, through
+a socket of 64 KiB a direction (sockets@0): a window of 3 MB is some fifty
+writes, each a call into the kernel and a wake of the reader.
+
+Baseline, the build of 494956b2a, 20 keys 0.3 s apart in a shell, by V8's
+sampling of every thread (`build/rice-evidence/trace-keys.mjs`; a thread's time
+in the one function it waits in is left out), Chromium, load 15-19:
+3.6 frames a key; at work a key: the kernel's Worker 37 ms (calls 3.9 ms,
+their answers 5.3 ms, the display's paint 5.6 ms), Ghostty's busiest thread
+22 ms, the X server 9.7 ms, another of Ghostty's 7.8 ms.
+
+With the rows that changed alone read back and named to GTK as the texture's
+update region (load 24): 1.3 frames a key; the kernel's Worker 24.6 ms, the X
+server 3.4 ms, Ghostty's busiest thread 26.8 ms (its own work, not the put). The
+whole window had gone through the socket in pieces and the server copied each
+as a frame. By the latency script, a key is whole on the page at 48 ms where it
+was at 64 (Chromium), 49 for 65 (Firefox); the first frame is no earlier (48
+for 36): it used to be a piece of the window, now it is the answer.
+The build that keeps function names failed: wasm-opt cannot read the DWARF 5
+some linked objects carry. Not pursued.
+
+The socket's buffer (sockets@0 holds 64 KiB a direction, two buffers a
+connection allocated as it connects: at most 8 MiB for the kernel's 64
+connections; 1 MiB a direction would be 128 MiB). Tried at 1 MiB with the
+runtime alone rebuilt, maximized windows, an Enter that scrolls, two runs each
+interleaved by build, load 23-27:
+
+| | 64 KiB | 1 MiB |
+|---|---|---|
+| Ghostty, numbered lines scrolling: frames a key | 4.3, 4.6 | 3.5, 3.5 |
+| its busiest thread, at work a key | 152, 152 ms | 146, 154 ms |
+| the second | 52, 58 ms | 49, 50 ms |
+| Mousepad, Enter in a document: frames a key | 1.4, 1.3 | 1.4, 1.3 |
+| its busiest thread | 17.9, 16.1 ms | 16.9, 17.0 ms |
+
+About a frame a key fewer where a whole window is put, nothing else: not
+worth 16 times the memory. No kernel change. (GTK 3 repaints what changed, so
+Mousepad's key is no whole-window put; none was found for a GTK 3 program.)
+
+The scroll (a maximized window, `seq 1 300`, then an Enter that scrolls it).
+With function names (a build linked without `-s` and `-g`, wasm-opt run by
+hand with `-g`: the name section stays and there is no DWARF for it to choke
+on): the renderer's thread is at work 147 ms a key, all of it softpipe shading
+fragments in its interpreter (`fetch_src_file_channel`, `exec_vector_unary`,
+`util_format_r8g8b8a8_srgb_pack_rgba_float`, `tgsi_exec_machine_run`,
+`shade_quads`); a scroll changes every row, so every pixel was shaded, the
+clear among them: softpipe has no scissored clear, Mesa draws one as a quad.
+Mesa is a release build, without wasm SIMD (not changed: it would repin Mesa
+and all that GTK builds on it).
+
+Now the rows a frame shows are compared with the frame last exported, whose
+pixels are kept, wherever a row stands: a scroll moves the kept rows in one
+copy and shades the rows that came in, the cursor's and the two at the edges
+(their pixels reach into the padding); a frame that differs everywhere is
+drawn without a scissor. Runs of 20 keys, load 20-27:
+
+| | before | after |
+|---|---|---|
+| scroll of numbers: the renderer's thread a key | 147, 152, 152 ms | 39, 42, 37 ms |
+| the kernel's Worker | 59, 52, 58 ms | 62, 61, 56 ms |
+| frames a key | 4.5, 4.3, 4.6 | 4.8, 4.8, 4.5 |
+| a key in a small window: Ghostty's busiest thread | 27 ms | 25, 21 ms |
+
+(The build before could not be alternated with the one after: the catalog
+keeps one snapshot of a package, and the names build had replaced it.) A
+scroll of dense text (`ls -la`) costs the renderer 60-63 ms after; not
+measured before. By the latency script, Chromium: a key whole on the page at
+32 ms (64 at first, 48 with the bands alone); a screen of output whole at
+164 ms (197, 232). The kernel's Worker is the busiest thread of a scroll now:
+the window still goes to the server whole.
+
+The socket's buffer again, on the scroll as it is now (a whole window put a
+key), 64 KiB and 1 MiB alternated twice with the runtime alone rebuilt, load
+14-22: frames a key 4.2, 4.3 against 3.5, 3.5; the kernel's Worker at work a
+key 45.3, 47.4 ms against 39.8, 44.2; the renderer 30.4, 32.5 against 30.2,
+31.2. So a larger buffer saves under a frame a key and about a tenth of the
+kernel's time on a whole-window put, and nothing elsewhere. Not taken: at
+1 MiB a direction the kernel's bound for 64 connections is 128 MiB where it is
+8, and a buffer grown on demand would still be most of that for an X server
+and its clients. A put of 5.6 MB is six writes at 1 MiB and ninety at 64 KiB,
+yet the frames fall by one: the count of writes is not what the frames follow.
+What would act on it is not sending the window: a shared image between a
+client and the server (MIT-SHM, which Dolly's server is built without).
+
+## The idle frame a second (2026-11-24)
+
+IceWM's clock, though it shows no seconds: it ticks every second and copied
+its picture to its window at every tick, whether its text had changed or not
+(`YClock::picture` answered a tick with "show", whatever `draw` did, and
+`draw` began from "drawn"). Found by removal in a running session: without
+x11-clipboard and without PCManFM's desktop the frame stays; IceWM restarted
+with `TaskBarShowClock=0` gives 0 frames in 10 s; another `TimeFormat`
+changes nothing; the X server alone draws none. No preference stops it short
+of hiding the clock, so `icewm-dolly.patch` has the clock shown when its text
+changes (two lines in `src/aclock.cc`).
+
+Idle desktop, 30 s, the processor time of the browser's processes
+(`build/rice-evidence/idle.mjs`): Chromium 30 frames and 6.2, 6.1 % of one
+processor (load 27-30), now 1 and 0 frames and 5.1, 5.4 % (load 16-17);
+Firefox 30 frames and 9.9 %, now 0 and 8.1 %. The frames are gone; most of
+the idle time is not theirs (not traced further: x11-clipboard looks at the
+page's clipboard every 200 ms, and the page itself).

@@ -12,7 +12,7 @@ home directory.
 - `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
 - `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
 - `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
-- `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; it needs an X server.
+- `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; a window of the X server `DISPLAY` names, or the page itself without one.
 - `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours that a cairo program draws.
 - `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
 

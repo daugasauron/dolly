@@ -1,18 +1,22 @@
 DOLLY 8
 PACKAGE amy-gui
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
 REQUIRES HOST sockets@0
 
 # amy-gui, a window over the amy command, in Zig and Dear ImGui
 # (amy-gui/amy-gui.zig): it lists, installs and removes packages by running
 # amy and starts the applications a package brought, from their desktop
-# entries. For a session that has amy and an X server. Zig calls ImGui
+# entries. For a session that has amy: a window of the X server DISPLAY
+# names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
 # through cimgui, upstream's C binding at the tag of the imgui package's
 # version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
 # by c++ over the sdl2-x11 package, and zig build links the program on them.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-USE /demos/sdl2/Dollyfile-sdl2-x11 acea3f8ddec233449143fc75e780a657dbd4b0395bcadb53fcbe11af65941c19
-USE /demos/zig/Dollyfile-zig-llvm 85b6efe9b780e51c81f1fdd3411c5e5fd1947783dbbd093b654516857c6d7e4f
+FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
+USE /demos/sdl2/Dollyfile-sdl2-x11 7e438e85d09a5cd1a207ae90abd34a3720f1a4006feb272445bb5d0e2ba3b2ed
+USE /demos/zig/Dollyfile-zig-llvm f3629ce2c84a41427a65caad88636216ed8a8d7c7190b4b7f95b47f2b184dfcf
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
@@ -26,7 +30,7 @@ REQUIRES TOOL zig
 
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig e463a7278e1f6ab3a660f3f77ea818d2564b0a953a034e958aff3501651dd324 /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 5df858b01fc8bdd96456d605d9c4b931d5fabc54adc5d5faf6e8399d89ed9c0e /tmp/amy-gui/amy-gui.zig
 SOURCE /dist/static/desktop/amy-gui/amy-gui.h ef6efd74b939b77f63230f49cef895d2087b170d374b6aeec56f4fbc52c0d388 /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 4ac2f49226d5bf11276e4e75f7efacda5409fb84d999818df89fbb139e041b63 /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig
@@ -129,7 +133,7 @@ FILE /usr/share/icons/hicolor/32x32/apps/amy-gui.xpm
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
 FILE /usr/share/man/cat1/amy-gui.1
-    amy-gui: a window over the amy command, for an X server.
+    amy-gui: a window over the amy command, on an X server or the page.
     
       amy-gui        list the site's packages; search them; install or
                      remove one; open the applications of an installed one

@@ -32,7 +32,9 @@ const arm = (page, quiet = 250) => page.evaluate(quiet => {
 const answered = page => page.evaluate(() => answered);
 // An answer drawn in parts is whole with the last frame that follows another within 40 ms.
 const whole = times => times.reduce((end, time, index) => index && time - times[index - 1] > 40 ? end : time, times[0]);
-const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms, whole at ${value.whole ?? whole(value.times)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)` +
+// The least of the five waited least for the page's animation frame: what the input's way to the
+// program, its work, the server's copy and the page's paint take together.
+const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms${value.least === undefined ? "" : ` (least ${value.least.toFixed(0)})`}, whole at ${value.whole ?? whole(value.times)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)` +
   (process.env.FRAMES && value.frames > 5 ? ` at ${value.times.join(" ")}` : "");
 // A program's start is over when no frame has come for a second.
 const starting = 1000;
@@ -51,12 +53,12 @@ async function click(page, x, y, quiet) {
   return answered(page);
 }
 const frameSequence = page => page.evaluate(() => Number(document.documentElement.dataset.frameSequence ?? 0));
-// The median of five.
+// The median of nine.
 async function median(measure) {
   const values = [];
-  for (let run = 0; run < 5; run++) { values.push(await measure()); await delay(500); }
-  const answers = values.filter(Boolean), middle = answers.sort((a, b) => a.first - b.first)[2];
-  return middle ? { ...middle, whole: answers.map(answer => whole(answer.times)).sort((a, b) => a - b)[2] } : null;
+  for (let run = 0; run < 9; run++) { values.push(await measure()); await delay(500); }
+  const answers = values.filter(Boolean), middle = answers.sort((a, b) => a.first - b.first)[4];
+  return middle ? { ...middle, least: answers[0].first, whole: answers.map(answer => whole(answer.times)).sort((a, b) => a - b)[4] } : null;
 }
 
 // DOLLY_WINDOW=1 measures Chromium in a window of its own on DISPLAY, drawn by the GPU.
