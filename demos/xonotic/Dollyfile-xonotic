@@ -8,20 +8,20 @@ REQUIRES HOST audio@0
 REQUIRES HOST gpu@0
 REQUIRES HOST touch@0
 
-INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
-INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
-INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-COPY /demos/xonotic/Dollyfile-xonotic-build b4ebc6b569aaef1156d9dd25661382c9b8c89ab2ddfd410806e92fb4d2e93ce2 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders b1418f9d2311e38068c95e0393e84ef7844d3b0d4378bd4bf0ad4827601292b7
-COPY /demos/xonotic/Dollyfile-xonotic-build b4ebc6b569aaef1156d9dd25661382c9b8c89ab2ddfd410806e92fb4d2e93ce2 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
-COPY /demos/sdl2/Dollyfile-sdl2 4efd54aa1185af8fd45aeb47763be7b61c99c81019eafb815ea7331b3783d13b /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+COPY /demos/xonotic/Dollyfile-xonotic-build b58c8a2a7d31088d17b9d149c983ff2a9e7fc4b8e70ebb4f22be03bb1640b85c /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 699444db82af5cc37c2764291cf44c779606dde7b30a81b337154ffbf9eb8fe3
+COPY /demos/xonotic/Dollyfile-xonotic-build b58c8a2a7d31088d17b9d149c983ff2a9e7fc4b8e70ebb4f22be03bb1640b85c /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+COPY /demos/sdl2/Dollyfile-sdl2 c001832f779b9af66390da79b27b59d526df8416e09a37f885a6f9f39cbf81e1 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 # Licences of the libraries linked into the client.
-COPY /demos/tools/Dollyfile-libjpeg-turbo 537d4ec44d628942007432cc593d2dbe7e2afcbef65d0d4f94b4dd6dc06eb694 /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
-COPY /demos/tools/Dollyfile-freetype 0a09133179a4a88a258e34af41b7e89c650fdba41a7c12e0c8d3d1c125f9a026 /usr/share/licenses/freetype /usr/share/licenses/freetype
-COPY /demos/tools/Dollyfile-brotli 0ca72e263c99afcd0a564f1ab0e79a1e334bb067a871561c42eb106e78053199 /usr/share/licenses/brotli /usr/share/licenses/brotli
-COPY /demos/tools/Dollyfile-libpng 1819c51ce77b670220ddd0297212c2ce3c7575fda5712173cc65642656f194ac /usr/share/licenses/libpng /usr/share/licenses/libpng
-COPY /demos/xonotic/Dollyfile-libogg 1bd1956fb24b5121b7247dd2d3db7496d22187d1b8ec41492f86a3fe0537af0a /usr/share/licenses/libogg /usr/share/licenses/libogg
-COPY /demos/xonotic/Dollyfile-libvorbis 1db7af23dd6b43fe3d3d931f6cc1b81d316ff428715d88a26905694116747013 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+COPY /demos/tools/Dollyfile-libjpeg-turbo 94fbf22a3d058119f403c77b933f5ead2527ea4702617268e47f4372eed25dd0 /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
+COPY /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046 /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/tools/Dollyfile-brotli 6820a9dae7934504e25c53bd804cdfb77c16020fa8b2440b627c78ff0f466630 /usr/share/licenses/brotli /usr/share/licenses/brotli
+COPY /demos/tools/Dollyfile-libpng 8bb23fc3f7a12c4a071d274a87e75fa9215e659bf01255aecbec26cafee33151 /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/xonotic/Dollyfile-libogg 34fff0619fabf26e364763a07fa79bbab0d0c6bbe02dac8a50a77b80c6cf5b76 /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /demos/xonotic/Dollyfile-libvorbis fe4ea1e18dc1c2a766a371f18ae132c9aa2b6e7737d5b278192e0e707243a857 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
 # Dolly's notices for this image: the IJG sentence, the fonts' terms and the
 # Bitstream Vera glyph sheet (the release carries no notice for it).
 FILE /usr/share/licenses/xonotic/NOTICE

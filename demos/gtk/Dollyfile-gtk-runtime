@@ -19,10 +19,10 @@ REQUIRES HOST threads@0
 # terminal's, whatever fonts a package adds.
 # A program with schemas of its own keeps them compiled in a directory of its
 # own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
-FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
-USE /demos/gtk/Dollyfile-gtk3 2fe80cebfefc51c3402fb3fc70c28bbb11f6b208bd166696a99983dc3ca1951c
-INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy baca23aaa4ae9928b5c8218b729b719d7ad8816bb6e45fa466e63a65f6c1017d
-INSTALL /demos/gtk/Dollyfile-shared-mime-info a3718421f3450ef98a0318fee545fd96dbe7a749327f28960c6df18df15caedd
+FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
+USE /demos/gtk/Dollyfile-gtk3 9e4410fa4d7ecdad61214ec411d2fba70334c27b49504a82783f1fe05d9a7b26
+INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 534611bcca9307ced03fd252d32840b569e82aa1b7deb30a4032a8e7c5133919
+INSTALL /demos/gtk/Dollyfile-shared-mime-info 141ef925b6c001366dacb1c613f33a21c39f06b3628e9920db82d1bc6624042e
 REQUIRES TOOL cp
 REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL mkdir
