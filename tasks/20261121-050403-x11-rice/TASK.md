@@ -472,3 +472,16 @@ measured before. By the latency script, Chromium: a key whole on the page at
 32 ms (64 at first, 48 with the bands alone); a screen of output whole at
 164 ms (197, 232). The kernel's Worker is the busiest thread of a scroll now:
 the window still goes to the server whole.
+
+The socket's buffer again, on the scroll as it is now (a whole window put a
+key), 64 KiB and 1 MiB alternated twice with the runtime alone rebuilt, load
+14-22: frames a key 4.2, 4.3 against 3.5, 3.5; the kernel's Worker at work a
+key 45.3, 47.4 ms against 39.8, 44.2; the renderer 30.4, 32.5 against 30.2,
+31.2. So a larger buffer saves under a frame a key and about a tenth of the
+kernel's time on a whole-window put, and nothing elsewhere. Not taken: at
+1 MiB a direction the kernel's bound for 64 connections is 128 MiB where it is
+8, and a buffer grown on demand would still be most of that for an X server
+and its clients. A put of 5.6 MB is six writes at 1 MiB and ninety at 64 KiB,
+yet the frames fall by one: the count of writes is not what the frames follow.
+What would act on it is not sending the window: a shared image between a
+client and the server (MIT-SHM, which Dolly's server is built without).
