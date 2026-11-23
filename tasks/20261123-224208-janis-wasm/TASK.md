@@ -1,6 +1,6 @@
 # A WebAssembly object in Janis, so Chromium's Rollup runs
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: javascript,chromium,0.1.9
 
@@ -125,3 +125,9 @@ Beside it, in Janis: `import()` of a `file:` URL (Rollup loads its configuration
 `bench/`: the three harnesses and the parser's inputs; `hook.cjs`: the trace of Rollup's
 WebAssembly calls under Node; `bin/repl.mjs`, `r.sh`, `push.sh`: a session that builds the
 runner as the recipe does and runs commands.
+
+## Closed (2026-11-24)
+
+`c3fc9c734` (Janis and its test) and `5255c4375` (the upstream row), on `feature/janis-wasm`:
+`npm run test:demos -- javascript` passed in Chromium and Firefox with the Lit bundle equal to
+Node's.
