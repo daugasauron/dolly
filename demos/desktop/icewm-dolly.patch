@@ -202,3 +202,27 @@
  #else
  #include <wordexp.h>
  #endif
+--- a/src/aclock.cc
++++ b/src/aclock.cc
+@@ -272,8 +272,9 @@
+         fill(G);
+     }
+ 
++    // (Shown again only if the tick drew something.)
+     return clockTicked
+-         ? clockTicked = false, draw(G), true
++         ? clockTicked = false, draw(G) || create
+          : create;
+ }
+ 
+@@ -296,7 +297,9 @@
+ #endif
+         strftime(str, TimeSize, strTimeFmt(*t), t);
+ 
+-    bool drawn = true;
++    // Nothing new to show unless the text changed: a clock of minutes is
++    // not copied to its window every second.
++    bool drawn = false;
+     if (toolTipVisible() || strcmp(str, lastTime)) {
+         memcpy(lastTime, str, TimeSize);
+         drawn = prettyClock

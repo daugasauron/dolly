@@ -392,8 +392,7 @@ Findings:
   Ghostty's 32 ms are its own (it draws with softpipe).
 - Early keys and the desktop's launchers: `tasks/20261123-132255-desktop-early-keys`
   (closed: the test's mistake; the launchers show).
-- Open: the idle desktop publishes a frame a second (30 in 30 s, no window
-  open), in every input variant; not traced.
+- The idle desktop's frame a second: IceWM's clock (below, fixed).
 - The file manager's taskbar button opens a window of the desktop's process.
 
 ## Ghostty's cost a key (2026-11-24)
@@ -485,3 +484,22 @@ and its clients. A put of 5.6 MB is six writes at 1 MiB and ninety at 64 KiB,
 yet the frames fall by one: the count of writes is not what the frames follow.
 What would act on it is not sending the window: a shared image between a
 client and the server (MIT-SHM, which Dolly's server is built without).
+
+## The idle frame a second (2026-11-24)
+
+IceWM's clock, though it shows no seconds: it ticks every second and copied
+its picture to its window at every tick, whether its text had changed or not
+(`YClock::picture` answered a tick with "show", whatever `draw` did, and
+`draw` began from "drawn"). Found by removal in a running session: without
+x11-clipboard and without PCManFM's desktop the frame stays; IceWM restarted
+with `TaskBarShowClock=0` gives 0 frames in 10 s; another `TimeFormat`
+changes nothing; the X server alone draws none. No preference stops it short
+of hiding the clock, so `icewm-dolly.patch` has the clock shown when its text
+changes (two lines in `src/aclock.cc`).
+
+Idle desktop, 30 s, the processor time of the browser's processes
+(`build/rice-evidence/idle.mjs`): Chromium 30 frames and 6.2, 6.1 % of one
+processor (load 27-30), now 1 and 0 frames and 5.1, 5.4 % (load 16-17);
+Firefox 30 frames and 9.9 %, now 0 and 8.1 %. The frames are gone; most of
+the idle time is not theirs (not traced further: x11-clipboard looks at the
+page's clipboard every 200 ms, and the page itself).

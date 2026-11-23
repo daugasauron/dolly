@@ -11,7 +11,9 @@ REQUIRES HOST threads@0
 # libjpeg-turbo and libXpm. A Makefile states what upstream's CMake project
 # would find. icewm-dolly.patch: programs and menu generators start by
 # posix_spawn, Dolly having no fork; commands are split into words in the
-# program, libc having no wordexp; icewmbg --fork says there is no daemon.
+# program, libc having no wordexp; icewmbg --fork says there is no daemon;
+# the clock is copied to its window when its text changes, not every second
+# (each copy is a frame of the display, sent whole to the page).
 FROM /demos/gtk/Dollyfile-gtk-build 43f2f65ee53df46540c53928f283334c1405fa54dc1a01c28b905e5209df7bd4
 USE /demos/desktop/Dollyfile-libxft a52c117ad5ab551141029901e76da7965dde091c4d6fbe017e9c698978954ac1
 REQUIRES TOOL ar
@@ -27,7 +29,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
-SOURCE /dist/static/desktop/icewm-dolly.patch a6a5122ca219688e6148472adf51889197c6fd2bfd7b0e7d95dadaf3efafad72 /tmp/icewm-dolly.patch
+SOURCE /dist/static/desktop/icewm-dolly.patch c71e34915672eaa48d6a690f76ea6898b1c1ce7233b77a51cdb4d448cabbf44c /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
 SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
 
