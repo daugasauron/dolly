@@ -7,10 +7,10 @@ REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 
 # The shell, its tools and the terminal, and fingers in front of them.
-INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
-INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
-INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-INSTALL /demos/fingers/Dollyfile-fingers-build fd849a09b2870be693296907be2ffce0b8d0b933929dece5f40728bd9781636c
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+INSTALL /demos/fingers/Dollyfile-fingers-build 58d7f5d8835c436a5f1c652cc40c6b8e62862161eef73a73a3f3fa9d89d61b63
 FILE /etc/dolly/init.slop
     /usr/bin/fingers
     printf '\nDolly: fingers has ended; this is the recovery Slop shell.\n'

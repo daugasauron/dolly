@@ -16,19 +16,19 @@ REQUIRES HOST nena@0
 # windows, and three of X's own clients in theirs: a clock, eyes that follow
 # the pointer and a terminal with a shell, where imgui-x11 starts Dear ImGui's
 # example in a window of its own.
-INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
-INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
-INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-INSTALL /demos/x11/Dollyfile-xorg-server ca76c9f08faf714486bc0bd3e2698994e2c2517a1bf38f1534dea67e07a17853
-INSTALL /demos/x11/Dollyfile-twm 7ea5cb5c41affb48cb5f5ca1d687ab1868bf6932947aff0280d677dc53cd3a36
-INSTALL /demos/x11/Dollyfile-xclock da0e550932c3244c1bb399e0070864a414c00a70a3f3da124c13ccdc2c5c6b1b
-INSTALL /demos/x11/Dollyfile-xeyes 0fd0b492b262cec9e08bcc99216617b47e997cc8a556abedbb18783e8125aa5d
-INSTALL /demos/x11/Dollyfile-xterm 4aef5844b975dc6f9e102c0f6a35b97601bfbeb8cb0b98d839f20ebb7cd3d271
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+INSTALL /demos/x11/Dollyfile-xorg-server 43ca811ca7b50e743307a453d2f5f4e85faa94eaadc886ed12e1464983769493
+INSTALL /demos/x11/Dollyfile-twm 3e688335e83cbccc8832007a77d03fd47aa2f477ba08720175cba6f819a90311
+INSTALL /demos/x11/Dollyfile-xclock 928821790e0bffc43c75a9f070203c5fd02af447f132c0fab0dfb6776fa7e21e
+INSTALL /demos/x11/Dollyfile-xeyes 2343f8a4a2913f87c8aaba5f339068ba406f001a12f180d30009e4972317d95f
+INSTALL /demos/x11/Dollyfile-xterm 76ea87cda2bfd2ccdfc8a9026df470fd540496c772bafb699d3d6f6dba054ed2
 # amy installs packages into the session (tmux, nvim and the rest); nena
 # enables the host modules they need.
-INSTALL /Dollyfile-amy d0c49ecf50672877adbf6514e3f163a02f62d4a31ad3848c84149b2576e859dc
-INSTALL /Dollyfile-nena 67a37d644a04e3eddd12fe2e5d335dcf473b1b549337f0a9ce2f445f00b91ad8
-INSTALL /demos/sdl2/Dollyfile-imgui-x11 1c917456e184b8cc4bdafbc4a471c2a72112e7cd002d5b679ebc7862300b6006
+INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
+INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
+INSTALL /demos/sdl2/Dollyfile-imgui-x11 38084bbb3c921116b1be3a927717b4ca54a55215c5b03c7d7e77396f31263e33
 
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in the terminal); its clients end with it, and

@@ -13,7 +13,7 @@ REQUIRES HOST upload@0
 
 FROM /Dollyfile-system dd4a66c96ed9e15506a752fd4553c5486947dd523a9f3b6c36fbea8f94dcc39c
 INSTALL /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
-INSTALL /demos/rust/Dollyfile-cargo 5cf971e29358c5857ae7a06cfae2913befc3db339d66f2249329e59a330b3065
+INSTALL /demos/rust/Dollyfile-cargo 1bc4b11f868bbfc5af091c5514c5cabc333f4068334eb49947ffe4880d45c759
 # Cargo fetches a Git dependency with git, whose HTTP helpers are git-http's.
 INSTALL /Dollyfile-git-http d87473640a0cb6303d2912a6d856ca2a9da3330dde3088b77df1bf51d559bcb5
 # download and upload, which move files in and out of its shell (transfer).
