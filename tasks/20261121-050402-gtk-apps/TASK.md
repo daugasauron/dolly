@@ -347,9 +347,114 @@ No change to GTK or to an application came out of this: nothing measured here is
 save. For the X server and the page (the desktop agent's): the input poll, the damage
 interval and the animation frame are each a wait of up to 8, 16 and 16 ms in every answer.
 
-Not done: Firefox; PCManFM's wheel (`/usr/bin` and `/bin` did not scroll); NetSurf's buttons and
-menu items; the desktop image itself, whose tree was being rebuilt (`IMAGE=desktop` measures
-it; Mousepad there, with the blink on: key 20 ms, wheel 36 ms, menu 32 ms).
+**Both browsers, and the desktop agent's X server (2026-11-23 and 24).** The probes fixed
+first: PCManFM opens a directory of 400 files (`/bin`'s 82 fit one screen), NetSurf's and
+Evince's targets are their buttons. First frame / settled, ms, the stand-in on this tree's X
+server (poll 8 ms, copy interval 16 ms), one run each:
+
+| | Chromium | Firefox |
+|---|---|---|
+| Mousepad, a key | 16 / 43 | 24 / 235 |
+| Mousepad, a wheel notch | 33 / 37 | 25 / 33 |
+| Mousepad, a menu by a press | 35 / 51 | 44 / 61 |
+| PCManFM, the pointer onto a button | 16 / 101 | 16 / 123 |
+| PCManFM, a wheel notch | 37 / 43 | 44 / 56 |
+| PCManFM, a menu by a press | 47 / 63 | 65 / 81 |
+| Evince, the pointer onto a button | 15 / 82 | 19 / 102 |
+| Evince, a wheel notch | 35 / 44 | 40 / 53 |
+| Evince, a menu by a press | 12 / 146 | 28 / 179 |
+| NetSurf, the pointer onto a button | 20 / 38 | 22 / 48 |
+| NetSurf, a wheel notch | 31 / 34 | 28 / 30 |
+| NetSurf, a menu by a press | 30 / 145 | 19 / 167 |
+
+The desktop agent's server (`feature/x11-rice` 4a8c8dbc6: input thread, a second copy 4 ms
+after the first), its `xsdl/sdl.c`, SDL driver and server recipe taken into the stand-in
+locally and discarded after: **no gain could be shown, because the machine was loaded** (load
+average 20 to 27 on 16 processors, other agents' builds). The two servers by turns, Chromium,
+first frame in ms, runs new/old/new/old:
+
+| | new | old | new | old |
+|---|---|---|---|---|
+| Mousepad, a key | 17 | 19 | 15 | 19 |
+| Mousepad, a wheel notch | 30 | 42 | 35 | 34 |
+| Mousepad, a menu by a press | 52 | 79 | 63 | 48 |
+| Mousepad, the pointer onto a menu's item | 23 | 15 | 27 | 21 |
+| PCManFM, the pointer onto a button | 27 | 17 | 24 | 18 |
+| PCManFM, a wheel notch | 85 | 81 | 82 | 62 |
+| PCManFM, a menu by a press | 84 | 53 | 112 | 54 |
+| PCManFM, the pointer onto a menu's item | 25 | 15 | 31 | 14 |
+
+A key is 2 to 4 ms sooner with the new server both times; the pointer's answers are 6 to 17 ms
+later with it both times, which is the opposite of what the desktop agent measured on its own
+build (hover 8 to 10 ms) and may be the load's effect on a server that now needs a second
+thread woken; menus and the wheel are within their own spread. To be measured again on a quiet
+machine before anything is concluded. The desktop image itself (`IMAGE=desktop`) gave nothing
+to compare: IceWM's clock draws a frame a second, and the tool's places are not those of
+IceWM's maximized window.
+
+**Ghostty, a key** (2026-11-24; the desktop agent's `desktop` image at 4a8c8dbc6 read from
+`work/rice`, Chromium, the machine's load average 19 to 24, so the times are high and the
+counts are what to read; nothing under `demos/ghostty-gtk` was changed). Ten keys 0.6 s apart,
+by the same clock, and Chrome's trace of ten more; the program is stripped, so the work is
+told by thread, not by function:
+
+| a key, per key | its window as it opens | the screen's size |
+|---|---|---|
+| first frame | 17 to 85 ms, mostly 35 to 55 | 34 to 77 ms, mostly 42 to 53 |
+| last frame | 60 to 100 ms | 110 to 160 ms |
+| frames through the page | 2 to 5 | 5 to 9 |
+| the thread that draws (the busiest of Ghostty's) | 31 ms | 39 ms |
+| Ghostty's GTK thread | 10 ms | 16 ms |
+| the X server | 14 ms | 25 ms |
+| the runtime Worker (kernel calls, the page's paint) | 62 ms | 90 ms |
+
+- **One character is several frames, each of the whole window.** The X server's and the GTK
+  thread's work grow with the window (`DollyUpdateFramebuffer`, SDL's blit; in Ghostty
+  `wasm-function[34200]`, 22 ms for ten keys small and 40 ms large), and the frames a key
+  costs double: the rows that changed are all that is shaded, but what is handed to GTK and
+  put to the server is the window.
+- **A thread is started for every key.** Each traced key has a Worker that lives about 0.52 s
+  and spends 26 to 39 ms starting (its module's `onmessage`, `instantiate`), then waits in
+  the same stack as a thread that stays: a pool's worker that gives up after half a second,
+  which is GLib's thread pool. Keys sent 0.1 s apart, while that thread still waits, were
+  not answered measurably sooner (31 to 56 ms against 23 to 72), so the frame does not seem
+  to wait for it; it is 30 ms of a processor a key all the same.
+- Not known: what the drawing thread's 31 to 39 ms are (`wasm-function[5531]`, `[5401]`,
+  `[822]`, of which `[822]` doubles with the window: a copy or a readback). That needs a
+  build with names (link without cast emulation, `wasm-opt --fpcast-emu -g` after), in the
+  desktop agent's slot.
+
+**The slow settled answers** (2026-11-24, 04:00; the stand-in with the desktop agent's X server
+of `feature/x11-rice` 326aa2b18 taken locally and discarded after; Chromium; load average 27).
+Each frame's time from the input, ms:
+
+| | frames at |
+|---|---|
+| Evince, its menu by a press | 14, 30, 174, 201, 218 |
+| NetSurf, its menu by a press | 22, 157 |
+| PCManFM, the pointer onto a button | 21, 37, 117 (and its tooltip at 553) |
+| PCManFM, a menu by a press | 97, 106 |
+
+- **Evince's and NetSurf's menus: 80 ms of the settled time were the tool's.** It held the
+  button 80 ms before releasing; a menu bar opens its menu at the press, these two are buttons
+  and open theirs at the release. NetSurf's trace: the program works from 0 to 13 ms (the
+  pressed button, painted at 17 ms), then not at all until 84 ms, the release. The tool
+  releases at once now.
+- **What a menu costs after the release, NetSurf: about 65 ms, of which 50 are the program and
+  the X server answering each other.** From 84 to 134 ms the program works in some ten slices
+  with gaps, the server between them (`WriteToClient`, `ProcMapWindow`, `ProcTranslateCoords`,
+  window lookups) and the kernel's Worker waking one for the other; then the server draws the
+  menu for 8 ms (134 to 142) and copies once, and the page paints at 148 to 154. One copy, one
+  paint, no animation: `gtk-enable-animations` is 0 and nothing fades. A round trip measured
+  0.10 ms in a tight loop, where both sides stay awake; here each side sleeps between, and
+  the machine was loaded, so how much of the 50 ms is the machine tonight was not separated.
+  No GTK setting shortens it: `gtk-menu-popup-delay` is for submenus (it is the frame 225 ms
+  after a menu's item changes).
+- Evince's popover draws three frames after the release (174, 201, 218); which thread of its
+  trace is its GTK thread was not established, so the split is not known.
+- PCManFM's third frame, 80 ms after the button's prelight, was not explained.
+
+Not done: PCManFM's and Emacs's menus laid out from traces; Evince's popover; a quiet machine.
 
 ## Done
 
