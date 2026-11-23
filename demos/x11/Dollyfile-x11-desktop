@@ -11,6 +11,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST pty@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST timezone@0
 
 # An X session on Dolly's display: the Xsdl server, twm managing the
 # windows, and three of X's own clients in theirs: a clock, eyes that follow
@@ -28,6 +29,7 @@ INSTALL /demos/x11/Dollyfile-xterm 76ea87cda2bfd2ccdfc8a9026df470fd540496c772baf
 # enables the host modules they need.
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
+INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
 INSTALL /demos/sdl2/Dollyfile-imgui-x11 38084bbb3c921116b1be3a927717b4ca54a55215c5b03c7d7e77396f31263e33
 
 # The server takes the display, the keyboard and the pointer until it ends

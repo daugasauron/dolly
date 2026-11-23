@@ -90,8 +90,9 @@ same greys, with a small yellow moon.
   programs through `fork`): the image's start-up script starts `icewmbg` and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- The clock is UTC: no interface gives a session the page's time zone.
-  `export TZ=JST-9` before `icewm` in `/etc/dolly/init.slop` sets one.
+- The clock shows the browser's time zone (`timezone@0`, with the rules of
+  `tzdata`); `export TZ=Asia/Tokyo` before `icewm` in `/etc/dolly/init.slop`
+  sets another.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no
   tray applets; IceWM's CPU, memory, network and battery applets read `/proc`.
 
