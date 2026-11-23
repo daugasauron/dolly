@@ -380,6 +380,16 @@ Findings:
   either way. Kept. A first frame is not moved by it. The page paints a frame
   at the first animation frame after it is published (`FramebufferPresenter`):
   no frame of delay of its own, read from the code, not measured.
+- The input's way (the GTK agent's trace of the 8 ms poll build had about
+  20 ms between the page's event and Mousepad starting to work). The least of
+  nine samples waited least for the page's animation frame and holds the
+  input's way to the program, its work, the server's copy and the page's
+  paint together; Chromium, the build of 4a8c8dbc6: the pointer arriving on a
+  taskbar button 4 ms, IceWM's next menu item 3 ms, a key in Mousepad 10 ms,
+  Mousepad's File menu 11 ms, amy-gui's button 11 ms, a key in Ghostty 32 ms.
+  So the way from the page to an X client is under 3 ms now; the medians (12,
+  12, 14, 14, 22, 36 ms) are those plus the wait for an animation frame.
+  Ghostty's 32 ms are its own (it draws with softpipe).
 - Early keys, the desktop's missing launchers and the idle frame a second:
   `tasks/20261123-132255-desktop-early-keys`.
 - The file manager's taskbar button opens a window of the desktop's process.
