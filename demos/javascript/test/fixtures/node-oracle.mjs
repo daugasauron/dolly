@@ -71,6 +71,19 @@ export async function observe(root) {
   const require = createRequire(`${root}/require/entry.cjs`);
   cases.require = [require("./helper"), require("condition-order"), require("condition-order/default-first"),
     require("./main"), require(`${root}/require/main`), require("./main/lib/up")];
+  // util.parseArgs as build scripts call it (Chromium's minify_js.js): values, positionals and the errors' codes.
+  const { parseArgs } = await import("node:util");
+  const flags = { out: { type: "string", short: "o" }, quiet: { type: "boolean", short: "q" },
+    file: { type: "string", multiple: true }, level: { type: "string", default: "3" } };
+  cases.parseArgs = await Promise.all([["--out", "a", "-q", "x", "--file=1", "--file", "2"], ["-qo", "b", "--", "--out"], ["-ob"],
+    ["--nope"], ["--out"], ["--quiet=1"]].map((args) => outcome(() => {
+    const { values, positionals } = parseArgs({ args, options: flags, allowPositionals: true });
+    return [Object.entries(values).sort(), positionals];
+  })));
+  cases.parseArgs.push(await outcome(() => parseArgs({ args: ["x"], options: flags }).positionals));
+  const assert = (await import("node:assert")).default;
+  cases.assert = await Promise.all([() => assert.ok(1), () => assert.ok(0, "no"), () => assert.equal(1, "1"), () => assert.equal(1, 2, "no")]
+    .map((check) => outcome(check).then(({ value, name }) => value === undefined ? "throws" : value)));
   // Unicode-set expressions as Pi's TUI builds them: properties, set subtraction, emoji strings.
   cases.unicodeSets = await Promise.all([["^\\p{Mark}$", "\u0301"], ["^[\\p{Spacing_Mark}--[\\u1734]]$", "\u0903"],
     ["^[\\p{Spacing_Mark}--[\\u1734]]$", "\u1734"], ["^\\p{Default_Ignorable_Code_Point}+$", "\u200b\u2060"],

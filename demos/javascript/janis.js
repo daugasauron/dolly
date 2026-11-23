@@ -2130,7 +2130,64 @@ function isDeepStrictEqual(left, right, seen = new Map()) {
   return keys.length === Object.keys(right).length &&
     keys.every((key) => Object.hasOwn(right, key) && equal(left[key], right[key]));
 }
+// util.parseArgs: long and short options of type "string" or "boolean", with
+// multiple and default; --name=value, grouped short flags, "--"; strict unless
+// told otherwise. No tokens.
+function janisParseArgs({ args = process.argv.slice(2), options = {}, strict = true, allowPositionals = !strict } = {}) {
+  const fail = (code, message) => { throw Object.assign(new TypeError(message), { code }); };
+  const values = Object.create(null), positionals = [];
+  const longOf = (short) => Object.keys(options).find((name) => options[name].short === short) ?? short;
+  const store = (name, value, given) => {
+    const option = options[name];
+    if (strict) {
+      if (!option) fail("ERR_PARSE_ARGS_UNKNOWN_OPTION", `Unknown option '${given}'`);
+      if ((option.type === "string") !== (typeof value === "string")) {
+        fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE", option.type === "string"
+          ? `Option '${given} <value>' argument missing` : `Option '${given}' does not take an argument`);
+      }
+    }
+    if (option?.multiple) (values[name] ??= []).push(value);
+    else values[name] = value;
+  };
+  const queue = [...args].map(String);
+  while (queue.length) {
+    const arg = queue.shift();
+    if (arg === "--") {
+      if (queue.length && !allowPositionals) fail("ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL", `Unexpected argument '${queue[0]}'. This command does not take positional arguments`);
+      positionals.push(...queue.splice(0));
+      break;
+    }
+    let name, value, given;
+    if (arg.startsWith("--") && arg.length > 2) {
+      const equals = arg.indexOf("=");
+      name = equals < 0 ? arg.slice(2) : arg.slice(2, equals);
+      given = `--${name}`;
+      if (equals >= 0) value = arg.slice(equals + 1);
+    } else if (arg.startsWith("-") && arg.length > 1) {
+      // A group: every flag but the last is boolean; the last may take the value.
+      for (const short of arg.slice(1, -1)) {
+        if (options[longOf(short)]?.type === "string") { queue.unshift(arg.slice(arg.indexOf(short) + 1)); name = longOf(short); given = `-${short}`; break; }
+        store(longOf(short), true, `-${short}`);
+      }
+      if (name === undefined) { name = longOf(arg.at(-1)); given = `-${arg.at(-1)}`; }
+    } else {
+      if (!allowPositionals) fail("ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL", `Unexpected argument '${arg}'. This command does not take positional arguments`);
+      positionals.push(arg);
+      continue;
+    }
+    if (value === undefined && options[name]?.type === "string" && queue.length) {
+      value = queue.shift();
+      if (strict && value.startsWith("-") && value.length > 1) fail("ERR_PARSE_ARGS_INVALID_OPTION_VALUE", `Option '${given}' argument is ambiguous`);
+    }
+    store(name, value ?? true, given);
+  }
+  for (const [name, option] of Object.entries(options)) {
+    if (option.default !== undefined && values[name] === undefined) values[name] = option.default;
+  }
+  return { values, positionals };
+}
 const janisUtil = {
+  parseArgs: janisParseArgs,
   isDeepStrictEqual: (left, right) => isDeepStrictEqual(left, right),
   inspect: (value) => formatValue(value),
   format: (format, ...args) => {
@@ -2901,7 +2958,11 @@ const janisCompileCacheStatus = { FAILED: 0, ENABLED: 1, ALREADY_ENABLED: 2, DIS
 const janisBuiltinModules = {
   "assert/strict": undefined,
   async_hooks: janisAsyncHooks,
-  assert: Object.assign((condition, message) => { if (!condition) throw new Error(message || "Assertion failed"); }, { strictEqual: (a, b) => { if (a !== b) throw new Error("Expected values to be strictly equal"); } }),
+  assert: Object.assign((condition, message) => { if (!condition) throw new Error(message || "Assertion failed"); }, {
+    ok: (condition, message) => { if (!condition) throw new Error(message || "Assertion failed"); },
+    equal: (a, b, message) => { if (a != b) throw new Error(message || "Expected values to be loosely equal"); },
+    strictEqual: (a, b, message) => { if (a !== b) throw new Error(message || "Expected values to be strictly equal"); },
+  }),
   buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, constants: {} },
   child_process: janisChildProcess,
   console: { Console: JanisConsole, ...console },
