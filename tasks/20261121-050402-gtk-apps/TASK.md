@@ -246,6 +246,94 @@ remove the `statx` wrapper from `demos/gtk/Dollyfile-gtk3`, its library, the `se
   in main and built in 0.1.8 (`gtk-build` installs those packages); their State sections say
   done and they are still open: for the integrator to close.
 
+## Standalone and X from one build (the owner's question, 2026-11-23; not built)
+
+"One build that can draw straight to the page or be an X window, chosen at start." GDK is
+made for that: a GTK library holds several backends and takes one at start (`GDK_BACKEND`, or
+the first whose display opens), and no application is rebuilt differently for it. Read from the
+sources in `.cache`, lines of C under `gdk/`:
+
+| backend | GTK 3.24.52 | GTK 4.24.1 |
+|---|---|---|
+| x11 | 28,989 | 27,245 |
+| wayland | 20,154 | 20,827 |
+| broadway | 8,940 | 8,162 |
+
+- **Broadway as it is does not fit.** It is upstream's backend for a browser, and the smallest:
+  `broadwayd` is a web server that sends drawing over a WebSocket to its own JavaScript in a
+  page. Here that is a listening socket the page would connect to and a second script with
+  its own canvas: a path around `display@0` and the broker, which the porting rules exclude.
+- **A GDK backend on `display@0` and `input@0`** is the fitting one, and Broadway is the
+  measure of its size: some 8,000 to 9,000 lines for GTK 3 and as many again for GTK 4, since
+  the two GDKs differ. Smaller here than there, where no protocol is serialized: a toplevel is
+  a cairo image surface presented with `display@0`, events are `input@0`'s records, the
+  clipboard is `clipboard@0`'s. What it has to decide is what X decides today: one toplevel
+  fills the page, and menus, combo boxes, tooltips and dialogs are further toplevels that the
+  backend must composite itself, with their stacking, grabs and focus (Broadway does this in
+  its server; a window manager does it under X). Not measured: nothing was built.
+- **What exists**: `x11-window` (`demos/x11`) is a program's own X window for a platform on
+  `display@0`; the other way round, a GTK program standalone today is the program with a
+  private Xsdl and no window manager, which is one build already and costs the server's
+  process and its frame path.
+- Cost to keep in mind, from the latency work (below): under X a frame waits for the server's
+  input poll (8 ms), its damage copy (16 ms) and the page's animation frame. A backend that
+  presents its own surface would lose the first two; that, more than any drawing cost, is
+  what standalone would buy.
+
+## Responsiveness (the owner, 2026-11-22: "more reactive to hovering over things", "snappier")
+
+Measured with `demos/gtk-apps/test/gtk-apps-latency.mjs`, by the clock of the desktop agent's
+`desktop-latency.mjs` (an input sent to the page until the display's next frame; the last
+frame before a quiet quarter second; the frames between). The stand-in session: `x11-desktop`
+of this tree with `feature/x11-rice`'s pointer change (Xsdl draws no sprite) applied locally and
+not committed, twm restarted with a key that zooms a window to the screen, the desktop image's
+GTK 3 `settings.ini` and `gtk.css`, the text cursor not blinking. Chromium, headless, 1600 by
+900, 2026-11-22 and 23. Firefox was not measured.
+
+| first frame, ms | key | wheel notch | pointer onto a button | menu by a press | a menu's next item |
+|---|---|---|---|---|---|
+| Mousepad | 16-20 | 31-36 | (none in its window) | 40-51 | 15-20 |
+| PCManFM | | (probe fault) | 19 | 51-62 | 21-25 |
+| Evince | | 36-38 | 19-26 | 12-24 | |
+| NetSurf | | 32-36 | (not measured) | 14-17 | 21-28 |
+| Emacs | 27 | 32 | | 79 | 16 |
+
+Thirty notches of the wheel in a second make 30 to 32 frames in each (46 in Emacs); a change of
+the window's size answers in 10 to 32 ms. Idle, none draws a frame once the cursor does not
+blink (with it, 14 frames in 5 s; GTK stops blinking after `gtk-cursor-blink-timeout`, 10 s);
+Emacs blinks its own, 10 frames in 5 s.
+
+**The applications are not the cost.** Chrome traces with V8's samples, one run of all the
+measurements per application (some hundred interactions in 80 to 130 s): the application's
+thread worked 0.46 s (Mousepad), 0.17 s (Evince), 0.23 s (NetSurf), 0.12 s (PCManFM), 0.69 s
+(Emacs); the X server 0.33 to 0.70 s; the runtime Worker (kernel calls, `display@0`'s paint)
+1.2 to 1.7 s; the page's main thread 0.04 s. Around one wheel notch in Mousepad: the program
+works about 2 ms, the server blits 4 to 7 ms (`fast_path_fill`, SDL's
+`Blit_3or4_to_3or4__inversed_rgb`), the paint with `putImageData` takes about 3 ms. The rest of
+the 16 to 36 ms is waiting between them:
+
+- Xsdl looks for input every 8 ms (`POLL_INTERVAL`, `demos/x11/xsdl/sdl.c`) and copies damage
+  at most every 16 ms (`FRAME_INTERVAL`);
+- the page paints at its next animation frame: paint samples 8 to 15 ms after the server's blit;
+- a wheel notch costs about 16 ms more than a key or a hover; whether that is the browser
+  holding wheel events to its frame was not tested.
+
+A round trip to the X server is cheap: a probe program measured `XSync` at 0.10 ms and
+`XQueryPointer` at 0.13 ms each in Chromium, 0.15 and 0.14 ms in Firefox, and 5,000 requests
+with one reply in 2 to 4 ms. So GTK's many round trips for a menu's window do not explain a
+menu's 40 to 79 ms; what does was not found.
+
+The frames about 280 ms after a menu's item changes are probably GTK's submenu delay (225 ms
+by default), an item with a submenu being among those stepped over; not confirmed.
+
+No change to GTK or to an application came out of this: nothing measured here is theirs to
+save. For the X server and the page (the desktop agent's): the input poll, the damage
+interval and the animation frame are each a wait of up to 8, 16 and 16 ms in every answer.
+
+Not done: Firefox; PCManFM's wheel (`/usr/bin` and `/bin` did not scroll); NetSurf's buttons and
+menu items; the desktop image itself, whose tree was being rebuilt (`IMAGE=desktop` measures
+it; Mousepad there, with the blink on: key 20 ms, wheel 36 ms, menu 32 ms).
+
 ## Done
 
 - `bb8a4f557`: GTK 3, GtkSourceView 4, gtk-runtime, Mousepad, galculator, GPicView, their test.
