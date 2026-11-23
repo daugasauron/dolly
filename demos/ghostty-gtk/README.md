@@ -63,14 +63,18 @@ softpipe, with `$SHELL` in its terminal.
 - The package installs `gtk-runtime` ([GTK](../gtk/README.md)), what GTK's
   libraries read as they start and a static link leaves out, and carries its
   desktop entry (upstream's template) and icons.
-- A frame goes to GTK as the rows that changed: the renderer keeps the
-  frame's pixels from one export to the next, reads back from its target only
-  the band of rows that differ from the frame before (by the hashes it draws
-  by), and names that band to GTK as the texture's update region, so GTK
-  paints and puts to the X server those rows and not the window. A whole
-  window went through the server's socket in pieces, each a frame of its own:
-  a key in a shell was 3.6 frames and is 1.3, whole on the page after 48 ms
-  where it took 64 (Chromium; 49 for 65 in Firefox).
+- A frame is drawn as what differs from the frame before. The renderer
+  keeps the pixels of the frame it last exported and a hash of each of its
+  rows' cells; of a new frame it shades, and reads back from its target, only
+  the rows that frame does not show, and names them to GTK as the texture's
+  update region, so GTK paints and puts to the X server those rows and not
+  the window. Where most rows are rows that frame shows higher or lower, a
+  scroll, their pixels are moved in one copy and only the rows that came in
+  are shaded. A whole window went through the server's socket in pieces, each
+  a frame of its own: a key in a shell was 3.6 frames and is 1.3, whole on
+  the page after 32 ms where it took 64 (Chromium; 32 for 65 in Firefox). A line of output that
+  scrolls a maximized window cost the renderer's thread 150 ms in softpipe's
+  shader interpreter and costs 40 ([measured](#softpipe)).
 - A cursor that does not blink draws no frame at the renderer's cursor timer
   (every 0.6 s upstream wakes the renderer whatever the mode; here each frame
   goes through the page).

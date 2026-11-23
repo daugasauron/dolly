@@ -440,3 +440,35 @@ interleaved by build, load 23-27:
 About a frame a key fewer where a whole window is put, nothing else: not
 worth 16 times the memory. No kernel change. (GTK 3 repaints what changed, so
 Mousepad's key is no whole-window put; none was found for a GTK 3 program.)
+
+The scroll (a maximized window, `seq 1 300`, then an Enter that scrolls it).
+With function names (a build linked without `-s` and `-g`, wasm-opt run by
+hand with `-g`: the name section stays and there is no DWARF for it to choke
+on): the renderer's thread is at work 147 ms a key, all of it softpipe shading
+fragments in its interpreter (`fetch_src_file_channel`, `exec_vector_unary`,
+`util_format_r8g8b8a8_srgb_pack_rgba_float`, `tgsi_exec_machine_run`,
+`shade_quads`); a scroll changes every row, so every pixel was shaded, the
+clear among them: softpipe has no scissored clear, Mesa draws one as a quad.
+Mesa is a release build, without wasm SIMD (not changed: it would repin Mesa
+and all that GTK builds on it).
+
+Now the rows a frame shows are compared with the frame last exported, whose
+pixels are kept, wherever a row stands: a scroll moves the kept rows in one
+copy and shades the rows that came in, the cursor's and the two at the edges
+(their pixels reach into the padding); a frame that differs everywhere is
+drawn without a scissor. Runs of 20 keys, load 20-27:
+
+| | before | after |
+|---|---|---|
+| scroll of numbers: the renderer's thread a key | 147, 152, 152 ms | 39, 42, 37 ms |
+| the kernel's Worker | 59, 52, 58 ms | 62, 61, 56 ms |
+| frames a key | 4.5, 4.3, 4.6 | 4.8, 4.8, 4.5 |
+| a key in a small window: Ghostty's busiest thread | 27 ms | 25, 21 ms |
+
+(The build before could not be alternated with the one after: the catalog
+keeps one snapshot of a package, and the names build had replaced it.) A
+scroll of dense text (`ls -la`) costs the renderer 60-63 ms after; not
+measured before. By the latency script, Chromium: a key whole on the page at
+32 ms (64 at first, 48 with the bands alone); a screen of output whole at
+164 ms (197, 232). The kernel's Worker is the busiest thread of a scroll now:
+the window still goes to the server whole.

@@ -462,7 +462,7 @@
      self: *OpenGL,
      target: Target,
      presentation_health: rendererpkg.Health,
-+    band: ?[2]u32,
++    update: ?Update,
  ) !ExportedFrame {
      // We only export DMABUFs when the apprt can present them.
      // Otherwise, use CPU buffers.
@@ -471,34 +471,43 @@
          if (target.exportDmabuf(self.device.display, self.egl_context)) |dmabuf| {
              return .{ .dmabuf = dmabuf };
          } else |_| {
-@@ -289,11 +295,37 @@
+@@ -289,26 +295,94 @@
          }
      }
  
 +    // The frame's pixels, top row first, are kept from one export to the
-+    // next: where the caller says this frame differs from the last in a band
-+    // of rows alone, only those are read back from the target.
++    // next: where the caller says how this frame comes of the last, rows
++    // of it moved and bands of rows drawn anew, the kept rows are moved and
++    // only those bands are read back from the target.
 +    const width = target.width;
 +    const height = target.height;
-+    const whole = band == null or self.mirror.len != width * height * 4 or self.mirror_width != width;
++    const whole = update == null or self.mirror.len != width * height * 4 or self.mirror_width != width;
++    var band_top: u32 = 0;
++    var band_bottom: u32 = 0;
++    var banded = false;
 +    if (whole) {
 +        self.alloc.free(self.mirror);
 +        self.mirror = &.{};
 +        self.mirror = try self.alloc.alloc(u8, width * height * 4);
 +        self.mirror_width = width;
++        try self.readBand(target, 0, height);
++    } else {
++        const how = update.?;
++        if (how.move) |move| if (@max(move[0], move[1]) + move[2] <= height) {
++            const from = self.mirror[move[0] * width * 4 ..][0 .. move[2] * width * 4];
++            const to = self.mirror[move[1] * width * 4 ..][0 .. move[2] * width * 4];
++            if (move[1] < move[0]) std.mem.copyForwards(u8, to, from) else std.mem.copyBackwards(u8, to, from);
++        };
++        for (how.bands[0..how.count]) |rows| {
++            const top: u32 = @intCast(@min(rows[0], height));
++            const bottom: u32 = @intCast(@min(@max(rows[1], top), height));
++            try self.readBand(target, top, bottom);
++            if (band_bottom == 0) band_top = top;
++            band_bottom = bottom;
++        }
++        banded = how.move == null;
 +    }
-+    const top: usize = if (whole) 0 else @min(band.?[0], height);
-+    const bottom: usize = if (whole) height else @min(@max(band.?[1], top), height);
-+    if (bottom > top) {
-+        const rows = try self.alloc.alloc(u8, width * (bottom - top) * 4);
-+        defer self.alloc.free(rows);
-+        try target.readRows(height - bottom, bottom - top, rows);
-+        // OpenGL's rows go up.
-+        for (top..bottom) |row| @memcpy(
-+            self.mirror[row * width * 4 ..][0 .. width * 4],
-+            rows[(bottom - 1 - row) * width * 4 ..][0 .. width * 4],
-+        );
-+    }
++    const band: ?[2]u32 = if (banded) .{ band_top, band_bottom } else null;
 +
      return .{ .memory = .{
 -        .width = @intCast(target.width),
@@ -508,11 +517,43 @@
 +        .height = @intCast(height),
 +        .pixels = try self.alloc.dupe(u8, self.mirror),
          .alloc = self.alloc,
-+        .band = if (whole) null else .{ @as(u32, @intCast(top)), @as(u32, @intCast(bottom)) },
++        .band = band,
      } };
  }
  
-@@ -303,12 +335,15 @@
++/// Reads rows `top` to `bottom` of the target, counted from its top, into
++/// the kept pixels.
++fn readBand(self: *OpenGL, target: Target, top: usize, bottom: usize) !void {
++    if (bottom <= top) return;
++    const width = target.width;
++    const rows = try self.alloc.alloc(u8, width * (bottom - top) * 4);
++    defer self.alloc.free(rows);
++    try target.readRows(target.height - bottom, bottom - top, rows);
++    // OpenGL's rows go up.
++    for (top..bottom) |row| @memcpy(
++        self.mirror[row * width * 4 ..][0 .. width * 4],
++        rows[(bottom - 1 - row) * width * 4 ..][0 .. width * 4],
++    );
++}
++
++/// Whether frames are exported from pixels kept in CPU memory, so that a
++/// frame need only draw what differs from the last (see `Update`).
++pub fn exportsKeptPixels(self: *const OpenGL) bool {
++    return !self.device.dmabuf_export;
++}
++
++/// How a frame comes of the frame exported before it, in rows of pixels
++/// from the top: `move` is rows that frame shows elsewhere (from, to and how
++/// many), `bands` the rows drawn anew, first to past the last.
++pub const Update = struct {
++    move: ?[3]u32 = null,
++    bands: [8][2]u32 = undefined,
++    count: usize = 0,
++};
++
+ /// A finished frame exported for presentation by the apprt.
+ pub const ExportedFrame = union(enum) {
+     dmabuf: Dmabuf,
      memory: Memory,
  
      /// RGBA8 pixel data with premultiplied alpha, tightly packed
@@ -529,7 +570,7 @@
  
          pub fn deinit(self: Memory) void {
              self.alloc.free(self.pixels);
-@@ -321,6 +356,23 @@
+@@ -321,6 +395,23 @@
              .memory => |v| v.deinit(),
          }
      }
@@ -578,44 +619,20 @@
          /// present its rendered frame.
          latest_frame: LatestFrame = .{},
  
-+        /// What the frame last exported shows, as `FrameState.drawn` is for
-+        /// a target: a hash a row, `exported_rows` of them, and one of what
-+        /// every row depends on. `exported_band` is where this frame
-+        /// differs from it, rows of pixels from the top (null: anywhere),
-+        /// for an apprt that composites a frame's pixels on the CPU.
++        /// What the frame last exported shows, whose pixels the API keeps
++        /// (see `damage`): a hash of each row's cells, wherever the row
++        /// stands, `exported_rows` of them, and one of what every row
++        /// depends on. `exported_update` is how this frame comes of it
++        /// (null: drawn whole).
 +        exported: [256]u64 = undefined,
 +        exported_rows: usize = 0,
 +        exported_shared: u64 = 0,
-+        exported_band: ?[2]u32 = null,
++        exported_update: ?GraphicsAPI.Update = null,
 +
          /// Current font metrics defining our grid.
          grid_metrics: font.Metrics,
  
-@@ -387,6 +397,15 @@
-             /// Custom shader state, this is null if we have no custom shaders.
-             custom_shader_state: ?CustomShaderState = null,
- 
-+            /// What the target shows, for a renderer that shades only the
-+            /// rows that differ from it (see `damage`): a hash of each
-+            /// row's cells as last drawn into it, `drawn_rows` of them, and
-+            /// one of what every row depends on. No rows when the target
-+            /// does not show a whole frame.
-+            drawn: [256]u64 = undefined,
-+            drawn_rows: usize = 0,
-+            drawn_shared: u64 = 0,
-+
-             const UniformBuffer = Buffer(shaderpkg.Uniforms);
-             const CellBgBuffer = Buffer(shaderpkg.CellBg);
-             const CellTextBuffer = Buffer(shaderpkg.CellText);
-@@ -480,6 +499,7 @@
-                 const target = try api.initTarget(width, height);
-                 self.target.deinit();
-                 self.target = target;
-+                self.drawn_rows = 0;
-             }
-         };
- 
-@@ -1028,8 +1048,12 @@
+@@ -1028,8 +1038,12 @@
  
                  self.mutex.lockUncancelable(io);
                  defer self.mutex.unlock(io);
@@ -630,15 +647,15 @@
              }
  
              pub fn take(self: *LatestFrame, io: std.Io) ?ExportedFrame {
-@@ -1908,15 +1932,29 @@
+@@ -1908,15 +1922,29 @@
              var frame_ctx = try self.api.beginFrame(self, &frame.target);
              defer frame_ctx.complete(sync);
  
 +            // On Emscripten (Dolly) GL is Mesa's softpipe, which shades every
 +            // pixel of a pass in its interpreter: the background color is
 +            // the pass's clear color instead, cell backgrounds are scissored
-+            // clears, which shade nothing, and where the target already
-+            // shows this frame's rows only the others are drawn.
++            // clears, which shade nothing, and only the rows are drawn that
++            // the frame last exported does not show (see `damage`).
 +            const shade_less = comptime builtin.os.tag == .emscripten;
 +            const clear_background = shade_less and self.bg_image == null;
 +            var damage_rects: [8][4]i32 = undefined;
@@ -657,11 +674,11 @@
 +                        .{ 0.0, 0.0, 0.0, 0.0 },
                  }});
                  defer pass.complete();
-+                if (shade_less) pass.scissors = damaged.rects;
++                if (shade_less) pass.scissors = damaged;
  
                  // First we draw our background image, if we have one.
                  // The bg image shader also draws the main bg color.
-@@ -1939,11 +1977,12 @@
+@@ -1939,11 +1967,12 @@
                      }),
                      else => {},
                  } else {
@@ -675,7 +692,7 @@
                      });
                  }
  
-@@ -1957,7 +1996,7 @@
+@@ -1957,7 +1986,7 @@
                  );
  
                  // Then we draw any opaque cell backgrounds.
@@ -684,16 +701,7 @@
                      .pipeline = self.shaders.pipelines.cell_bg,
                      .uniforms = frame.uniforms.buffer,
                      .buffers = &.{ null, frame.cells_bg.buffer },
-@@ -2009,6 +2048,8 @@
-                 );
-             }
- 
-+            if (shade_less) frame.drawn_rows = damaged.rows;
-+
-             // If we have custom shaders, then we render them.
-             if (frame.custom_shader_state) |*state| {
-                 // Sync our uniforms.
-@@ -2303,6 +2344,189 @@
+@@ -2303,6 +2332,225 @@
              };
          }
  
@@ -720,28 +728,27 @@
 +            return @intFromFloat(@ceil(padding + size * @as(f32, @floatFromInt(index)) - 0.5));
 +        }
 +
-+        /// The rows of this frame that the frame's target does not show yet,
-+        /// as rectangles of the target for the pass to keep to (null: all of
-+        /// it), and the row count to note in `frame.drawn_rows` once the pass
-+        /// has drawn them. A row is compared by a hash of its cells, with the
-+        /// cursor's where it is; a neighbour of a changed row is drawn too,
-+        /// for the glyphs that reach out of their cells.
-+        fn damage(self: *Self, frame: *FrameState, rects: *[8][4]i32) struct {
-+            rects: ?[]const [4]i32,
-+            rows: usize,
-+        } {
++        /// The rows of this frame that the frame last exported does not
++        /// show, as rectangles of the target for the pass to keep to (null:
++        /// all of it), with `exported_update` set for the API, which keeps
++        /// that frame's pixels and takes the rest of this one from them: the
++        /// target is read back in those rows alone. A row is compared by a
++        /// hash of its cells, with the cursor's where it is; a neighbour of
++        /// a changed row is drawn too, for the glyphs that reach out of their
++        /// cells. Where most rows are rows that frame shows higher or lower,
++        /// a scroll, its pixels are moved first and compared as moved.
++        fn damage(self: *Self, frame: *const FrameState, rects: *[8][4]i32) ?[]const [4]i32 {
 +            const rows: usize = self.cells.size.rows;
 +            const columns: usize = self.cells.size.columns;
-+            const shown = frame.drawn_rows;
-+            frame.drawn_rows = 0;
 +            const exported = self.exported_rows;
 +            self.exported_rows = 0;
-+            self.exported_band = null;
-+            // What the cells do not say is drawn whole.
-+            if (rows == 0 or rows > frame.drawn.len or
++            self.exported_update = null;
++            // What the cells do not say is drawn whole, as is a frame the
++            // API does not export from its kept pixels.
++            if (rows < 2 or rows > self.exported.len or !self.api.exportsKeptPixels() or
 +                self.bg_image != null or frame.custom_shader_state != null or
 +                self.images.kitty_placements.items.len > 0 or
-+                self.images.overlay_placements.items.len > 0) return .{ .rects = null, .rows = 0 };
++                self.images.overlay_placements.items.len > 0) return null;
 +
 +            // Every row depends on the uniforms, but for the cursor's,
 +            // which recolor the one cell under it.
@@ -751,18 +758,25 @@
 +            uniforms.bools.cursor_wide = false;
 +            const shared = std.hash.Wyhash.hash(columns, std.mem.asBytes(&uniforms));
 +
-+            // A cell's bytes without the struct's padding.
++            // A cell's bytes without its row and the struct's padding.
++            const row_bytes = @offsetOf(shaderpkg.CellText, "grid_pos") + @sizeOf(u16);
++            const rest_bytes = @offsetOf(shaderpkg.CellText, "color");
 +            const cell_bytes = @offsetOf(shaderpkg.CellText, "bools") + 1;
-+            var hashes: [@typeInfo(@TypeOf(frame.drawn)).array.len]u64 = undefined;
++            var hashes: [@typeInfo(@TypeOf(self.exported)).array.len]u64 = undefined;
 +            for (hashes[0..rows], 0..) |*hash, row| {
-+                var hasher: std.hash.Wyhash = .init(row);
++                var hasher: std.hash.Wyhash = .init(0);
 +                hasher.update(std.mem.sliceAsBytes(self.cells.bg_cells[row * columns ..][0..columns]));
-+                for (self.cells.fg_rows[row + 1].items) |*cell| hasher.update(std.mem.asBytes(cell)[0..cell_bytes]);
++                for (self.cells.fg_rows[row + 1].items) |*cell| {
++                    hasher.update(std.mem.asBytes(cell)[0..row_bytes]);
++                    hasher.update(std.mem.asBytes(cell)[rest_bytes..cell_bytes]);
++                }
 +                hash.* = hasher.final();
 +            }
 +            for ([_]usize{ 0, rows + 1 }) |list| for (self.cells.fg_rows[list].items) |*cell| {
 +                const row = cell.grid_pos[1];
-+                if (row < rows) hashes[row] = std.hash.Wyhash.hash(hashes[row], std.mem.asBytes(cell)[0..cell_bytes]);
++                if (row >= rows) continue;
++                hashes[row] = std.hash.Wyhash.hash(hashes[row], std.mem.asBytes(cell)[0..row_bytes]);
++                hashes[row] = std.hash.Wyhash.hash(hashes[row], std.mem.asBytes(cell)[rest_bytes..cell_bytes]);
 +            };
 +            const cursor_row = self.uniforms.cursor_pos[1];
 +            if (cursor_row < rows) {
@@ -771,65 +785,95 @@
 +                hashes[cursor_row] = std.hash.Wyhash.hash(hashes[cursor_row], &self.uniforms.cursor_color);
 +            }
 +
-+            // The rows that differ from the exported frame, and a row around them.
-+            if (exported == rows and self.exported_shared == shared) {
-+                var first: usize = rows;
-+                var last: usize = 0;
-+                for (hashes[0..rows], self.exported[0..rows], 0..) |hash, old, changed| {
-+                    if (hash == old) continue;
-+                    first = @min(first, changed);
-+                    last = changed;
-+                }
-+                const band_top: u32 = if (first <= 1 or first == rows)
-+                    0
-+                else
-+                    @intCast(cellEdge(self.uniforms.grid_padding[0], self.uniforms.cell_size[1], first - 1));
-+                const band_bottom: u32 = if (first == rows)
-+                    0
-+                else if (last + 2 >= rows)
-+                    @intFromFloat(self.uniforms.screen_size[1])
-+                else
-+                    @intCast(cellEdge(self.uniforms.grid_padding[0], self.uniforms.cell_size[1], last + 2));
-+                self.exported_band = .{ band_top, band_bottom };
-+            }
++            const known = exported == rows and self.exported_shared == shared;
++            var shown = self.exported;
 +            @memcpy(self.exported[0..rows], hashes[0..rows]);
 +            self.exported_shared = shared;
 +            self.exported_rows = rows;
++            if (!known) return null;
 +
-+            const whole = shown != rows or frame.drawn_shared != shared;
-+            var count: usize = 0;
-+            var row: usize = 0;
 +            const width: i32 = @intFromFloat(self.uniforms.screen_size[0]);
 +            const height: i32 = @intFromFloat(self.uniforms.screen_size[1]);
 +            const top = self.uniforms.grid_padding[0];
 +            const cell_height = self.uniforms.cell_size[1];
-+            var fits = true;
-+            while (!whole and row < rows) : (row += 1) {
-+                if (hashes[row] == frame.drawn[row]) continue;
++            var update: GraphicsAPI.Update = .{};
++
++            // The scroll, if any: the rows by which most rows of this frame
++            // are found in that one. Rows of whole pixels move as pixels.
++            var still: usize = 0;
++            for (hashes[0..rows], shown[0..rows]) |hash, old| still += @intFromBool(hash == old);
++            var scroll: usize = 0;
++            var down = false;
++            var found = still;
++            if (still < rows and cell_height == @floor(cell_height)) for (1..rows) |distance| {
++                var up_count: usize = 0;
++                var down_count: usize = 0;
++                for (0..rows - distance) |row| {
++                    up_count += @intFromBool(hashes[row] == shown[row + distance]);
++                    down_count += @intFromBool(hashes[row + distance] == shown[row]);
++                }
++                if (up_count > found) {
++                    found = up_count;
++                    scroll = distance;
++                    down = false;
++                }
++                if (down_count > found) {
++                    found = down_count;
++                    scroll = distance;
++                    down = true;
++                }
++            };
++            if (scroll > 0 and found * 2 > rows) {
++                const moved = rows - scroll;
++                const from: usize = if (down) 0 else scroll;
++                const to: usize = if (down) scroll else 0;
++                const old = shown;
++                // No row is known but the moved ones, and of those not the
++                // two at the edges, whose pixels reach into the padding.
++                for (shown[0..rows], hashes[0..rows]) |*row, hash| row.* = ~hash;
++                @memcpy(shown[to..][0..moved], old[from..][0..moved]);
++                shown[0] = ~hashes[0];
++                shown[rows - 1] = ~hashes[rows - 1];
++                const move: [3]u32 = .{
++                    @intCast(cellEdge(top, cell_height, from)),
++                    @intCast(cellEdge(top, cell_height, to)),
++                    @intCast(cellEdge(top, cell_height, moved) - cellEdge(top, cell_height, 0)),
++                };
++                update.move = move;
++            }
++
++            var row: usize = 0;
++            while (row < rows) : (row += 1) {
++                if (hashes[row] == shown[row]) continue;
 +                // The run of changed rows from here, and a row around it.
 +                var end = row + 1;
-+                while (end < rows and hashes[end] != frame.drawn[end]) end += 1;
++                while (end < rows and hashes[end] != shown[end]) end += 1;
 +                const first = row -| 1;
 +                const last = @min(end, rows - 1);
 +                row = end;
 +                const y0 = if (first == 0) 0 else cellEdge(top, cell_height, first);
 +                const y1 = if (last + 1 == rows) height else cellEdge(top, cell_height, last + 1);
-+                if (count > 0 and rects[count - 1][1] <= height - y0) {
++                if (update.count > 0 and update.bands[update.count - 1][1] >= y0) {
 +                    // It touches the band above: one band.
-+                    const above = &rects[count - 1];
-+                    above[3] += above[1] - (height - y1);
-+                    above[1] = height - y1;
-+                } else if (count == rects.len) {
-+                    fits = false;
-+                    break;
++                    update.bands[update.count - 1][1] = @intCast(y1);
++                } else if (update.count == update.bands.len) {
++                    return null;
 +                } else {
-+                    rects[count] = .{ 0, height - y1, width, y1 - y0 };
-+                    count += 1;
++                    update.bands[update.count] = .{ @intCast(y0), @intCast(y1) };
++                    update.count += 1;
 +                }
 +            }
-+            @memcpy(frame.drawn[0..rows], hashes[0..rows]);
-+            frame.drawn_shared = shared;
-+            return .{ .rects = if (whole or !fits) null else rects[0..count], .rows = rows };
++            // All of it is drawn whole: a clear the scissor does not bound
++            // shades nothing.
++            if (update.count == 1 and update.bands[0][0] == 0 and update.bands[0][1] == height) return null;
++            for (update.bands[0..update.count], rects[0..update.count]) |band, *rect| rect.* = .{
++                0,
++                height - @as(i32, @intCast(band[1])),
++                width,
++                @intCast(band[1] - band[0]),
++            };
++            self.exported_update = update;
++            return rects[0..update.count];
 +        }
 +
 +        /// Fills the cells that have a background of their own, each run of
@@ -914,7 +958,7 @@
          const frame = self.renderer.api.present(
              self.target.*,
              self.renderer.presentationHealth(),
-+            self.renderer.exported_band,
++            self.renderer.exported_update,
          ) catch |err| {
              log.warn("failed to present render target: err={}", .{err});
              break :frame null;
