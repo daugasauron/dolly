@@ -9,7 +9,7 @@ REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system-tools 7dc08859cff6c590c9bf42278822be15b530cc9d18438481449469995c2bf8fe
-INSTALL /demos/sdl2/Dollyfile-sdl2 4efd54aa1185af8fd45aeb47763be7b61c99c81019eafb815ea7331b3783d13b
+INSTALL /demos/sdl2/Dollyfile-sdl2 c6b2a2c734fb884a2ae6b73de5434d8f5f72d7041be60e4173f099e173844170
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
 INSTALL /demos/xonotic/Dollyfile-libvorbis 1db7af23dd6b43fe3d3d931f6cc1b81d316ff428715d88a26905694116747013

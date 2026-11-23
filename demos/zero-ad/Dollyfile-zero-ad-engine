@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps afa58e1fc10b6b6fb25809b6abc950484b78ad7da14685a9c6b78677e3b489d9
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 77115f380e1ff0499e37e03aaa2841406557739dbc52f53a761daba6c4a9b92b
 INSTALL /demos/zero-ad/Dollyfile-premake 5d01b86d02850fb379ee91c53f6fbd5191cddf6cc33356083828cad6417ed88c
 INSTALL /Dollyfile-libdolly-gpu e3d09def5ec1b5113da429c6165bc288646fbd48dda2bdb6471e22e2d8867b3f
 INSTALL /Dollyfile-libdolly-audio a4064796256e039400d5ea30faae6dfeccb9c09d62a8b6dd09daebc16fbf1f7f

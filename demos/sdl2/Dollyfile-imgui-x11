@@ -1,6 +1,9 @@
 DOLLY 8
 PACKAGE imgui-x11
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
 REQUIRES HOST sockets@0
 
 # Dear ImGui's SDL2 example as an X client, over the sdl2-x11 package: SDL2
@@ -8,7 +11,7 @@ REQUIRES HOST sockets@0
 # server DISPLAY names. ImGui and the example are the imgui package's
 # sources, unchanged.
 FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
-USE /demos/sdl2/Dollyfile-sdl2-x11 26ea6254113029e5991f9a0202405620d8fa9177d1cd1ce031cc72a981674111
+USE /demos/sdl2/Dollyfile-sdl2-x11 7e438e85d09a5cd1a207ae90abd34a3720f1a4006feb272445bb5d0e2ba3b2ed
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++

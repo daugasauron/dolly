@@ -11,10 +11,10 @@ REQUIRES HOST touch@0
 INSTALL /Dollyfile-core f92e986b840d0d46883b4a8d6eee8082aebd56f944f318083bda74cfe3e86b10
 INSTALL /Dollyfile-posix bd721815ffc3d3b9d887f57c3260749cb1db05ed2fe3f46a38b37e00ee66391b
 INSTALL /Dollyfile-display a03812d93e51c6338e43063f954fb9492ee0535f94a39e5c377d504a3d9eedb8
-COPY /demos/xonotic/Dollyfile-xonotic-build b4ebc6b569aaef1156d9dd25661382c9b8c89ab2ddfd410806e92fb4d2e93ce2 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+COPY /demos/xonotic/Dollyfile-xonotic-build da31d548c7697dc6f409babed87078bc9a5c34e580fbeaeea23447c19394b606 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders b1418f9d2311e38068c95e0393e84ef7844d3b0d4378bd4bf0ad4827601292b7
-COPY /demos/xonotic/Dollyfile-xonotic-build b4ebc6b569aaef1156d9dd25661382c9b8c89ab2ddfd410806e92fb4d2e93ce2 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
-COPY /demos/sdl2/Dollyfile-sdl2 4efd54aa1185af8fd45aeb47763be7b61c99c81019eafb815ea7331b3783d13b /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+COPY /demos/xonotic/Dollyfile-xonotic-build da31d548c7697dc6f409babed87078bc9a5c34e580fbeaeea23447c19394b606 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+COPY /demos/sdl2/Dollyfile-sdl2 c6b2a2c734fb884a2ae6b73de5434d8f5f72d7041be60e4173f099e173844170 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 # Licences of the libraries linked into the client.
 COPY /demos/tools/Dollyfile-libjpeg-turbo 537d4ec44d628942007432cc593d2dbe7e2afcbef65d0d4f94b4dd6dc06eb694 /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
 COPY /demos/tools/Dollyfile-freetype 0a09133179a4a88a258e34af41b7e89c650fdba41a7c12e0c8d3d1c125f9a026 /usr/share/licenses/freetype /usr/share/licenses/freetype

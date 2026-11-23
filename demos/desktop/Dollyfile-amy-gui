@@ -1,17 +1,21 @@
 DOLLY 8
 PACKAGE amy-gui
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
 REQUIRES HOST sockets@0
 
 # amy-gui, a window over the amy command, in Zig and Dear ImGui
 # (amy-gui/amy-gui.zig): it lists, installs and removes packages by running
 # amy and starts the applications a package brought, from their desktop
-# entries. For a session that has amy and an X server. Zig calls ImGui
+# entries. For a session that has amy: a window of the X server DISPLAY
+# names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
 # through cimgui, upstream's C binding at the tag of the imgui package's
 # version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
 # by c++ over the sdl2-x11 package, and zig build links the program on them.
 FROM /demos/x11/Dollyfile-x11-build 36d336b3007df32264e38238c807ca96aa03d73016dca9ce6ac466b137815544
-USE /demos/sdl2/Dollyfile-sdl2-x11 26ea6254113029e5991f9a0202405620d8fa9177d1cd1ce031cc72a981674111
+USE /demos/sdl2/Dollyfile-sdl2-x11 7e438e85d09a5cd1a207ae90abd34a3720f1a4006feb272445bb5d0e2ba3b2ed
 USE /demos/zig/Dollyfile-zig-llvm f3629ce2c84a41427a65caad88636216ed8a8d7c7190b4b7f95b47f2b184dfcf
 REQUIRES TOOL ar
 REQUIRES TOOL c++
@@ -129,7 +133,7 @@ FILE /usr/share/icons/hicolor/32x32/apps/amy-gui.xpm
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
 FILE /usr/share/man/cat1/amy-gui.1
-    amy-gui: a window over the amy command, for an X server.
+    amy-gui: a window over the amy command, on an X server or the page.
     
       amy-gui        list the site's packages; search them; install or
                      remove one; open the applications of an installed one
