@@ -11,12 +11,14 @@
 // zooms a window, and whose GTK reads the settings of GTK_CONFIG, a directory
 // with a settings.ini and a gtk.css (the desktop image's, to compare). The text
 // cursor does not blink while measuring: each blink is a frame.
-// Usage: [DOLLY_BROWSER=firefox] [IMAGE=desktop] [GTK_CONFIG=dir] [APPS=mousepad,evince] [TRACE=name]
+// FRAMES=1 prints each frame's time. The machine's load average is printed first.
+// Usage: [DOLLY_BROWSER=firefox] [IMAGE=desktop] [GTK_CONFIG=dir] [APPS=mousepad,evince] [TRACE=name] [FRAMES=1]
 //   node demos/gtk-apps/test/gtk-apps-latency.mjs
 // DOLLY_TREE names another checkout whose built image is measured.
 // TRACE=name writes Chrome's trace of that application's measurements, with
 // V8's samples, to build/gtk-apps-evidence/trace-name.json.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { loadavg } from "node:os";
 
 const tree = process.env.DOLLY_TREE ?? new URL("../../..", import.meta.url).pathname;
 const { delay, demoTest, framePoint } = await import(`${tree}/demos/browser.mjs`);
@@ -28,12 +30,14 @@ const arm = (page, quiet = 250) => page.evaluate(quiet => {
   globalThis.answered = new Promise(resolve => {
     const start = performance.now();
     let first = null, last = null, frames = 0;
-    const done = () => { observer.disconnect(); resolve(first === null ? null : { first: first - start, settled: last - start, frames }); };
+    const times = [];
+    const done = () => { observer.disconnect(); resolve(first === null ? null : { first: first - start, settled: last - start, frames, times }); };
     let timer = setTimeout(done, 15_000);
     const observer = new MutationObserver(() => {
       last = performance.now();
       first ??= last;
       frames++;
+      times.push(Math.round(last - start));
       clearTimeout(timer);
       timer = setTimeout(done, quiet);
       if (last - first > 8000) done();
@@ -43,7 +47,8 @@ const arm = (page, quiet = 250) => page.evaluate(quiet => {
 }, quiet);
 const answered = page => page.evaluate(() => answered);
 const frameSequence = page => page.evaluate(() => Number(document.documentElement.dataset.frameSequence ?? 0));
-const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)`;
+const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)` +
+  (process.env.FRAMES && value.frames > 1 ? ` at ${value.times.join(" ")}` : "");
 async function measured(page, act, quiet) {
   await arm(page, quiet);
   await act();
@@ -126,6 +131,7 @@ await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, b
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/latency/", methods: ["GET"] }] } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await delay(6000);
+  console.log(`latency ${browser}: load average ${loadavg()[0].toFixed(1)}`);
   const say = (name, what, value) => console.log(`latency ${browser} ${name}: ${what}: ${typeof value === "string" ? value : ms(value)}`);
   const toShell = async () => { if (session.shell) { await page.mouse.move(...await at(page, ...session.shell)); await delay(400); } };
   const fetched = (name, path) => `curl -s -o ${path} ${server.origin}/fixture/latency/${name}`;
@@ -193,7 +199,8 @@ await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, b
     if (menu) {
       await page.mouse.move(...await at(page, ...menu));
       await delay(800);
-      say(name, "a menu, by a press", await measured(page, async () => { await page.mouse.down(); await delay(80); await page.mouse.up(); }));
+      // Released at once: a button's menu opens at the release, a menu bar's at the press.
+      say(name, "a menu, by a press", await measured(page, async () => { await page.mouse.down(); await page.mouse.up(); }));
       await delay(300);
       say(name, "a menu's next item, Down", await median(() => measured(page, () => page.keyboard.press("ArrowDown"))));
       // The pointer down the open menu, an item a move.

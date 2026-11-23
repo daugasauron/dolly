@@ -424,7 +424,37 @@ told by thread, not by function:
   build with names (link without cast emulation, `wasm-opt --fpcast-emu -g` after), in the
   desktop agent's slot.
 
-Not done: PCManFM's and Emacs's menus laid out from traces.
+**The slow settled answers** (2026-11-24, 04:00; the stand-in with the desktop agent's X server
+of `feature/x11-rice` 326aa2b18 taken locally and discarded after; Chromium; load average 27).
+Each frame's time from the input, ms:
+
+| | frames at |
+|---|---|
+| Evince, its menu by a press | 14, 30, 174, 201, 218 |
+| NetSurf, its menu by a press | 22, 157 |
+| PCManFM, the pointer onto a button | 21, 37, 117 (and its tooltip at 553) |
+| PCManFM, a menu by a press | 97, 106 |
+
+- **Evince's and NetSurf's menus: 80 ms of the settled time were the tool's.** It held the
+  button 80 ms before releasing; a menu bar opens its menu at the press, these two are buttons
+  and open theirs at the release. NetSurf's trace: the program works from 0 to 13 ms (the
+  pressed button, painted at 17 ms), then not at all until 84 ms, the release. The tool
+  releases at once now.
+- **What a menu costs after the release, NetSurf: about 65 ms, of which 50 are the program and
+  the X server answering each other.** From 84 to 134 ms the program works in some ten slices
+  with gaps, the server between them (`WriteToClient`, `ProcMapWindow`, `ProcTranslateCoords`,
+  window lookups) and the kernel's Worker waking one for the other; then the server draws the
+  menu for 8 ms (134 to 142) and copies once, and the page paints at 148 to 154. One copy, one
+  paint, no animation: `gtk-enable-animations` is 0 and nothing fades. A round trip measured
+  0.10 ms in a tight loop, where both sides stay awake; here each side sleeps between, and
+  the machine was loaded, so how much of the 50 ms is the machine tonight was not separated.
+  No GTK setting shortens it: `gtk-menu-popup-delay` is for submenus (it is the frame 225 ms
+  after a menu's item changes).
+- Evince's popover draws three frames after the release (174, 201, 218); which thread of its
+  trace is its GTK thread was not established, so the split is not known.
+- PCManFM's third frame, 80 ms after the button's prelight, was not explained.
+
+Not done: PCManFM's and Emacs's menus laid out from traces; Evince's popover; a quiet machine.
 
 ## Done
 
