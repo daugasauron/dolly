@@ -146,6 +146,16 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   into the binary: mostly MIT OR Apache-2.0; no crate is GPL-only (`self_cell`
   offers Apache-2.0, `r-efi` MIT). The compiled MPL-2.0 crates (`symphonia*`,
   `option-ext`) stay file-level copyleft; their source is served.
+- Donna (MIT, `donna/LICENSE` in the served `donna/donna.tar.gz`) links
+  wasmtime and its other vendored crates (Apache-2.0 WITH LLVM-exception,
+  MIT OR Apache-2.0 and other permissive terms) and, statically, GTK 4 with
+  GLib, Pango, cairo, GDK-PixBuf and FriBidi (LGPL), HarfBuzz, fontconfig,
+  FreeType, graphene, libepoxy, pixman and the X client libraries. The
+  archive holds the crates' sources, and the libraries' sources are served
+  with the recipes that build them, so the program can be relinked. The
+  package keeps Donna's licence and each crate's in
+  `/usr/share/licenses/donna`; the libraries' come with `gtk-runtime`, which
+  it installs.
 - `godot` and `godot-editor` are each one executable of Godot (MIT), the
   third-party libraries its release carries, each named with its licence in
   Godot's `COPYRIGHT.txt` (FreeType under the FTL among them: portions of this
