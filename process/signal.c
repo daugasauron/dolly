@@ -83,8 +83,9 @@ int __sigaction(int signal_number, const struct sigaction *restrict action,
     errno = EINVAL;
     return -1;
   }
-  /* SA_ONSTACK uses the current stack when no alternate stack is configured. */
-  if (action && (action->sa_flags & ~(SA_RESTART | SA_RESETHAND | SA_NODEFER | SA_SIGINFO | SA_ONSTACK))) {
+  /* SA_ONSTACK uses the current stack when no alternate stack is configured.
+   * No child stops, so SA_NOCLDSTOP is met by doing nothing. */
+  if (action && (action->sa_flags & ~(SA_RESTART | SA_RESETHAND | SA_NODEFER | SA_SIGINFO | SA_ONSTACK | SA_NOCLDSTOP))) {
     errno = ENOTSUP;
     return -1;
   }

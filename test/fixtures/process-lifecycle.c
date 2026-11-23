@@ -461,10 +461,17 @@ int main(int argc, char **argv) {
   CHECK(waited > 0 && waitid(P_PID, waited, &information, WEXITED) == 0 &&
         information.si_pid == waited && information.si_code == CLD_EXITED && information.si_status == 130);
   CHECK(waitid(P_ALL, 0, &information, WSTOPPED) == -1 && errno == EINVAL);
-  // No load average, no user database, no root or groups to change.
+  // No load average, no groups, no root to change; one user, whose home is HOME.
   double load[3];
   errno = 0;
-  CHECK(getloadavg(load, 3) == -1 && getpwent() == NULL && getgrent() == NULL && errno == 0);
+  CHECK(getloadavg(load, 3) == -1 && getgrent() == NULL && errno == 0);
+  struct passwd found, *user = getpwuid(getuid()), *again;
+  char text[256];
+  CHECK(user != NULL && user->pw_uid == 0 && strcmp(user->pw_dir, getenv("HOME")) == 0 && getpwnam(user->pw_name) == user);
+  CHECK(getpwuid_r(0, &found, text, sizeof(text), &again) == 0 && again == &found && strcmp(found.pw_name, user->pw_name) == 0);
+  CHECK(getpwuid_r(0, &found, text, 4, &again) == ERANGE && again == NULL);
+  CHECK(getpwuid_r(1, &found, text, sizeof(text), &again) == 0 && again == NULL && getpwnam("nobody") == NULL);
+  CHECK(getpwent() == user && getpwent() == NULL);
   // Files keep no extended attributes.
   CHECK(getxattr("/", "user.dolly", NULL, 0) == -1 && errno == ENOTSUP);
   CHECK(fsetxattr(0, "user.dolly", "", 0, 0) == -1 && errno == ENOTSUP);

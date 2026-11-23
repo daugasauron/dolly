@@ -11,6 +11,7 @@
 #include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/times.h>
 #include <sys/wait.h>
@@ -63,35 +64,63 @@ int clock_getcpuclockid(pid_t pid, clockid_t *clock) {
   return 0;
 }
 
-// Dolly has one user, id 0, and no user or group database: a lookup finds
-// nothing, and a walk of the database ends at once.
-struct passwd *getpwnam(const char *name) {
-  (void)name;
-  errno = ENOENT;
-  return NULL;
+// Dolly has one user, id 0, and no user or group file. The user has an entry,
+// so that a program finds who it runs as: named after the home the kernel
+// gives a session, with HOME as its directory and Slop as its shell. A walk of
+// the users yields that entry; there are no groups.
+static const char user_name[] = "dolly", user_shell[] = "/bin/slop";
+
+static const char *user_home(void) {
+  const char *home = getenv("HOME");
+  return home != NULL && home[0] == '/' ? home : "/home/dolly";
 }
 
-struct passwd *getpwuid(uid_t uid) {
-  (void)uid;
-  errno = ENOENT;
-  return NULL;
-}
-
-int getpwnam_r(const char *name, struct passwd *entry, char *buffer, size_t size, struct passwd **result) {
-  (void)name; (void)entry; (void)buffer; (void)size;
-  *result = NULL;
-  return ENOENT;
+static int user_entry(struct passwd *entry, char *buffer, size_t size) {
+  const char *home = user_home();
+  const size_t home_size = strlen(home) + 1;
+  if (size < sizeof(user_name) + sizeof(user_shell) + home_size + 1) return ERANGE;
+  char *name = buffer, *shell = name + sizeof(user_name), *directory = shell + sizeof(user_shell), *empty = directory + home_size;
+  memcpy(name, user_name, sizeof(user_name));
+  memcpy(shell, user_shell, sizeof(user_shell));
+  memcpy(directory, home, home_size);
+  *empty = '\0';
+  *entry = (struct passwd){.pw_name = name, .pw_passwd = empty, .pw_gecos = empty, .pw_dir = directory, .pw_shell = shell};
+  return 0;
 }
 
 int getpwuid_r(uid_t uid, struct passwd *entry, char *buffer, size_t size, struct passwd **result) {
-  (void)uid; (void)entry; (void)buffer; (void)size;
   *result = NULL;
-  return ENOENT;
+  if (uid != 0) return 0;
+  const int error = user_entry(entry, buffer, size);
+  if (error == 0) *result = entry;
+  return error;
 }
 
-void setpwent(void) {}
-void endpwent(void) {}
-struct passwd *getpwent(void) { return NULL; }
+int getpwnam_r(const char *name, struct passwd *entry, char *buffer, size_t size, struct passwd **result) {
+  *result = NULL;
+  return strcmp(name, user_name) == 0 ? getpwuid_r(0, entry, buffer, size, result) : 0;
+}
+
+static struct passwd *found_user(int error, struct passwd *found) {
+  if (error != 0) errno = error;
+  return found;
+}
+
+struct passwd *getpwuid(uid_t uid) {
+  static struct passwd entry;
+  static char buffer[4096 + 32];
+  struct passwd *found;
+  return found_user(getpwuid_r(uid, &entry, buffer, sizeof(buffer), &found), found);
+}
+
+struct passwd *getpwnam(const char *name) {
+  return strcmp(name, user_name) == 0 ? getpwuid(0) : NULL;
+}
+
+static int users_walked;
+void setpwent(void) { users_walked = 0; }
+void endpwent(void) { users_walked = 0; }
+struct passwd *getpwent(void) { return users_walked++ == 0 ? getpwuid(0) : NULL; }
 
 struct group *getgrnam(const char *name) {
   (void)name;
