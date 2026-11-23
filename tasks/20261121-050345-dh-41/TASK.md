@@ -924,13 +924,14 @@ percent, bid to ask):
 | 1.037 call | 26.0 to 27.1 | 26.0 to 27.2 | +0.53 | 1.1 |
 | 1.059 call | 27.6 to 32.2 | 25.5 to 27.7 | -0.11 | 1.7 |
 
-The model is on the market at seven of the ten strikes. The 25-delta put of a two-day option
+Ten of the expiry's thirteen out-of-the-money strikes are shown; the model's middle is inside
+the market's band at nine of the thirteen. The 25-delta put of a two-day option
 is at 0.98 of the forward, and that one quote is the expiry's odd one: three times as wide as
 its neighbours, and its middle 4.6 points over the next strike up where the strike after it is
 1 point further. A risk reversal read at 25 delta is read off that quote. The model's law is
 smooth across it, and the loss counts a miss in units of the quote's own width, so the widest
-quote of the expiry is the cheapest to miss (0.06 of its width under its bid). The other two
-misses are the farthest strike each side, as at every expiry. So: not a flatness of the
+quote of the expiry is the cheapest to miss (0.06 of its width under its bid). The other three
+misses are far strikes (the 0.930 put, the 1.044 and 1.059 calls), as at every expiry. So: not a flatness of the
 model's two days, but one wide quote where the measure looks, and the far wings.
 
 **Why the hedge sits under Black's delta on three-week options.** Looked at in the served
