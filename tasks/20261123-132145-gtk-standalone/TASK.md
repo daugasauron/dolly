@@ -1,0 +1,38 @@
+# GTK applications standalone as well as on X: a GDK backend on display@0 and input@0, chosen at start
+
+- STATUS: OPEN
+- PRIORITY: 120
+- TAGS: gtk,display,owner
+
+The owner (2026-11-23): "Regarding chromium, and dolly apps in general, ideally they can run both
+'standalone' and also through X, using the same 'base'." One build of a program that either draws
+straight to the page (`display@0`, `input@0`) or is a window on Dolly's X server, chosen at start.
+
+## What the GTK apps agent found (2026-11-23, `feature/gtk-apps`, its task "Standalone and X from one build")
+
+- GDK already chooses its backend at start (`GDK_BACKEND`): one build serving both is how GTK is
+  meant to work, and no application would change.
+- GTK's Broadway backend does not fit as it is: `broadwayd` is a web server sending drawing over a
+  WebSocket to its own script and canvas, a path around `display@0` and the HTTP broker.
+- The fitting one is a GDK backend on `display@0`/`input@0`. Broadway gives its size: 8,940 lines of
+  C for GTK 3.24.52 and 8,162 for GTK 4.24.1 (x11 is about 28,000, wayland about 20,000). The two
+  GDKs differ, so it is written twice. The work is that menus, combo boxes, tooltips and dialogs are
+  separate toplevels the backend composites, stacks and focuses itself.
+- What exists today: a GTK program with a private Xsdl and no window manager is already one build
+  that runs alone, at the cost of the server's process and frame path.
+- What standalone would buy: a frame under X waits for the server's input poll and damage copy
+  before the page's animation frame; a backend presenting its own surface would lose those two
+  (measured by the X11 desktop agent's latency work).
+
+Nothing was built to measure the backend itself.
+
+## For the owner to decide
+
+Whether a Dolly GDK backend (GTK 3, GTK 4, or both) is worth writing, against a private Xsdl per
+standalone GTK program.
+
+## Done when
+
+The owner's decision is recorded. If it is to build: one GTK application (Mousepad) runs from the
+same package standalone and on the X desktop, chosen by `GDK_BACKEND`, with a browser test of both
+in Chromium and Firefox.
