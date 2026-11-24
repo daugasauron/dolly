@@ -26,11 +26,20 @@ ARCHIVES
   copy_static demos/gtk/fontconfig-dolly.patch gtk/fontconfig-dolly.patch
   copy_static demos/gtk/gtk-dolly.patch gtk/gtk-dolly.patch
   copy_static demos/gtk/gdk-pixbuf-dolly.patch gtk/gdk-pixbuf-dolly.patch
+  # GDK 4's dolly backend, which the patch adds to GTK 4's build.
+  node scripts/build-source-tar.mjs "${static_dir}/gtk/gtk-4-dolly-backend.tar" \
+    demos/gtk/gdk4-dolly /tmp/gtk/gtk-4.24.1/gdk/dolly
+fi
+if has_image gtk4-check; then
+  copy_static demos/gtk/gtk4-check/gtk4-check.c gtk/gtk4-check.c
 fi
 if has_image gtk3; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh at_spi2_core)" gtk/at-spi2-core-2.62.1.tar.xz
   copy_static "$(bash scripts/fetch-pinned-archive.sh gtk3)" gtk/gtk-3.24.52.tar.xz
   copy_static demos/gtk/gtk3-dolly.patch gtk/gtk3-dolly.patch
+  # GDK's dolly backend, which the patch adds to GTK 3's build.
+  node scripts/build-source-tar.mjs "${static_dir}/gtk/gtk-3-dolly-backend.tar" \
+    demos/gtk/gdk-dolly /tmp/gtk3/gtk-3.24.52/gdk/dolly
 fi
 if has_image gtksourceview4; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh gtksourceview4)" gtk/gtksourceview-4.8.4.tar.xz

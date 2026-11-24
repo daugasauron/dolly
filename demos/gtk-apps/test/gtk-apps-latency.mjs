@@ -7,6 +7,8 @@
 // and a second of them, a menu and its items, a change of the window's size,
 // and the frames of five seconds in which nothing is asked.
 // IMAGE=desktop measures the desktop image (Ghostty, IceWM's Super+Up);
+// IMAGE=default each application alone on the page, drawn by GDK's dolly
+// backend (no X server), installed and started in the terminal of a page of its own;
 // the default is x11-desktop, whose twm is started again with a key that
 // zooms a window, and whose GTK reads the settings of GTK_CONFIG, a directory
 // with a settings.ini and a gtk.css (the desktop image's, to compare). The text
@@ -63,11 +65,12 @@ async function median(measure) {
   return { ...seen[Math.floor(seen.length / 2)], settled: Math.max(...seen.map(value => value.settled)), frames: Math.max(...seen.map(value => value.frames)) };
 }
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "&": "Digit7", ":": "Semicolon", "*": "Digit8", "$": "Digit4", "(": "Digit9", ")": "Digit0", "|": "Backslash", "\"": "Quote" };
+const shifted = { ">": "Period", "&": "Digit7", ":": "Semicolon", "*": "Digit8", "$": "Digit4", "(": "Digit9", ")": "Digit0", "|": "Backslash", "\"": "Quote", "_": "Minus" };
 async function type(page, text) {
   for (const character of text) {
     if (character === "\n") await page.keyboard.press("Enter");
     else if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
+    else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
     else await page.keyboard.type(character);
     await delay(15);
   }
@@ -104,8 +107,9 @@ async function serve(request, response, path, headers) {
 
 // The two sessions: where the terminal takes keys, how a window is made the
 // screen's size and half of it, and where a full window's first menu is.
-const desktop = process.env.IMAGE === "desktop";
+const desktop = process.env.IMAGE === "desktop", alone = process.env.IMAGE === "default";
 const session = desktop ? { image: "desktop", full: "Meta+ArrowUp", half: "Meta+ArrowLeft", first: [22, 61] }
+  : alone ? { image: "default", first: [22, 12] }
   : { image: "x11-desktop", shell: [300, 625], full: "F12", half: "F12", first: [22, 36] };
 // Places are those of a full window on the desktop image; another session's are moved by its first menu's place.
 const here = ([x, y]) => [x + session.first[0] - 22, y + session.first[1] - 61];
@@ -122,17 +126,89 @@ const applications = {
   gpicview: { start: "gpicview /usr/share/pixmaps/netsurf.png", hover: [[700, 880], [760, 880]], body: [800, 400], install: "gpicview netsurf" },
   mtpaint: { start: "mtpaint", ...menuBar, body: [800, 500], install: "mtpaint" },
   geany: { start: "geany /tmp/long.txt", ...menuBar, body: [900, 400], types: true, install: "geany" },
+  // GTK 4 and libadwaita: its menu is a button at the header bar's right, its body a view that marks keys.
+  // GSK_RENDERER=cairo draws it on X as GDK's dolly backend always does; GTK chooses GL otherwise.
+  "gtk4-check": { start: `${process.env.GSK_RENDERER ? `GSK_RENDERER=${process.env.GSK_RENDERER} ` : ""}gtk4-check`, menu: [1463, 71], item: [-30, 51], hover: [[23, 71], [1463, 71]], body: [800, 500], types: true },
 };
 const chosen = (process.env.APPS ?? "mousepad,pcmanfm,evince,netsurf,emacs-gtk").split(",");
 
-await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, browser, server: { handle: serve } }, async ({ open, server }) => {
+// What one application answers, once its window is the screen's size and has the keys.
+async function measure(page, name, say) {
+  const { types, item = [20, 30] } = applications[name];
+  const [menu, body] = [applications[name].menu, applications[name].body].map(place => place && here(place)), hover = applications[name].hover.map(here);
+  const idle = await frameSequence(page);
+  await delay(5000);
+  say(name, "five idle seconds", `${await frameSequence(page) - idle} frames`);
+  // Onto a widget and on to its neighbour: what the pointer's coming and going redraws.
+  await page.mouse.move(...await at(page, hover[0][0], hover[0][1] + 200));
+  await delay(600);
+  say(name, "the pointer onto a widget", await median(run => measured(page, async () => page.mouse.move(...await at(page, ...hover[run % 2])))));
+  await page.mouse.move(...await at(page, ...body));
+  await delay(600);
+  const swept = await frameSequence(page), sweepStarted = performance.now();
+  for (let step = 0; step < 60; step++) { await page.mouse.move(...await at(page, body[0] - 300 + step * 10, body[1] + (step % 2) * 3)); await delay(16); }
+  say(name, "a second of pointer moves over its body", `${await frameSequence(page) - swept} frames in ${((performance.now() - sweepStarted) / 1000).toFixed(1)} s`);
+  await page.mouse.move(...await at(page, ...body));
+  await delay(600);
+  if (types) say(name, "a key", await median(() => measured(page, () => page.keyboard.press("e"))));
+  say(name, "a notch of the wheel", await median(() => measured(page, () => page.mouse.wheel(0, 100))));
+  const wheeled = await frameSequence(page), wheelStarted = performance.now();
+  await arm(page);
+  for (let notch = 0; notch < 30; notch++) { await page.mouse.wheel(0, 100); await delay(33); }
+  const wheelSent = performance.now() - wheelStarted, after = await answered(page);
+  say(name, "thirty notches in a second", `${await frameSequence(page) - wheeled} frames, the last ${after ? (after.settled - wheelSent).toFixed(0) : "?"} ms after the last notch`);
+  if (menu) {
+    await page.mouse.move(...await at(page, ...menu));
+    await delay(800);
+    // Released at once: a button's menu opens at the release, a menu bar's at the press.
+    say(name, "a menu, by a press", await measured(page, async () => { await page.mouse.down(); await page.mouse.up(); }));
+    await delay(300);
+    say(name, "a menu's next item, Down", await median(() => measured(page, () => page.keyboard.press("ArrowDown"))));
+    // The pointer down the open menu, an item a move.
+    say(name, "the pointer onto a menu's item", await median(async run => measured(page, async () => page.mouse.move(...await at(page, menu[0] + item[0], menu[1] + item[1] + run * 26)))));
+    await page.keyboard.press("Escape");
+    await delay(800);
+  }
+}
+
+const say = (name, what, value) => console.log(`latency ${browser} ${name}: ${what}: ${typeof value === "string" ? value : ms(value)}`);
+const viewport = { width: 1600, height: 900 };
+const policy = server => ({ rules: [{ origin: server.origin, pathPrefix: "/fixture/latency/", methods: ["GET"] }] });
+
+// Each application alone on a page: the terminal installs and starts it, and GDK's dolly backend draws it.
+if (alone) await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, browser, server: { handle: serve } }, async ({ open, server }) => {
   await mkdir(evidence, { recursive: true });
-  const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 },
-    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/latency/", methods: ["GET"] }] } });
+  for (const name of chosen) {
+    const { page, run, start } = await open({ viewport, policy: policy(server) });
+    const { start: command, install = name } = applications[name], body = here(applications[name].body);
+    const fetched = (file, path) => `curl -s -o ${path} ${server.origin}/fixture/latency/${file}`;
+    await run(`amy install curl ${install} > /tmp/amy.log 2>&1 && mkdir -p /home/dolly/.config/gtk-3.0 /home/dolly/.config/gtk-4.0 /tmp/many && ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")} && ` +
+      `${fetched("settings.ini", "/home/dolly/.config/gtk-4.0/settings.ini")} && ` +
+      `${fetched("gtk.css", "/home/dolly/.config/gtk-3.0/gtk.css")} && ${fetched("long.pdf", "/tmp/long.pdf")} && cat /usr/share/man/cat1/* > /tmp/long.txt && ` +
+      `for n in $(seq 400); do echo $n > /tmp/many/file$n; done`);
+    console.log(`latency ${browser}: load average ${loadavg()[0].toFixed(1)}`);
+    await arm(page, 1000);
+    const running = start(`GDK_BACKEND=dolly ${typeof command === "function" ? command(server.origin) : command} > /tmp/${name}.log 2>&1`);
+    say(name, "start", await answered(page));
+    await delay(1500);
+    await page.mouse.move(...await at(page, ...body));
+    await delay(1000);
+    await page.mouse.down();
+    await delay(80);
+    await page.mouse.up();
+    await delay(1500);
+    await page.screenshot({ path: `${evidence}latency-alone-${browser}-${name}.png` });
+    await measure(page, name, say);
+    if (running.status !== null) throw new Error(`${name} ended with status ${running.status}`);
+    await page.close();
+  }
+});
+else await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, browser, server: { handle: serve } }, async ({ open, server }) => {
+  await mkdir(evidence, { recursive: true });
+  const { page } = await open({ prompt: null, viewport, policy: policy(server) });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await delay(6000);
   console.log(`latency ${browser}: load average ${loadavg()[0].toFixed(1)}`);
-  const say = (name, what, value) => console.log(`latency ${browser} ${name}: ${what}: ${typeof value === "string" ? value : ms(value)}`);
   const toShell = async () => { if (session.shell) { await page.mouse.move(...await at(page, ...session.shell)); await delay(400); } };
   const fetched = (name, path) => `curl -s -o ${path} ${server.origin}/fixture/latency/${name}`;
   const installs = new Set(chosen.flatMap(name => (applications[name].install ?? (desktop ? "" : name)).split(" ")).filter(Boolean));
@@ -145,7 +221,8 @@ await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, b
     await type(page, "echo gtk-cursor-blink=0 >> /home/dolly/.config/gtk-3.0/settings.ini\n");
   } else {
     await toShell();
-    await type(page, `amy install curl ps > /tmp/amy.log 2>&1; mkdir -p /home/dolly/.config/gtk-3.0; ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")}; ` +
+    await type(page, `amy install curl ps > /tmp/amy.log 2>&1; mkdir -p /home/dolly/.config/gtk-3.0 /home/dolly/.config/gtk-4.0; ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")}; ` +
+      `${fetched("settings.ini", "/home/dolly/.config/gtk-4.0/settings.ini")}; ` +
       `${fetched("gtk.css", "/home/dolly/.config/gtk-3.0/gtk.css")}; ${fetched("twmrc", "/home/dolly/.twmrc")}; kill $(ps | grep twm | cut -d " " -f 1); twm &\n`);
     await delay(15_000);
   }
@@ -155,8 +232,7 @@ await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, b
   await delay(installs.size ? 45_000 : 15_000);
 
   for (const name of chosen) {
-    const { start, types, item = [20, 30] } = applications[name];
-    const [menu, body] = [applications[name].menu, applications[name].body].map(place => place && here(place)), hover = applications[name].hover.map(here);
+    const { start } = applications[name], body = here(applications[name].body);
     await toShell();
     await type(page, `${typeof start === "function" ? start(server.origin) : start} > /tmp/${name}.log 2>&1 &`);
     say(name, "start", await measured(page, () => page.keyboard.press("Enter"), 1000));
@@ -175,39 +251,7 @@ await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_000, b
     const tracing = process.env.TRACE === name && browser === "chromium" ? await page.context().browser().startTracing(page, {
       categories: ["v8", "disabled-by-default-v8.cpu_profiler", "disabled-by-default-v8.cpu_profiler.hires", "devtools.timeline", "toplevel"] }) ?? true : false;
 
-    const idle = await frameSequence(page);
-    await delay(5000);
-    say(name, "five idle seconds", `${await frameSequence(page) - idle} frames`);
-    // Onto a widget and on to its neighbour: what the pointer's coming and going redraws.
-    await page.mouse.move(...await at(page, hover[0][0], hover[0][1] + 200));
-    await delay(600);
-    say(name, "the pointer onto a widget", await median(run => measured(page, async () => page.mouse.move(...await at(page, ...hover[run % 2])))));
-    await page.mouse.move(...await at(page, ...body));
-    await delay(600);
-    const swept = await frameSequence(page), sweepStarted = performance.now();
-    for (let step = 0; step < 60; step++) { await page.mouse.move(...await at(page, body[0] - 300 + step * 10, body[1] + (step % 2) * 3)); await delay(16); }
-    say(name, "a second of pointer moves over its body", `${await frameSequence(page) - swept} frames in ${((performance.now() - sweepStarted) / 1000).toFixed(1)} s`);
-    await page.mouse.move(...await at(page, ...body));
-    await delay(600);
-    if (types) say(name, "a key", await median(() => measured(page, () => page.keyboard.press("e"))));
-    say(name, "a notch of the wheel", await median(() => measured(page, () => page.mouse.wheel(0, 100))));
-    const wheeled = await frameSequence(page), wheelStarted = performance.now();
-    await arm(page);
-    for (let notch = 0; notch < 30; notch++) { await page.mouse.wheel(0, 100); await delay(33); }
-    const wheelSent = performance.now() - wheelStarted, after = await answered(page);
-    say(name, "thirty notches in a second", `${await frameSequence(page) - wheeled} frames, the last ${after ? (after.settled - wheelSent).toFixed(0) : "?"} ms after the last notch`);
-    if (menu) {
-      await page.mouse.move(...await at(page, ...menu));
-      await delay(800);
-      // Released at once: a button's menu opens at the release, a menu bar's at the press.
-      say(name, "a menu, by a press", await measured(page, async () => { await page.mouse.down(); await page.mouse.up(); }));
-      await delay(300);
-      say(name, "a menu's next item, Down", await median(() => measured(page, () => page.keyboard.press("ArrowDown"))));
-      // The pointer down the open menu, an item a move.
-      say(name, "the pointer onto a menu's item", await median(async run => measured(page, async () => page.mouse.move(...await at(page, menu[0] + item[0], menu[1] + item[1] + run * 26)))));
-      await page.keyboard.press("Escape");
-      await delay(800);
-    }
+    await measure(page, name, say);
     await page.mouse.move(...await at(page, ...body));
     await delay(600);
     say(name, "made smaller", await measured(page, () => page.keyboard.press(session.half), 500));

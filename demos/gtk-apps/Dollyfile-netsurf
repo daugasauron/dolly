@@ -1,6 +1,9 @@
 DOLLY 8
 PACKAGE netsurf
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
 REQUIRES HOST sockets@0
@@ -21,10 +24,10 @@ REQUIRES HOST threads@0
 # that are strings). The pictures of the interface go into the program as
 # files, where the makefile converts them to pixel data with a gdk-pixbuf
 # tool Dolly has not; gdk-pixbuf reads either.
-FROM /demos/gtk/Dollyfile-gtk-build 23e6f4fda006788f1c716263de359ed78c3426150f01af09b834ccb3fc2b7934
-USE /demos/gtk/Dollyfile-gtk3 dc7b7babb42794a28431299b2c20e0cd1cd514367b1f69cdf6b6cf15c052fb63
+FROM /demos/gtk/Dollyfile-gtk-build 441bd11001753b57b094c0afcecbfc2f1a5cc0963348ec7644e62b7f9a902516
+USE /demos/gtk/Dollyfile-gtk3 916fb2fa8187fef1dc91ba2491bdfe3434b257fb686f7f6baa17472b8588fd60
 USE /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 842d522d6375f4d3a783e0922a05f5595464f5a5b19d47a733ea4a9f63ede4ff
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 3ac6e0c6a35fb068bf3d82aa471671851d7a986c4f87527c80d28ac90fa2f65f
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL find

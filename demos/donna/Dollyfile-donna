@@ -1,6 +1,9 @@
 DOLLY 8
 PACKAGE donna
 REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST sockets@0
@@ -10,9 +13,9 @@ REQUIRES HOST threads@0
 # from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
 # opens a nested Dolly session in a GTK window on the X server DISPLAY names (x11-desktop); its
 # images are amy's server's unless --images names another.
-FROM /demos/gtk/Dollyfile-gtk-build 23e6f4fda006788f1c716263de359ed78c3426150f01af09b834ccb3fc2b7934
+FROM /demos/gtk/Dollyfile-gtk-build 441bd11001753b57b094c0afcecbfc2f1a5cc0963348ec7644e62b7f9a902516
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 842d522d6375f4d3a783e0922a05f5595464f5a5b19d47a733ea4a9f63ede4ff
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 3ac6e0c6a35fb068bf3d82aa471671851d7a986c4f87527c80d28ac90fa2f65f
 USE /demos/rust/Dollyfile-cargo 1bc4b11f868bbfc5af091c5514c5cabc333f4068334eb49947ffe4880d45c759
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config

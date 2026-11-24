@@ -295,6 +295,26 @@ November 04:40 to 05:00, the machine shared with two Chromium agents):
   `d8` package is 14.6 MB.
 - A missing file makes `--headless=text` wait for ever (`file:///` of no file: no load end).
 
+## Milestone 3, first attempt (25 November, 05:00 to 05:50)
+
+GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0) merged: its recipes taken, all
+repinned; gtk-build 8 minutes, libadwaita, ladybird-deps 8, the package 26 (234 MB). With it, on
+Dolly: the event loop manager is per thread (`LibCore/EventLoopImplementation.cpp`), so the GTK
+front end's is the UI thread's and the helpers keep LibCore's; GObject's cast emulation runs in
+the package's `wasm-opt` step beside the spill; the package declares `clipboard@0` and carries
+GTK's compiled settings schemas. Headless is unchanged (the test, above).
+
+`GDK_BACKEND=dolly ladybird URL` in a default session starts the GTK front end and stops within a
+second at `VERIFY(rc == 0)` after `pthread_create` (`LibThreading/Thread.cpp`): the threads host
+gives a process at most 32 Workers (`host/threads/threads.mjs`), and in one process the browser
+has the helpers, two IPC I/O threads per connection (both ends are in it) and GLib's and GTK's
+threads. Before it, libadwaita's resources are missing (`/org/gnome/Adwaita/styles/gtk.css`,
+`adw-tab-bar.ui`): its constructors register them only when the link keeps them, which
+`gtk4-check` does with `-Wl,--export=adw_get_resource -Wl,--export=adw_stylesheet_get_resource`
+(and librsvg's pixbuf loader for symbolic icons). So the window needs: those link options; fewer
+threads (one I/O thread for all transports, or fewer connections), or a larger budget, which is
+the threads host's, the owner's; then the drawing.
+
 ## Next (milestones 3 and 4)
 
 - The window: merge GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0; it rebuilds

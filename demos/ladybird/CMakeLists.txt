@@ -145,8 +145,8 @@ if (ENABLE_GUI_TARGETS)
     endif()
   endforeach()
   # GObject's pkg-config file adds --dolly-cast-emulation (wasm-opt --fpcast-emu after the link, for
-  # GTK's calls through function pointers cast to other types), which would send every indirect call
-  # of the browser through one signature of 32 parameters. Headless, no GTK code runs; the window does.
+  # GTK's calls through function pointers cast to other types): Dollyfile-ladybird runs the pass with
+  # the spill instead, a separate step of less memory than the link's.
   foreach(target GTK4 LIBADWAITA)
     foreach(property INTERFACE_LINK_OPTIONS INTERFACE_LINK_LIBRARIES)
       get_target_property(options PkgConfig::${target} ${property})
