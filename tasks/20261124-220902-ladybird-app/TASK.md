@@ -163,6 +163,14 @@ Passed to the Ladybird agent (integrator, 08:24).
   The page's own HTTP policy now (it was no rule): Ladybird needs slopshare.dev and its redirect.
 - Built in a normal slot (the staging step left out: every staged source was already at its pin,
   the two main changed copied from `integrate-018`): gtk3, gtk-runtime, poppler, evince, mousepad,
-  pcmanfm, icewm and the rest; amy-gui and tzdata hard-linked from `integrate-018`. ghostty-gtk
-  waits for the bigbuild slot, then the desktop.
+  pcmanfm, icewm and the rest; amy-gui and tzdata hard-linked from `integrate-018`. ghostty-gtk in
+  the bigbuild slot from 08:41 (it waited behind the Ladybird agent's build), then ladybird-browser
+  and the desktop. Two image builds in one tree cannot run at once: each builder's Chrome profile
+  is `.cache/snapshot-browser-profile-N` by its index (so `DOLLY_BROWSER_PROFILE` does not choose
+  it), its port follows the profile, and a build empties its profile before it starts. A second
+  build failed at the port (EADDRINUSE), and once it had emptied the first's profile under its
+  running Chrome; that build goes on (a profile only caches completed images).
+- Merged port/ladybird `2515bdc29` (`b727f86a8`): dark, the desktop entry and icons, the redirect,
+  safelisted headers only, the progress line, the fonts in `conf.d`. Its `ladybird` and
+  `ladybird-js` snapshots are hard-linked from `work/ladybird` (same recipe text).
 
