@@ -60,8 +60,17 @@ It passed alone on `:148`, and the GPU stage passed again in 81 minutes. Merged 
 cc-whole-archive, tar-end-blocks, sdl-x11-keymap-trap, timezone, desktop-owner-1124.
 statx-automount and sigaction-nocldstop keep the `gtk3` wrapper's removal.
 
-Overnight: Ladybird rendered its first page inside Dolly at 02:45 (`port/ladybird`, a session in
-Chromium; the package is next). Chromium's Ozone window on Dolly draws and takes input in both
+Overnight, Ladybird (`port/ladybird` `d981e4157`, agent stopped 06:32):
+- The `ladybird` package draws a page fetched through the broker. `ladybird-browser.mjs` passes in
+  Chromium and Firefox, with a collection at every allocation.
+- Its GTK 4 window runs on the page (`GDK_BACKEND=dolly ladybird URL`), checked by hand in both
+  browsers.
+- It needed `threads@0` to lose its 32-a-process share; one limit of 64 Workers in the page
+  remains (`8112ae063`, the integrator's decision). The browser peaks at 35.
+- Octane: about 810-857 against `d8 --jitless` 5-11. Package 235 MB.
+- Served on 9065 (`dolly-serve-ladybird`, `work/ladybird`).
+
+Chromium's Ozone window on Dolly draws and takes input in both
 browsers (`port/chromium` `d22464cef`). GTK 4's `dolly` backend is done (`feature/gdk4-dolly`
 `95f3c2ff0`).
 
