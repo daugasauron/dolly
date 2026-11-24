@@ -1,0 +1,31 @@
+DOLLY 8
+APPLICATION ladybird-browser
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST clipboard@0
+
+# Ladybird's window on the page at once, its home page slopshare.dev; quitting it leaves a shell.
+# The home page is the browser's own setting (newTabPageURL in ~/.config/Ladybird/Settings.json,
+# where its settings dialog writes it): what a tab opens with when no address is given. The image
+# keeps the page's HTTP policy.
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+INSTALL /demos/ladybird/Dollyfile-ladybird aa1a06e2e446c3266bddca1c168f2db46c7c6e96fd3a1dc06c0ef47f977ed830
+REQUIRES TOOL ladybird
+
+FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://slopshare.dev/"}
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/ladybird
+    printf '\nLadybird has quit; ladybird opens it again at its home page, ladybird URL at another.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

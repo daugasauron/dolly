@@ -46,3 +46,22 @@ LWN, xkcd, BBC, go.dev, ziglang.org, nodejs.org, docs.python.org, DuckDuckGo and
 `www.rust-lang.org` (it redirects to `rust-lang.org`, which has them). A page's subresources need
 CORS too: an image or style from a host without the headers fails while the page loads.
 
+## Work (`feature/ladybird-desktop`, `work/ladybird-desktop`, from `port/ladybird` `d981e4157`)
+
+Decisions:
+- **The image is `ladybird-browser`** (`/ladybird-browser/`): a recipe is the file `Dollyfile-NAME`, and
+  `Dollyfile-ladybird` is the package's, so the application cannot be `ladybird`. The catalog's
+  convention for an application that opens into a package is the product's longer name (`neovim`,
+  `gnu-emacs`), and upstream calls it "Ladybird Browser". `demos/ladybird/Dollyfile-ladybird-browser`,
+  a file of its own beside the package's.
+- **The home page is Ladybird's own setting**, `newTabPageURL` in `~/.config/Ladybird/Settings.json`
+  (`LibWebView/Settings.cpp`; its settings page writes the same file): the page a window or a tab
+  opens with when no address is given. The image writes the file as a person's configuration, as the
+  desktop writes Ghostty's; the package needs no change for it. `ladybird` alone then opens
+  slopshare.dev; `ladybird URL` opens URL.
+- The image declares no `HTTP` rows: it keeps the page's policy. Rows would be explicit rules, which
+  reject redirects (`docs/http.md`), and slopshare.dev answers 302 to `/v0.1.8/`.
+- Asked of the package (integrator, 07:25; passed on with the redirect fix): upstream's desktop entry
+  (`Meta/CMake/freedesktop/org.ladybird.Ladybird.desktop`, `Exec=ladybird %U`) and icon (the SVG upstream
+  installs, and its 256x256 PNG, since IceWM here reads no SVG).
+

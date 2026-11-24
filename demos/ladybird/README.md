@@ -13,6 +13,8 @@ with Chromium. The first part is LibJS's shell.
 - `ladybird`: the browser, its helpers and its GTK 4 front end; `ladybird --headless=screenshot
   --screenshot-path=FILE URL` draws a page fetched through Dolly's HTTP broker into a PNG, and
   `GDK_BACKEND=dolly ladybird URL` opens its window on the page.
+- `ladybird-browser`: Ladybird's window on the page at once, at its home page, slopshare.dev
+  (`newTabPageURL` in `~/.config/Ladybird/Settings.json`); quitting it leaves a shell.
 
 ## How it is built
 
