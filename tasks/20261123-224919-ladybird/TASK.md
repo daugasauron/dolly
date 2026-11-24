@@ -263,18 +263,50 @@ Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chro
   writes GTK 4's GDK backend for Dolly's display (`work/gdk4`, `feature/gdk4-dolly`, in
   `demos/gtk/`), so the GTK front end runs on the page as well as on X.
 
+## Milestone 2: done (25 November, 04:36, `d7ffa6100`)
+
+`ladybird-browser.mjs` passes in Chromium (25.8 s) and Firefox (23.8 s): the package installed
+into a default session loads the NetSurf page through the broker, a script page survives `-g`,
+the screenshot's colours are exactly the page's. `ladybird-js`'s test and the source suite pass.
+
+**Measured from the packages** (`ladybird`, `ladybird-js` and curl in a default session; 25
+November 04:40 to 05:00, the machine shared with two Chromium agents):
+
+- Octane's first six (`octane/lb-short.js`, the milestone-1 driver; in the browser as a page of
+  `<script>`s, `octane/lb-page.html`, its result read with `--headless=text`), three alternating
+  runs in Chrome: `ladybird-js` 789 to 790, the browser 810 to 819; in Firefox 806 and 880, 813
+  and 857. The browser's LibJS (spilled, no `-O2`) is level with `ladybird-js` (spilled, `-O2`):
+  some 10% slower at Crypto and RayTrace, faster at Splay (3.2 ms against 5.8). V8's `d8
+  --jitless` scored 11 in Chrome and 5 in Firefox (milestone 1; no Chromium browser runs in
+  Dolly yet to load a page).
+- The browser spilled with `-O2` (164 MB) against the package's spill alone (189 MB): Octane 774
+  and 779 against 808 and 833 (faster at Crypto, slower at Richards); `--spill-pointers
+  --simplify-locals --vacuum` (14 s, 3.2 GB natively, 177 MB) scores the same as the spill
+  alone. `-O1`, `-O2` and `--coalesce-locals` each take over 13 GB on this program.
+- GObject's cast emulation on `ladybird-js` (`--fpcast-emu --pass-arg=max-func-params@32`
+  natively, 0.9 s; 13.0 MB from 12.6): Octane 670 and 762 against 682 and 757, no cost to
+  measure: LibJS's interpreter dispatches without indirect calls.
+- The NetSurf page through the broker, `--headless=text`, start to exit: 0.42 to 0.64 s warm
+  (Chrome 0.48 to 0.64, Firefox 0.42 to 0.46), 1.9 to 3.4 s in the test's fresh session;
+  `ladybird --help` 0.03 s warm. A screenshot waits a whole number of seconds after the load
+  starts (`--screenshot-delay`, upstream's).
+- Sizes: the `ladybird` package's snapshot 227 MB (the program 189 MB, its resources 2.2 MB,
+  six URW faces 0.5 MB, ICU's data 32 MB); `ladybird-js` 47.6 MB; `ladybird-deps` 587 MB. V8's
+  `d8` package is 14.6 MB.
+- A missing file makes `--headless=text` wait for ever (`file:///` of no file: no load end).
+
 ## Next (milestones 3 and 4)
 
 - The window: merge GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0; it rebuilds
   gtk-build and the deps stage), then the GTK front end on the page (`GDK_BACKEND=dolly`) and as
   an X window (`=x11`). The front end installs GTK's event loop manager for the whole process
-  (`Core::EventLoopManager::install`), which the helper threads would then share; and GTK needs
-  the cast emulation back, whose speed cost on LibJS and LibWeb is to measure first.
+  (`Core::EventLoopManager::install`): the helper threads would then register their timers on
+  GLib's default context, the UI thread's (`g_timeout_add_full`), so on Dolly the manager has to
+  be per thread. GTK needs the cast emulation back, measured at no cost to LibJS (above); it can
+  run beside the spill pass instead of inside the link.
 - A second tab or a worker: LibWeb's process-wide plugins (`FontPlugin`, `EventLoopPlugin`,
   `ImageCodecPlugin`) per thread, or processes with a shared-memory contract.
-- The spill pass's optimizations on the browser in less memory (a lighter pipeline after
-  `--spill-pointers`), and its speed cost.
-- The comparison with Chromium on the same pages: time to first paint and to screenshot, memory.
+- The comparison's other side: a Chromium browser in Dolly loading the same page.
 
 ## Milestone 2, as read before it was built
 
