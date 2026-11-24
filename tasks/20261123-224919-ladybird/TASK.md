@@ -40,17 +40,49 @@ Octane 2.0's first six programs, the driver and runs `d8` was measured with
 | QuickJS `qjs`, Chrome (Chromium's task, 21 Nov) | 6.9 | 11.8 | 181 | 73 | 4.1 | 133 |
 | V8 `d8 --jitless` on its arm64 simulator, Chrome (same) | 437 | 744 | 21,537 | 3,506 | 137 | 18,960 |
 
-So LibJS's bytecode interpreter runs as fast as QuickJS does here and 60 to 150 times faster than
-V8's simulated interpreter. To be measured again in one session beside `qjs` and `d8`, in both
-browsers, from the package.
+**Measured in one session, from the packages** (`ladybird-js` as linked, `quickjs`, `d8`, a
+default session, the same files, one engine after another; machine at load about 20):
+
+| | Richards | DeltaBlue | Crypto | RayTrace | Splay | NavierStokes | Score |
+|---|---|---|---|---|---|---|---|
+| `ladybird-js`, Chrome | 6.3 ms | 8.9 | 141 | 65 | 5.6 | 108 | 841 |
+| `qjs`, Chrome | 5.0 | 8.3 | 158 | 55 | 3.0 | 92 | 1,019 |
+| `d8 --jitless`, Chrome | 434 | 734 | 22,574 | 3,229 | 111 | 19,154 | 11 |
+| `ladybird-js`, Firefox | 6.7 | 10.9 | 148 | 69 | 5.9 | 120 | 773 |
+| `qjs`, Firefox | 5.7 | 10.9 | 198 | 66 | 3.4 | 111 | 846 |
+| `d8 --jitless`, Firefox | 863 | 1,705 | 48,061 | 7,268 | 276 | 46,287 | 5 |
+
+LibJS's bytecode interpreter is within a fifth of QuickJS (faster at Crypto, half its speed at
+Splay) and some 75 times faster than V8's interpreter on its arm64 simulator (150 in Firefox).
+All six programs check their own results.
 
 **But its collector misses pointers held in WebAssembly locals: measured.** With
 `--gc-on-every-allocation` almost every script fails (`[1,2,3].map(x => x * 2)`: "function
 signature mismatch", a freed object's table index; `JSON.parse`: `ASSERTION FAILED: m_ptr`;
 `split/join`: a DescriptorArray check). Without it the same scripts, a 2,000-round stress of
 `map`/`JSON`/`fromEntries` (`12045340`, right) and Octane pass, because a collection rarely falls
-where a live object is held only in a local. That is luck, not correctness: the fix is the spill
-below, measured next.
+where a live object is held only in a local. That is luck, not correctness.
+
+**The fix, measured: Binaryen's `--spill-pointers`, made to work on wasm64.** The pass stores
+each pointer-sized local live across a call to the shadow stack before the call, which the scan
+reads. Its stack arithmetic was written for wasm32 only; `binaryen-spill-wasm64.patch` (14 lines,
+`src/abi/stack.h`: the subtraction, addition and constant at the address type) makes it run. A
+`wasm-opt` with the patch was built in the session (285 units, 485 s). Then with
+`--gc-on-every-allocation` every probe above and the stress script give the right results (they
+failed without the pass). Without `--flatten`, a call result held on the value stack across a
+later call is not spilled; no probe found one, and the pass is what Emscripten offers a
+conservative collector. Cost, Octane one after the other in one session (load about 20):
+
+| `js` | wasm-opt time | size | Richards | DeltaBlue | Crypto | RayTrace | Splay | NavierStokes | Score |
+|---|---|---|---|---|---|---|---|---|---|
+| as linked | | 12.6 MB | 6.9 ms | 14.2 | 188 | 93 | 9.0 | 149 | 603 |
+| `--spill-pointers` | 3.7 s | 14.7 MB | 9.6 | 16.8 | 235 | 115 | 9.7 | 186 | 492 |
+| `--spill-pointers -O2` | 75 s | 12.6 MB | 9.5 | 17.1 | 188 | 104 | 8.6 | 153 | 546 |
+
+Octane's programs check their own results: under `-g`, one run each, the spilled `js` passes
+Richards, DeltaBlue, Crypto and RayTrace (65 s with a collection at every allocation); the linked
+one stops at its first collection in Richards (the DescriptorArray check). The package takes
+`--spill-pointers -O2`: some 10% slower than unsafe, and right.
 
 What it took, each the smallest form found:
 
@@ -76,6 +108,68 @@ What it took, each the smallest form found:
   `makelist` (a shell script) writes. Dolly has no Perl and no `sh`.
 - LibURL is an empty target: LibCore names it, `js` links nothing of it (the link says so); the
   browser's build adds it with libpsl.
+
+## Milestone 2, what stands before it (read, not yet built)
+
+- **No `headless-browser` at the pin**: headless is a mode of the browser itself,
+  `--headless=screenshot --screenshot-path=...` (`LibWebView/Application.cpp`), with
+  `HeadlessWebView`; the front ends are `UI/Qt` and `UI/Gtk` (Ladybird has a GTK 4 front end at
+  the pin, `gtk4` and `libadwaita-1 >= 1.4`: Dolly has GTK 4 on X11 (`gtk-build`) and
+  libadwaita 1.10 (`demos/ghostty-gtk`), so the GTK front end is the first candidate for
+  milestone 3, and with the GDK backend for Dolly's display it would run on the page too).
+- LibWeb links Skia (m144 by `pkg-config skia=144`), ANGLE's EGL and GLES (required at
+  configure at the pin and at upstream's head), SDL3 (WebContent), FFmpeg (LibMedia),
+  libxml2, Fontconfig; LibGfx HarfBuzz, WOFF2, libjpeg, libpng; LibImageDecoders WebP, AVIF
+  (dav1d), JPEG XL, TIFF, wuffs; RequestServer curl; LibURL libpsl; LibCrypto and LibTLS all of
+  OpenSSL. Dolly has curl (the broker's), FFmpeg, FreeType, libpng, libjpeg-turbo, libtiff,
+  libxml2, SQLite, Brotli, zlib, SDL2 and Mesa (EGL, surfaceless, softpipe). Missing: Skia,
+  ANGLE, SDL3, libwebp, libavif with dav1d, libjxl, woff2, libpsl, OpenSSL's library.
+- ANGLE is an implementation of EGL and GLES; Mesa is another. LibWeb enables WebGL only on
+  macOS or with Vulkan dma-buf images (`WebGL/OpenGLContext.cpp`: elsewhere `create` returns
+  nothing, upstream's path for Dolly), but it compiles against ANGLE's extension headers
+  (`eglext_angle.h`, `gl2ext_angle.h`) and calls GLES functions, so the link needs a GLES
+  library: ANGLE's, or Mesa's if it builds GLES. Skia: Chromium's agents
+  build Chromium 158's (`chromium-skia`); whether Ladybird builds against it or needs m144 is
+  the first measurement of milestone 2.
+
+- **Size, from upstream's own CMake configured natively** (`bin/native-graph.py` in the
+  evidence: every dependency a stub, the GTK front end, CMake's file API; nothing built): C and
+  C++ units over each program's target closure, and the crates in `Cargo.lock`'s closure of the
+  Rust it links (build tools such as cbindgen included):
+
+  | program | units (generated) | Rust crates |
+  |---|---|---|
+  | `ladybird` (GTK) | 2,599 (686) | 138 |
+  | WebContent | 2,550 (684) | 138 |
+  | WebWorker | 2,538 (684) | 138 |
+  | Compositor | 2,542 (684) | 138 |
+  | ImageDecoder | 231 (2) | 99 |
+  | RequestServer | 196 (2) | 95 |
+  | `js` | 426 (2) | 102 |
+  | all of them | 2,600 | 138 |
+
+  Without its dependencies (Skia, ANGLE, FFmpeg, ICU, curl, the codecs): Chromium's
+  `headless_shell` loads 28,511 units, eleven times as many. The helper processes at the pin are
+  WebContent, WebWorker, Compositor, ImageDecoder and RequestServer.
+- **The helper processes are the wall to measure first.** WebContent, RequestServer and
+  ImageDecoder are processes the browser spawns, joined by local sockets that pass descriptors
+  (`LibCore/Socket.cpp`, `SCM_RIGHTS`), and they share memory (`AnonymousBuffer`:
+  `memfd_create` or `shm_open`, `mmap(MAP_SHARED)`; a page is painted into such a buffer).
+  Ladybird has no single-process mode at the pin. In Dolly each process is its own WebAssembly
+  memory; Dolly's libc has no `memfd_create` (the link says so); `socketpair` without
+  `libdolly-sockets` and `sockets@0` is `ENOSYS`. Measured with both (`ipc-probe.c` in the
+  evidence, a default session in Chrome): `socketpair` and `posix_spawn` work; `sendmsg` with
+  `SCM_RIGHTS` fails `ENOTSUP`, honestly; a file the parent and the spawned child both map
+  `MAP_SHARED` (the child through its inherited descriptor) is not shared: the child's write is
+  seen by the parent neither while both hold the mapping nor after the child exits.
+  Every transport upstream has (`LibIPC`: sockets, Mach ports, Windows handles) assumes memory
+  two processes both see, which two WebAssembly memories cannot be. The contracts that would
+  serve, smallest first, to be decided by measurement: descriptors over Dolly's local sockets
+  plus a shared file mapping written back and read anew at each message (a copy a frame, some
+  2 MB at 800 by 600; not POSIX's coherence, so upstream would see torn frames only if it
+  painted while the other side read); or a helper started inside the caller's memory, as a
+  module on a thread of its own (dso@0 and threads@0 exist), where descriptors and memory are
+  the same process's and Chromium's single process is the model.
 
 ## Findings (measured in a session of `rust-build` with cmake, cc, ninja, python, fmt, binaryen)
 

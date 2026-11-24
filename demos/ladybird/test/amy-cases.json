@@ -1,0 +1,21 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-ladybird",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "LibJS's shell installed alone into a default session runs a script: its bytecode interpreter, BigInt on libtommath, Intl on ICU 78 and Float16 on WebAssembly's half conversion.",
+      "script": "amy install ladybird-js",
+      "status": 0
+    },
+    {
+      "script": "printf '%s\\n' 'const doubled = [1, 2, 3].map(x => x * 2);' 'print(doubled.reduce((a, b) => a + b) + \",\" + (2n ** 100n) % 1000n + \",\" + new Intl.NumberFormat(\"de-DE\").format(1234.5) + \",\" + Math.f16round(1.337));' > /tmp/amy-ladybird.js && test \"$(ladybird-js -i -r /tmp/amy-ladybird.js)\" = '12,376,1.234,5,1.3369140625'",
+      "status": 0
+    },
+    {
+      "why": "With a collection at every allocation the same script gives the same line: the pointers a function holds in WebAssembly locals are on the stack its collector scans (wasm-opt --spill-pointers).",
+      "script": "test \"$(ladybird-js -i -r -g /tmp/amy-ladybird.js)\" = \"12,376,1.234,5,1.3369140625\"",
+      "status": 0
+    }
+  ]
+}

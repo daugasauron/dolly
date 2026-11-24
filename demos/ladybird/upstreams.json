@@ -1,0 +1,11 @@
+[
+{"name": "Ladybird", "use": "LibJS's shell js, as the ladybird-js package", "licence": "BSD-2-Clause", "repository": "https://github.com/LadybirdBrowser/ladybird", "pins": ["LADYBIRD"], "sources": ["dist/static/ladybird/source.tar.gz", "dist/static/ladybird/vendor.tar.gz"]},
+{"name": "ICU 78", "use": "Ladybird's Unicode and Intl (the release its vcpkg.json pins)", "licence": "Unicode-3.0", "repository": "https://github.com/unicode-org/icu", "pins": ["LADYBIRD_ICU"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "OpenSSL", "use": "Ladybird's cryptography (LibCrypto): its headers, configured on the staging host", "licence": "Apache-2.0", "repository": "https://github.com/openssl/openssl", "pins": ["OPENSSL"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "simdutf", "use": "Ladybird's UTF-8 and UTF-16 conversions", "licence": "Apache-2.0 OR MIT", "repository": "https://github.com/simdutf/simdutf", "pins": ["SIMDUTF"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "simdjson", "use": "LibJS's JSON.parse", "licence": "Apache-2.0 OR MIT", "repository": "https://github.com/simdjson/simdjson", "pins": ["SIMDJSON"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "fast_float", "use": "Ladybird's number parsing", "licence": "Apache-2.0 OR MIT OR BSL-1.0", "repository": "https://github.com/fastfloat/fast_float", "pins": ["FAST_FLOAT"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "mimalloc", "use": "The header Ladybird's AK includes (Dolly's C library allocates)", "licence": "MIT", "repository": "https://github.com/microsoft/mimalloc", "pins": ["MIMALLOC"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "LibTomMath", "use": "LibJS's BigInt", "licence": "Unlicense", "repository": "https://github.com/libtom/libtommath", "pins": ["LIBTOMMATH"], "sources": ["dist/static/ladybird/deps.tar.gz"]},
+{"name": "libedit", "use": "The line editor of Ladybird's js", "licence": "BSD-3-Clause", "repository": "https://thrysoee.dk/editline/", "pins": ["LIBEDIT"], "sources": ["dist/static/ladybird/deps.tar.gz"]}
+]

@@ -1,0 +1,105 @@
+--- a/AK/Random.cpp
++++ b/AK/Random.cpp
+@@ -20,6 +20,10 @@
+ #    include <AK/Windows.h>
+ #endif
+ 
++#if defined(__dolly__)
++#    include <unistd.h>
++#endif
++
+ static inline ErrorOr<void> csprng(void* const buf, size_t size)
+ {
+     // We shouldn't use OpenSSL's RAND_bytes function here, because we want to avoid adding dependencies to AK.
+@@ -42,6 +46,16 @@
+             out += ret;
+         }
+     }
++#elif defined(__dolly__)
++    // Dolly's C library has getentropy(), at most 256 bytes a call.
++    auto* out = static_cast<unsigned char*>(buf);
++    while (size > 0u) {
++        auto chunk = size < 256u ? size : 256u;
++        if (getentropy(out, chunk) != 0)
++            return Error::from_errno(errno);
++        out += chunk;
++        size -= chunk;
++    }
+ #elif defined(AK_OS_WINDOWS)
+     // Documented to always return TRUE
+     g_system.ProcessPrng((PBYTE)buf, size);
+--- a/AK/StackInfo.cpp
++++ b/AK/StackInfo.cpp
+@@ -12,7 +12,7 @@
+ 
+ #ifdef AK_OS_SERENITY
+ #    include <serenity.h>
+-#elif defined(AK_OS_LINUX) || defined(AK_LIBC_GLIBC) || defined(AK_OS_MACOS) || defined(AK_OS_IOS) || defined(AK_OS_NETBSD) || defined(AK_OS_SOLARIS) || defined(AK_OS_HAIKU)
++#elif defined(AK_OS_LINUX) || defined(__dolly__) || defined(AK_LIBC_GLIBC) || defined(AK_OS_MACOS) || defined(AK_OS_IOS) || defined(AK_OS_NETBSD) || defined(AK_OS_SOLARIS) || defined(AK_OS_HAIKU)
+ #    include <pthread.h>
+ #    include <sys/resource.h>
+ #elif defined(AK_OS_FREEBSD) || defined(AK_OS_OPENBSD)
+@@ -33,12 +33,12 @@
+         perror("get_stack_bounds");
+         VERIFY_NOT_REACHED();
+     }
+-#elif defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_FREEBSD) or defined(AK_OS_NETBSD) or defined(AK_OS_SOLARIS) or defined(AK_OS_HAIKU)
++#elif defined(AK_OS_LINUX) or defined(__dolly__) or defined(AK_LIBC_GLIBC) or defined(AK_OS_FREEBSD) or defined(AK_OS_NETBSD) or defined(AK_OS_SOLARIS) or defined(AK_OS_HAIKU)
+     int rc;
+     pthread_attr_t attr;
+     pthread_attr_init(&attr);
+ 
+-#    if defined(AK_OS_LINUX) or defined(AK_LIBC_GLIBC) or defined(AK_OS_HAIKU)
++#    if defined(AK_OS_LINUX) or defined(__dolly__) or defined(AK_LIBC_GLIBC) or defined(AK_OS_HAIKU)
+     if ((rc = pthread_getattr_np(pthread_self(), &attr)) != 0) {
+         fprintf(stderr, "pthread_getattr_np: %s\n", strerror(rc));
+         VERIFY_NOT_REACHED();
+--- a/AK/StackUnwinder.h
++++ b/AK/StackUnwinder.h
+@@ -36,6 +36,9 @@
+     static constexpr ptrdiff_t FRAME_POINTER_RETURN_ADDRESS_OFFSET = -8;
+     static constexpr ptrdiff_t FRAME_POINTER_PREVIOUS_FRAME_POINTER_OFFSET = -16;
+ #else
++    // No frame records in memory to walk (WebAssembly keeps its return addresses out of reach).
++    static constexpr ptrdiff_t FRAME_POINTER_RETURN_ADDRESS_OFFSET = 0;
++    static constexpr ptrdiff_t FRAME_POINTER_PREVIOUS_FRAME_POINTER_OFFSET = 0;
+     return;
+ #endif
+ 
+--- a/Libraries/LibGC/NanBoxedValue.h
++++ b/Libraries/LibGC/NanBoxedValue.h
+@@ -69,8 +69,8 @@
+         // For x86_64 and riscv64 the top 16 bits should be sign extending the "real" top bit (47th).
+         // So first shift the top 16 bits away then using the right shift it sign extends the top 16 bits.
+         return static_cast<FlatPtr>((static_cast<i64>(encoded << 16)) >> 16);
+-#elif ARCH(AARCH64) || ARCH(PPC64) || ARCH(PPC64LE)
+-        // For AArch64 the top 16 bits of the pointer should be zero.
++#elif ARCH(AARCH64) || ARCH(PPC64) || ARCH(PPC64LE) || defined(__wasm64__)
++        // For AArch64 and wasm64 (an address within a memory) the top 16 bits of the pointer should be zero.
+         // For PPC64: all 64 bits can be used for pointers, however on Linux only
+         //            the lower 43 bits are used for user-space addresses, so
+         //            masking off the top 16 bits should match the rest of LibGC.
+--- a/Libraries/LibJS/CMakeLists.txt
++++ b/Libraries/LibJS/CMakeLists.txt
+@@ -303,7 +303,8 @@
+ # The Rust library and LibJS have a circular dependency (C++ calls Rust
+ # entry points, Rust calls C++ callbacks). For static builds, merge the
+ # Rust archive into the LibJS archive so all symbols are in one place.
+-if(NOT BUILD_SHARED_LIBS)
++# wasm-ld resolves symbols between archives in any order, as Dolly links.
++if(NOT BUILD_SHARED_LIBS AND NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
+     add_custom_command(TARGET LibJS POST_BUILD
+         COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libjs_rust>
+         COMMAND ${CMAKE_AR} -qS $<TARGET_FILE:LibJS> *.o
+--- a/Meta/CMake/rust_crate.cmake
++++ b/Meta/CMake/rust_crate.cmake
+@@ -175,7 +175,8 @@
+ 
+     # On Windows, rustc invokes the linker directly with MSVC-style flags, so we must not override it with a
+     # compiler driver like clang-cl.
+-    if (NOT WIN32)
++    # Dolly's rustc links through its own adapter of the em-cc flavor, not the C compiler.
++    if (NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
+         list(APPEND cargo_env
+             "CARGO_TARGET_${target_upper}_LINKER=${CMAKE_C_COMPILER}"
+             "AR_${target_underscore}=${CMAKE_AR}"

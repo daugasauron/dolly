@@ -165,6 +165,12 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   (MIT), Kenney's images (CC0-1.0), the Xolonium font (OFL-1.1) and HorrorPen's
   music (CC-BY-3.0, credited in the game's `README.md`); each text is in
   `/usr/share/licenses/dodge-the-creeps`.
+- `ladybird-js` is one executable of Ladybird's libraries (BSD-2-Clause) and, statically, ICU 78
+  (Unicode-3.0), simdutf, simdjson and fast_float (Apache-2.0 OR MIT), LibTomMath (Unlicense),
+  libedit (BSD-3-Clause), NetBSD's libterminfo, {fmt} (MIT) and the vendored crates of LibJS's,
+  LibRegex's and LibUnicode's Rust (MIT OR Apache-2.0, ICU4X's Unicode-3.0): permissive
+  throughout. OpenSSL's headers (Apache-2.0) are compiled in, its library not. Each text is in
+  `/usr/share/licenses/ladybird`.
 - Pi and the npm packages it depends on, run in QuickJS, are under MIT,
   Apache-2.0, BSD-3-Clause, ISC, BlueOak-1.0.0, Unlicense and 0BSD.
 

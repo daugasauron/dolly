@@ -1,0 +1,65 @@
+DOLLY 8
+PACKAGE ladybird-js
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# js, LibJS's shell, from Ladybird's tree at a pinned commit (README.md): upstream's libraries
+# with their own CMakeLists.txt under Dolly's top level, its Rust crates with Cargo, its C++
+# bytecode interpreter (upstream's path where it has no assembly interpreter for the
+# processor). The dependencies Dolly has no package of are built first by deps.mk.
+FROM /demos/rust/Dollyfile-rust-build bf4d39ae32ea1648fa080a411e1d7016441e050d0590b15dcf498b754847a167
+USE /demos/python/Dollyfile-python 18e2fb84c61919981874debafcc60b122c925fece2972a66ea84d098382b0dce
+USE /demos/cmake/Dollyfile-cmake 5a2c7e0677d806dcc1b754baeb3def85ac2ba3fddc3afea692d14259f7b56e26
+USE /Dollyfile-ninja 8af546f583ee4141815bebc6d5d1e3f9bb7bbd36cb313eec7e6e2b9d7c93ee1e
+USE /demos/tools/Dollyfile-fmt b08e6ba2f3d56709e6091299e47c675367707a310c16c4b84e763c13db8a501f
+USE /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
+USE /demos/tools/Dollyfile-binaryen b53cba956ce8cefd5aad9ba759ddc437e947fd270a692ea9cd0063b792aebab5
+
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cargo
+REQUIRES TOOL cc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL python
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL wasm-opt
+
+SOURCE /dist/static/ladybird/source.tar.gz 6f4981cf7da89ad3eaa3681bcba716ad3d728f7982acc055d732e40d12f87fa6 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz 1fbaa5a7bc857e47cd063f30abaa8547f492dec59ea1429f760669b76c3831ac /tmp/ladybird-deps.tar.gz
+SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
+SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
+SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /
+SLOP rm /tmp/ladybird-source.tar.gz /tmp/ladybird-vendor.tar.gz /tmp/ladybird-deps.tar.gz
+SLOP make -C /tmp/ladybird/deps -f deps.mk -j4
+
+# Cargo finds its configuration (the vendored crates) from its working directory, the build's.
+SLOP mkdir -p /tmp/ladybird/.cargo && cp /tmp/ladybird/source/.cargo/config.toml /tmp/ladybird/.cargo/config.toml
+SLOP cmake -S /tmp/ladybird/source -B /tmp/ladybird/build -G Ninja \
+  -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++
+SLOP CARGO_NET_OFFLINE=true ninja -C /tmp/ladybird/build -j4 js
+# LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
+# Binaryen stores those live across a call on the stack first (README.md), then optimizes.
+SLOP wasm-opt --spill-pointers -O2 /tmp/ladybird/build/js -o /usr/bin/ladybird-js
+# The licences of all it links: Ladybird's, the dependencies' and crates' (staged with them),
+# {fmt}'s and NetBSD curses' (libterminfo).
+SLOP mkdir -p /usr/share/licenses/ladybird/fmt /usr/share/licenses/ladybird/netbsd-curses
+SLOP cp /tmp/ladybird/source/LICENSE /usr/share/licenses/ladybird/LICENSE
+SLOP cp -R /tmp/ladybird/deps/licenses/. /usr/share/licenses/ladybird
+SLOP cp /usr/share/licenses/fmt/LICENSE /usr/share/licenses/ladybird/fmt/LICENSE
+SLOP cp /usr/share/licenses/netbsd-curses/COPYING /usr/share/licenses/ladybird/netbsd-curses/COPYING
+SLOP rm -rf /tmp/ladybird
+
+EXPORTS TOOL ladybird-js
+EXPORTS FOLDER ladybird-licenses /usr/share/licenses/ladybird
+FILE /usr/share/icu/78.2/icudt78l.dat
+SLOP ladybird-js -i -c 'print([1, 2, 3].map(x => x * 2).reduce((a, b) => a + b))' | grep -qx 12
+SLOP mkdir -p /usr/share/man/cat1 && ladybird-js --help > /usr/share/man/cat1/ladybird-js.1
+FILE /usr/share/man/cat1/ladybird-js.1
