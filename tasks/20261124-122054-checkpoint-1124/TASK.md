@@ -40,7 +40,9 @@ the Chromium agents run under `nice -n 10`.
   paths, `use_ozone`, `use_aura`, DCHECKs off; then `chromium-ui` and the window; then Crubit.
 - GTK 4's `dolly` GDK backend (`feature/gdk4-dolly`, `work/gdk4`, from `feature/gdk-dolly`), so
   Ladybird's GTK 4 front end runs straight on the page as well as on X. It took the Blink agent's
-  place at 23:00. Blink and V8 (`port/chromium-blink` `64b0f561d`: the V8 stage, merged with base
+  place at 23:00. Done at 02:30 (`95f3c2ff0`): a GTK 4 and libadwaita check program runs alone and
+  on X in Chromium and Firefox, about one frame either way; Ghostty's and Donna's images (6 and
+  7.5 GB peaks) are left for the integration round. Blink and V8 (`port/chromium-blink` `64b0f561d`: the V8 stage, merged with base
   and net `a0fc0fc8b`) stop at a committed point, and their V8 session goes on niced. The stage
   chain is base → net → ui → v8 → platform → blink. ANGLE and Qt 6 wait: Ladybird links Mesa's
   EGL, since WebGL is off upstream on Dolly.
