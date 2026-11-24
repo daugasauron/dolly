@@ -1,6 +1,6 @@
 # A session's clock is UTC: no time zone reaches it (owner: a new host module)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: page,host-modules,0.1.9
 
@@ -81,3 +81,7 @@ own for the integrator to carry to their owner's branch).
 - Also passing in both browsers with the module in `default`: host-modules, nena, shell-env,
   embedding, boundary, session-save. `default-browser.mjs` fails in this tree only because its
   catalog is narrowed to the core images (`amy-index.txt` lacks python).
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. `timezone@0`, `tzdata` and `test/timezone-browser.mjs` are in main and passed in both browsers. `default` declaring the module waits for Donna: `20261124-121706-donna-timezone`.

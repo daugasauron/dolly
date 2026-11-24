@@ -1,6 +1,6 @@
 # Seed fixes for 0.1.9: fstatat's AT_NO_AUTOMOUNT, cc's -Wl options in place
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
 - TAGS: bug,libc,compiler,seed,0.1.9
 
@@ -125,3 +125,7 @@ expected and not measured.
 `tatr ls :seed` has three more open: `modules-r4` (a design change), `cc-flto` (done, waits for
 its own closing) and `c-thread-local` (needs a change to LLVM). None is small and certain:
 nothing folded in.
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. Both batches are in main, and the round's compiler stage showed the pinned `llvm-cc` is the fixed point.

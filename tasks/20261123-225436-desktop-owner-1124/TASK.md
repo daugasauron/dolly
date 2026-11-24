@@ -1,6 +1,6 @@
 # X11 desktop, owner 2026-11-24: open icons on double click, IceWM menu hover, window buttons, keys the browser takes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: bug,x11,0.1.9
 
@@ -39,3 +39,7 @@ IceWM menu highlights the item under the pointer (a test hovers the third item);
 minimize, maximize and close on its title bar in the rice's look; every binding in the desktop's
 README reaches the page in both browsers (a test sends each one), and none the browser takes
 first remains.
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. All four requests are in main; the desktop test (the menu hovers the third item, each key of the README's table) passed in Chromium and Firefox in the round.
