@@ -1,0 +1,60 @@
+DOLLY 8
+TOOLCHAIN ladybird-deps
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# A build stage: GTK 4 and the libraries under it (gtk-build), with the libraries Ladybird's
+# browser links that Dolly has no package of, at the versions its vcpkg.json pins, built into
+# /opt/ladybird each by its own build: ICU 78, libtommath, simdutf, simdjson and libedit by
+# deps.mk; OpenSSL by the Makefile its Configure wrote at staging; libpsl, woff2, libwebp,
+# libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
+# joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
+# by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
+FROM /demos/gtk/Dollyfile-gtk-build 23e6f4fda006788f1c716263de359ed78c3426150f01af09b834ccb3fc2b7934
+INSTALL /demos/python/Dollyfile-python 18e2fb84c61919981874debafcc60b122c925fece2972a66ea84d098382b0dce
+INSTALL /demos/cmake/Dollyfile-cmake 5a2c7e0677d806dcc1b754baeb3def85ac2ba3fddc3afea692d14259f7b56e26
+INSTALL /demos/chromium/Dollyfile-gn f23fe24f3beefe284ae94e2197e8b3b438ca070bdb1bf8f82a092c2831d405a5
+INSTALL /demos/tools/Dollyfile-brotli 6820a9dae7934504e25c53bd804cdfb77c16020fa8b2440b627c78ff0f466630
+INSTALL /demos/tools/Dollyfile-fmt b08e6ba2f3d56709e6091299e47c675367707a310c16c4b84e763c13db8a501f
+INSTALL /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
+INSTALL /demos/tools/Dollyfile-sqlite 53e467af4b07898404fe3b7b8a39532d0145cfcd0a57b2bb360e9f15810b42ee
+INSTALL /demos/zero-ad/Dollyfile-libxml2 52aa6601304e5346a940a13533d367bac277d306d84012c62e8c24a1733c9834
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 8c8f4fbfa754c75328673974378354ae453c79b90d49a95efcaeabc0d7554636
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 723d0b03d009f02eda022200e95e6de25e22558ed413988fa300699177f9e6f1
+INSTALL /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
+
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL gn
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL python
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/ladybird/deps.tar.gz 021de4ceef30f4bbbb99dd0b91c79985cc8310f04b40edaa905b117b5353dafa /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/browser-deps.tar.gz 635b7dfe09f3273c1d80c192d5b9a55f362170513a9ab1a19341bcef7a92a1b8 /tmp/ladybird-browser-deps.tar.gz
+SOURCE /dist/static/ladybird/skia.tar.gz 9ae5fe5c70cf3299b16cb4f2a5a7d83fb79abb667489a55e9448665ab9c65df0 /tmp/skia.tar.gz
+SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /
+SLOP gzip -dc /tmp/ladybird-browser-deps.tar.gz | tar -xf - -C /
+SLOP gzip -dc /tmp/skia.tar.gz | tar -xf - -C /
+SLOP rm /tmp/ladybird-deps.tar.gz /tmp/ladybird-browser-deps.tar.gz /tmp/skia.tar.gz
+SLOP make -C /tmp/ladybird/deps -f deps.mk -j4 P=/opt/ladybird
+SLOP mkdir -p /opt/ladybird/share/licenses && cp -R /tmp/ladybird/deps/licenses/. /opt/ladybird/share/licenses
+SLOP slop /tmp/ladybird/deps2/build.slop
+SLOP rm -rf /tmp/ladybird
+
+EXPORTS FOLDER ladybird-deps /opt/ladybird
+
+ENTRY /bin/foreground -i /bin/slop

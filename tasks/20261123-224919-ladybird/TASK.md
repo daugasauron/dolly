@@ -165,6 +165,39 @@ Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chro
   an image build's unit leaves its snapshot browser running (it is in slot.sh's scope): kill it
   too, or it builds on with the old pins and overwrites snapshots (five were, restored from
   `work/integrate-018`).
+- What the threads model meets beyond the first patch, found by reading before the compile:
+  the browser keeps its processes by pid (`ProcessManager`, a second entry of one pid is a
+  `VERIFY`), so a helper thread is known by a number no process has (`Core::Process::helper_thread`,
+  a signal to it finds nothing); the Compositor and WebContent each install a font provider
+  into `FontDatabase::the()`, once per process (a `VERIFY`), so the database is per thread;
+  WebContent asks OpenSSL for a thread pool (`OSSL_set_max_threads`), so OpenSSL has POSIX
+  threads now (it shares the process with the helpers anyway); the RequestServer's socket
+  callbacks and its curl WebSocket's reads and writes call `curl_multi_socket_action`,
+  `curl_easy_recv` and `curl_easy_send`, which Dolly's libcurl does not define: left out on
+  Dolly (a WebSocket asks the DNS first, which fails, so it never connects). Still the same
+  process: LibWeb's plugins (`FontPlugin`, `EventLoopPlugin`, `ImageCodecPlugin`) are installed
+  once, so a WebWorker beside WebContent would stop at a `VERIFY`; the launcher polls
+  `SOCKET_TAKEOVER` while the helper unsets it (`getenv` beside `unsetenv`). For the same reason
+  there is one WebContent on Dolly: no spare beside it (upstream starts one with the first) and
+  no site isolation (a cross-site navigation would start another). Enough for one page, headless
+  or in one tab; a second tab, or a worker, needs LibWeb's state per thread, or processes.
+- The deps stage, all of it in one image build: about 20 minutes, peak 2.7 GB (the build's
+  Node and Chrome), with each tree removed after its install. Three runs failed first: OpenSSL's
+  headers made from `.h.in` are in its Makefile's `GENERATED_MANDATORY`, not `GENERATED` (staged
+  now); libjxl adds its `tools` directory with its tools off (kept now); a toolchain without
+  `ENTRY` fails at sealing ("snapshot ENTRY does not match"), as `docs/dollyfile.md` says (it has
+  one now). The libraries never built before (highway, lcms2, libjxl) go first in
+  `browser-deps.slop`, so a failure among them comes early. Staging twice gave two `deps.tar.gz`:
+  OpenSSL's `Configure` writes its Makefile's lists in Perl's hash order, random per run, so each
+  staging repinned the deps stage; `PERL_HASH_SEED=0` makes two stagings byte for byte the same
+  (all five parts, measured).
+- `ENABLE_CRANELIFT_JIT` is on upstream (LibWasm's compiler of a page's WebAssembly, a Rust
+  program of its own): off on Dolly, which makes no machine code; LibWasm interprets.
+- The coordinator (22:50): GLES stays Mesa's behind `PkgConfig::angle` (Dolly's Mesa has desktop
+  GL only, `-Dgles2=disabled`; if GLES-only symbols are missing at the link, say so before
+  changing that recipe: gtk-build, Ghostty and Godot are on it). Qt 6 later. A second agent
+  writes GTK 4's GDK backend for Dolly's display (`work/gdk4`, `feature/gdk4-dolly`, in
+  `demos/gtk/`), so the GTK front end runs on the page as well as on X.
 
 ## Milestone 2, what stands before it (read, not yet built)
 

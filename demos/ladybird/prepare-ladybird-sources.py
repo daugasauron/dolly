@@ -2,6 +2,7 @@
 """Stage Ladybird's pinned tree, its locked crates and the dependencies Dolly has no package of, for
 an offline build in Dolly. Where upstream's build runs Perl (OpenSSL's Configure) or a shell script
 (libedit's makelist), the host runs it here; all compilation happens in Dolly."""
+import os
 from pathlib import Path
 import re
 import shutil
@@ -15,7 +16,9 @@ from rust_sources import cargo_config, inputs_key, keep, kept, lock_sdk_libc, pr
 demo = project / "demos/ladybird"
 parts = project / "build/ladybird-source-parts"
 key = inputs_key(Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "CMakeLists.txt",
-                 demo / "deps.mk", demo / "libedit-config.h", demo / "openssl-dolly.conf")
+                 demo / "deps.mk", demo / "libedit-config.h", demo / "openssl-dolly.conf", demo / "skia-dolly.patch",
+                 demo / "browser-deps.slop", demo / "highway-dolly.patch",
+                 demo / "libjxl-dolly.patch")
 if kept(parts, key):
     sys.exit()
 stage = project / "build/ladybird-sources"
@@ -77,12 +80,21 @@ listed = "defined(__EMSCRIPTEN__) || defined(__wasm32__)\n"
 assert utils.read_text().count(listed) == 1
 utils.write_text(utils.read_text().replace(listed, "defined(__EMSCRIPTEN__) || defined(__wasm32__) || defined(__wasm64__)\n"))
 openssl = unpack("openssl", stage / "openssl")
-run("perl", "Configure", f"--config={demo / 'openssl-dolly.conf'}", "dolly-wasm64", "no-asm", "no-shared", "no-dso",
-    "no-module", "no-engine", "no-tests", "no-docs", "no-threads", "no-afalgeng", "no-secure-memory", "no-apps",
+# Perl's hash order is random per run, and Configure writes its Makefile's lists in it.
+os.environ["PERL_HASH_SEED"] = "0"
+run("perl", "Configure", f"--config={demo / 'openssl-dolly.conf'}", "dolly-wasm64", "--prefix=/usr", "--openssldir=/etc/ssl", "no-asm", "no-shared", "no-dso",
+    "no-module", "no-engine", "no-tests", "no-docs", "no-afalgeng", "no-secure-memory", "no-apps",
     "no-ui-console", cwd=openssl)
-run("make", "build_generated", cwd=openssl)
-shutil.copytree(openssl / "include", deps / "openssl/include")
-shutil.copyfile(openssl / "LICENSE.txt", deps / "openssl/LICENSE.txt")
+# Every source its Makefile generates with Perl (its build information with the time a reproducible
+# build gives it), so that Dolly's make only compiles.
+makefile = (openssl / "Makefile").read_text().replace("\\\n", " ")
+generated = [name for listed in re.findall(r"^GENERATED(?:_MANDATORY)?=(.*)$", makefile, re.M) for name in listed.split()
+             if name.endswith((".h", ".c", ".inc"))]
+subprocess.run(["make", *generated], cwd=openssl, check=True, stdin=subprocess.DEVNULL,
+               env={**os.environ, "SOURCE_DATE_EPOCH": "0"})
+# The configured tree, its Makefile and generated files with it: Dolly's make builds the libraries.
+shutil.copytree(openssl, deps / "openssl", ignore=shutil.ignore_patterns("test", "doc", "fuzz", "demos", "apps", "external",
+                                                                        "*.pod", "*.md"))
 for pin, name in [("simdutf", "simdutf"), ("simdjson", "simdjson"), ("fast_float", "fast_float"),
                   ("mimalloc", "mimalloc"), ("libtommath", "ltm"), ("libedit", "libedit")]:
     unpack(pin, deps / name)
@@ -113,5 +125,49 @@ for directory in [*(deps / name for name in ["icu", "openssl", "simdutf", "simdj
             (licences / owner).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, licences / owner / path.name)
 pack("deps.tar.gz", deps)
+
+# The browser's: Skia (patched, without its tests, documentation and CI), ANGLE's headers, the
+# libraries its vcpkg.json names, each built by its own build in Dolly (browser-deps.slop).
+skia = unpack("skia", stage / "tmp/skia")
+for unused in ["resources", "site", "infra", "platform_tools", "docs", "demos.skia.org", "bazel"]:
+    shutil.rmtree(skia / unused)
+for path in [*skia.rglob("*")]:
+    if path.is_symlink():
+        path.unlink()
+run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "skia-dolly.patch"), cwd=skia)
+pack("skia.tar.gz", skia, "--exclude-suffix=.png")
+browser = stage / "tmp/ladybird/deps2"
+for pin in ["libpsl", "woff2", "libwebp", "libavif", "dav1d", "libjxl", "highway", "lcms2", "sdl3"]:
+    unpack(pin, browser / pin)
+unpack("ladybird_wuffs", browser / "wuffs")
+unpack("ladybird_libpng", browser / "libpng")
+run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "highway-dolly.patch"), cwd=browser / "highway")
+run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "libjxl-dolly.patch"), cwd=browser / "libjxl")
+apng = subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", "libpng_apng"], cwd=project, check=True,
+                      capture_output=True, text=True).stdout.strip()
+subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-d", str(browser / "libpng")], check=True,
+               input=subprocess.run(["gzip", "-dc", apng], check=True, capture_output=True).stdout)
+angle = unpack("angle", stage / "angle")
+shutil.copytree(angle / "include", browser / "angle/include")
+shutil.copyfile(angle / "LICENSE", browser / "angle/LICENSE")
+hsts = subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", "hsts_preload"], cwd=project, check=True,
+                      capture_output=True, text=True).stdout.strip()
+(browser / "HSTSPreload").mkdir()
+shutil.copyfile(hsts, browser / "HSTSPreload/transport_security_state_static.json")
+# libjxl adds its tools directory whether it builds them or not.
+for unused in ["libjxl/testdata", "sdl3/test", "highway/g3doc", "libavif/tests", "libwebp/examples",
+               "libpsl/tests", "libpsl/fuzz", *(f"libavif/third_party/{path.name}" for path in (browser / "libavif/third_party").iterdir()
+                                                if path.name != "libyuv")]:
+    shutil.rmtree(browser / unused, ignore_errors=True)
+for path in [*browser.rglob("*")]:
+    if path.is_symlink():
+        path.unlink()
+shutil.copyfile(demo / "browser-deps.slop", browser / "build.slop")
+for directory in [*sorted(path for path in browser.iterdir() if path.is_dir()), skia]:
+    for path in sorted(directory.iterdir()):
+        if path.is_file() and notice.fullmatch(path.name):
+            (browser / "licenses" / directory.name).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, browser / "licenses" / directory.name / path.name)
+pack("browser-deps.tar.gz", browser)
 shutil.rmtree(stage)
 keep(parts, key)

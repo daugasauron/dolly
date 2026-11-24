@@ -4,6 +4,7 @@
 # fallback implementation: WebAssembly has none of its own) and simdjson as upstream's sources list
 # them.
 D := /tmp/ladybird/deps
+# Where they go: make P=/opt/ladybird for the browser's stage.
 P := /tmp/ladybird/prefix
 ICU := $(D)/icu/source
 ICUFLAGS := -O2 -std=c++17 -DU_USING_ICU_NAMESPACE=0 -DU_STATIC_IMPLEMENTATION -DU_CHARSET_IS_UTF8=1 \
@@ -12,8 +13,12 @@ objects = $(patsubst %.cpp,%.o,$(wildcard $(ICU)/$(1)/*.cpp))
 
 all: $(P)/lib/libicuuc.a $(P)/lib/libicui18n.a $(P)/lib/libicudata.a $(P)/lib/libtommath.a \
   $(P)/lib/libsimdutf.a $(P)/lib/libsimdjson.a $(P)/lib/libedit.a /usr/share/icu/78.2/icudt78l.dat
-	mkdir -p $(P)/include/unicode
+	mkdir -p $(P)/include/unicode $(P)/include/simdutf
 	cp $(ICU)/common/unicode/* $(ICU)/i18n/unicode/* $(P)/include/unicode/
+	cp -R $(D)/fast_float/include/fast_float $(P)/include/
+	cp $(D)/simdutf/include/simdutf.h $(P)/include/ && cp -R $(D)/simdutf/include/simdutf/. $(P)/include/simdutf/
+	cp $(D)/simdjson/singleheader/simdjson.h $(D)/mimalloc/include/mimalloc.h $(D)/ltm/tommath.h $(P)/include/
+	cp -R $(D)/openssl/include/openssl $(P)/include/
 
 $(P)/lib/libicuuc.a: $(call objects,common)
 $(P)/lib/libicui18n.a: $(call objects,i18n)

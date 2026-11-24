@@ -7,6 +7,9 @@ with Chromium. The first part is LibJS's shell.
 
 - `ladybird-js`: `ladybird-js`, Ladybird's `js`: LibJS with its bytecode interpreter, BigInt on
   libtommath and Intl on ICU 78.
+- `ladybird-deps`: a build stage, gtk-build with the libraries the browser links that Dolly has no
+  package of, built into `/opt/ladybird` ([`browser-deps.slop`](browser-deps.slop)): Skia,
+  OpenSSL, ICU 78, the image codecs, SDL3's gamepad part and the rest.
 
 ## How it is built
 

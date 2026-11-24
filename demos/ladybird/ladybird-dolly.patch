@@ -66,6 +66,182 @@
      return;
  #endif
  
+--- a/Libraries/LibCore/AnonymousBuffer.cpp
++++ b/Libraries/LibCore/AnonymousBuffer.cpp
+@@ -10,8 +10,75 @@
+ #include <fcntl.h>
+ #include <sys/mman.h>
+ 
++#if defined(__dolly__)
++#    include <AK/HashMap.h>
++#    include <AK/NeverDestroyed.h>
++#    include <pthread.h>
++#    include <sys/stat.h>
++#endif
++
+ namespace Core {
+ 
++#if defined(__dolly__)
++// A Dolly process is a WebAssembly memory of its own, and a shared mapping is its mapper's copy of the
++// file. The browser's helpers are threads of one process here, so every mapping of a buffer's file is the
++// first one, counted.
++struct SharedMapping {
++    void* data { nullptr };
++    size_t users { 0 };
++};
++
++static pthread_mutex_t s_shared_mappings_lock = PTHREAD_MUTEX_INITIALIZER;
++
++static HashMap<u64, SharedMapping>& shared_mappings()
++{
++    static NeverDestroyed<HashMap<u64, SharedMapping>> mappings;
++    return *mappings;
++}
++
++static ErrorOr<u64> shared_mapping_key(int fd)
++{
++    struct stat status;
++    if (fstat(fd, &status) < 0)
++        return Error::from_errno(errno);
++    return (static_cast<u64>(status.st_dev) << 40) ^ static_cast<u64>(status.st_ino);
++}
++
++static ErrorOr<void*> map_shared(int fd, size_t length)
++{
++    auto key = TRY(shared_mapping_key(fd));
++    pthread_mutex_lock(&s_shared_mappings_lock);
++    auto& mapping = shared_mappings().ensure(key);
++    if (!mapping.data) {
++        auto* data = mmap(nullptr, length, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++        if (data == MAP_FAILED) {
++            auto saved_errno = errno;
++            shared_mappings().remove(key);
++            pthread_mutex_unlock(&s_shared_mappings_lock);
++            return Error::from_errno(saved_errno);
++        }
++        mapping.data = data;
++    }
++    ++mapping.users;
++    auto* data = mapping.data;
++    pthread_mutex_unlock(&s_shared_mappings_lock);
++    return data;
++}
++
++static void unmap_shared(u64 key, size_t length)
++{
++    pthread_mutex_lock(&s_shared_mappings_lock);
++    auto mapping = shared_mappings().find(key);
++    VERIFY(mapping != shared_mappings().end());
++    if (--mapping->value.users == 0) {
++        auto rc = munmap(mapping->value.data, length);
++        VERIFY(rc == 0);
++        shared_mappings().remove(mapping);
++    }
++    pthread_mutex_unlock(&s_shared_mappings_lock);
++}
++#endif
++
+ ErrorOr<AnonymousBuffer> AnonymousBuffer::create_with_size(size_t size)
+ {
+     auto fd = TRY(Core::System::anon_create(size, O_CLOEXEC));
+@@ -23,15 +90,25 @@
+     void* data = nullptr;
+     // POSIX mmap rejects a zero length with EINVAL, so leave m_data null for zero-size buffers.
+     if (size > 0) {
++#if defined(__dolly__)
++        data = TRY(map_shared(fd, round_up_to_power_of_two(size, PAGE_SIZE)));
++#else
+         data = mmap(nullptr, round_up_to_power_of_two(size, PAGE_SIZE), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+         if (data == MAP_FAILED)
+             return Error::from_errno(errno);
++#endif
+     }
+     return AK::adopt_nonnull_ref_or_enomem(new (nothrow) AnonymousBufferImpl(fd, size, data));
+ }
+ 
+ AnonymousBufferImpl::~AnonymousBufferImpl()
+ {
++#if defined(__dolly__)
++    if (m_data) {
++        unmap_shared(MUST(shared_mapping_key(m_fd)), round_up_to_power_of_two(m_size, PAGE_SIZE));
++        m_data = nullptr;
++    }
++#endif
+     if (m_fd != -1) {
+         auto rc = close(m_fd);
+         VERIFY(rc == 0);
+--- a/Libraries/LibCore/Process.h
++++ b/Libraries/LibCore/Process.h
+@@ -59,6 +59,11 @@
+ 
+     static ErrorOr<Process> spawn(ProcessSpawnOptions const& options);
+     static Process current();
++#if defined(__dolly__)
++    // A helper of the browser, a thread of its process on Dolly (LibWebView/Process.cpp), known by a
++    // number no process has.
++    static Process helper_thread(pid_t id) { return Process(id); }
++#endif
+ 
+     static ErrorOr<Process> spawn(StringView path, ReadonlySpan<ByteString> arguments);
+     static ErrorOr<Process> spawn(StringView path, ReadonlySpan<StringView> arguments);
+--- a/Libraries/LibCore/System.cpp
++++ b/Libraries/LibCore/System.cpp
+@@ -176,6 +176,18 @@
+     // FIXME: Support more options on Linux.
+     auto linux_options = ((options & O_CLOEXEC) > 0) ? MFD_CLOEXEC : 0;
+     fd = memfd_create("", linux_options);
++#elif defined(__dolly__)
++    // Dolly's libc has no memfd_create or shm_open: an unlinked file in /tmp.
++    char path[] = "/tmp/anon-XXXXXX";
++    fd = ::mkstemp(path);
++    if (fd >= 0) {
++        ::unlink(path);
++        if ((options & O_CLOEXEC) && ::fcntl(fd, F_SETFD, FD_CLOEXEC) == -1) {
++            auto saved_errno = errno;
++            TRY(close(fd));
++            return Error::from_errno(saved_errno);
++        }
++    }
+ #elif defined(SHM_ANON)
+     fd = shm_open(SHM_ANON, O_RDWR | O_CREAT | options, 0600);
+ #elif defined(AK_OS_BSD_GENERIC) || defined(AK_OS_HAIKU)
+@@ -732,7 +744,7 @@
+ ErrorOr<ByteString> current_executable_path()
+ {
+     char path[4096] = {};
+-#if defined(AK_OS_LINUX) || defined(AK_OS_ANDROID)
++#if defined(AK_OS_LINUX) || defined(AK_OS_ANDROID) || defined(__dolly__)
+     auto ret = ::readlink("/proc/self/exe", path, sizeof(path) - 1);
+     // Ignore error if it wasn't a symlink
+     if (ret == -1 && errno != EINVAL)
+--- a/Libraries/LibCore/SystemServerTakeover.cpp
++++ b/Libraries/LibCore/SystemServerTakeover.cpp
+@@ -13,6 +13,17 @@
+ 
+ namespace Core {
+ 
++#if defined(__dolly__)
++// The browser's helpers are threads of one process on Dolly (LibWebView/Process.cpp): each takes over
++// the sockets of its own start.
++thread_local bool s_overtaken_sockets_parsed { false };
++
++static auto& overtaken_sockets()
++{
++    static thread_local HashMap<ByteString, int> sockets;
++    return sockets;
++}
++#else
+ bool s_overtaken_sockets_parsed { false };
+ 
+ static auto& overtaken_sockets()
+@@ -20,6 +31,7 @@
+     static NeverDestroyed<HashMap<ByteString, int>> sockets;
+     return *sockets;
+ }
++#endif
+ 
+ static void parse_sockets_from_system_server()
+ {
 --- a/Libraries/LibGC/NanBoxedValue.h
 +++ b/Libraries/LibGC/NanBoxedValue.h
 @@ -69,8 +69,8 @@
@@ -79,6 +255,72 @@
          // For PPC64: all 64 bits can be used for pointers, however on Linux only
          //            the lower 43 bits are used for user-space addresses, so
          //            masking off the top 16 bits should match the rest of LibGC.
+--- a/Libraries/LibGfx/Font/FontDatabase.cpp
++++ b/Libraries/LibGfx/Font/FontDatabase.cpp
+@@ -26,7 +26,13 @@
+ 
+ FontDatabase& FontDatabase::the()
+ {
++#if defined(__dolly__)
++    // The browser's helpers are threads of one process on Dolly (LibWebView/Process.cpp), and each
++    // installs its own font provider, as a process would.
++    static thread_local FontDatabase& database = *new FontDatabase;
++#else
+     static FontDatabase& database = *new FontDatabase;
++#endif
+     return database;
+ }
+ 
+--- a/Libraries/LibIPC/TransportSocket.cpp
++++ b/Libraries/LibIPC/TransportSocket.cpp
+@@ -312,6 +312,17 @@
+             m_fds_retained_until_received_by_peer.enqueue(move(auto_fd));
+         }
+     }
++#if defined(__dolly__)
++    // Dolly's sockets pass no descriptors, and the browser's helpers are threads of one process there
++    // (LibWebView/Process.cpp): a descriptor goes as its number, a duplicate the receiver owns, in the
++    // payload's last words, which read_incoming_messages takes back out.
++    for (int fd : raw_fds) {
++        u32 duplicate = MUST(Core::System::dup(fd));
++        bytes_to_write.append(reinterpret_cast<u8 const*>(&duplicate), sizeof(duplicate));
++    }
++    header.payload_size = static_cast<u32>(bytes_to_write.size());
++    raw_fds.clear();
++#endif
+ 
+     m_send_queue->enqueue_message(header, move(bytes_to_write), move(raw_fds));
+     wake_io_thread();
+@@ -437,6 +448,20 @@
+             message_size += sizeof(SocketMessageHeader);
+             if (message_size.has_overflow() || message_size.value() > m_unprocessed_bytes.size() - index)
+                 break;
++            size_t payload_size = header.payload_size;
++#if defined(__dolly__)
++            // The descriptors post_message wrote in the payload's last words.
++            if (header.fd_count * sizeof(u32) > payload_size) {
++                m_peer_eof = true;
++                break;
++            }
++            payload_size -= header.fd_count * sizeof(u32);
++            for (size_t i = 0; i < header.fd_count; ++i) {
++                u32 fd;
++                memcpy(&fd, m_unprocessed_bytes.data() + index + sizeof(SocketMessageHeader) + payload_size + i * sizeof(u32), sizeof(fd));
++                m_unprocessed_attachments.enqueue(Attachment::from_fd(static_cast<int>(fd)));
++            }
++#endif
+             if (header.fd_count > m_unprocessed_attachments.size())
+                 break;
+             auto message = make<Message>();
+@@ -449,7 +474,7 @@
+             for (size_t i = 0; i < header.fd_count; ++i)
+                 message->attachments.enqueue(m_unprocessed_attachments.dequeue());
+             Vector<u8> payload_bytes;
+-            if (payload_bytes.try_append(m_unprocessed_bytes.data() + index + sizeof(SocketMessageHeader), header.payload_size).is_error()) {
++            if (payload_bytes.try_append(m_unprocessed_bytes.data() + index + sizeof(SocketMessageHeader), payload_size).is_error()) {
+                 dbgln("TransportSocket: Failed to allocate message buffer for payload_size {}", header.payload_size);
+                 m_peer_eof = true;
+                 break;
 --- a/Libraries/LibJS/CMakeLists.txt
 +++ b/Libraries/LibJS/CMakeLists.txt
 @@ -303,7 +303,8 @@
@@ -91,6 +333,187 @@
      add_custom_command(TARGET LibJS POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libjs_rust>
          COMMAND ${CMAKE_AR} -qS $<TARGET_FILE:LibJS> *.o
+--- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
++++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
+@@ -264,6 +264,9 @@
+ 
+ static void install_compiled_fault_handlers() { }
+ 
++// Without fault recovery no module runs compiled (Dolly's LibWasm interprets): no trap is Cranelift's.
++static StringView cranelift_trap_message(u8) { VERIFY_NOT_REACHED(); }
++
+ #endif
+ 
+ }
+--- a/Libraries/LibWeb/CMakeLists.txt
++++ b/Libraries/LibWeb/CMakeLists.txt
+@@ -1279,7 +1279,8 @@
+     target_link_options(LibWeb INTERFACE LINKER:--allow-multiple-definition)
+ endif()
+ 
+-if(NOT BUILD_SHARED_LIBS)
++# wasm-ld resolves symbols between archives in any order, as Dolly links.
++if(NOT BUILD_SHARED_LIBS AND NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
+     add_custom_command(TARGET LibWeb POST_BUILD
+         COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_rust>
+         COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_content_blocker_rust>
+--- a/Libraries/LibWeb/Loader/UserAgent.h
++++ b/Libraries/LibWeb/Loader/UserAgent.h
+@@ -25,6 +25,8 @@
+ #    define CPU_STRING "PowerPC 64"
+ #elif ARCH(PPC)
+ #    define CPU_STRING "PowerPC"
++#elif defined(__wasm64__)
++#    define CPU_STRING "wasm64"
+ #else
+ #    error Unknown architecture
+ #endif
+@@ -55,6 +57,8 @@
+ #    define OS_STRING "Haiku"
+ #elif defined(AK_OS_GNU_HURD)
+ #    define OS_STRING "GNU/Hurd"
++#elif defined(__dolly__)
++#    define OS_STRING "Dolly"
+ #else
+ #    error Unknown OS
+ #endif
+--- a/Libraries/LibWebView/Application.cpp
++++ b/Libraries/LibWebView/Application.cpp
+@@ -693,6 +693,11 @@
+ 
+ void Application::launch_spare_web_content_process()
+ {
++#if defined(__dolly__)
++    // A WebContent is a thread of this process on Dolly (Process.cpp), and LibWeb keeps its state once
++    // per process: one WebContent, no spare beside it.
++    return;
++#endif
+     // Spare WebContent processes inherit the active WebDriver endpoint, but they are not part of the
+     // session and can race browser shutdown while bootstrapping.
+     if (browser_options().webdriver_endpoint.has_value())
+--- a/Libraries/LibWebView/Process.cpp
++++ b/Libraries/LibWebView/Process.cpp
+@@ -14,6 +14,19 @@
+ 
+ #include <fcntl.h>
+ 
++#if defined(__dolly__)
++#    include <LibMain/Main.h>
++#    include <pthread.h>
++#    include <unistd.h>
++
++// Each helper's program, linked into this one under its own name (Dolly's CMakeLists.txt).
++ErrorOr<int> dolly_webcontent_main(Main::Arguments);
++ErrorOr<int> dolly_requestserver_main(Main::Arguments);
++ErrorOr<int> dolly_imagedecoder_main(Main::Arguments);
++ErrorOr<int> dolly_webworker_main(Main::Arguments);
++ErrorOr<int> dolly_compositor_main(Main::Arguments);
++#endif
++
+ #if defined(AK_OS_MACOS)
+ #    include <LibIPC/TransportBootstrapMach.h>
+ #    include <LibWebView/Application.h>
+@@ -39,6 +52,67 @@
+         m_connection->shutdown();
+ }
+ 
++#if defined(__dolly__)
++// A Dolly process is a WebAssembly memory of its own: a helper process could share neither the
++// buffers the browser draws into nor the descriptors it hands on. So a helper is a thread of this
++// process, started at its program's entry with its arguments, and takes over its socket as a
++// process would, from SOCKET_TAKEOVER, which the launcher holds until the helper has read it.
++struct HelperThread {
++    ErrorOr<int> (*entry)(Main::Arguments);
++    Vector<ByteString> arguments;
++};
++
++static void* run_helper_thread(void* context)
++{
++    auto helper = adopt_own(*static_cast<HelperThread*>(context));
++    Vector<char*> argv;
++    Vector<StringView> strings;
++    for (auto& argument : helper->arguments) {
++        argv.append(const_cast<char*>(argument.characters()));
++        strings.append(argument.view());
++    }
++    argv.append(nullptr);
++    auto result = helper->entry({ .argc = static_cast<int>(strings.size()), .argv = argv.data(), .strings = strings.span() });
++    if (result.is_error())
++        warnln("{}: {}", helper->arguments.first(), result.error());
++    return nullptr;
++}
++
++static ErrorOr<void> start_helper_thread(Core::ProcessSpawnOptions const& options)
++{
++    ErrorOr<int> (*entry)(Main::Arguments) = nullptr;
++    if (options.name == "WebContent"sv)
++        entry = dolly_webcontent_main;
++    else if (options.name == "RequestServer"sv)
++        entry = dolly_requestserver_main;
++    else if (options.name == "ImageDecoder"sv)
++        entry = dolly_imagedecoder_main;
++    else if (options.name == "WebWorker"sv)
++        entry = dolly_webworker_main;
++    else if (options.name == "Compositor"sv)
++        entry = dolly_compositor_main;
++    else
++        return Error::from_string_literal("No helper of that name is linked into the browser");
++
++    auto helper = make<HelperThread>(entry, Vector<ByteString> {});
++    helper->arguments.append(options.executable);
++    helper->arguments.extend(options.arguments);
++
++    pthread_attr_t attributes;
++    pthread_attr_init(&attributes);
++    // A page's scripts recurse: the stack a main thread has.
++    pthread_attr_setstacksize(&attributes, 8 * MiB);
++    pthread_t thread;
++    auto rc = pthread_create(&thread, &attributes, run_helper_thread, helper.ptr());
++    pthread_attr_destroy(&attributes);
++    if (rc != 0)
++        return Error::from_errno(rc);
++    (void)helper.leak_ptr();
++    pthread_detach(thread);
++    return {};
++}
++#endif
++
+ ErrorOr<Process::ProcessAndIPCTransport> Process::spawn_and_connect_to_process(Core::ProcessSpawnOptions const& options, bool capture_output)
+ {
+     // Set up pipes for stdout/stderr capture if requested
+@@ -89,7 +163,17 @@
+     auto takeover_string = MUST(String::formatted("{}:{}", options.name, socket_fds[1]));
+     TRY(Core::Environment::set("SOCKET_TAKEOVER"sv, takeover_string, Core::Environment::Overwrite::Yes));
+ 
++#if defined(__dolly__)
++    TRY(start_helper_thread(options));
++    while (Core::Environment::get("SOCKET_TAKEOVER"sv).has_value())
++        usleep(1000);
++    guard_fd_1.disarm();
++    // The browser keeps its processes by number; signals to this one find no process.
++    static pid_t s_next_helper_id = 1 << 30;
++    auto process = Core::Process::helper_thread(s_next_helper_id++);
++#else
+     auto process = TRY(Core::Process::spawn(spawn_options));
++#endif
+ 
+     auto ipc_socket = TRY(Core::LocalSocket::adopt_fd(socket_fds[0]));
+     guard_fd_0.disarm();
+--- a/Libraries/LibWebView/SiteIsolation.cpp
++++ b/Libraries/LibWebView/SiteIsolation.cpp
+@@ -11,7 +11,12 @@
+ 
+ namespace WebView {
+ 
++#if defined(__dolly__)
++// One WebContent at a time on Dolly (Application.cpp): every navigation stays in it.
++static bool s_site_isolation_enabled = false;
++#else
+ static bool s_site_isolation_enabled = true;
++#endif
+ 
+ void disable_site_isolation()
+ {
 --- a/Meta/CMake/rust_crate.cmake
 +++ b/Meta/CMake/rust_crate.cmake
 @@ -175,7 +175,8 @@
@@ -103,3 +526,119 @@
          list(APPEND cargo_env
              "CARGO_TARGET_${target_upper}_LINKER=${CMAKE_C_COMPILER}"
              "AR_${target_underscore}=${CMAKE_AR}"
+--- a/Services/RequestServer/ConnectionFromClient.cpp
++++ b/Services/RequestServer/ConnectionFromClient.cpp
+@@ -100,6 +100,18 @@
+         auto result = curl_multi_setopt(m_curl_multi, option, value);
+         VERIFY(result == CURLM_OK);
+     };
++#if defined(__dolly__)
++    // Dolly's libcurl is the HTTP broker's (http@0): no socket to watch, so no socket or timer
++    // callbacks. curl_multi_perform moves its transfers on, every few milliseconds.
++    (void)set_option;
++    m_timer = Core::Timer::create_repeating(2, [this] {
++        int running_handles = 0;
++        auto result = curl_multi_perform(m_curl_multi, &running_handles);
++        VERIFY(result == CURLM_OK);
++        check_active_requests();
++    });
++    m_timer->start();
++#else
+     set_option(CURLMOPT_SOCKETFUNCTION, &on_socket_callback);
+     set_option(CURLMOPT_SOCKETDATA, this);
+     set_option(CURLMOPT_TIMERFUNCTION, &on_timeout_callback);
+@@ -114,6 +126,7 @@
+         VERIFY(result == CURLM_OK);
+         check_active_requests();
+     });
++#endif
+ }
+ 
+ ConnectionFromClient::~ConnectionFromClient()
+@@ -292,6 +305,7 @@
+     m_active_revalidation_requests.set(request_id, move(request));
+ }
+ 
++#if !defined(__dolly__)
+ int ConnectionFromClient::on_socket_callback(CURL*, int sockfd, int what, void* user_data, void*)
+ {
+     auto* client = static_cast<ConnectionFromClient*>(user_data);
+@@ -349,6 +363,7 @@
+ 
+     return 0;
+ }
++#endif
+ 
+ void ConnectionFromClient::check_active_requests()
+ {
+--- a/Services/RequestServer/Request.cpp
++++ b/Services/RequestServer/Request.cpp
+@@ -791,6 +791,15 @@
+ 
+ void Request::handle_dns_lookup_state()
+ {
++#if defined(__dolly__)
++    // Dolly's HTTP broker resolves the name of every URL it fetches; RequestServer has no socket to
++    // ask a name server on, nor an address to connect to.
++    if (first_is_one_of(m_type, RequestType::Fetch, RequestType::BackgroundRevalidation))
++        transition_to_state(State::RetrieveCookie);
++    else
++        transition_to_state(State::Complete);
++    return;
++#endif
+     auto host = m_url.serialized_host().to_byte_string();
+     auto const& dns_info = DNSInfo::the();
+ 
+@@ -985,6 +994,7 @@
+         set_option(CURLOPT_XFERINFODATA, this);
+     }
+ 
++#if !defined(__dolly__)
+     VERIFY(m_dns_result);
+     auto formatted_address = build_curl_resolve_list(*m_dns_result, m_url.serialized_host(), m_url.port_or_default());
+ 
+@@ -994,6 +1004,7 @@
+     } else {
+         VERIFY_NOT_REACHED();
+     }
++#endif
+ 
+     mark_lifecycle_event(this, &WireStats::curl_added_at);
+     auto result = curl_multi_add_handle(m_curl_multi_handle, m_curl_easy_handle);
+--- a/Services/RequestServer/WebSocketImplCurl.cpp
++++ b/Services/RequestServer/WebSocketImplCurl.cpp
+@@ -176,6 +176,11 @@
+ 
+ void WebSocketImplCurl::read_from_socket()
+ {
++#if defined(__dolly__)
++    // Dolly's libcurl has no connection of its own to read or write: a WebSocket never connects there
++    // (did_connect), so neither this nor flush_pending_write_buffer runs.
++    VERIFY_NOT_REACHED();
++#else
+     bool received_data = false;
+ 
+     // "Wait on the socket only if curl_easy_recv returns CURLE_AGAIN. The reason for this is libcurl or the SSL
+@@ -214,10 +219,14 @@
+ 
+     if (received_data)
+         on_ready_to_read();
++#endif
+ }
+ 
+ bool WebSocketImplCurl::flush_pending_write_buffer()
+ {
++#if defined(__dolly__)
++    VERIFY_NOT_REACHED();
++#else
+     while (m_pending_write_buffer_offset < m_pending_write_buffer.size()) {
+         auto pending_bytes = m_pending_write_buffer.bytes().slice(m_pending_write_buffer_offset);
+ 
+@@ -247,6 +256,7 @@
+     if (m_write_notifier)
+         m_write_notifier->set_enabled(false);
+     return true;
++#endif
+ }
+ 
+ bool WebSocketImplCurl::did_connect()
