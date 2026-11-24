@@ -59,7 +59,41 @@ static double now(void) {
   return value.tv_sec + value.tv_nsec / 1e9;
 }
 
+/* The URL a header callback reads of its handle: after a redirect the broker
+ * followed, the target's, from the first header on, as curl gives it. */
+static char header_effective_url[1024];
+static size_t note_effective_url(char *bytes, size_t size, size_t count, void *handle) {
+  (void)bytes;
+  char *effective = NULL;
+  if (header_effective_url[0] == '\0' && curl_easy_getinfo(handle, CURLINFO_EFFECTIVE_URL, &effective) == CURLE_OK &&
+      effective != NULL) snprintf(header_effective_url, sizeof(header_effective_url), "%s", effective);
+  return size * count;
+}
+
+/* libcurl-contract --redirect URL TARGET: URL redirects to TARGET, followed. */
+static int redirect_contract(const char *url, const char *target) {
+  CURL *curl = curl_easy_init();
+  if (curl == NULL) return 2;
+  EXPECT(curl_easy_setopt(curl, CURLOPT_URL, url), CURLE_OK);
+  EXPECT(curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L), CURLE_OK);
+  EXPECT(curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, note_effective_url), CURLE_OK);
+  EXPECT(curl_easy_setopt(curl, CURLOPT_HEADERDATA, curl), CURLE_OK);
+  EXPECT(curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_body), CURLE_OK);
+  EXPECT(curl_easy_setopt(curl, CURLOPT_WRITEDATA, NULL), CURLE_OK);
+  EXPECT(curl_easy_perform(curl), CURLE_OK);
+  char *effective = NULL;
+  EXPECT(curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL, &effective), CURLE_OK);
+  if (strcmp(header_effective_url, target) != 0 || effective == NULL || strcmp(effective, target) != 0) {
+    fprintf(stderr, "CURL FAIL: after the redirect a header callback read %s, then %s, not %s\n",
+            header_effective_url, effective ? effective : "(none)", target);
+    ++failures;
+  }
+  curl_easy_cleanup(curl);
+  return failures != 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc == 4 && strcmp(argv[1], "--redirect") == 0) return redirect_contract(argv[2], argv[3]);
   if (argc != 2) return 2;
   CURL *curl = curl_easy_init();
   if (curl == NULL) return 2;
