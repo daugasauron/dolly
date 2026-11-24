@@ -9,7 +9,7 @@ REQUIRES HOST runtime@0
 # hooks, builtins and callbacks through pointers of a common type.
 FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
 USE /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
-USE /demos/tools/Dollyfile-binaryen 0df0847fffd4d7fb60fa1d088a13708f1f5b370bde5b96752565798cd331173d
+USE /demos/tools/Dollyfile-binaryen b53cba956ce8cefd5aad9ba759ddc437e947fd270a692ea9cd0063b792aebab5
 
 REQUIRES HEADER libc
 REQUIRES HEADER termcap

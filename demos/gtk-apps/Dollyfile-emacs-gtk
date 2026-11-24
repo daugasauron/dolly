@@ -11,10 +11,10 @@ REQUIRES HOST threads@0
 # copied beside the sources here, so that this build compiles C and dumps.
 # demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
 # outside, as the emacs package's is; Dolly compiles every object.
-FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
-USE /demos/gtk/Dollyfile-gtk3 9e4410fa4d7ecdad61214ec411d2fba70334c27b49504a82783f1fe05d9a7b26
+FROM /demos/gtk/Dollyfile-gtk-build 23e6f4fda006788f1c716263de359ed78c3426150f01af09b834ccb3fc2b7934
+USE /demos/gtk/Dollyfile-gtk3 dc7b7babb42794a28431299b2c20e0cd1cd514367b1f69cdf6b6cf15c052fb63
 INSTALL /demos/emacs/Dollyfile-emacs ec2d21b85d72941189f718ccf7ce024f51f8a9afb990dd6cdf55342e6a23d114
-INSTALL /demos/gtk/Dollyfile-gtk-runtime d606cb8894fc591453b3bee6128e4d6579790d05e6e8933bb5e15b7bf7e49901
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 842d522d6375f4d3a783e0922a05f5595464f5a5b19d47a733ea4a9f63ede4ff
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat
