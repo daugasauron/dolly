@@ -158,7 +158,7 @@ test("images separate reusable toolchains and packages from applications", async
     "system-tools": ["system-build", "zlib", "gzip", "vi", "git", "display"],
     system: ["system-tools", "session-recover", "core", "make", "cc", "posix", "ninja",
       "libdolly-display", "libdolly-input", "libdolly-threads"],
-    default: ["core", "posix", "display", "dollyfile", "amy", "nena", "transfer", "ps", "tzdata"],
+    default: ["core", "posix", "display", "dollyfile", "amy", "nena", "transfer", "ps"],
   };
   const files = await recipeFiles(project);
   const definitions = await discoverImageDefinitions(project);
