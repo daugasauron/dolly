@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # The platform as a program sees it: the documents and machine contracts of
 # this release at their repository paths, so their links to each other work.
 # The rows are checked against the documents' links (test/platform-documents.test.mjs).
-SOURCE /docs/process-model.md 3791099a02e6b363e2c986366a05fc9feec2ae515f27265bceca60e595fedd0b /usr/share/doc/dolly/docs/process-model.md
+SOURCE /docs/process-model.md 8530192a50c942babaa5fee74115ab063f926f9a1626342bacb6d0bcd831e6b3 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 175383a5395dc62708fe9e1374ed929f1cf2bd0b7ddd9f53b423de20b6dbe665 /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/slop.md d49e5a151195ebb4b99c7ed0fac25343064a91f55d79c19df22137d14ff8b9a8 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/display.md 941ea71e5f7273895c232c674990176a2a87f43d72c53bfd83203b3bc2c20ee9 /usr/share/doc/dolly/docs/display.md
