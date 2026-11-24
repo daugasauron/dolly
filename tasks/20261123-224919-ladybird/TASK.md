@@ -5,8 +5,9 @@
 - TAGS: ladybird,port,0.1.9
 
 The owner (2026-11-24): "I want to also start a separate agent that builds a ladybird package, so
-I can compare with chromium." Chromium stays the main focus: every build and browser run here is
-under `nice -n 10`. Brief: `work/briefs-2026-11-21/ladybird.md`. Milestones: LibJS's `js` in Dolly
+I can compare with chromium." At 22:45 the owner said: "Ladybird is now the highest focus!" That puts
+it above Chromium. Builds and browser runs here run at normal priority, and they have first claim on the slots
+(`work/slot.sh`); the Chromium agents run under `nice -n 10`. Brief: `work/briefs-2026-11-21/ladybird.md`. Milestones: LibJS's `js` in Dolly
 measured against QuickJS and V8's jitless `d8`; `headless-browser` renders a page fetched through
 the HTTP broker; a window; the comparison with Chromium.
 
