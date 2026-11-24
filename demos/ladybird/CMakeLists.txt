@@ -159,6 +159,9 @@ if (ENABLE_GUI_TARGETS)
   if (TARGET ladybird)
     # Local sockets are sockets@0's, whose client defines libc's socket functions.
     target_link_libraries(ladybird PRIVATE dolly-sockets)
+    # libadwaita's resources are registered by constructors that wasm-ld keeps only for objects
+    # something keeps, which an export does (as gtk4-check links it).
+    target_link_options(ladybird PRIVATE -Wl,--export=adw_get_resource -Wl,--export=adw_stylesheet_get_resource)
     target_link_options(ladybird PRIVATE -Wl,--allow-multiple-definition)
   endif()
 endif()

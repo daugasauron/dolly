@@ -295,6 +295,19 @@ November 04:40 to 05:00, the machine shared with two Chromium agents):
   `d8` package is 14.6 MB.
 - A missing file makes `--headless=text` wait for ever (`file:///` of no file: no load end).
 
+## Milestone 3: the window on the page (25 November, 06:22)
+
+`GDK_BACKEND=dolly ladybird URL`, in a default session with the package (Chrome 06:22, Firefox
+06:29): the GTK 4 front end on Dolly's display, libadwaita's header bar (back, forward, reload,
+the address), the NetSurf page fetched through the broker, drawn as the headless screenshot draws
+it (`logs/first-window-chromium.png`, `logs/first-window-firefox.png` in the evidence). The
+browser's process peaks at 35 Workers (counted in `host/threads/threads.mjs`, measured and not
+kept): over the old share of 32, under the page's 64, so one I/O thread for all transports is not
+needed. It took, after the merge below, the limit (`8112ae063`) and libadwaita's resources kept
+in the link (`-Wl,--export=adw_get_resource -Wl,--export=adw_stylesheet_get_resource`). Not
+yet: a test of the window, the X window (`GDK_BACKEND=x11`), input, symbolic icons (librsvg's
+loader), a second tab.
+
 ## Milestone 3, first attempt (25 November, 05:00 to 05:50)
 
 GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0) merged: its recipes taken, all
@@ -308,7 +321,9 @@ GTK's compiled settings schemas. Headless is unchanged (the test, above).
 second at `VERIFY(rc == 0)` after `pthread_create` (`LibThreading/Thread.cpp`): the threads host
 gives a process at most 32 Workers (`host/threads/threads.mjs`), and in one process the browser
 has the helpers, two IPC I/O threads per connection (both ends are in it) and GLib's and GTK's
-threads. Before it, libadwaita's resources are missing (`/org/gnome/Adwaita/styles/gtk.css`,
+threads. The coordinator's decision (05:45): the host's per-process share goes, one limit of 64
+Workers in the page (`8112ae063`; the thread tests pass in both browsers, the image inputs are
+unchanged). Before it, libadwaita's resources are missing (`/org/gnome/Adwaita/styles/gtk.css`,
 `adw-tab-bar.ui`): its constructors register them only when the link keeps them, which
 `gtk4-check` does with `-Wl,--export=adw_get_resource -Wl,--export=adw_stylesheet_get_resource`
 (and librsvg's pixbuf loader for symbolic icons). So the window needs: those link options; fewer
@@ -317,13 +332,7 @@ the threads host's, the owner's; then the drawing.
 
 ## Next (milestones 3 and 4)
 
-- The window: merge GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0; it rebuilds
-  gtk-build and the deps stage), then the GTK front end on the page (`GDK_BACKEND=dolly`) and as
-  an X window (`=x11`). The front end installs GTK's event loop manager for the whole process
-  (`Core::EventLoopManager::install`): the helper threads would then register their timers on
-  GLib's default context, the UI thread's (`g_timeout_add_full`), so on Dolly the manager has to
-  be per thread. GTK needs the cast emulation back, measured at no cost to LibJS (above); it can
-  run beside the spill pass instead of inside the link.
+- The window's test (`GDK_BACKEND=dolly`, then `=x11` on x11-desktop), its input, its icons.
 - A second tab or a worker: LibWeb's process-wide plugins (`FontPlugin`, `EventLoopPlugin`,
   `ImageCodecPlugin`) per thread, or processes with a shared-memory contract.
 - The comparison's other side: a Chromium browser in Dolly loading the same page.

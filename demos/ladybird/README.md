@@ -11,7 +11,8 @@ with Chromium. The first part is LibJS's shell.
   package of, built into `/opt/ladybird` ([`browser-deps.slop`](browser-deps.slop)): Skia,
   OpenSSL, ICU 78, the image codecs, SDL3's gamepad part and the rest.
 - `ladybird`: the browser, its helpers and its GTK 4 front end; `ladybird --headless=screenshot
-  --screenshot-path=FILE URL` draws a page fetched through Dolly's HTTP broker into a PNG.
+  --screenshot-path=FILE URL` draws a page fetched through Dolly's HTTP broker into a PNG, and
+  `GDK_BACKEND=dolly ladybird URL` opens its window on the page.
 
 ## How it is built
 
