@@ -22,3 +22,27 @@ In Chromium and Firefox, each by a browser test:
 - The `desktop` image has Ladybird installed beside Ghostty, with a taskbar button, a desktop icon and
   IceWM's menu entry, and the README's key table names how to start it.
 - Input to frame, a scroll and a page load are measured against Ghostty's and amy-gui's numbers.
+
+## Sites that send CORS headers (checked 2026-11-25)
+
+The owner: "The only limitation is CORS, it's a big one but everything else should just work. Find
+some sites that allows CORS so you can try them." Each of these answers a CORS fetch with
+`Access-Control-Allow-Origin` (every hop of a redirect too), checked with an `Origin` header:
+
+- Plain documents: https://slopshare.dev/ (302 to /v0.1.8/), https://danluu.com/,
+  https://karpathy.github.io/, https://lilianweng.github.io/, https://lite.cnn.com/,
+  https://choosealicense.com/, https://hypermedia.systems/, https://ladybird.org/.
+- Specifications: https://html.spec.whatwg.org/ (large), https://tc39.es/, https://www.w3.org/,
+  https://www.w3.org/TR/css-2023/.
+- Project sites with scripts: https://react.dev/, https://nextjs.org/, https://svelte.dev/,
+  https://bun.sh/, https://www.typescriptlang.org/, https://rust-lang.org/, https://git-scm.com/,
+  https://htmx.org/, https://getbootstrap.com/, https://brew.sh/, https://jekyllrb.com/,
+  https://docs.github.com/en, https://pages.github.com/.
+- Wikipedia's article API (HTML): https://en.wikipedia.org/api/rest_v1/page/html/Ladybird_(web_browser).
+  The ordinary wiki pages send no CORS headers.
+
+Any GitHub Pages site sends `*`. Without CORS headers, among others: MDN, Hacker News, Lobsters,
+LWN, xkcd, BBC, go.dev, ziglang.org, nodejs.org, docs.python.org, DuckDuckGo and
+`www.rust-lang.org` (it redirects to `rust-lang.org`, which has them). A page's subresources need
+CORS too: an image or style from a host without the headers fails while the page loads.
+
