@@ -30,8 +30,10 @@ frozen-12; one-off timers `dolly-dh-yahoo-fetch-0030` and `-0300` only fetch cha
 GTK 3 programs alone, GTK 4; in its task), the X11 desktop (done), Chromium's drawing side
 (handed to the main line, `port/chromium-gfx` `aa53516df`).
 
-**Running until 07:00** (Opus 5.5), each on its own branch, not in this round:
-- Ladybird (`port/ladybird`, `work/ladybird`): the owner's focus. LibJS's `js` runs in Dolly at
+**Running until 07:00** (Opus 5.5), each on its own branch, not in this round. The owner, 22:45:
+"Ladybird is now the highest focus!" Ladybird runs at normal priority and gets the slots first;
+the Chromium agents run under `nice -n 10`.
+- Ladybird (`port/ladybird`, `work/ladybird`): the highest focus. LibJS's `js` runs in Dolly at
   QuickJS's speed; next a binaryen pass that spills pointer locals for conservative collectors (a
   shared tool), LibWeb, the RequestServer on the HTTP broker, a page rendered.
 - Chromium main line (`port/chromium`): base and net rebuilt with PartitionAlloc's port, base's
