@@ -106,6 +106,16 @@ browsers, and the browser then does nothing of its own: Ctrl+L, Ctrl+R, F5, Alt+
 Ctrl+F, Ctrl+=, Ctrl+- and Ctrl+0 (no reload, no navigation, the page keeps the focus, zoom 1). Its
 Ctrl+T, Ctrl+W, Ctrl+N and Ctrl+Q are the browser's, as the desktop README says of every application.
 
+**The application image's test without its home page and dark steps** (`ladybird-app-browser.mjs`,
+which waits for the package with the redirect fix and dark; the same steps from a copy, the package of
+`d981e4157`): passes in Chromium and Firefox. A typed address's page 1.5 s, a link 0.3 s; Alt+Left
+and Alt+Right go back and forward, Ctrl+= zooms the page and Ctrl+0 back, Ctrl+L takes the bar; typed
+with Ctrl+L, danluu.com draws in 1.6 s (both), lite.cnn.com in 1.4 s and 1.2 s, react.dev in 2.8 s
+and 1.8 s (Chromium, Firefox). The window is on the page 9.4 s and 4.8 s after navigation. Seen in
+every screenshot, for the Ladybird agent: the address bar's blue progress line stays under the
+address after the page has loaded (3 s later and more); react.dev's 35 pictures fail in the page
+(`net::ERR_FAILED`), though `curl -H Origin:` gets them with `access-control-allow-origin: *`.
+
 **First latency trial, on the page** (`demos/ladybird/test/ladybird-latency.mjs`, ladybird-browser with
 the package of `d981e4157`, headless Chromium, 1280x800; desktop-latency's clock, the page's frame
 sequence; median of nine where it says least): a key in the address bar 27 ms (least 16); an address
