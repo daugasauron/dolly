@@ -15,7 +15,7 @@ REQUIRES HOST threads@0
 # sources. slopyard-game keeps the game; the game's tests compile here.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk 081b39a776f7af76a1a37875bee8ad067ce0d82971eed7279525bf474e88e85a
 INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
-INSTALL /demos/javascript/Dollyfile-janis e0a08f14fd8ce7ae9b115caaca7c0710289ad2d5b2f09af44547405bf5d9e5d6
+INSTALL /demos/javascript/Dollyfile-janis 46add699bb028dae83cffea102798844b0603a69fae88c7c13ffd41e0c019658
 INSTALL /demos/slopyard/Dollyfile-lua5.5 5f525a41c8507e8f270c75be06dfe5103a112720a7f5dc2f3c605d1947c71266
 REQUIRES TOOL cc
 REQUIRES TOOL ar

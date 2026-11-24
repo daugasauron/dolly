@@ -251,7 +251,8 @@ int dolly_kernel_boot_environment(void) {
     return 1;
   }
   // What every process starts from, before the image's own environment
-  // (load_image_environment). The browser supplies none of it: LANG is the
+  // (load_image_environment). The browser supplies none of it but TZ, to an
+  // image that declares timezone@0 (host/timezone/kernel.c): LANG is the
   // value every image was built with, whatever language the browser reports.
   // The terminal is Ghostty's emulator (libghostty-vt), kitty graphics
   // included; programs that look for it by name find it in TERM_PROGRAM.

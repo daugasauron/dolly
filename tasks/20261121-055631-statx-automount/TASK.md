@@ -42,3 +42,7 @@ separate question: it changes what the path means, and stays refused until it is
 
 The program above exits 0 in a test of the process library that failed before, and Mousepad opens
 a file with the `gtk3` package's wrapper removed.
+
+## State (2026-11-25)
+
+The libc part is in main (round 019d, `f905fd570`). Left: remove the `gtk3` package's interim wrapper and show the program named above works without it.

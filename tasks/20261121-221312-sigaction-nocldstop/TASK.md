@@ -43,3 +43,7 @@ unsupported), so the flag is met by doing nothing: add it to the flags `sigactio
 A test of the process library installs a SIGCHLD handler with `SA_NOCLDSTOP` and gets it called
 when a child ends, where `sigaction` failed before; and Geany's build ends with the `gtk3`
 package's wrapper removed.
+
+## State (2026-11-25)
+
+The libc part is in main (round 019d, `f905fd570`). Left: remove the `gtk3` package's interim wrapper and show the program named above works without it.

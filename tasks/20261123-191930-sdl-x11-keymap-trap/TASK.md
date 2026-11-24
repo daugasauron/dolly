@@ -1,6 +1,6 @@
 # An SDL X client traps at the first key the X server sees: XRefreshKeyboardMapping declared void
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: bug,sdl2,x11,0.1.9
 
@@ -24,3 +24,7 @@ always pressed before amy-gui started.
 
 Main's SDL patch declares both as Xlib does, and a test starts an SDL X client before the first
 key of the session and types into it.
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. Main carries the fix (`feature/x11-rice`), and the desktop test passed in Chromium and Firefox in the round.

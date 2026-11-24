@@ -278,6 +278,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["system-build", "/bin/slop"],
     ["system-tools", "/usr/bin/git"],
     ["transfer", "/bin/download"],
+    ["tzdata", "/usr/share/zoneinfo/Europe/Paris"],
     ["vi", "/usr/bin/vi"],
     ["zig", "/usr/bin/zig"],
     ["zig-build", "/usr/bin/zig"],

@@ -363,7 +363,7 @@ pub fn main() u8 {
     // A frame is drawn for an event, and ten a second while amy runs; a few
     // more follow each, since ImGui takes queued input and settles a layout
     // over frames.
-    const frames = 3;
+    const frames = 6;
     var settle: u32 = frames;
     var showing: u64 = 0;
     while (true) {

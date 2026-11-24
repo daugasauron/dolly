@@ -13,6 +13,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST clipboard@0
+REQUIRES HOST timezone@0
 
 # A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
 # menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
@@ -31,7 +32,7 @@ INSTALL /demos/desktop/Dollyfile-dmenu bbfcf78849e46928da8c91604749264d8c4de6a7d
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 99182512021fbf29985084700f9caf0d3386f4ec0dde286ece095d74ae8043bf
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 3ac6e0c6a35fb068bf3d82aa471671851d7a986c4f87527c80d28ac90fa2f65f
 INSTALL /demos/gtk/Dollyfile-desktop-file-utils 2b2d59d0afe08b871a395c16ad2900e599fff8ff9a1c85f952b55b5db20e96dc
-INSTALL /demos/desktop/Dollyfile-amy-gui a332a5c45e2a25714cebf67b07b5373c21351119db73f470fb5edc818541eba8
+INSTALL /demos/desktop/Dollyfile-amy-gui 017c3548105b41c2da16bc2b50e7e988eb15d7c06b17bc5140f6f02863b93b96
 INSTALL /demos/gtk-apps/Dollyfile-mousepad 68560264e4c340aa1f28cc6c8e25b9d6cc3f5cb9f3e681ee6012ff4638b30ce6
 INSTALL /demos/gtk-apps/Dollyfile-pcmanfm 9f754819d09818b020d16238ea5eb22b8ee7a3881e876ddac22cb6be3b4c1d4c
 INSTALL /demos/gtk-apps/Dollyfile-evince 7ffefeae541604ffc661231e919a891d441e9ccbb0e758ce4050023378baa8c4
@@ -39,6 +40,7 @@ INSTALL /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
+INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
 # the focus, Iosevka Term for every word, square corners and one-pixel lines.
@@ -52,8 +54,8 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     TitleBarJustify=0
     TitleBarHorzOffset=8
     TitleButtonsLeft=""
-    TitleButtonsRight="x"
-    TitleButtonsSupported="x"
+    TitleButtonsRight="xmi"
+    TitleButtonsSupported="xmi"
     BorderSizeX=1
     BorderSizeY=1
     DlgBorderSizeX=1
@@ -141,12 +143,117 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     DesktopBackgroundColor="#262626"
     DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
     DesktopBackgroundScaled=1
-# The one title button, to close: a square, and the same pressed below it.
-FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
+# The title's buttons, as on a classic window: to minimize, to maximize (or
+# to restore) and to close, each drawn in a box of eight pixels on the title's
+# ground (a picture with holes would be a button with holes: a click through
+# one goes to what lies below), and the same pressed below it.
+FILE /home/dolly/.icewm/themes/dolly/minimizeA.xpm
     /* XPM */
     static char *pixmap[] = {
     "22 44 3 1",
-    ". c None",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/minimizeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/maximizeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
     "a c #f2d45c",
     "b c #e8e3d7",
     "......................",
@@ -158,12 +265,12 @@ FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
     "......................",
     ".......aaaaaaaa.......",
     ".......aaaaaaaa.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
     ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
     "......................",
     "......................",
     "......................",
@@ -180,11 +287,11 @@ FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
     "......................",
     ".......bbbbbbbb.......",
     ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
     ".......bbbbbbbb.......",
     "......................",
     "......................",
@@ -193,11 +300,11 @@ FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
     "......................",
     "......................",
     "......................"};
-FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
+FILE /home/dolly/.icewm/themes/dolly/maximizeI.xpm
     /* XPM */
     static char *pixmap[] = {
     "22 44 3 1",
-    ". c None",
+    ". c #262626",
     "a c #55524c",
     "b c #e8e3d7",
     "......................",
@@ -209,12 +316,12 @@ FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
     "......................",
     ".......aaaaaaaa.......",
     ".......aaaaaaaa.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
     ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
-    ".......aaaaaaaa.......",
     "......................",
     "......................",
     "......................",
@@ -231,12 +338,216 @@ FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
     "......................",
     ".......bbbbbbbb.......",
     ".......bbbbbbbb.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
     ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
-    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/restoreA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........aaaaaa.......",
+    ".........aaaaaa.......",
+    ".........a....a.......",
+    ".......aaaaaa.a.......",
+    ".......aaaaaa.a.......",
+    ".......a....aaa.......",
+    ".......a....a.........",
+    ".......aaaaaa.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........bbbbbb.......",
+    ".........bbbbbb.......",
+    ".........b....b.......",
+    ".......bbbbbb.b.......",
+    ".......bbbbbb.b.......",
+    ".......b....bbb.......",
+    ".......b....b.........",
+    ".......bbbbbb.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/restoreI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........aaaaaa.......",
+    ".........aaaaaa.......",
+    ".........a....a.......",
+    ".......aaaaaa.a.......",
+    ".......aaaaaa.a.......",
+    ".......a....aaa.......",
+    ".......a....a.........",
+    ".......aaaaaa.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........bbbbbb.......",
+    ".........bbbbbb.......",
+    ".........b....b.......",
+    ".......bbbbbb.b.......",
+    ".......bbbbbb.b.......",
+    ".......b....bbb.......",
+    ".......b....b.........",
+    ".......bbbbbb.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aa....aa.......",
+    ".......aaa..aaa.......",
+    "........aaaaaa........",
+    ".........aaaa.........",
+    ".........aaaa.........",
+    "........aaaaaa........",
+    ".......aaa..aaa.......",
+    ".......aa....aa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bb....bb.......",
+    ".......bbb..bbb.......",
+    "........bbbbbb........",
+    ".........bbbb.........",
+    ".........bbbb.........",
+    "........bbbbbb........",
+    ".......bbb..bbb.......",
+    ".......bb....bb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aa....aa.......",
+    ".......aaa..aaa.......",
+    "........aaaaaa........",
+    ".........aaaa.........",
+    ".........aaaa.........",
+    "........aaaaaa........",
+    ".......aaa..aaa.......",
+    ".......aa....aa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bb....bb.......",
+    ".......bbb..bbb.......",
+    "........bbbbbb........",
+    ".........bbbb.........",
+    ".........bbbb.........",
+    "........bbbbbb........",
+    ".......bbb..bbb.......",
+    ".......bb....bb.......",
     "......................",
     "......................",
     "......................",
@@ -439,7 +750,13 @@ FILE /home/dolly/.icewm/themes/dolly/dframeIBR.xpm
     "a c #55524c",
     "a"};
 # The taskbar on top: the menu, the workspaces, the windows and a clock.
+# A menu's item under the pointer is the chosen one with no button held
+# (MenuMouseTracking).
 # Dolly has no /proc, battery or mail for its other applets to read.
+# The desktop's keys are Ctrl+Alt and a letter, a digit or Enter, which both
+# browsers hand to the page (the system takes Super, Alt+Tab and Alt with an
+# F key first, the browser Ctrl+W and Ctrl+T): the README's table, and every
+# other binding of IceWM's is unbound.
 FILE /home/dolly/.icewm/preferences
     TerminalCommand="ghostty"
     TaskBarAtTop=1
@@ -462,20 +779,95 @@ FILE /home/dolly/.icewm/preferences
     ShowLogoutMenu=0
     ShowHelp=0
     ShowRun=0
-    Win95Keys=1
-    KeySysMenu="Super+Space"
-    KeyWinClose="Super+q"
-    KeyWinMaximize="Super+Up"
-    KeyWinRestore="Super+Down"
-    KeyWinTileLeft="Super+Left"
-    KeyWinTileRight="Super+Right"
-# Ghostty is the terminal: Super+Enter, the taskbar's button and the menu.
-# Super+D is the launcher, Super+P amy-gui.
+    MenuMouseTracking=1
+    Win95Keys=0
+    KeySysMenu="Ctrl+Alt+m"
+    KeySysSwitchNext="Ctrl+Alt+n"
+    KeyWinMinimize="Ctrl+Alt+h"
+    KeyWinMaximize="Ctrl+Alt+f"
+    KeyWinClose="Ctrl+Alt+w"
+    KeySysWorkspace1="Ctrl+Alt+1"
+    KeySysWorkspace2="Ctrl+Alt+2"
+    KeySysWorkspace3="Ctrl+Alt+3"
+    KeySysWorkspace4="Ctrl+Alt+4"
+    MouseWinMove=""
+    MouseWinSize=""
+    MouseWinRaise=""
+    MouseWinLower=""
+    MouseWinTabbing=""
+    KeyWinRaise=""
+    KeyWinOccupyAll=""
+    KeyWinLower=""
+    KeyWinRestore=""
+    KeyWinPrev=""
+    KeyWinNext=""
+    KeyWinMove=""
+    KeyWinSize=""
+    KeyWinMaximizeVert=""
+    KeyWinFullscreen=""
+    KeyWinHide=""
+    KeyWinRollup=""
+    KeyWinMenu=""
+    KeyWinArrangeN=""
+    KeyWinArrangeNE=""
+    KeyWinArrangeE=""
+    KeyWinArrangeSE=""
+    KeyWinArrangeS=""
+    KeyWinArrangeSW=""
+    KeyWinArrangeW=""
+    KeyWinArrangeNW=""
+    KeyWinArrangeC=""
+    KeyWinSmartPlace=""
+    KeySysSwitchLast=""
+    KeySysSwitchClass=""
+    KeySysWinNext=""
+    KeySysWinPrev=""
+    KeySysWinMenu=""
+    KeySysDialog=""
+    KeySysWindowList=""
+    KeySysAddressBar=""
+    KeySysWorkspacePrev=""
+    KeySysWorkspaceNext=""
+    KeySysWorkspaceLast=""
+    KeySysWorkspacePrevTakeWin=""
+    KeySysWorkspaceNextTakeWin=""
+    KeySysWorkspaceLastTakeWin=""
+    KeySysWorkspace5=""
+    KeySysWorkspace6=""
+    KeySysWorkspace7=""
+    KeySysWorkspace8=""
+    KeySysWorkspace9=""
+    KeySysWorkspace10=""
+    KeySysWorkspace11=""
+    KeySysWorkspace12=""
+    KeySysWorkspace1TakeWin=""
+    KeySysWorkspace2TakeWin=""
+    KeySysWorkspace3TakeWin=""
+    KeySysWorkspace4TakeWin=""
+    KeySysWorkspace5TakeWin=""
+    KeySysWorkspace6TakeWin=""
+    KeySysWorkspace7TakeWin=""
+    KeySysWorkspace8TakeWin=""
+    KeySysWorkspace9TakeWin=""
+    KeySysWorkspace10TakeWin=""
+    KeySysWorkspace11TakeWin=""
+    KeySysWorkspace12TakeWin=""
+    KeySysTileVertical=""
+    KeySysTileHorizontal=""
+    KeySysCascade=""
+    KeySysArrange=""
+    KeySysArrangeIcons=""
+    KeySysMinimizeAll=""
+    KeySysHideAll=""
+    KeySysUndoArrange=""
+    KeySysShowDesktop=""
+    KeySysCollapseTaskBar=""
+# Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu.
+# Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
 FILE /home/dolly/.icewm/keys
-    key "Super+Return" ghostty
-    key "Alt+Ctrl+t" ghostty
-    key "Super+p" amy-gui
-    key "Super+d" slop /home/dolly/.icewm/launch.slop
+    key "Ctrl+Alt+Return" ghostty
+    key "Ctrl+Alt+p" amy-gui
+    key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
 # Where the first windows open: the terminal at the left, amy-gui beside it.
 FILE /home/dolly/.icewm/winoptions
     amy-gui.geometry: +760+120
@@ -570,6 +962,12 @@ FILE /home/dolly/.config/gtk-3.0/gtk.css
     .dim-label, label:disabled { color: #77736c; opacity: 1; }
 # The page's terminal has its ground for black, its yellow for yellow, a
 # muted bright black and its text for every other colour: so has Ghostty.
+# Its keys are the few below: its defaults for tabs, splits and windows lie
+# where the browser takes them (Ctrl+Shift+T, Ctrl+Shift+W, Ctrl+Tab), and
+# IceWM opens and closes terminals. The copy is Ctrl+Insert (the page keeps
+# Ctrl+Shift+C for its own), as text alone: the page's clipboard holds text,
+# and x11-clipboard takes back a selection of text at once, so the next paste
+# is the browser's.
 FILE /home/dolly/.config/ghostty/config
     font-family = Iosevka Term
     font-size = 11
@@ -601,6 +999,15 @@ FILE /home/dolly/.config/ghostty/config
     palette = 13=#e8e3d7
     palette = 14=#e8e3d7
     palette = 15=#e8e3d7
+    keybind = clear
+    keybind = performable:ctrl+insert=copy_to_clipboard:plain
+    keybind = ctrl+shift+v=paste_from_clipboard
+    keybind = shift+insert=paste_from_clipboard
+    keybind = ctrl+equal=increase_font_size:1
+    keybind = ctrl+minus=decrease_font_size:1
+    keybind = ctrl+digit_0=reset_font_size
+    keybind = shift+page_up=scroll_page_up
+    keybind = shift+page_down=scroll_page_down
 # What a new terminal says first.
 FILE /home/dolly/.config/ghostty/welcome.slop
     printf '\n  \033[1;33m%s\033[0m on Dolly\n\n' "$(cat /etc/dolly/image)"
@@ -608,12 +1015,16 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mterminal\033[0m  Ghostty\n'
     printf '  \033[90mshell\033[0m     Slop\n'
     printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
-    printf '  \033[90mkeys\033[0m      Super+Enter terminal, Super+D launcher, Super+P packages\n\n'
-    /bin/foreground -i /bin/slop
+    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter terminal, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
+    exec /bin/slop
 
 # The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
 # icons of ~/Desktop and the box a drag selects them with; a right press is
-# IceWM's menu.
+# IceWM's menu. A launcher starts at a double click: libfm asks nothing
+# first (quick_exec).
+FILE /home/dolly/.config/libfm/libfm.conf
+    [config]
+    quick_exec=1
 FILE /home/dolly/.config/pcmanfm/default/desktop-items-0.conf
     [*]
     wallpaper_mode=stretch
