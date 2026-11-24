@@ -38,8 +38,12 @@ the Chromium agents run under `nice -n 10`.
   shared tool), LibWeb, the RequestServer on the HTTP broker, a page rendered.
 - Chromium main line (`port/chromium`): base and net rebuilt with PartitionAlloc's port, base's
   paths, `use_ozone`, `use_aura`, DCHECKs off; then `chromium-ui` and the window; then Crubit.
-- Blink and V8 (`port/chromium-blink`): V8 as a library in Chromium's tree, the Oilpan probe;
-  the stage chain is base → net → ui → v8 → blink.
+- GTK 4's `dolly` GDK backend (`feature/gdk4-dolly`, `work/gdk4`, from `feature/gdk-dolly`), so
+  Ladybird's GTK 4 front end runs straight on the page as well as on X. It took the Blink agent's
+  place at 23:00. Blink and V8 (`port/chromium-blink` `64b0f561d`: the V8 stage, merged with base
+  and net `a0fc0fc8b`) stop at a committed point, and their V8 session goes on niced. The stage
+  chain is base → net → ui → v8 → platform → blink. ANGLE and Qt 6 wait: Ladybird links Mesa's
+  EGL, since WebGL is off upstream on Dolly.
 
 Served for the owner: 9061 the X11 desktop (`work/rice`), 9062 the desktop with `timezone@0`
 (`work/timezone`), 9064 GTK straight on the page (`work/gdk`, `amy install mousepad`), 9060 the
