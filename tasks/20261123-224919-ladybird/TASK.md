@@ -149,6 +149,22 @@ Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chro
   (`highway-dolly.patch`: Clang's option block left out, the driver takes none of it) and libavif
   (its bundled libyuv kept) rebuilding.
 
+- In the same session the browser's CMake configured (`ENABLE_GUI_TARGETS`, without the GTK
+  front end, which the session's base lacks: 2,680 steps), then the tab crashed ("Target
+  crashed") ten minutes into the compile: the kernel's filesystem is in the tab's memory, and
+  the session held every dependency's tree and objects beside the browser's. So each
+  dependency's tree goes once its library is in (`browser-deps.slop`), and the browser builds in
+  a stage of its own over `ladybird-deps` (`Dollyfile-ladybird-deps`, `Dollyfile-ladybird`).
+- Three options the driver refuses met in the codecs' builds (`-fmerge-all-constants`, Clang's
+  warning and vectorizer options in highway and libjxl, `-no-canonical-prefixes` in woff2) and
+  one tool (`ar -M`, libavif's archive merge): small patches or switches, each said where.
+- Lesson for staging: a demo's `source-pins.sh` is sourced after the core's, so a pin of the same
+  name replaces it. `DOLLY_WUFFS` (Ghostty's) was so replaced for an hour, which restaged
+  `ghostty.tar` and repinned 253 recipes; reverted, the pin is `DOLLY_LADYBIRD_WUFFS`. Stopping
+  an image build's unit leaves its snapshot browser running (it is in slot.sh's scope): kill it
+  too, or it builds on with the old pins and overwrites snapshots (five were, restored from
+  `work/integrate-018`).
+
 ## Milestone 2, what stands before it (read, not yet built)
 
 - **No `headless-browser` at the pin**: headless is a mode of the browser itself,
