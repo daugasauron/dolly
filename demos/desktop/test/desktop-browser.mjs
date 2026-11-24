@@ -95,6 +95,38 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   // PCManFM's desktop shows ~/Desktop's launchers: the first one's icon is a white sheet.
   assert.ok(await near(page, [40, 60, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
 
+  // IceWM's menu: the item under the pointer is the chosen one, the third as the first.
+  await click(page, [20, 11]);
+  await delay(1200);
+  await page.mouse.move(...await at(page, 60, 62));
+  await page.mouse.move(...await at(page, 62, 88));
+  await delay(1000);
+  assert.ok(await near(page, [24, 79, 138, 18], accent, 30) > 1500, "the menu's third item is not the chosen one");
+  assert.ok(await near(page, [24, 29, 138, 18], accent, 30) < 500, "the menu's first item is still the chosen one");
+  await click(page, [1000, 600]);
+  await delay(800);
+
+  // A double click on a launcher starts its program and asks nothing: Mousepad's window, with a
+  // title's three buttons. The second maximizes it and restores it, the third closes it.
+  // (Its menu bar, right of the desktop's launchers, whose pictures hold the accent too.)
+  const mousepadMenu = [100, 52, 200, 20];
+  await page.mouse.move(...await at(page, 60, 85));
+  await delay(400);
+  // (A hand's double click: presses and releases apart, as the server reads them.)
+  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+  await until(async () => await near(page, mousepadMenu, accent, 30) > 60, 60, () => "the launcher did not open Mousepad");
+  await delay(1500);
+  await click(page, [608, 37]);
+  await delay(2000);
+  await page.screenshot({ path: `${evidence}${browser}-maximized.png` });
+  assert.ok(await near(page, [1570, 30, 28, 14], accent, 30) > 20, "Mousepad's window was not maximized");
+  // (Restored first: Mousepad opens next time as it was closed.)
+  await click(page, [1566, 37]);
+  await delay(2000);
+  assert.ok(await near(page, [1570, 30, 28, 14], accent, 30) === 0, "Mousepad's window was not restored");
+  await click(page, [630, 37]);
+  await until(async () => await near(page, mousepadMenu, accent, 30) === 0, 40, () => "the title's button did not close Mousepad");
+
   // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
   await page.mouse.move(...await at(page, 800, 700));
   await page.keyboard.press("Meta+Enter");
@@ -123,11 +155,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   assert.deepEqual(cursors, { wallpaper: "default", taskbar: "default", terminal: "text", list: "default", field: "text" });
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // Its filter leaves the packages that bring a program with a window of its
-  // own (amy applications names them): a search for "lib" finds libraries, and
+  // own (amy applications names them): a search for "libdolly" finds libraries alone (an application may name its libraries), and
   // none of them with the filter on.
   await click(page, search);
   await delay(1000);
-  await type(page, "lib");
+  await type(page, "libdolly");
   const named = async () => await near(page, first, text, 60) + await near(page, first, accent, 30);
   await until(async () => await named() > 20, 60, () => "the search for lib found no package");
   await click(page, x11Filter);
