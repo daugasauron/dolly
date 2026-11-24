@@ -80,6 +80,7 @@ go, The Go toolchain built inside Dolly
 godot, Godot, its editor and what draws through it
 gpu, The GPU module and what renders or computes through it
 graphics, How the Slopyard world is drawn
+gtk, GTK 3 and 4: their GDK backends and the programs built on them
 host, Older spelling of host-modules
 host-modules, A host bridge: its contract, kernel part, client and page side
 hosting, Where and how the sites are served
