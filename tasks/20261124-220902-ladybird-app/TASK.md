@@ -65,3 +65,41 @@ Decisions:
   (`Meta/CMake/freedesktop/org.ladybird.Ladybird.desktop`, `Exec=ladybird %U`) and icon (the SVG upstream
   installs, and its 256x256 PNG, since IceWM here reads no SVG).
 
+**The image opens** (`b35a3c47b`, Chromium, the package of `d981e4157`): the window is on the page 6 s
+after navigation, 1280x800, and goes straight to `https://slopshare.dev/` from the setting, with no
+address given. That package still fails the site's 302 ("Unable to connect", the Ladybird agent's fix)
+and is light. Idle, the window draws no frame (the page's frame sequence stayed at 9 for 90 s).
+Its snapshot is 247 MB, the package's 235 MB of it.
+
+**On X** (x11-desktop, twm, Chromium): `amy install ladybird`, then `GDK_BACKEND=x11 ladybird
+https://danluu.com/` in xterm. twm asks where to place the window 5.8 s after the command, and the
+page is drawn by the next screenshot (`build/ladybird-desktop-evidence/explore/x11-chromium-02.png`):
+the dated list in Nimbus Roman, links blue and underlined. twm frames the window above GTK's own
+header bar (client-side decoration). Ladybird's log: `Not using GL: libEGL not available`,
+`Using renderer 'GskCairoRenderer' for surface 'GdkX11Toplevel'`.
+
+**GSK's renderer on X: cairo, by numbers.** GTK has no GL there to choose: libepoxy opens libEGL
+or libGL at run time, and a static Dolly program has neither to open; Mesa here is EGL on the
+surfaceless platform alone (no X11 platform, no GLX). What GL would cost was measured anyway, as the
+least GSK's GL renderer does in a frame of a browser's window: one quad textured with the web view's
+pixels, on softpipe (`build/ladybird-desktop-evidence/gl/composite.c`, EGL surfaceless, GL 3.3 core,
+a default session with cc and mesa, Chromium):
+
+| window | texture upload | the quad (softpipe) | readback | cairo's copy of the same rows |
+|---|---|---|---|---|
+| 1280x800 | 1.2 ms | 70.7 ms | 0.5 ms | 0.2 ms |
+| 1600x876 | 1.7 ms | 116.3 ms | 0.6 ms | 0.3 ms |
+
+Softpipe shades every pixel in its interpreter, about 70 ns a pixel for a texture fetch. One frame of
+GL would cost a whole frame interval several times over, where cairo's path costs under a
+millisecond. So GSK stays on cairo, which GTK chooses by itself; nothing is set.
+
+**First latency trial, on the page** (`demos/ladybird/test/ladybird-latency.mjs`, ladybird-browser with
+the package of `d981e4157`, headless Chromium, 1280x800; desktop-latency's clock, the page's frame
+sequence; median of nine where it says least): a key in the address bar 27 ms (least 16); an address
+typed to the page's first frame 3 ms, whole at 186 ms; a link's click to a long page 385 ms; a wheel's
+notch 64 ms down (least 41) and 80 ms up (least 64), whole in one or two frames; ten notches in a
+second, 12 frames. Beside them on the desktop (x11-rice's table): a key in Ghostty 32-44 ms, in
+Mousepad 14-18 ms. **Found:** after every page load the window keeps drawing, 2.6 to 4.2 frames a
+second for the whole 20 s the script waits, where an idle window draws none. Being located.
+
