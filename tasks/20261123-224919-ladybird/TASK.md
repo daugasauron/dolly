@@ -295,6 +295,71 @@ November 04:40 to 05:00, the machine shared with two Chromium agents):
   `d8` package is 14.6 MB.
 - A missing file makes `--headless=text` wait for ever (`file:///` of no file: no load end).
 
+## The owner's first try (25 November, morning; filed on main as `20261124-215235-ladybird-owner-1125`)
+
+The owner, after `amy install ladybird` and the window on 9065 (`d981e4157`): "Thats a good start,
+but nothing works. It should be able to open slopshare.dev for example. Also I want the default
+theme to be dark theme." Done when, on a served page, in Chromium and Firefox, as the owner does
+it: `amy install ladybird`, then `ladybird https://slopshare.dev` (no path) opens the site in its
+window on the page, and a click on a link and typing a URL work. The browser's interface is dark
+by default. A browser test does each of these steps.
+
+**Reproduced as the owner did it** (06:55; this tree served on 9073, headed Chrome and Firefox
+on :160, typed into the terminal, `build/ladybird-evidence/bin/owner-repro.mjs`, screenshots in
+`build/ladybird-evidence/owner/`): `amy install ladybird` installs; `ladybird
+https://slopshare.dev` opens its window on the page with or without `GDK_BACKEND=dolly` (GDK
+chooses its dolly backend where there is no `DISPLAY`), and the window says "Failed to load
+https://slopshare.dev/ — Request finished with error: Unable to connect", in both browsers. The
+page's console: `net::ERR_FAILED`. slopshare.dev answers 302 to `/v0.1.8/`, both responses with
+`access-control-allow-origin: *`. The RequestServer sets `CURLOPT_FOLLOWLOCATION` 0 (LibWeb
+follows redirects itself, as Fetch does), so Dolly's libcurl asks without
+`DOLLY_HTTP_FOLLOW_REDIRECTS`, and the broker fetches with `redirect: "error"`: the 302 is a
+network error. The page's `fetch()` shows a program no redirect (`manual` gives an opaque
+response without its `Location`), so the broker follows one itself where `docs/http.md` lets it
+(the default policy; explicit rules reject redirects).
+
+**The fix, in Ladybird alone** (the coordinator's approval, 07:00): on Dolly the RequestServer asks
+curl to follow (`CURLOPT_FOLLOWLOCATION` 1, so Dolly's libcurl asks the broker to), and when the
+response's URL (`CURLINFO_EFFECTIVE_URL`, the broker's) is not the one asked for, it tells LibWeb
+of a redirect to it, 303 with its `Location` (and the response's `Access-Control-Allow-*`), and
+drops that body; LibWeb's fetch follows as from any redirect, so its URL list and a document's URL
+are the target's, and relative links resolve against it. Known costs: a redirected resource is
+fetched twice, by the broker following and by LibWeb; and for a method other than GET and HEAD,
+what fetch did is not known here (301 and 302 make a POST a GET, 303 too, 307 and 308 keep the
+method and body; the broker gives neither the status of the redirect nor the method it went on
+with), so 303 is reported, which never sends a body again: after a 307 or 308 LibWeb then GETs the
+target, where fetch had POSTed. Removing both needs the broker to report a redirect's status and
+target without following it (a response the page's `fetch()` does not give: `redirect: "manual"`
+is opaque), a change of the broker's contract.
+- Dolly's libcurl sets `CURLINFO_EFFECTIVE_URL` only when a transfer ends: the URL the broker sends
+  before the headers waits in the transfer, so the RequestServer read the URL asked for and saw no
+  redirect, and slopshare.dev's document kept `https://slopshare.dev/` (its `site/icon.svg` and
+  font 404 at the root). The fix, from the first header on as curl gives it, is
+  `fix/libcurl-effective-url` (`32fce9971`, its check in `test/network-browser.mjs`; `950645621`
+  repins 219 recipes, curl being under cmake, python and rust-sdk, so 39 images rebuild, rust-llvm
+  and rust-build among them): it goes in with the round's rebuild. Until then, on Dolly, a fetch's
+  headers and body wait in the RequestServer until its transfer ends (`notify_fetch_complete`):
+  no streaming, a page reaches LibWeb whole.
+- react.dev's images failed (the desktop agent's measurement with `d981e4157`): 35 requests with
+  `If-Modified-Since`, LibWeb revalidating its cache on the first visit; not a CORS-safelisted
+  header, so the page's fetch sends a preflight, which react.dev answers 204 without
+  `Access-Control-Allow-*`, though its GET carries `*`. On Dolly the RequestServer sends a GET or
+  HEAD with only the safelisted headers (Accept, Accept-Language, Content-Language, Range): none of
+  LibWeb's `If-*`, `Cache-Control`, `Pragma` or `User-Agent` (which the broker drops anyway), and
+  no revalidation of its own; the browser's HTTP cache, which the broker's fetch goes through,
+  revalidates. The broker keeps a program's headers, for APIs that answer preflights.
+- The address bar's blue progress line stayed after a load (upstream's GTK front end): GTK 4 hides
+  an entry's progress only when its fraction changes to 0, and pulsing leaves it at 0, so
+  `set_progress_fraction(0)` after the load did nothing; now 1, then 0.
+- Fonts with gtk-runtime: both installed `/etc/fonts/fonts.conf`, the last one winning (with
+  gtk-runtime's Ladybird stopped at its monospace `VERIFY`; with Ladybird's the desktop lost
+  gtk-runtime's `conf.d` include and Iosevka Term fallback). The aliases are in
+  `/etc/fonts/conf.d/60-ladybird.conf` now, and the package's `fonts.conf` is gtk-runtime's, byte
+  for byte: a session without gtk-runtime has none, and without one Ladybird stops.
+- Dark by default: Dolly has no desktop to say light or dark (no settings portal), so on Dolly the
+  GTK front end sets libadwaita's `ADW_COLOR_SCHEME_PREFER_DARK` (`UI/Gtk/Application.cpp`); its
+  view gives LibWeb the dark state, so pages see `prefers-color-scheme: dark`.
+
 ## Milestone 3: the window on the page (25 November, 06:22)
 
 `GDK_BACKEND=dolly ladybird URL`, in a default session with the package (Chrome 06:22, Firefox
