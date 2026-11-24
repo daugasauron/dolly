@@ -3,11 +3,13 @@
 Desktop applications in GTK windows on Dolly's X server
 ([`x11`](../x11/README.md)), each built inside Dolly from its upstream release
 over the GTK 3 of [the GTK demo](../gtk/README.md), and installed by amy with
-its desktop entry and icon.
+its desktop entry and icon. Mousepad is also on the page alone, without an X
+server: in the default image, `amy install mousepad` and `mousepad FILE`
+(GDK's `dolly` backend; `GDK_BACKEND=x11` or `dolly` chooses where both could be).
 
 ## Images
 
-- `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package; it needs an X server.
+- `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package: a window on an X server, or alone on the page.
 - `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
 - `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG pictures, a package; it needs an X server.
 - `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.

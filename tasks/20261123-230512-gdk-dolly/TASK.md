@@ -1,0 +1,111 @@
+# A dolly GDK backend: GTK applications straight on the page, on display@0 and input@0
+
+- STATUS: OPEN
+- PRIORITY: 120
+- TAGS: gtk,display,0.1.9
+
+The owner (2026-11-23): "Regarding chromium, and dolly apps in general, ideally they can run both
+'standalone' and also through X, using the same 'base'." 2026-11-24, asked whether a Dolly GDK
+backend is worth writing: "Yes". The decision and what the GTK apps agent found are in
+`tasks/20261123-132145-gtk-standalone`. The top priority for the desktop is that it is snappy.
+
+Branch `feature/gdk-dolly` (tree `work/gdk`), from `integrate/0.1.9`.
+
+## State (2026-11-24 evening)
+
+**Mousepad runs from one package straight on the page and as a window on the X desktop, in
+Chromium and Firefox** (`demos/gtk-apps/test/gtk-standalone-browser.mjs`, 2026-11-24 20:42, all
+four passed: alone 14.5 s and 12.8 s, on X 8.0 s and 9.3 s). Alone (`GDK_BACKEND=dolly`, the
+default image, no X server): its window fills the page, a click puts the caret, keys type,
+Ctrl+S saves, the File menu opens over the text and Escape leaves the pixels as they were, as
+does the Open dialog, Ctrl+A Ctrl+C puts the text in the browser's clipboard and Ctrl+V pastes the
+browser's, Ctrl+Q gives the terminal back and the shell reads both lines in the file. On X
+(`GDK_BACKEND=x11`, x11-desktop, twm): the same keys write and save the same line.
+
+The morning's agent (Fable 5.2) wrote the backend and drew Mousepad with it in both browsers in
+a development image. Its test failed at the file dialog because the box it watched is white before
+and after (the text view, then the dialog's file list); it now watches the top of the page, where
+the dialog's title is. The evening's (Opus 5.5) other changes: the clipboard finished, ISIG (below),
+the test's fill check along the page's edges (a dark glyph of the text is not the page behind).
+
+## What is built
+
+- `demos/gtk/gdk-dolly/`: GDK 3's `dolly` backend, six C files (about 2,400 lines; Broadway's
+  client side is some 5,000, its server 3,900 more). `gtk3-dolly.patch` adds it to GTK's build as
+  upstream adds its own backends: an option, a line in `gdkconfig.h`, the backend's name in GDK's
+  list. Nothing else of GTK changes.
+- One `libgdk-3.a` holds both backends. A program chooses at its start: `GDK_BACKEND=dolly` or
+  `x11`; without the variable GDK tries X first (it opens where `DISPLAY` names a server) and the
+  page otherwise, so `mousepad FILE` in a terminal of an image without X is the page's.
+- The backend is the window manager too. A normal toplevel that is no other's fills the page
+  (GDK reports it maximized); a dialog or a window of fixed size floats, centred over its parent,
+  with a title this backend draws (drag to move, a box to close); menus, tooltips and combo
+  popups are where GTK puts them. Three layers: the windows that fill the page, the floating ones
+  (a click on the main window does not bury its dialog), popups above all. A press raises a window
+  and gives it the keys.
+- Frames: each toplevel paints into its own cairo surface (GTK draws straight into it: the
+  frame is composed after the paint, so no copy stands between); the backend keeps the page's
+  frame and redraws only the damaged rectangles of it, from the windows that show there.
+- Windows of the visual with alpha (GTK asks for it for menus and tooltips: shadows, round
+  corners) are blended over what is under them. The reason is GTK's, not a wish for shadows:
+  `gtk_window_supports_client_shadow` says yes for every display that is not X or Windows, and
+  GTK then draws its menus with transparent margins, which were black without alpha.
+- Input: a thread waits in `dolly_input_next_event` and wakes GLib's loop (input@0 has a call
+  that waits, not a descriptor). Pointer grabs (implicit at a press, explicit for menus, with and
+  without owner events), crossing between toplevels and focus are decided here as an X server
+  decides them, since GDK's own event code expects that of a backend.
+- Keys: the keymap starts as the US layout (a browser's `code` names the key's place) and learns
+  each key's two levels from the records (`key` is what it writes), so that GTK's accelerators
+  find the key that writes their letter on another layout.
+- The CLIPBOARD selection is the page's clipboard (`clipboard@0`): when a widget takes it, the
+  backend asks the widget for its text as another client would (a selection request, answered
+  into a property) and writes that to the page; a request for it from a widget, when no widget of
+  the program owns it any more (the page has other text), is answered from the page's text. Other
+  selections (PRIMARY) stay inside the program.
+- While it has the page, the program's terminal makes no signal of the interrupt key (ISIG off,
+  given back at the display's close and at exit), as Xsdl and Godot's editor do: measured
+  2026-11-24, with ISIG on the page made Ctrl+C a SIGINT and Mousepad ended at its Copy.
+  Copy (Ctrl+A, Ctrl+C) put Mousepad's text in the browser's clipboard and Ctrl+V pasted the
+  browser's text, in Chromium and Firefox (development image, `build/gdk-evidence/shot-*-clip-*.png`).
+
+## Decisions
+
+- **Every GTK 3 program names `display@0`, `input@0` and `clipboard@0`** (its executable carries
+  the clients' records), also when it runs on X: that is what one build for both ways costs. The
+  packages' recipes say so (`REQUIRES HOST`); an image that installs one declares them or has
+  `nena@0` (default, x11-desktop and desktop have it, and amy enables what a package names).
+- **clipboard@0, after all** (the morning's agent had first left it out): without it a copy stays
+  in the program and a paste arrives as typed text, so a newline in it is Enter, which a dialog
+  takes as its default button. On X the desktop's `x11-clipboard` bridges the page's clipboard
+  already; standalone should not be less. With it a paste is the chord's keys (Ctrl+V) and the
+  text is read, as GTK reads any selection.
+- **No `touch@0` yet**: a touch is a pointer on the page already (input@0's pointer records).
+- **A notch of the wheel is one GTK scroll step** (100 px in Chromium, 3 lines in Firefox), sent
+  as a smooth event and as the steps made of it for widgets that take only those.
+- **The development image stays out of git.** `Dollyfile-gdk-dev` (GTK 3's source with GDK built,
+  and Mousepad's build tree) lets a page compile the backend's files and link Mousepad again in
+  about 25 s, against some 25 minutes for the packages; it is 565 MB and nothing in the catalog
+  needs it, so it is not committed. It and its driver are in `build/gdk-evidence/`
+  (`Dollyfile-gdk-dev`, `dev.mjs`: to build it, copy the recipe into `demos/gtk/` and describe
+  it in that README's image list, as the build asks).
+
+## Findings on the host modules (no change made)
+
+- `display@0` takes a whole frame at every present (`WRITE_FRAME` must write every byte, in
+  order). The backend composes only what changed, then hands over all of it: at 1600 by 900 that
+  is 5.8 MB copied into the client's buffer and again, in six packets, into the kernel's, for a
+  caret's blink as for a full redraw. The smallest contract that would serve: a present that
+  names the rectangle that differs from the frame before, with only its rows written (the kernel
+  copying the rest between its two buffers, or the page told to keep the old pixels outside it).
+- `display@0` has no cursor of a program's own picture (GDK's `get_cursor_for_surface`): such a
+  cursor is the page's arrow. mtPaint and Emacs draw their own.
+
+## Left
+
+- The packages of the other GTK 3 programs (PCManFM, Evince, galculator, GPicView, NetSurf, Geany,
+  Emacs GTK, mtPaint) and the images that install gtk-runtime (desktop, donna, ghostty-gtk) are
+  pinned to the new gtk3 and not rebuilt in this tree; a round builds them. Their recipes name
+  `display@0`, `input@0` and `clipboard@0` now, as their executables will.
+- Measure against the X path (`IMAGE=default` and the default x11-desktop of
+  `demos/gtk-apps/test/gtk-apps-latency.mjs`, Mousepad), with the load beside each run.
+- The other desktop applications standalone, each with a smoke test; then GTK 4.
