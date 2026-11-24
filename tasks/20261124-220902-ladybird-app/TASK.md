@@ -114,7 +114,11 @@ with Ctrl+L, danluu.com draws in 1.6 s (both), lite.cnn.com in 1.4 s and 1.2 s, 
 and 1.8 s (Chromium, Firefox). The window is on the page 9.4 s and 4.8 s after navigation. Seen in
 every screenshot, for the Ladybird agent: the address bar's blue progress line stays under the
 address after the page has loaded (3 s later and more); react.dev's 35 pictures fail in the page
-(`net::ERR_FAILED`), though `curl -H Origin:` gets them with `access-control-allow-origin: *`.
+(`net::ERR_FAILED`), though `curl -H Origin:` gets them with `access-control-allow-origin: *`. Each
+failed request carries `If-Modified-Since` (Ladybird revalidating within the first visit), which is
+no CORS-safelisted header, so the fetch is preflighted, and react.dev answers the `OPTIONS` with 204
+and no `Access-Control-Allow-*` (curl). The broker passes the conditional headers on under the
+default policy (`docs/http.md`).
 
 **First latency trial, on the page** (`demos/ladybird/test/ladybird-latency.mjs`, ladybird-browser with
 the package of `d981e4157`, headless Chromium, 1280x800; desktop-latency's clock, the page's frame
