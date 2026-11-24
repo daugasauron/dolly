@@ -17,7 +17,7 @@ with your tools and skills, as a static site.
 ```sh
 npm install @daugasauron/dolly @daugasauron/dolly-image-default \
   @daugasauron/dolly-host-display @daugasauron/dolly-host-input @daugasauron/dolly-host-save \
-  @daugasauron/dolly-host-upload @daugasauron/dolly-host-html @daugasauron/dolly-host-timezone
+  @daugasauron/dolly-host-upload @daugasauron/dolly-host-html
 ```
 
 Each host module and image depends on the runtime alone, at its own version, and
