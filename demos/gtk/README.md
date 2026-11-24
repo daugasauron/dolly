@@ -10,7 +10,7 @@ upstream release.
 - `glib`: GLib, GObject and GIO, with their tools.
 - `libepoxy`: libepoxy, the OpenGL function pointer dispatch, with EGL and GLX, a library for programs the `cc` package builds, by upstream's Meson; it brings the `x11-libs` and `mesa` packages its pkg-config file requires, and no compiler.
 - `gtk-build`: A build stage: GTK 4 with its X11 backend and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf with its PNG, JPEG and XPM loaders, graphene, libepoxy and the rest), as static libraries.
-- `gtk3`: GTK 3 with its X11 backend and ATK, static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
+- `gtk3`: GTK 3 with two GDK backends, X11 and Dolly's page, and ATK: static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
 - `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
 - `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; it brings `adwaita-icon-theme-legacy` and `shared-mime-info`, and a package of a GTK program installs it.
 - `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons, PNG pictures of actions, places, file types and devices: the icon theme of GTK 3 programs.
@@ -67,12 +67,30 @@ for libffi.
   in. [`gtk3-dolly.patch`](gtk3-dolly.patch) leaves out the accessibility
   bridge, which GTK's X11 backend always links and which speaks D-Bus: Dolly
   has no bus, and the query of GIO modules after the install, whose tool the
-  `glib` package has not. Until the seed's libc takes `AT_NO_AUTOMOUNT`
+  `glib` package has not. It also has GTK's build take the `dolly` backend as
+  it takes its own: an option, a line of `gdkconfig.h` and the name in GDK's list.
+  Until the seed's libc takes `AT_NO_AUTOMOUNT`
   ([task](../../tasks/20261121-055631-statx-automount/TASK.md)) the package
   wraps `statx` for the programs that link it, and until its `sigaction`
   takes `SA_NOCLDSTOP` ([task](../../tasks/20261121-221312-sigaction-nocldstop/TASK.md))
   that call too, so that GLib learns of a child's end. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
   its library as the default library, static, where upstream builds it shared.
+- [`gdk-dolly/`](gdk-dolly): GDK 3's `dolly` backend, with which a GTK 3
+  program is on the page without an X server. Its toplevels are cairo
+  surfaces; the backend is their window manager (the main window fills the
+  page, a dialog floats under a title that moves and closes it, menus and
+  tooltips are above), makes the page's frame of them, redrawing what changed,
+  and presents it with `display@0`; `input@0`'s records become GDK's events,
+  with the grabs, crossings and focus an X server would decide, and the
+  CLIPBOARD selection is the page's clipboard (`clipboard@0`). While the
+  program has the page its terminal makes no signal of the interrupt key
+  (`ISIG` off), so Ctrl+C is Copy, as in a window on a desktop, and the
+  program's Quit ends it. A program
+  built with the `gtk3` package holds both backends and chooses when it
+  starts: `GDK_BACKEND=dolly` or `GDK_BACKEND=x11`, and without the variable
+  the X server `DISPLAY` names, else the page. It therefore names `display@0`,
+  `input@0` and `clipboard@0` on X too. Not there: drags between windows, a
+  cursor of a program's own picture, touch as more than a pointer, OpenGL.
 - [`Dollyfile-gtk-runtime`](Dollyfile-gtk-runtime): the files a static link
   leaves out, once for every GTK program
   ([applications](../gtk-apps/README.md)). GLib reads one compiled file of
