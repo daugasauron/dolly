@@ -136,9 +136,14 @@ typed to the page's first frame 3 ms, whole at 186 ms; a link's click to a long 
 notch 64 ms down (least 41) and 80 ms up (least 64), whole in one or two frames; ten notches in a
 second, 12 frames. Beside them on the desktop (x11-rice's table): a key in Ghostty 32-44 ms, in
 Mousepad 14-18 ms. In that run the window kept drawing after each page load, 2.6 to 4.2 frames a
-second for the whole 20 s the script waits. Not seen again: after a typed load of the fixture page,
-or of danluu.com, ten waits of 3 s each from 6 s on saw no frame at all
-(`build/ladybird-desktop-evidence/bin/explore-anim.mjs`). To look for in the final measurement.
+second for the whole 20 s the script waits. In Firefox (same package): a key in the bar 24 ms (least
+12), an address typed 17 ms, whole at 194; a link to the long page 129 ms; a notch 51 ms down (least
+19), 63 up; ten notches, 11 frames; and the long page again drew on for 20 s. **Located**
+(`build/ladybird-desktop-evidence/bin/explore-anim.mjs`, each frame against the one before): the
+address bar's progress pulse, a 190x2 strip under the address (y 35) moving a pixel or two right
+each frame, about 5 frames a second, as long as watched, after a load of the 400-line page; after
+the short page and danluu.com no frame came in 30 s. Ladybird's view of such a load does not end.
+Passed to the Ladybird agent (integrator, 08:24).
 
 ## The desktop (`desktop` image), as it stands
 
