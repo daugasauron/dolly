@@ -7,12 +7,16 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, installProbe } from "../../browser.mjs";
+import { bundled, bundleWithNode, rollup } from "./fixtures/rollup-bundle.mjs";
 import { observe } from "./fixtures/node-oracle.mjs";
 import { decoderCases } from "./fixtures/utf8-cases.mjs";
 
 const oracleRoot = await mkdtemp(`${tmpdir()}/janis-node-oracle-`);
 const oracle = JSON.stringify(await observe(oracleRoot));
 await rm(oracleRoot, { recursive: true });
+
+const bundleRoot = await mkdtemp(`${tmpdir()}/janis-rollup-`);
+const bundle = bundleWithNode(`${bundleRoot}/tree`);
 
 const aborted = [];
 let queuedRequestSent = false;
@@ -64,7 +68,8 @@ const overlapping = new Map();
 
 const fixtures = Object.fromEntries(["janis-files.mjs", "janis-process.mjs", "janis-terminal.mjs", "node-oracle.mjs", "utf8-browser.mjs", "utf8-cases.mjs", "utf8-writer.c"]
   .map(name => [name, `demos/javascript/test/fixtures/${name}`]));
-for (const browser of browsers) await demoTest("javascript", { image: "typescript", timeout: 600_000, browser, server: { handle, fixtures } }, async ({ server, open }) => {
+const bundleFixtures = { "rollup.tar": bundle.tree, ...Object.fromEntries(bundle.files.map(path => [path.split("/").at(-1), path])) };
+for (const browser of browsers) await demoTest("javascript", { image: "typescript", timeout: 600_000, browser, server: { handle, fixtures: { ...fixtures, ...bundleFixtures } } }, async ({ server, open }) => {
   const { page, submit, run, start, waitText } = await open({ ...await installProbe("curl", "typescript"), policy: { maxRequests: 256,
     rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"] }] } });
   const scratch = "/tmp/dolly-javascript-test";
@@ -96,6 +101,14 @@ for (const browser of browsers) await demoTest("javascript", { image: "typescrip
     ["echo 'export const answer: number = 6 * 7;' > answer.ts && tsc --target ES2023 --module ES2022 --outDir ts answer.ts"],
     [`janis -m -e "import { answer } from '${scratch}/ts/answer.js'; if (answer !== 42) throw new Error('bad TypeScript emit')"`],
   ]) await run(command, status);
+
+  // Rollup, whose parser is a WebAssembly module, writes the bytes it writes under Node.
+  await run(`mkdir rollup && curl -fsS ${server.origin}/fixture/rollup.tar -o rollup.tar && tar -xf rollup.tar -C rollup && cd rollup`);
+  const bundleStarted = performance.now();
+  await run(`janis ${rollup}`);
+  console.log(`javascript: Rollup bundled in ${((performance.now() - bundleStarted) / 1000).toFixed(2)} s under Janis, ${bundle.seconds.toFixed(2)} s under Node`);
+  for (const path of bundled) await run(`curl -fsS ${server.origin}/fixture/${path.split("/").at(-1)} -o expected && cmp expected ${path}`);
+  await run(`cd ${scratch}`);
 
   for (const engine of ["qjs", "janis"]) {
     const loop = start(`${engine} -e 'console.log("LOOP-STARTED"); for (;;) {}'`);
@@ -158,3 +171,4 @@ for (const browser of browsers) await demoTest("javascript", { image: "typescrip
   assert.equal(await enter.done, 0);
   await run(`cd /workspace && rm -rf ${scratch}`);
 });
+await rm(bundleRoot, { recursive: true });

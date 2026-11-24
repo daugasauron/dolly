@@ -138,6 +138,95 @@ globalThis.structuredClone = (value, options = undefined) => {
   try { return Dolly.cloneValue(value); } catch (error) { refuse(error.message); }
 };
 
+// WebAssembly: modules run in an interpreter inside this process
+// (quickjs-wasm.c), with the instance's memory as an ArrayBuffer over the
+// interpreter's own. Functions are imported and exported; a memory, table or
+// global is one an instance exports.
+{
+  const failure = name => {
+    const type = class extends Error {};
+    Object.defineProperty(type, "name", { value: name });
+    Object.defineProperty(type.prototype, "name", { value: name, writable: true, configurable: true });
+    return type;
+  };
+  const CompileError = failure("CompileError"), LinkError = failure("LinkError"), RuntimeError = failure("RuntimeError");
+  const bytesOf = source => {
+    if (source instanceof ArrayBuffer) return new Uint8Array(source);
+    if (ArrayBuffer.isView(source)) return new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+    throw new TypeError("WebAssembly: a module's bytes are an ArrayBuffer or a typed array");
+  };
+  const compiled = new WeakMap();
+  const compiledOf = module => compiled.get(module) ?? (() => { throw new TypeError("WebAssembly: not a WebAssembly.Module"); })();
+  const exported = Symbol("exported");
+  const exportedOnly = (key, type) => {
+    if (key !== exported) throw new TypeError(`WebAssembly.${type}: only one that an instance exports is supported`);
+  };
+  class Module {
+    constructor(source) {
+      const module = Dolly.wasmCompile(bytesOf(source), true);
+      if (typeof module === "string") throw new CompileError(module);
+      compiled.set(this, module);
+    }
+    static imports(module) { return compiledOf(module).imports.map(([module, name, kind]) => ({ module, name, kind })); }
+    static exports(module) { return compiledOf(module).exports.map(([name, kind]) => ({ name, kind })); }
+  }
+  class Memory {
+    #instance;
+    constructor(key, instance) { exportedOnly(key, "Memory"); this.#instance = instance; }
+    get buffer() { return Dolly.wasmBuffer(this.#instance); }
+    grow(pages) { return Dolly.wasmGrow(this.#instance, pages); }
+  }
+  class Table {
+    #instance;
+    #name;
+    constructor(key, instance, name) { exportedOnly(key, "Table"); this.#instance = instance; this.#name = name; }
+    get length() { return Dolly.wasmTable(this.#instance, this.#name); }
+    get(index) { return Dolly.wasmTable(this.#instance, this.#name, index); }
+  }
+  class Global {
+    #instance;
+    #name;
+    constructor(key, instance, name) { exportedOnly(key, "Global"); this.#instance = instance; this.#name = name; }
+    get value() { return Dolly.wasmGlobal(this.#instance, this.#name); }
+    set value(value) { Dolly.wasmGlobal(this.#instance, this.#name, value); }
+    valueOf() { return this.value; }
+  }
+  class Instance {
+    constructor(module, imports) {
+      const { handle, imports: wanted, exports: offered } = compiledOf(module);
+      const functions = wanted.map(([space, name, kind]) => {
+        const namespace = imports?.[space];
+        if (namespace === null || !["object", "function"].includes(typeof namespace))
+          throw new TypeError(`WebAssembly.Instance: import module ${space} is not an object`);
+        const value = namespace[name];
+        if (kind !== "function") throw new LinkError(`import ${space}.${name}: an imported ${kind} is not supported`);
+        if (typeof value !== "function") throw new LinkError(`import ${space}.${name} is not a function`);
+        return value;
+      });
+      const instance = Dolly.wasmInstantiate(handle, functions);
+      if (typeof instance === "string") throw new (instance.includes("link") ? LinkError : RuntimeError)(instance);
+      const exports = Object.create(null);
+      for (const [name, kind] of offered) {
+        exports[name] = kind === "function" ? Dolly.wasmFunction(instance, name)
+          : kind === "memory" ? new Memory(exported, instance)
+          : kind === "table" ? new Table(exported, instance, name) : new Global(exported, instance, name);
+      }
+      this.exports = Object.freeze(exports);
+    }
+  }
+  globalThis.WebAssembly = {
+    Module, Instance, Memory, Table, Global, CompileError, LinkError, RuntimeError,
+    validate: source => Dolly.wasmCompile(bytesOf(source), false) === undefined,
+    compile: async source => new Module(source),
+    instantiate: async (source, imports) => {
+      if (source instanceof Module) return new Instance(source, imports);
+      const module = new Module(source);
+      return { module, instance: new Instance(module, imports) };
+    },
+    [Symbol.toStringTag]: "WebAssembly",
+  };
+}
+
 globalThis.TextEncoder = class TextEncoder {
   get encoding() { return "utf-8"; }
   encode(value = "") { return Dolly.encode(String(value)); }
