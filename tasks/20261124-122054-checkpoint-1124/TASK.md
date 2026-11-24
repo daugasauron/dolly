@@ -51,6 +51,20 @@ Served for the owner: 9061 the X11 desktop (`work/rice`), 9062 the desktop with 
 (`work/timezone`), 9064 GTK straight on the page (`work/gdk`, `amy install mousepad`), 9060 the
 deep hedger.
 
+## State (2026-11-25, 03:50)
+
+Round 019d passed on `9f9653aec` at 03:37: every stage on the first run but the GPU stage, where
+`godot-projects` timed out once in Firefox waiting for the GPU (180 s, the machine at load 15).
+It passed alone on `:148`, and the GPU stage passed again in 81 minutes. Merged into main at
+`f905fd570`, `feature/dh-ui` at `a4072e58f`, tag `checkpoint-2026-11-25`. Closed with it: seed-019,
+cc-whole-archive, tar-end-blocks, sdl-x11-keymap-trap, timezone, desktop-owner-1124.
+statx-automount and sigaction-nocldstop keep the `gtk3` wrapper's removal.
+
+Overnight: Ladybird rendered its first page inside Dolly at 02:45 (`port/ladybird`, a session in
+Chromium; the package is next). Chromium's Ozone window on Dolly draws and takes input in both
+browsers (`port/chromium` `d22464cef`). GTK 4's `dolly` backend is done (`feature/gdk4-dolly`
+`95f3c2ff0`).
+
 ## Done when
 
 Round 019d passes (`scripts/round.sh verdict` in `work/integrate-018`); main merges it; the tasks
