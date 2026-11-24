@@ -16,6 +16,7 @@ from rust_sources import cargo_config, inputs_key, keep, kept, lock_sdk_libc, pr
 demo = project / "demos/ladybird"
 parts = project / "build/ladybird-source-parts"
 key = inputs_key(Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "CMakeLists.txt",
+                 demo / "gles-entry-points.py", demo / "link-lean.py",
                  demo / "deps.mk", demo / "libedit-config.h", demo / "openssl-dolly.conf", demo / "skia-dolly.patch",
                  demo / "browser-deps.slop", demo / "highway-dolly.patch",
                  demo / "libjxl-dolly.patch")
@@ -56,6 +57,8 @@ for unused in ["Tests", "Documentation", ".github", ".devcontainer"]:
     shutil.rmtree(source / unused)
 run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "ladybird-dolly.patch"), cwd=source)
 shutil.copyfile(demo / "CMakeLists.txt", source / "CMakeLists.txt")
+shutil.copyfile(demo / "gles-entry-points.py", source / "gles-entry-points.py")
+shutil.copyfile(demo / "link-lean.py", source / "link-lean.py")
 crate, libc_patch = lock_sdk_libc(source / "Cargo.lock")
 vendored = stage / "tmp/ladybird/vendor"
 vendor(source / "Cargo.lock", vendored, stage / "crates")

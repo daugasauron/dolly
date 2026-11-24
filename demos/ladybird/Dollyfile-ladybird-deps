@@ -56,5 +56,7 @@ SLOP slop /tmp/ladybird/deps2/build.slop
 SLOP rm -rf /tmp/ladybird
 
 EXPORTS FOLDER ladybird-deps /opt/ladybird
+# ICU's data, where the ICU built here reads it.
+FILE /usr/share/icu/78.2/icudt78l.dat
 
 ENTRY /bin/foreground -i /bin/slop

@@ -191,6 +191,70 @@ Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chro
   OpenSSL's `Configure` writes its Makefile's lists in Perl's hash order, random per run, so each
   staging repinned the deps stage; `PERL_HASH_SEED=0` makes two stagings byte for byte the same
   (all five parts, measured).
+- **The browser compiles in Dolly** (25 November, 00:40): all 2,639 steps of `ninja ladybird` in a
+  session over `ladybird-deps` (Chrome 138, three jobs, about 50 minutes with the image builds
+  beside it), one error of the patch's own to fix (`adopt_own`). Before it, Dolly's top level
+  lacked upstream's `Services` include directories, and LibWasm names `cranelift_trap_message`
+  where only builds with compiled-code fault recovery define it (a stub where they do not).
+- **The link: 224 undefined symbols, all GL ES**, exactly the functions of LibWeb's
+  `WebGL/GLFunctions.json`, which its generated `GLFunctions.cpp` calls. Dolly's Mesa (EGL,
+  softpipe, no GLX, no GLES, no shared glapi) exports EGL alone: a program reaches GL through
+  `eglGetProcAddress`, as `Dollyfile-mesa`'s own check does. Measured, with the coordinator's
+  choice of Mesa's own libGLESv2 first: `-Dgles2=enabled` configures with the recipe's options
+  (shared glapi off), but Mesa builds libGLESv2 only as `shared_library()`, linked with shared
+  glapi (`src/mesa/glapi/es2api/meson.build`), whatever `default_library`; and of LibWeb's 224
+  functions, the 358 libGLESv2 would export (Mesa's generator, `glesv2` on its `gl.xml`) lack 33,
+  ANGLE's own: the `*RobustANGLE` functions, `glDrawArraysInstancedANGLE`,
+  `glVertexAttribDivisorANGLE`, the OES vertex arrays and `glDrawBuffersEXT`. So no Mesa
+  configuration links LibWeb. Instead `gles-entry-points.py` writes the 224 from LibWeb's JSON,
+  each through `eglGetProcAddress` and stopping the program, named, where Mesa has none; WebGL is
+  off on Dolly (no context is ever made), so none is called.
+- **Memory at the link.** With the GL ES functions left unresolved (`--unresolved-symbols=ignore-all`,
+  in the session only) the link ran for some 20 minutes and the tab died ("Target crashed") in
+  its 6 GB slot, the compile with it: the kernel's filesystem holds the whole build tree (objects,
+  their archives, cargo's tree with each staticlib's own std) while wasm-ld copies every input,
+  and GObject's pkg-config file adds `--dolly-cast-emulation`, a whole-program
+  `wasm-opt --fpcast-emu` after the link. Now: the compile session and the package's image build
+  take the 9 GB slot (the coordinator's, 01:00); `link-lean.py` builds the link's inputs, deletes
+  the objects their archives hold and cargo's intermediates, then links; the recipe moves the
+  program out and deletes the build tree before the spill pass. The cast emulation is left out
+  of the headless browser (no GTK code runs headless; a call through a mistyped pointer would
+  trap and show where): it sends every indirect call through one signature of 32 parameters,
+  every C++ virtual call of LibJS and LibWeb among them, so its cost is the window's to measure.
+- **The browser links and starts** (01:44): in the 9 GB slot the compile took 41 minutes at four
+  jobs; the build tree was 1.04 GB, of which cargo's 715 MB (its intermediates beside the seven
+  staticlibs) and the libraries' objects and archives 316 MB (LibWeb's archive 108 MB). Without
+  the cast emulation the link took 2.4 s, so the 20 minutes before were `--fpcast-emu`'s, and its
+  memory crashed the tab. `UI/Gtk/Ladybird` is 165 MB before the spill pass; `ladybird --help`
+  answers in 0.7 s. The first headless load stopped at IPC: LibCore receives with MSG_NOSIGNAL,
+  a flag of sending that Linux ignores on receiving and Dolly's `recv` refuses (ENOTSUP), so on
+  Dolly LibCore leaves it out of `recv` and `recvmsg` (`LibCore/System.cpp`). Deleting cargo's
+  intermediates makes ninja run cargo again: fine for the recipe's one link, not for a session's.
+- **The first page (25 November, 02:45, Chromium)**: `ladybird --headless=screenshot` drew the
+  NetSurf fixture page (`demos/wine/test/fixtures/netsurf`, the page `demos/gtk-apps` shows),
+  fetched with its style sheet, PNG and JPEG through the HTTP broker by the RequestServer thread,
+  its pictures decoded by the ImageDecoder thread, laid out and painted by WebContent's: heading,
+  boxes, both pictures and the link's box, each colour's pixels exactly the page's (blue and
+  orange 12,000, the PNG and the JPEG 9,600; the link's box 11,052 of 12,000 under its text). 5.3 s
+  with the 5 s delay; `--headless=text` prints the page's text, 0.54 s warm; `favicon.ico`, which
+  the session's policy refuses, fails as a network error. Two more Dolly paths on the way: the
+  RequestServer asks curl for timings and the HTTP version, which the broker does not report, and
+  `VERIFY`s them (on Dolly: none, as for a cache hit); and WebContent stops without a monospace
+  font of weight 400 (the image's is IosevkaTerm SemiBold), so the package carries URW's Nimbus
+  Sans, Roman and Mono PS, regular and bold, from `urw-base35-fonts`, with fontconfig's aliases
+  for sans-serif, serif and monospace in its `fonts.conf` (without the aliases it still stops).
+  Its `fonts.conf` differs from the one-directory file other packages carry at the same path:
+  the last package installed wins.
+- **The spill pass on the browser**, measured natively (the patched binaryen, this machine) on the
+  session's 165 MB program: `--spill-pointers -O2` 1 min 16 s, peak 16.2 GB on all cores; on one
+  core `-O1` and `-O2` both passed 13 GB (stopped); `--spill-pointers` alone 22 s, peak 3.2 GB,
+  189 MB out (164 MB with `-O2`). So the package runs the pass alone, in its 9 GB stage. Its effect,
+  in the session: a script page under `-g` (a collection at every allocation) stops at a `VERIFY`
+  in the unspilled browser and prints its sum (`sum 44850 x299`) in the spilled one.
+- GObject's cast emulation (`wasm-opt --fpcast-emu --pass-arg=max-func-params@32`, what the
+  driver runs) on the same program, natively: 9 s, peak 2.5 GB. So the crashed link's 20 minutes
+  and its memory are not explained by the pass's own cost; its speed cost (every indirect call
+  through one signature) is still to measure, for the window.
 - `ENABLE_CRANELIFT_JIT` is on upstream (LibWasm's compiler of a page's WebAssembly, a Rust
   program of its own): off on Dolly, which makes no machine code; LibWasm interprets.
 - The coordinator (22:50): GLES stays Mesa's behind `PkgConfig::angle` (Dolly's Mesa has desktop
@@ -199,7 +263,20 @@ Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chro
   writes GTK 4's GDK backend for Dolly's display (`work/gdk4`, `feature/gdk4-dolly`, in
   `demos/gtk/`), so the GTK front end runs on the page as well as on X.
 
-## Milestone 2, what stands before it (read, not yet built)
+## Next (milestones 3 and 4)
+
+- The window: merge GTK 4's `dolly` GDK backend (`feature/gdk4-dolly` 95f3c2ff0; it rebuilds
+  gtk-build and the deps stage), then the GTK front end on the page (`GDK_BACKEND=dolly`) and as
+  an X window (`=x11`). The front end installs GTK's event loop manager for the whole process
+  (`Core::EventLoopManager::install`), which the helper threads would then share; and GTK needs
+  the cast emulation back, whose speed cost on LibJS and LibWeb is to measure first.
+- A second tab or a worker: LibWeb's process-wide plugins (`FontPlugin`, `EventLoopPlugin`,
+  `ImageCodecPlugin`) per thread, or processes with a shared-memory contract.
+- The spill pass's optimizations on the browser in less memory (a lighter pipeline after
+  `--spill-pointers`), and its speed cost.
+- The comparison with Chromium on the same pages: time to first paint and to screenshot, memory.
+
+## Milestone 2, as read before it was built
 
 - **No `headless-browser` at the pin**: headless is a mode of the browser itself,
   `--headless=screenshot --screenshot-path=...` (`LibWebView/Application.cpp`), with

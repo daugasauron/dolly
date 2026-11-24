@@ -171,6 +171,18 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   LibRegex's and LibUnicode's Rust (MIT OR Apache-2.0, ICU4X's Unicode-3.0): permissive
   throughout. OpenSSL's headers (Apache-2.0) are compiled in, its library not. Each text is in
   `/usr/share/licenses/ladybird`.
+- `ladybird`, the browser, is Ladybird's libraries, helpers and GTK 4 front end (BSD-2-Clause)
+  with, statically, what `ladybird-js` has and OpenSSL's library (Apache-2.0), Skia (BSD-3-Clause),
+  libpsl, woff2, Little CMS (MIT), libwebp, libjxl (BSD-3-Clause), dav1d, libavif (BSD-2-Clause),
+  highway (Apache-2.0 OR BSD-3-Clause), libpng (libpng-2.0), SDL3 (Zlib), Wuffs (Apache-2.0),
+  ANGLE's headers (BSD-3-Clause), Chromium's HSTS list (BSD-3-Clause), the vendored crates of its
+  Rust (MIT OR Apache-2.0 and permissive terms; `adblock` MPL-2.0, its source served in
+  `ladybird/vendor.tar.gz`), and Dolly's GTK 4 with libadwaita, GLib, Pango, cairo, GDK-PixBuf,
+  FriBidi and FFmpeg's libraries (LGPL), HarfBuzz, fontconfig, FreeType, graphene, libepoxy,
+  pixman, libxml2, SQLite, libjpeg-turbo, Mesa's EGL and softpipe and zlib, whose sources are
+  served with the recipes that build them, so the program can be relinked. It carries six of URW's
+  base 35 fonts (above). The texts of its own parts are in `/usr/share/licenses/ladybird`, URW's
+  in `/usr/share/licenses/urw-base35-fonts`.
 - Pi and the npm packages it depends on, run in QuickJS, are under MIT,
   Apache-2.0, BSD-3-Clause, ISC, BlueOak-1.0.0, Unlicense and 0BSD.
 

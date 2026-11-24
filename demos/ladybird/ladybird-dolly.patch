@@ -205,7 +205,35 @@
  #elif defined(SHM_ANON)
      fd = shm_open(SHM_ANON, O_RDWR | O_CREAT | options, 0600);
  #elif defined(AK_OS_BSD_GENERIC) || defined(AK_OS_HAIKU)
-@@ -732,7 +744,7 @@
+@@ -562,9 +574,17 @@
+     return sent;
+ }
+ 
++#if defined(__dolly__)
++// LibCore's sockets receive with their sending flag MSG_NOSIGNAL too, which Linux ignores there and
++// Dolly's recv refuses (ENOTSUP), as it does every flag it does not take.
++static int receiving_flags(int flags) { return flags & ~MSG_NOSIGNAL; }
++#else
++static int receiving_flags(int flags) { return flags; }
++#endif
++
+ ErrorOr<size_t> recv(int sockfd, Bytes buffer, int flags)
+ {
+-    auto received = ::recv(sockfd, buffer.data(), buffer.size(), flags);
++    auto received = ::recv(sockfd, buffer.data(), buffer.size(), receiving_flags(flags));
+     if (received < 0)
+         return Error::from_syscall("recv"sv, errno);
+     return received;
+@@ -572,7 +592,7 @@
+ 
+ ErrorOr<size_t> recvmsg(int sockfd, struct msghdr* message, int flags)
+ {
+-    auto received = ::recvmsg(sockfd, message, flags);
++    auto received = ::recvmsg(sockfd, message, receiving_flags(flags));
+     if (received < 0)
+         return Error::from_syscall("recvmsg"sv, errno);
+     return received;
+@@ -732,7 +752,7 @@
  ErrorOr<ByteString> current_executable_path()
  {
      char path[4096] = {};
@@ -605,6 +633,18 @@
  
      mark_lifecycle_event(this, &WireStats::curl_added_at);
      auto result = curl_multi_add_handle(m_curl_multi_handle, m_curl_easy_handle);
+@@ -1372,6 +1383,11 @@
+     if (!m_curl_easy_handle)
+         return {};
+ 
++#if defined(__dolly__)
++    // Dolly's HTTP broker reports neither timings nor the HTTP version: none, as for a cache hit.
++    return {};
++#endif
++
+     auto get_timing_info = [&](auto option) {
+         curl_off_t time_value = 0;
+         auto result = curl_easy_getinfo(m_curl_easy_handle, option, &time_value);
 --- a/Services/RequestServer/WebSocketImplCurl.cpp
 +++ b/Services/RequestServer/WebSocketImplCurl.cpp
 @@ -176,6 +176,11 @@

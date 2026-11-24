@@ -88,8 +88,15 @@ if (ENABLE_GUI_TARGETS)
   set_target_properties(OpenSSL::Crypto PROPERTIES INTERFACE_LINK_LIBRARIES ${LADYBIRD_PREFIX}/lib/libcrypto.a)
   dolly_dependency(skia INCLUDE ${LADYBIRD_PREFIX}/include/skia LIBS ${LADYBIRD_PREFIX}/lib/libskia.a
     DEFINES SK_R32_SHIFT=16 SK_GANESH SK_DISABLE_LEGACY_NONCONST_SERIAL_PROCS)
-  # ANGLE's headers; the EGL and GLES it implements are Mesa's here (WebGL is off on this platform).
-  dolly_dependency(PkgConfig::angle INCLUDE ${LADYBIRD_PREFIX}/include LIBS EGL gallium_dri)
+  # ANGLE's headers; the EGL is Mesa's here, which exports no GL function: the GL ES functions
+  # LibWeb's WebGL calls (off on this platform) go through eglGetProcAddress (gles-entry-points.py).
+  add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/gles-entry-points.cpp
+    COMMAND Python3::Interpreter ${LADYBIRD_SOURCE_DIR}/gles-entry-points.py
+      ${LADYBIRD_SOURCE_DIR}/Libraries/LibWeb/WebGL/GLFunctions.json ${CMAKE_BINARY_DIR}/gles-entry-points.cpp
+    DEPENDS ${LADYBIRD_SOURCE_DIR}/gles-entry-points.py ${LADYBIRD_SOURCE_DIR}/Libraries/LibWeb/WebGL/GLFunctions.json)
+  add_library(gles-entry-points STATIC ${CMAKE_BINARY_DIR}/gles-entry-points.cpp)
+  target_include_directories(gles-entry-points PRIVATE ${LADYBIRD_PREFIX}/include)
+  dolly_dependency(PkgConfig::angle INCLUDE ${LADYBIRD_PREFIX}/include LIBS gles-entry-points EGL gallium_dri)
   set(ANGLE_TARGETS PkgConfig::angle)
   set(WUFFS_INCLUDE_DIR ${LADYBIRD_PREFIX}/include)
   set(HAS_FONTCONFIG ON)
@@ -136,6 +143,18 @@ if (ENABLE_GUI_TARGETS)
     if (TARGET ladybird)
       target_link_libraries(ladybird PRIVATE dolly-${name}-main ${libraries})
     endif()
+  endforeach()
+  # GObject's pkg-config file adds --dolly-cast-emulation (wasm-opt --fpcast-emu after the link, for
+  # GTK's calls through function pointers cast to other types), which would send every indirect call
+  # of the browser through one signature of 32 parameters. Headless, no GTK code runs; the window does.
+  foreach(target GTK4 LIBADWAITA)
+    foreach(property INTERFACE_LINK_OPTIONS INTERFACE_LINK_LIBRARIES)
+      get_target_property(options PkgConfig::${target} ${property})
+      if (options)
+        list(REMOVE_ITEM options --dolly-cast-emulation)
+        set_target_properties(PkgConfig::${target} PROPERTIES ${property} "${options}")
+      endif()
+    endforeach()
   endforeach()
   if (TARGET ladybird)
     # Local sockets are sockets@0's, whose client defines libc's socket functions.
