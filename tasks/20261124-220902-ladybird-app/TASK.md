@@ -153,7 +153,7 @@ or of danluu.com, ten waits of 3 s each from 6 s on saw no frame at all
   Ladybird and its own keys, the menu's items, the renderer.
 - The test (`desktop-browser.mjs`), after the second Ghostty: Ctrl+Alt+B to the home page, a typed
   address and a link of the test's server, Alt+Left, Ctrl+=, Ctrl+0, Alt+Right and Ctrl+L, then
-  Ctrl+W, and the taskbar's button, the desktop's icon and the menu's item each start it again; the
+  Ctrl+Alt+W closes it, and the taskbar's button, the desktop's icon and the menu's item each start it again; the
   shell reads that IceWM's Applications list has Ladybird's entry and that none runs at the end.
   The page's own HTTP policy now (it was no rule): Ladybird needs slopshare.dev and its redirect.
 - Built in a normal slot (the staging step left out: every staged source was already at its pin,
