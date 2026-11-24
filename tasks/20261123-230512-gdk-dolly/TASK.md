@@ -100,12 +100,43 @@ the test's fill check along the page's edges (a dark glyph of the text is not th
 - `display@0` has no cursor of a program's own picture (GDK's `get_cursor_for_surface`): such a
   cursor is the page's arrow. mtPaint and Emacs draw their own.
 
+## Measured: alone against X (2026-11-24, 20:46-20:56)
+
+`demos/gtk-apps/test/gtk-apps-latency.mjs` with `APPS=mousepad`, `IMAGE=default` (alone, the dolly
+backend) and `IMAGE=x11-desktop` (this tree's X server and twm), by turns, one run each, 1600 by
+900, GTK's own settings in both (no `GTK_CONFIG`: overlay scrollbars and animations on, the caret
+not blinking). Load average 9 to 10 on 16 processors. First frame / settled, ms
+(`build/gdk-evidence/latency-1.log`):
+
+| | Chromium alone | Chromium X | Firefox alone | Firefox X |
+|---|---|---|---|---|
+| a key | 16 / 425 | 13 / 441 | 8 / 1198 | 7 / 633 |
+| a wheel notch | 20 / 1028 | 29 / 1033 | 19 / 1011 | 17 / 1017 |
+| a menu, by a press | 32 / 32 (1 frame) | 38 / 50 (2) | 28 / 28 (1) | 30 / 37 (2) |
+| a menu's next item, Down | 18 / 851 | 17 / 836 | 11 / 779 | 12 / 809 |
+| the pointer onto a menu's item | 24 / 1014 | 19 / 259 | 17 / 1022 | 14 / 248 |
+| five idle seconds, frames | 60 | 21 | 60 | 21 |
+
+- **The first frame is the same both ways**, within a run's noise: this tree's X server
+  (`integrate/0.1.9`, the desktop agent's input thread and second copy) answers in about one
+  animation frame already, as the backend does. A menu is whole in its first frame alone, where X
+  shows it in two; nothing else measured differs by more than a few milliseconds.
+- **The long settled times are GTK's animations, both ways** (overlay scrollbars that appear and
+  fade, the menu's): not the backend's. What changes in each frame, measured alone
+  (`build/gdk-evidence/idle-probe.mjs`): after a click, a 3 by 40 box at the right edge (the
+  overlay scrollbar) for one second at 60 frames a second, some of them unchanged pixels; idle
+  with GTK's defaults, the caret's 1 by 17 box twice a second.
+- **Alone presents every frame GTK paints; X coalesces them** (21 frames for 60), which is
+  smoother but costs: each present hands over the whole frame (5.8 MB at 1600 by 900) for a
+  3 by 40 change, the `display@0` finding above, now with its rate: about 60 such copies a second
+  while a scrollbar fades.
+
 ## Left
 
 - The packages of the other GTK 3 programs (PCManFM, Evince, galculator, GPicView, NetSurf, Geany,
   Emacs GTK, mtPaint) and the images that install gtk-runtime (desktop, donna, ghostty-gtk) are
   pinned to the new gtk3 and not rebuilt in this tree; a round builds them. Their recipes name
   `display@0`, `input@0` and `clipboard@0` now, as their executables will.
-- Measure against the X path (`IMAGE=default` and the default x11-desktop of
-  `demos/gtk-apps/test/gtk-apps-latency.mjs`, Mousepad), with the load beside each run.
+- More runs of the measurement on a quiet machine (one run each here, load 9 to 10), and the
+  other applications measured alone once their packages are built.
 - The other desktop applications standalone, each with a smoke test; then GTK 4.
