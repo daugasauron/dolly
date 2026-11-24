@@ -120,6 +120,15 @@ no CORS-safelisted header, so the fetch is preflighted, and react.dev answers th
 and no `Access-Control-Allow-*` (curl). The broker passes the conditional headers on under the
 default policy (`docs/http.md`).
 
+**Fonts on the desktop, measured** (`build/ladybird-desktop-evidence/bin/fonts-probe.mjs`, a default
+session): `ladybird` and `gtk-runtime` both install `/etc/fonts/fonts.conf`, the last one wins. Under
+gtk-runtime's (ladybird installed first) Ladybird stops at once: `VERIFICATION FAILED:
+m_default_fixed_width_font at LibWeb/Platform/FontPlugin.cpp:53` (status 126); under its own it
+draws the page. In the desktop it is installed after gtk-runtime, so it works, and the desktop's
+other programs lose gtk-runtime's `conf.d` include (urw-base35's PostScript names, Evince's) and
+the Iosevka Term fallback. Asked of the package (integrator, 07:55): the three aliases in a file of
+their own in `/etc/fonts/conf.d/`, and a `fonts.conf` the same as gtk-runtime's.
+
 **First latency trial, on the page** (`demos/ladybird/test/ladybird-latency.mjs`, ladybird-browser with
 the package of `d981e4157`, headless Chromium, 1280x800; desktop-latency's clock, the page's frame
 sequence; median of nine where it says least): a key in the address bar 27 ms (least 16); an address
