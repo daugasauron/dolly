@@ -1,0 +1,49 @@
+DOLLY 8
+PACKAGE tzdata
+REQUIRES HOST runtime@0
+
+# The rules of the world's time zones: IANA's database, compiled here by its
+# own zic into /usr/share/zoneinfo, where libc's localtime looks a TZ name up.
+# TZ names the zone: a session's own, or the browser's where the image
+# declares timezone@0. The old names (backward) are kept, as browsers still
+# answer with some of them (Asia/Calcutta).
+FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
+
+REQUIRES HEADER libc
+REQUIRES TOOL   cat
+REQUIRES TOOL   cc
+REQUIRES TOOL   cp
+REQUIRES TOOL   date
+REQUIRES TOOL   gzip
+REQUIRES TOOL   mkdir
+REQUIRES TOOL   printf
+REQUIRES TOOL   rm
+REQUIRES TOOL   tar
+REQUIRES TOOL   test
+
+SOURCE /dist/static/default/tzcode2026f.tar.gz 5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6 /tmp/tzcode.tar.gz
+SOURCE /dist/static/default/tzdata2026f.tar.gz 01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d /tmp/tzdata.tar.gz
+SLOP mkdir /tmp/tz
+SLOP gzip -dc /tmp/tzcode.tar.gz | tar -xf - -C /tmp/tz
+SLOP gzip -dc /tmp/tzdata.tar.gz | tar -xf - -C /tmp/tz
+
+# version.h and tzdir.h as upstream's Makefile writes them. Its test for
+# mempcpy knows the BSDs and Linux by name, so the recipe says libc has one.
+SLOP printf 'static char const PKGVERSION[]="(tzcode) ";\nstatic char const TZVERSION[]="%s";\nstatic char const REPORT_BUGS_TO[]="tz@iana.org";\n' "$(cat /tmp/tz/version)" > /tmp/tz/version.h
+SLOP printf '#define TZDEFAULT "/etc/localtime"\n#define TZDIR "/usr/share/zoneinfo"\n' > /tmp/tz/tzdir.h
+SLOP cc -O2 -DHAVE_MEMPCPY=1 /tmp/tz/zic.c -o /tmp/tz/zic
+# The files of the Makefile's TDATA, in its default form.
+SLOP CWD /tmp/tz /tmp/tz/zic -b slim -d /usr/share/zoneinfo africa antarctica asia australasia europe northamerica southamerica etcetera factory backward
+SLOP mkdir -p /usr/share/licenses/tzdata
+SLOP cp /tmp/tz/LICENSE /usr/share/licenses/tzdata/LICENSE
+
+# A zone east of UTC with a half hour, one with daylight saving in both of
+# its seasons, and an old name.
+SLOP test "$(TZ=Asia/Kolkata date -d 1700000000 '+%F %T %z %Z')" = '2023-11-15 03:43:20 +0530 IST'
+SLOP test "$(TZ=Europe/Paris date -d 1700000000 '+%T %Z')" = '23:13:20 CET'
+SLOP test "$(TZ=Europe/Paris date -d 1720000000 '+%T %Z')" = '11:46:40 CEST'
+SLOP test "$(TZ=Asia/Calcutta date -d 1700000000 +%z)" = +0530
+
+FOLDER /usr/share/zoneinfo
+FILE /usr/share/licenses/tzdata/LICENSE
+SLOP rm -rf /tmp/tz /tmp/tzcode.tar.gz /tmp/tzdata.tar.gz
