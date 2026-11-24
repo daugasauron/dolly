@@ -36,6 +36,7 @@ struct _CheckView
   guint32 *pixels;
   int width, height;
   guint keys, motions;
+  double scrolled;
 };
 
 G_DEFINE_FINAL_TYPE (CheckView, check_view, GTK_TYPE_WIDGET)
@@ -190,8 +191,11 @@ scrolled (GtkEventControllerScroll *controller, double dx, double dy, CheckView 
 {
   GdkScrollUnit unit = gtk_event_controller_scroll_get_unit (controller);
 
+  /* Each step marks the right edge further down, as a page scrolls, and wraps. */
   say ("scroll %.2f %s", dy, unit == GDK_SCROLL_UNIT_WHEEL ? "wheel" : "surface");
-  paint (self, self->width - 24, self->height / 2 + (int) (dy * 20), 16, 16, 0xffe06080);
+  self->scrolled += dy;
+  paint (self, self->width - 24, ((int) (self->scrolled * 20) % self->height + self->height) % self->height, 16, 16,
+         0xffe06080);
   return TRUE;
 }
 

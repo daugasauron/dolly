@@ -65,11 +65,12 @@ async function median(measure) {
   return { ...seen[Math.floor(seen.length / 2)], settled: Math.max(...seen.map(value => value.settled)), frames: Math.max(...seen.map(value => value.frames)) };
 }
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "&": "Digit7", ":": "Semicolon", "*": "Digit8", "$": "Digit4", "(": "Digit9", ")": "Digit0", "|": "Backslash", "\"": "Quote" };
+const shifted = { ">": "Period", "&": "Digit7", ":": "Semicolon", "*": "Digit8", "$": "Digit4", "(": "Digit9", ")": "Digit0", "|": "Backslash", "\"": "Quote", "_": "Minus" };
 async function type(page, text) {
   for (const character of text) {
     if (character === "\n") await page.keyboard.press("Enter");
     else if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
+    else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
     else await page.keyboard.type(character);
     await delay(15);
   }
