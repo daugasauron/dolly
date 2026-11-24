@@ -954,3 +954,89 @@ less stock, about 0.8 points at 30%; a 14-day 25-delta option's price moves 0.27
 call's 10 is that and 4 more, which this count does not explain (a day's own lean to the left
 is not in it). Black's delta takes volatility as fixed when the stock moves; the model's law
 does not. Not a fault by this measurement; the screen does not say why, which it could.
+
+## Other names: the data (2026-11-24)
+
+The owner on question 4 and the table: "I have no idea... this is a research question. It seems
+to be you're currently overfitting on apple, I want the next iterations to see how this model
+does on ther tickers, more/less liquid." And on the data: "Search yahoo finance or something to
+get some good data..."
+
+- The quote service the tool uses answers only AAPL without a token (MSFT, F: 401 "No
+  credentials provided", chain and history alike). No token is held.
+- **Saved chains of the earlier project** `cher-sim` (`~/dev/cher-sim/data/*.mkt`, `*.hist`; read as
+  data, the binary format read off the bytes): GOOG, BAC, F, AAPL, SPY of 2026-06-12 and Toyota of
+  2026-04-10, with daily histories. Converted by `build/dh-ui-evidence/tickers/convert.py` into
+  the service's two answers under `tickers/NAME/` with a `NOTE.txt` each; outside git.
+- **Yahoo Finance**, on the host, for research: `build/dh-ui-evidence/yahoo/fetch.py RUN NAME...`
+  (curl, an anonymous session, a generic User-Agent, a second between requests; a request an
+  expiry within 100 days and one for fifteen years of daily closes), files and a note under
+  `yahoo/RUN/NAME/`; outside git. Fetched 100 minutes after the close of 2026-11-23, its chains
+  are not usable: 34% to 60% of the out-of-the-money contracts have a bid, and JPM's spread near
+  the money reads 39.5 bp of the stock. Its quote carries the stock's own bid and ask, so in
+  market hours a name's stock cost can be measured.
+- Two one-off timers fetch in market hours (23:30 to 06:00 here): the user units
+  `dolly-dh-yahoo-fetch-0030` (2026-11-25 00:30 JST) and `dolly-dh-yahoo-fetch-0300` (03:00),
+  each AAPL JPM XOM F HOG LEVI CAKE TGNA JBLU once, into `yahoo/live-0030/` and
+  `yahoo/live-0300/`, logs beside them.
+- **The morning's eight fits of the saved names never ran** (found 2026-11-24 19:50, on Opus
+  5.5): `convert.py` and `fetch.py` wrote JSON with a space after each colon, `dh-gui`'s column
+  reader looks for `"key":[`, and every load ended in "the service gave no chain"; the captures
+  waited out their 480 s on that screen. Both write the service's compact form now, the saved
+  names were converted again, and `ticker-runs2.sh` (a fit of each name for each variant, the
+  symbol typed, the stock cost half a tick over the price, a check that each fit wrote its
+  reports) fits them again: GOOG 0.14 bp, BAC 0.89, F 3.37, Toyota 1.51 (a tick of a yen at
+  3,319), AAPL of 06-12 0.17, SPY 0.07.
+
+## Question 2 on twelve names: the clustering's numbers by likelihood or by moments (2026-11-24)
+
+Does the state's equation, its numbers read off a stock's own days, give back how that stock's
+volatility clusters? Measured on the histories alone, no fit to quotes (`clustering.py`,
+`clustering2.py`, `clustering3.py` in `build/dh-ui-evidence/`, logs beside them; pure Python on
+the host): AAPL to 2026-11-20, GOOG BAC F Toyota SPY to 2026-06-12 (cher-sim), JPM XOM HOG LEVI
+CAKE to 2026-11-23 (Yahoo, adjusted closes; LEVI 1,930 days). For each name the numbers are
+read off three ways, 40 histories of the name's length are drawn from each, and ten clustering
+moments of the stock's own days are set against the drawn ones' 5th to 95th percentile: a day's
+size's autocorrelation at 1, 5, 20 and 60 days, the leverage at one day and summed over ten,
+skewness, excess kurtosis, and dh-gui's Stock-tab answer five days after a fall or a rise of two
+deviations.
+
+| | outside the drawn band, of 110 (of them: the 66 the moments method targets / the 44 it does not) |
+|---|---|
+| one memory, by likelihood (dh-gui as it is) | 39 (29 / 10) |
+| two memories (a slow and a fast one, each with its swing and lean), by likelihood | 29 |
+| one memory, by its moments: keep, swing, lean and the days' degrees of freedom such that drawn days have the stock's own autocorrelations at 1, 5, 20, 60 days, ten-day leverage and kurtosis | 12 (5 / 7) |
+
+With a 90% band about 11 of 110 fall outside by chance. The likelihood, with Student days,
+puts into fat days what the stock's days show as clustering: the drawn days' sizes are too
+little autocorrelated (AAPL at one day 0.14 for 0.21, BAC 0.17 for 0.34, SPY 0.25 for 0.33) and
+their leverage too weak (BAC's ten-day sum -0.46 for -0.70). By moments the lean is stronger on
+eleven of twelve names (GOOG the same) and the days thinner:
+
+| | keep, swing, lean, degrees of freedom: by likelihood | by moments |
+|---|---|---|
+| AAPL (11-20) | 0.961, 0.083, -0.049, 4.7 | 0.968, 0.085, -0.058, 6.4 |
+| GOOG | 0.977, 0.070, -0.036, 4.1 | 0.976, 0.068, -0.037, 6.1 |
+| BAC | 0.976, 0.079, -0.048, 5.5 | 0.980, 0.075, -0.090, 6.1 |
+| F | 0.993, 0.051, -0.013, 4.4 | 0.986, 0.080, -0.018, 6.2 |
+| Toyota | 0.958, 0.104, -0.041, 5.9 | 0.885, 0.148, -0.062, 7.0 |
+| SPY | 0.965, 0.091, -0.098, 6.2 | 0.971, 0.085, -0.123, 6.3 |
+| JPM | 0.970, 0.081, -0.049, 4.9 | 0.973, 0.102, -0.078, 6.0 |
+| XOM | 0.992, 0.073, -0.017, 7.2 | 0.990, 0.085, -0.039, 7.3 |
+| HOG | 0.992, 0.045, -0.022, 4.6 | 0.984, 0.077, -0.045, 5.8 |
+| LEVI | 0.967, 0.061, -0.019, 5.0 | 0.950, 0.107, -0.031, 6.2 |
+| CAKE | 0.994, 0.052, -0.008, 5.3 | 0.995, 0.032, -0.056, 5.3 |
+
+Two memories are likelier on ten of eleven names (2 to 32 better in log-likelihood for three
+more numbers: a slow memory of 38 to 378 days and a fast one of 1 to 11, the lean in the fast
+one), and by likelihood they still miss the short autocorrelations: the way of reading the
+numbers matters more than the form. Toyota's days are the one case of two time scales a single
+memory cannot give at once (its autocorrelation falls to 0.10 at five days and stays at 0.05 at
+sixty). Not done: two memories by moments.
+
+What this means for question 4: read off by moments, the stock's own clustering carries more
+lean, which is slope the smile gets from the state rather than from a day's shape. Variant M
+(`edits/moments.py`: dh-gui reads keep, swing, lean and the degrees of freedom by these moments
+from the likeliest numbers on, 20 drawn runs of fixed normal numbers; checked on the host
+against the Python: AAPL 0.971 to 0.974, 0.083 to 0.092, -0.054 to -0.059, 6.4 over two seeds;
+under a second in native code) is fitted to the quotes with B's fit next.
