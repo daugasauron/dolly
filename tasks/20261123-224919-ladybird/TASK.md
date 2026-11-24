@@ -19,7 +19,14 @@ pin has 12; the pin is kept until `js` runs, then moving it is a measured questi
 simdjson 4.2.4, fast-float 8.1.0, mimalloc 2.2.7, libtommath 1.3.0, libedit 2024-08-08, libpsl
 0.21.5, fmt 12.1.0, Skia 144, curl 8.19.0).
 
-## Milestone 1, LibJS's `js` (2026-11-24 evening)
+## Milestone 1, LibJS's `js` (2026-11-24 evening): done
+
+`3bcd0ca1f` (binaryen's `--spill-pointers` on wasm64, a shared tool step, `demos/tools/README.md`;
+65 recipes repinned in `dc22410f4`: glib and gtk-build rebuild, the GTK programs after them),
+`1bb08b8e1` (the `ladybird-js` package, `demos/ladybird`). `npm run test:demos -- ladybird`
+passed in Chromium (3.9 s) and Firefox (10.6 s), the script also with a collection at every
+allocation; the source suite passes. The package builds in about six minutes at four jobs (437
+steps, ICU first); its snapshot is 47.6 MB (ICU's data 32 MB of it).
 
 **`js` builds and runs in Dolly** (a session of `rust-build` with cmake, cc, ninja, python, fmt,
 libterminfo; Chrome 138, machine at load 18 to 29). The build is upstream's: its libraries' own
