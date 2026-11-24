@@ -9,6 +9,10 @@ the GUI a bit now. Use a separate 'trader agent' with no programming knowledge a
 The brief: `work/briefs-2026-11-21/deep-hedger-ui.md`. Branch `feature/dh-ui`, from main
 `2afb415aa`. The model and its numbers are not this task's subject.
 
+**Paused on 2026-11-24 at 21:30 by the owner.** Start from the last section, "Where this stands":
+the multi-name table, the state of the owner's four questions (task dh-owner-questions), the
+patches outside git, and what is next.
+
 ## State (2026-11-21, 21:10: five trader rounds answered; the realism build served for round 6)
 
 Done: the harness; the audit; the reconciliation and four trader rounds on the GUI (rounds 0 to
@@ -987,6 +991,11 @@ get some good data..."
   symbol typed, the stock cost half a tick over the price, a check that each fit wrote its
   reports) fits them again: GOOG 0.14 bp, BAC 0.89, F 3.37, Toyota 1.51 (a tick of a yen at
   3,319), AAPL of 06-12 0.17, SPY 0.07.
+- **Toyota's saved chain is not market quotes**: 40 of its 44 contracts have a spread of exactly
+  a tenth of their middle (a price and 5% either side), and no expiry has the three put-call
+  pairs near the money the carry needs (dh-gui: "the chain has no quoted contracts"). Out of the
+  quote fits; its history (real closes) stays in the clustering study. The American names' are on
+  a cent grid, spreads varied.
 
 ## Question 2 on twelve names: the clustering's numbers by likelihood or by moments (2026-11-24)
 
@@ -1039,4 +1048,126 @@ lean, which is slope the smile gets from the state rather than from a day's shap
 (`edits/moments.py`: dh-gui reads keep, swing, lean and the degrees of freedom by these moments
 from the likeliest numbers on, 20 drawn runs of fixed normal numbers; checked on the host
 against the Python: AAPL 0.971 to 0.974, 0.083 to 0.092, -0.054 to -0.059, 6.4 over two seeds;
-under a second in native code) is fitted to the quotes with B's fit next.
+under a second in native code) was to be fitted to the quotes with B's fit next; not run (the
+work paused at 21:30, the last section).
+
+## The multi-name table, the model as it is and B (2026-11-24, Chrome 156 on the GPU)
+
+Saved chains of 2026-06-12 (cher-sim, real cent-grid quotes), each name's fifteen years of
+closes, replayed by `capture.mjs` (`REPLAY`, the symbol typed); one seed, 480 s a fit, 1,024
+paths, stock cost half a tick; the model of `47ea217e4` ("as it is", `edits/dh-gui.head.cpp`,
+`edits/dh-fit.head.mojo`) and B (`patches/B-student-days.patch`: a day's law starts at and is
+kept near Student's law with the degrees of freedom the history's likelihood gives, at 1.0 for
+0.1). Each cell "as it is / B", means over the last ten reports (`table.py DATA TAG NAME...`;
+the loss and "inside" as `analyse.py` counts them, a market spread at least three ticks; the
+law's moments as `lawshape.py`). SPY's B fit was stopped with the work (no B column). Fits in
+`build/dh-ui-evidence/capture-t2-NAME-{base,b}/`, the table in `table-t2.md`.
+
+| | GOOG | BAC | F | AAPL-0612 | SPY |
+|---|---|---|---|---|---|
+| liquidity: near-money spread, bp of the stock (OTM median spread, % of middle) | 19.5 (26%) | 10.7 (12%) | 20.2 (15%) | 10.3 (33%) | 0.9 (2%) |
+| contracts, expiries (days) | 181, 7 (3 to 49) | 100, 4 (3 to 19) | 63, 4 (3 to 19) | 195, 8 (2 to 49) | 208, 8 (2 to 55) |
+| stock cost, bp | 0.14 | 0.89 | 3.37 | 0.17 | 0.07 |
+| history by likelihood: keep, swing, lean, usual day % (degrees of freedom) | 0.977, 0.070, -0.036, 2.09 (4.1) | 0.976, 0.079, -0.048, 2.09 (5.5) | 0.993, 0.051, -0.013, 3.11 (4.4) | 0.960, 0.086, -0.048, 1.90 (4.8) | 0.965, 0.091, -0.098, 0.91 |
+| the stock's days calmed by the state: skewness, excess kurtosis (the days as they were) | +0.40, 11.5 (+0.21, 6.9) | -0.04, 2.7 (-0.33, 11.1) | -0.70, 8.5 (-0.12, 8.5) | -0.08, 3.3 (-0.16, 6.3) | -0.85, 3.7 (-0.58, 13.2) |
+| iterations in 480 s | 1120 / 1140 | 2740 / 3020 | 3560 / 3960 | 1260 / 1260 | 1020 / - |
+| loss a contract, all | 0.339 / 0.317 | 0.192 / 0.194 | 0.167 / 0.160 | 0.510 / 0.477 | 8.381 / - |
+| loss, out of the money | 0.528 / 0.498 | 0.330 / 0.333 | 0.274 / 0.265 | 0.780 / 0.724 | 13.042 / - |
+| bids and asks inside the market's | 63% / 64% | 54% / 54% | 47% / 47% | 58% / 59% | 28% / - |
+| a shock's law by period, state apart: skewness (against the calmed days') | -0.1 to +1.0 / -0.2 to +1.1 | -1.0 to +0.4 / -1.0 to +0.3 | -0.5 to +1.0 / -0.5 to +0.9 | -1.9 to +2.5 / -1.7 to +1.5 | -2.8 to +0.5 / - |
+| the same: excess kurtosis | +0.5 to +4.8 / +3.3 to +6.2 | +1.4 to +7.0 / +5.2 to +7.0 | +0.5 to +3.8 / +3.8 to +5.8 | +0.8 to +22.6 / +2.9 to +15.1 | +0.1 to +7.9 / - |
+| the paths' days by period, state in: skewness (against the days as they were) | -0.1 to +1.1 / -0.2 to +1.2 | -1.1 to +0.4 / -1.0 to +0.3 | -0.5 to +1.0 / -0.5 to +0.9 | -2.2 to +2.5 / -2.1 to +1.4 | -3.2 to +0.8 / - |
+| the same: excess kurtosis | +1.3 to +5.6 / +3.4 to +7.3 | +2.8 to +11.1 / +6.0 to +11.8 | +0.9 to +4.1 / +3.8 to +5.9 | +2.5 to +24.0 / +4.8 to +20.0 | +1.4 to +15.3 / - |
+| at the money, model less market, vol points, mean over expiries | +0.3 / +0.2 | +0.0 / +0.0 | +0.8 / +0.8 | +0.1 / +0.1 | +0.1 / - |
+| 25-delta risk reversal, model less market: shortest expiry, mean of the rest | -0.4, +0.6 / +0.0, +0.7 | -0.1, +0.0 / +0.2, +0.1 | -0.3, +0.5 / -0.1, +0.6 | +0.5, +0.1 / +0.6, +0.1 | +1.3, +0.0 / - |
+| 25-delta butterfly, model less market: shortest expiry, mean of the rest | +0.2, +0.1 / +0.0, +0.1 | +0.2, +0.3 / +0.3, +0.3 | -0.6, -0.8 / -1.1, -0.7 | +0.2, +0.1 / +0.3, +0.0 | -0.1, +0.0 / - |
+| the market's 25-delta risk reversal and butterfly: shortest; longest expiry | 0.3, 1.0; 1.2, 0.4 | 2.4, 0.5; 3.2, 0.2 | -1.1, 2.5; -0.0, 0.8 | 2.6, 0.9; 3.1, 0.6 | 3.8, 0.3; 5.0, 0.5 |
+| far calls / far puts: the model's middle in the market's band (0 bid, 1 ask) | -0.06/-0.44 / +0.05/-0.29 | -0.55/-0.15 / -0.62/-0.25 | none/-0.05 / none/-0.05 | +0.04/-0.14 / -0.02/-0.12 | -2.97/-5.82 / - |
+| the model's spread over the market's: out of the money, median (quartiles); in the money, median | 1.00 (0.79 to 1.38); 0.24 / the same | 2.76 (1.09 to 3.32); 0.18 / 2.75 | 2.32 (1.46 to 3.01); 0.33 / 2.36 | 1.01 (0.78 to 1.33); 0.13 / 1.01 | 1.25 (1.03 to 1.81); 0.03 / - |
+| nearest closure; its miss (log half-spreads); an expiry's number, least to most | 2; 0.56; 0.015 to 0.26 / 2; 0.56 | 2; 0.31; 0.010 to 0.018 / 2; 0.29 | 1; 0.35; 0.004 to 0.019 / 2; 0.37 | 2; 0.50; 0.006 to 0.082 / 2; 0.50 | 2; 0.30; 0.0006 to 0.0036 / - |
+
+What it says, beside AAPL of 11-19 (0.115 / 0.125, the earlier table):
+
+- **B** lowers the loss a little on three names of four (GOOG 0.339 to 0.317, F 0.167 to 0.160,
+  AAPL of 06-12 0.510 to 0.477; BAC the same) and on AAPL of 11-19 raised it (0.115 to 0.125);
+  far puts nearer the market on GOOG; the periods' laws less contorted on AAPL of 06-12
+  (kurtosis at most 15 for 23). It does not take the lean out of a day: skewness by period is
+  unchanged on every name. Its reference is the likelihood's degrees of freedom, which are too
+  few (question 2): on BAC its days come out fatter (5.2 to 7.0) than the stock's calmed days
+  (2.7). Read by moments the degrees of freedom are 5.3 to 7.3; B with those is variant M.
+- **The liquid end is the hard end.** In units of the market's spread the loss grows with
+  liquidity: SPY 8.4 (spreads 2% of the middle, the smile met to 0.1 to 0.3 points, which is
+  one to three of its spreads; its far puts 3 to 11 spreads under the market's bid, worst at
+  29 to 55 days), AAPL 0.1 to 0.5, GOOG 0.3, BAC 0.19, F 0.17. GOOG, AAPL of 06-12 and SPY
+  were still falling at 480 s (1,000 to 1,300 iterations; BAC and F settle by 2,700 to 4,000):
+  a fit's time should follow its contracts and days, not a clock.
+- **The three-tick floor is wrong for a cheap stock.** BAC ($56) and F ($15) options are quoted a
+  cent or two wide; the closures' target counts a spread as three ticks at least
+  (`half[i] = max(spread, 3 tick) / 2` in dh-fit), so the model's spreads come out 2.3 to 2.8
+  times the market's there (1.0 on AAPL and GOOG, 1.25 on SPY). Variant T
+  (`patches/T-no-three-ticks.patch`, the target the market's spread as it is) is prepared, not
+  run. This is decision 29 ("the tick is no parameter") measured against.
+- **F's wings**: F's market butterfly is 2.5 points at three days and 0.8 at nineteen; the
+  model's is 0.6 to 1.1 under it with both versions, and F has no far calls with a bid. The
+  less liquid, cheaper name shows a curvature the model's days do not reach.
+- In the money the model's spread is 0.03 to 0.33 of the market's on every name, as on AAPL.
+- An expiry's number spans 1.7 to 17 times from its least to its most within one name.
+
+## Where this stands (2026-11-24 21:30: paused by the owner, a checkpoint)
+
+The owner, through the integrator: "get the deep hedger to a stable checkpoint then pause that
+work." Committed: this task. Nothing of the model changed in git: B, M, S and T are patches
+against the committed `dh-gui.cpp`/`dh-fit.mojo`, not built into a tested commit, under
+`build/dh-ui-evidence/patches/` (outside git; `git apply` checks clean on `fd26c76f7`):
+
+| patch | what it changes | measured |
+|---|---|---|
+| `B-student-days.patch` | dh-gui writes the history's degrees of freedom; dh-fit starts each law at Student's law of them and keeps it near (1.0 for 0.1) | AAPL 11-19 and the table above |
+| `M-moments.patch` | B, and dh-gui reads keep, swing, lean and the degrees of freedom by the clustering moments (question 2), the usual day by likelihood | the history study only; no fit to quotes |
+| `S-start.patch` | B, and a path starts at the state the history's last day left (question 1) | nothing |
+| `T-no-three-ticks.patch` | B, and the closures' target is the market's spread as it is | nothing |
+
+The open questions (task dh-owner-questions), each with its evidence so far:
+
+1. **The volatility start** (s_0 = 1 or the last days' state): not measured. S is ready.
+   The argument to test: with every period's law fitted to the quotes the level is the quotes';
+   a start from the last days adds a backward-looking level and a mean reversion the laws then
+   undo, and it makes recent returns an input of the fit (against 09-07).
+2. **The clustering's form**: measured on twelve histories (the section above). One memory
+   stays; its numbers read by moments miss 12 of 110 checks against 39 by likelihood; two
+   memories by likelihood miss 29. Proposed: M. To measure: M's fit to the quotes.
+3. **The spread per expiry**: one number per expiry serves with a miss of 0.29 to 0.56 on every
+   name; what fails is the three-tick floor on cheap names and the in-the-money spreads
+   everywhere. To measure: T on BAC and F, and with the live data whether an expiry's number
+   follows its open interest.
+4. **Where the smile's slope sits**: B does not move a day's lean on any name. Read by
+   moments the history's lean is stronger on eleven names of twelve (BAC -0.090 for -0.048,
+   SPY -0.123 for -0.098): slope from the state. To measure: a day's skewness by period with M.
+
+**Next, in this order** (scripts in `build/dh-ui-evidence/`, each run as a user unit under
+`nice -n 10`, one GPU capture at a time):
+
+1. The live chains: the timers `dolly-dh-yahoo-fetch-0030` and `-0300` (left running) write
+   `yahoo/live-0030/NAME/` and `yahoo/live-0300/NAME/` (AAPL JPM XOM F HOG LEVI CAKE TGNA JBLU)
+   with `NOTE.txt` each, in market hours. Check each note's market state (REGULAR) and the share
+   of out-of-the-money contracts with a bid. `python3 -I yahoo-names.py live-0030` prints the
+   NAMES line, each stock cost half the stock's own spread (half a tick where less).
+2. Fit them: `NAMES="..." DATA=$PWD/build/dh-ui-evidence/yahoo/live-0030 TAG=y30
+   build/dh-ui-evidence/ticker-runs3.sh base m` (from the tree; variants base, b, m, s, s0, t;
+   it builds deep-hedger and default, serves on 9063, captures, and restores the committed
+   sources at the end). Then on the saved names: `ticker-runs3.sh m`, `t` (BAC F), `s`, and SPY
+   with B. `VARIANTS=base,b,m python3 -I table.py DATA TAG NAME...` makes the table.
+3. Decide the four questions on those numbers, write why in THEORY.md (sections 3, 4, 9) and the
+   README, apply the chosen patches, build, run `demos/deep-hedger/test/` in Chromium and
+   Firefox, commit.
+4. Freeze that build for the trader (`freeze.sh 13`, port 9060) with saved names to load:
+   `work/dh-trader/ui.mjs` (outside git) now answers the page's quote requests from
+   `work/dh-trader/replay/SYMBOL/{chain,history}.json` when that folder exists (checked on
+   2026-11-24 with BAC on the frozen-12 build: BAC loads; an unsaved symbol says "no saved quotes
+   for X; saved: ..."). Make `replay/` of symlinks to the live and saved names' folders and
+   add the list of names to `work/dh-trader/HOW.md`; then a trader round name by name.
+
+Also measured or found today: the morning's eight fits never ran (JSON spacing, above); Toyota's
+saved chain is synthetic; the tree's `dist/` holds B's deep-hedger snapshot from the last
+experiment build (the recipes and sources are the committed ones: an image build makes it
+current).
