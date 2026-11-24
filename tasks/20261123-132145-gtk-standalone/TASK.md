@@ -1,6 +1,6 @@
 # GTK applications standalone as well as on X: a GDK backend on display@0 and input@0, chosen at start
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: gtk,display
 
@@ -37,3 +37,11 @@ after, measured the same way.
 The owner's decision is recorded. If it is to build: one GTK application (Mousepad) runs from the
 same package standalone and on the X desktop, chosen by `GDK_BACKEND`, with a browser test of both
 in Chromium and Firefox.
+
+## Done (2026-11-24)
+
+Built: GDK 3's `dolly` backend (`demos/gtk/gdk-dolly/`, task `20261123-230512-gdk-dolly`).
+`demos/gtk-apps/test/gtk-standalone-browser.mjs` passed in Chromium and Firefox on 2026-11-24 at
+20:42: the same Mousepad package alone on the page (`GDK_BACKEND=dolly`, the default image) and as
+a window on x11-desktop (`GDK_BACKEND=x11`). The rest of the work (measurements, the other
+applications, GTK 4) goes on in that task.

@@ -2,8 +2,9 @@
 
 The model is demos/deep-hedger/THEORY.md, sections 3 and 4, with the stock as
 the only hedge instrument. Every number of an iteration is made by the kernels
-below; the host keeps the parameters (the law's weights and its volatility state's
-three numbers, the hedger's network) and their Adam moments.
+below; the host keeps the parameters (the law's weights, the hedger's network) and
+their Adam moments. The volatility state's three numbers come with the chain: they are
+the stock's own, from its history, and are held.
 
   dh-fit CHAIN PATHS SEED [ITERATIONS]     fit, reporting on stdout until killed
   dh-fit check CHAIN PATHS [ITERATIONS]    the gradients against finite differences
@@ -66,6 +67,10 @@ comptime DRAW = 4
 
 # The days at which a book's cost-to-go is looked at again: 1, 2, 3, 5, 8, 12, 17, 23, 30, 38.
 comptime CHECKS = 10
+# What a unit of a day's law's relative entropy to the normal law of its size costs, in the generator's loss.
+comptime NEAR_NORMAL = 0.1
+# What the square of a day's mean shock, in the period's units, costs in the generator's loss.
+comptime CENTRE = 10.0
 # The paths nearest in the stock over which a check day's cost-to-go is averaged.
 comptime NEAR = 64
 
@@ -117,8 +122,9 @@ def simulate(
     kernels: Int,
     seed: UInt32,
 ):
-    """A path. A day's return is its scale times a shock; the shock is the
-    day's law at a uniform number, the law being piecewise linear between the
+    """A path. A day's return is its scale times a shock, less the logarithm
+    of the day's mean move at that scale, so that the stock is a martingale in
+    forward units; the shock is the day's law at a uniform number, the law being piecewise linear between the
     nodes (heights, then cumulative mass). The scale is the path's volatility
     state: its logarithm keeps a share of itself each day and moves with the
     size and the sign of the day's shock, in units of the interval's own.
@@ -154,8 +160,6 @@ def simulate(
         var step = min(2 * mass / (height + root + 1e-30), width)
         var shock = left + step
         var scale = exp(log_scale)
-        level += scale * shock
-        logx[unsafe_offset=p * (days + 1) + t + 1] = level
         # The day's mean move under its law at this scale, and how it moves with the scale.
         var growth = Float32(0)
         var growth_slope = Float32(0)
@@ -172,6 +176,10 @@ def simulate(
             growth_slope += weight * front * (
                 scale * peak * body + (peak - a) * down * curve_slope(down) + (b - peak) * up * curve_slope(up)
             )
+        # The return is the scaled shock less the logarithm of that mean move: the stock is a
+        # martingale, and its mean at every expiry is the forward.
+        level += scale * shock - log(1 + growth)
+        logx[unsafe_offset=p * (days + 1) + t + 1] = level
         var d = (p * days + t) * DRAW
         draw[unsafe_offset=d] = max(height + slope * step, 0.01)
         draw[unsafe_offset=d + 1] = log_scale
@@ -243,9 +251,9 @@ def roll(
 ):
     """Every book of a path, hedged from empty to its expiry: what is left
     with the dealer, and what the hedge paid in costs. A position decided on
-    day u's close is bought at that close and held to the next; it is bought
-    forward, so a day earns it the move less the day's mean move on its path,
-    and holding stock is a fair game under any law. The hedger sees the
+    day u's close is bought at that close and held to the next, and earns the
+    day's move: the law's stock is a martingale in forward units (simulate), so
+    holding stock is a fair game. The hedger sees the
     volatility state of that close. What the hedge has gained before
     each check day is kept, for `carry`. Neighbouring threads
     are neighbouring paths on the same books, so a block runs in step."""
@@ -288,8 +296,7 @@ def roll(
                 hidden,
             )
             var fee = cost * abs(target - position) * price
-            var grown = 1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]
-            cash += target * (exp(logx[unsafe_offset=row + u + 1]) - grown * price) - fee
+            cash += target * (exp(logx[unsafe_offset=row + u + 1]) - price) - fee
             fees += fee
             position = target
         var last = exp(logx[unsafe_offset=row + expiry])
@@ -531,9 +538,7 @@ def adjoint(
             )
             # Row u + 1 holds the position bought on day u; row 0 is the empty book before it.
             held_rows[unsafe_offset=(u + 1) * threads + thread] = after
-            cash += after * (
-                exp(logx[unsafe_offset=row + u + 1]) - (1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]) * price
-            ) - cost * abs(after - before) * price
+            cash += after * (exp(logx[unsafe_offset=row + u + 1]) - price) - cost * abs(after - before) * price
             before = after
         var last = exp(logx[unsafe_offset=row + expiry])
         var closing = before
@@ -552,11 +557,8 @@ def adjoint(
             var now = held_rows[unsafe_offset=(u + 1) * threads + thread]
             var earlier = held_rows[unsafe_offset=u * threads + thread]
             var turn = direction(now - earlier)
-            var grown = 1 + draw[unsafe_offset=(p * days + u) * DRAW + 2]
-            level_rows[unsafe_offset=u * threads + thread] += loss_seed * (grown * now - earlier + cost * abs(now - earlier))
-            # The day's mean move is the law's too: the loss's derivative by it, after the levels'.
-            level_rows[unsafe_offset=(MAX_DAYS + 1 + u) * threads + thread] += loss_seed * now * price
-            var on_position = carry - seed * (exp(logx[unsafe_offset=row + u + 1]) - grown * price - cost * turn * price)
+            level_rows[unsafe_offset=u * threads + thread] += loss_seed * (now - earlier + cost * abs(now - earlier))
+            var on_position = carry - seed * (exp(logx[unsafe_offset=row + u + 1]) - price - cost * turn * price)
             _ = policy(
                 phi,
                 logx[unsafe_offset=row + u] - log_strike,
@@ -616,7 +618,7 @@ def return_adjoint(
     intervals: Int,
 ):
     """A path's backward pass through its days: the loss's derivative by each
-    day's shock and by each day's mean move, and by the state's three numbers.
+    day's shock and by each day's mean move.
     A return moves every later level; a shock moves its return and, through
     the state, the scale of every later day."""
     var p = global_idx.x
@@ -629,21 +631,18 @@ def return_adjoint(
     var lean = law[unsafe_offset=tail + 2]
     var later = Float32(0)
     var on_state = Float32(0)
-    var by_keep = Float32(0)
-    var by_swing = Float32(0)
-    var by_lean = Float32(0)
     var t = days - 1
     while t >= 0:
         var on_level = Float32(0)
-        var on_growth = Float32(0)
         for group in range(GROUPS):
             on_level += level_rows[unsafe_offset=(t + 1) * threads + group * paths + p]
-            on_growth += level_rows[unsafe_offset=(MAX_DAYS + 1 + t) * threads + group * paths + p]
         later += on_level * exp(logx[unsafe_offset=p * (days + 1) + t + 1])
         var d = (p * days + t) * DRAW
         var log_scale = draw[unsafe_offset=d + 1]
         var scale = exp(log_scale)
-        var moved = logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t]
+        # The day's return is its scaled shock less the logarithm of its mean move.
+        var on_growth = -later / (1 + draw[unsafe_offset=d + 2])
+        var moved = logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t] + log(1 + draw[unsafe_offset=d + 2])
         var unit = law[unsafe_offset=tail + STATE + Int(interval_of_day[unsafe_offset=t])]
         var e = moved / (scale * unit)
         var next = keep * log_scale + swing * (abs(e) - MEAN_SIZE) + lean * e
@@ -651,14 +650,8 @@ def return_adjoint(
         var passed = on_state * max(direction(MAX_LOG_SCALE - abs(next)), 0)
         on_return[unsafe_offset=p * days + t] = later * scale + passed * (swing * direction(e) + lean) / unit
         on_return[unsafe_offset=(paths + p) * days + t] = on_growth
-        by_keep += passed * log_scale
-        by_swing += passed * (abs(e) - MEAN_SIZE)
-        by_lean += passed * e
         on_state = later * moved + on_growth * draw[unsafe_offset=d + 3] + keep * passed
         t -= 1
-    on_return[unsafe_offset=2 * paths * days + p] = by_keep
-    on_return[unsafe_offset=2 * paths * days + paths + p] = by_swing
-    on_return[unsafe_offset=2 * paths * days + 2 * paths + p] = by_lean
 
 
 def law_gradient(
@@ -678,17 +671,10 @@ def law_gradient(
     there over the law's density there; and the day's mean move is the weights'
     sum of the kernels' own at the day's scale. Less one for a kernel: a
     constant over the kernels changes no logit's gradient, and the differences
-    are what a Float32 sum has to keep. The threads after the kernels' sum the
-    paths' derivatives by the state's numbers."""
+    are what a Float32 sum has to keep."""
     var id = global_idx.x
     var interval = id // KERNELS
     if interval >= intervals:
-        var n = id - intervals * KERNELS
-        if n < STATE:
-            var total = Float32(0)
-            for p in range(paths):
-                total += on_return[unsafe_offset=2 * paths * days + n * paths + p]
-            result[unsafe_offset=offset + id] = total
         return
     var k = id % KERNELS + 1
     var lo = nodes[unsafe_offset=k - 1]
@@ -700,7 +686,7 @@ def law_gradient(
             for p in range(paths):
                 var d = (p * days + t) * DRAW
                 var scale = exp(draw[unsafe_offset=d + 1])
-                var r = (logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t]) / scale
+                var r = (logx[unsafe_offset=p * (days + 1) + t + 1] - logx[unsafe_offset=p * (days + 1) + t] + log(1 + draw[unsafe_offset=d + 2])) / scale
                 var below = Float32(1)
                 if r <= lo:
                     below = 0
@@ -751,17 +737,20 @@ struct Chain(Movable):
 
     cost C tick K              a stock trade's cost, the options' tick over the forward
     days D1 D2 ...             each expiry's business day, increasing
+    state KEEP SWING LEAN LEVEL    the volatility state's numbers and a usual day's deviation, from the stock's own history
     STRIKE EXPIRY-INDEX CALL(1|-1) BID ASK     one line a contract
     """
 
     var cost: Float32
     var tick: Float32
     var expiry_days: List[Int]
+    var state: List[Float32]
     var contracts: List[Float32]
 
     def __init__(out self, path: String) raises:
         self.cost = 0
         self.tick = 0
+        self.state = List[Float32]()
         self.expiry_days = List[Int]()
         self.contracts = List[Float32]()
         for line in Path(path).read_text().split("\n"):
@@ -772,6 +761,9 @@ struct Chain(Movable):
             if len(fields) == 4 and fields[0] == "cost":
                 self.cost = Float32(number(fields[1]))
                 self.tick = Float32(number(fields[3]))
+            elif len(fields) == 5 and fields[0] == "state":
+                for i in range(1, 5):
+                    self.state.append(Float32(number(fields[i])))
             elif len(fields) > 1 and fields[0] == "days":
                 for i in range(1, len(fields)):
                     self.expiry_days.append(Int(number(fields[i])))
@@ -787,6 +779,8 @@ struct Chain(Movable):
                 self.contracts.append(0)
         if len(self.expiry_days) == 0 or len(self.contracts) == 0:
             raise Error("no contracts in ", path)
+        if len(self.state) != 4:
+            raise Error("no volatility state in ", path)
         if self.expiry_days[len(self.expiry_days) - 1] > MAX_DAYS:
             raise Error("an expiry is beyond ", MAX_DAYS, " business days")
 
@@ -894,33 +888,20 @@ struct Model(Movable):
         for j in range(NODES):
             var u = GRID_STRETCH * (2 * Float64(j) / Float64(NODES - 1) - 1)
             self.grid[j] = Float32(GRID_SCALE * (exp(u) - exp(-u)) / 2)
-        # The law starts normal, each interval at its expiry's own volatility: a call at
-        # the forward is worth 0.4 deviations of its expiry. That deviation of a day is
-        # also the interval's unit, in which the state measures a shock.
+        # The law starts normal in every interval, at the stock's own usual day: no quote and no
+        # implied volatility is in the start. That deviation is the first unit in which the
+        # state measures a shock (measure_units).
         self.logits = List[Float32](length=self.intervals * KERNELS, fill=0)
-        self.unit = List[Float32](length=self.intervals, fill=0)
+        self.unit = List[Float32](length=self.intervals, fill=chain.state[3])
         for interval in range(self.intervals):
-            var nearest = -1
-            for i in range(chain.count()):
-                if (
-                    Int(chain.contracts[i * CONTRACT + 1]) == chain.expiry_days[interval]
-                    and chain.contracts[i * CONTRACT + 2] > 0
-                    and (nearest < 0 or abs(chain.contracts[i * CONTRACT] - 1) < abs(chain.contracts[nearest * CONTRACT] - 1))
-                ):
-                    nearest = i
-            if nearest < 0:
-                raise Error("an expiry without a call")
-            var strike = Float64(chain.contracts[nearest * CONTRACT])
-            var mid = Float64(chain.contracts[nearest * CONTRACT + 3] + chain.contracts[nearest * CONTRACT + 4]) / 2
-            var daily = max((mid + (strike - 1) / 2) / (0.4 * sqrt(Float64(chain.expiry_days[interval]))), 0.002)
-            self.unit[interval] = Float32(daily)
             for k in range(KERNELS):
-                var z = Float64(self.grid[k + 1]) / daily
+                var z = Float64(self.grid[k + 1]) / Float64(chain.state[3])
                 self.logits[interval * KERNELS + k] = Float32(
                     max(-0.5 * z * z + log(Float64(self.grid[k + 2] - self.grid[k]) / 2), -30)
                 )
-        # The state keeps 0.9 of itself a day and moves a tenth with a shock's size.
-        self.state = [Float32(2.2), Float32(0.1), Float32(0)]
+        # The state's numbers are the stock's own, estimated by dh-gui from its past days, and
+        # are not fitted here: today's quotes do not say how volatility clusters (THEORY.md).
+        self.state = [chain.state[0], chain.state[1], chain.state[2]]
         self.weights = List[Float32](length=self.intervals * KERNELS, fill=0)
         self.phi = List[Float32](length=PARAMS, fill=0)
         var state = seed
@@ -930,7 +911,7 @@ struct Model(Movable):
             self.phi[n] = noise(state) * Float32(sqrt(2.0 / Float64(HIDDEN)))
         for n in range(W3, B3):
             self.phi[n] = noise(state) * Float32(sqrt(1.0 / Float64(HIDDEN)))
-        self.result = List[Float32](length=PARAMS + self.intervals * KERNELS + STATE + chain.count() * RESULT, fill=0)
+        self.result = List[Float32](length=PARAMS + self.intervals * KERNELS + chain.count() * RESULT, fill=0)
 
         self.nodes_buffer = self.ctx.enqueue_create_buffer[DType.float32](NODES)
         self.nodes_buffer.enqueue_copy_from(self.grid.unsafe_ptr())
@@ -961,18 +942,33 @@ struct Model(Movable):
         self.gradient_rows = self.ctx.enqueue_create_buffer[DType.float32](paths * GROUPS * PARAMS)
         self.level_rows = self.ctx.enqueue_create_buffer[DType.float32](paths * GROUPS * 2 * (MAX_DAYS + 1))
         self.held_rows = self.ctx.enqueue_create_buffer[DType.float32](paths * GROUPS * (MAX_DAYS + 1))
-        self.return_buffer = self.ctx.enqueue_create_buffer[DType.float32](2 * paths * self.days + STATE * paths)
+        self.return_buffer = self.ctx.enqueue_create_buffer[DType.float32](2 * paths * self.days)
         self.result_buffer = self.ctx.enqueue_create_buffer[DType.float32](len(self.result))
         self.logx = List[Float32](length=paths * (self.days + 1), fill=0)
         self.draw = List[Float32](length=paths * self.days * DRAW, fill=0)
         self.residual = List[Float32](length=paths * self.books, fill=0)
+
+    def measure_units(mut self):
+        """Each interval's unit is its own law's deviation: a shock is measured in the days of
+        its period, as a day of the history was in the days of its time. It is taken at a
+        report and held to the next, like the closures' numbers; left at the start's, a law
+        whose days are smaller than the stock's usual one reads every day as a quiet one and
+        the state sinks (measured: to 0.78 of its start over 41 days)."""
+        for interval in range(self.intervals):
+            var variance = Float64(0)
+            for k in range(KERNELS):
+                var a = Float64(self.grid[k])
+                var peak = Float64(self.grid[k + 1])
+                var b = Float64(self.grid[k + 2])
+                variance += Float64(self.weights[interval * KERNELS + k]) * (a * a + peak * peak + b * b + a * peak + peak * b + a * b) / 6
+            self.unit[interval] = Float32(sqrt(variance))
 
     def law(mut self) -> List[Float32]:
         """Each interval's density at the nodes and its cumulative mass there;
         then the state's numbers and each interval's unit."""
         var table = List[Float32](length=self.intervals * NODES * 2 + STATE + self.intervals, fill=0)
         var tail = self.intervals * NODES * 2
-        table[tail] = self.keep()
+        table[tail] = self.state[0]
         table[tail + 1] = self.state[1]
         table[tail + 2] = self.state[2]
         for interval in range(self.intervals):
@@ -995,10 +991,6 @@ struct Model(Movable):
                 table[base + NODES + j] = Float32(mass)
         return table^
 
-    def keep(self) -> Float32:
-        """The share of its logarithm the volatility state keeps a day."""
-        return 1 / (1 + exp(-self.state[0]))
-
     def forward(mut self, seed: UInt32) raises:
         """Paths, every book rolled, every contract quoted."""
         var table = self.law()
@@ -1016,7 +1008,7 @@ struct Model(Movable):
         self.ctx.enqueue_function[quote](
             self.residual_buffer, self.paid_buffer, self.contracts_buffer, self.logx_buffer, self.book_buffer,
             self.result_buffer, self.paths, self.days, self.books,
-            PARAMS + self.intervals * KERNELS + STATE, grid_dim=(self.books // 2 + BLOCK - 1) // BLOCK, block_dim=BLOCK,
+            PARAMS + self.intervals * KERNELS, grid_dim=(self.books // 2 + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
 
     def backward(mut self) raises:
@@ -1045,7 +1037,7 @@ struct Model(Movable):
         self.ctx.enqueue_function[law_gradient](
             self.return_buffer, self.logx_buffer, self.draw_buffer, self.nodes_buffer, self.interval_buffer,
             self.result_buffer, self.paths, self.days, self.intervals, PARAMS,
-            grid_dim=(self.intervals * KERNELS + STATE + BLOCK - 1) // BLOCK, block_dim=BLOCK,
+            grid_dim=(self.intervals * KERNELS + BLOCK - 1) // BLOCK, block_dim=BLOCK,
         )
 
     def carry(mut self) raises:
@@ -1080,7 +1072,7 @@ struct Model(Movable):
         self.result_buffer.enqueue_copy_to(self.result.unsafe_ptr())
 
     def contract(self, i: Int, field: Int) -> Float32:
-        return self.result[PARAMS + self.intervals * KERNELS + STATE + i * RESULT + field]
+        return self.result[PARAMS + self.intervals * KERNELS + i * RESULT + field]
 
     def loss(self) -> Float64:
         """The generator's: mean squared distance outside the bands."""
@@ -1115,11 +1107,44 @@ struct Model(Movable):
                 gradient[at] = Float64(self.weights[at]) * (Float64(self.result[PARAMS + at]) - mean)
         return gradient^
 
-    def state_gradient(self) -> List[Float64]:
-        """By the state's numbers as they are stored: the kept share's logit, the two others."""
-        var at = PARAMS + self.intervals * KERNELS
-        var keep = Float64(self.keep())
-        return [Float64(self.result[at]) * keep * (1 - keep), Float64(self.result[at + 1]), Float64(self.result[at + 2])]
+    def normal_gradient(self) -> List[Float64]:
+        """By the logits, of each period's distance from the normal law of its own deviation: the
+        relative entropy, sum of w log(w / normal). The deviation is taken as it is, not moved."""
+        var gradient = List[Float64](length=self.intervals * KERNELS, fill=0)
+        var ratio = List[Float64](length=KERNELS, fill=0)
+        for interval in range(self.intervals):
+            var base = interval * KERNELS
+            var total = Float64(0)
+            var start = List[Float64](length=KERNELS, fill=0)
+            var variance = Float64(0)
+            for k in range(KERNELS):
+                variance += Float64(self.weights[base + k]) * Float64(self.grid[k + 1]) * Float64(self.grid[k + 1])
+            for k in range(KERNELS):
+                var z = Float64(self.grid[k + 1]) / sqrt(variance)
+                start[k] = exp(max(-0.5 * z * z, -30)) * Float64(self.grid[k + 2] - self.grid[k])
+                total += start[k]
+            var entropy = Float64(0)
+            for k in range(KERNELS):
+                var weight = max(Float64(self.weights[base + k]), 1e-30)
+                ratio[k] = log(weight * total / start[k])
+                entropy += weight * ratio[k]
+            for k in range(KERNELS):
+                gradient[base + k] = Float64(self.weights[base + k]) * (ratio[k] - entropy)
+        return gradient^
+
+    def centre_gradient(self) -> List[Float64]:
+        """By the logits, of the square of each period's mean shock in the period's unit."""
+        var gradient = List[Float64](length=self.intervals * KERNELS, fill=0)
+        for interval in range(self.intervals):
+            var base = interval * KERNELS
+            var unit = Float64(self.unit[interval])
+            var mean = Float64(0)
+            for k in range(KERNELS):
+                mean += Float64(self.weights[base + k]) * Float64(self.grid[k] + self.grid[k + 1] + self.grid[k + 2]) / 3
+            for k in range(KERNELS):
+                var centre = Float64(self.grid[k] + self.grid[k + 1] + self.grid[k + 2]) / 3
+                gradient[base + k] = 2 * mean * Float64(self.weights[base + k]) * (centre - mean) / (unit * unit)
+        return gradient^
 
 
 struct Training(Movable):
@@ -1128,23 +1153,29 @@ struct Training(Movable):
 
     var hedger: Adam
     var generator: Adam
-    var state: Adam
 
     def __init__(out self, intervals: Int):
         self.hedger = Adam(PARAMS, 0.005)
         self.generator = Adam(intervals * KERNELS, 0.05)
-        self.state = Adam(STATE, 0.01)
 
     def step(mut self, mut model: Model, seed: UInt32) raises:
         model.forward(seed)
         model.backward()
         model.read()
         var hedger_gradient = model.hedger_gradient()
+        # The stock being held to the forward, a law's mean shock moves no price; left free it
+        # steers the volatility state, which answers the shock (measured, task dh-41: +0.2
+        # deviations a day). It is held to zero: the state answers a day's surprise.
         var generator_gradient = model.generator_gradient()
-        var state_gradient = model.state_gradient()
+        var centre_gradient = model.centre_gradient()
+        # And the quotes say little of a single day's shape: left to them alone a day's law
+        # grows needles or two humps at no gain in the loss (measured). Of the laws they cannot
+        # tell apart, the one nearest a normal law of its own size.
+        var normal_gradient = model.normal_gradient()
+        for n in range(len(generator_gradient)):
+            generator_gradient[n] += CENTRE * centre_gradient[n] + NEAR_NORMAL * normal_gradient[n]
         self.hedger.step(model.phi, hedger_gradient)
         self.generator.step(model.logits, generator_gradient)
-        self.state.step(model.state, state_gradient)
 
 
 def generator_differences(mut model: Model, seed: UInt32) raises:
@@ -1153,20 +1184,6 @@ def generator_differences(mut model: Model, seed: UInt32) raises:
     model.backward()
     model.read()
     var gradient = model.generator_gradient()
-    var by_state = model.state_gradient()
-    for n in range(STATE):
-        var kept = model.state[n]
-        var step = Float32(0.02)
-        model.state[n] = kept + step
-        model.forward(seed)
-        model.read()
-        var up = model.loss()
-        model.state[n] = kept - step
-        model.forward(seed)
-        model.read()
-        var down = model.loss()
-        model.state[n] = kept
-        print("DH check state", n, by_state[n], (up - down) / Float64(2 * step))
     for n in [3, 20, 24, 25, 30, 45, KERNELS + 24]:
         if n < len(model.logits):
             var kept = model.logits[n]
@@ -1201,10 +1218,7 @@ def ledger(mut model: Model, chain: Chain, seed: UInt32, position: Float64) rais
             for p in range(model.paths):
                 var cash = Float64(0)
                 for u in range(expiry):
-                    cash += position * (
-                        exp(Float64(model.logx[p * row + u + 1]))
-                        - (1 + Float64(model.draw[(p * model.days + u) * DRAW + 2])) * exp(Float64(model.logx[p * row + u]))
-                    )
+                    cash += position * (exp(Float64(model.logx[p * row + u + 1])) - exp(Float64(model.logx[p * row + u])))
                 # Bought once on day 0, sold once at the expiry.
                 cash -= Float64(model.cost) * abs(position) * (
                     exp(Float64(model.logx[p * row])) + exp(Float64(model.logx[p * row + expiry]))
@@ -1463,7 +1477,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
         training.step(model, UInt32((seed + UInt64(iteration)) * 2654435761 & 0xFFFFFFFF))
         window_loss += model.loss()
         for i in range(contracts * RESULT):
-            window[i] += Float64(model.result[PARAMS + model.intervals * KERNELS + STATE + i])
+            window[i] += Float64(model.result[PARAMS + model.intervals * KERNELS + i])
         if iteration % REPORT == 0:
             var seconds = Float64(perf_counter_ns() - started) / 1e9
             # Of the window's mean bids and asks, the share inside the market's band;
@@ -1492,7 +1506,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                 "inside", Float64(inside[0] + inside[1]) / Float64(2 * contracts), "market", market / Float64(contracts),
                 "model", spread / Float64(contracts), "cost", fees / Float64(contracts),
                 "risk", deviations / Float64(contracts), "unhedged", unhedged / Float64(contracts),
-                "keep", model.keep(), "swing", model.state[1], "lean", model.state[2],
+                "keep", model.state[0], "swing", model.state[1], "lean", model.state[2],
                 "bids", Float64(inside[0]) / Float64(contracts), "asks", Float64(inside[1]) / Float64(contracts), flush=True,
             )
             model.read_batch()
@@ -1623,11 +1637,10 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
             var row = model.days + 1
             var day = 0
             for interval in range(model.intervals):
-                # The law's forward at the expiry. On a path the level over the product of
-                # its days' mean moves has mean one, so the batch's mean level is corrected
-                # by that ratio's own error: 1 + mean(x (1 - 1 / product)).
+                # The batch's mean of the stock at the expiry: one by the law (simulate), but for
+                # the batch's own error.
                 var expiry = chain.expiry_days[interval]
-                var correction = Float64(0)
+                var level = Float64(0)
                 # And the days of the interval as the batch has them: mean, deviation,
                 # skewness, excess kurtosis, and how a day's size goes with the day before's.
                 var count = Float64(0)
@@ -1641,10 +1654,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                     whole[1] += to_expiry * to_expiry
                     whole[2] += to_expiry * to_expiry * to_expiry
                     whole[3] += to_expiry * to_expiry * to_expiry * to_expiry
-                    var product = Float64(1)
-                    for t in range(expiry):
-                        product *= 1 + Float64(model.draw[(p * model.days + t) * DRAW + 2])
-                    correction += exp(Float64(model.logx[p * row + expiry])) * (1 - 1 / product)
+                    level += exp(Float64(model.logx[p * row + expiry]))
                     for t in range(day, expiry):
                         var moved = Float64(model.logx[p * row + t + 1] - model.logx[p * row + t])
                         count += 1
@@ -1681,7 +1691,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
                 var size_mean = (sizes[1] + sizes[2]) / (2 * sizes[0])
                 var together = (sizes[3] / sizes[0] - size_mean * size_mean) / (sizes[4] / (2 * sizes[0]) - size_mean * size_mean)
                 print(
-                    "DH forward", interval, 1 + correction / Float64(model.paths), mean, sqrt(variance),
+                    "DH forward", interval, level / Float64(model.paths), mean, sqrt(variance),
                     third / (variance * sqrt(variance)), fourth / (variance * variance) - 3, together,
                 )
             # The first paths, which are any paths, then the batch's ten lowest at the
@@ -1710,7 +1720,7 @@ def fit(mut model: Model, mut chain: Chain, path: String, seed: UInt64, iteratio
             report_hedges(model, chain, path)
             training.hedger.report(0, model.phi)
             training.generator.report(1, model.logits)
-            training.state.report(2, model.state)
+            model.measure_units()
             print("DH end", iteration, flush=True)
             window_loss = 0
 

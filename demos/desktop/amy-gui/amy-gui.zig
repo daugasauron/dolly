@@ -109,8 +109,16 @@ fn poll() void {
     _ = c.waitpid(running, &status, 0);
     running = 0;
     if (then_list) {
-        // amy's last line stays in the status line until the list is read.
-        if (status == 0) amy("list", null);
+        // What a package installs or takes away may be a desktop entry: the
+        // cache from which GIO learns the programs of a file type is written
+        // again, where the session has the tool. amy's last line stays in the
+        // status line until the list is read.
+        if (status == 0) {
+            var update = [_:null]?[*:0]const u8{"update-desktop-database"};
+            var pid: c.pid_t = 0;
+            if (c.posix_spawnp(&pid, update[0], null, null, @ptrCast(&update), c.environ) == 0) _ = c.waitpid(pid, null, 0);
+            amy("list", null);
+        }
     } else if (status == 0 and asked == .list) {
         listed();
         amy("applications", null);
@@ -244,7 +252,7 @@ fn style() void {
         .{ c.ImGuiCol_PopupBg, panel },             .{ c.ImGuiCol_Border, muted },
         .{ c.ImGuiCol_FrameBg, panel },             .{ c.ImGuiCol_FrameBgHovered, raised },
         .{ c.ImGuiCol_FrameBgActive, raised },      .{ c.ImGuiCol_Button, panel },
-        .{ c.ImGuiCol_ButtonHovered, raised },      .{ c.ImGuiCol_ButtonActive, muted },
+        .{ c.ImGuiCol_ButtonHovered, muted },       .{ c.ImGuiCol_ButtonActive, accent },
         .{ c.ImGuiCol_CheckMark, accent },          .{ c.ImGuiCol_Separator, muted },
         .{ c.ImGuiCol_ScrollbarBg, background },    .{ c.ImGuiCol_ScrollbarGrab, muted },
         .{ c.ImGuiCol_ScrollbarGrabHovered, text }, .{ c.ImGuiCol_ScrollbarGrabActive, accent },
@@ -322,6 +330,16 @@ fn frame() void {
     c.igEnd();
 }
 
+/// What a frame draws, as a number.
+fn drawing(data: *c.ImDrawData) u64 {
+    var hash = std.hash.Wyhash.init(1);
+    for (data.CmdLists.Data[0..@intCast(data.CmdLists.Size)]) |list| {
+        hash.update(std.mem.sliceAsBytes(list.*.VtxBuffer.Data[0..@intCast(list.*.VtxBuffer.Size)]));
+        hash.update(std.mem.sliceAsBytes(list.*.IdxBuffer.Data[0..@intCast(list.*.IdxBuffer.Size)]));
+    }
+    return hash.final();
+}
+
 pub fn main() u8 {
     // The window's class, by which a window manager knows it.
     _ = c.setenv("SDL_VIDEO_X11_WMCLASS", "amy-gui", 1);
@@ -347,6 +365,7 @@ pub fn main() u8 {
     // over frames.
     const frames = 6;
     var settle: u32 = frames;
+    var showing: u64 = 0;
     while (true) {
         var event: c.SDL_Event = undefined;
         if (settle == 0 and c.SDL_WaitEventTimeout(&event, if (running != 0) 100 else 1000) != 0) {
@@ -356,6 +375,7 @@ pub fn main() u8 {
         while (c.SDL_PollEvent(&event) != 0) {
             _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
             if (event.type == c.SDL_QUIT) return 0;
+            if (event.type == c.SDL_WINDOWEVENT) showing = 0;
             settle = frames;
         }
         const before = running;
@@ -368,6 +388,10 @@ pub fn main() u8 {
         c.igNewFrame();
         frame();
         c.igRender();
+        // A frame like the one the window shows is not sent to the server again.
+        const drawn = drawing(c.igGetDrawData());
+        if (drawn == showing) continue;
+        showing = drawn;
         _ = c.SDL_SetRenderDrawColor(renderer, 0x26, 0x26, 0x26, 255);
         _ = c.SDL_RenderClear(renderer);
         c.ImGui_ImplSDLRenderer2_RenderDrawData(c.igGetDrawData(), renderer);

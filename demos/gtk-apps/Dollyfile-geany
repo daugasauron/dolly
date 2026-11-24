@@ -1,0 +1,81 @@
+DOLLY 8
+PACKAGE geany
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Geany 2.1, a programmer's editor with a symbol list, projects and build
+# commands, from upstream's tag by its own Meson over the gtk3 package, for an
+# X server; Scintilla, Lexilla and ctags are in its tree. Without its plugins
+# (modules a static program does not load), its terminal (VTE) and the socket
+# that hands files to a running Geany. One patch (geany-dolly.patch):
+# - its library is linked into the program, and the documentation, tests and
+#   plugins are not built, nor an icon cache;
+# - the desktop entry is installed as upstream wrote it (no msgfmt), and the
+#   list of the interface's signal handlers, which a shell script makes, is
+#   the file this recipe writes with sed;
+# - a build command runs: GLib starts a program by posix_spawn only if it is
+#   to change no directory and close no descriptor, and Dolly has no fork, so
+#   a shell changes to the file's directory and the command inherits Geany's
+#   descriptors.
+# _GNU_SOURCE, which upstream's build defines where it finds glibc, has musl
+# declare what Geany calls under -std=c11 (kill).
+# The C and C++ compile and build commands name cc and c++, the compilers
+# here, where upstream's name gcc and g++.
+FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
+USE /demos/gtk/Dollyfile-gtk3 8554f582338166f44f0c3b20fb6b4dc47d3e773adee40ef6555f602861c4553e
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 79bbb91535ce8521d6587b4357b1b33724091331accdc5e64e095d5f450f313e
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL patch
+REQUIRES TOOL sed
+REQUIRES TOOL sort
+REQUIRES TOOL tar
+
+SOURCE /dist/static/gtk-apps/geany-2.1.0.tar.gz 95a9bfa1c176684fb6ccd528ba9c948f0c2d777d2370bb0e9c3502ea575ceb3d /tmp/geany.tar.gz
+SOURCE /dist/static/gtk-apps/geany-dolly.patch 0cbc1f5635f3b6abad9dedfed97c7b99920950360c8502bb8e8d3f8f3c201c68 /tmp/geany-dolly.patch
+SLOP gzip -dc /tmp/geany.tar.gz | tar -xf - -C /tmp
+SLOP patch -p1 -d /tmp/geany-2.1.0 -i /tmp/geany-dolly.patch
+SLOP CWD /tmp/geany-2.1.0 sed -n 's/^.*handler="\([^"]*\)".*$/ITEM(\1)/p' data/geany.glade | sort -u > src/signallist.i
+SLOP CWD /tmp/geany-2.1.0/data/filedefs for type in c cpp; do \
+  sed -e 's/=gcc /=cc /' -e 's/=g++ /=c++ /' filetypes.$type > /tmp/filetypes.$type && cp /tmp/filetypes.$type filetypes.$type || exit 1; done
+SLOP CWD /tmp meson setup geany-build geany-2.1.0 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+  --buildtype=release -Ddefault_library=static --prefer-static -Dplugins=false -Dvte=false -Dsocket=false \
+  -Dhtml-docs=disabled -Dpdf-docs=disabled -Dapi-docs=disabled -Dc_args=-D_GNU_SOURCE -Dc_link_args=-rdynamic -Dcpp_link_args=-rdynamic
+SLOP meson compile -C /tmp/geany-build && meson install --no-rebuild -C /tmp/geany-build
+SLOP geany --version | grep -q 'geany 2.1'
+SLOP mkdir -p /usr/share/licenses/geany && cp /tmp/geany-2.1.0/COPYING /tmp/geany-2.1.0/scintilla/License.txt /usr/share/licenses/geany/
+
+EXPORTS TOOL geany
+FOLDER /usr/share/geany
+FILE /usr/share/applications/geany.desktop
+FOLDER /usr/share/icons/hicolor/16x16/apps
+FOLDER /usr/share/icons/hicolor/16x16/actions
+FOLDER /usr/share/icons/hicolor/24x24/apps
+FOLDER /usr/share/icons/hicolor/24x24/actions
+FOLDER /usr/share/icons/hicolor/32x32/apps
+FOLDER /usr/share/icons/hicolor/32x32/actions
+FOLDER /usr/share/icons/hicolor/48x48/apps
+FOLDER /usr/share/icons/hicolor/48x48/actions
+FOLDER /usr/share/icons/hicolor/scalable/apps
+FOLDER /usr/share/icons/hicolor/scalable/actions
+FOLDER /usr/share/licenses/geany
+FILE /usr/share/man/cat1/geany.1
+    geany: Geany 2.1, a programmer's editor, built inside Dolly from
+    upstream's sources, for an X server (x11-desktop starts one).
+    
+      geany                    the files of its last session, or an empty one
+      geany FILE...            the files, each in a tab
+      geany FILE:LINE          the file at that line
+      geany --version          its version
+    
+    The side bar lists a file's symbols and the open documents. F8 compiles
+    the file and F9 builds it, with cc or c++ for C and C++ (amy install cc),
+    and the messages below name the lines to fix; Build > Set Build Commands
+    changes the commands. Its settings are in ~/.config/geany.

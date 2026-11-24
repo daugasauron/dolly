@@ -5,6 +5,7 @@
 #include "../../events/SDL_keyboard_c.h"
 #include "../../events/SDL_mouse_c.h"
 #include "../../events/SDL_touch_c.h"
+#include "SDL.h"
 #include "SDL_hints.h"
 #include <dolly/display.h>
 #include <dolly/input.h>
@@ -17,6 +18,7 @@ typedef struct {
     dolly_display_surface display;
     uint64_t input;
     uint64_t touch;
+    Uint32 touched;
     SDL_Window *window;
     SDL_Surface *pixels;
     SDL_bool relative;
@@ -203,6 +205,7 @@ static void DollyPumpTouch(DollyVideo *video)
             video->touch = 0;
             return;
         }
+        if (count) video->touched = SDL_GetTicks() | 1;
         for (int i = 0; i < count; ++i) {
             const dolly_touch_record *record = &records[i];
             const float x = DollyTouchFraction(record->x, window->w), y = DollyTouchFraction(record->y, window->h);
@@ -219,6 +222,90 @@ static void DollyPumpTouch(DollyVideo *video)
 void DOLLYAUDIO_Pump(void);
 #endif
 
+/* One input@0 record becomes SDL's events. */
+static void DollyDispatch(DollyVideo *video, const dolly_input_event *event)
+{
+    switch (event->type) {
+    case DOLLY_INPUT_EVENT_KEY:
+        if (event->action != DOLLY_KEY_ACTION_RELEASE) SDL_SetKeyboardFocus(video->window);
+        SDL_SendKeyboardKey(event->action == DOLLY_KEY_ACTION_RELEASE ? SDL_RELEASED : SDL_PRESSED,
+                            DollyScancode(event));
+        if (event->action != DOLLY_KEY_ACTION_RELEASE && !(event->flags & DOLLY_INPUT_FLAG_COMPOSING) &&
+            !(event->modifiers & (DOLLY_INPUT_MOD_CONTROL | DOLLY_INPUT_MOD_META))) {
+            char text[SDL_TEXTINPUTEVENT_TEXT_SIZE];
+            if (event->key_length < sizeof(text)) {
+                SDL_memcpy(text, event->data, event->key_length);
+                text[event->key_length] = 0;
+                if (SDL_utf8strlen(text) == 1) SDL_SendKeyboardText(text);
+            }
+        }
+        break;
+    case DOLLY_INPUT_EVENT_TEXT: {
+        size_t offset = (size_t)event->key_length + event->code_length;
+        if (offset + event->text_length <= sizeof(event->data)) {
+            char text[SDL_TEXTINPUTEVENT_TEXT_SIZE];
+            const size_t end = offset + event->text_length;
+            while (offset < end) {
+                size_t count = SDL_min(end - offset, sizeof(text) - 1);
+                while (count && offset + count < end && (event->data[offset + count] & 0xc0) == 0x80) --count;
+                if (!count) break;
+                SDL_memcpy(text, event->data + offset, count);
+                text[count] = 0;
+                SDL_SendKeyboardText(text);
+                offset += count;
+            }
+        }
+        break;
+    }
+    case DOLLY_INPUT_EVENT_POINTER: {
+        static const Uint8 buttons[] = { SDL_BUTTON_LEFT, SDL_BUTTON_MIDDLE,
+            SDL_BUTTON_RIGHT, SDL_BUTTON_X1, SDL_BUTTON_X2 };
+        unsigned button = (event->flags >> 8) & 7;
+        if (button >= SDL_arraysize(buttons)) break;
+        if (event->action == DOLLY_POINTER_ACTION_PRESS) SDL_SetKeyboardFocus(video->window);
+        if (!video->relative)
+            SDL_SendMouseMotion(video->window, 0, SDL_FALSE, event->x, event->y);
+        if (event->action != DOLLY_POINTER_ACTION_DRAG)
+            SDL_SendMouseButton(video->window, 0,
+                event->action == DOLLY_POINTER_ACTION_PRESS ? SDL_PRESSED : SDL_RELEASED, buttons[button]);
+        break;
+    }
+    case DOLLY_INPUT_EVENT_POINTER_MOTION:
+        if (video->relative)
+            SDL_SendMouseMotion(video->window, 0, SDL_TRUE, event->x / 1000, event->y / 1000);
+        break;
+    case DOLLY_INPUT_EVENT_POINTER_CAPTURE:
+        if (!event->action && video->relative) {
+            SDL_SetKeyboardFocus(NULL);
+            DollyReleaseHeld(video);
+        }
+        break;
+    case DOLLY_INPUT_EVENT_SCROLL:
+        SDL_SendMouseWheel(video->window, 0, 0, -DollyWheelSteps(event), SDL_MOUSEWHEEL_NORMAL);
+        break;
+    case DOLLY_INPUT_EVENT_FOCUS:
+        SDL_SetKeyboardFocus(event->action ? video->window : NULL);
+        if (!event->action) {
+            SDL_SetMouseFocus(NULL);
+            DollyReleaseHeld(video);
+        }
+        break;
+    case DOLLY_INPUT_EVENT_DROPPED:
+        DollyReleaseHeld(video);
+        break;
+    case DOLLY_INPUT_EVENT_POINTER_PRESENCE:
+        SDL_SetMouseFocus(event->action ? video->window : NULL);
+        break;
+    case DOLLY_INPUT_EVENT_SURFACE:
+        /* The page resized the canvas: a resizable window follows it. */
+        if (SDL_GetWindowFlags(video->window) & SDL_WINDOW_RESIZABLE)
+            SDL_SendWindowEvent(video->window, SDL_WINDOWEVENT_RESIZED, event->x, event->y);
+        break;
+    default:
+        break;
+    }
+}
+
 static void DollyPumpEvents(_THIS)
 {
     DollyVideo *video = _this->driverdata;
@@ -234,86 +321,43 @@ static void DollyPumpEvents(_THIS)
             if (result < 0) SDL_SendQuit();
             break;
         }
-        switch (event.type) {
-        case DOLLY_INPUT_EVENT_KEY:
-            if (event.action != DOLLY_KEY_ACTION_RELEASE) SDL_SetKeyboardFocus(video->window);
-            SDL_SendKeyboardKey(event.action == DOLLY_KEY_ACTION_RELEASE ? SDL_RELEASED : SDL_PRESSED,
-                                DollyScancode(&event));
-            if (event.action != DOLLY_KEY_ACTION_RELEASE && !(event.flags & DOLLY_INPUT_FLAG_COMPOSING) &&
-                !(event.modifiers & (DOLLY_INPUT_MOD_CONTROL | DOLLY_INPUT_MOD_META))) {
-                char text[SDL_TEXTINPUTEVENT_TEXT_SIZE];
-                if (event.key_length < sizeof(text)) {
-                    SDL_memcpy(text, event.data, event.key_length);
-                    text[event.key_length] = 0;
-                    if (SDL_utf8strlen(text) == 1) SDL_SendKeyboardText(text);
-                }
-            }
-            break;
-        case DOLLY_INPUT_EVENT_TEXT: {
-            size_t offset = (size_t)event.key_length + event.code_length;
-            if (offset + event.text_length <= sizeof(event.data)) {
-                char text[SDL_TEXTINPUTEVENT_TEXT_SIZE];
-                const size_t end = offset + event.text_length;
-                while (offset < end) {
-                    size_t count = SDL_min(end - offset, sizeof(text) - 1);
-                    while (count && offset + count < end && (event.data[offset + count] & 0xc0) == 0x80) --count;
-                    if (!count) break;
-                    SDL_memcpy(text, event.data + offset, count);
-                    text[count] = 0;
-                    SDL_SendKeyboardText(text);
-                    offset += count;
-                }
-            }
-            break;
-        }
-        case DOLLY_INPUT_EVENT_POINTER: {
-            static const Uint8 buttons[] = { SDL_BUTTON_LEFT, SDL_BUTTON_MIDDLE,
-                SDL_BUTTON_RIGHT, SDL_BUTTON_X1, SDL_BUTTON_X2 };
-            unsigned button = (event.flags >> 8) & 7;
-            if (button >= SDL_arraysize(buttons)) break;
-            if (event.action == DOLLY_POINTER_ACTION_PRESS) SDL_SetKeyboardFocus(video->window);
-            if (!video->relative)
-                SDL_SendMouseMotion(video->window, 0, SDL_FALSE, event.x, event.y);
-            if (event.action != DOLLY_POINTER_ACTION_DRAG)
-                SDL_SendMouseButton(video->window, 0,
-                    event.action == DOLLY_POINTER_ACTION_PRESS ? SDL_PRESSED : SDL_RELEASED, buttons[button]);
-            break;
-        }
-        case DOLLY_INPUT_EVENT_POINTER_MOTION:
-            if (video->relative)
-                SDL_SendMouseMotion(video->window, 0, SDL_TRUE, event.x / 1000, event.y / 1000);
-            break;
-        case DOLLY_INPUT_EVENT_POINTER_CAPTURE:
-            if (!event.action && video->relative) {
-                SDL_SetKeyboardFocus(NULL);
-                DollyReleaseHeld(video);
-            }
-            break;
-        case DOLLY_INPUT_EVENT_SCROLL:
-            SDL_SendMouseWheel(video->window, 0, 0, -DollyWheelSteps(&event), SDL_MOUSEWHEEL_NORMAL);
-            break;
-        case DOLLY_INPUT_EVENT_FOCUS:
-            SDL_SetKeyboardFocus(event.action ? video->window : NULL);
-            if (!event.action) {
-                SDL_SetMouseFocus(NULL);
-                DollyReleaseHeld(video);
-            }
-            break;
-        case DOLLY_INPUT_EVENT_DROPPED:
-            DollyReleaseHeld(video);
-            break;
-        case DOLLY_INPUT_EVENT_POINTER_PRESENCE:
-            SDL_SetMouseFocus(event.action ? video->window : NULL);
-            break;
-        case DOLLY_INPUT_EVENT_SURFACE:
-            /* The page resized the canvas: a resizable window follows it. */
-            if (SDL_GetWindowFlags(video->window) & SDL_WINDOW_RESIZABLE)
-                SDL_SendWindowEvent(video->window, SDL_WINDOWEVENT_RESIZED, event.x, event.y);
-            break;
-        default:
-            break;
-        }
+        DollyDispatch(video, &event);
     }
+}
+
+/* SDL_WaitEvent sleeps in input@0's read until a record comes. Touch has no
+   wait in common with it: a held touch lease is read between sleeps, short
+   ones for a while after a finger. Audio is fed by the pump alone, so with
+   audio open SDL polls as it does without this. */
+#define DOLLY_TOUCH_ACTIVE_MILLISECONDS 2000
+static int DollyWaitEventTimeout(_THIS, int timeout)
+{
+    DollyVideo *video = _this->driverdata;
+    const Uint32 start = SDL_GetTicks();
+    if (!video->window || SDL_WasInit(SDL_INIT_AUDIO)) return -1;
+    for (;;) {
+        double sleep = timeout;
+        if (video->touch) {
+            const Uint32 now = SDL_GetTicks();
+            const double between = video->touched && now - video->touched < DOLLY_TOUCH_ACTIVE_MILLISECONDS ? 4 : 50;
+            if (timeout < 0 || between < sleep) sleep = between;
+        }
+        dolly_input_event event;
+        int result = dolly_input_next_event(video->input, &event, sleep);
+        if (result < 0) SDL_SendQuit();
+        if (result > 0) DollyDispatch(video, &event);
+        if (result) return 1;
+        if (video->touch) {
+            DollyPumpTouch(video);
+            if (SDL_HasEvents(SDL_FIRSTEVENT, SDL_LASTEVENT)) return 1;
+        }
+        if (timeout >= 0 && SDL_GetTicks() - start >= (Uint32)timeout) return 0;
+    }
+}
+
+/* No thread of SDL's own pushes an event to a waiting one. */
+static void DollySendWakeupEvent(_THIS, SDL_Window *window)
+{
 }
 
 static SDL_Cursor *DollyCreateSystemCursor(SDL_SystemCursor id)
@@ -391,6 +435,8 @@ static SDL_VideoDevice *DollyCreateDevice(void)
     device->UpdateWindowFramebuffer = DollyUpdateFramebuffer;
     device->DestroyWindowFramebuffer = DollyDestroyFramebuffer;
     device->PumpEvents = DollyPumpEvents;
+    device->WaitEventTimeout = DollyWaitEventTimeout;
+    device->SendWakeupEvent = DollySendWakeupEvent;
     device->free = DollyDeleteDevice;
     SDL_GetMouse()->CreateSystemCursor = DollyCreateSystemCursor;
     SDL_GetMouse()->FreeCursor = DollyFreeCursor;

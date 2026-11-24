@@ -12,7 +12,7 @@ REQUIRES HOST gpu@0
 # The compilers and the libraries are linked in and needed by no one who
 # installs it.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-USE /demos/sdl2/Dollyfile-imgui 6a1b256a2be3f126ef13aeb37c488a5d14f75081477ded316e6eb017afbcf1a4
+USE /demos/sdl2/Dollyfile-imgui a66f4014be61c0f82954f674638617daadda11579d5963f58d2aac25aec32561
 USE /demos/mojo/Dollyfile-mojo 844295f1f1eb527d22449f4a7975c2d0b9b8679c8c3514277a0ee26787670562
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
@@ -25,8 +25,8 @@ REQUIRES TOOL c++
 REQUIRES TOOL mojo
 REQUIRES TOOL rm
 
-SOURCE /dist/static/deep-hedger/dh-gui.cpp 490e1578cfefc0f93fb71f47659454202e94251923173205c4af087f89c94b4e /tmp/deep-hedger/dh-gui.cpp
-SOURCE /dist/static/deep-hedger/dh-fit.mojo 956a6400fdf7de1ffdebbe558a0984c1f99d9a13437c1a7bdf4147e6c47e9d26 /tmp/deep-hedger/dh-fit.mojo
+SOURCE /dist/static/deep-hedger/dh-gui.cpp cd8b44a10853d23b816681bce4c2a15550a8c784695be180f70663221ef8bd61 /tmp/deep-hedger/dh-gui.cpp
+SOURCE /dist/static/deep-hedger/dh-fit.mojo 4fd087e64574a1a295f7ede1b309c14becc07aeabc57202bba713b3d9856e9ea /tmp/deep-hedger/dh-fit.mojo
 SLOP c++ -O2 -std=c++17 -I/usr/include/imgui -I/usr/include/SDL2 /tmp/deep-hedger/dh-gui.cpp -o /usr/bin/dh-gui -limgui -lSDL2 -lm
 SLOP mojo build -o /usr/bin/dh-fit /tmp/deep-hedger/dh-fit.mojo
 EXPORTS TOOL dh-gui
@@ -42,7 +42,7 @@ FILE /usr/share/man/cat1/dh-gui.1
       dh-fit check CHAIN PATHS  its gradients against finite differences
     
     dh-fit needs gpu@0; curl fetches the chain through http@0.
-COPY /demos/sdl2/Dollyfile-sdl2 c97e06a748047bdd6682181dd0fed4476124d959e6e0b2d2bb6b9b28f06bb3ba /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
-COPY /demos/sdl2/Dollyfile-imgui 6a1b256a2be3f126ef13aeb37c488a5d14f75081477ded316e6eb017afbcf1a4 /usr/share/licenses/imgui /usr/share/licenses/imgui
+COPY /demos/sdl2/Dollyfile-sdl2 5ed6ed1d46efc9fd58e4760963eb52a865f14d9d4051de79fd68a36d6e8c2cc1 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
+COPY /demos/sdl2/Dollyfile-imgui a66f4014be61c0f82954f674638617daadda11579d5963f58d2aac25aec32561 /usr/share/licenses/imgui /usr/share/licenses/imgui
 COPY /demos/mojo/Dollyfile-mojo 844295f1f1eb527d22449f4a7975c2d0b9b8679c8c3514277a0ee26787670562 /usr/share/licenses/mojo /usr/share/licenses/mojo
 SLOP rm -rf /tmp/deep-hedger

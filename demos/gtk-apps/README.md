@@ -3,16 +3,20 @@
 Desktop applications in GTK windows on Dolly's X server
 ([`x11`](../x11/README.md)), each built inside Dolly from its upstream release
 over the GTK 3 of [the GTK demo](../gtk/README.md), and installed by amy with
-its desktop entry and icon.
+its desktop entry and icon. Mousepad is also on the page alone, without an X
+server: in the default image, `amy install mousepad` and `mousepad FILE`
+(GDK's `dolly` backend; `GDK_BACKEND=x11` or `dolly` chooses where both could be).
 
 ## Images
 
-- `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package; it needs an X server.
+- `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package: a window on an X server, or alone on the page.
 - `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
 - `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG pictures, a package; it needs an X server.
 - `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.
 - `evince`: Evince, GNOME's document viewer, for PDF documents, a package; it needs an X server.
 - `poppler`: Poppler, the PDF library, with its tools: `pdftoppm`, `pdftocairo`, `pdftotext`, `pdfinfo` and the rest.
+- `geany`: Geany, a programmer's editor with a symbol list and build commands that run Dolly's compilers, a package; it needs an X server.
+- `netsurf`: NetSurf, a web browser (HTML, CSS and images, no JavaScript) in a GTK 3 window, fetching through the HTTP broker, a package; it needs an X server.
 - `mtpaint`: mtPaint, a painting program for pixel art and photographs, with layers, palettes and effects, a package; it needs an X server.
 - `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
 
@@ -112,6 +116,23 @@ GPicView.
   drawn in URW's fonts of those widths (`urw-base35-fonts`, which `evince`
   and `poppler` install); text in another font it does not embed is drawn in
   the terminal's font.
+- NetSurf is the Wine demo's NetSurf with the GTK front end of the same
+  release ([its notes](../wine/README.md#netsurf) say what fetching through
+  the browser means: simple requests, CORS, redirects, no cookies, `site:/`).
+  [`prepare-netsurf-gtk.sh`](prepare-netsurf-gtk.sh) takes that demo's
+  prepared tree, patch and `curl-dolly.h` and adds the front end; nothing of
+  the release is pinned or patched twice. It draws no SVG (the `librsvg2.40`
+  package has the library for gdk-pixbuf, not its headers) and runs no
+  JavaScript. Besides a page it asks for the site's `favicon.ico`. NetSurf
+  fetches its search provider's icon as it starts and has no option against
+  that: the package installs the release's provider list
+  (`/usr/share/netsurf/SearchEngines`) with NetSurf's own picture as every
+  icon, so a provider is asked nothing until the user searches.
+- Geany has no plugins, no terminal tab and no single instance (a second
+  `geany` is a second process). Its build commands run through `/bin/sh`
+  with Geany's descriptors open, and those for C and C++ name `cc` and `c++`
+  (`amy install cc`); Execute starts `xterm`. GLib warns once that user 0
+  has no entry (`getpwuid_r`): Dolly has no user database.
 - mtPaint's file window takes a name within the directory it shows; its
   "File Actions", which start other programs by fork, do nothing here, and it
   has no JPEG 2000, WebP or colour management (libraries the image lacks).

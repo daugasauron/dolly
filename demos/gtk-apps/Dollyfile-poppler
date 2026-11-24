@@ -15,7 +15,7 @@ FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d
 # It installs fontconfig's configuration (gtk-runtime) and the fonts of the
 # widths of PDF's base 14, in which it draws text whose font a document names
 # and does not hold.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime e26d94b5be96ca7eb84423f2dd015a6d7d13c32e9a34d948dde69d1e44f2a187
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 79bbb91535ce8521d6587b4357b1b33724091331accdc5e64e095d5f450f313e
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts a1ce4c308058132c2a2a97dd922cb4f19ed1ba599c1b17509dc81f07fe27b728
 REQUIRES TOOL c++
 REQUIRES TOOL cc

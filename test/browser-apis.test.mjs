@@ -25,6 +25,7 @@ const allowed = {
   snapshot: ["navigator.storage", "navigator.serviceWorker", "indexedDB", "caches", "fetch"],
   stack: ["fetch"],
   threads: ["fetch"],
+  timezone: ["time zone"],
   upload: ["file picker"],
   page: ["fetch", "Worker", "navigator.storage", "navigator.locks", "requestFullscreen", "URL.createObjectURL"],
   site: ["fetch", "Worker", "sessionStorage", "window.open", "URL.createObjectURL", "indexedDB", "click()",
@@ -57,6 +58,7 @@ const capabilities = {
   "file picker": /type=["']?file\b|\bshow(?:Open|Save)FilePicker\b|\bshowDirectoryPicker\b/,
   "Notification": /\bNotification\b/,
   "navigator.sendBeacon": /\bnavigator\.sendBeacon\b/,
+  "time zone": /\.timeZone\b|\bgetTimezoneOffset\b/,
 };
 // Every member of navigator is one row of its own: navigator.gpu, navigator.clipboard, ...
 const navigatorMember = /\bnavigator\.(\w+)/g;

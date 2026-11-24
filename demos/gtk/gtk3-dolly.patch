@@ -1,6 +1,25 @@
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -5,6 +5,8 @@
+   description : 'Enable the wayland gdk backend (only when building on Unix except for macOS)')
+ option('broadway_backend', type: 'boolean', value: false,
+   description : 'Enable the broadway (HTML5) gdk backend')
++option('dolly_backend', type: 'boolean', value: false,
++  description : 'Enable the Dolly gdk backend (display@0 and input@0)')
+ option('win32_backend', type: 'boolean', value: true,
+   description : 'Enable the Windows gdk backend (only when building on Windows)')
+ option('quartz_backend', type: 'boolean', value: true,
 --- a/meson.build
 +++ b/meson.build
-@@ -565,7 +565,6 @@
+@@ -135,6 +135,7 @@
+ x11_enabled            = get_option('x11_backend')
+ wayland_enabled        = get_option('wayland_backend')
+ broadway_enabled       = get_option('broadway_backend')
++dolly_enabled          = get_option('dolly_backend')
+ quartz_enabled         = get_option('quartz_backend')
+ win32_enabled          = get_option('win32_backend')
+ 
+@@ -565,7 +566,6 @@
    xfixes_dep     = dependency('xfixes', required: false)
    xcomposite_dep = dependency('xcomposite', required: false)
    fontconfig_dep = dependency('fontconfig', fallback: ['fontconfig', 'fontconfig_dep'])
@@ -8,7 +27,7 @@
  
    backend_immodules += ['xim']
  
-@@ -584,7 +583,6 @@
+@@ -584,7 +584,6 @@
      x11_pkgs += ['xdamage']
    endif
  
@@ -16,7 +35,7 @@
  
    cdata.set('HAVE_XDAMAGE', xdamage_dep.found() ? 1 : false)
    cdata.set('HAVE_XCURSOR', xcursor_dep.found() ? 1 : false)
-@@ -1003,7 +1001,6 @@
+@@ -1003,7 +1002,6 @@
  if not meson.is_cross_build()
    gnome.post_install(
      glib_compile_schemas: true,
@@ -24,6 +43,58 @@
      gtk_update_icon_cache: get_option('demos'),
    )
  else
+--- a/gdk/gdkconfig.h.meson
++++ b/gdk/gdkconfig.h.meson
+@@ -12,6 +12,7 @@
+ 
+ #mesondefine GDK_WINDOWING_X11
+ #mesondefine GDK_WINDOWING_BROADWAY
++#mesondefine GDK_WINDOWING_DOLLY
+ #mesondefine GDK_WINDOWING_WAYLAND
+ #mesondefine GDK_WINDOWING_WIN32
+ #mesondefine GDK_WINDOWING_QUARTZ
+--- a/gdk/meson.build
++++ b/gdk/meson.build
+@@ -165,6 +165,7 @@
+ gdkconfig_cdata.set('GDK_WINDOWING_WAYLAND', wayland_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_WIN32', win32_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_BROADWAY', broadway_enabled)
++gdkconfig_cdata.set('GDK_WINDOWING_DOLLY', dolly_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_QUARTZ', quartz_enabled)
+ 
+ gdkconfig = configure_file(
+@@ -259,7 +260,7 @@
+ 
+ gdk_backends = []
+ gdk_backends_gen_headers = []  # non-public generated headers
+-foreach backend : ['broadway', 'quartz', 'wayland', 'win32', 'x11']
++foreach backend : ['broadway', 'dolly', 'quartz', 'wayland', 'win32', 'x11']
+   if get_variable('@0@_enabled'.format(backend))
+     subdir(backend)
+     gdk_deps += get_variable('gdk_@0@_deps'.format(backend))
+--- a/gdk/gdkdisplaymanager.c
++++ b/gdk/gdkdisplaymanager.c
+@@ -45,6 +45,10 @@
+ #include "broadway/gdkprivate-broadway.h"
+ #endif
+ 
++#ifdef GDK_WINDOWING_DOLLY
++#include "dolly/gdkprivate-dolly.h"
++#endif
++
+ #ifdef GDK_WINDOWING_WIN32
+ #include "win32/gdkwin32.h"
+ #include "win32/gdkprivate-win32.h"
+@@ -272,6 +276,9 @@
+ #ifdef GDK_WINDOWING_BROADWAY
+   { "broadway", _gdk_broadway_display_open },
+ #endif
++#ifdef GDK_WINDOWING_DOLLY
++  { "dolly",    _gdk_dolly_display_open },
++#endif
+   /* NULL-terminating this array so we can use commas above */
+   { NULL, NULL }
+ };
 --- a/gtk/a11y/gtkaccessibility.c
 +++ b/gtk/a11y/gtkaccessibility.c
 @@ -37,10 +37,6 @@

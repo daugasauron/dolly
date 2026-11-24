@@ -2,7 +2,7 @@
 // sent to the page to the display's next frame, and to its last frame before
 // a quiet quarter second (or five seconds of frames), for a key in Ghostty and in Mousepad, a menu, a
 // click and each program's start; and the frames a second of a window's drag.
-// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-latency.mjs
+// Usage: [DOLLY_BROWSER=firefox] [DOLLY_WINDOW=1] node demos/desktop/test/desktop-latency.mjs
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
 
@@ -30,7 +30,11 @@ const arm = (page, quiet = 250) => page.evaluate(quiet => {
   });
 }, quiet);
 const answered = page => page.evaluate(() => answered);
-const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)` +
+// An answer drawn in parts is whole with the last frame that follows another within 40 ms.
+const whole = times => times.reduce((end, time, index) => index && time - times[index - 1] > 40 ? end : time, times[0]);
+// The least of the five waited least for the page's animation frame: what the input's way to the
+// program, its work, the server's copy and the page's paint take together.
+const ms = value => value === null ? "no frame" : `${value.first.toFixed(0)} ms${value.least === undefined ? "" : ` (least ${value.least.toFixed(0)})`}, whole at ${value.whole ?? whole(value.times)} ms (settled ${value.settled.toFixed(0)} ms, ${value.frames} frames)` +
   (process.env.FRAMES && value.frames > 5 ? ` at ${value.times.join(" ")}` : "");
 // A program's start is over when no frame has come for a second.
 const starting = 1000;
@@ -49,14 +53,17 @@ async function click(page, x, y, quiet) {
   return answered(page);
 }
 const frameSequence = page => page.evaluate(() => Number(document.documentElement.dataset.frameSequence ?? 0));
-// The median of five.
+// The median of nine.
 async function median(measure) {
   const values = [];
-  for (let run = 0; run < 5; run++) { values.push(await measure()); await delay(500); }
-  return values.filter(Boolean).sort((a, b) => a.first - b.first)[2] ?? null;
+  for (let run = 0; run < 9; run++) { values.push(await measure()); await delay(500); }
+  const answers = values.filter(Boolean), middle = answers.sort((a, b) => a.first - b.first)[4];
+  return middle ? { ...middle, least: answers[0].first, whole: answers.map(answer => whole(answer.times)).sort((a, b) => a - b)[4] } : null;
 }
 
-for (const browser of browsers) await demoTest("desktop latency", { image: "desktop", timeout: 900_000, browser }, async ({ open }) => {
+// DOLLY_WINDOW=1 measures Chromium in a window of its own on DISPLAY, drawn by the GPU.
+for (const browser of browsers) await demoTest("desktop latency", { image: "desktop", timeout: 900_000, browser,
+  webgpu: process.env.DOLLY_WINDOW ? "window" : false }, async ({ open }) => {
   const { page } = await open({ prompt: null, policy: { rules: [] }, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await delay(6000);
@@ -75,15 +82,44 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   await page.mouse.move(...await at(page, 800, 700));
   await delay(500);
 
-  say("the menu, Super+Space", await key(page, "Meta+Space"));
+  // The pointer arriving on something that answers it: from the move to the frame.
+  const hover = async (from, to) => median(async () => {
+    await page.mouse.move(...await at(page, ...from));
+    await delay(700);
+    await arm(page);
+    await page.mouse.move(...await at(page, ...to));
+    return answered(page);
+  });
+  say("the pointer arriving on a taskbar button", await hover([800, 500], [144, 11]));
+  // The box a drag draws on PCManFM's desktop, a step every 16 ms for a second.
+  await page.mouse.move(...await at(page, 900, 450));
+  await delay(500);
+  await page.mouse.down();
+  const banded = await frameSequence(page), bandStarted = performance.now();
+  const [bandX, bandY] = await at(page, 900, 450), [endX, endY] = await at(page, 1380, 750);
+  for (let step = 1; step <= 60; step++) { await page.mouse.move(bandX + (endX - bandX) * step / 60, bandY + (endY - bandY) * step / 60); await delay(12); }
+  const bandSeconds = (performance.now() - bandStarted) / 1000, bandFrames = await frameSequence(page) - banded;
+  await arm(page);
+  await page.mouse.move(...await at(page, 1400, 780));
+  const bandStep = await answered(page);
+  await page.mouse.up();
+  console.log(`desktop ${browser}: a selection box on the desktop: ${bandFrames} frames in ${bandSeconds.toFixed(1)} s (${(bandFrames / bandSeconds).toFixed(0)}/s); one more step: ${ms(bandStep)}`);
+  await delay(1000);
+
+  say("the menu, Ctrl+Alt+M", await key(page, "Control+Alt+m"));
   await page.keyboard.press("ArrowDown");
   await delay(300);
   say("a menu's next item, Down", await median(() => key(page, "ArrowDown")));
   await page.mouse.click(...await at(page, 1300, 800));
   await delay(1000);
 
-  say("Ghostty's start, Super+Enter", await key(page, "Meta+Enter", starting));
+  say("Ghostty's start, Ctrl+Alt+Enter", await key(page, "Control+Alt+Enter", starting));
   await delay(3000);
+  // Nothing happens for six seconds: the frames are the clock's (one a second)
+  // and whatever else redraws unasked.
+  const idle = await frameSequence(page);
+  await delay(6000);
+  console.log(`desktop ${browser}: six idle seconds with Ghostty focused: ${await frameSequence(page) - idle} frames`);
   say("a key in Ghostty", await median(() => key(page, "e")));
   await page.keyboard.press("Control+c");
   await delay(500);
@@ -104,9 +140,12 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   say("Mousepad's start, the taskbar's editor", await click(page, 215, 11, starting));
   await delay(4000);
   say("a key in Mousepad", await median(() => key(page, "e")));
+  say("Mousepad's File menu, F10", await median(async () => { const opened = await key(page, "F10"); await delay(400); await page.keyboard.press("Escape"); return opened; }));
   say("PCManFM's start, the taskbar's files", await click(page, 160, 11, starting));
   await delay(4000);
-  say("amy-gui's start, Super+P", await key(page, "Meta+p", starting));
+  say("amy-gui's start, Ctrl+Alt+P", await key(page, "Control+Alt+p", starting));
+  await delay(4000);
+  say("the pointer arriving on amy-gui's button", await hover([1200, 800], [1523, 204]));
   await delay(4000);
   await page.screenshot({ path: new URL("../../../build/desktop-evidence/", import.meta.url).pathname + `${browser}-latency.png` });
 });

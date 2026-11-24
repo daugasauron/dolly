@@ -152,6 +152,10 @@ if has_image less; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh less)" default/less-692.tar.gz
   copy_static "$(bash scripts/fetch-pinned-archive.sh termcap)" default/termcap-1.3.1.tar.gz
 fi
+if has_image tzdata; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh tzdb_data)" default/tzdata2026f.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh tzdb_code)" default/tzcode2026f.tar.gz
+fi
 if has_image vi; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
 fi

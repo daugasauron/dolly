@@ -1,0 +1,35 @@
+DOLLY 8
+PACKAGE x11-clipboard
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+REQUIRES HOST clipboard@0
+
+# x11-clipboard (x11-clipboard.c): X's CLIPBOARD selection and the page's
+# clipboard as one, by a client that holds clipboard@0 and owns the selection.
+# The user's paste reaches the focused X program as its Ctrl+V, whose request
+# for the selection is answered with the browser's text; a text an X program
+# copies becomes the browser's.
+FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
+USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
+REQUIRES TOOL cc
+REQUIRES TOOL rm
+
+SOURCE /dist/static/x11/x11-clipboard.c 35d1fe4a84dcdc6412e911d05279a49a2927b9b1d4086315b9dd5e3e9c120502 /tmp/x11-clipboard.c
+SLOP cc -O2 -Wall -Wextra /tmp/x11-clipboard.c -o /usr/bin/x11-clipboard -lXfixes -lX11 -lxcb -lXau -ldolly-sockets -ldolly-clipboard
+
+EXPORTS TOOL x11-clipboard
+# The licences of the X libraries it links.
+FOLDER /usr/share/licenses/libXfixes
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau
+FILE /usr/share/man/cat1/x11-clipboard.1
+    x11-clipboard: X's CLIPBOARD selection and the page's clipboard as one.
+    
+      x11-clipboard &     after the X server, where DISPLAY names it
+    
+    It holds the page's clipboard (clipboard@0) and owns CLIPBOARD: a paste
+    in the browser (Ctrl+V) is the focused program's Ctrl+V, answered with
+    the browser's text, and a text a program copies becomes the browser's.
+    A copy that offers more than text (files, pictures) stays its program's.
+SLOP rm -f /tmp/x11-clipboard.c

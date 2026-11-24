@@ -1,17 +1,13 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -2968,6 +2968,31 @@
+@@ -2968,6 +2968,27 @@
    set(SDL_VIDEO_VULKAN 0)
  endif()
  
 +if(CMAKE_SYSTEM_NAME STREQUAL "Dolly")
-+  # Dolly's display; an SDL for X11 clients alone (imgui-x11) turns it off.
-+  option(SDL_DOLLY_VIDEO "Draw on Dolly's display" ON)
-+  if(SDL_DOLLY_VIDEO)
-+    set(SDL_VIDEO_DRIVER_DOLLY 1)
-+    set(HAVE_SDL_VIDEO TRUE)
-+    list(APPEND SOURCE_FILES ${SDL2_SOURCE_DIR}/src/video/dolly/SDL_dollyvideo.c)
-+  endif()
++  set(SDL_VIDEO_DRIVER_DOLLY 1)
++  set(HAVE_SDL_VIDEO TRUE)
++  list(APPEND SOURCE_FILES ${SDL2_SOURCE_DIR}/src/video/dolly/SDL_dollyvideo.c)
 +  if(SDL_AUDIO)
 +    set(SDL_AUDIO_DRIVER_DOLLY 1)
 +    list(APPEND SOURCE_FILES ${SDL2_SOURCE_DIR}/src/audio/dolly/SDL_dollyaudio.c)
@@ -60,15 +56,15 @@
  extern VideoBootStrap DUMMY_bootstrap;
 --- a/src/video/SDL_video.c
 +++ b/src/video/SDL_video.c
-@@ -72,6 +72,9 @@
- 
- /* Available video drivers */
- static VideoBootStrap *bootstrap[] = {
+@@ -78,6 +78,9 @@
+ #ifdef SDL_VIDEO_DRIVER_X11
+     &X11_bootstrap,
+ #endif
 +#ifdef SDL_VIDEO_DRIVER_DOLLY
 +    &DOLLY_bootstrap,
 +#endif
- #ifdef SDL_VIDEO_DRIVER_COCOA
-     &COCOA_bootstrap,
+ #ifdef SDL_VIDEO_DRIVER_WAYLAND
+     &Wayland_bootstrap,
  #endif
 --- a/src/dynapi/SDL_dynapi.h
 +++ b/src/dynapi/SDL_dynapi.h
@@ -103,3 +99,11 @@
      SDL_AtomicLock(&data->lock);
      if (!SDL_AtomicGet(&data->active)) {
          if (SDL_TimerInit() < 0) {
+--- a/src/video/x11/SDL_x11sym.h
++++ b/src/video/x11/SDL_x11sym.h
+@@ -119,1 +119,1 @@
+-SDL_X11_SYM(void,XSetWMHints,(Display* a,Window b,XWMHints* c),(a,b,c),)
++SDL_X11_SYM(int,XSetWMHints,(Display* a,Window b,XWMHints* c),(a,b,c),return)
+@@ -154,1 +154,1 @@
+-SDL_X11_SYM(void,XRefreshKeyboardMapping,(XMappingEvent *a),(a),)
++SDL_X11_SYM(int,XRefreshKeyboardMapping,(XMappingEvent *a),(a),return)

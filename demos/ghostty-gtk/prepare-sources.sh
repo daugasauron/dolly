@@ -11,7 +11,7 @@ fi
 if has_image libadwaita; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh libadwaita)" ghostty-gtk/libadwaita-1.10.0.tar.xz
 fi
-if has_image ghostty-gtk || has_image ghostty-desktop; then
+if has_image ghostty-gtk; then
   # Ghostty patched, with the packages its build fetches (prepare-ghostty.sh).
   node scripts/build-source-tar.mjs "${static_dir}/ghostty-gtk/ghostty.tar.gz" \
     "$(bash demos/ghostty-gtk/prepare-ghostty.sh)" /tmp/ghostty

@@ -274,6 +274,7 @@ await browserTest("amy tools", { image: toolCases.image, timeout: 900_000 }, ({ 
 const elsewhere = {
   git: "man-browser.mjs, pager-browser.mjs", "git-http": "network-browser.mjs, shell-browser.mjs", curl: "the amy session above and nena-browser.mjs, with the http@0 it needs",
   less: "pager-browser.mjs",
+  tzdata: "timezone-browser.mjs",
   "libdolly-audio": "audio-browser.mjs",
   "libdolly-gpu": "gpu-render-browser.mjs",
   "libdolly-microphone": "microphone-browser.mjs",

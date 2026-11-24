@@ -10,8 +10,8 @@ DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libun
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.9/dolly-seed-compiler-536cc7a84125e0c8ccd092ea18356bc6c9e1904e9e6b055e2fcb3040eb747b57.tar'
-DOLLY_SEED_COMPILER_SHA256=536cc7a84125e0c8ccd092ea18356bc6c9e1904e9e6b055e2fcb3040eb747b57
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.9/dolly-seed-compiler-a737d1333e63c11907f64d97bc81d852ad35c452fc5509035c750269de56486e.tar'
+DOLLY_SEED_COMPILER_SHA256=a737d1333e63c11907f64d97bc81d852ad35c452fc5509035c750269de56486e
 
 DOLLY_SBASE_COMMIT=c546c3a5724c81cee9a11d816a38ccdf17472129
 DOLLY_SBASE_URL='https://git.suckless.org/sbase'
@@ -68,6 +68,13 @@ DOLLY_LESS_SHA256=61300f603798ecf1d7786570789f0ff3f5a1acf075a6fb9f756837d166e37d
 DOLLY_TERMCAP_VERSION=1.3.1
 DOLLY_TERMCAP_URL='https://ftp.gnu.org/gnu/termcap/termcap-1.3.1.tar.gz'
 DOLLY_TERMCAP_SHA256=91a0e22e5387ca4467b5bcb18edf1c51b930262fd466d5fda396dd9d26719100
+
+# IANA's time zone database: the rules (tzdata) and their compiler, zic (tzcode).
+DOLLY_TZDB_VERSION=2026f
+DOLLY_TZDB_DATA_URL='https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz'
+DOLLY_TZDB_DATA_SHA256=01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d
+DOLLY_TZDB_CODE_URL='https://data.iana.org/time-zones/releases/tzcode2026f.tar.gz'
+DOLLY_TZDB_CODE_SHA256=5a18da01393679ef2559214dc687563f7f3d05691f6f58b7fbc0166f3e796cd6
 
 DOLLY_SAMURAI_VERSION=1.3
 DOLLY_SAMURAI_COMMIT=4288e71812493cb21b54ef23642a13214f44885f

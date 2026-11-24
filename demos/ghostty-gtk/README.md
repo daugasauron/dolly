@@ -11,7 +11,6 @@ with Zig and LLVM built in Dolly ([zig](../zig/README.md)).
 - `mesa`: Mesa's OpenGL through EGL's surfaceless platform, drawing with softpipe in the program, a library for programs the `cc` package builds (Ghostty, Godot); `gtk-build` installs it.
 - `libadwaita`: libadwaita, GNOME's widgets and styles for GTK 4, a static library for GTK programs the `gtk-build` toolchain builds.
 - `ghostty-gtk`: Ghostty's GTK application, a package; it needs an X server.
-- `ghostty-desktop`: Ghostty's desktop entry and icons from its release, which a desktop's menus show for `ghostty-gtk`'s program.
 
 Open `/x11-desktop/` and, in its xterm, `amy install ghostty-gtk`, then
 `ghostty &`: twm places Ghostty's window where the pointer clicks, drawn by
@@ -61,10 +60,24 @@ softpipe, with `$SHELL` in its terminal.
   with debug information unless they strip it: glslang's is stripped, as
   Ghostty strips its program, since clang 22 took over 8 GiB for its
   `SPIRV/doc.cpp` with it ([task](../../tasks/20261103-110119-ghostty-egl/TASK.md)).
-- The package carries what GTK's libraries read as they start and a static
-  link leaves out: GTK's settings schemas, compiled (the emoji chooser of a
-  text field aborts without its own), and a fontconfig configuration for
-  the fonts an image has in `/usr/share/fonts`.
+- The package installs `gtk-runtime` ([GTK](../gtk/README.md)), what GTK's
+  libraries read as they start and a static link leaves out, and carries its
+  desktop entry (upstream's template) and icons.
+- A frame is drawn as what differs from the frame before. The renderer
+  keeps the pixels of the frame it last exported and a hash of each of its
+  rows' cells; of a new frame it shades, and reads back from its target, only
+  the rows that frame does not show, and names them to GTK as the texture's
+  update region, so GTK paints and puts to the X server those rows and not
+  the window. Where most rows are rows that frame shows higher or lower, a
+  scroll, their pixels are moved in one copy and only the rows that came in
+  are shaded. A whole window went through the server's socket in pieces, each
+  a frame of its own: a key in a shell was 3.6 frames and is 1.3, whole on
+  the page after 32 ms where it took 64 (Chromium; 32 for 65 in Firefox). A line of output that
+  scrolls a maximized window cost the renderer's thread 150 ms in softpipe's
+  shader interpreter and costs 40 ([measured](#softpipe)).
+- A cursor that does not blink draws no frame at the renderer's cursor timer
+  (every 0.6 s upstream wakes the renderer whatever the mode; here each frame
+  goes through the page).
 - Made outside Dolly, as bootstrap exceptions: Mesa's parsers and scanners by
   the host's Bison and flex ([`prepare-mesa.sh`](prepare-mesa.sh)); Ghostty's
   Zig packages, fetched by the host's Zig

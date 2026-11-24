@@ -7,9 +7,11 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
 REQUIRES HOST pty@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST timezone@0
 
 # An X session on Dolly's display: the Xsdl server, twm managing the
 # windows, and three of X's own clients in theirs: a clock, eyes that follow
@@ -18,7 +20,7 @@ REQUIRES HOST nena@0
 INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/x11/Dollyfile-xorg-server bc13e0048f80f44d326662ab6dfee16e44d9745a32758dd9a3f11700763a9f09
+INSTALL /demos/x11/Dollyfile-xorg-server 43ca811ca7b50e743307a453d2f5f4e85faa94eaadc886ed12e1464983769493
 INSTALL /demos/x11/Dollyfile-twm 3e688335e83cbccc8832007a77d03fd47aa2f477ba08720175cba6f819a90311
 INSTALL /demos/x11/Dollyfile-xclock 928821790e0bffc43c75a9f070203c5fd02af447f132c0fab0dfb6776fa7e21e
 INSTALL /demos/x11/Dollyfile-xeyes 2343f8a4a2913f87c8aaba5f339068ba406f001a12f180d30009e4972317d95f
@@ -27,7 +29,8 @@ INSTALL /demos/x11/Dollyfile-xterm 76ea87cda2bfd2ccdfc8a9026df470fd540496c772baf
 # enables the host modules they need.
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
-INSTALL /demos/sdl2/Dollyfile-imgui-x11 4db6838e1ef8587dcbcca15ffc88318fc00dc6c11e87103c2ee61fbf1ce048d5
+INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
+INSTALL /demos/sdl2/Dollyfile-imgui-x11 38084bbb3c921116b1be3a927717b4ca54a55215c5b03c7d7e77396f31263e33
 
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in the terminal); its clients end with it, and
