@@ -34,10 +34,11 @@ REQUIRES TOOL ninja
 REQUIRES TOOL python3
 REQUIRES TOOL rm
 REQUIRES TOOL rustc
+REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 7e6bb05ff1b70173944de7cce0c934fef182bdb9d62e656a0be1227d0ee60411 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 839f53a739c038fd8acbeff309676777e32fd18fc58bca079ac34471703855b6 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -56,6 +57,13 @@ SLOP cp -R /tmp/ladybird/build/share/Lagom/. /usr/share/Lagom
 SLOP cp /tmp/ladybird/source/LICENSE /usr/share/licenses/ladybird/LICENSE
 SLOP cp -R /opt/ladybird/share/licenses/. /usr/share/licenses/ladybird
 SLOP mkdir -p /usr/share/licenses/ladybird/fmt && cp /usr/share/licenses/fmt/LICENSE /usr/share/licenses/ladybird/fmt/LICENSE
+# Its desktop entry and icons, upstream's, which IceWM's menu, amy-gui and the launcher read (a PNG
+# beside the SVG: IceWM here has no librsvg); the entry runs this package's command.
+SLOP mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps /usr/share/icons/hicolor/256x256/apps
+SLOP sed -e 's/^Exec=Ladybird --force-new-process %U$/Exec=ladybird %U/' -e 's/^Exec=Ladybird --new-window$/Exec=ladybird --new-window/' \
+  /tmp/ladybird/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.desktop > /usr/share/applications/org.ladybird.Ladybird.desktop
+SLOP cp /tmp/ladybird/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.svg /usr/share/icons/hicolor/scalable/apps/
+SLOP cp /tmp/ladybird/source/UI/Icons/ladybird.png /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
 SLOP mv /tmp/ladybird/build/UI/Gtk/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
@@ -68,14 +76,17 @@ EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom
 EXPORTS FOLDER ladybird-licenses /usr/share/licenses/ladybird
 FILE /usr/share/icu/78.2/icudt78l.dat
+FILE /usr/share/applications/org.ladybird.Ladybird.desktop
+FILE /usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg
+FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
 # GTK's settings schemas, which it reads as it starts a window, compiled as gtk-runtime compiles them.
 SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 FILE /usr/share/glib-2.0/schemas/gschemas.compiled
 # WebContent asks fontconfig for sans-serif, serif and monospace and wants each in weight 400
 # among the fonts it loads (LibWeb's FontPlugin stops without a monospace one); an image may have
 # none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's
-# aliases for the three, with the directory and cache the ghostty-gtk, amy-gui and icewm packages
-# name in theirs.
+# aliases for the three, in a file of conf.d. fonts.conf is gtk-runtime's, byte for byte, so that
+# either package may be installed last: a session without gtk-runtime has none.
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
@@ -84,15 +95,22 @@ COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
 COPY /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
+FILE /etc/fonts/conf.d/60-ladybird.conf
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias><family>sans-serif</family><prefer><family>Nimbus Sans</family></prefer></alias>
+      <alias><family>serif</family><prefer><family>Nimbus Roman</family></prefer></alias>
+      <alias><family>monospace</family><prefer><family>Nimbus Mono PS</family></prefer></alias>
+    </fontconfig>
 FILE /etc/fonts/fonts.conf
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
     <fontconfig>
       <dir>/usr/share/fonts</dir>
       <cachedir>/tmp/fontconfig</cachedir>
-      <alias><family>sans-serif</family><prefer><family>Nimbus Sans</family></prefer></alias>
-      <alias><family>serif</family><prefer><family>Nimbus Roman</family></prefer></alias>
-      <alias><family>monospace</family><prefer><family>Nimbus Mono PS</family></prefer></alias>
+      <include ignore_missing="yes">/etc/fonts/conf.d</include>
+      <match target="pattern"><edit name="family" mode="append_last"><string>Iosevka Term</string></edit></match>
     </fontconfig>
 SLOP mkdir -p /usr/share/man/cat1 && ladybird --help > /usr/share/man/cat1/ladybird.1
 FILE /usr/share/man/cat1/ladybird.1

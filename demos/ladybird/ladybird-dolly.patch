@@ -617,7 +617,39 @@
  {
 --- a/Services/RequestServer/Request.cpp
 +++ b/Services/RequestServer/Request.cpp
-@@ -791,6 +791,15 @@
+@@ -14,6 +14,7 @@
+ #include <LibHTTP/Cache/Utilities.h>
+ #include <LibHTTP/Status.h>
+ #include <LibTextCodec/Decoder.h>
++#include <LibURL/Parser.h>
+ #include <RequestServer/CURL.h>
+ #include <RequestServer/ConnectionFromClient.h>
+ #include <RequestServer/Request.h>
+@@ -537,6 +538,23 @@
+ 
+     m_curl_result_code = result_code;
+ 
++#if defined(__dolly__)
++    // The transfer has ended, and with it its URL is known (on_data_received): a redirect the broker
++    // followed is told as one, without the body; any other response goes to the client now.
++    if (m_type == RequestType::Fetch && result_code == CURLE_OK) {
++        transfer_headers_to_client_if_needed();
++        if (!m_redirect_followed_by_broker) {
++            if (auto result = write_queued_bytes_without_blocking(); result.is_error()) {
++                dbgln("Request::notify_fetch_complete: Failed to write the response to the client: {}", result.error());
++                transition_to_state(State::Complete);
++            }
++            return;
++        }
++    }
++    if (m_type == RequestType::Fetch)
++        MUST(m_response_buffer.discard(m_response_buffer.used_buffer_size()));
++#endif
++
+     if (m_response_buffer.is_eof())
+         transition_to_state(State::Complete);
+ }
+@@ -791,6 +809,15 @@
  
  void Request::handle_dns_lookup_state()
  {
@@ -633,7 +665,56 @@
      auto host = m_url.serialized_host().to_byte_string();
      auto const& dns_info = DNSInfo::the();
  
-@@ -985,6 +994,7 @@
+@@ -912,7 +939,13 @@
+     set_option(CURLOPT_ALTSVC, m_alt_svc_cache_path.characters());
+ 
+     set_option(CURLOPT_CUSTOMREQUEST, m_method.characters());
++#if defined(__dolly__)
++    // Dolly's HTTP broker fetches with the page's fetch(), which shows no redirect: it follows one
++    // itself where the page's policy allows, and transfer_headers_to_client_if_needed reports it.
++    set_option(CURLOPT_FOLLOWLOCATION, 1);
++#else
+     set_option(CURLOPT_FOLLOWLOCATION, 0);
++#endif
+     if constexpr (CURL_DEBUG) {
+         set_option(CURLOPT_VERBOSE, 1);
+     }
+@@ -936,7 +969,22 @@
+         set_option(CURLOPT_NOBODY, 1L);
+     }
+ 
++#if defined(__dolly__)
++    // The HTTP broker fetches with the page's fetch(), where a header beyond the CORS-safelisted ones
++    // makes a cross-origin GET a preflight, which many sites that send Access-Control-Allow-Origin on
++    // GET do not answer: a GET or HEAD carries only those (Accept, Accept-Language, Content-Language,
++    // Range), none of LibWeb's If-*, Cache-Control, Pragma or User-Agent; the browser's own HTTP cache,
++    // which the fetch goes through, revalidates.
++    auto const is_safe_method = m_method.is_one_of("GET"sv, "HEAD"sv);
++    auto const sent_by_dolly = [&](auto const& name) {
++        return !is_safe_method || name.is_one_of_ignoring_ascii_case("Accept"sv, "Accept-Language"sv, "Content-Language"sv, "Range"sv);
++    };
++#endif
+     for (auto const& header : *m_request_headers) {
++#if defined(__dolly__)
++        if (!sent_by_dolly(header.name))
++            continue;
++#endif
+         if (header.value.is_empty()) {
+             // curl will discard the header unless we pass the header name followed by a semicolon (i.e. we need to pass
+             // "Content-Type;" instead of "Content-Type: ").
+@@ -950,7 +998,11 @@
+         }
+     }
+ 
++#if defined(__dolly__)
++    if (is_revalidation_request && !is_safe_method) {
++#else
+     if (is_revalidation_request) {
++#endif
+         auto revalidation_attributes = HTTP::RevalidationAttributes::create(m_cache_entry_reader->response_headers());
+         VERIFY(revalidation_attributes.etag.has_value() || revalidation_attributes.last_modified.has_value());
+ 
+@@ -985,6 +1037,7 @@
          set_option(CURLOPT_XFERINFODATA, this);
      }
  
@@ -641,7 +722,7 @@
      VERIFY(m_dns_result);
      auto formatted_address = build_curl_resolve_list(*m_dns_result, m_url.serialized_host(), m_url.port_or_default());
  
-@@ -994,6 +1004,7 @@
+@@ -994,6 +1047,7 @@
      } else {
          VERIFY_NOT_REACHED();
      }
@@ -649,7 +730,52 @@
  
      mark_lifecycle_event(this, &WireStats::curl_added_at);
      auto result = curl_multi_add_handle(m_curl_multi_handle, m_curl_easy_handle);
-@@ -1372,6 +1383,11 @@
+@@ -1124,6 +1178,15 @@
+                 });
+     }
+ 
++#if defined(__dolly__)
++    // Dolly's libcurl gives the response's URL only once the transfer has ended, until
++    // fix/libcurl-effective-url lands: a fetch's headers and body wait for it (notify_fetch_complete).
++    if (request.m_type == RequestType::Fetch) {
++        if (request.m_response_buffer.write_some({ static_cast<u8 const*>(buffer), size * nmemb }).is_error())
++            return CURL_WRITEFUNC_ERROR;
++        return size * nmemb;
++    }
++#endif
+     request.transfer_headers_to_client_if_needed();
+ 
+     auto total_size = size * nmemb;
+@@ -1169,6 +1232,28 @@
+     if (!m_status_code.has_value())
+         m_status_code = acquire_status_code();
+ 
++#if defined(__dolly__)
++    // The broker followed a redirect when the response's URL is another: LibWeb is told of it as of a
++    // redirect to that URL (303, which a fetch follows with GET), so that its fetch keeps the URL list
++    // and a document its URL; the body goes unread, and the next fetch gets the target's.
++    char const* effective_url = nullptr;
++    if (m_curl_easy_handle && curl_easy_getinfo(m_curl_easy_handle, CURLINFO_EFFECTIVE_URL, &effective_url) == CURLE_OK && effective_url) {
++        if (auto target = URL::Parser::basic_parse(StringView { effective_url, strlen(effective_url) }); target.has_value() && !target->equals(m_url, URL::ExcludeFragment::Yes)) {
++            m_redirect_followed_by_broker = true;
++            auto headers = HTTP::HeaderList::create();
++            headers->append({ "Location"sv, target->to_byte_string() });
++            for (auto name : { "Access-Control-Allow-Origin"sv, "Access-Control-Allow-Credentials"sv }) {
++                if (auto value = m_response_headers->get(name); value.has_value())
++                    headers->append({ name, *value });
++            }
++            m_response_headers = move(headers);
++            m_status_code = 303;
++            m_reason_phrase = "See Other"_string;
++            m_cache_entry_writer.clear();
++        }
++    }
++#endif
++
+     if (m_cache_entry_writer.has_value()) {
+         if (m_cache_entry_writer->write_status_and_reason(*m_status_code, m_reason_phrase, m_request_headers, m_response_headers).is_error()) {
+             m_cache_status = CacheStatus::NotCached;
+@@ -1372,6 +1457,11 @@
      if (!m_curl_easy_handle)
          return {};
  
@@ -661,6 +787,19 @@
      auto get_timing_info = [&](auto option) {
          curl_off_t time_value = 0;
          auto result = curl_easy_getinfo(m_curl_easy_handle, option, &time_value);
+--- a/Services/RequestServer/Request.h
++++ b/Services/RequestServer/Request.h
+@@ -208,6 +208,10 @@
+ 
+     NonnullRefPtr<HTTP::HeaderList> m_response_headers;
+     bool m_sent_response_headers_to_client { false };
++#if defined(__dolly__)
++    // The HTTP broker followed a redirect (handle_start_fetch_state): reported as one, without the body.
++    bool m_redirect_followed_by_broker { false };
++#endif
+ 
+     AllocatingMemoryStream m_response_buffer;
+     RefPtr<Core::Notifier> m_client_writer_notifier;
 --- a/Services/RequestServer/WebSocketImplCurl.cpp
 +++ b/Services/RequestServer/WebSocketImplCurl.cpp
 @@ -176,6 +176,11 @@
@@ -698,3 +837,27 @@
  }
  
  bool WebSocketImplCurl::did_connect()
+--- a/UI/Gtk/Application.cpp
++++ b/UI/Gtk/Application.cpp
+@@ -27,6 +27,10 @@
+     if (!browser_options().headless_mode.has_value()) {
+         Core::EventLoopManager::install(*new EventLoopManagerGtk);
+         adw_init();
++#if defined(__dolly__)
++        // Dolly has no desktop to say light or dark (no settings portal): dark, unless one says light.
++        adw_style_manager_set_color_scheme(adw_style_manager_get_default(), ADW_COLOR_SCHEME_PREFER_DARK);
++#endif
+         m_adw_application = ADW_APPLICATION(adw_application_new("org.ladybird.Ladybird",
+             static_cast<GApplicationFlags>(G_APPLICATION_DEFAULT_FLAGS | G_APPLICATION_HANDLES_OPEN)));
+         GError* error = nullptr;
+--- a/UI/Gtk/Widgets/LadybirdLocationEntry.cpp
++++ b/UI/Gtk/Widgets/LadybirdLocationEntry.cpp
+@@ -252,6 +252,8 @@
+             g_source_remove(self->state->loading_pulse_source_id);
+             self->state->loading_pulse_source_id = 0;
+         }
++        // GTK hides the progress bar only when its fraction changes to 0, and pulsing leaves it at 0.
++        gtk_entry_set_progress_fraction(GTK_ENTRY(self), 1.0);
+         gtk_entry_set_progress_fraction(GTK_ENTRY(self), 0.0);
+     }
+ 

@@ -3,7 +3,8 @@
 // decodes its pictures, WebContent's lays the page out. --headless=text prints its text once it has
 // loaded; a script's objects survive a collection at every allocation; --headless=screenshot paints
 // the page into a PNG, which has its boxes and pictures in their colours. The page is the one NetSurf
-// draws (demos/gtk-apps), so the two can be set side by side.
+// draws (demos/gtk-apps), so the two can be set side by side. Installed after it, gtk-runtime changes
+// none of that.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -64,4 +65,8 @@ for (const browser of browsers) await demoTest("ladybird", { image: "default", t
     const low = name === "link" ? area * 0.8 : area;
     assert.ok(counts[name] >= low && counts[name] <= area, `${name}: ${counts[name]} pixels where the page has ${area}\n${await text()}`);
   }
+
+  // gtk-runtime installed after it, with its fontconfig file in place of the same one: the page still loads.
+  await run("amy install gtk-runtime > /tmp/amy-gtk-runtime 2>&1");
+  await run(`ladybird --headless=text ${url} 2>>/tmp/ladybird.err | grep -q 'NetSurf fetched this through libcurl'`);
 });
