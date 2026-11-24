@@ -1,3 +1,79 @@
+--- a/meson.options
++++ b/meson.options
+@@ -18,6 +18,11 @@
+        type: 'boolean',
+        value: false,
+        description : 'Enable the broadway (HTML5) gdk backend')
++
++option('dolly-backend',
++       type: 'boolean',
++       value: false,
++       description : 'Enable the Dolly gdk backend (display@0, input@0 and clipboard@0)')
+ 
+ option('win32-backend',
+        type: 'boolean',
+--- a/meson.build
++++ b/meson.build
+@@ -115,6 +115,7 @@
+ x11_enabled      = get_option('x11-backend')
+ wayland_enabled  = get_option('wayland-backend')
+ broadway_enabled = get_option('broadway-backend')
++dolly_enabled    = get_option('dolly-backend')
+ macos_enabled    = get_option('macos-backend')
+ win32_enabled    = get_option('win32-backend')
+ android_enabled  = get_option('android-backend')
+--- a/gdk/gdkconfig.h.meson
++++ b/gdk/gdkconfig.h.meson
+@@ -13,6 +13,7 @@
+ #mesondefine GDK_WINDOWING_X11
+ #mesondefine GDK_WINDOWING_ANDROID
+ #mesondefine GDK_WINDOWING_BROADWAY
++#mesondefine GDK_WINDOWING_DOLLY
+ #mesondefine GDK_WINDOWING_MACOS
+ #mesondefine GDK_WINDOWING_WAYLAND
+ #mesondefine GDK_WINDOWING_WIN32
+--- a/gdk/meson.build
++++ b/gdk/meson.build
+@@ -187,6 +187,7 @@
+ gdkconfig_cdata.set('GDK_WINDOWING_WAYLAND', wayland_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_WIN32', win32_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_BROADWAY', broadway_enabled)
++gdkconfig_cdata.set('GDK_WINDOWING_DOLLY', dolly_enabled)
+ gdkconfig_cdata.set('GDK_WINDOWING_MACOS', macos_enabled)
+ gdkconfig_cdata.set('GDK_RENDERING_CAIRO', true)
+ gdkconfig_cdata.set('GDK_RENDERING_GL', true)
+@@ -276,7 +277,7 @@
+ 
+ gdk_backends = []
+ gdk_backends_gen_headers = []  # non-public generated headers
+-foreach backend : ['android', 'broadway', 'wayland', 'win32', 'x11', 'macos']
++foreach backend : ['android', 'broadway', 'dolly', 'wayland', 'win32', 'x11', 'macos']
+   if get_variable('@0@_enabled'.format(backend))
+     subdir(backend)
+     gdk_deps += get_variable('gdk_@0@_deps'.format(backend))
+--- a/gdk/gdkdisplaymanager.c
++++ b/gdk/gdkdisplaymanager.c
+@@ -42,6 +42,10 @@
+ 
+ #ifdef GDK_WINDOWING_BROADWAY
+ #include "broadway/gdkprivate-broadway.h"
++#endif
++
++#ifdef GDK_WINDOWING_DOLLY
++#include "dolly/gdkprivate-dolly.h"
+ #endif
+ 
+ #ifdef GDK_WINDOWING_MACOS
+@@ -284,6 +288,9 @@
+ #ifdef GDK_WINDOWING_BROADWAY
+   { "broadway", _gdk_broadway_display_open },
+ #endif
++#ifdef GDK_WINDOWING_DOLLY
++  { "dolly",    _gdk_dolly_display_open },
++#endif
+   /* NULL-terminating this array so we can use commas above */
+   { NULL, NULL }
+ };
 --- a/gtk/meson.build
 +++ b/gtk/meson.build
 @@ -1072,7 +1072,7 @@

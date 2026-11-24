@@ -327,6 +327,25 @@ colour_activated (GSimpleAction *action, GVariant *parameter, gpointer data)
   say ("colour dialog shown");
 }
 
+/* Ladybird's F11 and its menu's item: the window fullscreen, or back. A user's F11 is the
+ * browser's own before the page's; the menu's item reaches the program. */
+static void
+fullscreen_activated (GSimpleAction *action, GVariant *parameter, gpointer data)
+{
+  Check *check = data;
+
+  if (gtk_window_is_fullscreen (check->window))
+    gtk_window_unfullscreen (check->window);
+  else
+    gtk_window_fullscreen (check->window);
+}
+
+static void
+fullscreened (GtkWindow *window, GParamSpec *pspec, gpointer data)
+{
+  say ("fullscreen %d", gtk_window_is_fullscreen (window));
+}
+
 static void
 quit_activated (GSimpleAction *action, GVariant *parameter, gpointer data)
 {
@@ -411,7 +430,7 @@ activate (GApplication *application, Check *check)
 {
   static const GActionEntry window_actions[] = {
     { "new-tab", new_tab_activated }, { "dialog", dialog_activated },
-    { "open", open_activated }, { "colour", colour_activated },
+    { "open", open_activated }, { "colour", colour_activated }, { "fullscreen", fullscreen_activated },
   };
   static const GActionEntry application_actions[] = { { "quit", quit_activated } };
   AdwToolbarView *toolbar = ADW_TOOLBAR_VIEW (adw_toolbar_view_new ());
@@ -433,8 +452,12 @@ activate (GApplication *application, Check *check)
   g_action_map_add_action_entries (G_ACTION_MAP (check->window), window_actions, G_N_ELEMENTS (window_actions), check);
   g_action_map_add_action_entries (G_ACTION_MAP (application), application_actions,
                                    G_N_ELEMENTS (application_actions), application);
+  /* Ladybird's keys for these. A browser takes Ctrl+T, F11 and (Firefox) Ctrl+Q before the
+   * page, so a user on the page reaches them by the menu. */
   gtk_application_set_accels_for_action (GTK_APPLICATION (application), "app.quit", (const char *[]) { "<Control>q", NULL });
   gtk_application_set_accels_for_action (GTK_APPLICATION (application), "win.new-tab", (const char *[]) { "<Control>t", NULL });
+  gtk_application_set_accels_for_action (GTK_APPLICATION (application), "win.fullscreen", (const char *[]) { "F11", NULL });
+  g_signal_connect (check->window, "notify::fullscreened", G_CALLBACK (fullscreened), NULL);
 
   gtk_widget_set_tooltip_text (back, "Back (Alt+Left)");
   adw_header_bar_pack_start (header, back);
@@ -446,6 +469,7 @@ activate (GApplication *application, Check *check)
   g_menu_append (model, "Show a Dialog", "win.dialog");
   g_menu_append (model, "Open a File", "win.open");
   g_menu_append (model, "Choose a Colour", "win.colour");
+  g_menu_append (model, "Fullscreen", "win.fullscreen");
   g_menu_append (model, "Quit", "app.quit");
   gtk_menu_button_set_icon_name (GTK_MENU_BUTTON (menu), "open-menu-symbolic");
   gtk_menu_button_set_menu_model (GTK_MENU_BUTTON (menu), G_MENU_MODEL (model));
