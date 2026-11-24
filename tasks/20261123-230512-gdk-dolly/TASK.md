@@ -82,6 +82,16 @@ the test's fill check along the page's edges (a dark glyph of the text is not th
 - **No `touch@0` yet**: a touch is a pointer on the page already (input@0's pointer records).
 - **A notch of the wheel is one GTK scroll step** (100 px in Chromium, 3 lines in Firefox), sent
   as a smooth event and as the steps made of it for widgets that take only those.
+- **Settings: standalone and X read the same files.** GTK reads its settings.ini files on either
+  backend; the dolly backend gives GTK no settings of its own (as no XSETTINGS daemon does on
+  Dolly's X server). The desktop image's own settings (`/home/dolly/.config/gtk-3.0/settings.ini`)
+  turn animations off; the default image and x11-desktop have none, so there GTK animates: an
+  overlay scrollbar's fade is about 60 frames over a second (measured below), each a whole frame.
+  With the desktop's settings.ini in the default image (`idle-probe.mjs SETTINGS=desktop`), the
+  same click showed and hid the scrollbar in one frame each: the standalone path follows the
+  setting. Decided, not yet built (see "Left"): gtk-runtime installs `/etc/gtk-3.0/settings.ini`
+  and `/etc/gtk-4.0/settings.ini` with `gtk-enable-animations=0`, so every GTK program has the
+  desktop's choice wherever it draws; a user's own settings.ini still overrides it.
 - **The development image stays out of git.** `Dollyfile-gdk-dev` (GTK 3's source with GDK built,
   and Mousepad's build tree) lets a page compile the backend's files and link Mousepad again in
   about 25 s, against some 25 minutes for the packages; it is 565 MB and nothing in the catalog
@@ -93,10 +103,10 @@ the test's fill check along the page's edges (a dark glyph of the text is not th
 
 - `display@0` takes a whole frame at every present (`WRITE_FRAME` must write every byte, in
   order). The backend composes only what changed, then hands over all of it: at 1600 by 900 that
-  is 5.8 MB copied into the client's buffer and again, in six packets, into the kernel's, for a
-  caret's blink as for a full redraw. The smallest contract that would serve: a present that
-  names the rectangle that differs from the frame before, with only its rows written (the kernel
-  copying the rest between its two buffers, or the page told to keep the old pixels outside it).
+  is 5,760,000 bytes copied into the client's buffer and again, in packets, into the kernel's,
+  and the page copies and paints all of it again, for a caret's blink as for a full redraw. The
+  X server presents through the same module, so the X desktop pays the same per frame. See
+  "Cost of a whole frame" below for the measurement and the contract change proposed.
 - `display@0` has no cursor of a program's own picture (GDK's `get_cursor_for_surface`): such a
   cursor is the page's arrow. mtPaint and Emacs draw their own.
 
@@ -131,12 +141,79 @@ not blinking). Load average 9 to 10 on 16 processors. First frame / settled, ms
   3 by 40 change, the `display@0` finding above, now with its rate: about 60 such copies a second
   while a scrollbar fades.
 
+## Cost of a whole frame (2026-11-24, 21:05-21:20; for the integrator's decision, no change made)
+
+Mousepad alone at 1600 by 900 (a 5,760,000-byte frame) on a long file, GTK's own settings (the
+caret blinks, animations on), the development image with timing compiled in (`dev.mjs`
+`PROFILE=1`, `steps-cost.mjs`, `cost-summary.py` in `build/gdk-evidence/`). Idle: ten seconds
+untouched. Active: thirty wheel notches, twenty-five keys, a menu opened five times and walked
+down. Per present, in the program: composing the damaged rectangles, and handing over (begin,
+the whole frame's copy in packets, present). Load average 5 to 7.
+
+| | presents | per second | damage, median | compose, median | hand over, median (max) |
+|---|---|---|---|---|---|
+| Chromium idle | 13 in 7.2 s | 1.8 | 51 px (the caret, 3 by 17) | 0.01 ms | 1.15 ms (1.60) |
+| Firefox idle | 13 in 7.2 s | 1.8 | 51 px | 0.00 ms | 0.98 ms (1.42) |
+| Chromium active | 335 in 14.8 s | 22.6 | 5,214 px (the scrollbar, 6 by 869) | 0.02 ms | 1.34 ms (4.17) |
+| Firefox active | 359 in 15.5 s | 23.2 | 5,214 px | 0.02 ms | 1.00 ms (3.70) |
+
+The page's side of each present, measured apart with the same operations
+(`build/gdk-evidence/paint-bench.mjs`: `host/display/display.mjs`'s copy out of memory, its loop
+setting each pixel's alpha, `putImageData`, in a Worker on an OffscreenCanvas, 1600 by 900):
+0.70 ms in Chromium (copy 0.20, alpha 0.40, putImageData 0.20), 1.0 ms in Firefox (its timer's
+1 ms grain). So a present of a 51-pixel caret costs about 1.2 ms in the program and 0.7 to 1 ms
+on the page, where composing it took 0.01 ms: some hundred times the work. By the code (not
+measured one by one), the whole frame is copied about four times on its way into the kernel's
+buffer (the backend's frame into the client's buffer, into each packet, across the process's
+boundary, into the buffer: `host/display/client.c`, `kernel.c`) and twice on the page, some
+30 MB a present. Active, the same 2 ms or so for each of 23 presents a second, some 46 ms of each
+second. At 2560 by 1440 the frame is 2.6 times larger.
+
+**Smallest contract that would serve:** a present that names the rectangles that changed since
+the frame before (one bounding rectangle would do for most: a caret, a scrollbar, a menu's
+item). `WRITE_FRAME` would carry only those rows' spans; the kernel, keeping its two buffers,
+would copy the rest from the buffer shown into the one being written (or the module keeps one
+buffer and a dirty rectangle); the page would copy and paint only the rectangle
+(`putImageData`'s dirty-rectangle arguments). Old programs keep working: a present that names no
+rectangle is the whole frame. What this backend has today for it: `display->damage`, the region it
+composed, at every present.
+
+Every present follows a GTK paint: none in the idle runs came from anything else, and at most
+one of the active ones (a window mapped or focused).
+
+What the backend can do without a new contract, measured in the development image and not yet
+committed (see "Left"): not hand over a paint that leaves every pixel as it was (a caret drawn
+where it was, a scrollbar at the same step); composing then says whether any pixel changed, and
+a frame is handed over anyway while the page may show something else (the first, after another
+program had the page, after a resize). The same runs with it: 66 of 369 presents active in
+Chromium and 59 of 361 in Firefox were such (18%), and 1 of 13 idle in each; Mousepad started,
+scrolled, typed, opened menus, saved and quit in all four.
+
 ## Left
 
-- The packages of the other GTK 3 programs (PCManFM, Evince, galculator, GPicView, NetSurf, Geany,
-  Emacs GTK, mtPaint) and the images that install gtk-runtime (desktop, donna, ghostty-gtk) are
-  pinned to the new gtk3 and not rebuilt in this tree; a round builds them. Their recipes name
-  `display@0`, `input@0` and `clipboard@0` now, as their executables will.
-- More runs of the measurement on a quiet machine (one run each here, load 9 to 10), and the
-  other applications measured alone once their packages are built.
-- The other desktop applications standalone, each with a smoke test; then GTK 4.
+As of the overnight checkpoint (2026-11-24, 21:25), in order:
+
+1. **Two changes measured but not yet in a package test**, set aside in `build/gdk-evidence/`
+   because the build that would test them was stopped for the checkpoint:
+   `wip-skip-unchanged.patch` (the backend: an unchanged frame is not handed over; and the gtk
+   README's line for gtk-runtime) and `wip-Dollyfile-gtk-runtime` (the recipe with
+   `/etc/gtk-3.0/settings.ini` and `/etc/gtk-4.0/settings.ini`, `gtk-enable-animations=0`; its pins
+   are stale, `npm run image` repins). Apply both, build gtk3, gtk-runtime and Mousepad, pass
+   `gtk-standalone-browser.mjs` in both browsers, check with `idle-probe.mjs` (no settings) that a
+   click shows the scrollbar in one frame, commit.
+2. **The other GTK 3 programs alone**, each with a smoke test. Their packages (PCManFM, Evince,
+   galculator, GPicView, NetSurf, Geany, mtPaint, and Emacs GTK) and the images that install
+   gtk-runtime (desktop, donna, ghostty-gtk) are pinned to the new gtk3 and not rebuilt in this
+   tree; a round builds them. Their recipes name `display@0`, `input@0` and `clipboard@0`, as
+   their executables will. `build/gdk-evidence/explore-apps.mjs` starts each alone and takes
+   screenshots at its start, after F10 and after a right click, to choose each one's smoke test.
+   Then their man pages, which say "for an X server", say both, as Mousepad's does.
+3. **Emacs GTK cannot be alone as it is built**: its configure has `--with-x
+   --with-x-toolkit=gtk3` (`demos/gtk-apps/prepare-emacs-gtk.sh`), so it draws with Xlib on an X
+   display and GDK's backend is not used. Alone would need Emacs's pure GTK build (`--with-pgtk`),
+   a different configuration, which upstream supports on GDK's backends and does not recommend on X.
+4. More runs of the latency measurement on a quiet machine (one run each here, load 9 to 10).
+5. GTK 4: a backend for GDK 4 (Broadway's is 8,162 lines; GDK 4's surfaces, draw contexts and
+   toplevel/popup interfaces differ from GDK 3's). Its sources are extracted for reading in
+   `build/gdk-evidence/gtk4-src/`.
+6. The display@0 contract change above: the integrator's and owner's decision.
