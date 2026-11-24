@@ -1,6 +1,6 @@
 # Overnight checkpoint 2026-11-24: round 019d on integrate/0.1.9, and the three agents running until 07:00
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: checkpoint,0.1.9
 
@@ -79,3 +79,13 @@ browsers (`port/chromium` `d22464cef`). GTK 4's `dolly` backend is done (`featur
 Round 019d passes (`scripts/round.sh verdict` in `work/integrate-018`); main merges it; the tasks
 the table names are closed with the round as evidence or their State says what is left; the
 three agents have reported from clean committed points at 07:00.
+
+## Closed (2026-11-25, 07:05)
+
+Round 019d passed on `9f9653aec` and main merged it (`f905fd570`, tag `checkpoint-2026-11-25`). The tasks its table names are closed with the round, or their State says what is left (statx-automount, sigaction-nocldstop: the `gtk3` wrapper; donna-timezone; dh-41 paused). The agents reported from clean committed points:
+- Ladybird, `port/ladybird` `d981e4157`, at 06:32.
+- GTK 4, `feature/gdk4-dolly` `95f3c2ff0`, at 02:30.
+- Blink, `port/chromium-blink` `260ff9053`, paused at 22:50.
+- Chromium, `port/chromium` `fe34ac6a2`, at 07:00.
+
+Left running: the unit `dolly-chromium-platform` (the platform stage's error census, nice 10; `touch work/chromium/build/chromium-evidence/repl-platform/stop` ends it). The 9 GB slot's queue: the chromium-ui image with `d22464cef`, then Crubit.
