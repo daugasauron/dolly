@@ -123,11 +123,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   assert.deepEqual(cursors, { wallpaper: "default", taskbar: "default", terminal: "text", list: "default", field: "text" });
   await page.screenshot({ path: `${evidence}${browser}-packages.png` });
   // Its filter leaves the packages that bring a program with a window of its
-  // own (amy applications names them): a search for "lib" finds libraries, and
+  // own (amy applications names them): a search for "libdolly" finds libraries alone (an application may name its libraries), and
   // none of them with the filter on.
   await click(page, search);
   await delay(1000);
-  await type(page, "lib");
+  await type(page, "libdolly");
   const named = async () => await near(page, first, text, 60) + await near(page, first, accent, 30);
   await until(async () => await named() > 20, 60, () => "the search for lib found no package");
   await click(page, x11Filter);
