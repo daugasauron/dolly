@@ -135,6 +135,29 @@ sequence; median of nine where it says least): a key in the address bar 27 ms (l
 typed to the page's first frame 3 ms, whole at 186 ms; a link's click to a long page 385 ms; a wheel's
 notch 64 ms down (least 41) and 80 ms up (least 64), whole in one or two frames; ten notches in a
 second, 12 frames. Beside them on the desktop (x11-rice's table): a key in Ghostty 32-44 ms, in
-Mousepad 14-18 ms. **Found:** after every page load the window keeps drawing, 2.6 to 4.2 frames a
-second for the whole 20 s the script waits, where an idle window draws none. Being located.
+Mousepad 14-18 ms. In that run the window kept drawing after each page load, 2.6 to 4.2 frames a
+second for the whole 20 s the script waits. Not seen again: after a typed load of the fixture page,
+or of danluu.com, ten waits of 3 s each from 6 s on saw no frame at all
+(`build/ladybird-desktop-evidence/bin/explore-anim.mjs`). To look for in the final measurement.
+
+## The desktop (`desktop` image), as it stands
+
+- Merged `fix/desktop-terminals` (`42f4fceab`, main's desktop) into this branch (`607f3fd0c`): the
+  recipes both sides repinned take main's text, then all are repinned; the runtime's image inputs
+  are unchanged (`55126e0d`).
+- The recipe: `INSTALL` of the ladybird package and `http@0`; `Ctrl+Alt+b` in `~/.icewm/keys`; the
+  taskbar's `browser` after `terminal`; the menu's `Browser` second; `~/Desktop/browser.desktop`
+  (named Browser, as the other launchers name what they are: it sorts first); the home page in
+  `~/.config/Ladybird/Settings.json`; the window at `1180x820+400+50` (`winoptions`), so the test
+  knows where it is; the terminal's greeting names the key. README: the key table's rows for
+  Ladybird and its own keys, the menu's items, the renderer.
+- The test (`desktop-browser.mjs`), after the second Ghostty: Ctrl+Alt+B to the home page, a typed
+  address and a link of the test's server, Alt+Left, Ctrl+=, Ctrl+0, Alt+Right and Ctrl+L, then
+  Ctrl+W, and the taskbar's button, the desktop's icon and the menu's item each start it again; the
+  shell reads that IceWM's Applications list has Ladybird's entry and that none runs at the end.
+  The page's own HTTP policy now (it was no rule): Ladybird needs slopshare.dev and its redirect.
+- Built in a normal slot (the staging step left out: every staged source was already at its pin,
+  the two main changed copied from `integrate-018`): gtk3, gtk-runtime, poppler, evince, mousepad,
+  pcmanfm, icewm and the rest; amy-gui and tzdata hard-linked from `integrate-018`. ghostty-gtk
+  waits for the bigbuild slot, then the desktop.
 
