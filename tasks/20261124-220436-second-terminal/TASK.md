@@ -1,6 +1,6 @@
 # Desktop: a second Ghostty's shell fails with /bin/slop: Resource busy
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: bug,desktop,owner,0.1.9
 
@@ -19,3 +19,7 @@ pty's holders (`kernel/pty.c`), so it is unchanged. Branch `fix/desktop-terminal
 
 The desktop test opens a second Ghostty beside the first and its own shell runs a command, in
 Chromium and Firefox.
+
+## Closed (2026-11-25)
+
+`42f4fceab` on `fix/desktop-terminals`, merged into main: `welcome.slop` ends with `exec /bin/slop`. `demos/desktop/test/desktop-browser.mjs` opens a second Ghostty beside the first, whose own shell (without the first's variable) colours cells; it passed in Chromium and Firefox (90 s each) on the round's catalog with the desktop image rebuilt (`work/integrate-018`).
