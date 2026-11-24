@@ -12,8 +12,8 @@ REQUIRES HOST upload@0
 # /local installs and switches models, and Pi's /model chooses among them. It
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
 FROM /Dollyfile-system-build 50b5f7aa9f8939c0d1817ea6c7e681fa9e84ca3dd4e8ff8833c24144f0bbeb4e
-INSTALL /demos/pi/Dollyfile-pi-dolly b0824f65cbafbb12e7960e06902587a02e803629c3feece1b4c661563d38b327
-INSTALL /demos/local-llm/Dollyfile-llama 4d43424dccb9d17bc45c6c41b7368971133d524a8feea3701619b387f1f1062e
+INSTALL /demos/pi/Dollyfile-pi-dolly bdf5891607ea485c2f4c4f84740c6372d4d11a164bd223f7cf795738cbf0915b
+INSTALL /demos/local-llm/Dollyfile-llama 0cdc2fa4405fb10a8017275ebd51b18d85d91742eea5e3af83f2f69c33421b00
 
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama

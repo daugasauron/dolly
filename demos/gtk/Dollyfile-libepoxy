@@ -9,13 +9,13 @@ REQUIRES HOST threads@0
 # for programs the cc package builds: GL, with EGL and GLX dispatch. It finds
 # the GL functions when it is called. Its pkg-config file requires x11 and
 # egl, so it brings the x11-libs and mesa packages.
-FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
-INSTALL /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
-INSTALL /demos/ghostty-gtk/Dollyfile-mesa 1a9ba105f473c66d77288fde1b269671f0612308037ce0a6a2685877902e2a05
-USE /demos/tools/Dollyfile-meson 4a31fd11d805d481327653cd800d1606d6960c2bce89f1fba9b19a68a7b4ee6d
+FROM /demos/tools/Dollyfile-tools-build 8afee1f15617312f6388b12c93efb689c1bb149dc81444b9f900665d81909228
+INSTALL /demos/x11/Dollyfile-x11-libs 9e4043e5e584aa6e8aa0fdca0a1a23d884dea6bbff298e77f2374157b7f3788e
+INSTALL /demos/ghostty-gtk/Dollyfile-mesa eac3448d3eaf265b02d3cf1cb53b0b48121d50332a26904e1b82a209898c0567
+USE /demos/tools/Dollyfile-meson d4c1705d2ce406c4706442cb6c2cba8d69d9b884c0043bcbc2cfe72f948d4973
 USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-USE /demos/tools/Dollyfile-xz c8daeab519e424f14be5a4ff7fffae1efb8891b6659f19aba9972362084875a2
-USE /demos/tools/Dollyfile-tar 1c0c54df745eb60b5e60fb263169f01f09a92159fb7b3d5b715edd113fb7bb3d
+USE /demos/tools/Dollyfile-xz a1cc2e638a9c3816d0ccc2e8c9fd4a4bb917e5d642d89eac29d1e840fde154dd
+USE /demos/tools/Dollyfile-tar f30af4e51a97fdf54e5683858002486faa3079bbcf6987335e742bb5766ff32d
 REQUIRES HEADER egl
 REQUIRES TOOL   cp
 REQUIRES TOOL   meson

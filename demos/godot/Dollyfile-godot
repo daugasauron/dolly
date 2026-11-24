@@ -20,16 +20,16 @@ REQUIRES HOST clipboard@0
 # and softpipe, the mesa package's, linked in) where it does not, with its
 # sound on audio@0. It plays on the page or runs a project with --headless.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-USE /demos/ghostty-gtk/Dollyfile-mesa 1a9ba105f473c66d77288fde1b269671f0612308037ce0a6a2685877902e2a05
-USE /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
-USE /demos/tools/Dollyfile-scons 71ac156cfb2be1ba6f6ef672621b389388777577f1b99f088bcc3d6f90c9812c
+USE /demos/ghostty-gtk/Dollyfile-mesa eac3448d3eaf265b02d3cf1cb53b0b48121d50332a26904e1b82a209898c0567
+USE /demos/x11/Dollyfile-x11-libs 9e4043e5e584aa6e8aa0fdca0a1a23d884dea6bbff298e77f2374157b7f3788e
+USE /demos/tools/Dollyfile-scons bc4447848e08cb951aa135614870b27f70bb9d2ea449bebd8536b4ccfaf20158
 USE /Dollyfile-mandoc 21ecfabc171de259a4756e195e8238df7ce370d8d44535c167fbb5839075c192
 USE /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
 USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
-USE /demos/godot/Dollyfile-spirv-wgsl e6c92fd17d642b7eb7514a10c8312b5ee0ae790955965fcf6424cbdae0797b37
+USE /demos/godot/Dollyfile-spirv-wgsl 5c6d4a74b4ad0782fb02042fc651ef8784f0934d7b6f81eea5f3051e79b27972
 USE /Dollyfile-libdolly-audio 2188e75be8ff8d8849eae2c4a41d92719db6c0fca0d84d0d61c32e9efe891baa
 USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
-USE /demos/x11/Dollyfile-x11-window b6d5e20cb03c303e4803600ae31fb0fbd2db5a3c7243256d31fb36e60f7c5ae3
+USE /demos/x11/Dollyfile-x11-window e0b936072ae57f92f3b8874adddb950712c13eda9aabcaefda85268de2ac111d
 USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 USE /Dollyfile-libdolly-touch e2bfc6ccddc7b6a1c0a822a697fd652a53987642f24ba52dc4081d7d590d47d4
