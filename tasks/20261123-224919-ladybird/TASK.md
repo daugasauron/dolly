@@ -116,6 +116,39 @@ What it took, each the smallest form found:
 - LibURL is an empty target: LibCore names it, `js` links nothing of it (the link says so); the
   browser's build adds it with libpsl.
 
+## Milestone 2, as it goes (night of 24 to 25 November, full priority)
+
+**Decided: the helpers are threads of the browser's process on Dolly**, the second contract
+above done inside Ladybird (no kernel change, nothing of the seed): a Dolly path in
+`LibWebView/Process.cpp` starts each helper (WebContent, RequestServer, ImageDecoder, WebWorker,
+Compositor) at its program's entry, linked into the browser under its own name
+(`ladybird_main` renamed per service by Dolly's CMakeLists), on a thread of its own; it takes over
+its socket as a process would (`SOCKET_TAKEOVER`, per thread in `SystemServerTakeover.cpp`).
+Descriptors go between the threads as numbers, a duplicate each, in a message's last words
+(`LibIPC/TransportSocket.cpp`); an anonymous buffer is an unlinked file in `/tmp` (no
+`memfd_create` or `shm_open`), and every mapping of one file in the process is its first,
+counted (`LibCore/AnonymousBuffer.cpp`), since Dolly's `MAP_SHARED` is the mapper's own copy.
+RequestServer: Dolly's libcurl takes no socket or timer callbacks (the broker has no socket),
+so `curl_multi_perform` runs every 2 ms; and the broker resolves names, so the DNS state goes
+straight on (`Request.cpp`). All in `ladybird-dolly.patch`, under `__dolly__`. Written, compiling
+next.
+
+Built in a session (`rust-build` with cmake, gn, meson, the codec packages; Chrome):
+- **Skia m144** (vcpkg's port's commit), by its own GN for `target_os="dolly"`
+  (`skia-dolly.patch`: `is_dolly`, its stdio debug port, no `-fstrict-aliasing`, which Dolly's
+  driver does not take and Clang does by default; and vcpkg's two patches Ladybird's builds take:
+  SkPath's editing methods, pathops in the library), without its GPU backends, PDF, codecs or
+  Wuffs (Ladybird decodes images itself): 791 units, about 20 minutes at four jobs; 10.9 MB.
+- **OpenSSL 3.5.3**'s libcrypto (6.7 MB) and libssl (1.4 MB) by the Makefile its `Configure`
+  wrote at staging, with every source it generates by Perl made there too (`buildinf.h` with the
+  time 0), Dolly's `make` told not to remake the Makefile (`-o configdata.pm`), its shell Slop.
+- libpsl, libwebp, libpng 1.6.50 with the APNG patch, lcms2 2.17, SDL3 (joystick and gamepad,
+  `CMAKE_DISABLE_PRECOMPILE_HEADERS`: CMake's precompiled headers add an option the driver does
+  not take), HarfBuzz; dav1d after `c_std=gnu99` (its `clock_gettime` check is strict C99 where
+  musl then hides it). woff2 (`CANONICAL_PREFIXES`, `-lbrotlicommon` for its tools), highway
+  (`highway-dolly.patch`: Clang's option block left out, the driver takes none of it) and libavif
+  (its bundled libyuv kept) rebuilding.
+
 ## Milestone 2, what stands before it (read, not yet built)
 
 - **No `headless-browser` at the pin**: headless is a mode of the browser itself,
