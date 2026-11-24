@@ -1016,7 +1016,7 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mshell\033[0m     Slop\n'
     printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
     printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter terminal, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
-    /bin/foreground -i /bin/slop
+    exec /bin/slop
 
 # The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
 # icons of ~/Desktop and the box a drag selects them with; a right press is

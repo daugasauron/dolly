@@ -1,6 +1,7 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, the pointer is the page's cursor in the shape X asks for, each key
-// of the README's table does what it says, Ctrl+Alt+Enter opens Ghostty, whose shell takes the page's keys, and
+// of the README's table does what it says, Ctrl+Alt+Enter opens Ghostty, whose shell takes the page's keys, and a
+// second Ghostty beside it with a shell of its own, and
 // Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
@@ -200,6 +201,16 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.keyboard.press("Control+Insert");
   await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "copied"), 20,
     async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after Ctrl+Insert in Ghostty`);
+
+  // A second Ctrl+Alt+Enter: another Ghostty, whose own shell (it lacks the first's variable) colours cells.
+  await shell("FIRST=1");
+  const screen = [0, 0, width, height], lettered = await near(page, screen, text, 30);
+  await page.keyboard.press("Control+Alt+Enter");
+  await until(async () => await near(page, screen, text, 30) > lettered + 50, 240, () => "no second Ghostty window");
+  const second = colour();
+  await type(page, `clear; test -z "$FIRST" && ${colouring(second)}\n`);
+  await until(async () => await near(page, screen, second) > 200, 120, () => "the second Ghostty's shell did not colour its cells");
+  await type(page, "exit\n");
 
   // Ctrl+Alt+P: amy-gui lists the packages, their names in the text's colour.
   await page.keyboard.press("Control+Alt+p");
