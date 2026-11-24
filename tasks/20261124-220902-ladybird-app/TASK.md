@@ -76,7 +76,10 @@ https://danluu.com/` in xterm. twm asks where to place the window 5.8 s after th
 page is drawn by the next screenshot (`build/ladybird-desktop-evidence/explore/x11-chromium-02.png`):
 the dated list in Nimbus Roman, links blue and underlined. twm frames the window above GTK's own
 header bar (client-side decoration). Ladybird's log: `Not using GL: libEGL not available`,
-`Using renderer 'GskCairoRenderer' for surface 'GdkX11Toplevel'`.
+`Using renderer 'GskCairoRenderer' for surface 'GdkX11Toplevel'`. The same in Firefox with
+`https://lite.cnn.com/` (twm asks after 5.7 s): its story list drawn, its favicon in the bar; the
+site's four web fonts fail ("Unable to connect"), which is the site's own: they answer 404 without
+`Access-Control-Allow-Origin`, so a CORS fetch of them fails anywhere.
 
 **GSK's renderer on X: cairo, by numbers.** GTK has no GL there to choose: libepoxy opens libEGL
 or libGL at run time, and a static Dolly program has neither to open; Mesa here is EGL on the
@@ -93,6 +96,15 @@ a default session with cc and mesa, Chromium):
 Softpipe shades every pixel in its interpreter, about 70 ns a pixel for a texture fetch. One frame of
 GL would cost a whole frame interval several times over, where cairo's path costs under a
 millisecond. So GSK stays on cairo, which GTK chooses by itself; nothing is set.
+
+**Keys, with real key events** (`build/ladybird-desktop-evidence/bin/keyprobe.mjs` and `keyprobe2.mjs`:
+headed Chrome and Firefox on Xvfb `:159`, XTEST key events through ctypes, `sendkey.py`, a page whose
+first `keydown` listener records and, as Dolly's page does, takes each key): Ctrl+Alt+B reaches the
+page in both, as Ctrl+Alt+P and Ctrl+Alt+L do, and Ctrl+T does not. So the desktop's key for Ladybird
+is Ctrl+Alt+B, by the README table's rule. Ladybird's own keys reach a page that takes them in both
+browsers, and the browser then does nothing of its own: Ctrl+L, Ctrl+R, F5, Alt+Left, Alt+Right,
+Ctrl+F, Ctrl+=, Ctrl+- and Ctrl+0 (no reload, no navigation, the page keeps the focus, zoom 1). Its
+Ctrl+T, Ctrl+W, Ctrl+N and Ctrl+Q are the browser's, as the desktop README says of every application.
 
 **First latency trial, on the page** (`demos/ladybird/test/ladybird-latency.mjs`, ladybird-browser with
 the package of `d981e4157`, headless Chromium, 1280x800; desktop-latency's clock, the page's frame
