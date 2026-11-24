@@ -24,7 +24,7 @@ the script would find here, in the comments beside its flags.
 - `yacc`: Berkeley Yacc, as `yacc` and `byacc`.
 - `flex`: flex 2.5.4 as Thomas Dickey maintains it (reflex), which starts no m4, also as `lex`, with libfl and the `yacc` package.
 - `wabt`: the WebAssembly Binary Toolkit: `wat2wasm`, `wasm2wat`, `wasm-objdump`, `wasm-strip` and `wasm-validate`.
-- `binaryen`: Binaryen's `wasm-opt`, for its function-pointer cast emulation (`--fpcast-emu`).
+- `binaryen`: Binaryen's `wasm-opt`, for its function-pointer cast emulation (`--fpcast-emu`) and its spilled pointers (`--spill-pointers`, below).
 - `meson`: Meson, with the `python`, `cc` and `ninja` packages it runs on.
 - `scons`: SCons, with the `python` package it runs on; it builds Godot (`demos/godot`).
 - `pkgconf`: pkgconf, also as `pkg-config`, which reads the `.pc` files libraries install.
@@ -62,6 +62,17 @@ formatter, so a package formats its upstream page when it is built:
 the overstrikes out. A package with a page is built `FROM tools-build` and
 keeps none of it, so mandoc is no row of the package and nothing installs it
 for a page.
+
+A program whose collector scans its own stack for pointers (Ladybird's LibGC, Blink's Oilpan)
+misses those a WebAssembly function holds in locals, which are not in memory. Its recipe `USE`s
+`binaryen` and passes the linked program through `wasm-opt --spill-pointers -O2 PROGRAM -o
+PROGRAM`: before each call the pass stores the pointer-sized locals live across it on the shadow
+stack, which the scan reads, and `-O2` takes back the size. Upstream wrote the pass's stack
+arithmetic for wasm32 only; [`binaryen-spill-wasm64.patch`](binaryen-spill-wasm64.patch) writes
+it at the memory's address type. Measured on Ladybird's `js` (`demos/ladybird`): with a collection
+at every allocation it runs Octane right, where without the pass it frees a live object at the
+first collection; it stays 12.6 MB and runs some 10% slower. A value LLVM keeps on the operand
+stack across a later call is spilled only after `--flatten`.
 
 What the platform decides ([process model](../../docs/process-model.md)):
 

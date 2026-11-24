@@ -2,11 +2,15 @@ DOLLY 8
 PACKAGE binaryen
 REQUIRES HOST runtime@0
 
-# Binaryen's wasm-opt from upstream's release, unchanged, configured by its
-# own CMake. Dolly uses one pass of it, --fpcast-emu: every indirect call of
-# the program goes through one signature, so a call through a pointer cast to
-# a function type of other parameters works (GObject programs make them). It
-# runs on one thread, as BINARYEN_CORES says: the package is not threaded.
+# Binaryen's wasm-opt from upstream's release, configured by its own CMake.
+# Dolly uses two passes of it. --fpcast-emu: every indirect call of the program
+# goes through one signature, so a call through a pointer cast to a function
+# type of other parameters works (GObject programs make them). --spill-pointers:
+# the pointers a function holds in locals across a call are stored on its
+# stack, which a conservative collector scans (Ladybird's LibGC); upstream
+# wrote its stack arithmetic for wasm32 only, and binaryen-spill-wasm64.patch
+# writes it at the memory's address type. It runs on one thread, as
+# BINARYEN_CORES says: the package is not threaded.
 FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
 
 REQUIRES HEADER libc
@@ -22,10 +26,13 @@ REQUIRES TOOL   gzip
 REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   mv
+REQUIRES TOOL   patch
 REQUIRES TOOL   tar
 
 SOURCE /dist/static/tools/binaryen-version_133.tar.gz 2f3e3d9edc56751499571da073a8a81943ca3fcbc08a945d2c619a7a1d4eb88b /tmp/binaryen.tar.gz
 SLOP gzip -dc /tmp/binaryen.tar.gz | tar -xf - -C /tmp && mv /tmp/binaryen-version_133 /tmp/binaryen
+SOURCE /dist/static/tools/binaryen-spill-wasm64.patch 41201cbd453063fb7780bc4bcf05284d463629e21f69b695b4adc968cefaf8bb /tmp/binaryen-spill-wasm64.patch
+SLOP patch -p1 -d /tmp/binaryen -i /tmp/binaryen-spill-wasm64.patch
 SLOP cmake -S /tmp/binaryen -B /tmp/binaryen/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTS=OFF -DBUILD_SHARED_LIBS=OFF -DENABLE_WERROR=OFF -DBYN_ENABLE_LTO=OFF \
@@ -47,14 +54,29 @@ FILE /tmp/binaryen/cast.c
 SLOP cc -O0 /tmp/binaryen/cast.c -o /tmp/binaryen/cast && ! /tmp/binaryen/cast 2> /dev/null
 SLOP wasm-opt --fpcast-emu /tmp/binaryen/cast -o /tmp/binaryen/emulated && /tmp/binaryen/emulated | grep -qx CAST-EMULATED
 
+# A wasm64 program passed through --spill-pointers runs, its pointers spilled.
+FILE /tmp/binaryen/spill.c
+    #include <stdio.h>
+    #include <stdlib.h>
+    __attribute__((noinline)) static char *keep(char *p) { return p; }
+    int main(void) {
+      char *kept = keep(malloc(16));
+      kept[0] = 1;
+      return keep(kept)[0] == 1 && puts("SPILLED") >= 0 ? 0 : 1;
+    }
+SLOP cc -O2 /tmp/binaryen/spill.c -o /tmp/binaryen/spill
+SLOP wasm-opt --spill-pointers /tmp/binaryen/spill -o /tmp/binaryen/spilled && /tmp/binaryen/spilled | grep -qx SPILLED
+
 EXPORTS TOOL wasm-opt
 FILE /usr/share/licenses/binaryen/LICENSE
 FILE /usr/share/licenses/binaryen/FP16-LICENSE
 FILE /usr/share/man/cat1/wasm-opt.1
     wasm-opt: Binaryen's optimizer of WebAssembly modules, built inside Dolly
-    from upstream's release. Dolly's programs are such modules.
+    from upstream's release (--spill-pointers patched for wasm64). Dolly's
+    programs are such modules.
     
       wasm-opt --fpcast-emu IN -o OUT   calls through casts to other types work
+      wasm-opt --spill-pointers IN -o OUT  pointers in locals are on the stack at calls
       wasm-opt -O2 IN -o OUT            optimizes
       wasm-opt --help                   every pass and option
     
