@@ -22,15 +22,29 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Super+Enter, Ctrl+Alt+T, the taskbar's `terminal` | Ghostty |
+| Ctrl+Alt+Enter, the taskbar's `terminal` | Ghostty |
 | the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
-| Super+D | the launcher: type a part of an application's name, Enter starts it |
-| Super+P, the taskbar's `packages` | amy-gui |
-| Super, Super+Space, a press on the wallpaper | the menu: Terminal, Packages, Applications |
-| Super+Left, Right, Up, Down | tile the window to a half, maximize, restore |
-| Super+Q, the square in a title bar | close the window |
-| a double click on a title bar | maximize, restore |
-| Alt+Tab | the next window |
+| a double click on a desktop icon | starts it |
+| Ctrl+Alt+R | the launcher: type a part of an application's name, Enter starts it |
+| Ctrl+Alt+P, the taskbar's `packages` | amy-gui |
+| Ctrl+Alt+M, a press on the wallpaper | the menu: Terminal, Files, Editor, Packages, Applications |
+| Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
+| Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
+| Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
+| Ctrl+Alt+W, a title's last button | close the window |
+| Ctrl+Alt+1 to 4 | workspace 1 to 4 |
+| in Ghostty: Ctrl+Insert; Ctrl+Shift+V, Shift+Insert | copy; paste |
+| in Ghostty: Ctrl+=, Ctrl+-, Ctrl+0 | a larger, a smaller, the first font size |
+| in Ghostty: Shift+PageUp, Shift+PageDown | scroll back, forward |
+
+These are all the desktop's keys, and each reaches the page in Chromium and
+Firefox (sent as real key events to a browser window). IceWM's other defaults
+and Ghostty's are unbound: Super is the system's, and Alt+Tab, Alt+F4,
+Ctrl+Esc, Ctrl+Alt+T, Ctrl+Shift+T or Ctrl+Shift+W go to the system or the
+browser before the page. The page keeps F11 (fullscreen, where Escape is the
+browser's), Ctrl+Shift+C, Ctrl+Shift+F and Ctrl+Shift+S. An application's own
+keys on Ctrl+N, Ctrl+T, Ctrl+W or Ctrl+Tab, and Ctrl+Q in Firefox, never reach
+it.
 
 `kill $(cat /tmp/.X0-pid)` in a terminal ends the server, and the page's
 shell is back.
@@ -78,7 +92,7 @@ same greys, with a small yellow moon.
 - [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.3, unchanged, with upstream's
   default `config.h`: the colours and the font are options.
 - [`Dollyfile-desktop`](Dollyfile-desktop) holds the configuration: IceWM's
-  theme (a flat look, with the frame's pieces and the close button as small
+  theme (a flat look, with the frame's pieces and the title's buttons as small
   XPM files), preferences, keys, toolbar, menu,
   window options and the launcher in `~/.icewm`, GTK's settings and style
   sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
@@ -87,7 +101,7 @@ same greys, with a small yellow moon.
 ## Limits
 
 - IceWM's session manager, `icewm-session`, is not built (it supervises its
-  programs through `fork`): the image's start-up script starts `icewmbg` and
+  programs through `fork`): the image's start-up script starts PCManFM's desktop and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
 - The clock shows the browser's time zone (`timezone@0`, with the rules of

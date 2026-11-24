@@ -1,6 +1,7 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
-// colours, the pointer is the page's cursor in the shape X asks for, Super+Enter opens Ghostty, whose shell takes the page's keys, and
-// Super+P opens amy-gui, which lists the packages, filters them to those with a
+// colours, the pointer is the page's cursor in the shape X asks for, each key
+// of the README's table does what it says, Ctrl+Alt+Enter opens Ghostty, whose shell takes the page's keys, and
+// Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
@@ -94,25 +95,114 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
   // PCManFM's desktop shows ~/Desktop's launchers: the first one's icon is a white sheet.
   assert.ok(await near(page, [40, 60, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
+  // Ctrl+Alt+1 to 4: that workspace, its taskbar button in the accent.
+  for (const workspace of [4, 3, 2, 1]) {
+    await page.keyboard.press(`Control+Alt+Digit${workspace}`);
+    await until(async () => await near(page, [296 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
+      () => `Ctrl+Alt+${workspace} did not show workspace ${workspace}`);
+  }
 
-  // Super+Enter: Ghostty, focused; its greeting names the image in the accent.
+  // IceWM's menu: the item under the pointer is the chosen one, the third as the first.
+  await click(page, [20, 11]);
+  await delay(1200);
+  await page.mouse.move(...await at(page, 60, 62));
+  await page.mouse.move(...await at(page, 62, 88));
+  await delay(1000);
+  assert.ok(await near(page, [24, 79, 138, 18], accent, 30) > 1500, "the menu's third item is not the chosen one");
+  assert.ok(await near(page, [24, 29, 138, 18], accent, 30) < 500, "the menu's first item is still the chosen one");
+  await click(page, [1000, 600]);
+  await delay(800);
+
+  // A double click on a launcher starts its program and asks nothing: Mousepad's window. Its
+  // title's buttons and their keys: the second and Ctrl+Alt+F maximize and restore it, the first
+  // and Ctrl+Alt+H minimize it (its taskbar button, the only one, brings it back), the third closes it.
+  // (Its menu bar, right of the desktop's launchers, whose pictures hold the accent too.)
+  const mousepadShown = async () => await near(page, [100, 52, 200, 20], accent, 30) > 60;
+  const mousepadGone = async () => !await mousepadShown();
+  const maximized = async () => await near(page, [1570, 30, 28, 14], accent, 30) > 20;
+  const restored = async () => !await maximized();
+  await page.mouse.move(...await at(page, 60, 85));
+  await delay(400);
+  // (A hand's double click: presses and releases apart, as the server reads them.)
+  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+  await until(mousepadShown, 60, () => "the launcher did not open Mousepad");
+  await delay(1500);
+  await click(page, [608, 37]);
+  await until(maximized, 10, () => "the title's button did not maximize Mousepad");
+  await page.screenshot({ path: `${evidence}${browser}-maximized.png` });
+  await click(page, [1566, 37]);
+  await until(restored, 10, () => "the title's button did not restore Mousepad");
+  await page.keyboard.press("Control+Alt+f");
+  await until(maximized, 10, () => "Ctrl+Alt+F did not maximize Mousepad");
+  // (Restored at the end: Mousepad opens next time as it was closed.)
+  await page.keyboard.press("Control+Alt+f");
+  await until(restored, 10, () => "Ctrl+Alt+F did not restore Mousepad");
+  await click(page, [586, 37]);
+  await until(mousepadGone, 10, () => "the title's button did not minimize Mousepad");
+  await click(page, terminalButton);
+  await until(mousepadShown, 10, () => "the taskbar's button did not bring Mousepad back");
+  await page.keyboard.press("Control+Alt+h");
+  await until(mousepadGone, 10, () => "Ctrl+Alt+H did not minimize Mousepad");
+  await click(page, terminalButton);
+  await until(mousepadShown, 10, () => "the taskbar's button did not bring Mousepad back");
+  await click(page, [630, 37]);
+  await until(mousepadGone, 40, () => "the title's button did not close Mousepad");
+
+  // Ctrl+Alt+Enter: Ghostty, focused; its greeting names the image in the accent.
   await page.mouse.move(...await at(page, 800, 700));
-  await page.keyboard.press("Meta+Enter");
+  await page.keyboard.press("Control+Alt+Enter");
   // (Its greeting's words, right of the desktop's launchers, which hold the accent too.)
   await until(async () => await near(page, [95, 110, 400, 100], text, 30) > 50, 240, () => "no Ghostty window");
   const ghostty = performance.now();
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
+  const colour = () => [1, 200, 20 * ++commands];
+  const colouring = done => `printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'`;
+  const coloured = done => until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not colour ${done}`);
   const shell = async command => {
-    const done = [1, 200, 40 * ++commands];
-    await type(page, `clear; ${command}; printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'\n`);
-    await until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not finish ${command}`);
+    const done = colour();
+    await type(page, `clear; ${command}; ${colouring(done)}\n`);
+    await coloured(done);
+    return done;
   };
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-before");
   cursors.terminal = await cursorAt(page, [400, 400]);
 
-  // Super+P: amy-gui lists the packages, their names in the text's colour.
-  await page.keyboard.press("Meta+p");
+  // Ghostty's keys. Ctrl+= and Ctrl+- make its letters larger and smaller, Ctrl+0 as they were.
+  await shell("echo abcdefghijklmnopqrstuvwxyz");
+  const letters = () => near(page, terminal, text, 30);
+  const size = await letters();
+  for (const [chord, bigger] of [["Control+Equal", true], ["Control+Digit0", null], ["Control+Minus", false], ["Control+Digit0", null]]) {
+    await page.keyboard.press(chord);
+    await until(async () => bigger === null ? Math.abs(await letters() - size) < size * 0.05
+      : bigger ? await letters() > size * 1.08 : await letters() < size * 0.92, 10, async () => `${chord} left Ghostty's letters at ${await letters()} pixels, from ${size}`);
+  }
+  // Shift+PageUp scrolls a page back, past the colour that ends a long output; Shift+PageDown forward to it.
+  const end = await shell("seq 1 90");
+  await page.keyboard.press("Shift+PageUp");
+  await until(async () => await near(page, terminal, end) === 0, 10, () => "Shift+PageUp did not scroll Ghostty back");
+  await page.keyboard.press("Shift+PageDown");
+  await coloured(end);
+  // Ctrl+Shift+V and Shift+Insert paste the browser's clipboard; Ctrl+Insert copies a word a double click selects.
+  for (const chord of ["Control+Shift+KeyV", "Shift+Insert"]) {
+    const done = colour();
+    await page.evaluate(command => navigator.clipboard.writeText(command), `clear; ${colouring(done)}`);
+    await page.keyboard.press(chord);
+    await delay(500);
+    await page.keyboard.press("Enter");
+    await coloured(done);
+  }
+  await shell("echo copied");
+  await page.mouse.move(...await at(page, 31, 65));
+  await delay(400);
+  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+  await delay(500);
+  await page.keyboard.press("Control+Insert");
+  await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "copied"), 20,
+    async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after Ctrl+Insert in Ghostty`);
+
+  // Ctrl+Alt+P: amy-gui lists the packages, their names in the text's colour.
+  await page.keyboard.press("Control+Alt+p");
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam
@@ -159,13 +249,13 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after a copy in amy-gui`);
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
-  // The menu holds the application now: Super+Space, Applications, Utility, galculator.
-  await page.keyboard.press("Meta+Space");
+  // The menu holds the application now: Ctrl+Alt+M, Applications, Utility, galculator.
+  await page.keyboard.press("Control+Alt+m");
   await delay(1000);
   for (const key of "aug") { await page.keyboard.press(key); await delay(1500); }
   await delay(5000);
-  // So does the launcher: Super+D, a part of its name, Enter.
-  await page.keyboard.press("Meta+d");
+  // So does the launcher: Ctrl+Alt+R, a part of its name, Enter.
+  await page.keyboard.press("Control+Alt+r");
   await delay(2000);
   await type(page, "galc\n");
   await delay(6000);
@@ -186,8 +276,17 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");
   await click(page, terminalButton);
   await delay(1500);
+  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started");
+  // Ctrl+Alt+N: the window focused before, the editor's; Ctrl+Alt+W closes it.
   // (The file manager's window is the desktop's process, which stays.)
-  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started; kill $(ps | awk '$4 == \"mousepad\" { print $1 }')");
+  await page.keyboard.press("Control+Alt+n");
+  await delay(1000);
+  await page.keyboard.press("Control+Alt+w");
+  await delay(1500);
+  // (A click in Ghostty's window: its taskbar button would minimize it, should it have the focus.)
+  await click(page, [300, 300]);
+  await delay(1500);
+  await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/closed");
 
   // amy-gui removes it: its files and its menu entry are gone.
   await click(page, press);
@@ -197,12 +296,12 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });
   console.log(`desktop ${browser}: taskbar and wallpaper ${((desktop - started) / 1000).toFixed(1)}s after navigation, ` +
-    `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Super+Enter, amy-gui's list ` +
-    `${((listed - ghostty) / 1000).toFixed(1)}s after Super+P and a command, galculator installed in ${((installed - listed) / 1000).toFixed(1)}s`);
+    `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Ctrl+Alt+Enter, amy-gui's list ` +
+    `${((listed - ghostty) / 1000).toFixed(1)}s after Ctrl+Alt+P and Ghostty's keys, galculator installed in ${((installed - listed) / 1000).toFixed(1)}s`);
 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
   await run("test \"$(cat /tmp/galculators)\" = 2");
-  await run("test \"$(cat /tmp/started)\" = 1");
+  await run("test \"$(cat /tmp/started)\" = 1 && test \"$(cat /tmp/closed)\" = 0");
 });

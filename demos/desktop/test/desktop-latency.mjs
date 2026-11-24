@@ -106,14 +106,14 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   console.log(`desktop ${browser}: a selection box on the desktop: ${bandFrames} frames in ${bandSeconds.toFixed(1)} s (${(bandFrames / bandSeconds).toFixed(0)}/s); one more step: ${ms(bandStep)}`);
   await delay(1000);
 
-  say("the menu, Super+Space", await key(page, "Meta+Space"));
+  say("the menu, Ctrl+Alt+M", await key(page, "Control+Alt+m"));
   await page.keyboard.press("ArrowDown");
   await delay(300);
   say("a menu's next item, Down", await median(() => key(page, "ArrowDown")));
   await page.mouse.click(...await at(page, 1300, 800));
   await delay(1000);
 
-  say("Ghostty's start, Super+Enter", await key(page, "Meta+Enter", starting));
+  say("Ghostty's start, Ctrl+Alt+Enter", await key(page, "Control+Alt+Enter", starting));
   await delay(3000);
   // Nothing happens for six seconds: the frames are the clock's (one a second)
   // and whatever else redraws unasked.
@@ -143,7 +143,7 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   say("Mousepad's File menu, F10", await median(async () => { const opened = await key(page, "F10"); await delay(400); await page.keyboard.press("Escape"); return opened; }));
   say("PCManFM's start, the taskbar's files", await click(page, 160, 11, starting));
   await delay(4000);
-  say("amy-gui's start, Super+P", await key(page, "Meta+p", starting));
+  say("amy-gui's start, Ctrl+Alt+P", await key(page, "Control+Alt+p", starting));
   await delay(4000);
   say("the pointer arriving on amy-gui's button", await hover([1200, 800], [1523, 204]));
   await delay(4000);
