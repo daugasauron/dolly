@@ -1,0 +1,50 @@
+# Overnight checkpoint 2026-11-24: round 019d on integrate/0.1.9, and the three agents running until 07:00
+
+- STATUS: OPEN
+- PRIORITY: 190
+- TAGS: checkpoint,0.1.9
+
+The owner (2026-11-24 evening): fewer agents, an overnight checkpoint, the deep hedger paused at a
+stable point, three agents overnight until 07:00, "wrap up the current tasks in the checkpoint
+first though and document in tatr".
+
+## State (2026-11-24, 21:20 JST)
+
+**Round 019d** runs in `work/integrate-018` on `integrate/0.1.9` `da97f3d40` (unit
+`dolly-round-019d`, log `build/round-019d.log`, stages from seed to gpu). Round 019b's second
+pass made the new seeds a fixed point (compiler stage passed). What 019d adds to main:
+
+| Work | Branch, commit | Task |
+|---|---|---|
+| Seed fixes batch 2 (fstatat, cc -Wl placement, tar end blocks, sigaction, a passwd entry) | `fix/seed-0.1.9` (round 019b) | seed tasks, close with the round |
+| X11 desktop: speed (Ghostty 64 → 32 ms a key, amy-gui hover, IceWM's idle clock), SDL with both drivers and the keymap trap fixed, the owner's four requests (open on double click, menu hover, title buttons, keys the browser hands over) | `feature/x11-rice` `6a4e61f39` | `20261121-050403-x11-rice`, `20261123-225436-desktop-owner-1124`, `20261123-191930-sdl-x11-keymap-trap` |
+| GTK 3 programs straight on the page (a `dolly` GDK backend), Mousepad both ways | `feature/gdk-dolly` `715443db4` | `20261123-132145-gtk-standalone` (closed on the branch) |
+| `timezone@0` and `tzdata`; the desktop images declare it, `default` does not yet | `feature/timezone` `9c974ec32` | `20261123-132255-timezone`, `20261124-121706-donna-timezone` |
+| A WebAssembly object in Janis (WAMR's fast interpreter): Rollup runs | `feature/janis-wasm` `a2a10024f` | `20261123-224208-janis-wasm` (closed), `20261123-232006-tail-call` |
+| The deep hedger's findings: other names' data, question 2 on twelve histories | `feature/dh-ui` `fd26c76f7` | `20261121-050345-dh-41`, `20261123-132255-dh-owner-questions` |
+| The desktop test's X11 filter checked with "libdolly" (donna names its libraries) | `624b74b66` | |
+
+**Paused at a clean point:** the deep hedger (its agent stops after committing; 9060 keeps serving
+frozen-12; one-off timers `dolly-dh-yahoo-fetch-0030` and `-0300` only fetch chains into
+`work/dh-ui/build/dh-ui-evidence/yahoo/`), the GDK backend (left: two measured changes, the other
+GTK 3 programs alone, GTK 4; in its task), the X11 desktop (done), Chromium's drawing side
+(handed to the main line, `port/chromium-gfx` `aa53516df`).
+
+**Running until 07:00** (Opus 5.5), each on its own branch, not in this round:
+- Ladybird (`port/ladybird`, `work/ladybird`): the owner's focus. LibJS's `js` runs in Dolly at
+  QuickJS's speed; next a binaryen pass that spills pointer locals for conservative collectors (a
+  shared tool), LibWeb, the RequestServer on the HTTP broker, a page rendered.
+- Chromium main line (`port/chromium`): base and net rebuilt with PartitionAlloc's port, base's
+  paths, `use_ozone`, `use_aura`, DCHECKs off; then `chromium-ui` and the window; then Crubit.
+- Blink and V8 (`port/chromium-blink`): V8 as a library in Chromium's tree, the Oilpan probe;
+  the stage chain is base → net → ui → v8 → blink.
+
+Served for the owner: 9061 the X11 desktop (`work/rice`), 9062 the desktop with `timezone@0`
+(`work/timezone`), 9064 GTK straight on the page (`work/gdk`, `amy install mousepad`), 9060 the
+deep hedger.
+
+## Done when
+
+Round 019d passes (`scripts/round.sh verdict` in `work/integrate-018`); main merges it; the tasks
+the table names are closed with the round as evidence or their State says what is left; the
+three agents have reported from clean committed points at 07:00.

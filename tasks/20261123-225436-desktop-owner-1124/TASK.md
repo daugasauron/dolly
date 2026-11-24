@@ -17,6 +17,21 @@ The owner, after trying the desktop on `feature/x11-rice` 22f86d639 ("It's great
 
 Given to the X11 desktop agent (`feature/x11-rice`); its own task carries the work.
 
+## State (2026-11-24, 21:20)
+
+All four done on `feature/x11-rice` (`f04d81113`, `f37e6a578`, `6a4e61f39`); served on 9061. The
+desktop test passed three runs in each browser, the x11 and amy-gui-alone tests in both.
+1. libfm's `quick_exec=1`: a double click opens the icon.
+2. IceWM's `MenuMouseTracking=1`; the test hovers the third item.
+3. Minimize, maximize/restore and close on every title bar, flat and square in the site's yellow.
+4. Every desktop key is Ctrl+Alt with a letter, digit or Enter, each measured with real key
+   presses to reach the page in Chrome and Firefox; Super and IceWM's other 67 keys are off;
+   Ghostty copies with Ctrl+Insert (the page keeps Ctrl+Shift+C). The table is in
+   `demos/desktop/README.md`. Keys the operating system takes are avoided by its defaults, not
+   measured.
+
+In round 019d (checkpoint `20261124-122054-checkpoint-1124`); close when it passes.
+
 ## Done when
 
 On the desktop in Chromium and Firefox: a double click opens a desktop icon without a prompt; the
