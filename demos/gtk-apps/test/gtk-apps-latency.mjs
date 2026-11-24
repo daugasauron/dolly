@@ -125,6 +125,9 @@ const applications = {
   gpicview: { start: "gpicview /usr/share/pixmaps/netsurf.png", hover: [[700, 880], [760, 880]], body: [800, 400], install: "gpicview netsurf" },
   mtpaint: { start: "mtpaint", ...menuBar, body: [800, 500], install: "mtpaint" },
   geany: { start: "geany /tmp/long.txt", ...menuBar, body: [900, 400], types: true, install: "geany" },
+  // GTK 4 and libadwaita: its menu is a button at the header bar's right, its body a view that marks keys.
+  // GSK_RENDERER=cairo draws it on X as GDK's dolly backend always does; GTK chooses GL otherwise.
+  "gtk4-check": { start: `${process.env.GSK_RENDERER ? `GSK_RENDERER=${process.env.GSK_RENDERER} ` : ""}gtk4-check`, menu: [1463, 71], item: [-30, 51], hover: [[23, 71], [1463, 71]], body: [800, 500], types: true },
 };
 const chosen = (process.env.APPS ?? "mousepad,pcmanfm,evince,netsurf,emacs-gtk").split(",");
 
@@ -178,7 +181,8 @@ if (alone) await demoTest("gtk-apps latency", { image: session.image, timeout: 1
     const { page, run, start } = await open({ viewport, policy: policy(server) });
     const { start: command, install = name } = applications[name], body = here(applications[name].body);
     const fetched = (file, path) => `curl -s -o ${path} ${server.origin}/fixture/latency/${file}`;
-    await run(`amy install curl ${install} > /tmp/amy.log 2>&1 && mkdir -p /home/dolly/.config/gtk-3.0 /tmp/many && ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")} && ` +
+    await run(`amy install curl ${install} > /tmp/amy.log 2>&1 && mkdir -p /home/dolly/.config/gtk-3.0 /home/dolly/.config/gtk-4.0 /tmp/many && ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")} && ` +
+      `${fetched("settings.ini", "/home/dolly/.config/gtk-4.0/settings.ini")} && ` +
       `${fetched("gtk.css", "/home/dolly/.config/gtk-3.0/gtk.css")} && ${fetched("long.pdf", "/tmp/long.pdf")} && cat /usr/share/man/cat1/* > /tmp/long.txt && ` +
       `for n in $(seq 400); do echo $n > /tmp/many/file$n; done`);
     console.log(`latency ${browser}: load average ${loadavg()[0].toFixed(1)}`);
@@ -216,7 +220,8 @@ else await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_0
     await type(page, "echo gtk-cursor-blink=0 >> /home/dolly/.config/gtk-3.0/settings.ini\n");
   } else {
     await toShell();
-    await type(page, `amy install curl ps > /tmp/amy.log 2>&1; mkdir -p /home/dolly/.config/gtk-3.0; ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")}; ` +
+    await type(page, `amy install curl ps > /tmp/amy.log 2>&1; mkdir -p /home/dolly/.config/gtk-3.0 /home/dolly/.config/gtk-4.0; ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")}; ` +
+      `${fetched("settings.ini", "/home/dolly/.config/gtk-4.0/settings.ini")}; ` +
       `${fetched("gtk.css", "/home/dolly/.config/gtk-3.0/gtk.css")}; ${fetched("twmrc", "/home/dolly/.twmrc")}; kill $(ps | grep twm | cut -d " " -f 1); twm &\n`);
     await delay(15_000);
   }
