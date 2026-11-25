@@ -365,3 +365,25 @@ and 15 s quiet; load 4 measured after it. The baseline is the page as it is, two
 - So no core change for Chrome. For Firefox, 0.24 s of 4.5 s, at the cost of publishing each large
   program apart from its image: not proposed.
 
+## The wheel's extra frames on X (the integrator's question, 10:39)
+
+Each frame a notch draws, as the box of pixels it changed against the frame before
+(`build/ladybird-desktop-evidence/bin/wheel-frames.mjs`, a 200-row striped page, Chromium):
+- On the page: one frame, the whole page under the header bar ([0,46,1280,754]), 38 to 45 ms after
+  the notch, three notches alike.
+- On X (the desktop, the window maximized): two or three frames, each a band of the page across its
+  width, top first, together the page once: [5,78,1590,328] at 55 ms then [5,406,1590,489] at 80 ms;
+  [5,78,1590,41], [5,119,1590,82], [5,201,1590,694] at 53, 75 and 94 ms. Neither GTK's nor Ladybird's
+  scroll animation (that would change the whole page each frame, by steps): the window's new pixels
+  reach the X server in pieces, and Xsdl presents what has come each time it waits for more.
+- The desktop starts Xsdl with `-dumbSched` (ten requests a client, then the server waits, and
+  presents). Without it (an image built for the experiment, not kept) the server runs, and a notch
+  is still two or three bands (53/75/94 ms; 48/83; 45/77). So the scheduler is not it either; the
+  pieces come apart in time as GTK's cairo sends the 5 MB of a 1590x800 window over the socket.
+- No setting of the desktop's removes them: GTK has no option for how it sends a window's pixels,
+  and the X server's present is Xsdl's (`demos/x11/xsdl/sdl.c`), not the desktop's. The smallest
+  change that would: Xsdl presenting a client's damage once its socket holds no more requests (it
+  presents while a client is still sending), the X11 desktop's; or GTK telling frames apart with
+  `_NET_WM_FRAME_DRAWN`, which Xsdl does not read. Cost now: a notch whole at 62 to 94 ms on X
+  against 38 to 48 on the page.
+
