@@ -15,7 +15,7 @@ REQUIRES HOST threads@0
 # images are amy's server's unless --images names another.
 FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2991deb89a39504d584b32e5272591c7b1913952f0a26254703a3092dbefe257
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 5c4b26ef27f3d49724c1682ea4125bf99c12a566b2b56d56d07e66fba13812ec
 USE /demos/rust/Dollyfile-cargo df76f0dbf60fb058d3b155f3dd071d75328a7883525f42d5f5c14bf17927f77f
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config

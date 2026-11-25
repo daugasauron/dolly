@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # GTK's names, which a static link of both would hold twice: its build names
 # its copy its own, as libadwaita's does.
 FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
-USE /demos/gtk/Dollyfile-gtk3 26b7ce624c7c633fdf442becc35d45006b8ed30151bee5c72da5a7ff437d4b87
+USE /demos/gtk/Dollyfile-gtk3 ffcb130a46d4b2a60d2f51435fa8146faef021c3a8912bd5397ff398aa84cba1
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir

@@ -57,34 +57,7 @@ SLOP CWD /tmp/gtk3 meson setup build-gtk gtk-3.24.52 --wrap-mode=nodownload --pr
   -Dintrospection=false -Ddemos=false -Dexamples=false -Dtests=false -Dbuiltin_immodules=all
 SLOP meson compile -C /tmp/gtk3/build-gtk && meson install --no-rebuild -C /tmp/gtk3/build-gtk
 
-# Interim, until the seed's libc takes the flag (the gtk-apps task): GIO stats
-# a file with statx and AT_NO_AUTOMOUNT, which Dolly's fstatat refuses with
-# EINVAL, so that no GFile's information can be read and no document opens.
-# A program that links GDK 3 calls statx through this wrapper, which drops
-# the flag: Dolly mounts nothing by itself.
-FILE /tmp/gtk3/statx.c
-    #define _GNU_SOURCE
-    #include <fcntl.h>
-    #include <sys/stat.h>
-    int __real_statx(int, const char *restrict, int, unsigned, struct statx *restrict);
-    int __wrap_statx(int directory, const char *restrict path, int flags, unsigned mask, struct statx *restrict result) {
-      return __real_statx(directory, path, flags & ~AT_NO_AUTOMOUNT, mask, result);
-    }
-# Interim too (task sigaction-nocldstop): GLib takes SIGCHLD with SA_NOCLDSTOP,
-# which Dolly's sigaction refuses with ENOTSUP; GLib does not look at the
-# result, so no child watch fires and a program never learns that the
-# command it started ended. The wrapper drops the flag: Dolly stops no child.
-FILE /tmp/gtk3/sigaction.c
-    #include <signal.h>
-    int __real_sigaction(int, const struct sigaction *restrict, struct sigaction *restrict);
-    int __wrap_sigaction(int number, const struct sigaction *restrict action, struct sigaction *restrict old) {
-      struct sigaction without;
-      if (action && (action->sa_flags & SA_NOCLDSTOP)) { without = *action; without.sa_flags &= ~SA_NOCLDSTOP; action = &without; }
-      return __real_sigaction(number, action, old);
-    }
-SLOP cc -O2 -c /tmp/gtk3/statx.c -o /tmp/gtk3/statx.o && cc -O2 -c /tmp/gtk3/sigaction.c -o /tmp/gtk3/sigaction.o && \
-  ar rcs /usr/lib/libgtk3-statx.a /tmp/gtk3/statx.o /tmp/gtk3/sigaction.o
-SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -Wl,--wrap=statx -Wl,--wrap=sigaction -lgtk3-statx -ldolly-display -ldolly-input -ldolly-clipboard -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
+SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -ldolly-display -ldolly-input -ldolly-clipboard -Wl,--undefined=_gdk_pixbuf__svg_fill_vtable -lrsvg-2 -lcroco-0.6 -lxml2 -lz|' gdk-3.0.pc > /tmp/gtk3/gdk-3.0.pc && \
   mv /tmp/gtk3/gdk-3.0.pc gdk-3.0.pc
 
 FILE /tmp/gtk3/check.c
@@ -102,7 +75,6 @@ EXPORTS LIB    atk-1.0    /usr/lib/libatk-1.0.a
 EXPORTS HEADER gtk-3.0    /usr/include/gtk-3.0
 EXPORTS HEADER gail-3.0   /usr/include/gail-3.0
 EXPORTS HEADER atk-1.0    /usr/include/atk-1.0
-FILE /usr/lib/libgtk3-statx.a
 FILE /usr/lib/pkgconfig/atk.pc
 FILE /usr/lib/pkgconfig/gdk-3.0.pc
 FILE /usr/lib/pkgconfig/gdk-x11-3.0.pc

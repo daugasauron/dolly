@@ -20,7 +20,7 @@ REQUIRES HOST threads@0
 # A program with schemas of its own keeps them compiled in a directory of its
 # own (GSETTINGS_SCHEMA_DIR), since this file holds GTK's alone.
 FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
-USE /demos/gtk/Dollyfile-gtk3 26b7ce624c7c633fdf442becc35d45006b8ed30151bee5c72da5a7ff437d4b87
+USE /demos/gtk/Dollyfile-gtk3 ffcb130a46d4b2a60d2f51435fa8146faef021c3a8912bd5397ff398aa84cba1
 INSTALL /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 5e8247dc5f4f6190464a527cfc105e6a59cbd283ada30c4f2a4e875992f27bee
 INSTALL /demos/gtk/Dollyfile-shared-mime-info 51889cdbd7fa3c85e479d92117efc9a05ed44836d3039c0677c15e2c108b9acf
 REQUIRES TOOL cp

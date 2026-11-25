@@ -72,11 +72,7 @@ for libffi.
   has no bus, and the query of GIO modules after the install, whose tool the
   `glib` package has not. It also has GTK's build take the `dolly` backend as
   it takes its own: an option, a line of `gdkconfig.h` and the name in GDK's list.
-  Until the seed's libc takes `AT_NO_AUTOMOUNT`
-  ([task](../../tasks/20261121-055631-statx-automount/TASK.md)) the package
-  wraps `statx` for the programs that link it, and until its `sigaction`
-  takes `SA_NOCLDSTOP` ([task](../../tasks/20261121-221312-sigaction-nocldstop/TASK.md))
-  that call too, so that GLib learns of a child's end. [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
+  [`Dollyfile-gtksourceview4`](Dollyfile-gtksourceview4) builds
   its library as the default library, static, where upstream builds it shared.
 - [`gdk-dolly/`](gdk-dolly): GDK 3's `dolly` backend, with which a GTK 3
   program is on the page without an X server. Its toplevels are cairo
