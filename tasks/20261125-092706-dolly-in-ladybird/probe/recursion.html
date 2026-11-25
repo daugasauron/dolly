@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>recursion probe</title>
+<body>recursion:
+<script src="probe.js"></script>
+<script>
+// How deep JS and Wasm recursion go: each depth is reported before the next is tried, so a depth
+// that ends the browser leaves the last one it passed in the log.
+const js = n => n === 0 ? 0 : js(n - 1) + 1;
+// f(n) = n == 0 ? 0 : f(n - 1) + 1
+const wasm = module({ types: [[[I32], [I32]]], funcs: [{ type: 0, locals: [], body: [
+  0x20, 0x00, 0x45, 0x04, 0x7f, 0x41, 0x00, 0x05, 0x20, 0x00, 0x41, 0x01, 0x6b, 0x10, 0x00, 0x41, 0x01, 0x6a, 0x0b] }],
+  exports: [["run", 0, 0]] });
+(async () => {
+  const { run } = (await WebAssembly.instantiate(wasm)).instance.exports;
+  for (const [label, f] of [["js", js], ["wasm", run]]) {
+    for (const depth of [100, 1000, 3000, 10000, 30000, 100000]) {
+      const r = {};
+      await check(r, `${label} depth ${depth}`, () => f(depth));
+      await report("recursion", r);
+      if (!/^\d+$/.test(String(r[`${label} depth ${depth}`]))) break;
+    }
+  }
+  document.body.textContent += " done";
+  window.close();
+})();
+</script>
