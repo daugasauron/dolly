@@ -426,6 +426,39 @@ is opaque), a change of the broker's contract.
   (`demos/ladybird/CMakeLists.txt`; the package 231 MB from 235): imgonly peaks 3.62 and 3.73 GB,
   svga 3.28 and 3.40, full 3.70 and 2.73, every tab lived; Octane 761 to 797, the DOM page 192 to
   277 ms, no cost to measure.
+- Merged main (1d7156dc6) for the integration round: `ed241d003`.
+
+## Where a tab's memory goes (25 November, 13:00, Chromium, `5436ab30e`'s package)
+
+Measured from outside (`bin/memory-split.mjs`: the renderer's `/proc/PID/smaps` by mapping, each
+WebAssembly memory a mapping of its own inside `[anon:v8-sandbox]`), a default session, Ladybird on a
+one-screen page of text from another origin, 30 s after its start:
+
+| | the session idle | Ladybird without its window | with its window | 10 s after it ended |
+|---|---|---|---|---|
+| the renderer | 690 to 694 MB | 1,906 | 2,047 to 2,056 | 1,010 to 1,149 |
+| the kernel's memory (resident of 526 MB) | 439 | 439 | 440 | 440 |
+| Ladybird's memory (resident of 8 GB) | | 630 | 693 to 698 | |
+| the rest of V8's sandbox | 43 | 188 | 226 to 229 | 15 to 127 |
+| `[anon:partition_alloc]` (Chrome's heap) | 45 to 54 | 345 | 351 to 363 | 303 to 325 |
+| `[anon:v8]` | 8 | 126 | 148 to 152 | 78 to 96 |
+
+- The program is 193 MB of WebAssembly: code 150.7 MB, data segments 29.6, exports 3.2 (read with
+  `bin/wasm-sections.py` in a session). Its file, ICU's data (33.1 MB) and fonts (5.6 MB) sit in the
+  kernel's files too: of the kernel's 440 MB, about 232 are Ladybird's package.
+- Chrome's own share is about 0.5 GB while Ladybird runs and 0.3 GB after: the compiled module is
+  held (`page/process-supervisor.mjs`, `heldModuleBytes`: a module of 16 MB and more is compiled
+  and kept in a Worker of its own) with V8's copy of its bytes (partition_alloc, about the
+  program's 193 MB) and its code (`[anon:v8]`, 78 to 152 MB); the sandbox's 190 MB more while it
+  runs and given back after is most likely the bytes on their way to that Worker (not proven).
+- Ladybird's memory: its window (GTK, the compositor's stores, the view's textures) is 63 to 68 MB
+  of it; the browser without its window 630 MB, of which the data segments are 29.6 MB and ICU's
+  data, if it is mapped (a mapping is a copy in Dolly), 33.1 MB. The other 570 MB (LibJS's and
+  LibGC's heaps, LibWeb, Skia's caches, the helpers' stacks, the allocator's overhead) is not split
+  yet: it needs counts from inside (the allocator's statistics, or allocations by caller).
+- The largest that could shrink: the program held three times over, as the kernel's file, as V8's
+  wire bytes and in the sandbox while it starts (about 0.4 to 0.6 GB together; the page's and
+  kernel's, not Ladybird's), then the unsplit 570 MB inside Ladybird.
 
 ## Milestone 3: the window on the page (25 November, 06:22)
 
