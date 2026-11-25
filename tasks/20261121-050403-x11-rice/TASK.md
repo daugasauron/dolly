@@ -30,8 +30,8 @@ Left:
    serves (`bc0c17eeb`), in Chromium and Firefox: a text the browser's clipboard holds is pasted
    into Mousepad with Ctrl+V, and Mousepad's Ctrl+A, Ctrl+C puts its text in the browser's
    clipboard, a pasted text and a typed one alike (`build/core-fixes-evidence/bin/mousepad-clipboard.mjs`
-   in `work/core-fixes`). `x11-desktop`, the twm session, starts no `x11-clipboard`: there Ctrl+V
-   reaches no X program.
+   in `work/core-fixes`). `x11-desktop`, the twm session, now starts `x11-clipboard` too (`fix/core-0.1.9`
+   `ccbce0316`); `demos/x11/test/x11-clipboard-browser.mjs` checks it with Mousepad in the round.
 3. File types: GIO finds a type's programs in `update-desktop-database`'s cache; run it after
    installs once the GTK apps agent's `desktop-file-utils` exists.
 4. The session's time zone and the visual's coverage in the round (Findings).
