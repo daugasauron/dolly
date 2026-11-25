@@ -9,9 +9,9 @@ REQUIRES HOST touch@0
 # SDL_ttf from upstream's release archive, unchanged, built by its CMake
 # project on the FreeType package: libSDL2_ttf.a with its header, pkg-config
 # file and CMake package, for programs the cc package builds with SDL2.
-FROM /demos/cmake/Dollyfile-cmake-build ca039795654a25ced1cf70e6d6df132570674eff59c71c8ef49d1f9101f423a2
-INSTALL /demos/sdl2/Dollyfile-sdl2 5ed6ed1d46efc9fd58e4760963eb52a865f14d9d4051de79fd68a36d6e8c2cc1
-INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046
+FROM /demos/cmake/Dollyfile-cmake-build 7aaa5832eda433c99631f90bdfcc05e4b1db87fe6dd593e42295ab7a7762f4c6
+INSTALL /demos/sdl2/Dollyfile-sdl2 84e8296cd79af820b938ef19ea7edc6ff993b7df4d1d2a40336076b1f15f97af
+INSTALL /demos/tools/Dollyfile-freetype 232c4204e8e29ea7fbee201de205cfb3fd721d8bb8a439ab8a77e963b5e45a2a
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES HEADER freetype2

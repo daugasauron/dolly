@@ -9,11 +9,11 @@ REQUIRES HOST threads@0
 # pandas and what it reads and writes besides CSV: HTML through Jinja's
 # templates, Excel with openpyxl, Markdown with tabulate. Their roots of
 # python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-numpy bf7b730e7e61d73e4e00a360917bb4a1ee7a4ab111d0c2d2d998f571ce74972c
-INSTALL /demos/python/Dollyfile-python-dateutil d1b58e5224b0a4b52f287069de6815a9d2bd8cbc4bea4c62050a123c069216d0
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/pandas /
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/markupsafe /
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/jinja2 /
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/et-xmlfile /
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/openpyxl /
-COPY /demos/python/Dollyfile-python-data-build b8ceec0a71e3aaf79ba92d5d506e72fa0ca8dbc0b510669bc3908b4f2696fc3b /opt/python-data/tabulate /
+INSTALL /demos/python/Dollyfile-numpy 0f2296467777dd034dd1e7329b727a1b5fecee9a2004b1e6c70ba8aa741dadbf
+INSTALL /demos/python/Dollyfile-python-dateutil ba945880d52beba0354a9588978b1b7b041063c4e7f993a2d2c70ba36b210e06
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/pandas /
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/markupsafe /
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/jinja2 /
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/et-xmlfile /
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/openpyxl /
+COPY /demos/python/Dollyfile-python-data-build 0b1899ff20699806366cff29160e7772f76617d9bf1d88b33b2fe4c89408feca /opt/python-data/tabulate /

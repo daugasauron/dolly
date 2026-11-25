@@ -13,7 +13,7 @@ INSTALL /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0e
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 # FreeType (with its libpng) for gdi32's fonts, as 0 A.D. built them; libpng's headers for NetSurf.
-INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046
+INSTALL /demos/tools/Dollyfile-freetype 232c4204e8e29ea7fbee201de205cfb3fd721d8bb8a439ab8a77e963b5e45a2a
 REQUIRES HEADER curl
 REQUIRES HEADER zlib
 REQUIRES LIB curl

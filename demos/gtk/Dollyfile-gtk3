@@ -21,11 +21,11 @@ REQUIRES HOST threads@0
 # backend as it takes its others.
 # GDK's pkg-config file names librsvg's loader, so that a program that links
 # GTK 3 holds it (nothing else refers to it by more than a weak symbol).
-FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
+FROM /demos/gtk/Dollyfile-gtk-build 8aab2b0df76b7b63051bab10c73cf2510348f981c145baad673c58e2e8687b0a
 # The SVG loader a GTK 3 program links (its check marks and symbolic icons are
 # SVG), with the libxml2 it reads through; whoever builds with gtk3 gets both.
-INSTALL /demos/zero-ad/Dollyfile-libxml2 52aa6601304e5346a940a13533d367bac277d306d84012c62e8c24a1733c9834
-INSTALL /demos/gtk/Dollyfile-librsvg2.40 7d86c1a703cdad55780e5391780ae71c6c70dea1485ab08ec6a729e6e2720025
+INSTALL /demos/zero-ad/Dollyfile-libxml2 260b9fdd7768d2eee860c3ccd2887a7393b754de33e3caf5eacf79733e68fccc
+INSTALL /demos/gtk/Dollyfile-librsvg2.40 106aa654cbebf5dbcf878ee51aa562905a02b939198ffbcda81b1f59fefa195c
 # The dolly backend's host clients, which a GTK 3 program links with it.
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb

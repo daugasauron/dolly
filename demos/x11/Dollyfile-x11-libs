@@ -10,9 +10,9 @@ REQUIRES HOST sockets@0
 # stack. Static libraries with their headers, X.Org's protocol headers and the
 # pkg-config files of both. xcb and ICE reach the X server through sockets@0's
 # client, which comes with them.
-FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
-USE /demos/python/Dollyfile-python 18e2fb84c61919981874debafcc60b122c925fece2972a66ea84d098382b0dce
-USE /demos/tools/Dollyfile-tar 1c0c54df745eb60b5e60fb263169f01f09a92159fb7b3d5b715edd113fb7bb3d
+FROM /demos/tools/Dollyfile-tools-build 4b22ea8f36ea4686b4f015ad6d69358bdb3e738464c81622561a11ae8e39e5d9
+USE /demos/python/Dollyfile-python a93321c271adc89d2b746c942ef97cc49a0383ca07c1f36b6bcb3d3169e4ad17
+USE /demos/tools/Dollyfile-tar 95d04edcdd09a570402642acdead67081e09df3014ec738982aab7c307cf3dd1
 INSTALL /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
 
 REQUIRES HEADER libc

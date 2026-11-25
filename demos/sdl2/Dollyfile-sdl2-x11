@@ -17,11 +17,11 @@ REQUIRES HOST sockets@0
 # x11). No audio, threads or OpenGL, and no XFixes (clipboard tracking, pointer barriers): SDL
 # declares XFixesSelectSelectionInput to return Status, libXfixes returns
 # void, and WebAssembly traps on the call.
-FROM /demos/cmake/Dollyfile-cmake-build ca039795654a25ced1cf70e6d6df132570674eff59c71c8ef49d1f9101f423a2
+FROM /demos/cmake/Dollyfile-cmake-build 7aaa5832eda433c99631f90bdfcc05e4b1db87fe6dd593e42295ab7a7762f4c6
 INSTALL /Dollyfile-libdolly-touch e2bfc6ccddc7b6a1c0a822a697fd652a53987642f24ba52dc4081d7d590d47d4
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
-INSTALL /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
+INSTALL /demos/x11/Dollyfile-x11-libs a965cdd505f48601b05a5643d27c86bfedd9a09a13121f28b83a0ee0de925e9c
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

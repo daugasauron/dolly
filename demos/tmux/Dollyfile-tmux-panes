@@ -12,7 +12,7 @@ INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
-INSTALL /demos/tmux/Dollyfile-tmux daa0529e9da8ebb00e8dc98ae962fd4dfad9345d01e41539936f41fc96a8ed45
+INSTALL /demos/tmux/Dollyfile-tmux 5da8cdf10f0be2f0d4ea01a7f53647a6ea64fbfceb7377a9461f014b400588a0
 
 FILE /usr/share/tmux/welcome.txt
     tmux inside Dolly: two shells, each on a pseudo-terminal.
