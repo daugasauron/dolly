@@ -13,7 +13,8 @@ and `clipboard@0` (`demos/qt/qpa-dolly/`), modelled on GTK 4's dolly GDK backend
 ## State (2026-11-25)
 
 qtbase configures and builds inside Dolly with both platforms, in a session
-(`build/qt-evidence/bin/repl.mjs`, base gtk-build, Chromium). One qt-check binary:
+(`build/qt-evidence/bin/repl.mjs`, base gtk-build). One qt-check binary did the same in
+Chromium and in Firefox:
 - on the page (DISPLAY unset, dolly platform): its window fills the page; a click, keys, the
   wheel, the menu bar's menu (a press outside closes it, and Qt replays the press to the
   view), a dialog over the window (its Cancel, and the close box of the title the plugin
@@ -29,10 +30,15 @@ qtbase configures and builds inside Dolly with both platforms, in a session
   `_NET_WM_NAME` alone, and `WM_NAME`, which twm reads, only through Xlib (`xcb_xlib`, left
   out). IceWM reads `_NET_WM_NAME`.
 
-Not yet: Firefox; the recipes built as images
-(written, pass the source suite) and the browser test (`demos/qt/test/qt-browser.mjs`,
-written, not run). Waiting on the integrator: the two changes outside demos/qt below (CMake
-with threads, byacc with backtracking); qtbase's image build fails at AUTOMOC without the first.
+Not yet: the recipes built as images (written, sources staged and pinned, pass the source
+suite) and the browser test (`demos/qt/test/qt-browser.mjs`, written from the session's
+coordinates, not run: it needs the images). Waiting on the integrator: the two changes
+outside demos/qt below (CMake with threads, byacc with backtracking); qtbase's image build
+fails at AUTOMOC without the first.
+
+For Ladybird's Qt front end: `find_package(Qt6 COMPONENTS Core Widgets)` from the qtbase
+package in a build FROM gtk-build; its link adds `-pthread -lbrotlidec -lbrotlicommon`
+(README's Use); its AUTOMOC needs the threaded CMake.
 
 ## Measured
 
