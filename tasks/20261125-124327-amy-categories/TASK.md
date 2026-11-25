@@ -58,6 +58,7 @@ window. Goal: `20261125-124327-release-goal`.
     emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
   - The terminal programs, which open in Ghostty. Ghostty's window and fullscreen are covered
     by the desktop's tests.
+
 ## The owner tried it (2026-11-25, 23:50, desktop at bc0c17eeb served on 9069)
 
 "Ok it's great. I want icons for stuff. Classicube is completely broken from the package manager
@@ -70,3 +71,39 @@ row if not installed, 2 when it is), so fix that design."
 - A tile keeps one size and one row of actions in every state: one primary action (Install, then
   Open) and Remove beside it on the same row once installed; an install in progress shows in
   place of the button.
+
+### Done (desktop agent, 2026-11-26 night)
+
+- **ClassiCube was broken from anywhere, not only its tile.** Reproduced on 9069 and in this tree:
+  every block drew white under red "cannot open texpacks/default.zip" errors.
+  - Two faults. `classicube-game` left its textures out of the package: the COPY'd
+    `/usr/share/classicube` had no FOLDER line. And the game looks for them in the directory it
+    starts in, which a change to its platform layer had not managed to set. That change is
+    removed.
+  - Now `/usr/bin/classicube` is a Slop script that runs the game in `/usr/share/classicube`.
+  - `desktop-games-browser.mjs` had passed with the errors on screen. The category test now
+    fails on the errors' red.
+- **Icons on every tile**, each the project's own, its licence in `demos/desktop/upstreams.json`
+  and the package's NOTICE:
+  - From pinned archives: Ladybird, NetSurf (its XPM), Emacs, Neovim, Mousepad, Geany (SVG),
+    Go, Lean, ClassiCube, Seven Kingdoms, mtPaint, GPicView, Evince (SVG), galculator.
+  - PCManFM: Adwaita's legacy system-file-manager, as the desktop's launcher shows it.
+  - From the projects' repositories at a commit (`demos/desktop/source-pins.sh`): Python, tmux
+    (SVG), Zig (SVG, ziglang/logo, CC BY-SA 4.0), Rust (its 32 px favicon, since rustdoc's SVG
+    logo uses `<use>` and a mask, which nanosvg cannot draw), Mojo, OCaml (ocaml.org's SVG, its
+    style sheet's rules inlined at staging, since nanosvg reads no style sheet).
+  - Donna: `dolly/donna.svg` of its checkout, as its sources are staged.
+  - Drawn: Pi's logo from its own 4x4 grid (`pi-logo.ts`); Codex's `>_` prompt in the
+    desktop's colours, since Codex's sources hold no logo.
+  - amy-gui reads PNG (stb_image), SVG (nanosvg, pinned) and XPM (a small reader in
+    `amy-gui-io.c`), and draws each in a 64 px square with its shape kept.
+- **One tile size, one row of actions:** install; or open with remove beside it once installed.
+  While amy works on a tile's package, "installing" or "removing" stands in their place.
+- **Names:** tiles show the program's name (ClassiCube, Seven Kingdoms, Donna). The list file is a
+  category name on a line, then "PACKAGE | Name" or "PACKAGE | Name | COMMAND" lines.
+- **Donna** (owner, 2026-11-25): its tile is under System and opens its desktop entry
+  (`donna run default`). Its test, `demos/desktop/test/desktop-donna-browser.mjs` (install from
+  the tile, open, `echo $((6*7))` shows 42), was not run here. The donna image needs the 9 GB
+  build, and integrate-018's donna was built from other gtk-build and cargo pins, so it could
+  not be adopted. The round runs it. Its tile's place after scrolling to the end is computed,
+  not measured.

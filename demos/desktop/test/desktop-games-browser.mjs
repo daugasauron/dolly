@@ -8,8 +8,8 @@ import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
-// ClassiCube's hotbar is white, as nothing else on the desktop is (its world differs each start).
-const accent = [0xf2, 0xd4, 0x5c], hotbar = [0xff, 0xff, 0xff], text = [0xe8, 0xe3, 0xd7];
+// ClassiCube's errors, such as a texture it cannot open, are red.
+const accent = [0xf2, 0xd4, 0x5c], errors = [0xff, 0x40, 0x40], text = [0xe8, 0xe3, 0xd7];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16], screen = [0, 30, 1600, 870];
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 30) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
@@ -17,13 +17,19 @@ const near = async (page, [x, y, w, h], [r, g, b], tolerance = 30) => { await sn
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]); };
-// The screen's pixels kept, and how many differ from them now.
+// The screen kept before a window opens, and what differs from it now: how many pixels, and in
+// how many colours. ClassiCube's world drawn with its textures has thousands of colours; without
+// them, a few dozen flat faces.
 const keep = async page => { await snapshotDisplay(page); await page.evaluate(() => { window.kept = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; }); };
 const changed = async page => { await snapshotDisplay(page); return page.evaluate(() => {
-  const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
-  let count = 0;
-  for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - kept[i]) + Math.abs(data[i + 1] - kept[i + 1]) + Math.abs(data[i + 2] - kept[i + 2]) > 40;
-  return count;
+  const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data, colours = new Set();
+  let pixels = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.abs(data[i] - kept[i]) + Math.abs(data[i + 1] - kept[i + 1]) + Math.abs(data[i + 2] - kept[i + 2]) <= 40) continue;
+    pixels++;
+    colours.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
+  }
+  return { pixels, colours: colours.size };
 }); };
 let shown = null;
 async function until(condition, tries, failure) {
@@ -68,34 +74,38 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   await page.keyboard.press("Control+Alt+Enter");
   await until(async () => await near(page, [95, 110, 400, 100], text, 30) > 50, 240, () => "no Ghostty window");
   await delay(2000);
+  await keep(page);
   await type(page, "amy install classicube-game seven-kingdoms && classicube --singleplayer\n");
 
-  // ClassiCube: its world and hotbar, then a click in its world (which takes the pointer), the chord both ways.
-  await until(async () => await near(page, screen, hotbar, 6) > 8000, 600, () => "ClassiCube's world never showed");
+  // ClassiCube: its world, drawn with its textures, then a click in it (which takes the pointer), the chord both ways.
+  await until(async () => (await changed(page)).pixels > 250_000, 600, () => "ClassiCube's world never showed");
   await delay(3000);
   await page.screenshot({ path: `${evidence}${browser}-games-classicube.png` });
+  if (await near(page, screen, errors, 12) > 500) throw new Error("ClassiCube cannot read its textures");
+  const { colours } = await changed(page);
+  if (colours < 1000) throw new Error(`ClassiCube draws its world in ${colours} colours: no textures`);
   const cubeWindow = await framesPerSecond(page);
   await click(page, [800, 450]);
   await delay(1000);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(fullscreen, 20, () => "Ctrl+Alt+Shift+F did not make ClassiCube fullscreen while it held the pointer");
-  await until(async () => await near(page, [0, 0, 1600, 900], hotbar, 6) > 8000, 20, () => "ClassiCube's hotbar is gone fullscreen");
+  await until(async () => (await changed(page)).pixels > 900_000, 20, () => "ClassiCube does not fill the screen");
   await page.screenshot({ path: `${evidence}${browser}-games-classicube-fullscreen.png` });
   const cubeFull = await framesPerSecond(page);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(taskbar, 20, () => "ClassiCube stayed fullscreen");
   report.push(`ClassiCube ${cubeWindow} frames a second in its window, ${cubeFull} fullscreen`);
   await page.keyboard.press("Control+Alt+w");
-  await until(async () => await near(page, screen, hotbar, 6) < 2000, 40, () => "ClassiCube's window did not close");
+  await until(async () => (await changed(page)).pixels < 100_000, 40, () => "ClassiCube's window did not close");
 
   // Seven Kingdoms, from the same shell: a window that changes the screen, the chord both ways.
   await keep(page);
   await page.keyboard.press("Control+Alt+Enter");
-  await until(async () => await changed(page) > 20_000, 60, () => "no second Ghostty");
+  await until(async () => (await changed(page)).pixels > 20_000, 60, () => "no second Ghostty");
   await delay(2000);
   await keep(page);
   await type(page, "seven-kingdoms -win\n");
-  await until(async () => await changed(page) > 200_000, 600, () => "Seven Kingdoms never showed");
+  await until(async () => (await changed(page)).pixels > 200_000, 600, () => "Seven Kingdoms never showed");
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-games-seven-kingdoms.png` });
   const kingdomsWindow = await framesPerSecond(page);
