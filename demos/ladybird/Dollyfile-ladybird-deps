@@ -15,17 +15,17 @@ REQUIRES HOST threads@0
 # libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
 # joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
 # by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
-FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
-INSTALL /demos/python/Dollyfile-python 5cc79cf1450bc90d19b7e99c3195ff97db9c96af8566526840d6ef0f889f4973
+FROM /demos/gtk/Dollyfile-gtk-build aa8d0648fe12c33cf009aaffb11a645fdfe924ccfc878057d95dbf9908171d7b
+INSTALL /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
 INSTALL /demos/cmake/Dollyfile-cmake 86fb190094b56b2f3578b5b043c544a585c5f1c606c87a63eefe6f834f5cdacd
-INSTALL /demos/chromium/Dollyfile-gn 32031b3051cebd551a33cef001bfc80b8817109ae4a39c9d8f96b8e6107e719e
+INSTALL /demos/chromium/Dollyfile-gn 08509d93e4ed92065aa5f71894b4c7e27916d491dbcf49787fe360656e072569
 INSTALL /demos/tools/Dollyfile-brotli a0f330f13f602b07fb016389c4d6e8569ede5d5e0d7222a1d0f9f2c570e2fe11
 INSTALL /demos/tools/Dollyfile-fmt 044013ee207ee4c018e88f1f415f6d46b81340569bdbb5b90139c5fa86b7c424
 INSTALL /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
 INSTALL /demos/tools/Dollyfile-sqlite 6ff5b205d813a8fa5c521944144f861b40d90a62529a5abb9e00106c26cab0b9
 INSTALL /demos/zero-ad/Dollyfile-libxml2 9dcc583c940e3dc8793cde152765cc610dd522ee87f5bed450c5ab832de12926
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 8c8f4fbfa754c75328673974378354ae453c79b90d49a95efcaeabc0d7554636
-INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 68c4c4d307e7d2aa91dba7996a795f47ee5ee5a339a4182db8e7de625da8bdc9
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 8881bef1f34205130871ed4c09a35b737fcdd85f8710bdc433be881c85c9da7f
 INSTALL /Dollyfile-curl a852e71480d4d3425932399a20f87c45fa7e936865fd8a472508c4bc594c0e86
 
 REQUIRES TOOL ar

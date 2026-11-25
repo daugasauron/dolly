@@ -11,9 +11,9 @@ REQUIRES HOST sockets@0
 # pkg-config files of both. xcb and ICE reach the X server through sockets@0's
 # client, which comes with them.
 FROM /demos/tools/Dollyfile-tools-build 51b55c1f43211fa056ef0caf4f29d60e77ecaa83d122ec26d182c9cd0d1e7c06
-USE /demos/python/Dollyfile-python 5cc79cf1450bc90d19b7e99c3195ff97db9c96af8566526840d6ef0f889f4973
+USE /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
 USE /demos/tools/Dollyfile-tar 1aa0b85c856b686b225a63f046fc100ddb04509297076143b6a10e1bceaa291e
-INSTALL /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
+INSTALL /Dollyfile-libdolly-sockets 51e418222548a1ebaf3f188b4cc456ca581f7f6bc13bae522cd48a387989aef8
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar

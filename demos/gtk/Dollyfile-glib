@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # --dolly-cast-emulation (Binaryen's wasm-opt --fpcast-emu after the link),
 # and this package's own programs are passed through it here.
 FROM /demos/tools/Dollyfile-tools-build 51b55c1f43211fa056ef0caf4f29d60e77ecaa83d122ec26d182c9cd0d1e7c06
-USE /demos/tools/Dollyfile-meson 7a80c969a6313f823ba0360305165825d117adfe4d39f3e6b3af9fa461a645bb
+USE /demos/tools/Dollyfile-meson c67a664709806bbaeb7c5e788ec9536b846fe4d4097b3468f0a1c60f221a66db
 USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
 USE /demos/tools/Dollyfile-xz f1504507f2690b437de2e2017f70336e7331e2c321cf5df3cafd737326ca5385
 USE /demos/tools/Dollyfile-tar 1aa0b85c856b686b225a63f046fc100ddb04509297076143b6a10e1bceaa291e
