@@ -1,8 +1,9 @@
 const check=(value,message)=>{if(!value)throw Error(message);};
 
 function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true) {
-  const heap=new WebAssembly.Memory({initial:32n,maximum:64n,shared:true,address:"i64"});
-  let memory=heap.buffer, address=1024*1024;
+  // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
+  const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
+  let memory=heap.buffer, address=3*1024*1024;
   const control=new Int32Array(new SharedArrayBuffer(8));
   const mailbox=64, reply=new Int32Array(memory,mailbox,16);
   const worker=new Worker(workerUrl,{type:"module"});
@@ -37,7 +38,7 @@ function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.ur
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
   return {worker,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
-    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=3*1024*1024;}};
+    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
 }
 
 export async function gpuBoundaryProof({surface=true}={}) {

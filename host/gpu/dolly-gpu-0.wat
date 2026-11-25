@@ -8,7 +8,7 @@
   (global (export "DOLLY_GPU_VERSION") i32 (i32.const 0))
   (global (export "DOLLY_GPU_PROCESS_OP") i32 (i32.const 128))
   (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 8))
-  (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 65536))
+  (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 262144))
   (global (export "DOLLY_GPU_PACKET_BYTES") i32 (i32.const 1048576))
   (global (export "DOLLY_GPU_HEADER_BYTES") i32 (i32.const 32))
   (global (export "DOLLY_GPU_OPEN") i32 (i32.const 1))
@@ -190,7 +190,7 @@
   ;; or submit before overwriting data consumed by earlier draws. Release only
   ;; after submit. No shader-selected network, host images or canvas handles.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
-  ;; mapped_buffer,relative_offset,bytes<=65536; buffer 0 is an offscreen
+  ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
   ;; surface's kept frame (EINVAL without one). CLOSE body empty.
   ;; INFO body empty, 80-byte reply: u32 timestamp_available,max_bindings;
   ;; u64 max_buffer_bytes,max_total_bytes; f64 last_gpu_ms,total_gpu_ms;

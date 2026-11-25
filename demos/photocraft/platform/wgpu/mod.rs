@@ -22,7 +22,7 @@ pub use encoder::{
 /// `<dolly/gpu.h>`; `cc` links its client into every program.
 pub(crate) mod ffi {
     pub const PACKET_BYTES: usize = 1048576;
-    pub const REPLY_BYTES: usize = 65536;
+    pub const REPLY_BYTES: usize = 262144;
     /// A batch's header, before its records.
     pub const BATCH_HEADER_BYTES: usize = 40;
     pub const MAX_COMMANDS: u32 = 1024;

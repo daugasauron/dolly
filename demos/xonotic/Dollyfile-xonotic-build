@@ -19,7 +19,7 @@ INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29
 # gmqcc, which compiles the game logic.
 INSTALL /demos/xonotic/Dollyfile-gmqcc 8104fad46893b50bd77cf057ff27f18c8fcf88e9f1a7148bae803cbf4b348682
 # The gpu@0 client the render path draws with, and its shaders.
-INSTALL /Dollyfile-libdolly-gpu c588eab27b1150aa96ca20c2f561325f07c049ab8c090c27c653ccc3b3e41b2b
+INSTALL /Dollyfile-libdolly-gpu 29937d6620cdb7c814dc5b07ca5bc4d22d79afd7da572b3a20c8b6efbcc8e889
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders b0ddb85957a0763f1090e69d3be1415330a3b9ea8f8a4b0ff51396da582b406d
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu

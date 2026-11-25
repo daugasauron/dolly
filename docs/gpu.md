@@ -26,7 +26,7 @@ flowchart LR
   `LIMITS` reports the features and limits the device was granted.
 - A surface opened with `OPEN_OFFSCREEN` (size 0 at OPEN, 48 bytes) is never shown: its
   frames draw into a texture of its own, and each `SUBMIT` that presents keeps the frame,
-  which `READ` of handle 0 returns 64 KiB a call (rows of width*4 bytes rounded up to 256, in
+  which `READ` of handle 0 returns 256 KiB a call (rows of width*4 bytes rounded up to 256, in
   the surface's format). The texture and the kept frame count in the scope's quota; `READ` of
   handle 0 fails with `EINVAL` on a scope without one, or before its first frame. libdolly-gpu
   opens one for a program that shows its frames in a window of its own
@@ -67,8 +67,11 @@ flowchart LR
   rendering (64), large batches (128), BC textures (256), f16 vertices (512),
   explicit records (1024).
 - Normal frames go to the compositor without readback. Explicit readback returns
-  at most 64 KiB per call; `CAPTURE_FRAME` copies the caller's own surface
-  rectangle into its buffer.
+  at most `DOLLY_GPU_REPLY_BYTES`, 256 KiB, per call; `CAPTURE_FRAME` copies the caller's
+  own surface rectangle into its buffer. The kernel keeps a reply of that size for each of
+  the 8 scopes (2 MiB of its memory), and each `dolly_gpu` holds one (with its 1 MiB
+  packet). A 1280x720 frame comes back in 15 calls; at 64 KiB it took 57, and each call
+  costs a quarter of a millisecond in both browsers.
 - No packet names a URL, DOM node, host pointer or native process. Shader time and
   driver memory are not bounded; device loss depends on the browser. A failed
   GPU Worker wakes pending calls with `EIO`.

@@ -13,7 +13,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /host/gpu/gpu.h aaff1b323b55a5507c434e594e5972a4759abc597820c55244c88dbd4640f23b /usr/include/dolly/gpu.h
-SOURCE /host/gpu/gpu-abi.h 51f4d3d27023cfa584357919d6e118a88015f137663ec1444c06dcecdf20470f /usr/include/dolly/gpu-abi.h
+SOURCE /host/gpu/gpu-abi.h dc50aa8fb50543c24048f7a68eee5f34fa4d90b15bad3c5a39c2435b3e5e203f /usr/include/dolly/gpu-abi.h
 SOURCE /host/gpu/client.c dd3d75c95432a09f435a445e388e47fe98165a13fd9040f8bca5aa4e3bf1ea09 /tmp/libdolly-gpu/client.c
 SLOP cc -O1 -c /tmp/libdolly-gpu/client.c -o /tmp/libdolly-gpu/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-gpu.a /tmp/libdolly-gpu/client.o
