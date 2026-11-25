@@ -38,3 +38,15 @@ headless Chromium on 9065 (16 of 16). Reading the code: a frame queued while a p
 acknowledgement is kept and rescheduled by the acknowledgement. The app test's first action is now the
 owner's case (`0b854046c`). Open until it is seen again: whether moving the pointer over the page or
 reloading brings the page, and how soon after the start the click was.
+
+## Likely cause (from the source at the pin, 26 November 09:55)
+
+On Dolly every navigation stays in the one WebContent (site isolation is off in ladybird-dolly.patch).
+The load event reaches the UI from its own task, while the first paint waits for a rendering update,
+and the update skips a render-blocked document (`EventLoop.cpp`). `Document::is_render_blocked` holds
+for up to 30 s while a render-blocking stylesheet or `@import` is pending, or the body has not come;
+when that ends nothing requests a frame, so a page static by then keeps the old page's pixels until
+a hover, a scroll or the next navigation. CNN Lite's head is about 260 KB of inline scripts, JSON and
+styles with four font preloads; one render-blocking fetch that never finishes through the broker
+would give the owner's case. The fix being built: a rendering update when a document stops being
+render-blocked, and failed resources out of the set, with a fixture that holds a stylesheet open.
