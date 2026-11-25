@@ -12,10 +12,30 @@ and `clipboard@0` (`demos/qt/qpa-dolly/`), modelled on GTK 4's dolly GDK backend
 
 ## State (2026-11-25)
 
-Work in progress, in a session (`build/qt-evidence/bin/repl.mjs`, base gtk-build): qtbase
-configures and builds inside Dolly with both platforms; the recipes (`demos/qt/Dollyfile-*`)
-are written and pass the source suite, not yet built as images. Waiting on the integrator:
-the two changes outside demos/qt below (CMake with threads, byacc with backtracking).
+qtbase configures and builds inside Dolly with both platforms, in a session
+(`build/qt-evidence/bin/repl.mjs`, base gtk-build, Chromium). One qt-check binary:
+- on the page (DISPLAY unset, dolly platform): its window fills the page; a click, keys, the
+  wheel, the menu bar's menu, a dialog over the window (its Cancel), typing in the location
+  entry with Enter, Ctrl+A and its Quit all reached it: it wrote `mapped dolly`, `press 1`,
+  `key a`, `key b`, `scroll -120`, `dialog shown`, `dialog cancel`, `entry dolly`, `quit`.
+- on Xsdl (DISPLAY=:0, xcb platform, twm placing it at a click): `mapped xcb`, `press 1`,
+  `key a`, `scroll -120`, its menu, `quit`. Qt says the server has no RandR 1.2 and uses a
+  screen of its own making.
+
+Not yet: Firefox; the clipboard measured from the page's side; the recipes built as images
+(written, pass the source suite) and the browser test (`demos/qt/test/qt-browser.mjs`,
+written, not run). Waiting on the integrator: the two changes outside demos/qt below (CMake
+with threads, byacc with backtracking); qtbase's image build fails at AUTOMOC without the first.
+
+## Measured
+
+- Configure 25 s, build 647 s (`ninja -j4`, the whole of qtbase's Core, Gui, Widgets, tools
+  and both platform plugins), in a Chromium session.
+- Installed: 110 MB (`libQt6Core.a` 14.7 MB, `libQt6Gui.a` 12.1 MB, `libQt6Widgets.a`
+  13.1 MB, `libQt6XcbQpa.a` 1.0 MB, headers 8 MB), 29 MB gzipped.
+- qt-check, a Qt Widgets program with both platforms linked in: 23.3 MB of wasm (Release,
+  no wasm-opt).
+- xcb-util's libraries 8 s, libxkbcommon (with its byacc) 25 s.
 
 ## What Ladybird needs
 
