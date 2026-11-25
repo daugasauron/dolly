@@ -273,6 +273,8 @@ int main(int argc, char **argv) {
   char *read_only = mmap(NULL, 1, PROT_READ, MAP_SHARED, readable, 0);
   errno = 0;
   CHECK(read_only != MAP_FAILED && mprotect(read_only, 1, PROT_READ | PROT_WRITE) == -1 && errno == EACCES);
+  /* A shared mapping that can never write keeps no descriptor: its number is free again. */
+  CHECK(close(readable) == 0 && open("/tmp/lifecycle-mapped", O_RDONLY) == readable);
   CHECK(munmap(shared, 1) == 0 && munmap(read_only, 1) == 0 && close(mapped) == 0 && close(readable) == 0 &&
         unlink("/tmp/lifecycle-mapped") == 0);
   /* One user, id 0: a process sets the ids it has, and no other. */
