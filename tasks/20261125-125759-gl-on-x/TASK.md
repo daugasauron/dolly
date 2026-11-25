@@ -44,6 +44,26 @@ adapters (its build of 10:28): Lantern Drift, a 1280x720 viewport in a maximized
 x11-desktop's 1600x900 screen. The X server showed 30.8 frames a second of it in Chrome and 53.6
 in Firefox. Readback and put were not measured apart.
 
+## Godot on the IceWM desktop (desktop agent, 2026-11-26)
+
+Run on real adapters under a private Xvfb (Chrome on Vulkan, the installed Firefox), with the
+script `build/ladybird-desktop-evidence/bin/godot-desktop.mjs` of feature/ladybird-desktop.
+`amy install godot-editor lantern-drift` in Ghostty; nena enables gpu@0.
+- **Lantern Drift**, `--resolution 1280x720`, in an IceWM window: it drew 6 s after the command.
+  The frames the page presented each second, which are the read-back present's rate (each frame
+  drawn on gpu@0 into a texture, read back, and put with XPutImage through x11-window):
+
+  | | window, 1280x720 | fullscreen, 1600x900 |
+  |---|---|---|
+  | Chrome | 40 | 37.6 |
+  | Firefox | 52 | 51.4 |
+
+- **Godot's editor** on its project (`godot-editor -e --path`): it drew 47 s after the command and
+  idles at 41 (Chrome) and 52 (Firefox) frames a second. Ctrl+Alt+Shift+F makes it fullscreen.
+- No page errors. Screenshots: `build/desktop-evidence/godot-*.png` in that tree.
+- So Godot is not page-only. The category view lists Godot (Media) and Lantern Drift (Games);
+  their tiles start them by themselves.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

@@ -26,15 +26,18 @@ REQUIRES TOOL gzip
 REQUIRES TOOL ln
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
+REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL zig
 
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 72df36977cba758f12dd18ef5d4b71ad3e199a4ad865601f3ecc92e6fe6711b6 /tmp/amy-gui/amy-gui.zig
-SOURCE /dist/static/desktop/amy-gui/amy-gui.h ae02a8ea561cd45df2af1d5837711d35c8cb0a2d61fcbcd8ce93efb4c819fbb6 /tmp/amy-gui/amy-gui.h
-SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c afbcaabcfd5694bc8ab56539c8153a1fc6a3a49e790f57bd2d41ac40c36785ac /tmp/amy-gui/amy-gui-io.c
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 8d7ccde862649df7e16bfd60b8d029b3d765c76fecbf65700aaceabaf60f949d /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.h dff389003f8cd0fad1ce1729d798a6682e72d8ad53678e7f70d879a79c9fab18 /tmp/amy-gui/amy-gui.h
+SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 2a9a37ef0dab6f1ac0a8c89ff640038ec742281be187cb76651a1676e418279f /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/amy-gui/stb_image.h
+SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/amy-gui/nanosvg.h
+SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/amy-gui/nanosvgrast.h
 SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig
 SLOP tar -xf /tmp/imgui.tar -C /
 SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
@@ -61,6 +64,7 @@ SLOP cp /tmp/amy-gui/zig-out/bin/amy-gui.wasm /usr/bin/amy-gui
 SLOP mkdir -p /usr/share/licenses/amy-gui
 SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/amy-gui/imgui-LICENSE.txt
 SLOP cp /tmp/cimgui-1.92.9b/LICENSE /usr/share/licenses/amy-gui/cimgui-LICENSE
+SLOP sed -n "/^ \* Copyright/,/^ \*\//p" /tmp/amy-gui/nanosvg.h > /usr/share/licenses/amy-gui/nanosvg-LICENSE
 SLOP cp /usr/share/licenses/sdl2-x11/LICENSE.txt /usr/share/licenses/amy-gui/SDL2-LICENSE.txt
 EXPORTS TOOL amy-gui
 FOLDER /usr/share/licenses/amy-gui

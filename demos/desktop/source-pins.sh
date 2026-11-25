@@ -16,3 +16,24 @@ DOLLY_DMENU_SHA256=1a8f53e6fd2d749839ec870c5e27b3e14da5c3eeacbfcb945d159e1d54337
 DOLLY_CIMGUI_VERSION=1.92.9b
 DOLLY_CIMGUI_URL='https://github.com/cimgui/cimgui/archive/refs/tags/1.92.9b.tar.gz'
 DOLLY_CIMGUI_SHA256=40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b
+
+# amy-gui's category view: nanosvg draws the icons that are SVG. The icons
+# whose projects keep them in their repositories, not in the archives Dolly
+# builds from, each a file at a commit (demos/desktop/prepare-sources.sh).
+DOLLY_NANOSVG_COMMIT=239e102ec2c691f2902e20ace2ed36ee4a35cfe6
+DOLLY_NANOSVG_URL="https://raw.githubusercontent.com/memononen/nanosvg/${DOLLY_NANOSVG_COMMIT}/src/nanosvg.h"
+DOLLY_NANOSVG_SHA256=e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0
+DOLLY_NANOSVGRAST_URL="https://raw.githubusercontent.com/memononen/nanosvg/${DOLLY_NANOSVG_COMMIT}/src/nanosvgrast.h"
+DOLLY_NANOSVGRAST_SHA256=79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8
+DOLLY_ICON_PYTHON_URL='https://raw.githubusercontent.com/python/cpython/823f0323ee6ec1402088b73bce1a38473cac36dc/PC/icons/logox128.png'
+DOLLY_ICON_PYTHON_SHA256=62d100a9fbf3b03d25d8c0ba8ccfabea48388d1f0bd559b885c3a11f7c6fad1a
+DOLLY_ICON_TMUX_URL='https://raw.githubusercontent.com/tmux/tmux/fd663d983c4340d26f64bea7e61c901013f93c3b/logo/tmux-logomark.svg'
+DOLLY_ICON_TMUX_SHA256=bdc956f2193c3cf4a49d304b76f43d6c6e69670224a45e0422b3e8066de8e358
+DOLLY_ICON_ZIG_LLVM_URL='https://raw.githubusercontent.com/ziglang/logo/4f97e7a9ebce12fa48511c0b6502b6190005bc0e/zig-mark.svg'
+DOLLY_ICON_ZIG_LLVM_SHA256=ecc0a34fa5f753e5bb1730f97dea337b6df2722b59aa52696ea90e2ea6e45ed4
+DOLLY_ICON_RUST_URL='https://raw.githubusercontent.com/rust-lang/rust/bc9132daa5c0be572ebb81304f6039d947298e67/src/librustdoc/html/static/images/favicon-32x32.png'
+DOLLY_ICON_RUST_SHA256=eab170b8849fbedeee8a1489dadb213eb28620345d7b4e58bab34f336b844f94
+DOLLY_ICON_MOJO_URL='https://raw.githubusercontent.com/modular/modular/cdf1ad928d192d9f2a154d9c748d53e5409b7cd0/Mojo/utils/jupyter-mojo/kernel/logo-64x64.png'
+DOLLY_ICON_MOJO_SHA256=49a9c54da22948331c02141d029c01c70d85c693636f8d3b37de33f6ef1bc97f
+DOLLY_ICON_OCAML_URL='https://raw.githubusercontent.com/ocaml/ocaml.org/59c8c4b66c888a47eca9ee5daf7261a7cbbe54d5/asset/logo.svg'
+DOLLY_ICON_OCAML_SHA256=e742781b356796b272871bf7ea246dbc97fcd26cf12de41ce0489e1f8c4c402e

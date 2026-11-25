@@ -53,17 +53,20 @@ var then_list = false;
 var asked: enum { list, applications, change } = .list;
 var status_line: [512:0]u8 = @splat(0);
 
-// The category view's list: a category a line, "Name: PACKAGE PACKAGE:COMMAND
-// ...". A package with a command opens in a Ghostty running it (an empty one,
-// a shell there); one without opens its first desktop entry.
+// The category view's list: a category's name on a line, then its packages,
+// "PACKAGE | Name" or "PACKAGE | Name | COMMAND", a line each. A package with
+// a command opens in a Ghostty running it, or, as "!COMMAND", by itself; one
+// without opens its first desktop entry. Its icon is icons/PACKAGE.
 const categories_path = "/usr/share/amy-categories/categories";
 const icons_path = "/usr/share/amy-categories/icons";
-const Entry = struct { package: [:0]const u8, command: ?[:0]const u8, icon: ?*c.SDL_Texture };
+const Entry = struct { package: [:0]const u8, name: [:0]const u8, command: ?[:0]const u8, icon: ?*c.SDL_Texture };
 const Category = struct { name: [:0]const u8, entries: []Entry };
 var categories: []Category = &.{};
 var view: enum { categories, all } = .all;
 // A package installed from the category view, opened once amy lists it installed.
 var open_after: ?[]const u8 = null;
+// The package a tile's install or remove is working on.
+var busy: ?[]const u8 = null;
 
 fn setStatus(line: []const u8) void {
     const length = @min(line.len, status_line.len);
@@ -137,12 +140,19 @@ fn poll() void {
     } else if (status == 0 and asked == .list) {
         listed();
         openInstalled();
+        done();
         amy("applications", null);
     } else if (status == 0) {
         windowed();
     } else {
         setStatus(std.mem.trimEnd(u8, output.items, "\n"));
+        done();
     }
+}
+
+fn done() void {
+    if (busy) |name| std.heap.c_allocator.free(name);
+    busy = null;
 }
 
 fn readFile(path: [*:0]const u8) ?[]const u8 {
@@ -236,24 +246,24 @@ fn loadCategories(renderer: *c.SDL_Renderer) void {
     const keep = std.heap.c_allocator;
     const contents = readFile(categories_path) orelse return;
     var list: std.ArrayList(Category) = .empty;
+    var entries: std.ArrayList(Entry) = .empty;
     var lines = std.mem.tokenizeScalar(u8, contents, '\n');
     while (lines.next()) |line| {
-        if (line.len == 0 or line[0] == '#') continue;
-        const colon = std.mem.indexOfScalar(u8, line, ':') orelse continue;
-        var entries: std.ArrayList(Entry) = .empty;
-        var words = std.mem.tokenizeScalar(u8, line[colon + 1 ..], ' ');
-        while (words.next()) |word| {
-            const split = std.mem.indexOfScalar(u8, word, ':');
-            const name = keep.dupeSentinel(u8, word[0 .. split orelse word.len], 0) catch return;
-            const icon = std.fmt.allocPrintSentinel(keep, "{s}/{s}.png", .{ icons_path, name }, 0) catch return;
-            entries.append(keep, .{
-                .package = name,
-                .command = if (split) |at| keep.dupeSentinel(u8, word[at + 1 ..], 0) catch return else null,
-                .icon = c.amy_gui_icon(renderer, icon.ptr),
-            }) catch return;
+        if (std.mem.indexOf(u8, line, " | ") == null) {
+            if (list.items.len > 0) list.items[list.items.len - 1].entries = entries.toOwnedSlice(keep) catch return;
+            list.append(keep, .{ .name = keep.dupeSentinel(u8, line, 0) catch return, .entries = &.{} }) catch return;
+            continue;
         }
-        list.append(keep, .{ .name = keep.dupeSentinel(u8, std.mem.trim(u8, line[0..colon], " "), 0) catch return, .entries = entries.items }) catch return;
+        if (list.items.len == 0) continue;
+        var fields = std.mem.splitSequence(u8, line, " | ");
+        const package = keep.dupeSentinel(u8, fields.next().?, 0) catch return;
+        const name = keep.dupeSentinel(u8, fields.next() orelse package, 0) catch return;
+        const command = if (fields.next()) |field| keep.dupeSentinel(u8, field, 0) catch return else null;
+        const base = std.fmt.allocPrintSentinel(keep, "{s}/{s}", .{ icons_path, package }, 0) catch return;
+        defer keep.free(base);
+        entries.append(keep, .{ .package = package, .name = name, .command = command, .icon = c.amy_gui_icon(renderer, base.ptr) }) catch return;
     }
+    if (list.items.len > 0) list.items[list.items.len - 1].entries = entries.toOwnedSlice(keep) catch return;
     categories = list.items;
     if (categories.len > 0) view = .categories;
 }
@@ -267,7 +277,9 @@ fn find(name: []const u8) ?Package {
 
 // Opens an entry of the category view: in Ghostty, or by its desktop entry.
 fn open(entry: Entry) void {
-    if (entry.command) |command| {
+    if (entry.command != null and std.mem.startsWith(u8, entry.command.?, "!")) {
+        start(entry.command.?[1..]);
+    } else if (entry.command) |command| {
         var arguments = [_:null]?[*:0]const u8{ "ghostty", if (command.len > 0) "-e" else null, if (command.len > 0) command.ptr else null };
         var pid: c.pid_t = 0;
         if (c.posix_spawnp(&pid, "ghostty", null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start ghostty");
@@ -358,36 +370,37 @@ fn tab(label: [*:0]const u8, chosen: bool) bool {
     return c.igButton(label, .{ .x = 0, .y = 0 });
 }
 
-// The categories, each a header and a row of tiles: the icon (or the name's
-// first letter), the name, and install (then open), or open and remove.
+// The categories, each a header and a row of tiles of one size: the icon, the
+// name, and one row of actions: install, or open with remove beside it. While
+// amy works on a tile's package, what it does stands in their place.
 fn categoryView() void {
-    const tile = 112;
+    const tile = 132;
+    const actions = 124;
     const columns: c_int = @max(1, @as(c_int, @intFromFloat(c.igGetContentRegionAvail().x / tile)));
     c.igBeginDisabled(running != 0);
     for (categories, 0..) |category, index| {
         c.igTextColored(accent, "%s", category.name.ptr);
         c.igPushID_Int(@intCast(index));
-        if (c.igBeginTable("tiles", columns, 0, .{ .x = 0, .y = 0 }, 0)) {
+        if (c.igBeginTable("tiles", columns, c.ImGuiTableFlags_SizingFixedFit, .{ .x = 0, .y = 0 }, 0)) {
+            for (0..@intCast(columns)) |_| c.igTableSetupColumn("", c.ImGuiTableColumnFlags_WidthFixed, tile, 0);
             for (category.entries, 0..) |entry, position| {
                 // A package this site's index does not have is not shown.
                 const package = find(entry.package) orelse continue;
                 _ = c.igTableNextColumn();
                 c.igPushID_Int(@intCast(position));
-                if (entry.icon) |texture| {
-                    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(texture) }, .{ .x = 64, .y = 64 }, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
-                } else {
-                    const letter = [2:0]u8{ std.ascii.toUpper(package.name[0]), 0 };
-                    _ = c.igButton(&letter, .{ .x = 64, .y = 64 });
-                }
-                c.igTextColored(if (package.installed) accent else text, "%s", package.name.ptr);
-                if (!package.installed) {
-                    if (c.igButton("install", .{ .x = 96, .y = 0 })) {
+                icon(entry.icon, (actions - 64) / 2);
+                c.igTextColored(if (package.installed) accent else text, "%s", entry.name.ptr);
+                if (busy != null and std.mem.eql(u8, busy.?, package.name)) {
+                    _ = c.igButton(if (package.installed) "removing" else "installing", .{ .x = actions, .y = 0 });
+                } else if (!package.installed) {
+                    if (c.igButton("install", .{ .x = actions, .y = 0 })) {
                         open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
-                        amy("install", package.name.ptr);
+                        change("install", package.name);
                     }
                 } else {
-                    if (c.igButton("open", .{ .x = 96, .y = 0 })) open(entry);
-                    if (c.igButton("remove", .{ .x = 96, .y = 0 })) amy("remove", package.name.ptr);
+                    if (c.igButton("open", .{ .x = 56, .y = 0 })) open(entry);
+                    c.igSameLine(0, 4);
+                    if (c.igButton("remove", .{ .x = actions - 60, .y = 0 })) change("remove", package.name);
                 }
                 c.igPopID();
             }
@@ -397,6 +410,28 @@ fn categoryView() void {
         c.igSpacing();
     }
     c.igEndDisabled();
+}
+
+// The icon in a square of 64 pixels at the tile's middle, its shape kept.
+fn icon(texture: ?*c.SDL_Texture, indent: f32) void {
+    const origin = c.igGetCursorPos();
+    c.igDummy(.{ .x = indent + 64, .y = 64 });
+    const after = c.igGetCursorPos();
+    var width: c_int = 0;
+    var height: c_int = 0;
+    if (texture == null or c.SDL_QueryTexture(texture, null, null, &width, &height) != 0 or width == 0 or height == 0) return;
+    const scale = 64 / @as(f32, @floatFromInt(@max(width, height)));
+    const size: c.ImVec2_c = .{ .x = @as(f32, @floatFromInt(width)) * scale, .y = @as(f32, @floatFromInt(height)) * scale };
+    c.igSetCursorPos(.{ .x = origin.x + indent + (64 - size.x) / 2, .y = origin.y + (64 - size.y) / 2 });
+    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(texture) }, size, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
+    c.igSetCursorPos(after);
+}
+
+// A tile's install or remove: amy runs it, and the tile says so until amy
+// lists the packages again.
+fn change(what: [*:0]const u8, name: [:0]const u8) void {
+    busy = std.heap.c_allocator.dupe(u8, name) catch null;
+    amy(what, name.ptr);
 }
 
 fn frame() void {

@@ -19,6 +19,6 @@ void ImGui_ImplSDLRenderer2_RenderDrawData(ImDrawData *data, SDL_Renderer *rende
 
 // amy-gui-io.c.
 void amy_gui_io(const char *font, float pixels);
-SDL_Texture *amy_gui_icon(SDL_Renderer *renderer, const char *path);
+SDL_Texture *amy_gui_icon(SDL_Renderer *renderer, const char *base);
 
 extern char **environ;

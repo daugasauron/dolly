@@ -96,7 +96,9 @@ Done:
   declare sockets@0.
   - ClassiCube's viewer and 7K's spectator stay on `sdl2`.
   - `classicube-game` (new) is the game as a package for the desktop's Games, with a desktop
-    entry. Started anywhere, it plays in `/usr/share/classicube` (`platform.c`).
+    entry; its `classicube` command runs the game in `/usr/share/classicube`, where its
+    textures are. (Those runs of the games test drew without textures, its red errors on
+    screen: fixed 2026-11-26, `20261125-124327-amy-categories`.)
   - `seven-kingdoms` gains a desktop entry (`seven-kingdoms -win`).
 - The shared patch repins every recipe over `sdl2`; the round rebuilds Xonotic, 0 A.D., fingers,
   deep-hedger and the SDL libraries unchanged.
