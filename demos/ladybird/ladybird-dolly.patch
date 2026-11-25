@@ -879,7 +879,7 @@
  }
  
  void Request::handle_fetch_state()
-@@ -887,10 +982,16 @@
+@@ -887,10 +982,17 @@
  
      auto is_revalidation_request = this->is_revalidation_request();
  
@@ -887,6 +887,7 @@
 +    // The client's pipe, two of the kernel's 128 sockets, is made with the response's headers
 +    // (transfer_headers_to_client_if_needed), not here: a page's requests wait here in dozens while
 +    // the browser's fetch takes a few at a time, and 88 pipes at once exhausted the kernel's sockets.
++    m_client_request_pipe_deferred = !is_revalidation_request;
 +#else
      if (!is_revalidation_request) {
          if (inform_client_request_started().is_error())
@@ -896,7 +897,7 @@
  
      auto set_option = [&](auto option, auto value) {
          if (auto result = curl_easy_setopt(m_curl_easy_handle, option, value); result != CURLE_OK)
-@@ -912,7 +1013,13 @@
+@@ -912,7 +1014,13 @@
      set_option(CURLOPT_ALTSVC, m_alt_svc_cache_path.characters());
  
      set_option(CURLOPT_CUSTOMREQUEST, m_method.characters());
@@ -910,7 +911,7 @@
      if constexpr (CURL_DEBUG) {
          set_option(CURLOPT_VERBOSE, 1);
      }
-@@ -936,7 +1043,22 @@
+@@ -936,7 +1044,22 @@
          set_option(CURLOPT_NOBODY, 1L);
      }
  
@@ -933,7 +934,7 @@
          if (header.value.is_empty()) {
              // curl will discard the header unless we pass the header name followed by a semicolon (i.e. we need to pass
              // "Content-Type;" instead of "Content-Type: ").
-@@ -950,7 +1072,11 @@
+@@ -950,7 +1073,11 @@
          }
      }
  
@@ -945,7 +946,7 @@
          auto revalidation_attributes = HTTP::RevalidationAttributes::create(m_cache_entry_reader->response_headers());
          VERIFY(revalidation_attributes.etag.has_value() || revalidation_attributes.last_modified.has_value());
  
-@@ -985,6 +1111,7 @@
+@@ -985,6 +1112,7 @@
          set_option(CURLOPT_XFERINFODATA, this);
      }
  
@@ -953,7 +954,7 @@
      VERIFY(m_dns_result);
      auto formatted_address = build_curl_resolve_list(*m_dns_result, m_url.serialized_host(), m_url.port_or_default());
  
-@@ -994,10 +1121,14 @@
+@@ -994,10 +1122,14 @@
      } else {
          VERIFY_NOT_REACHED();
      }
@@ -968,7 +969,7 @@
  }
  
  void Request::handle_complete_state()
-@@ -1026,6 +1157,10 @@
+@@ -1026,6 +1158,10 @@
  
          auto timing_info = acquire_timing_info();
          transfer_headers_to_client_if_needed();
@@ -979,7 +980,7 @@
  
          // Finalize the disk cache entry before notifying WebContent that the request is complete: WebContent may
          // immediately fire off a JavaScript bytecode cache store against this entry, and that store needs the cache
-@@ -1124,7 +1259,25 @@
+@@ -1124,7 +1260,25 @@
                  });
      }
  
@@ -1005,7 +1006,7 @@
  
      auto total_size = size * nmemb;
      ReadonlyBytes bytes { static_cast<u8 const*>(buffer), total_size };
-@@ -1169,6 +1322,33 @@
+@@ -1169,6 +1323,33 @@
      if (!m_status_code.has_value())
          m_status_code = acquire_status_code();
  
@@ -1039,18 +1040,18 @@
      if (m_cache_entry_writer.has_value()) {
          if (m_cache_entry_writer->write_status_and_reason(*m_status_code, m_reason_phrase, m_request_headers, m_response_headers).is_error()) {
              m_cache_status = CacheStatus::NotCached;
-@@ -1212,6 +1392,10 @@
+@@ -1212,6 +1393,10 @@
          javascript_bytecode_cache_vary_key = m_cache_entry_writer->vary_key();
      }
  
 +#if defined(__dolly__)
-+    if (!m_client_request_pipe.has_value() && inform_client_request_started().is_error())
++    if (exchange(m_client_request_pipe_deferred, false) && inform_client_request_started().is_error())
 +        return;
 +#endif
      m_client.async_headers_became_available(m_request_id, m_response_headers->headers(), m_status_code, m_reason_phrase, move(javascript_bytecode), javascript_bytecode_size, javascript_bytecode_cache_vary_key);
  }
  
-@@ -1372,6 +1556,11 @@
+@@ -1372,6 +1557,11 @@
      if (!m_curl_easy_handle)
          return {};
  
@@ -1102,7 +1103,7 @@
  class Request final : public HTTP::CacheRequest {
  public:
      static NonnullOwnPtr<Request> fetch(
-@@ -208,6 +230,14 @@
+@@ -208,6 +230,16 @@
  
      NonnullRefPtr<HTTP::HeaderList> m_response_headers;
      bool m_sent_response_headers_to_client { false };
@@ -1111,6 +1112,8 @@
 +    // response kept for the client's request for it, a GET's or HEAD's.
 +    bool m_redirect_followed_by_broker { false };
 +    RefPtr<BrokerRedirectTarget> m_broker_redirect_target;
++    // A network fetch's pipe, which its response's headers make (handle_start_fetch_state).
++    bool m_client_request_pipe_deferred { false };
 +    void serve_broker_redirect_target(BrokerRedirectTarget const&);
 +    void finish_broker_redirect_target(bool succeeded);
 +#endif
