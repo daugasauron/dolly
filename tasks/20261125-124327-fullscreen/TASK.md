@@ -73,3 +73,15 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
     action does), then delivers the key, which IceWM's grab then takes. It waits for a game on X:
     ClassiCube or Seven Kingdoms, after the SDL work.
   - **The copy from Xsdl's screen surface to the window surface** for a fullscreen window.
+
+## The owner, 26 November 07:50: GPU games are slower fullscreen
+
+Measured on the desktop agent's branch: Xonotic 14.4 fps in a 1024x768 window, 11.2 fullscreen
+(1600x900); 0 A.D. 27.3 and 20.7 (Chrome). The owner: "How can they be slowed on full screen? Must be
+something wrong?" Fullscreen is today a larger X window, and a gpu@0 program's frame on X is read
+back and put through the X server (`20261125-125759-gl-on-x`), which costs in proportion to its
+pixels. True fullscreen for a gpu@0 program (integrator, in 0.1.9): while its window covers the
+screen, the host shows the program's own frames on the page with no read-back and no X transfer,
+and switches back when the window leaves fullscreen. The exit chord and the top-edge bar keep
+working over it. Measured in a window and fullscreen, in both browsers, for Xonotic, 0 A.D. and
+Lantern Drift.

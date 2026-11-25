@@ -1,0 +1,114 @@
+--- a/demos/deep-hedger/dh-gui.cpp
++++ b/demos/deep-hedger/dh-gui.cpp
+@@ -252,6 +252,7 @@
+   bool estimated = false;
+   double keep = 0, swing = 0, lean = 0;  // the volatility state's numbers
+   double level = 0, tails = 0;           // beside them: the usual day's deviation, the days' degrees of freedom
++  double start = 0;                      // the state's logarithm after the last day: where a path starts
+   // The days with the clustering taken out: each over the volatility the state gave it, times the usual day's.
+   std::vector<double> calmed;
+ } history;
+@@ -319,6 +320,7 @@
+     history.calmed.push_back(e * history.level);
+     state = std::clamp(history.keep * state + history.swing * (fabs(e) - 0.7978846) + history.lean * e, -3.0, 3.0);
+   }
++  history.start = state;
+ }
+ 
+ static void load_history(const char *symbol) {
+@@ -374,7 +376,7 @@
+ static void write_chain(double cost) {
+   FILE *file = fopen(chain_text, "w");
+   // The options' tick is a cent.
+-  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level);
++  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level, history.tails, history.start);
+   for (const Expiry &expiry : state.expiries) fprintf(file, " %d", expiry.business_days);
+   fprintf(file, "\n");
+   for (const Contract &c : state.contracts) {
+--- a/demos/deep-hedger/dh-fit.mojo
++++ b/demos/deep-hedger/dh-fit.mojo
+@@ -55,7 +55,7 @@
+ 
+ # The volatility state's numbers: what a day keeps of it, what the size of a day's shock adds,
+ # what its sign adds. They follow the law's tables in their buffer, then each interval's unit.
+-comptime STATE = 3
++comptime STATE = 4
+ # The mean size of a standard normal number: a shock of that size leaves the state alone.
+ comptime MEAN_SIZE = 0.7978846
+ # The state's bounds: a day's scale is between exp(-1.5) and exp(1.5).
+@@ -68,7 +68,7 @@
+ # The days at which a book's cost-to-go is looked at again: 1, 2, 3, 5, 8, 12, 17, 23, 30, 38.
+ comptime CHECKS = 10
+ # What a unit of a day's law's relative entropy to the normal law of its size costs, in the generator's loss.
+-comptime NEAR_NORMAL = 0.1
++comptime NEAR_NORMAL = 1.0
+ # What the square of a day's mean shock, in the period's units, costs in the generator's loss.
+ comptime CENTRE = 10.0
+ # The paths nearest in the stock over which a check day's cost-to-go is averaged.
+@@ -137,7 +137,7 @@
+     var swing = law[unsafe_offset=tail + 1]
+     var lean = law[unsafe_offset=tail + 2]
+     var level = Float32(0)
+-    var log_scale = Float32(0)
++    var log_scale = law[unsafe_offset=tail + 3]
+     logx[unsafe_offset=p * (days + 1)] = 0
+     for t in range(days):
+         var interval = Int(interval_of_day[unsafe_offset=t])
+@@ -761,8 +761,8 @@
+             if len(fields) == 4 and fields[0] == "cost":
+                 self.cost = Float32(number(fields[1]))
+                 self.tick = Float32(number(fields[3]))
+-            elif len(fields) == 5 and fields[0] == "state":
+-                for i in range(1, 5):
++            elif len(fields) == 7 and fields[0] == "state":
++                for i in range(1, 7):
+                     self.state.append(Float32(number(fields[i])))
+             elif len(fields) > 1 and fields[0] == "days":
+                 for i in range(1, len(fields)):
+@@ -779,7 +779,7 @@
+                 self.contracts.append(0)
+         if len(self.expiry_days) == 0 or len(self.contracts) == 0:
+             raise Error("no contracts in ", path)
+-        if len(self.state) != 4:
++        if len(self.state) != 6:
+             raise Error("no volatility state in ", path)
+         if self.expiry_days[len(self.expiry_days) - 1] > MAX_DAYS:
+             raise Error("an expiry is beyond ", MAX_DAYS, " business days")
+@@ -847,6 +847,7 @@
+     var books: Int
+     var cost: Float32
+     var grid: List[Float32]
++    var tails: Float32
+     var state: List[Float32]
+     var unit: List[Float32]
+     var interval_of_day: List[Int]
+@@ -901,7 +902,8 @@
+                 )
+         # The state's numbers are the stock's own, estimated by dh-gui from its past days, and
+         # are not fitted here: today's quotes do not say how volatility clusters (THEORY.md).
+-        self.state = [chain.state[0], chain.state[1], chain.state[2]]
++        self.state = [chain.state[0], chain.state[1], chain.state[2], chain.state[5]]
++        self.tails = chain.state[4]
+         self.weights = List[Float32](length=self.intervals * KERNELS, fill=0)
+         self.phi = List[Float32](length=PARAMS, fill=0)
+         var state = seed
+@@ -971,6 +973,7 @@
+         table[tail] = self.state[0]
+         table[tail + 1] = self.state[1]
+         table[tail + 2] = self.state[2]
++        table[tail + 3] = self.state[3]
+         for interval in range(self.intervals):
+             table[tail + STATE + interval] = self.unit[interval]
+         for interval in range(self.intervals):
+@@ -1120,8 +1123,10 @@
+             for k in range(KERNELS):
+                 variance += Float64(self.weights[base + k]) * Float64(self.grid[k + 1]) * Float64(self.grid[k + 1])
+             for k in range(KERNELS):
++                # Student's law of unit deviation with the degrees of freedom the stock's own days
++                # have by their likelihood: the days the history's rule leaves, at this law's size.
+                 var z = Float64(self.grid[k + 1]) / sqrt(variance)
+-                start[k] = exp(max(-0.5 * z * z, -30)) * Float64(self.grid[k + 2] - self.grid[k])
++                start[k] = exp(-(Float64(self.tails) + 1) / 2 * log(1 + z * z / (Float64(self.tails) - 2))) * Float64(self.grid[k + 2] - self.grid[k])
+                 total += start[k]
+             var entropy = Float64(0)
+             for k in range(KERNELS):

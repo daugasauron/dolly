@@ -43,3 +43,27 @@ Three Opus 5.5 subagents for the night.
 Three agents: Ladybird (everything inside Ladybird), the desktop (the session, Ladybird's images,
 the package manager, the applications on X, fullscreen, X's smoothness), the core fixes. Round
 019e merges into main when it passes; the next round takes their branches in the morning.
+
+## State, 26 November 07:00
+
+- Round 019e reached its fixed point but did not merge alone: its suites' failures were fixed and it
+  was folded into round 019f (`integrate/0.1.9c`, unit `dolly-round-019f4`, started 04:36, in its
+  image stage at 07:00). 019f carries Ladybird on Qt (port/ladybird `7966914ff`), the desktop's
+  package manager by category, fullscreen and games on X (feature/ladybird-desktop `38836ad3a` and
+  the man pages `5bceb0fdd`), the core fixes (fix/core-0.1.9 `2a0314ac4`) and Qt. Its
+  python-browser fails until the seed round (`20261125-165033-mapping-descriptor`).
+- Served, each passing its browser test from the served copy in Chromium and Firefox: Ladybird on
+  Qt alone, 9065 (`b8be75569`); the desktop, 9069 (`21500c1e2`, GTK Ladybird).
+- The seed round after 019f: `fix/core-0.1.9-mmap`, gpu@0's offscreen frame with 256 KiB replies
+  and two kept frames, Xonotic and 0 A.D. on X, Ladybird's Skia SIMD, coalesced locals and poster
+  fix, the category apps' check (`fix/category-apps`), the Xsdl frame boundary.
+- Not started tonight: Voxel Planet's stages, the deep hedger (paused by the owner on 24 November).
+
+## The owner, 26 November 07:40
+
+- Voxel Planet and the deep hedger stay in 0.1.9: "just get them to a stable snapshot. There is no
+  rush in getting the release out, I do not want to loose work on branches etc."
+- Round 019f merges with its known python-browser failure: "Just merge, and fix later."
+- So before the release: every branch ahead of main (77 at 07:40, 67 with commits whose patch main
+  lacks) is merged, or recorded as superseded with the commit that supersedes it; work kept outside
+  git (the deep hedger's `work/dh-trader/`) is looked at for what belongs in a branch.

@@ -185,3 +185,17 @@ does not read) and why from the tile only. The tile's Emacs differs from the she
 the X server (amy-gui maximized, drawing, beside it). Next: Emacs from the shell while amy-gui is
 open and maximized, which separates the load from the spawn.
 
+The owner (2026-11-25, 23:55): "I want to add donna to the desktop package manager." Donna's tile
+(its own icon, `donna.svg`) installs the `donna` package and opens `donna run default`: a GTK window
+with a nested Dolly session. Tested from the tile on the desktop in both browsers, to the nested
+shell's `echo $((6*7))` printing 42, as `demos/donna/test/donna-browser.mjs` does on x11-desktop.
+
+## The owner, 26 November 08:10: everything that works, as a tile
+
+"Also for desktop agent, I want to add all these things to the package manager. Currently godot
+works nicely but it's not a package with an icon." (The desktop on 9069 is `21500c1e2`, from before
+the Godot and Lantern Drift tiles of `3a1503256`.) So every program that works on the desktop gets
+a tile with its icon: Godot's editor and the Godot games (Lantern Drift, Voxel Flyover, Voxel Planet,
+Truck Town, Dodge the Creeps and the rest that run on X), PhotoCraft, Blender once its window reaches
+X, Xonotic and 0 A.D. (kept: the frame-rate rule is dropped, true fullscreen makes them fast), Donna,
+and the terminal programs. One that does not work is named here with why.

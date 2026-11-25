@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""A stand-in for dh-fit when dh-gui runs natively: reports in dh-fit's format, made from the chain itself."""
+import math, random, sys, time
+lines = open(sys.argv[1]).read().split("\n")
+days = [int(x) for x in lines[1].split()[1:]]
+contracts = [l.split() for l in lines[2:] if l.strip()]
+nodes = [0.01019 * math.sinh(3.68 * (2 * j / 50 - 1)) for j in range(51)]
+print("DH start contracts", len(contracts), flush=True)
+print("DH nodes", *nodes, flush=True)
+import os
+def hedges(report):
+    try: chosen = [int(x) for x in open(sys.argv[1] + ".shown").read().split()]
+    except OSError: chosen = []
+    chosen = chosen or [len(contracts) // 2 - 12, len(contracts) // 2 - 7, len(contracts) // 2 - 1]
+    n = 0
+    for c in chosen:
+        mid = (float(contracts[c][3]) + float(contracts[c][4])) / 2
+        for side in (0, 1):
+            print("DH residual", c, side, *[(1 - 2 * side) * mid + random.gauss(0, 0.004) + (random.random() < 0.05) * random.gauss(0.01, 0.01) for p in range(1024)])
+    for c in chosen:
+        sign = float(contracts[c][2])
+        print("DH move", c, sign * 0.45, sign * 0.5, sign * 0.56)
+        for p in range(12):
+            print("DH hedge", n, c, *[sign * min(1.0, max(0.0, 0.5 + 0.02 * u * (1 if p % 2 else -1) + 0.1 * random.random())) for u in range(1, days[int(contracts[c][1])] + 1)])
+            n += 1
+def selection():
+    try: return open(sys.argv[1] + ".shown").read()
+    except OSError: return ""
+reported = ""
+for report in range(1, 400):
+    if report > 1 and os.path.exists(sys.argv[1] + ".hold"): print("DH held", flush=True)
+    while report > 1 and os.path.exists(sys.argv[1] + ".hold"):
+        time.sleep(0.25)
+        if selection() != reported:
+            reported = selection()
+            print("DH shown")
+            hedges(report)
+            print("DH end", report * 20, flush=True)
+    time.sleep(0.5)
+    print("DH iteration", report * 20, "loss", 100 / report ** 2, "seconds", report * 0.5, "inside", 0.8 - 0.5 / report, "confidence", 0.2 - 0.05 / report, "keep 0.89 swing 0.12 lean -0.08")
+    for i, c in enumerate(contracts):
+        bid, ask = float(c[3]), float(c[4])
+        mid, half = (bid + ask) / 2, (ask - bid) / 2
+        wobble = 1 + 2 / report
+        print("DH quote", i, mid - half * 0.6 * wobble, mid + half * 0.6 * wobble - (2 * half if i % 7 == 0 else 0), half * 0.1, half * 0.1, half * 5, half * 5, 0.01, mid, mid + half * 0.1, -mid + half * 0.1, 0.5, half, half, half)
+    for b in range(len(days)):
+        w = [math.exp(-0.5 * (nodes[k + 1] / (0.012 + 0.002 * b)) ** 2) * (nodes[k + 2] - nodes[k]) for k in range(49)]
+        print("DH law", b, *[x / sum(w) for x in w])
+        print("DH forward", b, 1 + 0.0003 * b, 0.0001, 0.015, -0.3, 4.2, 0.31)
+    for p in range(48):
+        x, path = 0.0, [0.0]
+        for t in range(days[-1]):
+            x += random.gauss(0, 0.015)
+            path.append(x)
+        print("DH path", p, *path)
+        print("DH scale", p, *[math.exp(0.3 * math.sin(0.2 * t + p)) for t in range(days[-1])])
+    print("DH closure", *[v for k in range(3) for v in [0.00002 * (k + 1), 0.5 + 0.3 * k + 0.2 * math.sin(report + k)] + [0.02 * (b + 1) * (k + 1) for b in range(len(days))]])
+    reported = selection()
+    hedges(report)
+    for group, size in ((0, 417), (1, 49 * len(days)), (2, 3)):
+        print("DH net", group, 0, *[random.gauss(0, 0.5) for _ in range(size)])
+        print("DH net", group, 1, *[random.gauss(0, 0.01 / report) for _ in range(size)])
+        print("DH net", group, 2, *[random.random() * 1e-4 for _ in range(size)])
+    print("DH end", report * 20, flush=True)

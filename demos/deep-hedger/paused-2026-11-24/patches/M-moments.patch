@@ -1,0 +1,222 @@
+--- a/demos/deep-hedger/dh-gui.cpp
++++ b/demos/deep-hedger/dh-gui.cpp
+@@ -14,6 +14,7 @@
+ #include <cstring>
+ #include <fcntl.h>
+ #include <map>
++#include <random>
+ #include <spawn.h>
+ #include <string>
+ #include <sys/stat.h>
+@@ -269,49 +270,124 @@
+   return total + moved.size() * (at[3] + lgamma(tails / 2) - lgamma((tails + 1) / 2) + 0.5 * log(M_PI * (tails - 2)));
+ }
+ 
+-// The likeliest state numbers for the history's days, by Nelder and Mead's simplex.
+-static void estimate_state() {
+-  std::vector<double> moved;
+-  double mean = 0, squares = 0;
+-  for (size_t i = 1; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1])), mean += moved.back();
+-  mean /= moved.size();
+-  for (double &move : moved) move -= mean, squares += move * move;
+-  const int n = 5;
++// Nelder and Mead's simplex: from `at` and a step of `spread` along each axis, to where f is least,
++// until its values differ by less than `stop` or `steps` steps are taken; the point is left in `at`.
++template <int n, class Function> static void simplex(Function f, double at[n], double spread, double stop, int steps) {
+   double points[n + 1][n], values[n + 1];
+   for (int i = 0; i <= n; i++) {
+-    double start[n] = {3.5, 0.1, 0, 0.5 * log(squares / moved.size()), 1.5};
+-    if (i < n) start[i] += 0.3;
+-    std::copy(start, start + n, points[i]), values[i] = unlikelihood(moved, points[i]);
++    std::copy(at, at + n, points[i]);
++    if (i < n) points[i][i] += spread;
++    values[i] = f(points[i]);
+   }
+-  for (int step = 0; step < 2000; step++) {
++  for (int step = 0; step < steps; step++) {
+     int order[n + 1];
+     for (int i = 0; i <= n; i++) order[i] = i;
+     std::sort(order, order + n + 1, [&](int a, int b) { return values[a] < values[b]; });
+     int best = order[0], worst = order[n];
+-    if (values[worst] - values[best] < 1e-7) break;
++    if (values[worst] - values[best] < stop) break;
+     double centre[n] = {}, tried[n], further[n];
+     for (int i = 0; i < n; i++)
+       for (int j = 0; j < n; j++) centre[j] += points[order[i]][j] / n;
+     for (int j = 0; j < n; j++) tried[j] = 2 * centre[j] - points[worst][j], further[j] = 3 * centre[j] - 2 * points[worst][j];
+-    double value = unlikelihood(moved, tried);
++    double value = f(tried);
+     if (value < values[best]) {
+-      double beyond = unlikelihood(moved, further);
++      double beyond = f(further);
+       if (beyond < value) std::copy(further, further + n, tried), value = beyond;
+     } else if (value >= values[order[n - 1]]) {
+       for (int j = 0; j < n; j++) tried[j] = (centre[j] + points[worst][j]) / 2;
+-      value = unlikelihood(moved, tried);
++      value = f(tried);
+       if (value >= values[worst]) {
+         for (int i = 1; i <= n; i++) {
+           for (int j = 0; j < n; j++) points[order[i]][j] = (points[best][j] + points[order[i]][j]) / 2;
+-          values[order[i]] = unlikelihood(moved, points[order[i]]);
++          values[order[i]] = f(points[order[i]]);
+         }
+         continue;
+       }
+     }
+     std::copy(tried, tried + n, points[worst]), values[worst] = value;
+   }
+-  const double *at = points[std::min_element(values, values + n + 1) - values];
+-  history.keep = 1 / (1 + exp(-at[0])), history.swing = at[1], history.lean = at[2], history.level = exp(at[3]), history.tails = 2 + exp(at[4]);
++  std::copy(points[std::min_element(values, values + n + 1) - values], points[std::min_element(values, values + n + 1) - values] + n, at);
++}
++
++static double correlation(const double *x, const double *y, size_t count) {
++  double mx = 0, my = 0, xy = 0, xx = 0, yy = 0;
++  for (size_t i = 0; i < count; i++) mx += x[i] / count, my += y[i] / count;
++  for (size_t i = 0; i < count; i++) xy += (x[i] - mx) * (y[i] - my), xx += (x[i] - mx) * (x[i] - mx), yy += (y[i] - my) * (y[i] - my);
++  return xy / sqrt(xx * yy);
++}
++
++// How a run of days clusters: the correlation of a day's size with the size 1, 5, 20 and 60 days
++// later, the leverage (a day's move against the size of each of the ten days after it, the ten
++// correlations summed), and the logarithm of the days' kurtosis.
++static const int CLUSTERING = 6;
++static void clustering_moments(const std::vector<double> &moved, double out[CLUSTERING]) {
++  size_t n = moved.size();
++  std::vector<double> size(n);
++  double mean = 0, size_mean = 0, variance = 0, size_variance = 0, fourth = 0;
++  for (size_t i = 0; i < n; i++) size[i] = fabs(moved[i]), mean += moved[i] / n, size_mean += size[i] / n;
++  for (size_t i = 0; i < n; i++) {
++    double d = moved[i] - mean, s = size[i] - size_mean;
++    variance += d * d / n, size_variance += s * s, fourth += d * d * d * d / n;
++  }
++  const int lags[4] = {1, 5, 20, 60};
++  for (int j = 0; j < 4; j++) {
++    double sum = 0;
++    for (size_t i = 0; i + lags[j] < n; i++) sum += (size[i] - size_mean) * (size[i + lags[j]] - size_mean);
++    out[j] = sum / size_variance;
++  }
++  out[4] = 0;
++  for (int k = 1; k <= 10; k++) out[4] += correlation(moved.data(), size.data() + k, n - k);
++  out[5] = log(fourth / (variance * variance));
++}
++
++// Days drawn from the state equation with `at` (keep's logit, swing, lean, log(tails - 2.2)), from
++// fixed pairs of normal numbers: a Student day of `tails` degrees of freedom, its chi-square by
++// Wilson and Hilferty's cube, so that the days move smoothly with the numbers.
++static void drawn_days(const double at[4], double level, const double *normals, std::vector<double> &days) {
++  double keep = 1 / (1 + exp(-at[0])), tails = 2.2 + exp(at[3]), unit = sqrt((tails - 2) / tails), c = 2 / (9 * tails), state = 0;
++  for (size_t i = 0; i < days.size(); i++) {
++    double e = normals[2 * i] / sqrt(pow(std::max(1 - c + normals[2 * i + 1] * sqrt(c), 0.05), 3)) * unit;
++    days[i] = level * exp(state) * e;
++    state = std::clamp(keep * state + at[1] * (fabs(e) - 0.7978846) + at[2] * e, -3.0, 3.0);
++  }
++}
++
++// The state's numbers for the history's days (THEORY.md): the usual day by likelihood, then keep,
++// swing, lean and the days' degrees of freedom such that days drawn from the equation cluster as
++// the stock's own do, by the moments above, from the likeliest numbers on.
++static void estimate_state() {
++  std::vector<double> moved;
++  double mean = 0, squares = 0;
++  for (size_t i = 1; i < history.closes.size(); i++) moved.push_back(log(history.closes[i] / history.closes[i - 1])), mean += moved.back();
++  mean /= moved.size();
++  for (double &move : moved) move -= mean, squares += move * move;
++  double at[5] = {3.5, 0.1, 0, 0.5 * log(squares / moved.size()), 1.5};
++  simplex<5>([&](const double *p) { return unlikelihood(moved, p); }, at, 0.3, 1e-7, 2000);
++  history.level = exp(at[3]);
++  double own[CLUSTERING];
++  clustering_moments(moved, own);
++  const int runs = 20;
++  std::vector<double> normals(2 * runs * moved.size());
++  std::mt19937_64 random(7);
++  std::normal_distribution<double> normal;
++  for (double &number : normals) number = normal(random);
++  std::vector<double> days(moved.size());
++  auto distance = [&](const double *p) {
++    if (!(p[1] > 0 && p[1] < 1 && fabs(p[2]) < 1 && p[0] < 9 && p[3] < 6)) return 1e9;
++    double got[CLUSTERING], sum[CLUSTERING] = {}, total = 0;
++    for (int run = 0; run < runs; run++) {
++      drawn_days(p, history.level, normals.data() + 2 * run * moved.size(), days);
++      clustering_moments(days, got);
++      for (int j = 0; j < CLUSTERING; j++) sum[j] += got[j] / runs;
++    }
++    const double scale[CLUSTERING] = {0.03, 0.03, 0.03, 0.03, 0.1, 0.1};
++    for (int j = 0; j < CLUSTERING; j++) total += (sum[j] - own[j]) * (sum[j] - own[j]) / (scale[j] * scale[j]);
++    return total;
++  };
++  double clustering[4] = {at[0], at[1], at[2], log(std::max(exp(at[4]) - 0.2, 0.2))};
++  simplex<4>(distance, clustering, 0.2, 1e-4, 300);
++  simplex<4>(distance, clustering, 0.05, 1e-4, 300);
++  history.keep = 1 / (1 + exp(-clustering[0])), history.swing = clustering[1], history.lean = clustering[2], history.tails = 2.2 + exp(clustering[3]);
+   history.estimated = true;
+   double state = 0;
+   for (double move : moved) {
+@@ -374,7 +450,7 @@
+ static void write_chain(double cost) {
+   FILE *file = fopen(chain_text, "w");
+   // The options' tick is a cent.
+-  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level);
++  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level, history.tails);
+   for (const Expiry &expiry : state.expiries) fprintf(file, " %d", expiry.business_days);
+   fprintf(file, "\n");
+   for (const Contract &c : state.contracts) {
+--- a/demos/deep-hedger/dh-fit.mojo
++++ b/demos/deep-hedger/dh-fit.mojo
+@@ -68,7 +68,7 @@
+ # The days at which a book's cost-to-go is looked at again: 1, 2, 3, 5, 8, 12, 17, 23, 30, 38.
+ comptime CHECKS = 10
+ # What a unit of a day's law's relative entropy to the normal law of its size costs, in the generator's loss.
+-comptime NEAR_NORMAL = 0.1
++comptime NEAR_NORMAL = 1.0
+ # What the square of a day's mean shock, in the period's units, costs in the generator's loss.
+ comptime CENTRE = 10.0
+ # The paths nearest in the stock over which a check day's cost-to-go is averaged.
+@@ -761,8 +761,8 @@
+             if len(fields) == 4 and fields[0] == "cost":
+                 self.cost = Float32(number(fields[1]))
+                 self.tick = Float32(number(fields[3]))
+-            elif len(fields) == 5 and fields[0] == "state":
+-                for i in range(1, 5):
++            elif len(fields) == 6 and fields[0] == "state":
++                for i in range(1, 6):
+                     self.state.append(Float32(number(fields[i])))
+             elif len(fields) > 1 and fields[0] == "days":
+                 for i in range(1, len(fields)):
+@@ -779,7 +779,7 @@
+                 self.contracts.append(0)
+         if len(self.expiry_days) == 0 or len(self.contracts) == 0:
+             raise Error("no contracts in ", path)
+-        if len(self.state) != 4:
++        if len(self.state) != 5:
+             raise Error("no volatility state in ", path)
+         if self.expiry_days[len(self.expiry_days) - 1] > MAX_DAYS:
+             raise Error("an expiry is beyond ", MAX_DAYS, " business days")
+@@ -847,6 +847,7 @@
+     var books: Int
+     var cost: Float32
+     var grid: List[Float32]
++    var tails: Float32
+     var state: List[Float32]
+     var unit: List[Float32]
+     var interval_of_day: List[Int]
+@@ -902,6 +903,7 @@
+         # The state's numbers are the stock's own, estimated by dh-gui from its past days, and
+         # are not fitted here: today's quotes do not say how volatility clusters (THEORY.md).
+         self.state = [chain.state[0], chain.state[1], chain.state[2]]
++        self.tails = chain.state[4]
+         self.weights = List[Float32](length=self.intervals * KERNELS, fill=0)
+         self.phi = List[Float32](length=PARAMS, fill=0)
+         var state = seed
+@@ -1120,8 +1122,10 @@
+             for k in range(KERNELS):
+                 variance += Float64(self.weights[base + k]) * Float64(self.grid[k + 1]) * Float64(self.grid[k + 1])
+             for k in range(KERNELS):
++                # Student's law of unit deviation with the degrees of freedom the stock's own days
++                # have by their likelihood: the days the history's rule leaves, at this law's size.
+                 var z = Float64(self.grid[k + 1]) / sqrt(variance)
+-                start[k] = exp(max(-0.5 * z * z, -30)) * Float64(self.grid[k + 2] - self.grid[k])
++                start[k] = exp(-(Float64(self.tails) + 1) / 2 * log(1 + z * z / (Float64(self.tails) - 2))) * Float64(self.grid[k + 2] - self.grid[k])
+                 total += start[k]
+             var entropy = Float64(0)
+             for k in range(KERNELS):
