@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # The platform as a program sees it: the documents and machine contracts of
 # this release at their repository paths, so their links to each other work.
 # The rows are checked against the documents' links (test/platform-documents.test.mjs).
-SOURCE /docs/process-model.md 8530192a50c942babaa5fee74115ab063f926f9a1626342bacb6d0bcd831e6b3 /usr/share/doc/dolly/docs/process-model.md
+SOURCE /docs/process-model.md 9fe1ed68f2f3bf7b6805f3a6a806dc08312df02b09ace96d0f367ef9c70b9351 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 175383a5395dc62708fe9e1374ed929f1cf2bd0b7ddd9f53b423de20b6dbe665 /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/slop.md d49e5a151195ebb4b99c7ed0fac25343064a91f55d79c19df22137d14ff8b9a8 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/display.md 941ea71e5f7273895c232c674990176a2a87f43d72c53bfd83203b3bc2c20ee9 /usr/share/doc/dolly/docs/display.md
@@ -15,7 +15,7 @@ SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db51
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
 SOURCE /docs/dollyfile.md e813e5ff1cbb0feaf2dcedd9c70d594adb0d650e5a0883ab02cba8f8f23a2507 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/architecture.md 7cd8c5e92c784b60c3ecabf585200ce43a9f31e6553aad162314226bebdfdae8 /usr/share/doc/dolly/docs/architecture.md
-SOURCE /docs/browser-boundary.md f6605d7ff92f6d43a5af896b051184989c26bb41a57898068ce16da9c6661f5e /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 43df6d1955ede13d07b1ebbc684fb1730a7190af2103e7455fc2d3fb9194a5d8 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/image-build-service.md de733a5e52ee826f6e19a45747ade9aafa8a7778e29690d1465cd56850075d1c /usr/share/doc/dolly/docs/image-build-service.md
 SOURCE /abi/README.md 2f26aee594495b5af3e0a10474fe822879971407e12d6e30b9f0f5b4d9b70d15 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 4762f14dba53231bc4d913bf64f1bf58efa1e2232db698610f62eb50921e772c /usr/share/doc/dolly/host/README.md
