@@ -16,9 +16,9 @@ REQUIRES HOST threads@0
 # dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
 # Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
 # of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
-FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
-INSTALL /demos/qt/Dollyfile-xcb-util 844c19741f3768da001d063984bfc820a8113d0138054e39b2cef7f63a424185
-INSTALL /demos/qt/Dollyfile-libxkbcommon 04b84020df6252e284dbf9d801bbde41795928484be57bb554ee96d87e321c19
+FROM /demos/gtk/Dollyfile-gtk-build 8aab2b0df76b7b63051bab10c73cf2510348f981c145baad673c58e2e8687b0a
+INSTALL /demos/x11/Dollyfile-xcb-util 4621c707e7eb83a9e420153eb900293227d7d761e959fe24bacd27cffeefeabf
+INSTALL /demos/x11/Dollyfile-libxkbcommon e8a5717d1d4d2b5a90fe513e09621c5b678d2cb471095c0f229410c2966f8822
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 INSTALL /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
@@ -48,8 +48,8 @@ SLOP patch -p1 -d /tmp/qt/qtbase-everywhere-src-6.12.1 -i /tmp/qt/qtbase-dolly.p
 # Precompiled headers are Clang's, which cc does not take. Threads are -pthread's, as in Dolly's
 # other CMake builds: CMake finds pthread's names in the unthreaded libc and adds no flag. Left
 # out: the modules Ladybird does not use (Network, Sql, D-Bus, Xml, PrintSupport, Concurrent,
-# Test), OpenGL and Vulkan, QProcess (Dolly has no fork: posix_spawn), dynamic plugins, shared
-# memory and Xlib.
+# Test), OpenGL and Vulkan, QProcess (Dolly has no fork: posix_spawn), dynamic plugins and shared
+# memory. Xlib is in: through it Qt's xcb writes a window's title as WM_NAME, which twm reads.
 SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   -DQT_QMAKE_TARGET_MKSPEC=dolly-clang -DBUILD_SHARED_LIBS=OFF \
@@ -68,7 +68,7 @@ SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DC
   -DFEATURE_library=OFF -DFEATURE_sharedmemory=OFF -DFEATURE_systemsemaphore=OFF -DFEATURE_zstd=OFF \
   -DFEATURE_jpeg=OFF -DFEATURE_gif=OFF -DFEATURE_ico=OFF -DFEATURE_textmarkdownreader=OFF \
   -DFEATURE_textmarkdownwriter=OFF -DFEATURE_backtrace=OFF -DFEATURE_qmake=OFF -DFEATURE_sessionmanager=OFF \
-  -DFEATURE_xlib=OFF -DFEATURE_xcb_xlib=OFF -DFEATURE_androiddeployqt=OFF -DFEATURE_stack_protector=OFF \
+  -DFEATURE_androiddeployqt=OFF -DFEATURE_stack_protector=OFF \
   -DFEATURE_glibc_fortify_source=OFF -DFEATURE_libcpp_hardening=OFF \
   -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_fontconfig=ON -DFEATURE_system_harfbuzz=ON \
   -DFEATURE_system_png=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF
