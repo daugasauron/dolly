@@ -12,8 +12,9 @@ REQUIRES HOST clipboard@0
 
 # Ladybird's window on the page at once, its home page slopshare.dev; quitting it leaves a shell.
 # The home page is the browser's own setting (newTabPageURL in ~/.config/Ladybird/Settings.json,
-# where its settings dialog writes it): what a tab opens with when no address is given. The image
-# keeps the page's HTTP policy.
+# where its settings dialog writes it): what a tab opens with when no address is given. Its
+# bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
+# upstream's first bookmarks. The image keeps the page's HTTP policy.
 INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
@@ -21,7 +22,19 @@ INSTALL /demos/ladybird/Dollyfile-ladybird 60ae13eb155576fb7d39585d907f2f8ccca5c
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/"}
+    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+FILE /home/dolly/.config/Ladybird/Bookmarks.json
+    {"version": 1, "items": [
+      {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
+      {"type": "bookmark", "id": "danluu", "url": "https://danluu.com/", "title": "Dan Luu"},
+      {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
+      {"type": "bookmark", "id": "lite-cnn", "url": "https://lite.cnn.com/", "title": "CNN Lite"},
+      {"type": "bookmark", "id": "karpathy", "url": "https://karpathy.github.io/", "title": "Andrej Karpathy"},
+      {"type": "bookmark", "id": "react", "url": "https://react.dev/", "title": "React"},
+      {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
+      {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
+      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
+    ]}
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/ladybird

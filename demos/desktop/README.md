@@ -23,13 +23,13 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Ctrl+Alt+Enter, the taskbar's `terminal` | Ghostty |
-| Ctrl+Alt+B, the taskbar's `browser` | Ladybird, at its home page, slopshare.dev |
+| Ctrl+Alt+Enter, the taskbar's `ghostty` | Ghostty |
+| Ctrl+Alt+B, the taskbar's `ladybird` | Ladybird, at its home page, slopshare.dev |
 | the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
 | a double click on a desktop icon | starts it |
 | Ctrl+Alt+R | the launcher: type a part of an application's name, Enter starts it |
 | Ctrl+Alt+P, the taskbar's `packages` | amy-gui |
-| Ctrl+Alt+M, a press on the wallpaper | the menu: Terminal, Browser, Files, Editor, Packages, Applications |
+| Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, Files, Editor, Packages, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
@@ -100,7 +100,8 @@ same greys, with a small yellow moon.
   window options and the launcher in `~/.icewm`, GTK's settings and style
   sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
   `~/.config/ghostty`, with what a new terminal prints first, and Ladybird's
-  home page in `~/.config/Ladybird/Settings.json`. Ladybird draws with GSK's
+  home page in `~/.config/Ladybird/Settings.json` and its bookmarks, sites that
+  send CORS headers, in `Bookmarks.json` beside it. Ladybird draws with GSK's
   cairo renderer: GTK finds no GL on Dolly's X server, and softpipe would
   shade a window's every pixel each frame (70 ms for 1280 by 800, measured).
 

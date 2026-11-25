@@ -4,12 +4,13 @@
 // its bar opens a page of this test's server, a click on its link the next one; Ladybird's own keys
 // reach it through the page (Alt+Left and Alt+Right go back and forward, Ctrl+= and Ctrl+0 zoom,
 // Ctrl+L takes the bar); and sites that send CORS headers, typed in, are fetched and drawn (each
-// one's picture is kept in the evidence). Prints how long each took.
+// one's picture is kept in the evidence). Ctrl+Q quits it and leaves a shell, and its bookmarks are the
+// image's. Prints how long each took.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-app-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
 
 const evidence = new URL("../../../build/ladybird-app-evidence/", import.meta.url).pathname;
 const requests = [];
@@ -67,7 +68,7 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
   const responses = [];
   const started = performance.now();
   // The broker's fetches are the page's: the responses each site's requests got.
-  const { page } = await open({ prompt: null, setup: page => page.on("response", response => responses.push([response.url(), response.status()])) });
+  const { page, prompt, run } = await open({ prompt: null, setup: page => page.on("response", response => responses.push([response.url(), response.status()])) });
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
   const window = performance.now();
   // slopshare.dev: its ground over most of the frame and its yellow heading, under a dark bar.
@@ -134,6 +135,10 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
     await typeAddress(`${server.origin}/fixture/ladybird-app/second.html`);
     await until(page, green, ([ground]) => ground > 0.5, "the green page again");
   }
+  // Ctrl+Q quits Ladybird and leaves a shell. Ladybird kept the image's bookmarks, nine sites, slopshare.dev first.
+  await page.keyboard.press("Control+q");
+  await prompt(shellPrompt);
+  await run(`test "$(awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, "danluu") > index(s, "slopshare")) }' ~/.config/Ladybird/Bookmarks.json)" = "9 1"`);
   console.log(`ladybird-browser ${browser}: the window ${((window - started) / 1000).toFixed(1)}s after navigation, ` +
     `slopshare.dev drawn ${((loaded - window) / 1000).toFixed(1)}s after it; a typed address ${typed}s, a link ${clicked}s; ` +
     Object.entries(drawn).map(([site, time]) => `${site} ${time}s`).join(", "));

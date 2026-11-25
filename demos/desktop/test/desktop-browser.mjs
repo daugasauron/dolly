@@ -4,7 +4,7 @@
 // second Ghostty beside it with a shell of its own, Ctrl+Alt+B opens Ladybird
 // as an X window at its home page, slopshare.dev, where an address typed into
 // its bar and a click on a link open pages of this test's server, and the
-// taskbar's browser, the desktop's Browser and the menu's Browser start it too, and
+// taskbar's ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
 // Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
@@ -89,8 +89,9 @@ const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0x
 // IceWM places it as it likes (Ladybird names no WM_CLASS, so no window option applies): the taskbar's
 // window buttons tell when it has opened.
 const browserBar = [800, 53], browserPage = [0, 90, 1600, 800], tasks = [530, 0, 1070, 24];
-// The desktop's first two launchers (by name: Browser, Editor), the taskbar's browser and the menu's second item.
-const browserIcon = [60, 85], editorIcon = [60, 191], browserButton = [153, 11], browserItem = [48, 63];
+// The desktop's launchers, by name (Editor, Files, Ghostty, Ladybird, Packages): the first and the fourth;
+// the taskbar's ladybird and the menu's second item.
+const editorIcon = [60, 85], ladybirdIcon = [60, 403], ladybirdButton = [150, 11], ladybirdItem = [48, 63];
 // The pages of this test's server Ladybird opens: a blue page with an orange link to a green one.
 const requests = [];
 const pages = {
@@ -297,7 +298,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(500);
   await type(page, `${server.origin}/fixture/desktop/first.html\n`);
   await until(firstPage, 120, () => "Ctrl+L did not take Ladybird's bar");
-  // Ctrl+Alt+W closes it; the taskbar's browser, the desktop's Browser and the menu's Browser each start it again, at its home page.
+  // Ctrl+Alt+W closes it; the taskbar's ladybird, the desktop's Ladybird and the menu's Ladybird each start it again, at its home page.
   // (Its window and then its taskbar button go.)
   const closeBrowser = async how => {
     const open = await taskbarInk(page);
@@ -305,21 +306,23 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await until(async () => await taskbarInk(page) < open - 150 && !await homePage(), 60, () => `Ctrl+Alt+W did not close Ladybird, started by ${how}`);
   };
   await closeBrowser("Ctrl+Alt+B");
-  await openBrowser("the taskbar's browser", () => click(page, browserButton));
-  await closeBrowser("the taskbar's browser");
+  await openBrowser("the taskbar's ladybird", () => click(page, ladybirdButton));
+  await closeBrowser("the taskbar's ladybird");
   // The desktop's launchers lie under Ghostty's window: Ctrl+Alt+H minimizes it first, its taskbar button brings it back.
   await page.keyboard.press("Control+Alt+h");
   await delay(1500);
-  await openBrowser("the desktop's Browser", () => doubleClick(page, browserIcon));
-  await closeBrowser("the desktop's Browser");
-  await openBrowser("the menu's Browser", async () => { await page.keyboard.press("Control+Alt+m"); await delay(1200); await click(page, browserItem); });
-  await closeBrowser("the menu's Browser");
+  await openBrowser("the desktop's Ladybird", () => doubleClick(page, ladybirdIcon));
+  await closeBrowser("the desktop's Ladybird");
+  await openBrowser("the menu's Ladybird", async () => { await page.keyboard.press("Control+Alt+m"); await delay(1200); await click(page, ladybirdItem); });
+  await closeBrowser("the menu's Ladybird");
   await click(page, terminalButton);
   await delay(1500);
-  // IceWM's Applications menu has its desktop entry too.
+  // IceWM's Applications menu has its desktop entry too. Ladybird kept the image's bookmarks, nine sites,
+  // slopshare.dev first.
   await click(page, [300, 300]);
   await delay(1000);
-  await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds");
+  await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
+    "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"danluu\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
 
   // Ctrl+Alt+P: amy-gui lists the packages, their names in the text's colour.
   const listing = performance.now();
@@ -427,4 +430,5 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await run("test \"$(cat /tmp/galculators)\" = 2");
   await run("test \"$(cat /tmp/started)\" = 1 && test \"$(cat /tmp/closed)\" = 0");
   await run("test \"$(cat /tmp/menu-ladybird)\" = 1 && test \"$(cat /tmp/ladybirds)\" = 0");
+  await run("test \"$(cat /tmp/bookmarks)\" = \"9 1\"");
 });
