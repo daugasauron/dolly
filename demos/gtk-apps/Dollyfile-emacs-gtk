@@ -35,7 +35,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL touch
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz de03d9759ae21934f811331427d4f61b0312022924f40f11e6fe3c36ca2bb9d9 /tmp/emacs-gtk.tar.gz
+SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz 9c61e914ebec44fea33c0886af2b9a70b2461be9a260c9c19887a2b1914123d6 /tmp/emacs-gtk.tar.gz
 SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
 
 # The deeper stack, as the emacs package asks for it (docs/browser-stack.md).
