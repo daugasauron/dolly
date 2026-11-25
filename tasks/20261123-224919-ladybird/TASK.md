@@ -575,7 +575,12 @@ is shown instead.
   is still told as a 303.
 - The app test now checks the video's picture: it changes 20 s and 40 s after the press, and is
   not black. It passes in Chromium and Firefox. So do the window test (slopshare.dev's relative
-  URLs, the redirect fixture's two requests) and the headless test.
+  URLs, the redirect fixture's two requests), the headless test and the amy test.
+- The page's presents while that video plays (the desktop agent's `agents-video.mjs`, 40 s): about
+  13.5 a second in Chromium and 6 in Firefox, with 27 of the page's Workers alive (22 before).
+- Firefox still ends Ladybird with "too much recursion" at typescriptlang.org, right after bun.sh
+  (`FROM=12 SITES=14 bin/crawl-count.mjs firefox`, within a minute). Firefox's page console gives
+  no stack for it.
 
 ## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
 
