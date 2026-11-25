@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 19df19305b151d49a66e2768ac43603a0f16658e86c3e032280702e35da7ae34 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz a25ece46f960baa6192bf191a1cf6150572e999a00c30f08a7867cde6e90d3ef /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -69,13 +69,16 @@ SLOP mv /tmp/ladybird/build/UI/Gtk/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybir
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
 # take 13 GB and more on this program (ladybird-js has them), so they are left out here. GTK calls
 # through function pointers cast to other types: the cast emulation GObject's pkg-config file asks
-# of the link (--dolly-cast-emulation) runs here, beside the spill.
-SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 /tmp/Ladybird -o /usr/bin/ladybird
+# of the link (--dolly-cast-emulation) runs here, beside the spill. The program keeps no names; a
+# trap's wasm-function[N] is named by the symbol map beside it.
+SLOP mkdir -p /usr/lib/ladybird
+SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom
 EXPORTS FOLDER ladybird-licenses /usr/share/licenses/ladybird
 FILE /usr/share/icu/78.2/icudt78l.dat
+FILE /usr/lib/ladybird/ladybird.symbols
 FILE /usr/share/applications/org.ladybird.Ladybird.desktop
 FILE /usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg
 FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png

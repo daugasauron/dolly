@@ -460,6 +460,35 @@ one-screen page of text from another origin, 30 s after its start:
   wire bytes and in the sandbox while it starts (about 0.4 to 0.6 GB together; the page's and
   kernel's, not Ladybird's), then the unsplit 570 MB inside Ladybird.
 
+## Descriptors in the threads model (sized 25 November, not started: after tabs)
+
+The crawl (`bc741e51b`'s package) ran out of descriptors after about 13 minutes ("dup: No file
+descriptors available", `ImageDecoderServerEndpoint.h`): the UI, WebContent, RequestServer and
+ImageDecoder share one table of 1024 here, where upstream's four processes raise theirs to 8192.
+What holds descriptors, by reading the patch:
+- **An `AnonymousBuffer`** is a file in the kernel (`anon_create`: `mkstemp` and `unlink`), its
+  descriptor held for the buffer's life, and each IPC message carrying it `dup`s one more for the
+  receiver (`TransportSocket`, the descriptors in the payload), which the receiver's buffer then
+  holds. A decoded image (ImageDecoder's bitmap, kept by WebContent's caches), a font's data, the
+  backing stores: each live buffer one or two descriptors, growing with what the session keeps.
+  Its file buys nothing between threads: the memory is one mapping already (`AnonymousBuffer.cpp`,
+  one mapping per file, counted), and the file costs the kernel's memory as well.
+- **A request's pipe** (a socketpair, two) lives while its body is read, since `5436ab30e` only
+  from the response's headers on: bounded by the requests in flight.
+- **An IPC connection** is a socketpair: about ten pairs for the helpers and their connections to
+  one another, a constant.
+
+The change worth making, so: on Dolly an `AnonymousBuffer` without a file, its memory an allocation
+the buffer's reference count owns, passed through IPC as the buffer itself. Its size: Dolly
+branches in `LibCore/AnonymousBuffer.cpp` (create without `anon_create`; the per-file mapping
+registry goes), the two places a buffer crosses IPC as a descriptor (`LibIPC/Encoder.cpp` and
+`Decoder.cpp` for `AnonymousBuffer`; `LibGfx/ShareableBitmap.cpp`'s encode and decode, the only
+users of `create_from_anon_fd` and of a buffer's `fd()`), the reference handed over with the message
+(a pointer and the size in place of the descriptor; a message never decoded keeps its buffer), about
+100 lines of patch. Replacing the socketpairs between threads with an in-process transport is a new
+`IPC::Transport` beside `TransportSocket` (its I/O threads, framing and descriptor passing, some 600
+lines upstream) for about twenty descriptors that do not grow: not worth it now.
+
 ## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
 
 Upstream deleted the GTK front end on 2026-07-09 (`6d34270e28`); Qt's (`UI/Qt`) is its Linux front
@@ -509,6 +538,12 @@ what is served until Qt's works. Read at the pin:
   leaves the pid file behind, and the next start asks whether that pid lives; a reused pid would
   send its URLs to a process that is not Ladybird. To check once it runs, with `--force-new-process`
   the fallback.
+- **The Qt package** (the Qt agent, feature/qt `a852b32ee`..`10d741a9a`, 25 November): Qt 6.12.1's
+  Core, Gui and Widgets with moc, rcc and uic, static libraries built in Dolly (11 minutes, 110 MB),
+  drawing on the page through `demos/qt/qpa-dolly` and on X through xcb from one binary. Ladybird
+  over it needs `find_package(Qt6)` from that package, a link with `-pthread -lbrotlidec
+  -lbrotlicommon`, both platform plugins imported, and a CMake whose `cmake_autogen` may start a
+  `std::thread` (that fix pending in the cmake recipe).
 - **Order:** once qtbase is a package: Ladybird with `LADYBIRD_GUI_FRAMEWORK=Qt` over it, its window
   on the page and on X, the window test's steps (slopshare.dev dark, typing, links, zoom, the
   second start), the bookmarks bar with the seeded CORS sites; then Workers.
