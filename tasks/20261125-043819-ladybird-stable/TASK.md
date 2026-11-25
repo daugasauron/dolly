@@ -1,0 +1,225 @@
+# Ladybird reasonably stable on Qt: crashes fixed, tabs, the showcase videos, then Dolly inside Ladybird inside Dolly
+
+- STATUS: OPEN
+- PRIORITY: 250
+- TAGS: ladybird,owner,0.1.9
+
+The owner (2026-11-25): "Ladybird is the main focus. When I tried it a lot of things just crashed
+it.. it's a great start I want it in Qt and with as many fixes as possible so it's reasonably
+stable. I want to be able to have multiple tabs etc. Ideally watch the demo videos in the dolly
+page, and the end goal (if reachable) to run dolly inside ladybird inside dolly."
+
+Known so far:
+- Qt: `20261125-043324-ladybird-frontend`, `feature/qt`.
+- Tabs: on Dolly one WebContent runs at a time, because LibWeb's state is per process. The per-thread
+  conversion the Ladybird agent prepared for Workers (`20261125-004827-ladybird-workers`, on
+  `port/ladybird`) is the same work tabs need.
+- The showcase videos are on slopshare.dev under `/v0.1.8/agents/videos/` with
+  `access-control-allow-origin: *`: 46 MP4s, 594 MB, H.264 1920x1080 at 30 fps. They need
+  LibMedia's FFmpeg decoding in Dolly, fast enough, and an audio sink on `audio@0` where they
+  have sound.
+- Dolly inside Ladybird needs LibJS's WebAssembly with memory64, shared memory and atomics,
+  Workers, cross-origin isolation, and enough speed to be usable. Not measured yet.
+
+## Done when
+
+In Chromium and Firefox, on the page and on X, on Qt, each by a browser test:
+- A crawl of the CORS sites with clicks, scrolling, typing, back and forward, zoom and resizing
+  ends with no crash; every crash it found is fixed or filed with its cause.
+- Three tabs, each with its own site, switch and load independently.
+- A showcase video plays at its frame rate, or the task records the measured rate and what limits it.
+- Dolly inside Ladybird inside Dolly boots to a shell, or the task records, measured, what is
+  missing and what it would take.
+
+## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl-browser.mjs`)
+
+The crawl covers 23 CORS sites from `20261124-220902-ladybird-app`; svelte.dev and the HTML
+specification are left out. Each site gets:
+- load;
+- the wheel; Page Down, End and Home;
+- three clicks in the page;
+- a link by Tab and Enter; back, forward, back;
+- Ctrl+F and typing;
+- zoom in, out and back;
+- resize: the page's viewport, or on X a maximize toggle.
+
+At the end it opens a second tab, closes it, then quits Ladybird and starts it again. A crash is a
+trap in the page's console, or on the page Ladybird's window gone. The crawl keeps the site, the
+step, the stack and the terminal's last lines, starts Ladybird again and goes on.
+
+First run: page, Chromium, the `5436ab30e` package, 14:00. The cache was removed before each restart
+so the second-start crash would not repeat. 13 crashes, two causes:
+- **A second `request_started` for one request** (12 crashes):
+  - Message: "VERIFICATION FAILED: m_fd == -1 at Libraries/LibRequests/Request.cpp:76", in
+    `Request::set_request_fd`, called from `RequestClient::request_started`.
+  - The stack is the same each time (wasm-function 670, 671, 68069, 68158, 68159, 259918, 68202).
+  - Sites: lilianweng.github.io (the clicks); the loads of www.w3.org, nextjs.org, bun.sh,
+    www.typescriptlang.org, rust-lang.org, git-scm.com, htmx.org, getbootstrap.com, brew.sh,
+    jekyllrb.com and the Wikipedia API; the second start with a cache.
+  - Cause: `5436ab30e`'s pipe, made with the response. With the Ladybird agent (its crash fix).
+- **A second tab** (Ctrl+T):
+  - Message: "VERIFICATION FAILED: !s_the at Libraries/LibWeb/Platform/EventLoopPlugin.cpp:23".
+  - Cause: a second WebContent in the one process. That is the tabs work; a stop-gap was asked
+    for.
+
+No crash: slopshare.dev, danluu.com, karpathy.github.io, lite.cnn.com, choosealicense.com,
+hypermedia.systems, ladybird.org, tc39.es, react.dev, docs.github.com and pages.github.com, each
+46 to 59 s for all its steps. The crawl runs again once the crash-fix package lands: on the page
+and on X, in both browsers.
+
+## Showcase videos (measured 14:00 to 14:15, the `5436ab30e` package, on the page)
+
+- The 45 videos of slopshare.dev/v0.1.8/agents/ are all H.264 (avc1) at 1920x1080 and 30 fps, with
+  no audio track (each one's whole `moov` box read). No audio sink is needed for them.
+- LibMedia plays one: local-model.mp4 in a page of the test's server, decoded by FFmpeg.
+  `currentTime` follows real time and frames are dropped:
+  - started by `play()`: about 13.5 presented frames a second in Chromium;
+  - started by the controls bar's play button: about 10.5 in Chromium and 7 in Firefox.
+- What starts it:
+  - The `autoplay` attribute alone does not start it, muted or not.
+  - The big play symbol in the middle shows, but a click on it does nothing.
+  - The controls bar's play button (bottom left) works. The agents page uses `controls
+    preload="none"`, so that button is the way in.
+- What limits it is not decoding. Dolly's FFmpeg decodes this video at 203 frames a second on one
+  thread and 595 with its threads (`ffmpeg -benchmark`, 20 s of it, in a default session). The rest
+  of each frame costs about 70 to 95 ms: converting and scaling the 1080p picture, painting the page,
+  GSK's cairo and the display's present. Splitting those needs a profile with names (the package's
+  symbol map, requested).
+- The big play symbol: a click on its triangle dispatches no click at all; nothing reaches even a
+  capturing listener on the document. A click beside the triangle, inside its circle, plays, and
+  so does one on the video. An SVG path on an ordinary page takes clicks (`build/` probe:
+  `svg-click.mjs`), so this is the UA shadow tree's case.
+  - Fix, in `ladybird-fixes.patch`: `pointer-events: none` on `.placeholder-icon` in
+    MediaControls.css, so the circle under it takes the press.
+  - Its case: the video probe's click at the triangle's middle (641, 439).
+- `autoplay` not starting is not a bug. Ladybird blocks autoplay unless the site is allowed: the
+  `autoplay` site setting in Settings.json, `enabled_globally` or a site filter, which
+  `AutoplayAllowlist` checks.
+
+## Crawl on `e998013ce` (19:00 to 20:28; each helper its own LibWeb)
+
+| run | crashes |
+|---|---|
+| page, Chromium | EMFILE at git-scm.com, now at LibGfx/SharedImageBuffer.cpp:75 |
+| page, Firefox | EMFILE at htmx.org, the same place |
+| X, Chromium | one VERIFY at react.dev's "forward"; then the Chromium tab itself died after the last site |
+| X, Firefox | none |
+
+- Ctrl+T no longer ends Ladybird, and Firefox's "too much recursion" at www.typescriptlang.org did
+  not come back.
+- The X, Chromium VERIFY: `ak_verification_failed` in
+  `Web::HTML::ApplyHistoryStepState::process_continuations()`, from `signal_progress()`, named by
+  the package's symbol map. It is another history race: the steps that let a synchronous
+  navigation jump the traversal queue (`m_paused_apply_history_step_state`,
+  `m_pending_sync_nav_promise`). Upstream reworked them after the pin (e61a91c017 "Keep session
+  history coherent when navigations jump the queue").
+  - Which assertion failed comes from the call site's bytes (the i64 constant handed to
+    `ak_verification_failed`) and the data segments `__wasm_init_memory` places
+    (`build/` script `data-string.py`): "old_ref_count > 0 at AK/AtomicRefCounted.h:29".
+  - So it is a ref() of an object already freed, inlined into `process_continuations` right after
+    an atomic increment: a use-after-free in the queue-jumping steps. It is not the sync
+    navigation's Core::Promise, which is RefCounted, not AtomicRefCounted; the rest of the stack
+    was lost.
+  - Upstream rewrote those steps after the pin across several commits. No minimal fix yet.
+- The tabs that died on X:
+  - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
+    Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)
+    against the slot's 6 GB, and lived. That belongs to the large-program-memory task.
+  - The Chromium tab at the X, Chromium run's end is to measure the same way.
+- Not in this list: the EMFILE fix (AnonymousBuffer as memory, the Ladybird agent's combined build)
+  and the fixes in `ladybird-fixes.patch`, none of them built yet.
+
+## Descriptors (the fd probe, page, bc741e51b-based probe build, 18:40 to 19:30)
+
+A thread in `LibWebView::Application::create` counted fds 0 to 1023 every 10 s, sorted by fstat. At
+rest it counts 132 to 139: 70 pipes, 14 sockets, 44 to 51 regular files, 4 other.
+- Pipes and sockets stay flat over the whole crawl, plus 8 pipes and 2 sockets once a site starts a
+  Worker.
+- Regular files carry all the growth, from 51 at rest to 988 at git-scm.com in Chromium, where
+  EMFILE ended Ladybird. They are the anon files behind AnonymousBuffers.
+- They fall back only partly: after lite.cnn.com from 279 to 150, after choosealicense.com to 85.
+  Heavy pages add hundreds (react.dev about 300). Firefox's run follows the same line, 51 to 723.
+- So it is retention per page with a late release, rising until the 1024-entry table runs out.
+- The Ladybird agent's combined build makes AnonymousBuffer plain memory with no file.
+
+Crashes in those two runs:
+- EMFILE, as before.
+- Ctrl+T, fixed in `ea9fa0fee`.
+- **A navigation that races a traversal** (Firefox, bun.sh, "the site again": Ctrl+L to the same
+  site right after the clicks):
+  - Message: "VERIFICATION FAILED: target_entry->step() == displayed_entry->step() at
+    Libraries/LibWeb/HTML/TraversableNavigable.cpp:951".
+  - Upstream relaxed that assertion after the pin, in 394312ab5a "Let newer navigations win history
+    races" (2026-06-15), and its master has no replace assertion and no step order for push.
+  - Fix, in `ladybird-fixes.patch`: the replace assertion and push's step-order assertion dropped,
+    as upstream has them now. Its crawl case is that step.
+- Firefox, www.typescriptlang.org: "too much recursion". To recheck once gap 10's fix is in.
+
+## The agents page's videos and the thread limit (20:30 to 21:10, e998013ce package, Chromium)
+
+slopshare.dev/v0.1.8/agents/ renders whole in Ladybird: 45 cards, each a `<video controls
+preload="none" poster=...>`.
+
+- One card's video played from the controls bar's play at 9 to 11 presented frames per 2 s, about
+  4.5 fps, against about 10.5 for the same video alone on a page.
+- About 18 s in, Ladybird ended: "VERIFICATION FAILED: rc == 0 at
+  Libraries/LibThreading/Thread.cpp:125", which is `Thread::start` after `pthread_create`.
+- Live Workers, counted from the page:
+  - 42 at rest after the load (64 started by then);
+  - 61 or 62 while the video played;
+  - 50 to 66 as threads came and went;
+  - then the failure.
+- The failing start, named by the package's symbol map: `Media::DecodedVideoProducer::try_create`,
+  from `Media::PlaybackManager::prepare_playback_from_demuxer`, from
+  `PlaybackManager::add_media_source`'s task on `Threading::ThreadPool`. That is another video
+  element's decoder being made while one plays.
+- Thread names were not available: an override that would print each thread's entry printed
+  nothing, so the thread Worker script is not served from page/process-worker.mjs.
+- Cause: the pin does not honour `preload="none"`. Its fetch steps carry the spec's optional
+  substeps as a FIXME, so every one of the 45 elements fetches its video and sets up a
+  PlaybackManager. Each video that gets that far takes a "Video Decoder" thread and FFmpeg's
+  `min(CPUs, 4)` threads, and LibThreading's pool takes 4 more the first time it is used.
+  threads@0 allows 64.
+
+In `ladybird-fixes.patch` (staged with the whole chain, its thread-local pass included; not built yet):
+- HTMLMediaElement runs those substeps for `preload="none"`, unless the element has `autoplay` or
+  is already playing: NETWORK_IDLE, `suspend`, and no more delaying the load event. `play_element()`
+  then fetches and sets up the decoders. A load restarts clean.
+- `Threading::Thread::try_start()`: a thread the system cannot create is an error. The reference the
+  thread would have held is released, and the Thread is startable again. `start()` is
+  `MUST(try_start())`.
+- The video and audio producers start their decoder thread with it, so a decoder that cannot get a
+  thread fails its own media element (DecoderError, the element's media error), not the browser.
+
+Not changed: FFmpeg's thread count. Decoding is not the limit (203 fps on one thread), and with one
+video playing at a time its threads are not what runs out. Also left as is: a played and then paused
+video keeps its "Video Decoder" thread while suspended, though FFmpeg's context is cleared after
+10 s. So after about 20 videos played one after another, a later one fails as an error rather than
+ending Ladybird. The test once the Qt build has the patch: three cards played in turn, 20 s each, in
+both browsers, with the threads counted.
+
+## LibWasm (gaps 9 and 10 of `20261125-092706-dolly-in-ladybird`)
+
+In `ladybird-fixes.patch`:
+- **Gap 9**: a 32-bit memory's 8 GiB reservation only `#if WASM_COMPILED_FAULT_RECOVERY_SUPPORTED`
+  (0 on Dolly).
+- **Gap 10**: TAILCALL as musttail, and so direct threading, only where clang's WebAssembly has
+  tail calls (option (b)).
+- Before them, measured on the e998013ce image: `new WebAssembly.Memory({ initial: 1 })` ends
+  Ladybird with "mmap: Out of memory (errno=48)" at AbstractMachine.cpp:155.
+
+Option (a), LibWasm built with tail calls, measured in a default session in Chromium (19:31). The
+program is a chain of 1,000,000 handlers, each musttail-calling the next through a table filled at
+run time, so clang cannot turn it into a loop:
+
+| build | result |
+|---|---|
+| `c++ -O2 -Xclang -target-feature -Xclang +tail-call` | return_call_indirect; runs, sum 500000500000. Dolly's loader and V8 take tail calls. |
+| without the feature | musttail ignored (2 warnings); "Maximum call stack size exceeded" |
+| the tail-call build through Ladybird's `wasm-opt --spill-pointers --fpcast-emu` | "Maximum call stack size exceeded", with `--enable-tail-call` too |
+| a plain program through the same wasm-opt | runs |
+
+So (a) holds up to the package's wasm-opt step and no further. The spill pass has to restore the
+stack pointer after each call, and the cast emulation calls through thunks; either way a tail call
+becomes a call. Option (b) is the one for the package. Its per-step numbers on bench.html come with
+the next package that holds `ladybird-fixes.patch` (the Ladybird agent's Qt build).
