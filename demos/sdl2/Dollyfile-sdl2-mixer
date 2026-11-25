@@ -13,8 +13,8 @@ REQUIRES HOST touch@0
 # music command need more than it carries and are off. It plays through the
 # sdl2 package's audio@0 driver: libSDL2_mixer.a with its header, pkg-config
 # file and CMake package, for programs the cc package builds with SDL2.
-FROM /demos/cmake/Dollyfile-cmake-build 65c85a28c0c7eea18435978d2c4062882531b25194ffee331c588b15295c7b11
-INSTALL /demos/sdl2/Dollyfile-sdl2 2ecfa184698f5aa833859f18be28f93003d62c39027ea090a08de5fbab991845
+FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
+INSTALL /demos/sdl2/Dollyfile-sdl2 cde6c1771527286c1acba89f37c547d27dbb9b9b6a89c74111192dd947d1489b
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2

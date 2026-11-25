@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # upstream's release archive, unchanged. It draws with its own escape
 # sequences and reads no terminal database. Its makefile asks the compiler ten
 # questions through a shell that Slop is not; feature.h holds the answers.
-FROM /demos/tools/Dollyfile-tools-build 6dacdc0d24d29d09c4513b67cbd75985a3828ca614135768d956018980fd2602
+FROM /demos/tools/Dollyfile-tools-build 51b55c1f43211fa056ef0caf4f29d60e77ecaa83d122ec26d182c9cd0d1e7c06
 
 REQUIRES HEADER libc
 REQUIRES TOOL   awk

@@ -8,10 +8,10 @@ REQUIRES HOST runtime@0
 # comes first on PATH. Its -z, -j and -J start gzip, bzip2 or xz from PATH,
 # by posix_spawn instead of fork (sbase-tar-spawn.patch), and tar waits for it:
 # the three come with it.
-FROM /demos/tools/Dollyfile-tools-build 6dacdc0d24d29d09c4513b67cbd75985a3828ca614135768d956018980fd2602
+FROM /demos/tools/Dollyfile-tools-build 51b55c1f43211fa056ef0caf4f29d60e77ecaa83d122ec26d182c9cd0d1e7c06
 INSTALL /Dollyfile-gzip 6dd38bac405ab856132dce925d67ecf185f15e9774f6191c33dba76ca8b5566d
-INSTALL /demos/tools/Dollyfile-bzip2 518f8f9b80d6277af5cb18b337a46a677c72bbcc7fd72e1ece951e6d609d5fbb
-INSTALL /demos/tools/Dollyfile-xz 3c3700b2b8104f841808ac1a1118e7c54288a460716ac42632e0c2d692a42f11
+INSTALL /demos/tools/Dollyfile-bzip2 0e084cf04a4f022efcb6c752c431ca031f44b8dc505779a22dfc8cd19a762999
+INSTALL /demos/tools/Dollyfile-xz f1504507f2690b437de2e2017f70336e7331e2c321cf5df3cafd737326ca5385
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

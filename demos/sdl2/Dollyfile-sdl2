@@ -6,7 +6,7 @@ REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 
-FROM /demos/cmake/Dollyfile-cmake-build 65c85a28c0c7eea18435978d2c4062882531b25194ffee331c588b15295c7b11
+FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
 INSTALL /Dollyfile-libdolly-audio 2188e75be8ff8d8849eae2c4a41d92719db6c0fca0d84d0d61c32e9efe891baa
 INSTALL /Dollyfile-libdolly-touch e2bfc6ccddc7b6a1c0a822a697fd652a53987642f24ba52dc4081d7d590d47d4
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df

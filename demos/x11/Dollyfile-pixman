@@ -6,10 +6,10 @@ REQUIRES HOST runtime@0
 # archive, built by its Meson project as a static library: without the SIMD of
 # other machines; Dolly runs no OpenMP. The build compiles, then installs what
 # it compiled (--no-rebuild: Meson's install step would run the build again).
-FROM /demos/x11/Dollyfile-x11-build 4639ed60af8966ff3e71af497ddb47da4c0dbe4a5fb61df9d8db866275fe3677
+FROM /demos/x11/Dollyfile-x11-build e14e9e4d278ecbac6dcc746678f68c8035b906ab5869541d4db33b62b211ba65
 # The tar package reads the pax headers of X.Org's archives.
-USE /demos/tools/Dollyfile-tar 92af07ae181e03024899356fbf0a4c394a3ad3be93a86c68d1ebbce16954f8a3
-USE /demos/tools/Dollyfile-meson 938bca9d9dc55341959a05f6f83542ba8ebf7b772143f0e24a805e9616843b49
+USE /demos/tools/Dollyfile-tar 1aa0b85c856b686b225a63f046fc100ddb04509297076143b6a10e1bceaa291e
+USE /demos/tools/Dollyfile-meson 7a80c969a6313f823ba0360305165825d117adfe4d39f3e6b3af9fa461a645bb
 USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
 REQUIRES TOOL meson
 REQUIRES TOOL gzip
