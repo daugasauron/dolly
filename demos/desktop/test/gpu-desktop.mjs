@@ -50,12 +50,50 @@ export const at = (page, x, y) => page.evaluate(([x, y]) => {
   return [bounds.left + (bounds.width - canvas.width * scale) / 2 + (x + 0.5) * scale,
     bounds.top + (bounds.height - canvas.height * scale) / 2 + (y + 0.5) * scale];
 }, [x, y]);
+// A press as a person makes one: the pointer moved there across the screen, then the button.
 export async function click(page, [x, y]) {
-  await page.mouse.move(...await at(page, x, y));
+  await page.mouse.move(...await at(page, x, y), { steps: 10 });
   await sleep(400);
   await page.mouse.down();
   await sleep(120);
   await page.mouse.up();
+}
+// The focused window's frame, drawn in the accent: its top border's left end, row and right end (a
+// run of at least 400 pixels whose left end goes on down 200 more), or null.
+const focusedFrame = page => snapshotDisplay(page).then(() => page.evaluate(([r, g, b]) => {
+  const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
+  const isAccent = (x, y) => { const i = (y * 1600 + x) * 4; return Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 40; };
+  for (let y = 31; y < 700; y++) {
+    for (let x = 0; x < 1600; x++) {
+      if (!isAccent(x, y)) continue;
+      let end = x, down = 0;
+      while (end + 1 < 1600 && isAccent(end + 1, y)) end++;
+      while (y + down + 1 < 900 && isAccent(x, y + down + 1)) down++;
+      if (end - x >= 400 && down >= 200) return [x, y, end];
+      x = end;
+    }
+  }
+  return null;
+}, accent));
+// That frame, its close button on the screen.
+export async function windowFrame(page, name, what) {
+  const top = await focusedFrame(page);
+  if (!top || top[2] === 1599) {
+    await page.screenshot({ path: `${evidence}${name}-failed.png` });
+    throw new Error(top ? `${what}'s window runs past the screen's right edge, its close button with it` : `${what}: no focused window`);
+  }
+  return top;
+}
+// A press in the middle of the window whose frame is given, as a player's into a game.
+export const clickIn = (page, [left, top, right]) => click(page, [(left + right) / 2, top + 300]);
+// The pointer taken to the window's close button and pressed there: the window closes (another is
+// focused, and the screen is again near what keep() kept).
+export async function closeByTitleBar(page, name, top, what) {
+  await click(page, [top[2] - 12, top[1] + 10]);
+  await until(page, name, async () => {
+    const now = await focusedFrame(page);
+    return now?.join() !== top.join() && (await changed(page)).pixels < 200_000;
+  }, 30, `${what}: the title bar's close button did not close it`);
 }
 // Each check until it holds, a second apart; past the seconds, a screenshot and the failure.
 export async function until(page, name, condition, seconds, failure) {
@@ -94,6 +132,9 @@ export async function desktop(name, test) {
     await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
       null, { timeout: 120_000, polling: 100 });
     await until(page, name, () => taskbar(page), 120, "the desktop's taskbar");
+    // A press on the wallpaper, as a user's first: the page's keys are then the desktop's. Without
+    // it the first chord was lost now and then (Ctrl+Alt+Enter, Ctrl+Alt+P, in both browsers).
+    await click(page, [1000, 450]);
     await test(page, browser);
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
   } finally {
