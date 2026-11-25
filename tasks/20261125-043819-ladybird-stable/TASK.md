@@ -112,8 +112,14 @@ and on X, in both browsers.
   the package's symbol map. It is another history race: the steps that let a synchronous
   navigation jump the traversal queue (`m_paused_apply_history_step_state`,
   `m_pending_sync_nav_promise`). Upstream reworked them after the pin (e61a91c017 "Keep session
-  history coherent when navigations jump the queue"). Which assertion failed is unknown, because
-  on X the crawl does not keep Ladybird's stderr.
+  history coherent when navigations jump the queue").
+  - Which assertion failed comes from the call site's bytes (the i64 constant handed to
+    `ak_verification_failed`) and the data segments `__wasm_init_memory` places
+    (`build/` script `data-string.py`): "old_ref_count > 0 at AK/AtomicRefCounted.h:29".
+  - So it is a ref() of an object already freed, inlined into `process_continuations` right after
+    an atomic increment: a use-after-free in the queue-jumping steps (the sync navigation's
+    promise, or the state around it).
+  - Upstream rewrote those steps after the pin across several commits. No minimal fix yet.
 - The tabs that died on X:
   - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
     Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)
