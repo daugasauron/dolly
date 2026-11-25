@@ -44,8 +44,8 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 
 SOURCE /dist/static/ladybird/deps.tar.gz 7ea8ba06efc3d7c1cc6a09767be43a45b3399c9f2a16d22a8abf8e3ad9e20fd9 /tmp/ladybird-deps.tar.gz
-SOURCE /dist/static/ladybird/browser-deps.tar.gz 635b7dfe09f3273c1d80c192d5b9a55f362170513a9ab1a19341bcef7a92a1b8 /tmp/ladybird-browser-deps.tar.gz
-SOURCE /dist/static/ladybird/skia.tar.gz 9ae5fe5c70cf3299b16cb4f2a5a7d83fb79abb667489a55e9448665ab9c65df0 /tmp/skia.tar.gz
+SOURCE /dist/static/ladybird/browser-deps.tar.gz 7123325150802a708fc3114ea2531c4101431e8ac9d5cbba66b7de2229526c5c /tmp/ladybird-browser-deps.tar.gz
+SOURCE /dist/static/ladybird/skia.tar.gz dc3d0a066ce105332f54b7486dfe90ca534179e356f61fa8b0ba33eebe779051 /tmp/skia.tar.gz
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-browser-deps.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/skia.tar.gz | tar -xf - -C /

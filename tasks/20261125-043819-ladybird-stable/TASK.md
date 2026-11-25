@@ -67,6 +67,35 @@ hypermedia.systems, ladybird.org, tc39.es, react.dev, docs.github.com and pages.
 46 to 59 s for all its steps. The crawl runs again once the crash-fix package lands: on the page
 and on X, in both browsers.
 
+## How deep Ladybird nests before a Worker's stack ends (26 November)
+
+Firefox's "too much recursion" at typescriptlang.org is 128 frames of
+`libjs_rust::bytecode::codegen::generate_expression` calling itself: LibJS's code generator on a
+deeply nested expression (the stack kept by a relay of the process Workers' reports,
+`build/ladybird-evidence/bin/recursion-stack.mjs`). A Worker's native stack is a megabyte or two, and
+a browser's first compiler gives each local of a function a slot of it.
+
+`bin/depth.mjs` loads one page per depth with `ladybird --headless=text` (the SIMD package); a page
+that prints nothing ended Ladybird. Before: the package. After: the same program through
+`wasm-opt --coalesce-locals` in the session (233 s, 170.0 MB to 165.2 MB).
+
+| Nesting | Chromium before | Chromium after | Firefox before | Firefox after |
+| --- | --- | --- | --- | --- |
+| Recursion through `forEach` | ends at 100 | 300, ends at 400 | ends at 100 | 600, ends at 1000 |
+| `1+1+...` | ends at 100 | 1000, ends at 2000 | ends at 100 | 2000, ends at 4000 |
+| Nested `div`s | 100, ends at 200 | 600, ends at 1000 | 300, ends at 400 | 1000, ends at 2000 |
+| Nested parentheses | 1000, ends at 2000 | 1000, ends at 2000 | 200, ends at 300 | 2000, ends at 4000 |
+| `JSON.parse` of nested arrays | 2000, ends at 4000 | 2000, ends at 4000 | 600, ends at 1000 | 2000, ends at 4000 |
+
+Chromium's before varies with how much of the program its optimizing compiler has reached: in a
+session that had loaded pages for a minute, `forEach` ended at 200 and `1+1+...` at 2000. Calls from
+JavaScript to JavaScript pass 4000 in both, since LibJS does not recurse natively for them. Adding
+`--simplify-locals` and `--reorder-locals` gave Firefox the same depths. The recipe now runs
+`--coalesce-locals` after `--spill-pointers`; its package (snapshot 221.8 MB, 226.5 before) gives the
+same depths as the program made in the session, the last two rows included.
+
+Other large C++ ports (Blender, Godot, 0 A.D.) may pay the same first-tier stack cost; not measured.
+
 ## Showcase videos (measured 14:00 to 14:15, the `5436ab30e` package, on the page)
 
 - The 45 videos of slopshare.dev/v0.1.8/agents/ are all H.264 (avc1) at 1920x1080 and 30 fps, with

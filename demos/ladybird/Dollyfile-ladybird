@@ -15,7 +15,7 @@ REQUIRES HOST clipboard@0
 # browser's process, their programs linked into it (ladybird-dolly.patch), and RequestServer
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-deps cb212efe9945bb9c99cc96d606321d52d33a3f981e644e78669634883a3ca56d
+FROM /demos/ladybird/Dollyfile-ladybird-deps 31c0a3c1d31315075f78e16757229a9c9c7e10381c54c5f5c42a7938087dcb06
 USE /demos/rust/Dollyfile-rust 326b42e6036c63c95da0e388fca0affed9b00767b6d84a757a8c2623f1a19cf3
 USE /demos/rust/Dollyfile-cargo df76f0dbf60fb058d3b155f3dd071d75328a7883525f42d5f5c14bf17927f77f
 USE /demos/tools/Dollyfile-binaryen c4fc9d8e897f2dae01b6cdb53e6a6600600ad8a6b34cf9abde9a548a2ebd057d
@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 3c4cd25ddf8906cc3eb5ee96999a785622b3040cbae2fd73b9dd3cdc96d3e0da /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 497cec74130e2c1ca257fe00c91d25dbd269a32c91b03f6ed17a714822d0d101 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -69,10 +69,12 @@ SLOP mv /tmp/ladybird/build/UI/Qt/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
 # take 13 GB and more on this program (ladybird-js has them), so they are left out here. No cast
 # emulation: GTK's GObject asked for it, and without it every call through a pointer is direct, not
-# through a thunk. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
-# beside it.
+# through a thunk. Locals whose values are never live at once become one: a browser's first compiler
+# gives each local of a function a slot of its Worker's native stack, a megabyte or two, and nesting
+# of 100 (a + chain, recursion through forEach) ended it before. The program keeps no names; a trap's
+# wasm-function[N] is named by the symbol map beside it.
 SLOP mkdir -p /usr/lib/ladybird
-SLOP wasm-opt --spill-pointers --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
+SLOP wasm-opt --spill-pointers --coalesce-locals --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom

@@ -568,7 +568,9 @@ Measured with it, in Chromium and Firefox:
   - Firefox stops at the 14th, typescriptlang.org: "too much recursion", as at `4fc1f674f`, so
     `ladybird-fixes.patch`'s gap 10 (b) is not that one.
 - **Threads** (Chromium, `page.workers()`): 13 at rest with one tab, against 25 the build before;
-  18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing.
+  18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing. The four more
+  once the tabs are closed are LibThreading's pool, which starts its four threads the first time it
+  is used (font loading, script fetching) and keeps them for the process.
 - **The browser app's settings** (`Dollyfile-ladybird-browser`'s files):
   - It starts at slopshare.dev, dark, with the bookmarks bar holding the nine favorites.
   - The demos page's big play symbol fetches and plays its video: the clock runs and the pause
@@ -629,8 +631,22 @@ is shown instead.
   profile shows it scaling again every frame: the image cache counts each poster's whole bitmap
   against its 64 MB, and 44 of them evict each other with their scaled images. The next build counts
   only the scaled images, since without a GPU the cached image wraps the frame's own pixels.
-- The video's decoding: four threads busy all the time in FFmpeg's H.264 C code
-  (`hl_decode_mb_simple_8`, `put_h264_chroma_mc8_8_c`), about 8 pictures a second shown.
+- The video's decoding is not what limits it: FFmpeg's four threads spend about 0.7 s each of the
+  10 s in its H.264 code (`hl_decode_mb_simple_8`, `put_h264_chroma_mc8_8_c`), and nine tenths of
+  their samples in one function beside `emscripten_futex_wait` in the symbol map, waiting. FFmpeg
+  9.0.2's WebAssembly SIMD code is HEVC's alone, so the ffmpeg package was left as it is.
+- **Skia with Wasm SIMD.** On WebAssembly Skia's raster pipeline is scalar. Built with `-msimd128
+  -DSK_CPU_SSE_LEVEL=41` and `dolly/sse` (`skia-dolly.patch`: Emscripten's SSE headers on Wasm SIMD,
+  in `/usr/include/compat`, given the x86 macros where Skia includes them), it takes its SSE 4.1
+  paths, 16-bit pipeline included. `SkOpts.cpp` has 13,877 SIMD instructions instead of 2,611. The
+  app test passes in both browsers.
+- With that build the posters were still scaled again, 4.4 s of 10 s: upstream's `VideoPaintable`
+  makes a new `DecodedImageFrame` (a new id) for the poster at every paint, so each recording sent
+  every poster to the compositor again as a new bitmap, which missed the cache. On Dolly,
+  `HTMLVideoElement` keeps one frame for its poster. In the next build, with `--coalesce-locals`.
+- Firefox's "too much recursion" is LibJS's code generator nesting deeper than a Worker's native
+  stack allows; measured, with the fix (`wasm-opt --coalesce-locals`), in
+  `20261125-043819-ladybird-stable`.
 - Firefox still ends Ladybird with "too much recursion" at typescriptlang.org, right after bun.sh
   (`FROM=12 SITES=14 bin/crawl-count.mjs firefox`, within a minute). Firefox's page console gives
   no stack for it.

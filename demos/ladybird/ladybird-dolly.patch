@@ -721,7 +721,21 @@
      };
  
      u64 next_use_sequence_number()
-@@ -137,6 +144,33 @@
+@@ -129,7 +136,13 @@
+     Impl::CachedImage cached_image {
+         .image = image,
+         .last_used_sequence_number = m_impl->next_use_sequence_number(),
++#if defined(__dolly__)
++        // Without a GPU the image wraps the frame's own pixels, no copy: only a scaled image is the cache's
++        // (scaled_image_for_frame), where counting each poster's whole bitmap evicted the scaled ones.
++        .approximate_byte_size = gr_context ? bitmap.size_in_bytes() : 0,
++#else
+         .approximate_byte_size = bitmap.size_in_bytes(),
++#endif
+     };
+     m_impl->approximate_byte_size += cached_image.approximate_byte_size;
+     m_impl->images.set(frame, move(cached_image));
+@@ -137,6 +150,33 @@
      return image;
  }
  
@@ -1646,6 +1660,44 @@
  }
  
  BitmapDecodedImageData::BitmapDecodedImageData(Vector<Frame>&& frames, size_t loop_count, bool animated)
+--- a/Libraries/LibWeb/HTML/HTMLVideoElement.cpp
++++ b/Libraries/LibWeb/HTML/HTMLVideoElement.cpp
+@@ -210,6 +210,11 @@
+ 
+     static constexpr auto finalize = [](HTMLVideoElement& self, RefPtr<Gfx::Bitmap> poster_frame) {
+         self.m_poster_frame = move(poster_frame);
++#if defined(__dolly__)
++        self.m_poster_decoded_frame.clear();
++        if (self.m_poster_frame)
++            self.m_poster_decoded_frame = Gfx::DecodedImageFrame { *self.m_poster_frame };
++#endif
+         self.m_load_event_delayer.clear();
+         self.m_fetch_controller = nullptr;
+         self.update_natural_dimensions();
+--- a/Libraries/LibWeb/HTML/HTMLVideoElement.h
++++ b/Libraries/LibWeb/HTML/HTMLVideoElement.h
+@@ -44,6 +44,9 @@
+     Optional<CSSPixelSize> natural_element_size() const;
+ 
+     RefPtr<Gfx::Bitmap> const& poster_frame() const { return m_poster_frame; }
++#if defined(__dolly__)
++    Optional<Gfx::DecodedImageFrame> const& poster_decoded_frame() const { return m_poster_decoded_frame; }
++#endif
+ 
+     // https://html.spec.whatwg.org/multipage/media.html#the-video-element:the-video-element-7
+     // NB: We combine the values of...
+@@ -82,6 +85,11 @@
+     GC::Ptr<HTML::VideoTrack> m_video_track;
+     VideoFrame m_current_frame;
+     RefPtr<Gfx::Bitmap> m_poster_frame;
++#if defined(__dolly__)
++    // The poster as one frame for every paint: a frame made at each paint is a new image to the compositor,
++    // sent to it and scaled again every time the page is recorded.
++    Optional<Gfx::DecodedImageFrame> m_poster_decoded_frame;
++#endif
+ 
+     Optional<Gfx::Size<u32>> m_intrinsic_video_dimensions;
+     Optional<CSSPixelSize> m_natural_dimensiosn;
 --- a/Libraries/LibWeb/HTML/MediaControls.cpp
 +++ b/Libraries/LibWeb/HTML/MediaControls.cpp
 @@ -567,6 +567,11 @@
@@ -1754,6 +1806,22 @@
      canvas.drawImageRect(image.get(), dst_rect, to_skia_sampling_options(command.scaling_mode), &paint);
      canvas.restore();
  }
+--- a/Libraries/LibWeb/Painting/VideoPaintable.cpp
++++ b/Libraries/LibWeb/Painting/VideoPaintable.cpp
+@@ -53,7 +53,13 @@
+     auto const& poster_frame = video_element.poster_frame();
+ 
+     auto paint_bitmap = [&](auto const& bitmap) {
++#if defined(__dolly__)
++        // The poster is the one painted here (HTMLVideoElement::poster_decoded_frame).
++        (void)bitmap;
++        auto frame = video_element.poster_decoded_frame().value();
++#else
+         auto frame = Gfx::DecodedImageFrame { bitmap };
++#endif
+         auto dst_rect = get_replaced_box_painting_area(*this, context, computed_values().object_fit(), bitmap.size());
+         if (dst_rect.is_empty())
+             return;
 --- a/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 +++ b/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 @@ -10,7 +10,12 @@
