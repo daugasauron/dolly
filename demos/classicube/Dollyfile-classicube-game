@@ -20,6 +20,12 @@ FILE /usr/bin/classicube
     cd /usr/share/classicube
     /usr/lib/classicube/classicube "$@"
 EXPORTS TOOL classicube
+FILE /usr/share/man/cat1/classicube.1
+    classicube [--singleplayer]
+    Plays ClassiCube, a block world to explore and build in, in a window of the X
+    server DISPLAY names, or on the page without one. It plays in
+    /usr/share/classicube, where its textures and options.txt are, from wherever it
+    starts; --singleplayer opens a world of its own.
 FOLDER /usr/lib/classicube
 FOLDER /usr/share/classicube
 FOLDER /usr/share/licenses/classicube

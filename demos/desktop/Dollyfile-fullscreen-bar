@@ -15,6 +15,12 @@ SLOP cc -O2 -Wall -Wextra /tmp/fullscreen-bar.c -o /usr/bin/fullscreen-bar -lX11
 SLOP rm /tmp/fullscreen-bar.c
 
 EXPORTS TOOL fullscreen-bar
+FILE /usr/share/man/cat1/fullscreen-bar.1
+    fullscreen-bar
+    The desktop's way back from fullscreen, which its session starts. While the
+    active window is fullscreen (Ctrl+Alt+Shift+F, or the program's own request), a
+    note says for a few seconds how to leave it, and the pointer at the screen's
+    top edge brings a bar whose press leaves it.
 # The licences of the X libraries it links.
 FOLDER /usr/share/licenses/libX11
 FOLDER /usr/share/licenses/libxcb
