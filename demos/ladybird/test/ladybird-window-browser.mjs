@@ -8,7 +8,8 @@
 // through its 302, as slopshare.dev's; and a click on its link opens the next. Each request to the
 // site is noted: the target of a redirect is fetched once, by the broker following it, and LibWeb's
 // request for it is answered with that response; Ctrl+= zooms it, and it stays drawn. Once a page has
-// loaded, the window draws nothing for five seconds.
+// loaded, the window draws nothing for five seconds. Ctrl+Q ends Ladybird, and a second start opens
+// slopshare.dev again from its HTTP cache.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-window-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -94,7 +95,7 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   const fetched = [];
   page.on("requestfinished", async request => fetched.push(`${(await request.response())?.status()} ${request.url()}`));
   await run("amy install ladybird > /tmp/amy-ladybird 2>&1");
-  start("ladybird https://slopshare.dev > /tmp/ladybird.out 2>&1");
+  const ladybird = start("ladybird https://slopshare.dev > /tmp/ladybird.out 2>&1");
   // slopshare.dev: its #262626 over most of the frame and its yellow heading, under a dark bar; the
   // document is the redirect's target, so its relative URLs are under it.
   const site = await until(page, [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], ([background, heading]) => background > 0.5 && heading > 0.0005,
@@ -154,5 +155,13 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await page.keyboard.type(`${siteOrigin}/v1/long.html\n`, { delay: 15 });
   await until(page, [], ([ink]) => ink > 0.002, "the long page");
   await idle(page, "the long page");
+
+  // Ctrl+Q, and a second start with the HTTP cache holding slopshare.dev's pages: they come from it.
+  await page.keyboard.press("Control+q");
+  await Promise.race([ladybird.done, delay(20_000)]);
+  assert.equal(ladybird.status, 0, "Ladybird did not end with Ctrl+Q");
+  start("ladybird https://slopshare.dev > /tmp/ladybird-2.out 2>&1");
+  await until(page, [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], ([background, heading]) => background > 0.5 && heading > 0.0005,
+    "slopshare.dev on a second start", 120_000);
 });
 site.close();
