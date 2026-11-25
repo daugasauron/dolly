@@ -2,11 +2,13 @@
 // `ladybird https://slopshare.dev` opens the site in its window on the page, which is dark (the header
 // bar, and the site's own dark page with its yellow heading): slopshare.dev answers 302, which the
 // broker follows and the RequestServer reports to LibWeb as a redirect, so its relative URLs resolve under
-// its target. Then three sites that send CORS headers, each address typed into the bar. Then the address of a site of
+// its target. A second after a key in the address bar, the window draws nothing. Then three sites that
+// send CORS headers, each address typed into the bar. Then the address of a site of
 // this test's own (another origin than the page's, with CORS headers), typed into the bar, opens it
 // through its 302, as slopshare.dev's; and a click on its link opens the next. Each request to the
-// site is noted: a redirected page is fetched twice, by the broker following and by LibWeb. Once a page
-// has loaded, the window draws nothing for five seconds.
+// site is noted: the target of a redirect is fetched once, by the broker following it, and LibWeb's
+// request for it is answered with that response; Ctrl+= zooms it, and it stays drawn. Once a page has
+// loaded, the window draws nothing for five seconds.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-window-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -103,7 +105,18 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
 
   // Sites that send CORS headers, each address typed into the bar: the document fetched, and its text
   // shown in place of the last page.
-  let shownBefore = await idle(page, "slopshare.dev");
+  await idle(page, "slopshare.dev");
+
+  // A key in the address bar: a second later, the window draws nothing (no cursor fading in and out).
+  await page.mouse.click(...await framePoint(page, 640, 22));
+  await page.keyboard.press("End");
+  await page.keyboard.press("x");
+  await delay(1000);
+  let shownBefore = (await look(page, [])).hash;
+  for (let sample = 0; sample < 12; sample++) {
+    await delay(250);
+    assert.equal((await look(page, [])).hash, shownBefore, "the window drew again after a key in the address bar");
+  }
   for (const address of ["https://danluu.com/", "https://lite.cnn.com/", "https://karpathy.github.io/"]) {
     await page.mouse.click(...await framePoint(page, 640, 22));
     await page.keyboard.press("Control+a");
@@ -121,13 +134,19 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   const first = await until(page, [[0x20, 0x50, 0xc0], [0xe0, 0x60, 0x10]], ([background, link]) => background > 0.3 && link > 0.05,
     "the typed address's page");
   assert.ok(first.bar < 80);
-  assert.deepEqual(requests, ["GET /", "GET v1/", "GET v1/"]);
+  assert.deepEqual(requests, ["GET /", "GET v1/"]);
 
   // A click on its link.
   await page.mouse.click(...await framePoint(page, 300, 150));
   await until(page, [[0x10, 0xa0, 0x40]], ([background]) => background > 0.5, "the linked page");
   await idle(page, "the linked page");
-  assert.deepEqual(requests, ["GET /", "GET v1/", "GET v1/", "GET v1/second.html"]);
+  assert.deepEqual(requests, ["GET /", "GET v1/", "GET v1/second.html"]);
+
+  // Ctrl+=: the zoomed page stays drawn past the compositor's backing-store shrink, 3 s after.
+  await page.keyboard.press("Control+Equal");
+  await delay(5000);
+  await until(page, [[0x10, 0xa0, 0x40]], ([background]) => background > 0.5, "the zoomed page", 5_000);
+  await page.keyboard.press("Control+Digit0");
 
   // A page of 400 lines.
   await page.mouse.click(...await framePoint(page, 640, 22));
