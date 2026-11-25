@@ -49,5 +49,7 @@ no `tzdata`, so an IANA name there reads as UTC, as in the browser. Donna's new 
 Left: the `donna` package built from that commit (it needs the 9 GB slot; its sources staged with
 `DOLLY_BUILD_IMAGES=donna`, then `update-recipe-pins.mjs --sources` for the archive's pin, which this
 tree did not do: the staging of donna's closure took 12 GB of disk at the floor) and
-`demos/donna/test/donna-browser.mjs` with `date +%z` in its session, in Chromium and Firefox; macOS
-is not measured.
+`demos/donna/test/donna-browser.mjs`, whose session now types `date +%z` with the browser's zone set
+to Asia/Kolkata (Chromium names it Asia/Calcutta, which `tzdata`'s backward links keep) and expects
+`+0530`, in Chromium and Firefox: the integration round builds the package and runs it. macOS is not
+measured.
