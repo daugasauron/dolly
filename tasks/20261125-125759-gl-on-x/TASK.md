@@ -1,31 +1,43 @@
-# GL on X: OpenGL programs (Godot, Blender, Xonotic, 0 A.D.) draw into X windows on the desktop, through gpu@0
+# gpu@0 programs in X windows: Xonotic, 0 A.D. and Blender through the read-back path Godot and PhotoCraft already take
 
 - STATUS: OPEN
 - PRIORITY: 232
-- TAGS: feature,x11,gpu,mesa,desktop,0.1.9
+- TAGS: feature,x11,gpu,desktop,0.1.9
 
 The owner (2026-11-25) named for the desktop's package manager Media: photocraft, godot, blender
 and Games: xonotic, 0AD, listed only if they work nicely on X (`20261125-124327-amy-categories`).
-Of these only PhotoCraft draws through X today.
+Asked why OpenGL can't draw in X: the question's premise, and this task's first title, were wrong.
 
-## Found (desktop agent, 2026-11-25 night)
+## What the programs draw with (read from their READMEs, 2026-11-25)
 
-- Xonotic and 0 A.D. draw with OpenGL through gpu@0 onto the page. SDL's x11 driver (sdl2-x11)
-  gives them an X window, but no GL in it: Xsdl has no GLX, and Dolly's Mesa is built with
-  `-Dglx=disabled -Dplatforms=` (EGL on the surfaceless platform only).
-- Ways seen: Mesa's xlib software GLX (softpipe into XPutImage: slow for 3D); or GL rendered
-  offscreen through gpu@0 and each frame copied into the window.
+None of them uses OpenGL in Dolly. All draw with WebGPU on `gpu@0`:
 
-## Direction (integrator)
+- Godot: Dolly's WebGPU driver (`demos/godot`).
+- PhotoCraft: wgpu with a custom `BROWSER_WEBGPU` backend (`demos/photocraft`).
+- Blender: a WebGPU backend of its GPU module (`demos/blender/webgpu`); its window is on the page.
+- Xonotic: DarkPlaces' software-rasterizer interface drawn on gpu@0 (`demos/xonotic/dpgpurast.c`),
+  with SDL's window; without a WebGPU adapter, the engine's own rasterizer into SDL's window.
+- 0 A.D.: upstream's backend over gpu@0, shaders in WGSL, SDL's window.
 
-One mechanism for every GL program, not one per program: in Mesa, the X11 platforms (GLX and EGL
-on X11) over the gpu@0 driver, with a swap that reads the frame back and puts it into the window
-(the software path's put-image, MIT-SHM where Xsdl has it). No new browser authority: the frame
-crosses from gpu@0 to Wasm as a readback already does. Measure the frame rate at the window's size
-in both browsers. Fullscreen (`20261125-124327-fullscreen`) may later let a fullscreen GL window go
-straight to the page.
+gpu@0 presents to the page's one canvas. On X a program's frames must reach its X window instead,
+and that path exists: `x11-window` (`demos/x11`), through which Godot and PhotoCraft open X windows.
+Their frames are drawn on gpu@0 into a texture, read back and put in the window with `XPutImage`
+(no GLX, DRI or MIT-SHM in Xsdl). PhotoCraft's X test passes (2026-11-13).
+
+Mesa (softpipe, EGL surfaceless) is GTK's and Ghostty's, not these programs'.
+
+## The gap
+
+- Xonotic and 0 A.D. get an X window from SDL's x11 driver (`sdl2-x11`), but their gpu@0 surface
+  still presents to the page. SDL's x11 window needs the same read-back present: the frame into a
+  texture, read back, put into the window. Do it once, where SDL meets gpu@0 or in `x11-window`,
+  not per game.
+- Blender's window has no X path; its platform layer would take `x11-window` as Godot's does.
+- Godot on the IceWM desktop: check it, since it already has the path.
+- Measure each in a window and fullscreen, in Chromium and Firefox. While fullscreen, a window could
+  present straight to the page with no read-back (`20261125-124327-fullscreen`): measure the gain.
 
 ## Done when
 
-Xonotic and Godot's editor run in an X window on the desktop, in Chromium and Firefox, at a
-measured frame rate, and the category view lists the ones that work nicely.
+Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and
+Firefox, at a measured frame rate, and the category view lists the ones that work nicely.
