@@ -117,8 +117,9 @@ and on X, in both browsers.
     `ak_verification_failed`) and the data segments `__wasm_init_memory` places
     (`build/` script `data-string.py`): "old_ref_count > 0 at AK/AtomicRefCounted.h:29".
   - So it is a ref() of an object already freed, inlined into `process_continuations` right after
-    an atomic increment: a use-after-free in the queue-jumping steps (the sync navigation's
-    promise, or the state around it).
+    an atomic increment: a use-after-free in the queue-jumping steps. It is not the sync
+    navigation's Core::Promise, which is RefCounted, not AtomicRefCounted; the rest of the stack
+    was lost.
   - Upstream rewrote those steps after the pin across several commits. No minimal fix yet.
 - The tabs that died on X:
   - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
