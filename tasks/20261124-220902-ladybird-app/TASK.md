@@ -333,3 +333,35 @@ load 5 to 13, so the ranges):
   the redirected document is 0.1 to 0.2 s; then 0.6 s to the page drawn (the icon and the web font
   asked 0.25 s after the document, and the last paint 0.25 s after they came).
 
+Proposed (integrator, 10:28): (A) the browser's own cache of compiled Wasm, by compiling large
+programs from a fetch, measured below; (B) a smaller program (Binaryen's `-O2`: 164 MB, -13%, out of
+reach: 16 GB natively); (C) the redirected document fetched once, not twice (0.1 to 0.2 s; passed
+to the Ladybird agent, 10:31).
+
+**(A) measured, a scratch experiment: no gain worth a core change**
+(`build/ladybird-desktop-evidence/bin/code-cache.mjs`, nothing of it in the repository: the page's
+supervisor served changed by the test server, so a program of 16 MB and more is uploaded once as an
+immutable file named by its digest, with the packs' cache headers, and compiled with
+`WebAssembly.compileStreaming(fetch(URL))` in its holder Worker). One persistent profile, page loads
+of the default image, each timed: `ladybird --help` cold, `--headless=text` of a one-line page the
+first time. Load 3 ran 60 s of page loads after its measurement (91 to 109 loads, for V8's tier-up)
+and 15 s quiet; load 4 measured after it. The baseline is the page as it is, two loads, same hour.
+
+| | `--help` cold | first `--headless` | sum |
+|---|---|---|---|
+| Chromium, baseline (compile from the bytes) | 703, 734 ms | 1,997, 1,921 | 2.65 to 2.70 s |
+| Chromium, streaming, loads 1 and 2 | 984, 1,008 | 2,157, 2,123 | 3.13 to 3.14 s |
+| Chromium, streaming, load 4 (after the tier-up load) | 904 | 1,967 | 2.87 s |
+| Firefox, baseline | 1,525, 1,534 | 328, 324 | 1.85 to 1.86 s |
+| Firefox, streaming, loads 1, 2, 4 | 1,282, 1,289, 1,289 | 338, 320, 331 | 1.61 to 1.62 s |
+
+- Chrome writes its cache (the profile's `Code Cache/wasm`: entries for this module growing from 25
+  to 30 MB over loads 1 and 2, none during the tier-up load): only the code it has optimized, so the
+  start's functions, run once, are compiled again each load. The cache wins 0.27 s against the
+  streaming loads without it and loses 0.2 s against today's page: the 194 MB fetch costs more than
+  the cache saves.
+- Firefox keeps no compiled code across loads (loads 1, 2 and 4 alike), but its streaming compile is
+  quicker than its compile from bytes (766 to 773 ms against about 1 s): 0.24 s a first start.
+- So no core change for Chrome. For Firefox, 0.24 s of 4.5 s, at the cost of publishing each large
+  program apart from its image: not proposed.
+
