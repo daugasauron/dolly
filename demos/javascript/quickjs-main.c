@@ -280,6 +280,23 @@ static int set_import_meta(JSContext *context, JSValueConst module,
   JSValue resolve = JS_NewCFunctionData2(
       context, js_import_meta_resolve, "resolve", 1, 0, 1, &base_name);
   JS_FreeValue(context, base_name);
+  // Node's filename and dirname of a module that is a file: its path, and
+  // the directory that holds it.
+  int path_status = 0;
+  if (url[sizeof("file://") - 1] == '/') {
+    const char *path = url + sizeof("file://") - 1;
+    const size_t directory_length = strrchr(path, '/') - path;
+    path_status = JS_DefinePropertyValueStr(
+                      context, meta, "filename", JS_NewString(context, path),
+                      JS_PROP_C_W_E) < 0 ||
+                  JS_DefinePropertyValueStr(
+                      context, meta, "dirname",
+                      JS_NewStringLen(context, path,
+                                      directory_length ? directory_length : 1),
+                      JS_PROP_C_W_E) < 0
+                      ? -1
+                      : 0;
+  }
   const int url_status = JS_DefinePropertyValueStr(
       context, meta, "url", JS_NewString(context, url), JS_PROP_C_W_E);
   const int main_status = JS_DefinePropertyValueStr(
@@ -288,7 +305,10 @@ static int set_import_meta(JSContext *context, JSValueConst module,
       context, meta, "resolve", resolve, JS_PROP_C_W_E);
   JS_FreeValue(context, meta);
   free(url);
-  return url_status < 0 || main_status < 0 || resolve_status < 0 ? -1 : 0;
+  return url_status < 0 || main_status < 0 || resolve_status < 0 ||
+                 path_status < 0
+             ? -1
+             : 0;
 }
 
 static JSModuleDef *compile_module(JSContext *context, const char *module_name,
