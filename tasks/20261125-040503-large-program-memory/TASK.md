@@ -1,6 +1,6 @@
 # A large program is held three times while it starts: the kernel's file, V8's copy of the bytes, and the sandbox
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: core,memory,0.1.9
 
@@ -100,4 +100,30 @@ Not taken. So the third copy at the start is the module given to the compile, ab
 running in Chromium's sandbox for the 0.8 s of it: `WebAssembly.compile` copies what it is given
 into the module, and the export rewrite's module exists only as that copy.
 
-Left: Ladybird's tab before and after in both browsers (the round's catalog); then close.
+## Ladybird's tab (2026-11-26)
+
+The round's catalog (`work/integrate-018` at `ba3714a38`, by links, its supervisor and then this
+branch's), a default session, `amy install ladybird`, `ladybird --headless=manual` on a simple page
+for 40 s; MB of the tab's process, one run a line (`bin/large-start.mjs`, logs in
+`build/core-fixes-evidence/logs/ladybird-*.log`):
+
+| | Chromium before | Chromium after | Firefox before | Firefox after |
+|---|---|---|---|---|
+| idle | 695, 700 | 699, 696 | 636, 635 | 636, 632 |
+| peak | 2327 at 2.4 s, 2366 at 1.5 s | 2298 at 1.8 s, 2126 at 2.5 s | 2374, 2376 | 2366, 2384 |
+| running | 1800, 1804 | 1803, 1801 | 2288, 2291 | 2289, 2287 |
+| 10 s after its end | 1072, 995 | 993, 992 | 1538, 1539 | 1538, 1536 |
+
+While Ladybird runs it is held twice, before and after: the kernel's file (Chromium's V8 sandbox,
+1174-1180 running; Firefox's wasm-reserved, 1014) and the engine's (Chromium's partition_alloc,
+331-336; Firefox's jemalloc, 525-527), beside its compiled code (Chromium 113, Firefox 548). The
+start's third copy is the module given to the compile, for the compile's length, as measured with
+the compiler above; the copy the digest left until a collection is gone. Chromium's peaks vary with
+when the compile's own memory (partition_alloc 377-999 at the peak) meets that copy; Firefox's are
+its compiler's.
+
+Seen, not followed here: the compiled module stays cached after the program ends (256 MiB of module
+bytes at most), and Firefox's code is 2.8 times the module's bytes: 900 MB more than idle 10 s after
+Ladybird ends in Firefox, 300 MB in Chromium. Restoring a packaged session digests each pack whole
+with Web Crypto (`streamPackagedSystemSnapshot`), so its largest pack (Ladybird's image: 184 MiB)
+waits for a collection the same way; not measured.
