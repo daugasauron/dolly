@@ -454,3 +454,19 @@ did htmx.org's page in my runs. The chain:
   socket limit then fail as network errors and Ladybird lives; whether 128 sockets suit a browser is
   a separate decision.
 
+## Round with `port/ladybird` `5436ab30e` (12:00 to 13:10)
+
+Merged `af2ac72b2` (`e4dd9d3f7`) and `5436ab30e` (`6e112b553`). The Ladybird agent's images are
+hard-linked: gtk-build, libadwaita, gtk3, gtk-runtime, librsvg2.40, shared-mime-info,
+adwaita-icon-theme-legacy, ladybird-deps, ladybird and ladybird-js, each built from this tree's
+recipe. Built here: urw-base35-fonts, the desktop's 12 stale images, ghostty-gtk (bigbuild, 12:13 to
+12:51), desktop and ladybird-browser.
+- App test passes: Chromium 30.0 s, Firefox 31.4 s.
+- Desktop test fails in both browsers at Ladybird's second start. The first start, the typed address,
+  the link, the zoom and Ctrl+L pass.
+- Cause, for the Ladybird agent: once the HTTP disk cache holds pages, a second start traps with
+  "VERIFICATION FAILED: m_fd == -1 at Libraries/LibRequests/Request.cpp:76". That is
+  `Request::set_request_fd`: a request gets `request_started` twice.
+- With `~/.cache/Ladybird` removed first, the second start opens at slopshare.dev
+  (`build/ladybird-desktop-evidence/bin/second-start.mjs`).
+
