@@ -7,8 +7,8 @@ or straight on the page, from one build.
 
 ## Images
 
-- `qtbase`: Qt 6's Core, Gui and Widgets modules with moc, rcc and uic and two platforms, X11's xcb and Dolly's page, static libraries and CMake packages for Qt programs the `gtk-build` toolchain builds.
-- `qt-check`: a Qt Widgets window of the parts a browser's front end uses, which writes each thing it is told; the page or an X window, chosen as it starts.
+- `qtbase`: Qt 6's Core, Gui and Widgets, static, with the xcb and Dolly platforms.
+- `qt-check`: A Qt Widgets window of a browser front end's parts, on the page or on X.
 
 ## Use
 
