@@ -51,8 +51,10 @@ the parts from the blocks itself, the kernel holding the executable until the co
 start peak was 60 MB lower (742-746 MB at 13 s, the sandbox 65 MB over running); Firefox's unchanged
 (962-1077). But `test/process-memory-browser.mjs` then failed in Chromium, both ways: four compilers in
 turn kept about 92 MB more at each launch (1501 1500 1511 1513 1573 1757 1850 1941 MiB over a baseline
-of 1313, where main gives 1302 1394 1395 1394 1486 1486 1396 1302). Not explained yet; a variant with
-only the image consumed after the compile did not boot its shell in the loaded machine's run.
+of 1313, where main gives 1302 1394 1395 1394 1486 1486 1396 1302). Not explained yet. Bisected once (2026-11-26): main
+with only the image consumed after the compile passes the test (1373 1461 1372 1375 1375 1284 1285
+1377 over 1371), so the holding is in reading the module again from the kernel's blocks or in what
+the parts of the export rewrite keep, not in the kernel's hold of the executable.
 
 Left: find what the deferred release holds, then measure Ladybird's tab before and after in both
 browsers once this tree serves a Ladybird (the round's catalog).
