@@ -14,8 +14,8 @@ REQUIRES HOST threads@0
 # program, libc having no wordexp; icewmbg --fork says there is no daemon;
 # the clock is copied to its window when its text changes, not every second
 # (each copy is a frame of the display, sent whole to the page).
-FROM /demos/gtk/Dollyfile-gtk-build 855ca8cde29d682f4c5f75014732102a2ae5ec880dcf6b55a92fd831ef97fca5
-USE /demos/desktop/Dollyfile-libxft 248d2247682742dda1af949dff301c9b148659d1f05d8b4bbf1ceb672e4e8b42
+FROM /demos/gtk/Dollyfile-gtk-build f0eea4b7d3016d4f2d94e9fad950890833a55b112b93f7b0f7fcb6a6bca17852
+USE /demos/desktop/Dollyfile-libxft e0ba49505161234b62ce3c9b6e0c15da691b1bec8f96297efba3523bb5840b3d
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp

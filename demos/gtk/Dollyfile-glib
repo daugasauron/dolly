@@ -11,14 +11,14 @@ REQUIRES HOST threads@0
 # which traps in WebAssembly: GObject's pkg-config file asks cc for
 # --dolly-cast-emulation (Binaryen's wasm-opt --fpcast-emu after the link),
 # and this package's own programs are passed through it here.
-FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
-USE /demos/tools/Dollyfile-meson 4a31fd11d805d481327653cd800d1606d6960c2bce89f1fba9b19a68a7b4ee6d
+FROM /demos/tools/Dollyfile-tools-build 41b296710345a65a22d4a18f01cc888e99f3b7db7ca83492a4497a64aa380d5e
+USE /demos/tools/Dollyfile-meson 0d992e58a74eaa40493c0654cf5d584ab8d3c98fd75a0cb8a5bb370d3a47d82e
 USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-USE /demos/tools/Dollyfile-xz c8daeab519e424f14be5a4ff7fffae1efb8891b6659f19aba9972362084875a2
-USE /demos/tools/Dollyfile-tar 1c0c54df745eb60b5e60fb263169f01f09a92159fb7b3d5b715edd113fb7bb3d
-USE /demos/tools/Dollyfile-binaryen b53cba956ce8cefd5aad9ba759ddc437e947fd270a692ea9cd0063b792aebab5
+USE /demos/tools/Dollyfile-xz 25683fad094fbd3c316e2edce7f3ba008adc9114ff9ce40e01710320ce76cd94
+USE /demos/tools/Dollyfile-tar f93b25ed5c0dadcaa6b96a3322af8e7f34a19506405d04aa213465192a5101e4
+USE /demos/tools/Dollyfile-binaryen 6be523db05a27ea5c8175b40be9b26e017b01fca0a23709cc3c67dfad01d50b4
 INSTALL /demos/python/Dollyfile-libffi fc7f3410472fa9ea3c1645ea8c3606e0fc22cac5597eafbffe3bdb3d8d05ebe1
-INSTALL /demos/gtk/Dollyfile-pcre2 29fc37653afcebfb5383fcb32b11ac65635f743c3375ec707372113a347e3062
+INSTALL /demos/gtk/Dollyfile-pcre2 7651251692a6211b7e12fe2c4d420d880aa763fc1aa140807af1645e77d0e870
 INSTALL /Dollyfile-zlib e62f1fd3bdd33c1c4f564f31b102b2f0ae4602e0b5a3de4342d1a3c5641a43af
 
 REQUIRES HEADER ffi

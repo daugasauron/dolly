@@ -1,0 +1,42 @@
+--- a/src/3rdparty/double-conversion/double-conversion/utils.h
++++ b/src/3rdparty/double-conversion/double-conversion/utils.h
+@@ -150,7 +150,7 @@
+     defined(__riscv) || defined(__e2k__) || \
+     defined(__or1k__) || defined(__arc__) || defined(__ARC64__) || \
+     defined(__microblaze__) || defined(__XTENSA__) || \
+-    defined(__EMSCRIPTEN__) || defined(__wasm32__)
++    defined(__EMSCRIPTEN__) || defined(__wasm32__) || defined(__wasm64__)
+ #define DOUBLE_CONVERSION_CORRECT_DOUBLE_OPERATIONS 1
+ #elif defined(__mc68000__) || \
+     defined(__pnacl__) || defined(__native_client__)
+--- a/src/corelib/global/qsystemdetection.h
++++ b/src/corelib/global/qsystemdetection.h
+@@ -41,6 +41,7 @@
+      HAIKU    - Haiku
+      WEBOS    - LG WebOS
+      WASM     - WebAssembly
++     DOLLY    - Dolly
+ 
+    The following operating systems have variants:
+      LINUX    - both Q_OS_LINUX and Q_OS_ANDROID are defined when building for Android
+@@ -133,6 +134,8 @@
+ #  define Q_OS_VXWORKS
+ #elif defined(__HAIKU__)
+ #  define Q_OS_HAIKU
++#elif defined(__dolly__)
++#  define Q_OS_DOLLY
+ #elif defined(__MAKEDEPEND__)
+ #else
+ #  error "Qt has not been ported to this OS - see http://www.qt-project.org/"
+--- a/src/plugins/platforms/CMakeLists.txt
++++ b/src/plugins/platforms/CMakeLists.txt
+@@ -50,6 +50,9 @@
+ if(WASM)
+      add_subdirectory(wasm)
+ endif()
++if(CMAKE_SYSTEM_NAME STREQUAL "Dolly")
++    add_subdirectory(dolly)
++endif()
+ if(QT_FEATURE_integrityfb)
+     # add_subdirectory(integrity) # TODO: QTBUG-112768
+ endif()

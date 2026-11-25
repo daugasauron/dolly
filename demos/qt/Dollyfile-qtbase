@@ -1,0 +1,114 @@
+DOLLY 8
+PACKAGE qtbase
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Qt 6's qtbase from upstream's release, built by its own CMake inside Dolly as static
+# libraries, for Qt programs the gtk-build toolchain builds: Core, Gui and Widgets with moc,
+# rcc and uic, over gtk-build's FreeType, HarfBuzz, fontconfig and libpng. Two platforms:
+# Qt's xcb, a window on the X server DISPLAY names, over x11-libs, xcb-util and libxkbcommon;
+# and dolly (qpa-dolly/), windows straight on the page with display@0, input@0 and
+# clipboard@0. Every program holds both and chooses as it starts: QT_QPA_PLATFORM=xcb or
+# dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
+# Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
+# of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
+FROM /demos/gtk/Dollyfile-gtk-build f0eea4b7d3016d4f2d94e9fad950890833a55b112b93f7b0f7fcb6a6bca17852
+INSTALL /demos/x11/Dollyfile-xcb-util d12fc15ce61545e506c1b06dd8a9d790e5d49c57289e8b2f2fd5ff54d949dda2
+INSTALL /demos/x11/Dollyfile-libxkbcommon e2c0f010276a791f2a0f5ff44290a66fc008c62837fa778a8577545b9a2530f3
+INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
+INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
+INSTALL /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
+REQUIRES TOOL c++
+REQUIRES TOOL cc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL patch
+REQUIRES TOOL pkg-config
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/qt/qtbase-everywhere-src-6.12.1.tar.xz cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53 /tmp/qt/qtbase.tar.xz
+SOURCE /dist/static/qt/qtbase-dolly.patch 527c3e473a1e57c443e84e65b12806d7e97f6730960fca0d82da6e012d948f23 /tmp/qt/qtbase-dolly.patch
+SOURCE /dist/static/qt/qt-dolly.tar 8f9d0931662c8b025f0bc08e8906c90022febcb6ff6eb08a8640a19ef0fb4d17 /tmp/qt/qt-dolly.tar
+# Its tests and examples are not built: half of the source, left out as it is read.
+SLOP CWD /tmp/qt xz -dc qtbase.tar.xz | tar -xf - && rm -rf qtbase.tar.xz qtbase-everywhere-src-6.12.1/tests qtbase-everywhere-src-6.12.1/examples
+SLOP tar -xf /tmp/qt/qt-dolly.tar -C /
+SLOP patch -p1 -d /tmp/qt/qtbase-everywhere-src-6.12.1 -i /tmp/qt/qtbase-dolly.patch
+
+# A native build: CMake's own platform is Dolly, so Qt builds and runs its moc, rcc and uic.
+# Qt looks for X's libraries on the systems it lists (Qt finds every package, as when it lists
+# features); a static xcb takes Xau and sockets@0's client, which its configure test links.
+# Precompiled headers are Clang's, which cc does not take. Threads are -pthread's, as in Dolly's
+# other CMake builds: CMake finds pthread's names in the unthreaded libc and adds no flag. Left
+# out: the modules Ladybird does not use (Network, Sql, D-Bus, Xml, PrintSupport, Concurrent,
+# Test), OpenGL and Vulkan, QProcess (Dolly has no fork: posix_spawn), dynamic plugins and shared
+# memory. Xlib is in: through it Qt's xcb writes a window's title as WM_NAME, which twm reads.
+SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
+  -DQT_QMAKE_TARGET_MKSPEC=dolly-clang -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_INCLUDEDIR=include/qt6 -DINSTALL_ARCHDATADIR=lib/qt6 \
+  -DINSTALL_DATADIR=share/qt6 -DINSTALL_PLUGINSDIR=lib/qt6/plugins -DINSTALL_LIBEXECDIR=lib/qt6/libexec \
+  -DINSTALL_MKSPECSDIR=lib/qt6/mkspecs -DINSTALL_BINDIR=lib/qt6/bin -DINSTALL_DOCDIR=share/doc/qt6 \
+  -DINSTALL_TRANSLATIONSDIR=share/qt6/translations -DINSTALL_DESCRIPTIONSDIR=share/qt6/modules \
+  -DINSTALL_QMLDIR=lib/qt6/qml -DINSTALL_EXAMPLESDIR=share/qt6/examples \
+  -DBUILD_WITH_PCH=OFF -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_BUILD_BENCHMARKS=OFF \
+  -DQT_GENERATE_SBOM=OFF -DQT_FIND_ALL_PACKAGES_ALWAYS=ON "-DCMAKE_EXE_LINKER_FLAGS=-lXau -ldolly-sockets" \
+  "-DQT_QPA_PLATFORMS=dolly;xcb" \
+  -DFEATURE_sql=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF -DFEATURE_testlib=OFF -DFEATURE_concurrent=OFF \
+  -DFEATURE_xml=OFF -DFEATURE_printsupport=OFF -DINPUT_opengl=no -DFEATURE_vulkan=OFF -DFEATURE_glib=OFF \
+  -DFEATURE_icu=OFF -DFEATURE_wayland=OFF -DFEATURE_linuxfb=OFF -DFEATURE_eglfs=OFF -DFEATURE_vnc=OFF \
+  -DFEATURE_evdev=OFF -DFEATURE_libinput=OFF -DFEATURE_tslib=OFF -DFEATURE_mtdev=OFF -DFEATURE_process=OFF \
+  -DFEATURE_library=OFF -DFEATURE_sharedmemory=OFF -DFEATURE_systemsemaphore=OFF -DFEATURE_zstd=OFF \
+  -DFEATURE_jpeg=OFF -DFEATURE_gif=OFF -DFEATURE_ico=OFF -DFEATURE_textmarkdownreader=OFF \
+  -DFEATURE_textmarkdownwriter=OFF -DFEATURE_backtrace=OFF -DFEATURE_qmake=OFF -DFEATURE_sessionmanager=OFF \
+  -DFEATURE_androiddeployqt=OFF -DFEATURE_stack_protector=OFF \
+  -DFEATURE_glibc_fortify_source=OFF -DFEATURE_libcpp_hardening=OFF \
+  -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_fontconfig=ON -DFEATURE_system_harfbuzz=ON \
+  -DFEATURE_system_png=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF
+SLOP cmake --build /tmp/qt/build -j4
+SLOP cmake --install /tmp/qt/build
+SLOP mkdir -p /usr/share/licenses/qtbase && cp /tmp/qt/qtbase-everywhere-src-6.12.1/LICENSES/* /usr/share/licenses/qtbase/
+SLOP rm -rf /tmp/qt
+
+EXPORTS LIB Qt6Core /usr/lib/libQt6Core.a
+EXPORTS LIB Qt6Gui /usr/lib/libQt6Gui.a
+EXPORTS LIB Qt6Widgets /usr/lib/libQt6Widgets.a
+EXPORTS FOLDER qt6-headers /usr/include/qt6
+EXPORTS FOLDER qt6 /usr/lib/qt6
+EXPORTS FOLDER qt6-data /usr/share/qt6
+FILE /usr/lib/libQt6BundledPcre2.a
+FILE /usr/lib/libQt6DeviceDiscoverySupport.a
+FILE /usr/lib/libQt6FbSupport.a
+FILE /usr/lib/libQt6XcbQpa.a
+FILE /usr/lib/libQt6Core.prl
+FILE /usr/lib/libQt6Gui.prl
+FILE /usr/lib/libQt6Widgets.prl
+FILE /usr/lib/libQt6DeviceDiscoverySupport.prl
+FILE /usr/lib/libQt6FbSupport.prl
+FILE /usr/lib/libQt6XcbQpa.prl
+# Resources and plugin registrations of a static Qt, which its CMake packages link as objects.
+FOLDER /usr/lib/objects-Release
+FOLDER /usr/lib/cmake/Qt6
+FOLDER /usr/lib/cmake/Qt6BuildInternals
+FOLDER /usr/lib/cmake/Qt6BundledPcre2
+FOLDER /usr/lib/cmake/Qt6Core
+FOLDER /usr/lib/cmake/Qt6CorePrivate
+FOLDER /usr/lib/cmake/Qt6CoreTools
+FOLDER /usr/lib/cmake/Qt6DeviceDiscoverySupportPrivate
+FOLDER /usr/lib/cmake/Qt6FbSupportPrivate
+FOLDER /usr/lib/cmake/Qt6Gui
+FOLDER /usr/lib/cmake/Qt6GuiPrivate
+FOLDER /usr/lib/cmake/Qt6GuiTools
+FOLDER /usr/lib/cmake/Qt6HostInfo
+FOLDER /usr/lib/cmake/Qt6Widgets
+FOLDER /usr/lib/cmake/Qt6WidgetsPrivate
+FOLDER /usr/lib/cmake/Qt6WidgetsTools
+FOLDER /usr/lib/cmake/Qt6XcbQpaPrivate
+FOLDER /usr/share/licenses/qtbase

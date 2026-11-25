@@ -22,6 +22,8 @@ own under a stock window manager.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
 - `x11-build`: A build stage: the `x11-libs` package and Python, where X's programs and libraries are built.
 - `x11-libs`: X's client libraries, Xlib, libxcb and libXau to the Athena widgets and the extension libraries GTK links, static, with their headers, the protocol headers and pkg-config files: for what a session or another package compiles.
+- `xcb-util`: the X client libraries Qt's xcb platform links beyond `x11-libs`: libxcb's libraries of the RENDER, RANDR, SHAPE, MIT-SHM, SYNC, XFIXES and XKEYBOARD extensions, and the xcb-util libraries (util, image, keysyms, renderutil, ICCCM and cursor), static, with their headers and pkg-config files.
+- `libxkbcommon`: libxkbcommon and libxkbcommon-x11, the keymaps Qt's xcb platform reads from the X server, static.
 - `x11-window`: A program's window on the X server, for a platform that draws on the page through display@0 and input@0: frames go in, input@0's records come out. Godot and PhotoCraft draw their X windows through it.
 
 Open `/x11-desktop/`; build with `npm run image -- x11-desktop`. The session
@@ -46,7 +48,12 @@ is back.
 - pixman, libxkbfile, xkbcomp, libmd and libxfont2 are packages, each built by
   upstream's Meson or by a Makefile that states what its configure script would
   find; xkeyboard-config's package writes its evdev rules with its own
-  generator. [`Dollyfile-xorg-server`](Dollyfile-xorg-server) builds
+  generator. [`Dollyfile-xcb-util`](Dollyfile-xcb-util) writes libxcb's
+  extension libraries with the same generator from x11-libs' sources and
+  compiles the xcb-util libraries as their Makefiles list them;
+  [`Dollyfile-libxkbcommon`](Dollyfile-libxkbcommon) is 1.9.2, the last
+  release that Berkeley Yacc builds (1.10 asks for GNU Bison), by its Meson.
+  [`Dollyfile-xorg-server`](Dollyfile-xorg-server) builds
   xorg-server 21.1.25 by upstream's Meson on them.
 - The server is Xsdl, the kdrive server in an SDL window, which xorg-server
   had until 2009 (commit 52bc6d94, "kdrive: Purge Xsdl"). [`xsdl/sdl.c`](xsdl/sdl.c)
