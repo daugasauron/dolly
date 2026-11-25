@@ -1,0 +1,27 @@
+--- a/Libraries/LibWasm/AbstractMachine/AbstractMachine.cpp
++++ b/Libraries/LibWasm/AbstractMachine/AbstractMachine.cpp
+@@ -207,8 +207,12 @@
+ MemoryInstance::MemoryInstance(MemoryType const& type)
+     : m_type(type)
+ {
++#if WASM_COMPILED_FAULT_RECOVERY_SUPPORTED
++    // Compiled code checks its bounds by faulting on the reservation's guard pages. Where it cannot
++    // run, the interpreter checks every access, and the memory is a plain buffer, as a 64-bit one is.
+     if (type.limits().address_type() == AddressType::I32)
+         m_data.reserve_wasm32_address_space();
++#endif
+ }
+ 
+ bool MemoryInstance::grow(size_t size_to_grow, GrowType grow_type, InhibitGrowCallback inhibit_callback)
+--- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
++++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
+@@ -271,7 +271,8 @@
+ 
+ }
+ 
+-#ifdef AK_COMPILER_CLANG
++// Clang targeting WebAssembly without its tail-call feature ignores musttail.
++#if defined(AK_COMPILER_CLANG) && (!defined(__wasm__) || defined(__wasm_tail_call__))
+ #    define TAILCALL [[clang::musttail]]
+ #    define HAS_TAILCALL
+ #elif defined(AK_COMPILER_GCC)
