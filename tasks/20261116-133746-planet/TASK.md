@@ -138,3 +138,17 @@ quarter of an hour and more), `planet.mjs` computes the planet in JavaScript (a 
 of sea and land, a place to start), `image.sh` builds the images and restarts the owner's server.
 The planet's make-up by `planet.mjs shares`: sea 50 %, plain 41, hill 6, mountain 2.6, high
 peaks 0.8; towns on a tenth of the land.
+
+## The snapshot in 0.1.9 (2026-11-26)
+
+The owner (2026-11-26): Voxel Planet stays in 0.1.9 as a stable snapshot; no new stages. Its state
+on main is the planet as Voxel Flyover (`demos/godot/voxel-flyover`, the images `voxel-flyover` and
+`godot-voxel-flyover`), last changed by `c620d2570` (2026-11-21); nothing of it, its recipes or its
+two tests changed after.
+- Round 019d, on `9f9653aec` (in main), passed its GPU phase in 81 minutes (2026-11-25 03:37,
+  `work/integrate-018/build/round-019d-gpu.log`), `demos/godot/test/godot-flyover-browser.mjs` and
+  `godot-flyover-touch-browser.mjs` passing in Chromium and Firefox on the GPU window (its detailed
+  `gpu.log` was read before round 019e wrote over it).
+- Round 019e built both images again over the sockets change (images passed 2026-11-26 00:38).
+- The stages left above (far ground, low clouds, the AMD GPU's rate) are not taken in 0.1.9.
+
