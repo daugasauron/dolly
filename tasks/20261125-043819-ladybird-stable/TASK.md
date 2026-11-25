@@ -148,6 +148,49 @@ Crashes in those two runs:
     as upstream has them now. Its crawl case is that step.
 - Firefox, www.typescriptlang.org: "too much recursion". To recheck once gap 10's fix is in.
 
+## The agents page's videos and the thread limit (20:30 to 21:10, e998013ce package, Chromium)
+
+slopshare.dev/v0.1.8/agents/ renders whole in Ladybird: 45 cards, each a `<video controls
+preload="none" poster=...>`.
+
+- One card's video played from the controls bar's play at 9 to 11 presented frames per 2 s, about
+  4.5 fps, against about 10.5 for the same video alone on a page.
+- About 18 s in, Ladybird ended: "VERIFICATION FAILED: rc == 0 at
+  Libraries/LibThreading/Thread.cpp:125", which is `Thread::start` after `pthread_create`.
+- Live Workers, counted from the page:
+  - 42 at rest after the load (64 started by then);
+  - 61 or 62 while the video played;
+  - 50 to 66 as threads came and went;
+  - then the failure.
+- The failing start, named by the package's symbol map: `Media::DecodedVideoProducer::try_create`,
+  from `Media::PlaybackManager::prepare_playback_from_demuxer`, from
+  `PlaybackManager::add_media_source`'s task on `Threading::ThreadPool`. That is another video
+  element's decoder being made while one plays.
+- Thread names were not available: an override that would print each thread's entry printed
+  nothing, so the thread Worker script is not served from page/process-worker.mjs.
+- Cause: the pin does not honour `preload="none"`. Its fetch steps carry the spec's optional
+  substeps as a FIXME, so every one of the 45 elements fetches its video and sets up a
+  PlaybackManager. Each video that gets that far takes a "Video Decoder" thread and FFmpeg's
+  `min(CPUs, 4)` threads, and LibThreading's pool takes 4 more the first time it is used.
+  threads@0 allows 64.
+
+In `ladybird-fixes.patch` (staged with the whole chain, its thread-local pass included; not built yet):
+- HTMLMediaElement runs those substeps for `preload="none"`, unless the element has `autoplay` or
+  is already playing: NETWORK_IDLE, `suspend`, and no more delaying the load event. `play_element()`
+  then fetches and sets up the decoders. A load restarts clean.
+- `Threading::Thread::try_start()`: a thread the system cannot create is an error. The reference the
+  thread would have held is released, and the Thread is startable again. `start()` is
+  `MUST(try_start())`.
+- The video and audio producers start their decoder thread with it, so a decoder that cannot get a
+  thread fails its own media element (DecoderError, the element's media error), not the browser.
+
+Not changed: FFmpeg's thread count. Decoding is not the limit (203 fps on one thread), and with one
+video playing at a time its threads are not what runs out. Also left as is: a played and then paused
+video keeps its "Video Decoder" thread while suspended, though FFmpeg's context is cleared after
+10 s. So after about 20 videos played one after another, a later one fails as an error rather than
+ending Ladybird. The test once the Qt build has the patch: three cards played in turn, 20 s each, in
+both browsers, with the threads counted.
+
 ## LibWasm (gaps 9 and 10 of `20261125-092706-dolly-in-ladybird`)
 
 In `ladybird-fixes.patch`:

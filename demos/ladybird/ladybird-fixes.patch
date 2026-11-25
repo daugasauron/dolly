@@ -52,3 +52,164 @@
 +    /* A press on the icon's path dispatched no click; the circle under it takes it. */
 +    pointer-events: none;
  }
+--- a/Libraries/LibMedia/Producers/DecodedAudioProducer.cpp
++++ b/Libraries/LibMedia/Producers/DecodedAudioProducer.cpp
+@@ -40,7 +40,8 @@
+         }
+         return 0;
+     }));
+-    thread->start();
++    // A decoder whose thread cannot be created fails this media resource, not the browser.
++    DECODER_TRY(DecoderErrorCategory::Memory, thread->try_start());
+     thread->detach();
+ 
+     return producer;
+--- a/Libraries/LibMedia/Producers/DecodedVideoProducer.cpp
++++ b/Libraries/LibMedia/Producers/DecodedVideoProducer.cpp
+@@ -36,7 +36,8 @@
+         }
+         return 0;
+     }));
+-    thread->start();
++    // A decoder whose thread cannot be created fails this media resource, not the browser.
++    DECODER_TRY(DecoderErrorCategory::Memory, thread->try_start());
+     thread->detach();
+ 
+     return producer;
+--- a/Libraries/LibThreading/Thread.cpp
++++ b/Libraries/LibThreading/Thread.cpp
+@@ -63,7 +63,7 @@
+     return state == ThreadState::Joined || state == ThreadState::Exited || state == ThreadState::DetachedExited;
+ }
+ 
+-void Thread::start()
++ErrorOr<void> Thread::try_start()
+ {
+     VERIFY(!is_started());
+ 
+@@ -122,7 +122,18 @@
+     if (attr_ptr)
+         pthread_attr_destroy(attr_ptr);
+ 
+-    VERIFY(rc == 0);
++    if (rc != 0) {
++        // No thread holds the reference it was handed, and this can be started again.
++        unref();
++        m_state = Threading::ThreadState::Startable;
++        return Error::from_errno(rc);
++    }
++    return {};
++}
++
++void Thread::start()
++{
++    MUST(try_start());
+ }
+ 
+ void Thread::detach()
+--- a/Libraries/LibThreading/Thread.h
++++ b/Libraries/LibThreading/Thread.h
+@@ -11,6 +11,7 @@
+ #include <AK/AtomicRefCounted.h>
+ #include <AK/ByteString.h>
+ #include <AK/DistinctNumeric.h>
++#include <AK/Error.h>
+ #include <AK/Function.h>
+ #include <AK/Result.h>
+ #include <LibCore/EventReceiver.h>
+@@ -63,6 +64,8 @@
+ 
+     // Only callable in the Startable state.
+     void start();
++    // As start(), but a thread the system cannot create is an error, not a crash.
++    ErrorOr<void> try_start();
+     // Only callable in the Running state.
+     void detach();
+ 
+--- a/Libraries/LibWeb/HTML/HTMLMediaElement.cpp
++++ b/Libraries/LibWeb/HTML/HTMLMediaElement.cpp
+@@ -690,6 +690,7 @@
+ WebIDL::ExceptionOr<void> HTMLMediaElement::load_element()
+ {
+     m_first_data_load_event_since_load_start = true;
++    m_waiting_for_playback_request = false;
+ 
+     // 1. Abort any already-running instance of the resource selection algorithm for this element.
+     //    NOTE: All deferred subroutines of the resource selection algorithm will be queued under the media element task
+@@ -1191,6 +1192,46 @@
+     }));
+     m_remote_fetch_data->failure_callback = move(failure_callback);
+ 
++    // -> If mode is remote, 1. Optionally, run the following substeps. This is the expected behavior if the user agent intends to not
++    //    attempt to fetch the resource until the user requests it explicitly (e.g. as a way to implement the preload attribute's none keyword).
++    // NB: Without them, every media element of a page with many fetches its resource and starts its decoders at once.
++    if (auto preload = attribute(HTML::AttributeNames::preload); preload.has_value() && preload->equals_ignoring_ascii_case("none"sv) && !has_attribute(HTML::AttributeNames::autoplay) && paused()) {
++        // 1. Set the networkState to NETWORK_IDLE.
++        m_network_state = NetworkState::Idle;
++
++        // 2. Queue a media element task given the media element to fire an event named suspend at the element.
++        queue_a_media_element_task([](HTMLMediaElement& self) {
++            self.dispatch_event(DOM::Event::create(self.realm(), HTML::EventNames::suspend));
++        });
++
++        // 3. Queue a media element task given the media element to set the element's delaying-the-load-event flag to false. This stops delaying
++        //    the load event.
++        queue_a_media_element_task([](HTMLMediaElement& self) {
++            self.m_delaying_the_load_event.clear();
++        });
++
++        // 4. Wait for the task to be run.
++        // 5. Wait for an implementation-defined event (e.g., the user requesting that the media element begin playback).
++        // NB: play_element() continues with load_remote_resource_requested_by_playback().
++        m_waiting_for_playback_request = true;
++        return;
++    }
++
++    set_up_playback_manager_for_remote();
++
++    load_remote_resource(EntireResource {});
++}
++
++void HTMLMediaElement::load_remote_resource_requested_by_playback()
++{
++    m_waiting_for_playback_request = false;
++
++    // 6. Set the element's delaying-the-load-event flag back to true (this delays the load event again, in case it hasn't been fired yet).
++    m_delaying_the_load_event.emplace(document());
++
++    // 7. Set the networkState to NETWORK_LOADING.
++    m_network_state = NetworkState::Loading;
++
+     set_up_playback_manager_for_remote();
+ 
+     load_remote_resource(EntireResource {});
+@@ -2286,6 +2327,9 @@
+     //    selection algorithm.
+     if (m_network_state == NetworkState::Empty)
+         select_resource();
++    // NB: A resource the preload attribute's none keyword held back is fetched now that playback is requested.
++    else if (m_waiting_for_playback_request)
++        load_remote_resource_requested_by_playback();
+ 
+     // 2. If the playback has ended and the direction of playback is forwards, seek to the earliest possible position
+     //    of the media resource.
+--- a/Libraries/LibWeb/HTML/HTMLMediaElement.h
++++ b/Libraries/LibWeb/HTML/HTMLMediaElement.h
+@@ -215,6 +215,7 @@
+ 
+     void load_url_resource(URL::URL const&, ESCAPING Function<void(String)> failure_callback);
+     void load_remote_resource(ByteRange const&);
++    void load_remote_resource_requested_by_playback();
+     void load_local_resource(MediaProviderObject const&, ESCAPING Function<void(String)> failure_callback);
+ 
+     Optional<String> verify_response_or_get_failure_reason(GC::Ref<Fetch::Infrastructure::Response>, ByteRange const&);
+@@ -364,6 +365,9 @@
+     // https://html.spec.whatwg.org/multipage/media.html#can-autoplay-flag
+     bool m_can_autoplay { true };
+ 
++    // Whether the resource fetch waits for a request to play (the preload attribute's none keyword).
++    bool m_waiting_for_playback_request { false };
++
+     // https://html.spec.whatwg.org/multipage/media.html#delaying-the-load-event-flag
+     Optional<DOM::DocumentLoadEventDelayer> m_delaying_the_load_event;
+ 
