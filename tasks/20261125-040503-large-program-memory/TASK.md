@@ -86,5 +86,18 @@ Chromium, the four compilers in turn: 1101 1103 1111 1112 1113 1113 1114 1113 MB
 anything after a launch. `test/process-memory-browser.mjs` passes in both browsers (Chromium's four
 compilers: 1404 1404 1406 1407 1408 1409 1409 1409 over 1404).
 
-Left: the variant (the module joined from the kernel's blocks) again on top of this, then Ladybird's
-tab before and after in both browsers (the round's catalog).
+The compiler's cold start with this (`bin/large-start.mjs`, `cc -x c -c - -o /dev/null`, as above):
+
+| fix | Chromium (2 runs) | Firefox (2 runs) |
+|---|---|---|
+| peak | 714-715 at 0.8 s: V8 sandbox 380, partition_alloc 155 (main 803-808) | 1019-1107 at 0.7 s (main 1013-1019) |
+| running | 608-610 (main 606-611) | 891-895 (main 894) |
+
+Chromium's peak is 90 MB lower; Firefox's is its compiler's working memory, as before. The variant
+(the module joined from the kernel's blocks once the copy read has gone) on top of the fix now
+passes `test/process-memory-browser.mjs` but lowers nothing: Chromium 722-724, Firefox 1026-1266.
+Not taken. So the third copy at the start is the module given to the compile, about 100 MB over
+running in Chromium's sandbox for the 0.8 s of it: `WebAssembly.compile` copies what it is given
+into the module, and the export rewrite's module exists only as that copy.
+
+Left: Ladybird's tab before and after in both browsers (the round's catalog); then close.
