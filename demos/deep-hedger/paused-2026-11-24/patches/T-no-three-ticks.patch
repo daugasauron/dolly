@@ -1,0 +1,88 @@
+--- a/demos/deep-hedger/dh-gui.cpp
++++ b/demos/deep-hedger/dh-gui.cpp
+@@ -374,7 +374,7 @@
+ static void write_chain(double cost) {
+   FILE *file = fopen(chain_text, "w");
+   // The options' tick is a cent.
+-  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level);
++  fprintf(file, "cost %.9g tick %.9g\nstate %.9g %.9g %.9g %.9g %.9g\ndays", cost, 0.01 / state.spot, history.keep, history.swing, history.lean, history.level, history.tails);
+   for (const Expiry &expiry : state.expiries) fprintf(file, " %d", expiry.business_days);
+   fprintf(file, "\n");
+   for (const Contract &c : state.contracts) {
+--- a/demos/deep-hedger/dh-fit.mojo
++++ b/demos/deep-hedger/dh-fit.mojo
+@@ -68,7 +68,7 @@
+ # The days at which a book's cost-to-go is looked at again: 1, 2, 3, 5, 8, 12, 17, 23, 30, 38.
+ comptime CHECKS = 10
+ # What a unit of a day's law's relative entropy to the normal law of its size costs, in the generator's loss.
+-comptime NEAR_NORMAL = 0.1
++comptime NEAR_NORMAL = 1.0
+ # What the square of a day's mean shock, in the period's units, costs in the generator's loss.
+ comptime CENTRE = 10.0
+ # The paths nearest in the stock over which a check day's cost-to-go is averaged.
+@@ -761,8 +761,8 @@
+             if len(fields) == 4 and fields[0] == "cost":
+                 self.cost = Float32(number(fields[1]))
+                 self.tick = Float32(number(fields[3]))
+-            elif len(fields) == 5 and fields[0] == "state":
+-                for i in range(1, 5):
++            elif len(fields) == 6 and fields[0] == "state":
++                for i in range(1, 6):
+                     self.state.append(Float32(number(fields[i])))
+             elif len(fields) > 1 and fields[0] == "days":
+                 for i in range(1, len(fields)):
+@@ -779,7 +779,7 @@
+                 self.contracts.append(0)
+         if len(self.expiry_days) == 0 or len(self.contracts) == 0:
+             raise Error("no contracts in ", path)
+-        if len(self.state) != 4:
++        if len(self.state) != 5:
+             raise Error("no volatility state in ", path)
+         if self.expiry_days[len(self.expiry_days) - 1] > MAX_DAYS:
+             raise Error("an expiry is beyond ", MAX_DAYS, " business days")
+@@ -847,6 +847,7 @@
+     var books: Int
+     var cost: Float32
+     var grid: List[Float32]
++    var tails: Float32
+     var state: List[Float32]
+     var unit: List[Float32]
+     var interval_of_day: List[Int]
+@@ -902,6 +903,7 @@
+         # The state's numbers are the stock's own, estimated by dh-gui from its past days, and
+         # are not fitted here: today's quotes do not say how volatility clusters (THEORY.md).
+         self.state = [chain.state[0], chain.state[1], chain.state[2]]
++        self.tails = chain.state[4]
+         self.weights = List[Float32](length=self.intervals * KERNELS, fill=0)
+         self.phi = List[Float32](length=PARAMS, fill=0)
+         var state = seed
+@@ -1120,8 +1122,10 @@
+             for k in range(KERNELS):
+                 variance += Float64(self.weights[base + k]) * Float64(self.grid[k + 1]) * Float64(self.grid[k + 1])
+             for k in range(KERNELS):
++                # Student's law of unit deviation with the degrees of freedom the stock's own days
++                # have by their likelihood: the days the history's rule leaves, at this law's size.
+                 var z = Float64(self.grid[k + 1]) / sqrt(variance)
+-                start[k] = exp(max(-0.5 * z * z, -30)) * Float64(self.grid[k + 2] - self.grid[k])
++                start[k] = exp(-(Float64(self.tails) + 1) / 2 * log(1 + z * z / (Float64(self.tails) - 2))) * Float64(self.grid[k + 2] - self.grid[k])
+                 total += start[k]
+             var entropy = Float64(0)
+             for k in range(KERNELS):
+@@ -1512,7 +1516,7 @@
+             model.read_batch()
+             model.carry()
+             # What the spreads imply (THEORY.md, section 4). A contract's risk is the mean
+-            # of its two books'; its spread counts as three ticks at least.
++            # of its two books'.
+             var fresh = Float64(1) if iteration == REPORT else Float64(0.3)
+             var excess = List[Float64](length=contracts, fill=0)
+             var half = List[Float64](length=contracts, fill=0)
+@@ -1527,7 +1531,7 @@
+                 for k in range(CHECKS):
+                     var togo = Float64(model.left[k * model.books + 2 * i] + model.left[k * model.books + 2 * i + 1]) / 2
+                     profile[at + 1 + k] += fresh * (max(togo, 0) - profile[at + 1 + k])
+-                half[i] = max(Float64(chain.contracts[i * CONTRACT + 5]), 3 * Float64(chain.tick)) / 2
++                half[i] = Float64(chain.contracts[i * CONTRACT + 5]) / 2
+                 hedge_cost[i] = (window[i * RESULT + 2] + window[i * RESULT + 3]) / (2 * REPORT)
+                 excess[i] = half[i] - hedge_cost[i]
+                 var expiry = Int(chain.contracts[i * CONTRACT + 1])

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+unset DISPLAY
+export PATH="/home/daug/.nvm/versions/node/v22.23.4/bin:${PATH}"
+exec node /home/daug/dev/dolly/work/dh-trader/ui.mjs "$@" </dev/null
