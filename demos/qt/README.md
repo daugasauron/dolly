@@ -36,8 +36,10 @@ libc) and `-lbrotlidec -lbrotlicommon` (FreeType reads WOFF2 with Brotli), as
 - [`qpa-dolly/`](qpa-dolly): Qt's `dolly` platform. Its windows are images; the plugin is
   their window manager, as GDK 4's dolly backend is GTK's: a main window fills the page, a
   dialog floats under a title that moves and closes it, menus and tooltips are above. It
-  composes the page's frame of them, redrawing what changed, and presents it with
-  `display@0`; `input@0`'s records become Qt's events for the window an X server would send
+  composes the page's frame of them where they changed, as GDK 4's backend does, and hands
+  it to `display@0` when a pixel of it changed. `display@0` takes a whole frame: at 1920×1080
+  in Chromium that is about 1 ms to copy and 3 ms to send, whatever changed (`qt-check --frames
+  full|small` measures it); `input@0`'s records become Qt's events for the window an X server would send
   them to (the one under the pointer, the one a button was pressed in, a popup's grab, the
   window with the keys), and the clipboard is the page's (`clipboard@0`). While the program
   has the page its terminal makes no signal of the interrupt key, so Ctrl+C is Copy. The

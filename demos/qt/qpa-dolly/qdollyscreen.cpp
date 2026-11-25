@@ -203,11 +203,15 @@ bool QDollyScreen::event(QEvent *event)
     return true;
 }
 
-void QDollyScreen::drawTitle(QPainter &painter, QDollyWindow *window)
+// A floating toplevel's title, with the box that closes it and its line around, as an image as
+// wide as its frame.
+QImage QDollyScreen::titleImage(QDollyWindow *window) const
 {
     const QRect frame = window->frameRect();
-    const QRect bar(frame.x(), frame.y(), frame.width(), DollyTitleHeight);
-    painter.fillRect(frame, border);
+    const QRect bar(0, 0, frame.width(), DollyTitleHeight);
+    QImage image(bar.size(), QImage::Format_RGB32);
+    QPainter painter(&image);
+    painter.fillRect(bar, border);
     painter.fillRect(bar.adjusted(DollyBorder, DollyBorder, -DollyBorder, 0),
                      m_focus == window ? titleFocused : titleUnfocused);
     const QPointF box(bar.right() + 1 - DollyTitleHeight / 2.0, bar.center().y() + 0.5);
@@ -216,47 +220,176 @@ void QDollyScreen::drawTitle(QPainter &painter, QDollyWindow *window)
     painter.drawLine(box + QPointF(-4, -4), box + QPointF(4, 4));
     painter.drawLine(box + QPointF(4, -4), box + QPointF(-4, 4));
     painter.setRenderHint(QPainter::Antialiasing, false);
-    if (window->title.isEmpty())
-        return;
-    QFont font = QGuiApplication::font();
-    font.setPixelSize(13);
-    painter.setFont(font);
-    painter.drawText(QRect(bar.x() + 8, bar.y(), bar.width() - 8 - DollyTitleHeight, bar.height()),
-                     Qt::AlignLeft | Qt::AlignVCenter, window->title);
+    if (!window->title.isEmpty()) {
+        QFont font = QGuiApplication::font();
+        font.setPixelSize(13);
+        painter.setFont(font);
+        painter.drawText(QRect(8, 0, bar.width() - 8 - DollyTitleHeight, bar.height()),
+                         Qt::AlignLeft | Qt::AlignVCenter, window->title);
+    }
+    painter.end();
+    return image;
 }
 
-// The windows from the lowest up over what changed, then the whole frame to the page. While a
-// program this one started has the page (EAGAIN), the frame waits for the page to come back.
+// Each of these writes the frame's pixels in a rectangle and says whether any of them changed.
+// A frame pixel has red lowest; a QImage's RGB32 and ARGB32_Premultiplied have blue lowest.
+static inline uint32_t framePixel(uint32_t argb)
+{
+    return 0xff000000u | (argb & 0xff00) | ((argb >> 16) & 0xff) | ((argb & 0xff) << 16);
+}
+
+static uint32_t *frameRow(QImage &frame, const QRect &rect, int y)
+{
+    return reinterpret_cast<uint32_t *>(frame.scanLine(y)) + rect.x();
+}
+
+static const uint32_t *imageRow(const QImage &image, const QPoint &origin, const QRect &rect, int y)
+{
+    return reinterpret_cast<const uint32_t *>(image.constScanLine(y - origin.y())) + (rect.x() - origin.x());
+}
+
+// Two pixels at a time: half the loads, stores and bounds checks of a 64-bit memory.
+static inline uint64_t framePixels(uint64_t argb)
+{
+    return 0xff000000ff000000ull | (argb & 0x0000ff000000ff00ull) | ((argb >> 16) & 0x000000ff000000ffull)
+        | ((argb & 0x000000ff000000ffull) << 16);
+}
+
+// An opaque image whose top left is at origin.
+static bool blit(QImage &frame, const QImage &image, const QPoint &origin, const QRect &rect)
+{
+    uint64_t changed = 0;
+    for (int y = rect.top(); y <= rect.bottom(); y++) {
+        const uint32_t *from = imageRow(image, origin, rect, y);
+        uint32_t *to = frameRow(frame, rect, y);
+        int x = 0;
+        for (; x + 1 < rect.width(); x += 2) {
+            uint64_t source, old;
+            memcpy(&source, from + x, sizeof source);
+            memcpy(&old, to + x, sizeof old);
+            const uint64_t pixels = framePixels(source);
+            changed |= old ^ pixels;
+            memcpy(to + x, &pixels, sizeof pixels);
+        }
+        if (x < rect.width()) {
+            const uint32_t pixel = framePixel(from[x]);
+            changed |= to[x] ^ pixel;
+            to[x] = pixel;
+        }
+    }
+    return changed != 0;
+}
+
+// An image with alpha over what is under it; its colours hold their alpha already.
+static bool blend(QImage &frame, const QImage &image, const QPoint &origin, const QRect &rect)
+{
+    uint32_t changed = 0;
+    for (int y = rect.top(); y <= rect.bottom(); y++) {
+        const uint32_t *from = imageRow(image, origin, rect, y);
+        uint32_t *to = frameRow(frame, rect, y);
+        for (int x = 0; x < rect.width(); x++) {
+            const uint32_t s = from[x], alpha = s >> 24, t = to[x];
+            uint32_t pixel = t;
+            if (alpha == 0xff) {
+                pixel = framePixel(s);
+            } else if (alpha != 0) {
+                const uint32_t rest = 255 - alpha;
+                const uint32_t red = ((s >> 16) & 0xff) + ((t & 0xff) * rest + 127) / 255;
+                const uint32_t green = ((s >> 8) & 0xff) + (((t >> 8) & 0xff) * rest + 127) / 255;
+                const uint32_t blue = (s & 0xff) + (((t >> 16) & 0xff) * rest + 127) / 255;
+                pixel = 0xff000000u | (qMin(blue, 255u) << 16) | (qMin(green, 255u) << 8) | qMin(red, 255u);
+            }
+            changed |= t ^ pixel;
+            to[x] = pixel;
+        }
+    }
+    return changed != 0;
+}
+
+static bool fill(QImage &frame, const QColor &colour, const QRect &rect)
+{
+    const uint32_t pixel = framePixel(colour.rgb());
+    uint32_t changed = 0;
+    for (int y = rect.top(); y <= rect.bottom(); y++) {
+        uint32_t *to = frameRow(frame, rect, y);
+        for (int x = 0; x < rect.width(); x++) {
+            changed |= to[x] ^ pixel;
+            to[x] = pixel;
+        }
+    }
+    return changed != 0;
+}
+
+static bool fill(QImage &frame, const QColor &colour, const QRegion &region)
+{
+    bool changed = false;
+    for (const QRect &rect : region)
+        changed |= fill(frame, colour, rect);
+    return changed;
+}
+
+// What the window's picture covers of it, when the picture has no alpha: no window under it shows.
+static QRegion opaqueArea(const QDollyWindow *window)
+{
+    const QDollyBackingStore *store = window->backingStore;
+    QRegion area = window->decorated() ? QRegion(window->frameRect()) - window->geometry() : QRegion();
+    if (store && !store->image.isNull() && !store->image.hasAlphaChannel())
+        area += QRect(window->geometry().topLeft(), store->image.size()) & window->geometry();
+    return area;
+}
+
+// What changed of the frame: from the highest window down, each has what no opaque window above
+// it covers; then from the lowest up they are drawn, so that a picture with alpha finds what is
+// under it. A paint that left every pixel as it was (a caret drawn where it was) is not handed
+// over; display@0 takes a whole frame. While a program this one started has the page (EAGAIN),
+// the change waits for the page to come back.
 void QDollyScreen::present()
 {
     if (m_stale)
         m_damage = QRegion(geometry());
+    m_damage &= geometry();
     if (m_damage.isEmpty())
         return;
-    {
-        QPainter painter(&m_frame);
-        painter.setClipRegion(m_damage);
-        painter.setCompositionMode(QPainter::CompositionMode_Source);
-        painter.fillRect(geometry(), background);
-        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        for (QDollyWindow *window : std::as_const(m_stack)) {
-            if (!window->frameRect().intersects(m_damage.boundingRect()))
-                continue;
-            if (window->decorated())
-                drawTitle(painter, window);
-            if (window->backingStore && !window->backingStore->image.isNull())
-                painter.drawImage(window->geometry().topLeft(), window->backingStore->image);
-        }
+    QRegion rest = m_damage;
+    QList<std::pair<QDollyWindow *, QRegion>> parts;
+    for (auto it = m_stack.crbegin(); it != m_stack.crend() && !rest.isEmpty(); ++it) {
+        const QRegion part = rest & (*it)->frameRect();
+        if (part.isEmpty())
+            continue;
+        parts.prepend({*it, part});
+        rest -= opaqueArea(*it);
     }
-    dolly_display_frame frame;
-    int status = dolly_display_begin_frame(m_lease.generation, &frame);
-    if (status == 0 && (frame.width != m_lease.width || frame.height != m_lease.height))
-        status = -EINVAL;
-    if (status == 0) {
-        const size_t row = size_t(m_frame.width()) * 4;
-        for (int y = 0; y < m_frame.height(); y++)
-            memcpy(frame.pixels + size_t(y) * frame.stride, m_frame.constScanLine(y), row);
-        status = dolly_display_present(m_lease.generation, frame.buffer_index);
+    bool changed = fill(m_frame, background, rest);
+    for (auto &[window, part] : parts) {
+        if (window->decorated()) {
+            const QRect frame = window->frameRect();
+            const QRect bar(frame.topLeft(), QSize(frame.width(), DollyTitleHeight));
+            const QRegion title = part & bar;
+            if (!title.isEmpty()) {
+                const QImage image = titleImage(window);
+                for (const QRect &rect : title)
+                    changed |= blit(m_frame, image, bar.topLeft(), rect);
+            }
+            changed |= fill(m_frame, border, part - bar - window->geometry());
+            part &= window->geometry();
+        }
+        const QDollyBackingStore *store = window->backingStore;
+        if (!store || store->image.isNull())
+            continue;
+        const QPoint origin = window->geometry().topLeft();
+        for (const QRect &rect : part & QRect(origin, store->image.size()))
+            changed |= (store->image.hasAlphaChannel() ? blend : blit)(m_frame, store->image, origin, rect);
+    }
+    int status = 0;
+    if (changed || m_stale) {
+        dolly_display_frame frame;
+        status = dolly_display_begin_frame(m_lease.generation, &frame);
+        if (status == 0 && (frame.width != m_lease.width || frame.height != m_lease.height))
+            status = -EINVAL;
+        if (status == 0) {
+            memcpy(frame.pixels, m_frame.constBits(), size_t(frame.stride) * frame.height);
+            status = dolly_display_present(m_lease.generation, frame.buffer_index);
+        }
     }
     m_stale = status != 0;
     if (status == 0)

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineEdit>
@@ -11,6 +12,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
+#include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -149,9 +151,56 @@ private:
     bool m_fullscreen = false;
 };
 
+// qt-check --frames full|small: a window that paints a frame as soon as it can, all of it, as a
+// video does, or a square of it, and writes how many it painted each second.
+class Frames : public QWidget
+{
+public:
+    explicit Frames(bool full) : m_full(full)
+    {
+        setAttribute(Qt::WA_OpaquePaintEvent);
+        connect(&m_next, &QTimer::timeout, this, [this] { m_full ? update() : update(m_square); });
+        m_next.start(0);
+        m_second.start();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QPainter painter(this);
+        const QColor colour = QColor::fromHsv(m_painted * 7 % 360, 160, 200);
+        if (m_full) {
+            painter.fillRect(rect(), colour);
+        } else {
+            painter.fillRect(event->rect(), QColor(0x20, 0x28, 0x30));
+            painter.fillRect(m_square, colour);
+        }
+        m_painted++;
+        if (m_second.elapsed() >= 1000) {
+            say(QStringLiteral("frames %1").arg(m_painted - m_counted));
+            m_counted = m_painted;
+            m_second.restart();
+        }
+    }
+
+private:
+    const bool m_full;
+    const QRect m_square{64, 64, 32, 32};
+    QTimer m_next;
+    QElapsedTimer m_second;
+    int m_painted = 0;
+    int m_counted = 0;
+};
+
 int main(int argc, char **argv)
 {
     QApplication application(argc, argv);
+    const QStringList arguments = application.arguments();
+    if (arguments.size() == 3 && arguments.at(1) == QStringLiteral("--frames")) {
+        Frames frames(arguments.at(2) == QStringLiteral("full"));
+        frames.showFullScreen();
+        return application.exec();
+    }
     Window window;
     window.resize(900, 600);
     window.show();
