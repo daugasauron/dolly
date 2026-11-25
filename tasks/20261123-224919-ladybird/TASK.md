@@ -11,6 +11,33 @@ it above Chromium. Builds and browser runs here run at normal priority, and they
 measured against QuickJS and V8's jitless `d8`; `headless-browser` renders a page fetched through
 the HTTP broker; a window; the comparison with Chromium.
 
+## Dolly inside Ladybird: what is missing (read at the pin, 26 November; not run)
+
+Dolly's page needs, from the browser it runs in:
+- `new WebAssembly.Memory({initial: 1n, maximum: 1n, shared: true, address: "i64"})`
+  (`host/runtime/runtime.mjs`, `page/process-worker.mjs`).
+- JSPI: `WebAssembly.Suspending` and `promising` (`host/stack`, the process supervisor and worker).
+- `Atomics.wait` and `notify` on shared memory, in about 50 places.
+- Workers and `SharedArrayBuffer`, so a cross-origin isolated page.
+
+In Ladybird at the pin:
+- **JS API, memory64:** `MemoryDescriptor` has `initial`, `maximum` (unsigned long) and `shared`, and
+  no `address`. A BigInt `initial` throws, and every memory is 32-bit (`WebAssembly/Memory.cpp`).
+- **Shared memory between agents:** a `Memory` lives in its realm's abstract machine store, per
+  agent (per thread on Dolly). One shared memory in a page and its Workers needs one
+  `MemoryInstance` in all of them, whose `ByteBuffer` must not move when it grows.
+- **The binary format:** `Limits::parse` refuses the shared flag; memory64's limits (flags 4 and 5)
+  parse.
+- **Threads:** no atomic instructions; the 0xFE prefix holds LibWasm's own synthetic opcodes.
+- **JSPI:** none.
+- **Present already:** `Atomics.wait`, `waitAsync` and `notify` in LibJS; SIMD (`v128`) and
+  exception tags in LibWasm.
+- **Speed:** on Dolly, LibWasm interprets (no Cranelift, no fault recovery). Dolly's kernel and its
+  programs would run in an interpreter inside WebAssembly.
+
+So the first gaps are the JS API's memory64, shared memories across agents, atomic instructions and
+JSPI. Upstream's LibWasm has moved (Engine, Interpreter, JIT) since the pin; to read again there.
+
 ## Pin
 
 Ladybird `48f845b3b4c23b272a650c7886da10f376aa0535` (2026-06-14), chosen by the first agent; its
