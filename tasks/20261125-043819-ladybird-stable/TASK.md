@@ -66,7 +66,7 @@ Open crashes, by cause:
 
 How to run:
 - **The crawl:** `[WHERE=page|x] [DOLLY_BROWSER=chromium|firefox] [SITES=url,url] node
-  demos/ladybird/test/ladybird-crawl-browser.mjs`.
+  demos/ladybird/test/ladybird-crawl.mjs`.
   - 23 CORS sites, each with load, the wheel, Page Down/End/Home, three clicks, the site again,
     Tab+Enter, back/forward/back, Ctrl+F and typing, zoom, resize. Then a tab and a restart.
   - About 20 minutes a run.
@@ -85,7 +85,7 @@ How to run:
   - `wasm-bench.mjs`, with `../probe/` (memory32.html, recursion.html, bench.html): gaps 9 and 10.
   - `tailcall-check.mjs`: option (a)'s check in a session.
 
-## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl-browser.mjs`)
+## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl.mjs`)
 
 The crawl covers 23 CORS sites from `20261124-220902-ladybird-app`; svelte.dev and the HTML
 specification are left out. Each site gets:
