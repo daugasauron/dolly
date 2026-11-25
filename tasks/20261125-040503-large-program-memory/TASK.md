@@ -56,5 +56,23 @@ with only the image consumed after the compile passes the test (1373 1461 1372 1
 1377 over 1371), so the holding is in reading the module again from the kernel's blocks or in what
 the parts of the export rewrite keep, not in the kernel's hold of the executable.
 
-Left: find what the deferred release holds, then measure Ladybird's tab before and after in both
-browsers once this tree serves a Ladybird (the round's catalog).
+Explained (2026-11-26): the extra memory is Web Crypto's. `crypto.subtle.digest` over the program
+leaves a copy of it in Chromium's partition_alloc, in the supervisor's Worker (`dolly-runtime`), until
+that thread's next collection, on main as well. Measured in the system image, the four compilers
+launched twice each in turn, after each launch `gc()` run in every Worker one at a time (Chrome with
+`--expose-gc`, Playwright's `worker.evaluate`): only `dolly-runtime`'s collection frees anything, 92-98
+MB after every launch, on main and on the variant alike. With the digest taken over the program's last
+4 KiB instead (a probe, not a key), no Worker frees anything and the tab is back at 889-893 MB seconds
+after each launch, where main holds 1079-1087 until a collection. On main the copy is gone at the
+next launch because the export rewrite's second copy is an allocation V8 sees and collects for; the
+variant allocates less that V8 sees, so the copies pile up until a collection (1191 1203 1301 1395 1488
+1581 then 1208, where main gives 1191 1189 1197 1203 1204 1206 1115 1115). Script:
+`build/core-fixes-evidence/bin/gc-probe.mjs`.
+
+So the copy to remove first is the digest's, then the variant's. A hash of the kernel's blocks
+without a copy, `page/sha256.mjs` (the page's SHA-256 in JavaScript), takes 346-452 ms for 96 MB in
+Node, where Web Crypto with its copy takes 99-116 ms: about 300 ms more at every launch of such a
+program, cached or not (`build/core-fixes-evidence/bin/sha-speed.mjs`).
+
+Left: a digest without the held copy and without the 300 ms, then the variant again, then
+Ladybird's tab before and after in both browsers (the round's catalog).
