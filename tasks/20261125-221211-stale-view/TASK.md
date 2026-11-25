@@ -20,3 +20,10 @@ showing the old pixels. Not yet reproduced.
   the Qt view not asking for a repaint; qpa-dolly's skip of unchanged frames or its damage region
   missing the view.
 - The test stays in the app test.
+
+## The owner's steps (2026-11-26, 08:05)
+
+Chrome. Ladybird freshly on its home page, slopshare.dev; a click on the CNN Lite bookmark: "the icon
+changed and loading started and finished, but the screen still showed slopshare. Next clicks seemed
+to work, like loading another site." CNN Lite is a static page that paints about once, so one lost
+present leaves the old page on screen until the next navigation.
