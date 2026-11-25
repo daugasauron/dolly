@@ -1,7 +1,8 @@
 // The ladybird-browser image, as a person opens it: Ladybird's window is on the page at once, dark
 // (its tab bar and toolbar), at its home page, slopshare.dev (the site's own dark ground and yellow
 // heading), fetched through the broker under the page's default HTTP policy. Its bookmarks bar shows the
-// image's nine favorites, and a click on the second opens Dan Luu's site. Ctrl+T opens a second tab at
+// image's nine favorites, and a click on the fourth, the first thing done, shows CNN Lite's page (the owner's
+// stale view: tasks/20261125-221211-stale-view). Ctrl+T opens a second tab at
 // the home page; Ctrl+1 and Ctrl+2 switch between the two, and Ctrl+W closes the second. An address typed into
 // its bar opens a page of this test's server, a click on its link the next one; Ladybird's own keys
 // reach it through the page (Alt+Left and Alt+Right go back and forward, Ctrl+= and Ctrl+0 zoom,
@@ -123,14 +124,16 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
     await page.keyboard.press("Control+a");
     await page.keyboard.type(`${address}\n`, { delay: 15 });
   };
-  // The bookmarks bar: the image's nine favorites; the second, Dan Luu, opens danluu.com in place of the home page
-  // (slopshare.dev's ground then under a third of the frame: the tab bar and toolbar have a ground near it).
+  // The bookmarks bar: the image's nine favorites. The fourth, CNN Lite, the first thing done, with the pointer
+  // left on the tab bar: its white page with its text in place of the home page, a page drawn about once.
   const labels = await bookmarks(page);
   assert.equal(labels.length, 9, `the bookmarks bar shows ${labels.length} labels`);
-  await page.mouse.click(...await framePoint(page, labels[1], 102));
+  await page.mouse.click(...await framePoint(page, labels[3], 102));
+  await page.mouse.move(...await framePoint(page, 700, 20));
   const slopshare = [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]];
-  await until(page, slopshare, ([ground]) => ground < 0.3, "Dan Luu's site, after its bookmark", 120_000);
-  assert.ok(responses.some(([url, status]) => url === "https://danluu.com/" && status === 200), JSON.stringify(responses.slice(-5)));
+  await until(page, [...slopshare, [0xff, 0xff, 0xff]], ([ground, , white]) => ground < 0.3 && white > 0.5 && white < 0.97,
+    "CNN Lite's page, after its bookmark", 60_000);
+  assert.ok(responses.some(([url, status]) => url === "https://lite.cnn.com/" && status === 200), JSON.stringify(responses.slice(-5)));
   // Ctrl+T: a second tab, at the home page. Ctrl+1 shows the first, Ctrl+2 the second again, and Ctrl+W closes it.
   await page.keyboard.press("Control+t");
   await until(page, slopshare, ([ground, heading]) => ground > 0.5 && heading > 0.0005, "the second tab's home page", 120_000);
