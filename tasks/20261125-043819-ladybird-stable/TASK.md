@@ -31,6 +31,60 @@ In Chromium and Firefox, on the page and on X, on Qt, each by a browser test:
 - Dolly inside Ladybird inside Dolly boots to a shell, or the task records, measured, what is
   missing and what it would take.
 
+## Handoff to the Ladybird agent (2026-11-25 21:50)
+
+From here on `demos/ladybird/ladybird-fixes.patch` is the Ladybird agent's. At the handoff
+(`feature/ladybird-desktop` at the commit that adds this section) it holds seven fixes. Each applies
+with `--fuzz=0` on the pin after `ladybird-dolly.patch` and runs through the staging with its
+thread-local pass. They are described in the sections below. Only the first four were built (the Qt
+build took the patch at `7ba528d9d`).
+1. LibWasm gap 9: no 8 GiB reservation for a 32-bit memory where compiled code cannot run.
+2. LibWasm gap 10, option (b): direct threading only where musttail holds.
+3. History: the replace and push step assertions dropped, as upstream since 394312ab5a.
+4. Media controls: the big play symbol's icon passes its press to the circle.
+5. Media: `preload="none"` waits for play before the fetch and the decoders.
+6. `Threading::Thread::try_start()`; the video and audio producers use it, so a decoder thread that
+   cannot be created fails its media element, not the browser.
+7. History: the target step normalized again where two assertions stood, as upstream since
+   5aac297558.
+
+Open crashes, by cause:
+- **Descriptors, EMFILE.** AnonymousBuffer files pile up to the 1024-entry table, about 13 minutes
+  into the crawl, at git-scm.com or htmx.org. The Ladybird agent's AnonymousBuffer-as-memory
+  change addresses it; recrawl once it is built.
+- **The thread budget on X.** Ctrl+T, and a restart soon after a quit: `IPC::TransportSocket`'s
+  thread does not start (`Thread::start`, threads@0's 64). A second WebContent's threads do not fit
+  beside the first browser's 40; an old process's threads still count when the new one starts.
+  That is the port's tabs work.
+- **The test slot's memory cap.** The Chromium and Firefox tabs that died on X reached 5.4 and
+  5.6 GB in their largest process against the slot's 6 GB, the Chromium one at a restart. That
+  belongs to the large-program-memory task.
+- **Firefox, "too much recursion"** at www.typescriptlang.org, once, at bc741e51b. It did not come
+  back at e998013ce. To watch.
+- **To confirm on a build with the patch:** fixes 5 to 7 above (the agents page, three cards in
+  turn; the react.dev forward crash).
+
+How to run:
+- **The crawl:** `[WHERE=page|x] [DOLLY_BROWSER=chromium|firefox] [SITES=url,url] node
+  demos/ladybird/test/ladybird-crawl-browser.mjs`.
+  - 23 CORS sites, each with load, the wheel, Page Down/End/Home, three clicks, the site again,
+    Tab+Enter, back/forward/back, Ctrl+F and typing, zoom, resize. Then a tab and a restart.
+  - About 20 minutes a run.
+  - Crashes go to `build/ladybird-crawl-evidence/WHERE-BROWSER.json`, with each one's console
+    trap, terminal tail and a picture.
+- **The four runs, one after another:** `work/ladybird-desktop/build/ladybird-desktop-evidence/bin/crawl-all.sh`.
+- Helpers in that `bin/` (scratch, not committed):
+  - `rss-sampler.py UNIT OUT WHERE=x DOLLY_BROWSER=…`: the tab's memory every 5 s while a unit runs.
+  - `get-program.mjs` and `get-symbols.mjs`: the package's program and its symbol map out of a
+    session. A trap's `wasm-function[N]` is line N of the map.
+  - `data-string.py MODULE 13 OFFSET`: a VERIFY's message from the i64 constant before its call.
+    13 is `__wasm_init_memory`.
+  - `crawl-fdprobe.mjs` and `fd-curve.py`: the descriptor curve, with a probe build.
+  - `video-probe.mjs` and `agents-video.mjs`: presented frames of a video, on a page of its own or
+    on the agents page.
+  - `wasm-bench.mjs`, with `../probe/` (memory32.html, recursion.html, bench.html): gaps 9 and 10.
+  - `tailcall-check.mjs`: option (a)'s check in a session.
+
 ## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl-browser.mjs`)
 
 The crawl covers 23 CORS sites from `20261124-220902-ladybird-app`; svelte.dev and the HTML
@@ -158,11 +212,33 @@ What would reach 30 frames a second (33 ms a frame on each thread), smallest fir
     navigation's Core::Promise, which is RefCounted, not AtomicRefCounted; the rest of the stack
     was lost.
   - Upstream rewrote those steps after the pin across several commits. No minimal fix yet.
+  the package's symbol map.
+  - It comes back on the page, 2 times in 3 (www.w3.org, react.dev, nextjs.org, react.dev; the
+    crash at react.dev's "forward"), where the terminal shows it.
+  - The message: "VERIFICATION FAILED: m_target_step ==
+    m_traversable->get_the_used_step(m_step) at Libraries/LibWeb/HTML/TraversableNavigable.cpp:1160",
+    or the same at :1274 in `enter_waiting_for_non_changing_jobs()`.
+  - Something that happened while the step waited (here a navigation that jumped the queue) left
+    the target step unused.
+  - My first reading of the X call site's bytes ("old_ref_count > 0") was wrong: I took the
+    constant after the reported offset.
+  - Fix, in `ladybird-fixes.patch`: both assertions become `m_target_step =
+    m_traversable->get_the_used_step(m_step)`, as upstream has them since 5aac297558 "Keep child
+    navigable history updates coherent" (2026-06-14, the day after the pin).
+  - Its case: that four-site crawl on the page.
 - The tabs that died on X:
   - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
     Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)
     against the slot's 6 GB, and lived. That belongs to the large-program-memory task.
   - The Chromium tab at the X, Chromium run's end is to measure the same way.
+  - The Chromium tab on X (21:30 run, sampled the same way) died 5 s after Ladybird's own crash at
+    git-scm.com, while Ladybird started again. That crash was `ak_trap` in ImageDecoder's
+    `async_decode_image` from `SharedResourceRequest::handle_successful_fetch`, the
+    descriptor exhaustion again.
+    - The largest Chromium process was at 5,378 MB (median 4,185) against the slot's 6 GB.
+    - The old Ladybird's memory was not yet given back when the new one started.
+    - So it is the cap too, and the crash that led to it is the EMFILE that the AnonymousBuffer
+      change ends.
 - Not in this list: the EMFILE fix (AnonymousBuffer as memory, the Ladybird agent's combined build)
   and the fixes in `ladybird-fixes.patch`, none of them built yet.
 

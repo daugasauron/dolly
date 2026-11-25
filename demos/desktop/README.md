@@ -14,6 +14,8 @@ home directory.
 - `icewm`: IceWM, the window manager, with its taskbar, menus and themes; needs X.
 - `libxft`: libXft, FreeType text through the Render extension, for X programs.
 - `amy-gui`: a window over `amy`: lists, searches, installs packages, opens applications.
+- `amy-categories`: amy-gui's opening view: the desktop's packages by category, with icons.
+- `fullscreen-bar`: The note and the top-edge bar that leave fullscreen on the desktop.
 - `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours.
 - `dmenu`: dmenu, suckless.org's menu that narrows lines as one types; needs X.
 
@@ -32,6 +34,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
+| Ctrl+Alt+Shift+F, a program's own fullscreen key | fullscreen and back: the window covers the whole screen, the taskbar too; the pointer at the top edge brings a bar that leaves it |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
 | Ctrl+Alt+W, a title's last button | close the window |
 | Ctrl+Alt+1 to 4 | workspace 1 to 4 |

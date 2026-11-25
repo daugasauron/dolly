@@ -79,3 +79,40 @@ Open for that step:
   `XFixesSelectSelectionInput`); SDL's driver prints that RANDR is missing on
   Xsdl.
 - The games' tests both ways; xonotic and zero-ad are long builds.
+
+## Second step (the desktop agent, 2026-11-25 night, feature/ladybird-desktop)
+
+The move under the name `sdl2` waits for GL on X (`20261125-125759-gl-on-x`):
+- It would link Xonotic, 0 A.D. and Xsdl with X's libraries and sockets@0. Xonotic and 0 A.D.
+  have no use for X until their gpu@0 frames can reach an X window, and they are long builds.
+- So `sdl2-x11` stays the library with both drivers, and the programs that run on X move to it.
+
+Done:
+- **Audio on X.** `SDL_PumpEvents` feeds Dolly's audio, whichever video driver runs; before,
+  Dolly's video driver did (`sdl2-dolly.patch`, `SDL_dollyvideo.c`). `sdl2-x11` is built with
+  Dolly's audio and declares audio@0. So do `amy-gui` and `imgui-x11`, which link it.
+- **ClassiCube and Seven Kingdoms over `sdl2-x11`.** Their makefiles name its paths and X's
+  libraries. Their toolchains, `seven-kingdoms` and the `classicube` and `rts-arena` images
+  declare sockets@0.
+  - ClassiCube's viewer and 7K's spectator stay on `sdl2`.
+  - `classicube-game` (new) is the game as a package for the desktop's Games, with a desktop
+    entry. Started anywhere, it plays in `/usr/share/classicube` (`platform.c`).
+  - `seven-kingdoms` gains a desktop entry (`seven-kingdoms -win`).
+- The shared patch repins every recipe over `sdl2`; the round rebuilds Xonotic, 0 A.D., fingers,
+  deep-hedger and the SDL libraries unchanged.
+- **Tested** with `demos/desktop/test/desktop-games-browser.mjs`, passing in Chromium and
+  Firefox. On the desktop, amy installs both in Ghostty; each opens as an X window and goes
+  fullscreen with Ctrl+Alt+Shift+F and back. ClassiCube does so while it holds the pointer, after a
+  click in its world. Frames the page presented each second:
+
+  | | Chromium | Firefox |
+  |---|---|---|
+  | ClassiCube, 960x600 window | 47 | 38 |
+  | ClassiCube, fullscreen 1600x900 | 29.8 | 25.2 |
+  | Seven Kingdoms, window | 50.2 | 42 |
+  | Seven Kingdoms, fullscreen | 47.8 | 40 |
+
+  ClassiCube draws with its software renderer, so a bigger window costs it: its own counter
+  read 51 fps in the window and 13 fullscreen.
+- Both still run on the page as before: one build, whichever driver the session has.
+- Not yet run: their own tests (`classicube`, `rts-arena` images), which the round runs.

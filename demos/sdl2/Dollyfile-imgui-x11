@@ -4,6 +4,7 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
+REQUIRES HOST audio@0
 REQUIRES HOST sockets@0
 
 # Dear ImGui's SDL2 example as an X client, over the sdl2-x11 package: SDL2

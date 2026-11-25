@@ -8,6 +8,7 @@ REQUIRES HOST touch@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
+REQUIRES HOST sockets@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
@@ -56,3 +57,10 @@ FILE /usr/share/man/cat1/rts-arena.1
     rts-viewer                                        the match's spectator
 FOLDER /usr/src/dolly/rts
 SLOP rm -rf /tmp/rts-arena
+FILE /usr/share/applications/seven-kingdoms.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Seven Kingdoms
+    Comment=Real-time strategy: trade, diplomacy and war among seven peoples
+    Exec=seven-kingdoms -win
+    Categories=Game;

@@ -1,0 +1,72 @@
+# The desktop's package manager by category with icons (Media, Games, Programming, Tools, ...), the full list and search kept; icons only in the desktop image
+
+- STATUS: OPEN
+- PRIORITY: 235
+- TAGS: feature,desktop,amy,owner,0.1.9
+
+The owner (2026-11-25): "make the package manager in that image more visual (but keep the full
+list/search stuff as well somewhere). I want some categories with icons (only keep these icons in
+the desktop image, shouldn't leak), for example; Media: photocraft, godot, blender. Games: xonotic,
+0AD. Programming: go, mojo, python, etc. Tools: emacs, neovim, etc." Only applications that work
+nicely in X on the desktop's screen are listed by category. And: "of course it should be able to
+install pi agent!" (the `pi` package): Pi installs from the category view and opens in a Ghostty
+window. Goal: `20261125-124327-release-goal`.
+
+## Done when
+
+- amy-gui (`demos/desktop/amy-gui`) opens on a view of categories, each a row of applications with
+  their icons; one installs, opens and removes from there; the full list and its search stay one
+  click away.
+- The categories and icons are a package only the desktop image installs. amy's index and every
+  other image are unchanged.
+- Every application listed by category was opened on the desktop in Chromium and Firefox, in a
+  window and fullscreen (`20261125-124327-fullscreen`); one that doesn't work nicely is left out,
+  with what fails recorded here.
+- A browser test of the category view in both browsers, Pi's install and start among its steps.
+
+## Work (desktop agent, 2026-11-25 night, feature/ladybird-desktop)
+
+- **The view.** amy-gui (`demos/desktop/amy-gui`) opens on the categories when the
+  `amy-categories` package is installed; otherwise it shows the full list as before (the
+  amy-gui image alone).
+  - Each category is a row of tiles: the project's icon, or the name's first letter where it has
+    none; the name, in the accent when installed; install, or open and remove.
+  - An install from the view opens the program once amy lists it installed.
+  - The "all packages" tab is the full list with its search and filters, as it was.
+- **`amy-categories`** (`demos/desktop/Dollyfile-amy-categories`) is a package only the desktop
+  installs, so amy's index and other images are unchanged.
+  - It holds `/usr/share/amy-categories/categories` ("Name: PACKAGE PACKAGE:COMMAND ..."). A
+    package with a command opens in Ghostty running it; an empty command opens a shell; one
+    without a command opens its desktop entry.
+  - Icons are each project's own PNG, from its pinned source (`prepare-sources.sh`): Ladybird,
+    Emacs, Mousepad, Neovim, galculator, Go's gopher. Licences are in `upstreams.json` and the
+    package's NOTICE. amy-gui reads them with stb_image, the header the core stages for Ghostty.
+  - Categories: Agents (pi, codex), Games (classicube-game, seven-kingdoms), Internet (ladybird,
+    netsurf), Tools (emacs-gtk, nvim, mousepad, geany, tmux), Programming (python, go, mojo, rust,
+    zig-llvm, lean, ocaml), Media (mtpaint, gpicview), Office (evince, galculator), System
+    (pcmanfm). A package the site's index lacks is not shown.
+- **Pi:** the first tile. Its install opens `ghostty -e pi`.
+  - `demos/desktop/test/desktop-packages-browser.mjs` covers the categories, the full list one
+    click away and back, then Pi's install from its tile, to Pi's first screen (its logo and its
+    no-model warning). No model is called.
+  - Passes in Chromium (Pi at its first screen 11.6 s after the press) and Firefox (21.1 s).
+  - `desktop-browser.mjs` now clicks "all packages" before its list steps, and passes in both.
+- **Left out:** PhotoCraft, Godot, Blender, Xonotic and 0 A.D. until their gpu@0 frames reach an X
+  window (`20261125-125759-gl-on-x`).
+- **Not yet checked one by one in a window and fullscreen:**
+  - The GTK applications: `desktop-category-apps-browser.mjs` is written. NetSurf's and
+    emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
+  - The terminal programs, which open in Ghostty. Ghostty's window and fullscreen are covered
+    by the desktop's tests.
+## The owner tried it (2026-11-25, 23:50, desktop at bc0c17eeb served on 9069)
+
+"Ok it's great. I want icons for stuff. Classicube is completely broken from the package manager
+on the desktop. I like the package app now but I don't like the install/open/remove buttons (one
+row if not installed, 2 when it is), so fix that design."
+
+- Every tile gets a real icon: the project's own where it has one (licence recorded), otherwise
+  one drawn in the desktop's look. No first-letter tiles.
+- ClassiCube from its tile: reproduce the owner's steps in both browsers, fix, test.
+- A tile keeps one size and one row of actions in every state: one primary action (Install, then
+  Open) and Remove beside it on the same row once installed; an install in progress shows in
+  place of the button.

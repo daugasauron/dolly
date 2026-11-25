@@ -1,0 +1,35 @@
+DOLLY 8
+PACKAGE amy-categories
+REQUIRES HOST runtime@0
+
+# The desktop's package manager by category: the list amy-gui opens on, a
+# category a line, "Name: PACKAGE PACKAGE:COMMAND ...", and the applications'
+# icons. A package with a command opens in Ghostty running it (an empty
+# command, a shell there); one without, by its desktop entry. Only programs
+# that work on the desktop's X server are listed. Each icon is the project's
+# own, from its pinned source (prepare-sources.sh); a package without one
+# shows the first letter of its name. Only the desktop image installs it.
+SOURCE /dist/static/desktop/icons/ladybird.png c6904267ec1569c707297e3142852db0547b3992d94b9329666ab94e2f907492 /usr/share/amy-categories/icons/ladybird.png
+SOURCE /dist/static/desktop/icons/emacs-gtk.png f6cedac6246b93ff336771efbcc97172bd1284e448039b7d2ddf38feca7a4091 /usr/share/amy-categories/icons/emacs-gtk.png
+SOURCE /dist/static/desktop/icons/mousepad.png 89ff89b9a0dbccb3de1fbf870ff7f23dc340f4771c6b3011bf71dba26728f2b1 /usr/share/amy-categories/icons/mousepad.png
+SOURCE /dist/static/desktop/icons/nvim.png e6e68a31327f67c24f5fcbea175b13862275363c2e7b0a5999781104c8658c16 /usr/share/amy-categories/icons/nvim.png
+SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a789ad6e1269a38dcf2572baf8f8fd5497 /usr/share/amy-categories/icons/galculator.png
+SOURCE /dist/static/desktop/icons/go.png 1e510d795337f3693248d60f733f729701ec970add5b3d7d2e2d05dcfe488730 /usr/share/amy-categories/icons/go.png
+FOLDER /usr/share/amy-categories/icons
+FILE /usr/share/licenses/amy-categories/NOTICE
+    Each icon is its project's, unchanged, under the project's licence:
+    ladybird.png    Ladybird, UI/Icons/ladybird.png, BSD-2-Clause
+    emacs-gtk.png   GNU Emacs, etc/images/icons/hicolor/128x128/apps/emacs.png, GPL-3.0-or-later
+    mousepad.png    Mousepad, icons/128x128/org.xfce.mousepad.png, GPL-2.0-or-later
+    nvim.png        Neovim, runtime/nvim.png, Apache-2.0
+    galculator.png  galculator, pixmaps/galculator.png, GPL-2.0-or-later
+    go.png          Go, misc/chrome/gophertool/gopher.png, BSD-3-Clause
+FILE /usr/share/amy-categories/categories
+    Agents: pi:pi codex:codex
+    Games: classicube-game seven-kingdoms
+    Internet: ladybird netsurf
+    Tools: emacs-gtk nvim:nvim mousepad geany tmux:tmux
+    Programming: python:python3 go: mojo: rust: zig-llvm: lean: ocaml:
+    Media: mtpaint gpicview
+    Office: evince galculator
+    System: pcmanfm
