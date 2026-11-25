@@ -100,3 +100,13 @@ Every patch already on main (`git cherry` shows none missing): `check/cargo-on-n
 then each missing commit's subject, date and files; a commit of the same subject on main was
 checked by its content where it mattered, and the rest by grepping main for the change itself
 (a contract's export, a constant, a doc line). Data: `git cherry`, `git log -S`, the tasks on main.
+
+## Decisions (integrator, 2026-11-26 09:00)
+
+- (c) 1, `proposal/image-size-dwarf`: into the seed round of 26 November, which rebuilds the seed
+  and the whole catalog anyway.
+- (c) 2: on main (the configure-survey task's record).
+- (c) 3, `core/stream-capture`'s `dolly_append_file`: after 0.1.9. It changes the image contract and
+  must be redone on today's layout; the branch stays.
+- `snapshot/deep-hedger-2026-11-24`: into the seed round (it adds files under demos/deep-hedger).
+- (d): the branches stay; nothing is deleted.
