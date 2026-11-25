@@ -28,3 +28,45 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
 
 - Ladybird, a game and an editor go fullscreen and back on the desktop, in Chromium and Firefox,
   in a browser test; the frame rate fullscreen and in a window is recorded.
+
+## Work (`feature/ladybird-desktop`, the desktop agent, 2026-11-25 night)
+
+- **The chord: Ctrl+Alt+Shift+F**, to enter and to leave (IceWM's `KeyWinFullscreen`), beside the
+  desktop's Ctrl+Alt+F (maximize).
+  - Checked against each list: Chrome and Firefox bind nothing on it. Neither do GNOME (its
+    Ctrl+Alt+Shift chords are R, screen recording, and the arrows), Windows (Ctrl+Shift+Esc, Win
+    combinations) or macOS (Cmd).
+  - The page's own Ctrl+Shift+F excludes Alt (`page/page-chords.mjs`), so the chord reaches X.
+  - Escape and F11 stay the outer browser's.
+- **`fullscreen-bar`** (`demos/desktop/fullscreen-bar.c`, a package the desktop installs and
+  starts):
+  - While the active window has `_NET_WM_STATE_FULLSCREEN`, a note under the top edge says for
+    4 s: "Fullscreen. Ctrl+Alt+Shift+F or the top edge of the screen leaves it."
+  - The pointer at the top edge (read 5 times a second) brings a bar, "Leave fullscreen
+    (Ctrl+Alt+Shift+F)"; its press sends the EWMH `_NET_WM_STATE` remove message, as a pager does.
+  - Override-redirect windows, raised again when the window manager restacks.
+  - A window at the edge was tried first; it sat under the fullscreen window whenever IceWM raised
+    that one.
+- **Test:** `demos/desktop/test/desktop-fullscreen-browser.mjs`, passing in Chromium (53 s) and
+  Firefox (63 s). Ladybird, at a page whose box moves without end:
+  - the chord covers the screen and the note shows and goes;
+  - the top edge brings the bar, whose press leaves;
+  - the chord works both ways.
+  - Then Mousepad from the taskbar, both ways.
+- **Frame rate**, Ladybird's moving page, presents per second over 5 s:
+
+  | | maximized | fullscreen |
+  |---|---|---|
+  | Chromium | 48 | 47 |
+  | Firefox | 46.4 | 44.8 |
+
+  No gain, as expected: X composes nothing, so the fullscreen window's pixels are the screen's.
+  Xsdl copies the damage from its screen surface to the SDL window's surface, and that copy is the
+  same in both. Presenting a fullscreen window's damage without it is open (below).
+- **Open:**
+  - **A game that grabs the keyboard and the pointer.** IceWM's passive key grab does not fire
+    while a client holds an active grab, and the bar's press would go to the grabbing client. The
+    way: Xsdl itself, on Ctrl+Alt+Shift+F, deactivates the grabs (what Xorg's XKB "break grabs"
+    action does), then delivers the key, which IceWM's grab then takes. It waits for a game on X:
+    ClassiCube or Seven Kingdoms, after the SDL work.
+  - **The copy from Xsdl's screen surface to the window surface** for a fullscreen window.

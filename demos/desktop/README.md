@@ -14,6 +14,7 @@ home directory.
 - `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
 - `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
 - `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; a window of the X server `DISPLAY` names, or the page itself without one.
+- `fullscreen-bar`: the way back from fullscreen on the desktop: a note on entering it, and a bar at the screen's top edge that leaves it.
 - `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours that a cairo program draws.
 - `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
 
@@ -32,6 +33,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
+| Ctrl+Alt+Shift+F, a program's own fullscreen key | fullscreen and back: the window covers the whole screen, the taskbar too; the pointer at the top edge brings a bar that leaves it |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
 | Ctrl+Alt+W, a title's last button | close the window |
 | Ctrl+Alt+1 to 4 | workspace 1 to 4 |

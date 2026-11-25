@@ -28,6 +28,7 @@ INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea13
 INSTALL /demos/x11/Dollyfile-xorg-server 43ca811ca7b50e743307a453d2f5f4e85faa94eaadc886ed12e1464983769493
 INSTALL /demos/x11/Dollyfile-x11-locale c7a5db553f53ba22eeb9e66f281371d99f103699c2f6b50114525a2ded27d9a7
 INSTALL /demos/x11/Dollyfile-x11-clipboard 9a9ff4ff781f04ca9a73f7c3fafeee4f0caa971df3d62fb8b3229680f2c8853d
+INSTALL /demos/desktop/Dollyfile-fullscreen-bar 32e448ac50355fa646edec60aa73d21950fe036f2b19118209e5b513bdb3ef06
 INSTALL /demos/desktop/Dollyfile-icewm c5c0e06ed6ffcc23af1469bd202c19253e1a0d3dcb1224721559a73dc7800110
 INSTALL /demos/desktop/Dollyfile-desktop-wallpaper c9cd478b8bb6a1d00b9c20e3f6a26d0f0192101128e69b79d314eb8697049d53
 INSTALL /demos/desktop/Dollyfile-dmenu 9921b729717ef627389868e264e21e80ad855d2092238d8ee7967c37a4cf2f76
@@ -759,7 +760,10 @@ FILE /home/dolly/.icewm/themes/dolly/dframeIBR.xpm
 # The desktop's keys are Ctrl+Alt and a letter, a digit or Enter, which both
 # browsers hand to the page (the system takes Super, Alt+Tab and Alt with an
 # F key first, the browser Ctrl+W and Ctrl+T): the README's table, and every
-# other binding of IceWM's is unbound.
+# other binding of IceWM's is unbound. Fullscreen is Ctrl+Alt+Shift+F, to
+# enter and to leave: Escape and F11 are the browser's own fullscreen's, and
+# no browser, system or program binds the chord (fullscreen-bar's note and its
+# bar at the top edge show the way out).
 FILE /home/dolly/.icewm/preferences
     TerminalCommand="ghostty"
     TaskBarAtTop=1
@@ -807,7 +811,7 @@ FILE /home/dolly/.icewm/preferences
     KeyWinMove=""
     KeyWinSize=""
     KeyWinMaximizeVert=""
-    KeyWinFullscreen=""
+    KeyWinFullscreen="Ctrl+Alt+Shift+f"
     KeyWinHide=""
     KeyWinRollup=""
     KeyWinMenu=""
@@ -1112,6 +1116,7 @@ FILE /etc/dolly/init.slop
     until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
     update-desktop-database
     x11-clipboard &
+    fullscreen-bar &
     pcmanfm --desktop 2> /tmp/pcmanfm-desktop.log &
     icewm 2> /tmp/icewm.log &
     wait $server

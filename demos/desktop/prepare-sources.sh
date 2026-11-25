@@ -19,3 +19,6 @@ fi
 if has_image desktop-wallpaper; then
   copy_static demos/desktop/wallpaper.c desktop/wallpaper.c
 fi
+if has_image fullscreen-bar; then
+  copy_static demos/desktop/fullscreen-bar.c desktop/fullscreen-bar.c
+fi
