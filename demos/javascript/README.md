@@ -54,6 +54,14 @@ program linked with it reads Janis's two scripts when it starts.
   streaming bodies and abort; WHATWG streams with `pipeTo`, `pipeThrough` and
   transformers. One cooperative event pump serves promises, timers, HTTP and
   child pipes.
+- `WebAssembly`: modules run in WAMR's fast interpreter inside the process
+  ([`quickjs-wasm.c`](quickjs-wasm.c)), so a Node program whose parser or
+  codec is a module runs: Rollup's, for one. `Module`, `Instance`,
+  `validate`, `compile` and `instantiate`; functions cross both ways with
+  `i32`, `i64` as BigInt, `f32` and `f64`; an instance's memory is an
+  `ArrayBuffer` over the interpreter's, detached when it grows. Modules may
+  use bulk memory, multi-value, sign extension, saturating conversions, tail
+  calls and tables of functions.
 
 ## janis-install
 
@@ -84,7 +92,7 @@ the npm registry what `npm install --global --ignore-scripts` does
 
 ## Key files
 
-- [`quickjs-main.c`](quickjs-main.c), [`janis.c`](janis.c),
+- [`quickjs-main.c`](quickjs-main.c), [`quickjs-wasm.c`](quickjs-wasm.c), [`janis.c`](janis.c),
   [`janis.js`](janis.js), [`dolly-node.js`](dolly-node.js): the runtime.
 - [`Dollyfile-quickjs`](Dollyfile-quickjs), [`Dollyfile-janis`](Dollyfile-janis),
   [`Dollyfile-typescript`](Dollyfile-typescript), [`tsc-dolly.mjs`](tsc-dolly.mjs),
@@ -97,8 +105,14 @@ the npm registry what `npm install --global --ignore-scripts` does
   modules are upstream's `std`, `os` and `bjson` (`--std`), `os.Worker`
   among them, and `os.exec` fails (nothing forks).
 - No npm client (`janis-install` installs from the registry), native addons, worker threads (constructing a `Worker` fails
-  with `ENOSYS`) or nested WebAssembly. Requiring an ES module fails with
+  with `ENOSYS`). Requiring an ES module fails with
   `ERR_REQUIRE_ESM`.
+- WebAssembly is interpreted (Rollup's parser takes four times its time in
+  Node), and a module or instance is never freed. `Memory`, `Table` and
+  `Global` are those an instance exports: constructing or importing one
+  fails, as do `externref`, `funcref` and `v128` values across a call, and
+  modules that need SIMD, exceptions, threads, GC or memory64 fail to
+  compile. Ctrl-C does not interrupt a loop inside a module.
 - Only three stdio descriptors; detached processes and IPC fail.
 - `os.cpus`, `os.totalmem`/`freemem` and `process.memoryUsage` fail with
   `ENOSYS`. `chmod` reaches the kernel, which checks the path and changes nothing.

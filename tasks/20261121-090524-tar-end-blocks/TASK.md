@@ -1,6 +1,6 @@
 # tar -cf - writes no end-of-archive blocks, and Dolly's tar -xf fails at the end of such an archive
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: bug,tar,seed,0.1.9
 
@@ -16,3 +16,7 @@ Dolly's own `programs/commands/tar.c` (extract only, in the seed).
 
 `tar -cf -` ends its archive with two zero blocks, and Dolly's `tar -xf` ends cleanly at the end of
 an archive whose end blocks are missing (as GNU tar does), each proved by a test that failed before.
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. Folded into `20261121-070441-seed-019`; its tests passed in the round's suites.

@@ -503,3 +503,76 @@ processor (load 27-30), now 1 and 0 frames and 5.1, 5.4 % (load 16-17);
 Firefox 30 frames and 9.9 %, now 0 and 8.1 %. The frames are gone; most of
 the idle time is not theirs (not traced further: x11-clipboard looks at the
 page's clipboard every 200 ms, and the page itself).
+
+## The owner's four requests (2026-11-24, `tasks/20261123-225436-desktop-owner-1124` on main)
+
+1. **A desktop icon opens at a double click**, without libfm's "execute or
+   open" question: `~/.config/libfm/libfm.conf` sets `quick_exec=1`.
+2. **IceWM's menu follows the pointer**: `MenuMouseTracking=1` (without it an
+   item is chosen only while a button is held, so the first stayed lit). The
+   test hovers the third item and finds it lit and the first not.
+3. **Minimize, maximize and close on every title**, in the rice's look: XPM
+   pictures of 22 by 22 (a bar, a square, a cross, and the restore's two
+   squares), yellow on the active title, grey on the others, drawn on the
+   title's ground, not on a transparent one: a transparent pixel of a title
+   button let the click through to the window below. The test clicks each on
+   Mousepad: maximize, restore, minimize (the taskbar button brings it back),
+   close.
+4. **Keys the browser takes first.** Playwright's keys are synthetic: they
+   reach the page's listeners whatever the browser would do with a real key,
+   so they cannot answer which chords a person's key presses deliver.
+   `build/rice-evidence/keys.mjs` sends real key events through XTEST
+   (`sendkey`, 50 lines of C over libXtst) to Chrome 156 and Firefox 155 (Playwright's) in
+   windows on a private Xvfb, clicks into the page before each chord, and
+   records what the page's first `keydown` listener saw and what the browser
+   did (closed the page, opened one, went fullscreen). Results
+   (`keys-*.txt`, `keys2-*.txt`): the page gets every chord tried except
+   Ctrl+W, Ctrl+Shift+W, Ctrl+T, Ctrl+N, Ctrl+Shift+N, Ctrl+Tab,
+   Ctrl+Shift+Tab, Ctrl+PageUp and PageDown (both browsers), Alt+F4 (Chromium
+   closes the window), Ctrl+Shift+T, Ctrl+Shift+P, Ctrl+Q and Ctrl+Alt+Tab
+   (Firefox). Of those that reach it the page keeps four for itself (its
+   capture listeners, which the probe's runs before): F11 its fullscreen
+   (where Escape is the browser's), Ctrl+Shift+C its own copy (the display
+   module's `claimsKey`: Ghostty's copy on that chord never reached Ghostty,
+   which the test's first run found), Ctrl+Shift+F its indicators and
+   Ctrl+Shift+S the session's save. The Xvfb has no window manager, so
+   the system's own keys are not measured: Super (every desktop system),
+   Alt+Tab, Alt+Esc, Alt+Space and Alt with F keys (Windows, GNOME, KDE),
+   Ctrl+Esc, Ctrl+Alt+T, Ctrl+Alt+Del, Ctrl+Alt+Tab and Ctrl+Alt with arrows
+   or F keys are left alone as theirs.
+   Decided (with the integrator): no Keyboard Lock and no change to the page;
+   the desktop's keys are Ctrl+Alt with a letter, a digit or Enter, each
+   measured to reach the page in both browsers: Enter Ghostty, R the
+   launcher, P amy-gui, M the menu, N the next window, H minimize, F
+   maximize and restore, W close, 1 to 4 the workspaces. IceWM's 67 other
+   defaults (and its five modifier-and-button bindings) are unbound in
+   `preferences`, `Win95Keys=0` (Super alone opened the menu). Ghostty's are
+   cleared (`keybind = clear`, its defaults for tabs, splits and windows lie
+   on Ctrl+Shift+T, Ctrl+Shift+W, Ctrl+Tab) but for copy (Ctrl+Insert,
+   Ghostty's other default), paste (Ctrl+Shift+V, Shift+Insert: the page's
+   paste chords, which it hands on), the font size (Ctrl+=, Ctrl+-,
+   Ctrl+0) and the scroll (Shift+PageUp, Shift+PageDown). amy-gui binds no
+   key; its search field edits with Dear ImGui's keys (Ctrl+A, C, V, X, Z, Y,
+   the arrows), which reach the page. The README's table lists what remains,
+   and `desktop-browser.mjs` sends each of its keys and sees its effect.
+
+Found by the test on the way:
+
+- **Ghostty's copy kept the clipboard from the next paste.** Its default copy
+  offers HTML beside the text, and x11-clipboard leaves a copy of more than
+  text with its program, looking five times a second for a paste made in
+  the page; the paste chord reached amy-gui before that look, so amy-gui
+  pasted Ghostty's word, not the browser's text. The copy is plain text now
+  (`copy_to_clipboard:plain`): the page's clipboard holds text alone, and
+  x11-clipboard takes a selection of text back at once. The race stays for a
+  program whose copy offers more (PCManFM's files).
+- A click on the taskbar button of the window that has the focus minimizes
+  it (IceWM): after Ctrl+Alt+W the focus was Ghostty's, and the test's click
+  on its button hid it. The test clicks into the window instead.
+
+Verified on the build of these changes, headless: `desktop-browser.mjs` three
+runs in each browser (Chromium 94, 93, 90 s; Firefox 101, 97, 92 s), before
+them two runs each of requests 1 to 3 alone; `x11-browser.mjs` and
+`amy-gui-alone-browser.mjs` in both. The catalog stays narrowed to the 64
+images this tree builds (`build/rice-evidence/images.txt`): the whole one
+would rebuild what sdl2's and amy's earlier changes repin, the round's work.

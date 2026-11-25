@@ -1,0 +1,15 @@
+{
+  "name": "timezone",
+  "version": 0,
+  "gives": "the browser's time zone, by name, as TZ",
+  "fixed": "TZ is in the environment ENTRY starts with",
+  "dependencies": ["runtime@0"],
+  "phase": "kernel",
+  "imports": [],
+  "host": "timezone.mjs",
+  "contracts": ["dolly-timezone-0.wat"],
+  "process": [],
+  "headers": [],
+  "kernel": ["kernel.c"],
+  "client": []
+}

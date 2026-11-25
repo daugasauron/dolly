@@ -9,6 +9,7 @@ REQUIRES HOST threads@0
 # a finite node:* surface over Dolly's files, processes and HTTP. The runner
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
+# WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 INSTALL /demos/javascript/Dollyfile-quickjs d77ca87cea2c57e5e19f99b9947cab93caffd797ac94eaae98bdc59a5dac4cc5
 INSTALL /Dollyfile-libdolly-download a14455140b1b5a3119eb1efdc0f753ca9d9fc83e704de082b293d815fb803790
@@ -20,20 +21,51 @@ REQUIRES HEADER quickjs
 REQUIRES LIB    quickjs
 REQUIRES TOOL   ar
 REQUIRES TOOL   cc
+REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
+REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/runtimes/quickjs-main.c   9d9ead69394e94723f98e89766484f7fa2a6674b64ac9d03943c6d04f2999373 /tmp/janis/quickjs-main.c
+SOURCE /dist/static/default/runtimes/quickjs-main.c   69ac22b1adc3ceabe56cbc0f97d192dcabb52729d8b80836d31033e1eb8c5907 /tmp/janis/quickjs-main.c
 SOURCE /dist/static/default/runtimes/quickjs-runner.h cb2ae27cc02ed3d90b43eeb924f474b01fa8d7598f1e5989b0de3fcd12c2a97f /usr/include/dolly/quickjs-runner.h
-SOURCE /dist/static/default/runtimes/dolly-node.js    d7e19c4bb4f46cce32ccbe2130e5f5e9203c1ba185cf0d0a9952f5d1b1ecabd3 /usr/lib/dolly/node.js
-SOURCE /dist/static/default/runtimes/janis.js         938d296286745dbab9a30e33f7f78963077070427e7c8a2ddec9bc310018c89a /usr/lib/janis/runtime.js
+SOURCE /dist/static/default/runtimes/dolly-node.js    5c14dffd4b28f43ee1223b591131b8db40e98ee43129f62946331ad972bc86eb /usr/lib/dolly/node.js
+SOURCE /dist/static/default/runtimes/janis.js         57b9fe78dea4b423cbd9df951c8f1e412e60bbd2c6d0875b7026567b1e19cadf /usr/lib/janis/runtime.js
 SOURCE /dist/static/default/commands/janis.c          08c40227d11f06e851a6406fe5ed8f8d7e5f7cdd28a3dad2609c04650a7afe1b /tmp/janis/janis.c
+SOURCE /dist/static/default/runtimes/quickjs-wasm.c   de65445f01f5d6194d633deabd113a2a3baa3a195875cd35ef8e79e9867fcc3b /tmp/janis/quickjs-wasm.c
+SOURCE /dist/static/default/janis-wamr.tar            d4a4f6e095818d0099fb46fa4018f030f84ba067076eba52092c14df2ac01cbd /tmp/janis-wamr.tar
+SLOP tar -xf /tmp/janis-wamr.tar -C /
 
-SLOP cc -O2 -std=gnu11 -funsigned-char -D_GNU_SOURCE -I /usr/include/dolly -c /tmp/janis/quickjs-main.c -o /tmp/janis/quickjs-main.o
-SLOP ar rcs /usr/lib/libdolly-js.a /tmp/janis/quickjs-main.o
+# The runner and, beside it, WAMR as an interpreter alone on a WebAssembly
+# host (config/wamr-dolly.patch): no hardware traps, no threads, no WASI or
+# libc for its modules, and the proposals its fast interpreter runs.
+FILE /tmp/janis/runner.mk
+    .RECIPEPREFIX := >
+    WAMR := /tmp/wamr/core
+    INTERPRETER := wamr-platform mem_alloc ems_alloc ems_gc ems_hmu ems_kfc
+    INTERPRETER += bh_assert bh_bitmap bh_common bh_hashmap bh_leb128 bh_list bh_log bh_queue bh_vector runtime_timer
+    INTERPRETER += wasm_blocking_op wasm_c_api wasm_exec_env wasm_loader_common wasm_memory wasm_native
+    INTERPRETER += wasm_runtime_common wasm_shared_memory wasm_interp_fast wasm_loader wasm_runtime quickjs-wasm
+    DIRECTORIES := shared/platform/include shared/utils shared/mem-alloc shared/mem-alloc/ems iwasm/include iwasm/common iwasm/interpreter
+    vpath %.c /tmp/janis /tmp/wamr $(addprefix $(WAMR)/,$(DIRECTORIES))
+    WAMRFLAGS := -O2 -std=gnu11 -fno-strict-aliasing -w -I /tmp/wamr $(addprefix -I $(WAMR)/,$(DIRECTORIES))
+    WAMRFLAGS += -D_PLATFORM_WASI_TYPES_H -DBH_MALLOC=wasm_runtime_malloc -DBH_FREE=wasm_runtime_free
+    WAMRFLAGS += -DWASM_ENABLE_INTERP=1 -DWASM_ENABLE_FAST_INTERP=1 -DWASM_ENABLE_LABELS_AS_VALUES=0
+    WAMRFLAGS += -DWASM_DISABLE_HW_BOUND_CHECK=1 -DWASM_DISABLE_STACK_HW_BOUND_CHECK=1
+    WAMRFLAGS += -DWASM_DISABLE_WRITE_GS_BASE=1 -DWASM_DISABLE_WAKEUP_BLOCKING_OP=1 -DWASM_ENABLE_SHRUNK_MEMORY=0
+    WAMRFLAGS += -DWASM_ENABLE_BULK_MEMORY=1 -DWASM_ENABLE_BULK_MEMORY_OPT=1 -DWASM_ENABLE_REF_TYPES=1
+    WAMRFLAGS += -DWASM_ENABLE_CALL_INDIRECT_OVERLONG=1 -DWASM_ENABLE_TAIL_CALL=1 -DWASM_ENABLE_EXTENDED_CONST_EXPR=1
+    /usr/lib/libdolly-js.a: /tmp/janis/quickjs-main.o $(addprefix /tmp/janis/,$(addsuffix .o,$(INTERPRETER)))
+    >ar rcs $@ $^
+    /tmp/janis/quickjs-main.o: /tmp/janis/quickjs-main.c
+    >cc -O2 -std=gnu11 -funsigned-char -D_GNU_SOURCE -I /usr/include/dolly -c $< -o $@
+    /tmp/janis/%.o: %.c
+    >cc $(WAMRFLAGS) -c $< -o $@
+SLOP make -j4 -f /tmp/janis/runner.mk
 SLOP cc -I /usr/include/dolly /tmp/janis/janis.c -ldolly-js -lquickjs -o /usr/bin/janis
 
 SLOP test "$(janis -e 'console.log(require("node:fs").readFileSync("/tmp/janis/janis.c", "utf8").includes("dolly_quickjs_run"))')" = true
 SLOP test "$(janis -e 'console.log(typeof Atomics, typeof SharedArrayBuffer)')" = "object function"
+# A module of one function, (func (export "f") (result i32) i32.const 42), instantiated and called.
+SLOP test "$(janis -e 'console.log(new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,5,1,1,102,0,0,10,6,1,4,0,65,42,11]))).exports.f())')" = 42
 SLOP janis --help > /usr/share/man/cat1/janis.1
 
 EXPORTS TOOL   janis
@@ -42,3 +74,4 @@ EXPORTS HEADER quickjs-runner /usr/include/dolly/quickjs-runner.h
 FILE /usr/lib/dolly/node.js
 FILE /usr/lib/janis/runtime.js
 FILE /usr/share/man/cat1/janis.1
+FILE /usr/share/licenses/wamr/LICENSE

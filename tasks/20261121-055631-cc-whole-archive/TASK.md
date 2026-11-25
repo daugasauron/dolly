@@ -1,6 +1,6 @@
 # cc passes -Wl options ahead of its inputs: --whole-archive covers no archive
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,compiler,seed,0.1.9
 
@@ -35,3 +35,7 @@ pkg-config file, Mousepad's patch).
 
 `cc main.o -Wl,--whole-archive libx.a -Wl,--no-whole-archive` keeps a member of `libx.a` that
 nothing names (its constructor runs), in a test that failed before.
+
+## Closed (2026-11-25)
+
+Round 019d passed on `integrate/0.1.9` `9f9653aec` (`scripts/round.sh verdict` in `work/integrate-018`: seed, images, the compiler's fixed point, lint, the suites in Chromium and Firefox with every demo, and the GPU stage), merged into main at `f905fd570`, tag `checkpoint-2026-11-25`. The `--whole-archive` case in `test/cases/toolchain.json` passes in the round's suites.
