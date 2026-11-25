@@ -10,25 +10,17 @@ audio on `audio@0`. The task is `tasks/20261006-122433-xonotic/TASK.md`.
 
 ## Images
 
-- `xonotic-build`: the dedicated server (`xonotic-dedicated`) and the SDL
-  client (`xonotic-sdl`), compiled from the pinned release source with `cc`,
-  `c++` and Make on `system-tools` with the `sdl2` and `gmqcc` packages; the
-  engine and `qcsrc` stay under `/usr/src/xonotic`, and
-  `make -f /usr/src/dolly/xonotic/Makefile qc` compiles `progs.dat`,
-  `csprogs.dat` and `menu.dat` into `/tmp/xonotic/build/qc`.
+- `xonotic-build`: Xonotic's dedicated server and SDL client, compiled in Dolly.
 - `gmqcc`: the QuakeC compiler, compiled from the same release source.
-- `xonotic-shaders`: the engine's shader permutations of the effects presets
-  as WGSL in `/usr/share/xonotic/shaders`, for the client's `gpu@0` path:
-  `dpshaders.c` rewrites the engine's GLSL as naga's GLSL front end reads it
-  and the `naga` package translates it, in the build.
-- `libogg`: Ogg 1.3.5 from upstream's CMake project, a library for programs
-  the `cc` package builds.
-- `libvorbis`: Vorbis 1.3.7 with vorbisfile and vorbisenc from upstream's
-  CMake project, a library for programs the `cc` package builds; it brings
-  `libogg`.
-- `xonotic`: the client with the release's data, maps and font archives
-  (946 MB) under `/usr/share/xonotic/data`; `/xonotic/` starts `xonotic`,
-  the client in software at 1024×768, and leaves the shell when it quits.
+- `xonotic-shaders`: the engine's shaders as WGSL, for the client's `gpu@0` path.
+- `libogg`: Ogg 1.3.5, a static library.
+- `libvorbis`: Vorbis 1.3.7 with vorbisfile and vorbisenc; it brings `libogg`.
+- `xonotic`: Xonotic's client with the release's data; `/xonotic/` starts it.
+
+`xonotic` keeps the release's data, maps and font archives (946 MB) under `/usr/share/xonotic/data`
+and runs in software at 1024×768. `xonotic-build` keeps the engine and `qcsrc` under
+`/usr/src/xonotic`; `make -f /usr/src/dolly/xonotic/Makefile qc` compiles `progs.dat`, `csprogs.dat`
+and `menu.dat` into `/tmp/xonotic/build/qc`.
 
 Build with `npm run image -- xonotic-build` or `npm run image -- xonotic`.
 

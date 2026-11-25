@@ -9,19 +9,11 @@ files.
 
 ## Images
 
-- `mojo-llvm`: a build stage: the LLVM, MLIR and Clang Basic libraries the
-  compiler links, at the revision Mojo pins, with Mojo's one patch to LLVM's
-  code generator, over the `zstd` package. WebAssembly is the only backend. It keeps
-  `/opt/mojo-llvm`: `llvm-tblgen`, `mlir-tblgen`, the archives and the headers.
-- `mojo`: the package that holds the compiler's build: compiled and linked
-  from those archives with the target's patches, with the standard library
-  and the package `gpu` that it precompiles, what a Mojo object links against
-  (`libmojo-rt.a`, and `libmojo-gpu.a`, its `DeviceContext` over WebGPU) and
-  the `cc` package: `mojo build NAME.mojo` makes a Dolly executable.
-- `mojo-gpu`: a shell that installs `mojo` in an image that declares `gpu@0`,
-  where the kernels of its programs run. Requires WebGPU.
-- `xxhash`: xxHash: `xxhsum`, which prints and checks XXH32, XXH64 and XXH128 sums, and libxxhash for programs the `cc` package builds; it brings no compiler.
-- `opentelemetry-cpp`: OpenTelemetry's C++ API and SDK: traces, metrics and logs with the ostream and in-memory exporters, for programs the `cc` package builds with `-pthread`; it brings no compiler.
+- `mojo-llvm`: a build stage: the LLVM and MLIR libraries Mojo's compiler links.
+- `mojo`: Mojo's compiler, standard library and `gpu` package: `mojo build`.
+- `mojo-gpu`: a shell that installs `mojo` where its kernels run on `gpu@0`. WebGPU.
+- `xxhash`: xxHash: `xxhsum` and libxxhash for XXH32, XXH64 and XXH128 sums.
+- `opentelemetry-cpp`: OpenTelemetry's C++ API and SDK: traces, metrics and logs.
 
 Programs for Dolly, their runtime and GPU kernels: [target](target/README.md).
 

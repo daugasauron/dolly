@@ -8,8 +8,8 @@ tagged `blender`.
 
 ## Images
 
-- `blender`: Blender 5.3: its window on the page, drawn on `gpu@0` where the browser grants WebGPU, and `blender -b`, which runs Python scripts on scenes and `.blend` files and renders with Cycles on the CPU.
-- `blender-deps`: A build stage: the packages of the libraries Blender links, at the versions it pins: OpenImageIO, OpenColorIO, OpenEXR, oneTBB, Eigen, glslang, libepoxy and the libraries under them, FreeType with Brotli, libjpeg-turbo, libtiff, expat, {fmt} and Python.
+- `blender`: Blender 5.3: its window on `gpu@0`, and `blender -b` rendering with Cycles.
+- `blender-deps`: A build stage: the libraries Blender links, at the versions it pins.
 - `blender-ui`: Blender's window on the page at once; quitting it leaves a shell.
 
 ## Use

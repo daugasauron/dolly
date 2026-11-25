@@ -7,9 +7,9 @@ package, whose programs `cc` compiles from the C Lean emits.
 
 ## Images
 
-- `lean`: Lean 4.35: `lean`, `lake` and `leanc` with Lean's libraries; Lake builds programs with the `cc` package.
+- `lean`: Lean 4.35: `lean`, `lake` and `leanc` with Lean's libraries.
 - `lean-std`: Lean's `Init` and `Std` libraries, which the `lean` package installs.
-- `lean-meta`: Lean's `Lean` library, the compiler and elaborator that `import Lean` reads and every Lean program links, which the `lean` package installs.
+- `lean-meta`: Lean's `Lean` library: the compiler and elaborator `import Lean` reads.
 - `lean-stage0`: the first lean of the bootstrap, built from upstream's stage0 C.
 
 ## Building

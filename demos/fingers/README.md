@@ -8,7 +8,7 @@ SDL's finger events; Dolly's SDL2 makes them of the records of `touch@0`
 
 ## Images
 
-- `fingers`: fingers on a touchscreen: one moves a figure, two zoom and move it, each marked with its id.
+- `fingers`: fingers on a touchscreen: one moves a figure, two zoom and move it.
 - `fingers-build`: `fingers`, built against the `sdl2` package.
 
 Test: `npm run test:demos -- fingers` ([`test/`](test/)): two fingers by

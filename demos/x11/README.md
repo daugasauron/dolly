@@ -6,23 +6,23 @@ own under a stock window manager.
 
 ## Images
 
-- `x11-desktop`: an X session: the X server, twm, xclock, xeyes and xterm, with `imgui-x11` ([the SDL2 demo](../sdl2/README.md)) for xterm to start and amy to install packages.
-- `xorg-server`: Xsdl, the X server in Dolly's display, with xkbcomp and the keyboard descriptions.
+- `x11-desktop`: an X session: the X server, twm, xclock, xeyes and xterm.
+- `xorg-server`: Xsdl, the X server in Dolly's display, with xkbcomp and keyboards.
 - `pixman`: the pixel library the X server draws with.
 - `libxkbfile`: X.Org's library of XKB keymap files.
-- `libxfont2`: libXfont2, the X server's font library: built-in, PCF, BDF and SNF fonts, with the server's 64-bit protocol types, for servers the `cc` package builds.
-- `libmd`: libmd, the BSD message digests (MD5, SHA-1, SHA-2, SHA-3 and the rest), for programs the `cc` package builds; it brings no compiler.
+- `libxfont2`: libXfont2, the X server's font library: PCF, BDF and SNF fonts.
+- `libmd`: libmd, the BSD message digests (MD5, SHA-1, SHA-2, SHA-3).
 - `xkbcomp`: the XKB keymap compiler the X server runs.
 - `xkeyboard-config`: the keyboard descriptions xkbcomp reads, with the evdev rules.
 - `twm`: twm, the Tab Window Manager.
 - `xclock`: xclock, the Athena clock.
 - `xeyes`: xeyes, the eyes that follow the pointer.
-- `x11-clipboard`: X's CLIPBOARD selection and the page's clipboard as one: a paste in the browser reaches the focused X program, and a text an X program copies becomes the browser's.
-- `x11-locale`: Xlib's locale data from libX11's release (its locales, encodings and compose sequences): with it Xlib supports a client's locale and opens an input method.
+- `x11-clipboard`: X's CLIPBOARD selection and the page's clipboard as one.
+- `x11-locale`: Xlib's locale data: locales, encodings and compose sequences.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
-- `x11-build`: A build stage: the `x11-libs` package and Python, where X's programs and libraries are built.
-- `x11-libs`: X's client libraries, Xlib, libxcb and libXau to the Athena widgets and the extension libraries GTK links, static, with their headers, the protocol headers and pkg-config files: for what a session or another package compiles.
-- `x11-window`: A program's window on the X server, for a platform that draws on the page through display@0 and input@0: frames go in, input@0's records come out. Godot and PhotoCraft draw their X windows through it.
+- `x11-build`: A build stage: the `x11-libs` package and Python, for X's programs.
+- `x11-libs`: X's client libraries, Xlib to libxcb and the Athena widgets, static.
+- `x11-window`: A program's window on the X server, for a platform drawing on the page.
 
 Open `/x11-desktop/`; build with `npm run image -- x11-desktop`. The session
 starts the server, twm, xclock, xeyes and xterm. Windows move by their title

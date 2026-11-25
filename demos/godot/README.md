@@ -24,19 +24,27 @@ Dolly, as it exported Dodge the Creeps for `amy install dodge-the-creeps`
 
 ## Images
 
-- `godot`: Godot 4.7's engine with GDScript, 2D and 3D with Godot's own physics, the fallback text server, its renderers on `gpu@0` and the Compatibility renderer on Mesa, and sound, which runs a project or the pack the editor exported.
-- `godot-editor`: Godot 4.7's editor, which imports a project's assets and exports its pack inside Dolly, and draws its own window on the page, or on the X server DISPLAY names.
-- `godot-editor-ui`: Godot's editor on the page at once, on a copy of Lantern Drift's project, the islands in its 3D view; quitting it leaves a shell.
-- `spirv-wgsl`: A build stage: Tint, from Dawn, and SPIRV-Tools under Dolly's passes, which translate the SPIR-V Godot compiles its shaders to into WGSL for `gpu@0`.
-- `dodge-the-creeps`: Dodge the Creeps, the game of Godot's first 2D tutorial, which Godot's editor imported and exported here; `dodge-the-creeps` plays it.
-- `truck-town`: Truck Town, the demo projects' vehicle physics demo: a minivan, a semi-truck and a tow truck in a town at four times of day, drawn by Godot's Forward+ renderer on `gpu@0`; `truck-town` plays it.
-- `lantern-drift`: Lantern Drift, Dolly's showcase game for Godot: a paper lantern glides through rings of light over a sky archipelago from sunset into night, drawn by Forward+ on `gpu@0`; `lantern-drift` plays it.
-- `godot-lantern-drift`: Lantern Drift on the page at once; Q leaves a shell where `godot-editor -e --path ~/lantern-drift` opens a copy of its project in Godot's editor, the islands in its 3D view. The eye beside HUD in the Scene dock hides the game's display, F5 plays the game so, and Ctrl+S saves the scene.
-- `airtime-godot`: Airtime: Foundry in Godot, the strafe trials of bhop on Airtime's own movement and course, drawn by Forward+ on `gpu@0` as a foundry at night over molten metal; `airtime-godot` plays it.
-- `godot-airtime`: Airtime in Godot on the page, which starts at once; Q leaves a shell where `godot-editor -e --path ~/airtime` opens a copy of its project in Godot's editor, the course in its 3D view. The eye beside Hud in the Scene dock hides the game's display, F5 plays the game so, and Ctrl+S saves the scene.
-- `voxel-flyover`: Voxel Flyover, a corgi's flight on a jet surfboard, with a pelican on a bicycle pedalling under it for the jets, over a planet of mountains, forests and sea that can be left: a sphere of 600,000 units which the GPU builds in its shaders, drawn by Forward+ on `gpu@0`, with a curved horizon, and whole from out of its air; `voxel-flyover` plays it.
-- `godot-voxel-flyover`: Voxel Flyover on the page at once: the corgi flies itself until Enter, a click or a touch takes the board; the keys or a thumb then steer it and the mouse or a finger looks around, through chains of small clouds that climb out of the air, and on to the moon and back; Q leaves a shell.
-- `blender-flyover`: Blender and Voxel Flyover in one image: Blender's window opens on the script that makes the flyover's flyer, the board, its jets, the corgi and the pelican on its bicycle, with the flyer it made in the 3D view; Run Script makes it anew, and `voxel-flyover`, after Blender quits, flies what it made.
+- `godot`: Godot 4.7's engine: GDScript, 2D and 3D, renderers on `gpu@0` and Mesa.
+- `godot-editor`: Godot 4.7's editor: imports, exports, its window on the page or on X.
+- `godot-editor-ui`: Godot's editor at once, on a copy of Lantern Drift's project.
+- `spirv-wgsl`: A build stage: Tint and SPIRV-Tools, which turn Godot's SPIR-V into WGSL.
+- `dodge-the-creeps`: Dodge the Creeps, the game of Godot's first 2D tutorial.
+- `truck-town`: Truck Town, Godot's vehicle physics demo, on `gpu@0`.
+- `lantern-drift`: Lantern Drift, a paper lantern through rings of light, Godot on `gpu@0`.
+- `godot-lantern-drift`: Lantern Drift at once; Q leaves a shell with its project for the editor.
+- `airtime-godot`: Airtime: Foundry, strafe trials of bhop in Godot on `gpu@0`.
+- `godot-airtime`: Airtime in Godot at once; Q leaves a shell with its project for the editor.
+- `voxel-flyover`: Voxel Flyover, a corgi on a jet surfboard over a planet, on `gpu@0`.
+- `godot-voxel-flyover`: Voxel Flyover at once: the corgi flies until a key, click or touch.
+- `blender-flyover`: Blender's script that makes Voxel Flyover's flyer; then the flyover flies it.
+
+In `godot-airtime` and `godot-lantern-drift`, Q leaves a shell where `godot-editor -e --path
+~/airtime` (or `~/lantern-drift`) opens a copy of the project in Godot's editor; the eye beside the
+HUD in the Scene dock hides the game's display, F5 plays the game so, and Ctrl+S saves the scene. In
+`godot-voxel-flyover` the keys or a thumb then steer the board and the mouse or a finger looks
+around; Q leaves a shell. `blender-flyover` opens Blender on the script that makes the flyer, the
+board, its jets, the corgi and the pelican; Run Script makes it anew, and `voxel-flyover`, after
+Blender quits, flies what it made.
 
 ## Lantern Drift
 

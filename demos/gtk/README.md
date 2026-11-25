@@ -8,18 +8,18 @@ upstream release.
 
 - `pcre2`: PCRE2's 8-bit library, GLib's regular expressions.
 - `glib`: GLib, GObject and GIO, with their tools.
-- `libepoxy`: libepoxy, the OpenGL function pointer dispatch, with EGL and GLX, a library for programs the `cc` package builds, by upstream's Meson; it brings the `x11-libs` and `mesa` packages its pkg-config file requires, and no compiler.
-- `gtk-build`: A build stage: GTK 4 with two GDK backends, X11 and Dolly's page, and the libraries under it (FreeType, FriBidi, HarfBuzz, fontconfig, cairo, pango, gdk-pixbuf with its PNG, JPEG and XPM loaders, graphene, libepoxy and the rest), as static libraries.
-- `gtk3`: GTK 3 with two GDK backends, X11 and Dolly's page, and ATK: static libraries beside GTK 4 over the same libraries, for GTK 3 programs the `gtk-build` toolchain builds.
-- `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors, a static library with its language definitions and style schemes.
-- `gtk-runtime`: what a GTK program reads as it starts: the settings schemas of GTK 3 and 4, compiled, fontconfig's configuration and the index of the hicolor icon theme; it brings `adwaita-icon-theme-legacy` and `shared-mime-info`, and a package of a GTK program installs it.
-- `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons, PNG pictures of actions, places, file types and devices: the icon theme of GTK 3 programs.
-- `desktop-file-utils`: `update-desktop-database`, which writes the cache from which GIO learns the programs that open a type of file, with `desktop-file-validate` and `desktop-file-install`; a desktop runs it after it installs a program.
-- `gtk4-check`: a GTK 4 and libadwaita window of the widgets and controllers a browser's front end uses, which writes each thing it is told: the check of GTK 4's two backends.
-- `libhandy`: libhandy, GNOME's adaptive widgets for GTK 3, a static library for GTK 3 programs the `gtk-build` toolchain builds.
-- `librsvg2.40`: librsvg 2.40, the last written in C, with libcroco: gdk-pixbuf's SVG loader, which a GTK 3 program links through the `gtk3` package.
-- `urw-base35-fonts`: URW's base 35 fonts, of the widths of Helvetica, Times, Courier, Symbol and Zapf Dingbats, with fontconfig's names for them: what Poppler draws a PDF document's unembedded text in.
-- `shared-mime-info`: freedesktop.org's database of file types, compiled, with `update-mime-database`: how GIO names a file's type.
+- `libepoxy`: libepoxy, OpenGL function dispatch with EGL and GLX, a static library.
+- `gtk-build`: A build stage: GTK 4 with its X11 and page backends and its libraries.
+- `gtk3`: GTK 3 with its X11 and page backends, and ATK, as static libraries.
+- `gtksourceview4`: GtkSourceView 4, the source code widget of GTK 3 editors.
+- `gtk-runtime`: what a GTK program reads as it starts: schemas, fontconfig, icons, types.
+- `adwaita-icon-theme-legacy`: GNOME's legacy Adwaita icons: the icon theme of GTK 3 programs.
+- `desktop-file-utils`: `update-desktop-database` and the other desktop entry tools.
+- `gtk4-check`: a GTK 4 window of the widgets a browser's front end uses: a backend check.
+- `libhandy`: libhandy, GNOME's adaptive widgets for GTK 3, a static library.
+- `librsvg2.40`: librsvg 2.40, the last in C: gdk-pixbuf's SVG loader for GTK 3.
+- `urw-base35-fonts`: URW's base 35 fonts: what Poppler draws a PDF's unembedded text in.
+- `shared-mime-info`: freedesktop.org's database of file types, with `update-mime-database`.
 
 ## Use
 

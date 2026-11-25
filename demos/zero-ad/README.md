@@ -6,18 +6,18 @@ libraries and SpiderMonkey are built inside Dolly from pinned sources.
 
 ## Images
 
-- `zero-ad`: 0 A.D. Release 28: Athens economy and combat scenarios, audio and replay. Requires WebGPU.
-- `openal`: OpenAL Soft's mixer through its loopback device, built for the 0 A.D. audio path, a library for programs the `cc` package builds; it brings no compiler.
+- `zero-ad`: 0 A.D. Release 28: economy and combat scenarios. Requires WebGPU.
+- `openal`: OpenAL Soft's mixer through its loopback device, for 0 A.D.
 - `zero-ad-deps`: A build stage: the engine's libraries from their packages, pkgconf and SDL2.
-- `spidermonkey`: SpiderMonkey 128.13.0, a library for programs the `cc` package builds, built inside Dolly with mozbuild, Python, Cargo and cbindgen, which it does not bring.
+- `spidermonkey`: SpiderMonkey 128.13.0, built inside Dolly with mozbuild and Cargo.
 - `zero-ad-engine`: A build stage: the 0 A.D. engine built inside Dolly with Premake and Make.
-- `zero-ad-data`: A build stage: 0 A.D.'s release data made into what the game reads, inside Dolly with Python, XZ and Naga.
-- `libxml2`: libxml2 with zlib, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `libsodium`: libsodium, a library for programs the `cc` package builds, its sources compiled as its `build.zig` does; it brings no compiler.
-- `boost-headers`: Boost's header-only libraries, for programs the `cc` package builds; it brings no compiler.
-- `icu`: ICU 68.2's common and i18n libraries with their data, for programs the `cc` package builds; it brings no compiler.
-- `premake`: Premake 5.0.0-beta7 as 0 A.D. bundles it, which generates Makefiles from a project's scripts.
-- `enet`: ENet, reliable UDP for games, with Dolly's transport: datagrams through a relay over the HTTP broker, a library for programs the `cc` package builds; it brings no compiler.
+- `zero-ad-data`: A build stage: 0 A.D.'s release data made into what the game reads.
+- `libxml2`: libxml2 with zlib, a static library.
+- `libsodium`: libsodium, compiled as its `build.zig` does, a static library.
+- `boost-headers`: Boost's header-only libraries.
+- `icu`: ICU 68.2's common and i18n libraries with their data.
+- `premake`: Premake 5.0.0-beta7, which generates Makefiles from project scripts.
+- `enet`: ENet, reliable UDP for games, its datagrams relayed over the HTTP broker.
 
 Open `/zero-ad/` for the main menu, or run `zero-ad [engine arguments]`, for
 example `zero-ad -autostart=scenarios/combat_demo`. F10 opens the game menu;

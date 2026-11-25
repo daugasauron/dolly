@@ -6,10 +6,10 @@ or remote fallback.
 
 ## Images
 
-- `pi-local`: Pi with the bundled Qwen3.5-2B; `/local` installs and switches models. Requires WebGPU.
-- `pi-llm`: Pi with its provider for the models `dolly-llama` runs in the tab, which `/local` installs and switches; it needs `gpu@0`.
-- `llama-cpp`: llama.cpp's libraries with ggml's WebGPU backend over the GPU interface, for programs the `cc` package builds; they need `gpu@0`.
-- `llama`: `dolly-llama`, linked on `llama-cpp`, serving a GGUF over stdin and stdout; it needs `gpu@0`.
+- `pi-local`: Pi with the bundled Qwen3.5-2B; `/local` switches models. Requires WebGPU.
+- `pi-llm`: Pi with a provider for models `dolly-llama` runs in the tab (`gpu@0`).
+- `llama-cpp`: llama.cpp's libraries with ggml's WebGPU backend; they need `gpu@0`.
+- `llama`: `dolly-llama`, serving a GGUF model over stdin and stdout on `gpu@0`.
 - `qwen3.5-2b`: Model package: Qwen3.5-2B weights, description and license.
 - `qwen3.5-4b`: Model package: Qwen3.5-4B weights, description and license.
 - `minicpm5-2b`: Model package: MiniCPM5-2B weights, description and license.
