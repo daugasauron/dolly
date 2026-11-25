@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 7f2952946326bb11912826a14ed8c6b944848b6181908f9989c76ff6482d6fed /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 3c4cd25ddf8906cc3eb5ee96999a785622b3040cbae2fd73b9dd3cdc96d3e0da /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -67,12 +67,12 @@ SLOP cp /tmp/ladybird/source/UI/Icons/ladybird.png /usr/share/icons/hicolor/256x
 SLOP mv /tmp/ladybird/build/UI/Qt/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
-# take 13 GB and more on this program (ladybird-js has them), so they are left out here. The cast
-# emulation GTK's GObject asked for runs beside the spill: whether the program still needs it on Qt
-# is not measured. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
+# take 13 GB and more on this program (ladybird-js has them), so they are left out here. No cast
+# emulation: GTK's GObject asked for it, and without it every call through a pointer is direct, not
+# through a thunk. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
 # beside it.
 SLOP mkdir -p /usr/lib/ladybird
-SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
+SLOP wasm-opt --spill-pointers --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom

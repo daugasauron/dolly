@@ -698,6 +698,84 @@
  
  WeakBlock* WeakBlock::create()
  {
+--- a/Libraries/LibGfx/DecodedImageFrameSkiaImageCache.cpp
++++ b/Libraries/LibGfx/DecodedImageFrameSkiaImageCache.cpp
+@@ -13,6 +13,10 @@
+ 
+ #include <core/SkColorSpace.h>
+ #include <core/SkImage.h>
++#if defined(__dolly__)
++#    include <core/SkBitmap.h>
++#    include <core/SkSamplingOptions.h>
++#endif
+ #include <core/SkRefCnt.h>
+ #include <gpu/ganesh/GrDirectContext.h>
+ #include <gpu/ganesh/SkImageGanesh.h>
+@@ -57,6 +61,9 @@
+         sk_sp<SkImage> image;
+         u64 last_used_sequence_number { 0 };
+         size_t approximate_byte_size { 0 };
++#if defined(__dolly__)
++        sk_sp<SkImage> scaled;
++#endif
+     };
+ 
+     u64 next_use_sequence_number()
+@@ -137,6 +144,33 @@
+     return image;
+ }
+ 
++#if defined(__dolly__)
++sk_sp<SkImage> DecodedImageFrameSkiaImageCache::scaled_image_for_frame(DecodedImageFrame const& frame, int width, int height, SkSamplingOptions const& sampling)
++{
++    auto image = image_for_frame(frame);
++    auto entry = m_impl->images.find(frame);
++    if (!image || entry == m_impl->images.end())
++        return nullptr;
++    auto& cached = entry->value;
++    if (cached.scaled && cached.scaled->width() == width && cached.scaled->height() == height)
++        return cached.scaled;
++
++    SkBitmap scaled_bitmap;
++    if (!scaled_bitmap.tryAllocPixels(image->imageInfo().makeWH(width, height)) || !image->scalePixels(scaled_bitmap.pixmap(), sampling))
++        return nullptr;
++    scaled_bitmap.setImmutable();
++    if (cached.scaled)
++        m_impl->approximate_byte_size -= min(m_impl->approximate_byte_size, cached.scaled->imageInfo().computeMinByteSize());
++    cached.scaled = scaled_bitmap.asImage();
++    auto scaled_bytes = cached.scaled->imageInfo().computeMinByteSize();
++    cached.approximate_byte_size += scaled_bytes;
++    m_impl->approximate_byte_size += scaled_bytes;
++    auto scaled = cached.scaled;
++    m_impl->prune_to_limits();
++    return scaled;
++}
++#endif
++
+ void DecodedImageFrameSkiaImageCache::prune()
+ {
+     m_impl->prune_to_limits();
+--- a/Libraries/LibGfx/DecodedImageFrameSkiaImageCache.h
++++ b/Libraries/LibGfx/DecodedImageFrameSkiaImageCache.h
+@@ -11,6 +11,7 @@
+ #include <LibGfx/Forward.h>
+ 
+ class SkImage;
++struct SkSamplingOptions;
+ 
+ template<typename T>
+ class sk_sp;
+@@ -24,6 +25,10 @@
+     ~DecodedImageFrameSkiaImageCache();
+ 
+     sk_sp<SkImage> image_for_frame(DecodedImageFrame const&);
++#if defined(__dolly__)
++    // The frame's image at a smaller size, scaled once (the last size asked is kept beside the image).
++    sk_sp<SkImage> scaled_image_for_frame(DecodedImageFrame const&, int width, int height, SkSamplingOptions const&);
++#endif
+     void prune();
+ 
+ private:
 --- a/Libraries/LibGfx/Font/FontDatabase.cpp
 +++ b/Libraries/LibGfx/Font/FontDatabase.cpp
 @@ -26,7 +26,13 @@
@@ -1658,6 +1736,24 @@
      if (!image) {
          auto bitmap_or_error = frame->yuv_data().to_bitmap();
          if (bitmap_or_error.is_error()) {
+@@ -281,6 +293,17 @@
+     paint.setAntiAlias(true);
+     canvas.save();
+     canvas.clipRect(dst_rect, true);
++#if defined(__dolly__)
++    // Without a GPU, an image drawn smaller than its size is scaled once and blitted after: the compositor
++    // draws the whole page again for each frame of a video, and Skia's scaling went a pixel at a time.
++    if (!m_skia_backend_context && command.dst_rect.width() < image->width() && command.dst_rect.height() < image->height()) {
++        if (auto scaled = m_image_cache.scaled_image_for_frame(frame, command.dst_rect.width(), command.dst_rect.height(), to_skia_sampling_options(command.scaling_mode))) {
++            canvas.drawImage(scaled.get(), dst_rect.x(), dst_rect.y(), SkSamplingOptions {}, &paint);
++            canvas.restore();
++            return;
++        }
++    }
++#endif
+     canvas.drawImageRect(image.get(), dst_rect, to_skia_sampling_options(command.scaling_mode), &paint);
+     canvas.restore();
+ }
 --- a/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 +++ b/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 @@ -10,7 +10,12 @@

@@ -613,6 +613,24 @@ is shown instead.
   takes 0.4 s of 10 s, and the compositor's time goes to the 44 posters it scales again for every
   frame (`DrawScaledDecodedImageFrame`, mipmaps rebuilt each time), since it draws the whole page
   again for each video frame. The video's picture changes 8 times a second or more (sampled at 18).
+- The next build drops `wasm-opt --fpcast-emu`, which GTK's GObject needed. Without it, every call
+  through a pointer is direct instead of passing through a thunk, and the snapshot is 226 MB instead
+  of 243. Results:
+  - The crawl on the page (`ladybird-crawl.mjs`, 23 sites with their clicks, keys, zoom, a tab and a
+    restart): Chromium 23 sites, no crash. Firefox ended at typescriptlang.org's load, as with the
+    cast emulation; its second "crash", rust-lang.org, was the crawl typing the next address into
+    the shell Ladybird had left. No new trap, so the removal stays.
+  - Octane's first six (`bin/bench-js-dom.mjs`, Chromium, six runs): 759, 761, 736, 752, 753, 752,
+    against 706, 739, 715, 535 and 731, 751, 698, 559 for builds with the emulation on 25
+    November. The DOM page: 280, 208, 217, 249, 228, 223 ms, against 288, 209, 236, 279 and 281,
+    213, 250, 269. Other builds and front ends, not an A/B.
+  - No stack gain seen: Firefox's recursion at typescriptlang.org stays.
+- The same build scales a poster once and keeps it beside its image (`scaled_image_for_frame`). The
+  profile shows it scaling again every frame: the image cache counts each poster's whole bitmap
+  against its 64 MB, and 44 of them evict each other with their scaled images. The next build counts
+  only the scaled images, since without a GPU the cached image wraps the frame's own pixels.
+- The video's decoding: four threads busy all the time in FFmpeg's H.264 C code
+  (`hl_decode_mb_simple_8`, `put_h264_chroma_mc8_8_c`), about 8 pictures a second shown.
 - Firefox still ends Ladybird with "too much recursion" at typescriptlang.org, right after bun.sh
   (`FROM=12 SITES=14 bin/crawl-count.mjs firefox`, within a minute). Firefox's page console gives
   no stack for it.
