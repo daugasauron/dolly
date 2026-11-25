@@ -219,7 +219,6 @@ static void DollyPumpTouch(DollyVideo *video)
 }
 
 #ifdef SDL_AUDIO_DRIVER_DOLLY
-void DOLLYAUDIO_Pump(void);
 #endif
 
 /* One input@0 record becomes SDL's events. */
@@ -309,9 +308,6 @@ static void DollyDispatch(DollyVideo *video, const dolly_input_event *event)
 static void DollyPumpEvents(_THIS)
 {
     DollyVideo *video = _this->driverdata;
-#ifdef SDL_AUDIO_DRIVER_DOLLY
-    DOLLYAUDIO_Pump();
-#endif
     if (!video->window) return;
     if (video->touch) DollyPumpTouch(video);
     dolly_input_event event;

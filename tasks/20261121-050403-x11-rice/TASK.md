@@ -25,10 +25,8 @@ with Mousepad.
 Left:
 
 1. (Done 2026-11-21 night: ghostty-gtk rebuilt, see the last section.)
-2. The clipboard (the GTK apps agent's finding): X's selections work between X programs, and
-   Ctrl+V never reaches one, since the page takes it as the user's paste. Xsdl would own
-   CLIPBOARD for the page's clipboard and hand the key on. Not started: first measure how
-   the page's paste reaches Xsdl; a change to the page's paste handling is core.
+2. (Done 2026-11-21 night: `x11-clipboard`, see "The clipboard" below; the Paste button's
+   case does not arise on the desktop, 2026-11-25.)
 3. File types: GIO finds a type's programs in `update-desktop-database`'s cache; run it after
    installs once the GTK apps agent's `desktop-file-utils` exists.
 4. The session's time zone and the visual's coverage in the round (Findings).
@@ -245,7 +243,10 @@ holder was.
   amy-gui's search field (SDL's X11 clipboard) with Ctrl+V, and the field's text copied with
   Ctrl+C read back from `navigator.clipboard`.
 - Left: the page's Paste button (a touch device) sends the chord's `v` with a Control
-  modifier and no Control key, which an X client reads as a plain `v`; PRIMARY (the middle
+  modifier and no Control key, which an X client reads as a plain `v`. (2026-11-25, desktop
+  agent: the button shows only beside the buttons of a touch@0 holder, and no program on the
+  desktop sets buttons (only `demos/speech/voice.c` does), so the case does not arise there;
+  nothing was changed.) PRIMARY (the middle
   button) is not joined; texts over 256 KiB (the mailbox's size) are not offered.
 
 ## The GTK applications' branch (2026-11-21, night)

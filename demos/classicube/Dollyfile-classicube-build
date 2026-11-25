@@ -5,12 +5,13 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-INSTALL /demos/sdl2/Dollyfile-sdl2 5ed6ed1d46efc9fd58e4760963eb52a865f14d9d4051de79fd68a36d6e8c2cc1
-REQUIRES HEADER sdl2
-REQUIRES LIB SDL2
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 b8fc8972a826a3371c6dcbae620bc27d776c0c0e1dee9f168640785a2156c142
+REQUIRES HEADER sdl2-x11
+REQUIRES LIB SDL2-x11
 REQUIRES TOOL cc
 REQUIRES TOOL make
 REQUIRES TOOL mkdir
@@ -18,7 +19,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
 
-SOURCE /dist/static/classicube/source.tar.gz f22ef0de1963ba2698e74524479f2d1b7835e33f8d97b570dd020efa658b070e /tmp/classicube/source.tar.gz
+SOURCE /dist/static/classicube/source.tar.gz 5d2440a2d3a987b2cac7f420588a98a907b26af55d5c55457c9e05b2edf4a9e4 /tmp/classicube/source.tar.gz
 SLOP gzip -dc /tmp/classicube/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/classicube/Makefile
 

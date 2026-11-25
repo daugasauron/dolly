@@ -8,16 +8,17 @@ REQUIRES HOST touch@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
+REQUIRES HOST sockets@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
 FROM /demos/pi/Dollyfile-pi-runtime c72915284c6ce501e1cbd542b29e13f0b643158f36c88ed53cbd5c8d1763ea43
-USE /demos/sdl2/Dollyfile-sdl2 5ed6ed1d46efc9fd58e4760963eb52a865f14d9d4051de79fd68a36d6e8c2cc1
-COPY /demos/rts/Dollyfile-rts-build 3246e04e1d18c64d1ef839c4baefc57df008f5911f63965181f892db18207aac /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 3246e04e1d18c64d1ef839c4baefc57df008f5911f63965181f892db18207aac /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 3246e04e1d18c64d1ef839c4baefc57df008f5911f63965181f892db18207aac /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 3246e04e1d18c64d1ef839c4baefc57df008f5911f63965181f892db18207aac /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 3246e04e1d18c64d1ef839c4baefc57df008f5911f63965181f892db18207aac /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+USE /demos/sdl2/Dollyfile-sdl2 e633fbde7579a86b08ada392b915659094cf1c8aedda820c2b813d25672d7aec
+COPY /demos/rts/Dollyfile-rts-build d2d4d3b81ac46a3245cc5b007059a33debfe154f167e359dc51b3782c75dafa3 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build d2d4d3b81ac46a3245cc5b007059a33debfe154f167e359dc51b3782c75dafa3 /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build d2d4d3b81ac46a3245cc5b007059a33debfe154f167e359dc51b3782c75dafa3 /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build d2d4d3b81ac46a3245cc5b007059a33debfe154f167e359dc51b3782c75dafa3 /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build d2d4d3b81ac46a3245cc5b007059a33debfe154f167e359dc51b3782c75dafa3 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner
@@ -56,3 +57,10 @@ FILE /usr/share/man/cat1/rts-arena.1
     rts-viewer                                        the match's spectator
 FOLDER /usr/src/dolly/rts
 SLOP rm -rf /tmp/rts-arena
+FILE /usr/share/applications/seven-kingdoms.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Seven Kingdoms
+    Comment=Real-time strategy: trade, diplomacy and war among seven peoples
+    Exec=seven-kingdoms -win
+    Categories=Game;

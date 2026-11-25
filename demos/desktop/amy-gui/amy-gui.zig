@@ -3,6 +3,9 @@
 // NAME` and `amy remove NAME`, and starts the applications an installed
 // package brought: the desktop entries among the files `/etc/dolly/files/NAME`
 // records. It keeps no state of its own; what it shows is what amy prints.
+// Where the amy-categories package is installed (the desktop's), it opens on
+// its categories, each a row of applications with their icons; the full list
+// and its search are the other view.
 const std = @import("std");
 const c = @import("c");
 
@@ -49,6 +52,18 @@ var then_list = false;
 // Which of amy's answers the running one is.
 var asked: enum { list, applications, change } = .list;
 var status_line: [512:0]u8 = @splat(0);
+
+// The category view's list: a category a line, "Name: PACKAGE PACKAGE:COMMAND
+// ...". A package with a command opens in a Ghostty running it (an empty one,
+// a shell there); one without opens its first desktop entry.
+const categories_path = "/usr/share/amy-categories/categories";
+const icons_path = "/usr/share/amy-categories/icons";
+const Entry = struct { package: [:0]const u8, command: ?[:0]const u8, icon: ?*c.SDL_Texture };
+const Category = struct { name: [:0]const u8, entries: []Entry };
+var categories: []Category = &.{};
+var view: enum { categories, all } = .all;
+// A package installed from the category view, opened once amy lists it installed.
+var open_after: ?[]const u8 = null;
 
 fn setStatus(line: []const u8) void {
     const length = @min(line.len, status_line.len);
@@ -121,6 +136,7 @@ fn poll() void {
         }
     } else if (status == 0 and asked == .list) {
         listed();
+        openInstalled();
         amy("applications", null);
     } else if (status == 0) {
         windowed();
@@ -214,6 +230,66 @@ fn windowed() void {
     setStatus(std.fmt.bufPrint(&line, "{d} packages, {d} installed", .{ packages.len, installed_count }) catch "");
 }
 
+// Reads the categories and their icons, if the package is there; they last
+// as long as the program (readFile's arena does not).
+fn loadCategories(renderer: *c.SDL_Renderer) void {
+    const keep = std.heap.c_allocator;
+    const contents = readFile(categories_path) orelse return;
+    var list: std.ArrayList(Category) = .empty;
+    var lines = std.mem.tokenizeScalar(u8, contents, '\n');
+    while (lines.next()) |line| {
+        if (line.len == 0 or line[0] == '#') continue;
+        const colon = std.mem.indexOfScalar(u8, line, ':') orelse continue;
+        var entries: std.ArrayList(Entry) = .empty;
+        var words = std.mem.tokenizeScalar(u8, line[colon + 1 ..], ' ');
+        while (words.next()) |word| {
+            const split = std.mem.indexOfScalar(u8, word, ':');
+            const name = keep.dupeSentinel(u8, word[0 .. split orelse word.len], 0) catch return;
+            const icon = std.fmt.allocPrintSentinel(keep, "{s}/{s}.png", .{ icons_path, name }, 0) catch return;
+            entries.append(keep, .{
+                .package = name,
+                .command = if (split) |at| keep.dupeSentinel(u8, word[at + 1 ..], 0) catch return else null,
+                .icon = c.amy_gui_icon(renderer, icon.ptr),
+            }) catch return;
+        }
+        list.append(keep, .{ .name = keep.dupeSentinel(u8, std.mem.trim(u8, line[0..colon], " "), 0) catch return, .entries = entries.items }) catch return;
+    }
+    categories = list.items;
+    if (categories.len > 0) view = .categories;
+}
+
+fn find(name: []const u8) ?Package {
+    for (packages) |package| {
+        if (std.mem.eql(u8, package.name, name)) return package;
+    }
+    return null;
+}
+
+// Opens an entry of the category view: in Ghostty, or by its desktop entry.
+fn open(entry: Entry) void {
+    if (entry.command) |command| {
+        var arguments = [_:null]?[*:0]const u8{ "ghostty", if (command.len > 0) "-e" else null, if (command.len > 0) command.ptr else null };
+        var pid: c.pid_t = 0;
+        if (c.posix_spawnp(&pid, "ghostty", null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start ghostty");
+    } else if (find(entry.package)) |package| {
+        if (package.applications.len > 0) start(package.applications[0].exec) else setStatus("it brings no application");
+    }
+}
+
+// After a list: the package installed from the category view, if it is now.
+fn openInstalled() void {
+    const name = open_after orelse return;
+    const package = find(name) orelse return;
+    if (!package.installed) return;
+    open_after = null;
+    defer std.heap.c_allocator.free(name);
+    for (categories) |category| {
+        for (category.entries) |entry| {
+            if (std.mem.eql(u8, entry.package, name)) return open(entry);
+        }
+    }
+}
+
 // Starts a desktop entry's Exec line, without its field codes (%f, %U and the rest).
 fn start(exec: []const u8) void {
     var arguments: [32:null]?[*:0]const u8 = @splat(null);
@@ -274,6 +350,55 @@ fn shown(package: Package) bool {
     return std.ascii.findIgnoreCase(package.name, wanted) != null or std.ascii.findIgnoreCase(package.description, wanted) != null;
 }
 
+// A view's switch: the chosen one in the accent.
+fn tab(label: [*:0]const u8, chosen: bool) bool {
+    c.igPushStyleColor_Vec4(c.ImGuiCol_Button, if (chosen) accent else panel);
+    c.igPushStyleColor_Vec4(c.ImGuiCol_Text, if (chosen) background else text);
+    defer c.igPopStyleColor(2);
+    return c.igButton(label, .{ .x = 0, .y = 0 });
+}
+
+// The categories, each a header and a row of tiles: the icon (or the name's
+// first letter), the name, and install (then open), or open and remove.
+fn categoryView() void {
+    const tile = 112;
+    const columns: c_int = @max(1, @as(c_int, @intFromFloat(c.igGetContentRegionAvail().x / tile)));
+    c.igBeginDisabled(running != 0);
+    for (categories, 0..) |category, index| {
+        c.igTextColored(accent, "%s", category.name.ptr);
+        c.igPushID_Int(@intCast(index));
+        if (c.igBeginTable("tiles", columns, 0, .{ .x = 0, .y = 0 }, 0)) {
+            for (category.entries, 0..) |entry, position| {
+                // A package this site's index does not have is not shown.
+                const package = find(entry.package) orelse continue;
+                _ = c.igTableNextColumn();
+                c.igPushID_Int(@intCast(position));
+                if (entry.icon) |texture| {
+                    c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(texture) }, .{ .x = 64, .y = 64 }, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
+                } else {
+                    const letter = [2:0]u8{ std.ascii.toUpper(package.name[0]), 0 };
+                    _ = c.igButton(&letter, .{ .x = 64, .y = 64 });
+                }
+                c.igTextColored(if (package.installed) accent else text, "%s", package.name.ptr);
+                if (!package.installed) {
+                    if (c.igButton("install", .{ .x = 96, .y = 0 })) {
+                        open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
+                        amy("install", package.name.ptr);
+                    }
+                } else {
+                    if (c.igButton("open", .{ .x = 96, .y = 0 })) open(entry);
+                    if (c.igButton("remove", .{ .x = 96, .y = 0 })) amy("remove", package.name.ptr);
+                }
+                c.igPopID();
+            }
+            c.igEndTable();
+        }
+        c.igPopID();
+        c.igSpacing();
+    }
+    c.igEndDisabled();
+}
+
 fn frame() void {
     c.igSetNextWindowPos(.{ .x = 0, .y = 0 }, c.ImGuiCond_Always, .{ .x = 0, .y = 0 });
     c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
@@ -282,16 +407,27 @@ fn frame() void {
     c.igAlignTextToFramePadding();
     c.igTextColored(accent, "amy");
     c.igSameLine(0, -1);
-    c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 290);
-    _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
-    c.igSameLine(0, -1);
-    _ = c.igCheckbox("installed", &installed_only);
-    c.igSameLine(0, -1);
-    _ = c.igCheckbox("x11 applications", &windowed_only);
+    if (categories.len > 0) {
+        if (tab("categories", view == .categories)) view = .categories;
+        c.igSameLine(0, -1);
+        if (tab("all packages", view == .all)) view = .all;
+        c.igSameLine(0, -1);
+    }
+    if (view == .all) {
+        c.igSetNextItemWidth(c.igGetContentRegionAvail().x - 290);
+        _ = c.igInputTextWithHint("##search", "search the packages", &search, search.len + 1, 0, null, null);
+        c.igSameLine(0, -1);
+        _ = c.igCheckbox("installed", &installed_only);
+        c.igSameLine(0, -1);
+        _ = c.igCheckbox("x11 applications", &windowed_only);
+    } else c.igNewLine();
     c.igSeparator();
 
     const footer = c.igGetFrameHeightWithSpacing();
-    if (c.igBeginChild_Str("packages", .{ .x = 0, .y = -footer }, 0, 0)) {
+    if (view == .categories) {
+        if (c.igBeginChild_Str("categories", .{ .x = 0, .y = -footer }, 0, 0)) categoryView();
+        c.igEndChild();
+    } else if (c.igBeginChild_Str("packages", .{ .x = 0, .y = -footer }, 0, 0)) {
         c.igBeginDisabled(running != 0);
         if (c.igBeginTable("list", 3, c.ImGuiTableFlags_BordersInnerH, .{ .x = 0, .y = 0 }, 0)) {
             c.igTableSetupColumn("name", c.ImGuiTableColumnFlags_WidthFixed, 190, 0);
@@ -323,7 +459,7 @@ fn frame() void {
         }
         c.igEndDisabled();
     }
-    c.igEndChild();
+    if (view == .all) c.igEndChild();
     c.igSeparator();
     c.igAlignTextToFramePadding();
     c.igTextColored(if (running != 0) accent else muted, "%s", @as([*:0]const u8, &status_line));
@@ -355,6 +491,7 @@ pub fn main() u8 {
     }
     _ = c.igCreateContext(null);
     c.amy_gui_io(font_path, 16);
+    loadCategories(renderer.?);
     style();
     _ = c.ImGui_ImplSDL2_InitForSDLRenderer(window, renderer);
     _ = c.ImGui_ImplSDLRenderer2_Init(renderer);

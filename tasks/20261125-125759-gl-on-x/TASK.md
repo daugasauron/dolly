@@ -37,6 +37,13 @@ Mesa (softpipe, EGL surfaceless) is GTK's and Ghostty's, not these programs'.
 - Measure each in a window and fullscreen, in Chromium and Firefox. While fullscreen, a window could
   present straight to the page with no read-back (`20261125-124327-fullscreen`): measure the gain.
 
+## Measured before
+
+`tasks/20261112-223154-x11-apps` recorded a run of `demos/godot/test/godot-x11-browser.mjs` on real
+adapters (its build of 10:28): Lantern Drift, a 1280x720 viewport in a maximized window on
+x11-desktop's 1600x900 screen. The X server showed 30.8 frames a second of it in Chrome and 53.6
+in Firefox. Readback and put were not measured apart.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

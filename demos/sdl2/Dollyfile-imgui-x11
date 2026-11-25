@@ -4,6 +4,7 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
+REQUIRES HOST audio@0
 REQUIRES HOST sockets@0
 
 # Dear ImGui's SDL2 example as an X client, over the sdl2-x11 package: SDL2
@@ -11,7 +12,7 @@ REQUIRES HOST sockets@0
 # server DISPLAY names. ImGui and the example are the imgui package's
 # sources, unchanged.
 FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-USE /demos/sdl2/Dollyfile-sdl2-x11 f8413274a18b24a1db5c9a0451341d288f10a752d6907b5f14d35127122c7d29
+USE /demos/sdl2/Dollyfile-sdl2-x11 b8fc8972a826a3371c6dcbae620bc27d776c0c0e1dee9f168640785a2156c142
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++

@@ -23,3 +23,38 @@ window. Goal: `20261125-124327-release-goal`.
   window and fullscreen (`20261125-124327-fullscreen`); one that doesn't work nicely is left out,
   with what fails recorded here.
 - A browser test of the category view in both browsers, Pi's install and start among its steps.
+
+## Work (desktop agent, 2026-11-25 night, feature/ladybird-desktop)
+
+- **The view.** amy-gui (`demos/desktop/amy-gui`) opens on the categories when the
+  `amy-categories` package is installed; otherwise it shows the full list as before (the
+  amy-gui image alone).
+  - Each category is a row of tiles: the project's icon, or the name's first letter where it has
+    none; the name, in the accent when installed; install, or open and remove.
+  - An install from the view opens the program once amy lists it installed.
+  - The "all packages" tab is the full list with its search and filters, as it was.
+- **`amy-categories`** (`demos/desktop/Dollyfile-amy-categories`) is a package only the desktop
+  installs, so amy's index and other images are unchanged.
+  - It holds `/usr/share/amy-categories/categories` ("Name: PACKAGE PACKAGE:COMMAND ..."). A
+    package with a command opens in Ghostty running it; an empty command opens a shell; one
+    without a command opens its desktop entry.
+  - Icons are each project's own PNG, from its pinned source (`prepare-sources.sh`): Ladybird,
+    Emacs, Mousepad, Neovim, galculator, Go's gopher. Licences are in `upstreams.json` and the
+    package's NOTICE. amy-gui reads them with stb_image, the header the core stages for Ghostty.
+  - Categories: Agents (pi, codex), Games (classicube-game, seven-kingdoms), Internet (ladybird,
+    netsurf), Tools (emacs-gtk, nvim, mousepad, geany, tmux), Programming (python, go, mojo, rust,
+    zig-llvm, lean, ocaml), Media (mtpaint, gpicview), Office (evince, galculator), System
+    (pcmanfm). A package the site's index lacks is not shown.
+- **Pi:** the first tile. Its install opens `ghostty -e pi`.
+  - `demos/desktop/test/desktop-packages-browser.mjs` covers the categories, the full list one
+    click away and back, then Pi's install from its tile, to Pi's first screen (its logo and its
+    no-model warning). No model is called.
+  - Passes in Chromium (Pi at its first screen 11.6 s after the press) and Firefox (21.1 s).
+  - `desktop-browser.mjs` now clicks "all packages" before its list steps, and passes in both.
+- **Left out:** PhotoCraft, Godot, Blender, Xonotic and 0 A.D. until their gpu@0 frames reach an X
+  window (`20261125-125759-gl-on-x`).
+- **Not yet checked one by one in a window and fullscreen:**
+  - The GTK applications: `desktop-category-apps-browser.mjs` is written. NetSurf's and
+    emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
+  - The terminal programs, which open in Ghostty. Ghostty's window and fullscreen are covered
+    by the desktop's tests.

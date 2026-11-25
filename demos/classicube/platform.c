@@ -1,4 +1,5 @@
-/* The Classic protocol is transported only through private in-Wasm files.
+/* The Classic protocol is transported only through private in-Wasm files, and
+ * the game finds its files where its package puts them.
  * SPDX-License-Identifier: MIT */
 #define Socket_ParseAddress Upstream_Socket_ParseAddress
 #define Socket_Create Upstream_Socket_Create
@@ -8,6 +9,7 @@
 #define Socket_Read Upstream_Socket_Read
 #define Socket_Write Upstream_Socket_Write
 #define Socket_Poll Upstream_Socket_Poll
+#define Platform_SetDefaultCurrentDirectory Upstream_Platform_SetDefaultCurrentDirectory
 #include "Platform_Posix.c"
 #undef Socket_ParseAddress
 #undef Socket_Create
@@ -17,10 +19,21 @@
 #undef Socket_Read
 #undef Socket_Write
 #undef Socket_Poll
+#undef Platform_SetDefaultCurrentDirectory
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+
+/* Started where its files are not (from the desktop's menu, say), the game
+ * plays in the directory the classicube-game package installs them in. */
+cc_result Platform_SetDefaultCurrentDirectory(void) {
+    if (access("texpacks/default.zip", F_OK) != 0 && access("/usr/share/classicube/texpacks/default.zip", F_OK) == 0 &&
+        chdir("/usr/share/classicube") != 0)
+        return errno;
+    return Upstream_Platform_SetDefaultCurrentDirectory();
+}
 static unsigned net_in, net_out;
 static FILE *net_input;
 static int net_open;
