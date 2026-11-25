@@ -676,7 +676,12 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     completed.catch(() => {});
     if (!texture) return;
     batch.texture = null;
-    if (scope.offscreen) return;
+    // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.
+    if (scope.offscreen) {
+      stats.frames++;
+      postMessage({ type: "status", stats: { ...stats, allocatedBytes: usedBytes } });
+      return;
+    }
     present(scope, completed);
     scope.size = { width: texture.width, height: texture.height, canvasWidth: canvasWidth(texture.width) };
     if (surfaces.at(-1) === scope) {

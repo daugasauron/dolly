@@ -1,0 +1,180 @@
+DOLLY 8
+PACKAGE xonotic-game
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST audio@0
+REQUIRES HOST gpu@0
+REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
+
+# The game as xonotic-build compiled it, for the xonotic image and for a session to install: the
+# client, its shaders, the release's content, the player's starting settings and a desktop entry.
+# A window of the X server DISPLAY names, or the page without one.
+COPY /demos/xonotic/Dollyfile-xonotic-build 99a58ab570ded74ae79ecbead79bd8dbbffa0efc4ffd1192621716ea70ab9785 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders b0ddb85957a0763f1090e69d3be1415330a3b9ea8f8a4b0ff51396da582b406d
+COPY /demos/xonotic/Dollyfile-xonotic-build 99a58ab570ded74ae79ecbead79bd8dbbffa0efc4ffd1192621716ea70ab9785 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+# Licences of the libraries linked into the client.
+COPY /demos/sdl2/Dollyfile-sdl2-x11 ebcb8107f5abc173d32d7862708d5181745030891e54ca33de04574c21e9bf04 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXi /usr/share/licenses/libXi
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXrender /usr/share/licenses/libXrender
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXext /usr/share/licenses/libXext
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libX11 /usr/share/licenses/libX11
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libxcb /usr/share/licenses/libxcb
+COPY /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6 /usr/share/licenses/libXau /usr/share/licenses/libXau
+COPY /demos/tools/Dollyfile-libjpeg-turbo 94fbf22a3d058119f403c77b933f5ead2527ea4702617268e47f4372eed25dd0 /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
+COPY /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046 /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/tools/Dollyfile-brotli 6820a9dae7934504e25c53bd804cdfb77c16020fa8b2440b627c78ff0f466630 /usr/share/licenses/brotli /usr/share/licenses/brotli
+COPY /demos/tools/Dollyfile-libpng 8bb23fc3f7a12c4a071d274a87e75fa9215e659bf01255aecbec26cafee33151 /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/xonotic/Dollyfile-libogg 34fff0619fabf26e364763a07fa79bbab0d0c6bbe02dac8a50a77b80c6cf5b76 /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /demos/xonotic/Dollyfile-libvorbis fe4ea1e18dc1c2a766a371f18ae132c9aa2b6e7737d5b278192e0e707243a857 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+# Dolly's notices for this image: the IJG sentence, the fonts' terms and the
+# Bitstream Vera glyph sheet (the release carries no notice for it).
+FILE /usr/share/licenses/xonotic/NOTICE
+    Notices for the xonotic image, beside Xonotic's COPYING, GPL-2 and GPL-3.
+    
+    This software is based in part on the work of the Independent JPEG Group:
+    libjpeg-turbo is linked into /usr/bin/xonotic-sdl (its README.ijg is at
+    /usr/share/licenses/libjpeg-turbo/README.ijg).
+    
+    FreeType is used under its GPL option (/usr/share/licenses/freetype).
+    
+    fonts/xolonium-regular.otf and fonts/xolonium-bold.otf in
+    font-xolonium-20230620.pk3: Xolonium by Severin Meyer, GPL version 2 or
+    later with a font embedding exception; COPYING.xolonium is the archive's
+    fonts/README.txt.
+    
+    fonts/unifont.ttf in font-unifont-20230620.pk3: GNU Unifont 7.0.06
+    (unifoundry.com), GPL version 2 or later "with the exception that embedding
+    the font in a document does not in itself constitute a violation of the GNU
+    GPL".
+    
+    gfx/vera-sans-big.jpg in xonotic-20230620-data.pk3 is a glyph sheet rendered
+    from Bitstream Vera Sans; COPYING.vera is Bitstream's copyright and
+    permission notice. The engine uses it only as a fallback behind the fonts
+    above.
+FILE /usr/share/licenses/xonotic/COPYING.xolonium
+    Copyright 2011-2020 Severin Meyer <sev.ch@web.de>
+    
+    
+    This is a special GPL version of the Xolonium font,
+    intended for Xonotic. Find the public release at
+    <https://gitlab.com/sev/xolonium>
+    
+    
+    This font is free software. You can redistribute and/or
+    modify it under the terms of the GNU General Public
+    License as published by the Free Software Foundation,
+    either version 2 of the license, or any later version.
+    
+    This font is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty
+    of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+    See the GNU General Public License for more details.
+    
+    You should have received a copy of the GNU General Public License
+    along with this font. If not, see <http://www.gnu.org/licenses/>.
+    
+    
+    As a special exception, if you create a document which uses this
+    font, and embed this font or unaltered portions of this font into
+    the document, this font does not by itself cause the resulting
+    document to be covered by the GNU General Public License.
+    
+    This exception does not however invalidate any other reasons why
+    the document might be covered by the GNU General Public License.
+    If you modify this font, you may extend this exception to your
+    version of the font, but you are not obligated to do so. If you do
+    not wish to do so, delete this exception statement from your version.
+FILE /usr/share/licenses/xonotic/COPYING.vera
+    Bitstream Vera Fonts Copyright, for gfx/vera-sans-big.jpg in xonotic-20230620-data.pk3:
+    
+    Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
+    Bitstream Vera is a trademark of Bitstream, Inc.
+    
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of the fonts accompanying this license ("Fonts") and associated
+    documentation files (the "Font Software"), to reproduce and distribute the
+    Font Software, including without limitation the rights to use, copy, merge,
+    publish, distribute, and/or sell copies of the Font Software, and to permit
+    persons to whom the Font Software is furnished to do so, subject to the
+    following conditions:
+    
+    The above copyright and trademark notices and this permission notice shall
+    be included in all copies of one or more of the Font Software typefaces.
+    
+    The Font Software may be modified, altered, or added to, and in particular
+    the designs of glyphs or characters in the Fonts may be modified and
+    additional glyphs or characters may be added to the Fonts, only if the fonts
+    are renamed to names not containing either the words "Bitstream" or the word
+    "Vera".
+    
+    This License becomes null and void to the extent applicable to Fonts or Font
+    Software that has been modified and is distributed under the "Bitstream
+    Vera" names.
+    
+    The Font Software may be sold as part of a larger software package but no
+    copy of one or more of the Font Software typefaces may be sold by itself.
+    
+    THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+    OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT,
+    TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL BITSTREAM OR THE GNOME
+    FOUNDATION BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING
+    ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES,
+    WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+    THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE
+    FONT SOFTWARE.
+    
+    Except as contained in this notice, the names of Gnome, the Gnome
+    Foundation, and Bitstream Inc., shall not be used in advertising or
+    otherwise to promote the sale, use or other dealings in this Font Software
+    without prior written authorization from the Gnome Foundation or Bitstream
+    Inc., respectively. For further information, contact: fonts at gnome dot
+    org.
+# The release's game content, one archive each; music and the Nexuiz
+# compatibility packs are not in the image yet.
+SOURCE /dist/static/xonotic/data/font-unifont-20230620.pk3 7cc9ca2e4cccaa7533d7e9fe7a6e5b5dd6e4af0c8551c1e9edc40d32b90dba2b /usr/share/xonotic/data/font-unifont-20230620.pk3
+SOURCE /dist/static/xonotic/data/font-xolonium-20230620.pk3 d6404f31eea4b90d7fe4951b41b692261ef26e6b512b5c7de7a9e99d5d57b586 /usr/share/xonotic/data/font-xolonium-20230620.pk3
+SOURCE /dist/static/xonotic/data/xonotic-20230620-data.pk3 7602be0d44a4f1ce4f0918c54ceb215c9bc963a103623d6c7874f081330c8505 /usr/share/xonotic/data/xonotic-20230620-data.pk3
+SOURCE /dist/static/xonotic/data/xonotic-20230620-maps.pk3 d10e5a8eac468a4a5b6d80f9603d95949971c6b10f86bec65a79e19f0d424f54 /usr/share/xonotic/data/xonotic-20230620-maps.pk3
+# The GPL fonts' corresponding source, published beside the image and not installed:
+# GNU Unifont 7.0.06 (its precompiled TTF is the shipped unifont.ttf) and
+# Xolonium v4.2 (whose xonotic/ directory is the shipped GPL variant).
+SOURCE /dist/static/xonotic/unifont-7.0.06.tar.gz d04e8c86aaaf7214b5212340ee853a35502b9fa311561007be3a8cf465dabf3b /tmp/xonotic/unifont-7.0.06.tar.gz
+SOURCE /dist/static/xonotic/xolonium-v4.2.tar.gz 624d623e2f89e94714e69ae51992ec44b07a4041cce616365404e321f71f9b09 /tmp/xonotic/xolonium-v4.2.tar.gz
+
+# The player's starting settings: the low effects preset, measured at 31 fps
+# against 13 for the normal preset in the software rasterizer. The engine
+# rewrites this file with the player's own settings on exit.
+FILE /home/dolly/.xonotic/data/config.cfg
+    exec effects-low.cfg
+    seta vid_soft 1
+    seta vid_soft_threads 1
+    seta vid_fullscreen 0
+    seta vid_width 1024
+    seta vid_height 768
+    seta cl_allow_uid2name 0
+    seta cl_allow_uidtracking 0
+FILE /usr/bin/xonotic
+    #!/bin/slop
+    /usr/bin/xonotic-sdl -xonotic -basedir /usr/share/xonotic +vid_soft 1 "$@"
+EXPORTS TOOL xonotic
+FILE /usr/share/man/cat1/xonotic.1
+    xonotic [+COMMAND ARGUMENT...] [-benchmark DEMO]
+    Plays Xonotic, an arena shooter, against bots: its menu, or what the engine's
+    commands start (xonotic +map stormkeep +bot_number 4). A window of the X server
+    DISPLAY names, or the page without one. It draws through WebGPU (gpu@0), or the
+    engine's software rasterizer without an adapter. Settings and logs are in
+    ~/.xonotic/data.
+EXPORTS FOLDER xonotic-data /usr/share/xonotic
+FILE /usr/share/applications/xonotic.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Xonotic
+    Comment=A fast arena shooter, against bots
+    Exec=xonotic
+    Categories=Game;

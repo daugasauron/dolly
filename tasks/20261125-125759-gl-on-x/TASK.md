@@ -129,6 +129,52 @@ The contract change was approved by the integrator, 2026-11-26.
     for OpenGL. Their builds are the seed round's.
   - Chrome's read-back is slower than Firefox's; its 57 READ round trips are a place to look.
 
+## Xonotic on X (desktop agent, 2026-11-26)
+
+- **Build:** `xonotic-build` links `sdl2-x11` (its X libraries and `-ldolly-sockets`, as
+  ClassiCube's Makefile does). Its window was already off OpenGL: the launcher passes
+  `+vid_soft 1`, and `VID_InitModeSoft` creates the window without `SDL_WINDOW_OPENGL`.
+- **The game as a package:** `xonotic-game` holds the client, its shaders, the release's content,
+  the starting settings and a desktop entry. The `xonotic` image installs it, and the category
+  view's Games lists it with Xonotic's icon (`misc/logos/icons_png/xonotic_128.png`, GPL-3.0-or-later).
+- **darkplaces-dolly.patch:** `VID_Finish` skips its software blit once dpgpurast has presented on
+  gpu@0 (`DPGPURAST_Presents`). Otherwise the empty software surface would cover each frame the
+  library put in the window. On the page the blit was wasted work under the gpu@0 canvas.
+- **dpgpurast.c, a bug of the port's own:** `vid_restart` (a fullscreen switch, a resolution
+  change) initializes the rasterizer again without shutting it down, since the engine never calls
+  `DPSOFTRAST_Shutdown`. dpgpurast opened a second scope and kept the first's handles, so every
+  batch failed with `EBADF` and the window stayed empty. `DPSOFTRAST_Init` now closes the old
+  device first. The page had the same bug; nothing there switched modes.
+- **Measuring on X:** the GPU worker counts an offscreen surface's frames in the page's
+  `__dolly.gpu.stats.frames`, as it counts a shown surface's. It shows nothing. So a test reads
+  any gpu@0 program's frame rate in an X window.
+- **Playing:** a local match pauses while the server's welcome dialog is up (`+cl_welcome 0` skips
+  it), and Space joins.
+- **`defer`** counts the seconds a map load takes all at once, so a deferred command fires as soon
+  as a `vid_restart`'s reload ends. One deferred just after it (`defer 76 "defer 40 stop"`)
+  counts from the reload's end.
+- **Test:** `demos/desktop/test/desktop-xonotic-browser.mjs`, on `gpu-desktop.mjs` (the desktop on a
+  real adapter, which `desktop-gpu-window-browser.mjs` now uses too). Its steps:
+  - The tile opens the menu.
+  - From Ghostty, a bot match on stormkeep with 4 bots, joined, in a 1024x768 window, then
+    fullscreen at 1600x900 after 75 s, for 40 s once it has loaded again.
+  - The match's recording replayed with `-benchmark` in a window and fullscreen.
+  - Every stage's last five sampled frames carry the world's colours (more than 1000).
+- **Measured:** both browsers' runs side by side, at load 34 on 16 cores (round 019f and the
+  0 A.D. engine's build beside them):
+
+  | | tile to menu | match, window | match, fullscreen | replay, window | replay, fullscreen |
+  |---|---|---|---|---|---|
+  | Firefox | 58 s | 10.3 fps | 6.9 fps | 15.8 fps | 10.7 fps |
+  | Chrome | 39 s | 4.8 fps | 4.4 fps | 8.2 fps | 7.1 fps |
+
+  The match columns are the frames gpu@0 drew each second over the stage's last 10 s. The
+  replay columns are the engine's `-benchmark` average.
+  - An earlier Firefox run alone gave 11.4 and 7.9 fps in the match and 21.1 and 26.3 fps
+    replayed.
+  - In Chrome every frame of a fullscreen map load pays the read-back, so the load takes about
+    two minutes.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

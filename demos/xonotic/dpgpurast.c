@@ -1098,6 +1098,9 @@ static int OpenDevice(int width, int height)
 
 int DPSOFTRAST_Init(int width, int height, int numthreads, int interlace, unsigned int *colorpixels, unsigned int *depthpixels)
 {
+	// vid_restart initializes again, the engine never shuts down: the device of the old mode goes first.
+	if (gpu_open)
+		DPSOFTRAST_Shutdown();
 	if (OpenDevice(width, height))
 		return 0;
 	return dpsoft_Init(width, height, numthreads, interlace, colorpixels, depthpixels);
@@ -1145,6 +1148,12 @@ void DPSOFTRAST_Finish(void)
 	Send(true, NULL);
 	if (++frame_number % 8 == 0 || geometry_full)
 		SweepRanges();
+}
+
+// Whether the frame went out on gpu@0, so vid_sdl.c leaves the software surface undrawn.
+int DPGPURAST_Presents(void)
+{
+	return gpu_open;
 }
 
 int DPSOFTRAST_Texture_New(int flags, int width, int height, int depth)

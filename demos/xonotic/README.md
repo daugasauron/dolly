@@ -5,14 +5,15 @@ server, the SDL client and gmqcc build inside Dolly, a bot match runs to its
 end headless, gmqcc rebuilds the game logic there, and the client draws on
 `gpu@0` at every effects preset, or, where the browser gives no WebGPU
 adapter, through the engine's own software rasterizer (its SSE2 code compiled
-as Wasm SIMD) into the `sdl2` package's window. Sound plays through SDL's
-audio on `audio@0`. The task is `tasks/20261006-122433-xonotic/TASK.md`.
+as Wasm SIMD) into SDL's window. Sound plays through SDL's audio on
+`audio@0`. On the desktop the game is an X window, `libdolly-gpu` reading
+each `gpu@0` frame back into it. The task is `tasks/20261006-122433-xonotic/TASK.md`.
 
 ## Images
 
 - `xonotic-build`: the dedicated server (`xonotic-dedicated`) and the SDL
   client (`xonotic-sdl`), compiled from the pinned release source with `cc`,
-  `c++` and Make on `system-tools` with the `sdl2` and `gmqcc` packages; the
+  `c++` and Make on `system-tools` with the `sdl2-x11` and `gmqcc` packages; the
   engine and `qcsrc` stay under `/usr/src/xonotic`, and
   `make -f /usr/src/dolly/xonotic/Makefile qc` compiles `progs.dat`,
   `csprogs.dat` and `menu.dat` into `/tmp/xonotic/build/qc`.
@@ -26,8 +27,9 @@ audio on `audio@0`. The task is `tasks/20261006-122433-xonotic/TASK.md`.
 - `libvorbis`: Vorbis 1.3.7 with vorbisfile and vorbisenc from upstream's
   CMake project, a library for programs the `cc` package builds; it brings
   `libogg`.
-- `xonotic`: the client with the release's data, maps and font archives
-  (946 MB) under `/usr/share/xonotic/data`; `/xonotic/` starts `xonotic`,
+- `xonotic-game`: the client and the release's content, for a desktop too.
+- `xonotic`: `xonotic-game`, the client with the release's data, maps and
+  font archives (946 MB) under `/usr/share/xonotic/data`; `/xonotic/` starts `xonotic`,
   the client in software at 1024×768, and leaves the shell when it quits.
 
 Build with `npm run image -- xonotic-build` or `npm run image -- xonotic`.
@@ -45,10 +47,10 @@ Build with `npm run image -- xonotic-build` or `npm run image -- xonotic`.
   dynamic lights, most particles and one texture mip level; the settings menu
   raises them again. Loading stormkeep from the menu takes about 15 s in
   Firefox's software client.
-- Keyboard and mouse reach the engine through the sdl2 package's video
-  backend: in the menu, in the game's own dialogs and in the game menu a map
-  opens into, the page's cursor is hidden and the game draws its own; once
-  Escape closes them the engine asks for relative motion and the first click
+- Keyboard and mouse reach the engine through SDL's Dolly video backend: in
+  the menu, in the game's own dialogs and in the game menu a map opens into,
+  the page's cursor is hidden and the game draws its own; once Escape closes
+  them the engine asks for relative motion and the first click
   in the match captures the pointer (the page shows a crosshair until then;
   Escape releases the capture).
 - Not working or not there: network play (single player with bots only), the music and Nexuiz
