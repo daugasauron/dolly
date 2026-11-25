@@ -536,6 +536,10 @@ Measured with it, in Chromium and Firefox:
   and Ctrl+Q quits.
 - **Worker probe:** six loads in Firefox. In Chromium the fourth gave no answer within 60 s, and the
   fifth and sixth did; Ladybird lived.
+- **The crawl's first 16 sites** (`bin/crawl-count.mjs`, 40 s each):
+  - Chromium loads all 16, and Ctrl+Q quits; Ladybird's log names no descriptor error.
+  - Firefox stops at the 14th, typescriptlang.org: "too much recursion", as at `4fc1f674f`, so
+    `ladybird-fixes.patch`'s gap 10 (b) is not that one.
 - **Threads** (Chromium, `page.workers()`): 13 at rest with one tab, against 25 the build before;
   18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing.
 - **The browser app's settings** (`Dollyfile-ladybird-browser`'s files):
@@ -547,6 +551,17 @@ Measured with it, in Chromium and Firefox:
   - The cause: RequestServer's Dolly change for a redirect the broker followed dropped the
     response's cache writer without closing its entry, so every later request of that URL waited
     for that writer. The fix (`remove_incomplete_entry`) is in the next build.
+
+The next build (the cache fix and `ladybird-fixes.patch` at `4d536df33`) builds fixes 5 to 7 too.
+The browser app's test (`ladybird-app-browser.mjs`, the `ladybird-browser` image) passes in Chromium
+and Firefox:
+- home, dark tab bar and toolbar;
+- the bookmarks bar's nine labels, and a click on Dan Luu's;
+- Ctrl+T showing the home page in the new tab, Ctrl+1 and Ctrl+2, Ctrl+W;
+- a typed page, its link, Alt+Left and Alt+Right, zoom, three CORS sites;
+- the demos page's play symbol fetching the video only when pressed (`preload="none"`), its frame
+  showing at 00:01;
+- Ctrl+Q leaving a shell.
 
 ## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
 
