@@ -1,3 +1,117 @@
+--- a/AK/FlyString.cpp
++++ b/AK/FlyString.cpp
+@@ -12,6 +12,10 @@
+ #include <AK/StringView.h>
+ #include <AK/Utf8View.h>
+ 
++#if defined(__dolly__)
++#    include <pthread.h>
++#endif
++
+ namespace AK {
+ 
+ struct FlyStringTableHashTraits : public Traits<Detail::StringData const*> {
+@@ -26,14 +30,35 @@
+     return *table;
+ }
+ 
++#if defined(__dolly__)
++// The browser's helpers are threads of one process on Dolly, which share this table: it is used under
++// a lock, an entry is taken only while its string lives (a string whose last reference has gone is
++// being destroyed), and an entry is removed only by its own string.
++static pthread_mutex_t s_fly_strings_lock = PTHREAD_MUTEX_INITIALIZER;
++struct FlyStringsLocker {
++    FlyStringsLocker() { pthread_mutex_lock(&s_fly_strings_lock); }
++    ~FlyStringsLocker() { pthread_mutex_unlock(&s_fly_strings_lock); }
++};
++#    define LOCK_FLY_STRINGS() FlyStringsLocker fly_strings_locker
++#    define TAKE_FLY_STRING(entry) ((entry)->try_ref())
++#    define TAKEN_FLY_STRING(entry) adopt_ref(*(entry))
++#else
++#    define LOCK_FLY_STRINGS() (void)0
++#    define TAKE_FLY_STRING(entry) true
++#    define TAKEN_FLY_STRING(entry) *(entry)
++#endif
++
+ ErrorOr<FlyString> FlyString::from_utf8(StringView string)
+ {
+     if (string.is_empty())
+         return FlyString {};
+     if (string.length() <= Detail::MAX_SHORT_STRING_BYTE_COUNT)
+         return FlyString { TRY(String::from_utf8(string)) };
+-    if (auto it = all_fly_strings().find(string.hash(), [&](auto& entry) { return entry->bytes_as_string_view() == string; }); it != all_fly_strings().end())
+-        return FlyString { Detail::StringBase(**it) };
++    {
++        LOCK_FLY_STRINGS();
++        if (auto it = all_fly_strings().find(string.hash(), [&](auto& entry) { return entry->bytes_as_string_view() == string; }); it != all_fly_strings().end() && TAKE_FLY_STRING(*it))
++            return FlyString { Detail::StringBase(TAKEN_FLY_STRING(*it)) };
++    }
+     return FlyString { TRY(String::from_utf8(string)) };
+ }
+ 
+@@ -43,8 +68,11 @@
+         return FlyString {};
+     if (string.size() <= Detail::MAX_SHORT_STRING_BYTE_COUNT)
+         return FlyString { String::from_utf8_without_validation(string) };
+-    if (auto it = all_fly_strings().find(StringView(string).hash(), [&](auto& entry) { return entry->bytes_as_string_view() == string; }); it != all_fly_strings().end())
+-        return FlyString { Detail::StringBase(**it) };
++    {
++        LOCK_FLY_STRINGS();
++        if (auto it = all_fly_strings().find(StringView(string).hash(), [&](auto& entry) { return entry->bytes_as_string_view() == string; }); it != all_fly_strings().end() && TAKE_FLY_STRING(*it))
++            return FlyString { Detail::StringBase(TAKEN_FLY_STRING(*it)) };
++    }
+     return FlyString { String::from_utf8_without_validation(string) };
+ }
+ 
+@@ -62,7 +90,18 @@
+         return;
+     }
+ 
++    LOCK_FLY_STRINGS();
+     auto it = all_fly_strings().find(string.m_impl.data);
++#if defined(__dolly__)
++    if (it != all_fly_strings().end() && (*it)->try_ref()) {
++        m_data.m_impl.data = *it;
++        return;
++    }
++    // None, or one being destroyed, whose entry this string takes over.
++    m_data = string;
++    all_fly_strings().set(string.m_impl.data, HashSetExistingEntryBehavior::Replace);
++    string.m_impl.data->set_fly_string(true);
++#else
+     if (it == all_fly_strings().end()) {
+         m_data = string;
+         all_fly_strings().set(string.m_impl.data);
+@@ -71,6 +110,7 @@
+         m_data.m_impl.data = *it;
+         m_data.m_impl.data->ref();
+     }
++#endif
+ }
+ 
+ FlyString& FlyString::operator=(String const& string)
+@@ -117,6 +157,7 @@
+ 
+ size_t FlyString::number_of_fly_strings()
+ {
++    LOCK_FLY_STRINGS();
+     return all_fly_strings().size();
+ }
+ 
+@@ -209,7 +250,13 @@
+ 
+ void did_destroy_fly_string_data(Badge<Detail::StringData>, Detail::StringData const& string_data)
+ {
++#if defined(__dolly__)
++    LOCK_FLY_STRINGS();
++    if (auto it = all_fly_strings().find(&string_data); it != all_fly_strings().end() && *it == &string_data)
++        all_fly_strings().remove(it);
++#else
+     all_fly_strings().remove(&string_data);
++#endif
+ }
+ 
+ }
 --- a/AK/Random.cpp
 +++ b/AK/Random.cpp
 @@ -20,6 +20,10 @@
@@ -66,6 +180,143 @@
      return;
  #endif
  
+--- a/AK/StringData.h
++++ b/AK/StringData.h
+@@ -8,6 +8,7 @@
+ 
+ #include <AK/Error.h>
+ #include <AK/NonnullRefPtr.h>
++#include <AK/AtomicRefCounted.h>
+ #include <AK/RefCounted.h>
+ #include <AK/StringBuilder.h>
+ #include <AK/kmalloc.h>
+@@ -20,7 +21,13 @@
+ 
+ void did_destroy_fly_string_data(Badge<StringData>, StringData const&);
+ 
++#if defined(__dolly__)
++// The browser's helpers are threads of one process on Dolly, and its interned names (FlyStrings made at
++// start) are shared by all of them, so their references are counted atomically.
++class StringData final : public AtomicRefCounted<StringData> {
++#else
+ class StringData final : public RefCounted<StringData> {
++#endif
+ public:
+     static ErrorOr<NonnullRefPtr<StringData>> create_uninitialized(size_t byte_count, u8*& buffer)
+     {
+--- a/AK/Utf16FlyString.cpp
++++ b/AK/Utf16FlyString.cpp
+@@ -8,6 +8,10 @@
+ #include <AK/Singleton.h>
+ #include <AK/Utf16FlyString.h>
+ 
++#if defined(__dolly__)
++#    include <pthread.h>
++#endif
++
+ namespace AK {
+ 
+ struct Utf16FlyStringTableHashTraits : public Traits<Detail::Utf16StringData const*> {
+@@ -22,11 +26,29 @@
+     return *table;
+ }
+ 
++#if defined(__dolly__)
++// Shared by the browser's helper threads on Dolly, as FlyString's table (FlyString.cpp).
++static pthread_mutex_t s_utf16_fly_strings_lock = PTHREAD_MUTEX_INITIALIZER;
++struct Utf16FlyStringsLocker {
++    Utf16FlyStringsLocker() { pthread_mutex_lock(&s_utf16_fly_strings_lock); }
++    ~Utf16FlyStringsLocker() { pthread_mutex_unlock(&s_utf16_fly_strings_lock); }
++};
++#    define LOCK_UTF16_FLY_STRINGS() Utf16FlyStringsLocker utf16_fly_strings_locker
++#else
++#    define LOCK_UTF16_FLY_STRINGS() (void)0
++#endif
++
+ namespace Detail {
+ 
+ void did_destroy_utf16_fly_string_data(Badge<Detail::Utf16StringData>, Detail::Utf16StringData const& data)
+ {
++#if defined(__dolly__)
++    LOCK_UTF16_FLY_STRINGS();
++    if (auto it = all_utf16_fly_strings().find(&data); it != all_utf16_fly_strings().end() && *it == &data)
++        all_utf16_fly_strings().remove(it);
++#else
+     all_utf16_fly_strings().remove(&data);
++#endif
+ }
+ 
+ }
+@@ -45,8 +67,14 @@
+             return Utf16String::from_utf16(string);
+     }
+ 
++    LOCK_UTF16_FLY_STRINGS();
++#if defined(__dolly__)
++    if (auto it = all_utf16_fly_strings().find(string.hash(), [&](auto const& entry) { return *entry == string; }); it != all_utf16_fly_strings().end() && (*it)->try_ref())
++        return Utf16FlyString { Detail::Utf16StringBase(adopt_ref(**it)) };
++#else
+     if (auto it = all_utf16_fly_strings().find(string.hash(), [&](auto const& entry) { return *entry == string; }); it != all_utf16_fly_strings().end())
+         return Utf16FlyString { Detail::Utf16StringBase(**it) };
++#endif
+ 
+     return {};
+ }
+@@ -86,6 +114,18 @@
+         return;
+     }
+ 
++    LOCK_UTF16_FLY_STRINGS();
++#if defined(__dolly__)
++    if (auto it = all_utf16_fly_strings().find(data); it != all_utf16_fly_strings().end() && (*it)->try_ref()) {
++        m_data.set_data({}, *it);
++        (*it)->unref();
++        return;
++    }
++    // None, or one being destroyed, whose entry this string takes over.
++    m_data = string;
++    all_utf16_fly_strings().set(data, HashSetExistingEntryBehavior::Replace);
++    data->mark_as_fly_string({});
++#else
+     if (auto it = all_utf16_fly_strings().find(data); it == all_utf16_fly_strings().end()) {
+         m_data = string;
+ 
+@@ -94,10 +134,12 @@
+     } else {
+         m_data.set_data({}, *it);
+     }
++#endif
+ }
+ 
+ size_t Utf16FlyString::number_of_utf16_fly_strings()
+ {
++    LOCK_UTF16_FLY_STRINGS();
+     return all_utf16_fly_strings().size();
+ }
+ 
+--- a/AK/Utf16StringData.h
++++ b/AK/Utf16StringData.h
+@@ -8,6 +8,7 @@
+ 
+ #include <AK/NonnullRefPtr.h>
+ #include <AK/NumericLimits.h>
++#include <AK/AtomicRefCounted.h>
+ #include <AK/RefCounted.h>
+ #include <AK/Span.h>
+ #include <AK/StringView.h>
+@@ -19,7 +20,12 @@
+ 
+ void did_destroy_utf16_fly_string_data(Badge<Detail::Utf16StringData>, Detail::Utf16StringData const&);
+ 
++#if defined(__dolly__)
++// Shared by the browser's helper threads on Dolly, as StringData (StringData.h).
++class Utf16StringData final : public AtomicRefCounted<Utf16StringData> {
++#else
+ class Utf16StringData final : public RefCounted<Utf16StringData> {
++#endif
+ public:
+     enum class StorageType : u8 {
+         ASCII,
 --- a/Libraries/LibCore/AnonymousBuffer.cpp
 +++ b/Libraries/LibCore/AnonymousBuffer.cpp
 @@ -10,8 +10,75 @@
@@ -200,6 +451,21 @@
  
      static ErrorOr<Process> spawn(StringView path, ReadonlySpan<ByteString> arguments);
      static ErrorOr<Process> spawn(StringView path, ReadonlySpan<StringView> arguments);
+--- a/Libraries/LibCore/ResourceImplementation.cpp
++++ b/Libraries/LibCore/ResourceImplementation.cpp
+@@ -20,6 +20,12 @@
+ 
+ void ResourceImplementation::install(OwnPtr<ResourceImplementation> the)
+ {
++#if defined(__dolly__)
++    // Each of the browser's helpers installs the same one, and they are threads of one process on
++    // Dolly: the first stays, which another's install would free under the threads using it.
++    if (installed_resource_implementation())
++        return;
++#endif
+     installed_resource_implementation() = move(the);
+ }
+ 
 --- a/Libraries/LibCore/System.cpp
 +++ b/Libraries/LibCore/System.cpp
 @@ -176,6 +176,18 @@
@@ -299,6 +565,35 @@
          // For PPC64: all 64 bits can be used for pointers, however on Linux only
          //            the lower 43 bits are used for user-space addresses, so
          //            masking off the top 16 bits should match the rest of LibGC.
+--- a/Libraries/LibGC/Weak.h
++++ b/Libraries/LibGC/Weak.h
+@@ -18,7 +18,12 @@
+ class WeakImpl {
+ public:
+     // NOTE: Null GC::Weaks point at this WeakImpl. This allows Weak to always chase the impl pointer without null-checking it.
++#if defined(__dolly__)
++    // Per thread on Dolly, where a Web Worker's VM is a thread of the page's process (dolly-thread-local.py).
++    static GC_API thread_local WeakImpl the_null_weak_impl;
++#else
+     static GC_API WeakImpl the_null_weak_impl;
++#endif
+ 
+     WeakImpl() = default;
+     WeakImpl(void* ptr)
+--- a/Libraries/LibGC/WeakBlock.cpp
++++ b/Libraries/LibGC/WeakBlock.cpp
+@@ -15,7 +15,11 @@
+ 
+ namespace GC {
+ 
++#if defined(__dolly__)
++thread_local WeakImpl WeakImpl::the_null_weak_impl;
++#else
+ WeakImpl WeakImpl::the_null_weak_impl;
++#endif
+ 
+ WeakBlock* WeakBlock::create()
+ {
 --- a/Libraries/LibGfx/Font/FontDatabase.cpp
 +++ b/Libraries/LibGfx/Font/FontDatabase.cpp
 @@ -26,7 +26,13 @@
@@ -377,6 +672,64 @@
      add_custom_command(TARGET LibJS POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libjs_rust>
          COMMAND ${CMAKE_AR} -qS $<TARGET_FILE:LibJS> *.o
+--- a/Libraries/LibJS/Runtime/PrivateEnvironment.cpp
++++ b/Libraries/LibJS/Runtime/PrivateEnvironment.cpp
+@@ -20,7 +20,11 @@
+ }
+ 
+ // Note: we start at one such that 0 can be invalid / default initialized.
++#if defined(__dolly__)
++thread_local u64 PrivateEnvironment::s_next_id = 1u;
++#else
+ u64 PrivateEnvironment::s_next_id = 1u;
++#endif
+ 
+ PrivateName PrivateEnvironment::resolve_private_identifier(Utf16FlyString const& identifier) const
+ {
+--- a/Libraries/LibJS/Runtime/PrivateEnvironment.h
++++ b/Libraries/LibJS/Runtime/PrivateEnvironment.h
+@@ -54,7 +54,12 @@
+         });
+     }
+ 
++#if defined(__dolly__)
++    // Per thread on Dolly, where a Web Worker's VM is a thread of the page's process (dolly-thread-local.py).
++    static thread_local u64 s_next_id;
++#else
+     static u64 s_next_id;
++#endif
+ 
+     GC::Ptr<PrivateEnvironment> m_outer_environment; // [[OuterEnv]]
+     Vector<PrivateName> m_private_names;             // [[Names]]
+--- a/Libraries/LibJS/Runtime/VM.cpp
++++ b/Libraries/LibJS/Runtime/VM.cpp
+@@ -38,7 +38,11 @@
+ 
+ namespace JS {
+ 
++#if defined(__dolly__)
++thread_local VM* VM::s_the = nullptr;
++#else
+ VM* VM::s_the = nullptr;
++#endif
+ static size_t s_vm_count = 0;
+ 
+ NonnullRefPtr<VM> VM::create()
+--- a/Libraries/LibJS/Runtime/VM.h
++++ b/Libraries/LibJS/Runtime/VM.h
+@@ -522,7 +522,12 @@
+     [[nodiscard]] NEVER_INLINE bool try_inline_call(Bytecode::Instruction const&, u32 current_pc);
+     [[nodiscard]] NEVER_INLINE bool try_inline_call_construct(Bytecode::Instruction const&, u32 current_pc);
+ 
++#if defined(__dolly__)
++    // Per thread on Dolly, where a Web Worker's VM is a thread of the page's process (dolly-thread-local.py).
++    static thread_local VM* s_the;
++#else
+     static VM* s_the;
++#endif
+ 
+     HashMap<String, GC::Ptr<PrimitiveString>> m_string_cache;
+     HashMap<Utf16String, GC::Ptr<PrimitiveString>> m_utf16_string_cache;
 --- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 +++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 @@ -264,6 +264,9 @@
@@ -401,34 +754,6 @@
      add_custom_command(TARGET LibWeb POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_rust>
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_content_blocker_rust>
---- a/Libraries/LibWeb/HTML/SharedWorker.cpp
-+++ b/Libraries/LibWeb/HTML/SharedWorker.cpp
-@@ -25,6 +25,11 @@
- // https://html.spec.whatwg.org/multipage/workers.html#dom-sharedworker
- WebIDL::ExceptionOr<GC::Ref<SharedWorker>> SharedWorker::construct_impl(JS::Realm& realm, TrustedTypes::TrustedScriptURLOrString const& script_url, Variant<String, Bindings::WorkerOptions>& options_value)
- {
-+#if defined(__dolly__)
-+    // The browser's helpers are threads of one process on Dolly, and a worker's would be a second LibWeb
-+    // in it, whose process-wide state (its JavaScript VM, its plugins) is the page's: none is started.
-+    return WebIDL::NotSupportedError::create(realm, "Workers are not supported on Dolly"_utf16);
-+#endif
-     // 1. Let compliantScriptURL be the result of invoking the get trusted type compliant string algorithm with
-     //    TrustedScriptURL, this's relevant global object, scriptURL, "SharedWorker constructor", and "script".
-     auto const compliant_script_url = TRY(get_trusted_type_compliant_string(
---- a/Libraries/LibWeb/HTML/Worker.cpp
-+++ b/Libraries/LibWeb/HTML/Worker.cpp
-@@ -43,6 +43,11 @@
- // https://html.spec.whatwg.org/multipage/workers.html#dom-worker
- WebIDL::ExceptionOr<GC::Ref<Worker>> Worker::create(JS::Realm& realm, TrustedTypes::TrustedScriptURLOrString const& script_url, Bindings::WorkerOptions const& options)
- {
-+#if defined(__dolly__)
-+    // The browser's helpers are threads of one process on Dolly, and a worker's would be a second LibWeb
-+    // in it, whose process-wide state (its JavaScript VM, its plugins) is the page's: none is started.
-+    return WebIDL::NotSupportedError::create(realm, "Workers are not supported on Dolly"_utf16);
-+#endif
-     // Returns a new Worker object. scriptURL will be fetched and executed in the background,
-     // creating a new global environment for which worker represents the communication channel.
-     // options can be used to define the name of that global environment via the name option,
 --- a/Libraries/LibWeb/Loader/UserAgent.h
 +++ b/Libraries/LibWeb/Loader/UserAgent.h
 @@ -25,6 +25,8 @@
@@ -449,6 +774,21 @@
  #else
  #    error Unknown OS
  #endif
+--- a/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
++++ b/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
+@@ -10,7 +10,12 @@
+ 
+ namespace Web::Platform {
+ 
++#if defined(__dolly__)
++// Per thread on Dolly, where a Web Worker's VM is a thread of the page's process (dolly-thread-local.py).
++thread_local EventLoopPlugin* s_the;
++#else
+ EventLoopPlugin* s_the;
++#endif
+ 
+ EventLoopPlugin& EventLoopPlugin::the()
+ {
 --- a/Libraries/LibWebView/Application.cpp
 +++ b/Libraries/LibWebView/Application.cpp
 @@ -693,6 +693,11 @@
@@ -597,6 +937,21 @@
  
  void disable_site_isolation()
  {
+--- a/Libraries/LibWebView/Utilities.cpp
++++ b/Libraries/LibWebView/Utilities.cpp
+@@ -77,6 +77,12 @@
+ 
+ void platform_init(Optional<ByteString> ladybird_binary_path)
+ {
++#if defined(__dolly__)
++    // Each of the browser's helpers starts with the same, and they are threads of one process on Dolly:
++    // the first's stays, which another's would replace under the threads reading it.
++    if (!s_ladybird_resource_root.is_empty())
++        return;
++#endif
+     s_ladybird_binary_path = move(ladybird_binary_path);
+ 
+     s_ladybird_resource_root = [] {
 --- a/Meta/CMake/rust_crate.cmake
 +++ b/Meta/CMake/rust_crate.cmake
 @@ -175,7 +175,8 @@
@@ -609,6 +964,46 @@
          list(APPEND cargo_env
              "CARGO_TARGET_${target_upper}_LINKER=${CMAKE_C_COMPILER}"
              "AR_${target_underscore}=${CMAKE_AR}"
+--- a/Services/Compositor/ConnectionFromClient.cpp
++++ b/Services/Compositor/ConnectionFromClient.cpp
+@@ -7,6 +7,7 @@
+ #include <AK/IDAllocator.h>
+ #include <Compositor/ConnectionFromClient.h>
+ #include <Compositor/ConnectionFromWebContent.h>
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibCore/System.h>
+ #include <LibIPC/Transport.h>
+@@ -26,7 +27,13 @@
+ {
+     for (auto& [id, connection] : m_web_content_connections)
+         connection->notify_compositor_lost();
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ void ConnectionFromClient::did_allocate_backing_stores(Web::Compositor::CompositorContextId context_id, i32 front_bitmap_id, Gfx::SharedImage&& front_backing_store, i32 back_bitmap_id, Gfx::SharedImage&& back_backing_store)
+--- a/Services/ImageDecoder/ConnectionFromClient.cpp
++++ b/Services/ImageDecoder/ConnectionFromClient.cpp
+@@ -46,7 +46,13 @@
+     s_client_ids.deallocate(client_id);
+ 
+     if (s_connections.is_empty()) {
++#if defined(__dolly__)
++        // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++        // event loop, and so its thread, where a process would end itself and the browser with it.
++        Core::EventLoop::current().quit(0);
++#else
+         Core::Process::terminate_immediately(0);
++#endif
+     }
+ }
+ 
 --- a/Services/RequestServer/ConnectionFromClient.cpp
 +++ b/Services/RequestServer/ConnectionFromClient.cpp
 @@ -100,6 +100,22 @@
@@ -1157,6 +1552,54 @@
  }
  
  bool WebSocketImplCurl::did_connect()
+--- a/Services/WebContent/ConnectionFromClient.cpp
++++ b/Services/WebContent/ConnectionFromClient.cpp
+@@ -14,6 +14,7 @@
+ #include <AK/JsonObject.h>
+ #include <AK/OwnPtr.h>
+ #include <AK/QuickSort.h>
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibCore/System.h>
+ #include <LibGC/Heap.h>
+@@ -103,7 +104,13 @@
+ 
+ void ConnectionFromClient::die()
+ {
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ Messages::WebContentServer::InitTransportResponse ConnectionFromClient::init_transport([[maybe_unused]] int peer_pid)
+--- a/Services/WebWorker/ConnectionFromClient.cpp
++++ b/Services/WebWorker/ConnectionFromClient.cpp
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+ 
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibWeb/HTML/BroadcastChannel.h>
+ #include <LibWeb/HTML/WorkerAgentParent.h>
+@@ -39,7 +40,13 @@
+ {
+     // FIXME: When handling multiple workers in the same process,
+     //     this logic needs to be smarter (only when all workers are dead, etc).
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ void ConnectionFromClient::request_file(Web::FileRequest request)
 --- a/UI/Gtk/Application.cpp
 +++ b/UI/Gtk/Application.cpp
 @@ -26,7 +26,14 @@

@@ -460,6 +460,94 @@ one-screen page of text from another origin, 30 s after its start:
   wire bytes and in the sandbox while it starts (about 0.4 to 0.6 GB together; the page's and
   kernel's, not Ladybird's), then the unsplit 570 MB inside Ladybird.
 
+## Descriptors in the threads model (sized 25 November, not started: after tabs)
+
+The crawl (`bc741e51b`'s package) ran out of descriptors after about 13 minutes ("dup: No file
+descriptors available", `ImageDecoderServerEndpoint.h`): the UI, WebContent, RequestServer and
+ImageDecoder share one table of 1024 here, where upstream's four processes raise theirs to 8192.
+What holds descriptors, by reading the patch:
+- **An `AnonymousBuffer`** is a file in the kernel (`anon_create`: `mkstemp` and `unlink`), its
+  descriptor held for the buffer's life, and each IPC message carrying it `dup`s one more for the
+  receiver (`TransportSocket`, the descriptors in the payload), which the receiver's buffer then
+  holds. A decoded image (ImageDecoder's bitmap, kept by WebContent's caches), a font's data, the
+  backing stores: each live buffer one or two descriptors, growing with what the session keeps.
+  Its file buys nothing between threads: the memory is one mapping already (`AnonymousBuffer.cpp`,
+  one mapping per file, counted), and the file costs the kernel's memory as well.
+- **A request's pipe** (a socketpair, two) lives while its body is read, since `5436ab30e` only
+  from the response's headers on: bounded by the requests in flight.
+- **An IPC connection** is a socketpair: about ten pairs for the helpers and their connections to
+  one another, a constant.
+
+The change worth making, so: on Dolly an `AnonymousBuffer` without a file, its memory an allocation
+the buffer's reference count owns, passed through IPC as the buffer itself. Its size: Dolly
+branches in `LibCore/AnonymousBuffer.cpp` (create without `anon_create`; the per-file mapping
+registry goes), the two places a buffer crosses IPC as a descriptor (`LibIPC/Encoder.cpp` and
+`Decoder.cpp` for `AnonymousBuffer`; `LibGfx/ShareableBitmap.cpp`'s encode and decode, the only
+users of `create_from_anon_fd` and of a buffer's `fd()`), the reference handed over with the message
+(a pointer and the size in place of the descriptor; a message never decoded keeps its buffer), about
+100 lines of patch. Replacing the socketpairs between threads with an in-process transport is a new
+`IPC::Transport` beside `TransportSocket` (its I/O threads, framing and descriptor passing, some 600
+lines upstream) for about twenty descriptors that do not grow: not worth it now.
+
+## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
+
+Upstream deleted the GTK front end on 2026-07-09 (`6d34270e28`); Qt's (`UI/Qt`) is its Linux front
+end, with the bookmarks bar. A Qt 6 package is another agent's (qtbase built in Dolly, X11, and a
+`dolly` platform plugin on display@0 for the page, as gdk4-dolly is GTK's); the GTK front end stays
+what is served until Qt's works. Read at the pin:
+
+- **What it needs of Qt:** `find_package(Qt6 REQUIRED COMPONENTS Core Widgets)` and links `Qt::Core
+  Qt::Gui Qt::Widgets`; the classes it includes are Core, Gui and Widgets only (QSettings,
+  QStandardPaths, QSocketNotifier, QClipboard, QDesktopServices, QFileDialog, QColorDialog among
+  them), no Network or D-Bus. `WebContentViewLinux.cpp` (QVulkanWindow, the dmabuf path) is
+  compiled only with `USE_VULKAN_DMABUF_IMAGES`, off here. vcpkg pins qtbase 6.10.0 (its FreeBSD
+  features: gui, widgets, fontconfig, freetype, icu, png, jpeg, xcb, opengl, vulkan, dbus among
+  them; the front end's own code needs gui, widgets, and fonts through fontconfig and freetype). CMake's `AUTOMOC`, `AUTORCC`
+  and `AUTOUIC` (`ladybird.qrc`) need moc, rcc and uic as programs in Dolly, the Qt package's.
+- **The switch:** `LADYBIRD_GUI_FRAMEWORK` (`Meta/CMake/gui_framework.cmake`), `Qt` the default
+  off Apple; `demos/ladybird/CMakeLists.txt` sets `Gtk` now and takes `Qt`. A static Qt finds its
+  platform plugin only if the program imports it: `qt_import_plugins(ladybird INCLUDE ...)` for
+  the `dolly` and `xcb` plugins in that file, not in upstream's.
+- **What LibWebView gives both front ends** (unchanged): the application (helper processes,
+  settings, the bookmark store and its menus, history, autocomplete, the actions behind every
+  menu), `ViewImplementation` (backing stores, the input queue, navigation), the WebContent
+  client, the browser-process lock (`BrowserProcess`), headless mode.
+- **What the patch keeps:** everything below the front end, since the helpers are threads whatever
+  draws the window: `LibWebView/Process.cpp` (helper threads, fake pids), LibCore's per-thread
+  event loop manager (Qt's `EventLoopManagerQt` is installed for the UI thread as GTK's was),
+  LibIPC's descriptors in the payload, `AnonymousBuffer`'s one mapping per file, the RequestServer
+  (the broker's redirects, safelisted headers, the poll only while a transfer runs, the late pipe
+  for network fetches), Workers refused, `--headless=text` on a redirect, the `-Os` bindings.
+- **What is GTK's and changes:**
+  - `UI/Gtk/main.cpp`'s `fflush` and `_exit` after the event loop: the same in `UI/Qt/main.cpp`.
+  - Dark by default (`ADW_COLOR_SCHEME_PREFER_DARK`): Qt reads the colour scheme from its platform
+    theme (`QStyleHints::colorScheme`, then the palette's luma, `is_using_dark_system_theme`); the
+    `dolly` plugin's theme can answer dark, or the patch sets `setColorScheme(Qt::ColorScheme::Dark)`
+    on Dolly.
+  - `WM_CLASS` (`g_set_prgname`): Qt's xcb plugin names the window's class after the application's
+    name, which is `argv[0]`'s, so nothing should be needed (to check on X).
+  - The zoom clamp (`UI/Gtk/WebContentView.cpp`): Qt's `paintEvent` wraps the whole bitmap in a
+    `QImage` and draws the frame's rectangle of it, so a frame larger than its bitmap is clipped,
+    not refused; nothing is needed.
+  - The address bar's progress line (`LadybirdLocationEntry.cpp`) is GTK's alone.
+  - The GTK settings schemas, `glib-compile-schemas`, libadwaita's resource exports and the GTK
+    cast-emulation removal (`demos/ladybird/CMakeLists.txt`, `Dollyfile-ladybird`) go;
+    `Dollyfile-ladybird-deps` builds on the Qt package instead of gtk-build and libadwaita.
+- **Single instance:** GTK's went through D-Bus, which is absent; Qt's is LibWebView's
+  `BrowserProcess`, a pid file and a local socket in the runtime directory (sockets@0). `_exit`
+  leaves the pid file behind, and the next start asks whether that pid lives; a reused pid would
+  send its URLs to a process that is not Ladybird. To check once it runs, with `--force-new-process`
+  the fallback.
+- **The Qt package** (the Qt agent, feature/qt `a852b32ee`..`10d741a9a`, 25 November): Qt 6.12.1's
+  Core, Gui and Widgets with moc, rcc and uic, static libraries built in Dolly (11 minutes, 110 MB),
+  drawing on the page through `demos/qt/qpa-dolly` and on X through xcb from one binary. Ladybird
+  over it needs `find_package(Qt6)` from that package, a link with `-pthread -lbrotlidec
+  -lbrotlicommon`, both platform plugins imported, and a CMake whose `cmake_autogen` may start a
+  `std::thread` (that fix pending in the cmake recipe).
+- **Order:** once qtbase is a package: Ladybird with `LADYBIRD_GUI_FRAMEWORK=Qt` over it, its window
+  on the page and on X, the window test's steps (slopshare.dev dark, typing, links, zoom, the
+  second start), the bookmarks bar with the seeded CORS sites; then Workers.
+
 ## Milestone 3: the window on the page (25 November, 06:22)
 
 `GDK_BACKEND=dolly ladybird URL`, in a default session with the package (Chrome 06:22, Firefox
