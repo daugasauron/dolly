@@ -1,6 +1,6 @@
 # A large program is held three times while it starts: the kernel's file, V8's copy of the bytes, and the sandbox
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: core,memory,0.1.9
 
@@ -56,5 +56,74 @@ with only the image consumed after the compile passes the test (1373 1461 1372 1
 1377 over 1371), so the holding is in reading the module again from the kernel's blocks or in what
 the parts of the export rewrite keep, not in the kernel's hold of the executable.
 
-Left: find what the deferred release holds, then measure Ladybird's tab before and after in both
-browsers once this tree serves a Ladybird (the round's catalog).
+Explained (2026-11-26): the extra memory is Web Crypto's. `crypto.subtle.digest` over the program
+leaves a copy of it in Chromium's partition_alloc, in the supervisor's Worker (`dolly-runtime`), until
+that thread's next collection, on main as well. Measured in the system image, the four compilers
+launched twice each in turn, after each launch `gc()` run in every Worker one at a time (Chrome with
+`--expose-gc`, Playwright's `worker.evaluate`): only `dolly-runtime`'s collection frees anything, 92-98
+MB after every launch, on main and on the variant alike. With the digest taken over the program's last
+4 KiB instead (a probe, not a key), no Worker frees anything and the tab is back at 889-893 MB seconds
+after each launch, where main holds 1079-1087 until a collection. On main the copy is gone at the
+next launch because the export rewrite's second copy is an allocation V8 sees and collects for; the
+variant allocates less that V8 sees, so the copies pile up until a collection (1191 1203 1301 1395 1488
+1581 then 1208, where main gives 1191 1189 1197 1203 1204 1206 1115 1115). Script:
+`build/core-fixes-evidence/bin/gc-probe.mjs`.
+
+So the copy to remove first is the digest's, then the variant's. A hash of the kernel's blocks
+without a copy, `page/sha256.mjs` (the page's SHA-256 in JavaScript), takes 346-452 ms for 96 MB in
+Node, where Web Crypto with its copy takes 99-116 ms: about 300 ms more at every launch of such a
+program, cached or not (`build/core-fixes-evidence/bin/sha-speed.mjs`).
+
+A second Worker for the digest does not help: the bytes come back by `postMessage`, and the buffer
+Chromium makes for them is held the same way (96 MB at each launch in `dolly-runtime`, measured).
+
+Fixed in `page/process-supervisor.mjs` (`moduleDigest`): the key is SHA-256 of the SHA-256s of the
+program's 4 MiB pieces, each copied into one 4 MiB buffer that Web Crypto reads; the program's own
+copy never reaches Web Crypto and goes at once (`transfer(0)`), also when the module is known. In
+Node, 49-60 ms for 96 MB where the whole digest takes 61-67 (`bin/digest-speed.mjs`). Measured in
+Chromium, the four compilers in turn: 1101 1103 1111 1112 1113 1113 1114 1113 MB over a baseline of
+1101 (main: 1191 1189 1197 1203 1204 1206 1115 1115 over 1098), and no Worker's collection frees
+anything after a launch. `test/process-memory-browser.mjs` passes in both browsers (Chromium's four
+compilers: 1404 1404 1406 1407 1408 1409 1409 1409 over 1404).
+
+The compiler's cold start with this (`bin/large-start.mjs`, `cc -x c -c - -o /dev/null`, as above):
+
+| fix | Chromium (2 runs) | Firefox (2 runs) |
+|---|---|---|
+| peak | 714-715 at 0.8 s: V8 sandbox 380, partition_alloc 155 (main 803-808) | 1019-1107 at 0.7 s (main 1013-1019) |
+| running | 608-610 (main 606-611) | 891-895 (main 894) |
+
+Chromium's peak is 90 MB lower; Firefox's is its compiler's working memory, as before. The variant
+(the module joined from the kernel's blocks once the copy read has gone) on top of the fix now
+passes `test/process-memory-browser.mjs` but lowers nothing: Chromium 722-724, Firefox 1026-1266.
+Not taken. So the third copy at the start is the module given to the compile, about 100 MB over
+running in Chromium's sandbox for the 0.8 s of it: `WebAssembly.compile` copies what it is given
+into the module, and the export rewrite's module exists only as that copy.
+
+## Ladybird's tab (2026-11-26)
+
+The round's catalog (`work/integrate-018` at `ba3714a38`, by links, its supervisor and then this
+branch's), a default session, `amy install ladybird`, `ladybird --headless=manual` on a simple page
+for 40 s; MB of the tab's process, one run a line (`bin/large-start.mjs`, logs in
+`build/core-fixes-evidence/logs/ladybird-*.log`):
+
+| | Chromium before | Chromium after | Firefox before | Firefox after |
+|---|---|---|---|---|
+| idle | 695, 700 | 699, 696 | 636, 635 | 636, 632 |
+| peak | 2327 at 2.4 s, 2366 at 1.5 s | 2298 at 1.8 s, 2126 at 2.5 s | 2374, 2376 | 2366, 2384 |
+| running | 1800, 1804 | 1803, 1801 | 2288, 2291 | 2289, 2287 |
+| 10 s after its end | 1072, 995 | 993, 992 | 1538, 1539 | 1538, 1536 |
+
+While Ladybird runs it is held twice, before and after: the kernel's file (Chromium's V8 sandbox,
+1174-1180 running; Firefox's wasm-reserved, 1014) and the engine's (Chromium's partition_alloc,
+331-336; Firefox's jemalloc, 525-527), beside its compiled code (Chromium 113, Firefox 548). The
+start's third copy is the module given to the compile, for the compile's length, as measured with
+the compiler above; the copy the digest left until a collection is gone. Chromium's peaks vary with
+when the compile's own memory (partition_alloc 377-999 at the peak) meets that copy; Firefox's are
+its compiler's.
+
+Seen, not followed here: the compiled module stays cached after the program ends (256 MiB of module
+bytes at most), and Firefox's code is 2.8 times the module's bytes: 900 MB more than idle 10 s after
+Ladybird ends in Firefox, 300 MB in Chromium. Restoring a packaged session digests each pack whole
+with Web Crypto (`streamPackagedSystemSnapshot`), so its largest pack (Ladybird's image: 184 MiB)
+waits for a collection the same way; not measured.

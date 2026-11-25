@@ -47,7 +47,9 @@ for (const browser of browsers) await demoTest("x11 clipboard", { image: "x11-de
   await delay(300);
   // twm names a new window at the screen's corner until a click places it.
   const corner = [0, 0, 70, 22], unplaced = (await region(page, corner)).digest;
-  await type(page, "printf '' > /tmp/paste.txt; amy install mousepad > /tmp/amy 2>&1 && mousepad /tmp/paste.txt &\n");
+  // Slop puts one program in the background, not a list: amy installs first.
+  await type(page, "printf '' > /tmp/paste.txt; amy install mousepad > /tmp/amy 2>&1\n");
+  await type(page, "mousepad /tmp/paste.txt &\n");
   await until(async () => (await region(page, corner)).digest !== unplaced, 600, () => "twm never asked where Mousepad's window goes");
   await page.mouse.move(...await at(page, ...place));
   await delay(300);
