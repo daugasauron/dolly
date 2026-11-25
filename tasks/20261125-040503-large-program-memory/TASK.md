@@ -131,6 +131,17 @@ After the program (2026-11-26, measured):
   cache bounds the bytes of its modules (256 MiB); Firefox's code for Ladybird is 2.8 times them, so the
   cache holds about 900 MB there. A choice of the cache's bounds, not a reference kept by mistake.
   Script: `bin/evict-probe.mjs`.
+- Changed (the integrator's decision): a cached module of more than 64 MiB leaves the cache 5 s after
+  its last process ended, unless one starts it again by then (`largeModuleGraceMilliseconds`). Without
+  the grace a build pays the 96 MB compiler's compile at every `cc` (0.4-0.5 s in Chromium, 0.6-0.7 in
+  Firefox; measured with the module dropped at once). Measured (`bin/relaunch-probe.mjs`, default
+  session, round 019e's catalog), before and after: 10 s after a 40 s Ladybird ended, Chromium 1025
+  MB and 741 (idle 737-742), Firefox 1573 and 675 (idle 666-669); `ladybird --version` again 1 s later
+  0.0 s and 0.1 s, 8 s later 0.0 s and 0.9 s (Chromium) or 1.8 s (Firefox), its first launch 0.7-1.2 s
+  and 1.5-2.2 s; `cc -c` back to back 0.0 s and 0.1 s, 8 s later 0.0 s and 0.6 s (Chromium) or 1.0 s
+  (Firefox). `make -j4` of 32 files in Chromium, alternating: 19.2 and 20.4 s before, 14.3 and 24.7 s
+  after (the machine's load). `test/process-memory-browser.mjs` and `test/process-browser.mjs` pass in
+  both browsers.
 - Restoring a session digests each pack whole with Web Crypto (`streamPackagedSystemSnapshot`), so
   the buffer of `ladybird-browser`'s largest pack (184 MiB) could wait for a collection. Measured from
   the page's start, with the digest as is and taken over the bytes as they arrive (no buffer):
