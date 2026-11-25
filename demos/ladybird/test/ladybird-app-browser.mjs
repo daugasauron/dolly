@@ -197,9 +197,27 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
   await page.mouse.click(...await framePoint(page, 326, 450));
   for (const deadline = Date.now() + 120_000; !video(); await delay(250))
     assert.ok(Date.now() < deadline, `the video was not fetched: ${JSON.stringify(responses.slice(-5))}`);
-  const playing = (await look(page, [])).hash;
-  await delay(5000);
-  assert.notEqual((await look(page, [])).hash, playing, "the video's frames do not change");
+  // The picture, above the controls (the video's box from 30, 300 to 620, 570), changes after 20 s and
+  // after 20 s more, and is not black.
+  const picture = async () => {
+    await snapshotDisplay(page);
+    return page.evaluate(() => {
+      const data = globalThis.displaySnapshot.getContext("2d").getImageData(30, 300, 590, 270).data;
+      let hash = 0, lit = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        hash = (hash * 31 + data[i] + data[i + 1] * 3 + data[i + 2] * 7) >>> 0;
+        if (data[i] + data[i + 1] + data[i + 2] > 60) lit++;
+      }
+      return { hash, lit: lit / (data.length / 4) };
+    });
+  };
+  let shown = await picture();
+  for (const wait of [20_000, 20_000]) {
+    await delay(wait);
+    const next = await picture();
+    assert.ok(next.hash !== shown.hash && next.lit > 0.2, `the video's picture after ${wait / 1000} s more: ${JSON.stringify(next)}`);
+    shown = next;
+  }
   await page.screenshot({ path: `${evidence}${browser}-video.png` });
   // Ctrl+Q quits Ladybird and leaves a shell. Ladybird kept the image's bookmarks, nine sites, slopshare.dev first.
   await page.keyboard.press("Control+q");

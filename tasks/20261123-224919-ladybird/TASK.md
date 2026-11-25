@@ -563,6 +563,20 @@ and Firefox:
   showing at 00:01;
 - Ctrl+Q leaving a shell.
 
+Video (26 November, 01:40). The demos page's video showed its first frame, then went black, its
+clock still running. LibMedia's `DisplayingVideoSink` drops a late frame while more are queued; where
+decoding falls behind the clock, every frame is late and none is shown. On Dolly the newest late frame
+is shown instead.
+- Decoded frames are opaque (`RGBx8888`), so Skia draws them without blending.
+- The media timeline's fill moves in steps of half a percent. A new width every frame restyled and
+  laid out the page every frame.
+- RequestServer no longer holds a response's headers and body until the transfer ends: the round's
+  libcurl gives the URL a redirect led to from the first header on. A redirect the broker followed
+  is still told as a 303.
+- The app test now checks the video's picture: it changes 20 s and 40 s after the press, and is
+  not black. It passes in Chromium and Firefox. So do the window test (slopshare.dev's relative
+  URLs, the redirect fixture's two requests) and the headless test.
+
 ## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
 
 Upstream deleted the GTK front end on 2026-07-09 (`6d34270e28`); Qt's (`UI/Qt`) is its Linux front
