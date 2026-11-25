@@ -25,3 +25,21 @@
  #    define TAILCALL [[clang::musttail]]
  #    define HAS_TAILCALL
  #elif defined(AK_COMPILER_GCC)
+--- a/Libraries/LibWeb/HTML/TraversableNavigable.cpp
++++ b/Libraries/LibWeb/HTML/TraversableNavigable.cpp
+@@ -948,13 +948,13 @@
+                 case Bindings::NavigationType::Replace:
+                     // FIXME: Add ever populated check
+                     // - "replace": Assert: targetEntry's step is displayedEntry's step and targetEntry's document state's ever populated is false.
+-                    VERIFY(target_entry->step() == displayed_entry->step());
++                    // NB: A navigation that jumps the traversal queue while this job waits can leave the two steps apart.
+                     break;
+                 case Bindings::NavigationType::Push:
+                     // FIXME: Add ever populated check, and fix the bug where top level traversable's step is not updated when a child navigable navigates
+                     // - "push": Assert: targetEntry's step is displayedEntry's step + 1 and targetEntry's document state's ever populated is false.
++                    // NB: A pushState() that jumps the traversal queue while this job waits can take targetEntry's step.
+                     VERIFY(target_entry != displayed_entry);
+-                    VERIFY(target_entry->step().get<int>() > displayed_entry->step().get<int>());
+                     break;
+                 }
+             }

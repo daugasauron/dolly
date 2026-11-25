@@ -85,3 +85,58 @@ and on X, in both browsers.
   of each frame costs about 70 to 95 ms: converting and scaling the 1080p picture, painting the page,
   GSK's cairo and the display's present. Splitting those needs a profile with names (the package's
   symbol map, requested).
+- `autoplay` not starting is not a bug. Ladybird blocks autoplay unless the site is allowed: the
+  `autoplay` site setting in Settings.json, `enabled_globally` or a site filter, which
+  `AutoplayAllowlist` checks.
+
+## Descriptors (the fd probe, page, bc741e51b-based probe build, 18:40 to 19:30)
+
+A thread in `LibWebView::Application::create` counted fds 0 to 1023 every 10 s, sorted by fstat. At
+rest it counts 132 to 139: 70 pipes, 14 sockets, 44 to 51 regular files, 4 other.
+- Pipes and sockets stay flat over the whole crawl, plus 8 pipes and 2 sockets once a site starts a
+  Worker.
+- Regular files carry all the growth, from 51 at rest to 988 at git-scm.com in Chromium, where
+  EMFILE ended Ladybird. They are the anon files behind AnonymousBuffers.
+- They fall back only partly: after lite.cnn.com from 279 to 150, after choosealicense.com to 85.
+  Heavy pages add hundreds (react.dev about 300). Firefox's run follows the same line, 51 to 723.
+- So it is retention per page with a late release, rising until the 1024-entry table runs out.
+- The Ladybird agent's combined build makes AnonymousBuffer plain memory with no file.
+
+Crashes in those two runs:
+- EMFILE, as before.
+- Ctrl+T, fixed in `ea9fa0fee`.
+- **A navigation that races a traversal** (Firefox, bun.sh, "the site again": Ctrl+L to the same
+  site right after the clicks):
+  - Message: "VERIFICATION FAILED: target_entry->step() == displayed_entry->step() at
+    Libraries/LibWeb/HTML/TraversableNavigable.cpp:951".
+  - Upstream relaxed that assertion after the pin, in 394312ab5a "Let newer navigations win history
+    races" (2026-06-15), and its master has no replace assertion and no step order for push.
+  - Fix, in `ladybird-fixes.patch`: the replace assertion and push's step-order assertion dropped,
+    as upstream has them now. Its crawl case is that step.
+- Firefox, www.typescriptlang.org: "too much recursion". To recheck once gap 10's fix is in.
+
+## LibWasm (gaps 9 and 10 of `20261125-092706-dolly-in-ladybird`)
+
+In `ladybird-fixes.patch`:
+- **Gap 9**: a 32-bit memory's 8 GiB reservation only `#if WASM_COMPILED_FAULT_RECOVERY_SUPPORTED`
+  (0 on Dolly).
+- **Gap 10**: TAILCALL as musttail, and so direct threading, only where clang's WebAssembly has
+  tail calls (option (b)).
+- Before them, measured on the e998013ce image: `new WebAssembly.Memory({ initial: 1 })` ends
+  Ladybird with "mmap: Out of memory (errno=48)" at AbstractMachine.cpp:155.
+
+Option (a), LibWasm built with tail calls, measured in a default session in Chromium (19:31). The
+program is a chain of 1,000,000 handlers, each musttail-calling the next through a table filled at
+run time, so clang cannot turn it into a loop:
+
+| build | result |
+|---|---|
+| `c++ -O2 -Xclang -target-feature -Xclang +tail-call` | return_call_indirect; runs, sum 500000500000. Dolly's loader and V8 take tail calls. |
+| without the feature | musttail ignored (2 warnings); "Maximum call stack size exceeded" |
+| the tail-call build through Ladybird's `wasm-opt --spill-pointers --fpcast-emu` | "Maximum call stack size exceeded", with `--enable-tail-call` too |
+| a plain program through the same wasm-opt | runs |
+
+So (a) holds up to the package's wasm-opt step and no further. The spill pass has to restore the
+stack pointer after each call, and the cast emulation calls through thunks; either way a tail call
+becomes a call. Option (b) is the one for the package. Its per-step numbers on bench.html come with
+the next package that holds `ladybird-fixes.patch` (the Ladybird agent's Qt build).
