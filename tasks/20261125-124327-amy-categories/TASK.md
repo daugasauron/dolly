@@ -58,3 +58,15 @@ window. Goal: `20261125-124327-release-goal`.
     emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
   - The terminal programs, which open in Ghostty. Ghostty's window and fullscreen are covered
     by the desktop's tests.
+## The owner tried it (2026-11-25, 23:50, desktop at bc0c17eeb served on 9069)
+
+"Ok it's great. I want icons for stuff. Classicube is completely broken from the package manager
+on the desktop. I like the package app now but I don't like the install/open/remove buttons (one
+row if not installed, 2 when it is), so fix that design."
+
+- Every tile gets a real icon: the project's own where it has one (licence recorded), otherwise
+  one drawn in the desktop's look. No first-letter tiles.
+- ClassiCube from its tile: reproduce the owner's steps in both browsers, fix, test.
+- A tile keeps one size and one row of actions in every state: one primary action (Install, then
+  Open) and Remove beside it on the same row once installed; an install in progress shows in
+  place of the button.
