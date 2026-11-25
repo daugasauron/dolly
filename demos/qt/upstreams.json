@@ -1,0 +1,4 @@
+[
+{"name": "Qt", "use": "Qt 6's qtbase: Core, Gui and Widgets, with its xcb platform and Dolly's, for Ladybird's front end", "licence": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only", "repository": "https://code.qt.io/cgit/qt/qtbase.git", "pins": ["QTBASE"], "sources": ["dist/static/qt/qtbase-*", "dist/static/qt/qt-dolly.tar"]},
+{"name": "Dolly's qt-check", "use": "The Qt Widgets window of the qt demo's test", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/qt/qt-check.tar"]}
+]

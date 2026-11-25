@@ -109,7 +109,7 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await idle(page, "slopshare.dev");
 
   // A key in the address bar: a second later, the window draws nothing (no cursor fading in and out).
-  await page.mouse.click(...await framePoint(page, 640, 22));
+  await page.keyboard.press("Control+l");
   await page.keyboard.press("End");
   await page.keyboard.press("x");
   await delay(1000);
@@ -119,7 +119,7 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
     assert.equal((await look(page, [])).hash, shownBefore, "the window drew again after a key in the address bar");
   }
   for (const address of ["https://danluu.com/", "https://lite.cnn.com/", "https://karpathy.github.io/"]) {
-    await page.mouse.click(...await framePoint(page, 640, 22));
+    await page.keyboard.press("Control+l");
     await page.keyboard.press("Control+a");
     await page.keyboard.type(`${address}\n`, { delay: 15 });
     for (const deadline = Date.now() + 120_000; !fetched.includes(`200 ${address}`); await delay(250))
@@ -129,7 +129,7 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   }
 
   // The address typed into the bar: the server's page through its 302.
-  await page.mouse.click(...await framePoint(page, 640, 22));
+  await page.keyboard.press("Control+l");
   await page.keyboard.press("Control+a");
   await page.keyboard.type(`${siteOrigin}/\n`, { delay: 15 });
   const first = await until(page, [[0x20, 0x50, 0xc0], [0xe0, 0x60, 0x10]], ([background, link]) => background > 0.3 && link > 0.05,
@@ -150,7 +150,7 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await page.keyboard.press("Control+Digit0");
 
   // A page of 400 lines.
-  await page.mouse.click(...await framePoint(page, 640, 22));
+  await page.keyboard.press("Control+l");
   await page.keyboard.press("Control+a");
   await page.keyboard.type(`${siteOrigin}/v1/long.html\n`, { delay: 15 });
   await until(page, [], ([ink]) => ink > 0.002, "the long page");

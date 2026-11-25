@@ -10,7 +10,7 @@ REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 
 # Ladybird, the browser, from the same tree as ladybird-js (README.md): upstream's libraries, its
-# helpers and its GTK 4 front end under Dolly's top level, over ladybird-deps. On Dolly the
+# helpers and its Qt front end (qtbase's) under Dolly's top level, over ladybird-deps. On Dolly the
 # helpers (WebContent, RequestServer, ImageDecoder, WebWorker, Compositor) are threads of the
 # browser's process, their programs linked into it (ladybird-dolly.patch), and RequestServer
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
@@ -19,6 +19,7 @@ FROM /demos/ladybird/Dollyfile-ladybird-deps cf4123acf49b21cd0d8d37cd6ecef538565
 USE /demos/rust/Dollyfile-rust 6980a68ee7e2f3a3d181c4912725b3eaddb10a988c922cb7df90294367668b7f
 USE /demos/rust/Dollyfile-cargo 78ccf8d4019170618cb6706da2b940352457e303c4f2be04df7e973cfdb3bbf5
 USE /demos/tools/Dollyfile-binaryen c4fc9d8e897f2dae01b6cdb53e6a6600600ad8a6b34cf9abde9a548a2ebd057d
+USE /demos/qt/Dollyfile-qtbase 206fadad18428bf8122b8a9ce3d4cada14a6c762036606bdf51d6797756cc4c9
 USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
 
 REQUIRES TOOL c++
@@ -26,7 +27,6 @@ REQUIRES TOOL cargo
 REQUIRES TOOL cc
 REQUIRES TOOL cmake
 REQUIRES TOOL cp
-REQUIRES TOOL glib-compile-schemas
 REQUIRES TOOL gzip
 REQUIRES TOOL mkdir
 REQUIRES TOOL mv
@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 19df19305b151d49a66e2768ac43603a0f16658e86c3e032280702e35da7ae34 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 05b5dfed5c36ccd3137018a3966f834c7aee86380ae8eae9fa4f192fd301a045 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -51,7 +51,7 @@ SLOP PKG_CONFIG_PATH=/opt/ladybird/lib/pkgconfig cmake -S /tmp/ladybird/source -
   -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \
   -DENABLE_GUI_TARGETS=ON -DLADYBIRD_PREFIX=/opt/ladybird -DENABLE_NETWORK_DOWNLOADS=OFF -DLADYBIRD_CACHE_DIR=/opt/ladybird/share
 # The link takes in every archive at once: link-lean.py deletes the objects they hold first.
-SLOP CARGO_NET_OFFLINE=true python3 /tmp/ladybird/source/link-lean.py /tmp/ladybird/build UI/Gtk/Ladybird -j4
+SLOP CARGO_NET_OFFLINE=true python3 /tmp/ladybird/source/link-lean.py /tmp/ladybird/build UI/Qt/Ladybird -j4
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird
 SLOP cp -R /tmp/ladybird/build/share/Lagom/. /usr/share/Lagom
 SLOP cp /tmp/ladybird/source/LICENSE /usr/share/licenses/ladybird/LICENSE
@@ -64,24 +64,24 @@ SLOP sed -e 's/^Exec=Ladybird --force-new-process %U$/Exec=ladybird %U/' -e 's/^
   /tmp/ladybird/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.desktop > /usr/share/applications/org.ladybird.Ladybird.desktop
 SLOP cp /tmp/ladybird/source/Meta/CMake/freedesktop/org.ladybird.Ladybird.svg /usr/share/icons/hicolor/scalable/apps/
 SLOP cp /tmp/ladybird/source/UI/Icons/ladybird.png /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
-SLOP mv /tmp/ladybird/build/UI/Gtk/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
+SLOP mv /tmp/ladybird/build/UI/Qt/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
-# take 13 GB and more on this program (ladybird-js has them), so they are left out here. GTK calls
-# through function pointers cast to other types: the cast emulation GObject's pkg-config file asks
-# of the link (--dolly-cast-emulation) runs here, beside the spill.
-SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 /tmp/Ladybird -o /usr/bin/ladybird
+# take 13 GB and more on this program (ladybird-js has them), so they are left out here. The cast
+# emulation GTK's GObject asked for runs beside the spill: whether the program still needs it on Qt
+# is not measured. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
+# beside it.
+SLOP mkdir -p /usr/lib/ladybird
+SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom
 EXPORTS FOLDER ladybird-licenses /usr/share/licenses/ladybird
 FILE /usr/share/icu/78.2/icudt78l.dat
+FILE /usr/lib/ladybird/ladybird.symbols
 FILE /usr/share/applications/org.ladybird.Ladybird.desktop
 FILE /usr/share/icons/hicolor/scalable/apps/org.ladybird.Ladybird.svg
 FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
-# GTK's settings schemas, which it reads as it starts a window, compiled as gtk-runtime compiles them.
-SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
-FILE /usr/share/glib-2.0/schemas/gschemas.compiled
 # WebContent asks fontconfig for sans-serif, serif and monospace and wants each in weight 400
 # among the fonts it loads (LibWeb's FontPlugin stops without a monospace one); an image may have
 # none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's

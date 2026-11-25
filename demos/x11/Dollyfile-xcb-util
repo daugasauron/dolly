@@ -1,0 +1,137 @@
+DOLLY 8
+PACKAGE xcb-util
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+
+# The X client libraries Qt's xcb platform links beyond x11-libs, from X.Org's release archives,
+# unchanged: libxcb's libraries of the RENDER, RANDR, SHAPE, MIT-SHM, SYNC, XFIXES and XKEYBOARD
+# extensions, whose code c_client.py writes from xcb-proto's descriptions (x11-libs' libxcb has
+# the core protocol's alone), and the xcb-util libraries: util, image, keysyms, renderutil, the
+# ICCCM's and cursor. Static libraries with their headers and pkg-config files. Slop does not
+# run their configure scripts; config.h says what they would find.
+FROM /demos/x11/Dollyfile-x11-build e14e9e4d278ecbac6dcc746678f68c8035b906ab5869541d4db33b62b211ba65
+INSTALL /demos/x11/Dollyfile-x11-libs 6ebf9c06f616b1c77fef8b334d55b6044f267cb01b9a99b0f844cf1f96b933f4
+USE /demos/tools/Dollyfile-xz f1504507f2690b437de2e2017f70336e7331e2c321cf5df3cafd737326ca5385
+USE /demos/tools/Dollyfile-tar 1aa0b85c856b686b225a63f046fc100ddb04509297076143b6a10e1bceaa291e
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL python3
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/x11/xcb-proto-1.17.0.tar.gz 392d3c9690f8c8202a68fdb89c16fd55159ab8d65000a6da213f4a1576e97a16 /tmp/xcb/xcb-proto.tar.gz
+SOURCE /dist/static/x11/libxcb-1.17.0.tar.gz 2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85 /tmp/xcb/libxcb.tar.gz
+SOURCE /dist/static/x11/xcb-util-0.4.1.tar.xz 5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512 /tmp/xcb/xcb-util.tar.xz
+SOURCE /dist/static/x11/xcb-util-image-0.4.1.tar.xz ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d /tmp/xcb/xcb-util-image.tar.xz
+SOURCE /dist/static/x11/xcb-util-keysyms-0.4.1.tar.xz 7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638 /tmp/xcb/xcb-util-keysyms.tar.xz
+SOURCE /dist/static/x11/xcb-util-renderutil-0.3.10.tar.xz 3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba /tmp/xcb/xcb-util-renderutil.tar.xz
+SOURCE /dist/static/x11/xcb-util-wm-0.4.2.tar.xz 62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b /tmp/xcb/xcb-util-wm.tar.xz
+SOURCE /dist/static/x11/xcb-util-cursor-0.1.6.tar.xz fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933 /tmp/xcb/xcb-util-cursor.tar.xz
+SLOP CWD /tmp/xcb for archive in *.tar.gz; do gzip -dc $archive | tar -xf -; done
+SLOP CWD /tmp/xcb for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
+
+FILE /tmp/xcb/build.slop
+    set -e
+    S=/tmp/xcb
+    mkdir -p $S/gen $S/build
+    cd $S/gen
+    for ext in render randr shape shm sync xfixes xkb; do
+      python3 $S/libxcb-1.17.0/src/c_client.py -c 'libxcb 1.17.0' -l 'X Version 11' -s 3 \
+        -p $S/xcb-proto-1.17.0 $S/xcb-proto-1.17.0/src/$ext.xml
+    done
+    cp *.h /usr/include/xcb/
+    for ext in render randr shape shm sync xfixes xkb; do
+      cc -O2 -I/usr/include/xcb -c $ext.c -o $S/build/$ext.o
+      ar rcs /usr/lib/libxcb-$ext.a $S/build/$ext.o
+      printf '%s\n' 'prefix=/usr' "Name: xcb-$ext" "Description: XCB $ext extension" 'Version: 1.17.0' \
+        'Requires: xcb' "Libs: -L/usr/lib -lxcb-$ext" 'Cflags: -I/usr/include' > /usr/lib/pkgconfig/xcb-$ext.pc
+    done
+    # lib NAME VERSION REQUIRES FLAGS SOURCES...: libNAME.a, or lib$LIB.a, and NAME.pc.
+    lib() {
+      name=$1 version=$2 requires=$3 flags=$4; shift 4; file=${LIB:-$name}
+      mkdir -p $S/build/$name
+      for c in "$@"; do cc -O2 -I$S/build $flags -c $c -o $S/build/$name/$(basename $c .c).o; done
+      ar rcs /usr/lib/lib$file.a $S/build/$name/*.o
+      printf '%s\n' 'prefix=/usr' "Name: $name" "Description: $name" "Version: $version" "Requires: $requires" \
+        "Libs: -L/usr/lib -l$file" 'Cflags: -I/usr/include' > /usr/lib/pkgconfig/$name.pc
+    }
+    printf '%s\n' '#define HAVE_VASPRINTF 1' > $S/build/config.h
+    U=$S/xcb-util-0.4.1/src
+    lib xcb-util 0.4.1 xcb '' $U/atoms.c $U/event.c $U/xcb_aux.c
+    cp $U/xcb_atom.h $U/xcb_aux.h $U/xcb_event.h $U/xcb_util.h /usr/include/xcb/
+    I=$S/xcb-util-image-0.4.1/image
+    lib xcb-image 0.4.1 'xcb xcb-shm xcb-util' '' $I/xcb_image.c
+    cp $I/xcb_image.h $I/xcb_bitops.h $I/xcb_pixel.h /usr/include/xcb/
+    K=$S/xcb-util-keysyms-0.4.1/keysyms
+    lib xcb-keysyms 0.4.1 xcb '' $K/keysyms.c
+    cp $K/xcb_keysyms.h /usr/include/xcb/
+    R=$S/xcb-util-renderutil-0.3.10/renderutil
+    LIB=xcb-render-util; lib xcb-renderutil 0.3.10 'xcb xcb-render' '' $R/cache.c $R/glyph.c $R/util.c; LIB=
+    cp $R/xcb_renderutil.h /usr/include/xcb/
+    W=$S/xcb-util-wm-0.4.2/icccm
+    lib xcb-icccm 0.4.2 xcb '' $W/icccm.c
+    cp $W/xcb_icccm.h /usr/include/xcb/
+    C=$S/xcb-util-cursor-0.1.6/cursor
+    lib xcb-cursor 0.1.6 'xcb xcb-render xcb-renderutil xcb-image' \
+      "-DHAVE_ENDIAN_H -DHAVE_LE32TOH -DXCURSORPATH=\"~/.icons:/usr/share/icons:/usr/share/pixmaps\"" \
+      $C/cursor.c $C/shape_to_id.c $C/load_cursor.c $C/parse_cursor_file.c
+    cp $C/xcb_cursor.h /usr/include/xcb/
+    for source in xcb-util-0.4.1 xcb-util-image-0.4.1 xcb-util-keysyms-0.4.1 xcb-util-renderutil-0.3.10 \
+        xcb-util-wm-0.4.2 xcb-util-cursor-0.1.6; do
+      mkdir -p /usr/share/licenses/${source%-[0-9]*} && cp $S/$source/COPYING /usr/share/licenses/${source%-[0-9]*}/
+    done
+SLOP slop /tmp/xcb/build.slop
+
+EXPORTS LIB xcb-render /usr/lib/libxcb-render.a
+EXPORTS LIB xcb-randr /usr/lib/libxcb-randr.a
+EXPORTS LIB xcb-shape /usr/lib/libxcb-shape.a
+EXPORTS LIB xcb-shm /usr/lib/libxcb-shm.a
+EXPORTS LIB xcb-sync /usr/lib/libxcb-sync.a
+EXPORTS LIB xcb-xfixes /usr/lib/libxcb-xfixes.a
+EXPORTS LIB xcb-xkb /usr/lib/libxcb-xkb.a
+EXPORTS LIB xcb-util /usr/lib/libxcb-util.a
+EXPORTS LIB xcb-image /usr/lib/libxcb-image.a
+EXPORTS LIB xcb-keysyms /usr/lib/libxcb-keysyms.a
+EXPORTS LIB xcb-render-util /usr/lib/libxcb-render-util.a
+EXPORTS LIB xcb-icccm /usr/lib/libxcb-icccm.a
+EXPORTS LIB xcb-cursor /usr/lib/libxcb-cursor.a
+FILE /usr/include/xcb/render.h
+FILE /usr/include/xcb/randr.h
+FILE /usr/include/xcb/shape.h
+FILE /usr/include/xcb/shm.h
+FILE /usr/include/xcb/sync.h
+FILE /usr/include/xcb/xfixes.h
+FILE /usr/include/xcb/xkb.h
+FILE /usr/include/xcb/xcb_atom.h
+FILE /usr/include/xcb/xcb_aux.h
+FILE /usr/include/xcb/xcb_event.h
+FILE /usr/include/xcb/xcb_util.h
+FILE /usr/include/xcb/xcb_image.h
+FILE /usr/include/xcb/xcb_bitops.h
+FILE /usr/include/xcb/xcb_pixel.h
+FILE /usr/include/xcb/xcb_keysyms.h
+FILE /usr/include/xcb/xcb_renderutil.h
+FILE /usr/include/xcb/xcb_icccm.h
+FILE /usr/include/xcb/xcb_cursor.h
+FILE /usr/lib/pkgconfig/xcb-render.pc
+FILE /usr/lib/pkgconfig/xcb-randr.pc
+FILE /usr/lib/pkgconfig/xcb-shape.pc
+FILE /usr/lib/pkgconfig/xcb-shm.pc
+FILE /usr/lib/pkgconfig/xcb-sync.pc
+FILE /usr/lib/pkgconfig/xcb-xfixes.pc
+FILE /usr/lib/pkgconfig/xcb-xkb.pc
+FILE /usr/lib/pkgconfig/xcb-util.pc
+FILE /usr/lib/pkgconfig/xcb-image.pc
+FILE /usr/lib/pkgconfig/xcb-keysyms.pc
+FILE /usr/lib/pkgconfig/xcb-renderutil.pc
+FILE /usr/lib/pkgconfig/xcb-icccm.pc
+FILE /usr/lib/pkgconfig/xcb-cursor.pc
+FOLDER /usr/share/licenses/xcb-util
+FOLDER /usr/share/licenses/xcb-util-image
+FOLDER /usr/share/licenses/xcb-util-keysyms
+FOLDER /usr/share/licenses/xcb-util-renderutil
+FOLDER /usr/share/licenses/xcb-util-wm
+FOLDER /usr/share/licenses/xcb-util-cursor

@@ -15,8 +15,8 @@ from rust_sources import cargo_config, inputs_key, keep, kept, lock_sdk_libc, pr
 
 demo = project / "demos/ladybird"
 parts = project / "build/ladybird-source-parts"
-key = inputs_key(Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "CMakeLists.txt",
-                 demo / "gles-entry-points.py", demo / "link-lean.py",
+key = inputs_key(Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "ladybird-fixes.patch",
+                 demo / "dolly-thread-local.py", demo / "CMakeLists.txt", demo / "gles-entry-points.py", demo / "link-lean.py",
                  demo / "deps.mk", demo / "libedit-config.h", demo / "openssl-dolly.conf", demo / "skia-dolly.patch",
                  demo / "browser-deps.slop", demo / "highway-dolly.patch",
                  demo / "libjxl-dolly.patch")
@@ -56,6 +56,11 @@ source = unpack("ladybird", stage / "tmp/ladybird/source")
 for unused in ["Tests", "Documentation", ".github", ".devcontainer"]:
     shutil.rmtree(source / unused)
 run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "ladybird-dolly.patch"), cwd=source)
+# The crash fixes the desktop agent finds (ladybird-fixes.patch, over Dolly's), then each helper's
+# static storage made its own (dolly-thread-local.py).
+if (demo / "ladybird-fixes.patch").stat().st_size:
+    run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "ladybird-fixes.patch"), cwd=source)
+run(sys.executable, "-I", str(demo / "dolly-thread-local.py"), str(source), cwd=source)
 shutil.copyfile(demo / "CMakeLists.txt", source / "CMakeLists.txt")
 shutil.copyfile(demo / "gles-entry-points.py", source / "gles-entry-points.py")
 shutil.copyfile(demo / "link-lean.py", source / "link-lean.py")
@@ -85,7 +90,10 @@ utils.write_text(utils.read_text().replace(listed, "defined(__EMSCRIPTEN__) || d
 openssl = unpack("openssl", stage / "openssl")
 # Perl's hash order is random per run, and Configure writes its Makefile's lists in it.
 os.environ["PERL_HASH_SEED"] = "0"
-run("perl", "Configure", f"--config={demo / 'openssl-dolly.conf'}", "dolly-wasm64", "--prefix=/usr", "--openssldir=/etc/ssl", "no-asm", "no-shared", "no-dso",
+# The configuration beside the sources, named relatively: Configure writes the path it is given into the
+# Makefile, and so the tarball, which then names this checkout.
+shutil.copy(demo / "openssl-dolly.conf", openssl / "openssl-dolly.conf")
+run("perl", "Configure", "--config=openssl-dolly.conf", "dolly-wasm64", "--prefix=/usr", "--openssldir=/etc/ssl", "no-asm", "no-shared", "no-dso",
     "no-module", "no-engine", "no-tests", "no-docs", "no-afalgeng", "no-secure-memory", "no-apps",
     "no-ui-console", cwd=openssl)
 # Every source its Makefile generates with Perl (its build information with the time a reproducible
