@@ -165,3 +165,23 @@ Not opened here: Go, Mojo, Rust, Zig and Lean, whose tiles open a shell in Ghost
 hundreds of MB each; Codex; Donna, whose source this branch does not stage (no `donna` image here);
 Ladybird, ClassiCube, Seven Kingdoms, Lantern Drift, Godot and Pi, which have tests of their own.
 
+### Emacs's window that closes (2026-11-26, morning, one probe; the work then paused)
+
+`build/category-evidence/bin/emacs-launches.mjs` launches Emacs again and again from Ghostty's shell
+and from its tile (the session's categories file replaced with one whose first tile is Emacs), and
+saves the session's `/tmp/icewm.log`, where a program amy-gui starts writes its stderr (IceWM's).
+- From the shell: 12 launches of 12 stayed (two runs, Chromium); `emacs exit 0` each time.
+- From the tile: 1 of 15 closed at once (Chromium). Its stderr, in IceWM's log:
+  `Xlib: extension "RANDR" missing on display ":0".` / `Connection lost to X server ':0'` /
+  `When compiled with GTK, Emacs cannot recover from X disconnects.` So Emacs does not crash: its
+  X connection is lost right after its window maps, and GTK's Emacs exits on that.
+- An earlier run of the probe that saw every second launch go was Pi's tile, not Emacs's (the
+  session had no curl to replace the categories file), and a button whose name is two letters
+  ("pi") was not counted; the probe counts a window by its button's icon too now.
+
+Not yet known: whether Xsdl closed the connection (its log is the page's terminal, which the probe
+does not read) and why from the tile only. The tile's Emacs differs from the shell's in its parent
+(amy-gui, with its descriptors, stdin the page's terminal, stderr IceWM's log) and in the load on
+the X server (amy-gui maximized, drawing, beside it). Next: Emacs from the shell while amy-gui is
+open and maximized, which separates the load from the spawn.
+
