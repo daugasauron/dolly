@@ -10,14 +10,20 @@ home directory.
 
 ## Images
 
-- `desktop`: an X session: IceWM, Ghostty, Ladybird, dmenu and amy-gui in Dolly's colours.
-- `icewm`: IceWM, the window manager, with its taskbar, menus and themes; needs X.
-- `libxft`: libXft, FreeType text through the Render extension, for X programs.
-- `amy-gui`: a window over `amy`: lists, searches, installs packages, opens applications.
-- `amy-categories`: amy-gui's opening view: the desktop's packages by category, with icons.
-- `fullscreen-bar`: The note and the top-edge bar that leave fullscreen on the desktop.
-- `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours.
-- `dmenu`: dmenu, suckless.org's menu that narrows lines as one types; needs X.
+- `desktop`: an X session: IceWM, Ghostty, Ladybird, dmenu and amy-gui for packages.
+- `icewm`: IceWM, the window manager, with its taskbar, menus and tools.
+- `libxft`: libXft: text drawn with FreeType through X's Render extension.
+- `amy-gui`: a window over amy that lists, installs, removes and opens packages.
+- `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
+- `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
+- `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
+- `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.
+
+amy-gui opens on `amy-categories` where it is installed: a tile per program, with the project's
+own icon (PNG, SVG or XPM; drawn for Pi and Codex, whose sources ship none) and one row of actions,
+install, then open with remove beside it. Pi, Codex and the languages open in a Ghostty window;
+the full list and its search are the other tab. `fullscreen-bar` shows a note on entering
+fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
 

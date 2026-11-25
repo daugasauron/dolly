@@ -64,6 +64,23 @@ script `build/ladybird-desktop-evidence/bin/godot-desktop.mjs` of feature/ladybi
 - So Godot is not page-only. The category view lists Godot (Media) and Lantern Drift (Games);
   their tiles start them by themselves.
 
+## The SDL programs: where the read-back present would go (desktop agent, 2026-11-26)
+
+- Xonotic (`dpgpurast.c`) and 0 A.D. open gpu@0's surface and draw their frame's last pass into it.
+  gpu@0 shows one surface on the page; a covered one draws into a texture of its own
+  (`docs/gpu.md`). `CAPTURE_FRAME` copies a rectangle of the caller's surface into its
+  buffer, which a readback returns 64 KiB per call. Godot and PhotoCraft read back their own
+  texture instead and hand the pixels to `x11-window`.
+- One place for every program that presents to a surface: the gpu@0 client library
+  (`host/gpu/client.c`, libdolly-gpu).
+  - Where the program's window is an X window, its surface draws offscreen. At each present the
+    library captures it, reads it back and hands the pixels to whoever registered for them.
+  - SDL's x11 driver registers at window creation and puts them into its window
+    (XPutImage), as its window surface does. The programs stay as they are.
+  - The cost to expect is what Lantern Drift shows above: 40 frames a second in Chrome, 52 in
+    Firefox, at 1280x720.
+- Not started. It needs Xonotic's and 0 A.D.'s rebuilds (0 A.D. is a 9 GB build) to test.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and
