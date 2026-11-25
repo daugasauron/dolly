@@ -90,7 +90,10 @@ utils.write_text(utils.read_text().replace(listed, "defined(__EMSCRIPTEN__) || d
 openssl = unpack("openssl", stage / "openssl")
 # Perl's hash order is random per run, and Configure writes its Makefile's lists in it.
 os.environ["PERL_HASH_SEED"] = "0"
-run("perl", "Configure", f"--config={demo / 'openssl-dolly.conf'}", "dolly-wasm64", "--prefix=/usr", "--openssldir=/etc/ssl", "no-asm", "no-shared", "no-dso",
+# The configuration beside the sources, named relatively: Configure writes the path it is given into the
+# Makefile, and so the tarball, which then names this checkout.
+shutil.copy(demo / "openssl-dolly.conf", openssl / "openssl-dolly.conf")
+run("perl", "Configure", "--config=openssl-dolly.conf", "dolly-wasm64", "--prefix=/usr", "--openssldir=/etc/ssl", "no-asm", "no-shared", "no-dso",
     "no-module", "no-engine", "no-tests", "no-docs", "no-afalgeng", "no-secure-memory", "no-apps",
     "no-ui-console", cwd=openssl)
 # Every source its Makefile generates with Perl (its build information with the time a reproducible

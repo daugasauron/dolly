@@ -548,6 +548,114 @@
  
  static void parse_sockets_from_system_server()
  {
+--- a/Libraries/LibGC/BlockAllocator.cpp
++++ b/Libraries/LibGC/BlockAllocator.cpp
+@@ -42,11 +42,19 @@
+ // Per-block madvise() is deferred to a single global background "decommit
+ // worker" so it never costs us GC pause time, and slots that are recycled
+ // before the worker sees them skip the madvise pair entirely.
++#if defined(__dolly__)
++// Each thread has an allocator of each type it allocates on Dolly (CellAllocator.h), and a WebAssembly
++// memory never gives memory back: chunks of one page of WebAssembly's, four blocks.
++static constexpr size_t CHUNK_SIZE = 64 * KiB;
++#else
+ static constexpr size_t CHUNK_SIZE = 2 * MiB;
++#endif
+ static constexpr size_t BLOCKS_PER_CHUNK = CHUNK_SIZE / HeapBlock::BLOCK_SIZE;
+ static_assert((HeapBlock::BLOCK_SIZE & (HeapBlock::BLOCK_SIZE - 1)) == 0);
+ static_assert(CHUNK_SIZE % HeapBlock::BLOCK_SIZE == 0);
++#if !defined(__dolly__)
+ static_assert(BLOCKS_PER_CHUNK == 128);
++#endif
+ 
+ #if !defined(AK_OS_MACOS) && !defined(AK_OS_WINDOWS)
+ static auto const s_page_size = [] {
+@@ -284,6 +292,10 @@
+     Sync::MutexLocker locker(m_mutex);
+     while (m_worker_refcount.load() != 0)
+         m_worker_cv.wait();
++#if defined(__dolly__)
++    for (auto* chunk : m_chunks)
++        (void)munmap(chunk, CHUNK_SIZE);
++#endif
+ }
+ 
+ size_t BlockAllocator::block_count()
+@@ -351,6 +363,9 @@
+         ASAN_POISON_MEMORY_REGION(chunk_base, CHUNK_SIZE);
+ 
+         Sync::MutexLocker locker(m_mutex);
++#if defined(__dolly__)
++        m_chunks.append(chunk_base);
++#endif
+         for (size_t i = 0; i < BLOCKS_PER_CHUNK; ++i)
+             m_blocks.append(static_cast<u8*>(chunk_base) + i * HeapBlock::BLOCK_SIZE);
+         block = m_blocks.take_last();
+--- a/Libraries/LibGC/BlockAllocator.h
++++ b/Libraries/LibGC/BlockAllocator.h
+@@ -61,6 +61,11 @@
+     // Avoids re-registering on every dealloc; cleared by the worker at the
+     // start of process_one, set by deallocate_block under m_mutex.
+     bool m_in_decommit_registry { false };
++
++#if defined(__dolly__)
++    // Its chunks, which go with it: an allocator is its thread's on Dolly (CellAllocator.h).
++    Vector<void*> m_chunks;
++#endif
+ };
+ 
+ }
+--- a/Libraries/LibGC/CellAllocator.h
++++ b/Libraries/LibGC/CellAllocator.h
+@@ -13,12 +13,23 @@
+ #include <LibGC/HeapBlock.h>
+ 
+ // The default allocator, which isolates different Cell types from being allocated in the same blocks.
+-#define GC_DECLARE_ALLOCATOR(ClassName)    \
+-    using gc_allocator_marker = ClassName; \
+-    static GC::TypeIsolatingCellAllocator<ClassName> cell_allocator
+-
+-#define GC_DEFINE_ALLOCATOR(ClassName) \
+-    GC::TypeIsolatingCellAllocator<ClassName> ClassName::cell_allocator { #ClassName##sv, ClassName::OVERRIDES_MUST_SURVIVE_GARBAGE_COLLECTION, ClassName::OVERRIDES_FINALIZE }
++#if defined(__dolly__)
++// LibWeb runs once per helper thread on Dolly (dolly-thread-local.py), each thread with a heap of its own: a
++// type's allocator, and the blocks it hands out, are its thread's, and go when the thread ends.
++#    define GC_DECLARE_ALLOCATOR(ClassName)    \
++        using gc_allocator_marker = ClassName; \
++        static thread_local GC::TypeIsolatingCellAllocator<ClassName> cell_allocator
++
++#    define GC_DEFINE_ALLOCATOR(ClassName) \
++        thread_local GC::TypeIsolatingCellAllocator<ClassName> ClassName::cell_allocator { #ClassName##sv, ClassName::OVERRIDES_MUST_SURVIVE_GARBAGE_COLLECTION, ClassName::OVERRIDES_FINALIZE }
++#else
++#    define GC_DECLARE_ALLOCATOR(ClassName)    \
++        using gc_allocator_marker = ClassName; \
++        static GC::TypeIsolatingCellAllocator<ClassName> cell_allocator
++
++#    define GC_DEFINE_ALLOCATOR(ClassName) \
++        GC::TypeIsolatingCellAllocator<ClassName> ClassName::cell_allocator { #ClassName##sv, ClassName::OVERRIDES_MUST_SURVIVE_GARBAGE_COLLECTION, ClassName::OVERRIDES_FINALIZE }
++#endif
+ 
+ namespace GC {
+ 
+@@ -90,6 +101,18 @@
+     {
+     }
+ 
++#if defined(__dolly__)
++    // The thread's end (above): its heap, which a VM that is never destroyed holds, does not run again.
++    ~TypeIsolatingCellAllocator()
++    {
++        if (allocator->m_list_node.is_in_list())
++            allocator->m_list_node.remove();
++        if (allocator->m_sweep_list_node.is_in_list())
++            allocator->m_sweep_list_node.remove();
++        allocator->~CellAllocator();
++    }
++#endif
++
+     NeverDestroyed<CellAllocator> allocator;
+ };
+ 
 --- a/Libraries/LibGC/NanBoxedValue.h
 +++ b/Libraries/LibGC/NanBoxedValue.h
 @@ -69,8 +69,8 @@
@@ -767,32 +875,273 @@
      return {};
 --- a/Libraries/LibIPC/TransportSocket.cpp
 +++ b/Libraries/LibIPC/TransportSocket.cpp
-@@ -127,11 +127,13 @@
+@@ -18,6 +18,10 @@
+ #include <LibIPC/TransportSocket.h>
+ #include <LibSync/Mutex.h>
+ #include <LibThreading/Thread.h>
++#if defined(__dolly__)
++#    include <AK/NeverDestroyed.h>
++#    include <LibSync/ConditionVariable.h>
++#endif
+ 
+ namespace IPC {
+ 
+@@ -109,6 +113,101 @@
+     m_fds.remove(0, fds_count);
+ }
+ 
++#if defined(__dolly__)
++// A process holds 64 threads on Dolly, where the browser's helpers are threads of one: one thread polls every
++// transport's socket, a turn of its loop a turn of each transport's (io_thread_loop elsewhere), and one pipe
++// wakes it. A transport leaves it as its loop ends, which stop_io_thread waits for, as a join.
++class TransportPoller {
++public:
++    static TransportPoller& the()
++    {
++        static NeverDestroyed<TransportPoller> poller;
++        return *poller;
++    }
++
++    TransportPoller()
++    {
++        auto fds = MUST(Core::System::pipe2(O_CLOEXEC | O_NONBLOCK));
++        m_wake_read_fd = fds[0];
++        m_wake_write_fd = fds[1];
++        m_thread = Threading::Thread::construct("IPC IO"sv, [this] { run(); return static_cast<intptr_t>(0); });
++        m_thread->start();
++        m_thread->detach();
++    }
++
++    void add(TransportSocket& transport)
++    {
++        Sync::MutexLocker locker(m_mutex);
++        m_transports.append(&transport);
++        wake();
++    }
++
++    void wait_until_removed(TransportSocket& transport)
++    {
++        Sync::MutexLocker locker(m_mutex);
++        wake();
++        while (m_transports.contains_slow(&transport))
++            m_removed.wait();
++    }
++
++    void wake()
++    {
++        Array<u8, 1> bytes = { 0 };
++        (void)Core::System::write(m_wake_write_fd, bytes);
++    }
++
++private:
++    void run()
++    {
++        Vector<TransportSocket*> polled;
++        Vector<struct pollfd> pollfds;
++        for (;;) {
++            polled.clear_with_capacity();
++            pollfds.clear_with_capacity();
++            pollfds.append(pollfd { .fd = m_wake_read_fd, .events = POLLIN, .revents = 0 });
++            {
++                Sync::MutexLocker locker(m_mutex);
++                auto removed = m_transports.remove_all_matching([&](TransportSocket* transport) {
++                    auto events = transport->poll_events();
++                    if (!events.has_value()) {
++                        transport->io_loop_ended();
++                        return true;
++                    }
++                    polled.append(transport);
++                    pollfds.append(pollfd { .fd = transport->m_socket->fd().value(), .events = *events, .revents = 0 });
++                    return false;
++                });
++                if (removed)
++                    m_removed.broadcast();
++            }
++
++            auto result = Core::System::poll(pollfds, -1);
++            if (result.is_error()) {
++                if (result.error().code() == EINTR)
++                    continue;
++                dbgln("TransportPoller poll error: {}", result.error());
++                VERIFY_NOT_REACHED();
++            }
++            if (pollfds[0].revents & POLLIN) {
++                char buf[64];
++                (void)Core::System::read(m_wake_read_fd, { buf, sizeof(buf) });
++            }
++            for (size_t i = 0; i < polled.size(); ++i) {
++                if (pollfds[i + 1].revents)
++                    (void)polled[i]->handle_poll(pollfds[i + 1].revents);
++            }
++        }
++    }
++
++    Sync::Mutex m_mutex;
++    Sync::ConditionVariable m_removed { m_mutex };
++    Vector<TransportSocket*> m_transports;
++    int m_wake_read_fd { -1 };
++    int m_wake_write_fd { -1 };
++    RefPtr<Threading::Thread> m_thread;
++};
++#endif
++
+ TransportSocket::TransportSocket(NonnullOwnPtr<Core::LocalSocket> socket)
+     : m_socket(move(socket))
+ {
+@@ -123,6 +222,9 @@
+ 
+     m_send_queue = adopt_ref(*new SendQueue);
+ 
++#if defined(__dolly__)
++    TransportPoller::the().add(*this);
++#else
+     auto fds = MUST(Core::System::pipe2(O_CLOEXEC | O_NONBLOCK));
      m_wakeup_io_thread_read_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[0]));
      m_wakeup_io_thread_write_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[1]));
- 
-+#if !defined(__dolly__)
-     {
-         auto fds = MUST(Core::System::pipe2(O_CLOEXEC | O_NONBLOCK));
-         m_notify_hook_read_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[0]));
-         m_notify_hook_write_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[1]));
-     }
-+#endif
+@@ -135,29 +237,77 @@
  
      m_io_thread = Threading::Thread::construct("IPC IO"sv, [this] { return io_thread_loop(); });
      m_io_thread->start();
-@@ -212,6 +214,10 @@
++#endif
++}
++
++Optional<short> TransportSocket::poll_events()
++{
++    auto want_to_write = [&] {
++        auto [bytes, fds] = m_send_queue->peek(1);
++        return !bytes.is_empty() || !fds.is_empty();
++    }();
++
++    auto state = m_io_thread_state.load();
++    if (state == IOThreadState::Stopped)
++        return {};
++    if (state == IOThreadState::SendPendingMessagesAndStop && !want_to_write) {
++        m_io_thread_state = IOThreadState::Stopped;
++        return {};
++    }
++
++    short events = POLLIN;
++    if (want_to_write)
++        events |= POLLOUT;
++    return events;
++}
++
++bool TransportSocket::handle_poll(short revents)
++{
++    if (revents & POLLIN)
++        read_incoming_messages();
++
++    if (revents & POLLHUP) {
++        m_io_thread_state = IOThreadState::Stopped;
++        return false;
++    }
++
++    if (revents & (POLLERR | POLLNVAL)) {
++        dbgln("TransportSocket poll: socket error (POLLERR or POLLNVAL)");
++        m_io_thread_state = IOThreadState::Stopped;
++        return false;
++    }
++
++    if (revents & POLLOUT) {
++        auto [bytes, fds] = m_send_queue->peek(4096);
++        if (!bytes.is_empty() || !fds.is_empty()) {
++            ReadonlyBytes remaining = bytes;
++            if (transfer_data(remaining, fds) == TransferState::SocketClosed) {
++                m_io_thread_state = IOThreadState::Stopped;
++                return false;
++            }
++        }
++    }
++    return true;
++}
++
++void TransportSocket::io_loop_ended()
++{
++    VERIFY(m_io_thread_state == IOThreadState::Stopped);
++    if (!m_is_being_transferred.load(AK::MemoryOrder::memory_order_acquire)) {
++        m_peer_eof = true;
++        m_incoming_cv.broadcast();
++        notify_read_available();
++    }
+ }
+ 
+ intptr_t TransportSocket::io_thread_loop()
+ {
+     Array<struct pollfd, 2> pollfds;
+     for (;;) {
+-        auto want_to_write = [&] {
+-            auto [bytes, fds] = m_send_queue->peek(1);
+-            return !bytes.is_empty() || !fds.is_empty();
+-        }();
+-
+-        auto state = m_io_thread_state.load();
+-        if (state == IOThreadState::Stopped)
++        auto events = poll_events();
++        if (!events.has_value())
+             break;
+-        if (state == IOThreadState::SendPendingMessagesAndStop && !want_to_write) {
+-            m_io_thread_state = IOThreadState::Stopped;
+-            break;
+-        }
+-
+-        short events = POLLIN;
+-        if (want_to_write)
+-            events |= POLLOUT;
+-        pollfds[0] = { .fd = m_socket->fd().value(), .events = events, .revents = 0 };
++        pollfds[0] = { .fd = m_socket->fd().value(), .events = *events, .revents = 0 };
+         pollfds[1] = { .fd = m_wakeup_io_thread_read_fd->value(), .events = POLLIN, .revents = 0 };
+ 
+         ErrorOr<int> result { 0 };
+@@ -176,42 +326,19 @@
+             (void)Core::System::read(m_wakeup_io_thread_read_fd->value(), { buf, sizeof(buf) });
+         }
+ 
+-        if (pollfds[0].revents & POLLIN)
+-            read_incoming_messages();
+-
+-        if (pollfds[0].revents & POLLHUP) {
+-            m_io_thread_state = IOThreadState::Stopped;
+-            break;
+-        }
+-
+-        if (pollfds[0].revents & (POLLERR | POLLNVAL)) {
+-            dbgln("TransportSocket poll: socket error (POLLERR or POLLNVAL)");
+-            m_io_thread_state = IOThreadState::Stopped;
++        if (!handle_poll(pollfds[0].revents))
+             break;
+-        }
+-
+-        if (pollfds[0].revents & POLLOUT) {
+-            auto [bytes, fds] = m_send_queue->peek(4096);
+-            if (!bytes.is_empty() || !fds.is_empty()) {
+-                ReadonlyBytes remaining = bytes;
+-                if (transfer_data(remaining, fds) == TransferState::SocketClosed) {
+-                    m_io_thread_state = IOThreadState::Stopped;
+-                }
+-            }
+-        }
+-    }
+-
+-    VERIFY(m_io_thread_state == IOThreadState::Stopped);
+-    if (!m_is_being_transferred.load(AK::MemoryOrder::memory_order_acquire)) {
+-        m_peer_eof = true;
+-        m_incoming_cv.broadcast();
+-        notify_read_available();
+     }
++    io_loop_ended();
+     return 0;
+ }
  
  void TransportSocket::wake_io_thread()
  {
 +#if defined(__dolly__)
-+    if (!m_wakeup_io_thread_write_fd) // Closed (close()).
-+        return;
++    TransportPoller::the().wake();
++    return;
 +#endif
      Array<u8, 1> bytes = { 0 };
      (void)Core::System::write(m_wakeup_io_thread_write_fd->value(), bytes);
  }
-@@ -220,6 +226,9 @@
+@@ -220,12 +347,19 @@
  {
      stop_io_thread(IOThreadState::Stopped);
      m_read_hook_notifier.clear();
@@ -802,7 +1151,17 @@
  }
  
  void TransportSocket::stop_io_thread(IOThreadState desired_state)
-@@ -233,6 +242,26 @@
+ {
+     VERIFY(desired_state == IOThreadState::Stopped || desired_state == IOThreadState::SendPendingMessagesAndStop);
+     m_io_thread_state.store(desired_state, AK::MemoryOrder::memory_order_release);
++#if defined(__dolly__)
++    TransportPoller::the().wait_until_removed(*this);
++    return;
++#endif
+     wake_io_thread();
+     if (m_io_thread && m_io_thread->needs_to_be_joined())
+         (void)m_io_thread->join();
+@@ -233,6 +367,26 @@
  
  void TransportSocket::notify_read_available()
  {
@@ -829,7 +1188,7 @@
      if (!m_notify_hook_write_fd)
          return;
      Array<u8, 1> bytes = { 0 };
-@@ -241,6 +270,17 @@
+@@ -241,6 +395,17 @@
  
  void TransportSocket::set_up_read_hook(Function<void()> hook)
  {
@@ -847,20 +1206,7 @@
      m_on_read_hook = move(hook);
      m_read_hook_notifier = Core::Notifier::construct(m_notify_hook_read_fd->value(), Core::NotificationType::Read);
      m_read_hook_notifier->on_activation = [this] {
-@@ -269,6 +309,12 @@
- {
-     stop_io_thread(IOThreadState::Stopped);
-     m_socket->close();
-+#if defined(__dolly__)
-+    // Its pipe goes with it on Dolly, where a helper is a thread whose end closes no descriptors of its
-+    // own, and the kernel's pipes are the whole browser's: the I/O thread that polled it has ended.
-+    m_wakeup_io_thread_read_fd = nullptr;
-+    m_wakeup_io_thread_write_fd = nullptr;
-+#endif
- }
- 
- void TransportSocket::close_after_sending_all_pending_messages()
-@@ -312,6 +358,17 @@
+@@ -312,6 +477,17 @@
              m_fds_retained_until_received_by_peer.enqueue(move(auto_fd));
          }
      }
@@ -878,7 +1224,24 @@
  
      m_send_queue->enqueue_message(header, move(bytes_to_write), move(raw_fds));
      wake_io_thread();
-@@ -437,6 +494,20 @@
+@@ -322,11 +498,16 @@
+     auto num_fds_to_transfer = unowned_fds.size();
+     while (!bytes_to_write.is_empty()) {
+         ErrorOr<ssize_t> maybe_nwritten = 0;
++#if defined(__dolly__)
++        // One thread sends for every transport (TransportPoller): what would wait stays queued.
++        maybe_nwritten = Core::System::send(socket.fd().value(), bytes_to_write, MSG_DONTWAIT | MSG_NOSIGNAL);
++#else
+         if (num_fds_to_transfer > 0) {
+             maybe_nwritten = socket.send_message(bytes_to_write, 0, unowned_fds);
+         } else {
+             maybe_nwritten = socket.write_some(bytes_to_write);
+         }
++#endif
+ 
+         if (maybe_nwritten.is_error()) {
+             if (auto error = maybe_nwritten.release_error(); error.is_errno() && (error.code() == EAGAIN || error.code() == EWOULDBLOCK || error.code() == EINTR)) {
+@@ -437,6 +618,20 @@
              message_size += sizeof(SocketMessageHeader);
              if (message_size.has_overflow() || message_size.value() > m_unprocessed_bytes.size() - index)
                  break;
@@ -899,7 +1262,7 @@
              if (header.fd_count > m_unprocessed_attachments.size())
                  break;
              auto message = make<Message>();
-@@ -449,7 +520,7 @@
+@@ -449,7 +644,7 @@
              for (size_t i = 0; i < header.fd_count; ++i)
                  message->attachments.enqueue(m_unprocessed_attachments.dequeue());
              Vector<u8> payload_bytes;
@@ -921,7 +1284,22 @@
  
  namespace IPC {
  
-@@ -142,6 +146,19 @@
+@@ -111,6 +115,14 @@
+         Stopped,
+     };
+     intptr_t io_thread_loop();
++    // A turn of the I/O loop: the socket's events to poll for, none once the loop ends; what the events
++    // bring (false: the loop ends); and the loop's end.
++    Optional<short> poll_events();
++    [[nodiscard]] bool handle_poll(short revents);
++    void io_loop_ended();
++#if defined(__dolly__)
++    friend class TransportPoller;
++#endif
+     void stop_io_thread(IOThreadState desired_state);
+     void wake_io_thread();
+     void read_incoming_messages();
+@@ -142,6 +154,19 @@
      RefPtr<AutoCloseFileDescriptor> m_notify_hook_write_fd;
      RefPtr<Core::Notifier> m_read_hook_notifier;
      Function<void()> m_on_read_hook;
@@ -1035,6 +1413,29 @@
      add_custom_command(TARGET LibWeb POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_rust>
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_content_blocker_rust>
+--- a/Libraries/LibWeb/DOM/Document.cpp
++++ b/Libraries/LibWeb/DOM/Document.cpp
+@@ -174,6 +174,9 @@
+ #include <LibWeb/HTML/StructuredSerialize.h>
+ #include <LibWeb/HTML/TraversableNavigable.h>
+ #include <LibWeb/HTML/Window.h>
++#if defined(__dolly__)
++#    include <LibWeb/HTML/WorkerAgentParent.h>
++#endif
+ #include <LibWeb/HTML/WindowProxy.h>
+ #include <LibWeb/HighResolutionTime/Performance.h>
+ #include <LibWeb/HighResolutionTime/TimeOrigin.h>
+@@ -5385,6 +5388,10 @@
+     //         GC collects it. However, we need to be proactive about this when navigating for the sake of test-web.
+     window.close_all_idb_connections();
+ 
++#if defined(__dolly__)
++    HTML::WorkerAgentParent::close_agents_of(relevant_settings_object());
++#endif
++
+     FileAPI::run_unloading_cleanup_steps(*this);
+     fully_exit_fullscreen();
+ }
 --- a/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
 +++ b/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
 @@ -18,7 +18,13 @@
@@ -1052,6 +1453,41 @@
  }
  
  BitmapDecodedImageData::BitmapDecodedImageData(Vector<Frame>&& frames, size_t loop_count, bool animated)
+--- a/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
++++ b/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
+@@ -117,6 +117,18 @@
+     parent->value->release_startup_keep_alive();
+ }
+ 
++#if defined(__dolly__)
++void WorkerAgentParent::close_agents_of(EnvironmentSettingsObject& settings)
++{
++    for (auto& [token, parent] : worker_agent_parents()) {
++        if (parent->m_outside_settings.ptr() != &settings || parent->m_agent_id == 0)
++            continue;
++        Bindings::principal_host_defined_page(settings.realm()).client().close_worker_agent(parent->m_agent_id, token);
++        parent->m_agent_id = 0;
++    }
++}
++#endif
++
+ void WorkerAgentParent::release_startup_keep_alive()
+ {
+     m_outside_settings->release_worker_agent_from_startup_keep_alive(*this);
+--- a/Libraries/LibWeb/HTML/WorkerAgentParent.h
++++ b/Libraries/LibWeb/HTML/WorkerAgentParent.h
+@@ -27,6 +27,11 @@
+     static WEB_API void did_fail_loading_worker_script(WorkerAgentOwnerToken);
+     static WEB_API void did_report_worker_exception(WorkerAgentOwnerToken, String message, String filename, u32 lineno, u32 colno);
+     static WEB_API void did_close_worker(WorkerAgentOwnerToken);
++#if defined(__dolly__)
++    // A document's workers end as it unloads (Document.cpp), where elsewhere their agents close when the
++    // collector finalizes them: a worker is threads of the browser's process here, which may hold 64.
++    static WEB_API void close_agents_of(EnvironmentSettingsObject&);
++#endif
+ 
+ protected:
+     WorkerAgentParent(URL::URL url, Bindings::WorkerOptions const& options, GC::Ptr<MessagePort> outside_port, GC::Ref<EnvironmentSettingsObject> outside_settings, GC::Ref<DOM::EventTarget> worker_event_target, Bindings::AgentType);
 --- a/Libraries/LibWeb/Loader/UserAgent.h
 +++ b/Libraries/LibWeb/Loader/UserAgent.h
 @@ -25,6 +25,8 @@
@@ -1916,6 +2352,25 @@
  }
  
  Messages::WebContentServer::InitTransportResponse ConnectionFromClient::init_transport([[maybe_unused]] int peer_pid)
+--- a/Services/WebContent/main.cpp
++++ b/Services/WebContent/main.cpp
+@@ -284,7 +284,16 @@
+             dbgln("Failed to connect to image decoder: {}", result.error());
+     };
+ 
++#if defined(__dolly__)
++    auto exit_code = event_loop.exec();
++    // A helper is a thread of the browser's process on Dolly, whose statics go as it ends (dolly-thread-local.py),
++    // in no order, where a process ends without that: its pages' documents go first, while their event loop is.
++    { auto ended = move(webcontent_client); }
++    heap.collect_garbage();
++    return exit_code;
++#else
+     return event_loop.exec();
++#endif
+ }
+ 
+ static ErrorOr<void> load_content_blockers(StringView config_path)
 --- a/Services/WebWorker/ConnectionFromClient.cpp
 +++ b/Services/WebWorker/ConnectionFromClient.cpp
 @@ -4,6 +4,7 @@
@@ -1940,6 +2395,25 @@
  }
  
  void ConnectionFromClient::request_file(Web::FileRequest request)
+--- a/Services/WebWorker/main.cpp
++++ b/Services/WebWorker/main.cpp
+@@ -112,7 +112,16 @@
+             dbgln("Failed to connect to image decoder: {}", result.error());
+     };
+ 
++#if defined(__dolly__)
++    auto exit_code = event_loop.exec();
++    // A helper is a thread of the browser's process on Dolly, whose statics go as it ends (dolly-thread-local.py),
++    // in no order, where a process ends without that: its documents go first, while their event loop is.
++    { auto ended = move(client); }
++    heap.collect_garbage();
++    return exit_code;
++#else
+     return event_loop.exec();
++#endif
+ }
+ 
+ static ErrorOr<void> connect_to_resource_loader(GC::Heap& heap, IPC::TransportHandle const& handle)
 --- a/UI/Gtk/Application.cpp
 +++ b/UI/Gtk/Application.cpp
 @@ -26,7 +26,14 @@

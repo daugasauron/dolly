@@ -18,7 +18,9 @@ DIRECTORIES = ["Libraries/LibJS", "Libraries/LibWeb", "Libraries/LibGC", "Librar
 # A constant of a plain type, its value known when compiled or made once and never changed, stays shared.
 SHARED = re.compile(r"^static\s+(constexpr|consteval|inline\s+constexpr)\b"
                     r"|^static\s+const\s+(bool|char|int|unsigned|long|short|float|double|size_t|ssize_t|[ui](8|16|32|64)|(Unicode|Code)Point|StringView|ReadonlyBytes|Utf16View)\b"
-                    r"|^static\s+(bool|char|int|unsigned|long|short|float|double|size_t|[ui](8|16|32|64)|StringView)\s+const\b")
+                    r"|^static\s+(bool|char|int|unsigned|long|short|float|double|size_t|[ui](8|16|32|64)|StringView)\s+const\b"
+                    # LibGC's decommit worker, a thread that serves every heap under its lock and never ends.
+                    r"|^static\s+AK::NeverDestroyed<DecommitWorker>")
 # Already per thread, or a function, or a lambda.
 NOT_STORAGE = re.compile(r"\bthread_local\b|\bconstexpr\b|=\s*\[|^static\s+(ALWAYS_INLINE|NEVER_INLINE|inline\s+[A-Za-z_]|void\b|consteval\b|_Thread_local)"
                          # A process's signal dispositions are the process's.

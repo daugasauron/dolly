@@ -507,6 +507,47 @@ users of `create_from_anon_fd` and of a buffer's `fd()`), the reference handed o
 `IPC::Transport` beside `TransportSocket` (its I/O threads, framing and descriptor passing, some 600
 lines upstream) for about twenty descriptors that do not grow: not worth it now.
 
+## Ladybird on Qt: built (25 November, night)
+
+port/ladybird has merged feature/qt (the qtbase package) and the round, integrate/0.1.9b
+(`cc766b7e9`): its kernel with 512 pipes and sockets, the time zone in the runtime, cmake with threads.
+All images but five came from the round's dist.
+- The browser is upstream's Qt front end (`LADYBIRD_GUI_FRAMEWORK=Qt`), linked with qtbase's two
+  platforms. On the page it uses Qt's `dolly` platform; with `DISPLAY` set, it is a window on X.
+- On Dolly, the Qt front end gets two changes: a dark palette (Qt's Fusion palette for a dark
+  scheme, since Dolly's platform theme says neither light nor dark) and the same `_exit` after
+  the event loop as GTK's.
+- The GTK front end's patch hunks stay until the Qt one has passed every test.
+- `prepare-ladybird-sources.py` gives OpenSSL's Configure its configuration by a relative name. It
+  wrote the absolute path into its Makefile, so `deps.tar.gz`, and ladybird-deps with it, differed
+  between checkouts.
+
+The same build carries:
+- LibGC's per-type allocators per thread (the Workers task).
+- One thread, `TransportPoller`, that polls every IPC transport: no thread and no pipe per
+  connection end.
+- A document's Workers closing as it unloads.
+- A helper's collection before its thread ends.
+- `ladybird-fixes.patch` at `7ba528d9d`.
+
+Measured with it, in Chromium and Firefox:
+- The window, headless and amy tests pass.
+- **Tab loop** (two more tabs opened, red pages typed, then closed): six cycles in both browsers,
+  and Ctrl+Q quits.
+- **Worker probe:** six loads in Firefox. In Chromium the fourth gave no answer within 60 s, and the
+  fifth and sixth did; Ladybird lived.
+- **Threads** (Chromium, `page.workers()`): 13 at rest with one tab, against 25 the build before;
+  18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing.
+- **The browser app's settings** (`Dollyfile-ladybird-browser`'s files):
+  - It starts at slopshare.dev, dark, with the bookmarks bar holding the nine favorites.
+  - The demos page's big play symbol fetches and plays its video: the clock runs and the pause
+    symbol shows, but the picture stays black.
+  - Ctrl+T's new tab stays empty when the home page is in the HTTP disk cache; with
+    `--disable-http-disk-cache`, or with another first page, it shows.
+  - The cause: RequestServer's Dolly change for a redirect the broker followed dropped the
+    response's cache writer without closing its entry, so every later request of that URL waited
+    for that writer. The fix (`remove_incomplete_entry`) is in the next build.
+
 ## The plan for Ladybird on Qt (the owner, 25 November: "Just use Qt then?")
 
 Upstream deleted the GTK front end on 2026-07-09 (`6d34270e28`); Qt's (`UI/Qt`) is its Linux front

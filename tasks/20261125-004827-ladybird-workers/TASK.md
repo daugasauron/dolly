@@ -111,6 +111,24 @@ With that package, the Worker probe's six loads of one Worker page in one tab:
 Next build: a document's worker agents close as it unloads (`WorkerAgentParent::close_agents_of`,
 from `Document::run_unloading_cleanup_steps`), and the decommit worker stays one for the process.
 
+## Two LibWeb threads shared their heaps' allocators (25 November, 21:30)
+
+With `4fc1f674f`'s package, Ctrl+T ended Ladybird at `VERIFICATION FAILED: did_remove`
+(`EventLoop.cpp:716`). The stack, named by the symbol map (`bin/symbols.mjs`): `Heap::idle_gc_on_timer`,
+`Heap::collect_garbage`, `Heap::finalize_unmarked_cells`, `Document::finalize`,
+`EventLoop::unregister_document`. One thread's collector finalized a document of another thread.
+
+The cause: a GC type's allocator (`GC_DECLARE_ALLOCATOR`, about 980 types) is a class's static member,
+which `dolly-thread-local.py` leaves as declared. Every thread's heap allocated from the same type
+allocators and their blocks. Each allocator registers with the first heap that allocates from it, and
+that heap's collector sweeps the blocks with every thread's cells in them. Any two LibWeb threads, two
+tabs or a page and its Worker, could free each other's live cells.
+
+Next build: on Dolly a type's allocator is `thread_local` (`CellAllocator.h`). A thread's allocators,
+and the chunks of blocks they hold, go when it ends (`BlockAllocator`), and a chunk is 64 KiB there, not
+2 MiB, since each thread now has one per type it allocates. Also: WebContent and WebWorker drop their
+client and collect before their thread ends, so their documents go while their event loop does.
+
 ## Done when
 
 `new Worker` on a page in Ladybird's window runs the worker's script and its messages reach the

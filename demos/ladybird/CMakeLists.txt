@@ -56,13 +56,13 @@ foreach(part uc i18n data)
 endforeach()
 dolly_dependency(PkgConfig::LIBEDIT INCLUDE ${LADYBIRD_PREFIX}/include LIBS ${LADYBIRD_PREFIX}/lib/libedit.a terminfo)
 
-option(ENABLE_GUI_TARGETS "The browser: upstream's GUI libraries, its helper processes and its GTK front end" OFF)
+option(ENABLE_GUI_TARGETS "The browser: upstream's GUI libraries, its helper processes and its Qt front end" OFF)
 if (ENABLE_GUI_TARGETS)
   # Static libraries name what they link through pkg-config's private fields.
   set(PKG_CONFIG_ARGN --static)
   find_package(PkgConfig REQUIRED)
   foreach(module LIBPSL:libpsl WOFF2:libwoff2dec Jxl:libjxl AVCODEC:libavcodec AVFORMAT:libavformat AVUTIL:libavutil
-                 LIBSWRESAMPLE:libswresample GTK4:gtk4 LIBADWAITA:libadwaita-1 harfbuzz:harfbuzz Fontconfig:fontconfig
+                 LIBSWRESAMPLE:libswresample harfbuzz:harfbuzz Fontconfig:fontconfig
                  WEBP:libwebp WEBPDEMUX:libwebpdemux WEBPMUX:libwebpmux WEBPDECODER:libwebpdecoder AVIF:libavif PNG:libpng16
                  SDL3:sdl3)
     string(REPLACE ":" ";" pair ${module})
@@ -102,7 +102,7 @@ if (ENABLE_GUI_TARGETS)
   set(HAS_FONTCONFIG ON)
   set(LIBPNG_HAS_APNG ON)
   add_compile_definitions(USE_FONTCONFIG=1)
-  set(LADYBIRD_GUI_FRAMEWORK Gtk)
+  set(LADYBIRD_GUI_FRAMEWORK Qt)
   # A WebAssembly program makes no machine code: LibWasm interprets a page's modules.
   set(ENABLE_CRANELIFT_JIT OFF)
   include(GNUInstallDirs)
@@ -151,24 +151,11 @@ if (ENABLE_GUI_TARGETS)
       target_link_libraries(ladybird PRIVATE dolly-${name}-main ${libraries})
     endif()
   endforeach()
-  # GObject's pkg-config file adds --dolly-cast-emulation (wasm-opt --fpcast-emu after the link, for
-  # GTK's calls through function pointers cast to other types): Dollyfile-ladybird runs the pass with
-  # the spill instead, a separate step of less memory than the link's.
-  foreach(target GTK4 LIBADWAITA)
-    foreach(property INTERFACE_LINK_OPTIONS INTERFACE_LINK_LIBRARIES)
-      get_target_property(options PkgConfig::${target} ${property})
-      if (options)
-        list(REMOVE_ITEM options --dolly-cast-emulation)
-        set_target_properties(PkgConfig::${target} PROPERTIES ${property} "${options}")
-      endif()
-    endforeach()
-  endforeach()
   if (TARGET ladybird)
     # Local sockets are sockets@0's, whose client defines libc's socket functions.
     target_link_libraries(ladybird PRIVATE dolly-sockets)
-    # libadwaita's resources are registered by constructors that wasm-ld keeps only for objects
-    # something keeps, which an export does (as gtk4-check links it).
-    target_link_options(ladybird PRIVATE -Wl,--export=adw_get_resource -Wl,--export=adw_stylesheet_get_resource)
+    # A static FreeType (Qt's) reads WOFF2 with Brotli, which CMake's FindFreetype does not name.
+    target_link_libraries(ladybird PRIVATE brotlidec brotlicommon)
     target_link_options(ladybird PRIVATE -Wl,--allow-multiple-definition)
   endif()
 endif()
