@@ -23,13 +23,13 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Ctrl+Alt+Enter, the taskbar's `ghostty` | Ghostty |
-| Ctrl+Alt+B, the taskbar's `ladybird` | Ladybird, at its home page, slopshare.dev |
-| the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
+| Ctrl+Alt+Enter, the taskbar's `Ghostty` | Ghostty |
+| Ctrl+Alt+B, the taskbar's `Ladybird` | Ladybird, at its home page, slopshare.dev |
+| the taskbar's `PCManFM` and `Mousepad` | PCManFM and Mousepad, which the image holds |
 | a double click on a desktop icon | starts it |
-| Ctrl+Alt+R | the launcher: type a part of an application's name, Enter starts it |
-| Ctrl+Alt+P, the taskbar's `packages` | amy-gui |
-| Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, Files, Editor, Packages, Applications |
+| Ctrl+Alt+R | dmenu, the launcher: type a part of an application's name, Enter starts it |
+| Ctrl+Alt+P, the taskbar's `amy` | amy-gui, amy's window |
+| Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |

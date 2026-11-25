@@ -4,7 +4,7 @@
 // second Ghostty beside it with a shell of its own, Ctrl+Alt+B opens Ladybird
 // as an X window at its home page, slopshare.dev, where an address typed into
 // its bar and a click on a link open pages of this test's server, and the
-// taskbar's ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
+// taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
 // Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
@@ -24,7 +24,7 @@ const width = 1600, height = 900;
 // IceWM places Ghostty, the first window, under the taskbar's left end, where
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
-const terminal = [8, 50, 780, 560], terminalButton = [581, 11], packages = { x: 761, y: 143 };
+const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 761, y: 143 };
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
@@ -86,12 +86,11 @@ async function type(page, text) {
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
 // Ladybird's window, maximized under the taskbar: its address bar, and the page under its header bar.
-// IceWM places it as it likes (Ladybird names no WM_CLASS, so no window option applies): the taskbar's
-// window buttons tell when it has opened.
-const browserBar = [800, 53], browserPage = [0, 90, 1600, 800], tasks = [530, 0, 1070, 24];
-// The desktop's launchers, by name (Editor, Files, Ghostty, Ladybird, Packages): the first and the fourth;
-// the taskbar's ladybird and the menu's second item.
-const editorIcon = [60, 85], ladybirdIcon = [60, 403], ladybirdButton = [150, 11], ladybirdItem = [48, 63];
+// IceWM places it as it likes: the taskbar's window buttons tell when it has opened.
+const browserBar = [800, 53], browserPage = [0, 90, 1600, 800], tasks = [522, 0, 1078, 24];
+// The desktop's launchers, by name (amy, Ghostty, Ladybird, Mousepad, PCManFM): Mousepad's and Ladybird's;
+// the taskbar's Ladybird and the menu's second item.
+const editorIcon = [60, 403], ladybirdIcon = [60, 297], ladybirdButton = [150, 11], ladybirdItem = [48, 63];
 // The pages of this test's server Ladybird opens: a blue page with an orange link to a green one.
 const requests = [];
 const pages = {
@@ -137,7 +136,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   // Ctrl+Alt+1 to 4: that workspace, its taskbar button in the accent.
   for (const workspace of [4, 3, 2, 1]) {
     await page.keyboard.press(`Control+Alt+Digit${workspace}`);
-    await until(async () => await near(page, [357 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
+    await until(async () => await near(page, [349 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
       () => `Ctrl+Alt+${workspace} did not show workspace ${workspace}`);
   }
 
@@ -298,7 +297,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await delay(500);
   await type(page, `${server.origin}/fixture/desktop/first.html\n`);
   await until(firstPage, 120, () => "Ctrl+L did not take Ladybird's bar");
-  // Ctrl+Alt+W closes it; the taskbar's ladybird, the desktop's Ladybird and the menu's Ladybird each start it again, at its home page.
+  // Ctrl+Alt+W closes it; the taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird each start it again, at its home page.
   // (Its window and then its taskbar button go.)
   const closeBrowser = async how => {
     const open = await taskbarInk(page);
@@ -306,8 +305,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await until(async () => await taskbarInk(page) < open - 150 && !await homePage(), 60, () => `Ctrl+Alt+W did not close Ladybird, started by ${how}`);
   };
   await closeBrowser("Ctrl+Alt+B");
-  await openBrowser("the taskbar's ladybird", () => click(page, ladybirdButton));
-  await closeBrowser("the taskbar's ladybird");
+  await openBrowser("the taskbar's Ladybird", () => click(page, ladybirdButton));
+  await closeBrowser("the taskbar's Ladybird");
   // The desktop's launchers lie under Ghostty's window: Ctrl+Alt+H minimizes it first, its taskbar button brings it back.
   await page.keyboard.press("Control+Alt+h");
   await delay(1500);
@@ -392,9 +391,9 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     "for pid in $(ps | awk '$4 == \"galculator\" { print $1 }'); do kill $pid; done");
 
   // The taskbar's buttons start the file manager and the editor the image holds.
-  await click(page, [205, 11]);
+  await click(page, [214, 11]);
   await delay(4000);
-  await click(page, [253, 11]);
+  await click(page, [280, 11]);
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-programs.png` });
   assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");

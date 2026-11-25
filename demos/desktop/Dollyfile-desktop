@@ -878,19 +878,19 @@ FILE /home/dolly/.icewm/winoptions
     amy-gui.icon: amy-gui
 # The taskbar's buttons name what they start.
 FILE /home/dolly/.icewm/toolbar
-    prog "ghostty" - ghostty
-    prog "ladybird" - ladybird
-    prog "files" - pcmanfm
-    prog "editor" - mousepad
-    prog "packages" - amy-gui
+    prog "Ghostty" - ghostty
+    prog "Ladybird" - ladybird
+    prog "PCManFM" - pcmanfm
+    prog "Mousepad" - mousepad
+    prog "amy" - amy-gui
 # The applications are the desktop entries in /usr/share/applications, read
 # by icewm-menu-fdo each time the menu opens: what amy installs is there.
 FILE /home/dolly/.icewm/menu
     prog "Ghostty" com.mitchellh.ghostty ghostty
     prog "Ladybird" org.ladybird.Ladybird ladybird
-    prog "Files" system-file-manager pcmanfm
-    prog "Editor" org.xfce.mousepad mousepad
-    prog "Packages" amy-gui amy-gui
+    prog "PCManFM" system-file-manager pcmanfm
+    prog "Mousepad" org.xfce.mousepad mousepad
+    prog "amy" amy-gui amy-gui
     separator
     menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sub-cats
 # The launcher: the names of the desktop entries to dmenu, which narrows them
@@ -1025,7 +1025,7 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mterminal\033[0m  Ghostty\n'
     printf '  \033[90mshell\033[0m     Slop\n'
     printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
-    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter Ghostty, Ctrl+Alt+B Ladybird, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
+    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter Ghostty, Ctrl+Alt+B Ladybird, Ctrl+Alt+R dmenu, Ctrl+Alt+P amy\n\n'
     exec /bin/slop
 
 # The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
@@ -1079,22 +1079,22 @@ FILE /home/dolly/.config/Ladybird/Bookmarks.json
       {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
       {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
     ]}
-FILE /home/dolly/Desktop/files.desktop
+FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application
-    Name=Files
+    Name=PCManFM
     Exec=pcmanfm
     Icon=system-file-manager
-FILE /home/dolly/Desktop/editor.desktop
+FILE /home/dolly/Desktop/mousepad.desktop
     [Desktop Entry]
     Type=Application
-    Name=Editor
+    Name=Mousepad
     Exec=mousepad
     Icon=org.xfce.mousepad
-FILE /home/dolly/Desktop/packages.desktop
+FILE /home/dolly/Desktop/amy.desktop
     [Desktop Entry]
     Type=Application
-    Name=Packages
+    Name=amy
     Exec=amy-gui
     Icon=amy-gui
 # update-desktop-database writes the cache from which GIO learns the programs
