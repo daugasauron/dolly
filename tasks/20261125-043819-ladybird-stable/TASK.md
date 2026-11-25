@@ -125,7 +125,14 @@ and on X, in both browsers.
   - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
     Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)
     against the slot's 6 GB, and lived. That belongs to the large-program-memory task.
-  - The Chromium tab at the X, Chromium run's end is to measure the same way.
+  - The Chromium tab on X (21:30 run, sampled the same way) died 5 s after Ladybird's own crash at
+    git-scm.com, while Ladybird started again. That crash was `ak_trap` in ImageDecoder's
+    `async_decode_image` from `SharedResourceRequest::handle_successful_fetch`, the
+    descriptor exhaustion again.
+    - The largest Chromium process was at 5,378 MB (median 4,185) against the slot's 6 GB.
+    - The old Ladybird's memory was not yet given back when the new one started.
+    - So it is the cap too, and the crash that led to it is the EMFILE that the AnonymousBuffer
+      change ends.
 - Not in this list: the EMFILE fix (AnonymousBuffer as memory, the Ladybird agent's combined build)
   and the fixes in `ladybird-fixes.patch`, none of them built yet.
 
