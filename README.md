@@ -91,7 +91,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `libdolly-pty`: the `pty@0` module's header and client library, for programs the `cc` package builds; a program links it with `-ldolly-pty`.
 - `stack-wrap`: rewrites a program the `cc` package built so that it recurses deeper than one browser stack, with `stack@0`.
 - `ps`: `ps`, which lists the processes: PID, parent, state and command line.
-- `tzdata`: the rules of the world's time zones (IANA's database, compiled by its `zic`) in `/usr/share/zoneinfo`, where `TZ` names one; `default` has it, with the browser's zone as `TZ` (`timezone@0`).
+- `tzdata`: the rules of the world's time zones (IANA's database, compiled by its `zic`) in `/usr/share/zoneinfo`, where `TZ` names one; `default` and the desktops have it, and `TZ` is the browser's zone, which the runtime hands every image as it does the clock.
 - `session-recover`: `session-recover`, which copies the files of a saved session file into a new directory.
 - `display`: the terminal: the Ghostty display plugin, its fonts and the termcap entry.
 - `dolly-docs`: the platform's documents and machine contracts, in `/usr/share/doc/dolly`.

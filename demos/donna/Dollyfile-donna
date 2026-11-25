@@ -21,7 +21,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL cp
 
-SOURCE /dist/static/donna/donna.tar.gz 6151ae7d5d8e2652fc36696eccb4e3b984c6dd544d899aa13e3b580f6fc885ba /tmp/donna.tar.gz
+SOURCE /dist/static/donna/donna.tar.gz 7e4ff261fab27613d25c00cfa84953a9a672fbbe4589d01c6c65542f6bbd9d44 /tmp/donna.tar.gz
 SLOP CWD /tmp gzip -dc donna.tar.gz | tar -xf -
 # rustc's type checker recurses deeper on wasmtime-environ than a Chrome Worker's stack holds: for
 # this build its executable asks for the larger stack, as cc's does (docs/browser-stack.md).

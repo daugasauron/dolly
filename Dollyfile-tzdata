@@ -4,8 +4,8 @@ REQUIRES HOST runtime@0
 
 # The rules of the world's time zones: IANA's database, compiled here by its
 # own zic into /usr/share/zoneinfo, where libc's localtime looks a TZ name up.
-# TZ names the zone: a session's own, or the browser's where the image
-# declares timezone@0. The old names (backward) are kept, as browsers still
+# TZ names the zone: a session's own, or the browser's, which the runtime
+# hands every image. The old names (backward) are kept, as browsers still
 # answer with some of them (Asia/Calcutta).
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 

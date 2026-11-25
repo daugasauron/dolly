@@ -226,14 +226,6 @@ root process's standard streams that the host holds, a pseudo-terminal's
 master or three pipes: no program calls it, and its terminals are the
 kernel's, through `kernel/pty-kernel.h`.
 
-## The time zone
-
-`timezone@0` has no import, no page side and no client: its Worker side asks
-the browser its time zone's name once and hands it to the kernel before the
-image is restored, which makes it `TZ` of the environment every process
-starts from. An image's own environment replaces it, and the rules are the
-image's (`tzdata`); programs read `TZ` as anywhere.
-
 ## Runtimes
 
 A runtime is a module whose manifest says `"provides": "kernel"`; `runtime@0`
@@ -250,6 +242,12 @@ thereby declared. A runtime provides:
   [`dolly-image-0.wat`](../abi/dolly-image-0.wat)): spawn, wait, signals, the
   terminal mailbox, and the snapshot format of every image and package built
   on it;
+- the time zone ([`dolly-timezone-0.wat`](../abi/dolly-timezone-0.wat)), as it
+  gives the clocks: its Worker side asks the browser its zone's name once and
+  hands it to the kernel before the image is restored, which makes it `TZ` of
+  the environment every process starts from. An image's own environment
+  replaces it, the rules are the image's (`tzdata`), and programs read `TZ`
+  as anywhere;
 - the kernel (`kernel`: its sources link as the kernel itself, not as a
   `dolly_NAME_kernel` module) and its outer `imports`, bound through
   `bindings` like any module's;
