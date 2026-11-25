@@ -58,3 +58,12 @@ the package manager, the applications on X, fullscreen, X's smoothness), the cor
   and two kept frames, Xonotic and 0 A.D. on X, Ladybird's Skia SIMD, coalesced locals and poster
   fix, the category apps' check (`fix/category-apps`), the Xsdl frame boundary.
 - Not started tonight: Voxel Planet's stages, the deep hedger (paused by the owner on 24 November).
+
+## The owner, 26 November 07:40
+
+- Voxel Planet and the deep hedger stay in 0.1.9: "just get them to a stable snapshot. There is no
+  rush in getting the release out, I do not want to loose work on branches etc."
+- Round 019f merges with its known python-browser failure: "Just merge, and fix later."
+- So before the release: every branch ahead of main (77 at 07:40, 67 with commits whose patch main
+  lacks) is merged, or recorded as superseded with the commit that supersedes it; work kept outside
+  git (the deep hedger's `work/dh-trader/`) is looked at for what belongs in a branch.
