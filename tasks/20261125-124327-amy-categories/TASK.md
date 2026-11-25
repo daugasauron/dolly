@@ -107,3 +107,11 @@ row if not installed, 2 when it is), so fix that design."
   build, and integrate-018's donna was built from other gtk-build and cargo pins, so it could
   not be adopted. The round runs it. Its tile's place after scrolling to the end is computed,
   not measured.
+- **Godot and Lantern Drift** (2026-11-26): both run on the IceWM desktop through x11-window's
+  read-back present (`20261125-125759-gl-on-x`). Godot's editor is in Media and Lantern Drift in
+  Games, each with its icon (Godot's misc/logo/icon.png; Lantern Drift's own icon.svg). A tile's
+  command written "!COMMAND" starts the program by itself, without a terminal.
+- **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, not committed): NetSurf
+  and Geany opened, went fullscreen and back, and closed in one run. mtPaint opens its settings
+  toolbar as a second window, so IceWM's close needs pressing twice. Runs were flaky (a Ghostty
+  that did not open, Geany that did not close once), so the test is left for the next round.

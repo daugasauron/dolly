@@ -32,7 +32,7 @@ REQUIRES TOOL zig
 
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
-SOURCE /dist/static/desktop/amy-gui/amy-gui.zig a85c4069966e1672b4db31ede06fb8de30a1d542b6b3eeeac5292ac0bda4eaad /tmp/amy-gui/amy-gui.zig
+SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 8d7ccde862649df7e16bfd60b8d029b3d765c76fecbf65700aaceabaf60f949d /tmp/amy-gui/amy-gui.zig
 SOURCE /dist/static/desktop/amy-gui/amy-gui.h dff389003f8cd0fad1ce1729d798a6682e72d8ad53678e7f70d879a79c9fab18 /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 2a9a37ef0dab6f1ac0a8c89ff640038ec742281be187cb76651a1676e418279f /tmp/amy-gui/amy-gui-io.c
 SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/amy-gui/stb_image.h

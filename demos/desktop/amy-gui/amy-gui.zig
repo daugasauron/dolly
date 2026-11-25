@@ -55,7 +55,7 @@ var status_line: [512:0]u8 = @splat(0);
 
 // The category view's list: a category's name on a line, then its packages,
 // "PACKAGE | Name" or "PACKAGE | Name | COMMAND", a line each. A package with
-// a command opens in a Ghostty running it (an empty one, a shell there); one
+// a command opens in a Ghostty running it, or, as "!COMMAND", by itself; one
 // without opens its first desktop entry. Its icon is icons/PACKAGE.
 const categories_path = "/usr/share/amy-categories/categories";
 const icons_path = "/usr/share/amy-categories/icons";
@@ -277,7 +277,9 @@ fn find(name: []const u8) ?Package {
 
 // Opens an entry of the category view: in Ghostty, or by its desktop entry.
 fn open(entry: Entry) void {
-    if (entry.command) |command| {
+    if (entry.command != null and std.mem.startsWith(u8, entry.command.?, "!")) {
+        start(entry.command.?[1..]);
+    } else if (entry.command) |command| {
         var arguments = [_:null]?[*:0]const u8{ "ghostty", if (command.len > 0) "-e" else null, if (command.len > 0) command.ptr else null };
         var pid: c.pid_t = 0;
         if (c.posix_spawnp(&pid, "ghostty", null, null, @ptrCast(&arguments), c.environ) != 0) setStatus("cannot start ghostty");

@@ -53,6 +53,7 @@ mtpaint mtpaint */doc/mtpaint.png
 gpicview gpicview */gpicview.png
 evince evince */data/icons/scalable/apps/org.gnome.Evince.svg
 pcmanfm adwaita_icon_theme_legacy */AdwaitaLegacy/48x48/legacy/system-file-manager.png
+godot-editor godot */misc/logo/icon.png
 ICONS
   # ... or a file of its repository at a commit (source-pins.sh). OCaml's logo keeps its colours in
   # a style sheet, which nanosvg does not read: each shape gets its class's rule as its style.
@@ -69,6 +70,8 @@ ICONS
     fi
     copy_static "${file}" "desktop/icons/${name}.${!url##*.}"
   done)
+  # Lantern Drift's, Dolly's own game's.
+  copy_static demos/godot/lantern-drift/icon.svg desktop/icons/lantern-drift.svg
   # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
   copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
   # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.
