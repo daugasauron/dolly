@@ -19,3 +19,8 @@ July means the Qt front end:
 Qt's cost on Dolly is measured: qtbase's size and build time, and a Qt Widgets window on X and
 on the page. The choice between keeping our GTK front end and moving to Qt is then made, and
 recorded here with the numbers.
+
+## Decided (2026-11-25)
+
+The owner, told the GTK port is gone upstream and that Qt's front end has the bookmarks bar: "Just use Qt then?" Ladybird moves to its Qt front end. No GTK bookmarks bar is written. The GTK front end stays what is served until Ladybird runs on Qt on the page and on X, with the same tests. Work: Qt 6 as a Dolly package with its X11 plugin and a `dolly` platform plugin on `display@0` (new agent); Ladybird's Qt front end over it (the Ladybird agent).
+
