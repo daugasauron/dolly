@@ -83,8 +83,7 @@ and on X, in both browsers.
 - What limits it is not decoding. Dolly's FFmpeg decodes this video at 203 frames a second on one
   thread and 595 with its threads (`ffmpeg -benchmark`, 20 s of it, in a default session). The rest
   of each frame costs about 70 to 95 ms: converting and scaling the 1080p picture, painting the page,
-  GSK's cairo and the display's present. Splitting those needs a profile with names (the package's
-  symbol map, requested).
+  GSK's cairo and the display's present. The profile below splits it.
 - The big play symbol: a click on its triangle dispatches no click at all; nothing reaches even a
   capturing listener on the document. A click beside the triangle, inside its circle, plays, and
   so does one on the video. An SVG path on an ordinary page takes clicks (`build/` probe:
@@ -95,6 +94,44 @@ and on X, in both browsers.
 - `autoplay` not starting is not a bug. Ladybird blocks autoplay unless the site is allowed: the
   `autoplay` site setting in Settings.json, `enabled_globally` or a site filter, which
   `AutoplayAllowlist` checks.
+
+### Where a video frame's time goes (profile, 21:20 to 21:30)
+
+The desktop branch's 17:20 package (GTK front end, with its symbol map), on the page in headless
+Chromium, the machine loaded by builds. A Chrome trace with V8's sampling of every Worker, that is,
+of each of Ladybird's threads; wasm functions named from `/usr/lib/ladybird/ladybird.symbols`.
+Milliseconds per presented frame, the self time of a function unless it says inclusive.
+
+local-model.mp4 alone on a page, 1280 px wide, started by `play()`: 10.9 frames a second on the
+page, 7.7 while traced (8 s, about 62 frames).
+
+| thread | ms a frame | what |
+|---|---|---|
+| Compositor | 86 | `DrawVideoFrame` 81 inclusive: Skia's `drawImageRect` of the 1920x1080 picture into 1280x720, 69 inclusive (SkRasterPipeline's scalar code: `bilerp_clamp_8888` 40, `store_8888` 16, the pipeline's start 8, `srcover` 6, then a sprite blit 3); YUV420 to RGBA (`Gfx::YUVData::to_bitmap`, the yuv crate's scalar `yuv420_to_rgba`) 11.6. The rest of the page 5. |
+| UI (GTK) | 8 | GSK, cairo and gdk-dolly's present |
+| decoder | 3.5 | FFmpeg and `Gfx::YUVData::create` |
+| WebContent | 2.5 | the page's display list |
+
+slopshare.dev/v0.1.8/agents/, "Pi on a local model" (about 600 px wide among the 45 cards)
+started by its controls bar: 1.0 frames a second as it starts, 3.7 while traced (6 s, about 22
+frames, before the 18 s crash). Its picture was black in the screenshot at 00:20.
+
+| thread | ms a frame | what |
+|---|---|---|
+| WebContent | 89 | the whole page laid out again for each frame, 54 inclusive (block, grid, flex and SVG of every card), and its display list recorded, 30 |
+| Compositor | 93 | the video 24 inclusive (YUV to RGBA 12); the rest of the page about 69, mostly layers drawn back (`SkCanvas::restore`, 56 inclusive) with a `swap_rb` stage on each pixel (26): a layer whose channel order is not the surface's |
+
+What would reach 30 frames a second (33 ms a frame on each thread), smallest first:
+- Draw the opaque frame as opaque (`kOpaque_SkAlphaType`): no `srcover`, no destination read.
+- Convert at the size it is drawn: converting 1920x1080 and then scaling it costs 81 ms; converting
+  into the 1280x720 box (libyuv's scaling and I420 conversion, or FFmpeg's `sws_scale` to that
+  size) leaves Skia a 1:1 sprite blit, about 3 ms here.
+- Skia's raster pipeline with SIMD: on wasm it is `SKRP_CPU_SCALAR` (its vector paths are SSE,
+  AVX, NEON and LoongArch), so `-msimd128` alone does not reach it. Measured outside Ladybird next.
+- On a page with more than the video: repaint the video's box only (the compositor replays the
+  whole display list, and WebContent lays out the whole page, for each video frame: the controls
+  bar's time is new text), and give layers the surface's channel order (no `swap_rb`).
+- The present is 8 ms of a frame here; Qt's (qpa-dolly, `71530551d`) is about 7 at 1920x1080.
 
 ## Crawl on `e998013ce` (19:00 to 20:28; each helper its own LibWeb)
 
