@@ -27,3 +27,14 @@ Chrome. Ladybird freshly on its home page, slopshare.dev; a click on the CNN Lit
 changed and loading started and finished, but the screen still showed slopshare. Next clicks seemed
 to work, like loading another site." CNN Lite is a static page that paints about once, so one lost
 present leaves the old page on screen until the next navigation.
+
+## Not reproduced (Ladybird agent, 26 November 09:45)
+
+106 runs of the owner's steps (`build/ladybird-evidence/bin/first-click.mjs` on port/ladybird): a
+fresh ladybird-browser image, CNN Lite's bookmark as the first action, CNN Lite shown every time
+within 1–10 s. Among them: headed Chrome under Xvfb at load 40–47 against 9065 while it served
+b8be75569, the click 1.5 s after the window appeared (10 of 10); Firefox the same (10 of 10);
+headless Chromium on 9065 (16 of 16). Reading the code: a frame queued while a present awaits its
+acknowledgement is kept and rescheduled by the acknowledgement. The app test's first action is now the
+owner's case (`0b854046c`). Open until it is seen again: whether moving the pointer over the page or
+reloading brings the page, and how soon after the start the click was.
