@@ -75,3 +75,17 @@ if has_image x11-window; then
   copy_static demos/x11/x11-window/x11-window.c x11/x11-window.c
   copy_static demos/x11/x11-window/x11-window.h x11/x11-window.h
 fi
+# What Qt's xcb platform links beyond x11-libs: the xcb-util libraries and libxkbcommon.
+if has_image xcb-util; then
+  stage_x11 <<'ARCHIVES'
+xcb_util xcb-util-0.4.1.tar.xz
+xcb_util_image xcb-util-image-0.4.1.tar.xz
+xcb_util_keysyms xcb-util-keysyms-0.4.1.tar.xz
+xcb_util_renderutil xcb-util-renderutil-0.3.10.tar.xz
+xcb_util_wm xcb-util-wm-0.4.2.tar.xz
+xcb_util_cursor xcb-util-cursor-0.1.6.tar.xz
+ARCHIVES
+fi
+if has_image libxkbcommon; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libxkbcommon)" x11/libxkbcommon-1.9.2.tar.gz
+fi

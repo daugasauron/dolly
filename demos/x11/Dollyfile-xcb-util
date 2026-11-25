@@ -9,10 +9,10 @@ REQUIRES HOST sockets@0
 # the core protocol's alone), and the xcb-util libraries: util, image, keysyms, renderutil, the
 # ICCCM's and cursor. Static libraries with their headers and pkg-config files. Slop does not
 # run their configure scripts; config.h says what they would find.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-INSTALL /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
-USE /demos/tools/Dollyfile-xz c8daeab519e424f14be5a4ff7fffae1efb8891b6659f19aba9972362084875a2
-USE /demos/tools/Dollyfile-tar 1c0c54df745eb60b5e60fb263169f01f09a92159fb7b3d5b715edd113fb7bb3d
+FROM /demos/x11/Dollyfile-x11-build 445a7abdb3d0582c321c304f88b34c35349f2b83e8f37396e681ebb7151d57b8
+INSTALL /demos/x11/Dollyfile-x11-libs a965cdd505f48601b05a5643d27c86bfedd9a09a13121f28b83a0ee0de925e9c
+USE /demos/tools/Dollyfile-xz 57eb534eef5b3bc2d774a3b1e91dd8f0bcd895ae667cc8c00b6acd0b57c85bfa
+USE /demos/tools/Dollyfile-tar 95d04edcdd09a570402642acdead67081e09df3014ec738982aab7c307cf3dd1
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp
@@ -24,12 +24,12 @@ REQUIRES TOOL xz
 
 SOURCE /dist/static/x11/xcb-proto-1.17.0.tar.gz 392d3c9690f8c8202a68fdb89c16fd55159ab8d65000a6da213f4a1576e97a16 /tmp/xcb/xcb-proto.tar.gz
 SOURCE /dist/static/x11/libxcb-1.17.0.tar.gz 2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85 /tmp/xcb/libxcb.tar.gz
-SOURCE /dist/static/qt/xcb-util-0.4.1.tar.xz 5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512 /tmp/xcb/xcb-util.tar.xz
-SOURCE /dist/static/qt/xcb-util-image-0.4.1.tar.xz ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d /tmp/xcb/xcb-util-image.tar.xz
-SOURCE /dist/static/qt/xcb-util-keysyms-0.4.1.tar.xz 7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638 /tmp/xcb/xcb-util-keysyms.tar.xz
-SOURCE /dist/static/qt/xcb-util-renderutil-0.3.10.tar.xz 3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba /tmp/xcb/xcb-util-renderutil.tar.xz
-SOURCE /dist/static/qt/xcb-util-wm-0.4.2.tar.xz 62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b /tmp/xcb/xcb-util-wm.tar.xz
-SOURCE /dist/static/qt/xcb-util-cursor-0.1.6.tar.xz fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933 /tmp/xcb/xcb-util-cursor.tar.xz
+SOURCE /dist/static/x11/xcb-util-0.4.1.tar.xz 5abe3bbbd8e54f0fa3ec945291b7e8fa8cfd3cccc43718f8758430f94126e512 /tmp/xcb/xcb-util.tar.xz
+SOURCE /dist/static/x11/xcb-util-image-0.4.1.tar.xz ccad8ee5dadb1271fd4727ad14d9bd77a64e505608766c4e98267d9aede40d3d /tmp/xcb/xcb-util-image.tar.xz
+SOURCE /dist/static/x11/xcb-util-keysyms-0.4.1.tar.xz 7c260a5294412aed429df1da2f8afd3bd07b7cba3fec772fba15a613a6d5c638 /tmp/xcb/xcb-util-keysyms.tar.xz
+SOURCE /dist/static/x11/xcb-util-renderutil-0.3.10.tar.xz 3e15d4f0e22d8ddbfbb9f5d77db43eacd7a304029bf25a6166cc63caa96d04ba /tmp/xcb/xcb-util-renderutil.tar.xz
+SOURCE /dist/static/x11/xcb-util-wm-0.4.2.tar.xz 62c34e21d06264687faea7edbf63632c9f04d55e72114aa4a57bb95e4f888a0b /tmp/xcb/xcb-util-wm.tar.xz
+SOURCE /dist/static/x11/xcb-util-cursor-0.1.6.tar.xz fdeb8bd127873519be5cc70dcd0d3b5d33b667877200f9925a59fdcad8f7a933 /tmp/xcb/xcb-util-cursor.tar.xz
 SLOP CWD /tmp/xcb for archive in *.tar.gz; do gzip -dc $archive | tar -xf -; done
 SLOP CWD /tmp/xcb for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
 
