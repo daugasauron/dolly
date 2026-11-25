@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
+import { holdImageBuild } from "./image-build-lock.mjs";
 import { validName } from "../page/image-names.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
@@ -15,6 +16,12 @@ if (arguments_.length || (image !== undefined && !validName(image)) ||
 try { await Promise.all(["dolly-build-id.mjs", "dolly-image-build-id.mjs"]
   .map(name => access(resolve(projectDir, "dist", name)))); }
 catch { throw new Error("Build the Wasm runtime once with npm run build:runtime, then retry this image build."); }
+try {
+  if (option !== "--plan") holdImageBuild(projectDir, image ?? process.env.DOLLY_BUILD_IMAGES ?? process.env.DOLLY_SNAPSHOT_IMAGE ?? "all images");
+} catch (error) {
+  console.error(`dolly: ${error.message}`);
+  process.exit(1);
+}
 const environment = { ...process.env };
 if (image !== undefined) {
   environment.DOLLY_BUILD_IMAGES = image;
