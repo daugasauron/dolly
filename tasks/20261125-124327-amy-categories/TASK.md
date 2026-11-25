@@ -8,7 +8,9 @@ The owner (2026-11-25): "make the package manager in that image more visual (but
 list/search stuff as well somewhere). I want some categories with icons (only keep these icons in
 the desktop image, shouldn't leak), for example; Media: photocraft, godot, blender. Games: xonotic,
 0AD. Programming: go, mojo, python, etc. Tools: emacs, neovim, etc." Only applications that work
-nicely in X on the desktop's screen are listed by category. Goal: `20261125-124327-release-goal`.
+nicely in X on the desktop's screen are listed by category. And: "of course it should be able to
+install pi agent!" (the `pi` package): Pi installs from the category view and opens in a Ghostty
+window. Goal: `20261125-124327-release-goal`.
 
 ## Done when
 
@@ -20,4 +22,4 @@ nicely in X on the desktop's screen are listed by category. Goal: `20261125-1243
 - Every application listed by category was opened on the desktop in Chromium and Firefox, in a
   window and fullscreen (`20261125-124327-fullscreen`); one that doesn't work nicely is left out,
   with what fails recorded here.
-- A browser test of the category view in both browsers.
+- A browser test of the category view in both browsers, Pi's install and start among its steps.
