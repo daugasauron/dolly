@@ -1171,3 +1171,13 @@ Also measured or found today: the morning's eight fits never ran (JSON spacing, 
 saved chain is synthetic; the tree's `dist/` holds B's deep-hedger snapshot from the last
 experiment build (the recipes and sources are the committed ones: an image build makes it
 current).
+
+## The snapshot (2026-11-26)
+
+The owner keeps the deep hedger in 0.1.9 as a stable snapshot. What was outside git (the four
+patches, the measurement scripts, the trader's harness and reports) is on the branch
+`snapshot/deep-hedger-2026-11-24` (`87c5b6df5`), in `demos/deep-hedger/paused-2026-11-24/`, whose
+README says what each part is and where the owner's words, the market data and the captures stay
+(under `work/dh-trader/`, `work/dh-owner-words/` and `work/dh-ui/build/dh-ui-evidence/`). The four
+patches apply to main as it stands; nothing of the model was continued.
+

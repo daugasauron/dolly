@@ -150,6 +150,36 @@ exported symbols in `libffi.a` (59) and `libffi.so` (29).
 wrapper of an uninstalled program and `--mode=install`'s `--finish`, which
 need `exec` (above).
 
+## 1,800 real `/bin/sh` scripts (2026-10-06 night, native, parse only)
+
+Every file under the cached upstream sources of Git, 0 A.D. (with
+SpiderMonkey), sbase, CPython, bison, CMake, curl, awk, LLVM's utilities,
+Ninja, Make and Neovim whose first line is `#!/bin/sh`: 1,800 files.
+
+- `dash -n` reads 1,768 of them; `slop -n` read 1,767 of those. The one
+  failure, a line break before `in` (`case $1` / `in`, libffi's `msvcc.sh`),
+  is fixed for `case` and `for` (`7974c5c9`). Parsing proves syntax only:
+  Slop decides expansions and builtins when a line runs.
+- Parameter expansions: 13,520 `${...}` in those files, 21 shapes. Slop
+  refuses 34 of them, none POSIX: Bash arrays (21), `${VAR:0:1}` and
+  `${VAR/a/b}` (3), template placeholders and text that is not shell (10).
+- Builtins and options counted at command position; what Slop still lacks
+  and a script here uses. OPEN, each small and POSIX, none done:
+  - `set -f` / `set +f` (24 uses): every `install-sh` splits a path with
+    globbing off. Slop answers "only e, u, x" and globs.
+  - `cd -P` and `cd -L` ("expected at most one directory"); `pwd -P` is used
+    19 times, and Dolly's `pwd` already takes it.
+  - `hash NAME` as "is this command there" and `hash -r` (8 uses in 7 files):
+    "command not found".
+  - `readonly` (5 uses: curl's `wcurl`, CMake's `cmredbg/run.sh`).
+  - `set -v` (4, 0 A.D.'s release scripts, as `set -ev`).
+- Used and already there: `trap` with 0, 1, 2, 3, 13, 15 and their names,
+  `read -r`, `command -v`, `local`, `type`, `umask` (105 uses in 36 files; on
+  `core/file-modes`).
+- Used and outside the target: `function` (45 uses in 18 files), `local -a`,
+  `printf %q`, `test ==`, `shopt`, `let`, `set -m`.
+- Lists and scripts: `build/pipelines-evidence/shcorpus/` (not committed).
+
 ## Evidence
 
 `build/pipelines-evidence/` (not committed): `run-configure.sh NAME` runs
