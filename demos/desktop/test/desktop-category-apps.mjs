@@ -164,10 +164,14 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
       if (closing === expected) throw new Error(`${name}'s windows did not all close: ${JSON.stringify(await windows(page))}`);
       const { count, focused } = await windows(page);
       if (focused < 1) await click(page, [520 + 312 * (count - 1) + 150, 12]);
-      await until(async () => (await windows(page)).focused >= 1, 20, () => `${name} has no focus to close`);
+      // A window that goes with the one closed before leaves the list while this waits.
+      await until(async () => { const now = await windows(page); return now.focused >= 1 || now.count === 1; }, 20,
+        () => `${name} has no focus to close`);
+      if ((await windows(page)).count === 1) break;
       await page.keyboard.press("Control+Alt+w");
       await until(async () => (await windows(page)).count < count, 40,
         async () => `${name}'s window did not close: ${JSON.stringify(await windows(page))}`);
+      await delay(1500);
     }
     await delay(1000);
   }
