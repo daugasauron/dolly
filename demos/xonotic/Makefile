@@ -17,7 +17,7 @@ SERVER_UNITS := sys_linux vid_null thread_null snd_null \
   portals protocol prvm_cmds prvm_edict prvm_exec r_explosion r_lerpanim r_lightning r_modules r_shadow r_sky \
   r_sprites sbar sv_demo sv_main sv_move sv_phys sv_user svbsp svvm_cmds sys_shared vid_shared view wad world zone
 SERVER_OBJECTS := $(patsubst %,$(BUILD)/engine/%.o,$(SERVER_UNITS))
-# OBJ_SDL with the null thread and CD units (the sdl2 package starts no threads)
+# OBJ_SDL with the null thread and CD units (the sdl2-x11 package starts no threads)
 # and its sound units over SDL's audio. The engine's software render path draws
 # through dpgpurast.c on gpu@0, or through the software rasterizer, renamed
 # dpsoft_*, where gpu@0 gives no device.
@@ -39,9 +39,11 @@ CFLAGS := -O3 -fno-strict-aliasing -D_FILE_OFFSET_BITS=64 -D__KERNEL_STRICT_NAME
 # units with intrinsics compile as Wasm SIMD through simd-unit.c.
 # No dlopen: libjpeg, FreeType and Vorbis, from their packages, are linked, as
 # upstream's Android build links them.
-CLIENT_CFLAGS := $(CFLAGS) -DCONFIG_MENU -DCONFIG_CD -DSSE_PRESENT -DSSE2_PRESENT -I/usr/include/SDL2 \
+CLIENT_CFLAGS := $(CFLAGS) -DCONFIG_MENU -DCONFIG_CD -DSSE_PRESENT -DSSE2_PRESENT -I/usr/include/sdl2-x11/SDL2 \
   -DLINK_TO_LIBJPEG -DDP_FREETYPE_STATIC -I/usr/include/freetype2 -DLINK_TO_LIBVORBIS
 SIMD_UNITS := dpsoftrast mod_skeletal_animatevertices_sse
+# SDL with its X11 driver beside Dolly's: the game is an X window on the desktop, else on the page.
+SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
 
 all: /usr/bin/xonotic-dedicated /usr/bin/xonotic-sdl
 
@@ -52,7 +54,7 @@ all: /usr/bin/xonotic-dedicated /usr/bin/xonotic-sdl
 
 /usr/bin/xonotic-sdl: $(CLIENT_OBJECTS) $(ENGINE)/builddate.c
 	$(CC) $(CLIENT_CFLAGS) -DSVNREVISION=xonotic-v0.8.6 -DBUILDTYPE=release $(CLIENT_OBJECTS) $(ENGINE)/builddate.c -o $@ \
-	  -ljpeg -lfreetype -lbrotlidec -lbrotlicommon -lpng16 -lvorbisfile -lvorbis -logg -lSDL2 -lz -lm -Wl,--initial-memory=134217728
+	  -ljpeg -lfreetype -lbrotlidec -lbrotlicommon -lpng16 -lvorbisfile -lvorbis -logg $(SDL) -lz -lm -Wl,--initial-memory=134217728
 
 $(BUILD)/engine/%.o: $(ENGINE)/%.c
 	mkdir -p $(@D)

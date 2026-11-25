@@ -43,7 +43,7 @@ REQUIRES TOOL rm
 SOURCE /dist/static/photocraft/sources-00.part 303b6cc501df8621cb07cdddd9dbb67d18d03c7945bdba1ea651fa32709269c9 /tmp/photocraft-sources-00.part
 SOURCE /dist/static/photocraft/sources-01.part 4e542d171cd62471e62e2dd6c247a37fe1d72003432818642be3f87b08f7a718 /tmp/photocraft-sources-01.part
 SOURCE /dist/static/photocraft/sources-02.part c6baaded67ea62e8ea1605995dcd9f01eaed9275581d2819dba769b4489711e5 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 21cb9754ff0ef730e2ee6e67531622ba90ffd3246794802987b39ee1a2de326b /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-03.part fdcfe71da6d07322a4b2992754ffccabd483f8cef9b151076b4a036ca0ff8052 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

@@ -45,6 +45,14 @@ void dolly_gpu_copy(dolly_gpu *g, uint64_t src, uint64_t dst, uint64_t size);
 void dolly_gpu_map(dolly_gpu *g, uint64_t id, uint64_t size);
 void dolly_gpu_submit(dolly_gpu *g);
 
+/* A program that shows gpu@0's frames in a window of its own defines this (SDL's x11 driver
+ * does, for an X window). Asked with no pixels when a surface opens: nonzero, and the surface
+ * opens offscreen (OPEN_OFFSCREEN), so the page does not show it. Then after each batch that
+ * presents a frame, the frame comes here read back: width by height, rows of stride bytes, BGRA
+ * where bgra is set, else RGBA. A program without it draws on the page as before. */
+int dolly_gpu_window_frame(const void *pixels, uint32_t width, uint32_t height, size_t stride, int bgra)
+    __attribute__((weak));
+
 #ifdef __cplusplus
 }
 #endif

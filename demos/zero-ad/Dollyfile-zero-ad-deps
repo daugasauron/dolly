@@ -7,10 +7,11 @@ REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
+REQUIRES HOST sockets@0
 
 # Build-only: the libraries the 0 A.D. engine links, installed from their
-# packages (ENet with Dolly's transport among them); pkgconf for its premake
-# scripts.
+# packages (ENet with Dolly's transport among them), SDL with its X11 driver
+# beside Dolly's (sdl2-x11); pkgconf for its premake scripts.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 INSTALL /Dollyfile-curl a852e71480d4d3425932399a20f87c45fa7e936865fd8a472508c4bc594c0e86
 INSTALL /demos/zero-ad/Dollyfile-openal 582af59c4a5aa61b39ce79f0825b094e765916054ddf61ac50039c22b42f7059
@@ -23,7 +24,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 9dcc583c940e3dc8793cde152765cc610dd522e
 INSTALL /demos/zero-ad/Dollyfile-libsodium 0c811816830da58f6c57a63306c9782c43012e0af352ca8d6e442957e944d77e
 INSTALL /demos/zero-ad/Dollyfile-boost-headers 1ba3cbee8fa02e4aca4398e1d495a88640f65efa77d85bcd93716b3b9c211353
 INSTALL /demos/zero-ad/Dollyfile-icu 9b30a63584f0f3bdb16f606aba6c0ab7304c8cf28b470d268adfe4af97c22180
-INSTALL /demos/sdl2/Dollyfile-sdl2 4b5f566a21a3c8f1bfe161309b3d810ae6beeb66f01ad6426c06e96c27683452
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 ebcb8107f5abc173d32d7862708d5181745030891e54ca33de04574c21e9bf04
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -47,7 +48,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
     Description: Dolly's libcurl over the HTTP broker
     Version: 8.21.0
     Libs: -lcurl
-SLOP pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
+SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # Probes for test/0ad-enet-browser.mjs and test/0ad-openal-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad

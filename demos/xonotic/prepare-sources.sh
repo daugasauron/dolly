@@ -29,7 +29,7 @@ if has_image xonotic-build || has_image xonotic-shaders || has_image gmqcc; then
   node scripts/build-source-tar.mjs "${static_dir}/xonotic/gmqcc.tar" \
     "${xonotic_dir}/gmqcc" /tmp/gmqcc "${xonotic_dir}/gmqcc/LICENSE" /usr/share/licenses/gmqcc/LICENSE
 fi
-if has_image xonotic; then
+if has_image xonotic-game; then
   xonotic_data="$(bash demos/xonotic/prepare-xonotic-data.sh)"
   for archive in font-unifont-20230620.pk3 font-xolonium-20230620.pk3 xonotic-20230620-data.pk3 xonotic-20230620-maps.pk3; do
     copy_static "${xonotic_data}/${archive}" "xonotic/data/${archive}"

@@ -16,7 +16,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
 
-SOURCE /dist/static/xonotic/source.tar.gz e77c9f3b5e104773a42af98cbf020444cba1e9e3cf224188388ea1fc220da5e3 /tmp/xonotic/source.tar.gz
+SOURCE /dist/static/xonotic/source.tar.gz 4cda43cfd8030a263de80b799e34e21092d24f7a645a1a64a4fcbb44450c53ce /tmp/xonotic/source.tar.gz
 SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/xonotic/Makefile shaders
 FOLDER /usr/share/xonotic/shaders

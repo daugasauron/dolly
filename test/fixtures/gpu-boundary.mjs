@@ -1,8 +1,9 @@
 const check=(value,message)=>{if(!value)throw Error(message);};
 
 function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true) {
-  const heap=new WebAssembly.Memory({initial:32n,maximum:64n,shared:true,address:"i64"});
-  let memory=heap.buffer, address=1024*1024;
+  // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
+  const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
+  let memory=heap.buffer, address=3*1024*1024;
   const control=new Int32Array(new SharedArrayBuffer(8));
   const mailbox=64, reply=new Int32Array(memory,mailbox,16);
   const worker=new Worker(workerUrl,{type:"module"});
@@ -37,7 +38,7 @@ function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.ur
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
   return {worker,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
-    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=3*1024*1024;}};
+    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
 }
 
 export async function gpuBoundaryProof({surface=true}={}) {
@@ -46,7 +47,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
   const {worker,mailbox,packet,record,batch,send,setScope}=fixture;
   let {memory,address}=fixture;
   try {
-    check(await send(packet(1,new Uint8Array(8)))===0,"GPU open failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"GPU open failed");
     fixture.grow();({memory,address}=fixture);
     check(await send(packet(6))===0,"GPU info failed");
     const limits=new DataView(memory,mailbox+64,80);
@@ -113,7 +114,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check(await send(packet(3))===E.ESTALE,"Closed GPU scope accepted");
     if (surface) {
     setScope(9);
-    const surface=new Uint8Array(8);new DataView(surface.buffer).setUint32(0,64,true);new DataView(surface.buffer).setUint32(4,64,true);
+    const surface=new Uint8Array(16);new DataView(surface.buffer).setUint32(0,64,true);new DataView(surface.buffer).setUint32(4,64,true);
     check(await send(packet(1,surface))===0,"Surface scope open failed");
     check(await send(packet(7))===0,"Capture capabilities failed");
     const features=new DataView(memory,mailbox+64,128).getUint32(0,true);
@@ -144,10 +145,10 @@ export async function gpuBoundaryProof({surface=true}={}) {
     for(const at of [0,4,256,260])check(expected.every((n,i)=>Math.abs(pixels[at+i]-n)<=1),"Wrong captured colors or row stride");
     check(await send(packet(5))===0,"Capture scope close failed");
     } else {
-      const size=new Uint8Array(8);new DataView(size.buffer).setUint32(0,64,true);new DataView(size.buffer).setUint32(4,64,true);
+      const size=new Uint8Array(16);new DataView(size.buffer).setUint32(0,64,true);new DataView(size.buffer).setUint32(4,64,true);
       setScope(9);check(await send(packet(1,size))===E.ENOSYS,"Headless GPU accepted a display surface");
     }
-    setScope(17);check(await send(packet(1,new Uint8Array(8)))===0,"Validation scope open failed");
+    setScope(17);check(await send(packet(1,new Uint8Array(16)))===0,"Validation scope open failed");
     const invalidUsage=record(1,32,1);invalidUsage.v.setBigUint64(16,16n,true);invalidUsage.v.setUint32(24,129,true);
     // MAP_READ | STORAGE passes packet checks but WebGPU rejects the combination, after the
     // batch is answered: the next WAIT reports it, once.
@@ -175,7 +176,7 @@ export async function gpuRetirementProof() {
     return new DataView(memory,mailbox+64,80).getBigUint64(72,true);
   };
   try {
-    check(await send(packet(1,new Uint8Array(8)))===0,"Retirement scope open failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope open failed");
     check(await send(packet(7))===0,"Retirement capabilities failed");
     const limit=new DataView(memory,mailbox+64,128).getUint32(4,true);
     for(let base=0;base<limit;base+=1024)
@@ -207,7 +208,7 @@ export async function gpuRetirementProof() {
     worker.postMessage({type:"test-completion",hold:false});
     check(await closing===0,"Retirement close failed");
     setScope(9);
-    check(await send(packet(1,new Uint8Array(8)))===0,"Retirement scope restart failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope restart failed");
     check(await allocated()===0n,"Close and fence completion charged allocations twice");
     check(await send(packet(5))===0,"Restarted scope close failed");
     return {nonblockingRelease:true,staleHandles:true,retiredBytesCharged:true,retiredObjectsCharged:true,closeAndRestart:true};
@@ -229,7 +230,7 @@ async function queuedSubmissionsProof(size) {
     if(data.type==="test-held")held++;
   });
   try {
-    check(await send(packet(1,new Uint8Array(new Uint32Array([size,size]).buffer)))===0,"Submission scope open failed");
+    check(await send(packet(1,new Uint8Array(new Uint32Array([size,size,0,0]).buffer)))===0,"Submission scope open failed");
     const buffers=[1,2].map(id=>{
       const r=record(1,32,id);r.v.setBigUint64(16,16n,true);r.v.setUint32(24,12,true);return r;
     });

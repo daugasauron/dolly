@@ -46,6 +46,12 @@
     },
     { "script": "amy install cc", "status": 0 },
     { "script": "amy install pkgconf", "status": 0 },
-    { "script": "printf '%s\\n' '#include <SDL.h>' '#include <string.h>' 'int main(int argc, char **argv) {' '  (void)argc;' '  (void)argv;' '  int x11 = 0;' '  for (int i = 0; i < SDL_GetNumVideoDrivers(); i++) x11 |= !strcmp(SDL_GetVideoDriver(i), \"x11\");' '  return x11 && SDL_VideoInit(\"x11\") < 0 ? 0 : 1;' '}' > /tmp/amy-sdl2-x11.c && cc $(PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --cflags sdl2) /tmp/amy-sdl2-x11.c -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm -o /tmp/amy-sdl2-x11 && /tmp/amy-sdl2-x11", "status": 0 }
+    { "script": "printf '%s\\n' '#include <SDL.h>' '#include <string.h>' 'int main(int argc, char **argv) {' '  (void)argc;' '  (void)argv;' '  int x11 = 0;' '  for (int i = 0; i < SDL_GetNumVideoDrivers(); i++) x11 |= !strcmp(SDL_GetVideoDriver(i), \"x11\");' '  return x11 && SDL_VideoInit(\"x11\") < 0 ? 0 : 1;' '}' > /tmp/amy-sdl2-x11.c && cc $(PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --cflags sdl2) /tmp/amy-sdl2-x11.c -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm -o /tmp/amy-sdl2-x11 && /tmp/amy-sdl2-x11", "status": 0 },
+    {
+      "fresh": true,
+      "why": "gpu-window draws with gpu@0 into an SDL window, on the page or in X: nena enables the modules it declares beyond default's, gpu@0 among them, which a page admits with or without WebGPU.",
+      "script": "amy install gpu-window && grep -qx gpu@0 /etc/dolly/enabled && grep -qx sockets@0 /etc/dolly/enabled && command -v gpu-window",
+      "status": 0
+    }
   ]
 }

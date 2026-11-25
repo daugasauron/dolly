@@ -443,3 +443,25 @@ static SDL_VideoDevice *DollyCreateDevice(void)
 }
 
 VideoBootStrap DOLLY_bootstrap = { "dolly", "Dolly in-Wasm framebuffer", DollyCreateDevice, NULL };
+
+/* libdolly-gpu's read-back present (dolly/gpu.h, which this file need not include): under
+ * another video driver than this one, such as X11's, a program's gpu@0 frames come here and go
+ * into its first window through the window's surface. Under this driver the page shows them. */
+int dolly_gpu_window_frame(const void *pixels, Uint32 width, Uint32 height, size_t stride, int bgra)
+{
+    SDL_VideoDevice *video = SDL_GetVideoDevice();
+    SDL_Window *window = video ? video->windows : NULL;
+    if (!window || SDL_strcmp(video->name, "dolly") == 0) {
+        return 0;
+    }
+    if (pixels) {
+        SDL_Surface *frame = SDL_CreateRGBSurfaceWithFormatFrom((void *)pixels, (int)width, (int)height, 32, (int)stride,
+                                                                bgra ? SDL_PIXELFORMAT_ARGB8888 : SDL_PIXELFORMAT_ABGR8888);
+        SDL_Surface *surface = SDL_GetWindowSurface(window);
+        if (frame && surface && SDL_BlitSurface(frame, NULL, surface, NULL) == 0) {
+            SDL_UpdateWindowSurface(window);
+        }
+        SDL_FreeSurface(frame);
+    }
+    return 1;
+}

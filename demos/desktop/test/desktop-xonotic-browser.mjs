@@ -1,0 +1,94 @@
+// Xonotic on the desktop, drawn on gpu@0 (gpu-desktop.mjs): its tile in the package manager's Games
+// installs it and opens its menu in an X window. Then, from Ghostty, a bot match on stormkeep,
+// joined, in a window and, after 75 s, fullscreen at 1600x900 for 40 s once it has loaded again,
+// recorded; and the recording replayed as fast as it draws (-benchmark), in a 1024x768 window and
+// fullscreen. Each frame comes back from the GPU through libdolly-gpu into the X window, and the
+// engine leaves its software surface undrawn: every frame sampled has the world's thousands of
+// colours, never that surface's black.
+// The frame rates: the match's frames gpu@0 drew each second, which the page counts, and the
+// replays'.
+// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-xonotic-browser.mjs
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { browsers } from "../../browsers.mjs";
+import { accent, afterX, at, categoriesTab, changed, click, desktop, evidence, ghostty, gpuFrames, install, keep, near,
+  sleep, taskbar, type, until } from "./gpu-desktop.mjs";
+
+const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
+
+for (const name of browsers) await desktop(name, async page => {
+  await mkdir(evidence, { recursive: true });
+  // The tile, the fourth of Games: its install opens the menu in a window of its own.
+  await page.mouse.move(...await at(page, 400, 700));
+  await page.keyboard.press("Control+Alt+p");
+  await until(page, name, async () => await near(page, categoriesTab, accent) > 800, 120, "amy-gui shows no categories");
+  await sleep(3000);
+  await keep(page);
+  const pressed = performance.now();
+  await click(page, install(1, 3));
+  await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 600,
+    "Xonotic's menu did not open from its tile");
+  const opened = ((performance.now() - pressed) / 1000).toFixed(0);
+  await sleep(5000);
+  await page.screenshot({ path: `${evidence}${name}-xonotic-menu.png` });
+  await page.keyboard.press("Control+Alt+w");
+  await until(page, name, async () => (await changed(page)).pixels < 450_000, 60, "Xonotic's window did not close");
+  await page.keyboard.press("Control+Alt+w");
+  await sleep(2000);
+
+  // The match and its replays, from Ghostty.
+  await ghostty(page, name);
+  await keep(page);
+  await type(page, "xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
+    "+record live stormkeep +defer 75 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
+    "+defer 76 \"defer 40 stop; defer 41 quit\"; " +
+    "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; " +
+    "xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live\n");
+  // Each stage until its end: every two seconds, how many colours the changed pixels have, and
+  // the frames gpu@0 drew each second over its last 10 s. In the match, Space every two seconds
+  // joins it and respawns the player, as the game asks (cl_welcome 0: no welcome dialog, which
+  // would pause it).
+  const stages = {};
+  const play = async (stage, fullscreen, condition, seconds, key) => {
+    const samples = [], frames = [];
+    for (const started = performance.now(); !await condition(); await sleep(2000)) {
+      if (performance.now() - started > seconds * 1000) {
+        await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
+        throw new Error(`${stage}: it did not end`);
+      }
+      if (key) await page.keyboard.press(key);
+      const now = await changed(page);
+      frames.push([performance.now(), await gpuFrames(page)]);
+      if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
+      if (samples.length === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
+    }
+    const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
+    stages[stage] = { samples, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
+  };
+  await until(page, name, async () => (await changed(page)).pixels > 400_000, 300, "the match's window did not open");
+  await play("match-window", false, async () => !await taskbar(page), 300, "Space");
+  await play("match-fullscreen", true, async () => await taskbar(page) && (await changed(page)).pixels < 300_000, 300, "Space");
+  await until(page, name, async () => await taskbar(page) && (await changed(page)).pixels > 400_000, 300, "the window's replay did not open");
+  await play("replay-window", false, async () => !await taskbar(page), 600);
+  await play("replay-fullscreen", true, async () => await taskbar(page) && (await changed(page)).pixels < 300_000, 900);
+  for (const [stage, { samples, rate }] of Object.entries(stages)) {
+    const played = samples.slice(-5);
+    console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} frames sampled, the last ones in ${played.join(" ")} colours; ` +
+      `${rate.toFixed(1)} frames a second at its end`);
+    assert.ok(played.length === 5 && played.every(colours => colours > 1000), `${stage}: its frames show the world, not a flat surface`);
+  }
+
+  // The engine's logs, read by the page's shell once the X server has ended.
+  const logs = "/home/dolly/.xonotic/data";
+  const { status, screen } = await afterX(page,
+    `grep -q 'dpgpurast: drawing on gpu@0' ${logs}/live.log && grep -q 'SpawnServer: stormkeep' ${logs}/live.log && ` +
+    `grep -q 'is now playing' ${logs}/live.log && ` +
+    `test "$(grep -c '\\[BOT\\].* connected' ${logs}/live.log)" -ge 4 && grep -h ' frames ' ${logs}/window.log ${logs}/full.log`);
+  assert.equal(status, 0);
+  const rates = screen.split("\n").map(line => line.match(benchmark)).filter(Boolean);
+  assert.equal(rates.length, 2, "both replays printed their frame rates");
+  console.log(`desktop xonotic ${name}: opened from its tile ${opened} s after the press; a bot match on stormkeep with 4 bots, ` +
+    `in a window and fullscreen; replayed at ${rates[0][3]} fps in a 1024x768 window and ${rates[1][3]} fps fullscreen at 1600x900 ` +
+    `(${rates[0][1]} and ${rates[1][1]} frames)`);
+  console.log(`desktop xonotic: ${name} passed`);
+});

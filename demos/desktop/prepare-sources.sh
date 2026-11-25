@@ -72,6 +72,18 @@ ICONS
   done)
   # Lantern Drift's, Dolly's own game's.
   copy_static demos/godot/lantern-drift/icon.svg desktop/icons/lantern-drift.svg
+  # Xonotic's, from the release's source archive, which demos/xonotic/prepare-xonotic.sh unpacks.
+  (source config/source-pins.sh
+  unzip -p "$(bash scripts/fetch-verified-file.sh "${DOLLY_XONOTIC_SOURCE_URL}" "${DOLLY_XONOTIC_SOURCE_SHA256}" \
+    ".cache/xonotic/xonotic-${DOLLY_XONOTIC_VERSION}-source.zip")" Xonotic/misc/logos/icons_png/xonotic_128.png \
+    > "${staging}/icons/xonotic-game.png")
+  copy_static "${staging}/icons/xonotic-game.png" desktop/icons/xonotic-game.png
+  # 0 A.D.'s, from the release's source archive, which demos/zero-ad/prepare-build-sources.sh unpacks.
+  (source config/source-pins.sh
+  tar -xOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_0AD_SOURCE_URL}" "${DOLLY_0AD_SOURCE_SHA256}" \
+    ".cache/0ad/0ad-${DOLLY_0AD_VERSION}-unix-build.tar.xz")" "0ad-${DOLLY_0AD_VERSION}/build/resources/0ad.png" \
+    > "${staging}/icons/zero-ad-game.png")
+  copy_static "${staging}/icons/zero-ad-game.png" desktop/icons/zero-ad-game.png
   # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
   copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
   # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.

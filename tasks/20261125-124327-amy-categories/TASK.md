@@ -115,7 +115,8 @@ row if not installed, 2 when it is), so fix that design."
   Lantern Drift opens from its tile's install 4 s after the press and runs at 40 (Chrome) and
   51.5 (Firefox) frames a second. `godot-editor` alone, what Godot's tile runs, shows its
   Project Manager 34 s after the command in both browsers.
-- **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, not committed): NetSurf
+- **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, committed not yet passing,
+  handed to the core-fixes agent 2026-11-26): NetSurf
   and Geany opened, went fullscreen and back, and closed in one run. mtPaint opens its settings
   toolbar as a second window, so IceWM's close needs pressing twice. Runs were flaky (a Ghostty
   that did not open, Geany that did not close once), so the test is left for the next round.

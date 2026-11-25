@@ -10,8 +10,7 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
 # Called as demos/wine/prepare-sources.sh calls it: the tree's name hashes the script's path.
 core="$(cd "${project_dir}" && bash demos/wine/prepare-netsurf.sh)"
-archive="$("${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_NETSURF_URL}" "${DOLLY_NETSURF_SHA256}" \
-  "${project_dir}/.cache/netsurf-all-${DOLLY_NETSURF_VERSION}.tar.gz")"
+archive="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" netsurf)"
 recipe_hash="$({ basename -- "${core}"; sha256sum "${BASH_SOURCE[0]}"; } | sha256sum | cut -c1-16)"
 output="${project_dir}/build/generated/netsurf-gtk-${DOLLY_NETSURF_VERSION}-${recipe_hash}"
 if [[ ! -d "${output}" ]]; then
