@@ -5,7 +5,7 @@
 // Ghostty. Ladybird and the games have tests of their own (desktop-fullscreen-browser.mjs,
 // desktop-games-browser.mjs), Pi too (desktop-packages-browser.mjs). Prints each one's seconds from
 // the press to its window.
-// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-category-apps.mjs [PACKAGE...]
+// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-category-apps-browser.mjs [PACKAGE...]
 import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";

@@ -123,7 +123,7 @@ row if not installed, 2 when it is), so fix that design."
 
 ### The category apps one by one (core-fixes agent, 2026-11-26 morning, `fix/category-apps`)
 
-`demos/desktop/test/desktop-category-apps.mjs` opens each windowed application the category view
+`demos/desktop/test/desktop-category-apps-browser.mjs` opens each windowed application the category view
 lists from its tile, one at a time, in Chromium and Firefox:
 - amy-gui maximized by its title bar's button; a tile's place computed from the categories file and
   the catalog as amy-gui lays them out (148 pixels a column, 156 a row; the first five rows at the
@@ -138,6 +138,13 @@ lists from its tile, one at a time, in Chromium and Firefox:
 - Ctrl+Alt+P pressed before IceWM has taken its keys was lost twice in Firefox; it is pressed again
   while the window list stays empty.
 
+- mtPaint's toolbar leaves the window list a moment after its main window: the close does not wait
+  for it to take the focus (it failed 3 runs of 6 before).
+
+Passed three times in each browser on the desktop rebuilt without Emacs's tile, run one after
+another (`build/category-evidence/logs/three-each.log`): 4 to 9 minutes a run, a program's window
+1 to 51 s after its tile's press, the install included (Python's the longest).
+
 Kept, each opened, fullscreen and closed in both browsers: NetSurf, Neovim, Mousepad, Geany, tmux,
 Python, OCaml, mtPaint, GPicView, Evince, Galculator, PCManFM. Seen on the screenshots:
 - mtPaint opens its settings toolbar as a window of its own, over its main window's menu bar.
@@ -147,8 +154,10 @@ Python, OCaml, mtPaint, GPicView, Evince, Galculator, PCManFM. Seen on the scree
 
 Dropped: **Emacs** (`emacs-gtk`). From its tile its window shows and then closes by itself, about one
 launch in six: Chromium 1 of 7, Firefox 2 of 8 (logs `build/category-evidence/logs/emacs-*`). Started
-from Ghostty's shell it stayed three times out of three and ended with status 0, so the cause is
-in how it starts from amy-gui; the session shows no output for it. Its tile, icon and licence
+from Ghostty's shell (`emacs-gtk 2> FILE`) it stayed 40 s three times out of three, ended with
+status 0 at Ctrl+Alt+W and wrote nothing to stderr, so the cause is in how it starts from amy-gui
+(its desktop entry's `emacs-gtk %F`, field codes dropped, spawned by amy-gui with amy-gui's
+descriptors); the page's terminal shows no output for it (`bin/emacs-probe.mjs`). Its tile, icon and licence
 records are gone until that is found. (Its image had never been built on this branch: its pin
 named a source no staging here makes, `f5f551954`.)
 
