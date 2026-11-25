@@ -109,18 +109,20 @@ and on X, in both browsers.
   not come back.
 - The X, Chromium VERIFY: `ak_verification_failed` in
   `Web::HTML::ApplyHistoryStepState::process_continuations()`, from `signal_progress()`, named by
-  the package's symbol map. It is another history race: the steps that let a synchronous
-  navigation jump the traversal queue (`m_paused_apply_history_step_state`,
-  `m_pending_sync_nav_promise`). Upstream reworked them after the pin (e61a91c017 "Keep session
-  history coherent when navigations jump the queue").
-  - Which assertion failed comes from the call site's bytes (the i64 constant handed to
-    `ak_verification_failed`) and the data segments `__wasm_init_memory` places
-    (`build/` script `data-string.py`): "old_ref_count > 0 at AK/AtomicRefCounted.h:29".
-  - So it is a ref() of an object already freed, inlined into `process_continuations` right after
-    an atomic increment: a use-after-free in the queue-jumping steps. It is not the sync
-    navigation's Core::Promise, which is RefCounted, not AtomicRefCounted; the rest of the stack
-    was lost.
-  - Upstream rewrote those steps after the pin across several commits. No minimal fix yet.
+  the package's symbol map.
+  - It comes back on the page, 2 times in 3 (www.w3.org, react.dev, nextjs.org, react.dev; the
+    crash at react.dev's "forward"), where the terminal shows it.
+  - The message: "VERIFICATION FAILED: m_target_step ==
+    m_traversable->get_the_used_step(m_step) at Libraries/LibWeb/HTML/TraversableNavigable.cpp:1160",
+    or the same at :1274 in `enter_waiting_for_non_changing_jobs()`.
+  - Something that happened while the step waited (here a navigation that jumped the queue) left
+    the target step unused.
+  - My first reading of the X call site's bytes ("old_ref_count > 0") was wrong: I took the
+    constant after the reported offset.
+  - Fix, in `ladybird-fixes.patch`: both assertions become `m_target_step =
+    m_traversable->get_the_used_step(m_step)`, as upstream has them since 5aac297558 "Keep child
+    navigable history updates coherent" (2026-06-14, the day after the pin).
+  - Its case: that four-site crawl on the page.
 - The tabs that died on X:
   - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
     Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)

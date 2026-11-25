@@ -213,3 +213,26 @@
      // https://html.spec.whatwg.org/multipage/media.html#delaying-the-load-event-flag
      Optional<DOM::DocumentLoadEventDelayer> m_delaying_the_load_event;
  
+--- a/Libraries/LibWeb/HTML/TraversableNavigable.cpp
++++ b/Libraries/LibWeb/HTML/TraversableNavigable.cpp
+@@ -1157,7 +1157,9 @@
+             continue;
+         }
+ 
+-        VERIFY(m_target_step == m_traversable->get_the_used_step(m_step));
++        // NB: As upstream since 5aac297558: what happened while this step waited (an iframe removed, a navigation that
++        //     jumped the queue) can leave the target step unused, so it is normalized again.
++        m_target_step = m_traversable->get_the_used_step(m_step);
+ 
+         // 7. Let (scriptHistoryLength, scriptHistoryIndex) be the result of getting the history object length and index given traversable and targetStep.
+         auto history_object_length_and_index = m_traversable->get_the_history_object_length_and_index(m_target_step);
+@@ -1271,7 +1273,8 @@
+ 
+ void ApplyHistoryStepState::enter_waiting_for_non_changing_jobs()
+ {
+-    VERIFY(m_target_step == m_traversable->get_the_used_step(m_step));
++    // NB: As in process_continuations().
++    m_target_step = m_traversable->get_the_used_step(m_step);
+ 
+     // 17. Let (scriptHistoryLength, scriptHistoryIndex) be the result of getting the history object length and index given traversable and targetStep.
+     auto length_and_index = m_traversable->get_the_history_object_length_and_index(m_target_step);
