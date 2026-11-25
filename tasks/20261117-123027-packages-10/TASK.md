@@ -1,6 +1,6 @@
 # Blender's stage unpacks CPython's tree a second time for the archives the python package's build makes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,python,blender,0.1.9
 
@@ -58,3 +58,9 @@ of `typescript` alone too, which this tree has not built). Its `python on defaul
   `python/cpython.tar.gz` for it.
 - Its own build: the python package's (`make python libpython3.14.a` makes them).
 - Verdict: done; python's change rebuilds every image that installs it.
+
+## Closed (2026-11-26)
+
+In the catalog since 0.1.8: `blender-deps` links the python package's embed archives and unpacks no
+CPython. Round 019e (`work/integrate-018`, `ba3714a38`) built the catalog and passed
+`demos/blender/test/blender-browser.mjs` in Chromium and Firefox (`build/round/suites.log`).

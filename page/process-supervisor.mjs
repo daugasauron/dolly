@@ -43,6 +43,13 @@ const reservationPatienceMilliseconds = 5000;
 const mailboxSealMilliseconds = 1000;
 const compiledModuleCacheEntries = 64;
 const compiledModuleCacheBytes = 256 * 1024 * 1024;
+// A cached module of more bytes goes this long after its last process ended:
+// Firefox's code for Ladybird's 193 MB was 547 MB, held after it closed, while
+// a build starts its 96 MB compiler again within milliseconds, which would
+// compile it again each time (0.4 s in Chromium, 0.6 s in Firefox; task
+// 20261125-040503).
+const largeModuleBytes = 64 * 1024 * 1024;
+const largeModuleGraceMilliseconds = 5000;
 // File versions known to hold a cached module's bytes (dolly_process_image_version).
 const compiledVersionEntries = 1024;
 const compilationNoticeMilliseconds = 250;
@@ -1030,7 +1037,24 @@ export class DollyProcessSupervisor {
     this.#disposeThread(process, process);
     const { compiled } = process;
     process.compiled = process.processInterface = null;
-    if (compiled && compiled !== next) this.#release(compiled);
+    if (compiled && compiled !== next) {
+      this.#release(compiled);
+      this.#expire(compiled);
+    }
+  }
+
+  // A large module the cache holds leaves it largeModuleGraceMilliseconds
+  // after its last process ended, unless a process runs it again by then.
+  #expire(compiled) {
+    if (compiled.byteLength <= largeModuleBytes) return;
+    clearTimeout(compiled.expiry);
+    compiled.expiry = setTimeout(() => {
+      if (this.compiledModules.get(compiled.key) !== compiled ||
+          [...this.processes.values()].some(process => process.compiled === compiled)) return;
+      this.compiledModules.delete(compiled.key);
+      this.compiledModuleBytes -= compiled.byteLength;
+      this.#release(compiled);
+    }, largeModuleGraceMilliseconds);
   }
 
   serviceDeferred() {
