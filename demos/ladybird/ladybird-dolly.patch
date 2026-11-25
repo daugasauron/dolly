@@ -753,6 +753,21 @@
      auto bitmap = TRY(Gfx::Bitmap::create_with_anonymous_buffer(bitmap_format, alpha_type, move(buffer), size));
  
      return Gfx::ShareableBitmap { move(bitmap), Gfx::ShareableBitmap::ConstructWithKnownGoodBitmap };
+--- a/Libraries/LibGfx/YUVData.cpp
++++ b/Libraries/LibGfx/YUVData.cpp
+@@ -191,7 +191,12 @@
+     auto const& impl = *m_impl;
+     VERIFY(impl.bit_depth <= 12);
+ 
++#if defined(__dolly__)
++    // Every pixel is opaque (the conversion writes alpha 255): drawn as such, without blending.
++    auto bitmap = TRY(Bitmap::create(BitmapFormat::RGBx8888, AlphaType::Premultiplied, impl.size));
++#else
+     auto bitmap = TRY(Bitmap::create(BitmapFormat::RGBA8888, AlphaType::Premultiplied, impl.size));
++#endif
+     auto* dst = reinterpret_cast<u8*>(bitmap->scanline(0));
+     auto dst_stride = static_cast<u32>(bitmap->pitch());
+ 
 --- a/Libraries/LibIPC/Connection.cpp
 +++ b/Libraries/LibIPC/Connection.cpp
 @@ -7,17 +7,52 @@
@@ -1389,6 +1404,25 @@
  
      HashMap<String, GC::Ptr<PrimitiveString>> m_string_cache;
      HashMap<Utf16String, GC::Ptr<PrimitiveString>> m_utf16_string_cache;
+--- a/Libraries/LibMedia/Sinks/DisplayingVideoSink.cpp
++++ b/Libraries/LibMedia/Sinks/DisplayingVideoSink.cpp
+@@ -158,8 +158,16 @@
+                 continue;
+             if (!is_terminal(last_status)) {
+                 if (last_status == PipelineStatus::HaveData) {
++#if defined(__dolly__)
++                    // Decoding can fall behind the clock here, every frame late: the newest decoded frame is
++                    // shown, where dropping each late one would show none.
++                    m_current_frame = m_next_frame.release_nonnull();
++                    m_cached_frames_are_discontinuous = false;
++                    result = DisplayingVideoSinkUpdateResult::NewFrameAvailable;
++#else
+                     m_next_frame.clear();
+                     m_cached_frames_are_discontinuous = true;
++#endif
+                     continue;
+                 }
+                 break;
 --- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 +++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 @@ -264,6 +264,9 @@
@@ -1453,6 +1487,20 @@
  }
  
  BitmapDecodedImageData::BitmapDecodedImageData(Vector<Frame>&& frames, size_t loop_count, bool animated)
+--- a/Libraries/LibWeb/HTML/MediaControls.cpp
++++ b/Libraries/LibWeb/HTML/MediaControls.cpp
+@@ -567,6 +567,11 @@
+ {
+     VERIFY(m_dom->timeline_fill);
+ 
++#if defined(__dolly__)
++    // In steps of half a percent: each new width styles and lays out the page again, which costs a frame's
++    // time or more in a browser in WebAssembly, where the fill moving every frame stalled the video.
++    progress = static_cast<double>(round_to<i64>(progress * 200)) / 200;
++#endif
+     if (m_last_timeline_progress == progress)
+         return;
+ 
 --- a/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
 +++ b/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
 @@ -117,6 +117,18 @@
@@ -1931,8 +1979,8 @@
      m_curl_result_code = result_code;
  
 +#if defined(__dolly__)
-+    // The transfer has ended, and with it its URL is known (on_data_received): a redirect the broker
-+    // followed is told as one, without the body; any other response goes to the client now.
++    // The transfer has ended: a response without a body has its headers told now; the rest of one goes
++    // to the client, and a redirect the broker followed keeps its target's body (on_data_received).
 +    if (m_type == RequestType::Fetch && result_code == CURLE_OK) {
 +        transfer_headers_to_client_if_needed();
 +        if (m_state == State::Error)
@@ -2151,19 +2199,9 @@
  
          // Finalize the disk cache entry before notifying WebContent that the request is complete: WebContent may
          // immediately fire off a JavaScript bytecode cache store against this entry, and that store needs the cache
-@@ -1124,7 +1260,25 @@
-                 });
+@@ -1125,6 +1261,15 @@
      }
  
-+#if defined(__dolly__)
-+    // Dolly's libcurl gives the response's URL only once the transfer has ended, until
-+    // fix/libcurl-effective-url lands: a fetch's headers and body wait for it (notify_fetch_complete).
-+    if (request.m_type == RequestType::Fetch) {
-+        if (request.m_response_buffer.write_some({ static_cast<u8 const*>(buffer), size * nmemb }).is_error())
-+            return CURL_WRITEFUNC_ERROR;
-+        return size * nmemb;
-+    }
-+#endif
      request.transfer_headers_to_client_if_needed();
 +#if defined(__dolly__)
 +    if (request.m_state == State::Error)
@@ -2177,7 +2215,7 @@
  
      auto total_size = size * nmemb;
      ReadonlyBytes bytes { static_cast<u8 const*>(buffer), total_size };
-@@ -1169,6 +1323,33 @@
+@@ -1169,6 +1314,37 @@
      if (!m_status_code.has_value())
          m_status_code = acquire_status_code();
  
@@ -2203,7 +2241,11 @@
 +            m_response_headers = move(headers);
 +            m_status_code = 303;
 +            m_reason_phrase = "See Other"_string;
-+            m_cache_entry_writer.clear();
++            // Not cached: the entry is closed, or every later request of the URL waits for its writer.
++            if (m_cache_entry_writer.has_value()) {
++                m_cache_entry_writer->remove_incomplete_entry();
++                m_cache_entry_writer.clear();
++            }
 +        }
 +    }
 +#endif
@@ -2211,7 +2253,7 @@
      if (m_cache_entry_writer.has_value()) {
          if (m_cache_entry_writer->write_status_and_reason(*m_status_code, m_reason_phrase, m_request_headers, m_response_headers).is_error()) {
              m_cache_status = CacheStatus::NotCached;
-@@ -1212,6 +1393,10 @@
+@@ -1212,6 +1388,10 @@
          javascript_bytecode_cache_vary_key = m_cache_entry_writer->vary_key();
      }
  
@@ -2222,7 +2264,7 @@
      m_client.async_headers_became_available(m_request_id, m_response_headers->headers(), m_status_code, m_reason_phrase, move(javascript_bytecode), javascript_bytecode_size, javascript_bytecode_cache_vary_key);
  }
  
-@@ -1372,6 +1557,11 @@
+@@ -1372,6 +1552,11 @@
      if (!m_curl_easy_handle)
          return {};
  
