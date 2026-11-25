@@ -1,6 +1,6 @@
 # Qt 6 (qtbase) as packages: on X by xcb and straight on the page by a dolly platform plugin
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ladybird,qt,0.1.9
 
@@ -10,7 +10,19 @@ upstream's release as static packages; one program draws on the X desktop throug
 platform or straight on the page through a `dolly` platform plugin on `display@0`, `input@0`
 and `clipboard@0` (`demos/qt/qpa-dolly/`), modelled on GTK 4's dolly GDK backend.
 
-## State (2026-11-25)
+## Closed (2026-11-25)
+
+The images (xcb-util, libxkbcommon, qtbase, qt-check, with the chain from cmake up and
+x11-desktop) built in this tree, and `demos/qt/test/qt-browser.mjs` passed in Chromium and
+Firefox (`build/qt-evidence/logs/test-{chromium,firefox}.log`): qt-check alone on the page
+(the window filling it, a click, keys, the wheel, the menu, a dialog and its Cancel, the
+location entry with the browser's clipboard both ways, Quit) and on X in x11-desktop (twm
+places it, titled qt-check; a click, a key, the menu opening and closing, the location
+entry). The cmake change goes in the next round; it rebuilds every image from cmake-build,
+so `dist/dolly-images.mjs` here holds the 91 images of the closure the test needs. Ladybird's
+Qt front end is the Ladybird agent's (`tasks/20261125-043324-ladybird-frontend`).
+
+## Before the images (2026-11-25)
 
 qtbase configures and builds inside Dolly with both platforms, in a session
 (`build/qt-evidence/bin/repl.mjs`, base gtk-build). One qt-check binary did the same in
@@ -32,12 +44,12 @@ Chromium and in Firefox:
 
 The integrator decided (2026-11-25): CMake with threads and byacc with backtracking
 (their own commits), xcb-util and libxkbcommon as packages of demos/x11, Qt's LGPL-3.0 row in
-docs/licences.md, Xlib in. In progress: the images, rebuilt from cmake up in this tree
-(`build/qt-evidence/logs/images.log`), then `demos/qt/test/qt-browser.mjs` in both browsers.
+docs/licences.md, Xlib in.
 
 For Ladybird's Qt front end: `find_package(Qt6 COMPONENTS Core Widgets)` from the qtbase
-package in a build FROM gtk-build; its link adds `-pthread -lbrotlidec -lbrotlicommon`
-(README's Use); its AUTOMOC needs the threaded CMake.
+package in a build FROM gtk-build, `qt_add_executable`; its link adds `-pthread
+-lbrotlidec -lbrotlicommon`, and a link of its own keeps the plugins' registration objects
+and Qt's resource objects (README's Use); its AUTOMOC needs the threaded CMake.
 
 ## Measured
 
@@ -48,6 +60,10 @@ package in a build FROM gtk-build; its link adds `-pthread -lbrotlidec -lbrotlic
 - qt-check, a Qt Widgets program with both platforms linked in: 23.3 MB of wasm (Release,
   no wasm-opt).
 - xcb-util's libraries 8 s, libxkbcommon 25 s (with the byacc it then built).
+- As images: qtbase about 29 min (configure 64 s), peak 2962 MiB (a 6 GB build slot), a
+  110.5 MB snapshot; qt-check about 3 min, peak 2355 MiB, 24.6 MB; xcb-util peak 1830 MiB,
+  1.4 MB; libxkbcommon 1.2 MB. The 50 images from cmake up, these among them: 2 h 40 min,
+  one at a time.
 
 ## What Ladybird needs
 
