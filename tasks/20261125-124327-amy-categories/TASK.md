@@ -111,6 +111,10 @@ row if not installed, 2 when it is), so fix that design."
   read-back present (`20261125-125759-gl-on-x`). Godot's editor is in Media and Lantern Drift in
   Games, each with its icon (Godot's misc/logo/icon.png; Lantern Drift's own icon.svg). A tile's
   command written "!COMMAND" starts the program by itself, without a terminal.
+  Checked on real adapters (`build/ladybird-desktop-evidence/bin/godot-tile.mjs` of that branch):
+  Lantern Drift opens from its tile's install 4 s after the press and runs at 40 (Chrome) and
+  51.5 (Firefox) frames a second. `godot-editor` alone, what Godot's tile runs, shows its
+  Project Manager 34 s after the command in both browsers.
 - **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, not committed): NetSurf
   and Geany opened, went fullscreen and back, and closed in one run. mtPaint opens its settings
   toolbar as a second window, so IceWM's close needs pressing twice. Runs were flaky (a Ghostty
