@@ -281,21 +281,16 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await page.mouse.move(...await at(page, 1200, 700));
   await page.keyboard.press("Alt+ArrowLeft");
   await until(firstPage, 60, () => "Alt+Left did not go back in Ladybird");
-  // A known failure, Ladybird's (its test on the page says more): a zoom may leave the page blank
-  // until a navigation repaints it. Then the test says so and goes on (Alt+Right repaints it).
+  // A zoom key: the page at its new size, and still drawn so 3 s later.
   const link = await pageShare(page, [0xe0, 0x60, 0x10]);
   const zoom = async (key, sized, failure) => {
     await page.keyboard.press(key);
-    const blank = async () => await pageShare(page, [0x20, 0x50, 0xc0]) < 0.3;
-    await until(async () => await sized(await pageShare(page, [0xe0, 0x60, 0x10])) || await blank(), 60, failure);
+    await until(async () => sized(await pageShare(page, [0xe0, 0x60, 0x10])), 60, failure);
     await delay(3000);
-    if (await blank()) console.log(`desktop ${browser}: KNOWN FAILURE: ${key} left Ladybird's page blank`);
-    else assert.ok(await sized(await pageShare(page, [0xe0, 0x60, 0x10])), failure());
-    return !await blank();
+    assert.ok(sized(await pageShare(page, [0xe0, 0x60, 0x10])), `${failure()}, 3 s later`);
   };
-  if (await zoom("Control+Equal", share => share > link * 1.15, () => "Ctrl+= did not zoom Ladybird's page")) {
-    await zoom("Control+Digit0", share => Math.abs(share - link) < link * 0.05, () => "Ctrl+0 did not undo the zoom");
-  } else await page.keyboard.press("Control+Digit0");
+  await zoom("Control+Equal", share => share > link * 1.15, () => "Ctrl+= did not zoom Ladybird's page");
+  await zoom("Control+Digit0", share => Math.abs(share - link) < link * 0.05, () => "Ctrl+0 did not undo the zoom");
   await page.keyboard.press("Alt+ArrowRight");
   await until(secondPage, 60, () => "Alt+Right did not go forward in Ladybird");
   await page.keyboard.press("Control+l");

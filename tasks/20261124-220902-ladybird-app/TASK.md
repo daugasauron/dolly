@@ -274,6 +274,8 @@ repaints the page); a zoom that draws is asserted (Ctrl+= larger, Ctrl+0 back). 
 rests the pointer on the link until its tooltip shows first, so its case is the same each run.
 Both tests pass so in both browsers (10:18 to 10:24: the app test 28.5 s and 27.8 s, the desktop
 116.5 s and 116.6 s, each printing the known failure).
+Fixed in `port/ladybird` `af2ac72b2`: the app test zooms under the tooltip and the page stays drawn,
+in both browsers (12:02 to 12:07, twice each, 31.7 to 33.2 s). Both tests assert the zoom plainly now.
 
 ## Startup, split (the integrator's question, 10:25 to 10:35)
 
