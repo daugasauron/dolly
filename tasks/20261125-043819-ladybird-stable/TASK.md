@@ -96,6 +96,32 @@ and on X, in both browsers.
   `autoplay` site setting in Settings.json, `enabled_globally` or a site filter, which
   `AutoplayAllowlist` checks.
 
+## Crawl on `e998013ce` (19:00 to 20:28; each helper its own LibWeb)
+
+| run | crashes |
+|---|---|
+| page, Chromium | EMFILE at git-scm.com, now at LibGfx/SharedImageBuffer.cpp:75 |
+| page, Firefox | EMFILE at htmx.org, the same place |
+| X, Chromium | one VERIFY at react.dev's "forward"; then the Chromium tab itself died after the last site |
+| X, Firefox | none |
+
+- Ctrl+T no longer ends Ladybird, and Firefox's "too much recursion" at www.typescriptlang.org did
+  not come back.
+- The X, Chromium VERIFY: `ak_verification_failed` in
+  `Web::HTML::ApplyHistoryStepState::process_continuations()`, from `signal_progress()`, named by
+  the package's symbol map. It is another history race: the steps that let a synchronous
+  navigation jump the traversal queue (`m_paused_apply_history_step_state`,
+  `m_pending_sync_nav_promise`). Upstream reworked them after the pin (e61a91c017 "Keep session
+  history coherent when navigations jump the queue"). Which assertion failed is unknown, because
+  on X the crawl does not keep Ladybird's stderr.
+- The tabs that died on X:
+  - The Firefox crawl's tab (bun.sh, the 17:00 run) is the test slot's memory cap. The 20:05 X,
+    Firefox run, sampled every 5 s, reached 5,617 MB in its largest Firefox process (median 3,389)
+    against the slot's 6 GB, and lived. That belongs to the large-program-memory task.
+  - The Chromium tab at the X, Chromium run's end is to measure the same way.
+- Not in this list: the EMFILE fix (AnonymousBuffer as memory, the Ladybird agent's combined build)
+  and the fixes in `ladybird-fixes.patch`, none of them built yet.
+
 ## Descriptors (the fd probe, page, bc741e51b-based probe build, 18:40 to 19:30)
 
 A thread in `LibWebView::Application::create` counted fds 0 to 1023 every 10 s, sorted by fstat. At
