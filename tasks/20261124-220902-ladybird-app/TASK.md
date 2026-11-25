@@ -106,6 +106,14 @@ browsers, and the browser then does nothing of its own: Ctrl+L, Ctrl+R, F5, Alt+
 Ctrl+F, Ctrl+=, Ctrl+- and Ctrl+0 (no reload, no navigation, the page keeps the focus, zoom 1). Its
 Ctrl+T, Ctrl+W, Ctrl+N and Ctrl+Q are the browser's, as the desktop README says of every application.
 
+**The application image passes in both browsers** (`f027ba287`, the package of `2515bdc29`):
+`ladybird-app-browser.mjs` in Chromium (25.8 s) and Firefox (28.2 s). The window is on the page
+1.7 s and 3.0 s after navigation, at `https://slopshare.dev/v0.1.8/` (the 302 followed) 3.2 s and
+1.6 s after it, dark (`build/ladybird-app-evidence/chromium-home.png`); a typed address 1.4 s
+(both), a link 0.2 s and 0.3 s; Alt+Left, Ctrl+=, Ctrl+0, Alt+Right and Ctrl+L act; danluu.com
+2.4 s and 1.5 s, lite.cnn.com 1.2 s and 1.0 s, react.dev 1.6 s and 1.9 s (Chromium, Firefox), each
+fetched (200) and drawn; Ladybird draws danluu.com dark too.
+
 **The application image's test without its home page and dark steps** (`ladybird-app-browser.mjs`,
 which waits for the package with the redirect fix and dark; the same steps from a copy, the package of
 `d981e4157`): passes in Chromium and Firefox. A typed address's page 1.5 s, a link 0.3 s; Alt+Left
