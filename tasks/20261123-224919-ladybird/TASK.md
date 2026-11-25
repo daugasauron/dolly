@@ -323,12 +323,14 @@ curl to follow (`CURLOPT_FOLLOWLOCATION` 1, so Dolly's libcurl asks the broker t
 response's URL (`CURLINFO_EFFECTIVE_URL`, the broker's) is not the one asked for, it tells LibWeb
 of a redirect to it, 303 with its `Location` (and the response's `Access-Control-Allow-*`), and
 drops that body; LibWeb's fetch follows as from any redirect, so its URL list and a document's URL
-are the target's, and relative links resolve against it. Known costs: a redirected resource is
-fetched twice, by the broker following and by LibWeb; and for a method other than GET and HEAD,
+are the target's, and relative links resolve against it. A GET's or HEAD's target response is kept
+on the connection, and LibWeb's request for the `Location` is answered with it (until then the
+target was fetched twice: the desktop agent measured /v0.1.8/ asked again 118 ms after the first,
+done 247 ms after it, at every start). The known cost left: for a method other than GET and HEAD,
 what fetch did is not known here (301 and 302 make a POST a GET, 303 too, 307 and 308 keep the
 method and body; the broker gives neither the status of the redirect nor the method it went on
 with), so 303 is reported, which never sends a body again: after a 307 or 308 LibWeb then GETs the
-target, where fetch had POSTed. Removing both needs the broker to report a redirect's status and
+target, where fetch had POSTed. Removing it needs the broker to report a redirect's status and
 target without following it (a response the page's `fetch()` does not give: `redirect: "manual"`
 is opaque), a change of the broker's contract.
 - Dolly's libcurl sets `CURLINFO_EFFECTIVE_URL` only when a transfer ends: the URL the broker sends
@@ -359,6 +361,51 @@ is opaque), a change of the broker's contract.
 - Dark by default: Dolly has no desktop to say light or dark (no settings portal), so on Dolly the
   GTK front end sets libadwaita's `ADW_COLOR_SCHEME_PREFER_DARK` (`UI/Gtk/Application.cpp`); its
   view gives LibWeb the dark state, so pages see `prefers-color-scheme: dark`.
+
+## After `2515bdc29` (25 November, 08:40 on)
+
+- `--headless=text https://slopshare.dev` waited for ever (status 124, the sites list's first
+  failure): upstream's headless mode prints once a load finishes at the URL it was given, and a
+  redirected load finishes at its target (`/v0.1.8/`, which alone exits 0 in 3.4 s). It takes the
+  view's URL too, which follows the redirect (`LibWebView/Application.cpp`).
+- No `WM_CLASS` on X (the desktop agent): GTK 4 names an X window's class after `g_get_prgname()`,
+  which `g_application_run` sets and the front end's `g_application_register` does not;
+  `g_set_prgname("ladybird")` before `adw_init`.
+- GTK 4 fades a focused entry's cursor in and out on every frame for 10 s after a key, and on
+  Dolly each frame is a whole present to the page: after a key in the address bar, 18 33 36 27 32
+  37 26 32 37 27 frames in each second, then none (`gtk-enable-animations=0` changes nothing);
+  with `gtk-cursor-blink=false`, 13 in the first second, none after. The coordinator's decision:
+  gdk4-dolly answers `gtk-cursor-blink` false (its own commit); the desktop's settings.ini the same
+  on X; the deeper fix, display@0 taking only the changed region, is the owner's call.
+- The site list (22 sites, `--headless=text`, both browsers, `2515bdc29`'s package): each loads
+  its text in 0.6 to 4.6 s; react.dev stopped with `unreachable` in both; htmx.org in Chromium and
+  svelte.dev in Firefox once each, svelte.dev at `VERIFICATION FAILED: m_ref_count > 0`
+  (`AK/RefCounted.h`), a reference count shared by two of the browser's threads.
+- Out of memory: the tab crashes in the list runs were the 6G scope's OOM killer (kernel log,
+  anon-rss 5.9 GB), on the single-page HTML spec (the list has the multipage one) and on htmx.org.
+  One run of the browser costs about 0.9 GB over a 1.3 GB session, given back when it ends.
+- Scrolling (a 400-line page, Chromium): a wheel's notch reaches the next frame in 30 to 48 ms (one
+  82), ten notches in a second make ten frames; all threads together are busy about 26 ms a notch.
+- Idle CPU (the slot's scope, Chromium, the 10:11 package): the idle session 15 ms a second, with
+  Ladybird idle on its page 22. The RequestServer's `curl_multi_perform` ran on a 2 ms timer for
+  ever; it runs now only while a transfer is open (`transfer_added`, and a WebSocket's start).
+- Ending: react.dev's text stopped at exactly 8192 bytes with `unreachable` (its stdio buffer
+  written, the rest lost): the browser's teardown (the application's destructor, static
+  destructors) ran under helper threads still running. On Dolly the front end's main flushes and
+  `_exit`s once its event loop returns, as the end of a process of processes would.
+- The zoom blank (the desktop agent, `2515bdc29`): every Ctrl+= blanks the web view about 3 s later
+  (each case from a fresh load at 100%: the pointer away, away again, on the link, on it and off),
+  in both browsers; a resize of the window does not. The blank is libadwaita's window ground
+  (34,34,38), not the view's own fill (the page's colour, or (20,20,20)). A zoom sets the
+  Compositor's viewport with `WindowResizingInProgress::Yes` (`Navigable::set_viewport_size`), so
+  padded backing stores, then the 3 s shrink (`ContextState::schedule_backing_store_shrink`). Logged
+  in a build with probes: that viewport is the page's in CSS pixels made device pixels again,
+  rounded down, 1279x753 under the 1280x754 view; the shrink makes the stores that size, the frames
+  stay 1280x754, and the GTK view built its texture at the frame's size over 1279-pixel rows, which
+  GTK refuses (`gdk_memory_texture_builder_build: stride for plane 0 is 5116 bytes, but image width
+  1280 requires a stride of 5120 bytes`): no texture, the window's ground. The pixels were right
+  (the page's blue in the middle). The view clamps the texture to its bitmap now
+  (`UI/Gtk/WebContentView.cpp`, upstream's front end, on X as on the page).
 
 ## Milestone 3: the window on the page (25 November, 06:22)
 

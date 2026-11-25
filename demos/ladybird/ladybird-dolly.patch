@@ -401,6 +401,34 @@
      add_custom_command(TARGET LibWeb POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_rust>
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_content_blocker_rust>
+--- a/Libraries/LibWeb/HTML/SharedWorker.cpp
++++ b/Libraries/LibWeb/HTML/SharedWorker.cpp
+@@ -25,6 +25,11 @@
+ // https://html.spec.whatwg.org/multipage/workers.html#dom-sharedworker
+ WebIDL::ExceptionOr<GC::Ref<SharedWorker>> SharedWorker::construct_impl(JS::Realm& realm, TrustedTypes::TrustedScriptURLOrString const& script_url, Variant<String, Bindings::WorkerOptions>& options_value)
+ {
++#if defined(__dolly__)
++    // The browser's helpers are threads of one process on Dolly, and a worker's would be a second LibWeb
++    // in it, whose process-wide state (its JavaScript VM, its plugins) is the page's: none is started.
++    return WebIDL::NotSupportedError::create(realm, "Workers are not supported on Dolly"_utf16);
++#endif
+     // 1. Let compliantScriptURL be the result of invoking the get trusted type compliant string algorithm with
+     //    TrustedScriptURL, this's relevant global object, scriptURL, "SharedWorker constructor", and "script".
+     auto const compliant_script_url = TRY(get_trusted_type_compliant_string(
+--- a/Libraries/LibWeb/HTML/Worker.cpp
++++ b/Libraries/LibWeb/HTML/Worker.cpp
+@@ -43,6 +43,11 @@
+ // https://html.spec.whatwg.org/multipage/workers.html#dom-worker
+ WebIDL::ExceptionOr<GC::Ref<Worker>> Worker::create(JS::Realm& realm, TrustedTypes::TrustedScriptURLOrString const& script_url, Bindings::WorkerOptions const& options)
+ {
++#if defined(__dolly__)
++    // The browser's helpers are threads of one process on Dolly, and a worker's would be a second LibWeb
++    // in it, whose process-wide state (its JavaScript VM, its plugins) is the page's: none is started.
++    return WebIDL::NotSupportedError::create(realm, "Workers are not supported on Dolly"_utf16);
++#endif
+     // Returns a new Worker object. scriptURL will be fetched and executed in the background,
+     // creating a new global environment for which worker represents the communication channel.
+     // options can be used to define the name of that global environment via the name option,
 --- a/Libraries/LibWeb/Loader/UserAgent.h
 +++ b/Libraries/LibWeb/Loader/UserAgent.h
 @@ -25,6 +25,8 @@
@@ -435,6 +463,17 @@
      // Spare WebContent processes inherit the active WebDriver endpoint, but they are not part of the
      // session and can race browser shutdown while bootstrapping.
      if (browser_options().webdriver_endpoint.has_value())
+@@ -987,7 +992,9 @@
+ static void load_page_for_info_and_exit(Core::EventLoop& event_loop, HeadlessWebView& view, URL::URL const& url, WebView::PageInfoType type)
+ {
+     view.on_load_finish = [&view, &event_loop, url, type](auto const& loaded_url) {
+-        if (!url.equals(loaded_url, URL::ExcludeFragment::Yes))
++        // A redirected load ends at another URL than the one asked for: the load to pass over is the
++        // initial about:blank.
++        if (!url.equals(loaded_url, URL::ExcludeFragment::Yes) && loaded_url.scheme() == "about"sv)
+             return;
+ 
+         view.request_internal_page_info(type)->when_resolved([&event_loop](auto const& text) {
 --- a/Libraries/LibWebView/Process.cpp
 +++ b/Libraries/LibWebView/Process.cpp
 @@ -14,6 +14,19 @@
@@ -572,26 +611,30 @@
              "AR_${target_underscore}=${CMAKE_AR}"
 --- a/Services/RequestServer/ConnectionFromClient.cpp
 +++ b/Services/RequestServer/ConnectionFromClient.cpp
-@@ -100,6 +100,18 @@
+@@ -100,6 +100,22 @@
          auto result = curl_multi_setopt(m_curl_multi, option, value);
          VERIFY(result == CURLM_OK);
      };
 +#if defined(__dolly__)
 +    // Dolly's libcurl is the HTTP broker's (http@0): no socket to watch, so no socket or timer
-+    // callbacks. curl_multi_perform moves its transfers on, every few milliseconds.
++    // callbacks. curl_multi_perform moves its transfers on every 2 ms while one runs (transfer_added
++    // starts it), and an idle browser polls nothing.
 +    (void)set_option;
 +    m_timer = Core::Timer::create_repeating(2, [this] {
 +        int running_handles = 0;
 +        auto result = curl_multi_perform(m_curl_multi, &running_handles);
 +        VERIFY(result == CURLM_OK);
 +        check_active_requests();
++        long due = -1;
++        VERIFY(curl_multi_timeout(m_curl_multi, &due) == CURLM_OK);
++        if (due < 0)
++            m_timer->stop();
 +    });
-+    m_timer->start();
 +#else
      set_option(CURLMOPT_SOCKETFUNCTION, &on_socket_callback);
      set_option(CURLMOPT_SOCKETDATA, this);
      set_option(CURLMOPT_TIMERFUNCTION, &on_timeout_callback);
-@@ -114,6 +126,7 @@
+@@ -114,6 +130,7 @@
          VERIFY(result == CURLM_OK);
          check_active_requests();
      });
@@ -599,7 +642,7 @@
  }
  
  ConnectionFromClient::~ConnectionFromClient()
-@@ -292,6 +305,7 @@
+@@ -292,6 +309,7 @@
      m_active_revalidation_requests.set(request_id, move(request));
  }
  
@@ -607,14 +650,89 @@
  int ConnectionFromClient::on_socket_callback(CURL*, int sockfd, int what, void* user_data, void*)
  {
      auto* client = static_cast<ConnectionFromClient*>(user_data);
-@@ -349,6 +363,7 @@
+@@ -349,6 +367,35 @@
  
      return 0;
  }
 +#endif
++
++#if defined(__dolly__)
++void ConnectionFromClient::transfer_added(Badge<Request>)
++{
++    if (!m_timer->is_active())
++        m_timer->start();
++}
++
++void ConnectionFromClient::keep_broker_redirect_target(Badge<Request>, String url, NonnullRefPtr<BrokerRedirectTarget> target)
++{
++    // Kept until the client asks for it: a client that does not leaves a few.
++    if (m_broker_redirect_targets.size() >= 16)
++        m_broker_redirect_targets.clear();
++    m_broker_redirect_targets.set(move(url), move(target));
++}
++
++RefPtr<BrokerRedirectTarget> ConnectionFromClient::take_broker_redirect_target(Badge<Request>, String const& url)
++{
++    if (auto target = m_broker_redirect_targets.take(url); target.has_value())
++        return target.release_value();
++    return nullptr;
++}
++
++Request* ConnectionFromClient::active_request(Badge<Request>, u64 request_id)
++{
++    return m_active_requests.get(request_id).value_or(nullptr);
++}
++#endif
  
  void ConnectionFromClient::check_active_requests()
  {
+@@ -577,6 +624,10 @@
+ 
+             connection->start();
+             self->m_websockets.set(websocket_id, move(connection));
++#if defined(__dolly__)
++            if (!self->m_timer->is_active())
++                self->m_timer->start();
++#endif
+         });
+ }
+ 
+--- a/Services/RequestServer/ConnectionFromClient.h
++++ b/Services/RequestServer/ConnectionFromClient.h
+@@ -24,6 +24,10 @@
+ 
+ namespace RequestServer {
+ 
++#if defined(__dolly__)
++struct BrokerRedirectTarget;
++#endif
++
+ class ConnectionFromClient final
+     : public IPC::ConnectionFromClient<RequestClientEndpoint, RequestServerEndpoint> {
+     C_OBJECT(ConnectionFromClient);
+@@ -44,6 +48,12 @@
+ 
+     void start_revalidation_request(Badge<Request>, ByteString method, URL::URL, NonnullRefPtr<HTTP::HeaderList> request_headers, ByteBuffer request_body, HTTP::Cookie::IncludeCredentials, Core::ProxyData proxy_data);
+     void request_complete(Badge<Request>, Request const&);
++#if defined(__dolly__)
++    void transfer_added(Badge<Request>);
++    void keep_broker_redirect_target(Badge<Request>, String url, NonnullRefPtr<BrokerRedirectTarget>);
++    RefPtr<BrokerRedirectTarget> take_broker_redirect_target(Badge<Request>, String const& url);
++    Request* active_request(Badge<Request>, u64 request_id);
++#endif
+ 
+ private:
+     ConnectionFromClient(NonnullOwnPtr<IPC::Transport>, IsPrimaryConnection, ConnectionMap&, Optional<HTTP::DiskCache&>);
+@@ -89,6 +99,9 @@
+     void* m_curl_multi { nullptr };
+ 
+     HashMap<u64, NonnullOwnPtr<Request>> m_active_requests;
++#if defined(__dolly__)
++    HashMap<String, NonnullRefPtr<BrokerRedirectTarget>> m_broker_redirect_targets;
++#endif
+     HashMap<u64, NonnullOwnPtr<Request>> m_active_revalidation_requests;
+     HashTable<u64> m_pending_websockets;
+     HashMap<u64, RefPtr<WebSocket::WebSocket>> m_websockets;
 --- a/Services/RequestServer/Request.cpp
 +++ b/Services/RequestServer/Request.cpp
 @@ -14,6 +14,7 @@
@@ -625,7 +743,19 @@
  #include <RequestServer/CURL.h>
  #include <RequestServer/ConnectionFromClient.h>
  #include <RequestServer/Request.h>
-@@ -537,6 +538,23 @@
+@@ -467,6 +468,11 @@
+ 
+ Request::~Request()
+ {
++#if defined(__dolly__)
++    // A request waiting for this one's redirect target fetches it itself.
++    if (m_broker_redirect_target)
++        finish_broker_redirect_target(false);
++#endif
+     if (!m_response_buffer.is_eof())
+         dbgln("Warning: Request destroyed with buffered data (it's likely that the client disappeared or the request was cancelled)");
+ 
+@@ -537,6 +543,30 @@
  
      m_curl_result_code = result_code;
  
@@ -642,14 +772,86 @@
 +            return;
 +        }
 +    }
-+    if (m_type == RequestType::Fetch)
++    if (m_type == RequestType::Fetch) {
++        if (m_broker_redirect_target) {
++            auto held = MUST(m_response_buffer.read_until_eof());
++            if (m_broker_redirect_target->body.try_append(held).is_error())
++                result_code = CURLE_OUT_OF_MEMORY;
++            finish_broker_redirect_target(result_code == CURLE_OK);
++        }
 +        MUST(m_response_buffer.discard(m_response_buffer.used_buffer_size()));
++    }
 +#endif
 +
      if (m_response_buffer.is_eof())
          transition_to_state(State::Complete);
  }
-@@ -791,6 +809,15 @@
+@@ -589,6 +619,26 @@
+ 
+ void Request::handle_initial_state()
+ {
++#if defined(__dolly__)
++    if (m_type == RequestType::Fetch && m_method.is_one_of("GET"sv, "HEAD"sv) && !m_request_headers->contains("Range"sv)) {
++        if (auto target = m_client.take_broker_redirect_target({}, m_url.serialize(URL::ExcludeFragment::Yes))) {
++            if (target->complete) {
++                serve_broker_redirect_target(*target);
++                return;
++            }
++            // Its transfer is still running: this request waits for it, or fetches itself if it fails.
++            target->on_complete = [&client = m_client, request_id = m_request_id](BrokerRedirectTarget const& target, bool succeeded) {
++                if (auto* request = client.active_request({}, request_id)) {
++                    if (succeeded)
++                        request->serve_broker_redirect_target(target);
++                    else
++                        request->handle_initial_state();
++                }
++            };
++            return;
++        }
++    }
++#endif
+     // Check for resource substitution before anything else.
+     if (g_resource_substitution_map) {
+         if (g_resource_substitution_map->lookup(m_url).has_value()) {
+@@ -658,6 +708,37 @@
+     transition_to_state(State::DNSLookup);
+ }
+ 
++#if defined(__dolly__)
++void Request::serve_broker_redirect_target(BrokerRedirectTarget const& target)
++{
++    m_status_code = target.status_code;
++    m_reason_phrase = target.reason_phrase;
++    m_response_headers = HTTP::HeaderList::create(target.headers->headers());
++
++    if (inform_client_request_started().is_error())
++        return;
++    transfer_headers_to_client_if_needed();
++
++    if (m_method == "GET"sv && m_response_buffer.write_some(target.body).is_error()) {
++        m_network_error = Requests::NetworkError::Unknown;
++        transition_to_state(State::Error);
++        return;
++    }
++
++    m_curl_result_code = CURLE_OK;
++    if (write_queued_bytes_without_blocking().is_error())
++        transition_to_state(State::Error);
++}
++
++void Request::finish_broker_redirect_target(bool succeeded)
++{
++    auto target = m_broker_redirect_target.release_nonnull();
++    target->complete = succeeded;
++    if (target->on_complete)
++        target->on_complete(*target, succeeded);
++}
++#endif
++
+ void Request::handle_read_cache_state()
+ {
+     m_status_code = m_cache_entry_reader->status_code();
+@@ -791,6 +872,15 @@
  
  void Request::handle_dns_lookup_state()
  {
@@ -665,7 +867,17 @@
      auto host = m_url.serialized_host().to_byte_string();
      auto const& dns_info = DNSInfo::the();
  
-@@ -912,7 +939,13 @@
+@@ -872,6 +962,9 @@
+     mark_lifecycle_event(this, &WireStats::curl_added_at);
+     auto result = curl_multi_add_handle(m_curl_multi_handle, m_curl_easy_handle);
+     VERIFY(result == CURLM_OK);
++#if defined(__dolly__)
++    m_client.transfer_added({});
++#endif
+ }
+ 
+ void Request::handle_fetch_state()
+@@ -912,7 +1005,13 @@
      set_option(CURLOPT_ALTSVC, m_alt_svc_cache_path.characters());
  
      set_option(CURLOPT_CUSTOMREQUEST, m_method.characters());
@@ -679,7 +891,7 @@
      if constexpr (CURL_DEBUG) {
          set_option(CURLOPT_VERBOSE, 1);
      }
-@@ -936,7 +969,22 @@
+@@ -936,7 +1035,22 @@
          set_option(CURLOPT_NOBODY, 1L);
      }
  
@@ -702,7 +914,7 @@
          if (header.value.is_empty()) {
              // curl will discard the header unless we pass the header name followed by a semicolon (i.e. we need to pass
              // "Content-Type;" instead of "Content-Type: ").
-@@ -950,7 +998,11 @@
+@@ -950,7 +1064,11 @@
          }
      }
  
@@ -714,7 +926,7 @@
          auto revalidation_attributes = HTTP::RevalidationAttributes::create(m_cache_entry_reader->response_headers());
          VERIFY(revalidation_attributes.etag.has_value() || revalidation_attributes.last_modified.has_value());
  
-@@ -985,6 +1037,7 @@
+@@ -985,6 +1103,7 @@
          set_option(CURLOPT_XFERINFODATA, this);
      }
  
@@ -722,7 +934,7 @@
      VERIFY(m_dns_result);
      auto formatted_address = build_curl_resolve_list(*m_dns_result, m_url.serialized_host(), m_url.port_or_default());
  
-@@ -994,6 +1047,7 @@
+@@ -994,10 +1113,14 @@
      } else {
          VERIFY_NOT_REACHED();
      }
@@ -730,7 +942,14 @@
  
      mark_lifecycle_event(this, &WireStats::curl_added_at);
      auto result = curl_multi_add_handle(m_curl_multi_handle, m_curl_easy_handle);
-@@ -1124,6 +1178,15 @@
+     VERIFY(result == CURLM_OK);
++#if defined(__dolly__)
++    m_client.transfer_added({});
++#endif
+ }
+ 
+ void Request::handle_complete_state()
+@@ -1124,7 +1247,23 @@
                  });
      }
  
@@ -744,20 +963,33 @@
 +    }
 +#endif
      request.transfer_headers_to_client_if_needed();
++#if defined(__dolly__)
++    if (request.m_redirect_followed_by_broker) {
++        if (request.m_broker_redirect_target && request.m_broker_redirect_target->body.try_append(buffer, size * nmemb).is_error())
++            return CURL_WRITEFUNC_ERROR;
++        return size * nmemb;
++    }
++#endif
  
      auto total_size = size * nmemb;
-@@ -1169,6 +1232,28 @@
+     ReadonlyBytes bytes { static_cast<u8 const*>(buffer), total_size };
+@@ -1169,6 +1308,33 @@
      if (!m_status_code.has_value())
          m_status_code = acquire_status_code();
  
 +#if defined(__dolly__)
 +    // The broker followed a redirect when the response's URL is another: LibWeb is told of it as of a
 +    // redirect to that URL (303, which a fetch follows with GET), so that its fetch keeps the URL list
-+    // and a document its URL; the body goes unread, and the next fetch gets the target's.
++    // and a document its URL. A GET's or HEAD's response is kept for LibWeb's request of the target,
++    // which it answers without a second fetch (handle_initial_state); another's goes unread.
 +    char const* effective_url = nullptr;
 +    if (m_curl_easy_handle && curl_easy_getinfo(m_curl_easy_handle, CURLINFO_EFFECTIVE_URL, &effective_url) == CURLE_OK && effective_url) {
 +        if (auto target = URL::Parser::basic_parse(StringView { effective_url, strlen(effective_url) }); target.has_value() && !target->equals(m_url, URL::ExcludeFragment::Yes)) {
 +            m_redirect_followed_by_broker = true;
++            if (m_method.is_one_of("GET"sv, "HEAD"sv)) {
++                m_broker_redirect_target = adopt_ref(*new BrokerRedirectTarget(*m_status_code, m_reason_phrase, m_response_headers));
++                m_client.keep_broker_redirect_target({}, target->serialize(URL::ExcludeFragment::Yes), *m_broker_redirect_target);
++            }
 +            auto headers = HTTP::HeaderList::create();
 +            headers->append({ "Location"sv, target->to_byte_string() });
 +            for (auto name : { "Access-Control-Allow-Origin"sv, "Access-Control-Allow-Credentials"sv }) {
@@ -775,7 +1007,7 @@
      if (m_cache_entry_writer.has_value()) {
          if (m_cache_entry_writer->write_status_and_reason(*m_status_code, m_reason_phrase, m_request_headers, m_response_headers).is_error()) {
              m_cache_status = CacheStatus::NotCached;
-@@ -1372,6 +1457,11 @@
+@@ -1372,6 +1538,11 @@
      if (!m_curl_easy_handle)
          return {};
  
@@ -789,13 +1021,55 @@
          auto result = curl_easy_getinfo(m_curl_easy_handle, option, &time_value);
 --- a/Services/RequestServer/Request.h
 +++ b/Services/RequestServer/Request.h
-@@ -208,6 +208,10 @@
+@@ -8,8 +8,10 @@
+ 
+ #include <AK/ByteBuffer.h>
+ #include <AK/ByteString.h>
++#include <AK/Function.h>
+ #include <AK/MemoryStream.h>
+ #include <AK/Optional.h>
++#include <AK/RefCounted.h>
+ #include <AK/Time.h>
+ #include <LibCore/Proxy.h>
+ #include <LibDNS/Resolver.h>
+@@ -29,6 +31,26 @@
+ 
+ namespace RequestServer {
+ 
++#if defined(__dolly__)
++// A response the HTTP broker reached by following a redirect, which its request told its client of as
++// a redirect: the client's next request, for the target, is answered with it (handle_initial_state).
++struct BrokerRedirectTarget : public RefCounted<BrokerRedirectTarget> {
++    BrokerRedirectTarget(u32 status_code, Optional<String> reason_phrase, NonnullRefPtr<HTTP::HeaderList> headers)
++        : status_code(status_code)
++        , reason_phrase(move(reason_phrase))
++        , headers(move(headers))
++    {
++    }
++
++    u32 status_code { 0 };
++    Optional<String> reason_phrase;
++    NonnullRefPtr<HTTP::HeaderList> headers;
++    ByteBuffer body;
++    bool complete { false };
++    Function<void(BrokerRedirectTarget const&, bool succeeded)> on_complete;
++};
++#endif
++
+ class Request final : public HTTP::CacheRequest {
+ public:
+     static NonnullOwnPtr<Request> fetch(
+@@ -208,6 +230,14 @@
  
      NonnullRefPtr<HTTP::HeaderList> m_response_headers;
      bool m_sent_response_headers_to_client { false };
 +#if defined(__dolly__)
-+    // The HTTP broker followed a redirect (handle_start_fetch_state): reported as one, without the body.
++    // The HTTP broker followed a redirect (handle_start_fetch_state): reported as one, the target's
++    // response kept for the client's request for it, a GET's or HEAD's.
 +    bool m_redirect_followed_by_broker { false };
++    RefPtr<BrokerRedirectTarget> m_broker_redirect_target;
++    void serve_broker_redirect_target(BrokerRedirectTarget const&);
++    void finish_broker_redirect_target(bool succeeded);
 +#endif
  
      AllocatingMemoryStream m_response_buffer;
@@ -839,9 +1113,13 @@
  bool WebSocketImplCurl::did_connect()
 --- a/UI/Gtk/Application.cpp
 +++ b/UI/Gtk/Application.cpp
-@@ -27,6 +27,10 @@
+@@ -26,7 +26,14 @@
+ {
      if (!browser_options().headless_mode.has_value()) {
          Core::EventLoopManager::install(*new EventLoopManagerGtk);
++        // GTK names an X window's class after the program's name, which g_application_run would set and
++        // g_application_register does not; without a class, a window manager cannot match the window.
++        g_set_prgname("ladybird");
          adw_init();
 +#if defined(__dolly__)
 +        // Dolly has no desktop to say light or dark (no settings portal): dark, unless one says light.
@@ -850,6 +1128,20 @@
          m_adw_application = ADW_APPLICATION(adw_application_new("org.ladybird.Ladybird",
              static_cast<GApplicationFlags>(G_APPLICATION_DEFAULT_FLAGS | G_APPLICATION_HANDLES_OPEN)));
          GError* error = nullptr;
+--- a/UI/Gtk/WebContentView.cpp
++++ b/UI/Gtk/WebContentView.cpp
+@@ -178,6 +178,11 @@
+         auto painted_height = bitmap_size.height();
+         if (painted_width == 0 || painted_height == 0)
+             painted_width = bitmap->width(), painted_height = bitmap->height();
++        // A frame may be larger than its bitmap: after a zoom the compositor's backing stores have the
++        // page's viewport in CSS pixels, rounded down (1279x753 under a 1280x754 frame), and a texture
++        // wider than its rows is refused, which left the view blank.
++        painted_width = min(painted_width, bitmap->width());
++        painted_height = min(painted_height, bitmap->height());
+ 
+         // Rebuild the GdkTexture when the bitmap data or size changes.
+         // Use GdkMemoryTextureBuilder so we can set update-texture to hint GSK
 --- a/UI/Gtk/Widgets/LadybirdLocationEntry.cpp
 +++ b/UI/Gtk/Widgets/LadybirdLocationEntry.cpp
 @@ -252,6 +252,8 @@
@@ -861,3 +1153,30 @@
          gtk_entry_set_progress_fraction(GTK_ENTRY(self), 0.0);
      }
  
+--- a/UI/Gtk/main.cpp
++++ b/UI/Gtk/main.cpp
+@@ -5,6 +5,10 @@
+  */
+ 
+ #include <LibMain/Main.h>
++#if defined(__dolly__)
++#    include <stdio.h>
++#    include <unistd.h>
++#endif
+ #include <LibWebView/Application.h>
+ #include <UI/Gtk/Application.h>
+ #include <UI/Gtk/BrowserWindow.h>
+@@ -22,5 +26,13 @@
+         (void)window;
+     }
+ 
++#if defined(__dolly__)
++    // The helpers are threads of this process here, and still running: the process ends as it would
++    // when they were processes, without the application's teardown or static destructors under them.
++    auto result = app->execute();
++    fflush(nullptr);
++    _exit(result.is_error() ? 1 : result.value());
++#else
+     return app->execute();
++#endif
+ }
