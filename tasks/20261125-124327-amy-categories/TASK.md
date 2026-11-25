@@ -1,0 +1,23 @@
+# The desktop's package manager by category with icons (Media, Games, Programming, Tools, ...), the full list and search kept; icons only in the desktop image
+
+- STATUS: OPEN
+- PRIORITY: 235
+- TAGS: feature,desktop,amy,owner,0.1.9
+
+The owner (2026-11-25): "make the package manager in that image more visual (but keep the full
+list/search stuff as well somewhere). I want some categories with icons (only keep these icons in
+the desktop image, shouldn't leak), for example; Media: photocraft, godot, blender. Games: xonotic,
+0AD. Programming: go, mojo, python, etc. Tools: emacs, neovim, etc." Only applications that work
+nicely in X on the desktop's screen are listed by category. Goal: `20261125-124327-release-goal`.
+
+## Done when
+
+- amy-gui (`demos/desktop/amy-gui`) opens on a view of categories, each a row of applications with
+  their icons; one installs, opens and removes from there; the full list and its search stay one
+  click away.
+- The categories and icons are a package only the desktop image installs. amy's index and every
+  other image are unchanged.
+- Every application listed by category was opened on the desktop in Chromium and Firefox, in a
+  window and fullscreen (`20261125-124327-fullscreen`); one that doesn't work nicely is left out,
+  with what fails recorded here.
+- A browser test of the category view in both browsers.
