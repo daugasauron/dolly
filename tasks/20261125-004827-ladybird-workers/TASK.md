@@ -85,6 +85,32 @@ Measured with that package (25 November, 15:00 to 15:45, the round running besid
   Chromium (`bin/bench-ab.mjs`, `af2ac72b2`'s package on 9065): 706, 739, 715, 535 against 731,
   751, 698, 559; 288, 209, 236, 279 ms against 281, 213, 250, 269: none to measure.
 
+## A closed helper's descriptors (25 November, evening)
+
+On Dolly, `ladybird-dolly.patch` now ends a helper as a process would end:
+- **Connections:** a helper thread's end closes the transports of the connections its thread
+  made, its singletons' too (`IPC::ConnectionBase::close_connections_of_this_thread`).
+- **Process list:** the browser drops the helper from its process list
+  (`Application::helper_thread_exited`, as a `SIGCHLD` would).
+- **Pipes:** a closed transport frees its pipe, and the I/O thread tells the reading thread of
+  messages by a deferred invocation instead of a second pipe: one pipe per connection end, not
+  two.
+
+With that package, the Worker probe's six loads of one Worker page in one tab:
+- Loads one to five turned green, in Chromium and Firefox (the package before it stopped at the
+  third on `pipe2`).
+- The sixth stopped Ladybird at `VERIFICATION FAILED: rc == 0` (`LibThreading/Thread.cpp:125`):
+  `pthread_create` refused. A process holds 64 threads here, and each Worker is about ten: its own
+  thread, an I/O thread for each end of its four connections, and LibGC's decommit thread.
+- Two things keep them:
+  - LibWeb closes a page's worker agent only when the collector finalizes it
+    (`WorkerAgentParent::finalize`; `Worker::terminate` is a FIXME), so a page's Workers outlive
+    it until a collection.
+  - `dolly-thread-local.py` gave each thread its own `DecommitWorker`, a thread that never ends.
+
+Next build: a document's worker agents close as it unloads (`WorkerAgentParent::close_agents_of`,
+from `Document::run_unloading_cleanup_steps`), and the decommit worker stays one for the process.
+
 ## Done when
 
 `new Worker` on a page in Ladybird's window runs the worker's script and its messages reach the

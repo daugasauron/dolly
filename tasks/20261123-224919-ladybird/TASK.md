@@ -460,7 +460,25 @@ one-screen page of text from another origin, 30 s after its start:
   wire bytes and in the sandbox while it starts (about 0.4 to 0.6 GB together; the page's and
   kernel's, not Ladybird's), then the unsplit 570 MB inside Ladybird.
 
-## Descriptors in the threads model (sized 25 November, not started: after tabs)
+## Descriptors in the threads model: built (25 November, evening)
+
+The change below is in `ladybird-dolly.patch`, with a closed helper's teardown and one pipe per
+connection end (the Workers task). A buffer is an allocation; IPC passes a reference that the
+receiver adopts, so no `/tmp` file and no descriptor. Shareable bitmaps go the same way, the
+backing stores (`SharedImageBuffer`) among them. A decoded image's pixels count toward the
+collector's next collection (`BitmapDecodedImageData`): a live page's images raise the threshold,
+and new ones never counted, so a dead page's images waited for an unrelated collection.
+
+Measured with that package, the crawl's sites 40 s each in one tab (`bin/crawl-count.mjs`):
+- Chromium: all 16, git-scm.com last, where `e998013ce`'s package ran out of descriptors. Ladybird
+  quit with Ctrl+Q, and its log names no descriptor error.
+- Firefox: 13; Ladybird ended (status 126) at the 14th, typescriptlang.org, after bun.sh.
+- Regular files can't be counted from outside a process here. The kernel's 64 pipes and 64 socket
+  pairs are all free after Ladybird quits; counted while it runs, they would refuse it its own.
+
+The window, headless and amy tests pass in both browsers.
+
+## Descriptors in the threads model (sized 25 November)
 
 The crawl (`bc741e51b`'s package) ran out of descriptors after about 13 minutes ("dup: No file
 descriptors available", `ImageDecoderServerEndpoint.h`): the UI, WebContent, RequestServer and

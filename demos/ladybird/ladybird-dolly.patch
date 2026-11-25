@@ -319,112 +319,115 @@
          ASCII,
 --- a/Libraries/LibCore/AnonymousBuffer.cpp
 +++ b/Libraries/LibCore/AnonymousBuffer.cpp
-@@ -10,8 +10,75 @@
- #include <fcntl.h>
- #include <sys/mman.h>
+@@ -14,10 +14,27 @@
  
-+#if defined(__dolly__)
-+#    include <AK/HashMap.h>
-+#    include <AK/NeverDestroyed.h>
-+#    include <pthread.h>
-+#    include <sys/stat.h>
-+#endif
-+
- namespace Core {
- 
-+#if defined(__dolly__)
-+// A Dolly process is a WebAssembly memory of its own, and a shared mapping is its mapper's copy of the
-+// file. The browser's helpers are threads of one process here, so every mapping of a buffer's file is the
-+// first one, counted.
-+struct SharedMapping {
-+    void* data { nullptr };
-+    size_t users { 0 };
-+};
-+
-+static pthread_mutex_t s_shared_mappings_lock = PTHREAD_MUTEX_INITIALIZER;
-+
-+static HashMap<u64, SharedMapping>& shared_mappings()
-+{
-+    static NeverDestroyed<HashMap<u64, SharedMapping>> mappings;
-+    return *mappings;
-+}
-+
-+static ErrorOr<u64> shared_mapping_key(int fd)
-+{
-+    struct stat status;
-+    if (fstat(fd, &status) < 0)
-+        return Error::from_errno(errno);
-+    return (static_cast<u64>(status.st_dev) << 40) ^ static_cast<u64>(status.st_ino);
-+}
-+
-+static ErrorOr<void*> map_shared(int fd, size_t length)
-+{
-+    auto key = TRY(shared_mapping_key(fd));
-+    pthread_mutex_lock(&s_shared_mappings_lock);
-+    auto& mapping = shared_mappings().ensure(key);
-+    if (!mapping.data) {
-+        auto* data = mmap(nullptr, length, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-+        if (data == MAP_FAILED) {
-+            auto saved_errno = errno;
-+            shared_mappings().remove(key);
-+            pthread_mutex_unlock(&s_shared_mappings_lock);
-+            return Error::from_errno(saved_errno);
-+        }
-+        mapping.data = data;
-+    }
-+    ++mapping.users;
-+    auto* data = mapping.data;
-+    pthread_mutex_unlock(&s_shared_mappings_lock);
-+    return data;
-+}
-+
-+static void unmap_shared(u64 key, size_t length)
-+{
-+    pthread_mutex_lock(&s_shared_mappings_lock);
-+    auto mapping = shared_mappings().find(key);
-+    VERIFY(mapping != shared_mappings().end());
-+    if (--mapping->value.users == 0) {
-+        auto rc = munmap(mapping->value.data, length);
-+        VERIFY(rc == 0);
-+        shared_mappings().remove(mapping);
-+    }
-+    pthread_mutex_unlock(&s_shared_mappings_lock);
-+}
-+#endif
-+
  ErrorOr<AnonymousBuffer> AnonymousBuffer::create_with_size(size_t size)
  {
-     auto fd = TRY(Core::System::anon_create(size, O_CLOEXEC));
-@@ -23,15 +90,25 @@
-     void* data = nullptr;
-     // POSIX mmap rejects a zero length with EINVAL, so leave m_data null for zero-size buffers.
-     if (size > 0) {
 +#if defined(__dolly__)
-+        data = TRY(map_shared(fd, round_up_to_power_of_two(size, PAGE_SIZE)));
++    return AnonymousBuffer(TRY(AnonymousBufferImpl::create(size)));
 +#else
-         data = mmap(nullptr, round_up_to_power_of_two(size, PAGE_SIZE), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-         if (data == MAP_FAILED)
-             return Error::from_errno(errno);
+     auto fd = TRY(Core::System::anon_create(size, O_CLOEXEC));
+     return create_from_anon_fd(fd, size);
 +#endif
-     }
-     return AK::adopt_nonnull_ref_or_enomem(new (nothrow) AnonymousBufferImpl(fd, size, data));
  }
+ 
++#if defined(__dolly__)
++ErrorOr<NonnullRefPtr<AnonymousBufferImpl>> AnonymousBufferImpl::create(size_t size)
++{
++    void* data = nullptr;
++    if (size > 0) {
++        data = calloc(1, size);
++        if (!data)
++            return Error::from_errno(ENOMEM);
++    }
++    return AK::adopt_nonnull_ref_or_enomem(new (nothrow) AnonymousBufferImpl(-1, size, data));
++}
++#endif
++
+ ErrorOr<NonnullRefPtr<AnonymousBufferImpl>> AnonymousBufferImpl::create(int fd, size_t size)
+ {
+     void* data = nullptr;
+@@ -32,6 +49,12 @@
  
  AnonymousBufferImpl::~AnonymousBufferImpl()
  {
 +#if defined(__dolly__)
-+    if (m_data) {
-+        unmap_shared(MUST(shared_mapping_key(m_fd)), round_up_to_power_of_two(m_size, PAGE_SIZE));
-+        m_data = nullptr;
++    if (m_fd == -1) {
++        free(m_data);
++        return;
 +    }
 +#endif
      if (m_fd != -1) {
          auto rc = close(m_fd);
          VERIFY(rc == 0);
+--- a/Libraries/LibCore/AnonymousBuffer.h
++++ b/Libraries/LibCore/AnonymousBuffer.h
+@@ -8,6 +8,7 @@
+ #pragma once
+ 
+ #include <AK/Error.h>
++#include <AK/AtomicRefCounted.h>
+ #include <AK/RefCounted.h>
+ #include <AK/RefPtr.h>
+ #include <AK/Types.h>
+@@ -16,7 +17,13 @@
+ namespace Core {
+ 
+ // TODO: Hide the implementation from ABI
++#if defined(__dolly__)
++// The browser's helpers are threads of one process on Dolly (LibWebView/Process.cpp): a buffer they share
++// is an allocation, without a descriptor, and its references are taken on any of them.
++class CORE_API AnonymousBufferImpl final : public AtomicRefCounted<AnonymousBufferImpl> {
++#else
+ class CORE_API AnonymousBufferImpl final : public RefCounted<AnonymousBufferImpl> {
++#endif
+ public:
+     static ErrorOr<NonnullRefPtr<AnonymousBufferImpl>> create(size_t);
+     static ErrorOr<NonnullRefPtr<AnonymousBufferImpl>> create(int fd, size_t);
+@@ -47,6 +54,18 @@
+     int fd() const { return m_impl ? m_impl->fd() : -1; }
+     size_t size() const { return m_impl ? m_impl->size() : 0; }
+ 
++#if defined(__dolly__)
++    // IPC's (Encoder.cpp, Decoder.cpp, ShareableBitmap.cpp): a message carries a reference to the buffer
++    // where it carries a duplicated descriptor elsewhere, and the receiver adopts that reference.
++    AnonymousBufferImpl* leak_reference() const
++    {
++        VERIFY(m_impl);
++        m_impl->ref();
++        return m_impl.ptr();
++    }
++    static AnonymousBuffer adopt_reference(AnonymousBufferImpl& impl) { return AnonymousBuffer(adopt_ref(impl)); }
++#endif
++
+     ReadonlyBytes bytes() const
+     {
+         if (!m_impl)
 --- a/Libraries/LibCore/EventLoopImplementation.cpp
 +++ b/Libraries/LibCore/EventLoopImplementation.cpp
-@@ -29,7 +29,13 @@
+@@ -17,6 +17,9 @@
+ 
+ EventLoopImplementation::EventLoopImplementation()
+     : m_thread_event_queue(ThreadEventQueue::current())
++#if defined(__dolly__)
++    , m_manager(EventLoopManager::the())
++#endif
+ {
+ }
+ 
+@@ -25,11 +28,23 @@
+ void EventLoopImplementation::deferred_invoke(Function<void()>&& invokee)
+ {
+     m_thread_event_queue.deferred_invoke(move(invokee));
+-    if (&m_thread_event_queue != ThreadEventQueue::current_or_null())
++    if (&m_thread_event_queue != ThreadEventQueue::current_or_null()) {
++#if defined(__dolly__)
++        // The manager is each thread's on Dolly (below), and the posting thread's knows nothing of this queue:
++        // a front end's loop (GTK's, Qt's) processes it when its own manager hears of the post.
++        m_manager.did_post_event();
++#endif
          wake();
++    }
  }
  
 +#if defined(__dolly__)
@@ -437,6 +440,18 @@
  EventLoopManager& EventLoopManager::the()
  {
      if (!s_event_loop_manager)
+--- a/Libraries/LibCore/EventLoopImplementation.h
++++ b/Libraries/LibCore/EventLoopImplementation.h
+@@ -63,6 +63,9 @@
+ protected:
+     EventLoopImplementation();
+     ThreadEventQueue& m_thread_event_queue;
++#if defined(__dolly__)
++    EventLoopManager& m_manager;
++#endif
+ };
+ 
+ }
 --- a/Libraries/LibCore/Process.h
 +++ b/Libraries/LibCore/Process.h
 @@ -59,6 +59,11 @@
@@ -468,26 +483,7 @@
  
 --- a/Libraries/LibCore/System.cpp
 +++ b/Libraries/LibCore/System.cpp
-@@ -176,6 +176,18 @@
-     // FIXME: Support more options on Linux.
-     auto linux_options = ((options & O_CLOEXEC) > 0) ? MFD_CLOEXEC : 0;
-     fd = memfd_create("", linux_options);
-+#elif defined(__dolly__)
-+    // Dolly's libc has no memfd_create or shm_open: an unlinked file in /tmp.
-+    char path[] = "/tmp/anon-XXXXXX";
-+    fd = ::mkstemp(path);
-+    if (fd >= 0) {
-+        ::unlink(path);
-+        if ((options & O_CLOEXEC) && ::fcntl(fd, F_SETFD, FD_CLOEXEC) == -1) {
-+            auto saved_errno = errno;
-+            TRY(close(fd));
-+            return Error::from_errno(saved_errno);
-+        }
-+    }
- #elif defined(SHM_ANON)
-     fd = shm_open(SHM_ANON, O_RDWR | O_CREAT | options, 0600);
- #elif defined(AK_OS_BSD_GENERIC) || defined(AK_OS_HAIKU)
-@@ -562,9 +574,17 @@
+@@ -562,9 +562,17 @@
      return sent;
  }
  
@@ -506,7 +502,7 @@
      if (received < 0)
          return Error::from_syscall("recv"sv, errno);
      return received;
-@@ -572,7 +592,7 @@
+@@ -572,7 +580,7 @@
  
  ErrorOr<size_t> recvmsg(int sockfd, struct msghdr* message, int flags)
  {
@@ -515,7 +511,7 @@
      if (received < 0)
          return Error::from_syscall("recvmsg"sv, errno);
      return received;
-@@ -732,7 +752,7 @@
+@@ -732,7 +740,7 @@
  ErrorOr<ByteString> current_executable_path()
  {
      char path[4096] = {};
@@ -610,9 +606,261 @@
      return database;
  }
  
+--- a/Libraries/LibGfx/ShareableBitmap.cpp
++++ b/Libraries/LibGfx/ShareableBitmap.cpp
+@@ -45,7 +45,11 @@
+         return {};
+ 
+     auto& bitmap = *shareable_bitmap.bitmap();
++#if defined(__dolly__)
++    TRY(encoder.encode(static_cast<u64>(reinterpret_cast<FlatPtr>(bitmap.anonymous_buffer().leak_reference()))));
++#else
+     TRY(encoder.encode(TRY(IPC::File::clone_fd(bitmap.anonymous_buffer().fd()))));
++#endif
+     TRY(encoder.encode(bitmap.size()));
+     TRY(encoder.encode(static_cast<u32>(bitmap.format())));
+     TRY(encoder.encode(static_cast<u32>(bitmap.alpha_type())));
+@@ -58,7 +62,11 @@
+     if (auto valid = TRY(decoder.decode<bool>()); !valid)
+         return Gfx::ShareableBitmap {};
+ 
++#if defined(__dolly__)
++    auto buffer = Core::AnonymousBuffer::adopt_reference(*reinterpret_cast<Core::AnonymousBufferImpl*>(static_cast<FlatPtr>(TRY(decoder.decode<u64>()))));
++#else
+     auto anon_file = TRY(decoder.decode<IPC::File>());
++#endif
+     auto size = TRY(decoder.decode<Gfx::IntSize>());
+ 
+     auto raw_bitmap_format = TRY(decoder.decode<u32>());
+@@ -71,7 +79,12 @@
+         return Error::from_string_literal("IPC: Invalid Gfx::ShareableBitmap alpha type");
+     auto alpha_type = static_cast<Gfx::AlphaType>(raw_alpha_type);
+ 
++#if defined(__dolly__)
++    if (buffer.size() < Gfx::Bitmap::size_in_bytes(Gfx::Bitmap::minimum_pitch(size.width(), bitmap_format), size.height()))
++        return Error::from_string_literal("IPC: Gfx::ShareableBitmap larger than its buffer");
++#else
+     auto buffer = TRY(Core::AnonymousBuffer::create_from_anon_fd(anon_file.take_fd(), Gfx::Bitmap::size_in_bytes(Gfx::Bitmap::minimum_pitch(size.width(), bitmap_format), size.height())));
++#endif
+     auto bitmap = TRY(Gfx::Bitmap::create_with_anonymous_buffer(bitmap_format, alpha_type, move(buffer), size));
+ 
+     return Gfx::ShareableBitmap { move(bitmap), Gfx::ShareableBitmap::ConstructWithKnownGoodBitmap };
+--- a/Libraries/LibIPC/Connection.cpp
++++ b/Libraries/LibIPC/Connection.cpp
+@@ -7,17 +7,52 @@
+  */
+ 
+ #include <AK/Vector.h>
++#if defined(__dolly__)
++#    include <AK/HashMap.h>
++#    include <AK/NeverDestroyed.h>
++#    include <pthread.h>
++#endif
+ #include <LibIPC/Connection.h>
+ #include <LibIPC/Message.h>
+ #include <LibIPC/Stub.h>
+ 
+ namespace IPC {
+ 
++#if defined(__dolly__)
++static pthread_mutex_t s_connections_lock = PTHREAD_MUTEX_INITIALIZER;
++
++static HashMap<ConnectionBase*, pthread_t>& connections_by_thread()
++{
++    static NeverDestroyed<HashMap<ConnectionBase*, pthread_t>> connections;
++    return *connections;
++}
++
++void ConnectionBase::close_connections_of_this_thread()
++{
++    Vector<NonnullRefPtr<ConnectionBase>> closing;
++    pthread_mutex_lock(&s_connections_lock);
++    connections_by_thread().remove_all_matching([&](ConnectionBase* connection, pthread_t thread) {
++        if (!pthread_equal(thread, pthread_self()))
++            return false;
++        closing.append(*connection);
++        return true;
++    });
++    pthread_mutex_unlock(&s_connections_lock);
++    for (auto& connection : closing)
++        connection->m_transport->close();
++}
++#endif
++
+ ConnectionBase::ConnectionBase(IPC::Stub& local_stub, NonnullOwnPtr<Transport> transport, u32 local_endpoint_magic)
+     : m_local_stub(local_stub)
+     , m_transport(move(transport))
+     , m_local_endpoint_magic(local_endpoint_magic)
+ {
++#if defined(__dolly__)
++    pthread_mutex_lock(&s_connections_lock);
++    connections_by_thread().set(this, pthread_self());
++    pthread_mutex_unlock(&s_connections_lock);
++#endif
+     m_transport->set_up_read_hook([this] {
+         NonnullRefPtr protect = *this;
+         drain_messages_from_peer();
+@@ -25,7 +60,14 @@
+     });
+ }
+ 
+-ConnectionBase::~ConnectionBase() = default;
++ConnectionBase::~ConnectionBase()
++{
++#if defined(__dolly__)
++    pthread_mutex_lock(&s_connections_lock);
++    connections_by_thread().remove(this);
++    pthread_mutex_unlock(&s_connections_lock);
++#endif
++}
+ 
+ bool ConnectionBase::is_open() const
+ {
+--- a/Libraries/LibIPC/Connection.h
++++ b/Libraries/LibIPC/Connection.h
+@@ -33,6 +33,12 @@
+ 
+     Transport& transport() const { return *m_transport; }
+ 
++#if defined(__dolly__)
++    // The browser's helpers are threads of one process on Dolly: a helper's end closes the transports
++    // of the connections its thread made, as a process's end closes its descriptors.
++    static void close_connections_of_this_thread();
++#endif
++
+ protected:
+     explicit ConnectionBase(IPC::Stub&, NonnullOwnPtr<Transport>, u32 local_endpoint_magic);
+ 
+--- a/Libraries/LibIPC/Decoder.cpp
++++ b/Libraries/LibIPC/Decoder.cpp
+@@ -170,9 +170,17 @@
+     // shared memory, not heap allocation. The MAX_DECODED_SIZE limit doesn't
+     // apply because the memory is already allocated by the sender.
+     auto size = static_cast<size_t>(TRY(decoder.decode<u32>()));
++#if defined(__dolly__)
++    auto reference = static_cast<FlatPtr>(TRY(decoder.decode<u64>()));
++    auto buffer = Core::AnonymousBuffer::adopt_reference(*reinterpret_cast<Core::AnonymousBufferImpl*>(reference));
++    if (buffer.size() != size)
++        return Error::from_string_literal("IPC: AnonymousBuffer of another size");
++    return buffer;
++#else
+     auto anon_file = TRY(decoder.decode<IPC::File>());
+ 
+     return Core::AnonymousBuffer::create_from_anon_fd(anon_file.take_fd(), size);
++#endif
+ }
+ 
+ template<>
+--- a/Libraries/LibIPC/Encoder.cpp
++++ b/Libraries/LibIPC/Encoder.cpp
+@@ -191,7 +191,11 @@
+ 
+     if (buffer.is_valid()) {
+         TRY(encoder.encode_size(buffer.size()));
++#if defined(__dolly__)
++        TRY(encoder.encode(static_cast<u64>(reinterpret_cast<FlatPtr>(buffer.leak_reference()))));
++#else
+         TRY(encoder.encode(TRY(IPC::File::clone_fd(buffer.fd()))));
++#endif
+     }
+ 
+     return {};
 --- a/Libraries/LibIPC/TransportSocket.cpp
 +++ b/Libraries/LibIPC/TransportSocket.cpp
-@@ -312,6 +312,17 @@
+@@ -127,11 +127,13 @@
+     m_wakeup_io_thread_read_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[0]));
+     m_wakeup_io_thread_write_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[1]));
+ 
++#if !defined(__dolly__)
+     {
+         auto fds = MUST(Core::System::pipe2(O_CLOEXEC | O_NONBLOCK));
+         m_notify_hook_read_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[0]));
+         m_notify_hook_write_fd = adopt_ref(*new AutoCloseFileDescriptor(fds[1]));
+     }
++#endif
+ 
+     m_io_thread = Threading::Thread::construct("IPC IO"sv, [this] { return io_thread_loop(); });
+     m_io_thread->start();
+@@ -212,6 +214,10 @@
+ 
+ void TransportSocket::wake_io_thread()
+ {
++#if defined(__dolly__)
++    if (!m_wakeup_io_thread_write_fd) // Closed (close()).
++        return;
++#endif
+     Array<u8, 1> bytes = { 0 };
+     (void)Core::System::write(m_wakeup_io_thread_write_fd->value(), bytes);
+ }
+@@ -220,6 +226,9 @@
+ {
+     stop_io_thread(IOThreadState::Stopped);
+     m_read_hook_notifier.clear();
++#if defined(__dolly__)
++    m_read_hook->hook = nullptr;
++#endif
+ }
+ 
+ void TransportSocket::stop_io_thread(IOThreadState desired_state)
+@@ -233,6 +242,26 @@
+ 
+ void TransportSocket::notify_read_available()
+ {
++#if defined(__dolly__)
++    auto read_hook = m_read_hook;
++    RefPtr<Core::WeakEventLoopReference> event_loop;
++    {
++        Sync::MutexLocker locker(read_hook->mutex);
++        event_loop = read_hook->event_loop;
++    }
++    if (!event_loop || read_hook->pending.exchange(true))
++        return;
++    if (auto loop = event_loop->take()) {
++        loop->deferred_invoke([read_hook] {
++            read_hook->pending = false;
++            if (read_hook->hook)
++                read_hook->hook();
++        });
++    } else {
++        read_hook->pending = false;
++    }
++    return;
++#endif
+     if (!m_notify_hook_write_fd)
+         return;
+     Array<u8, 1> bytes = { 0 };
+@@ -241,6 +270,17 @@
+ 
+ void TransportSocket::set_up_read_hook(Function<void()> hook)
+ {
++#if defined(__dolly__)
++    {
++        Sync::MutexLocker locker(m_read_hook->mutex);
++        m_read_hook->hook = move(hook);
++        m_read_hook->event_loop = Core::EventLoop::current_weak();
++    }
++    Sync::MutexLocker locker(m_incoming_mutex);
++    if (!m_incoming_messages.is_empty() || m_peer_eof)
++        notify_read_available();
++    return;
++#endif
+     m_on_read_hook = move(hook);
+     m_read_hook_notifier = Core::Notifier::construct(m_notify_hook_read_fd->value(), Core::NotificationType::Read);
+     m_read_hook_notifier->on_activation = [this] {
+@@ -269,6 +309,12 @@
+ {
+     stop_io_thread(IOThreadState::Stopped);
+     m_socket->close();
++#if defined(__dolly__)
++    // Its pipe goes with it on Dolly, where a helper is a thread whose end closes no descriptors of its
++    // own, and the kernel's pipes are the whole browser's: the I/O thread that polled it has ended.
++    m_wakeup_io_thread_read_fd = nullptr;
++    m_wakeup_io_thread_write_fd = nullptr;
++#endif
+ }
+ 
+ void TransportSocket::close_after_sending_all_pending_messages()
+@@ -312,6 +358,17 @@
              m_fds_retained_until_received_by_peer.enqueue(move(auto_fd));
          }
      }
@@ -630,7 +878,7 @@
  
      m_send_queue->enqueue_message(header, move(bytes_to_write), move(raw_fds));
      wake_io_thread();
-@@ -437,6 +448,20 @@
+@@ -437,6 +494,20 @@
              message_size += sizeof(SocketMessageHeader);
              if (message_size.has_overflow() || message_size.value() > m_unprocessed_bytes.size() - index)
                  break;
@@ -651,7 +899,7 @@
              if (header.fd_count > m_unprocessed_attachments.size())
                  break;
              auto message = make<Message>();
-@@ -449,7 +474,7 @@
+@@ -449,7 +520,7 @@
              for (size_t i = 0; i < header.fd_count; ++i)
                  message->attachments.enqueue(m_unprocessed_attachments.dequeue());
              Vector<u8> payload_bytes;
@@ -660,6 +908,39 @@
                  dbgln("TransportSocket: Failed to allocate message buffer for payload_size {}", header.payload_size);
                  m_peer_eof = true;
                  break;
+--- a/Libraries/LibIPC/TransportSocket.h
++++ b/Libraries/LibIPC/TransportSocket.h
+@@ -19,6 +19,10 @@
+ #include <LibSync/ConditionVariable.h>
+ #include <LibSync/Mutex.h>
+ #include <LibThreading/Forward.h>
++#if defined(__dolly__)
++#    include <AK/AtomicRefCounted.h>
++#    include <LibCore/EventLoop.h>
++#endif
+ 
+ namespace IPC {
+ 
+@@ -142,6 +146,19 @@
+     RefPtr<AutoCloseFileDescriptor> m_notify_hook_write_fd;
+     RefPtr<Core::Notifier> m_read_hook_notifier;
+     Function<void()> m_on_read_hook;
++
++#if defined(__dolly__)
++    // The kernel's pipes are the whole browser's on Dolly, whose helpers are threads (LibWebView/Process.cpp):
++    // the I/O thread tells the reading thread of messages by an invocation deferred to its event loop, where
++    // elsewhere it writes to a pipe that loop watches.
++    struct ReadHook : public AtomicRefCounted<ReadHook> {
++        Sync::Mutex mutex;
++        RefPtr<Core::WeakEventLoopReference> event_loop;
++        Atomic<bool> pending { false };
++        Function<void()> hook;
++    };
++    NonnullRefPtr<ReadHook> m_read_hook = adopt_ref(*new ReadHook);
++#endif
+ };
+ 
+ }
 --- a/Libraries/LibJS/CMakeLists.txt
 +++ b/Libraries/LibJS/CMakeLists.txt
 @@ -303,7 +303,8 @@
@@ -754,6 +1035,23 @@
      add_custom_command(TARGET LibWeb POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_rust>
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libweb_content_blocker_rust>
+--- a/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
++++ b/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
+@@ -18,7 +18,13 @@
+ 
+ ErrorOr<GC::Ref<BitmapDecodedImageData>> BitmapDecodedImageData::create(JS::Realm& realm, Vector<Frame>&& frames, size_t loop_count, bool animated)
+ {
+-    return realm.create<BitmapDecodedImageData>(move(frames), loop_count, animated);
++    auto data = realm.create<BitmapDecodedImageData>(move(frames), loop_count, animated);
++#if defined(__dolly__)
++    // On Dolly the browser and its helpers share one tab's memory: the collector counts a decoded image's
++    // pixels toward its next collection as it counts its cells, so a page's images go soon after it.
++    realm.heap().did_allocate_external_memory(data->external_memory_size());
++#endif
++    return data;
+ }
+ 
+ BitmapDecodedImageData::BitmapDecodedImageData(Vector<Frame>&& frames, size_t loop_count, bool animated)
 --- a/Libraries/LibWeb/Loader/UserAgent.h
 +++ b/Libraries/LibWeb/Loader/UserAgent.h
 @@ -25,6 +25,8 @@
@@ -814,14 +1112,46 @@
              return;
  
          view.request_internal_page_info(type)->when_resolved([&event_loop](auto const& text) {
+@@ -1074,6 +1081,14 @@
+     return m_process_manager->find_process(pid);
+ }
+ 
++#if defined(__dolly__)
++void Application::helper_thread_exited(pid_t pid)
++{
++    if (auto process = m_process_manager->remove_process(pid); process.has_value())
++        process_did_exit(process.release_value(), 0);
++}
++#endif
++
+ void Application::process_did_exit(Process&& process, Optional<int> exit_status)
+ {
+ #if defined(AK_OS_WINDOWS)
+--- a/Libraries/LibWebView/Application.h
++++ b/Libraries/LibWebView/Application.h
+@@ -204,6 +204,11 @@
+ 
+     Optional<Core::TimeZoneWatcher&> time_zone_watcher();
+ 
++#if defined(__dolly__)
++    // A helper thread's end (Process.cpp), as a process's exit is.
++    void helper_thread_exited(pid_t);
++#endif
++
+ protected:
+     explicit Application(Optional<ByteString> ladybird_binary_path = {});
+ 
 --- a/Libraries/LibWebView/Process.cpp
 +++ b/Libraries/LibWebView/Process.cpp
-@@ -14,6 +14,19 @@
+@@ -14,6 +14,22 @@
  
  #include <fcntl.h>
  
 +#if defined(__dolly__)
++#    include <LibCore/EventLoop.h>
++#    include <LibIPC/Connection.h>
 +#    include <LibMain/Main.h>
++#    include <LibWebView/Application.h>
 +#    include <pthread.h>
 +#    include <unistd.h>
 +
@@ -836,7 +1166,7 @@
  #if defined(AK_OS_MACOS)
  #    include <LibIPC/TransportBootstrapMach.h>
  #    include <LibWebView/Application.h>
-@@ -39,6 +52,67 @@
+@@ -39,6 +55,76 @@
          m_connection->shutdown();
  }
  
@@ -848,6 +1178,8 @@
 +struct HelperThread {
 +    ErrorOr<int> (*entry)(Main::Arguments);
 +    Vector<ByteString> arguments;
++    pid_t pid { 0 };
++    NonnullRefPtr<Core::WeakEventLoopReference> browser_event_loop;
 +};
 +
 +static void* run_helper_thread(void* context)
@@ -863,10 +1195,17 @@
 +    auto result = helper->entry({ .argc = static_cast<int>(strings.size()), .argv = argv.data(), .strings = strings.span() });
 +    if (result.is_error())
 +        warnln("{}: {}", helper->arguments.first(), result.error());
++    // Its end is a process's: its connections close (their peers see it), and the browser forgets it.
++    IPC::ConnectionBase::close_connections_of_this_thread();
++    if (auto browser = helper->browser_event_loop->take()) {
++        browser->deferred_invoke([pid = helper->pid] {
++            Application::the().helper_thread_exited(pid);
++        });
++    }
 +    return nullptr;
 +}
 +
-+static ErrorOr<void> start_helper_thread(Core::ProcessSpawnOptions const& options)
++static ErrorOr<void> start_helper_thread(Core::ProcessSpawnOptions const& options, pid_t pid)
 +{
 +    ErrorOr<int> (*entry)(Main::Arguments) = nullptr;
 +    if (options.name == "WebContent"sv)
@@ -882,7 +1221,7 @@
 +    else
 +        return Error::from_string_literal("No helper of that name is linked into the browser");
 +
-+    auto helper = make<HelperThread>(entry, Vector<ByteString> {});
++    auto helper = make<HelperThread>(entry, Vector<ByteString> {}, pid, Core::EventLoop::current_weak());
 +    helper->arguments.append(options.executable);
 +    helper->arguments.extend(options.arguments);
 +
@@ -904,18 +1243,19 @@
  ErrorOr<Process::ProcessAndIPCTransport> Process::spawn_and_connect_to_process(Core::ProcessSpawnOptions const& options, bool capture_output)
  {
      // Set up pipes for stdout/stderr capture if requested
-@@ -89,7 +163,17 @@
+@@ -89,7 +175,18 @@
      auto takeover_string = MUST(String::formatted("{}:{}", options.name, socket_fds[1]));
      TRY(Core::Environment::set("SOCKET_TAKEOVER"sv, takeover_string, Core::Environment::Overwrite::Yes));
  
 +#if defined(__dolly__)
-+    TRY(start_helper_thread(options));
++    // The browser keeps its processes by number; signals to this one find no process.
++    static pid_t s_next_helper_id = 1 << 30;
++    auto pid = s_next_helper_id++;
++    TRY(start_helper_thread(options, pid));
 +    while (Core::Environment::get("SOCKET_TAKEOVER"sv).has_value())
 +        usleep(1000);
 +    guard_fd_1.disarm();
-+    // The browser keeps its processes by number; signals to this one find no process.
-+    static pid_t s_next_helper_id = 1 << 30;
-+    auto process = Core::Process::helper_thread(s_next_helper_id++);
++    auto process = Core::Process::helper_thread(pid);
 +#else
      auto process = TRY(Core::Process::spawn(spawn_options));
 +#endif
@@ -1657,6 +1997,76 @@
  #include <UI/Gtk/BrowserWindow.h>
 @@ -22,5 +26,13 @@
          (void)window;
+     }
+ 
++#if defined(__dolly__)
++    // The helpers are threads of this process here, and still running: the process ends as it would
++    // when they were processes, without the application's teardown or static destructors under them.
++    auto result = app->execute();
++    fflush(nullptr);
++    _exit(result.is_error() ? 1 : result.value());
++#else
+     return app->execute();
++#endif
+ }
+--- a/UI/Qt/Application.cpp
++++ b/UI/Qt/Application.cpp
+@@ -126,11 +126,40 @@
+     web_content_options.config_path = Settings::the()->directory();
+ }
+ 
++#if defined(__dolly__)
++// Dolly has no desktop to say light or dark, and its Qt platform's theme says neither: the palette
++// Qt's Fusion style takes for a dark scheme (qt_fusionPalette), which the pages' Auto follows too.
++static QPalette dark_palette()
++{
++    QColor const text(240, 240, 240), background(50, 50, 50), highlight(48, 140, 198), disabled_text(130, 130, 130);
++    QPalette palette(text, background, background.lighter(150), background.darker(150), background.darker(130), text, background.darker(140));
++    palette.setBrush(QPalette::Midlight, background.darker(130).lighter(110));
++    palette.setBrush(QPalette::Button, background);
++    palette.setBrush(QPalette::Shadow, background.darker(150).darker(135));
++    palette.setBrush(QPalette::HighlightedText, text);
++    palette.setBrush(QPalette::Highlight, highlight);
++    palette.setBrush(QPalette::Accent, highlight);
++    palette.setBrush(QPalette::Disabled, QPalette::Highlight, QColor(145, 145, 145));
++    palette.setBrush(QPalette::Disabled, QPalette::Accent, QColor(145, 145, 145));
++    for (auto role : { QPalette::Text, QPalette::WindowText, QPalette::ButtonText })
++        palette.setBrush(QPalette::Disabled, role, disabled_text);
++    palette.setBrush(QPalette::Disabled, QPalette::Base, background);
++    palette.setBrush(QPalette::Link, highlight);
++    QColor placeholder = text;
++    placeholder.setAlpha(128);
++    palette.setBrush(QPalette::PlaceholderText, placeholder);
++    return palette;
++}
++#endif
++
+ Core::EventLoop& Application::create_platform_event_loop()
+ {
+     if (!browser_options().headless_mode.has_value()) {
+         Core::EventLoopManager::install(*new EventLoopManagerQt);
+         m_application = make<LadybirdQApplication>(arguments());
++#if defined(__dolly__)
++        QApplication::setPalette(dark_palette());
++#endif
+     }
+ 
+     auto& event_loop = WebView::Application::create_platform_event_loop();
+--- a/UI/Qt/main.cpp
++++ b/UI/Qt/main.cpp
+@@ -5,6 +5,10 @@
+  */
+ 
+ #include <LibMain/Main.h>
++#if defined(__dolly__)
++#    include <stdio.h>
++#    include <unistd.h>
++#endif
+ #include <LibWebView/Application.h>
+ #include <LibWebView/BrowserProcess.h>
+ #include <LibWebView/URL.h>
+@@ -106,5 +110,13 @@
+         window.setWindowTitle("Ladybird");
      }
  
 +#if defined(__dolly__)
