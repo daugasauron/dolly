@@ -12,14 +12,14 @@ REQUIRES HOST threads@0
 
 # Runs Claude Code, which the launcher downloads from the npm registry into
 # the session after the notice: the image holds nothing of it.
-INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
+INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
-INSTALL /demos/javascript/Dollyfile-janis-install b2f0e33c0089939edb5f3e72fbc8d2683a07b575e1275eaea261b3258aa90d56
+INSTALL /demos/javascript/Dollyfile-janis-install 57aaae060562afe197a51a67bed00881bc647c7482957ff029dffd69eb11ea41
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 9a967b636eaaadfa44e55d7f9f77fd8b6764071fa52d8680a533403b55a0bee3
 INSTALL /demos/closed-source-agent/Dollyfile-anykey 9590baf1570ad0b5ef7fbd26c9ab7c360f098d452326362ca206788a109dfd13
-INSTALL /demos/rust/Dollyfile-ripgrep f54ceab50052933759aae774c8fce478fce0cded2b9bd49f3339dba67ad34f3a
+INSTALL /demos/rust/Dollyfile-ripgrep 5d37f9933351791b42e1a3ce35a8817d40b13118ae25e515a1d83506eba6901a
 # download and upload, which move files in and out of the agent's workspace (transfer).
 INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 REQUIRES TOOL foreground

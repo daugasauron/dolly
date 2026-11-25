@@ -23,7 +23,7 @@ INSTALL /demos/python/Dollyfile-python cc0b0d0b8303940ce1b0080605f1f6b38fa28e56c
 INSTALL /demos/tools/Dollyfile-meson deaf9614d9d9cc7508822ece239c5f35773ab5de902c967cbf59a8d11599de32
 INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046
 INSTALL /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 94fbf22a3d058119f403c77b933f5ead2527ea4702617268e47f4372eed25dd0
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo c73a022c7f4864350fe9389d22e00c358494490f542567bd48106e2f39aaae06
 # download and upload, which move files in and out of its shell (transfer).
 INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 REQUIRES HEADER freetype2

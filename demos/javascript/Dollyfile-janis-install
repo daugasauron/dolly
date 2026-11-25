@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 INSTALL /demos/javascript/Dollyfile-janis 46add699bb028dae83cffea102798844b0603a69fae88c7c13ffd41e0c019658
 INSTALL /Dollyfile-gzip 6dd38bac405ab856132dce925d67ecf185f15e9774f6191c33dba76ca8b5566d
-INSTALL /demos/tools/Dollyfile-sbase 3c7bc97ebac8b69307408075214fbf5358e410b8be8c2d69af014b5f3fb69fba
+INSTALL /demos/tools/Dollyfile-sbase 4fd007c234731762ff498397238853c5da7d49ed488a8ade5bdf06236bba868c
 
 REQUIRES HEADER libc
 REQUIRES HEADER quickjs-runner

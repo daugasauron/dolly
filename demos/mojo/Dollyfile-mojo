@@ -12,9 +12,9 @@ INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1
 INSTALL /Dollyfile-cc 6ff5c7d8d24c9dbbe74e6100a5a10d4dfa838c20b925704eca9c097ec493992f
 # {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
 # headers; mojo-llvm brings Zstandard's package.
-USE /demos/tools/Dollyfile-fmt b08e6ba2f3d56709e6091299e47c675367707a310c16c4b84e763c13db8a501f
-USE /demos/mojo/Dollyfile-xxhash 11a15ff6e34ed5118d890777fe5dd8e0f8da64432deed754d70addc573cdcb81
-USE /demos/mojo/Dollyfile-opentelemetry-cpp 20f664473fbde037fecea0e91b32ef21d55c7fc33de05ff542f01bfe4c89b866
+USE /demos/tools/Dollyfile-fmt 03af88a088fd1ce6630c670ce9dc2de3d2cb2a7d1088ceb9884832e1b4463134
+USE /demos/mojo/Dollyfile-xxhash 3d6a094a9fdd57b596923320747f2276f9dd28c3d887f840ba2c07eca9692d40
+USE /demos/mojo/Dollyfile-opentelemetry-cpp 7b3c0840671a1a187640caef6f9c96aba9d1c5d610acf5d6729c7d44c09ca1e1
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL cmake
