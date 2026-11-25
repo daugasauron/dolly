@@ -36,6 +36,7 @@ godot-editor-ui
 truck-town
 dodge-the-creeps
 photocraft-photos
+ladybird-browser
 cmake
 sdl2
 rust

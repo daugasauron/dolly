@@ -15,18 +15,18 @@ REQUIRES HOST threads@0
 # libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
 # joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
 # by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
-FROM /demos/gtk/Dollyfile-gtk-build f0eea4b7d3016d4f2d94e9fad950890833a55b112b93f7b0f7fcb6a6bca17852
-INSTALL /demos/python/Dollyfile-python c62faf1b744a93fcb9facd779f7b4f14eecc2a0c9d482258bfc92f1e56d706b2
-INSTALL /demos/cmake/Dollyfile-cmake 85bab651826b8a8fce45bb9e47c51698ed357178c55ec0898bb0fad12a6b243f
-INSTALL /demos/chromium/Dollyfile-gn 06418849d310b5c33f4c6c51b3c930c2a5cf280052cd50f152e79abecdd1f4f2
-INSTALL /demos/tools/Dollyfile-brotli 782fc2151bf493ba9b86a76a9e8c9ef5f9b2360e832cec14fbc742be489ae1dd
-INSTALL /demos/tools/Dollyfile-fmt 7fca0098dd7dca506e06238b1ee6c6e1e7cab65bb7834234f6cd4cce90d66ec1
+FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
+INSTALL /demos/python/Dollyfile-python 5cc79cf1450bc90d19b7e99c3195ff97db9c96af8566526840d6ef0f889f4973
+INSTALL /demos/cmake/Dollyfile-cmake 86fb190094b56b2f3578b5b043c544a585c5f1c606c87a63eefe6f834f5cdacd
+INSTALL /demos/chromium/Dollyfile-gn 32031b3051cebd551a33cef001bfc80b8817109ae4a39c9d8f96b8e6107e719e
+INSTALL /demos/tools/Dollyfile-brotli a0f330f13f602b07fb016389c4d6e8569ede5d5e0d7222a1d0f9f2c570e2fe11
+INSTALL /demos/tools/Dollyfile-fmt 044013ee207ee4c018e88f1f415f6d46b81340569bdbb5b90139c5fa86b7c424
 INSTALL /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
-INSTALL /demos/tools/Dollyfile-sqlite 17ea0aea8bb2c2b177bdf4d7330a100107bbcb8f55fd69a9067874640fc572f8
-INSTALL /demos/zero-ad/Dollyfile-libxml2 426994b8a44fe7aacf921a7eba1da304bfea615e429e091ba87fc3edce985a79
+INSTALL /demos/tools/Dollyfile-sqlite 6ff5b205d813a8fa5c521944144f861b40d90a62529a5abb9e00106c26cab0b9
+INSTALL /demos/zero-ad/Dollyfile-libxml2 9dcc583c940e3dc8793cde152765cc610dd522ee87f5bed450c5ab832de12926
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 8c8f4fbfa754c75328673974378354ae453c79b90d49a95efcaeabc0d7554636
-INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita d895f37533bfb7ca2b0cd4b20bf107fbfbea025da00ea7b072c6fd8916c44761
-INSTALL /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 68c4c4d307e7d2aa91dba7996a795f47ee5ee5a339a4182db8e7de625da8bdc9
+INSTALL /Dollyfile-curl a852e71480d4d3425932399a20f87c45fa7e936865fd8a472508c4bc594c0e86
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++
@@ -43,7 +43,7 @@ REQUIRES TOOL python
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/ladybird/deps.tar.gz 021de4ceef30f4bbbb99dd0b91c79985cc8310f04b40edaa905b117b5353dafa /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz 3a6b04ff32f5af9fc098e4713c3d5e171f8dc2d9f86e6a844cde5ed1213f4a01 /tmp/ladybird-deps.tar.gz
 SOURCE /dist/static/ladybird/browser-deps.tar.gz 635b7dfe09f3273c1d80c192d5b9a55f362170513a9ab1a19341bcef7a92a1b8 /tmp/ladybird-browser-deps.tar.gz
 SOURCE /dist/static/ladybird/skia.tar.gz 9ae5fe5c70cf3299b16cb4f2a5a7d83fb79abb667489a55e9448665ab9c65df0 /tmp/skia.tar.gz
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /

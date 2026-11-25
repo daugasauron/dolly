@@ -13,13 +13,13 @@ REQUIRES HOST threads@0
 # compiled interface files, built by Zig in Dolly over gtk-build and the
 # libadwaita package: Ghostty's own build.zig (ghostty-dolly.patch; its
 # packages fetched on the host, prepare-ghostty.sh).
-FROM /demos/gtk/Dollyfile-gtk-build f0eea4b7d3016d4f2d94e9fad950890833a55b112b93f7b0f7fcb6a6bca17852
-USE /demos/zig/Dollyfile-zig-llvm d2d486f9521a979edb50a6bff758de9d4172ca1dcd81b244f04b6bfd4a7e3ae5
-USE /demos/ghostty-gtk/Dollyfile-libadwaita d895f37533bfb7ca2b0cd4b20bf107fbfbea025da00ea7b072c6fd8916c44761
+FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
+USE /demos/zig/Dollyfile-zig-llvm 1e45a5004419f86e38fa8f8f1e75a594d4ae5dbd6ff59b7a7c7374e3332911f5
+USE /demos/ghostty-gtk/Dollyfile-libadwaita 68c4c4d307e7d2aa91dba7996a795f47ee5ee5a339a4182db8e7de625da8bdc9
 USE /Dollyfile-libdolly-pty 381d595e5b7e8aa80584fe20ea2c9939c1c91285680ddbfb611fa0977595f292
 # What GTK reads as it starts (its settings schemas, fontconfig's
 # configuration, hicolor's index), with the licences of GTK's libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 30bf33c7b8e89b12fe7c7802ce12772fca10241550050b2785d087cb393f8349
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2991deb89a39504d584b32e5272591c7b1913952f0a26254703a3092dbefe257
 
 REQUIRES TOOL   c++
 REQUIRES TOOL   cc

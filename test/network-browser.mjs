@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { browserTest, workbench } from "./browser.mjs";
 import { createGitTransportFixture, runGitTransport } from "./fixtures/git-transport.mjs";
 
@@ -53,6 +54,12 @@ async function handle(request, response, path, headers) {
     for await (const chunk of request) chunks.push(chunk);
     contractRequests.push({ authorization: request.headers.authorization ?? null, body: Buffer.concat(chunks).toString() });
     response.writeHead(200, { ...headers, "content-type": "text/plain" }).end("libcurl contract response\n");
+  } else if (path === "/fixture/libcurl-redirect" || path === "/fixture/libcurl-redirected" || path === "/fixture/libcurl-contract-source.c") {
+    // Under another origin name, with CORS: a redirect, its target, and the probe's source to build it.
+    const cors = { ...headers, "access-control-allow-origin": "*" };
+    if (path === "/fixture/libcurl-redirect") response.writeHead(302, { ...cors, location: "/fixture/libcurl-redirected" }).end();
+    else if (path === "/fixture/libcurl-redirected") response.writeHead(200, { ...cors, "content-type": "text/plain" }).end("redirected\n");
+    else response.writeHead(200, { ...cors, "content-type": "text/plain" }).end(await readFile(new URL("fixtures/libcurl-contract.c", import.meta.url)));
   } else if (path === "/fixture/http-overlap") {
     // Each response waits for its peer: only overlapping transfers succeed.
     const group = url.searchParams.get("group");
@@ -164,6 +171,13 @@ await browserTest("network", { image: "system", server: { fixtures, handle } }, 
     await run("rm -rf /tmp/relayed /tmp/relayed-shallow /tmp/relayed.txt");
 
     await runGitTransport({ submit, origin: server.origin, fixture: git });
+
+    // Under the page's default policy the broker follows a redirect, and from the first header on the
+    // handle's URL is the target's, as curl gives it (libcurl-contract.c --redirect).
+    const plain = await open(await workbench());
+    await plain.run(`curl -fsS ${blocked}/fixture/libcurl-contract-source.c -o /tmp/libcurl-contract.c`);
+    await plain.run(`cc -O0 /tmp/libcurl-contract.c -lcurl -o /tmp/libcurl-contract && timeout 20 /tmp/libcurl-contract --redirect ` +
+      `${blocked}/fixture/libcurl-redirect ${blocked}/fixture/libcurl-redirected`);
   } finally {
     git.dispose();
   }

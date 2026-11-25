@@ -13,34 +13,35 @@ REQUIRES HOST threads@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST clipboard@0
-REQUIRES HOST timezone@0
+REQUIRES HOST http@0
 
 # A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
-# menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
-# window over amy. Every program is a package; what makes them one desktop is
-# the configuration below, files in the home directory as a person would
-# write them.
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+# menus, Ghostty as the terminal, Ladybird as the browser, dmenu as the
+# launcher and amy-gui, the window over amy. Every program is a package;
+# what makes them one desktop is the configuration below, files in the home
+# directory as a person would write them. Ladybird reaches the network
+# through the page's HTTP broker (http@0).
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/x11/Dollyfile-xorg-server 03d66439c519c5b68e8fd72e141f278383f26dc272d29378bbc111d6baf9b62b
-INSTALL /demos/x11/Dollyfile-x11-locale 428dfbb04d2eef380beb2daa63ff80d127c0480ef68d5f306f38f893a9924e82
-INSTALL /demos/x11/Dollyfile-x11-clipboard 7d5f4ce452d9c4a953d100162c593e138ee463bf9ecab52bb6588d6aca176c35
-INSTALL /demos/desktop/Dollyfile-icewm 4ea7acf8252f0a451fd2efe223adca705c2394a473c95dea5c1379f949c0035e
-INSTALL /demos/desktop/Dollyfile-desktop-wallpaper f6e24e636cb7a5d87d52987558ac4551cff26db81aa3e87bbb6b4c80cc99cdfc
-INSTALL /demos/desktop/Dollyfile-dmenu 41f141482c85c9f9e4b93997801079ce2b42647a84bcbfd04f52144e43920598
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk b63954f893914ef4a317bac14308dc520653d9ff395bee236e3a6338733dec0c
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 30bf33c7b8e89b12fe7c7802ce12772fca10241550050b2785d087cb393f8349
-INSTALL /demos/gtk/Dollyfile-desktop-file-utils 85400cace0d55d799d5e8642f3076ecc3d68843864ddeff8fee08e00ef83ddd4
-INSTALL /demos/desktop/Dollyfile-amy-gui e6ee62603dabc14d8d4df82d86bffa80977419e2ba5521ae1a3d802e410611cb
-INSTALL /demos/gtk-apps/Dollyfile-mousepad 1a2cf2615622e65ef85f555331eb4cee934fd1a55fbfb306a6b3a87c4bb1508c
-INSTALL /demos/gtk-apps/Dollyfile-pcmanfm fb1747601b875a8cfb17adc85bea5c68605a0274b56070c89d1cc6de3d110591
-INSTALL /demos/gtk-apps/Dollyfile-evince 6c730a4cc5926cd0b76d8c85af514400f9762fd0a9aa0e53c5a419fd05055ecc
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts a951cfcfd9c22768c6a816c21bfcb57cff3e8ca74f3aeee5057bf9d8e88ba0ce
+INSTALL /demos/x11/Dollyfile-xorg-server 9c88fc97808ecb50e16022b165e8b0aaf11b77503fadd741aa60ec7d8c97cb07
+INSTALL /demos/x11/Dollyfile-x11-locale c9dc7abc1766feed87665d1c1f6424c72605c7f43ba64846e179c7160525afbb
+INSTALL /demos/x11/Dollyfile-x11-clipboard 7b0ca7612a199dd87d9a332b8b7aa5aa6ae94df78d67d5b6988510a84f18e435
+INSTALL /demos/desktop/Dollyfile-icewm 487b9103f28104ee61e7af5f898e25027efcf4ef242fa1a668261626aefa127f
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper ca8b1ade0084054d199b59c10dcf0775976ffb8426efb0f0d46edc239dab96c8
+INSTALL /demos/desktop/Dollyfile-dmenu af743db28b22663dbb2bb155ed6cc76ff8b67dd08f56f256905388f20f183ba9
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 91c48876ed53243b4c90781b66894db5b41a5e97e43526a1885964535a21f15c
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2991deb89a39504d584b32e5272591c7b1913952f0a26254703a3092dbefe257
+INSTALL /demos/gtk/Dollyfile-desktop-file-utils 0ccf229a5a60e0672ae26e147619057a90f86c0fad8b3c28b77179fb9727434c
+INSTALL /demos/desktop/Dollyfile-amy-gui e7e20fd944b780c065571de613a29fb305e299875a2ece9103d3ae900ec8bad4
+INSTALL /demos/gtk-apps/Dollyfile-mousepad 77953b4e574e8508452190971a12e0d3e14b8cd051aad45964f0ec959e7eb343
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm 694e9ebb7fbb06d277dd7d2f19a33354d406a1d3b7229616a4642798f0b58112
+INSTALL /demos/gtk-apps/Dollyfile-evince f22744c563642e1f3fabb671f94d047a62b34ea76ba5f094ae3cb91cb5a77448
+INSTALL /demos/ladybird/Dollyfile-ladybird 81d03f1e556ef89632175586fab237bbdc9d97367317297734801be797a4e470
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 60aa3dba268c782764c88079fcc6545b810d7248fb8d5abf4a189c0c79861ff6
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
 # the focus, Iosevka Term for every word, square corners and one-pixel lines.
@@ -862,10 +863,11 @@ FILE /home/dolly/.icewm/preferences
     KeySysUndoArrange=""
     KeySysShowDesktop=""
     KeySysCollapseTaskBar=""
-# Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu.
-# Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
+# Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu;
+# Ladybird the browser: Ctrl+Alt+B. Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
 FILE /home/dolly/.icewm/keys
     key "Ctrl+Alt+Return" ghostty
+    key "Ctrl+Alt+b" ladybird
     key "Ctrl+Alt+p" amy-gui
     key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
 # Where the first windows open: the terminal at the left, amy-gui beside it.
@@ -874,17 +876,19 @@ FILE /home/dolly/.icewm/winoptions
     amy-gui.icon: amy-gui
 # The taskbar's buttons name what they start.
 FILE /home/dolly/.icewm/toolbar
-    prog "terminal" - ghostty
-    prog "files" - pcmanfm
-    prog "editor" - mousepad
-    prog "packages" - amy-gui
+    prog "Ghostty" - ghostty
+    prog "Ladybird" - ladybird
+    prog "PCManFM" - pcmanfm
+    prog "Mousepad" - mousepad
+    prog "amy" - amy-gui
 # The applications are the desktop entries in /usr/share/applications, read
 # by icewm-menu-fdo each time the menu opens: what amy installs is there.
 FILE /home/dolly/.icewm/menu
-    prog "Terminal" com.mitchellh.ghostty ghostty
-    prog "Files" system-file-manager pcmanfm
-    prog "Editor" org.xfce.mousepad mousepad
-    prog "Packages" amy-gui amy-gui
+    prog "Ghostty" com.mitchellh.ghostty ghostty
+    prog "Ladybird" org.ladybird.Ladybird ladybird
+    prog "PCManFM" system-file-manager pcmanfm
+    prog "Mousepad" org.xfce.mousepad mousepad
+    prog "amy" amy-gui amy-gui
     separator
     menuprogreload "Applications" folder 0 icewm-menu-fdo --no-sub-cats
 # The launcher: the names of the desktop entries to dmenu, which narrows them
@@ -901,18 +905,22 @@ FILE /home/dolly/.icewm/launch.slop
     done
 # GTK 3 and GTK 4 read the same rules: no corner is round, no line is wider
 # than a pixel, nothing has a shadow or a gradient. libadwaita's named colours
-# are Ghostty's window's.
+# are Ghostty's window's. A text cursor does not blink: GTK 4's blink fades,
+# a whole frame through the page at every step (30 a second for 10 s after a
+# key in Ladybird's address bar, measured), and GTK 3's draws two a second.
 FILE /home/dolly/.config/gtk-4.0/settings.ini
     [Settings]
     gtk-application-prefer-dark-theme=1
     gtk-font-name=Iosevka Term 11
     gtk-enable-animations=0
+    gtk-cursor-blink=false
 # GTK 3 draws file and folder icons from the legacy Adwaita theme gtk-runtime brings.
 FILE /home/dolly/.config/gtk-3.0/settings.ini
     [Settings]
     gtk-application-prefer-dark-theme=1
     gtk-font-name=Iosevka Term 11
     gtk-enable-animations=0
+    gtk-cursor-blink=false
     gtk-icon-theme-name=AdwaitaLegacy
 FILE /home/dolly/.config/gtk-4.0/gtk.css
     @define-color accent_color #f2d45c;
@@ -1015,7 +1023,7 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mterminal\033[0m  Ghostty\n'
     printf '  \033[90mshell\033[0m     Slop\n'
     printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
-    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter terminal, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
+    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter Ghostty, Ctrl+Alt+B Ladybird, Ctrl+Alt+R dmenu, Ctrl+Alt+P amy\n\n'
     exec /bin/slop
 
 # The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
@@ -1039,28 +1047,52 @@ FILE /home/dolly/.config/pcmanfm/default/desktop-items-0.conf
     show_documents=0
     show_trash=0
     show_mounts=0
-FILE /home/dolly/Desktop/terminal.desktop
+FILE /home/dolly/Desktop/ghostty.desktop
     [Desktop Entry]
     Type=Application
-    Name=Terminal
+    Name=Ghostty
     Exec=ghostty
     Icon=com.mitchellh.ghostty
-FILE /home/dolly/Desktop/files.desktop
+FILE /home/dolly/Desktop/ladybird.desktop
     [Desktop Entry]
     Type=Application
-    Name=Files
+    Name=Ladybird
+    Exec=ladybird
+    Icon=org.ladybird.Ladybird
+# Ladybird's home page, which a window or a tab opens with no address given,
+# and its bookmarks bar: its own settings, where its settings page writes them.
+FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+# Its bookmarks, in place of upstream's first ones: sites that send CORS
+# headers and load whole, slopshare.dev first.
+FILE /home/dolly/.config/Ladybird/Bookmarks.json
+    {"version": 1, "items": [
+      {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
+      {"type": "bookmark", "id": "danluu", "url": "https://danluu.com/", "title": "Dan Luu"},
+      {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
+      {"type": "bookmark", "id": "lite-cnn", "url": "https://lite.cnn.com/", "title": "CNN Lite"},
+      {"type": "bookmark", "id": "karpathy", "url": "https://karpathy.github.io/", "title": "Andrej Karpathy"},
+      {"type": "bookmark", "id": "react", "url": "https://react.dev/", "title": "React"},
+      {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
+      {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
+      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
+    ]}
+FILE /home/dolly/Desktop/pcmanfm.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=PCManFM
     Exec=pcmanfm
     Icon=system-file-manager
-FILE /home/dolly/Desktop/editor.desktop
+FILE /home/dolly/Desktop/mousepad.desktop
     [Desktop Entry]
     Type=Application
-    Name=Editor
+    Name=Mousepad
     Exec=mousepad
     Icon=org.xfce.mousepad
-FILE /home/dolly/Desktop/packages.desktop
+FILE /home/dolly/Desktop/amy.desktop
     [Desktop Entry]
     Type=Application
-    Name=Packages
+    Name=amy
     Exec=amy-gui
     Icon=amy-gui
 # update-desktop-database writes the cache from which GIO learns the programs

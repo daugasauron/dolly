@@ -1,6 +1,7 @@
 // The Go toolchain in a go-tools session, under the page's default HTTP
 // policy: go build compiles a program that starts a child, pipes and sleeps,
-// and the program runs; go run; gofmt finds and fixes a file; esbuild, built
+// and the program runs; a goroutine reading an empty pipe or the terminal
+// leaves the others running; go run; gofmt finds and fixes a file; esbuild, built
 // by go, bundles TypeScript; go get fetches a module from proxy.golang.org
 // (checked against sum.golang.org) and a program built with it runs; http.Get
 // reads an HTTPS URL; signal.Notify receives Ctrl-C and SIGTERM; syscall.Exec
@@ -80,6 +81,37 @@ func main() {
 	os.Exit(3)
 }
 `;
+// A goroutine reads standard input while main ticks: a Dolly program is one
+// thread, and the read must not stop the others.
+const blocked = `package main
+
+import (
+	"fmt"
+	"os"
+	"sync/atomic"
+	"time"
+)
+
+func main() {
+	var ticks atomic.Int32
+	read := make(chan int32, 1)
+	go func() {
+		buffer := make([]byte, 16)
+		os.Stdin.Read(buffer)
+		read <- ticks.Load()
+	}()
+	for range 5 {
+		time.Sleep(50 * time.Millisecond)
+		ticks.Add(1)
+	}
+	select {
+	case seen := <-read:
+		fmt.Println("READ-AFTER-TICKS", seen)
+	default:
+		fmt.Println("TICKS-WHILE-READING", ticks.Load())
+	}
+}
+`;
 const exec = `package main
 
 import (
@@ -100,6 +132,10 @@ for (const browser of browsers) {
     await run(writeCommand("main.go", program));
     await run("go build -o hello main.go && ./hello a b > out.txt && test \"$(cat out.txt)\" = 'GO-OK child slept piped 3'");
     await run("test \"$(go run main.go)\" = 'GO-OK child slept piped 1'");
+    // An empty pipe, then the terminal with no key typed.
+    await run(writeCommand("blocked.go", blocked));
+    await run("go build -o blocked blocked.go && sleep 2 | ./blocked > pipe.txt && grep -qx 'TICKS-WHILE-READING 5' pipe.txt");
+    await run("timeout 10 ./blocked > tty.txt; grep -qx 'TICKS-WHILE-READING 5' tty.txt");
     await run(writeCommand("messy.go", "package main\nfunc main( ) { println( 1 ) }"));
     await run("test \"$(gofmt -l messy.go)\" = messy.go && gofmt -w messy.go && test -z \"$(gofmt -l messy.go)\"");
     await run(writeCommand("app.ts", "const answer: number = 6 * 7\nexport default answer"));

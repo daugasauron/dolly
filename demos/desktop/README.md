@@ -2,14 +2,15 @@
 
 A desktop on Dolly's X server ([`x11`](../x11/README.md)) that looks like
 Dolly's terminal: IceWM manages the windows, Ghostty
-([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal, dmenu the
-launcher, and amy-gui a window over `amy`. Each program is a package built
+([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal, Ladybird
+([`ladybird`](../ladybird/README.md)) the browser, dmenu the launcher, and
+amy-gui a window over `amy`. Each program is a package built
 inside Dolly; the image is those packages and the configuration files of a
 home directory.
 
 ## Images
 
-- `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
+- `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, Ladybird as the browser, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
 - `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
 - `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
 - `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; a window of the X server `DISPLAY` names, or the page itself without one.
@@ -22,12 +23,13 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Ctrl+Alt+Enter, the taskbar's `terminal` | Ghostty |
-| the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
+| Ctrl+Alt+Enter, the taskbar's `Ghostty` | Ghostty |
+| Ctrl+Alt+B, the taskbar's `Ladybird` | Ladybird, at its home page, slopshare.dev |
+| the taskbar's `PCManFM` and `Mousepad` | PCManFM and Mousepad, which the image holds |
 | a double click on a desktop icon | starts it |
-| Ctrl+Alt+R | the launcher: type a part of an application's name, Enter starts it |
-| Ctrl+Alt+P, the taskbar's `packages` | amy-gui |
-| Ctrl+Alt+M, a press on the wallpaper | the menu: Terminal, Files, Editor, Packages, Applications |
+| Ctrl+Alt+R | dmenu, the launcher: type a part of an application's name, Enter starts it |
+| Ctrl+Alt+P, the taskbar's `amy` | amy-gui, amy's window |
+| Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
@@ -36,6 +38,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | in Ghostty: Ctrl+Insert; Ctrl+Shift+V, Shift+Insert | copy; paste |
 | in Ghostty: Ctrl+=, Ctrl+-, Ctrl+0 | a larger, a smaller, the first font size |
 | in Ghostty: Shift+PageUp, Shift+PageDown | scroll back, forward |
+| in Ladybird: Ctrl+L; Alt+Left, Alt+Right; Ctrl+=, Ctrl+0 | the address bar; back, forward; zoom in, as it was |
 
 These are all the desktop's keys, and each reaches the page in Chromium and
 Firefox (sent as real key events to a browser window). IceWM's other defaults
@@ -96,7 +99,11 @@ same greys, with a small yellow moon.
   XPM files), preferences, keys, toolbar, menu,
   window options and the launcher in `~/.icewm`, GTK's settings and style
   sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
-  `~/.config/ghostty`, with what a new terminal prints first.
+  `~/.config/ghostty`, with what a new terminal prints first, and Ladybird's
+  home page in `~/.config/Ladybird/Settings.json` and its bookmarks, sites that
+  send CORS headers, in `Bookmarks.json` beside it. Ladybird draws with GSK's
+  cairo renderer: GTK finds no GL on Dolly's X server, and softpipe would
+  shade a window's every pixel each frame (70 ms for 1280 by 800, measured).
 
 ## Limits
 
@@ -104,7 +111,7 @@ same greys, with a small yellow moon.
   programs through `fork`): the image's start-up script starts PCManFM's desktop and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- The clock shows the browser's time zone (`timezone@0`, with the rules of
+- The clock shows the browser's time zone (the runtime's, with the rules of
   `tzdata`); `export TZ=Asia/Tokyo` before `icewm` in `/etc/dolly/init.slop`
   sets another.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no

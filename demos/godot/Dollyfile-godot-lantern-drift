@@ -13,12 +13,12 @@ REQUIRES HOST clipboard@0
 
 # Lantern Drift on the page, with Godot's editor beside it: the game starts at once; Q quits to
 # a shell where the editor opens the game's project, a copy in the home directory.
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/godot/Dollyfile-lantern-drift e791e98c34aabfe11b62126da622baeb751cb37246f214fcd10c97934d5eebf4
-INSTALL /demos/godot/Dollyfile-godot-editor dd4988890e38a111b420bbee197636ee42652b622e8ef33cb48268b2dd178834
-COPY /demos/godot/Dollyfile-lantern-drift e791e98c34aabfe11b62126da622baeb751cb37246f214fcd10c97934d5eebf4 /usr/share/lantern-drift/project /home/dolly/lantern-drift
+INSTALL /demos/godot/Dollyfile-lantern-drift 163a7db2b13ae87f98253348bb1d35a94b4995683870e1dffb4eebadbee0d5ec
+INSTALL /demos/godot/Dollyfile-godot-editor 8c2909081b21d07612b591323a143d07eb709b4836c6ae5a6b244711a65de980
+COPY /demos/godot/Dollyfile-lantern-drift 163a7db2b13ae87f98253348bb1d35a94b4995683870e1dffb4eebadbee0d5ec /usr/share/lantern-drift/project /home/dolly/lantern-drift
 REQUIRES TOOL lantern-drift
 REQUIRES TOOL godot-editor
 

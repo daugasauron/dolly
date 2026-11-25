@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # the commit Blender 5.3 pins, unchanged: its headers, installed by its CMake
 # project with its CMake package and pkg-config file, for programs the cc
 # package builds.
-FROM /demos/cmake/Dollyfile-cmake-build 4b2886eb7f33fc4c559cff2c5a4f5d8749b1eb5aacea6a6d93dd05426324e2de
+FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip
