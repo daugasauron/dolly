@@ -67,8 +67,8 @@ const wrote = expected => `awk -v want=${shellQuote(expected.join("|"))} ` +
 
 // Where qt-check draws its parts, in the frame's pixels: the menu bar's Menu, its items from
 // the top (New Tab, Show a Dialog, Fullscreen, Quit), the location entry, the view.
-const menu = [22, 11], item = index => [60, 34 + index * 26 + (index > 2 ? 8 : 0)];
-const location = width => [width / 2, 42];
+const menu = [22, 10], item = index => [60, 32 + index * 23 + (index > 2 ? 2 : 0)];
+const location = width => [width / 2, 36];
 
 for (const browser of browsers) {
   await mkdir(evidence, { recursive: true });
@@ -87,7 +87,7 @@ for (const browser of browsers) {
       assert.equal((await region(page, edge)).lit, edge[2] * edge[3], "qt-check's window does not fill the page");
     }
     // The view: a click marks it where it was, keys along its top, the wheel at its right.
-    const view = [0, 80, width, height - 80], under = [0, 24, 240, 140];
+    const view = [0, 52, width, height - 52], under = [0, 24, 240, 140];
     await changes(page, view, async () => page.mouse.click(...await at(page, width / 2, 500)), "the view showed no click");
     await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key");
     await page.keyboard.press("KeyB");
@@ -98,13 +98,13 @@ for (const browser of browsers) {
     await page.mouse.click(...await at(page, width / 2, height - 100));
     await returns(page, under, shown, "the menu left its pixels behind");
     // Its second item shows a dialog over the window, which its Cancel closes.
-    const middle = [width / 2 - 100, height / 2 - 40, 200, 80];
+    const middle = [width / 2 - 100, height / 2 - 40, 200, 80], cancel = [width / 2 + 105, height / 2 + 27];
     await page.mouse.click(...await at(page, ...menu));
     await settled(page, under);
     const before = await changes(page, middle, async () => page.mouse.click(...await at(page, ...item(1))), "no dialog from the menu");
     await settled(page, middle);
     await page.screenshot({ path: `${evidence}qt-${browser}-dialog.png` });
-    await page.keyboard.press("Escape");
+    await page.mouse.click(...await at(page, ...cancel));
     await returns(page, middle, before, "the dialog left its pixels behind");
     // The location entry: keys, Enter, and the browser's clipboard both ways.
     await page.mouse.click(...await at(page, ...location(width)));

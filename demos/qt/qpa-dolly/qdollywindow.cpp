@@ -83,6 +83,13 @@ void QDollyWindow::place()
     const bool resized = rect.size() != geometry().size();
     QPlatformWindow::setGeometry(rect);
     QWindowSystemInterface::handleGeometryChange(window(), rect);
+    // A window that fills the page is maximized, as GDK's backend says of its own: a program
+    // then offers no edges to resize it by.
+    const Qt::WindowStates state = fills() && !(m_state & Qt::WindowFullScreen) ? (m_state | Qt::WindowMaximized) : m_state;
+    if (isToplevel() && state != m_state) {
+        m_state = state;
+        QWindowSystemInterface::handleWindowStateChanged(window(), state);
+    }
     if (!m_mapped)
         return;
     page()->damage(old);

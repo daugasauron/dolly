@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # Qt's dolly platform or a window on an X server with xcb. Built by CMake over the qtbase
 # package, as Ladybird's Qt front end is; fontconfig's configuration is gtk-runtime's.
 FROM /demos/gtk/Dollyfile-gtk-build d2c6af4eb3123968c33a414cbc6e4b86694848c8b47d3975063be2cd577fd364
-USE /demos/qt/Dollyfile-qtbase e83250d8e5e09d2a0e94a0eb0a704e726f33f1623aa0b58d869d7a1ce7b466dc
+USE /demos/qt/Dollyfile-qtbase 5eed5ac0cd627ebe2af54dbf395cb31e749c8ae7aef43b32076e83422fe549e4
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 79bbb91535ce8521d6587b4357b1b33724091331accdc5e64e095d5f450f313e
 REQUIRES TOOL cmake
 REQUIRES TOOL cp
@@ -21,7 +21,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL ninja
 REQUIRES TOOL tar
 
-SOURCE /dist/static/qt/qt-check.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/qt-check.tar
+SOURCE /dist/static/qt/qt-check.tar c67484c02bb3989c78467e07468321f5b937a2cb1218bb10c3b259af1939aecd /tmp/qt-check.tar
 SLOP tar -xf /tmp/qt-check.tar -C /
 # A Qt program's link: -pthread, and Brotli, which a static FreeType reads WOFF2 with and CMake's
 # FindFreetype does not name (as Blender's build).

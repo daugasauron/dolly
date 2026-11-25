@@ -7,6 +7,7 @@
 #include <QtGui/QCursor>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QPainter>
+#include <QtGui/private/qguiapplication_p.h>
 #include <qpa/qwindowsysteminterface.h>
 
 #include <errno.h>
@@ -55,7 +56,8 @@ QDollyWindow *QDollyScreen::windowAt(const QPoint &point, bool *inTitle) const
     return nullptr;
 }
 
-// Popups and tooltips are above every other window, the latest highest.
+// Popups and tooltips are above every other window, the latest highest; a window's dialogs
+// (the windows transient for it) stay above it, as a window manager keeps them.
 void QDollyScreen::raise(QDollyWindow *window)
 {
     if (!m_stack.removeOne(window))
@@ -66,6 +68,10 @@ void QDollyScreen::raise(QDollyWindow *window)
             at--;
     m_stack.insert(at, window);
     damage(window->frameRect());
+    const QList<QDollyWindow *> above = m_stack;
+    for (QDollyWindow *other : above)
+        if (other != window && !other->isPopupLike() && other->window()->transientParent() == window->window())
+            raise(other);
 }
 
 void QDollyScreen::lower(QDollyWindow *window)
@@ -120,9 +126,14 @@ QDollyWindow *QDollyScreen::topFocusable() const
     return nullptr;
 }
 
-// The toplevel with the keys, and with it the decoration of a focused title.
+// The toplevel with the keys, and with it the decoration of a focused title. A window a modal
+// dialog blocks gives them to the dialog.
 void QDollyScreen::setFocus(QDollyWindow *window)
 {
+    QWindow *blocking = nullptr;
+    if (window && QGuiApplicationPrivate::instance()->isWindowBlocked(window->window(), &blocking) && blocking
+        && blocking->handle())
+        window = static_cast<QDollyWindow *>(blocking->handle());
     QDollyWindow *old = m_focus;
     m_focus = window;
     if (old && old != window && old->decorated())

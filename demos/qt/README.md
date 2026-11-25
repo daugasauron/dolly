@@ -15,9 +15,12 @@ or straight on the page, from one build.
 ## Use
 
 A Qt program is built by CMake as upstream documents it, `find_package(Qt6 COMPONENTS
-Widgets)` and `qt_add_executable`, which links both platform plugins into it. It chooses as
-it starts: `QT_QPA_PLATFORM=dolly` or `QT_QPA_PLATFORM=xcb`, and without the variable the X
-server `DISPLAY` names, else the page (Qt's own order of `QT_QPA_PLATFORMS="dolly;xcb"`).
+Widgets)` and `qt_add_executable`, which links both platform plugins into it. Its link
+names what static libraries need and CMake's find modules do not: `-pthread` (CMake finds
+pthread's names in the unthreaded libc) and `-lbrotlidec -lbrotlicommon` (FreeType reads
+WOFF2 with Brotli), as `Dollyfile-qt-check` does. It chooses as it starts:
+`QT_QPA_PLATFORM=dolly` or `QT_QPA_PLATFORM=xcb`, and without the variable the X server
+`DISPLAY` names, else the page (Qt's own order of `QT_QPA_PLATFORMS="dolly;xcb"`).
 
 ## Key files
 

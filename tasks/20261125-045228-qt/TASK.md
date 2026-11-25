@@ -15,14 +15,21 @@ and `clipboard@0` (`demos/qt/qpa-dolly/`), modelled on GTK 4's dolly GDK backend
 qtbase configures and builds inside Dolly with both platforms, in a session
 (`build/qt-evidence/bin/repl.mjs`, base gtk-build, Chromium). One qt-check binary:
 - on the page (DISPLAY unset, dolly platform): its window fills the page; a click, keys, the
-  wheel, the menu bar's menu, a dialog over the window (its Cancel), typing in the location
-  entry with Enter, Ctrl+A and its Quit all reached it: it wrote `mapped dolly`, `press 1`,
-  `key a`, `key b`, `scroll -120`, `dialog shown`, `dialog cancel`, `entry dolly`, `quit`.
+  wheel, the menu bar's menu (a press outside closes it, and Qt replays the press to the
+  view), a dialog over the window (its Cancel, and the close box of the title the plugin
+  draws), typing in the location entry with Enter, Ctrl+A, Ctrl+C to the browser's clipboard
+  (the page's `clipboardCopy` is `copied`), Ctrl+V of text the browser's clipboard holds,
+  fullscreen and back, and its Quit all reached it: it wrote `mapped dolly`, `press 1`,
+  `key a`, `key b`, `scroll -120`, `dialog shown`, `dialog cancel`, `entry dolly`,
+  `entry pasted`, `fullscreen 1`, `fullscreen 0`, `quit` (`bin/page-check.sh`). A click on the
+  window a modal dialog blocks leaves the dialog above it; the dialog moves by its title.
 - on Xsdl (DISPLAY=:0, xcb platform, twm placing it at a click): `mapped xcb`, `press 1`,
   `key a`, `scroll -120`, its menu, `quit`. Qt says the server has no RandR 1.2 and uses a
-  screen of its own making.
+  screen of its own making. twm names the window "Untitled": Qt's xcb writes the title as
+  `_NET_WM_NAME` alone, and `WM_NAME`, which twm reads, only through Xlib (`xcb_xlib`, left
+  out). IceWM reads `_NET_WM_NAME`.
 
-Not yet: Firefox; the clipboard measured from the page's side; the recipes built as images
+Not yet: Firefox; the recipes built as images
 (written, pass the source suite) and the browser test (`demos/qt/test/qt-browser.mjs`,
 written, not run). Waiting on the integrator: the two changes outside demos/qt below (CMake
 with threads, byacc with backtracking); qtbase's image build fails at AUTOMOC without the first.
