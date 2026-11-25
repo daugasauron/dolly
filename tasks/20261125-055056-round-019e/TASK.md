@@ -16,6 +16,13 @@ on `integrate/0.1.9b` `d7f825cfd`, from main `1d7156dc6`. Source suite 477/0 bef
 | Go: a blocked read leaves other goroutines running | cherry-picked from `port/chromium` `77d81effc` |
 | Janis: `import.meta.filename` and `dirname` | cherry-picked from `port/chromium` `da0a8d516` (its Chromium recipes left out) |
 
+Restarted at 15:39 on `cc766b7e9` after these were added (the first start, 14:50 on `d7f825cfd`, was
+stopped in its image stage to fold them in rather than need another round):
+- `e8ee6c423` kernel: 512 pipes and 512 sockets (from 64 and 128), since Ladybird's helpers are threads of
+  one process and a browser with tabs needs about 150 pipes. Each allocates its 64 KiB on open.
+- `7d483ccc2` cmake built with threads (its autogen starts one: Qt's moc); yacc's backtracking mode
+  (libxkbcommon's grammar), from `feature/qt`.
+
 Conflicts were pins, resolved hunk by hunk to one side and repinned (`scripts/update-recipe-pins.mjs`).
 Two hand resolutions: `gtk-build` keeps the host clients `port/ladybird` moved there, and the desktop
 recipe takes Ladybird's lines and `http@0` without `timezone@0`.
