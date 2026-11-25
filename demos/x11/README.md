@@ -25,7 +25,9 @@ own under a stock window manager.
 - `x11-window`: A program's window on the X server, for a platform drawing on the page.
 
 Open `/x11-desktop/`; build with `npm run image -- x11-desktop`. The session
-starts the server, twm, xclock, xeyes and xterm. Windows move by their title
+starts the server, twm, xclock, xeyes and xterm, and `x11-clipboard`: the
+browser's paste reaches the focused X program as its Ctrl+V, and a text an X
+program copies is the browser's. Windows move by their title
 bars; the keyboard goes to the window under the pointer; twm's menu, on a
 press on the root window, starts another xterm, placed where you click.
 `imgui-x11 &` in xterm opens Dear ImGui's example, SDL2 drawing through its
