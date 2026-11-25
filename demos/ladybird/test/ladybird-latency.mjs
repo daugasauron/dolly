@@ -60,7 +60,8 @@ for (const browser of browsers) await demoTest("ladybird latency", { image: desk
   const say = (what, value) => console.log(`ladybird ${desktop ? "on X" : "on the page"} ${browser}: ${what}: ${ms(value)}`);
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000, polling: 100 });
   // Where the address bar and the page are in the frame (on X, its window maximized).
-  const { bar, body } = desktop ? { bar: [800, 53], body: [700, 400] } : { bar: [640, 22], body: [300, 150] };
+  // body is on the short page's link, and then on the long page.
+  const { bar, body } = desktop ? { bar: [800, 53], body: [300, 190] } : { bar: [640, 22], body: [300, 150] };
   if (desktop) {
     await delay(15_000);
     await page.mouse.move(...await framePoint(page, 800, 600));
