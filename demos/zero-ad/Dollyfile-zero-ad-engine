@@ -10,10 +10,11 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
+REQUIRES HOST sockets@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 75af5129b59850bc67581ac507de1b2dc72eea3d2c3849f0f2b3a58653534d41
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 4e9f7c001474b8e0e7e60b082bb302f8a32790dc15520c60805ec6034dae6915
 INSTALL /demos/zero-ad/Dollyfile-premake 1aa9125730880f7e085ba58fcc7f35483003e9a1ba5fc3a7a9001d19767c23b3
 INSTALL /Dollyfile-libdolly-gpu c588eab27b1150aa96ca20c2f561325f07c049ab8c090c27c653ccc3b3e41b2b
 INSTALL /Dollyfile-libdolly-audio 2188e75be8ff8d8849eae2c4a41d92719db6c0fca0d84d0d61c32e9efe891baa
@@ -33,7 +34,7 @@ REQUIRES TOOL patch
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 
-SOURCE /dist/static/zero-ad-build/engine.tar.gz a45cd31cceb7a2c6f474b432ee57e8d1c14214730c12da91c2beb5a441bcb649 /tmp/0ad.tar.gz
+SOURCE /dist/static/zero-ad-build/engine.tar.gz 31359db337a9a0d3404106990049e65b42079ce305f54ff318fe67d4e5d2a24e /tmp/0ad.tar.gz
 SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
 
@@ -47,7 +48,15 @@ SLOP c++ -std=c++20 -O1 -I/opt/mozjs/include /tmp/0ad-patches/spidermonkey-check
 SLOP /usr/libexec/zero-ad/spidermonkey-check
 FOLDER /usr/libexec/zero-ad
 
-SLOP CWD /tmp/0ad/build/premake CC=cc CXX=c++ \
+# SDL as premake reads it: sdl2-x11's own sdl2.pc names X's libraries by their paths, which
+# premake would pass on as -l names; here they are -l names, as in ClassiCube's Makefile.
+FILE /tmp/zad-pkgconfig/sdl2.pc
+    Name: sdl2
+    Description: SDL with its X11 driver beside Dolly's (sdl2-x11)
+    Version: 2.32.10
+    Libs: -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+    Cflags: -I/usr/include/sdl2-x11 -I/usr/include/sdl2-x11/SDL2
+SLOP CWD /tmp/0ad/build/premake CC=cc CXX=c++ PKG_CONFIG_PATH=/tmp/zad-pkgconfig \
   premake5 --os=emscripten --minimal-flags --strip-binaries --with-system-mozjs \
   --without-atlas --without-nvtt --without-lobby --without-miniupnpc --without-pch \
   --without-tests --without-dap-interface --outpath=../workspaces/dolly gmake

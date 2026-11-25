@@ -175,6 +175,31 @@ The contract change was approved by the integrator, 2026-11-26.
   - In Chrome every frame of a fullscreen map load pays the read-back, so the load takes about
     two minutes.
 
+## 0 A.D. on X (desktop agent, 2026-11-26)
+
+- **Build:** the deps stage installs `sdl2-x11` instead of `sdl2`. Its window was already off
+  OpenGL: on the `dolly` renderer backend, VideoMode asks for neither `SDL_WINDOW_OPENGL` nor
+  `SDL_WINDOW_VULKAN`.
+  - `sdl2-x11`'s SDL_config.h defines `SDL_VIDEO_DRIVER_X11`, which brings the GL backend's glX
+    paths into the build: three calls of an `ogl_Init` that Dolly's `ogl.h` does not declare.
+    An engine.patch hunk in `lib/external_libraries/libsdl.h` undefines `SDL_VIDEO_DRIVER_X11`
+    and `SDL_VIDEO_DRIVER_WAYLAND` under `OS_DOLLY`, beside the existing `!OS_DOLLY` guards in
+    `ogl.h` and `ogl.cpp`.
+  - `sdl2-x11`'s `sdl2.pc` names X's libraries by their paths. Premake's pkg-config module
+    turns each into `-llibX11.a`, so the engine stage gives premake its own `sdl2.pc` with
+    `-l` names, the list ClassiCube's Makefile links.
+- **The game as a package:** `zero-ad-game` holds the engine, the licences (now with
+  `sdl2-x11`'s and X's), zero-ad-data's content, the `zero-ad` command, a manual page and a
+  desktop entry. The `zero-ad` image installs it, and Games lists it with 0 A.D.'s icon
+  (`build/resources/0ad.png`). Upstream's LICENSE.md leaves `build/` unspecified; Debian's
+  copyright file covers it with GPL-2.0+, which is recorded.
+- **First run**, in Chrome on a real adapter at load 28, before the read-back fixes: the tile
+  installed `zero-ad-game`, and the main menu opened in an X window. That took about 15
+  minutes from the press, past the test's 15-minute wait, so the run failed there.
+  - The install puts the game's 1.9 GB into the filesystem in Wasm memory.
+  - Every frame of the loading screen pays Chrome's read-back.
+  - How the 15 minutes split between the two is not measured yet.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

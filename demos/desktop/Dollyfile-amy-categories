@@ -15,6 +15,7 @@ SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc
 SOURCE /dist/static/desktop/icons/seven-kingdoms.png 12e1d4fec5c228b0f709a3fbd276014f31526bdb4ae3db110c12925150915ef3 /usr/share/amy-categories/icons/seven-kingdoms.png
 SOURCE /dist/static/desktop/icons/lantern-drift.svg ee58740bcf5272ca31e3ab240ca3bf09b4797ef7a6e9e91e78dea10ddc0ae988 /usr/share/amy-categories/icons/lantern-drift.svg
 SOURCE /dist/static/desktop/icons/xonotic-game.png 87a5e035849256fcaf3d7093bdc93bf891a135356b45be8e6257dcb0698187d7 /usr/share/amy-categories/icons/xonotic-game.png
+SOURCE /dist/static/desktop/icons/zero-ad-game.png 087d5e2fab85a7c84a57c3cc397b3ea26716fb399c9bd8e37d86d3bf1d59dca4 /usr/share/amy-categories/icons/zero-ad-game.png
 SOURCE /dist/static/desktop/icons/godot-editor.png 4c7157447b020ecb1a0cb755fe0569620247bf5def9f7c4409f063ac479509a9 /usr/share/amy-categories/icons/godot-editor.png
 SOURCE /dist/static/desktop/icons/ladybird.png c6904267ec1569c707297e3142852db0547b3992d94b9329666ab94e2f907492 /usr/share/amy-categories/icons/ladybird.png
 SOURCE /dist/static/desktop/icons/netsurf.xpm 281011417ac0442f2e55833abe965a974a185f0d90ae372bb39ff2b07de6f1c6 /usr/share/amy-categories/icons/netsurf.xpm
@@ -45,6 +46,7 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     seven-kingdoms.png   Seven Kingdoms: Ancient Adversaries, doc/assets/7kicongray.png; GPL-2.0-or-later
     lantern-drift.svg    Lantern Drift, Dolly's Godot game, its icon.svg; MIT
     xonotic-game.png     Xonotic, misc/logos/icons_png/xonotic_128.png; GPL-3.0-or-later
+    zero-ad-game.png     0 A.D., build/resources/0ad.png; GPL-2.0-or-later
     godot-editor.png     Godot, misc/logo/icon.png; MIT
     ladybird.png         Ladybird, UI/Icons/ladybird.png; BSD-2-Clause
     netsurf.xpm          NetSurf, frontends/gtk/res/netsurf.xpm; GPL-2.0-only
@@ -75,6 +77,7 @@ FILE /usr/share/amy-categories/categories
     seven-kingdoms | Seven Kingdoms
     lantern-drift | Lantern Drift | !lantern-drift
     xonotic-game | Xonotic
+    zero-ad-game | 0 A.D.
     Internet
     ladybird | Ladybird
     netsurf | NetSurf

@@ -1,0 +1,60 @@
+DOLLY 8
+PACKAGE zero-ad-game
+REQUIRES HOST runtime@0
+REQUIRES HOST audio@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST gpu@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+
+# 0 A.D. as zero-ad-engine built it, with zero-ad-data's content, for the zero-ad image and for a
+# session to install. A window of the X server DISPLAY names, or the page without one.
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /opt/0ad/system/pyrogenesis /opt/0ad/system/pyrogenesis
+# Licences of the libraries statically linked into the engine.
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/OpenAL /usr/share/licenses/OpenAL
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXi /usr/share/licenses/libXi
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXrender /usr/share/licenses/libXrender
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXext /usr/share/licenses/libXext
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libX11 /usr/share/licenses/libX11
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libxcb /usr/share/licenses/libxcb
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libXau /usr/share/licenses/libXau
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/enet /usr/share/licenses/enet
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/fmt /usr/share/licenses/fmt
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/icu /usr/share/licenses/icu
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libsodium /usr/share/licenses/libsodium
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/libxml2 /usr/share/licenses/libxml2
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine bf13d39b7c3e0836725cd20d3b4661ac12bea66e546a43ca68e1ea5443d2476a /usr/share/licenses/spidermonkey /usr/share/licenses/spidermonkey
+# Game content and configuration, made by zero-ad-data.
+COPY /demos/zero-ad/Dollyfile-zero-ad-data ff70611f6fdb46377a02496dadb4dfff58206dfbc5c9500d2b85a9e252d94433 /opt/0ad/data /opt/0ad/data
+COPY /demos/zero-ad/Dollyfile-zero-ad-data ff70611f6fdb46377a02496dadb4dfff58206dfbc5c9500d2b85a9e252d94433 /opt/0ad/licenses /opt/0ad/licenses
+
+FILE /usr/bin/zero-ad
+    #!/bin/slop
+    export ICU_DATA=/opt/0ad/data/icu
+    /opt/0ad/system/pyrogenesis -writableRoot -mod=public -conf=hotkey.exit:Ctrl+F10 "$@"
+EXPORTS TOOL zero-ad
+FILE /usr/share/man/cat1/zero-ad.1
+    zero-ad [ENGINE-OPTION...]
+    Plays 0 A.D., a historical real-time strategy game: its main menu, or what the
+    engine's options start (zero-ad -autostart=scenarios/combat_demo). A window of
+    the X server DISPLAY names, or the page without one; it draws through WebGPU
+    (gpu@0). F10 opens the game menu; Ctrl+F10 exits. Saves and replays are in
+    /opt/0ad/data.
+EXPORTS FOLDER zero-ad /opt/0ad
+FILE /usr/share/applications/zero-ad.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=0 A.D.
+    Comment=A historical real-time strategy game
+    Exec=zero-ad
+    Categories=Game;
