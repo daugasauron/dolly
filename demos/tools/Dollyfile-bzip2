@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # bzip2 and libbz2 from upstream's release archive, unchanged, by the rules of
 # its Makefile. bunzip2 and bzcat are bzip2 under the names it looks for.
-FROM /demos/tools/Dollyfile-tools-build 8afee1f15617312f6388b12c93efb689c1bb149dc81444b9f900665d81909228
+FROM /demos/tools/Dollyfile-tools-build 6dacdc0d24d29d09c4513b67cbd75985a3828ca614135768d956018980fd2602
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

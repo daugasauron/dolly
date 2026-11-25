@@ -19,11 +19,11 @@ REQUIRES HOST upload@0
 # README.md lists the roots each library needs beside it. The build tools
 # (Meson, meson-python, Cython, pybind11, setuptools) serve this build alone.
 FROM /Dollyfile-system 201037ec1ed2e26527b91ac5dd51d0590c3942fe7a76afe50acd6e5caf93068b
-INSTALL /demos/python/Dollyfile-python cffdf59f20fab0e1b01d2b051fbf4afc707f6b98eccfd2b3096186b3e0ca405a
-INSTALL /demos/tools/Dollyfile-meson f67fce7695217c35f5535fbba9b336929a829c7b0291ea611fa3b89403626a5a
-INSTALL /demos/tools/Dollyfile-freetype 1e23eda2e2f828d86cde8e6be65d2da3fe5b3b99f13184877d5ee3bf8fcfb356
+INSTALL /demos/python/Dollyfile-python f0fcc5314ef73e775bc78870868ecb62083573f0f41a04e77a79273e1b8cc479
+INSTALL /demos/tools/Dollyfile-meson 938bca9d9dc55341959a05f6f83542ba8ebf7b772143f0e24a805e9616843b49
+INSTALL /demos/tools/Dollyfile-freetype b91e6592aef58291d935af7838010aea7185a3f2796bbdab9e5bf49cebdb8146
 INSTALL /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo c73a022c7f4864350fe9389d22e00c358494490f542567bd48106e2f39aaae06
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo a6a219d9644f2956589e9d8fd5fd12da94de6fc311563f6690fc8035e57c42bb
 # download and upload, which move files in and out of its shell (transfer).
 INSTALL /Dollyfile-transfer 20195d41900d2477d935c73c49daa9c759cab260b62b5d38fe6dd047760f14bc
 REQUIRES HEADER freetype2

@@ -8,6 +8,6 @@ REQUIRES HOST threads@0
 
 # python-dateutil and the IANA time zones it reads (tzdata): their roots of
 # python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-python cffdf59f20fab0e1b01d2b051fbf4afc707f6b98eccfd2b3096186b3e0ca405a
-COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/python-dateutil /
-COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/tzdata /
+INSTALL /demos/python/Dollyfile-python f0fcc5314ef73e775bc78870868ecb62083573f0f41a04e77a79273e1b8cc479
+COPY /demos/python/Dollyfile-python-data-build 8d107b29eb52c9e1025ed1314dc02a0884c78bf38bc04cd322238f0775d27b29 /opt/python-data/python-dateutil /
+COPY /demos/python/Dollyfile-python-data-build 8d107b29eb52c9e1025ed1314dc02a0884c78bf38bc04cd322238f0775d27b29 /opt/python-data/tzdata /

@@ -7,13 +7,13 @@ REQUIRES HOST threads@0
 # with their own CMakeLists.txt under Dolly's top level, its Rust crates with Cargo, its C++
 # bytecode interpreter (upstream's path where it has no assembly interpreter for the
 # processor). The dependencies Dolly has no package of are built first by deps.mk.
-FROM /demos/rust/Dollyfile-rust-build f615bd391aacdc9ec57ad85b3a513520b4352bf34e00b54267b74413d9b1e6cf
-USE /demos/python/Dollyfile-python cffdf59f20fab0e1b01d2b051fbf4afc707f6b98eccfd2b3096186b3e0ca405a
-USE /demos/cmake/Dollyfile-cmake d6f3790da1caa0b48ca8dd0c3e4a831a128d539cb432d9b98acd31305416ca22
+FROM /demos/rust/Dollyfile-rust-build 1bcdc310033c8af0a1a13ad70154b84c6450eeae68ae321dadd899eb09c27256
+USE /demos/python/Dollyfile-python f0fcc5314ef73e775bc78870868ecb62083573f0f41a04e77a79273e1b8cc479
+USE /demos/cmake/Dollyfile-cmake 3bce1c9f56a037092795a5349bbf1a592f3133d39eb65c9b3d4251f61404d119
 USE /Dollyfile-ninja 8af546f583ee4141815bebc6d5d1e3f9bb7bbd36cb313eec7e6e2b9d7c93ee1e
-USE /demos/tools/Dollyfile-fmt 03af88a088fd1ce6630c670ce9dc2de3d2cb2a7d1088ceb9884832e1b4463134
+USE /demos/tools/Dollyfile-fmt 53b5a2b05ddd25787c8f88e3c2b7c967c8098969cdd10b2d1658fcefe537aa4f
 USE /demos/tmux/Dollyfile-libterminfo 5a47c35e33f7ba134a5ca04198a3e9ba503ea118001307ffe53446a0725319b5
-USE /demos/tools/Dollyfile-binaryen be76d0501de018bee5b12d8b1e2d0ed80b2e1d180e0e450b834d4530b88fb565
+USE /demos/tools/Dollyfile-binaryen 891cd66d80941d9836e6ed6625c9f3440bb70fb6946f2b2aaf53908b4bd359ef
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++
@@ -32,7 +32,7 @@ REQUIRES TOOL wasm-opt
 
 SOURCE /dist/static/ladybird/source.tar.gz 19df19305b151d49a66e2768ac43603a0f16658e86c3e032280702e35da7ae34 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
-SOURCE /dist/static/ladybird/deps.tar.gz 021de4ceef30f4bbbb99dd0b91c79985cc8310f04b40edaa905b117b5353dafa /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz 3a6b04ff32f5af9fc098e4713c3d5e171f8dc2d9f86e6a844cde5ed1213f4a01 /tmp/ladybird-deps.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /

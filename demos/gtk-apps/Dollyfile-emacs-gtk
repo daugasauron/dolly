@@ -14,10 +14,10 @@ REQUIRES HOST threads@0
 # copied beside the sources here, so that this build compiles C and dumps.
 # demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
 # outside, as the emacs package's is; Dolly compiles every object.
-FROM /demos/gtk/Dollyfile-gtk-build a1f4b2ce7774343ffec1e7ffbc8e9771be1470af6b291ed236f0991cadc4ea43
-USE /demos/gtk/Dollyfile-gtk3 4b750cbea1999e219644810f55d4ceb11fd2d100d5129dd9d6af93ff536f5c2e
+FROM /demos/gtk/Dollyfile-gtk-build 29436b706e55b942484b540129a59b5fe1f1bb35d62a3154304c6ffc20c3aead
+USE /demos/gtk/Dollyfile-gtk3 53c0cedce06bc10a59c789eaeffc5da75e672e7e31f2ca230326dd5556294372
 INSTALL /demos/emacs/Dollyfile-emacs 7da3c6687a9c6d8f721faaf592be109caf57ba8bd227de122dfffabb2113605d
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 66d87ad99de5952d43dd06846a7dc5b802f93381909c78a39bcacf2811b3aa88
+INSTALL /demos/gtk/Dollyfile-gtk-runtime de39c8d2ce65f754133f9560c51dcf68b8f94148b8a07f7f47fb67560fb3a3b2
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat
@@ -35,7 +35,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL touch
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz de03d9759ae21934f811331427d4f61b0312022924f40f11e6fe3c36ca2bb9d9 /tmp/emacs-gtk.tar.gz
+SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz 9c61e914ebec44fea33c0886af2b9a70b2461be9a260c9c19887a2b1914123d6 /tmp/emacs-gtk.tar.gz
 SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
 
 # The deeper stack, as the emacs package asks for it (docs/browser-stack.md).

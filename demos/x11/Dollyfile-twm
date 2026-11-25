@@ -5,7 +5,7 @@ REQUIRES HOST sockets@0
 
 # twm, the Tab Window Manager, from X.Org's release archive, unchanged: its
 # parser and default configuration come generated in the archive.
-FROM /demos/x11/Dollyfile-x11-build 98a5fc4e36f0788c5567d56c68e526a6213758892855649dd79b16459f283018
+FROM /demos/x11/Dollyfile-x11-build 4639ed60af8966ff3e71af497ddb47da4c0dbe4a5fb61df9d8db866275fe3677
 
 SOURCE /dist/static/x11/twm-1.0.13.1.tar.gz e16bdbc82ac57c096d606a90e63c42c73a4a8a6a8a04d97b7dad199f919c8471 /tmp/twm.tar.gz
 SLOP CWD /tmp gzip -dc twm.tar.gz | tar -xf -

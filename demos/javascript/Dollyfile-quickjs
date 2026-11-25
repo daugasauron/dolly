@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # upstream starts a Worker's thread through a pointer of another type
 # (js_thread_create in cutils.h). os.exec fails because nothing here forks.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-USE /demos/tools/Dollyfile-binaryen be76d0501de018bee5b12d8b1e2d0ed80b2e1d180e0e450b834d4530b88fb565
+USE /demos/tools/Dollyfile-binaryen 891cd66d80941d9836e6ed6625c9f3440bb70fb6946f2b2aaf53908b4bd359ef
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

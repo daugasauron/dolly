@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # static link of both would hold twice: its build names its copies its own. A
 # program exports adw_get_resource and adw_stylesheet_get_resource, whose
 # constructors register its resources, so that wasm-ld keeps them.
-FROM /demos/gtk/Dollyfile-gtk-build a1f4b2ce7774343ffec1e7ffbc8e9771be1470af6b291ed236f0991cadc4ea43
+FROM /demos/gtk/Dollyfile-gtk-build 29436b706e55b942484b540129a59b5fe1f1bb35d62a3154304c6ffc20c3aead
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir
 REQUIRES TOOL cp

@@ -9,7 +9,7 @@ REQUIRES HOST dso@0
 INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/neovim/Dollyfile-nvim 782a8ae7ca8d0a48b14e9d7bc13303738495c35f6ab61d036d3f40c35abee630
+INSTALL /demos/neovim/Dollyfile-nvim 5592bc0d39b09f225f9776dc3e3919232986a8a7954e2fef6301569a0202fad5
 
 FILE /home/dolly/.config/nvim/init.lua
     vim.opt.shell = "/bin/slop"

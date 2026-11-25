@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # own expat, which renames the API (pyexpatns.h) and leaves two internal names
 # as they are: this one renames those, so that a program that embeds Python
 # (Blender) links both.
-FROM /demos/cmake/Dollyfile-cmake-build 7c9b76114bb38aaf22b49f458d626b01aac9034b9f155b8d719c94598d9d4eb3
+FROM /demos/cmake/Dollyfile-cmake-build 65c85a28c0c7eea18435978d2c4062882531b25194ffee331c588b15295c7b11
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip
