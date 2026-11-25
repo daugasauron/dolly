@@ -1,6 +1,6 @@
 # Blender's stage builds FreeType again with Brotli beside the freetype package: one FreeType, which reads WOFF2
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -71,3 +71,11 @@ Brotli among its sessions (`test-amy-sdl2.log`).
 - Its own build: upstream's CMake, `BUILD_SHARED_LIBS=OFF`, no tools.
 - Verdict: done. Every FreeType consumer's static link grows by Brotli's decoder and dictionary
   (the archives are 59,066 and 132,582 bytes) for WOFF2 fonts that only Blender has.
+
+## Closed (2026-11-26)
+
+In the catalog since 0.1.8: `blender-deps` installs `freetype` (built with Brotli) and builds neither.
+Round 019e (`work/integrate-018`, `ba3714a38`) built the catalog over it, Xonotic, Wine and 0 A.D.
+among it (`build/round/images.passed`), and its suites passed, in Chromium and Firefox, Blender's test
+(a Cycles render loaded back), python-data's (Pillow draws with FreeType), the desktop's and the GTK
+apps' (`build/round/suites.log`).
