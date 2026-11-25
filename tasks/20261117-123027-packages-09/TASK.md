@@ -1,6 +1,6 @@
 # mojo-llvm builds libzstd from the zstd package's own pin
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -24,3 +24,10 @@ this.
   package's legacy formats and dictionary builder.
 - Its own build: the zstd package's Makefile (upstream's files and flags).
 - Verdict: done.
+
+## Closed (2026-11-26)
+
+`mojo-llvm`, `mojo`, `mojo-gpu` and `deep-hedger` are built over the zstd package in the catalog round
+019e kept (`work/integrate-018`, `build/round/images.log`). Round 019d's GPU phase passed
+`demos/mojo/test/mojo-browser.mjs` (Chromium on a hardware adapter and on SwiftShader, Firefox) and
+`demos/deep-hedger/test/deep-hedger-browser.mjs` in both (`build/round/gpu.log`, 2026-11-25).
