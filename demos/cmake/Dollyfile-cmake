@@ -2,10 +2,12 @@ DOLLY 8
 PACKAGE cmake
 REQUIRES HOST runtime@0
 REQUIRES HOST http@0
+REQUIRES HOST threads@0
 
 # CMake bootstrapped from upstream's source inside Dolly, on the libuv package,
 # which it links statically (USE); cmake-build installs it for the CMake builds
-# that start from it.
+# that start from it. Threaded: AUTOMOC, AUTOUIC and AUTORCC (cmake -E
+# cmake_autogen, Qt's build and every Qt program's) run their jobs on threads.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 USE /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
 USE /demos/cmake/Dollyfile-libuv d21439df5ca46b5e49b9e8402bf2386229d128b175806ea923619e294384bbda
@@ -51,7 +53,7 @@ SLOP gzip -dc /tmp/cmake/source.tar.gz | tar -xf - -C /
 FILE /tmp/cmake/build.slop
     set -ex
     cd /tmp/cmake/source
-    CC=cc CXX=c++ CFLAGS=-O2 CXXFLAGS='-O2 -std=c++17' slop bootstrap \
+    CC=cc CXX=c++ CFLAGS='-O2 -pthread' CXXFLAGS='-O2 -std=c++17 -pthread' LDFLAGS=-pthread slop bootstrap \
       --prefix=/usr --parallel=4 --bootstrap-system-libuv \
       --system-libuv --system-curl --system-zlib --no-qt-gui --no-debugger \
       -- -DBUILD_TESTING=OFF -DBUILD_CursesDialog=OFF -DCMAKE_USE_OPENSSL=OFF \
