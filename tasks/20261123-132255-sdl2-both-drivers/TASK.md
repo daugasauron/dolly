@@ -100,3 +100,19 @@ Done:
   - `seven-kingdoms` gains a desktop entry (`seven-kingdoms -win`).
 - The shared patch repins every recipe over `sdl2`; the round rebuilds Xonotic, 0 A.D., fingers,
   deep-hedger and the SDL libraries unchanged.
+- **Tested** with `demos/desktop/test/desktop-games-browser.mjs`, passing in Chromium and
+  Firefox. On the desktop, amy installs both in Ghostty; each opens as an X window and goes
+  fullscreen with Ctrl+Alt+Shift+F and back. ClassiCube does so while it holds the pointer, after a
+  click in its world. Frames the page presented each second:
+
+  | | Chromium | Firefox |
+  |---|---|---|
+  | ClassiCube, 960x600 window | 47 | 38 |
+  | ClassiCube, fullscreen 1600x900 | 29.8 | 25.2 |
+  | Seven Kingdoms, window | 50.2 | 42 |
+  | Seven Kingdoms, fullscreen | 47.8 | 40 |
+
+  ClassiCube draws with its software renderer, so a bigger window costs it: its own counter
+  read 51 fps in the window and 13 fullscreen.
+- Both still run on the page as before: one build, whichever driver the session has.
+- Not yet run: their own tests (`classicube`, `rts-arena` images), which the round runs.

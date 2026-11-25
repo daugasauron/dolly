@@ -64,6 +64,9 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
   Xsdl copies the damage from its screen surface to the SDL window's surface, and that copy is the
   same in both. Presenting a fullscreen window's damage without it is open (below).
 - **Open:**
+  - **A game holding the pointer: done** (2026-11-25, `desktop-games-browser.mjs`). ClassiCube on X,
+    after a click in its world takes the pointer: Ctrl+Alt+Shift+F enters and leaves fullscreen
+    in Chromium and Firefox. It grabs the pointer, not the keyboard, so IceWM's key grab works.
   - **A game that grabs the keyboard and the pointer.** IceWM's passive key grab does not fire
     while a client holds an active grab, and the bar's press would go to the grabbing client. The
     way: Xsdl itself, on Ctrl+Alt+Shift+F, deactivates the grabs (what Xorg's XKB "break grabs"
