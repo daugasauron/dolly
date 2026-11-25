@@ -4,8 +4,10 @@ REQUIRES HOST runtime@0
 
 # Berkeley Yacc from upstream's release archive, unchanged. Slop does not run
 # its configure, so config.h says what it would find here. byacc is the name
-# it goes by beside another yacc.
-FROM /demos/tools/Dollyfile-tools-build 64b4b63cab5bcfa8a7cfd7047fef77e39d207e41db95f395092a57527d12fb2a
+# it goes by beside another yacc. Built with its backtracking extension
+# (configure's --enable-btyacc: YYBTYACC and its skeleton), which grammars with
+# %destructor need (libxkbcommon's).
+FROM /demos/tools/Dollyfile-tools-build 4b22ea8f36ea4686b4f015ad6d69358bdb3e738464c81622561a11ae8e39e5d9
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
@@ -42,12 +44,13 @@ FILE /tmp/byacc-20260126/config.h
     #define NEED_GETOPT_H 1
     #define STDC_HEADERS 1
     #define STDC_NORETURN 1
+    #define YYBTYACC 1
 FILE /tmp/yacc.mk
     .RECIPEPREFIX := >
     S := /tmp/byacc-20260126
     BIN := /usr/bin
-    # The sources of upstream's makefile, with its plain skeleton.
-    NAMES := closure error graph lalr lr0 main mkpar mstring output reader yaccpar symtab verbose warshall
+    # The sources of upstream's makefile, with its backtracking skeleton.
+    NAMES := closure error graph lalr lr0 main mkpar mstring output reader btyaccpar symtab verbose warshall
     $(BIN)/yacc: $(addprefix $S/,$(addsuffix .o,$(NAMES)))
     >cc $^ -o $@
     $S/%.o: $S/%.c $S/config.h $S/defs.h
