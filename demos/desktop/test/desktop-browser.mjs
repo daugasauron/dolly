@@ -1,7 +1,10 @@
 // The desktop image: IceWM's taskbar and the wallpaper are drawn in Dolly's
 // colours, the pointer is the page's cursor in the shape X asks for, each key
 // of the README's table does what it says, Ctrl+Alt+Enter opens Ghostty, whose shell takes the page's keys, and a
-// second Ghostty beside it with a shell of its own, and
+// second Ghostty beside it with a shell of its own, Ctrl+Alt+B opens Ladybird
+// as an X window at its home page, slopshare.dev, where an address typed into
+// its bar and a click on a link open pages of this test's server, and the
+// taskbar's browser, the desktop's Browser and the menu's Browser start it too, and
 // Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
@@ -21,7 +24,7 @@ const width = 1600, height = 900;
 // IceWM places Ghostty, the first window, under the taskbar's left end, where
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
-const terminal = [8, 50, 780, 560], terminalButton = [520, 11], packages = { x: 761, y: 143 };
+const terminal = [8, 50, 780, 560], terminalButton = [581, 11], packages = { x: 761, y: 143 };
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
@@ -59,6 +62,12 @@ async function click(page, [x, y]) {
   await delay(120);
   await page.mouse.up();
 }
+// A hand's double click: presses and releases apart, as the server reads them.
+async function doubleClick(page, [x, y]) {
+  await page.mouse.move(...await at(page, x, y));
+  await delay(400);
+  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+}
 // The pointer is the page's cursor, which no screenshot holds: the cursor the
 // browser draws over the display, once the pointer rests at a frame's pixel.
 async function cursorAt(page, [x, y]) {
@@ -67,7 +76,7 @@ async function cursorAt(page, [x, y]) {
   return page.evaluate(() => getComputedStyle(document.querySelector("#display")).cursor);
 }
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote" };
+const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote", ":": "Semicolon" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -76,13 +85,41 @@ async function type(page, text) {
   }
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
+// Ladybird's window, maximized under the taskbar: its address bar, and the page under its header bar.
+// IceWM places it as it likes (Ladybird names no WM_CLASS, so no window option applies): the taskbar's
+// window buttons tell when it has opened.
+const browserBar = [800, 53], browserPage = [0, 90, 1600, 800], tasks = [530, 0, 1070, 24];
+// The desktop's first two launchers (by name: Browser, Editor), the taskbar's browser and the menu's second item.
+const browserIcon = [60, 85], editorIcon = [60, 191], browserButton = [153, 11], browserItem = [48, 63];
+// The pages of this test's server Ladybird opens: a blue page with an orange link to a green one.
+const requests = [];
+const pages = {
+  "first.html": `<!DOCTYPE html><body style="margin: 0; background: #2050c0">
+    <a href="second.html" style="display: block; width: 600px; height: 200px; background: #e06010">next</a>`,
+  "second.html": `<!DOCTYPE html><body style="margin: 0; background: #10a040">`,
+};
+async function serveSite(request, response, path, headers) {
+  const [, name] = path.match(/^\/fixture\/desktop\/(.*)$/) ?? [];
+  if (!(name in pages)) return false;
+  requests.push(name);
+  response.writeHead(200, { ...headers, "content-type": "text/html", "access-control-allow-origin": "*" });
+  response.end(pages[name]);
+  return true;
+}
+// The taskbar's ink: its window buttons' icons and names, what is neither its ground nor a pressed button's.
+const taskbarInk = async page => tasks[2] * tasks[3] - await near(page, tasks, ground, 10) - await near(page, tasks, [0x30, 0x30, 0x2e], 10);
+// The share of the browser's page in a colour.
+const pageShare = async (page, colour) => await near(page, browserPage, colour) / (browserPage[2] * browserPage[3]);
 
 // Firefox reads and writes its clipboard for a test under this preference.
-for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 900_000, browser,
-  launch: browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined }, async ({ open }) => {
+// The page's own HTTP policy, which lets Ladybird reach slopshare.dev and follow its redirect.
+for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 1_200_000, browser, server: { handle: serveSite },
+  launch: browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined }, async ({ open, server }) => {
   await mkdir(evidence, { recursive: true });
-  const started = performance.now();
-  const { page, run, prompt } = await open({ prompt: null, policy: { rules: [] } });
+  requests.length = 0;
+  const started = performance.now(), responses = [];
+  const { page, run, prompt } = await open({ prompt: null,
+    setup: page => page.on("response", response => responses.push([response.url(), response.status()])) });
   shown = page;
   await page.waitForFunction(([width, height]) => __dolly.transport.graphicsActive() &&
     document.querySelector("#display").width === width && document.querySelector("#display").height === height,
@@ -94,12 +131,12 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const desktop = performance.now();
   const cursors = { wallpaper: await cursorAt(page, [1300, 800]), taskbar: await cursorAt(page, [900, 11]) };
   await page.screenshot({ path: `${evidence}${browser}-desktop.png` });
-  // PCManFM's desktop shows ~/Desktop's launchers: the first one's icon is a white sheet.
-  assert.ok(await near(page, [40, 60, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
+  // PCManFM's desktop shows ~/Desktop's launchers: the editor's icon is a white sheet.
+  assert.ok(await near(page, [editorIcon[0] - 20, editorIcon[1] - 25, 40, 50], [245, 245, 245], 60) > 300, "no launcher on the desktop");
   // Ctrl+Alt+1 to 4: that workspace, its taskbar button in the accent.
   for (const workspace of [4, 3, 2, 1]) {
     await page.keyboard.press(`Control+Alt+Digit${workspace}`);
-    await until(async () => await near(page, [296 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
+    await until(async () => await near(page, [357 + 43 * (workspace - 1), 3, 34, 16], accent) > 300, 10,
       () => `Ctrl+Alt+${workspace} did not show workspace ${workspace}`);
   }
 
@@ -122,10 +159,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const mousepadGone = async () => !await mousepadShown();
   const maximized = async () => await near(page, [1570, 30, 28, 14], accent, 30) > 20;
   const restored = async () => !await maximized();
-  await page.mouse.move(...await at(page, 60, 85));
-  await delay(400);
-  // (A hand's double click: presses and releases apart, as the server reads them.)
-  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+  await doubleClick(page, editorIcon);
   await until(mousepadShown, 60, () => "the launcher did not open Mousepad");
   await delay(1500);
   await click(page, [608, 37]);
@@ -157,7 +191,8 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const ghostty = performance.now();
   // Ghostty's shell runs a command and then colours cells as nothing else here does, each time another colour.
   let commands = 0;
-  const colour = () => [1, 200, 20 * ++commands];
+  // (A step of 15 keeps each colour apart from the one before, within near()'s tolerance, for 17 commands.)
+  const colour = () => [1, 200, 15 * ++commands];
   const colouring = done => `printf '\\033[48;2;${done.join(";")}m    \\033[0m\\n'`;
   const coloured = done => until(async () => await near(page, terminal, done) > 200, 120, () => `Ghostty's shell did not colour ${done}`);
   const shell = async command => {
@@ -194,9 +229,7 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await coloured(done);
   }
   await shell("echo copied");
-  await page.mouse.move(...await at(page, 31, 65));
-  await delay(400);
-  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await delay(pause); }
+  await doubleClick(page, [31, 65]);
   await delay(500);
   await page.keyboard.press("Control+Insert");
   await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "copied"), 20,
@@ -210,9 +243,79 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   const second = colour();
   await type(page, `clear; test -z "$FIRST" && ${colouring(second)}\n`);
   await until(async () => await near(page, screen, second) > 200, 120, () => "the second Ghostty's shell did not colour its cells");
+  // Its exit closes its window, and its taskbar button goes.
+  const twoTerminals = await taskbarInk(page);
   await type(page, "exit\n");
+  await until(async () => await taskbarInk(page) < twoTerminals - 150, 60, () => "the second Ghostty's window did not close");
+
+  // Ladybird. Ctrl+Alt+B: its X window at its home page, slopshare.dev: the site's own ground over the
+  // page, where the wallpaper's ridges were, and its yellow heading; under a header bar in the desktop's colours.
+  const homePage = async () => await pageShare(page, ground) > 0.8 && await near(page, browserPage, accent, 30) > 300;
+  // A start opens a window: its taskbar button comes, Ctrl+Alt+F maximizes it, and it shows the home page.
+  const openBrowser = async (how, start) => {
+    const before = await taskbarInk(page);
+    await start();
+    await until(async () => await taskbarInk(page) > before + 150, 240, async () => `${how} opened no window: the taskbar's ink ${before}, then ${await taskbarInk(page)}`);
+    await page.keyboard.press("Control+Alt+f");
+    await until(homePage, 240, async () => `no slopshare.dev in Ladybird's window, started by ${how}: ground ${await pageShare(page, ground)}`);
+  };
+  await page.mouse.move(...await at(page, 800, 700));
+  const browsing = performance.now();
+  await openBrowser("Ctrl+Alt+B", () => page.keyboard.press("Control+Alt+b"));
+  const browsed = performance.now();
+  assert.ok(responses.some(([url, status]) => url.startsWith("https://slopshare.dev/") && status === 200), "slopshare.dev was not fetched");
+  await page.screenshot({ path: `${evidence}${browser}-ladybird.png` });
+  // An address typed into its bar, and a click on the page's link. Its keys: Ctrl+L takes the bar,
+  // Alt+Left and Alt+Right go back and forward, Ctrl+= zooms in and Ctrl+0 back.
+  const firstPage = async () => await pageShare(page, [0x20, 0x50, 0xc0]) > 0.3 && await pageShare(page, [0xe0, 0x60, 0x10]) > 0.05;
+  const secondPage = async () => await pageShare(page, [0x10, 0xa0, 0x40]) > 0.5;
+  await click(page, browserBar);
+  await delay(500);
+  await page.keyboard.press("Control+a");
+  await type(page, `${server.origin}/fixture/desktop/first.html\n`);
+  await until(firstPage, 120, () => "Ladybird did not open the typed address");
+  await click(page, [browserPage[0] + 300, browserPage[1] + 100]);
+  await until(secondPage, 120, () => "Ladybird did not follow the link");
+  assert.deepEqual(requests, ["first.html", "second.html"]);
+  await page.keyboard.press("Alt+ArrowLeft");
+  await until(firstPage, 60, () => "Alt+Left did not go back in Ladybird");
+  const link = await pageShare(page, [0xe0, 0x60, 0x10]);
+  await page.keyboard.press("Control+Equal");
+  await until(async () => await pageShare(page, [0xe0, 0x60, 0x10]) > link * 1.15, 60, () => "Ctrl+= did not zoom Ladybird's page");
+  await page.keyboard.press("Control+Digit0");
+  await until(async () => Math.abs(await pageShare(page, [0xe0, 0x60, 0x10]) - link) < link * 0.05, 60, () => "Ctrl+0 did not undo the zoom");
+  await page.keyboard.press("Alt+ArrowRight");
+  await until(secondPage, 60, () => "Alt+Right did not go forward in Ladybird");
+  await page.keyboard.press("Control+l");
+  await delay(500);
+  await type(page, `${server.origin}/fixture/desktop/first.html\n`);
+  await until(firstPage, 120, () => "Ctrl+L did not take Ladybird's bar");
+  // Ctrl+Alt+W closes it; the taskbar's browser, the desktop's Browser and the menu's Browser each start it again, at its home page.
+  // (Its window and then its taskbar button go.)
+  const closeBrowser = async how => {
+    const open = await taskbarInk(page);
+    await page.keyboard.press("Control+Alt+w");
+    await until(async () => await taskbarInk(page) < open - 150 && !await homePage(), 60, () => `Ctrl+Alt+W did not close Ladybird, started by ${how}`);
+  };
+  await closeBrowser("Ctrl+Alt+B");
+  await openBrowser("the taskbar's browser", () => click(page, browserButton));
+  await closeBrowser("the taskbar's browser");
+  // The desktop's launchers lie under Ghostty's window: Ctrl+Alt+H minimizes it first, its taskbar button brings it back.
+  await page.keyboard.press("Control+Alt+h");
+  await delay(1500);
+  await openBrowser("the desktop's Browser", () => doubleClick(page, browserIcon));
+  await closeBrowser("the desktop's Browser");
+  await openBrowser("the menu's Browser", async () => { await page.keyboard.press("Control+Alt+m"); await delay(1200); await click(page, browserItem); });
+  await closeBrowser("the menu's Browser");
+  await click(page, terminalButton);
+  await delay(1500);
+  // IceWM's Applications menu has its desktop entry too.
+  await click(page, [300, 300]);
+  await delay(1000);
+  await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds");
 
   // Ctrl+Alt+P: amy-gui lists the packages, their names in the text's colour.
+  const listing = performance.now();
   await page.keyboard.press("Control+Alt+p");
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
@@ -279,9 +382,9 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     "for pid in $(ps | awk '$4 == \"galculator\" { print $1 }'); do kill $pid; done");
 
   // The taskbar's buttons start the file manager and the editor the image holds.
-  await click(page, [144, 11]);
+  await click(page, [205, 11]);
   await delay(4000);
-  await click(page, [192, 11]);
+  await click(page, [253, 11]);
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-programs.png` });
   assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");
@@ -307,12 +410,14 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("test ! -e /usr/bin/galculator && icewm-menu-fdo --no-sub-cats | grep -c -i galculator > /tmp/menu-removed");
   await page.screenshot({ path: `${evidence}${browser}-removed.png` });
   console.log(`desktop ${browser}: taskbar and wallpaper ${((desktop - started) / 1000).toFixed(1)}s after navigation, ` +
-    `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Ctrl+Alt+Enter, amy-gui's list ` +
-    `${((listed - ghostty) / 1000).toFixed(1)}s after Ctrl+Alt+P and Ghostty's keys, galculator installed in ${((installed - listed) / 1000).toFixed(1)}s`);
+    `Ghostty's window ${((ghostty - desktop) / 1000).toFixed(1)}s after Ctrl+Alt+Enter, Ladybird at slopshare.dev ` +
+    `${((browsed - browsing) / 1000).toFixed(1)}s after Ctrl+Alt+B, amy-gui's list ` +
+    `${((listed - listing) / 1000).toFixed(1)}s after Ctrl+Alt+P, galculator installed in ${((installed - listed) / 1000).toFixed(1)}s`);
 
   await type(page, "kill $(cat /tmp/.X0-pid)\n");
   await prompt(shellPrompt);
   await run("test \"$(cat /tmp/menu-before)\" = 0 && test \"$(cat /tmp/menu-after)\" = 1 && test \"$(cat /tmp/menu-removed)\" = 0");
   await run("test \"$(cat /tmp/galculators)\" = 2");
   await run("test \"$(cat /tmp/started)\" = 1 && test \"$(cat /tmp/closed)\" = 0");
+  await run("test \"$(cat /tmp/menu-ladybird)\" = 1 && test \"$(cat /tmp/ladybirds)\" = 0");
 });

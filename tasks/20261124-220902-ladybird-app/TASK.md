@@ -153,7 +153,7 @@ each frame, about 5 frames a second, as long as watched, after a load of the 400
 the short page and danluu.com no frame came in 30 s. Ladybird's view of such a load does not end.
 Passed to the Ladybird agent (integrator, 08:24).
 
-## The desktop (`desktop` image), as it stands
+## The desktop (`desktop` image)
 
 - Merged `fix/desktop-terminals` (`42f4fceab`, main's desktop) into this branch (`607f3fd0c`): the
   recipes both sides repinned take main's text, then all are repinned; the runtime's image inputs
@@ -161,14 +161,25 @@ Passed to the Ladybird agent (integrator, 08:24).
 - The recipe: `INSTALL` of the ladybird package and `http@0`; `Ctrl+Alt+b` in `~/.icewm/keys`; the
   taskbar's `browser` after `terminal`; the menu's `Browser` second; `~/Desktop/browser.desktop`
   (named Browser, as the other launchers name what they are: it sorts first); the home page in
-  `~/.config/Ladybird/Settings.json`; the window at `1180x820+400+50` (`winoptions`), so the test
-  knows where it is; the terminal's greeting names the key. README: the key table's rows for
-  Ladybird and its own keys, the menu's items, the renderer.
-- The test (`desktop-browser.mjs`), after the second Ghostty: Ctrl+Alt+B to the home page, a typed
-  address and a link of the test's server, Alt+Left, Ctrl+=, Ctrl+0, Alt+Right and Ctrl+L, then
-  Ctrl+Alt+W closes it, and the taskbar's button, the desktop's icon and the menu's item each start it again; the
-  shell reads that IceWM's Applications list has Ladybird's entry and that none runs at the end.
-  The page's own HTTP policy now (it was no rule): Ladybird needs slopshare.dev and its redirect.
+  `~/.config/Ladybird/Settings.json`; the terminal's greeting names the key; GTK 3's and 4's text
+  cursors do not blink (`gtk-cursor-blink=false`, the Ladybird agent's measurement: GTK 4's fading
+  blink drew 30 frames a second for 10 s after a key). README: the key table's rows for Ladybird
+  and its own keys, the menu's items, the renderer.
+- No window option reaches Ladybird: it has no `WM_CLASS` (GTK 4 names a window by
+  `g_get_prgname()`, and Ladybird's front end never sets it: it calls `g_application_register`,
+  not `g_application_run`), and IceWM loads options only for a window with a class
+  (`wmclient.cc`); a `ladybird.geometry` did nothing. IceWM places its 1024x768 window where it
+  likes. The test finds it by its taskbar button and maximizes it (Ctrl+Alt+F). Passed to the
+  Ladybird agent (`g_set_prgname`), not needed here.
+- The test (`desktop-browser.mjs`), after the second Ghostty (whose window it now sees go): Ctrl+Alt+B
+  opens a window (a taskbar button comes), Ctrl+Alt+F maximizes it, slopshare.dev shows; a typed
+  address and a link of the test's server, Alt+Left, Ctrl+=, Ctrl+0, Alt+Right and Ctrl+L; Ctrl+Alt+W
+  closes it (its button goes); the taskbar's `browser`, the desktop's Browser (Ghostty minimized
+  first: its window covers the launchers) and the menu's Browser each open it again at its home
+  page; the shell reads that IceWM's Applications list has Ladybird's entry and that none runs at
+  the end. The page's own HTTP policy now (it was no rule): Ladybird needs slopshare.dev and its
+  redirect. The taskbar's buttons after `terminal` moved 61 pixels right (both desktop tests). The
+  shell's colour step is 15 (it was 20: a thirteenth command made 260, no colour).
 - Built in a normal slot (the staging step left out: every staged source was already at its pin,
   the two main changed copied from `integrate-018`): gtk3, gtk-runtime, poppler, evince, mousepad,
   pcmanfm, icewm and the rest; amy-gui and tzdata hard-linked from `integrate-018`. ghostty-gtk in

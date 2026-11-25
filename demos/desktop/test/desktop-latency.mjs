@@ -90,7 +90,7 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
     await page.mouse.move(...await at(page, ...to));
     return answered(page);
   });
-  say("the pointer arriving on a taskbar button", await hover([800, 500], [144, 11]));
+  say("the pointer arriving on a taskbar button", await hover([800, 500], [205, 11]));
   // The box a drag draws on PCManFM's desktop, a step every 16 ms for a second.
   await page.mouse.move(...await at(page, 900, 450));
   await delay(500);
@@ -137,11 +137,11 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   console.log(`desktop ${browser}: a drag of Ghostty's window: ${dragged} frames in ${seconds.toFixed(1)} s (${(dragged / seconds).toFixed(0)}/s)`);
   await delay(1500);
 
-  say("Mousepad's start, the taskbar's editor", await click(page, 215, 11, starting));
+  say("Mousepad's start, the taskbar's editor", await click(page, 253, 11, starting));
   await delay(4000);
   say("a key in Mousepad", await median(() => key(page, "e")));
   say("Mousepad's File menu, F10", await median(async () => { const opened = await key(page, "F10"); await delay(400); await page.keyboard.press("Escape"); return opened; }));
-  say("PCManFM's start, the taskbar's files", await click(page, 160, 11, starting));
+  say("PCManFM's start, the taskbar's files", await click(page, 205, 11, starting));
   await delay(4000);
   say("amy-gui's start, Ctrl+Alt+P", await key(page, "Control+Alt+p", starting));
   await delay(4000);

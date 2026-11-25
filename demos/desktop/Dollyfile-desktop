@@ -14,12 +14,14 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST timezone@0
+REQUIRES HOST http@0
 
 # A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
-# menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
-# window over amy. Every program is a package; what makes them one desktop is
-# the configuration below, files in the home directory as a person would
-# write them.
+# menus, Ghostty as the terminal, Ladybird as the browser, dmenu as the
+# launcher and amy-gui, the window over amy. Every program is a package;
+# what makes them one desktop is the configuration below, files in the home
+# directory as a person would write them. Ladybird reaches the network
+# through the page's HTTP broker (http@0).
 INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
@@ -36,6 +38,7 @@ INSTALL /demos/desktop/Dollyfile-amy-gui 017c3548105b41c2da16bc2b50e7e988eb15d7c
 INSTALL /demos/gtk-apps/Dollyfile-mousepad 68560264e4c340aa1f28cc6c8e25b9d6cc3f5cb9f3e681ee6012ff4638b30ce6
 INSTALL /demos/gtk-apps/Dollyfile-pcmanfm 9f754819d09818b020d16238ea5eb22b8ee7a3881e876ddac22cb6be3b4c1d4c
 INSTALL /demos/gtk-apps/Dollyfile-evince 7ffefeae541604ffc661231e919a891d441e9ccbb0e758ce4050023378baa8c4
+INSTALL /demos/ladybird/Dollyfile-ladybird ed807e981e37e1c892a5821547cad3bc5f7072312fc17a50a1ac7905feb1fd47
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts edc332e62aa173ae560abea7b15fd0c12d541ab1d327c83578397c54d8e34f94
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
@@ -862,10 +865,11 @@ FILE /home/dolly/.icewm/preferences
     KeySysUndoArrange=""
     KeySysShowDesktop=""
     KeySysCollapseTaskBar=""
-# Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu.
-# Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
+# Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu;
+# Ladybird the browser: Ctrl+Alt+B. Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
 FILE /home/dolly/.icewm/keys
     key "Ctrl+Alt+Return" ghostty
+    key "Ctrl+Alt+b" ladybird
     key "Ctrl+Alt+p" amy-gui
     key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
 # Where the first windows open: the terminal at the left, amy-gui beside it.
@@ -875,6 +879,7 @@ FILE /home/dolly/.icewm/winoptions
 # The taskbar's buttons name what they start.
 FILE /home/dolly/.icewm/toolbar
     prog "terminal" - ghostty
+    prog "browser" - ladybird
     prog "files" - pcmanfm
     prog "editor" - mousepad
     prog "packages" - amy-gui
@@ -882,6 +887,7 @@ FILE /home/dolly/.icewm/toolbar
 # by icewm-menu-fdo each time the menu opens: what amy installs is there.
 FILE /home/dolly/.icewm/menu
     prog "Terminal" com.mitchellh.ghostty ghostty
+    prog "Browser" org.ladybird.Ladybird ladybird
     prog "Files" system-file-manager pcmanfm
     prog "Editor" org.xfce.mousepad mousepad
     prog "Packages" amy-gui amy-gui
@@ -901,18 +907,22 @@ FILE /home/dolly/.icewm/launch.slop
     done
 # GTK 3 and GTK 4 read the same rules: no corner is round, no line is wider
 # than a pixel, nothing has a shadow or a gradient. libadwaita's named colours
-# are Ghostty's window's.
+# are Ghostty's window's. A text cursor does not blink: GTK 4's blink fades,
+# a whole frame through the page at every step (30 a second for 10 s after a
+# key in Ladybird's address bar, measured), and GTK 3's draws two a second.
 FILE /home/dolly/.config/gtk-4.0/settings.ini
     [Settings]
     gtk-application-prefer-dark-theme=1
     gtk-font-name=Iosevka Term 11
     gtk-enable-animations=0
+    gtk-cursor-blink=false
 # GTK 3 draws file and folder icons from the legacy Adwaita theme gtk-runtime brings.
 FILE /home/dolly/.config/gtk-3.0/settings.ini
     [Settings]
     gtk-application-prefer-dark-theme=1
     gtk-font-name=Iosevka Term 11
     gtk-enable-animations=0
+    gtk-cursor-blink=false
     gtk-icon-theme-name=AdwaitaLegacy
 FILE /home/dolly/.config/gtk-4.0/gtk.css
     @define-color accent_color #f2d45c;
@@ -1015,7 +1025,7 @@ FILE /home/dolly/.config/ghostty/welcome.slop
     printf '  \033[90mterminal\033[0m  Ghostty\n'
     printf '  \033[90mshell\033[0m     Slop\n'
     printf '  \033[90mpackages\033[0m  %s installed, amy list shows the rest\n' "$(amy installed | wc -l)"
-    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter terminal, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
+    printf '  \033[90mkeys\033[0m      Ctrl+Alt+Enter terminal, Ctrl+Alt+B browser, Ctrl+Alt+R launcher, Ctrl+Alt+P packages\n\n'
     exec /bin/slop
 
 # The desktop is PCManFM's (pcmanfm --desktop): it draws the wallpaper, the
@@ -1045,6 +1055,16 @@ FILE /home/dolly/Desktop/terminal.desktop
     Name=Terminal
     Exec=ghostty
     Icon=com.mitchellh.ghostty
+FILE /home/dolly/Desktop/browser.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Browser
+    Exec=ladybird
+    Icon=org.ladybird.Ladybird
+# Ladybird's home page, which a window or a tab opens with no address given:
+# its own setting, where its settings page writes it.
+FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://slopshare.dev/"}
 FILE /home/dolly/Desktop/files.desktop
     [Desktop Entry]
     Type=Application
