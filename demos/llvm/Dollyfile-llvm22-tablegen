@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # configured by CMake inside Dolly, and its TableGen tools.
 FROM /demos/cmake/Dollyfile-cmake-build 7c9b76114bb38aaf22b49f458d626b01aac9034b9f155b8d719c94598d9d4eb3
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python cc0b0d0b8303940ce1b0080605f1f6b38fa28e56c7514bee4df1d5c981294c33
+INSTALL /demos/python/Dollyfile-python cffdf59f20fab0e1b01d2b051fbf4afc707f6b98eccfd2b3096186b3e0ca405a
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

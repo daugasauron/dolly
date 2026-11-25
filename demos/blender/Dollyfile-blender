@@ -30,9 +30,9 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps d21f5e5f557da5462ec043555fc6fbb5299b3a937e50d6aeb38ef30b4a301e0f
-INSTALL /demos/python/Dollyfile-python 9ba3a7f4fbcb489189f4f9283f6ef55271568ad254d02550775cd060ad66f54b
-USE /demos/godot/Dollyfile-spirv-wgsl 5c6d4a74b4ad0782fb02042fc651ef8784f0934d7b6f81eea5f3051e79b27972
+FROM /demos/blender/Dollyfile-blender-deps 37feee80762173b03df8ee5a066a1570a8e3ce91ba6e308d2060f7574d526f02
+INSTALL /demos/python/Dollyfile-python cffdf59f20fab0e1b01d2b051fbf4afc707f6b98eccfd2b3096186b3e0ca405a
+USE /demos/godot/Dollyfile-spirv-wgsl eb77f5033298f2bcdb1e92bb6eb2497cbef458c0780b8c455b25165f7fd837fc
 USE /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
 USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
@@ -49,7 +49,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson d4c1705d2ce406c4706442cb6c2cba8d69d9b884c0043bcbc2cfe72f948d4973
+USE /demos/tools/Dollyfile-meson f67fce7695217c35f5535fbba9b336929a829c7b0291ea611fa3b89403626a5a
 SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.4.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.1-py3-none-any.whl

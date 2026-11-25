@@ -13,18 +13,18 @@ REQUIRES HOST threads@0
 # archive, built by upstream's Meson; with the xkbcomp it runs for its keymap
 # and the keyboard descriptions xkbcomp reads; over the libmd (its SHA-1) and
 # libxfont2 packages.
-FROM /demos/x11/Dollyfile-x11-build 634a1fd1118d1c6639b78950694b68c23ddc4e77ffc6f77632946f05250e6f36
-USE /demos/tools/Dollyfile-meson deaf9614d9d9cc7508822ece239c5f35773ab5de902c967cbf59a8d11599de32
+FROM /demos/x11/Dollyfile-x11-build 98a5fc4e36f0788c5567d56c68e526a6213758892855649dd79b16459f283018
+USE /demos/tools/Dollyfile-meson f67fce7695217c35f5535fbba9b336929a829c7b0291ea611fa3b89403626a5a
 USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-USE /demos/sdl2/Dollyfile-sdl2 5ed6ed1d46efc9fd58e4760963eb52a865f14d9d4051de79fd68a36d6e8c2cc1
-USE /demos/x11/Dollyfile-pixman eb83e9b90414689b8bd1308f0016b4a6525d6c1a0271efbfd4812e561b5b0950
-USE /demos/x11/Dollyfile-libxkbfile e008019ff15c3841425ada54377b60a151b8b87f16efd038c11f7329d82b75ac
-USE /demos/x11/Dollyfile-libmd dde0bb4d9eeede5e7e4935fab2e14447576c016e2add49ee7172612ad27568af
-USE /demos/x11/Dollyfile-libxfont2 cca05a398c044d1d28d60f1f60d1cbf683f9d6ed7bb7e20d6db45c8b30d5cb06
+USE /demos/sdl2/Dollyfile-sdl2 e31f5d25c355cfb2900cbf6bfbfc39ecbe3e81928edb2d81ea686708f5a96134
+USE /demos/x11/Dollyfile-pixman 3b73cbf01d26abc62615d068afed7f49f9d3c92c4bac572ec015792b2b75126f
+USE /demos/x11/Dollyfile-libxkbfile 4cd66d12fb88762b0599f1f8f56a6b05177cf6159afa5a7f1bc0be12ec21b15d
+USE /demos/x11/Dollyfile-libmd 1958a9868a035b97bd745c7d2e5c16d9d09ab30c362c6b3c1120ad0c6c27a20a
+USE /demos/x11/Dollyfile-libxfont2 8e8db21f70b83a6a368d69922f963cc9f0b7f65903a3a04f4b7a85e7c3d6db52
 USE /Dollyfile-zlib e62f1fd3bdd33c1c4f564f31b102b2f0ae4602e0b5a3de4342d1a3c5641a43af
-USE /demos/tools/Dollyfile-yacc 56909052c0a87bec77505ec410173bb3418addfb0ba1454a2bc97b90e8506b76
-INSTALL /demos/x11/Dollyfile-xkbcomp f229e34b0335359ff38f8fd396d9cfa38a6471d3c87cec66cb693bf16a7c8bd7
-INSTALL /demos/x11/Dollyfile-xkeyboard-config f61092eff65960672508ec0c582cae2425fd72ca563a2cca701d14999ca12b1b
+USE /demos/tools/Dollyfile-yacc 9ac6c888b7277b978df2a263378434137a508c258c21207bc50230c9bc9cf1f7
+INSTALL /demos/x11/Dollyfile-xkbcomp 108e90917df73b71d9bb86a1649f1291d065e9ce81150c595e65f5d3457412a2
+INSTALL /demos/x11/Dollyfile-xkeyboard-config c114f11c1a9ef6ca7387d972abf56c741cb8ae29d18c909a3bd0a0906835bf56
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2
 REQUIRES LIB z

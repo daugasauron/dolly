@@ -8,13 +8,13 @@ REQUIRES HOST threads@0
 
 # Matplotlib (Agg) and the libraries it imports, Pillow among them: their roots
 # of python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-numpy c81c9e5a80dee850be193157cf3be8880b584ec8fe7d1e3d2ae4361074185af5
-INSTALL /demos/python/Dollyfile-python-dateutil e589bd83bcb887818c83302204c9bcc8fe6595ed7bb0eaa09a5b7886ed73f572
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/matplotlib /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/pillow /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/kiwisolver /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/contourpy /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/cycler /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/fonttools /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/pyparsing /
-COPY /demos/python/Dollyfile-python-data-build 89484fee868508006d03b8eff9404f32c54bac1296cda9b1ec90aee05c4ed7d3 /opt/python-data/packaging /
+INSTALL /demos/python/Dollyfile-numpy be88edb3f2e40d2411fc56ee332bd2724630d8673d6d548bdc1fba88f0ae5769
+INSTALL /demos/python/Dollyfile-python-dateutil eda2d335a6035a089c814230d330e35461fd3c3a9bc88ed1d8f89be92be49059
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/matplotlib /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/pillow /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/kiwisolver /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/contourpy /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/cycler /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/fonttools /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/pyparsing /
+COPY /demos/python/Dollyfile-python-data-build 08ae538d0bf0fd2e46905b51c2cda9f4eb5205ee88cbae7e68477ba63be8793d /opt/python-data/packaging /

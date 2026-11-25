@@ -13,7 +13,7 @@ REQUIRES HOST gpu@0
 # installs it.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
 USE /demos/sdl2/Dollyfile-imgui 3faa4744f88002ec827c68acccefe36c8750ac735df2d391614cf98dc663e968
-USE /demos/mojo/Dollyfile-mojo 9c94f0442c3afeb058da5ae24da16a6becce95d8f7205e8644647f18fcb89c85
+USE /demos/mojo/Dollyfile-mojo c3cc3bd3f8075b4d3987b6feef48a9fd334156b50b26014a8afe360a1d830919
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2
@@ -44,5 +44,5 @@ FILE /usr/share/man/cat1/dh-gui.1
     dh-fit needs gpu@0; curl fetches the chain through http@0.
 COPY /demos/sdl2/Dollyfile-sdl2 e31f5d25c355cfb2900cbf6bfbfc39ecbe3e81928edb2d81ea686708f5a96134 /usr/share/licenses/SDL2 /usr/share/licenses/SDL2
 COPY /demos/sdl2/Dollyfile-imgui 3faa4744f88002ec827c68acccefe36c8750ac735df2d391614cf98dc663e968 /usr/share/licenses/imgui /usr/share/licenses/imgui
-COPY /demos/mojo/Dollyfile-mojo 9c94f0442c3afeb058da5ae24da16a6becce95d8f7205e8644647f18fcb89c85 /usr/share/licenses/mojo /usr/share/licenses/mojo
+COPY /demos/mojo/Dollyfile-mojo c3cc3bd3f8075b4d3987b6feef48a9fd334156b50b26014a8afe360a1d830919 /usr/share/licenses/mojo /usr/share/licenses/mojo
 SLOP rm -rf /tmp/deep-hedger

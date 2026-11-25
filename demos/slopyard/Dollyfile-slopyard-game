@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 
 # Slopyard as slopyard-build compiled it, with the sources it reads when it
 # runs: the game the slopyard application opens.
-FROM /demos/slopyard/Dollyfile-slopyard-build 25641cdbc776542524bf93ee02d11821b751b4b02b03deae28b46066859cbcaf
+FROM /demos/slopyard/Dollyfile-slopyard-build 43b485218583ef62b4f864b95ed08ee528f16b6fd27b2e8e9322373c8e91ef9d
 EXPORTS TOOL slopyard
 EXPORTS FOLDER slopyard-source /usr/src/dolly/slopyard
 FILE /usr/share/licenses/lua5.5/readme.html
