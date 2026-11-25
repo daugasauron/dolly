@@ -3,7 +3,7 @@ PACKAGE ripgrep
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 073937882fc2a779810dafb5d5320c3a45f7ae1e4ac127a1160d91b629aa488b
+FROM /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar

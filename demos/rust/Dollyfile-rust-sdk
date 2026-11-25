@@ -23,7 +23,7 @@ REQUIRES TOOL mkdir
 
 # The seed: rustc and its standard library as the previous round's rust-build
 # built them, and its Cargo. The linker adapter is compiled inside Dolly.
-SOURCE /dist/static/rust/rust-seed.tar.gz 7fb3257820658444ea4361cd56476658c0d5dba021456180cc95eddb16443b1c /tmp/rust-seed.tar.gz
+SOURCE /dist/static/rust/rust-seed.tar.gz 5395fbcdca38455b77d42c39bf3cb36975a7f07e9c1a319ed016d5681ec04774 /tmp/rust-seed.tar.gz
 SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
 SOURCE /dist/static/rust/rust-linker.c 547aca3d09e23c051cfca0d66d9bfaa141fa2a5d7321b8326f18eb975ab42a72 /tmp/rust-linker.c
