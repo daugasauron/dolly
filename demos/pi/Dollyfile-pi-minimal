@@ -15,7 +15,7 @@ REQUIRES HOST upload@0
 # its upload tool (the upload command), and html for its ask_user and show_html
 # tools (the html command). The recipe engine lets an npm user build an image
 # FROM it (dolly-build).
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-dollyfile 1d3f406b79e4e79d2924dda65330966145a2bb8d1056d93d7714487b4a166b2a
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913

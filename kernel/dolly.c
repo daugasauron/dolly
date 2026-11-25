@@ -251,9 +251,9 @@ int dolly_kernel_boot_environment(void) {
     return 1;
   }
   // What every process starts from, before the image's own environment
-  // (load_image_environment). The browser supplies none of it but TZ, to an
-  // image that declares timezone@0 (host/timezone/kernel.c): LANG is the
-  // value every image was built with, whatever language the browser reports.
+  // (load_image_environment). The browser supplies none of it but TZ
+  // (dolly_timezone_set): LANG is the value every image was built with,
+  // whatever language the browser reports.
   // The terminal is Ghostty's emulator (libghostty-vt), kitty graphics
   // included; programs that look for it by name find it in TERM_PROGRAM.
   static const char *const environment[][2] = {
@@ -268,6 +268,23 @@ int dolly_kernel_boot_environment(void) {
     }
   }
   return 0;
+}
+
+// The browser's time zone name, which the runtime host writes here and makes
+// TZ of the kernel's environment (abi/dolly-timezone-0.wat).
+static char zone_name[DOLLY_TIMEZONE_NAME_BYTES + 1];
+
+uintptr_t dolly_timezone_name_address(void) { return (uintptr_t)zone_name; }
+
+int dolly_timezone_set(uint64_t length) {
+  if (length == 0 || length > DOLLY_TIMEZONE_NAME_BYTES) return -EINVAL;
+  for (uint64_t index = 0; index < length; ++index) {
+    const char byte = zone_name[index];
+    if (!((byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') ||
+          byte == '_' || byte == '+' || byte == '-' || byte == '/')) return -EINVAL;
+  }
+  zone_name[length] = '\0';
+  return setenv("TZ", zone_name, 1) == 0 ? 0 : -errno;
 }
 
 static int load_image_environment(void);

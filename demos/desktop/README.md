@@ -104,7 +104,7 @@ same greys, with a small yellow moon.
   programs through `fork`): the image's start-up script starts PCManFM's desktop and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- The clock shows the browser's time zone (`timezone@0`, with the rules of
+- The clock shows the browser's time zone (the runtime's, with the rules of
   `tzdata`); `export TZ=Asia/Tokyo` before `icewm` in `/etc/dolly/init.slop`
   sets another.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no

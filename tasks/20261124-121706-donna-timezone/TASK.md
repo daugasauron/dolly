@@ -1,17 +1,35 @@
-# Donna has no timezone@0, so default cannot declare it yet
+# Donna hands over no time zone: its sessions show UTC
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: donna,host-modules,0.1.9
+- TAGS: donna,runtime,0.1.9
 
-`timezone@0` (`host/timezone/`, feature/timezone) gives an image that declares it the browser's
-zone as `TZ`. It first had `default` declare it, and round 019c's Donna test then failed: Donna
-(the native host, ~/dev/donna) refuses an image that needs a module it lacks, and `donna run
-default` is what the test does inside the X11 desktop. So `default` does not declare it for now
-(feature/timezone `9c974ec32`); the desktop images do.
+`timezone@0` (`host/timezone/`, feature/timezone) first gave an image that declared it the
+browser's zone as `TZ`, and round 019c's Donna test failed when `default` declared it: Donna (the
+native host, ~/dev/donna) refuses an image that needs a module it lacks, and `donna run default`
+is what the test does inside the X11 desktop.
+
+Since `20261124-222206-timezone-runtime` (feature/timezone-runtime) there is no such module: the
+runtime host hands every image the zone, as it gives the clocks, through kernel exports of their
+own contract, `abi/dolly-timezone-0.wat` (write the name at `dolly_timezone_name_address()`,
+then call `dolly_timezone_set(length)`, before the image is restored). No image declares
+anything, so Donna runs every image as before; it calls neither export, and its sessions have no
+`TZ`: UTC.
+
+## What Donna would do
+
+Its Worker-side equivalent, where it starts the kernel (`src/images.rs`, before the restore):
+the operating system's zone by IANA name, admitted as the page admits the browser's (at most 64
+bytes of `[A-Za-z0-9_+-]` components between slashes), else nothing. On Linux and macOS: `TZ`
+when it names a zone, else the target of the `/etc/localtime` link after `zoneinfo/`; on Dolly
+(Donna as a package) `TZ`, which the page's runtime set. Windows names its zones its own way
+(`GetDynamicTimeZoneInformation`) and needs CLDR's table to reach an IANA name, so there it hands
+over nothing, or takes a crate that carries the table.
+
+Not done in the timezone-runtime task: it is a change of Donna's repository, and the `donna`
+package then rebuilds (the 9 GB build slot), which that task's tree does not use.
 
 ## Done when
 
-Donna provides `timezone@0` from the operating system's zone (the same contract: the name written
-at `dolly_timezone_name_address()`, then `dolly_timezone_set`), `default` declares the module and
-installs `tzdata` again, and the Donna and time zone tests pass in Chromium and Firefox.
+Donna hands over the operating system's zone on Linux and macOS (and on Dolly), and in its
+session there `date +%z` is the zone's offset; the Donna test passes in Chromium and Firefox.

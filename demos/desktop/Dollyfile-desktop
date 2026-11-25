@@ -13,14 +13,13 @@ REQUIRES HOST threads@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST clipboard@0
-REQUIRES HOST timezone@0
 
 # A desktop on Dolly's display: the Xsdl server, IceWM with its taskbar and
 # menus, Ghostty as the terminal, dmenu as the launcher and amy-gui, the
 # window over amy. Every program is a package; what makes them one desktop is
 # the configuration below, files in the home directory as a person would
 # write them.
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
 INSTALL /demos/x11/Dollyfile-xorg-server 43ca811ca7b50e743307a453d2f5f4e85faa94eaadc886ed12e1464983769493
@@ -40,7 +39,6 @@ INSTALL /demos/gtk/Dollyfile-urw-base35-fonts f2911d8606db03100b7e2a08a52bc0fc75
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
 # the focus, Iosevka Term for every word, square corners and one-pixel lines.
