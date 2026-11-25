@@ -9,8 +9,8 @@ REQUIRES HOST sockets@0
 # names them. Godot and PhotoCraft draw their X windows through it. A static
 # library over Xlib: a program links it with -lX11 -lxcb -lXau -ldolly-sockets,
 # which come with it, as do the input header its own includes.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-INSTALL /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
+FROM /demos/x11/Dollyfile-x11-build 634a1fd1118d1c6639b78950694b68c23ddc4e77ffc6f77632946f05250e6f36
+INSTALL /demos/x11/Dollyfile-x11-libs de8a80d0ab62fcdcadfff947ebf8757cd907601cdbfdbc2f0b5d5b9f08678df8
 USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 REQUIRES HEADER libc

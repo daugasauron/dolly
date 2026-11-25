@@ -14,7 +14,7 @@ REQUIRES HOST microphone@0
 REQUIRES HOST pty@0
 REQUIRES HOST touch@0
 
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
@@ -27,11 +27,11 @@ INSTALL /Dollyfile-libdolly-upload fd737837e5a6d2990be01d2f90463963d688df4d11685
 INSTALL /Dollyfile-libdolly-threads d9688637debf0e125aebe2925b7a7822708c2752c91f033ae9203a285a08c268
 INSTALL /Dollyfile-git b7fcf40ccacfc8d8588aee5ee8eab0ad1651272f58b85ed58c168dcf3097172f
 INSTALL /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
-INSTALL /demos/pi/Dollyfile-pi-dolly d6f7df9e8b5def78a450a525a6b80b55190bbff64fc6f299d4c56c7231420853
+INSTALL /demos/pi/Dollyfile-pi-dolly cc32fcd031c2a1df310df2baea202824f8631dca5c754b875d08841e4076658a
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 REQUIRES TOOL foreground
 REQUIRES TOOL pi
-INSTALL /demos/speech/Dollyfile-voice a565ec4df22da270cf890bdbf9cc375953695e62328c8f260f4be8bd8ebd0dfd
+INSTALL /demos/speech/Dollyfile-voice 7bd7879ed4d498cf9116357d2c2d30b0c74423876cd0e5dbed609ce140c9ec8c
 SOURCE /dist/static/speech/pi.menu 0be56971da401fb0e0a5d82abd1d92529f078e96ab4508a3e4ca2347979e2cdd /etc/dolly/pi.menu
 SOURCE /dist/static/speech/phone-menu.js 04550fc67a7b087d011c1ba408498632749984ff23d023c04c14dcfcaa157c9b /home/dolly/.pi/agent/extensions/phone-menu.js
 EXPORTS FILE pi-menu /etc/dolly/pi.menu

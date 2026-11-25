@@ -27,9 +27,12 @@ zone, and no image declares anything.
 
 ## State (2026-11-25, feature/timezone-runtime)
 
-Step 1 done and verified: the runtime hands every image the zone, `host/timezone/` is gone,
-`default` and the desktops install `tzdata` themselves. Next: the rules into `core`, so that
-every image has them (below), which repins about half the catalog.
+Done in the branch: the runtime hands every image the zone, `host/timezone/` is gone, and
+`core` installs `tzdata`. Verified in Chromium and Firefox at each step (below). Left for the
+integration round: `core`'s new pin repins 150 of the 299 recipes, so the catalog rebuilds,
+`donna` among them (the 9 GB build slot); then `test/timezone-browser.mjs` (its desktops) and the
+Donna test run on the rebuilt catalog. This tree's catalog is narrowed to `default`, `system`
+and what they are built from.
 
 ## How the zone reaches the kernel now
 
@@ -50,6 +53,35 @@ every image has them (below), which repins about half the catalog.
   contract changes neither, and a host that does not call it leaves no `TZ`.
 - A build gets the zone too, as it gets the clock. No recipe step formats local time without
   its own `TZ` (searched: only `tzdata`'s checks, which set `TZ`).
+
+## Where the rules go: `core` (decided 2026-11-25)
+
+`core` installs `tzdata` (an `INSTALL` row in `Dollyfile-core`), and `default` and the
+desktops drop their own rows. Why `core` and not `system`:
+- `default`, both desktops and every application made of packages are not built `FROM system`:
+  with the rules in `system`, each would need its own row, and an image that forgets one (the
+  coming Ladybird image, say) shows UTC under the browser's `TZ`.
+- Every opened image with `date` has `core` (57 of them, measured from the catalog's
+  manifests), and `core`'s own `ls -l`, `stat` and `touch` call `localtime`
+  (`programs/commands/`): the rules belong with the shell, not with one toolchain.
+- `posix` (which has `date`) reaches the same images, but `core` is what every image has.
+- What has no `core`, the build toolchains (`system-build`, `zig-build`, ...), keeps no rules
+  and shows UTC.
+
+The cost is the catalog: `core`'s pin changes the pins of 150 recipes (everything `FROM system` or
+installing `core`: LLVM, Rust, Godot, Blender, the desktops, `donna`), so every image people open
+rebuilds once, in the round. Size, per image with `core`: `default` 12,323,991 to 12,593,939
+bytes (+270 KB), encoded (what a browser downloads) 5,263,805 to 5,338,112 (+74 KB); `system`
+153,562,224 to 153,832,172, encoded 43,109,078 to 43,177,263 (+68 KB). `core` itself holds no
+zone file (a package keeps only what it declares): 1,149,577 to 1,230,802 bytes, its record of
+the row and the recipes of `tzdata`'s chain.
+
+## Donna
+
+Nothing to do for it to keep working (measured, step 1 below). Handing over the operating
+system's zone is `20261124-121706-donna-timezone`'s, rewritten for the runtime's contract: a few
+lines on Linux and macOS, but Windows has no IANA name without CLDR's table, the change is in
+Donna's own repository, and the `donna` package then rebuilds in the 9 GB slot.
 
 ## Measured
 
@@ -84,3 +116,16 @@ every image has them (below), which repins about half the catalog.
   `'test/*.artifacts.mjs'` (22) pass.
 - Rebuilt: `tzdata` (a comment), `default` (installs `tzdata`), `desktop`, `x11-desktop`
   (no `timezone@0`), `dolly-docs` and the 13 images built on it (the docs changed).
+
+## Evidence, step 2: the rules in `core` (2026-11-25)
+
+- Built `core`, `default` and `system` (55 s). A scratch check (`build/tz-evidence/`, not
+  committed), browser zone `Asia/Kolkata`, in Chromium and Firefox: in `default` and in an image
+  `FROM system` with a shell as ENTRY, `$TZ` is the browser's answer, `date +%z` is `+0530`,
+  `/etc/dolly/installed` names `tzdata` and `/usr/share/zoneinfo/Asia/Kolkata` is there.
+- `test/timezone-browser.mjs` needs the desktops, which this tree does not rebuild (their
+  closures are 20 and 45 images, LLVM among them): the round's.
+- Source suites pass (401, 76; `commands.test.mjs`'s sleep timing failed once on a loaded
+  machine and passed alone).
+- The seed did not change in either step: image inputs `sha256:55126e0d…`, and `dist/dolly.data`
+  is byte for byte `work/integrate-018`'s, so two checkouts of one commit print the same inputs.
