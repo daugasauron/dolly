@@ -1,0 +1,45 @@
+# 0.1.9's goal: Ladybird smooth on its own and on X through Qt, in the desktop; a visual package manager; true fullscreen; every open 0.1.9 item reconciled on main
+
+- STATUS: OPEN
+- PRIORITY: 260
+- TAGS: owner,release,0.1.9
+
+The owner (2026-11-25, evening), planning the night: "pause the current chromium work, include the
+packages that you got working in amy (if they are reasonably good) but just pause the work and
+document the status in tatr. The main focus is to get Ladybird working smoothly both as standalone
+and in X through Qt (included in the desktop image)." The package manager in the desktop "more
+visual (but keep the full list/search stuff as well somewhere)": categories with icons, the icons
+only in the desktop image. "For the applications, ideally they can run both in a window and in
+fullscreen (where they take over the screen). Only include the stuff that works nicely in X on this
+screen. Getting this working nice and smooth is my main goal for the next release."
+
+Then: "I want to get all the work from your 'open for 0.1.9' into the release as well, get things
+to a reasonable state and reconcile them on main with the other stuff. Also I want all the fixes
+you mention in 'Open for 0.1.9' to go in with priority." On fullscreen: "ideally true fullscreen
+(steal the whole framebuffer or something?) with some friendly shortcut to exit full screen mode
+that is obvious and doesn't collide with other stuff. Only do this if you think it makes sense."
+Three Opus 5.5 subagents for the night.
+
+## Scope
+
+- Ladybird on Qt, stable, tabs, the showcase videos: `20261125-043819-ladybird-stable`,
+  `20261124-220902-ladybird-app`, `20261125-043016-desktop-names-favorites`.
+- The package manager by category: `20261125-124327-amy-categories`.
+- Fullscreen: `20261125-124327-fullscreen`.
+- Chromium paused, status in `20261121-053435-chromium`; its packages in amy: d8 (on main), tsgo
+  (staged on port/chromium, needs the 9 GB slot).
+- The fixes, first: GIO's file information (`20261121-055631-statx-automount`), GLib's child watches
+  (`20261121-221312-sigaction-nocldstop`), `recv` with MSG_NOSIGNAL (`20261124-215200-recv-nosignal`),
+  a large program held three times (`20261125-040503-large-program-memory`), libcurl's redirects
+  (`fix/libcurl-effective-url`), a broken pack download (`20261121-063157-pack-retry`), the save
+  dialog (`20261121-063157-save-dialog`), descriptions of one line (`20261124-223726-short-descriptions`),
+  Donna as a package and its time zone (`20261121-120305-donna-package`, `20261124-121706-donna-timezone`),
+  the builder collision, Pi under tmux, Xsdl's partial presents, the paste into X programs.
+- Then the rest tagged 0.1.9 (`tatr ls :0.1.9`) to a reasonable state: the deep hedger's GUI,
+  Voxel Planet's stages, GTK applications, the GDK backend, SDL with both drivers.
+
+## Plan for the night of 25 November
+
+Three agents: Ladybird (everything inside Ladybird), the desktop (the session, Ladybird's images,
+the package manager, the applications on X, fullscreen, X's smoothness), the core fixes. Round
+019e merges into main when it passes; the next round takes their branches in the morning.
