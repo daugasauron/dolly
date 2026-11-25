@@ -67,6 +67,31 @@ hypermedia.systems, ladybird.org, tc39.es, react.dev, docs.github.com and pages.
 46 to 59 s for all its steps. The crawl runs again once the crash-fix package lands: on the page
 and on X, in both browsers.
 
+## The owner's stale view, not reproduced; the current site's bookmark (26 November)
+
+The owner (`20261125-221211-stale-view`, b8be75569 on 9065, Chrome): Ladybird just started at its home
+page, a click on CNN Lite's bookmark; the tab and the loading state followed, the view kept
+slopshare.dev. Measured with `build/ladybird-evidence/bin/first-click.mjs` (the image opened afresh
+each run, the click the first action, CNN Lite's white page with its text wanted within 30 s, the
+pointer left on the tab bar), 106 runs, every one shown within 1 to 10 s:
+- Chromium and Firefox, the click 3 s after the home page, at once, or 20 s after;
+- 1440x900 at two device pixels to a CSS pixel; headed Chrome under Xvfb;
+- the owner's server on 9065 (b8be75569's packages), the click 1 to 1.5 s after the window appears,
+  the machine at load 40 to 47 (the round's builds and 12 busy loops).
+
+Also no stale view in 130 navigations between pages of one colour (typed, links, back and forward),
+70 among the bookmarks and sites after a scroll each, and 66 with the page resized before each
+(`bin/stale-view.mjs`). Read in the compositor: a frame queued while a present waits for its
+acknowledgement is kept and presented after it, and a reallocation presents the current frame again.
+The app test's first action is now the owner's case.
+
+A click on the bookmark of the site shown (slopshare.dev's from its home page) ended Ladybird in one
+run of two, Chromium and Firefox: `VERIFICATION FAILED: m_entry_list.is_empty()` (`Navigation.cpp`,
+`initialize_the_navigation_api_entries_for_a_new_document`, from
+`Document::update_for_history_step_application` in `ApplyHistoryStepState::process_continuations`):
+a new document met a navigation that already had entries. Containment, not a cause: on Dolly the
+leftover entries are cleared, with a line in Ladybird's log (`ladybird-dolly.patch`).
+
 ## How deep Ladybird nests before a Worker's stack ends (26 November)
 
 Firefox's "too much recursion" at typescriptlang.org is 128 frames of
