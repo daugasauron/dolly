@@ -7,6 +7,7 @@
 
 #include <fcntl.h>
 #include <stdlib.h>
+#include <string.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -195,11 +196,17 @@ static gulong display_get_next_serial (GdkDisplay *display) { static gulong seri
 static void display_notify_startup_complete (GdkDisplay *display, const char *startup_id) {}
 static GListModel *display_get_monitors (GdkDisplay *display) { return G_LIST_MODEL (GDK_DOLLY_DISPLAY (display)->monitors); }
 
-/* GTK's settings are its settings.ini files, here as on Dolly's X server, where no daemon gives others. */
+/* GTK's settings are its settings.ini files, here as on Dolly's X server, where no daemon gives others,
+ * but for the cursor's blink: GTK 4 fades it in and out on every frame, and each frame here is a whole
+ * present to the page. A key in Ladybird's address bar was followed by 18 33 36 27 32 37 26 32 37 27
+ * frames in each second, then none; without the blink, 13 in the first second and none after. */
 static gboolean
 display_get_setting (GdkDisplay *display, const char *name, GValue *value)
 {
-  return FALSE;
+  if (strcmp (name, "gtk-cursor-blink") != 0)
+    return FALSE;
+  g_value_set_boolean (value, FALSE);
+  return TRUE;
 }
 
 static void
