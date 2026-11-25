@@ -96,6 +96,7 @@ iteration, Time from an edit to a verified result
 janis, The Node-compatible JavaScript runtime
 javascript, JavaScript programs running inside Dolly
 kernel, The Wasm kernel
+ladybird, Ladybird, the web browser, in Dolly
 lean, Lean 4, the theorem prover and language
 libc, The process libc adapter
 licences, Licences of what is built and served

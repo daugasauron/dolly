@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bench probe</title>
+<body>bench:
+<script src="probe.js"></script>
+<script>
+// Time per step of each loop: n doubles from 10^4 until one run takes half a second.
+// ?n=N runs each loop with N steps, ?reps=R that R times.
+const fixed = Number(new URLSearchParams(location.search).get("n") ?? 0);
+const reps = Number(new URLSearchParams(location.search).get("reps") ?? 1);
+async function time(run, big) {
+  for (let n = fixed || 10000; ; n *= 2) {
+    const t = performance.now();
+    for (let rep = 0; rep < reps; rep++) run(big ? BigInt(n) : n);
+    const ms = performance.now() - t;
+    if (fixed || ms > 500 || n >= 2 ** 27) return `${(ms * 1e6 / n / reps).toFixed(2)} ns/step (n=${n} x ${reps}, ${Math.round(ms)} ms)`;
+  }
+}
+(async () => {
+  const r = {};
+  await check(r, "wasm i32 loop", async () => time((await WebAssembly.instantiate(modules.loop)).instance.exports.run, false));
+  await check(r, "wasm memory64 load/add/store loop", async () => time((await WebAssembly.instantiate(modules.loop64)).instance.exports.run, true));
+  await check(r, "js loop", () => time(n => { let acc = 0; for (let i = 0; i < n; i++) acc = (Math.imul(acc, 31) + i) | 0; return acc; }, false));
+  // 2000 functions of 70 x (local.get 0, i32.const 1, i32.add, local.set 0): about 1 MB of code.
+  const body = [...Array(70)].flatMap(() => [0x20, 0x00, 0x41, 0x01, 0x6a, 0x21, 0x00]).concat([0x20, 0x00]);
+  const big = module({ types: [[[I32], [I32]]], funcs: [...Array(2000)].map(() => ({ type: 0, locals: [], body })), exports: [["run", 0, 0]] });
+  await check(r, "compile 1 MB module", async () => {
+    const t = performance.now();
+    const { instance } = await WebAssembly.instantiate(big);
+    const ms = performance.now() - t;
+    return `${big.byteLength} bytes in ${Math.round(ms)} ms (${(big.byteLength / 1e3 / ms).toFixed(2)} MB/s), run(1) = ${instance.exports.run(1)}`;
+  });
+  await report("bench", r);
+  window.close();
+})();
+</script>

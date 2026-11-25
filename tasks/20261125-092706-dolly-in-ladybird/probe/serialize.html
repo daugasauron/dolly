@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>serialize probe</title>
+<body>serialize:
+<script src="probe.js"></script>
+<script>
+// What structured serialization takes of what Dolly posts to its Workers: compiled modules,
+// shared buffers and shared memories (a MessageChannel's port to itself, no Worker needed).
+const through = value => new Promise((resolve, reject) => {
+  const { port1, port2 } = new MessageChannel();
+  port2.onmessage = event => resolve(event.data);
+  try { port1.postMessage(value); } catch (error) { reject(error); }
+  setTimeout(() => reject(new Error("no message")), 5000);
+});
+(async () => {
+  const r = {};
+  const module = await WebAssembly.compile(modules.loop);
+  await check(r, "structuredClone(WebAssembly.Module)", () => structuredClone(module) instanceof WebAssembly.Module);
+  await check(r, "MessagePort posts a WebAssembly.Module", async () => (await through(module)) instanceof WebAssembly.Module);
+  await check(r, "structuredClone(SharedArrayBuffer)", () => structuredClone(new SharedArrayBuffer(8)).constructor.name);
+  await check(r, "MessagePort posts a SharedArrayBuffer", async () => {
+    const sab = new SharedArrayBuffer(8), received = await through(sab);
+    new Int32Array(received)[0] = 9;
+    return `${received.constructor.name}, the sender reads ${new Int32Array(sab)[0]} after the receiver wrote 9`;
+  });
+  await check(r, "MessagePort posts an ArrayBuffer", async () => (await through(new ArrayBuffer(8))).byteLength);
+  await report("serialize", r);
+  window.close();
+})();
+</script>

@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>workers probe</title>
+<body>workers:
+<script src="probe.js"></script>
+<script>
+// A message from a Worker, or a timeout.
+const answer = (worker, message, transfer = [], ms = 20000) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms);
+  worker.onmessage = event => { clearTimeout(timer); resolve(event.data); };
+  worker.onerror = event => { clearTimeout(timer); reject(new Error(`worker error: ${event.message ?? event}`)); };
+  worker.postMessage(message, transfer);
+});
+(async () => {
+  const r = {};
+  await check(r, "classic Worker echo", () => answer(new Worker("worker.js"), { op: "echo" }));
+  await check(r, "module Worker echo", () => answer(new Worker("worker.mjs", { type: "module" }), { op: "echo" }));
+  await check(r, "Worker runs Wasm", () => answer(new Worker("worker.js"), { op: "wasm", bytes: modules.loop }));
+  await check(r, "Worker compiles kernel.wasm", () => answer(new Worker("worker.js"), { op: "kernel" }, [], 120000));
+  await check(r, "WebAssembly.Module to a Worker", async () => answer(new Worker("worker.js"), { op: "module", module: await WebAssembly.compile(modules.loop) }));
+  // A SharedArrayBuffer the Worker writes: shared if the page reads the Worker's write.
+  await check(r, "SAB shared with a Worker", async () => {
+    const sab = new SharedArrayBuffer(16), view = new Int32Array(sab);
+    const reply = await answer(new Worker("worker.js"), { op: "sab", sab });
+    return `${reply}; page reads ${Atomics.load(view, 0)}`;
+  });
+  // The Worker waits on a SharedArrayBuffer until the page notifies it.
+  await check(r, "Atomics.wait in a Worker, notify from the page", async () => {
+    const sab = new SharedArrayBuffer(16), view = new Int32Array(sab), worker = new Worker("worker.js");
+    const replied = answer(worker, { op: "wait", sab });
+    setTimeout(() => { Atomics.store(view, 0, 1); Atomics.notify(view, 0, 1); }, 500);
+    return replied;
+  });
+  // A shared Wasm memory a Worker writes through.
+  await check(r, "shared WebAssembly.Memory with a Worker", async () => {
+    const memory = new WebAssembly.Memory({ initial: 1n, maximum: 1n, shared: true, address: "i64" });
+    const reply = await answer(new Worker("worker.js"), { op: "memory", memory });
+    return `${reply}; page reads ${new Int32Array(memory.buffer)[0]}`;
+  });
+  await report("workers", r);
+  window.close();
+})();
+</script>
