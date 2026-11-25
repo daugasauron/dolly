@@ -1,6 +1,6 @@
 # Ladybird running smoothly: its own application image, on X11 too, and a default application next to Ghostty on the desktop
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 240
 - TAGS: feature,ladybird,desktop,owner,0.1.9
 
@@ -45,6 +45,22 @@ Any GitHub Pages site sends `*`. Without CORS headers, among others: MDN, Hacker
 LWN, xkcd, BBC, go.dev, ziglang.org, nodejs.org, docs.python.org, DuckDuckGo and
 `www.rust-lang.org` (it redirects to `rust-lang.org`, which has them). A page's subresources need
 CORS too: an image or style from a host without the headers fails while the page loads.
+
+## Done (2026-11-25, `feature/ladybird-desktop` at `bd00416f4`, not merged yet)
+
+Each item of the done-when, by its test in Chromium and Firefox, with the package of `2515bdc29`:
+- The `ladybird-browser` image: `ladybird-app-browser.mjs` passes (28.5 s, 27.8 s): the window on the
+  page at once, dark, at slopshare.dev; a typed address and a link; danluu.com, lite.cnn.com and
+  react.dev typed in and drawn.
+- On X: `desktop-browser.mjs` passes (116.5 s, 116.6 s): Ladybird an X window (GDK chooses X11 where
+  `DISPLAY` names a server) at slopshare.dev, a typed address and a link, its keys.
+- The desktop: Ladybird installed beside Ghostty; Ctrl+Alt+B (measured to reach the page with real
+  key events), the taskbar's `browser`, the desktop's Browser and the menu's Browser each start it;
+  IceWM's Applications list has its entry; the README's table names the key.
+- Measured beside Ghostty and amy-gui: the table below.
+
+Left with the Ladybird agent (its task): a zoom may leave the page blank (both tests print it as a
+known failure); the page backend's cursor blink (20 frames after a key on the page); `WM_CLASS`.
 
 ## Work (`feature/ladybird-desktop`, `work/ladybird-desktop`, from `port/ladybird` `d981e4157`)
 
