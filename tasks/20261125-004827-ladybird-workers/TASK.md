@@ -70,8 +70,17 @@ Measured with that package (25 November, 15:00 to 15:45, the round running besid
   (`build/ladybird-evidence/ladybird-window-browser.tabs.mjs`) wait for it.
 - A Worker's or a tab's helper ends by `Core::Process::terminate_immediately` when its connection
   closes (`die()` in WebContent, WebWorker, ImageDecoder and Compositor): `_exit`, the whole
-  browser, on Dolly. Next: on Dolly a helper's `die()` quits its own event loop instead, so its
-  thread ends and its connections and pipes go with it.
+  browser, on Dolly. On Dolly a helper's `die()` now quits its own event loop instead, so its
+  thread ends without the browser.
+- A closed Worker's pipes stay: the Worker probe (`bin/worker-probe.mjs`, the Worker page loaded six
+  times in one tab) still stops at the third load on `pipe2`, with that change as without it. A
+  process's end closes everything it holds; a helper thread's end closes only what its `main`
+  owned. Its connections to the RequestServer and the ImageDecoder belong to per-thread singletons
+  (`ResourceLoader`, `ImageCodecPlugin`) that are never destroyed, and the UI keeps its end of the
+  helper's connection in its process list until a `SIGCHLD` that a thread never sends. About ten of
+  a Worker's thirteen pipes, so, stay with each closed Worker (and with each closed tab's
+  WebContent). Next: a helper thread's end shuts down its singletons' connections, and the UI
+  forgets a helper whose connection closed.
 - The cost, Octane's first six and the DOM page alternating with the package before it in one
   Chromium (`bin/bench-ab.mjs`, `af2ac72b2`'s package on 9065): 706, 739, 715, 535 against 731,
   751, 698, 559; 288, 209, 236, 279 ms against 281, 213, 250, 269: none to measure.

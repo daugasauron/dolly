@@ -964,6 +964,46 @@
          list(APPEND cargo_env
              "CARGO_TARGET_${target_upper}_LINKER=${CMAKE_C_COMPILER}"
              "AR_${target_underscore}=${CMAKE_AR}"
+--- a/Services/Compositor/ConnectionFromClient.cpp
++++ b/Services/Compositor/ConnectionFromClient.cpp
+@@ -7,6 +7,7 @@
+ #include <AK/IDAllocator.h>
+ #include <Compositor/ConnectionFromClient.h>
+ #include <Compositor/ConnectionFromWebContent.h>
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibCore/System.h>
+ #include <LibIPC/Transport.h>
+@@ -26,7 +27,13 @@
+ {
+     for (auto& [id, connection] : m_web_content_connections)
+         connection->notify_compositor_lost();
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ void ConnectionFromClient::did_allocate_backing_stores(Web::Compositor::CompositorContextId context_id, i32 front_bitmap_id, Gfx::SharedImage&& front_backing_store, i32 back_bitmap_id, Gfx::SharedImage&& back_backing_store)
+--- a/Services/ImageDecoder/ConnectionFromClient.cpp
++++ b/Services/ImageDecoder/ConnectionFromClient.cpp
+@@ -46,7 +46,13 @@
+     s_client_ids.deallocate(client_id);
+ 
+     if (s_connections.is_empty()) {
++#if defined(__dolly__)
++        // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++        // event loop, and so its thread, where a process would end itself and the browser with it.
++        Core::EventLoop::current().quit(0);
++#else
+         Core::Process::terminate_immediately(0);
++#endif
+     }
+ }
+ 
 --- a/Services/RequestServer/ConnectionFromClient.cpp
 +++ b/Services/RequestServer/ConnectionFromClient.cpp
 @@ -100,6 +100,22 @@
@@ -1512,6 +1552,54 @@
  }
  
  bool WebSocketImplCurl::did_connect()
+--- a/Services/WebContent/ConnectionFromClient.cpp
++++ b/Services/WebContent/ConnectionFromClient.cpp
+@@ -14,6 +14,7 @@
+ #include <AK/JsonObject.h>
+ #include <AK/OwnPtr.h>
+ #include <AK/QuickSort.h>
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibCore/System.h>
+ #include <LibGC/Heap.h>
+@@ -103,7 +104,13 @@
+ 
+ void ConnectionFromClient::die()
+ {
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ Messages::WebContentServer::InitTransportResponse ConnectionFromClient::init_transport([[maybe_unused]] int peer_pid)
+--- a/Services/WebWorker/ConnectionFromClient.cpp
++++ b/Services/WebWorker/ConnectionFromClient.cpp
+@@ -4,6 +4,7 @@
+  * SPDX-License-Identifier: BSD-2-Clause
+  */
+ 
++#include <LibCore/EventLoop.h>
+ #include <LibCore/Process.h>
+ #include <LibWeb/HTML/BroadcastChannel.h>
+ #include <LibWeb/HTML/WorkerAgentParent.h>
+@@ -39,7 +40,13 @@
+ {
+     // FIXME: When handling multiple workers in the same process,
+     //     this logic needs to be smarter (only when all workers are dead, etc).
++#if defined(__dolly__)
++    // A helper is a thread of the browser's process on Dolly (LibWebView/Process.cpp): it ends its own
++    // event loop, and so its thread, where a process would end itself and the browser with it.
++    Core::EventLoop::current().quit(0);
++#else
+     Core::Process::terminate_immediately(0);
++#endif
+ }
+ 
+ void ConnectionFromClient::request_file(Web::FileRequest request)
 --- a/UI/Gtk/Application.cpp
 +++ b/UI/Gtk/Application.cpp
 @@ -26,7 +26,14 @@
