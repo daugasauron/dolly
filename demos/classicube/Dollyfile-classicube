@@ -18,8 +18,8 @@ INSTALL /Dollyfile-posix b7d0a09759e00dbde57ad4f0d1aa742218dc9b8cb3ab8db4c9bb566
 INSTALL /Dollyfile-display f5612d00d7d0bcf91c7a7dd85da85e55aa0453f0a1075efba8e385fb63175c9d
 # download and upload, which the agent's settings and relay run (transfer).
 INSTALL /Dollyfile-transfer ed8851b9f1f182fd84ee1558030fc3ef213f6bcabe64b655928d53a34781a2d3
-INSTALL /demos/pi/Dollyfile-pi-dolly eb9aab22d6e8b46f31c94c0bbd1a2a9eb5d035700f3cc2e2db854e89b71d4c23
-INSTALL /demos/classicube/Dollyfile-classicube-agent 83f075e810ab2e283357536d483955c2fd5754aaa039bf56a0bf3319139759db
+INSTALL /demos/pi/Dollyfile-pi-dolly b43de9c21d4258430d256d0757a2eda3ae5ffd05934e6fe68847be5ed9b4ccae
+INSTALL /demos/classicube/Dollyfile-classicube-agent 022f23d6e86279605c4935d0b316d63298f8df0353b2815b21b6a7f9f21fda09
 COPY /demos/classicube/Dollyfile-classicube-build e1a43a686703ad9ae5d1162036250ab7f45e739570460a6f8c8f655af9a48c46 /usr/bin/classicube /usr/bin/classicube
 COPY /demos/classicube/Dollyfile-classicube-build e1a43a686703ad9ae5d1162036250ab7f45e739570460a6f8c8f655af9a48c46 /usr/share/classicube /home/dolly/classicube
 COPY /demos/classicube/Dollyfile-classicube-build e1a43a686703ad9ae5d1162036250ab7f45e739570460a6f8c8f655af9a48c46 /usr/share/licenses/classicube /usr/share/licenses/classicube
