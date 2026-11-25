@@ -43,3 +43,12 @@
                      break;
                  }
              }
+--- a/Libraries/LibWeb/HTML/MediaControls.css
++++ b/Libraries/LibWeb/HTML/MediaControls.css
+@@ -217,4 +217,6 @@
+     width: 36px;
+     height: 36px;
+     margin-left: 4px;
++    /* A press on the icon's path dispatched no click; the circle under it takes it. */
++    pointer-events: none;
+ }

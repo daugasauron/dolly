@@ -85,6 +85,13 @@ and on X, in both browsers.
   of each frame costs about 70 to 95 ms: converting and scaling the 1080p picture, painting the page,
   GSK's cairo and the display's present. Splitting those needs a profile with names (the package's
   symbol map, requested).
+- The big play symbol: a click on its triangle dispatches no click at all; nothing reaches even a
+  capturing listener on the document. A click beside the triangle, inside its circle, plays, and
+  so does one on the video. An SVG path on an ordinary page takes clicks (`build/` probe:
+  `svg-click.mjs`), so this is the UA shadow tree's case.
+  - Fix, in `ladybird-fixes.patch`: `pointer-events: none` on `.placeholder-icon` in
+    MediaControls.css, so the circle under it takes the press.
+  - Its case: the video probe's click at the triangle's middle (641, 439).
 - `autoplay` not starting is not a bug. Ladybird blocks autoplay unless the site is allowed: the
   `autoplay` site setting in Settings.json, `enabled_globally` or a site filter, which
   `AutoplayAllowlist` checks.
