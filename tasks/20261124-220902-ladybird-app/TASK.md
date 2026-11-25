@@ -192,4 +192,46 @@ Passed to the Ladybird agent (integrator, 08:24).
 - Merged port/ladybird `2515bdc29` (`b727f86a8`): dark, the desktop entry and icons, the redirect,
   safelisted headers only, the progress line, the fonts in `conf.d`. Its `ladybird` and
   `ladybird-js` snapshots are hard-linked from `work/ladybird` (same recipe text).
+- **Passes in both browsers** (`f098945cd`): `desktop-browser.mjs` in Chromium (116.4 s) and Firefox
+  (117.2 s); slopshare.dev 4.6 s and 3.3 s after Ctrl+Alt+B. The integrator's run on a hard-linked
+  copy (`work/ladybird-serve`) passed both too.
+
+## Input to frame, beside Ghostty and amy-gui (2026-11-25, 09:37 to 10:00, machine load about 5)
+
+Headless, desktop-latency's clock (the page's frame sequence), median of nine, the least in
+brackets; "whole" is the last frame of the answer's burst. Ghostty, Mousepad and amy-gui from
+`desktop-latency.mjs`, Ladybird from `ladybird-latency.mjs` (on X: `DESKTOP=1`, its window
+maximized; on the page: ladybird-browser, 1280x800), the package of `2515bdc29`, the same hour.
+
+| | Chromium | Firefox |
+|---|---|---|
+| a key in Ghostty | 32 ms (21) | 30 ms (21) |
+| a key in Mousepad | 15 ms (6) | 16 ms (12) |
+| the pointer arriving on amy-gui's button | 15 ms (11), whole 40 | 17 ms (13), whole 41 |
+| Ghostty's start, Ctrl+Alt+Enter | 157 ms, whole 1,101 | 143 ms, whole 868 |
+| **Ladybird on X**: its start, Ctrl+Alt+B, to slopshare.dev drawn | 1,657 ms, whole 6,167 | 2,000 ms, whole 5,159 |
+| a key in its address bar | 16 ms (13), 1 frame | 18 ms (13), 2 frames |
+| an address typed, Enter to the page | 3 ms, whole 186 | 2 ms, whole 185 |
+| the same page again | 10 ms, whole 159 | 0 ms, whole 192 |
+| a link's click to a 400-line page | 45 ms, whole 79 | 47 ms, whole 79 |
+| a wheel's notch | **no frame: the page does not scroll** | **no frame** |
+| **Ladybird on the page**: its home page from the window's first frame | 759 ms | 260 ms |
+| a key in its address bar | 16 ms (16), whole 448, 20 frames (the blink) | 14 ms (9), whole 446, 19 frames |
+| an address typed | 29 ms, whole 189 | 21 ms, whole 200 |
+| the same page again | 23 ms, whole 207 | 26 ms, whole 205 |
+| a link's click to a 400-line page | 45 ms, whole 240 | 44 ms, whole 236 |
+| a wheel's notch down, up | 32 ms (31), 48 ms (48), 1 frame | 39 ms (33), 38 ms (31), 1 frame |
+| ten notches in a second | 10 frames | 10 frames |
+
+- A key in Ladybird's bar on X answers as fast as one in Mousepad and faster than one in Ghostty
+  (which shades on softpipe), in one frame: the desktop's `gtk-cursor-blink=false` holds (on the
+  page, without it, GTK 4's blink drew 19 to 20 frames over 450 ms; the Ladybird agent makes the page
+  backend answer FALSE). A page load settles within 200 ms of its first frame on both backends: no
+  progress strip after it (the package's fix).
+- **The wheel does not scroll Ladybird on X**, in either browser: no frame in 10 s after a notch,
+  none from ten notches. On the page it scrolls in one frame. Being located (Xsdl turns SDL's wheel
+  into buttons 4 and 5; GTK 4 and Ladybird's scroll controller take both units).
+- The page's first measurement of a link's click measured a second click (on the long page, which
+  has none): fixed; the numbers above are the fixed script's. The wait for a first frame is 10 s
+  now (the desktop's clock draws one a minute, which a 30 s wait caught).
 
