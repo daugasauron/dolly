@@ -1,0 +1,21 @@
+DOLLY 8
+PACKAGE gpu-window
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST sockets@0
+REQUIRES HOST gpu@0
+
+# A window of its own drawn on gpu@0 (gpu-window.c), the check of libdolly-gpu's read-back
+# present: on the desktop SDL's x11 driver puts each frame in an X window; alone, the page shows
+# the surface. One build over sdl2-x11, as amy-gui is.
+FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
+USE /demos/sdl2/Dollyfile-sdl2-x11 ebcb8107f5abc173d32d7862708d5181745030891e54ca33de04574c21e9bf04
+USE /Dollyfile-libdolly-gpu c588eab27b1150aa96ca20c2f561325f07c049ab8c090c27c653ccc3b3e41b2b
+REQUIRES TOOL cc
+SOURCE /dist/static/sdl2/gpu-window.c c73e61f0f8f8cb638fe3380bbfe76d544a3955816048b23b7ed2aa9688cc593c /tmp/gpu-window.c
+SLOP cc -O2 -I/usr/include/sdl2-x11/SDL2 /tmp/gpu-window.c -o /usr/bin/gpu-window -L/usr/lib/sdl2-x11 -lSDL2 \
+  -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+EXPORTS TOOL gpu-window

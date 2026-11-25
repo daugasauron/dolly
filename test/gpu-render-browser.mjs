@@ -9,7 +9,7 @@ assert.ok(["chromium","firefox"].includes(browserName));
 assert.ok(["auto","uncompressed"].includes(compression));
 const server=await startBrowserServer(new URL('..',import.meta.url).pathname,'system',
   {sourceOverrides:new Map(compression==='uncompressed'?[await gpuAdapterMocks('gpu-no-bc.mjs')]:[]),
-   fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c'}});
+   fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c','gpu-offscreen.c':'test/fixtures/gpu-offscreen.c'}});
 let browser,deadline;
 try {
   browser=browserName==='firefox'
@@ -19,7 +19,7 @@ try {
   deadline=setTimeout(()=>void browser.close(),180000);
   const page=await browser.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await routeAttributes(page,{policy:{maxRequests:1,rules:[{origin:server.origin,pathPrefix:'/fixture/',methods:['GET']}]}});
+  await routeAttributes(page,{policy:{maxRequests:2,rules:[{origin:server.origin,pathPrefix:'/fixture/',methods:['GET']}]}});
   // system with gpu@0: an image that declares the module.
   const image=await workbench(['gpu'],['libdolly-gpu']);
   await image.setup(page);
@@ -41,6 +41,11 @@ try {
     assert.match(terminal,/GPU texture\/depth\/indexed rendering PASS/);
     if(run===0)console.log(terminal.match(/GPU BC texture checks: [^\n]*/)?.[0]);
   }
+  // An offscreen surface: its frame read back to the program, in its quota (gpu-offscreen.c).
+  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-offscreen.c -o /tmp/gpu-offscreen.c`),0);
+  assert.equal(await submit('cc /tmp/gpu-offscreen.c -ldolly-gpu -o /tmp/gpu-offscreen && /tmp/gpu-offscreen'),0,
+    await page.evaluate(()=>__dolly.visibleTerminalText()));
+  assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
   await page.evaluate(()=>{globalThis.gpuHoldStatus=null;void __dolly.submit('/tmp/gpu-render --hold').then(status=>{globalThis.gpuHoldStatus=status;});});
   let held=false;
   for(let i=0;i<100;i++) {

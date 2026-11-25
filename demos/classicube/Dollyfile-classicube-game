@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # game, its textures and options, and a desktop entry. The classicube command
 # plays in /usr/share/classicube, where they are, from wherever it starts. A
 # window of the X server DISPLAY names, or the page without one.
-COPY /demos/classicube/Dollyfile-classicube-build 49ccd4779a450353a6f87c4d77115af0341c6fb681ecaeda5737ce17d03ffcf5 /usr/bin/classicube /usr/lib/classicube/classicube
-COPY /demos/classicube/Dollyfile-classicube-build 49ccd4779a450353a6f87c4d77115af0341c6fb681ecaeda5737ce17d03ffcf5 /usr/share/classicube /usr/share/classicube
-COPY /demos/classicube/Dollyfile-classicube-build 49ccd4779a450353a6f87c4d77115af0341c6fb681ecaeda5737ce17d03ffcf5 /usr/share/licenses/classicube /usr/share/licenses/classicube
+COPY /demos/classicube/Dollyfile-classicube-build 1b9538b64f703f5a98ccebf837b3d7616b969942c1edf5980c3450c2e3074fa7 /usr/bin/classicube /usr/lib/classicube/classicube
+COPY /demos/classicube/Dollyfile-classicube-build 1b9538b64f703f5a98ccebf837b3d7616b969942c1edf5980c3450c2e3074fa7 /usr/share/classicube /usr/share/classicube
+COPY /demos/classicube/Dollyfile-classicube-build 1b9538b64f703f5a98ccebf837b3d7616b969942c1edf5980c3450c2e3074fa7 /usr/share/licenses/classicube /usr/share/licenses/classicube
 FILE /usr/bin/classicube
     #!/bin/slop
     cd /usr/share/classicube
