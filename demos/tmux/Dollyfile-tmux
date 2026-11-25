@@ -90,9 +90,13 @@ SLOP tmux -V | grep -qx 'tmux 3.8'
 SLOP slop -e /tmp/tmux-check.slop
 
 # Dolly's termcap programs (less) know one terminal, the display's
-# (/etc/termcap): a pane is that one to them.
+# (/etc/termcap): a pane is that one to them. Extended keys, as CSI u, let a
+# program tell Shift+Enter from Enter; Pi warns at its start without them
+# (its docs/tmux.md), and Neovim reads them too.
 FILE /etc/tmux.conf
     set -g default-terminal xterm-256color
+    set -g extended-keys on
+    set -g extended-keys-format csi-u
 
 EXPORTS TOOL tmux
 FILE /usr/share/licenses/tmux/COPYING
