@@ -387,3 +387,68 @@ Each frame a notch draws, as the box of pixels it changed against the frame befo
   `_NET_WM_FRAME_DRAWN`, which Xsdl does not read. Cost now: a notch whole at 62 to 94 ms on X
   against 38 to 48 on the page.
 
+## htmx.org: a memory burst and a trap (the integrator's question, 11:00 to 11:40)
+
+Two separate faults, both in Chromium. Probes (scratch, not committed) in
+`build/ladybird-desktop-evidence/bin/`: `htmx-memory.mjs` (a default session: the renderer's RSS and
+mappings, Chrome's trace, V8 flags), `htmx-images.mjs` (the app image and the desktop),
+`htmx-variants.sh` (htmx.org's page and parts of it served locally), `turbofan-overlap.py`.
+
+**The burst.** The renderer's RSS sits at Ladybird's usual 2.4 to 2.9 GB, then gains 1.5 to 3 GB in
+half a second and gives it back in the next half. Peaks: 4.1 GB in the `ladybird-browser` image
+(htmx.org typed after the home page), 4.4 GB on the desktop's X window, 4.5 to 5.6 GB in a default
+session that opens htmx.org as Ladybird starts, where the tab dies in the test slot's 6 GB cap in
+most runs. Firefox has no burst: 2.9 GB in the app image, 3.4 GB on the desktop.
+- What grows: not the kernel's files (the kernel's memory stays at 533 MB, `~/.cache/Ladybird` holds
+  3.3 MB), and not Ladybird's heap or LibJS (its Wasm memory gains 0.33 GB over the load and keeps
+  it). At the peak the renderer's `partition_alloc` mappings hold 1.87 GB more than 0.8 s before
+  (`/proc/PID/smaps`): Chrome's own heap.
+- Cause: V8 compiling five of Ladybird's functions with TurboFan at once, on five threads, 0.9 to 1.4 s
+  each, the burst lasting as long. They are LibWeb's generated bindings initializers, run once for
+  each JS realm: `WindowGlobalMixin::initialize` (410 kB of Wasm), `DocumentPrototype::initialize`
+  (400 kB), `add_window_exposed_interfaces` (378 kB), `HTMLElementPrototype::initialize` (326 kB),
+  `ElementPrototype::initialize` (256 kB). Ladybird decodes each SVG image as a document with a Window
+  realm of its own (`SVGDecodedImageData::create` makes a Page and a top-level traversable), so a
+  page with several SVG images runs them several times, which spends their tier-up budget. Names from
+  the Ladybird agent's named build (`work/ladybird/build/ladybird-evidence/bn/Ladybird.wasm`), whose
+  function indices are the package's for these.
+
+| Chromium, htmx.org's images served locally | peak |
+|---|---|
+| its 44 images, or 13 of its SVGs | 4.4 to 5.6 GB; the 44 crash the tab 5 of 5 |
+| the same with `--liftoff-only` (no TurboFan) | 2.6 to 3.1 GB, 5 of 5, app image and desktop among them |
+| `--wasm-num-compilation-tasks=1` | 3.4 GB: the burst in steps of 0.3 to 0.6 GB, a compile each |
+| `--no-wasm-inlining` | 4.5 GB, one crash in two |
+| one SVG, or none | 2.8 GB; the five stay Liftoff code (`--trace-wasm-compilation-times`) |
+| 7 SVGs | 4.4 GB; four of the five compiled by TurboFan |
+| 18 raster images; 88 one-pixel PNGs | 2.7 GB; 2.6 GB |
+
+- V8's count of those compiles' zones is 50 to 65 MB each, and at most 340 MB for all compiles at
+  once; the RSS gains about 0.5 GB a compile, so most of it is memory that count leaves out.
+- A page cannot set V8's flags. Proposed for the package (the Ladybird agent's, unmeasured): LibWeb's
+  generated bindings compiled with `-Os`. Each property an initializer defines inlines a
+  Utf16FlyString's destructor and a PropertyKey's construction with their VERIFY branches:
+  `WindowGlobalMixin::initialize` holds 510 PropertyKey constructions, 1,144 inlined string
+  destructors, 3,157 verification-failure calls and 7,884 branches. One line in
+  `Meta/CMake/libweb_generators.cmake` beside its two `target_sources`,
+  `set_source_files_properties(... PROPERTIES COMPILE_OPTIONS -Os)`. It works if the five shrink and
+  `htmx-variants.sh imgonly svga full` peaks under about 3.5 GB in Chromium without a crash.
+
+**The trap.** A page of 88 one-pixel PNGs traps Ladybird 5 of 5 times (`unreachable`); 44 do not, nor
+did htmx.org's page in my runs. The chain:
+1. The kernel holds 128 sockets (`DOLLY_SOCKET_LIMIT`, `host/sockets/kernel.c`), and RequestServer
+   makes a socketpair for each request it serves. With dozens at once, `socketpair` fails: "Failed to
+   create pipe: socketpair: Too many open files in system (errno=41)".
+2. `Request::handle_fetch_state` has called `curl_easy_init` by then and returns before
+   `curl_multi_add_handle`; the request ends in error.
+3. Removing it runs `~Request`, which calls `curl_multi_remove_handle` and `VERIFY(result ==
+   CURLM_OK)`. Dolly's libcurl (`host/http/libcurl.c`) answers CURLM_BAD_EASY_HANDLE for a handle in
+   no multi, where libcurl answers CURLM_OK ("it is already removed so let's say it is fine!",
+   `lib/multi.c`, 8.20.0). The VERIFY traps the process that holds all of Ladybird. Stack: `ak_trap`,
+   `ak_verification_failed`, `RequestServer::Request::~Request()`, `HashTable::delete_bucket`,
+   `ConnectionFromClient::request_complete`'s deferred call.
+- Fix (core, the HTTP module's): `curl_multi_remove_handle` answering CURLM_OK for a handle in no
+  multi, as libcurl does, with a check in `test/fixtures/libcurl-contract.c`. The requests past the
+  socket limit then fail as network errors and Ladybird lives; whether 128 sockets suit a browser is
+  a separate decision.
+
