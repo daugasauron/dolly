@@ -122,8 +122,19 @@ the compiler above; the copy the digest left until a collection is gone. Chromiu
 when the compile's own memory (partition_alloc 377-999 at the peak) meets that copy; Firefox's are
 its compiler's.
 
-Seen, not followed here: the compiled module stays cached after the program ends (256 MiB of module
-bytes at most), and Firefox's code is 2.8 times the module's bytes: 900 MB more than idle 10 s after
-Ladybird ends in Firefox, 300 MB in Chromium. Restoring a packaged session digests each pack whole
-with Web Crypto (`streamPackagedSystemSnapshot`), so its largest pack (Ladybird's image: 184 MiB)
-waits for a collection the same way; not measured.
+After the program (2026-11-26, measured):
+
+- What the tab keeps 10 s after Ladybird ends is the supervisor's module cache, and only it: 64 other
+  programs run after it (the cache holds 64 modules, the oldest goes first) and the tab is back at idle.
+  Firefox 635 MB idle, 1538 after Ladybird, 647 after the 64 (`js-executable-memory` 547 to 11,
+  `jemalloc` 404 to 46); Chromium 704, 998, 709 (`partition_alloc` 304 to 79, `v8` code 74 to 10). The
+  cache bounds the bytes of its modules (256 MiB); Firefox's code for Ladybird is 2.8 times them, so the
+  cache holds about 900 MB there. A choice of the cache's bounds, not a reference kept by mistake.
+  Script: `bin/evict-probe.mjs`.
+- Restoring a session digests each pack whole with Web Crypto (`streamPackagedSystemSnapshot`), so
+  the buffer of `ladybird-browser`'s largest pack (184 MiB) could wait for a collection. Measured from
+  the page's start, with the digest as is and taken over the bytes as they arrive (no buffer):
+  Chromium ready at 0.9-1.1 s both ways, 457-723 MB at ready (the kernel's sandbox 262-444, no
+  184 MiB beside it), peaks 2557-2568 and 2560-2566; Firefox ready at 1.4-1.9 s, peaks 2653-2745 and
+  2717-2872. Nothing held: the buffer goes before the session is ready. Not changed. Script:
+  `bin/restore-probe.mjs`, logs `logs/restore-*.log`.
