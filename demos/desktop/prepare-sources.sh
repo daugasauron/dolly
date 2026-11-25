@@ -40,7 +40,6 @@ if has_image amy-categories; then
   done <<'ICONS'
 ladybird ladybird */UI/Icons/ladybird.png
 netsurf netsurf */netsurf/frontends/gtk/res/netsurf.xpm
-emacs-gtk emacs */etc/images/icons/hicolor/128x128/apps/emacs.png
 mousepad mousepad */icons/128x128/org.xfce.mousepad.png
 nvim neovim */runtime/nvim.png
 geany geany */icons/scalable/geany.svg
