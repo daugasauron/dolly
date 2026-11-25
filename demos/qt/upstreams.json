@@ -1,0 +1,11 @@
+[
+{"name": "Qt", "use": "Qt 6's qtbase: Core, Gui and Widgets, with its xcb platform and Dolly's, for Ladybird's front end", "licence": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only", "repository": "https://code.qt.io/cgit/qt/qtbase.git", "pins": ["QTBASE"], "sources": ["dist/static/qt/qtbase-*", "dist/static/qt/qt-dolly.tar"]},
+{"name": "xcb-util", "use": "XCB's utility library: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-util", "pins": ["XCB_UTIL"], "sources": ["dist/static/qt/xcb-util-0*.tar.xz"]},
+{"name": "xcb-util-image", "use": "XCB's image library: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-image", "pins": ["XCB_UTIL_IMAGE"], "sources": ["dist/static/qt/xcb-util-image-*.tar.xz"]},
+{"name": "xcb-util-keysyms", "use": "XCB's key symbols: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-keysyms", "pins": ["XCB_UTIL_KEYSYMS"], "sources": ["dist/static/qt/xcb-util-keysyms-*.tar.xz"]},
+{"name": "xcb-util-renderutil", "use": "XCB's RENDER utilities: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-render-util", "pins": ["XCB_UTIL_RENDERUTIL"], "sources": ["dist/static/qt/xcb-util-renderutil-*.tar.xz"]},
+{"name": "xcb-util-wm", "use": "XCB's ICCCM library: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-wm", "pins": ["XCB_UTIL_WM"], "sources": ["dist/static/qt/xcb-util-wm-*.tar.xz"]},
+{"name": "xcb-util-cursor", "use": "XCB's cursor themes: Qt's xcb platform", "licence": "X11", "repository": "https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor", "pins": ["XCB_UTIL_CURSOR"], "sources": ["dist/static/qt/xcb-util-cursor-*.tar.xz"]},
+{"name": "Dolly's qt-check", "use": "The Qt Widgets window of the qt demo's test", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/qt/qt-check.tar"]},
+{"name": "libxkbcommon", "use": "Keymaps: Qt's xcb platform", "licence": "MIT", "repository": "https://github.com/xkbcommon/libxkbcommon", "pins": ["LIBXKBCOMMON"], "sources": ["dist/static/qt/libxkbcommon-*.tar.gz"]}
+]

@@ -142,6 +142,7 @@ process, The process contract, spawn, wait, pipes and signals
 processes, Processes' lifecycle, Workers and their memory
 programs, Programs embedded in Slopyard's machines
 python, CPython inside Dolly
+qt, Qt 6 and its platforms on Dolly
 recipes, A Dollyfile's rows against what its build and its installers use
 recording, Demo videos
 recordings, Older spelling of recording
