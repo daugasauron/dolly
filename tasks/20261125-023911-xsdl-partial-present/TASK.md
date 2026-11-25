@@ -42,3 +42,20 @@ Firefox, with Ghostty's and amy-gui's numbers no worse.
   on it, as compositors wait for. Xsdl (or the window manager, which owns that protocol) would
   present a window's damage when its counter says the frame is done. The other way is a cheaper
   transfer: MIT-SHM is impossible between private Wasm memories.
+
+## Who would mark the frame (desktop agent, 2026-11-26, read from the sources)
+
+- GTK 3 (3.24.52, `gdk/x11/gdkwindow-x11.c`) moves its extended counter (odd while a frame is
+  drawn, even when it is done) on every frame. It waits for a `_NET_WM_FRAME_DRAWN` message
+  after each frame only when `_NET_SUPPORTED` lists `_NET_WM_FRAME_DRAWN`
+  (`gdk_x11_screen_supports_net_wm_hint`); then its frame clock is frozen until the message
+  comes (`gdkdisplay-x11.c`).
+- IceWM 4.1.0 names `_NET_WM_SYNC_REQUEST` and its counter but lists neither in
+  `_NET_SUPPORTED` (commented out in `wmapp.cc`), and has no `_NET_WM_FRAME_DRAWN`.
+- So the design: Xsdl reads each top-level's extended counter (the second XID of its
+  `_NET_WM_SYNC_REQUEST_COUNTER`) when it copies damage. It holds the damage of a window whose
+  counter is odd, up to a frame, and after copying a frame that ended sends that window
+  `_NET_WM_FRAME_DRAWN` (the counter value, the time), as a compositor does. IceWM would list
+  `_NET_WM_FRAME_DRAWN` in `_NET_SUPPORTED`: a one-line patch, since only the window manager
+  sets that property. Without the message GTK would freeze, so both halves land together.
+  A program that sets no counter (SDL, Xlib clients) is copied as now.
