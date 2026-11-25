@@ -578,6 +578,14 @@ is shown instead.
   URLs, the redirect fixture's two requests), the headless test and the amy test.
 - The page's presents while that video plays (the desktop agent's `agents-video.mjs`, 40 s): about
   13.5 a second in Chromium and 6 in Firefox, with 27 of the page's Workers alive (22 before).
+- A V8 profile of 10 s of that video (Chromium, `PROFILE=1 bin/agents-video.mjs`): the compositor's
+  thread busy 7.7 s, 4.6 s of it in Skia's raster pipeline, which scales the 1920x1080 frame a pixel
+  at a time in floats (`gather_8888`, `bilinear_*`, `accumulate`, `swap_rb`), and 0.6 s in the
+  conversion to RGBA. On Dolly, a frame drawn smaller is now converted at the size it is drawn, a
+  box of luma averaged for each pixel, in BGRx (`YUVData::to_bitmap_at_size`). Profiled again, it
+  takes 0.4 s of 10 s, and the compositor's time goes to the 44 posters it scales again for every
+  frame (`DrawScaledDecodedImageFrame`, mipmaps rebuilt each time), since it draws the whole page
+  again for each video frame. The video's picture changes 8 times a second or more (sampled at 18).
 - Firefox still ends Ladybird with "too much recursion" at typescriptlang.org, right after bun.sh
   (`FROM=12 SITES=14 bin/crawl-count.mjs firefox`, within a minute). Firefox's page console gives
   no stack for it.
