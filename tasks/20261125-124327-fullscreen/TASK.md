@@ -16,9 +16,13 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
 - True fullscreen: while one window covers the screen, the X server presents that window's damage
   straight to display@0, with no composing of what lies under it. Measured against a maximized
   window.
-- The exit: something no program uses, shown when fullscreen starts (a short note on the screen),
-  for example holding Escape for a second, as browsers do. Chosen and measured by the agent; it
-  must work while a game grabs the keyboard.
+- The exit: something no program, no browser and no operating system uses, shown when
+  fullscreen starts (a short note on the screen). Not Escape: the outer browser takes it (it
+  leaves the tab's fullscreen and pointer lock; the owner, 2026-11-25). Not F11, nor Ctrl+Alt+F1
+  to F12 (Linux switches consoles), nor the Super key (the system's menus). Check each candidate
+  against Chrome's, Firefox's, GNOME's, Windows' and macOS's shortcuts and the desktop's own.
+  One way for the pointer too, such as a bar that slides in at the top edge after a moment. It
+  must work while a game grabs the keyboard and the pointer.
 
 ## Done when
 
