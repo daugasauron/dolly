@@ -31,7 +31,7 @@ In Chromium and Firefox, on the page and on X, on Qt, each by a browser test:
 - Dolly inside Ladybird inside Dolly boots to a shell, or the task records, measured, what is
   missing and what it would take.
 
-## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl-browser.mjs`)
+## Crawl (`feature/ladybird-desktop`, `demos/ladybird/test/ladybird-crawl.mjs`)
 
 The crawl covers 23 CORS sites from `20261124-220902-ladybird-app`; svelte.dev and the HTML
 specification are left out. Each site gets:

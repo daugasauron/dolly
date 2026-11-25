@@ -7,7 +7,7 @@
 // A crash is a trap the page's console prints, or on the page Ladybird's window gone: the crawl keeps
 // the site, the step, the console's lines and the terminal's last ones, starts Ladybird again and
 // goes on. It fails if there was one.
-// Usage: [DOLLY_BROWSER=firefox] [WHERE=page|x] [SITES=url,url] node demos/ladybird/test/ladybird-crawl-browser.mjs
+// Usage: [DOLLY_BROWSER=firefox] [WHERE=page|x] [SITES=url,url] node demos/ladybird/test/ladybird-crawl.mjs
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
