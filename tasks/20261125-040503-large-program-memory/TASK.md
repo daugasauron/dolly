@@ -22,3 +22,39 @@ Together that is about 0.4-0.6 GB of a browser tab.
 A large program's bytes are held at most twice while it runs (the kernel's file and V8's), each
 copy measured before and after in Chromium and Firefox. Or the task says, with numbers, why a
 copy must stay.
+
+## State (2026-11-25, night, `fix/core-0.1.9`)
+
+Measured with Dolly's compiler (`/usr/libexec/dolly/process-bin/compiler`, 96 MB, the `cc` package): a
+Ladybird this tree can serve waits for the round, which rebuilds it. A cold start in a default session;
+the tab's process (the browser's largest child) sampled every 100 ms, its mappings by kind from
+`/proc/PID/smaps` at the peak and 35 s in; MB. Script: `build/core-fixes-evidence/bin/large-start.mjs`.
+
+| main | Chromium (2 runs) | Firefox (2 runs) |
+|---|---|---|
+| idle | 487-492 | 447-448 |
+| peak | 803-808 at 0.5 s: V8 sandbox 428, partition_alloc 200 | 1013-1019 at 1 s: jemalloc 625 |
+| running | 606-611: V8 sandbox 279-283, partition_alloc 149-153, files 145-150 | 894: wasm-reserved 264, code 259, jemalloc 221 |
+
+- While it runs the program is held twice: the kernel's file (in the kernel's memory: the V8 sandbox in
+  Chromium, wasm-reserved in Firefox) and the engine's copy of the bytes (Chromium's partition_alloc,
+  about 100 MB over idle; Firefox's jemalloc), the compiled code beside them (Firefox: 259 MB of code for
+  the 96 MB program). The done-when's "at most twice while it runs" holds on main.
+- The third copy is at the start only. The supervisor reads the whole program (Web Crypto's digest needs
+  one copy), and for a program whose exports go into a table (`exportFunctionsByTable`) joins a second
+  beside it before the first goes: Chromium's sandbox is 149 MB over running at the peak, about 1.5
+  copies. Firefox's peak is its compiler's own working memory (jemalloc about 400 MB over running).
+
+Tried, and not in: compiling a large module from the kernel's blocks once the copy read has gone, the
+module's Worker streaming 4 MiB chunks the supervisor read (`compileStreaming`), or the supervisor joining
+the parts from the blocks itself, the kernel holding the executable until the compile ends. Chromium's
+start peak was 60 MB lower (742-746 MB at 13 s, the sandbox 65 MB over running); Firefox's unchanged
+(962-1077). But `test/process-memory-browser.mjs` then failed in Chromium, both ways: four compilers in
+turn kept about 92 MB more at each launch (1501 1500 1511 1513 1573 1757 1850 1941 MiB over a baseline
+of 1313, where main gives 1302 1394 1395 1394 1486 1486 1396 1302). Not explained yet. Bisected once (2026-11-26): main
+with only the image consumed after the compile passes the test (1373 1461 1372 1375 1375 1284 1285
+1377 over 1371), so the holding is in reading the module again from the kernel's blocks or in what
+the parts of the export rewrite keep, not in the kernel's hold of the executable.
+
+Left: find what the deferred release holds, then measure Ladybird's tab before and after in both
+browsers once this tree serves a Ladybird (the round's catalog).

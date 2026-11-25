@@ -26,10 +26,8 @@ characters: twm reads `WM_NAME`, where x11-window stores the UTF-8 title as Lati
 
 ## Images
 
-- `photocraft`: PhotoCraft, with Hokusai's Great Wave to open (`/usr/share/photocraft/pictures`), its command line `photocraft-cli` (convert, inspect and batch images and
-  PSD files, run its commands, serve them to agents over MCP) and `zenity`, the dialogs it opens.
-- `photocraft-photos`: PhotoCraft on the page with Hokusai's Great Wave open; quitting it leaves a
-  shell.
+- `photocraft`: PhotoCraft with Hokusai's Great Wave, `photocraft-cli` and `zenity`.
+- `photocraft-photos`: PhotoCraft on the page with the Great Wave open; quitting leaves a shell.
 
 ## Platforms
 

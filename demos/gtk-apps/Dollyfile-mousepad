@@ -24,11 +24,11 @@ REQUIRES HOST threads@0
 # patch also has the program export mousepad_get_resource: a constructor
 # beside it, in an object nothing names, registers Mousepad's menus and
 # interface files, and a static link would leave the object out.
-FROM /demos/gtk/Dollyfile-gtk-build 563f5951d8d4a999d8396b6662f1be730d539a8e3d760e875d8e3cfca8977fa0
-USE /demos/gtk/Dollyfile-gtk3 26b7ce624c7c633fdf442becc35d45006b8ed30151bee5c72da5a7ff437d4b87
-USE /demos/gtk/Dollyfile-gtksourceview4 d813a9d5fa988ce5bfc6b38dccf9d3b2fdf5b7dc8b25f4c76394934ece3c4646
+FROM /demos/gtk/Dollyfile-gtk-build aa8d0648fe12c33cf009aaffb11a645fdfe924ccfc878057d95dbf9908171d7b
+USE /demos/gtk/Dollyfile-gtk3 ef3556f310865d9fcc4dd3bcb1d4d29030df8196b86de7c548486d90ea58b8c9
+USE /demos/gtk/Dollyfile-gtksourceview4 a5dd19d0db1a7fc763604e90e74a7514cda287a44c71b8f18093ffbea97d6ebc
 USE /demos/zero-ad/Dollyfile-libxml2 9dcc583c940e3dc8793cde152765cc610dd522ee87f5bed450c5ab832de12926
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2991deb89a39504d584b32e5272591c7b1913952f0a26254703a3092dbefe257
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 81fbae8aaf4e1cfbe6e9d324557588558e2faf93bb95702abe440ae31c10223c
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir

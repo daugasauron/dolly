@@ -21,7 +21,7 @@ FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e
 INSTALL /Dollyfile-libdolly-touch e2bfc6ccddc7b6a1c0a822a697fd652a53987642f24ba52dc4081d7d590d47d4
 INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
-INSTALL /demos/x11/Dollyfile-x11-libs 6ebf9c06f616b1c77fef8b334d55b6044f267cb01b9a99b0f844cf1f96b933f4
+INSTALL /demos/x11/Dollyfile-x11-libs 8c1e59c472268415cb9576da959e7e067944a30554142cfe65320a7134bbccb3
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

@@ -6,7 +6,7 @@ model, its assumptions and where they come from: [THEORY.md](THEORY.md).
 
 ## Images
 
-- `deep-hedger`: a shell with `dh-gui` in front of it: load a chain, fit, watch the model's bids and asks against the market's. Requires WebGPU.
+- `deep-hedger`: a shell with `dh-gui`: load a chain, fit, compare bids and asks. WebGPU.
 - `deep-hedger-build`: the package that holds the build of `dh-fit` and `dh-gui`.
 
 ## Using it

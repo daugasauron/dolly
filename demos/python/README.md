@@ -5,16 +5,16 @@ builds, plus stock pip over Dolly's HTTP broker.
 
 ## Images
 
-- `python`: `python3` and `pip` (CPython), with the `cc` package pip builds native packages with.
-- `libffi`: libffi with Dolly's target: calls and closures of signatures known at run time, through `dso@0`.
-- `python-data`: Python with NumPy, pandas, Matplotlib and seaborn, built once: a session imports them at once.
+- `python`: `python3` and `pip` (CPython), with the `cc` package for native builds.
+- `libffi`: libffi with Dolly's target: calls and closures through `dso@0`.
+- `python-data`: Python with NumPy, pandas, Matplotlib and seaborn, imported at once.
 - `numpy`: NumPy 2.5.4, the arrays and numerical routines of Python, compiled in Dolly.
-- `pandas`: pandas 3.0.5 with NumPy, python-dateutil and tzdata, and Jinja, openpyxl and tabulate for its HTML, Excel and Markdown.
-- `matplotlib`: Matplotlib 3.10.9, which draws with Agg into PNG, SVG and PDF files, with NumPy and Pillow.
+- `pandas`: pandas 3.0.5 with NumPy, python-dateutil, tzdata, Jinja and openpyxl.
+- `matplotlib`: Matplotlib 3.10.9, drawing with Agg into PNG, SVG and PDF files.
 - `seaborn`: seaborn 0.13.2, statistical plots on pandas and Matplotlib.
-- `python-dateutil`: python-dateutil 4.0.0 and the IANA time zones of tzdata, for pandas and Matplotlib.
-- `python-data-build`: A build stage: NumPy, pandas, Matplotlib and what they need, compiled in Dolly from PyPI's releases, one root per library for their packages' `COPY`.
-- `openblas`: OpenBLAS's BLAS and LAPACK for wasm64, its SIMD128 kernels and C translation of LAPACK, static, found by pkg-config as `openblas`.
+- `python-dateutil`: python-dateutil 4.0.0 and tzdata's time zones, for pandas.
+- `python-data-build`: A build stage: NumPy, pandas and Matplotlib compiled in Dolly.
+- `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
 
 Install it with `INSTALL` or `amy install python`; build with
 `npm run image -- python`.

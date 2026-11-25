@@ -7,7 +7,7 @@ command.
 
 ## Images
 
-- `ocaml`: OCaml 5.5: the bytecode compiler `ocamlc`, the toplevel `ocaml`, `ocamllex`, `ocamlyacc`, `ocamldep`, and the standard, `unix`, `str` and threads libraries.
+- `ocaml`: OCaml 5.5: `ocamlc`, the toplevel, `ocamllex`, `ocamlyacc` and libraries.
 
 ## Bytecode only
 

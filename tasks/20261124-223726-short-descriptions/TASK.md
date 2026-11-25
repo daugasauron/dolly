@@ -1,6 +1,6 @@
 # Image descriptions fit one line of the menu: at most 79 characters
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: site,docs,owner,0.1.9
 
@@ -24,3 +24,14 @@ Every image's description is at most 79 characters, so the whole of it shows fro
 window up. `scripts/image-menu.mjs` refuses a longer one, naming the README, so the source suite
 keeps it so. The longer words move into the README's prose where they are worth keeping. The
 menu's CSS is unchanged.
+
+## Closed (2026-11-25)
+
+Every one of the 304 images' descriptions is at most 79 characters: 214 were longer and are
+shortened in their READMEs, in plain words. Where a long one held a command or a fact worth keeping
+(the time zone `TZ` the runtime hands every image, Godot's editor from a game's shell, Ladybird's
+headless screenshot, Xonotic's QuakeC build, `SDL_VIDEODRIVER`, the two `zig` packages, the LLVM and
+Wine builds, raylib's Dolly platform) it is now a paragraph after the README's list.
+`scripts/image-menu.mjs` refuses a longer description, naming the README and the length ("README.md:
+vi's description has 95 characters; the menu's line takes 79"); `lintDollyfiles` reads every
+description, so the source suite keeps it so (402 pass). The menu's CSS is unchanged.

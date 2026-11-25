@@ -7,7 +7,7 @@ llama.cpp and OpenAL builds start from this image.
 
 - `cmake-build`: CMake bootstrapped on the `libuv` package.
 - `cmake`: `cmake`, with the `cc` package it configures and builds with.
-- `libuv`: the libuv port, built by [`libuv-dolly.mk`](libuv-dolly.mk), that CMake and Neovim are built on, a library for programs the `cc` package builds; it brings no compiler.
+- `libuv`: the libuv port that CMake and Neovim are built on, a static library.
 
 Key files: [`Dollyfile-cmake-build`](Dollyfile-cmake-build), [`Dolly.cmake`](Dolly.cmake) (platform file),
 [`Dollyfile-libuv`](Dollyfile-libuv) and [`libuv-dolly.patch`](libuv-dolly.patch). The libuv

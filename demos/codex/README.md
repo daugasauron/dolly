@@ -5,7 +5,7 @@ the Rust toolchain Dolly builds ([Rust demo](../rust/README.md)).
 
 ## Images
 
-- `codex`: `codex`, the Codex coding agent with its launcher, and the `ripgrep` and `fd` packages.
+- `codex`: `codex`, the Codex coding agent, with the `ripgrep` and `fd` packages.
 - `codex-agent`: Codex TUI with shell tools, ripgrep and fd.
 
 Open `/codex-agent/`; build with `npm run image -- codex-agent` (about 70

@@ -8,9 +8,7 @@ server, which `x11-desktop` has.
 
 ## Image
 
-- `donna`: the `donna` command, its desktop entry and icon, and its licence with those of its
-  crates (`/usr/share/licenses/donna`). It installs `gtk-runtime`: fontconfig's configuration and
-  the licences of the libraries linked into it.
+- `donna`: the `donna` command, its desktop entry, icon and licences.
 
 ## Use
 

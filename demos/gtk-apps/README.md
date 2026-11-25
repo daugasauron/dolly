@@ -9,16 +9,16 @@ server: in the default image, `amy install mousepad` and `mousepad FILE`
 
 ## Images
 
-- `mousepad`: Mousepad, Xfce's text editor, with tabs, search and syntax highlighting, a package: a window on an X server, or alone on the page.
-- `galculator`: galculator, a calculator with algebraic, RPN and formula entry, a package; it needs an X server.
-- `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG pictures, a package; it needs an X server.
-- `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus, a tool bar and the mouse, a package over the `emacs` package's Lisp; it needs an X server.
-- `evince`: Evince, GNOME's document viewer, for PDF documents, a package; it needs an X server.
-- `poppler`: Poppler, the PDF library, with its tools: `pdftoppm`, `pdftocairo`, `pdftotext`, `pdfinfo` and the rest.
-- `geany`: Geany, a programmer's editor with a symbol list and build commands that run Dolly's compilers, a package; it needs an X server.
-- `netsurf`: NetSurf, a web browser (HTML, CSS and images, no JavaScript) in a GTK 3 window, fetching through the HTTP broker, a package; it needs an X server.
-- `mtpaint`: mtPaint, a painting program for pixel art and photographs, with layers, palettes and effects, a package; it needs an X server.
-- `pcmanfm`: PCManFM, LXDE's file manager, with tabs, a places pane and file operations, a package; it needs an X server.
+- `mousepad`: Mousepad, Xfce's text editor with tabs and highlighting; X or the page.
+- `galculator`: galculator, a calculator with algebraic, RPN and formula entry; needs X.
+- `gpicview`: GPicView, LXDE's image viewer for PNG, JPEG, XPM and SVG; needs X.
+- `emacs-gtk`: GNU Emacs 31.1 in a GTK 3 window, with menus and a tool bar; needs X.
+- `evince`: Evince, GNOME's document viewer for PDF documents; needs X.
+- `poppler`: Poppler, the PDF library, with `pdftoppm`, `pdftotext`, `pdfinfo` and more.
+- `geany`: Geany, a programmer's editor that builds with Dolly's compilers; needs X.
+- `netsurf`: NetSurf, a web browser without JavaScript, through the HTTP broker; needs X.
+- `mtpaint`: mtPaint, a painting program with layers, palettes and effects; needs X.
+- `pcmanfm`: PCManFM, LXDE's file manager with tabs and a places pane; needs X.
 
 Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk evince`,
 then `mousepad FILE &`, `galculator &`, `gpicview PICTURE &` or

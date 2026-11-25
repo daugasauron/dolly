@@ -7,7 +7,7 @@ terminal.
 
 ## Images
 
-- `zsh`: the Z shell, with its line editor, completion system and prompt themes, a package.
+- `zsh`: the Z shell, with its line editor, completion and prompt themes.
 
 ## The port
 
