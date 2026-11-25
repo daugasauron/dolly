@@ -12,7 +12,7 @@ REQUIRES HOST sockets@0
 # server DISPLAY names. ImGui and the example are the imgui package's
 # sources, unchanged.
 FROM /demos/x11/Dollyfile-x11-build de017d1050b55a12748a4f3697f4827c64ef7778973a2d786d773cf578d4ecf8
-USE /demos/sdl2/Dollyfile-sdl2-x11 37cedbde9e995e39ba470ddde252c5e5c031b48db53b145fcce08899639703a6
+USE /demos/sdl2/Dollyfile-sdl2-x11 507713fb3897d69bcef39ac84a4648a9ddbe7d5264befdd30855c094e2fc87fb
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++

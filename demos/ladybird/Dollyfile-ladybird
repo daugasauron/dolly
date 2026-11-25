@@ -15,12 +15,12 @@ REQUIRES HOST clipboard@0
 # browser's process, their programs linked into it (ladybird-dolly.patch), and RequestServer
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-deps cf4123acf49b21cd0d8d37cd6ecef53856564f1b1dd1c865f0466b8f91c7e023
-USE /demos/rust/Dollyfile-rust 6980a68ee7e2f3a3d181c4912725b3eaddb10a988c922cb7df90294367668b7f
-USE /demos/rust/Dollyfile-cargo 78ccf8d4019170618cb6706da2b940352457e303c4f2be04df7e973cfdb3bbf5
+FROM /demos/ladybird/Dollyfile-ladybird-deps 7ba6f3aa60422c7c865873c214afa631aee01974152e92ece9063b1b2739a1e7
+USE /demos/rust/Dollyfile-rust dbb82cbc899c582a635db350cf3ec6173a1913b82e012c6c8e85ab2e2774905c
+USE /demos/rust/Dollyfile-cargo f1e9ef4e097d1ea77d00e1d7866e283bdb0739aefdd145784250153b9616b42f
 USE /demos/tools/Dollyfile-binaryen c4fc9d8e897f2dae01b6cdb53e6a6600600ad8a6b34cf9abde9a548a2ebd057d
-USE /demos/qt/Dollyfile-qtbase 206fadad18428bf8122b8a9ce3d4cada14a6c762036606bdf51d6797756cc4c9
-USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
+USE /demos/qt/Dollyfile-qtbase 95680ad6518948a8f74419e7dbdde9c9aec1ce68e029c5a5b2d107484ec418cd
+USE /Dollyfile-libdolly-sockets 51e418222548a1ebaf3f188b4cc456ca581f7f6bc13bae522cd48a387989aef8
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo

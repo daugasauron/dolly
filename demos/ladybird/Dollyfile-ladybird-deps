@@ -43,7 +43,7 @@ REQUIRES TOOL python
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/ladybird/deps.tar.gz 7ea8ba06efc3d7c1cc6a09767be43a45b3399c9f2a16d22a8abf8e3ad9e20fd9 /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz 54d7a55073e817a4a70e29e5ab2ee8cdd32769ff40bc05cbbb97bbef71cf1be7 /tmp/ladybird-deps.tar.gz
 SOURCE /dist/static/ladybird/browser-deps.tar.gz 635b7dfe09f3273c1d80c192d5b9a55f362170513a9ab1a19341bcef7a92a1b8 /tmp/ladybird-browser-deps.tar.gz
 SOURCE /dist/static/ladybird/skia.tar.gz 9ae5fe5c70cf3299b16cb4f2a5a7d83fb79abb667489a55e9448665ab9c65df0 /tmp/skia.tar.gz
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /

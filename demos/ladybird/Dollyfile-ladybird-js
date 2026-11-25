@@ -7,8 +7,8 @@ REQUIRES HOST threads@0
 # with their own CMakeLists.txt under Dolly's top level, its Rust crates with Cargo, its C++
 # bytecode interpreter (upstream's path where it has no assembly interpreter for the
 # processor). The dependencies Dolly has no package of are built first by deps.mk.
-FROM /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4
-USE /demos/python/Dollyfile-python 5cc79cf1450bc90d19b7e99c3195ff97db9c96af8566526840d6ef0f889f4973
+FROM /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f
+USE /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
 USE /demos/cmake/Dollyfile-cmake 86fb190094b56b2f3578b5b043c544a585c5f1c606c87a63eefe6f834f5cdacd
 USE /Dollyfile-ninja 8af546f583ee4141815bebc6d5d1e3f9bb7bbd36cb313eec7e6e2b9d7c93ee1e
 USE /demos/tools/Dollyfile-fmt 044013ee207ee4c018e88f1f415f6d46b81340569bdbb5b90139c5fa86b7c424
@@ -32,7 +32,7 @@ REQUIRES TOOL wasm-opt
 
 SOURCE /dist/static/ladybird/source.tar.gz 1057cf741c1e6ae62b5ceb6675a16db1b9b5960d3fc43f53d839178b0d2edc14 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
-SOURCE /dist/static/ladybird/deps.tar.gz 7ea8ba06efc3d7c1cc6a09767be43a45b3399c9f2a16d22a8abf8e3ad9e20fd9 /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz 54d7a55073e817a4a70e29e5ab2ee8cdd32769ff40bc05cbbb97bbef71cf1be7 /tmp/ladybird-deps.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /

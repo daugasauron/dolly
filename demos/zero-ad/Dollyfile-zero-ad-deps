@@ -23,7 +23,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 9dcc583c940e3dc8793cde152765cc610dd522e
 INSTALL /demos/zero-ad/Dollyfile-libsodium 0c811816830da58f6c57a63306c9782c43012e0af352ca8d6e442957e944d77e
 INSTALL /demos/zero-ad/Dollyfile-boost-headers 1ba3cbee8fa02e4aca4398e1d495a88640f65efa77d85bcd93716b3b9c211353
 INSTALL /demos/zero-ad/Dollyfile-icu 9b30a63584f0f3bdb16f606aba6c0ab7304c8cf28b470d268adfe4af97c22180
-INSTALL /demos/sdl2/Dollyfile-sdl2 cde6c1771527286c1acba89f37c547d27dbb9b9b6a89c74111192dd947d1489b
+INSTALL /demos/sdl2/Dollyfile-sdl2 4b5f566a21a3c8f1bfe161309b3d810ae6beeb66f01ad6426c06e96c27683452
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc

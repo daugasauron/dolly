@@ -8,11 +8,11 @@ REQUIRES HOST threads@0
 # Codex compiled by Cargo from its pinned sources, offline, with the launcher
 # that seeds CODEX_HOME and the search tools Codex runs. The lock file is kept
 # as the build's record.
-FROM /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4
-USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
-USE /demos/rust/Dollyfile-protox 43120bc0b0bc4e8711ede9f94a211d6987a75aa53fd4ad38b207c785565c5b09
-INSTALL /demos/rust/Dollyfile-ripgrep 1ae554a0ebb570090dc55acbe72bcf3c7552bb90a94d341b8991c9ec2f74fcb4
-INSTALL /demos/rust/Dollyfile-fd 90232da230153505d48938793fb637897fb1b003abe3ec74c5ccf730abe98b47
+FROM /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f
+USE /Dollyfile-libdolly-sockets 51e418222548a1ebaf3f188b4cc456ca581f7f6bc13bae522cd48a387989aef8
+USE /demos/rust/Dollyfile-protox a99a2f75b8da3b8174a94ec2d4fd18e5b8ceae885e335886f87a35a104f332ae
+INSTALL /demos/rust/Dollyfile-ripgrep 37be89122d6ed19bb980407136d005afca9b81fcb8dd4859140e08513a3a7ec7
+INSTALL /demos/rust/Dollyfile-fd 2872caf4e558f960168dc78d1fb5dd6519aeb71744dc6b8eafde1c628e5c7ed7
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES TOOL cargo

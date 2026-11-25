@@ -6,11 +6,11 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Cargo as rust-build built it.
-COPY /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4 /usr/bin/cargo /usr/bin/cargo
-COPY /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4 /usr/share/licenses/cargo /usr/share/licenses/cargo
-COPY /demos/rust/Dollyfile-rust-build ff22d340a3b39f9b31c6e816b619f1ee9656d636c074298763aff1dbf66333c4 /usr/share/dolly/builds/cargo.lock /usr/share/dolly/builds/cargo.lock
+COPY /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f /usr/bin/cargo /usr/bin/cargo
+COPY /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f /usr/share/licenses/cargo /usr/share/licenses/cargo
+COPY /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f /usr/share/dolly/builds/cargo.lock /usr/share/dolly/builds/cargo.lock
 # Cargo runs rustc: the package brings the compiler it was built with.
-INSTALL /demos/rust/Dollyfile-rust 6980a68ee7e2f3a3d181c4912725b3eaddb10a988c922cb7df90294367668b7f
+INSTALL /demos/rust/Dollyfile-rust dbb82cbc899c582a635db350cf3ec6173a1913b82e012c6c8e85ab2e2774905c
 # The cc crate's default flags name a target; Dolly's cc has one.
 EXPORTS ENV CRATE_CC_NO_DEFAULTS 1
 # A Git dependency is fetched by git, which reaches HTTP hosts through the
