@@ -36,3 +36,8 @@ row if not installed, 2 when it is), so fix that design."
 - A tile keeps one size and one row of actions in every state: one primary action (Install, then
   Open) and Remove beside it on the same row once installed; an install in progress shows in
   place of the button.
+
+The owner (2026-11-25, 23:55): "I want to add donna to the desktop package manager." Donna's tile
+(its own icon, `donna.svg`) installs the `donna` package and opens `donna run default`: a GTK window
+with a nested Dolly session. Tested from the tile on the desktop in both browsers, to the nested
+shell's `echo $((6*7))` printing 42, as `demos/donna/test/donna-browser.mjs` does on x11-desktop.
