@@ -74,5 +74,17 @@ without a copy, `page/sha256.mjs` (the page's SHA-256 in JavaScript), takes 346-
 Node, where Web Crypto with its copy takes 99-116 ms: about 300 ms more at every launch of such a
 program, cached or not (`build/core-fixes-evidence/bin/sha-speed.mjs`).
 
-Left: a digest without the held copy and without the 300 ms, then the variant again, then
-Ladybird's tab before and after in both browsers (the round's catalog).
+A second Worker for the digest does not help: the bytes come back by `postMessage`, and the buffer
+Chromium makes for them is held the same way (96 MB at each launch in `dolly-runtime`, measured).
+
+Fixed in `page/process-supervisor.mjs` (`moduleDigest`): the key is SHA-256 of the SHA-256s of the
+program's 4 MiB pieces, each copied into one 4 MiB buffer that Web Crypto reads; the program's own
+copy never reaches Web Crypto and goes at once (`transfer(0)`), also when the module is known. In
+Node, 49-60 ms for 96 MB where the whole digest takes 61-67 (`bin/digest-speed.mjs`). Measured in
+Chromium, the four compilers in turn: 1101 1103 1111 1112 1113 1113 1114 1113 MB over a baseline of
+1101 (main: 1191 1189 1197 1203 1204 1206 1115 1115 over 1098), and no Worker's collection frees
+anything after a launch. `test/process-memory-browser.mjs` passes in both browsers (Chromium's four
+compilers: 1404 1404 1406 1407 1408 1409 1409 1409 over 1404).
+
+Left: the variant (the module joined from the kernel's blocks) again on top of this, then Ladybird's
+tab before and after in both browsers (the round's catalog).
