@@ -19,7 +19,7 @@ descriptor, for the life of the process (`__map_file`). Since this round every p
 (runtime@0 hands it the browser's zone) and core installs tzdata, so every program that reads the local
 time holds that descriptor. Linux's mappings take no descriptor number.
 
-The fix, on `fix/core-0.1.9-mmap` (`c50375078`): a shared mapping of a descriptor not open for writing
+The fix, on `fix/core-0.1.9-mmap` (its tip): a shared mapping of a descriptor not open for writing
 keeps none. It can never be written back (`mprotect` to write is `EACCES`, as now); `MADV_DONTNEED` on it
 is `ENOTSUP`, as on a private file mapping. `test/fixtures/process-lifecycle.c` checks that the number
 is free again. A seed change: every program links it, so it waits for a round that rebuilds the seed.
