@@ -128,6 +128,13 @@ if (ENABLE_GUI_TARGETS)
                   ImageDecoderClient Media Web DevTools WebView)
     add_subdirectory(Libraries/Lib${library})
   endforeach()
+  # LibWeb's generated bindings set up each realm (a window's, and each SVG image's document's) in a few
+  # huge initializers, WindowGlobalMixin's 410 kB of Wasm among them. Chrome's V8 optimizes each on a
+  # thread of its own at about 0.5 GB for a second, and htmx.org's SVGs set five going at once (1.9 GB
+  # more, the tab past the test slot's 6 GB): built for size.
+  get_target_property(libweb_sources LibWeb SOURCES)
+  list(FILTER libweb_sources INCLUDE REGEX "^${CMAKE_BINARY_DIR}/Libraries/LibWeb/Bindings/[^/]+\\.cpp$")
+  set_source_files_properties(${libweb_sources} TARGET_DIRECTORY LibWeb PROPERTIES COMPILE_OPTIONS -Os)
   add_subdirectory(Services)
   add_subdirectory(UI)
   # The helpers are threads of the browser's process on Dolly (ladybird-dolly.patch,

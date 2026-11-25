@@ -406,6 +406,26 @@ is opaque), a change of the broker's contract.
   1280 requires a stride of 5120 bytes`): no texture, the window's ground. The pixels were right
   (the page's blue in the middle). The view clamps the texture to its bitmap now
   (`UI/Gtk/WebContentView.cpp`, upstream's front end, on X as on the page).
+- The site list with `af2ac72b2`'s package: all 23 exit 0 with their text, 0.5 to 4.0 s each, in
+  Chromium and Firefox.
+- htmx.org's `unreachable` (the desktop agent, `2694564c6` on feature/ladybird-desktop): a page of 88
+  one-pixel PNGs exhausts the kernel's 128 sockets, a pipe (a socketpair) for each request; the one
+  refused fails between `curl_easy_init` and `curl_multi_add_handle`, and `~Request`'s
+  `curl_multi_remove_handle` got `CURLM_BAD_EASY_HANDLE` from Dolly's libcurl (libcurl's answer
+  for a handle in no multi handle is `CURLM_OK`), which a `VERIFY` turned into the trap. Reproduced
+  here (`bin/many-images.mjs`): 20 and 44 images exit 0, 88 and 200 exit 126 in 0.4 s, while the
+  server saw at most 6 requests open (the page's fetch takes 6 to a host). Dolly's libcurl answers
+  `CURLM_OK` now (`4e1dbca8f` on fix/libcurl-effective-url), and a request's pipe is made with its
+  response's headers, not at the start of its fetch: 88 images exit 0 in 1.4 s, 200 in 2.2 s.
+- htmx.org's memory burst (the desktop agent): V8 optimizing five of LibWeb's generated bindings
+  initializers at once, each SVG image a document with a window realm of its own. Before the change
+  (Chromium, the desktop agent's probe and pages, `bin/htmx-memory.mjs`): imgonly peaks 5.45 and
+  5.88 GB (lived, crashed), svga 4.97 and 5.14 GB, full 5.06 and 5.53 GB (crashed both). Octane's
+  first six 651 to 770, a page that makes, reads and drops 20,000 elements through the bindings 216
+  to 291 ms (`bin/bench-js-dom.mjs`, four runs). The generated bindings are built with `-Os`
+  (`demos/ladybird/CMakeLists.txt`; the package 231 MB from 235): imgonly peaks 3.62 and 3.73 GB,
+  svga 3.28 and 3.40, full 3.70 and 2.73, every tab lived; Octane 761 to 797, the DOM page 192 to
+  277 ms, no cost to measure.
 
 ## Milestone 3: the window on the page (25 November, 06:22)
 
