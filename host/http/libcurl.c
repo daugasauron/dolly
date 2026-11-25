@@ -931,9 +931,13 @@ CURLMcode curl_multi_add_handle(CURLM *multi_handle, CURL *easy_handle) {
   return CURLM_OK;
 }
 
+/* A handle this multi handle does not hold is removed as libcurl removes one in no multi handle:
+ * CURLM_OK, so that a program can clean up a transfer that failed before it was added as any other
+ * (libcurl's CURLM_BAD_EASY_HANDLE is for one held by another multi handle, not told apart here). */
 CURLMcode curl_multi_remove_handle(CURLM *multi_handle, CURL *easy_handle) {
   DollyMulti *multi = (DollyMulti *)multi_handle;
   if (!valid_multi(multi)) return CURLM_BAD_HANDLE;
+  if (!valid_easy((DollyEasy *)easy_handle)) return CURLM_BAD_EASY_HANDLE;
   DollyMultiEntry **entry = &multi->entries;
   while (*entry != NULL) {
     if ((*entry)->easy == (DollyEasy *)easy_handle) {
@@ -945,7 +949,7 @@ CURLMcode curl_multi_remove_handle(CURLM *multi_handle, CURL *easy_handle) {
     }
     entry = &(*entry)->next;
   }
-  return CURLM_BAD_EASY_HANDLE;
+  return CURLM_OK;
 }
 
 CURLMcode curl_multi_perform(CURLM *multi_handle, int *running_handles) {

@@ -312,9 +312,14 @@ int main(int argc, char **argv) {
     if (private == NULL || *private != message->easy_handle) { fputs("CURL FAIL: private pointer lost\n", stderr); ++failures; }
   }
   if (messages != 2) { fprintf(stderr, "CURL FAIL: %d completion messages, expected 2\n", messages); ++failures; }
-  for (int index = 0; index < 2; ++index) {
-    curl_multi_remove_handle(multi, peers[index]); curl_easy_cleanup(peers[index]);
-  }
+  for (int index = 0; index < 2; ++index) EXPECT(curl_multi_remove_handle(multi, peers[index]), CURLM_OK);
+  /* A handle in no multi handle, never added or removed already, is removed as libcurl removes it:
+   * a transfer that failed before it was added is cleaned up as any other. */
+  CURL *never_added = curl_easy_init();
+  EXPECT(curl_multi_remove_handle(multi, never_added), CURLM_OK);
+  EXPECT(curl_multi_remove_handle(multi, peers[0]), CURLM_OK);
+  curl_easy_cleanup(never_added);
+  for (int index = 0; index < 2; ++index) curl_easy_cleanup(peers[index]);
   curl_multi_cleanup(multi);
   if (failures) { fprintf(stderr, "CURL-MULTI: %d failures\n", failures); return 1; }
   puts("CURL-CONTRACT-OK");
