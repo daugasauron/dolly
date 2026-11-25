@@ -7,7 +7,7 @@ REQUIRES HOST sockets@0
 # with FreeType, chosen by fontconfig and composited by the Render extension,
 # for X programs the gtk-build toolchain builds (the server has two fonts of
 # its own). A static library with its header and pkg-config file.
-FROM /demos/gtk/Dollyfile-gtk-build aa8d0648fe12c33cf009aaffb11a645fdfe924ccfc878057d95dbf9908171d7b
+FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp

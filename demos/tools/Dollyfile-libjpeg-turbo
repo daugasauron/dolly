@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # project without its SIMD code, which is x86's and Arm's: the libjpeg API,
 # for programs the cc package builds. Its licence asks for README.ijg beside
 # a program that links it.
-FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
+FROM /demos/cmake/Dollyfile-cmake-build 38213d7cdcde6d14a56d4185cdf48e2f3b5a9bba61eae56b4f15060ce07435d3
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip

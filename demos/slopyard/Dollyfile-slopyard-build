@@ -13,10 +13,10 @@ REQUIRES HOST threads@0
 
 # Where Slopyard is compiled: the lua5.5 package, its Box3D build, the game and its
 # sources. slopyard-game keeps the game; the game's tests compile here.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk c6fd690c33160c540042459537c4c57e909cf14455c390470a4836addabe2d41
-INSTALL /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
-INSTALL /demos/javascript/Dollyfile-janis 4bd364653d7dabfc748d6ad497e8b3e67dc55f68b1ce128572f6a5356f717620
-INSTALL /demos/slopyard/Dollyfile-lua5.5 541e095ce64c74525dcedb629c688dc57f35d59dc40fa0f421b30368f3fb0c46
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 7e04f06e80911d9d7c0ce6e1d27f416773916ea636629ef962f673c5860af71f
+INSTALL /Dollyfile-libdolly-gpu 235278562072c94a913c31613a44954db2c478811bb8f12c36d7581fa3000304
+INSTALL /demos/javascript/Dollyfile-janis 66b5ff8f6e4df9825f2a79f1cf7a9e70099fcad4adfcf9dc78bfe7399a4e5ef9
+INSTALL /demos/slopyard/Dollyfile-lua5.5 46afb9397a25e7c03ec9678468067f871e0903669fcc4f93bf68e96e067920ae
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make

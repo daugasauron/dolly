@@ -11,9 +11,9 @@ REQUIRES HOST threads@0
 # C++ runtime and the C the release before emitted, compiled inside Dolly
 # (lean-dolly.mk, lean-dolly.patch) and rewritten by stack-wrap; lean-std,
 # lean-meta and lean compile the release with it.
-FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-INSTALL /Dollyfile-stack-wrap bdb8356b58c30bd9422c3fd7381fe5e781eff0277368882325d5e0c0c800a5b2
-INSTALL /demos/cmake/Dollyfile-libuv d21439df5ca46b5e49b9e8402bf2386229d128b175806ea923619e294384bbda
+FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
+INSTALL /Dollyfile-stack-wrap abb2423161bcba3d915554602e6729031a952f5efed83f42a87a246a7f7fd9f1
+INSTALL /demos/cmake/Dollyfile-libuv 33ae1cd3e6bdca551740cd16da0bc28d12ae199e03260ea49654c800a69155a5
 
 REQUIRES HEADER libc
 REQUIRES HEADER uv
