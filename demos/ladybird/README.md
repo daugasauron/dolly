@@ -13,6 +13,7 @@ with Chromium. The first part is LibJS's shell.
 - `ladybird`: the browser, its helpers and its GTK 4 front end; `ladybird --headless=screenshot
   --screenshot-path=FILE URL` draws a page fetched through Dolly's HTTP broker into a PNG, and
   `GDK_BACKEND=dolly ladybird URL` opens its window on the page.
+- `ladybird-browser`: Ladybird's window on the page at once, at its home page, slopshare.dev.
 
 ## How it is built
 
@@ -50,5 +51,9 @@ collection at the wrong moment would free a live object. Binaryen's `--spill-poi
 across a call on its stack first, then `-O2` optimizes: `ladybird-js -g`, which collects at
 every allocation, runs right only so, as does `ladybird -g`. On the browser the pass runs alone:
 Binaryen's optimizations of a 165 MB program take more than 13 GB.
+
+`ladybird-browser` sets the home page as a person would, in Ladybird's own settings file
+(`newTabPageURL` in `~/.config/Ladybird/Settings.json`), and its bookmarks, sites that send CORS
+headers, slopshare.dev first, in `Bookmarks.json` beside it; quitting Ladybird leaves a shell.
 
 Test: `npm run test:demos -- ladybird` ([`test/`](test/)).
