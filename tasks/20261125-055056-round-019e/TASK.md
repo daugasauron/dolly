@@ -32,3 +32,18 @@ recipe takes Ladybird's lines and `http@0` without `timezone@0`.
 `scripts/round.sh verdict` passes and main merges it. The tasks it settles are then closed with the round
 as evidence: ladybird-app, ladybird-owner-1125, desktop-names-favorites (its names part), timezone-runtime,
 go-blocking-read.
+
+## 26 November, 03:30: 019e folded into 019f
+
+The restart on the new Rust and Go seeds (`ba3714a38`, unit `dolly-round-019e2`) reached the fixed
+point at 00:38 (images 120 min, compiler and lint passed). Its suites (152 min, to 03:11) failed:
+`default-browser` (core now installs tzdata, which the installed order shows first),
+`network-browser` (the libcurl redirect step called `run` where the session has `submit`),
+`npm-browser` (`config/npm-images.txt` lacked tzdata), `python-browser` (every process holds the
+zone file's descriptor: `process/mmap.c` keeps a dup for each shared mapping; the fix changes the
+seed, `fix/core-0.1.9-mmap`, task `20261125-165033-mapping-descriptor`), and the crawl of outside
+sites, which is a tool and left the round's tests (`ladybird-crawl.mjs`). The GPU stage was stopped.
+The fixes and the agents' branches are round 019f, on `integrate/0.1.9c` (`210074d48`), started
+03:29: port/ladybird `7966914ff` (Ladybird on Qt), feature/ladybird-desktop `38836ad3a` (the
+package manager by category, fullscreen, the games on X), fix/core-0.1.9 `2a0314ac4`, feature/qt.
+Its python-browser fails until the seed round.
