@@ -76,7 +76,7 @@ sequenceDiagram
   before the next stage is admitted; Ctrl+C ends it.
 - Which limits are the contract: the kernel's tables, which every host runs —
   56 processes (`RLIMIT_NPROC`), 1024 descriptors a process (`RLIMIT_NOFILE`),
-  64 pipes — and what executables are linked with, an 8 GiB memory ceiling
+  512 pipes, 512 sockets — and what executables are linked with, an 8 GiB memory ceiling
   (`RLIMIT_AS`) and an 8 MiB stack. The rest is the browser host's own, chosen
   for a tab's Workers and memory: the 4 GiB budget, the 5 s wait at the count,
   the module cache and threads@0's 64 threads in the page. Another
@@ -124,7 +124,7 @@ sequenceDiagram
   fails with `EPERM`; `sysconf(_SC_OPEN_MAX)` is still libc's constant 1024.
   So is the one scheduling priority, nice 0: `nice` and `setpriority` to
   another fail with `EPERM`.
-- Pipes hold 64 KiB, and the kernel at most 64 of them (an open of
+- Pipes hold 64 KiB, and the kernel at most 512 of them (an open of
   `/proc/processes` among them); one more fails with `ENFILE`. Empty reads
   and full writes return `EAGAIN` when
   nonblocking; closing all writers gives EOF, also to a reader that was
@@ -248,7 +248,7 @@ that asked.
   unaccepted connections (`listen`'s backlog, 1 to 16): a blocking `connect`
   waits for room, a nonblocking one fails with `EAGAIN`. Connections nobody
   accepted end with their listener.
-- The kernel holds at most 128 sockets, a connection being two; one more
+- The kernel holds at most 512 sockets, a connection being two; one more
   fails with `ENFILE`. A socket goes with its last descriptor, so exit, a
   kill and a failed Worker release what a process held.
 - Refused by name: every other family (`AF_INET` and `AF_INET6` fail with
