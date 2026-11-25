@@ -100,9 +100,11 @@
   ;; A lease is in slot (scope-1)%8. All fields are little-endian.
   ;; OPEN body: u32 width,height,flags,reserved. Flag OPEN_OFFSCREEN, with width and
   ;; height 0: a surface the page never shows, drawn into a texture of its own;
-  ;; each SUBMIT that presents keeps its frame for READ of handle 0, rows of
-  ;; width*4 bytes rounded up to 256, in the surface's format. The texture and
-  ;; the kept frame count in the scope's quota. Reply: u64 scope, u32 width,height, then
+  ;; each SUBMIT that presents keeps its frame, rows of width*4 bytes rounded up
+  ;; to 256 in the surface's format, in one of two buffers mapped once copied (not
+  ;; while the older one still maps). READ of handle 0 at offset 0 reads the newest
+  ;; frame mapped, waiting while none is, then the same frame. The texture and both
+  ;; buffers count in the scope's quota. Reply: u64 scope, u32 width,height, then
   ;; at most 240 UTF-8 bytes of provider name (no terminating NUL). Browsers
   ;; return the fixed name "WebGPU", never the adapter's vendor or description.
   ;; BATCH body: u32 count,flags then count records, each 8-byte aligned. Flag
@@ -191,7 +193,7 @@
   ;; after submit. No shader-selected network, host images or canvas handles.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
   ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
-  ;; surface's kept frame (EINVAL without one). CLOSE body empty.
+  ;; surface's newest kept frame mapped (EINVAL without one). CLOSE body empty.
   ;; INFO body empty, 80-byte reply: u32 timestamp_available,max_bindings;
   ;; u64 max_buffer_bytes,max_total_bytes; f64 last_gpu_ms,total_gpu_ms;
   ;; u64 gpu_samples; f64 total_provider_ms; u64 frames,dispatches,allocated_bytes.

@@ -200,6 +200,89 @@ The contract change was approved by the integrator, 2026-11-26.
   - Every frame of the loading screen pays Chrome's read-back.
   - How the 15 minutes split between the two is not measured yet.
 
+
+## Where a read-back's time goes (desktop agent, 2026-11-26)
+
+- **How a READ of handle 0 travels:**
+  1. The program's call enters the kernel's Worker.
+  2. The kernel posts it to the GPU Worker and waits on an atomic until that Worker takes it.
+  3. The GPU Worker answers from its promise queue and posts "complete".
+  4. The kernel's event loop takes that message and only then returns the reply.
+     `kernel/device-lease.c` returns DEFERRED while the reply is unpublished.
+
+  The frame's `mapAsync` runs once a frame, at its first READ.
+- **Measured** with a probe in the GPU Worker (timestamps; not committed): `gpu-window`, 1280x720,
+  57 READs a frame, on the desktop on real adapters, at load 30 on 16 cores. Milliseconds a frame:
+
+  | | Chrome | Firefox |
+  |---|---|---|
+  | SUBMIT to the first READ | 0.8 to 1.0 | 1.2 to 1.6 |
+  | the frame's `mapAsync` | 34 to 52 | 2.6 to 2.9 |
+  | the 57 READs' round trips | 15 to 16.5 (0.27 to 0.29 each) | 14.8 to 15.7 (0.26 to 0.28 each) |
+  | the copies out of the mapping | 1.4 | 0.6 to 1.4 |
+  | the rest: SDL's blit and the X transfer to Xsdl | about 47 | about 46 |
+  | a frame, as the program counts it | 110 | about 66 |
+
+- So:
+  - Chrome's extra cost is its `mapAsync`, not the READs.
+  - The READs' round trips cost the same 15 ms in both browsers.
+  - The X transfer is now the largest share in both: an XPutImage of 3.7 MB a frame through the
+    kernel's sockets.
+- **Answering a READ before the ack (fix 1) was dropped** (integrator, 2026-11-26).
+  - What it did: the GPU Worker answered a READ of bytes already mapped in its `onmessage`,
+    before the ack, so the kernel found the reply published and returned at once. 98% of READs
+    returned that way.
+  - What it saved, measured on `gpu-window` beside the 0 A.D. test, in ms a frame:
+
+    | | as committed | answered before the ack |
+    |---|---|---|
+    | Chrome | 99.3 | 86.9 |
+    | Firefox | 75.5 | 72.3 |
+
+  - The time from one READ's reply to the next READ's arrival stayed 0.25 to 0.27 ms, so 14 ms a
+    frame in both browsers. That time is the process's call into the kernel's Worker, the post
+    to the GPU Worker and the wait for its ack, not the completion message. So the fix's own
+    share was 1 to 3 ms; the rest of Chrome's 12 ms was noise.
+- **Fewer READs instead: `DOLLY_GPU_REPLY_BYTES` from 64 to 256 KiB** (integrator, 2026-11-26).
+  - A 1280x720 frame takes 15 READs instead of 57, and a 1600x900 one 22 instead of 88: about
+    10 and 16 ms less a frame at 0.25 ms each.
+  - Cost: the kernel's replies grow from 512 KiB to 2 MiB (8 slots), and each `dolly_gpu` by
+    192 KiB.
+- **Two kept frames, each mapped at SUBMIT** (integrator, 2026-11-26), first measured with only the
+  GPU Worker changed (served in place of the tree's), `gpu-window` at 1280x720, ms a frame:
+
+  | | as committed | two kept frames |
+  |---|---|---|
+  | Chrome | 103.3 | 65.6 |
+  | Firefox | 60.1, 50.6, 60.9 | 56.5 |
+
+  - Chrome's map moves off the frame's path. Firefox's map took 3 ms, so there is nothing to
+    gain there.
+  - A first version waited at READ for both buffers' maps when neither was mapped. In Firefox it
+    took 163 ms a frame, beside the 0 A.D. test's load. Now READ waits for the first map to end.
+  - One early Firefox run of this version ended with the page unresponsive: grey screenshots,
+    and the shell never answered after the X server was killed. The four Firefox runs since
+    were clean, three of them with the probe below.
+- **With both** (256 KiB replies and two kept frames, built), a probe in the GPU Worker timing
+  each map and each wait at READ, at load 33 to 37 (round 018's builds and Ladybird's beside it):
+  - Firefox: maps take 3.7 to 4.5 ms, and no READ waits after the first frame. Three runs gave
+    142, 51.4 and 50.2 ms a frame; the first was during a heavy build moment.
+  - Chrome: maps take 69 to 105 ms on average, up to 194, longer than a frame, so about half the
+    frames' first READ waits, 23 to 39 ms on average, for the newer buffer's map. One run gave
+    75.7 ms a frame.
+  - `desktop-gpu-window-browser.mjs`, at load 43 to 44: on X, 89.2 ms a frame in Chrome and 57.2
+    in Firefox. Before the fixes, at load 28 to 37: 99.3 to 113.2 and 50.6 to 75.5.
+  - A third buffer would hide more of Chrome's map. Two were approved, so it is left.
+- **The X transfer is a design question, left until after the release** (integrator, 2026-11-26).
+  Two directions, neither measured:
+  - Pixels cross once, through a kernel-held buffer that Xsdl reads, instead of in socket-sized
+    PutImage requests.
+  - They never leave the GPU: the page shows the program's gpu@0 frames above the X window's
+    rectangle, as a video overlay does, and X keeps only the window's place.
+  - A third, for a fullscreen window: "steal the framebuffer" (the owner). A gpu@0 window that
+    covers the whole X screen presents straight to the page as an ordinary shown surface, which
+    skips both the read-back and the X transfer; X sees the window but none of its pixels.
+
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

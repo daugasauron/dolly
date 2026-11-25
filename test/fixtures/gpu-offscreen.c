@@ -1,8 +1,9 @@
 // gpu@0's offscreen surface through libdolly-gpu: this program defines dolly_gpu_window_frame, so
 // its surface opens offscreen (OPEN_OFFSCREEN) and the page never shows it. A pass clears it to
 // red, and the frame comes back to the hook, read by READ of handle 0. That READ is refused on a
-// scope without an offscreen surface and before a frame, and the surface's texture and its kept
-// frame count in the scope's allocated bytes.
+// scope without an offscreen surface and before a frame. Two more frames, green and blue, come
+// back as kept frames: each the newest the GPU has copied, so one of the colours drawn. The
+// surface's texture and its two kept frames count in the scope's allocated bytes.
 #include <dolly/gpu.h>
 #include <assert.h>
 #include <errno.h>
@@ -30,6 +31,27 @@ static uint64_t allocated(dolly_gpu *g) {
   return bytes;
 }
 
+// A frame cleared to the colour, presented: the library reads it back to the hook.
+static void present(dolly_gpu *g, const float colour[4]) {
+  dolly_gpu_begin(g);
+  unsigned char *p = dolly_gpu_record(g, DOLLY_GPU_BEGIN_RENDER_PASS, 64);
+  const uint32_t size = 64, clear = 1;
+  memcpy(p + 24, &size, 4);
+  memcpy(p + 28, &size, 4);
+  memcpy(p + 32, &clear, 4);
+  memcpy(p + 40, colour, 16);
+  dolly_gpu_record(g, DOLLY_GPU_END_RENDER_PASS, 8);
+  dolly_gpu_submit(g);
+  assert(dolly_gpu_batch(g) >= 0);
+}
+
+// Whether the hook's first pixel is the colour, in the surface's byte order.
+static int shows(const float colour[4]) {
+  const unsigned char r = colour[0] * 255, g = colour[1] * 255, b = colour[2] * 255;
+  const unsigned char expected[4] = {frame_bgra ? b : r, g, frame_bgra ? r : b, 255};
+  return memcmp(first, expected, 4) == 0;
+}
+
 int main(void) {
   static dolly_gpu plain, offscreen;
   // No surface: the hook is not asked, and READ of handle 0 is refused.
@@ -40,22 +62,17 @@ int main(void) {
   assert(dolly_gpu_open(&offscreen, 64, 64) >= 16);
   const uint64_t before = allocated(&offscreen);
   assert(dolly_gpu_read(&offscreen, 0, 0, 4) == -1 && errno == EINVAL);
-  dolly_gpu_begin(&offscreen);
-  unsigned char *p = dolly_gpu_record(&offscreen, DOLLY_GPU_BEGIN_RENDER_PASS, 64);
-  const uint32_t size = 64, clear = 1;
-  const float red[4] = {1, 0, 0, 1};
-  memcpy(p + 24, &size, 4);
-  memcpy(p + 28, &size, 4);
-  memcpy(p + 32, &clear, 4);
-  memcpy(p + 40, red, sizeof(red));
-  dolly_gpu_record(&offscreen, DOLLY_GPU_END_RENDER_PASS, 8);
-  dolly_gpu_submit(&offscreen);
-  assert(dolly_gpu_batch(&offscreen) >= 0);
-  assert(frames == 1 && frame_width == 64 && frame_height == 64);
-  const unsigned char expected[4] = {frame_bgra ? 0 : 255, 0, frame_bgra ? 255 : 0, 255};
-  assert(memcmp(first, expected, 4) == 0);
+  const float red[4] = {1, 0, 0, 1}, green[4] = {0, 1, 0, 1}, blue[4] = {0, 0, 1, 1};
+  present(&offscreen, red);
+  assert(frames == 1 && frame_width == 64 && frame_height == 64 && shows(red));
   // The surface's texture and the kept frame, 64 rows of 256 bytes each.
   assert(allocated(&offscreen) - before == 2 * 64 * 256);
+  present(&offscreen, green);
+  assert(frames == 2 && (shows(red) || shows(green)));
+  present(&offscreen, blue);
+  assert(frames == 3 && (shows(red) || shows(green) || shows(blue)));
+  // Two kept frames at most, both in the quota.
+  assert(allocated(&offscreen) - before == 3 * 64 * 256);
   assert(dolly_gpu_close(&offscreen) >= 0);
   puts("GPU offscreen surface PASS");
   return 0;

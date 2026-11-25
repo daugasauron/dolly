@@ -25,12 +25,17 @@ flowchart LR
   state, timestamps, and batches that continue one encoder until `SUBMIT`.
   `LIMITS` reports the features and limits the device was granted.
 - A surface opened with `OPEN_OFFSCREEN` (size 0 at OPEN, 48 bytes) is never shown: its
-  frames draw into a texture of its own, and each `SUBMIT` that presents keeps the frame,
-  which `READ` of handle 0 returns 256 KiB a call (rows of width*4 bytes rounded up to 256, in
-  the surface's format). The texture and the kept frame count in the scope's quota; `READ` of
-  handle 0 fails with `EINVAL` on a scope without one, or before its first frame. libdolly-gpu
-  opens one for a program that shows its frames in a window of its own
-  (`dolly_gpu_window_frame` in [`gpu.h`](../host/gpu/gpu.h), which SDL's x11 driver defines).
+  frames draw into a texture of its own, and each `SUBMIT` that presents keeps the frame (rows
+  of width*4 bytes rounded up to 256, in the surface's format) in one of two buffers, mapped
+  once the GPU has copied it. A frame is kept in the second buffer, then in the one holding the
+  older frame, and not kept while that one is still mapping. `READ` of handle 0 returns a kept
+  frame 256 KiB a call: at offset 0 the newest one mapped, waiting only while none is, and that
+  same frame at the other offsets. So where mapping takes longer than a frame (35 to 100 ms in
+  Chrome), a program reads its frames one late. The texture and both buffers count in the
+  scope's quota; `READ` of handle 0 fails with `EINVAL` on a scope without one, or before its
+  first frame. libdolly-gpu opens one for a program that shows its frames in a window of its
+  own (`dolly_gpu_window_frame` in [`gpu.h`](../host/gpu/gpu.h), which SDL's x11 driver
+  defines).
 - The page shows one surface, the newest open. Any process may open the first;
   another only a descendant of the process shown, as the display lease
   nests, and the surface below is shown again when it closes. A covered
