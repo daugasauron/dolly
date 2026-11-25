@@ -14,9 +14,9 @@ REQUIRES HOST sockets@0
 # through cimgui, upstream's C binding at the tag of the imgui package's
 # version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
 # by c++ over the sdl2-x11 package, and zig build links the program on them.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-USE /demos/sdl2/Dollyfile-sdl2-x11 f8413274a18b24a1db5c9a0451341d288f10a752d6907b5f14d35127122c7d29
-USE /demos/zig/Dollyfile-zig-llvm 85b6efe9b780e51c81f1fdd3411c5e5fd1947783dbbd093b654516857c6d7e4f
+FROM /demos/x11/Dollyfile-x11-build 66185e6354a98707df224ec3143dcc62491a7f68194760c9d798523f51d42862
+USE /demos/sdl2/Dollyfile-sdl2-x11 3f6bba5f57ebe4fd60a0368136c42d835bc3533be9465a44470d42c3dd8462d8
+USE /demos/zig/Dollyfile-zig-llvm d2d486f9521a979edb50a6bff758de9d4172ca1dcd81b244f04b6bfd4a7e3ae5
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc

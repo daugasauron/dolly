@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # reads. Silero VAD tells speech from other sound.
 FROM /Dollyfile-system dd4a66c96ed9e15506a752fd4553c5486947dd523a9f3b6c36fbea8f94dcc39c
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe 4b8224b585e1c847537df504f7ac34ec9e56bdf227cb91a16d7c0957545d45ae
+USE /demos/speech/Dollyfile-transcribe b29c886c32cd2683fb470c337e10d45e62d12840da61e6a5146c3841dd18523b
 USE /Dollyfile-libdolly-microphone c322b8a38a68fa08f305163f2a383a17f75a41034c6a0583e4394622984ae938
 REQUIRES TOOL cc
 REQUIRES TOOL c++

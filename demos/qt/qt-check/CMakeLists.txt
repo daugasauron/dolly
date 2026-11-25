@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.25)
+project(qt-check LANGUAGES CXX)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+qt_add_executable(qt-check qt-check.cpp)
+target_link_libraries(qt-check PRIVATE Qt::Widgets)
+install(TARGETS qt-check)

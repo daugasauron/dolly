@@ -7,7 +7,7 @@ REQUIRES HOST gpu@0
 # backend, serving the model it is given over stdin and stdout. A model package
 # brings the GGUF.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-USE /demos/local-llm/Dollyfile-llama-cpp 79ce62d282ae0c974221eba7a5c788be42aaa73cb5f6abf35cdc97eacd61b964
+USE /demos/local-llm/Dollyfile-llama-cpp 72a286cb3264ade176c902eb2b9ef271798f685836305668a83c1ed38ab75644
 REQUIRES HEADER llama
 REQUIRES LIB llama
 REQUIRES LIB llama-common
