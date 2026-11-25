@@ -185,3 +185,12 @@ does not read) and why from the tile only. The tile's Emacs differs from the she
 the X server (amy-gui maximized, drawing, beside it). Next: Emacs from the shell while amy-gui is
 open and maximized, which separates the load from the spawn.
 
+Then (2026-11-26, 08:00): Emacs from Ghostty's shell **with the package manager open and maximized
+behind it** (`build/category-evidence/bin/emacs-loaded.mjs`, Chromium): 1 launch of 15 lost its
+connection, the same lines, then `Fatal error 6: Aborted` and `emacs exit 134`
+(`build/category-evidence/logs/emacs-loaded-shell.err`). So the tile's spawn is ruled out: what
+matters is the package manager's window on the server beside Emacs's start (without it the shell's
+launches stayed 12 of 12). Next: the X server's own reason for closing the client (Xsdl's stderr is
+the page's terminal; `-verbose`, or its log to a file in the session's init), and whether amy-gui
+draws every frame while nothing changes (the load it puts on the server).
+
