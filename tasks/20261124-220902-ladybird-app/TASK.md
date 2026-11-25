@@ -275,3 +275,61 @@ rests the pointer on the link until its tooltip shows first, so its case is the 
 Both tests pass so in both browsers (10:18 to 10:24: the app test 28.5 s and 27.8 s, the desktop
 116.5 s and 116.6 s, each printing the known failure).
 
+## Startup, split (the integrator's question, 10:25 to 10:35)
+
+From opening `/ladybird-browser/` to slopshare.dev drawn (`build/ladybird-desktop-evidence/bin/
+startup-probe.mjs`: the page's Workers, the broker's fetches as the page sees them, the frame polled
+every 50 ms): **Chromium 4.1 to 4.4 s** (four runs), **Firefox 4.5 s**. Chromium's timeline, one run:
+
+| ms | |
+|---|---|
+| 0 | navigation |
+| 836 | the image booted (the page ready) |
+| 1,233 | a Worker: Ladybird's process |
+| 1,442 to 2,009 | 30 Workers: its threads (GLib's, GTK's, the helpers', their IPC) |
+| 3,252 | three more |
+| 3,414 | the first request, `https://slopshare.dev/` (302) |
+| 3,531 to 3,778 | `/v0.1.8/` twice (the broker follows the redirect, then LibWeb fetches it) |
+| 4,026 to 4,127 | its icon and web font |
+| 4,380 | drawn |
+
+Firefox: booted at 1,554 ms, the first request at 3,722, drawn at 4,543.
+
+The parts, measured apart in a default session with the package (`startup-split.mjs`: commands
+timed from the page, round trip 25 to 35 ms; Chromium / Firefox; two sessions each, the machine at
+load 5 to 13, so the ranges):
+
+| | Chromium | Firefox |
+|---|---|---|
+| reading the program, 189 MB, from the kernel's files (`cat`) | 241 to 269 ms | 239 to 309 ms |
+| its SHA-256, the supervisor's key (a page's `crypto.subtle`, `digest-time.mjs`) | 127 to 143 ms | 135 to 147 ms |
+| **`ladybird --help` the first time in a session**: read, digest, compile, instantiate, main | **671 to 733 ms** | **1,665 to 1,917 ms** |
+| the same, again (the session's compiled module) | 64 to 67 ms | 79 to 84 ms |
+| **`--headless=text` of a one-line page, the first time** (after `--help`) | **1,766 to 2,188 ms** | 475 to 504 ms |
+| the same, again: the helpers' threads, ICU, fontconfig, LibWeb | 340 to 481 ms | 434 to 603 ms |
+| the same with fontconfig's cache removed | 370 to 481 ms | 483 to 629 ms |
+| ICU's data, 32 MB, read (`cat`) | 83 ms | 78 ms |
+| a window, warm, to the one-line page's last frame (GTK, libadwaita, LibWeb) | 525 to 1,109 ms | 845 to 869 ms |
+
+- **Compilation is the largest part.** The supervisor keeps compiled modules for the session only
+  (`page/process-supervisor.mjs`); nothing survives a page load: the browser's own cache of compiled
+  Wasm is for modules compiled from a fetch, and a program comes from the kernel's files. Chrome
+  compiles a function the first time it runs: with `--js-flags=--no-wasm-lazy-compilation` the
+  first `--help` takes 3,104 ms and the first `--headless=text` 507 ms (from 1,766), so about 1.3
+  to 1.7 s of the first run is V8 compiling the functions it meets. Firefox compiles the whole
+  module at once (the first `--help`, 1.7 to 1.9 s) and then runs without that cost. Either way
+  about 2 s of the 4.1 to 4.5 s.
+- The page's boot: 0.8 s in Chromium, 1.55 s in Firefox (the 247 MB image restored; not split
+  further here).
+- Fontconfig: not a part. Its cache is 23 KB (eight files in `/tmp/fontconfig`); without it a start
+  takes 0 to 50 ms more, within the noise. A cache made at the image's build would gain nothing
+  measurable.
+- ICU: its data is read in about 80 ms (if all of it is read; ICU maps the file).
+- The helpers' threads: 30 Workers start over 0.57 s in Chromium's first run, among the first-run
+  compilation; a warm start, threads and all, is 0.35 to 0.6 s.
+- GTK and libadwaita: a warm window to its page drawn takes 0.1 to 0.6 s more than a warm
+  `--headless=text` of the same page.
+- The network: about 0.36 s from the first request to the document, of which the second fetch of
+  the redirected document is 0.1 to 0.2 s; then 0.6 s to the page drawn (the icon and the web font
+  asked 0.25 s after the document, and the last paint 0.25 s after they came).
+
