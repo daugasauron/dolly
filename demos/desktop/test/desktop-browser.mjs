@@ -28,8 +28,8 @@ const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 
 // In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
 const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
-// The menu bar of the file manager's window, where IceWM puts it.
-const filesMenu = [968, 420, 330, 26];
+// Where IceWM puts the file manager's window, its menu bar among them.
+const filesMenus = [900, 380, 700, 200];
 const x11Filter = [packages.x + 643, packages.y + 22];
 // Pixels of the frame's box near the colour [r, g, b], within a distance of tolerance.
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 12) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
@@ -372,10 +372,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after a copy in amy-gui`);
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
-  // The menu holds the application now: Ctrl+Alt+M, Applications, Utility, galculator.
+  // The menu holds the application now: Ctrl+Alt+M, Applications (the sixth item: amy's letter is its
+  // too), Utility, galculator.
   await page.keyboard.press("Control+Alt+m");
   await delay(1000);
-  for (const key of "aug") { await page.keyboard.press(key); await delay(1500); }
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "u", "g"]) { await page.keyboard.press(key); await delay(1000); }
   await delay(5000);
   // So does the launcher: Ctrl+Alt+R, a part of its name, Enter.
   await page.keyboard.press("Control+Alt+r");
@@ -391,12 +392,13 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     "for pid in $(ps | awk '$4 == \"galculator\" { print $1 }'); do kill $pid; done");
 
   // The taskbar's buttons start the file manager and the editor the image holds.
+  // The file manager's menu bar, in the accent, comes where IceWM places its window, right of amy-gui's.
+  const menusBefore = await near(page, filesMenus, accent, 30);
   await click(page, [214, 11]);
-  await delay(4000);
+  await until(async () => await near(page, filesMenus, accent, 30) > menusBefore + 50, 60, () => "no file manager window");
   await click(page, [280, 11]);
   await delay(5000);
   await page.screenshot({ path: `${evidence}${browser}-programs.png` });
-  assert.ok(await near(page, filesMenu, accent, 30) > 50, "no file manager window");
   await click(page, terminalButton);
   await delay(1500);
   await shell("ps | awk '$4 == \"mousepad\"' | grep -c . > /tmp/started");
