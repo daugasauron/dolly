@@ -483,35 +483,7 @@
  
 --- a/Libraries/LibCore/System.cpp
 +++ b/Libraries/LibCore/System.cpp
-@@ -562,9 +562,17 @@
-     return sent;
- }
- 
-+#if defined(__dolly__)
-+// LibCore's sockets receive with their sending flag MSG_NOSIGNAL too, which Linux ignores there and
-+// Dolly's recv refuses (ENOTSUP), as it does every flag it does not take.
-+static int receiving_flags(int flags) { return flags & ~MSG_NOSIGNAL; }
-+#else
-+static int receiving_flags(int flags) { return flags; }
-+#endif
-+
- ErrorOr<size_t> recv(int sockfd, Bytes buffer, int flags)
- {
--    auto received = ::recv(sockfd, buffer.data(), buffer.size(), flags);
-+    auto received = ::recv(sockfd, buffer.data(), buffer.size(), receiving_flags(flags));
-     if (received < 0)
-         return Error::from_syscall("recv"sv, errno);
-     return received;
-@@ -572,7 +580,7 @@
- 
- ErrorOr<size_t> recvmsg(int sockfd, struct msghdr* message, int flags)
- {
--    auto received = ::recvmsg(sockfd, message, flags);
-+    auto received = ::recvmsg(sockfd, message, receiving_flags(flags));
-     if (received < 0)
-         return Error::from_syscall("recvmsg"sv, errno);
-     return received;
-@@ -732,7 +740,7 @@
+@@ -732,7 +732,7 @@
  ErrorOr<ByteString> current_executable_path()
  {
      char path[4096] = {};
