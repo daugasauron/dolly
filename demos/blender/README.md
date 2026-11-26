@@ -50,7 +50,11 @@ grants WebGPU; `blender-ui` opens it at once. Two parts of the port draw it:
   the page (`display@0`); keys, text, the pointer, the wheel and focus are
   `input@0`'s records as GHOST's events (letters by the layout's key, the rest
   by the key's place); the clipboard is `clipboard@0`'s; Blender's standard
-  cursors are the page's CSS ones.
+  cursors are the page's CSS ones. Where `DISPLAY` names an X server, as on
+  the desktop, the screen is instead a 1280 by 720 window there
+  (`x11-window`), whose records are the same, which the window manager
+  resizes and closes; its frames come back from `gpu@0` into it, read back by
+  `libdolly-gpu`.
 - **A WebGPU backend of Blender's GPU module** ([`webgpu/`](webgpu)), on
   `gpu@0`, as the Godot port's renderer is: Blender's GLSL, generated as its
   Vulkan backend writes it, is compiled to SPIR-V by glslang and translated to

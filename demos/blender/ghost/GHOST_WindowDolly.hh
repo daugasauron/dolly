@@ -32,10 +32,7 @@ class GHOST_WindowDolly : public GHOST_Window {
   {
     return is_dialog_;
   }
-  void setTitle(const char *title) override
-  {
-    title_ = title;
-  }
+  void setTitle(const char *title) override;
   std::string getTitle() const override
   {
     return title_;

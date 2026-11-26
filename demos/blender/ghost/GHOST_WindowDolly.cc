@@ -50,6 +50,12 @@ GHOST_Context *GHOST_WindowDolly::newDrawingContext(GHOST_TDrawingContextType ty
   return nullptr;
 }
 
+void GHOST_WindowDolly::setTitle(const char *title)
+{
+  title_ = title;
+  system_->setTitle(this, title);
+}
+
 void GHOST_WindowDolly::resize(uint32_t width, uint32_t height)
 {
   full_screen_width_ = width;

@@ -18,7 +18,9 @@ REQUIRES HOST threads@0
 # - blender_lite.cmake, upstream's configuration with every optional library
 #   off, then Cycles and pugixml (OpenImageIO's static library needs it) on.
 # - WITH_GHOST_DOLLY: the window system is ghost/GHOST_SystemDolly, on
-#   display@0, input@0 and clipboard@0. WITH_WEBGPU_BACKEND: the GPU module
+#   display@0, input@0 and clipboard@0, or, where DISPLAY names an X server,
+#   a window there (x11-window, over Xlib, its socket Dolly's local stream
+#   sockets). WITH_WEBGPU_BACKEND: the GPU module
 #   draws through webgpu/ on gpu@0, with the glslang and
 #   spirv-wgsl packages; no OpenGL or Vulkan backend.
 # - Dolly claims no x86 or ARM: Cycles builds its scalar kernel and its own
@@ -37,6 +39,9 @@ USE /Dollyfile-libdolly-gpu 3cc165435fec78e191d73731c35546509503c054faff8ff4b11c
 USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
 USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
 USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
+USE /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
+USE /demos/x11/Dollyfile-x11-window b6d5e20cb03c303e4803600ae31fb0fbd2db5a3c7243256d31fb36e60f7c5ae3
+USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -62,7 +67,7 @@ SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
 SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
-SOURCE /dist/static/blender/blender.tar.gz 5e7a49c109b58004f1361b6c88882114e4e0694842d68f3a9270733d42d03571 /tmp/blender.tar.gz
+SOURCE /dist/static/blender/blender.tar.gz 907ca27b03b310474f8fe890a7940e57b3e601ada6f676efb34f1d6a3dc053ab /tmp/blender.tar.gz
 SLOP gzip -dc /tmp/blender.tar.gz | tar -xf - -C /
 SLOP rm /tmp/blender.tar.gz
 SLOP CWD /tmp/blender/source patch -p1 -i /tmp/blender/blender-dolly.patch
@@ -72,7 +77,7 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   "-DPYTHON_LINKFLAGS=-rdynamic --dolly-cast-emulation -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3" \
-  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon" \
+  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon -lx11-window -lX11 -lxcb -lXau -ldolly-sockets" \
   -DWITH_HEADLESS=OFF -DWITH_GHOST_DOLLY=ON -DWITH_GHOST_WAYLAND=OFF -DWITH_GHOST_X11=OFF -DWITH_GHOST_SDL=OFF \
   -DWITH_OPENGL_BACKEND=OFF -DWITH_VULKAN_BACKEND=OFF -DWITH_WEBGPU_BACKEND=ON \
   -DWITH_INPUT_NDOF=OFF -DWITH_INPUT_IME=OFF -DWITH_XR_OPENXR=OFF \

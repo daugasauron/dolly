@@ -113,6 +113,7 @@ FILE /usr/share/amy-categories/categories
     ocaml | OCaml | ocaml
     Media
     godot-editor | Godot | !godot-editor
+    blender | Blender | !blender
     photocraft | PhotoCraft | !photocraft
     mtpaint | mtPaint
     gpicview | GPicView
