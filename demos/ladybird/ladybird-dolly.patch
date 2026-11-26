@@ -860,14 +860,13 @@
      auto* dst = reinterpret_cast<u8*>(bitmap->scanline(0));
      auto dst_stride = static_cast<u32>(bitmap->pitch());
  
-@@ -283,6 +288,66 @@
+@@ -283,6 +288,86 @@
      return bitmap;
  }
  
 +#if defined(__dolly__)
-+// Skia's raster pipeline draws a scaled image a pixel at a time in floats, in WebAssembly without SIMD: a
-+// 1920x1080 frame drawn at a third of its size took about 70 ms. Converted at the size it is drawn, a
-+// frame is a blit.
++// Skia's raster pipeline drew a scaled image a pixel at a time in floats in WebAssembly: a 1920x1080 frame drawn
++// at a third of its size took about 70 ms. Converted at the size it is drawn, a frame is a blit.
 +Optional<NonnullRefPtr<Bitmap>> YUVData::to_bitmap_at_size(IntSize target) const
 +{
 +    auto const& impl = *m_impl;
@@ -891,32 +890,53 @@
 +        return {};
 +    auto bitmap = bitmap_or_error.release_value();
 +
++    // In 16.16 fixed point; each row's luma summed column by column once, each output pixel then the sum of its
++    // box's columns (build/ladybird-evidence/yuvbench: 2.4 ms a 1080p frame at 590x332 where floats took 6.0,
++    // at most 2 apart in a channel).
 +    bool full_range = impl.cicp.video_full_range_flag() == Media::VideoFullRangeFlag::Full;
-+    float luma_scale = full_range ? 1.0f : 255.0f / 219.0f, luma_offset = full_range ? 0.0f : 16.0f;
++    auto fixed = [](float value) { return static_cast<int>(value * 65536.0f + (value < 0 ? -0.5f : 0.5f)); };
 +    float chroma_scale = full_range ? 1.0f : 255.0f / 224.0f;
++    int luma_scale = fixed(full_range ? 1.0f : 255.0f / 219.0f), luma_offset = full_range ? 0 : 16;
++    int red_v = fixed(red_from_v * chroma_scale), green_u = fixed(green_from_u * chroma_scale);
++    int green_v = fixed(green_from_v * chroma_scale), blue_u = fixed(blue_from_u * chroma_scale);
 +    auto width = impl.size.width(), height = impl.size.height();
 +    auto uv_width = impl.subsampling.subsampled_size(impl.size).width();
 +    auto shift_x = impl.subsampling.x() ? 1 : 0, shift_y = impl.subsampling.y() ? 1 : 0;
-+    auto clamp_byte = [](float value) { return static_cast<u8>(value < 0 ? 0 : value > 255 ? 255 : value); };
++    auto clamp_byte = [](int value) { value >>= 16; return static_cast<u8>(value < 0 ? 0 : value > 255 ? 255 : value); };
++
++    Vector<int> lefts, rights, chroma_columns;
++    Vector<u32> column_sums;
++    if (lefts.try_resize(target.width()).is_error() || rights.try_resize(target.width()).is_error()
++        || chroma_columns.try_resize(target.width()).is_error() || column_sums.try_resize(width).is_error())
++        return {};
++    for (int column = 0; column < target.width(); column++) {
++        lefts[column] = column * width / target.width();
++        rights[column] = max(lefts[column] + 1, (column + 1) * width / target.width());
++        chroma_columns[column] = (lefts[column] + rights[column]) / 2 >> shift_x;
++    }
 +
 +    for (int row = 0; row < target.height(); row++) {
 +        int top = row * height / target.height(), bottom = max(top + 1, (row + 1) * height / target.height());
++        for (int x = 0; x < width; x++)
++            column_sums[x] = 0;
++        for (int y = top; y < bottom; y++) {
++            auto const* luma = impl.y_buffer.data() + static_cast<size_t>(y) * width;
++            for (int x = 0; x < width; x++)
++                column_sums[x] += luma[x];
++        }
++        auto chroma_row = static_cast<size_t>((top + bottom) / 2 >> shift_y) * uv_width;
++        auto const* u_row = impl.u_buffer.data() + chroma_row;
++        auto const* v_row = impl.v_buffer.data() + chroma_row;
 +        auto* out = reinterpret_cast<u8*>(bitmap->scanline(row));
 +        for (int column = 0; column < target.width(); column++) {
-+            int left = column * width / target.width(), right = max(left + 1, (column + 1) * width / target.width());
-+            unsigned sum = 0;
-+            for (int y = top; y < bottom; y++) {
-+                auto const* luma = impl.y_buffer.data() + static_cast<size_t>(y) * width;
-+                for (int x = left; x < right; x++)
-+                    sum += luma[x];
-+            }
-+            float y_value = (static_cast<float>(sum) / static_cast<float>((bottom - top) * (right - left)) - luma_offset) * luma_scale;
-+            auto chroma = static_cast<size_t>((top + bottom) / 2 >> shift_y) * uv_width + ((left + right) / 2 >> shift_x);
-+            float u_value = (static_cast<float>(impl.u_buffer[chroma]) - 128.0f) * chroma_scale;
-+            float v_value = (static_cast<float>(impl.v_buffer[chroma]) - 128.0f) * chroma_scale;
-+            out[column * 4 + 0] = clamp_byte(y_value + blue_from_u * u_value);
-+            out[column * 4 + 1] = clamp_byte(y_value - green_from_u * u_value - green_from_v * v_value);
-+            out[column * 4 + 2] = clamp_byte(y_value + red_from_v * v_value);
++            u32 sum = 0;
++            for (int x = lefts[column]; x < rights[column]; x++)
++                sum += column_sums[x];
++            int y_value = (static_cast<int>(sum / static_cast<u32>((bottom - top) * (rights[column] - lefts[column]))) - luma_offset) * luma_scale;
++            int u = u_row[chroma_columns[column]] - 128, v = v_row[chroma_columns[column]] - 128;
++            out[column * 4 + 0] = clamp_byte(y_value + blue_u * u);
++            out[column * 4 + 1] = clamp_byte(y_value - green_u * u - green_v * v);
++            out[column * 4 + 2] = clamp_byte(y_value + red_v * v);
 +            out[column * 4 + 3] = 255;
 +        }
 +    }
