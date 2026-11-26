@@ -35,6 +35,10 @@ const handle = async (request, response, path, headers) => {
   return true;
 };
 const scratch = await mkdtemp(join(tmpdir(), "dolly-rts-"));
+// rts-build's SDL is sdl2-x11's: its headers as its sdl2-config gives them, its libraries as the
+// game's Makefile names them (sdl2-config --libs names X's archives -l/usr/lib/libX11.a).
+const sdlFlags = "$(/usr/lib/sdl2-x11/bin/sdl2-config --cflags)";
+const sdlLibraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets";
 try {
   // In rts-build: the replay layout the game's headers give, and offscreen
   // player input, which is ordered and never acquires the browser display.
@@ -43,11 +47,12 @@ try {
     const { page, run, waitText } = await open();
     await run(writeCommand("/tmp/rts-layout.cpp", "#include <OGF_REC.h>\n#include <OREMOTE.h>\n#include <cstdio>\n" +
       'int main() { printf("RTS-LAYOUT %zu %u %u %u %u\\n", sizeof(ConfigGF), MSG_QUEUE_HEADER, MSG_QUEUE_TRAILER, MSG_TOWN_RECRUIT, MSG_COMPARE_CRC); }\n'));
-    await run("c++ -std=c++11 -I/usr/src/dolly/rts -I/usr/src/7kaa/include -I/usr/include/SDL2 -include /usr/src/dolly/rts/config.h " +
+    await run(`c++ -std=c++11 -I/usr/src/dolly/rts -I/usr/src/7kaa/include ${sdlFlags} -include /usr/src/dolly/rts/config.h ` +
       "/tmp/rts-layout.cpp -o /tmp/rts-layout && /tmp/rts-layout");
     layout = /RTS-LAYOUT ([\d ]+)\n/.exec(await waitText(/RTS-LAYOUT [\d ]+\n/))[1].trim();
     await run(writeCommand("/tmp/rts-input-probe.cpp", await fixture("rts-input-probe.cpp")));
-    await run("mkdir -p /tmp/dolly-sdl2/player && c++ -O0 -I/usr/include/SDL2 -I/usr/src/dolly/rts /usr/src/dolly/rts/input.cpp /tmp/rts-input-probe.cpp -o /tmp/rts-input-probe -lSDL2 -lz -lm && /tmp/rts-input-probe");
+    await run(`mkdir -p /tmp/dolly-sdl2/player && c++ -O0 ${sdlFlags} -I/usr/src/dolly/rts /usr/src/dolly/rts/input.cpp ` +
+      `/tmp/rts-input-probe.cpp -o /tmp/rts-input-probe ${sdlLibraries} -lz -lm && /tmp/rts-input-probe`);
     await page.waitForFunction(() => !__dolly.graphicsActive);
   });
   for (const browser of browsers) await demoTest("rts", { image: "rts-arena", browser, timeout: live ? (seconds + 600) * 1000 : 1_800_000,
