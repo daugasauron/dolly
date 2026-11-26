@@ -80,3 +80,9 @@ In the GPU stage, 14:41: `godot-projects-browser` passed Airtime and Lantern Dri
 Airtime in Firefox, then Lantern Drift in Firefox selected `HUD` where its node click expected
 `Camera` (the clipboard step, line 123). Chromium passed the same scene, so likely a Firefox timing of
 the scene tree; rerun alone in Firefox once the round ends to tell a flake from a defect.
+
+The two GPU failures, rerun alone on 019f's catalog (15:30, :148): all 9 GPU tests of Godot and
+PhotoCraft passed in both browsers, `godot-projects` and `photocraft-gpu` included. So the Firefox
+node click was timing. PhotoCraft's "Destroyed texture [1600x900] used in a submit" in Chrome is
+intermittent; it points at a race between a surface's resize and a frame's submit in gpu@0's
+worker, to watch in the seed round's GPU stage (gpu@0 changed again there with SHOW).
