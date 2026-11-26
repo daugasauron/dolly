@@ -44,6 +44,9 @@
 #include "inputstr.h"
 #include "mi.h"
 #include "windowstr.h"
+#include "propertyst.h"
+#include "registry.h"
+#include "misyncstr.h"
 #include <X11/Xproto.h>
 #include <X11/cursorfont.h>
 #include <SDL.h>
@@ -58,6 +61,10 @@ int dix_main(int argc, char *argv[], char *envp[]);
  * soon the first copy after a pause may be followed by a second. */
 #define FRAME_INTERVAL 16
 #define SETTLE_INTERVAL 4
+/* The longest the damage of a window whose client is still drawing a frame is
+ * held: a whole window reaches the server here in bands tens of milliseconds
+ * apart (5.6 MB of PutImage for a maximized one). */
+#define FRAME_HOLD 250
 
 static SDL_Window *window;
 static SDL_Surface *screenSurface;
@@ -103,26 +110,167 @@ sdlScreenInit(KdScreenInfo *screen)
     return TRUE;
 }
 
-/* Copies what was drawn since the last copy to the window. */
+/* A box of the screen into the window's surface. The screen's pixels are
+ * 0x00RRGGBB words, the visual X clients know; Dolly's SDL driver's window is
+ * red first in memory. Swapping red and blue in a word is quicker than SDL's
+ * blit, which takes each pixel's channels apart by their masks (a third of the
+ * server's time, Ladybird maximized, 2026-11-26). Any other window format is
+ * SDL's to convert. */
 static void
-sdlCopyDamage(void)
+sdlCopyBox(SDL_Surface *to, SDL_Rect *box)
 {
-    RegionPtr region = DamageRegion(damage);
-    int count = RegionNumRects(region);
-    BoxPtr box = RegionRects(region);
-    SDL_Rect *rects = calloc(count, sizeof(SDL_Rect));
-
-    if (!rects)
+    if (to->format->format != SDL_PIXELFORMAT_ABGR8888) {
+        SDL_BlitSurface(screenSurface, box, to, box);
         return;
-    for (int i = 0; i < count; i++) {
-        rects[i] = (SDL_Rect) { box[i].x1, box[i].y1, box[i].x2 - box[i].x1, box[i].y2 - box[i].y1 };
-        SDL_BlitSurface(screenSurface, &rects[i], SDL_GetWindowSurface(window), &rects[i]);
     }
-    if (SDL_UpdateWindowSurfaceRects(window, rects, count) < 0)
-        ErrorF("Xsdl: %s\n", SDL_GetError());
-    free(rects);
-    DamageEmpty(damage);
-    lastCopy = GetTimeInMillis();
+    for (int y = box->y; y < box->y + box->h; y++) {
+        const Uint32 *from = (const Uint32 *)((const Uint8 *)screenSurface->pixels + y * screenSurface->pitch) + box->x;
+        Uint32 *into = (Uint32 *)((Uint8 *)to->pixels + y * to->pitch) + box->x;
+
+        for (int x = 0; x < box->w; x++) {
+            Uint32 pixel = from[x];
+
+            into[x] = 0xff000000 | (pixel & 0xff00) | (pixel & 0xff) << 16 | (pixel >> 16 & 0xff);
+        }
+    }
+}
+
+/* Copies what was drawn since the last copy to the window, but for the held
+ * region; whether there was anything to copy. */
+static Bool
+sdlCopyDamage(RegionPtr held)
+{
+    RegionRec region;
+    int count;
+    BoxPtr box;
+    SDL_Rect *rects;
+
+    RegionNull(&region);
+    RegionSubtract(&region, DamageRegion(damage), held);
+    count = RegionNumRects(&region);
+    box = RegionRects(&region);
+    rects = count ? calloc(count, sizeof(SDL_Rect)) : NULL;
+    if (rects) {
+        for (int i = 0; i < count; i++) {
+            rects[i] = (SDL_Rect) { box[i].x1, box[i].y1, box[i].x2 - box[i].x1, box[i].y2 - box[i].y1 };
+            sdlCopyBox(SDL_GetWindowSurface(window), &rects[i]);
+        }
+        if (SDL_UpdateWindowSurfaceRects(window, rects, count) < 0)
+            ErrorF("Xsdl: %s\n", SDL_GetError());
+        free(rects);
+        DamageSubtract(damage, &region);
+        lastCopy = GetTimeInMillis();
+    }
+    RegionUninit(&region);
+    return rects != NULL;
+}
+
+/* A client that draws in frames marks them on the extended counter of its
+ * top-level's _NET_WM_SYNC_REQUEST_COUNTER (the second): odd while it draws
+ * one, even once it is done, as GTK does. Then a frame's pixels may reach the
+ * server in many requests (a whole window is megabytes of PutImage), so the
+ * damage of a window in the middle of a frame is held, up to FRAME_HOLD, and
+ * copied whole. Once a frame is copied, its client is sent
+ * _NET_WM_FRAME_DRAWN, as a compositor does: GTK waits for it before its next
+ * frame when the window manager lists it in _NET_SUPPORTED. */
+typedef struct {
+    int64_t answered;           /* the counter value _NET_WM_FRAME_DRAWN last answered */
+    Bool drawing;               /* the counter is odd */
+    CARD32 since;               /* when it became odd */
+} SdlFrame;
+
+typedef struct {
+    CARD32 now;
+    RegionPtr held;             /* the windows whose frames are drawn now */
+    CARD32 wait;                /* until the first of their holds ends */
+    Bool answer;                /* send _NET_WM_FRAME_DRAWN for the frames copied */
+} SdlFrameWalk;
+
+static DevPrivateKeyRec frameKey;
+static Atom syncCounterAtom, frameDrawnAtom;
+static RESTYPE counterType;
+
+/* The value of a window's extended frame counter, if it has one. */
+static Bool
+sdlFrameCounter(WindowPtr pWin, int64_t *value)
+{
+    PropertyPtr prop;
+    SyncCounter *counter;
+
+    if (!counterType)
+        for (RESTYPE type = 1; type <= lastResourceType && !counterType; type++)
+            if (!strcmp(LookupResourceName(type), "SyncCounter"))
+                counterType = type;
+    if (!counterType ||
+        dixLookupProperty(&prop, pWin, syncCounterAtom, serverClient, DixReadAccess) != Success ||
+        prop->format != 32 || prop->size < 2 ||
+        dixLookupResourceByType((void **) &counter, ((CARD32 *) prop->data)[1], counterType,
+                                serverClient, DixReadAccess) != Success)
+        return FALSE;
+    *value = counter->value;
+    return TRUE;
+}
+
+static Bool
+sdlDamaged(RegionPtr region)
+{
+    RegionRec overlap;
+    Bool damaged;
+
+    RegionNull(&overlap);
+    RegionIntersect(&overlap, DamageRegion(damage), region);
+    damaged = RegionNotEmpty(&overlap);
+    RegionUninit(&overlap);
+    return damaged;
+}
+
+static void
+sdlFrameDrawn(WindowPtr pWin, int64_t value)
+{
+    CARD64 now = GetTimeInMicros();
+    xEvent event = { .u.clientMessage.window = pWin->drawable.id };
+
+    event.u.u.type = ClientMessage;
+    event.u.u.detail = 32;
+    event.u.clientMessage.u.l.type = frameDrawnAtom;
+    event.u.clientMessage.u.l.longs0 = (CARD32) value;
+    event.u.clientMessage.u.l.longs1 = (CARD32) ((uint64_t) value >> 32);
+    event.u.clientMessage.u.l.longs2 = (CARD32) now;
+    event.u.clientMessage.u.l.longs3 = (CARD32) (now >> 32);
+    DeliverEventsToWindow(PickPointer(serverClient), pWin, &event, 1, NoEventMask, NullGrab);
+}
+
+/* Each viewable top-level with a frame counter: holds a frame drawn now, or
+ * answers one done whose damage has been copied. */
+static int
+sdlFrameVisit(WindowPtr pWin, void *data)
+{
+    SdlFrameWalk *walk = data;
+    SdlFrame *frame;
+    int64_t value;
+
+    if (!pWin->viewable)
+        return WT_DONTWALKCHILDREN;
+    if (!sdlFrameCounter(pWin, &value))
+        return WT_WALKCHILDREN;
+    frame = dixLookupPrivate(&pWin->devPrivates, &frameKey);
+    if (value & 1) {
+        if (!frame->drawing) {
+            frame->drawing = TRUE;
+            frame->since = walk->now;
+        }
+        if (walk->now - frame->since < FRAME_HOLD) {
+            RegionUnion(walk->held, walk->held, &pWin->borderClip);
+            walk->wait = min(walk->wait, FRAME_HOLD - (walk->now - frame->since));
+        }
+    } else {
+        frame->drawing = FALSE;
+        if (walk->answer && value != frame->answered && !(damage && sdlDamaged(&pWin->borderClip))) {
+            frame->answered = value;
+            sdlFrameDrawn(pWin, value);
+        }
+    }
+    return WT_DONTWALKCHILDREN;
 }
 
 /* Before the server waits, when it has drawn all its clients asked so far:
@@ -134,23 +282,33 @@ sdlCopyDamage(void)
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
+    RegionRec held;
+    SdlFrameWalk walk = { .now = GetTimeInMillis(), .held = &held, .wait = FRAME_HOLD };
+
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
     pScreen->BlockHandler = sdlBlockHandler;
 
+    RegionNull(&held);
     if (damage && RegionNotEmpty(DamageRegion(damage))) {
-        CARD32 since = GetTimeInMillis() - lastCopy;
+        CARD32 since = walk.now - lastCopy;
 
+        TraverseTree(pScreen->root, sdlFrameVisit, &walk);
+        if (RegionNotEmpty(&held))
+            AdjustWaitForDelay(timeout, walk.wait);
         if (since >= FRAME_INTERVAL) {
-            mayFollow = since >= 2 * FRAME_INTERVAL;
-            sdlCopyDamage();
+            if (sdlCopyDamage(&held))
+                mayFollow = since >= 2 * FRAME_INTERVAL;
         } else if (mayFollow && since >= SETTLE_INTERVAL) {
-            mayFollow = FALSE;
-            sdlCopyDamage();
+            if (sdlCopyDamage(&held))
+                mayFollow = FALSE;
         } else
             AdjustWaitForDelay(timeout, (mayFollow ? SETTLE_INTERVAL : FRAME_INTERVAL) - since);
     }
+    walk.answer = TRUE;
+    TraverseTree(pScreen->root, sdlFrameVisit, &walk);
+    RegionUninit(&held);
 }
 
 /* SDL's scancodes are USB usages; X's keymap is evdev's, Linux key codes
@@ -320,6 +478,11 @@ sdlCreateResources(ScreenPtr pScreen)
 static Bool
 sdlFinishInitScreen(ScreenPtr pScreen)
 {
+    if (!dixRegisterPrivateKey(&frameKey, PRIVATE_WINDOW, sizeof(SdlFrame)))
+        return FALSE;
+    syncCounterAtom = MakeAtom("_NET_WM_SYNC_REQUEST_COUNTER", strlen("_NET_WM_SYNC_REQUEST_COUNTER"), TRUE);
+    frameDrawnAtom = MakeAtom("_NET_WM_FRAME_DRAWN", strlen("_NET_WM_FRAME_DRAWN"), TRUE);
+    counterType = 0;
     screenBlockHandler = pScreen->BlockHandler;
     pScreen->BlockHandler = sdlBlockHandler;
     return TRUE;
@@ -543,8 +706,9 @@ static KdPointerDriver sdlMouseDriver = {
  * press would still be the game's. So a game's grab holds from a press in
  * its window to a press outside it, which goes where it lands, and confines
  * the server's pointer to nothing, so that it stays where the page's is. The
- * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs,
- * the window manager's and menus', confine to nothing and are left alone. */
+ * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs
+ * are left alone: menus' and the window manager's confine to nothing, or to
+ * the root window (twm's, as it places a new window where the pointer goes). */
 static struct {
     ClientPtr client;
     xGrabPointerReq request;
@@ -597,7 +761,8 @@ sdlGrabPointer(ClientPtr client)
 
     if (client->swapped || client->req_len != bytes_to_int32(sizeof(xGrabPointerReq)) ||
         stuff->confineTo == None ||
-        dixLookupWindow(&window, stuff->grabWindow, client, DixGetAttrAccess) != Success)
+        dixLookupWindow(&window, stuff->grabWindow, client, DixGetAttrAccess) != Success ||
+        stuff->confineTo == window->drawable.pScreen->root->drawable.id)
         return (*grabPointer) (client);
     stuff->confineTo = None;
     sdlGame.client = client;

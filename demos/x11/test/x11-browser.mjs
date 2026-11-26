@@ -2,7 +2,8 @@
 // xeyes and xterm in windows of their own. The page's pointer reaches them
 // (xeyes' pupils follow it, a drag of a title bar moves the clock's window,
 // twm's menu starts another xterm) and its keyboard reaches the shell in
-// xterm, where Ctrl+C interrupts a command and not the server, which starts Dear ImGui's
+// xterm, where Ctrl+C interrupts a command and not the server, which shows pure red, green and
+// blue as three xterms fill them, which starts Dear ImGui's
 // example in a window of its own (SDL2's X11 driver), installs tmux with amy
 // and runs a command in its pane, writes a file and ends the server; the
 // terminal's shell then reads them and finds tmux's server. Prints the time to
@@ -33,7 +34,7 @@ const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 const frameSequence = page => page.evaluate(() => Number(document.documentElement.dataset.frameSequence ?? 0));
 // Types text as a person does on a US keyboard: X maps keys, not characters,
 // so a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "?": "Slash" };
+const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "?": "Slash", "+": "Equal" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -161,6 +162,22 @@ for (const browser of browsers) await demoTest("x11", { image: "x11-desktop", ti
   await delay(500);
   await type(page, "echo from the menu > /tmp/menu-xterm\n");
   await page.screenshot({ path: `${evidence}${browser}-menu-xterm.png` });
+
+  // The colours as clients draw them: three xterms filled with X's red, green and blue, pure
+  // (their text and cursor in the same colour), placed along the screen's top; the page shows
+  // each exactly, so no channel is swapped on the way from the X server.
+  for (const [colour, left] of [["red", 300], ["green", 520], ["blue", 740]])
+    await type(page, `xterm -bg ${colour} -fg ${colour} -cr ${colour} -geometry 20x6+${left}+60 -e sleep 30 &\n`);
+  await waitForDisplay(page, () => {
+    const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 300).data, pure = [0, 0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 255 && !data[i + 1] && !data[i + 2]) pure[0]++;
+      else if (!data[i] && data[i + 1] === 255 && !data[i + 2]) pure[1]++;
+      else if (!data[i] && !data[i + 1] && data[i + 2] === 255) pure[2]++;
+    }
+    return pure.every(count => count > 3000);
+  }, null, { timeout: 60_000, polling: 100 });
+  await page.screenshot({ path: `${evidence}${browser}-colours.png` });
 
   // ImGui's example, centred, 1280x800: its clear colour (0.45, 0.55, 0.60)
   // fills what its own windows leave, below the first of them.

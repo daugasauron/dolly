@@ -55,8 +55,13 @@ is back.
   build as `-Dxsdl=true`. It knows nothing of Dolly: the `sdl2` package draws
   it into the display lease. The screen is a surface of the server's own, with
   red in a pixel's third byte as X clients expect (IceWM's image loaders write
-  no other); damage is copied from it to the window's surface, which SDL
-  converts to, at most once every 16 ms, SDL's events are read when the
+  no other); damage is copied from it to the window's surface, red and blue
+  swapped in each word for Dolly's driver, whose window is red first (SDL's
+  blit, which takes channels apart by mask, was a third of the server's
+  time), at most once every 16 ms. A window whose client marks its
+  frames on its extended sync counter (GTK 3 and 4) is copied once a frame has
+  ended, at most 250 ms after it began, and the client is then sent
+  `_NET_WM_FRAME_DRAWN`, as a compositor does. SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
   keycodes of the default keymap (`us`, `pc105`). The pointer is SDL's
   cursor, the page's own: the server draws none into its screen, so a motion
