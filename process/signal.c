@@ -2,6 +2,7 @@
 #include <dolly/process.h>
 #include <dolly/runtime.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
 #include <setjmp.h>
@@ -307,9 +308,18 @@ _Noreturn void siglongjmp(sigjmp_buf environment, int value) {
   jump(environment, value);
 }
 
+/* Whether a read or write of REQUEST's descriptor may wait: Linux interrupts
+ * one only while it waits, and libxcb, for one, ends its X connection on a
+ * writev that fails with anything but EAGAIN. */
+static int may_wait(uint32_t operation, const void *request) {
+  if (operation != DOLLY_PROCESS_FD_READ && operation != DOLLY_PROCESS_FD_WRITE) return 1;
+  const int flags = fcntl((int)((const dolly_process_fd_io_request *)request)->descriptor, F_GETFL);
+  return flags < 0 || (flags & O_NONBLOCK) == 0;
+}
+
 /* After a call returned EINTR: delivers the signal the kernel hands over.
  * Zero when the call is to be made again, otherwise what it returns. */
-static int64_t interrupted(uint32_t operation) {
+static int64_t interrupted(uint32_t operation, const void *request) {
   int32_t number = 0;
   if (kernel_call(DOLLY_PROCESS_INTERRUPT_POLL, NULL, 0, &number, sizeof(number)) != sizeof(number) || !number)
     return -EINTR;
@@ -319,7 +329,8 @@ static int64_t interrupted(uint32_t operation) {
   if (restart < 0) return -ENOTSUP;
   if (!restart && (operation == DOLLY_PROCESS_FD_READ || operation == DOLLY_PROCESS_FD_WRITE ||
       operation == DOLLY_PROCESS_WAIT || operation == DOLLY_PROCESS_FD_POLL ||
-      operation == DOLLY_PROCESS_CLOCK_SLEEP || operation == DOLLY_PROCESS_FD_LOCK)) return -EINTR;
+      operation == DOLLY_PROCESS_CLOCK_SLEEP || operation == DOLLY_PROCESS_FD_LOCK) &&
+      may_wait(operation, request)) return -EINTR;
   if (restart == 1 && (operation == DOLLY_PROCESS_FD_POLL ||
       operation == DOLLY_PROCESS_CLOCK_SLEEP)) return -EINTR;
   return 0;
@@ -330,7 +341,7 @@ int64_t dolly_process_call(uint32_t operation, const void *request,
   for (;;) {
     const int64_t result = kernel_call(operation, request, request_size, response, capacity);
     if (result != -EINTR) return result;
-    const int64_t ended = interrupted(operation);
+    const int64_t ended = interrupted(operation, request);
     if (ended != 0) return ended;
   }
 }
@@ -358,7 +369,7 @@ int64_t __dolly_process_exec(dolly_process_exec_request *request, uint64_t size)
     const int64_t result = kernel_call(DOLLY_PROCESS_EXEC, request, size, NULL, 0);
     if (result != -EINTR) return result < 0 ? result : -EIO;
     /* EINTR with no signal to take, as inside a handler: call again. */
-    const int64_t ended = interrupted(DOLLY_PROCESS_EXEC);
+    const int64_t ended = interrupted(DOLLY_PROCESS_EXEC, request);
     if (ended != 0 && ended != -EINTR) return ended;
   }
 }
