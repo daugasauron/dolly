@@ -47,3 +47,11 @@ The fixes and the agents' branches are round 019f, on `integrate/0.1.9c` (`21007
 03:29: port/ladybird `7966914ff` (Ladybird on Qt), feature/ladybird-desktop `38836ad3a` (the
 package manager by category, fullscreen, the games on X), fix/core-0.1.9 `2a0314ac4`, feature/qt.
 Its python-browser fails until the seed round.
+
+## 26 November, 12:20: a second known failure in 019f
+
+019f (`9880c864b`, unit `dolly-round-019f5`) installs Qt's Ladybird in the desktop, while its
+`desktop-browser.mjs` still clicks GTK's address bar (y 53): that file fails at "Ladybird did not
+open the typed address" in both browsers on a Qt desktop (Ladybird agent, run by hand). The test's
+Qt positions are in port/ladybird `f7369734a` and come with the seed round. So 019f merges with
+`python-browser` and `desktop-browser` failing ("Just merge, and fix later", the owner).
