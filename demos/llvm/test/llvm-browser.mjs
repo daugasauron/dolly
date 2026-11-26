@@ -116,8 +116,10 @@ for (const browser of browsers) {
     await run("mkdir /tmp/probe && cd /tmp/probe && echo '__int128 multiply(__int128 a, __int128 b) { return a * b; }' > plugin.c");
     for (const name of ["runtime", "threads"]) await run(`curl -fsS ${server.origin}/fixture/${name}.cpp -o ${name}.cpp`);
     for (const [output, compile, usual, other] of links) {
-      await run(`${compile} ${usual} -Wl,--trace -o ${output} > shipped.trace && mv ${output} shipped`);
-      await run(`${compile} ${other} -Wl,--trace -o ${output} > built.trace`);
+      // Both without debug information: the shipped archives have none (scripts/prepare-process-sysroot.sh
+      // strips it), the built ones keep Emscripten's -g, and the code is what must match.
+      await run(`${compile} ${usual} -Wl,--strip-debug -Wl,--trace -o ${output} > shipped.trace && mv ${output} shipped`);
+      await run(`${compile} ${other} -Wl,--strip-debug -Wl,--trace -o ${output} > built.trace`);
       // The usual link loads members of the shipped archives; the other loads none of them.
       await run(`grep -q -E ${shipped} shipped.trace && test "$(grep -c -E ${shipped} built.trace)" = 0`);
       await run(`grep -q 'llvm-runtimes/libclang_rt' built.trace && cmp shipped ${output}`);
