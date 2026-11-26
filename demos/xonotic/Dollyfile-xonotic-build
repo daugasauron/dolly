@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST sockets@0
 
 FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 a8b07915d1a926f7e2e4b97f2ecea2cb56cc6bb8b169d1d56c26f3aad41a2e51
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 eda986df6ab5575613a8148ed9d03141d24946ebf03f126888bec9525bd944c1
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
 INSTALL /demos/xonotic/Dollyfile-libvorbis 941b8dd4a530490c2106c7e6af171868adbac51b2762968e81d19218510495fe
@@ -19,7 +19,7 @@ INSTALL /demos/tools/Dollyfile-freetype f0b95763a80839fd9f6761b07c9b6bcc325fd4fc
 # gmqcc, which compiles the game logic.
 INSTALL /demos/xonotic/Dollyfile-gmqcc a66c6c01241a1e1826b788d66a55a2f76953cff2cedc386c895f95acd49c11ad
 # The gpu@0 client the render path draws with, and its shaders.
-INSTALL /Dollyfile-libdolly-gpu 235278562072c94a913c31613a44954db2c478811bb8f12c36d7581fa3000304
+INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 152ee7dfe59134933038e210c259ed6c7adfbb91045ac371dcdbd4e591c167c4
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu

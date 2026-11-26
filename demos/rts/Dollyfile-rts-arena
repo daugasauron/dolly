@@ -16,8 +16,8 @@ REQUIRES HOST sockets@0
 INSTALL /Dollyfile-core 74b5582ac9fc927207db57fec4c91f706469d793ea7b37c7e8cbeda19672dce8
 INSTALL /Dollyfile-posix b7d0a09759e00dbde57ad4f0d1aa742218dc9b8cb3ab8db4c9bb5664274de4ad
 INSTALL /Dollyfile-display f5612d00d7d0bcf91c7a7dd85da85e55aa0453f0a1075efba8e385fb63175c9d
-INSTALL /demos/pi/Dollyfile-pi-dolly b43de9c21d4258430d256d0757a2eda3ae5ffd05934e6fe68847be5ed9b4ccae
-INSTALL /demos/rts/Dollyfile-seven-kingdoms 50daa18a19ec7582ffc46b4f12e6b0783704737ffb9c5d04b8455f405a9e1880
+INSTALL /demos/pi/Dollyfile-pi-dolly 04c12a3d1d71d8184c665e61b5a2f42ba6563887ce9107bd660cd5409ee7fbac
+INSTALL /demos/rts/Dollyfile-seven-kingdoms 9f2401d442dbb38f357625669585c483454dc8d9d91594449d5ba6692be81a30
 REQUIRES TOOL pi
 REQUIRES TOOL upload
 REQUIRES TOOL rts-arena

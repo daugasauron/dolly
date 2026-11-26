@@ -21,9 +21,9 @@ REQUIRES HOST clipboard@0
 # flyer.py into flyer.glb, which the game reads when it starts: Blender run on the script again
 # makes it anew.
 FROM /Dollyfile-system 9b55443759a60523ced053fd5ee63d22b2aa0f7137ec4ec3895ff69a36e0dee3
-INSTALL /demos/godot/Dollyfile-godot 8a12273cbb487707fb41e0e97806a019dc1fe9710062b79dca53e6d95d4e1852
-USE /demos/godot/Dollyfile-godot-editor c8c078900438a4e17e286efe08c99ef548688ec47ed82d86ca66b6cdb9d1b381
-USE /demos/blender/Dollyfile-blender 47ee4f7652fb4c968e272357479aa02934fa7e797a1b9a39592f9922dda0b893
+INSTALL /demos/godot/Dollyfile-godot 32e1a7fab4bd4b5036675669fd99611c039bb0974a2e2e5acffb449ff6a2fe8e
+USE /demos/godot/Dollyfile-godot-editor a7a693ced6a4d1bde2c14e4823190414ea7934a955330aa213a2385ca86f7b45
+USE /demos/blender/Dollyfile-blender c4b1ca0bb8ba55070559abf9df1eb2b82213f7cac299d1258046f268be0285e6
 
 REQUIRES TOOL blender
 REQUIRES TOOL cp

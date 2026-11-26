@@ -14,7 +14,7 @@ REQUIRES HOST threads@0
 # Where Slopyard is compiled: the lua5.5 package, its Box3D build, the game and its
 # sources. slopyard-game keeps the game; the game's tests compile here.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk 7e04f06e80911d9d7c0ce6e1d27f416773916ea636629ef962f673c5860af71f
-INSTALL /Dollyfile-libdolly-gpu 235278562072c94a913c31613a44954db2c478811bb8f12c36d7581fa3000304
+INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 INSTALL /demos/javascript/Dollyfile-janis 66b5ff8f6e4df9825f2a79f1cf7a9e70099fcad4adfcf9dc78bfe7399a4e5ef9
 INSTALL /demos/slopyard/Dollyfile-lua5.5 46afb9397a25e7c03ec9678468067f871e0903669fcc4f93bf68e96e067920ae
 REQUIRES TOOL cc
