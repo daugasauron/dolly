@@ -28,7 +28,7 @@ SOURCE /dist/static/desktop/icons/go.png 1e510d795337f3693248d60f733f729701ec970
 SOURCE /dist/static/desktop/icons/mojo.png 49a9c54da22948331c02141d029c01c70d85c693636f8d3b37de33f6ef1bc97f /usr/share/amy-categories/icons/mojo.png
 SOURCE /dist/static/desktop/icons/rust.png eab170b8849fbedeee8a1489dadb213eb28620345d7b4e58bab34f336b844f94 /usr/share/amy-categories/icons/rust.png
 SOURCE /dist/static/desktop/icons/zig-llvm.svg ecc0a34fa5f753e5bb1730f97dea337b6df2722b59aa52696ea90e2ea6e45ed4 /usr/share/amy-categories/icons/zig-llvm.svg
-SOURCE /dist/static/desktop/icons/lean.png dad99aa8eb2699b7a7fc7dfbecc402b59f6398f23d386251f2e14d1279b7a7a9 /usr/share/amy-categories/icons/lean.png
+SOURCE /dist/static/desktop/icons/lean.png 4928a4b4514e72964475c74b75eef1ec83b0727b08055834fcb6a619b1236239 /usr/share/amy-categories/icons/lean.png
 SOURCE /dist/static/desktop/icons/ocaml.svg 984e70ae8a687774646fcce1b3864730f70209ba26adda603f666ff687e89c6d /usr/share/amy-categories/icons/ocaml.svg
 SOURCE /dist/static/desktop/icons/mtpaint.png 780734cabfd3c63d8d9454e95cf00aa037502b9767f3efd8769ae5a51e623756 /usr/share/amy-categories/icons/mtpaint.png
 SOURCE /dist/static/desktop/icons/gpicview.png beeb984f2a7d158e98a86d92fae6ea09182719a6b2289a01fa13e1403ea6edfd /usr/share/amy-categories/icons/gpicview.png
@@ -64,7 +64,7 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     mojo.png             Mojo, Mojo/utils/jupyter-mojo/kernel/logo-64x64.png; Apache-2.0 WITH LLVM-exception
     rust.png             Rust, src/librustdoc/html/static/images/favicon-32x32.png; MIT OR Apache-2.0
     zig-llvm.svg         Zig, zig-mark.svg of ziglang/logo; CC-BY-SA-4.0
-    lean.png             Lean, images/lean.png; Apache-2.0
+    lean.png             Lean, vscode-lean4/images/lean_logo.png of its VS Code extension; Apache-2.0
     ocaml.svg            OCaml, asset/logo.svg of ocaml.org, its style sheet's rules inlined; CC-BY-SA-4.0
     mtpaint.png          mtPaint, doc/mtpaint.png; GPL-3.0-or-later
     gpicview.png         GPicView, gpicview.png; GPL-2.0-or-later
@@ -110,6 +110,7 @@ FILE /usr/share/amy-categories/categories
     ocaml | OCaml | ocaml
     Media
     godot-editor | Godot | !godot-editor
+    blender | Blender | !blender
     photocraft | PhotoCraft | !photocraft
     mtpaint | mtPaint
     gpicview | GPicView

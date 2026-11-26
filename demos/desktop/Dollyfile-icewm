@@ -15,9 +15,11 @@ REQUIRES HOST threads@0
 # the clock is copied to its window when its text changes, not every second
 # (each copy is a frame of the display, sent whole to the page). A fullscreen
 # client that asks again for the size it has (0 A.D. answers each resize so)
-# does not make that the size it leaves fullscreen at.
-FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
-USE /demos/desktop/Dollyfile-libxft def43957a668c6aaa4bd6893adf80b77d6176ff97e0f5441c7e3f3521ea0dd31
+# does not make that the size it leaves fullscreen at. _NET_SUPPORTED lists
+# _NET_WM_FRAME_DRAWN, which Xsdl sends once a frame is shown, so GTK draws its
+# next frame after it.
+FROM /demos/gtk/Dollyfile-gtk-build 855ca8cde29d682f4c5f75014732102a2ae5ec880dcf6b55a92fd831ef97fca5
+USE /demos/desktop/Dollyfile-libxft 248d2247682742dda1af949dff301c9b148659d1f05d8b4bbf1ceb672e4e8b42
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp
@@ -31,7 +33,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
-SOURCE /dist/static/desktop/icewm-dolly.patch cf42472c07be946c3af8867f1acdd71e647c734022a8d7d1a1ec3cd497d288df /tmp/icewm-dolly.patch
+SOURCE /dist/static/desktop/icewm-dolly.patch d3185872319f2dfe9633cbe02ceb17503ce32a82f313889d1518d3636191da46 /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
 SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
 

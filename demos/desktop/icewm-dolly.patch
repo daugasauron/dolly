@@ -240,3 +240,41 @@
      if (isFullscreen()) {
          XSizeHints *sh = client()->sizeHints();
          if (sh) {
+--- a/src/wmapp.cc
++++ b/src/wmapp.cc
+@@ -227,6 +227,7 @@
+         _XA_NET_WM_STRUT_PARTIAL,           // trivial support
+ //      _XA_NET_WM_SYNC_REQUEST,
+ //      _XA_NET_WM_SYNC_REQUEST_COUNTER,
++        _XA_NET_WM_FRAME_DRAWN,             // the X server sends it (Xsdl)
+         _XA_NET_WM_USER_TIME,
+         _XA_NET_WM_USER_TIME_WINDOW,
+         _XA_NET_WM_VISIBLE_ICON_NAME,       // trivial support
+--- a/src/wmmgr.h
++++ b/src/wmmgr.h
+@@ -550,6 +550,7 @@
+ extern Atom _XA_NET_WM_STRUT_PARTIAL;               // OK (minimal)
+ extern Atom _XA_NET_WM_SYNC_REQUEST;                // TODO
+ extern Atom _XA_NET_WM_SYNC_REQUEST_COUNTER;        // TODO
++extern Atom _XA_NET_WM_FRAME_DRAWN;
+ extern Atom _XA_NET_WM_USER_TIME;                   // OK
+ extern Atom _XA_NET_WM_USER_TIME_WINDOW;            // OK
+ extern Atom _XA_NET_WM_VISIBLE_ICON_NAME;           // OK
+--- a/src/yxapp.cc
++++ b/src/yxapp.cc
+@@ -148,6 +148,7 @@
+ Atom _XA_NET_WM_STRUT_PARTIAL;
+ Atom _XA_NET_WM_SYNC_REQUEST;
+ Atom _XA_NET_WM_SYNC_REQUEST_COUNTER;
++Atom _XA_NET_WM_FRAME_DRAWN;
+ Atom _XA_NET_WM_USER_TIME;
+ Atom _XA_NET_WM_USER_TIME_WINDOW;
+ Atom _XA_NET_WM_VISIBLE_ICON_NAME;
+@@ -404,6 +405,7 @@
+     { &_XA_NET_WM_STRUT_PARTIAL             , "_NET_WM_STRUT_PARTIAL" },
+     { &_XA_NET_WM_SYNC_REQUEST              , "_NET_WM_SYNC_REQUEST" },
+     { &_XA_NET_WM_SYNC_REQUEST_COUNTER      , "_NET_WM_SYNC_REQUEST_COUNTER" },
++    { &_XA_NET_WM_FRAME_DRAWN               , "_NET_WM_FRAME_DRAWN" },
+     { &_XA_NET_WM_USER_TIME                 , "_NET_WM_USER_TIME" },
+     { &_XA_NET_WM_USER_TIME_WINDOW          , "_NET_WM_USER_TIME_WINDOW" },
+     { &_XA_NET_WM_VISIBLE_ICON_NAME         , "_NET_WM_VISIBLE_ICON_NAME" },
