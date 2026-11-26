@@ -644,6 +644,14 @@ is shown instead.
   makes a new `DecodedImageFrame` (a new id) for the poster at every paint, so each recording sent
   every poster to the compositor again as a new bitmap, which missed the cache. On Dolly,
   `HTMLVideoElement` keeps one frame for its poster. In the next build, with `--coalesce-locals`.
+- With Skia on Wasm SIMD, one frame per poster and the image cache counting fixed (a1857fe71's
+  packages, load about 11): the demos page's presents while its first video plays, every 2 s, 64 to 67
+  in Chromium (about 33 a second, from 13.5) and 36 to 38, then 67, in Firefox (from 6). The video's
+  picture changed 120 and 113 times in 10 s, as often as the probe samples it (17 a second). The
+  profile: the compositor busy 2.5 s of 10, 1.1 s of it converting the frame
+  (`YUVData::to_bitmap_at_size`), no poster scaled; FFmpeg's four threads all but idle
+  (`emscripten_futex_wait`, the function the profile before named only by number); WebContent the
+  busiest, about 5.4 s of 10 apart from its waits (layout's commit, the visual context tree, mimalloc).
 - Firefox's "too much recursion" is LibJS's code generator nesting deeper than a Worker's native
   stack allows; measured, with the fix (`wasm-opt --coalesce-locals`), in
   `20261125-043819-ladybird-stable`.
