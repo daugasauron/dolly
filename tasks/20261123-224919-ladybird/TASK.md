@@ -678,8 +678,15 @@ is shown instead.
     frame presented (it copied the whole 1280x800 frame, 4 MB, for each present). For a playing video,
     whose box and timeline are the damage, most of the 0.085 s of 10 `QDollyScreen::present` took.
     The copies before it stay: Qt's paint of Ladybird's BGRx bitmap into the RGB32 backing store, and
-    the plugin's compose into its RGBX frame, which swaps the channels. Removing those means one
-    channel order from Ladybird's backing stores to the frame (RGBX), a larger change for later.
+    the plugin's compose into its RGBX frame, which swaps the channels.
+  - All of Ladybird built with `-msimd128` (decided 26 November; Skia's build already asks the browser
+    for Wasm SIMD), one line in `demos/ladybird/CMakeLists.txt` (`bin/edit-simd-flag.py`).
+  - The order after the seed round: one build of the chain (qtbase, ladybird, ladybird-browser,
+    ladybird-js, desktop) with the integer conversion and the plugin's rows, the conversion measured
+    in the image; then the same with `-msimd128`, measured again, kept if the app, window and amy
+    tests and the crawl pass in both browsers.
+  - Later: one channel order from Ladybird's backing stores to display@0's frame (RGBX), which takes
+    away Qt's swap in the plugin's compose.
 - **On X** (the desktop image on 9066, Chromium, Ladybird maximized at a page whose box moves without
   end, 33 frames a second; `bin/x-profile.mjs`), per 8 s: the page's own thread 4.3 s (the kernel's
   calls, the display's paint); Xsdl 1.4 s, a third of it SDL converting the screen's channel order to
