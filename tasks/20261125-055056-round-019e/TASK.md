@@ -75,3 +75,8 @@ nested prompt 6 s after the press (screenshots 12:39:30 and 12:39:36; Donna's wi
 then typed into whatever had focus. Its fix (wait for Donna's focused window, read lines inside its
 frame) goes in with feature/ladybird-desktop's next commit and runs in the seed round. Lean's tile is
 lean4's wordmark (thin black lines on transparency), replaced by vscode-lean4's logo there.
+
+In the GPU stage, 14:41: `godot-projects-browser` passed Airtime and Lantern Drift in Chromium and
+Airtime in Firefox, then Lantern Drift in Firefox selected `HUD` where its node click expected
+`Camera` (the clipboard step, line 123). Chromium passed the same scene, so likely a Firefox timing of
+the scene tree; rerun alone in Firefox once the round ends to tell a flake from a defect.
