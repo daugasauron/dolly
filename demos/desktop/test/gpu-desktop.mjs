@@ -87,6 +87,29 @@ export async function windowFrame(page, name, what) {
 }
 // A press in the middle of the window whose frame is given, as a player's into a game.
 export const clickIn = (page, [left, top, right]) => click(page, [(left + right) / 2, top + 300]);
+// How far a game's view turned while the mouse moved to the point and the half second after: the
+// sideways shift of the box's pixels (every fourth row, every second column) that best matches them
+// as they were before, within 400 pixels either way.
+export async function turned(page, [x0, y0, x1, y1], [x, y]) {
+  await snapshotDisplay(page);
+  await page.evaluate(() => { window.before = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; });
+  await page.mouse.move(...await at(page, x, y), { steps: 4 });
+  await sleep(500);
+  await snapshotDisplay(page);
+  return page.evaluate(([x0, y0, x1, y1]) => {
+    const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
+    let shift = 0, least = Infinity;
+    for (let dx = -400; dx <= 400; dx++) {
+      let sum = 0, count = 0;
+      for (let y = y0; y < y1; y += 4) for (let x = Math.max(x0, x0 + dx); x < Math.min(x1, x1 + dx); x += 2, count++) {
+        const i = (y * 1600 + x) * 4, j = (y * 1600 + x - dx) * 4;
+        sum += Math.abs(data[i] - before[j]) + Math.abs(data[i + 1] - before[j + 1]) + Math.abs(data[i + 2] - before[j + 2]);
+      }
+      if (sum / count < least) [least, shift] = [sum / count, dx];
+    }
+    return shift;
+  }, [x0, y0, x1, y1]);
+}
 // The pointer taken to the window's close button and pressed there: the window closes (another is
 // focused, and the screen is again near what keep() kept).
 export async function closeByTitleBar(page, name, top, what) {

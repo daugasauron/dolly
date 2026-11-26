@@ -57,7 +57,9 @@ flowchart LR
   ([graphics processes](display.md#graphics-processes)).
 - Pointer lock: `dolly_input_set_pointer_relative` asks for relative motion.
   The page captures the pointer only on a user's press on the canvas while the
-  lessee asks, and ends the capture on Escape, release or exit.
+  lessee asks, or when the lessee asks in answer to such a press, within a
+  second of it, as the X server does when a press in a game's window starts the
+  game's grab. It ends the capture on Escape, release or exit.
 
 ## The ring
 
