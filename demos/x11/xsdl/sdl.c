@@ -82,6 +82,9 @@ static unsigned long buttonState;
  * input thread's word that the browser ended a capture. */
 static Uint32 sdlCaptureEvent;
 static volatile Bool sdlCaptureLost;
+/* Whether a game has asked for its grab and its window is there, as the
+ * server last saw: the input thread reads it to move the pointer (below). */
+static volatile Bool sdlGameAsked;
 
 static Bool
 sdlScreenInit(KdScreenInfo *screen)
@@ -377,12 +380,14 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126,
 };
 
-/* Where the page's pointer was last told, or -1. Motion goes to the server as
- * a delta from it, so that it moves the server's pointer from where a client
- * may have warped it, and a game reading raw motion (SDL's relative mode on
- * X) reads the mouse's motion: the pointer's position read as motion spun
- * its view. While SDL's mouse is relative (the page's pointer captured, below)
- * the page's motion is the delta, and this is where the capture began. */
+/* Where the page's pointer was last told, or -1. While a game has asked for its
+ * grab, motion goes to the server as a delta from it, so that it moves the
+ * server's pointer from where the game warps it, and the game reading raw
+ * motion (SDL's relative mode on X) reads the mouse's motion: the pointer's
+ * position read as motion spun its view. Otherwise it goes where the page's
+ * pointer is, so that what a game's warps left is gone at the next move. While
+ * SDL's mouse is relative (the page's pointer captured, below) the page's
+ * motion is the delta, and this is where the capture began. */
 static int pageX = -1, pageY;
 
 static void
@@ -435,7 +440,7 @@ sdlQueueEvents(SDL_Event event)
             if (SDL_GetRelativeMouseMode()) {
                 dx += event.motion.xrel;
                 dy += event.motion.yrel;
-            } else if (pageX < 0) {
+            } else if (pageX < 0 || !sdlGameAsked) {
                 KdEnqueuePointerEvent(sdlPointer, buttonState, event.motion.x, event.motion.y, 0);
                 pageX = event.motion.x;
                 pageY = event.motion.y;
@@ -883,7 +888,8 @@ sdlFollowGrab(void)
         if (sdlGameHolds(pointer))
             DeactivatePointerGrab(pointer);
     }
-    capture = sdlGameWindow() && sdlGameHolds(pointer);
+    sdlGameAsked = sdlGameWindow() != NULL;
+    capture = sdlGameAsked && sdlGameHolds(pointer);
     if (capture != sdlCaptureAsked) {
         SDL_Event event = { .type = sdlCaptureEvent };
 

@@ -80,9 +80,11 @@ is back.
   alone is no frame (it was one whole frame a motion until 2026-11-21), and a
   client's font cursor (the I-beam, the hand, the resize arrows) is the page's
   cursor of that shape. Of the motions read at one waking the server tells its
-  clients the last, as a delta from the one before: a client may have warped
-  the server's pointer, and a game reading raw motion reads the mouse's
-  motion, where the pointer's position read as motion spun its view. A
+  clients the last. While a game has asked for its pointer grab, it goes as a
+  delta from the one before: the game may have warped the server's pointer,
+  and reading raw motion it reads the mouse's motion, where the pointer's
+  position read as motion spun its view. Otherwise it goes where the page's
+  pointer is, so the first press after a game is where the cursor shows. A
   game's pointer grab, which confines the pointer to its window (SDL's
   relative mouse mode and window grab), holds from a press in that window to
   a press outside it, which goes where it lands, such as the title bar's close
