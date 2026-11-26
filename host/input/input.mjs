@@ -549,12 +549,16 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
       pushPointer(event, A.DOLLY_POINTER_ACTION_RELEASE);
     }
   });
-  // A capture ends when its program stops asking, also one granted late. One asked for in answer to
-  // a press on the canvas, as the X server asks when a press in a game's window starts its grab,
-  // is that press's: the browser still counts it as the user's gesture for a moment.
+  // A capture ends when its program stops asking, also one granted late.
   function endStaleCapture() {
     if (document.pointerLockElement === canvas && !relativePointerRequested()) document.exitPointerLock();
-    else if (document.pointerLockElement !== canvas && relativePointerRequested() && performance.now() - pressed < 1000) {
+  }
+  // A program that starts asking within a second of a press on the canvas, as the X server asks when
+  // a press in a game's window starts its grab, has that press's capture: the browser still counts it
+  // as the user's gesture. Only the start of a request: a capture the browser ended (its Escape)
+  // stays ended while the program still asks.
+  function captureForPress() {
+    if (document.pointerLockElement !== canvas && relativePointerRequested() && performance.now() - pressed < 1000) {
       try { void Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
     }
   }
@@ -669,8 +673,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     messages: {
       // The kernel's lease and pointer request, as the Worker saw them change.
       "input-flags"(message) {
+        const asked = relativePointerRequested();
         flags = message.flags;
         endStaleCapture();
+        if (!asked) captureForPress();
       },
       "input-idle"(message) { idleThrough = message.through; },
       "input-dropped"(message) {
