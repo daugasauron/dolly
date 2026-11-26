@@ -38,3 +38,28 @@ first chord (Playwright's keyboard, no press on the page before it):
 The first chord after the desktop is drawn opens its program in every run of the desktop tests
 in Chrome and Firefox, without a press on the page first, or the cause is recorded and the
 page says what it needs.
+
+## Wheel notches lost in Firefox (desktop agent, 2026-11-26)
+
+The wheel probe got no frame at all after any of its three notches in two of its four Firefox
+runs. It works like this:
+- Ladybird runs maximized on the desktop, at a long page.
+- For each notch it records every frame the page presents within 400 ms.
+
+| run | Firefox | Chrome, the same hour |
+|---|---|---|
+| 07:00, before the Xsdl frame boundary | 0, 0, 0 | 3, 1, 2 |
+| 07:14, the same again | 6, 4, 5 | |
+| 13:39, the frame boundary | 4, 1, 2 | 3, 3, 3 |
+| 13:51, the frame boundary and Xsdl's red and blue swap | 0, 0, 0 | 3, 3, 3 |
+
+- Ladybird moved its page in Firefox's other runs, and in every Chrome run. So the wheel events
+  did not reach Ladybird those two times, or Ladybird drew nothing for them.
+- That fits the chords lost above, where a key or a pointer move on the page did nothing.
+- **The probe:** `work/ladybird-desktop/build/ladybird-desktop-evidence/bin/wheel-frames.mjs`
+  (not in git; run it from that tree): `DOLLY_BROWSER=firefox xvfb-run -a node
+  build/ladybird-desktop-evidence/bin/wheel-frames.mjs`.
+  - It prints `x firefox notch N: [...]`, the frames after each notch, each with the box of the
+    pixels that changed.
+  - An empty list is a lost notch.
+- **Its logs:** `build/ladybird-desktop-evidence/logs/xsdl-{before,after,swizzle}-wheel-firefox.log`.

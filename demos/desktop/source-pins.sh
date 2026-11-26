@@ -37,6 +37,10 @@ DOLLY_ICON_MOJO_URL='https://raw.githubusercontent.com/modular/modular/cdf1ad928
 DOLLY_ICON_MOJO_SHA256=49a9c54da22948331c02141d029c01c70d85c693636f8d3b37de33f6ef1bc97f
 DOLLY_ICON_OCAML_URL='https://raw.githubusercontent.com/ocaml/ocaml.org/59c8c4b66c888a47eca9ee5daf7261a7cbbe54d5/asset/logo.svg'
 DOLLY_ICON_OCAML_SHA256=e742781b356796b272871bf7ea246dbc97fcd26cf12de41ce0489e1f8c4c402e
+# Lean's: its VS Code extension's logo, a white card with the wordmark. lean4's own
+# images/lean.png is thin black lines on transparency, noise on a dark tile.
+DOLLY_ICON_LEAN_URL='https://raw.githubusercontent.com/leanprover/vscode-lean4/9ac77ca57bf7b7ee5907269142a5bef979aa15bf/vscode-lean4/images/lean_logo.png'
+DOLLY_ICON_LEAN_SHA256=4928a4b4514e72964475c74b75eef1ec83b0727b08055834fcb6a619b1236239
 # Godot's demo projects ship their icons as WebP, which amy-gui does not draw: the same icons as
 # PNG, at the commit before upstream converted them (#885).
 DOLLY_ICON_TRUCK_TOWN_URL='https://raw.githubusercontent.com/godotengine/godot-demo-projects/4bbf04129a5923232f92ec5a735e23d9150f6334/3d/truck_town/icon.png'
