@@ -282,7 +282,6 @@ The contract change was approved by the integrator, 2026-11-26.
   - A third, for a fullscreen window: "steal the framebuffer" (the owner). A gpu@0 window that
     covers the whole X screen presents straight to the page as an ordinary shown surface, which
     skips both the read-back and the X transfer; X sees the window but none of its pixels.
-
 ## Done when
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and

@@ -47,3 +47,36 @@ The fixes and the agents' branches are round 019f, on `integrate/0.1.9c` (`21007
 03:29: port/ladybird `7966914ff` (Ladybird on Qt), feature/ladybird-desktop `38836ad3a` (the
 package manager by category, fullscreen, the games on X), fix/core-0.1.9 `2a0314ac4`, feature/qt.
 Its python-browser fails until the seed round.
+
+## 26 November, 12:20: a second known failure in 019f
+
+019f (`9880c864b`, unit `dolly-round-019f5`) installs Qt's Ladybird in the desktop, while its
+`desktop-browser.mjs` still clicks GTK's address bar (y 53): that file fails at "Ladybird did not
+open the typed address" in both browsers on a Qt desktop (Ladybird agent, run by hand). The test's
+Qt positions are in port/ladybird `f7369734a` and come with the seed round. So 019f merges with
+`python-browser` and `desktop-browser` failing ("Just merge, and fix later", the owner).
+
+A third, 12:20: `demos/rts/test/rts-browser.mjs` compiles its layout and input probes in rts-build
+with `-I/usr/include/SDL2`, but rts-build now installs sdl2-x11 (`bc0c17eeb`), whose headers are
+under `/usr/include/sdl2-x11`: "'SDL.h' file not found". The test is to take sdl2-x11's paths (its
+`sdl2-config` under `/usr/lib/sdl2-x11/bin`); fixed on main after the merge, checked against
+019f's catalog in both browsers.
+
+A fourth, 13:40: `desktop-donna-browser` in both browsers, "the nested shell answers". The screenshot
+at "the nested prompt" (`work/integrate-018/build/desktop-evidence/chromium-donna-prompt.png`) shows
+no Donna window on the screen at all, only the package manager with Donna installed. Likely the
+window class amy-gui passed to what it opens, which placed windows off the screen; that is fixed in
+feature/ladybird-desktop `db0411224`, in the seed round. The seed round's run decides; the same
+screenshot shows Lean's tile icon as noise.
+
+Corrected by the desktop agent (read-only on 019f's evidence): not the window class (Donna is GTK 4,
+whose class GDK sets itself). The test took the wallpaper's stars and labels in its box for the
+nested prompt 6 s after the press (screenshots 12:39:30 and 12:39:36; Donna's window takes 9–10 s),
+then typed into whatever had focus. Its fix (wait for Donna's focused window, read lines inside its
+frame) goes in with feature/ladybird-desktop's next commit and runs in the seed round. Lean's tile is
+lean4's wordmark (thin black lines on transparency), replaced by vscode-lean4's logo there.
+
+In the GPU stage, 14:41: `godot-projects-browser` passed Airtime and Lantern Drift in Chromium and
+Airtime in Firefox, then Lantern Drift in Firefox selected `HUD` where its node click expected
+`Camera` (the clipboard step, line 123). Chromium passed the same scene, so likely a Firefox timing of
+the scene tree; rerun alone in Firefox once the round ends to tell a flake from a defect.
