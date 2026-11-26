@@ -52,7 +52,7 @@ window. Goal: `20261125-124327-release-goal`.
   - Passes in Chromium (Pi at its first screen 11.6 s after the press) and Firefox (21.1 s).
   - `desktop-browser.mjs` now clicks "all packages" before its list steps, and passes in both.
 - **Left out:** PhotoCraft, Godot, Blender, Xonotic and 0 A.D. until their gpu@0 frames reach an X
-  window (`20261125-125759-gl-on-x`).
+  window (`20261125-125759-gl-on-x`). All are in now (below, 2026-11-26).
 - **Not yet checked one by one in a window and fullscreen:**
   - The GTK applications: `desktop-category-apps-browser.mjs` is written. NetSurf's and
     emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
@@ -120,3 +120,21 @@ row if not installed, 2 when it is), so fix that design."
   and Geany opened, went fullscreen and back, and closed in one run. mtPaint opens its settings
   toolbar as a second window, so IceWM's close needs pressing twice. Runs were flaky (a Ghostty
   that did not open, Geany that did not close once), so the test is left for the next round.
+- **Every program that works on the desktop has a tile** (the owner, 2026-11-26: "I want to add
+  all these things to the package manager"):
+  - Games: Voxel Flyover, Truck Town, Dodge the Creeps and Airtime: Foundry, beside ClassiCube,
+    Seven Kingdoms, Lantern Drift, Xonotic and 0 A.D.
+  - Media: Blender and PhotoCraft, beside Godot.
+  - Each icon is the project's own:
+    - Truck Town's and Dodge the Creeps': the demo projects ship WebP, which amy-gui does not
+      draw, so the same icons are taken as PNG from godot-demo-projects at 4bbf041, the commit
+      before upstream converted them (#885).
+    - Voxel Flyover had none, so the project gets one: a planet of blocks with a flight path
+      (its icon.svg, the project's config/icon).
+    - PhotoCraft's is its 128-pixel PNG; Blender's is its release's SVG.
+  - Xonotic and 0 A.D. stay in: the integrator dropped the 20 fps rule, since true fullscreen
+    (`20261125-124327-fullscreen`) will make them fast.
+  - The tiles show with their icons, Games now in two rows, in Chromium and Firefox. Opening each
+    from its tile waits for packages that match: Godot's, PhotoCraft's and Blender's are stale in
+    the desktop agent's tree after gpu.h's change, and the round rebuilds them.
+

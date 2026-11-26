@@ -37,6 +37,12 @@ SOURCE /dist/static/desktop/icons/evince.svg 0d2596135d3b2de4c32cd332f325faabe68
 SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a789ad6e1269a38dcf2572baf8f8fd5497 /usr/share/amy-categories/icons/galculator.png
 SOURCE /dist/static/desktop/icons/donna.svg c7e56e72737d61b1169058bc67f6d9c75c4d2f44b11891ad5497e501a0209fe1 /usr/share/amy-categories/icons/donna.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
+SOURCE /dist/static/desktop/icons/voxel-flyover.svg 021985036db37e677c75e2b31b1dadeab0920b4aa71286f68acdd2e0aa0770ad /usr/share/amy-categories/icons/voxel-flyover.svg
+SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f /usr/share/amy-categories/icons/truck-town.png
+SOURCE /dist/static/desktop/icons/dodge-the-creeps.png c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41 /usr/share/amy-categories/icons/dodge-the-creeps.png
+SOURCE /dist/static/desktop/icons/airtime-godot.svg 0502c2b14708803145d3240ff8e0c04f8e5ce44556ce752bb78cf02921d0e1e1 /usr/share/amy-categories/icons/airtime-godot.svg
+SOURCE /dist/static/desktop/icons/photocraft.png bc03601d01b058a723f6c07b1af45281133148218ccd66de2c6c296ea706f56a /usr/share/amy-categories/icons/photocraft.png
+SOURCE /dist/static/desktop/icons/blender.svg fd18ae29afd0743a6eee912fdfab71476f6da0f6699a16c1ecd7db7ea8a5de59 /usr/share/amy-categories/icons/blender.svg
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
     Each icon is its project's, unchanged unless said, under the project's licence:
@@ -67,6 +73,12 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     evince.svg           Evince, data/icons/scalable/apps/org.gnome.Evince.svg; GPL-2.0-or-later
     galculator.png       galculator, pixmaps/galculator.png; GPL-2.0-or-later
     donna.svg            Donna, dolly/donna.svg of its checkout; MIT
+    voxel-flyover.svg    Voxel Flyover, Dolly's Godot game, its icon.svg; MIT
+    truck-town.png       Truck Town, 3d/truck_town/icon.png of godot-demo-projects; MIT
+    dodge-the-creeps.png Dodge the Creeps, 2d/dodge_the_creeps/icon.png of godot-demo-projects; MIT
+    airtime-godot.svg    Airtime: Foundry, Dolly's Godot game, its icon.svg; MIT
+    photocraft.png       PhotoCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png; MIT OR Apache-2.0
+    blender.svg          Blender, release/freedesktop/icons/scalable/apps/blender.svg; GPL-2.0-or-later
     pcmanfm.png          PCManFM: Adwaita's legacy system-file-manager, as the desktop shows it; CC-BY-SA-3.0 OR LGPL-3.0-only
 FILE /usr/share/amy-categories/categories
     Agents
@@ -78,6 +90,10 @@ FILE /usr/share/amy-categories/categories
     lantern-drift | Lantern Drift | !lantern-drift
     xonotic-game | Xonotic
     zero-ad-game | 0 A.D.
+    voxel-flyover | Voxel Flyover | !voxel-flyover
+    truck-town | Truck Town | !truck-town
+    dodge-the-creeps | Dodge the Creeps | !dodge-the-creeps
+    airtime-godot | Airtime: Foundry | !airtime-godot
     Internet
     ladybird | Ladybird
     netsurf | NetSurf
@@ -97,6 +113,7 @@ FILE /usr/share/amy-categories/categories
     ocaml | OCaml | ocaml
     Media
     godot-editor | Godot | !godot-editor
+    photocraft | PhotoCraft | !photocraft
     mtpaint | mtPaint
     gpicview | GPicView
     Office

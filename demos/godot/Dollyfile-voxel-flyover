@@ -32,7 +32,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/godot/voxel-flyover.tar 87c09cf1043ee344ef0834c5dc16e9a3669215d2ab5b55764347ac2d3c130ea3 /tmp/voxel-flyover.tar
+SOURCE /dist/static/godot/voxel-flyover.tar b696bf068cf5804456a408a0c76de718811649997102d1a89b6e1e381d53b3b2 /tmp/voxel-flyover.tar
 SLOP CWD / tar -xf /tmp/voxel-flyover.tar
 SLOP mkdir -p /usr/share/voxel-flyover
 SLOP cp -r /usr/src/voxel-flyover /usr/share/voxel-flyover/project
