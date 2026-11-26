@@ -8,8 +8,8 @@ with Zig and LLVM built in Dolly ([zig](../zig/README.md)).
 
 ## Images
 
-- `mesa`: Mesa's OpenGL through EGL's surfaceless platform, drawing with softpipe in the program, a library for programs the `cc` package builds (Ghostty, Godot); `gtk-build` installs it.
-- `libadwaita`: libadwaita, GNOME's widgets and styles for GTK 4, a static library for GTK programs the `gtk-build` toolchain builds.
+- `mesa`: Mesa's OpenGL on EGL's surfaceless platform, drawn by softpipe.
+- `libadwaita`: libadwaita, GNOME's widgets and styles for GTK 4, a static library.
 - `ghostty-gtk`: Ghostty's GTK application, a package; it needs an X server.
 
 Open `/x11-desktop/` and, in its xterm, `amy install ghostty-gtk`, then

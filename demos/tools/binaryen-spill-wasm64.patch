@@ -1,0 +1,42 @@
+--- a/src/abi/stack.h
++++ b/src/abi/stack.h
+@@ -18,6 +18,7 @@
+ #define wasm_abi_stack_h
+ 
+ #include "asmjs/shared-constants.h"
++#include "ir/abstract.h"
+ #include "ir/find_all.h"
+ #include "ir/global-utils.h"
+ #include "shared-constants.h"
+@@ -53,24 +54,19 @@
+   Builder builder(wasm);
+   auto* block = builder.makeBlock();
+   // TODO: add stack max check
+-  Expression* added;
+-  if (pointerType == Type::i32) {
+-    // The stack goes downward in the LLVM wasm backend.
+-    added =
+-      builder.makeBinary(SubInt32,
+-                         builder.makeGlobalGet(stackPointer->name, pointerType),
+-                         builder.makeConst(int32_t(size)));
+-  } else {
+-    WASM_UNREACHABLE("unhandled pointerType");
+-  }
++  // The stack goes downward in the LLVM wasm backend.
++  Expression* added =
++    builder.makeBinary(Abstract::getBinary(pointerType, Abstract::Sub),
++                       builder.makeGlobalGet(stackPointer->name, pointerType),
++                       builder.makeConstPtr(size, pointerType));
+   block->list.push_back(builder.makeGlobalSet(
+     stackPointer->name, builder.makeLocalTee(local, added, pointerType)));
+   auto makeStackRestore = [&]() {
+     return builder.makeGlobalSet(
+       stackPointer->name,
+-      builder.makeBinary(AddInt32,
++      builder.makeBinary(Abstract::getBinary(pointerType, Abstract::Add),
+                          builder.makeLocalGet(local, pointerType),
+-                         builder.makeConst(int32_t(size))));
++                         builder.makeConstPtr(size, pointerType)));
+   };
+   // add stack restores to the returns
+   FindAllPointers<Return> finder(func->body);

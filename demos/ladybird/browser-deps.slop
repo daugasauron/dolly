@@ -1,0 +1,67 @@
+set -e
+# The browser's dependencies Dolly has no package of, each by its own build, into /opt/ladybird:
+# OpenSSL by the Makefile its Configure wrote at staging (the Makefile is not remade: its
+# Configure is Perl), Skia by GN, the libraries by CMake or Meson. Each tree goes once its library
+# is in: the kernel's filesystem is in the memory the build has.
+P=/opt/ladybird
+D=/tmp/ladybird/deps2
+export PKG_CONFIG_PATH=$P/lib/pkgconfig
+mkdir -p $P/lib/pkgconfig $P/include
+CM="-DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ -DCMAKE_INSTALL_PREFIX=$P -DBUILD_SHARED_LIBS=OFF -DCMAKE_PREFIX_PATH=$P -G Ninja"
+
+meson setup $D/lcms2/build $D/lcms2 --prefix=$P --default-library=static -Dfastfloat=false -Dthreaded=false
+ninja -C $D/lcms2/build install
+rm -rf $D/lcms2
+cmake -S $D/highway -B $D/highway/build $CM -DBUILD_TESTING=OFF -DHWY_ENABLE_TESTS=OFF -DHWY_ENABLE_EXAMPLES=OFF -DHWY_ENABLE_CONTRIB=OFF
+ninja -C $D/highway/build install
+rm -rf $D/highway
+cmake -S $D/libjxl -B $D/libjxl/build $CM -DBUILD_TESTING=OFF -DJPEGXL_ENABLE_TOOLS=OFF -DJPEGXL_ENABLE_DOXYGEN=OFF -DJPEGXL_ENABLE_MANPAGES=OFF -DJPEGXL_ENABLE_BENCHMARK=OFF -DJPEGXL_ENABLE_EXAMPLES=OFF -DJPEGXL_ENABLE_JNI=OFF -DJPEGXL_ENABLE_SJPEG=OFF -DJPEGXL_ENABLE_OPENEXR=OFF -DJPEGXL_ENABLE_JPEGLI=OFF -DJPEGXL_ENABLE_SKCMS=OFF -DJPEGXL_FORCE_SYSTEM_BROTLI=ON -DJPEGXL_FORCE_SYSTEM_HWY=ON -DJPEGXL_FORCE_SYSTEM_LCMS2=ON -DJPEGXL_ENABLE_TRANSCODE_JPEG=OFF
+ninja -C $D/libjxl/build install
+rm -rf $D/libjxl
+make -C /tmp/ladybird/deps/openssl -o configdata.pm -j4 libcrypto.a libssl.a
+cp /tmp/ladybird/deps/openssl/libcrypto.a /tmp/ladybird/deps/openssl/libssl.a $P/lib/
+rm -rf /tmp/ladybird/deps
+
+meson setup $D/libpsl/build $D/libpsl --prefix=$P --default-library=static -Druntime=no -Dbuiltin=true -Dtests=false -Ddocs=false
+ninja -C $D/libpsl/build install
+rm -rf $D/libpsl
+cmake -S $D/woff2 -B $D/woff2/build $CM -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCANONICAL_PREFIXES=ON -DCMAKE_EXE_LINKER_FLAGS=-lbrotlicommon
+ninja -C $D/woff2/build install
+rm -rf $D/woff2
+cmake -S $D/libwebp -B $D/libwebp/build $CM -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_GIF2WEBP=OFF -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_VWEBP=OFF -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF -DWEBP_BUILD_EXTRAS=OFF -DWEBP_ENABLE_SIMD=OFF
+ninja -C $D/libwebp/build install
+rm -rf $D/libwebp
+cmake -S $D/libpng -B $D/libpng/build $CM -DPNG_SHARED=OFF -DPNG_TESTS=OFF -DPNG_TOOLS=OFF -DPNG_HARDWARE_OPTIMIZATIONS=OFF
+ninja -C $D/libpng/build install
+rm -rf $D/libpng
+meson setup $D/dav1d/build $D/dav1d --prefix=$P --default-library=static -Dc_std=gnu99 -Denable_asm=false -Denable_tools=false -Denable_tests=false -Denable_examples=false
+ninja -C $D/dav1d/build install
+rm -rf $D/dav1d
+cmake -S $D/libavif -B $D/libavif/build $CM -DAVIF_CODEC_DAV1D=SYSTEM -DAVIF_LIBYUV=OFF -DAVIF_LIBSHARPYUV=OFF -DAVIF_LIBXML2=OFF -DAVIF_BUILD_APPS=OFF
+# libavif merges its static archive with ar's MRI scripts, which Dolly's ar does not read; with
+# dav1d outside it, its own archive is the whole library.
+ninja -C $D/libavif/build avif
+cp $D/libavif/build/libavif_internal.a $P/lib/libavif.a
+cp -R $D/libavif/include/avif $P/include/
+cp $D/libavif/build/libavif.pc $P/lib/pkgconfig/
+rm -rf $D/libavif
+cmake -S $D/sdl3 -B $D/sdl3/build $CM -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF -DSDL_AUDIO=OFF -DSDL_VIDEO=OFF -DSDL_RENDER=OFF -DSDL_CAMERA=OFF -DSDL_GPU=OFF -DSDL_HAPTIC=ON -DSDL_JOYSTICK=ON -DSDL_HIDAPI=OFF -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF -DSDL_UNIX_CONSOLE_BUILD=ON -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON
+ninja -C $D/sdl3/build install
+rm -rf $D/sdl3
+mkdir -p $P/include/wuffs $P/share/HSTSPreload
+cp $D/wuffs/release/c/wuffs-v0.3.c $P/include/wuffs/
+cp -R $D/angle/include/. $P/include/
+cp $D/HSTSPreload/transport_security_state_static.json $P/share/HSTSPreload/
+
+# Skia: the library with its headers in its repository's layout, as vcpkg installs them.
+cd /tmp/skia
+gn gen out --args='target_os="dolly" target_cpu="wasm64" cc="cc" cxx="c++" ar="ar" is_official_build=true is_component_build=false skia_enable_tools=false skia_use_fontconfig=true skia_use_freetype=true skia_use_system_freetype2=true skia_use_harfbuzz=false skia_use_icu=false skia_use_gl=false skia_use_vulkan=false skia_enable_pdf=false skia_use_libjpeg_turbo_decode=false skia_use_libjpeg_turbo_encode=false skia_use_no_jpeg_encode=true skia_use_libpng_decode=false skia_use_libpng_encode=false skia_use_no_png_encode=true skia_use_libwebp_decode=false skia_use_libwebp_encode=false skia_use_no_webp_encode=true skia_use_expat=true skia_use_system_expat=true skia_use_zlib=true skia_use_system_zlib=true skia_use_wuffs=false skia_use_piex=false skia_use_dng_sdk=false skia_use_lua=false skia_enable_spirv_validation=false skia_enable_graphite=false skia_use_perfetto=false skia_use_x11=false extra_cflags=["-I/usr/include/freetype2","-DSK_R32_SHIFT=16"]'
+ninja -C out -j4 skia
+cp out/libskia.a $P/lib/
+mkdir -p $P/include/skia/modules
+cp -R include $P/include/skia/include
+cp -R include/. $P/include/skia/
+cp -R modules/skcms $P/include/skia/modules/skcms
+cd /
+rm -rf /tmp/skia
+mkdir -p $P/share/licenses && cp -R $D/licenses/. $P/share/licenses/

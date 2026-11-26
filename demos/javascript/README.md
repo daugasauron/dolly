@@ -11,10 +11,10 @@ cancellation tests.
 
 ## Images
 
-- `quickjs`: `qjs` and the QuickJS-ng engine as a library (`-lquickjs`, `quickjs.h`): upstream's own command with its `std` and `os` modules, and nothing of Node.
-- `janis`: `janis`, QuickJS with a Node-compatible surface: `janis FILE.js` runs Node-style programs, and there is no `node`.
+- `quickjs`: `qjs` and the QuickJS-ng engine as a library, with `std` and `os`.
+- `janis`: `janis`, QuickJS with a Node-compatible surface: `janis FILE.js`.
 - `typescript`: TypeScript's `tsc`, run by Janis.
-- `janis-install`: installs npm packages and what they depend on from the npm registry, with a command for each program they name, run by Janis.
+- `janis-install`: installs npm packages and a command for each program, run by Janis.
 
 Each package holds its own build on `system-tools`, and each is built on the
 one before: `quickjs` compiles upstream's engine and `qjs` from the pinned

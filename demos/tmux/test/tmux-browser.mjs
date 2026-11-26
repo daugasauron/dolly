@@ -53,6 +53,10 @@ for (const browser of browsers) {
     await input("tmux display -p LEFT-#{pane_tty}; only=left\r");
     await waitText(left("LEFT-/dev/pts/0"));
 
+    // Extended keys as CSI u, which Pi asks of tmux at its start and warns without (its docs/tmux.md).
+    await input("tmux show -gv extended-keys; tmux show -gv extended-keys-format\r");
+    await waitText(/^on[^│\n]*│[\s\S]*^csi-u[^│\n]*│/m);
+
     // Each pane is its own shell: a variable of one is not the other's.
     await input("echo SEES-$only-\r");
     await waitText(left("SEES-left-"));

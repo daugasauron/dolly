@@ -1,0 +1,44 @@
+DOLLY 8
+APPLICATION ladybird-browser
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST dso@0
+REQUIRES HOST threads@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST clipboard@0
+
+# Ladybird's window on the page at once, its home page slopshare.dev; quitting it leaves a shell.
+# The home page is the browser's own setting (newTabPageURL in ~/.config/Ladybird/Settings.json,
+# where its settings dialog writes it): what a tab opens with when no address is given. Its
+# bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
+# upstream's first bookmarks. The image keeps the page's HTTP policy.
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
+INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
+INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
+INSTALL /demos/ladybird/Dollyfile-ladybird bb7231f559e53b1c69969b3086c46517edf413d76ce9a97f2b3cf15b22c8184d
+REQUIRES TOOL ladybird
+
+FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+FILE /home/dolly/.config/Ladybird/Bookmarks.json
+    {"version": 1, "items": [
+      {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
+      {"type": "bookmark", "id": "danluu", "url": "https://danluu.com/", "title": "Dan Luu"},
+      {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
+      {"type": "bookmark", "id": "lite-cnn", "url": "https://lite.cnn.com/", "title": "CNN Lite"},
+      {"type": "bookmark", "id": "karpathy", "url": "https://karpathy.github.io/", "title": "Andrej Karpathy"},
+      {"type": "bookmark", "id": "react", "url": "https://react.dev/", "title": "React"},
+      {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
+      {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
+      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
+    ]}
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/ladybird
+    printf '\nLadybird has quit; ladybird opens it again at its home page, ladybird URL at another.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

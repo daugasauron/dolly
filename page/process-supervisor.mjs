@@ -43,6 +43,13 @@ const reservationPatienceMilliseconds = 5000;
 const mailboxSealMilliseconds = 1000;
 const compiledModuleCacheEntries = 64;
 const compiledModuleCacheBytes = 256 * 1024 * 1024;
+// A cached module of more bytes goes this long after its last process ended:
+// Firefox's code for Ladybird's 193 MB was 547 MB, held after it closed, while
+// a build starts its 96 MB compiler again within milliseconds, which would
+// compile it again each time (0.4 s in Chromium, 0.6 s in Firefox; task
+// 20261125-040503).
+const largeModuleBytes = 64 * 1024 * 1024;
+const largeModuleGraceMilliseconds = 5000;
 // File versions known to hold a cached module's bytes (dolly_process_image_version).
 const compiledVersionEntries = 1024;
 const compilationNoticeMilliseconds = 250;
@@ -76,6 +83,23 @@ function compileHeld(bytes, pageWorker) {
     holder.addEventListener("error", event => { event.preventDefault(); fail(event.message || "module Worker failed"); });
     holder.postMessage({ bytes: bytes.buffer }, [bytes.buffer]);
   });
+}
+// The key of a program's module: SHA-256 of the SHA-256s of its 4 MiB pieces,
+// each copied into one small buffer that Web Crypto reads. Chromium keeps a
+// buffer Web Crypto has seen until the thread's next collection, even once
+// transferred (task 20261125-040503): the program's own copy never goes to it.
+const digestPieceBytes = 4 * 1024 * 1024;
+async function moduleDigest(bytes) {
+  const piece = new Uint8Array(Math.min(digestPieceBytes, bytes.byteLength)), digests = [];
+  for (let offset = 0; offset < bytes.byteLength; offset += digestPieceBytes) {
+    const length = Math.min(digestPieceBytes, bytes.byteLength - offset);
+    piece.set(bytes.subarray(offset, offset + length));
+    // Web Crypto copies the bytes when called: the next piece may take the buffer.
+    digests.push(crypto.subtle.digest("SHA-256", piece.subarray(0, length)));
+  }
+  const all = new Uint8Array(32 * digests.length);
+  (await Promise.all(digests)).forEach((digest, index) => all.set(new Uint8Array(digest), 32 * index));
+  return hex(await crypto.subtle.digest("SHA-256", all));
 }
 const largeInteractiveProcessBytes = 128 * 1024 * 1024;
 const workerReclamationMilliseconds = 500;
@@ -430,10 +454,13 @@ export class DollyProcessSupervisor {
   // The notices of a slow compile go to process `pid`, whose launch started it.
   async #compileProcess(bytes, pid) {
     const byteLength = bytes.byteLength;
-    const digest = hex(await crypto.subtle.digest("SHA-256", bytes));
-    const key = `${byteLength}:${digest}`;
+    const key = `${byteLength}:${await moduleDigest(bytes)}`;
     const known = this.#knownModule(key);
-    if (known) return known;
+    if (known) {
+      // Not compiled: the bytes read go now, not at this Worker's next collection.
+      bytes.buffer.transfer(0);
+      return known;
+    }
     // What this module will replace in the cache goes before it is compiled.
     if (byteLength <= compiledModuleCacheBytes) this.#evict(byteLength);
 
@@ -1010,7 +1037,24 @@ export class DollyProcessSupervisor {
     this.#disposeThread(process, process);
     const { compiled } = process;
     process.compiled = process.processInterface = null;
-    if (compiled && compiled !== next) this.#release(compiled);
+    if (compiled && compiled !== next) {
+      this.#release(compiled);
+      this.#expire(compiled);
+    }
+  }
+
+  // A large module the cache holds leaves it largeModuleGraceMilliseconds
+  // after its last process ended, unless a process runs it again by then.
+  #expire(compiled) {
+    if (compiled.byteLength <= largeModuleBytes) return;
+    clearTimeout(compiled.expiry);
+    compiled.expiry = setTimeout(() => {
+      if (this.compiledModules.get(compiled.key) !== compiled ||
+          [...this.processes.values()].some(process => process.compiled === compiled)) return;
+      this.compiledModules.delete(compiled.key);
+      this.compiledModuleBytes -= compiled.byteLength;
+      this.#release(compiled);
+    }, largeModuleGraceMilliseconds);
   }
 
   serviceDeferred() {

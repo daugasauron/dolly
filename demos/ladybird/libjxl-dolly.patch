@@ -1,0 +1,39 @@
+--- a/lib/CMakeLists.txt
++++ b/lib/CMakeLists.txt
+@@ -31,11 +31,6 @@
+   )
+ else ()
+   set(JPEGXL_INTERNAL_FLAGS
+-    # F_FLAGS
+-    -fmerge-all-constants
+-    -fno-builtin-fwrite
+-    -fno-builtin-fread
+-
+     # WARN_FLAGS
+     -Wall
+     -Wextra
+@@ -51,6 +46,15 @@
+     -Wvla
+   )
+ 
++  # F_FLAGS. Dolly's driver takes none of them, nor the optimizer's and Clang's own below.
++  if (NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
++    list(APPEND JPEGXL_INTERNAL_FLAGS
++      -fmerge-all-constants
++      -fno-builtin-fwrite
++      -fno-builtin-fread
++    )
++  endif()
++
+   # Warning flags supported by clang.
+   if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+     list(APPEND JPEGXL_INTERNAL_FLAGS
+@@ -101,6 +105,8 @@
+         -Wno-c++98-compat-pedantic
+       )
+     endif()  # Clang
++  elseif (CMAKE_SYSTEM_NAME STREQUAL "Dolly")
++    list(APPEND JPEGXL_INTERNAL_FLAGS -fno-exceptions)
+   else()  # WIN32
+     list(APPEND JPEGXL_INTERNAL_FLAGS
+       -fsized-deallocation

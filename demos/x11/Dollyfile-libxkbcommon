@@ -1,0 +1,38 @@
+DOLLY 8
+PACKAGE libxkbcommon
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+
+# libxkbcommon and libxkbcommon-x11, the keymaps Qt's xcb platform reads from the X server,
+# from upstream's release, unchanged, built by its Meson project as static libraries. 1.9.2 is
+# its last release that Berkeley Yacc builds: 1.10 asks for GNU Bison 3.6, which Dolly has not.
+# Its grammar has %destructor, which the yacc package takes with its backtracking extension.
+# Keymaps it compiles itself it reads from xkeyboard-config's /usr/share/X11/xkb.
+FROM /demos/x11/Dollyfile-x11-build de017d1050b55a12748a4f3697f4827c64ef7778973a2d786d773cf578d4ecf8
+INSTALL /demos/x11/Dollyfile-x11-libs 8c1e59c472268415cb9576da959e7e067944a30554142cfe65320a7134bbccb3
+INSTALL /demos/x11/Dollyfile-xcb-util 7f88a27aafb96e3559f56d77803673e0fc37e2254af6741a05dc2c892665bbc3
+USE /demos/tools/Dollyfile-meson c67a664709806bbaeb7c5e788ec9536b846fe4d4097b3468f0a1c60f221a66db
+USE /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
+USE /demos/tools/Dollyfile-yacc 6362e77a777824099bd2a933271c62ab606cd4c2c910a2b35c6831c66c6323eb
+REQUIRES TOOL byacc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+
+SOURCE /dist/static/x11/libxkbcommon-1.9.2.tar.gz 8d68a8b45796f34f7cace357b9f89b8c92b158557274fef5889b03648b55fe59 /tmp/xkb/libxkbcommon.tar.gz
+SLOP CWD /tmp/xkb gzip -dc libxkbcommon.tar.gz | tar -xf -
+SLOP meson setup /tmp/xkb/build /tmp/xkb/libxkbcommon-xkbcommon-1.9.2 --wrap-mode=nodownload \
+  --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Denable-tools=false -Denable-docs=false \
+  -Denable-wayland=false -Denable-xkbregistry=false -Denable-bash-completion=false -Denable-x11=true \
+  -Dxkb-config-root=/usr/share/X11/xkb -Dx-locale-root=/usr/share/X11/locale
+SLOP meson compile -C /tmp/xkb/build && meson install --no-rebuild -C /tmp/xkb/build
+SLOP mkdir -p /usr/share/licenses/libxkbcommon && cp /tmp/xkb/libxkbcommon-xkbcommon-1.9.2/LICENSE /usr/share/licenses/libxkbcommon/
+
+EXPORTS LIB xkbcommon /usr/lib/libxkbcommon.a
+EXPORTS LIB xkbcommon-x11 /usr/lib/libxkbcommon-x11.a
+EXPORTS HEADER xkbcommon /usr/include/xkbcommon
+FILE /usr/lib/pkgconfig/xkbcommon.pc
+FILE /usr/lib/pkgconfig/xkbcommon-x11.pc
+FILE /usr/share/licenses/libxkbcommon/LICENSE

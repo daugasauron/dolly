@@ -44,3 +44,27 @@ looked at: whether the process loader, the import check after linking and `wasm-
 In a session with `cc`: `echo 'int f(int); int g(int x) { return f(x + 1); }' > t.c && cc -O2
 -mtail-call -c t.c`. The harness is `build/janis-wasm-evidence/bench/bench-wasm3.c` on this
 machine, with wasm3's `source/*.c`.
+
+## What changing the driver takes (2026-11-26)
+
+Not in the morning round (the integrator): a driver change rebuilds the whole catalog and needs a
+seed fixed point.
+
+- **The file:** `programs/compiler.cpp`, the option loop of the seed's driver. `-msimd128` is the
+  precedent: it pushes `-target-feature +simd128` onto the front end's options for that unit alone.
+  `-mtail-call` would push `-target-feature +tail-call` the same way; nothing changes by default.
+- **What the refusal guards:** the loop's last branch refuses every `-` option the driver does not
+  name (`cc: unsupported option: ...`), so that a build never has a flag silently ignored.
+  `-mtail-call` falls there. It is not a decision against tail calls: `cc -Xclang -target-feature
+  -Xclang +tail-call` passes through today, and Clang then emits `return_call` for
+  `[[clang::musttail]]` (measured 2026-11-25 in a Dolly session with the round 019e compiler).
+- **Why it matters beyond wasm3:** without the feature Clang ignores `[[clang::musttail]]` with only
+  a warning ("unknown attribute 'clang::musttail' ignored"), so an interpreter dispatched that way
+  nests a call per operation. Ladybird's LibWasm is one: a WebAssembly loop of about 100 steps ends
+  Ladybird with "Maximum call stack size exceeded" (`20261125-092706-dolly-in-ladybird`, gap 10).
+  Ladybird's own `wasm-opt --fpcast-emu` step is a further question for it (the integrator: it
+  does not keep `return_call`; not measured here).
+- **Browsers:** WebAssembly tail calls run in Chrome from 112 and Firefox from 121 (Safari from
+  18.2), so in every browser Dolly supports; the page's process loader checks no target feature.
+  Donna (wasmtime) is not checked here.
+- **Rebuild:** the `cc` package and the seed, then every image compiled with them.

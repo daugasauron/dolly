@@ -23,6 +23,10 @@ flex reflex reflex-20260131.tgz
 meson meson meson-1.12.1-py3-none-any.whl
 scons scons scons-4.10.1-py3-none-any.whl
 ARCHIVES
+# Dolly's patch of Binaryen, which its recipe applies.
+if has_image binaryen; then
+  copy_static demos/tools/binaryen-spill-wasm64.patch tools/binaryen-spill-wasm64.patch
+fi
 # SCons' manual page, out of its source archive.
 if has_image scons; then
   tar -xzOf "$(bash scripts/fetch-pinned-archive.sh scons_man)" scons-4.10.1/scons.1 > build/generated/scons.1

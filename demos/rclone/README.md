@@ -8,7 +8,7 @@ rclone serves the folder over WebDAV on the machine.
 
 ## Images
 
-- `rclone`: rclone with its local and WebDAV backends: `rclone bisync` keeps a folder in step with one a WebDAV server holds.
+- `rclone`: rclone with its local and WebDAV backends, for `rclone bisync`.
 
 ## The server
 

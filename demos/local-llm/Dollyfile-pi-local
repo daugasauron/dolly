@@ -13,7 +13,7 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST gpu@0
 
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
@@ -25,15 +25,15 @@ INSTALL /Dollyfile-libdolly-download a14455140b1b5a3119eb1efdc0f753ca9d9fc83e704
 INSTALL /Dollyfile-libdolly-upload fd737837e5a6d2990be01d2f90463963d688df4d1168536ea913079fe6e78fb9
 INSTALL /Dollyfile-libdolly-threads d9688637debf0e125aebe2925b7a7822708c2752c91f033ae9203a285a08c268
 INSTALL /Dollyfile-git b7fcf40ccacfc8d8588aee5ee8eab0ad1651272f58b85ed58c168dcf3097172f
-INSTALL /Dollyfile-curl 6881f68f1c951dca9d6a9beda96c2da7a7d9d6d5e3748dd73e6e08c6615e5fbb
+INSTALL /Dollyfile-curl a852e71480d4d3425932399a20f87c45fa7e936865fd8a472508c4bc594c0e86
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
 # with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 313ba57d4a9a118794c4b75cab8ed7515002f0edc06b6e29dc4acb85f260bc7b
-INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 3d9a8e5cbc852ca957a1c3200aa2d8ab5b393003da179ae84630701b066db0b4
+INSTALL /demos/local-llm/Dollyfile-pi-llm 0c351f91cb6f06f28ad02e0252a4d79a076a273c8870bc8d6d6a495f0160e9da
+INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b fffc05dde400d63af75f70f04d7897b25319395d0d8ff29e066e940039249c60
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}
 

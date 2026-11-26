@@ -1,6 +1,6 @@
 # Mesa is a build stage over GTK's, so Godot builds on GTK's whole stack for Mesa alone
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -38,3 +38,11 @@ Chromium and Firefox over the `mesa` package. Left before closing: Godot's tests
   stack (a GTK change rebuilt Godot); one toolchain fewer.
 - Its own build: Mesa's Meson, softpipe, EGL's surfaceless platform, static.
 - Verdict: done.
+
+## Closed (2026-11-26)
+
+Left was Godot's tests over the `mesa` package, `godot` and `godot-editor` built `FROM system-tools`.
+Round 019e (`work/integrate-018`, `ba3714a38`) built the catalog and passed, in Chromium and Firefox,
+`demos/godot/test/godot-browser.mjs` (the scene drawn at 11.2 and 11.6 FPS),
+`godot-editor-browser.mjs` and `demos/ghostty-gtk/test/ghostty-gtk-browser.mjs`
+(`build/round/suites.log`).

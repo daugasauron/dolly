@@ -13,12 +13,12 @@ REQUIRES HOST clipboard@0
 
 # Airtime: Foundry in Godot on the page, with Godot's editor beside it: the game starts at once;
 # Q quits to a shell where the editor opens the game's project, a copy in the home directory.
-INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
+INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/godot/Dollyfile-airtime-godot 6e876328b011392876a7b8490024d14e3fecd0775c0fc6aebfa794c8aeebb865
-INSTALL /demos/godot/Dollyfile-godot-editor 0ddda9d145129cd83fefbfcf3655feca8c580bc1714bead54da73a2797353c38
-COPY /demos/godot/Dollyfile-airtime-godot 6e876328b011392876a7b8490024d14e3fecd0775c0fc6aebfa794c8aeebb865 /usr/share/airtime-godot/project /home/dolly/airtime
+INSTALL /demos/godot/Dollyfile-airtime-godot 0c3d63193754472e60d4ddbec132ddaeb8c79ca4c8b5ac00cb6b005106633354
+INSTALL /demos/godot/Dollyfile-godot-editor 6034797105d55617965bf1fda10c54f0ecd07a26a44b1a338d7fee6f63198acc
+COPY /demos/godot/Dollyfile-airtime-godot 0c3d63193754472e60d4ddbec132ddaeb8c79ca4c8b5ac00cb6b005106633354 /usr/share/airtime-godot/project /home/dolly/airtime
 REQUIRES TOOL airtime-godot
 REQUIRES TOOL godot-editor
 

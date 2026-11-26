@@ -3,6 +3,7 @@ TOOLCHAIN gtk-build
 REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
 REQUIRES HOST sockets@0
@@ -12,26 +13,31 @@ REQUIRES HOST threads@0
 # build, over the libpng, FreeType, expat, libjpeg-turbo, libtiff, pixman,
 # libepoxy and Mesa packages: Meson for FriBidi, HarfBuzz, fontconfig (whose
 # build runs the gperf package), cairo, graphene, gdk-pixbuf, pango and GTK
-# (its X11 backend alone, over x11-build's X libraries). Mesa's EGL and KHR
+# (two GDK backends: X11, over x11-build's X libraries, and dolly,
+# gdk4-dolly/: windows straight on the page with display@0, input@0 and
+# clipboard@0, whose clients a GTK program links). Mesa's EGL and KHR
 # headers serve GTK's EGL code; its libraries, a
 # program that draws with OpenGL itself (Ghostty). Static libraries in
 # /usr/lib, as a GTK program links them; GLib's pkg-config file has cc
 # cast-emulate every GObject program, those these builds run among them.
-FROM /demos/x11/Dollyfile-x11-build cee61889b35fd9c52a2bf5a9dcce660b30b11ecdd2e4aa412f2abfd9bed60729
-INSTALL /demos/tools/Dollyfile-meson 4a31fd11d805d481327653cd800d1606d6960c2bce89f1fba9b19a68a7b4ee6d
+FROM /demos/x11/Dollyfile-x11-build de017d1050b55a12748a4f3697f4827c64ef7778973a2d786d773cf578d4ecf8
+INSTALL /demos/tools/Dollyfile-meson c67a664709806bbaeb7c5e788ec9536b846fe4d4097b3468f0a1c60f221a66db
 INSTALL /demos/tools/Dollyfile-pkgconf 38baf4e4ead62df86e431ad79a7e84299b8e45594f6e5bc7909d1b609f2150d1
-INSTALL /demos/tools/Dollyfile-gperf 11e044e562bf7f7952fabdc14c486b67d2df7e4eab82e9100a834a62ef4c083f
-INSTALL /demos/tools/Dollyfile-libpng 8bb23fc3f7a12c4a071d274a87e75fa9215e659bf01255aecbec26cafee33151
-INSTALL /demos/tools/Dollyfile-freetype f197e3874b89c6554d3973b705d6acf9b2a12e29bf5c98ef17e8cef7683d6046
-INSTALL /demos/tools/Dollyfile-expat 81f2d2ce2ad2f1c5c4b4357f0bed9ad0abc3796e40acd5a0db712c6fd92dc8b8
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 94fbf22a3d058119f403c77b933f5ead2527ea4702617268e47f4372eed25dd0
-INSTALL /demos/tools/Dollyfile-libtiff af728dc1acdf184b80c96938c09d1f2e0248bcbe69de0e47ad16c13a4d551c9c
-INSTALL /demos/x11/Dollyfile-pixman c95c3d9cfe2cead97e0b78834ee6000c5e722e7e24cb8ba83f160d03bb3a565a
-INSTALL /demos/ghostty-gtk/Dollyfile-mesa 1a9ba105f473c66d77288fde1b269671f0612308037ce0a6a2685877902e2a05
-INSTALL /demos/gtk/Dollyfile-libepoxy 410d537a06cb96612d2d6342a21a8b38ac41d76b70007d3b90d90555f9e5c037
-INSTALL /demos/tools/Dollyfile-tar 1c0c54df745eb60b5e60fb263169f01f09a92159fb7b3d5b715edd113fb7bb3d
-INSTALL /demos/tools/Dollyfile-binaryen 0df0847fffd4d7fb60fa1d088a13708f1f5b370bde5b96752565798cd331173d
-INSTALL /demos/gtk/Dollyfile-glib b0cebfe96ef9ab861c13908627a937754827c83927d19d986c36471bf9d8e910
+INSTALL /demos/tools/Dollyfile-gperf 92f6b1747ad976eae265f10fdade65590f1d7852202efa5fdcd9dbf606a03237
+INSTALL /demos/tools/Dollyfile-libpng 3f9ed15da4677e78bce0b4577e40005beec5089dd2f2c37fd0fa2c36ecfa9c4c
+INSTALL /demos/tools/Dollyfile-freetype 614ac1dc3a4e1661cd8f3f8708114d1510620a3717159d4f6a5fa4cbec1da1b8
+INSTALL /demos/tools/Dollyfile-expat 5e2b0f3925ef983ceb5ec0fadd597c89bfc41f71ca10e78d213b88db892c5ec0
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 7446d036db0ae073d3b375b282d1f3a993f7ed7a4996a9c3f82bb57afef363ec
+INSTALL /demos/tools/Dollyfile-libtiff f8822209a2e001eb7e099bdd00460a56c2de61f2ed326a628a9412a425897c89
+INSTALL /demos/x11/Dollyfile-pixman 9c002f8dcfe446a3f7eced34dc8ac8e9d29152e45fdbf77c10b814807c4ee7de
+INSTALL /demos/ghostty-gtk/Dollyfile-mesa 178924ecd8fcfeb27624093160721e390ff181210293dd07f7b4b54592093c7e
+INSTALL /demos/gtk/Dollyfile-libepoxy 464c837db5b027a767ecf10b1e5b59bedd600025f9b3e25e4fc422ee2e996b4d
+INSTALL /demos/tools/Dollyfile-tar 1aa0b85c856b686b225a63f046fc100ddb04509297076143b6a10e1bceaa291e
+INSTALL /demos/tools/Dollyfile-binaryen c4fc9d8e897f2dae01b6cdb53e6a6600600ad8a6b34cf9abde9a548a2ebd057d
+INSTALL /demos/gtk/Dollyfile-glib 7c72021d0b834444e2980050376af56c87caf452310bfa75a6659bd1e6f998a9
+INSTALL /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
+INSTALL /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
+INSTALL /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
 
 REQUIRES HEADER glib
 REQUIRES HEADER zlib
@@ -65,8 +71,10 @@ SOURCE /dist/static/gtk/gdk-pixbuf-2.44.8.tar.xz 919f529512961a12e81cd4b4b466a48
 SOURCE /dist/static/gtk/gdk-pixbuf-dolly.patch 21b128d55e0670e5e0cc9f09ce20b7293ace3dcb4bc023345fe88d6a36dd56c7 /tmp/gtk/gdk-pixbuf-dolly.patch
 SOURCE /dist/static/gtk/pango-1.58.2.tar.xz 342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a /tmp/gtk/pango.tar.xz
 SOURCE /dist/static/gtk/gtk-4.24.1.tar.xz e98abe720e16129c8c0f50761dee0a2e9ae2478055e31018f6cf977fcf6513e9 /tmp/gtk/gtk.tar.xz
-SOURCE /dist/static/gtk/gtk-dolly.patch 7fbb4f8428b26569454e2958144447a294c29c15545362c69c178e7baec1d71b /tmp/gtk/gtk-dolly.patch
+SOURCE /dist/static/gtk/gtk-4-dolly-backend.tar 8d7c4d1275029676b1bae3e0d9fab6b91097af1d345ae4c830b133dc6f27234d /tmp/gtk/dolly-backend.tar
+SOURCE /dist/static/gtk/gtk-dolly.patch fb08844b09f6344a265f5267384707eb39b9133fe758feaa7460f4b6f87fd91c /tmp/gtk/gtk-dolly.patch
 SLOP CWD /tmp/gtk for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
+SLOP tar -xf /tmp/gtk/dolly-backend.tar -C /
 SLOP patch -p1 -d /tmp/gtk/fontconfig-2.18.3 -i /tmp/gtk/fontconfig-dolly.patch
 SLOP patch -p1 -d /tmp/gtk/gtk-4.24.1 -i /tmp/gtk/gtk-dolly.patch
 SLOP patch -p1 -d /tmp/gtk/gdk-pixbuf-2.44.8 -i /tmp/gtk/gdk-pixbuf-dolly.patch
@@ -99,7 +107,8 @@ SLOP meson compile -C /tmp/gtk/build-graphene && meson install --no-rebuild -C /
 # Rust's processes, and no MIME sniffing database) and, by
 # gdk-pixbuf-dolly.patch, an SVG loader where the program links one: its
 # loaders are modules otherwise, which no program here loads. Pango, and GTK with its X11
-# backend alone; GTK's library is built static (gtk-dolly.patch).
+# and dolly backends; GTK's library is built static and its build takes the
+# dolly backend as it takes its own (gtk-dolly.patch).
 SLOP CWD /tmp/gtk meson setup build-pixbuf gdk-pixbuf-2.44.8 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Dpng=enabled -Djpeg=enabled \
   -Dtiff=disabled -Dgif=disabled -Dglycin=disabled -Dothers=disabled -Dlegacy_xpm=enabled \
   -Dbuiltin_loaders=png,jpeg,xpm \
@@ -111,14 +120,20 @@ SLOP CWD /tmp/gtk meson setup build-pango pango-1.58.2 --wrap-mode=nodownload --
   -Dlibthai=disabled -Dxft=disabled -Ddocumentation=false -Dman-pages=false -Dsysprof=disabled
 SLOP meson compile -C /tmp/gtk/build-pango && meson install --no-rebuild -C /tmp/gtk/build-pango
 SLOP CWD /tmp/gtk meson setup build-gtk gtk-4.24.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Dx11-backend=true -Dwayland-backend=false \
-  -Dbroadway-backend=false -Dwin32-backend=false -Dmacos-backend=false -Dandroid-backend=false \
+  -Dbroadway-backend=false -Ddolly-backend=true -Dwin32-backend=false -Dmacos-backend=false -Dandroid-backend=false \
   -Dmedia-gstreamer=disabled -Dprint-cpdb=disabled -Dprint-cups=disabled -Dvulkan=disabled \
   -Dcloudproviders=disabled -Dsysprof=disabled -Dtracker=disabled -Dcolord=disabled -Df16c=disabled \
   -Daccesskit=disabled -Dintrospection=disabled -Ddocumentation=false -Dscreenshots=false \
   -Dman-pages=false -Dbuild-demos=false -Dbuild-testsuite=false -Dbuild-examples=false -Dbuild-tests=false
 SLOP meson compile -C /tmp/gtk/build-gtk && meson install --no-rebuild -C /tmp/gtk/build-gtk
+# A GTK 4 program holds both backends and chooses as it starts: GDK_BACKEND=x11
+# or dolly, and without it the X server DISPLAY names, else the page. It links
+# the clients of display@0, input@0 and clipboard@0 either way, from Dolly's
+# process sysroot, which cc searches and Zig's and Rust's linkers are told of.
+SLOP CWD /usr/lib/pkgconfig sed 's|^Libs: \(.*\)$|Libs: \1 -L/usr/lib/dolly/process -ldolly-display -ldolly-input -ldolly-clipboard|' gtk4.pc > /tmp/gtk/gtk4.pc && \
+  mv /tmp/gtk/gtk4.pc gtk4.pc
 
-# A GTK program links, cast-emulated; a window needs an X server to open on.
+# A GTK program links, cast-emulated; a window needs an X server or the page to open on.
 FILE /tmp/gtk/check.c
     #include <gtk/gtk.h>
     int main(void) { return gtk_get_major_version() == 4 ? 0 : 1; }

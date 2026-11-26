@@ -77,4 +77,23 @@ await browserTest("session save", { image: "system", timeout: 240_000 }, async (
   answers[0] = "";
   await shell(first);
   assert.equal(await submit(first, "test -e /workspace/second && test ! -e /workspace/third"), 0);
+
+  // Ctrl+Shift+S's dialog: a save that fails keeps it open with the reason; one that succeeds closes it.
+  const third = await context.newPage(), dialogOpen = () => third.evaluate(() => document.querySelector("#session-dialog").open);
+  await shell(third, `${server.origin}/system/`);
+  await third.keyboard.press("Control+Shift+KeyS");
+  await third.waitForFunction(() => document.querySelector("#session-dialog").open);
+  await third.fill("#session-name", `${name}-dialog`);
+  await third.evaluate(() => {
+    globalThis.storePut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function () { throw new DOMException("", "QuotaExceededError"); };
+  });
+  await third.click("#session-save");
+  await third.waitForFunction(() => document.documentElement.dataset.sessionStatus === "failed");
+  assert.equal(await dialogOpen(), true);
+  assert.match(await third.locator("#session-detail").textContent(), /^Save failed: /);
+  await third.evaluate(() => { IDBObjectStore.prototype.put = globalThis.storePut; });
+  await third.click("#session-save");
+  await third.waitForFunction(() => document.documentElement.dataset.sessionStatus === "saved");
+  assert.equal(await dialogOpen(), false);
 });

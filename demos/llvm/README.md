@@ -6,27 +6,22 @@ seed's own `cc`.
 
 ## Images
 
-- `llvm-tablegen`: a build stage. CMake configures the tree inside Dolly; Make
-  builds `llvm-min-tblgen`, `llvm-tblgen` and `clang-tblgen` and runs the
-  TableGen targets the seed compiler's libraries need. It keeps the three tools
-  and `/usr/share/llvm-tablegen` (configured headers and TableGen outputs).
-- `llvm-build`: a build stage: the seed compiler's libraries, compiled in Dolly.
-  It configures the tree again with those tools and compiles the closure
-  (Clang, LLD, the WebAssembly backend: 2,559 units) at four jobs. It keeps
-  `/usr/lib/llvm-build`: the archives, Clang's resource directory and the
-  configured and generated headers. Then, in the same tree, it builds the rest
-  of LLVM and installs it under `/usr/lib/llvm` for the `llvm` package; the
-  compiler's archives are kept before, so this leaves the compiler as it is.
+- `llvm-tablegen`: a build stage: LLVM's TableGen tools and outputs, built inside Dolly.
+- `llvm-build`: a build stage: the seed compiler's LLVM libraries, compiled in Dolly.
 - `llvm-cc`: a shell whose `cc` and `c++` are the compiler built in Dolly.
-  On `llvm-tablegen`, with `llvm-build`'s `/usr/lib/llvm-build` copied, it
-  compiles the seed's driver (`programs/compiler.cpp`), links the compiler from
-  those archives without its names (`-Wl,--strip-all`), requires the same
-  bytes from it as from the seed compiler for two programs and a sample of
-  LLVM's sources, and installs it for `cc`, `c++`, `ld` and `ar`.
-- `llvm`: LLVM's tools (`llvm-objdump`, `llvm-nm`, `llvm-ar`, `opt`, `llc` and others), its libraries, headers and `llvm-config`, from the tree whose archives the seed's compiler links.
-- `llvm-runtimes`: libc++, libc++abi, libunwind and the compiler-rt builtins as compiled in Dolly, in `/usr/lib/llvm-runtimes`; a link takes them with `-L`.
-- `llvm22-tablegen`: a build stage: LLVM 22 with every default target, configured by CMake inside Dolly, and its TableGen tools.
-- `llvm22`: LLVM 22 with every default target, Clang and LLD as libraries and headers, and `llvm-config`, in `/usr/lib/llvm22`: what Zig 0.17 links.
+- `llvm`: LLVM's tools, libraries, headers and `llvm-config`, from the seed's tree.
+- `llvm-runtimes`: libc++, libc++abi, libunwind and compiler-rt as compiled in Dolly.
+- `llvm22-tablegen`: a build stage: LLVM 22 configured by CMake inside Dolly, and TableGen.
+- `llvm22`: LLVM 22 with Clang and LLD as libraries, in `/usr/lib/llvm22`, for Zig.
+
+`llvm-build` configures the tree again with `llvm-tablegen`'s tools and compiles the compiler's
+closure (Clang, LLD, the WebAssembly backend: 2,559 units) at four jobs, keeping
+`/usr/lib/llvm-build`: the archives, Clang's resource directory and the configured and generated
+headers. Then, in the same tree, it builds the rest of LLVM and installs it under `/usr/lib/llvm`
+for the `llvm` package. `llvm-cc`, with that directory copied, compiles the seed's driver
+(`programs/compiler.cpp`), links the compiler from those archives without its names
+(`-Wl,--strip-all`), requires the same bytes from it as from the seed compiler for two programs and
+a sample of LLVM's sources, and installs it for `cc`, `c++`, `ld` and `ar`.
 
   libc++, libc++abi, libunwind and the compiler-rt builtins from the pinned
   Emscripten sources, as Emscripten's container builds them, DWARF included.

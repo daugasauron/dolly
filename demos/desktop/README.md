@@ -2,19 +2,28 @@
 
 A desktop on Dolly's X server ([`x11`](../x11/README.md)) that looks like
 Dolly's terminal: IceWM manages the windows, Ghostty
-([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal, dmenu the
-launcher, and amy-gui a window over `amy`. Each program is a package built
+([`ghostty-gtk`](../ghostty-gtk/README.md)) is the terminal, Ladybird
+([`ladybird`](../ladybird/README.md)) the browser, dmenu the launcher, and
+amy-gui a window over `amy`. Each program is a package built
 inside Dolly; the image is those packages and the configuration files of a
 home directory.
 
 ## Images
 
-- `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
-- `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
-- `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
-- `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; a window of the X server `DISPLAY` names, or the page itself without one.
-- `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours that a cairo program draws.
-- `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
+- `desktop`: an X session: IceWM, Ghostty, Ladybird, dmenu and amy-gui for packages.
+- `icewm`: IceWM, the window manager, with its taskbar, menus and tools.
+- `libxft`: libXft: text drawn with FreeType through X's Render extension.
+- `amy-gui`: a window over amy that lists, installs, removes and opens packages.
+- `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
+- `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
+- `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
+- `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.
+
+amy-gui opens on `amy-categories` where it is installed: a tile per program, with the project's
+own icon (PNG, SVG or XPM; drawn for Pi and Codex, whose sources ship none) and one row of actions,
+install, then open with remove beside it. Pi, Codex and the languages open in a Ghostty window;
+the full list and its search are the other tab. `fullscreen-bar` shows a note on entering
+fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
 
@@ -22,20 +31,23 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 
 | | |
 | --- | --- |
-| Ctrl+Alt+Enter, the taskbar's `terminal` | Ghostty |
-| the taskbar's `files` and `editor` | PCManFM and Mousepad, which the image holds |
+| Ctrl+Alt+Enter, the taskbar's `Ghostty` | Ghostty |
+| Ctrl+Alt+B, the taskbar's `Ladybird` | Ladybird, at its home page, slopshare.dev |
+| the taskbar's `PCManFM` and `Mousepad` | PCManFM and Mousepad, which the image holds |
 | a double click on a desktop icon | starts it |
-| Ctrl+Alt+R | the launcher: type a part of an application's name, Enter starts it |
-| Ctrl+Alt+P, the taskbar's `packages` | amy-gui |
-| Ctrl+Alt+M, a press on the wallpaper | the menu: Terminal, Files, Editor, Packages, Applications |
+| Ctrl+Alt+R | dmenu, the launcher: type a part of an application's name, Enter starts it |
+| Ctrl+Alt+P, the taskbar's `amy` | amy-gui, amy's window |
+| Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
+| Ctrl+Alt+Shift+F, a program's own fullscreen key | fullscreen and back: the window covers the whole screen, the taskbar too; the pointer at the top edge brings a bar that leaves it |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
 | Ctrl+Alt+W, a title's last button | close the window |
 | Ctrl+Alt+1 to 4 | workspace 1 to 4 |
 | in Ghostty: Ctrl+Insert; Ctrl+Shift+V, Shift+Insert | copy; paste |
 | in Ghostty: Ctrl+=, Ctrl+-, Ctrl+0 | a larger, a smaller, the first font size |
 | in Ghostty: Shift+PageUp, Shift+PageDown | scroll back, forward |
+| in Ladybird: Ctrl+L; Alt+Left, Alt+Right; Ctrl+=, Ctrl+0 | the address bar; back, forward; zoom in, as it was |
 
 These are all the desktop's keys, and each reaches the page in Chromium and
 Firefox (sent as real key events to a browser window). IceWM's other defaults
@@ -96,7 +108,11 @@ same greys, with a small yellow moon.
   XPM files), preferences, keys, toolbar, menu,
   window options and the launcher in `~/.icewm`, GTK's settings and style
   sheets in `~/.config/gtk-3.0` and `gtk-4.0`, Ghostty's in
-  `~/.config/ghostty`, with what a new terminal prints first.
+  `~/.config/ghostty`, with what a new terminal prints first, and Ladybird's
+  home page in `~/.config/Ladybird/Settings.json` and its bookmarks, sites that
+  send CORS headers, in `Bookmarks.json` beside it. Ladybird draws with GSK's
+  cairo renderer: GTK finds no GL on Dolly's X server, and softpipe would
+  shade a window's every pixel each frame (70 ms for 1280 by 800, measured).
 
 ## Limits
 
@@ -104,7 +120,7 @@ same greys, with a small yellow moon.
   programs through `fork`): the image's start-up script starts PCManFM's desktop and
   `icewm`. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
-- The clock shows the browser's time zone (`timezone@0`, with the rules of
+- The clock shows the browser's time zone (the runtime's, with the rules of
   `tzdata`); `export TZ=Asia/Tokyo` before `icewm` in `/etc/dolly/init.slop`
   sets another.
 - No notifications (their protocol is D-Bus, which Dolly has none of) and no

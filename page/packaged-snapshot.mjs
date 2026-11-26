@@ -169,14 +169,55 @@ async function* packagedSnapshotParts(metadata, signal) {
   }
 }
 
-async function downloadedPack(pack, signal) {
+// A pack's download that fails, before its body or midway through it, is asked for again, whole, at
+// most PACK_DOWNLOADS times in all; the bytes already handed on are skipped. A network that breaks a
+// long download now and then no longer ends the start (2026-11-21: 60 of 496 MiB, then "FATAL
+// network error"). The first download starts at once, as the prefetch asks.
+const PACK_DOWNLOADS = 3;
+function downloadedPack(pack, signal) {
   const url = new URL(`dist/packs/${pack.sha256}.snapshot.gz`, imageBase), fetchRequest = directoryFetch ?? fetch;
   const init = { cache: "force-cache", credentials: "same-origin", redirect: "error", signal };
-  const response = await decodeStaticAsset(await fetchRequest(url, init), url, init, pack.encodedByteLength, fetchRequest);
-  if (!response.ok || !response.body) throw new Error(`snapshot returned HTTP ${response.status}`);
-  const declared = response.headers.get("content-length");
-  if (declared !== null && Number(declared) !== pack.encodedByteLength) throw new Error("snapshot HTTP content length mismatch");
-  return response.body;
+  let downloads = 0, delivered = 0, position = 0;
+  const download = async () => {
+    downloads++;
+    position = 0;
+    const response = await decodeStaticAsset(await fetchRequest(url, init), url, init, pack.encodedByteLength, fetchRequest);
+    if (!response.ok || !response.body) throw new Error(`snapshot returned HTTP ${response.status}`);
+    const declared = response.headers.get("content-length");
+    if (declared !== null && Number(declared) !== pack.encodedByteLength) throw new Error("snapshot HTTP content length mismatch");
+    return response.body.getReader();
+  };
+  let reader = download();
+  reader.catch(() => {});
+  return new ReadableStream({
+    async pull(controller) {
+      for (;;) {
+        try {
+          const { done, value } = await (await reader).read();
+          if (done) {
+            if (delivered !== pack.encodedByteLength) throw new Error("snapshot ended early");
+            controller.close();
+            return;
+          }
+          const skipped = Math.min(value.length, Math.max(0, delivered - position));
+          position += value.length;
+          if (skipped === value.length) continue;
+          delivered += value.length - skipped;
+          controller.enqueue(value.subarray(skipped));
+          return;
+        } catch (error) {
+          void reader.then(broken => broken.cancel().catch(() => {}), () => {});
+          if (signal?.aborted) throw error;
+          if (downloads >= PACK_DOWNLOADS) throw new Error(`pack ${pack.sha256} failed in ${downloads} downloads: ${error.message}`);
+          reader = download();
+          reader.catch(() => {});
+        }
+      }
+    },
+    async cancel(reason) {
+      await (await reader.catch(() => null))?.cancel(reason);
+    },
+  }, { highWaterMark: 0 });
 }
 
 const gunzip = body => body.pipeThrough(new DecompressionStream("gzip"));

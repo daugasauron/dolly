@@ -150,7 +150,9 @@ export async function observe(root) {
     "process.argv.slice(2).join(), require.main === module, this === module.exports, process.exitCode)");
   fs.writeFileSync(`${scripts}/syntax.js`, "import path from 'node:path'; console.log(path.sep, typeof require)");
   fs.writeFileSync(`${scripts}/typed/package.json`, JSON.stringify({ type: "module" }));
-  fs.writeFileSync(`${scripts}/typed/main.js`, "console.log(typeof require, import.meta.url.endsWith('/typed/main.js'))");
+  fs.writeFileSync(`${scripts}/typed/main.js`, "import { here } from './where.js'; console.log(typeof require, " +
+    "import.meta.url.endsWith('/typed/main.js'), import.meta.filename.endsWith('/typed/main.js'), here.endsWith('/typed'))");
+  fs.writeFileSync(`${scripts}/typed/where.js`, "export const here = import.meta.dirname;");
   fs.writeFileSync(`${scripts}/thrower.cjs`, "'use strict';\nfunction fail() {\n  throw new Error('boom');\n}\nmodule.exports = fail;\n");
   const node = (args, input = "") => {
     const { status, stdout } = spawnSync(process.execPath, args, { cwd: scripts, input, encoding: "utf8" });

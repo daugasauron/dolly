@@ -1,7 +1,7 @@
 import { DollyProcessSupervisor } from "../../page/process-supervisor.mjs";
 import { createLeaseBridge } from "./lease-bridge.mjs";
 import { instantiateKernelPlugin } from "../../page/kernel-plugin.mjs";
-import { DOLLY_ERRNO as E } from "./abi.mjs";
+import { DOLLY_ERRNO as E, DOLLY_TIMEZONE_NAME_BYTES } from "./abi.mjs";
 import { DOLLY_TERMINAL_WORD_RESULT_SEQUENCE, DOLLY_TERMINAL_WORD_RESULT_STATUS, DOLLY_TERMINAL_WORD_FOREGROUND_PID,
   DOLLY_TERMINAL_WORD_FOREGROUND_INTERRUPTIBLE, DOLLY_TERMINAL_WORD_INTERRUPT_SEQUENCE,
   DOLLY_TERMINAL_WORD_INTERRUPT_TARGET_PID } from "./abi.mjs";
@@ -19,6 +19,20 @@ const maxBootstrapMessage = 1024 * 1024;
 const maxEntropy = 65536;
 // What the kernel reads of a build's input in one call: its window.
 const maxBuildInputRead = 8 * 1024 * 1024;
+// The browser's time zone, an IANA name: components of letters, digits, "_",
+// "+" and "-" between slashes (abi/dolly-timezone-0.wat).
+const zoneName = /^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)*$/;
+
+// Hands the kernel the browser's time zone name, once, before the image is
+// restored; it becomes TZ. Anything else, or a browser without an answer,
+// hands over nothing, and the session's clock stays UTC.
+function handOverTimeZone(kernel, memory) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (typeof zone !== "string" || zone.length > DOLLY_TIMEZONE_NAME_BYTES || !zoneName.test(zone)) return;
+  new Uint8Array(memory.buffer, Number(kernel.dolly_timezone_name_address()), DOLLY_TIMEZONE_NAME_BYTES)
+    .set(new TextEncoder().encode(zone));
+  if (kernel.dolly_timezone_set(BigInt(zone.length)) !== 0) throw new Error("Dolly refused the browser's time zone name");
+}
 
 // The terminal mailbox (abi/dolly-supervisor-0.wat), the Worker's end: the
 // foreground command, shell results and the page's interrupt request, with or
@@ -255,6 +269,7 @@ export function worker({ send, runtimeBase, abi, service }) {
     start({ kernel }) {
       terminal = new TerminalMailbox(memory.buffer, Number(kernel.dolly_terminal_mailbox_address()));
       reportForeground();
+      handOverTimeZone(kernel, memory);
     },
     serviceDeferred() { supervisor?.serviceDeferred(); },
     // Services deferred work each time the page notifies words[index], a

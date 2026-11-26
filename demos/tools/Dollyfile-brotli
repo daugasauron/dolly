@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # Brotli's libraries from upstream's release archive, unchanged, built by its
 # CMake project, for programs the cc package builds: FreeType reads WOFF2
 # fonts with the decoder.
-FROM /demos/cmake/Dollyfile-cmake-build ca039795654a25ced1cf70e6d6df132570674eff59c71c8ef49d1f9101f423a2
+FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip

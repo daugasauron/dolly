@@ -80,6 +80,7 @@ go, The Go toolchain built inside Dolly
 godot, Godot, its editor and what draws through it
 gpu, The GPU module and what renders or computes through it
 graphics, How the Slopyard world is drawn
+gtk, GTK 3 and 4: their GDK backends and the programs built on them
 host, Older spelling of host-modules
 host-modules, A host bridge: its contract, kernel part, client and page side
 hosting, Where and how the sites are served
@@ -143,6 +144,7 @@ process, The process contract, spawn, wait, pipes and signals
 processes, Processes' lifecycle, Workers and their memory
 programs, Programs embedded in Slopyard's machines
 python, CPython inside Dolly
+qt, Qt 6 and its platforms on Dolly
 recipes, A Dollyfile's rows against what its build and its installers use
 recording, Demo videos
 recordings, Older spelling of recording

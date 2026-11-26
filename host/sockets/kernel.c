@@ -14,7 +14,7 @@
 #include <unistd.h>
 
 enum {
-  DOLLY_SOCKET_LIMIT = 128,        /* Sockets in the kernel, in any state. */
+  DOLLY_SOCKET_LIMIT = 512,        /* Sockets in the kernel, in any state. */
   DOLLY_SOCKET_BACKLOG = 16,       /* Connections one listener holds unaccepted. */
   DOLLY_SOCKET_BUFFER = 64 * 1024, /* Unread bytes one connected socket holds. */
   DOLLY_SOCKET_UNCONNECTED = 0,

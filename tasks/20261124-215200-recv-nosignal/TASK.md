@@ -13,3 +13,14 @@ refuses any other flag with `ENOTSUP`; on receive the flag is refused too, where
 
 `recv` and `recvmsg` with `MSG_NOSIGNAL` behave as without it, in a test of the sockets client
 that failed before, and Ladybird's patch no longer drops the flag.
+
+## State (2026-11-25, night)
+
+The client takes the flag (`fix/core-0.1.9`): `recv`, and through it `recvfrom` and `recvmsg`, accept
+`MSG_NOSIGNAL` and do as without it. `test/fixtures/sockets.c` receives with it in its `vectors` step:
+before the fix that step failed (`recvmsg ... MSG_NOSIGNAL`, errno 138, in a Chromium session with the
+round 019e package), after it `test/sockets-browser.mjs` passes in Chromium and Firefox. The packages that
+link `libdolly-sockets` are repinned; the round rebuilds them.
+
+Left: Ladybird's patch stops dropping the flag once a Ladybird build takes the new `libdolly-sockets`
+(the Ladybird agent's patch); then this task closes.

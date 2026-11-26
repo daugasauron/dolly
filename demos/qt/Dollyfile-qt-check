@@ -1,0 +1,46 @@
+DOLLY 8
+PACKAGE qt-check
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST dso@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# qt-check (qt-check/): a Qt Widgets window of the parts a browser's front end uses, Ladybird's,
+# which writes each thing it is told. One build, chosen as it starts: straight on the page with
+# Qt's dolly platform or a window on an X server with xcb. Built by CMake over the qtbase
+# package, as Ladybird's Qt front end is; fontconfig's configuration is gtk-runtime's.
+FROM /demos/gtk/Dollyfile-gtk-build aa8d0648fe12c33cf009aaffb11a645fdfe924ccfc878057d95dbf9908171d7b
+USE /demos/qt/Dollyfile-qtbase 95680ad6518948a8f74419e7dbdde9c9aec1ce68e029c5a5b2d107484ec418cd
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 81fbae8aaf4e1cfbe6e9d324557588558e2faf93bb95702abe440ae31c10223c
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL tar
+
+SOURCE /dist/static/qt/qt-check.tar d8e8619e6c42457e8cf78add6e8b61bf48088206e863da870f3be7d186c616ac /tmp/qt-check.tar
+SLOP tar -xf /tmp/qt-check.tar -C /
+# A Qt program's link: -pthread, and Brotli, which a static FreeType reads WOFF2 with and CMake's
+# FindFreetype does not name (as Blender's build).
+SLOP cmake -S /tmp/qt-check -B /tmp/qt-check/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  -DCMAKE_CXX_FLAGS=-pthread "-DCMAKE_EXE_LINKER_FLAGS=-pthread -lbrotlidec -lbrotlicommon"
+SLOP cmake --build /tmp/qt-check/build && cmake --install /tmp/qt-check/build
+SLOP mkdir -p /usr/share/licenses/qt-check && cp /usr/share/licenses/qtbase/LGPL-3.0-only.txt /usr/share/licenses/qt-check/
+EXPORTS TOOL qt-check
+FILE /usr/share/licenses/qt-check/LGPL-3.0-only.txt
+FILE /usr/share/man/cat1/qt-check.1
+    qt-check: a Qt Widgets window of the parts a browser's front end uses (a
+    menu bar, a location entry, a dialog, a view that is clicked, typed at and
+    scrolled), which writes each thing it is told as a line. It is a window on
+    the X server DISPLAY names (x11-desktop starts one), or fills the page where
+    there is none; QT_QPA_PLATFORM=xcb or QT_QPA_PLATFORM=dolly chooses.
+    
+      qt-check                 the window
+      qt-check --frames full   paints all of its window as often as it can and
+                               writes how many frames it painted each second
+      qt-check --frames small  the same, a 32x32 square of it
+    
+    Its menu opens a tab, shows a dialog, makes the window fullscreen and quits.

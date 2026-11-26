@@ -5,7 +5,10 @@ import { alphabetical } from "../site/alphabetical.mjs";
 // An image is described by one "- `IMAGE`: description" item of the README
 // beside its recipe: README.md for the core's, demos/DEMO/README.md for a
 // demo's. An item may continue on indented lines, as Markdown wraps it. The
-// description is what the menu shows and what amy list prints for a package.
+// description is what the menu shows and what amy list prints for a package:
+// one line of at most MAX_DESCRIPTION characters, all of which the menu shows
+// from a 1024-pixel-wide window up.
+const MAX_DESCRIPTION = 79;
 export async function imageDescriptions(projectDir, definitions) {
   const descriptions = new Map(), readmes = new Map();
   for (const { image, filename } of definitions) {
@@ -19,7 +22,11 @@ export async function imageDescriptions(projectDir, definitions) {
     const items = [...readmes.get(readme).matchAll(/^- `([^`\n]+)`: (.+(?:\n  +\S.*)*)$/gm)].filter(([, name]) => name === image);
     if (items.length > 1) throw new Error(`${readme}: ${image} is described ${items.length} times`);
     if (!items.length) throw new Error(`${filename}: describe it as "- \`${image}\`: …" in ${readme}`);
-    descriptions.set(image, items[0][2].replace(/\n +/g, " "));
+    const description = items[0][2].replace(/\n +/g, " "), length = [...description].length;
+    if (length > MAX_DESCRIPTION) {
+      throw new Error(`${readme}: ${image}'s description has ${length} characters; the menu's line takes ${MAX_DESCRIPTION}`);
+    }
+    descriptions.set(image, description);
   }
   return descriptions;
 }

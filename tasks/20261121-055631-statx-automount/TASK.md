@@ -43,6 +43,15 @@ separate question: it changes what the path means, and stays refused until it is
 The program above exits 0 in a test of the process library that failed before, and Mousepad opens
 a file with the `gtk3` package's wrapper removed.
 
-## State (2026-11-25)
+## State (2026-11-25, night)
 
-The libc part is in main (round 019d, `f905fd570`). Left: remove the `gtk3` package's interim wrapper and show the program named above works without it.
+The libc part is in main (round 019d, `f905fd570`). The `gtk3` package's interim wrappers of `statx`
+and `sigaction` are gone (`fix/core-0.1.9`), with their library, the link flags in `gdk-3.0.pc` and
+Emacs's recorded `pkg-config` answer. Measured with the seed of the round 019e catalog, in Chromium:
+`fstatat` and `statx` with `AT_NO_AUTOMOUNT` return 0, `sigaction` with `SA_NOCLDSTOP` returns 0 and
+the handler runs when a child ends; a GIO program linked without the wrappers
+(`pkg-config gio-2.0`) reads `/tmp/note.txt`'s information and its child watch fires with status 0.
+
+Left: the round rebuilds `gtk3` and the programs that link it; then
+`demos/gtk-apps/test/gtk-apps-browser.mjs` (Mousepad opens a file, Geany's build ends) in Chromium and
+Firefox closes this task.

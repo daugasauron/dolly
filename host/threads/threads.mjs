@@ -2,10 +2,10 @@ import { parseWasmInterface, sameWasmType } from "../../page/wasm-interface.mjs"
 import { DOLLY_THREAD_EXIT, DOLLY_THREAD_SPAWN } from "./abi.mjs";
 export { DOLLY_THREADS_ABI_DIGEST as digest } from "./abi.mjs";
 
-// The Workers threads may hold: trusted limits of this host, independent of the
-// kernel's table (64 a process) or guest claims; the manifest's `gives` says them.
-// Retired threads retain their join result in Wasm, not a Worker or host slot.
-const workerLimit = 64, processWorkerLimit = 32;
+// The Workers threads may hold: this host's trusted limit, the page's, independent
+// of the kernel's table (64 a process) or guest claims; the manifest's `gives` says
+// it. Retired threads retain their join result in Wasm, not a Worker or host slot.
+const workerLimit = 64;
 // The export every thread but a process's first starts at.
 const entry = "dolly_thread_start";
 
@@ -42,14 +42,14 @@ export function worker({ get, runtimeBase }) {
     dispatch: request => Reflect.apply(kernel.dolly_threads_dispatch, kernel, request),
     unstarted: (pid, tid) => kernel.dolly_threads_unstarted(pid, tid),
     retired: (pid, tid, result) => kernel.dolly_threads_retired(pid, tid, result),
-    available(pid) {
-      return workers.size < workerLimit && [...workers.values()].filter(owner => owner === pid).length < processWorkerLimit;
+    available() {
+      return workers.size < workerLimit;
     },
     // The page makes it, as a process's (runtime.mjs pageWorkers): Firefox 159's new
     // Worker() here waited for good while the Workers it had made for threads ended
     // (tasks/20261117-122407-godot-firefox-start).
     create(pid, url, name) {
-      if (!provider.available(pid)) return null;
+      if (!provider.available()) return null;
       const worker = get("runtime").pageWorker(url, { type: "module", name });
       workers.set(worker, pid);
       return worker;

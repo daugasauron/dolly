@@ -8,7 +8,7 @@ the script would find here, in the comments beside its flags.
 
 ## Images
 
-- `sqlite`: SQLite: the `sqlite3` shell, and its library and headers for programs the `cc` package builds.
+- `sqlite`: SQLite: the `sqlite3` shell, and its library and headers.
 - `jq`: jq, the JSON processor, with regular expressions.
 - `xz`: XZ Utils: `xz`, `unxz`, `xzcat` and liblzma.
 - `zstd`: Zstandard: `zstd`, `unzstd`, `zstdcat` and libzstd.
@@ -22,39 +22,39 @@ the script would find here, in the comments beside its flags.
 - `xxd`: xxd, the hex dump that also reads one back.
 - `base64`: `base64` (Alfred Klomp's) and libbase64.
 - `yacc`: Berkeley Yacc, as `yacc` and `byacc`.
-- `flex`: flex 2.5.4 as Thomas Dickey maintains it (reflex), which starts no m4, also as `lex`, with libfl and the `yacc` package.
-- `wabt`: the WebAssembly Binary Toolkit: `wat2wasm`, `wasm2wat`, `wasm-objdump`, `wasm-strip` and `wasm-validate`.
-- `binaryen`: Binaryen's `wasm-opt`, for its function-pointer cast emulation (`--fpcast-emu`).
+- `flex`: flex 2.5.4 (reflex), also as `lex`, with libfl and the `yacc` package.
+- `wabt`: the WebAssembly Binary Toolkit: `wat2wasm`, `wasm2wat`, `wasm-objdump`.
+- `binaryen`: Binaryen's `wasm-opt`, for `--fpcast-emu` and `--spill-pointers`.
 - `meson`: Meson, with the `python`, `cc` and `ninja` packages it runs on.
 - `scons`: SCons, with the `python` package it runs on; it builds Godot (`demos/godot`).
 - `pkgconf`: pkgconf, also as `pkg-config`, which reads the `.pc` files libraries install.
-- `libpng`: libpng with zlib, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `freetype`: FreeType with libpng, zlib and Brotli (WOFF2 fonts), a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `brotli`: Brotli's libraries, the decoder that FreeType reads WOFF2 with and the encoder, by upstream's CMake; it brings no compiler.
-- `libjpeg-turbo`: libjpeg-turbo, the libjpeg API without its x86 and Arm SIMD code, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `libtiff`: libtiff with zlib and libjpeg-turbo, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `expat`: expat, the XML parser, a library for programs the `cc` package builds, by upstream's CMake, with two internal names that CPython's own expat keeps renamed; it brings no compiler.
-- `fmt`: {fmt}, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
+- `libpng`: libpng with zlib, a static library.
+- `freetype`: FreeType with libpng, zlib and Brotli (WOFF2 fonts), a static library.
+- `brotli`: Brotli's decoder and encoder libraries, which FreeType reads WOFF2 with.
+- `libjpeg-turbo`: libjpeg-turbo, the libjpeg API without its x86 and Arm SIMD code.
+- `libtiff`: libtiff with zlib and libjpeg-turbo, a static library.
+- `expat`: expat, the XML parser, a static library.
+- `fmt`: {fmt}, the C++ formatting library, a static library.
 - `gperf`: GNU gperf, the perfect hash function generator that fontconfig's build runs.
-- `eigen`: Eigen, the C++ template library for linear algebra: its headers, CMake package and pkg-config file; it brings no compiler.
-- `imath`: Imath, the half floats, vectors and matrices of computer graphics, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `libdeflate`: libdeflate, whole-buffer DEFLATE, zlib and gzip compression, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `openjph`: OpenJPH, the High-Throughput JPEG 2000 codec, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `openexr`: OpenEXR, the high-dynamic-range image format, with Imath, libdeflate and OpenJPH, a library for programs the `cc` package builds with `-pthread`, by upstream's CMake; it brings no compiler.
-- `robin-map`: robin-map, C++ hash maps and sets with Robin Hood hashing: its headers and CMake package; it brings no compiler.
-- `pugixml`: pugixml, the C++ XML parser with XPath, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `yaml-cpp`: yaml-cpp, a YAML parser and emitter for C++, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `pystring`: pystring, Python's string methods for C++, a library for programs the `cc` package builds; it brings no compiler.
-- `minizip-ng`: minizip-ng, zip archives over zlib, a library for programs the `cc` package builds, by upstream's CMake; it brings no compiler.
-- `opencolorio`: OpenColorIO, colour management for film and graphics, a library for programs the `cc` package builds with `-pthread`, by upstream's CMake; it brings no compiler.
-- `openimageio`: OpenImageIO: `oiiotool`, `iinfo`, `iconvert`, `idiff`, `igrep`, `maketx` and `testtex`, and its libraries, over OpenEXR, libtiff, libjpeg-turbo, libpng and OpenColorIO, on threads.
-- `onetbb`: oneTBB, parallel algorithms and concurrent containers on threads, a library for programs the `cc` package builds with `-pthread`, by upstream's CMake; it brings no compiler.
-- `glslang`: glslang, the GLSL front end and SPIR-V writer, a library for programs the `cc` package builds with `-pthread`, by upstream's CMake; it brings no compiler.
-- `toybox`: toybox's `grep` and `sed`, which have `grep -r` and `sed -i`, in place of the image's.
+- `eigen`: Eigen, the C++ template library for linear algebra: headers only.
+- `imath`: Imath: the half floats, vectors and matrices of computer graphics.
+- `libdeflate`: libdeflate: whole-buffer DEFLATE, zlib and gzip compression.
+- `openjph`: OpenJPH, the High-Throughput JPEG 2000 codec, a static library.
+- `openexr`: OpenEXR, the high-dynamic-range image format, with Imath and OpenJPH.
+- `robin-map`: robin-map, C++ hash maps and sets with Robin Hood hashing: headers.
+- `pugixml`: pugixml, the C++ XML parser with XPath, a static library.
+- `yaml-cpp`: yaml-cpp, a YAML parser and emitter for C++, a static library.
+- `pystring`: pystring, Python's string methods for C++, a static library.
+- `minizip-ng`: minizip-ng, zip archives over zlib, a static library.
+- `opencolorio`: OpenColorIO, colour management for film and graphics.
+- `openimageio`: OpenImageIO: `oiiotool`, `iinfo`, `maketx` and its libraries.
+- `onetbb`: oneTBB: parallel algorithms and concurrent containers on threads.
+- `glslang`: glslang, the GLSL front end and SPIR-V writer, a static library.
+- `toybox`: toybox's `grep` and `sed`, which have `grep -r` and `sed -i`.
 - `dte`: dte, a small full-screen editor with the keys of a desktop one.
-- `tools-build`: A build stage: `cmake-build` with the core's `mandoc`, what these packages are built on.
-- `tar`: sbase's `tar`, which writes archives and reads links and pax headers, in place of the one that only unpacks; `-z`, `-j` and `-J` run gzip, bzip2 and xz, which come with it.
-- `sbase`: the sbase commands the image leaves out: `yes`, `cal`, `sha1sum`, `sha512sum`, `sponge`, `cols`, `uuencode` and `uudecode`.
+- `tools-build`: A build stage: `cmake-build` with `mandoc`, the base of these packages.
+- `tar`: sbase's `tar`, which also writes archives, with gzip, bzip2 and xz.
+- `sbase`: more sbase commands: `yes`, `cal`, `sha1sum`, `sponge`, `uuencode`.
 
 `man` prints a page of text (`/usr/share/man/cat1`) as it is and has no
 formatter, so a package formats its upstream page when it is built:
@@ -62,6 +62,17 @@ formatter, so a package formats its upstream page when it is built:
 the overstrikes out. A package with a page is built `FROM tools-build` and
 keeps none of it, so mandoc is no row of the package and nothing installs it
 for a page.
+
+A program whose collector scans its own stack for pointers (Ladybird's LibGC, Blink's Oilpan)
+misses those a WebAssembly function holds in locals, which are not in memory. Its recipe `USE`s
+`binaryen` and passes the linked program through `wasm-opt --spill-pointers -O2 PROGRAM -o
+PROGRAM`: before each call the pass stores the pointer-sized locals live across it on the shadow
+stack, which the scan reads, and `-O2` takes back the size. Upstream wrote the pass's stack
+arithmetic for wasm32 only; [`binaryen-spill-wasm64.patch`](binaryen-spill-wasm64.patch) writes
+it at the memory's address type. Measured on Ladybird's `js` (`demos/ladybird`): with a collection
+at every allocation it runs Octane right, where without the pass it frees a live object at the
+first collection; it stays 12.6 MB and runs some 10% slower. A value LLVM keeps on the operand
+stack across a later call is spilled only after `--flatten`.
 
 What the platform decides ([process model](../../docs/process-model.md)):
 

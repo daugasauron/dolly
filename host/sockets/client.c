@@ -161,8 +161,9 @@ ssize_t send(int descriptor, const void *buffer, size_t length, int flags) {
   return (ssize_t)sent;
 }
 
+/* A receive raises no SIGPIPE, so MSG_NOSIGNAL is met by doing nothing, as on Linux. */
 ssize_t recv(int descriptor, void *buffer, size_t length, int flags) {
-  if ((flags & ~MSG_DONTWAIT) != 0) return status(-ENOTSUP);
+  if ((flags & ~(MSG_DONTWAIT | MSG_NOSIGNAL)) != 0) return status(-ENOTSUP);
   const int64_t result = socket_call(DOLLY_SOCKET_RECEIVE, descriptor,
       flags & MSG_DONTWAIT ? DOLLY_SOCKET_DONTWAIT : 0, NULL, 0, buffer,
       length > DOLLY_PROCESS_PACKET_LIMIT ? DOLLY_PROCESS_PACKET_LIMIT : length);

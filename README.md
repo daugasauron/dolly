@@ -49,52 +49,56 @@ Every image declares its role: an `APPLICATION` people open, a `TOOLCHAIN`
 recipes build on, or a `PACKAGE` recipes and sessions install
 ([Dollyfile](docs/dollyfile.md#roles-and-names)).
 
-- `default`: A shell, its text tools, ps, amy, which installs the rest, curl among it, and nena, which enables the host modules they need.
+- `default`: A shell, text tools, ps, curl, amy to install the rest, nena for host modules.
 - `system`: `system-tools` with saved sessions (`snapshot@0`, `session-recover`).
 - `system-tools`: Shell, display, Git, Make and POSIX tools.
 - `system-build`: C/C++ compiler, headers and basic build tools.
 - `zig-build`: Zig built from source by the C/C++ compiler; emits C.
 - `ghostty-build`: Ghostty terminal build with Zig and its SDK.
-- `core`: the shell `slop` and its core commands: `ls`, `cat`, `cp`, `mv`, `rm`, `mkdir`, `tar`, `man`, `help` and others.
-- `cc`: `cc` and `c++` with `ld`, `ar` and `make`, and the headers and libraries they compile against.
+- `core`: the shell `slop` and its core commands: `ls`, `cat`, `cp`, `tar`, `man`.
+- `cc`: `cc` and `c++` with `ld`, `ar`, `make` and the headers and libraries they use.
 - `amy`: `amy`, the package installer, and `dollyfile`, the recipe engine it runs.
-- `dollyfile`: `dollyfile`, the recipe engine alone: an image that installs it can be built `FROM`.
-- `nena`: `nena`, which lists a session's host modules and enables or disables them, where the image declares `nena@0`.
-- `posix`: `grep`, `sed`, `sort`, `find`, `xargs`, `awk`, `sh` and the other text and file tools.
-- `git`: `git`, with `diff` and `patch`, and `vi` for the messages it edits; `git-http` adds its HTTP and HTTPS remotes.
-- `git-http`: Git's HTTP and HTTPS remote helpers over the page's HTTP broker, for `git clone` of an `https://` URL.
-- `zlib`: libz: zlib's headers and static library, for programs the `cc` package builds; it brings no compiler.
+- `dollyfile`: `dollyfile`, the recipe engine alone: an image to build `FROM`.
+- `nena`: `nena`, which lists a session's host modules and enables or disables them.
+- `posix`: `grep`, `sed`, `sort`, `find`, `xargs`, `awk`, `sh` and other text tools.
+- `git`: `git`, with `diff`, `patch` and `vi` for its messages.
+- `git-http`: Git's HTTP and HTTPS remotes over the page's HTTP broker.
+- `zlib`: zlib's headers and static library, for programs the `cc` package builds.
 - `curl`: `curl` and libcurl, over the page's HTTP broker.
 - `gzip`: `gzip`, which compresses and decompresses `.gz` files with zlib.
 - `less`: `less`, the pager; Git and `man` page through it once it is installed.
-- `vi`: Neatvi, a small `vi` and `ex` that needs no terminal database; Git starts it to edit a message.
+- `vi`: Neatvi, a small `vi` and `ex` that needs no terminal database.
 - `ninja`: `ninja` (Samurai), which Meson and CMake's Ninja generator build with.
-- `mandoc`: `mandoc`, which formats a manual page of man or mdoc macros as text, and `text-page`, with which a package formats upstream's pages when it is built.
+- `mandoc`: `mandoc`, which formats man and mdoc pages as text, and `text-page`.
 - `make`: GNU `make` alone, for rules that compile nothing; `cc` brings it too.
-- `zig`: `zig` with its standard library, and the `cc` package: it emits C (`-ofmt=c`) that `cc` compiles.
+- `zig`: `zig` with its standard library; it emits C that the `cc` package compiles.
 - `transfer`: `download` and `upload`, the page's file exchange.
-- `clip`: `clip`, which copies its standard input to the page's clipboard: the end of a pipeline, or tmux's `copy-pipe`.
-- `html`: `html`, which shows the user an HTML page or form in a popup and prints what they submit, and the `html@0` module's header and client library.
-- `libdolly-gpu`: the `gpu@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-audio`: the `audio@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-microphone`: the `microphone@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-sockets`: the `sockets@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-touch`: the `touch@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-clipboard`: the `clipboard@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-display`: the `display@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-input`: the `input@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-download`: the `download@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-upload`: the `upload@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-threads`: the `threads@0` module's header, for a program that calls the thread interface itself; `cc -pthread` links its client.
-- `libdolly-nena`: the `nena@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-packages`: the `packages@0` module's header and client library, for programs the `cc` package builds.
-- `libdolly-pty`: the `pty@0` module's header and client library, for programs the `cc` package builds; a program links it with `-ldolly-pty`.
-- `stack-wrap`: rewrites a program the `cc` package built so that it recurses deeper than one browser stack, with `stack@0`.
+- `clip`: `clip`, which copies its standard input to the page's clipboard.
+- `html`: `html`, which shows an HTML page or form in a popup and prints what is sent.
+- `libdolly-gpu`: the `gpu@0` module's header and client library.
+- `libdolly-audio`: the `audio@0` module's header and client library.
+- `libdolly-microphone`: the `microphone@0` module's header and client library.
+- `libdolly-sockets`: the `sockets@0` module's header and client library.
+- `libdolly-touch`: the `touch@0` module's header and client library.
+- `libdolly-clipboard`: the `clipboard@0` module's header and client library.
+- `libdolly-display`: the `display@0` module's header and client library.
+- `libdolly-input`: the `input@0` module's header and client library.
+- `libdolly-download`: the `download@0` module's header and client library.
+- `libdolly-upload`: the `upload@0` module's header and client library.
+- `libdolly-threads`: the `threads@0` module's header; `cc -pthread` links its client.
+- `libdolly-nena`: the `nena@0` module's header and client library.
+- `libdolly-packages`: the `packages@0` module's header and client library.
+- `libdolly-pty`: the `pty@0` module's header and client library (`-ldolly-pty`).
+- `stack-wrap`: rewrites a `cc` program to recurse deeper than one browser stack (`stack@0`).
 - `ps`: `ps`, which lists the processes: PID, parent, state and command line.
-- `tzdata`: the rules of the world's time zones (IANA's database, compiled by its `zic`) in `/usr/share/zoneinfo`, where `TZ` names one; `default` has it, with the browser's zone as `TZ` (`timezone@0`).
-- `session-recover`: `session-recover`, which copies the files of a saved session file into a new directory.
+- `tzdata`: the world's time zones (IANA's database) in `/usr/share/zoneinfo`.
+- `session-recover`: `session-recover`, which copies a saved session's files to a directory.
 - `display`: the terminal: the Ghostty display plugin, its fonts and the termcap entry.
 - `dolly-docs`: the platform's documents and machine contracts, in `/usr/share/doc/dolly`.
+
+`core` installs `tzdata`, so every image with a shell has the time zones, and `TZ` is the browser's
+zone, which the runtime hands every image as it does the clock. `mandoc`'s `text-page` formats
+upstream's manual pages when a package is built.
 
 ## Try it
 

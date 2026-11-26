@@ -33,7 +33,9 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   which changes GPL files and is under their licence; and 4 files marked
   `SPDX-License-Identifier: LGPL-2.1-or-later` because they are compiled into
   Wine: the Wine port's `dlls/winedolly.drv/dolly.h`, `port/shcore/initguid.h`,
-  `port/shell32-dolly.c` and `winebuild-dolly.c`. The agents, spectators and viewers are separate
+  `port/shell32-dolly.c` and `winebuild-dolly.c`; and the Qt port's platform plugin and
+  mkspec, marked `LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only` because they are compiled
+  into Qt (`demos/qt/qpa-dolly`, `demos/qt/mkspecs`). The agents, spectators and viewers are separate
   programs that drive the games over pipes and screenshots; they are Dolly's own
   and MIT. The MIT grant covers Dolly's own files only; it does not relicense
   the upstream code an image contains.
@@ -45,6 +47,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 | GPL-2.0/3.0 | Git, Make, less (through GNU termcap), Emacs, tree, dte, the lz4 program, Seven Kingdoms, 0 A.D. engine, Xonotic (engine, game logic, data, fonts), Blender, Mousepad, galculator, GPicView, PCManFM, shared-mime-info's `update-mime-database`, desktop-file-utils, Emacs's GTK build (`emacs-gtk`), Poppler and its tools, Evince, mtPaint, Geany (with Scintilla and Lexilla, whose HPND licence text is in `/usr/share/licenses/geany`), NetSurf's GTK build (the `netsurf` package: GPL-2.0-only, with GTK and GLib under LGPL, a combination GPL-2.0 permits; its libraries' licences are in `/usr/share/licenses/netsurf` and its source is the served `gtk-apps/netsurf-gtk.tar.gz`), Dolly's GPL files | Complete corresponding source, including build scripts, or a written offer | Met: the prepared source archives and the recipe that builds them are served beside the images, for 0 A.D., Xonotic and Blender too (below) |
 | IJG | IJG libjpeg in Wine's NetSurf; libjpeg-turbo in Xonotic, Pillow (`python-data`), GTK and Blender | Source: the unaltered `README` with it; binaries: the documentation states that the software is based in part on the work of the Independent JPEG Group | `README` kept as `/usr/share/licenses/libjpeg/README` in `wine`, libjpeg-turbo's `README.ijg` as `/usr/share/licenses/libjpeg-turbo/README.ijg` (and `/usr/share/licenses/blender/libjpeg-turbo/README.ijg`); the statement is in the Xonotic section below, under combined binaries and on `/licences/` |
 | LGPL-2.0+ | OpenAL Soft, static in the 0 A.D. engine; FFmpeg (LGPL-2.1-or-later), static in `ffmpeg` and `ffprobe`; GLib, Pango, cairo, gdk-pixbuf, ATK, GTK 3 and GtkSourceView, static in `mousepad`, `galculator`, `gpicview`, `emacs-gtk`, `evince` (with libhandy) and `pcmanfm` (with libfm and menu-cache); librsvg 2.40 and libcroco, static in each of them; IceWM (LGPL-2.0-or-later), the programs of `icewm` | Source, and the means to relink | Source served (`openal/source.tar`, `ffmpeg/ffmpeg-9.0.2.tar.gz` and the `gtk/` archives as released), and the engine's (below) and the four programs' with libfm's and menu-cache's (`gtk-apps/`), so they can be relinked; the `ffmpeg` package holds its libraries' archives, `gtk-build`, `gtk3` and `gtksourceview4` GTK's; the texts are in `gtk-runtime` (`/usr/share/licenses/gtk-runtime`). IceWM's source is served as released (`desktop/icewm-4.1.0.tar.gz`) with `icewm-dolly.patch`, which changes four of its files, and the recipe that builds it; `COPYING` is in the package |
+| LGPL-3.0 | Qt 6's qtbase (`LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, taken under LGPL-3.0), static in `qt-check` | Source, the means to relink, the licence text with the program | Source served as released (`qt/qtbase-everywhere-src-6.12.1.tar.xz`) with `qtbase-dolly.patch`, which changes three of its files, the plugin and mkspec it adds (`qt/qt-dolly.tar`) and the recipe that builds them; the `qtbase` package holds Qt's archives, so a program can be relinked; Qt's texts are in `/usr/share/licenses/qtbase`, and `qt-check` carries the LGPL-3.0 text |
 | MPL-2.0 | SpiderMonkey in 0 A.D.; MPL crates vendored by Codex; Eigen's headers in Blender | Source of the MPL files available; tell recipients where | Codex sources served; SpiderMonkey's pinned tarball is served (below); its MPL text is in `zero-ad`; Eigen's source is the `eigen` package's served archive, unchanged, its texts in `eigen` and `blender` |
 | Apache-2.0 | LLVM (with exception), Mojo (with exception), TypeScript, Neovim, luv, Codex, WAMR, Meson, WABT, Droid Sans Fallback, crates, npm packages; OpenImageIO and oneTBB in Blender | Licence copy, NOTICE files, modified files marked | OpenImageIO's changed files are those of `openimageio-dolly.patch`, served with its source; its and oneTBB's licence and third-party notices are in their packages and `blender`. Codex `NOTICE`, crates' notices and TypeScript notices shipped; the Android fonts' `NOTICE`, the licence's text, is in `display`. LLVM's text is in every compiler image as `/usr/share/licenses/libcxx`; its exception covers runtime code compiled into programs. The Mojo compiler's patched files are those of `mojo-dolly.patch` and the target's patches, served with its source |
 | MIT, BSD, ISC, HPND, curl, Zlib, BSL, bzip2, ICU | Most of the catalog, X.Org's libraries and programs (libXft among them), dmenu, Dear ImGui and cimgui in `amy-gui` | Copyright and permission notice with copies, binaries included (not for Zlib or BSL binaries) | Shipped in `/usr/share/licenses`, including musl, Emscripten and every vendored crate's own licence files |
@@ -165,6 +168,24 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   (MIT), Kenney's images (CC0-1.0), the Xolonium font (OFL-1.1) and HorrorPen's
   music (CC-BY-3.0, credited in the game's `README.md`); each text is in
   `/usr/share/licenses/dodge-the-creeps`.
+- `ladybird-js` is one executable of Ladybird's libraries (BSD-2-Clause) and, statically, ICU 78
+  (Unicode-3.0), simdutf, simdjson and fast_float (Apache-2.0 OR MIT), LibTomMath (Unlicense),
+  libedit (BSD-3-Clause), NetBSD's libterminfo, {fmt} (MIT) and the vendored crates of LibJS's,
+  LibRegex's and LibUnicode's Rust (MIT OR Apache-2.0, ICU4X's Unicode-3.0): permissive
+  throughout. OpenSSL's headers (Apache-2.0) are compiled in, its library not. Each text is in
+  `/usr/share/licenses/ladybird`.
+- `ladybird`, the browser, is Ladybird's libraries, helpers and GTK 4 front end (BSD-2-Clause)
+  with, statically, what `ladybird-js` has and OpenSSL's library (Apache-2.0), Skia (BSD-3-Clause),
+  libpsl, woff2, Little CMS (MIT), libwebp, libjxl (BSD-3-Clause), dav1d, libavif (BSD-2-Clause),
+  highway (Apache-2.0 OR BSD-3-Clause), libpng (libpng-2.0), SDL3 (Zlib), Wuffs (Apache-2.0),
+  ANGLE's headers (BSD-3-Clause), Chromium's HSTS list (BSD-3-Clause), the vendored crates of its
+  Rust (MIT OR Apache-2.0 and permissive terms; `adblock` MPL-2.0, its source served in
+  `ladybird/vendor.tar.gz`), and Dolly's GTK 4 with libadwaita, GLib, Pango, cairo, GDK-PixBuf,
+  FriBidi and FFmpeg's libraries (LGPL), HarfBuzz, fontconfig, FreeType, graphene, libepoxy,
+  pixman, libxml2, SQLite, libjpeg-turbo, Mesa's EGL and softpipe and zlib, whose sources are
+  served with the recipes that build them, so the program can be relinked. It carries six of URW's
+  base 35 fonts (above). The texts of its own parts are in `/usr/share/licenses/ladybird`, URW's
+  in `/usr/share/licenses/urw-base35-fonts`.
 - Pi and the npm packages it depends on, run in QuickJS, are under MIT,
   Apache-2.0, BSD-3-Clause, ISC, BlueOak-1.0.0, Unlicense and 0BSD.
 

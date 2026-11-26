@@ -784,6 +784,14 @@ static int advance_transfer(DollyEasy *easy, DollyTransfer *transfer, CURLcode *
     if (!append_bytes(&transfer->response.effective_url, &transfer->url_length,
                       &transfer->url_capacity, bytes, chunk.length)) status = -ENOMEM;
   } else if (status == 0 && chunk.kind == DOLLY_HTTP_KIND_HEADER) {
+    /* The URL comes before the headers: from the first header on it is the handle's, as curl's
+     * CURLINFO_EFFECTIVE_URL is during a transfer, a redirect the broker followed included. */
+    if (transfer->response.effective_url != NULL) {
+      free(easy->effective_url);
+      easy->effective_url = transfer->response.effective_url;
+      transfer->response.effective_url = NULL;
+      transfer->url_length = transfer->url_capacity = 0;
+    }
     if (perform_header(bytes, chunk.length, &callback) != chunk.length) status = -ECANCELED;
   } else if (status == 0 && chunk.kind == DOLLY_HTTP_KIND_BODY && !easy->nobody) {
     easy->received += (double)chunk.length;
@@ -792,9 +800,11 @@ static int advance_transfer(DollyEasy *easy, DollyTransfer *transfer, CURLcode *
   if (chunk.eof) transfer->sequence = 0;
   if (status == 0 && !chunk.eof) return 0;
 finished:
-  free(easy->effective_url);
-  easy->effective_url = transfer->response.effective_url;
-  transfer->response.effective_url = NULL;
+  if (transfer->response.effective_url != NULL) {
+    free(easy->effective_url);
+    easy->effective_url = transfer->response.effective_url;
+    transfer->response.effective_url = NULL;
+  }
   *result = status != 0 ? map_http_error(status) :
       easy->fail_on_error && easy->response_code >= 400 ? CURLE_HTTP_RETURNED_ERROR : CURLE_OK;
   dispose_transfer(transfer);
@@ -921,9 +931,13 @@ CURLMcode curl_multi_add_handle(CURLM *multi_handle, CURL *easy_handle) {
   return CURLM_OK;
 }
 
+/* A handle this multi handle does not hold is removed as libcurl removes one in no multi handle:
+ * CURLM_OK, so that a program can clean up a transfer that failed before it was added as any other
+ * (libcurl's CURLM_BAD_EASY_HANDLE is for one held by another multi handle, not told apart here). */
 CURLMcode curl_multi_remove_handle(CURLM *multi_handle, CURL *easy_handle) {
   DollyMulti *multi = (DollyMulti *)multi_handle;
   if (!valid_multi(multi)) return CURLM_BAD_HANDLE;
+  if (!valid_easy((DollyEasy *)easy_handle)) return CURLM_BAD_EASY_HANDLE;
   DollyMultiEntry **entry = &multi->entries;
   while (*entry != NULL) {
     if ((*entry)->easy == (DollyEasy *)easy_handle) {
@@ -935,7 +949,7 @@ CURLMcode curl_multi_remove_handle(CURLM *multi_handle, CURL *easy_handle) {
     }
     entry = &(*entry)->next;
   }
-  return CURLM_BAD_EASY_HANDLE;
+  return CURLM_OK;
 }
 
 CURLMcode curl_multi_perform(CURLM *multi_handle, int *running_handles) {

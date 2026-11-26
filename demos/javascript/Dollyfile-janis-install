@@ -10,9 +10,9 @@ REQUIRES HOST threads@0
 # launcher for each command it names. It is one Janis script linked with the
 # runner, as tsc is, and checks and decompresses tarballs with sha512sum and gzip.
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-INSTALL /demos/javascript/Dollyfile-janis 919ad62221dc36ba8315b332aa25754d4d46fd81498f6045f13cd3f0deae48d9
+INSTALL /demos/javascript/Dollyfile-janis 4bd364653d7dabfc748d6ad497e8b3e67dc55f68b1ce128572f6a5356f717620
 INSTALL /Dollyfile-gzip 6dd38bac405ab856132dce925d67ecf185f15e9774f6191c33dba76ca8b5566d
-INSTALL /demos/tools/Dollyfile-sbase 3c7bc97ebac8b69307408075214fbf5358e410b8be8c2d69af014b5f3fb69fba
+INSTALL /demos/tools/Dollyfile-sbase e250cb2209201f14f513672929e5ce63de3f3ef9525ed957006323c62f5c4ee7
 
 REQUIRES HEADER libc
 REQUIRES HEADER quickjs-runner

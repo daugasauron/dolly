@@ -1,0 +1,36 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -368,9 +368,6 @@
+     -D__TIMESTAMP__="redacted"
+     -D__TIME__="redacted"
+ 
+-    # Optimizations
+-    -fmerge-all-constants
+-
+     # Warnings
+     -Wall
+     -Wextra
+@@ -381,8 +378,13 @@
+     -Wnon-virtual-dtor
+     -Wcast-align # see -Wcast-align=strict on x86
+   )
++  # Dolly's driver takes none of these options: an optimization, Clang's warnings, its code
++  # generation and diagnostics' settings.
++  if (NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
++    list(APPEND HWY_FLAGS -fmerge-all-constants)
++  endif()
+ 
+-  if(${CMAKE_CXX_COMPILER_ID} MATCHES "Clang")
++  if(${CMAKE_CXX_COMPILER_ID} MATCHES "Clang" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Dolly")
+     list(APPEND HWY_FLAGS
+       -Wfloat-overflow-conversion
+       -Wfloat-zero-conversion
+@@ -430,6 +432,8 @@
+       -Wno-shadow
+       -Wno-sign-conversion
+     )
++  elseif (CMAKE_SYSTEM_NAME STREQUAL "Dolly")
++    list(APPEND HWY_FLAGS -fno-exceptions)
+   else()
+     list(APPEND HWY_FLAGS
+       -fmath-errno

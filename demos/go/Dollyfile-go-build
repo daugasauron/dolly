@@ -5,5 +5,5 @@ REQUIRES HOST http@0
 
 # The base of Go builds: the seed's toolchain with the go package, which holds
 # Go's own build, installed over it.
-FROM /demos/go/Dollyfile-go-sdk e203c42847510aa8372a84e0fcd4fe0e926014c3452bff84ccf2f9388ec031ef
-INSTALL /demos/go/Dollyfile-go ec667de7e3b9e31fa76f226e4ef4c357bcfcb364bdddfe1f02343aedceef7970
+FROM /demos/go/Dollyfile-go-sdk 1bbdfb2fbffddf1f823fb5b76aca559cfa5c44b791f685594983513724b7944e
+INSTALL /demos/go/Dollyfile-go 4924c2794cfc9bec2aaaf553047d20551c671027ee9af64138fdfc3ec8feb45d

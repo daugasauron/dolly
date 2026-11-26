@@ -2235,7 +2235,7 @@ index 12f13864..3e2a0cda 100644
  package poll
  
 diff --git a/src/internal/poll/fd_unix.go b/src/internal/poll/fd_unix.go
-index bebf01a8..9f65332f 100644
+index bebf01a86..8722ef646 100644
 --- a/src/internal/poll/fd_unix.go
 +++ b/src/internal/poll/fd_unix.go
 @@ -2,7 +2,7 @@
@@ -2247,6 +2247,75 @@ index bebf01a8..9f65332f 100644
  
  package poll
  
+@@ -162,6 +162,9 @@ func (fd *FD) Read(p []byte) (int, error) {
+ 	if fd.IsStream && len(p) > maxRW {
+ 		p = p[:maxRW]
+ 	}
++	if err := fd.waitBlocking('r'); err != nil {
++		return 0, err
++	}
+ 	for {
+ 		n, err := ignoringEINTRIO(syscall.Read, fd.Sysfd, p)
+ 		if err != nil {
+@@ -376,6 +379,9 @@ func (fd *FD) Write(p []byte) (int, error) {
+ 		if fd.IsStream && max-nn > maxRW {
+ 			max = nn + maxRW
+ 		}
++		if err := fd.waitBlocking('w'); err != nil {
++			return nn, err
++		}
+ 		n, err := ignoringEINTRIO(syscall.Write, fd.Sysfd, p[nn:max])
+ 		if n > 0 {
+ 			if n > max-nn {
+diff --git a/src/internal/poll/fd_wait_dolly.go b/src/internal/poll/fd_wait_dolly.go
+new file mode 100644
+index 000000000..93918be99
+--- /dev/null
++++ b/src/internal/poll/fd_wait_dolly.go
+@@ -0,0 +1,24 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++//go:build dolly
++
++package poll
++
++import "sync/atomic"
++
++// waitBlocking waits in the poller until a blocking descriptor is ready for
++// mode ('r' or 'w'). A Dolly program is one thread, so a system call that
++// blocks stops every goroutine; a descriptor os passes in blocking (a pipe
++// or a terminal it inherited) is in the poller as it is, and its read or write
++// then returns at once. Non-blocking descriptors wait on EAGAIN instead.
++func (fd *FD) waitBlocking(mode int) error {
++	if atomic.LoadUint32(&fd.isBlocking) == 0 || !fd.pd.pollable() {
++		return nil
++	}
++	if mode == 'r' {
++		return fd.pd.waitRead(fd.isFile)
++	}
++	return fd.pd.waitWrite(fd.isFile)
++}
+diff --git a/src/internal/poll/fd_wait_other.go b/src/internal/poll/fd_wait_other.go
+new file mode 100644
+index 000000000..65fa7dcba
+--- /dev/null
++++ b/src/internal/poll/fd_wait_other.go
+@@ -0,0 +1,13 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++//go:build (unix || (js && wasm) || wasip1) && !dolly
++
++package poll
++
++// waitBlocking is Dolly's (fd_wait_dolly.go): elsewhere a blocking system
++// call blocks its own thread only.
++func (fd *FD) waitBlocking(mode int) error {
++	return nil
++}
 diff --git a/src/internal/poll/fd_unixjs.go b/src/internal/poll/fd_unixjs.go
 index 090974d2..dedf14be 100644
 --- a/src/internal/poll/fd_unixjs.go
@@ -3464,7 +3533,7 @@ index 12fc523f..ea5e3d29 100644
  package os
  
 diff --git a/src/os/file_unix.go b/src/os/file_unix.go
-index 6f9cab78..1fe26494 100644
+index 6f9cab788..e65d0616c 100644
 --- a/src/os/file_unix.go
 +++ b/src/os/file_unix.go
 @@ -2,7 +2,7 @@
@@ -3476,7 +3545,44 @@ index 6f9cab78..1fe26494 100644
  
  package os
  
-@@ -432,7 +432,7 @@ func readlink(name string) (string, error) {
+@@ -154,6 +154,22 @@ func newFile(fd int, name string, kind newFileKind, nonBlocking bool) *File {
+ 
+ 	pollable := kind == kindOpenFile || kind == kindPipe || kind == kindSock || nonBlocking
+ 
++	// A Dolly program is one thread: a blocking read of a pipe or a terminal
++	// passed in (standard input, say) would stop every goroutine. Such a
++	// descriptor goes into the poller blocking, as it came (a terminal stays
++	// blocking for the shell), and its reads and writes wait there for
++	// readiness first (internal/poll's waitBlocking).
++	pollBlocking := false
++	if runtime.GOOS == "dolly" && kind == kindNewFile && !nonBlocking {
++		var st syscall.Stat_t
++		if err := ignoringEINTR(func() error { return syscall.Fstat(fd, &st) }); err == nil {
++			switch st.Mode & syscall.S_IFMT {
++			case syscall.S_IFIFO, syscall.S_IFCHR, syscall.S_IFSOCK:
++				pollBlocking = true
++			}
++		}
++	}
++
+ 	// Things like regular files and FIFOs in kqueue on *BSD/Darwin
+ 	// may not work properly (or accurately according to its manual).
+ 	// As a result, we should avoid adding those to the kqueue-based
+@@ -216,10 +232,12 @@ func newFile(fd int, name string, kind newFileKind, nonBlocking bool) *File {
+ 	// Linux systems. We assume that any real error
+ 	// will show up in later I/O.
+ 	// We do restore the blocking behavior if it was set by us.
+-	if pollErr := f.pfd.Init("file", pollable); pollErr != nil && clearNonBlock {
++	if pollErr := f.pfd.Init("file", pollable || pollBlocking); pollErr != nil && clearNonBlock {
+ 		if err := syscall.SetNonblock(fd, false); err == nil {
+ 			f.nonblock = false
+ 		}
++	} else if pollErr == nil && pollBlocking {
++		f.pfd.SetBlocking()
+ 	}
+ 
+ 	runtime.SetFinalizer(f.file, (*file).close)
+@@ -432,7 +450,7 @@ func readlink(name string) (string, error) {
  			return fixCount(syscall.Readlink(name, b))
  		})
  		// buffer too small
