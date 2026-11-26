@@ -73,3 +73,14 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
     action does), then delivers the key, which IceWM's grab then takes. It waits for a game on X:
     ClassiCube or Seven Kingdoms, after the SDL work.
   - **The copy from Xsdl's screen surface to the window surface** for a fullscreen window.
+
+## 0 A.D.'s window after fullscreen (desktop agent, 2026-11-26)
+
+Back from Ctrl+Alt+Shift+F, 0 A.D.'s window stayed the screen's size, its title bar above the
+screen. The cause:
+- 0 A.D. answers each resize event by asking for the same size (CVideoMode::ResizeWindow sets
+  the size and position again).
+- IceWM took that request from a fullscreen window as the size to leave fullscreen at.
+
+IceWM now ignores a fullscreen client's request for the size it already has
+(icewm-dolly.patch, wmframe.cc).
