@@ -657,6 +657,16 @@ is shown instead.
   synchronous calls to the compositor, 2.6 s of them taking async scroll offsets every frame
   (`Navigable::adopt_pending_async_scroll_offsets`); the next build asks only after the compositor
   has asked for a rendering update, which it does whenever it keeps offsets for WebContent.
+- With WebContent asking for scroll offsets only when the compositor has some, and video frames
+  passed by reference (1de256e11, load 5): 70 to 74 presents every 2 s in Chromium and 70 to 72 in
+  Firefox, the video's own rate. Per 10 s: WebContent 0.74 s busy (4.7 s before, 7.9 s on
+  b8be75569); the compositor 2.5 s, 1.18 s of it converting frames (`YUVData::to_bitmap_at_size`,
+  3.4 ms a frame) and 0.4 s Skia's SSE 4.1 blits; Qt's thread 0.56 s (Qt's `blit` 0.2 s, `blitImage`
+  0.09 s, `dolly_display_present` 0.06 s); the decoder thread 0.4 s (`get_decoded_frame` 0.19 s,
+  `YUVData::create` 0.08 s); FFmpeg's threads about 1 s each. What is left to cut, largest first, for
+  after the seed round: the frame's conversion (integer arithmetic, or LibGfx with Wasm SIMD as Skia
+  has), Qt's two copies of the window (Qt's `blit` into the backing store, then the dolly plugin's
+  copy into the display's frame), and `memset` of new YUV planes (Dolly's mmap zeroes them).
 - **On X** (the desktop image on 9066, Chromium, Ladybird maximized at a page whose box moves without
   end, 33 frames a second; `bin/x-profile.mjs`), per 8 s: the page's own thread 4.3 s (the kernel's
   calls, the display's paint); Xsdl 1.4 s, a third of it SDL converting the screen's channel order to
