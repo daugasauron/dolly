@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 497cec74130e2c1ca257fe00c91d25dbd269a32c91b03f6ed17a714822d0d101 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 94de9bab7e258e3f8125a603e0c4938183a93b81fefb3cd224e9bb8410162198 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /

@@ -85,12 +85,25 @@ Also no stale view in 130 navigations between pages of one colour (typed, links,
 acknowledgement is kept and presented after it, and a reallocation presents the current frame again.
 The app test's first action is now the owner's case.
 
+A render-blocked page that is never asked to paint again keeps the page before it on the screen,
+its loading done and its title and icon shown: `bin/render-block.mjs`, a green page, then a red one
+blocked one way. On 9065 (b8be75569), in Chromium and Firefox, the view kept the green page for 45 s
+when the red page's stylesheet never came (held) or its script removed its body (bodyless); a
+stylesheet that failed (404, or another origin without CORS headers) left the render-blocking set as
+it should (red after 0.5 s). At the pin a text/html document without a body was render-blocked for 30
+s even after its parser ended, and when 30 s passed nothing asked for a frame. In
+`ladybird-dolly.patch`: upstream's 5cb74b66a0 (blocked by a missing body only while the parser runs),
+the part of 4e62e22491 that releases an aborted document's render-blocking elements, and a frame asked
+for when a render-blocked document's 30 s run out (not upstream). With it, held: red after 30.4 s
+(Chromium) and 30.5 s (Firefox); bodyless: 0.5 s in both. The window test has both pages.
+
 A click on the bookmark of the site shown (slopshare.dev's from its home page) ended Ladybird in one
 run of two, Chromium and Firefox: `VERIFICATION FAILED: m_entry_list.is_empty()` (`Navigation.cpp`,
 `initialize_the_navigation_api_entries_for_a_new_document`, from
 `Document::update_for_history_step_application` in `ApplyHistoryStepState::process_continuations`):
 a new document met a navigation that already had entries. Containment, not a cause: on Dolly the
-leftover entries are cleared, with a line in Ladybird's log (`ladybird-dolly.patch`).
+leftover entries are cleared, with a line in Ladybird's log (`ladybird-dolly.patch`). With it, four
+clicks of four in fresh sessions left Ladybird running (`bin/same-url.mjs`).
 
 ## How deep Ladybird nests before a Worker's stack ends (26 November)
 

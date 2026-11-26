@@ -8,8 +8,10 @@
 // through its 302, as slopshare.dev's; and a click on its link opens the next. Each request to the
 // site is noted: the target of a redirect is fetched once, by the broker following it, and LibWeb's
 // request for it is answered with that response; Ctrl+= zooms it, and it stays drawn. Once a page has
-// loaded, the window draws nothing for five seconds. Ctrl+Q ends Ladybird, and a second start opens
-// slopshare.dev again from its HTTP cache.
+// loaded, the window draws nothing for five seconds. A page whose stylesheet never comes is drawn once
+// its render-blocking times out (30 s), and one whose script removes its body at once; before, the window
+// kept the page before them. Ctrl+Q ends Ladybird, and a second start opens slopshare.dev again from its
+// HTTP cache.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-window-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -23,9 +25,14 @@ const pages = {
     <a href="second.html" style="display: block; width: 600px; height: 200px; background: #e06010">next</a>`,
   "v1/second.html": `<!DOCTYPE html><title>Second</title><body style="margin: 0; background: #10a040">`,
   "v1/long.html": `<!DOCTYPE html><title>Long</title><body>${Array.from({ length: 400 }, (_, line) => `<p>Line ${line + 1} of a long page.</p>`).join("\n")}`,
+  // Render-blocked: a stylesheet answered never (v1/held.css), and a body its script removes.
+  "v1/held.html": `<!DOCTYPE html><title>Held</title><link rel="stylesheet" href="held.css"><body style="margin: 0; background: #c02828">`,
+  "v1/bodyless.html": `<!DOCTYPE html><title>Bodyless</title><html style="background: #c02828"><body><script>document.body.remove();</script>`,
 };
+const held = [];
 const site = createServer((request, response) => {
   const name = new URL(request.url, "http://site").pathname.slice(1);
+  if (name === "v1/held.css") return held.push(response);
   if (!(name in pages)) return response.writeHead(404, { "access-control-allow-origin": "*" }).end();
   requests.push(`${request.method} ${name || "/"}`);
   if (pages[name] === null) response.writeHead(302, { location: "/v1/", "access-control-allow-origin": "*" }).end();
@@ -156,6 +163,19 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await until(page, [], ([ink]) => ink > 0.002, "the long page");
   await idle(page, "the long page");
 
+  // Render-blocked pages: drawn once their stylesheet's wait times out, or at once when their body is removed.
+  const red = [[0xc0, 0x28, 0x28]];
+  for (const [name, timeout] of [["held", 45_000], ["bodyless", 15_000]]) {
+    await page.keyboard.press("Control+l");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type(`${siteOrigin}/v1/second.html\n`, { delay: 15 });
+    await until(page, [[0x10, 0xa0, 0x40]], ([background]) => background > 0.5, "the green page again");
+    await page.keyboard.press("Control+l");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type(`${siteOrigin}/v1/${name}.html\n`, { delay: 15 });
+    await until(page, red, ([background]) => background > 0.5, `the ${name} page`, timeout);
+  }
+
   // Ctrl+Q, and a second start with the HTTP cache holding slopshare.dev's pages: they come from it.
   await page.keyboard.press("Control+q");
   await Promise.race([ladybird.done, delay(20_000)]);
@@ -164,4 +184,5 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await until(page, [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], ([background, heading]) => background > 0.5 && heading > 0.0005,
     "slopshare.dev on a second start", 120_000);
 });
+for (const response of held) response.destroy();
 site.close();
