@@ -68,3 +68,10 @@ no Donna window on the screen at all, only the package manager with Donna instal
 window class amy-gui passed to what it opens, which placed windows off the screen; that is fixed in
 feature/ladybird-desktop `db0411224`, in the seed round. The seed round's run decides; the same
 screenshot shows Lean's tile icon as noise.
+
+Corrected by the desktop agent (read-only on 019f's evidence): not the window class (Donna is GTK 4,
+whose class GDK sets itself). The test took the wallpaper's stars and labels in its box for the
+nested prompt 6 s after the press (screenshots 12:39:30 and 12:39:36; Donna's window takes 9–10 s),
+then typed into whatever had focus. Its fix (wait for Donna's focused window, read lines inside its
+frame) goes in with feature/ladybird-desktop's next commit and runs in the seed round. Lean's tile is
+lean4's wordmark (thin black lines on transparency), replaced by vscode-lean4's logo there.
