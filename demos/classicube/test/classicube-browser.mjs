@@ -66,6 +66,9 @@ if (browsers.includes("chromium")) await demoTest("classicube", { browser: "chro
     const terminal = await open({ policy, prompt: null });
     const { page, run, start } = terminal;
     await leaveGame(terminal);
+    // The page takes the pointer for a request within 1 s of a press on the canvas (input.mjs), as
+    // the X server asks just after a press in a game's window; this press was the exit control's.
+    await delay(1500);
     await run("cd /home/dolly/classicube");
     start("classicube --singleplayer");
     await runClassiCubeProof({ ...await devtools(page), projectDir });
