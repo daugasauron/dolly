@@ -101,8 +101,9 @@ Donna's `4948778`, the session's time zone, with it). Done when the tile shows i
 
 The tile's copy drifts: `demos/desktop/prepare-sources.sh` copies `dolly/donna.svg` from Donna's
 working tree, so a desktop build picks up whatever is there (port/ladybird `43adc183a` pinned a draft
-made during the redraws). At the cut it reads the file at `DOLLY_DONNA_COMMIT` instead
-(`git -C "${DONNA_CHECKOUT}" show "${DOLLY_DONNA_COMMIT}:dolly/donna.svg"`), with the pin at `04bd905`.
+made during the redraws). Donna's own archive is made from the working tree too (`dolly/build.py`
+reads no commit), so both stay as they are: `DOLLY_DONNA_COMMIT` is `04bd905` for the seed round,
+and Donna's checkout is clean at that commit when the round prepares its sources.
 
 ### Done (desktop agent, 2026-11-26 night)
 
