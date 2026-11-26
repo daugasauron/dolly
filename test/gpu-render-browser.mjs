@@ -87,11 +87,14 @@ try {
   const submission=await page.evaluate(async()=>{
     const {gpuSubmissionProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuSubmissionProof();
   });
+  const surfaceFrames=await page.evaluate(async()=>{
+    const {gpuSurfaceFrameProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuSurfaceFrameProof();
+  });
   assert.deepEqual(errors,[]);
   assert.equal(await submit('echo GPU_SHELL_RECOVERY > /tmp/gpu-recovery && cat /tmp/gpu-recovery'),0);
   const adapter=await page.evaluate(()=>__dolly.gpu.adapter);
   assert.equal(await page.evaluate(()=>__dolly.gpu.isFallbackAdapter),false);
-  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,boundary,retirement,submission}));
+  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,boundary,retirement,submission,surfaceFrames}));
 } finally {
   clearTimeout(deadline);await browser?.close();await server.close();
 }

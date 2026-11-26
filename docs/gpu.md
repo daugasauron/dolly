@@ -48,12 +48,14 @@ flowchart LR
   long as it is open.
 - The page shows one surface, the newest open. Any process may open the first;
   another only a descendant of the process shown, as the display lease
-  nests, and the surface below is shown again when it closes. A covered
-  surface draws into a texture of its own, charged to the quota. So does one
-  whose width is not a multiple of 32: Firefox 159 lost the device presenting
-  such a canvas on NVIDIA's driver (Xid 69, 2026-11-17), so the canvas takes the
-  next multiple, the frame is copied into its first columns and the page shows
-  only those.
+  nests, and the surface below is shown again when it closes. A surface draws
+  into a texture of its own, charged to the quota, and the shown one's frame is
+  copied into the canvas's texture at `SUBMIT`, just before it is submitted: the
+  canvas's texture expires at its next animation frame, which a frame may span
+  (a batch continued across packets, a `SUBMIT` waiting for the queue). It goes
+  into the canvas's first columns: Firefox 159 lost the device presenting a canvas
+  whose width is not a multiple of 32 on NVIDIA's driver (Xid 69, 2026-11-17), so
+  the canvas takes the next multiple and the page shows only the frame's width.
 - The kernel ([`host/gpu/kernel.c`](../host/gpu/kernel.c)) ties each scope to a process
   and revokes it on exit, abort or forced termination.
 - The provider copies each packet before acknowledging it and validates structure

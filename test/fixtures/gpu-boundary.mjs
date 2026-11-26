@@ -1,13 +1,16 @@
 const check=(value,message)=>{if(!value)throw Error(message);};
 
-function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true) {
+function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
   // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
   const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
   let memory=heap.buffer, address=3*1024*1024;
   const control=new Int32Array(new SharedArrayBuffer(8));
   const mailbox=64, reply=new Int32Array(memory,mailbox,16);
   const worker=new Worker(workerUrl,{type:"module"});
-  const canvas=surface?new OffscreenCanvas(64,64):undefined;
+  // A canvas the page shows, as the display's (gpu.mjs): its frames are presented, so the
+  // texture it lends expires at its next animation frame.
+  const canvas=placeholder?document.body.appendChild(document.createElement("canvas")).transferControlToOffscreen()
+    :surface?new OffscreenCanvas(64,64):undefined;
   worker.postMessage({type:"configure",memory:heap,mailbox,control:control.buffer,canvas},canvas?[canvas]:[]);
   let sequence=0,scope=1;
   function packet(op,body=[]) {
@@ -254,5 +257,43 @@ async function queuedSubmissionsProof(size) {
     check(submitted===bound+1,"The last submission did not reach the GPU");
     worker.postMessage({type:"test-completion",hold:false});
     check(await send(packet(5))===0,"Submission scope close failed");
+  } finally {worker.terminate();}
+}
+
+// A surface frame begun in one packet and submitted in a later one (BATCH_CONTINUE, as a frame
+// of more records than a packet holds), and one whose SUBMIT waits for the queue's oldest frame:
+// each spans the canvas's animation frames, and none may submit a texture that expired then.
+export async function gpuSurfaceFrameProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,packet,record,batch,send}=gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url),true,true);
+  const errors=[];
+  worker.addEventListener("message",({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);});
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const [width,height]=[320,240];
+  const pass=record(40,104,0);
+  pass.v.setUint32(16,1,true);pass.v.setUint32(20,width,true);pass.v.setUint32(24,height,true);
+  pass.v.setUint32(80,1,true);[0,0.5,1,1].forEach((n,i)=>pass.v.setFloat32(88+i*4,n,true));
+  const end=record(24,8),submit=record(13,8),frame=[pass,end,submit];
+  const continued=records=>{const bytes=batch(records);new DataView(bytes.buffer).setUint32(36,1,true);return bytes;};
+  try {
+    worker.postMessage({type:"test-completion",hold:false});
+    check(await send(packet(1,new Uint8Array(new Uint32Array([width,height,0,0]).buffer)))===0,"Surface frame scope open failed");
+    for(let run=0;run<3;run++) {
+      check(await send(continued([pass,end]))===0,"Continued surface pass failed");
+      await sleep(100);
+      check(await send(batch([submit]))===0,"Continued surface submit failed");
+      check(await send(packet(3))===0,`A frame continued across packets submitted an expired texture: ${errors.join("; ")}`);
+    }
+    // Two frames queued and held; the next batch's first frame fills the queue, so its second
+    // waits at SUBMIT with its texture taken until the queue's oldest frame completes.
+    worker.postMessage({type:"test-completion",hold:true});
+    check(await send(batch([...frame,...frame]))===0,"Held surface frames failed");
+    const waiting=send(batch([...frame,...frame]));
+    await sleep(100);
+    worker.postMessage({type:"test-completion",hold:false});
+    check(await waiting===0,"A frame waiting at SUBMIT failed");
+    check(await send(packet(3))===0,`A frame that waited at SUBMIT submitted an expired texture: ${errors.join("; ")}`);
+    check(await send(packet(5))===0,"Surface frame scope close failed");
+    return {continuedFrame:true,waitingFrame:true};
   } finally {worker.terminate();}
 }
