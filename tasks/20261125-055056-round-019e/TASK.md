@@ -61,3 +61,10 @@ with `-I/usr/include/SDL2`, but rts-build now installs sdl2-x11 (`bc0c17eeb`), w
 under `/usr/include/sdl2-x11`: "'SDL.h' file not found". The test is to take sdl2-x11's paths (its
 `sdl2-config` under `/usr/lib/sdl2-x11/bin`); fixed on main after the merge, checked against
 019f's catalog in both browsers.
+
+A fourth, 13:40: `desktop-donna-browser` in both browsers, "the nested shell answers". The screenshot
+at "the nested prompt" (`work/integrate-018/build/desktop-evidence/chromium-donna-prompt.png`) shows
+no Donna window on the screen at all, only the package manager with Donna installed. Likely the
+window class amy-gui passed to what it opens, which placed windows off the screen; that is fixed in
+feature/ladybird-desktop `db0411224`, in the seed round. The seed round's run decides; the same
+screenshot shows Lean's tile icon as noise.
