@@ -21,3 +21,12 @@ window, and how the owner resizes it (the border, Alt with a drag, or Qt's own e
 
 The resize arrows show at Ladybird's window edges on the desktop as at Ghostty's, measured by the
 probe in Chromium and Firefox.
+
+## What IceWM does (its 4.1.0 source)
+
+The border's cursors are eight InputOnly windows on the frame (`YFrameWindow::createPointerWindows`,
+each with its size cursor), made by `layoutResizeIndicators` only while the frame `hasBorders()` and
+`isResizable()` (the frame's functions hold `ffResize`, from the client's Motif hints and size
+hints), and destroyed otherwise. So for Ladybird's frame one of those is false, or the windows are
+made and then lie under something. Next: Ladybird's `_MOTIF_WM_HINTS` and `WM_NORMAL_HINTS` beside
+Ghostty's (`xprop` or `icesh` in the desktop's session), and whether a restore lays the frame out again.
