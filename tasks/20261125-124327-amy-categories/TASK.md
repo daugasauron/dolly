@@ -190,7 +190,27 @@ behind it** (`build/category-evidence/bin/emacs-loaded.mjs`, Chromium): 1 launch
 connection, the same lines, then `Fatal error 6: Aborted` and `emacs exit 134`
 (`build/category-evidence/logs/emacs-loaded-shell.err`). So the tile's spawn is ruled out: what
 matters is the package manager's window on the server beside Emacs's start (without it the shell's
-launches stayed 12 of 12). Next: the X server's own reason for closing the client (Xsdl's stderr is
-the page's terminal; `-verbose`, or its log to a file in the session's init), and whether amy-gui
-draws every frame while nothing changes (the load it puts on the server).
+launches stayed 12 of 12).
+
+**The cause (2026-11-26, afternoon): Emacs's own libc, not the X server.** The process kernel answers
+a call with `EINTR` while a signal is pending, and the libc passed that on from a read or write of a
+non-blocking descriptor when the handler has no `SA_RESTART`, which Linux never does. An interactive
+Emacs installs its handlers so (SIGALRM's for its timers), and libxcb shuts its connection on a
+`writev` that fails with anything but `EAGAIN`: `Connection lost to X server`. The X server's
+handlers are restartable or for signals it does not get, so it drops no client this way. Measured
+with a small program (non-blocking `writev` and `read` under a millisecond SIGALRM): every alarm made
+one call fail, in both browsers; with the fix none does. Two more runs of `emacs-loaded.mjs` before
+the fix: the fifth launch exited before its window showed; then 15 of 15 stayed. So about 2 starts
+of 35 fail. The fix and its record are in
+`20261126-123229-nonblocking-eintr` (`fix/core-0.1.9-mmap`, a seed change). Emacs's tile comes back
+once a seed with it passes the 15 launches of `emacs-loaded.mjs` in both browsers.
+
+**amy-gui draws nothing while nothing changes.** It waits for an event (`SDL_WaitEventTimeout`, a
+second at most), draws a few frames after each, and does not send the server a frame like the one
+its window shows. Measured (`build/category-evidence/bin/amy-idle.mjs`), frames the page presented
+in 20 s with nothing happening, and the browser's CPU seconds:
+- Chromium: the desktop alone 0 frames and 1.1 s; amy-gui open 0 and 1.2 s; maximized 0 and 1.1 s.
+- Firefox: the desktop alone 0 frames and 1.0 s; amy-gui open 0 and 1.1 s; maximized 0 and 1.0 s.
+
+So it needs no change.
 
