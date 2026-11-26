@@ -31,7 +31,9 @@ if (!definition || !outputArgument || ![undefined, "cold", "warm"].includes(unpa
 const output = resolve(outputArgument);
 if (!output.startsWith(resolve(projectDir, "dist") + sep)) throw new Error("OUTPUT must be inside dist/");
 const profile = resolve(process.env.DOLLY_BROWSER_PROFILE ?? resolve(projectDir, ".cache/snapshot-browser-profile"));
-const port = 20_000 + Number.parseInt(createHash("sha256").update(profile).digest("hex").slice(0, 8), 16) % 20_000;
+// One port per profile, so its origin and the cache the profile holds for it stay; below the
+// kernel's ephemeral ports (32768 on), which any outgoing connection may hold when the build listens.
+const port = 20_000 + Number.parseInt(createHash("sha256").update(profile).digest("hex").slice(0, 8), 16) % 12_768;
 const graph = await createDollyfileGraphLoader(projectDir)(definition.dollyfile);
 // Recipes' explicit upstream URLs are the only network the build may use.
 const rules = graph.records.flatMap(record => record.sources.filter(source => sitePath(source.location) === null))
