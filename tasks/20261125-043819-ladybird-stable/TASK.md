@@ -67,6 +67,12 @@ hypermedia.systems, ladybird.org, tc39.es, react.dev, docs.github.com and pages.
 46 to 59 s for all its steps. The crawl runs again once the crash-fix package lands: on the page
 and on X, in both browsers.
 
+## The crawl on a1857fe71 (26 November, 09:40)
+
+On the page, the 23 sites with their clicks, keys, zoom, a tab and a restart: Chromium 23 sites and
+no crash, Firefox 23 sites and no crash, typescriptlang.org included (the first clean run of both).
+The app, window, headless and amy tests pass in both.
+
 ## The owner's stale view, not reproduced; the current site's bookmark (26 November)
 
 The owner (`20261125-221211-stale-view`, b8be75569 on 9065, Chrome): Ladybird just started at its home
