@@ -15,7 +15,7 @@ SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db51
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
 SOURCE /docs/dollyfile.md e813e5ff1cbb0feaf2dcedd9c70d594adb0d650e5a0883ab02cba8f8f23a2507 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/architecture.md 7cd8c5e92c784b60c3ecabf585200ce43a9f31e6553aad162314226bebdfdae8 /usr/share/doc/dolly/docs/architecture.md
-SOURCE /docs/browser-boundary.md 9cab23a4623beba122c36e9e11f6f2310193fd363ea3358f0eba5c9dfbd10afc /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 456a7df30935b6236f92b2c4b0f79fa19d46b313fdf10c1374bbaed249b70e66 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/image-build-service.md de733a5e52ee826f6e19a45747ade9aafa8a7778e29690d1465cd56850075d1c /usr/share/doc/dolly/docs/image-build-service.md
 SOURCE /abi/README.md 2c72a73f9609a7b6faef023eaaa42a9ef37290e9d68815c4d5691bbf62123a87 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md ba8c53d8572783046ec7a819ee07b8f041c9d3ec618dda4c8a4405fb3077085d /usr/share/doc/dolly/host/README.md
@@ -23,7 +23,7 @@ SOURCE /abi/dolly-browser-0.wat 7bea6213b5ba9daebb36b0844501406f3ad97a26784621bc
 SOURCE /abi/dolly-host-0.wat 7d1a02e3317086c06ca022e917d6d8537d9a005e9804e5ffdf256dc7d70c8671 /usr/share/doc/dolly/abi/dolly-host-0.wat
 SOURCE /abi/dolly-image-0.wat 0847e61734bd6435ab298d103935137a75f9b6fd30282a1fcc1e801377afd6f8 /usr/share/doc/dolly/abi/dolly-image-0.wat
 SOURCE /abi/dolly-kernel-plugin-0.wat 8ed18bd8b9221ac11e077bba609db2e161b34f90f3ab1adc088a5597bb409d36 /usr/share/doc/dolly/abi/dolly-kernel-plugin-0.wat
-SOURCE /docs/input.md e36360398e6718db2ac8398c326e5555549e5cb626e8ff8d3cd5e3cfa4e8e225 /usr/share/doc/dolly/docs/input.md
+SOURCE /docs/input.md 5570cfeac9f38efc7936d08c741cc15c6fa305bf5e5bf9c06367191c1063e6f2 /usr/share/doc/dolly/docs/input.md
 SOURCE /abi/dolly-process-0.wat f2e58c46f0267e1cf6a727d6ca7cbdc1b04b8f42fce0659bcf13707a47f4e85a /usr/share/doc/dolly/abi/dolly-process-0.wat
 SOURCE /abi/dolly-process-gate-0.wat 98bba53806de79cc2a5013f31dbbb0ec85b471475c91edcf3fbc51130bd7dfdb /usr/share/doc/dolly/abi/dolly-process-gate-0.wat
 SOURCE /abi/dolly-supervisor-0.wat 578d14d9e42fe26820cfef802bf194df3d33049cacfe642b4f0fcbce0c4930c4 /usr/share/doc/dolly/abi/dolly-supervisor-0.wat

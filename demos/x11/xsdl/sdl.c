@@ -77,6 +77,11 @@ static Bool mayFollow;
 static KdKeyboardInfo *sdlKeyboard;
 static KdPointerInfo *sdlPointer;
 static unsigned long buttonState;
+/* The page's pointer captured while a game holds its grab (below): the event
+ * the server sends the input thread to switch SDL's relative mode, and the
+ * input thread's word that the browser ended a capture. */
+static Uint32 sdlCaptureEvent;
+static volatile Bool sdlCaptureLost;
 
 static Bool
 sdlScreenInit(KdScreenInfo *screen)
@@ -296,14 +301,18 @@ sdlAdoptKeyboard(void)
     inputInfo.keyboard->lastSlave = keyboard;
 }
 
+static void sdlFollowGrab(void);
+
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
     RegionRec held;
     SdlFrameWalk walk = { .now = GetTimeInMillis(), .held = &held, .wait = FRAME_HOLD };
 
-    /* The first time the server waits, before it has read any client's request. */
+    /* Each time the server waits: SDL's keyboard is the server's from the first,
+     * before any client's request is read; the capture follows the game's grab. */
     sdlAdoptKeyboard();
+    sdlFollowGrab();
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
@@ -368,8 +377,24 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126,
 };
 
-/* A button changes where the page's pointer is, which a client may have
- * warped the server's from. */
+/* Where the page's pointer was last told, or -1. Motion goes to the server as
+ * a delta from it, so that it moves the server's pointer from where a client
+ * may have warped it, and a game reading raw motion (SDL's relative mode on
+ * X) reads the mouse's motion: the pointer's position read as motion spun
+ * its view. While SDL's mouse is relative (the page's pointer captured, below)
+ * the page's motion is the delta, and this is where the capture began. */
+static int pageX = -1, pageY;
+
+static void
+sdlMove(int *dx, int *dy)
+{
+    if (*dx || *dy)
+        KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, *dx, *dy, 0);
+    *dx = *dy = 0;
+}
+
+/* A button is pressed where the page's pointer is, which a client may have
+ * warped the server's from; with the pointer captured, where the server's is. */
 static void
 sdlButton(unsigned long button, Bool pressed, int x, int y)
 {
@@ -377,7 +402,13 @@ sdlButton(unsigned long button, Bool pressed, int x, int y)
         buttonState |= button;
     else
         buttonState &= ~button;
+    if (SDL_GetRelativeMouseMode()) {
+        KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, 0, 0, 0);
+        return;
+    }
     KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+    pageX = x;
+    pageY = y;
 }
 
 static unsigned long
@@ -392,26 +423,47 @@ sdlButtonBit(Uint8 button)
 }
 
 /* SDL's events become the server's, from the one given to the last SDL has.
- * Of the motions read together the last is where the pointer is: the ones
- * before it are told to nobody, unless a button or a key came between.
+ * The motions read together go as one, unless a button or a key came between.
  * False once SDL has no more to give. */
 static Bool
 sdlQueueEvents(SDL_Event event)
 {
-    Bool moved = FALSE;
-    int x = 0, y = 0;
+    int dx = 0, dy = 0;
 
     do {
-        if (event.type == SDL_MOUSEMOTION) {
-            moved = TRUE;
-            x = event.motion.x;
-            y = event.motion.y;
+        if (event.type == SDL_MOUSEMOTION && sdlPointer) {
+            if (SDL_GetRelativeMouseMode()) {
+                dx += event.motion.xrel;
+                dy += event.motion.yrel;
+            } else if (pageX < 0) {
+                KdEnqueuePointerEvent(sdlPointer, buttonState, event.motion.x, event.motion.y, 0);
+                pageX = event.motion.x;
+                pageY = event.motion.y;
+            } else {
+                dx += event.motion.x - pageX;
+                dy += event.motion.y - pageY;
+                pageX = event.motion.x;
+                pageY = event.motion.y;
+            }
             continue;
         }
-        if (moved && sdlPointer)
-            KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
-        moved = FALSE;
+        if (sdlPointer)
+            sdlMove(&dx, &dy);
+        if (event.type == sdlCaptureEvent) {
+            SDL_SetRelativeMouseMode(event.user.code ? SDL_TRUE : SDL_FALSE);
+            /* At the capture's end the browser shows its pointer where the
+             * capture took it, and the server's goes there at once, from
+             * where the captured motion and the game's warps left it. */
+            if (!event.user.code && sdlPointer && pageX >= 0)
+                KdEnqueuePointerEvent(sdlPointer, buttonState, pageX, pageY, 0);
+            continue;
+        }
         switch (event.type) {
+        case SDL_WINDOWEVENT:
+            /* The browser ended the capture (its Escape), or the page lost the focus. */
+            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && SDL_GetRelativeMouseMode())
+                sdlCaptureLost = TRUE;
+            break;
         case SDL_QUIT:
             return FALSE;
         case SDL_MOUSEBUTTONDOWN:
@@ -436,8 +488,8 @@ sdlQueueEvents(SDL_Event event)
             break;
         }
     } while (SDL_PollEvent(&event));
-    if (moved && sdlPointer)
-        KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+    if (sdlPointer)
+        sdlMove(&dx, &dy);
     return TRUE;
 }
 
@@ -700,9 +752,12 @@ sdlMouseInit(KdPointerInfo *pi)
     return Success;
 }
 
+/* Motion goes as deltas (sdlMove), which the server would accelerate: the
+ * pointer goes as far as the mouse. */
 static Status
 sdlMouseEnable(KdPointerInfo *pi)
 {
+    InitPointerAccelerationScheme(pi->dixdev, PtrAccelNoOp);
     return Success;
 }
 
@@ -807,6 +862,37 @@ sdlUngrabPointer(ClientPtr client)
     return (*ungrabPointer) (client);
 }
 
+/* While a game holds its grab, the page's pointer is captured (input@0's
+ * pointer lock), and the server's pointer moves by the mouse's motion: a game
+ * that warps it to its window's centre turns as the mouse moves and stops when
+ * it stops, and the page's pointer neither leaves the window nor shows. The
+ * press in the game's window that starts the grab is the gesture the browser
+ * needs. The capture ends when the game lets go, and when the browser ends it
+ * with its own Escape (which it announces as the capture starts); its grab
+ * ends then too, and a press in its window takes the pointer again. */
+static Bool sdlCaptureAsked;
+
+static void
+sdlFollowGrab(void)
+{
+    DeviceIntPtr pointer = inputInfo.pointer;
+    Bool capture;
+
+    if (sdlCaptureLost) {
+        sdlCaptureLost = FALSE;
+        if (sdlGameHolds(pointer))
+            DeactivatePointerGrab(pointer);
+    }
+    capture = sdlGameWindow() && sdlGameHolds(pointer);
+    if (capture != sdlCaptureAsked) {
+        SDL_Event event = { .type = sdlCaptureEvent };
+
+        sdlCaptureAsked = capture;
+        event.user.code = capture;
+        SDL_PushEvent(&event);
+    }
+}
+
 static void
 sdlButtonPress(int screen, InternalEvent *event, DeviceIntPtr dev)
 {
@@ -859,6 +945,8 @@ InitInput(int argc, char **argv)
     pi->driver = &sdlMouseDriver;
     KdAddPointer(pi);
     KdInitInput();
+    if (!sdlCaptureEvent)
+        sdlCaptureEvent = SDL_RegisterEvents(1);
     mieqSetHandler(ET_ButtonPress, sdlButtonPress);
     if (!grabPointer) {
         grabPointer = ProcVector[X_GrabPointer];
