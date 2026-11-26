@@ -72,16 +72,27 @@ is back.
   ended, at most 250 ms after it began, and the client is then sent
   `_NET_WM_FRAME_DRAWN`, as a compositor does. SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
-  keycodes of the default keymap (`us`, `pc105`). The pointer is SDL's
+  keycodes of the default keymap (`us`, `pc105`). The server's keyboard takes
+  SDL's, with its keymap, before any client connects. Otherwise the first key
+  made XKB announce a new keyboard, and IceWM grabbed its keys again while a
+  chord came, which went unseen. The pointer is SDL's
   cursor, the page's own: the server draws none into its screen, so a motion
   alone is no frame (it was one whole frame a motion until 2026-11-21), and a
   client's font cursor (the I-beam, the hand, the resize arrows) is the page's
   cursor of that shape. Of the motions read at one waking the server tells its
-  clients the last. A game's pointer grab, which confines the pointer to its
-  window (SDL's relative mouse mode and window grab), holds from a press in
-  that window to a press outside it, which goes where it lands, such as the
-  title bar's close button, and confines nothing: the page's pointer is not
-  confined, and the server's stays where it is. While it has the keyboard
+  clients the last, as a delta from the one before: a client may have warped
+  the server's pointer, and a game reading raw motion reads the mouse's
+  motion, where the pointer's position read as motion spun its view. A
+  game's pointer grab, which confines the pointer to its window (SDL's
+  relative mouse mode and window grab), holds from a press in that window to
+  a press outside it, which goes where it lands, such as the title bar's close
+  button. While it holds, the page's pointer is captured (input@0's pointer
+  lock, the press being the gesture the browser needs), and the server's
+  pointer moves by the mouse's motion: the view turns as the mouse moves and
+  stops when it stops. The capture ends when the game lets go, or when the
+  browser ends it with its Escape, which ends the grab too, and the server's
+  pointer goes where the browser shows its pointer again, where the capture
+  began; a press in the window takes the pointer again. While it has the keyboard
   it clears `ISIG` on the terminal it was started at, as kdrive's Linux
   keyboard driver sets its console raw: Ctrl+C is a key of the window under
   the pointer, where it interrupts a shell's command, and no signal to the

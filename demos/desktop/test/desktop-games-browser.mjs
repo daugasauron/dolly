@@ -1,7 +1,8 @@
 // The desktop's Games, as the owner plays them (2026-11-26). ClassiCube, opened from its tile in
 // amy-gui, takes the pointer as its world loads, yet its window is wholly on the screen and its title
-// bar's close button closes it. Opened again, a click in its world takes the pointer, Ctrl+Alt+Shift+F
-// makes it fullscreen and back, and the close button still closes it; the desktop's keys work after.
+// bar's close button closes it. Opened again, a click in its world takes the pointer, its view turns
+// by the mouse's motion and stops with it, Ctrl+Alt+Shift+F makes it fullscreen and back, Escape
+// ends the capture, and the close button still closes it; the desktop's keys work after.
 // Seven Kingdoms, installed in Ghostty's shell (SDL's X11 driver, one build with Dolly's), the same:
 // a click in it, the chord both ways, its close button. The frames the page presented each second,
 // in the window and fullscreen, are printed.
@@ -9,7 +10,7 @@
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { clickIn, closeByTitleBar, windowFrame } from "./gpu-desktop.mjs";
+import { clickIn, closeByTitleBar, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // ClassiCube's errors, such as a texture it cannot open, are red.
@@ -101,6 +102,17 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   const cubeWindow = await framesPerSecond(page);
   await clickIn(page, cube);
   await delay(1000);
+  // The owner's spin (2026-11-26): the click captures the page's pointer, and a move of 40 pixels
+  // turns the view about as far as on ClassiCube's own page (35 pixels across its 600-high view),
+  // then not at all once the mouse stops. The band about its horizon, from the press's point.
+  await until(() => page.evaluate(() => document.pointerLockElement?.id === "display"), 10,
+    () => "a click in ClassiCube's world did not capture the pointer");
+  const [x, y] = [(cube[0] + cube[2]) / 2, cube[1] + 300], band = [cube[0] + 10, cube[1] + 223, cube[2] - 10, cube[1] + 423];
+  // Firefox's first motion under a new pointer lock is the pointer's jump to its centre.
+  await turned(page, band, [x + 2, y]);
+  const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
+  if (turn > -20 || turn < -50 || after) throw new Error(`a 40-pixel move turned ClassiCube's view ${-turn} pixels, then ${-after}`);
+  report.push(`ClassiCube's view turned ${-turn} pixels by a 40-pixel move`);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(fullscreen, 20, () => "Ctrl+Alt+Shift+F did not make ClassiCube fullscreen while it held the pointer");
   await until(async () => (await changed(page)).pixels > 900_000, 20, () => "ClassiCube does not fill the screen");
@@ -109,6 +121,10 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(taskbar, 20, () => "ClassiCube stayed fullscreen");
   await delay(1000);
+  // Escape, as the owner leaves a game: its pause menu lets go of the pointer, and the page's
+  // capture ends; while it held, the pointer the press would aim with was the game's.
+  await page.keyboard.press("Escape");
+  await until(() => page.evaluate(() => document.pointerLockElement === null), 10, () => "Escape did not end ClassiCube's capture");
   await closeByTitleBar(page, browser, await windowFrame(page, browser, "ClassiCube"), "ClassiCube, after a click in its world");
   report.push(`ClassiCube ${cubeWindow} frames a second in its window, ${cubeFull} fullscreen`);
 

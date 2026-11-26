@@ -43,6 +43,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | Ctrl+Alt+Shift+F, a program's own fullscreen key | fullscreen and back: the window covers the whole screen, the taskbar too; the pointer at the top edge brings a bar that leaves it |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
 | Ctrl+Alt+W, a title's last button | close the window |
+| a click in a game that takes the pointer, such as ClassiCube | the browser captures the pointer (and says so) and the mouse turns the game's view; Escape, the game's or the browser's, gives the pointer back where it was, and Ctrl+Alt+W closes the game without it |
 | Ctrl+Alt+1 to 4 | workspace 1 to 4 |
 | in Ghostty: Ctrl+Insert; Ctrl+Shift+V, Shift+Insert | copy; paste |
 | in Ghostty: Ctrl+=, Ctrl+-, Ctrl+0 | a larger, a smaller, the first font size |

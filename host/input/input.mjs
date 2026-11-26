@@ -260,7 +260,7 @@ const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKe
 export function browser({ mount, canvas, keyboard, showStatus, claimsKey, framePoint, send, ask, get }) {
   // selecting: the primary button's press went to the terminal; held: the
   // middle or secondary button's.
-  let started = false, selecting = false, held = -1, flags = 0;
+  let started = false, selecting = false, held = -1, flags = 0, pressed = -Infinity;
   // clipboard@0's paste hook, and the chord of the paste the browser is about to deliver.
   let clipboardPaste = null, pasteChord = null;
   // Every message that may write records is counted: input is idle once the
@@ -460,6 +460,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   const programHasMouse = event => leased() || (!event.shiftKey && canvas.style.cursor === "default");
   canvas.addEventListener("pointerdown", (event) => {
     if (!started || (event.button !== 0 && !leased() && !(event.button <= 2 && programHasMouse(event)))) return;
+    if (event.isTrusted) pressed = performance.now();
     if (event.pointerType === "touch" && !leased()) {
       fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       touch ??= { id: event.pointerId, y: event.clientY };
@@ -548,9 +549,14 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
       pushPointer(event, A.DOLLY_POINTER_ACTION_RELEASE);
     }
   });
-  // A capture ends when its program stops asking, also one granted late.
+  // A capture ends when its program stops asking, also one granted late. One asked for in answer to
+  // a press on the canvas, as the X server asks when a press in a game's window starts its grab,
+  // is that press's: the browser still counts it as the user's gesture for a moment.
   function endStaleCapture() {
     if (document.pointerLockElement === canvas && !relativePointerRequested()) document.exitPointerLock();
+    else if (document.pointerLockElement !== canvas && relativePointerRequested() && performance.now() - pressed < 1000) {
+      try { void Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
+    }
   }
   document.addEventListener("pointerlockchange", () => {
     selecting = false;

@@ -1,6 +1,6 @@
 # The desktop loses its first key chord now and then
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 150
 - TAGS: bug,desktop,input,0.1.9
 
@@ -63,3 +63,16 @@ runs. It works like this:
     pixels that changed.
   - An empty list is a lost notch.
 - **Its logs:** `build/ladybird-desktop-evidence/logs/xsdl-{before,after,swizzle}-wheel-firefox.log`.
+
+## Fixed (desktop agent, 2026-11-26, fix/xsdl-pointer-lock)
+
+The core-fixes agent found the cause. The first key of a session switched the server's keyboard to
+SDL's, XKB announced a new keyboard, and IceWM ungrabbed and grabbed its keys again, so a chord in
+between found no grab. The Firefox wheel probe's lost notches were the same: its Ctrl+Alt+B never
+opened Ladybird.
+
+Xsdl now gives the server's keyboard SDL's, with its keymap, before any client's request is read.
+
+With the core-fixes agent's `first-key.mjs`, 30 loads of two chords each lost none, in Firefox and
+in Chromium (16:05 to 16:21). x11-browser passes in both.
+
