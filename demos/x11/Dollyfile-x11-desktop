@@ -20,7 +20,7 @@ REQUIRES HOST timezone@0
 INSTALL /Dollyfile-core 6c79de4a776b9b3c59782472354f3c669e608e26431a511553be837f45bf4756
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/x11/Dollyfile-xorg-server bd875be94632a3393f880b2eabcc5af7a4ed8c84bb32bc5808e9e072e510d7d1
+INSTALL /demos/x11/Dollyfile-xorg-server b11e3b827e1d9b818284b7c815eafe17e5f3a9022a58580ad9e7567ece615e1c
 INSTALL /demos/x11/Dollyfile-twm 3e688335e83cbccc8832007a77d03fd47aa2f477ba08720175cba6f819a90311
 INSTALL /demos/x11/Dollyfile-xclock 928821790e0bffc43c75a9f070203c5fd02af447f132c0fab0dfb6776fa7e21e
 INSTALL /demos/x11/Dollyfile-xeyes 2343f8a4a2913f87c8aaba5f339068ba406f001a12f180d30009e4972317d95f
@@ -30,7 +30,7 @@ INSTALL /demos/x11/Dollyfile-xterm 76ea87cda2bfd2ccdfc8a9026df470fd540496c772baf
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
 INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
-INSTALL /demos/sdl2/Dollyfile-imgui-x11 138fb16083b1aad54fc08da40538e6a080f29d90c0df2a1ee27a973b974012f6
+INSTALL /demos/sdl2/Dollyfile-imgui-x11 2f3366f55b175da0903e118968408f4a54c0f3469459dbaae47e08f09a890212
 
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in the terminal); its clients end with it, and

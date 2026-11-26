@@ -21,7 +21,7 @@ REQUIRES HOST sockets@0
 # are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
 # are the page's clipboard (clipboard@0) on the page and there.
 FROM /demos/rust/Dollyfile-rust-build bf4d39ae32ea1648fa080a411e1d7016441e050d0590b15dcf498b754847a167
-USE /Dollyfile-libdolly-gpu 29937d6620cdb7c814dc5b07ca5bc4d22d79afd7da572b3a20c8b6efbcc8e889
+USE /Dollyfile-libdolly-gpu 3cc165435fec78e191d73731c35546509503c054faff8ff4b11c143ee83f459a
 USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
 USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
 USE /demos/x11/Dollyfile-x11-window b6d5e20cb03c303e4803600ae31fb0fbd2db5a3c7243256d31fb36e60f7c5ae3

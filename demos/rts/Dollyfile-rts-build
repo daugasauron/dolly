@@ -9,7 +9,7 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 ebcb8107f5abc173d32d7862708d5181745030891e54ca33de04574c21e9bf04
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 d0080a2147739b2db4a4a0acea0569a6309df0d873aff34631daf2e58bfaee35
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2-x11
 REQUIRES HEADER zlib

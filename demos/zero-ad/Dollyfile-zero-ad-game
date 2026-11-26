@@ -11,29 +11,29 @@ REQUIRES HOST sockets@0
 
 # 0 A.D. as zero-ad-engine built it, with zero-ad-data's content, for the zero-ad image and for a
 # session to install. A window of the X server DISPLAY names, or the page without one.
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /opt/0ad/system/pyrogenesis /opt/0ad/system/pyrogenesis
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /opt/0ad/system/pyrogenesis /opt/0ad/system/pyrogenesis
 # Licences of the libraries statically linked into the engine.
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/OpenAL /usr/share/licenses/OpenAL
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXi /usr/share/licenses/libXi
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXrender /usr/share/licenses/libXrender
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXext /usr/share/licenses/libXext
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libX11 /usr/share/licenses/libX11
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libxcb /usr/share/licenses/libxcb
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libXau /usr/share/licenses/libXau
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/enet /usr/share/licenses/enet
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/fmt /usr/share/licenses/fmt
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/freetype /usr/share/licenses/freetype
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/icu /usr/share/licenses/icu
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libogg /usr/share/licenses/libogg
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libpng /usr/share/licenses/libpng
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libsodium /usr/share/licenses/libsodium
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/libxml2 /usr/share/licenses/libxml2
-COPY /demos/zero-ad/Dollyfile-zero-ad-engine 42d5e124f289854b4ace1bf95546bb948f4504ec65f938656f05ca9f530fe2b3 /usr/share/licenses/spidermonkey /usr/share/licenses/spidermonkey
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/OpenAL /usr/share/licenses/OpenAL
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXi /usr/share/licenses/libXi
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXrender /usr/share/licenses/libXrender
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXext /usr/share/licenses/libXext
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libX11 /usr/share/licenses/libX11
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libxcb /usr/share/licenses/libxcb
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libXau /usr/share/licenses/libXau
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/enet /usr/share/licenses/enet
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/fmt /usr/share/licenses/fmt
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/icu /usr/share/licenses/icu
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libsodium /usr/share/licenses/libsodium
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/libxml2 /usr/share/licenses/libxml2
+COPY /demos/zero-ad/Dollyfile-zero-ad-engine c2037e5410760000f773f418dfef3e38227df7e575debb18cc973a0fc8768ad4 /usr/share/licenses/spidermonkey /usr/share/licenses/spidermonkey
 # Game content and configuration, made by zero-ad-data.
 COPY /demos/zero-ad/Dollyfile-zero-ad-data ff70611f6fdb46377a02496dadb4dfff58206dfbc5c9500d2b85a9e252d94433 /opt/0ad/data /opt/0ad/data
 COPY /demos/zero-ad/Dollyfile-zero-ad-data ff70611f6fdb46377a02496dadb4dfff58206dfbc5c9500d2b85a9e252d94433 /opt/0ad/licenses /opt/0ad/licenses

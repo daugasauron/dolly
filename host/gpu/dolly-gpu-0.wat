@@ -19,6 +19,7 @@
   (global (export "DOLLY_GPU_CLOSE") i32 (i32.const 5))
   (global (export "DOLLY_GPU_INFO") i32 (i32.const 6))
   (global (export "DOLLY_GPU_CAPABILITIES") i32 (i32.const 7))
+  (global (export "DOLLY_GPU_SHOW") i32 (i32.const 9))
   (global (export "DOLLY_GPU_MAX_BINDINGS") i32 (i32.const 16))
   (global (export "DOLLY_GPU_MAX_COMMANDS") i32 (i32.const 1024))
   (global (export "DOLLY_GPU_FEATURE_LARGE_BATCH") i32 (i32.const 128))
@@ -191,6 +192,10 @@
   ;; Queue writes occur before submitted encoders; use distinct uniform ranges
   ;; or submit before overwriting data consumed by earlier draws. Release only
   ;; after submit. No shader-selected network, host images or canvas handles.
+  ;; SHOW[8]: u32 shown,reserved. An offscreen surface's frames go to the page while
+  ;; shown is 1, as an open surface's do, over the display (its program's window
+  ;; covers the screen); none are kept for READ then. 0 keeps them again. EINVAL
+  ;; for a scope without an offscreen surface. Scope close and process exit end it.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
   ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
   ;; surface's newest kept frame mapped (EINVAL without one). CLOSE body empty.
