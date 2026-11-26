@@ -1,6 +1,6 @@
 # The time zone in the runtime, as the clock is: no timezone@0 module
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 150
 - TAGS: core,runtime,owner,0.1.9
 
@@ -129,3 +129,10 @@ Donna's own repository, and the `donna` package then rebuilds in the 9 GB slot.
   machine and passed alone).
 - The seed did not change in either step: image inputs `sha256:55126e0d…`, and `dist/dolly.data`
   is byte for byte `work/integrate-018`'s, so two checkouts of one commit print the same inputs.
+
+## Done (2026-11-26)
+
+On main since round 019f's merge (`2f2e563da`): no `host/timezone/` and no recipe naming
+`timezone@0`; `docs/browser-boundary.md`'s `runtime@0` row names the zone and what the guest learns;
+round 019f's suites passed `test/timezone-browser.mjs` and `demos/donna/test/donna-browser.mjs` in
+Chromium and Firefox. Donna's own hand-over is task `donna-timezone`, pinned for the seed round.
