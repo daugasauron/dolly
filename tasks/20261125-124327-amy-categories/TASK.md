@@ -63,3 +63,8 @@ seed-round cut: the desktop's prepare copies it into the tile (amy-categories' p
 `DOLLY_DONNA_COMMIT` moves to `04bd905` so the donna package's own entry shows it too (that takes
 Donna's `4948778`, the session's time zone, with it). Done when the tile shows it in amy-gui
 (nanosvg) in both browsers.
+
+The tile's copy drifts: `demos/desktop/prepare-sources.sh` copies `dolly/donna.svg` from Donna's
+working tree, so a desktop build picks up whatever is there (port/ladybird `43adc183a` pinned a draft
+made during the redraws). At the cut it reads the file at `DOLLY_DONNA_COMMIT` instead
+(`git -C "${DONNA_CHECKOUT}" show "${DOLLY_DONNA_COMMIT}:dolly/donna.svg"`), with the pin at `04bd905`.
