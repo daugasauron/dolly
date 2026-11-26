@@ -121,6 +121,11 @@ hypermedia.systems, ladybird.org, tc39.es, react.dev, docs.github.com and pages.
 46 to 59 s for all its steps. The crawl runs again once the crash-fix package lands: on the page
 and on X, in both browsers.
 
+## The crawls on 1de256e11 (26 November, afternoon)
+
+On the page: Chromium 23 sites and no crash, Firefox 23 and no crash. On X (the desktop image, the
+crawl's WHERE=x, on f7369734a): Chromium 23 and no crash, Firefox 23 and no crash.
+
 ## The crawl on a1857fe71 (26 November, 09:40)
 
 On the page, the 23 sites with their clicks, keys, zoom, a tab and a restart: Chromium 23 sites and
