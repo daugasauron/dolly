@@ -67,3 +67,26 @@ the package manager, the applications on X, fullscreen, X's smoothness), the cor
 - So before the release: every branch ahead of main (77 at 07:40, 67 with commits whose patch main
   lacks) is merged, or recorded as superseded with the commit that supersedes it; work kept outside
   git (the deep hedger's `work/dh-trader/`) is looked at for what belongs in a branch.
+
+## State, 26 November 21:45
+
+- Main is round 019f's merge (`2f2e563da`) plus task notes: Ladybird on Qt, the package manager by
+  category, the games on X, the core fixes of the 25th, Qt, GTK 4's dolly backend, the time zone in
+  the runtime, libcurl's redirects. Merged with its six recorded failures ("Just merge, and fix
+  later"); the four real ones are fixed for the seed round, the two GPU ones passed when rerun.
+- The seed round, 019g (`integrate/0.1.9e`, `f53fbdd2e`, unit `dolly-round-019g`, from 16:02),
+  carries what is left of this goal: Ladybird's stale view fixed and its page thread 7.9 s to 0.74 s
+  per 10 s of video (port/ladybird `2b77205dd`), true fullscreen for gpu@0 programs (SHOW), the
+  ClassiCube grab, Blender on X, the new tiles, Lean's icon, Xsdl's frame boundary and colour copy
+  (feature/ladybird-desktop `efb7dee81`), thread stacks and mappings left untouched until used and
+  Emacs's lost X connection (fix/core-0.1.9-mmap `412c96075`), the category apps' check, the rts
+  test, Donna at `04bd905` (the owner's icon), the deep hedger's snapshot. Its second pass adds
+  `integrate/0.1.9e-restart` (`b912d7603`): the games' pointer lock and the first key
+  (fix/xsdl-pointer-lock `eb487480a`), the shown surface's texture race (fix/gpu-texture-race
+  `ccfaa2fbe`).
+- Closed today on 019f's evidence: statx-automount, sigaction-nocldstop, timezone-runtime.
+- The owner, 21:40: no subagents; this session works toward the release.
+- After the seed round passes: merge into main, serve the desktop on 9069 from its catalog, check
+  Xonotic, 0 A.D. and Seven Kingdoms there (pointer lock, fullscreen numbers), close the tasks it
+  proves, then a local release candidate. Waiting behind it: port/ladybird-next (video conversion in
+  integers, Qt's changed rows, SIMD for Ladybird, the recv flag), feature/gtk-leftovers.
