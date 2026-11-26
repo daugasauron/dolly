@@ -1519,42 +1519,6 @@
      add_custom_command(TARGET LibJS POST_BUILD
          COMMAND ${CMAKE_AR} -x $<TARGET_FILE:libjs_rust>
          COMMAND ${CMAKE_AR} -qS $<TARGET_FILE:LibJS> *.o
---- a/Libraries/LibJS/Runtime/InterpreterStack.cpp
-+++ b/Libraries/LibJS/Runtime/InterpreterStack.cpp
-@@ -5,21 +5,33 @@
-  */
- 
- #include <LibJS/Runtime/InterpreterStack.h>
-+#include <stdlib.h>
- #include <sys/mman.h>
- 
- namespace JS {
- 
- InterpreterStack::InterpreterStack()
- {
-+#if defined(__dolly__)
-+    // Dolly's mmap zeroes what it maps, all 8 MiB resident at once for each VM (a tab's, a Worker's); memory
-+    // calloc takes fresh is zero untouched, resident only as deep as the scripts call.
-+    m_base = calloc(1, stack_size);
-+    VERIFY(m_base);
-+#else
-     m_base = mmap(nullptr, stack_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-     VERIFY(m_base != MAP_FAILED);
-+#endif
-     m_top = m_base;
-     m_limit = static_cast<u8*>(m_base) + stack_size;
- }
- 
- InterpreterStack::~InterpreterStack()
- {
-+#if defined(__dolly__)
-+    free(m_base);
-+#else
-     munmap(m_base, stack_size);
-+#endif
- }
- 
- }
 --- a/Libraries/LibJS/Runtime/PrivateEnvironment.cpp
 +++ b/Libraries/LibJS/Runtime/PrivateEnvironment.cpp
 @@ -20,7 +20,11 @@
@@ -1855,7 +1819,20 @@
      Optional<CSSPixelSize> m_natural_dimensiosn;
 --- a/Libraries/LibWeb/HTML/MediaControls.cpp
 +++ b/Libraries/LibWeb/HTML/MediaControls.cpp
-@@ -567,6 +567,11 @@
+@@ -552,6 +552,12 @@
+         auto range_duration = MUST(buffered->end(i)) - range_start;
+         auto left = range_start / duration;
+         auto width = range_duration / duration;
++#if defined(__dolly__)
++        // In steps of half a percent, as the timeline's fill (set_timeline_progress): a range that grew every frame
++        // while the video downloaded laid out the page again every frame.
++        left = static_cast<double>(round_to<i64>(left * 200)) / 200;
++        width = static_cast<double>(round_to<i64>(width * 200)) / 200;
++#endif
+         if (left == range.left && width == range.width)
+             continue;
+         range.left = left;
+@@ -567,6 +573,11 @@
  {
      VERIFY(m_dom->timeline_fill);
  
@@ -1867,6 +1844,22 @@
      if (m_last_timeline_progress == progress)
          return;
  
+--- a/Libraries/LibWeb/HTML/Navigable.cpp
++++ b/Libraries/LibWeb/HTML/Navigable.cpp
+@@ -3717,8 +3717,13 @@
+         return page().async_scrolling_enabled()
+             && compositor_context().should_defer_main_thread_present_for_async_scroll();
+     };
++    // On Dolly a synchronous message to the compositor crosses four threads, each a Worker woken in turn:
++    // asked twice for every frame, before and after recording, it held WebContent a quarter of a playing
++    // video's time. Asked once, after recording, a frame still waits for an async scroll that is pending.
++#if !defined(__dolly__)
+     if (should_defer_main_thread_present_for_async_scroll())
+         return;
++#endif
+ 
+     if (!record_display_list_and_scroll_state(paint_config))
+         return;
 --- a/Libraries/LibWeb/HTML/Navigation.cpp
 +++ b/Libraries/LibWeb/HTML/Navigation.cpp
 @@ -1467,11 +1467,22 @@
