@@ -1596,6 +1596,34 @@
                      continue;
                  }
                  break;
+--- a/Libraries/LibMedia/VideoFrame.cpp
++++ b/Libraries/LibMedia/VideoFrame.cpp
+@@ -96,12 +96,25 @@
+ template<>
+ ErrorOr<void> encode(Encoder& encoder, NonnullRefPtr<Media::VideoFrame const> const& frame)
+ {
++#if defined(__dolly__)
++    // The helpers are threads of one process on Dolly (LibWebView/Process.cpp): a frame goes as a reference the
++    // receiver adopts, where its planes were copied out and in again, 3 MB a frame of a 1080p video.
++    NonnullRefPtr<Media::VideoFrame const> reference = frame;
++    return encoder.encode(bit_cast<u64>(&reference.leak_ref()));
++#else
+     return encoder.encode(*frame);
++#endif
+ }
+ 
+ template<>
+ ErrorOr<NonnullRefPtr<Media::VideoFrame const>> decode(Decoder& decoder)
+ {
++#if defined(__dolly__)
++    auto address = TRY(decoder.decode<u64>());
++    if (address == 0)
++        return Error::from_string_literal("IPC: VideoFrame reference was null");
++    return adopt_ref(*bit_cast<Media::VideoFrame const*>(static_cast<FlatPtr>(address)));
++#endif
+     auto yuv_data_buffer = TRY(decoder.decode<Core::AnonymousBuffer>());
+     if (!yuv_data_buffer.is_valid())
+         return Error::from_string_literal("IPC: VideoFrame contained invalid YUV data");
 --- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 +++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 @@ -264,6 +264,9 @@
@@ -2809,6 +2837,61 @@
  }
  
  bool WebSocketImplCurl::did_connect()
+--- a/Services/WebContent/CompositorConnection.cpp
++++ b/Services/WebContent/CompositorConnection.cpp
+@@ -117,6 +117,11 @@
+ {
+     if (!can_send_message_to_compositor())
+         return false;
++#if defined(__dolly__)
++    // Taken since the compositor last asked for a rendering update: it holds no offsets, so nothing to defer for.
++    if (m_scroll_updates_taken_at.get(context_id).value_or(0) == m_rendering_update_requests)
++        return false;
++#endif
+ 
+     auto response = send_sync_but_allow_failure<Messages::CompositorWebContentServer::ShouldDeferMainThreadPresentForAsyncScroll>(context_id);
+     if (!response) {
+@@ -130,6 +135,15 @@
+ {
+     if (!can_send_message_to_compositor())
+         return {};
++#if defined(__dolly__)
++    // The compositor keeps async scroll offsets for WebContent only together with a rendering update it asks for
++    // (ContextState's stores), so a context that took them since its last request has none. On Dolly each
++    // synchronous message crosses four Worker threads: asked on every frame of a video, it held WebContent a
++    // quarter of the time.
++    if (m_scroll_updates_taken_at.get(context_id).value_or(0) == m_rendering_update_requests)
++        return {};
++    m_scroll_updates_taken_at.set(context_id, m_rendering_update_requests);
++#endif
+ 
+     auto response = send_sync_but_allow_failure<Messages::CompositorWebContentServer::TakePendingAsyncScrollUpdates>(context_id);
+     if (!response) {
+@@ -176,6 +190,9 @@
+ 
+ void CompositorConnection::request_rendering_update()
+ {
++#if defined(__dolly__)
++    ++m_rendering_update_requests;
++#endif
+     Web::HTML::main_thread_event_loop().queue_task_to_update_the_rendering();
+ }
+ 
+--- a/Services/WebContent/CompositorConnection.h
++++ b/Services/WebContent/CompositorConnection.h
+@@ -75,6 +75,12 @@
+     Optional<PendingScreenshot> take_screenshot(Web::Compositor::ScreenshotRequestId);
+ 
+     HashMap<Web::Compositor::ScreenshotRequestId, PendingScreenshot> m_screenshots;
++#if defined(__dolly__)
++    // The rendering updates the compositor has asked for, and the count each context last took its async scroll
++    // offsets at (take_pending_async_scroll_updates).
++    u64 m_rendering_update_requests { 1 };
++    HashMap<Web::Compositor::CompositorContextId, u64> m_scroll_updates_taken_at;
++#endif
+     u64 m_next_screenshot_request_id { 1 };
+     bool m_has_lost_compositor { false };
+ };
 --- a/Services/WebContent/ConnectionFromClient.cpp
 +++ b/Services/WebContent/ConnectionFromClient.cpp
 @@ -14,6 +14,7 @@
