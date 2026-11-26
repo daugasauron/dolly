@@ -32,16 +32,16 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 0d0fb0561d2639e5b498319c9e76c573f9ae4619b0b80de44aec0892fc44c6f3
-INSTALL /demos/python/Dollyfile-python 18e2fb84c61919981874debafcc60b122c925fece2972a66ea84d098382b0dce
-USE /demos/godot/Dollyfile-spirv-wgsl e6c92fd17d642b7eb7514a10c8312b5ee0ae790955965fcf6424cbdae0797b37
-USE /Dollyfile-libdolly-gpu 3cc165435fec78e191d73731c35546509503c054faff8ff4b11c143ee83f459a
-USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
-USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
-USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
-USE /demos/x11/Dollyfile-x11-libs 351e7d311e5b96c8eb6d766b44592847fc6f0647c5a5953992cb42af7b45e1e6
-USE /demos/x11/Dollyfile-x11-window b6d5e20cb03c303e4803600ae31fb0fbd2db5a3c7243256d31fb36e60f7c5ae3
-USE /Dollyfile-libdolly-sockets d32cee09a88a5633f0663c7e63e7b5b867ffb55d7b0efc10cf0b1f7283dedb82
+FROM /demos/blender/Dollyfile-blender-deps 83614872501f2cd94b802c143963597858b6b97068c00f494dedd1503faa8696
+INSTALL /demos/python/Dollyfile-python 3338eec25ecac1c0a2ae3060a21ee6235f0b2b56ece732483da8e9f85089f528
+USE /demos/godot/Dollyfile-spirv-wgsl 95ba0c5d817050aa7aafd5eeb71c1ff8e7809e5b5551894c5c4564afeefdd93c
+USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
+USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
+USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
+USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
+USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
+USE /demos/x11/Dollyfile-x11-window ed3e5a6da2235aabac7b20f803d3d9022d36d256b9ab4e85f05d86c6605f4208
+USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
