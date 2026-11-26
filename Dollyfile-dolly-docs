@@ -15,7 +15,7 @@ SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db51
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
 SOURCE /docs/dollyfile.md e813e5ff1cbb0feaf2dcedd9c70d594adb0d650e5a0883ab02cba8f8f23a2507 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/architecture.md 7cd8c5e92c784b60c3ecabf585200ce43a9f31e6553aad162314226bebdfdae8 /usr/share/doc/dolly/docs/architecture.md
-SOURCE /docs/browser-boundary.md 8a030fadc4bd542876799cbe8094622400f4d0ddcd4c7a44cc1ac5e469c692c1 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md d0fdf27712dca72007eb5f75f57bc9bd2d0015b34a00438e8269f4b091be91cc /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/image-build-service.md de733a5e52ee826f6e19a45747ade9aafa8a7778e29690d1465cd56850075d1c /usr/share/doc/dolly/docs/image-build-service.md
 SOURCE /abi/README.md 2f26aee594495b5af3e0a10474fe822879971407e12d6e30b9f0f5b4d9b70d15 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 4762f14dba53231bc4d913bf64f1bf58efa1e2232db698610f62eb50921e772c /usr/share/doc/dolly/host/README.md
