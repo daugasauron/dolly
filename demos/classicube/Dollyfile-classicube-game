@@ -1,0 +1,44 @@
+DOLLY 8
+PACKAGE classicube-game
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST audio@0
+REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# ClassiCube as classicube-build compiled it, for a session to install: the
+# game, its textures and options, and a desktop entry. The classicube command
+# plays in /usr/share/classicube, where they are, from wherever it starts. A
+# window of the X server DISPLAY names, or the page without one.
+COPY /demos/classicube/Dollyfile-classicube-build 0ebcff0083128d205c3b2c9dcd3ad0a82368ce5d6bafc0b97b9de3892d4bfc2e /usr/bin/classicube /usr/lib/classicube/classicube
+COPY /demos/classicube/Dollyfile-classicube-build 0ebcff0083128d205c3b2c9dcd3ad0a82368ce5d6bafc0b97b9de3892d4bfc2e /usr/share/classicube /usr/share/classicube
+COPY /demos/classicube/Dollyfile-classicube-build 0ebcff0083128d205c3b2c9dcd3ad0a82368ce5d6bafc0b97b9de3892d4bfc2e /usr/share/licenses/classicube /usr/share/licenses/classicube
+FILE /usr/bin/classicube
+    #!/bin/slop
+    cd /usr/share/classicube
+    /usr/lib/classicube/classicube "$@"
+EXPORTS TOOL classicube
+FILE /usr/share/man/cat1/classicube.1
+    classicube [--singleplayer]
+    Plays ClassiCube, a block world to explore and build in, in a window of the X
+    server DISPLAY names, or on the page without one. It plays in
+    /usr/share/classicube, where its textures and options.txt are, from wherever it
+    starts; --singleplayer opens a world of its own.
+FOLDER /usr/lib/classicube
+FOLDER /usr/share/classicube
+FOLDER /usr/share/licenses/classicube
+FILE /usr/share/classicube/options.txt
+    window-width=960
+    window-height=600
+    viewdist=32
+    fpslimit=Limit60FPS
+    gui-showfps=True
+FILE /usr/share/applications/classicube.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=ClassiCube
+    Comment=Explore and build in a block world
+    Exec=classicube --singleplayer
+    Categories=Game;

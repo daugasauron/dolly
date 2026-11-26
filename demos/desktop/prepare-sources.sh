@@ -15,7 +15,67 @@ if has_image amy-gui; then
   for source in amy-gui.zig amy-gui.h amy-gui-io.c build.zig; do
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
+  # The category view's icons: PNGs stb_image reads (the core stages it for Ghostty too), SVGs nanosvg draws.
+  copy_static "$(bash scripts/fetch-stb.sh stb_image.h)" default/stb_image.h
+  (source config/source-pins.sh
+  for header in nanosvg nanosvgrast; do
+    url="DOLLY_${header^^}_URL" sha="DOLLY_${header^^}_SHA256"
+    copy_static "$(bash scripts/fetch-verified-file.sh "${!url}" "${!sha}" ".cache/nanosvg-${DOLLY_NANOSVG_COMMIT}/${header}.h")" "desktop/amy-gui/${header}.h"
+  done)
 fi
 if has_image desktop-wallpaper; then
   copy_static demos/desktop/wallpaper.c desktop/wallpaper.c
+fi
+if has_image fullscreen-bar; then
+  copy_static demos/desktop/fullscreen-bar.c desktop/fullscreen-bar.c
+fi
+if has_image amy-categories; then
+  # Each tile's icon for amy-gui's category view, the package's name and the file's extension, its
+  # licence in upstreams.json. The project's own: a file of a pinned archive (the name, the archive's
+  # pin, the path in it) ...
+  mkdir -p "${staging}/icons"
+  while read -r name pin path; do
+    tar -xf "$(bash scripts/fetch-pinned-archive.sh "${pin}")" -O --wildcards "${path}" > "${staging}/icons/${name}.${path##*.}"
+    copy_static "${staging}/icons/${name}.${path##*.}" "desktop/icons/${name}.${path##*.}"
+  done <<'ICONS'
+ladybird ladybird */UI/Icons/ladybird.png
+netsurf netsurf */netsurf/frontends/gtk/res/netsurf.xpm
+emacs-gtk emacs */etc/images/icons/hicolor/128x128/apps/emacs.png
+mousepad mousepad */icons/128x128/org.xfce.mousepad.png
+nvim neovim */runtime/nvim.png
+geany geany */icons/scalable/geany.svg
+galculator galculator */pixmaps/galculator.png
+go go go/misc/chrome/gophertool/gopher.png
+lean lean */images/lean.png
+classicube-game classicube */misc/CCicon.png
+seven-kingdoms seven_kingdoms */doc/assets/7kicongray.png
+mtpaint mtpaint */doc/mtpaint.png
+gpicview gpicview */gpicview.png
+evince evince */data/icons/scalable/apps/org.gnome.Evince.svg
+pcmanfm adwaita_icon_theme_legacy */AdwaitaLegacy/48x48/legacy/system-file-manager.png
+godot-editor godot */misc/logo/icon.png
+ICONS
+  # ... or a file of its repository at a commit (source-pins.sh). OCaml's logo keeps its colours in
+  # a style sheet, which nanosvg does not read: each shape gets its class's rule as its style.
+  (source config/source-pins.sh
+  for name in python tmux zig-llvm rust mojo ocaml; do
+    key="DOLLY_ICON_${name//-/_}"; key="${key^^}"; url="${key}_URL" sha="${key}_SHA256"
+    file="$(bash scripts/fetch-verified-file.sh "${!url}" "${!sha}" ".cache/icon-${!sha}")"
+    if [[ "${name}" == ocaml ]]; then
+      node -e 'const fs = require("fs"), svg = fs.readFileSync(process.argv[1], "utf8"), rules = {};
+        for (const [, name, rule] of svg.matchAll(/\.(st\d+)\{([^}]*)\}/g)) rules[name] = rule;
+        fs.writeFileSync(process.argv[2], svg.replace(/class="(st\d+)"/g, (_, name) => `style="${rules[name]}"`));' \
+        "${file}" "${staging}/icons/ocaml.svg"
+      file="${staging}/icons/ocaml.svg"
+    fi
+    copy_static "${file}" "desktop/icons/${name}.${!url##*.}"
+  done)
+  # Lantern Drift's, Dolly's own game's.
+  copy_static demos/godot/lantern-drift/icon.svg desktop/icons/lantern-drift.svg
+  # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
+  copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
+  # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.
+  node demos/desktop/drawn-icons.mjs "${staging}/icons"
+  copy_static "${staging}/icons/pi.png" desktop/icons/pi.png
+  copy_static "${staging}/icons/codex.png" desktop/icons/codex.png
 fi

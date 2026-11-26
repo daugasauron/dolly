@@ -9,9 +9,9 @@ this repository, in the image or on the sites ([licences](../../docs/licences.md
 
 ## Images
 
-- `closed-source-agent`: runs Claude Code, downloaded from npm into the session after a notice of its terms.
-- `anykey`: `anykey PROMPT` shows PROMPT and prints the one key then pressed; Ctrl+C is status 130.
-- `secretenv`: `secretenv NAME PROMPT COMMAND`, which reads a secret without showing it into one command's environment.
+- `closed-source-agent`: Claude Code, from npm into the session after a notice of its terms.
+- `anykey`: `anykey PROMPT` prints the one key pressed; Ctrl+C is status 130.
+- `secretenv`: `secretenv NAME PROMPT COMMAND`: a secret, unshown, in one command's env.
 
 Open `/closed-source-agent/`; build with `npm run image -- closed-source-agent`.
 Leave Claude Code's REPL with `/exit` (Ctrl+C and Ctrl+D do not end it here).

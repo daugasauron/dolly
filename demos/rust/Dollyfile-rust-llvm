@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # compiled inside Dolly by its own c++.
 FROM /demos/cmake/Dollyfile-cmake-build 5d28ac08c48dfe93c67ff232367cf0a3de275c3e8773aee59c35b72a4100258f
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python 5cc79cf1450bc90d19b7e99c3195ff97db9c96af8566526840d6ef0f889f4973
+INSTALL /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

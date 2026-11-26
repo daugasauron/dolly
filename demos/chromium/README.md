@@ -7,7 +7,7 @@ run it there. The plan, its measurements and what is done are in
 ## Images
 
 - `gn`: GN, which writes the Ninja files of Chromium's build and of other projects.
-- `d8`: d8, V8's shell, which runs JavaScript: V8 for arm64 on its own simulator, interpreting.
+- `d8`: d8, V8's shell: V8 for arm64 on its own simulator, interpreting.
 
 ## Sources
 

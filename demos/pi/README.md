@@ -6,10 +6,10 @@ Dolly's files, processes and HTTP broker.
 
 ## Images
 
-- `pi`: `pi`, the Pi coding agent as npm publishes it, with the `janis-install`, `ripgrep` and `fd` packages.
-- `pi-dolly`: Pi's Dolly extension: the prompt, the `dolly` skill, Slop for its shell tool, the download and upload tools, `ask_user` and `show_html`, settings, theme and `pi-key`, with the `pi`, `secretenv`, `html`, `transfer` and `dolly-docs` packages.
+- `pi`: `pi`, the Pi coding agent as npm publishes it, with `ripgrep` and `fd`.
+- `pi-dolly`: Pi's Dolly extension: its prompt, skill, tools, settings and theme.
 - `pi-agent`: Pi coding agent with JavaScript, shell tools, ripgrep and fd.
-- `pi-minimal`: Pi with a shell, POSIX tools and curl, on `display@0`, `input@0`, `download@0`, `upload@0` and `html@0` alone: the README's "Pi with npm".
+- `pi-minimal`: Pi with a shell, POSIX tools and curl, on the fewest host modules.
 - `pi-runtime`: Reusable Pi and Janis runtime.
 
 Open `/pi-agent/`; build with `npm run image -- pi-agent`. Leave Pi with

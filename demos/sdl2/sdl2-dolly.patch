@@ -73,6 +73,20 @@
 +#if defined(__dolly__) /* Dolly links statically and loads no SDL at run time. */
 +#define SDL_DYNAMIC_API 0
 +#elif defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE /* probably not useful on iOS. */
+--- a/src/events/SDL_events.c
++++ b/src/events/SDL_events.c
+@@ -916,6 +916,11 @@
+     if (_this) {
+         _this->PumpEvents(_this);
+     }
++#ifdef SDL_AUDIO_DRIVER_DOLLY
++    /* Dolly's audio starts no thread: the event pump feeds it, whichever video driver runs. */
++    extern void DOLLYAUDIO_Pump(void);
++    DOLLYAUDIO_Pump();
++#endif
+ 
+ #ifndef SDL_JOYSTICK_DISABLED
+     /* Check for joystick state change */
 --- a/src/timer/SDL_timer.c
 +++ b/src/timer/SDL_timer.c
 @@ -208,6 +208,11 @@

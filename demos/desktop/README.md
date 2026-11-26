@@ -10,12 +10,20 @@ home directory.
 
 ## Images
 
-- `desktop`: an X session with IceWM's taskbar and menus, Ghostty as the terminal, Ladybird as the browser, dmenu as the launcher and amy-gui to install packages, in the colours and the font of Dolly's site; the applications a package installs appear in the menu and the launcher.
-- `icewm`: IceWM, the window manager, with its taskbar, menus, themes, `icewmbg`, `icesh` and `icewm-menu-fdo`; it needs an X server.
-- `libxft`: libXft, text drawn with FreeType through the Render extension, a library for X programs the `gtk-build` toolchain builds.
-- `amy-gui`: a window over `amy` in Zig and Dear ImGui: it lists, searches, installs and removes packages and opens the applications they bring; a window of the X server `DISPLAY` names, or the page itself without one.
-- `desktop-wallpaper`: the desktop's wallpaper, a night sky over flat ridges in Dolly's colours that a cairo program draws.
-- `dmenu`: dmenu, suckless.org's menu: it reads lines, narrows them as one types and prints the one chosen; it needs an X server.
+- `desktop`: an X session: IceWM, Ghostty, Ladybird, dmenu and amy-gui for packages.
+- `icewm`: IceWM, the window manager, with its taskbar, menus and tools.
+- `libxft`: libXft: text drawn with FreeType through X's Render extension.
+- `amy-gui`: a window over amy that lists, installs, removes and opens packages.
+- `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
+- `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
+- `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
+- `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.
+
+amy-gui opens on `amy-categories` where it is installed: a tile per program, with the project's
+own icon (PNG, SVG or XPM; drawn for Pi and Codex, whose sources ship none) and one row of actions,
+install, then open with remove beside it. Pi, Codex and the languages open in a Ghostty window;
+the full list and its search are the other tab. `fullscreen-bar` shows a note on entering
+fullscreen (Ctrl+Alt+Shift+F) and, with the pointer at the screen's top edge, a bar that leaves it.
 
 Open `/desktop/`; build with `npm run image -- desktop`.
 
@@ -32,6 +40,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | Ctrl+Alt+M, a press on the wallpaper | the menu: Ghostty, Ladybird, PCManFM, Mousepad, amy, Applications |
 | Ctrl+Alt+N, N again with Ctrl+Alt held | the next window |
 | Ctrl+Alt+H, a title's first button | minimize; the taskbar's button brings it back |
+| Ctrl+Alt+Shift+F, a program's own fullscreen key | fullscreen and back: the window covers the whole screen, the taskbar too; the pointer at the top edge brings a bar that leaves it |
 | Ctrl+Alt+F, a title's second button, a double click on a title | maximize, restore |
 | Ctrl+Alt+W, a title's last button | close the window |
 | Ctrl+Alt+1 to 4 | workspace 1 to 4 |

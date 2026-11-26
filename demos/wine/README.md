@@ -18,19 +18,15 @@ what this image compiled (`desktop`, `notepad`, `winefile`, `winemine`,
 
 ## Images
 
-- `wine-build`: the build. Wine's `widl`, `wrc`, `wmc` and `winebuild`,
-  then 16 DLLs (`ntdll`, `kernel32`, `advapi32`, `gdi32`, `user32`,
-  `version`, `usp10`, `imm32`, `comctl32`, `comdlg32`, `shell32`, `shlwapi`,
-  `shcore`, `uxtheme`, `winspool.drv`, `msvcrt`), the display driver
-  `winedolly.drv`,
-  the programs and `wineserver`, linked as `/usr/bin/wine` on
-  `system-tools` with the `freetype` package of [0 A.D.](../zero-ad/README.md). Wine's source
-  as built stays under `/usr/src/wine`, the port under `/usr/src/dolly/wine`.
-  The build ends by running TinyCC's x86-64 compiler under `x86emu` to make
-  the Start menu's x86-64 sample.
-- `wine`: `/wine/` starts the desktop (`wine desktop`); Shut Down in its
-  Start menu leaves a shell, where `wine hello`, `wine notepad`,
-  `wine x86emu` and `wine desktop` run.
+- `wine-build`: the build: Wine's tools, 16 DLLs, `winedolly.drv` and `wineserver`.
+- `wine`: Wine's desktop on the page; Shut Down leaves a shell with `wine` programs.
+
+`wine-build` builds Wine's `widl`, `wrc`, `wmc` and `winebuild`, then 16 DLLs (`ntdll`, `kernel32`,
+`advapi32`, `gdi32`, `user32`, `version`, `usp10`, `imm32`, `comctl32`, `comdlg32`, `shell32`,
+`shlwapi`, `shcore`, `uxtheme`, `winspool.drv`, `msvcrt`), the display driver `winedolly.drv`, the
+programs and `wineserver`, linked as `/usr/bin/wine`. Wine's source stays under `/usr/src/wine`, the
+port under `/usr/src/dolly/wine`. The build ends by running TinyCC's x86-64 compiler under `x86emu`
+to make the Start menu's x86-64 sample.
 
 Build with `DOLLY_BUILD_IMAGES=wine-build,wine npm run image` (both images
 in about 330 s); test with `npm run test:demos -- wine`.

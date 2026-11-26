@@ -5,15 +5,13 @@ with Chromium. The first part is LibJS's shell.
 
 ## Images
 
-- `ladybird-js`: `ladybird-js`, Ladybird's `js`: LibJS with its bytecode interpreter, BigInt on
-  libtommath and Intl on ICU 78.
-- `ladybird-deps`: a build stage, gtk-build with the libraries the browser links that Dolly has no
-  package of, built into `/opt/ladybird` ([`browser-deps.slop`](browser-deps.slop)): Skia,
-  OpenSSL, ICU 78, the image codecs, SDL3's gamepad part and the rest.
-- `ladybird`: the browser, its helpers and its GTK 4 front end; `ladybird --headless=screenshot
-  --screenshot-path=FILE URL` draws a page fetched through Dolly's HTTP broker into a PNG, and
-  `GDK_BACKEND=dolly ladybird URL` opens its window on the page.
+- `ladybird-js`: `ladybird-js`, Ladybird's `js`: LibJS with its bytecode interpreter.
+- `ladybird-deps`: a build stage: the libraries Ladybird links that Dolly has no package of.
+- `ladybird`: the Ladybird browser, its helpers and front end, on the page or on X.
 - `ladybird-browser`: Ladybird's window on the page at once, at its home page, slopshare.dev.
+
+`ladybird --headless=screenshot --screenshot-path=FILE URL` draws a page fetched through Dolly's
+HTTP broker into a PNG.
 
 ## How it is built
 

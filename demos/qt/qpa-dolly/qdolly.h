@@ -23,6 +23,7 @@
 
 #include <memory>
 #include <thread>
+#include <utility>
 
 QT_BEGIN_NAMESPACE
 
@@ -154,7 +155,7 @@ protected:
 
 private:
     void present();
-    void drawTitle(QPainter &painter, QDollyWindow *window);
+    QImage titleImage(QDollyWindow *window) const;
     QDollyWindow *topFocusable() const;
 
     dolly_display_surface m_lease;

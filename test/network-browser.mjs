@@ -174,9 +174,10 @@ await browserTest("network", { image: "system", server: { fixtures, handle } }, 
 
     // Under the page's default policy the broker follows a redirect, and from the first header on the
     // handle's URL is the target's, as curl gives it (libcurl-contract.c --redirect).
-    const plain = await open(await workbench());
-    await plain.run(`curl -fsS ${blocked}/fixture/libcurl-contract-source.c -o /tmp/libcurl-contract.c`);
-    await plain.run(`cc -O0 /tmp/libcurl-contract.c -lcurl -o /tmp/libcurl-contract && timeout 20 /tmp/libcurl-contract --redirect ` +
+    const plain = (await open(await workbench())).submit;
+    const runPlain = async command => assert.equal(await plain(command), 0, command);
+    await runPlain(`curl -fsS ${blocked}/fixture/libcurl-contract-source.c -o /tmp/libcurl-contract.c`);
+    await runPlain(`cc -O0 /tmp/libcurl-contract.c -lcurl -o /tmp/libcurl-contract && timeout 20 /tmp/libcurl-contract --redirect ` +
       `${blocked}/fixture/libcurl-redirect ${blocked}/fixture/libcurl-redirected`);
   } finally {
     git.dispose();

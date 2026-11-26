@@ -33,3 +33,23 @@ package then rebuilds (the 9 GB build slot), which that task's tree does not use
 
 Donna hands over the operating system's zone on Linux and macOS (and on Dolly), and in its
 session there `date +%z` is the zone's offset; the Donna test passes in Chromium and Firefox.
+
+## State (2026-11-25, night)
+
+Donna hands over the system's zone: `~/dev/donna` `4948778`, at the kernel's boot (`src/kernel.rs`,
+`hand_over_time_zone`), before any restore, as the page's runtime does: `TZ` when it names a zone,
+else the zone `/etc/localtime` links to, admitted by the page's rule (at most 64 bytes of letters,
+digits, `_`, `+` and `-` between slashes); Windows hands over nothing. Measured natively on Linux
+against this tree's catalog (`donna run`): with no `TZ` the session's `TZ` is `Asia/Tokyo` (this
+machine's link), with `TZ=Europe/Paris` it is `Europe/Paris`, and `TZ=../etc/passwd` is not handed
+over. A program compiled in `system-build` formats `%z` as `+0900` under `TZ=JST-9`; that image has
+no `tzdata`, so an IANA name there reads as UTC, as in the browser. Donna's new test
+`the_system_time_zone_is_the_sessions_tz` passes. `demos/donna/source-pins.sh` pins `4948778`.
+
+Left: the `donna` package built from that commit (it needs the 9 GB slot; its sources staged with
+`DOLLY_BUILD_IMAGES=donna`, then `update-recipe-pins.mjs --sources` for the archive's pin, which this
+tree did not do: the staging of donna's closure took 12 GB of disk at the floor) and
+`demos/donna/test/donna-browser.mjs`, whose session now types `date +%z` with the browser's zone set
+to Asia/Kolkata (Chromium names it Asia/Calcutta, which `tzdata`'s backward links keep) and expects
+`+0530`, in Chromium and Firefox: the integration round builds the package and runs it. macOS is not
+measured.

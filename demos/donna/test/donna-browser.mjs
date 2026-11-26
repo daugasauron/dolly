@@ -1,7 +1,9 @@
 // Donna on x11-desktop: amy installs it in xterm's shell, and donna run default opens a GTK
 // window that twm places at one click, with a nested Dolly session in it: wasmtime, interpreting
 // inside Dolly, boots the default image from the page's image directory. Typed there,
-// echo $((6*7)) prints the line that echo 42 prints. Prints the time to the nested prompt.
+// echo $((6*7)) prints the line that echo 42 prints, and date +%z the offset of the browser's zone
+// (Asia/Kolkata here), which Donna hands its session as the page hands the outer one. Prints the
+// time to the nested prompt.
 // Usage: [DOLLY_BROWSER=firefox] node demos/donna/test/donna-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -11,7 +13,8 @@ import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../..
 const evidence = new URL("../../../build/donna-evidence/", import.meta.url).pathname;
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // Types text as a person does on a US keyboard: X maps keys, not characters.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "*": "Digit8", "?": "Slash" };
+const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "*": "Digit8", "?": "Slash",
+  "+": "Equal", "%": "Digit5" };
 async function type(page, text) {
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
@@ -53,7 +56,8 @@ async function settled(page, box, enough, what, timeout, quiet = 5000) {
 
 for (const browser of browsers) await demoTest("donna", { image: "x11-desktop", timeout: 1_800_000, browser }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
-  const { page, run, prompt } = await open({ prompt: null, viewport: { width: 1600, height: 1000 } });
+  // The browser's zone, which no machine's default is likely to be: India's, without daylight saving.
+  const { page, run, prompt } = await open({ prompt: null, device: { viewport: { width: 1600, height: 1000 }, timezoneId: "Asia/Kolkata" } });
   page.setDefaultTimeout(0);
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
     null, { timeout: 120_000, polling: 100 });
@@ -94,6 +98,14 @@ for (const browser of browsers) await demoTest("donna", { image: "x11-desktop", 
   assert.equal(answer, same, "echo $((6*7)) prints the line echo 42 prints");
   assert.equal(nestedPrompt, booted.at(-1), "the prompt is back");
   assert.equal(new Set([arithmetic, answer, literal, nestedPrompt]).size, 4, "four different lines");
+  // The nested session's clock is in the browser's zone.
+  await type(page, "date +%z\n");
+  await settled(page, terminal, shown => shown.length === booted.length + 6, "the nested shell tells its zone", 300_000);
+  await type(page, "echo +0530\n");
+  const zoned = await settled(page, terminal, shown => shown.length === booted.length + 8, "the nested shell answers again", 300_000);
+  await page.screenshot({ path: `${evidence}${browser}-zone.png` });
+  const [, offset, , india] = zoned.slice(-5);
+  assert.equal(offset, india, "date +%z prints the browser zone's offset, +0530");
   // The X server ends, Donna with it, and the terminal's shell reads what amy and Donna printed.
   await page.mouse.move(...await at(page, 200, 450));
   await delay(500);

@@ -6,18 +6,18 @@ everything else Rust in the catalog is built by the result with Cargo.
 
 ## Images
 
-- `rust-sdk`: the seed, staged: rustc, its standard library and Cargo as the previous round built them.
+- `rust-sdk`: the seed, staged: rustc, its standard library and Cargo.
 - `rust-llvm`: the LLVM 22 libraries rustc links, built by Dolly's `c++`.
-- `rust-build`: rustc, the standard library and Cargo built from source, the kept rustc by the first one built here; the base of every Rust build.
+- `rust-build`: rustc, the standard library and Cargo built from source: Rust's base.
 - `rust-tools`: interactive shell: `system` with the `rust`, `cargo` and `transfer` packages.
-- `rust`: `rustc`, `rustdoc` and the Rust standard library, built inside Dolly, with the `cc` package it links through.
+- `rust`: `rustc`, `rustdoc` and Rust's standard library, built inside Dolly.
 - `cargo`: `cargo`, built inside Dolly, with the `rust` package it compiles with.
-- `vendor-crates`: `vendor-crates`, which writes the crates.io crates a Cargo project depends on to `vendor/` for `cargo build --offline`: crates.io's index sends no CORS headers a page can use.
+- `vendor-crates`: `vendor-crates`, which vendors a Cargo project's crates.io crates.
 - `ripgrep`: `rg`, which searches files by regular expression.
 - `fd`: `fd`, which finds files by name.
 - `protox`: `protox`, a protobuf compiler; Codex is built with it.
-- `cbindgen`: `cbindgen`, which writes C headers for Rust libraries; SpiderMonkey's configure requires it.
-- `naga`: `naga`, the wgpu project's shader translator; 0 A.D.'s shaders are translated to WGSL with it.
+- `cbindgen`: `cbindgen`, which writes C headers for Rust libraries.
+- `naga`: `naga`, the wgpu project's shader translator.
 
 `npm run image -- rust-tools` fetches the pinned seed from the GitHub release that carries it;
 staging rust-build's sources takes Python 3.12+, curl and patch. `rust-sdk` starts from

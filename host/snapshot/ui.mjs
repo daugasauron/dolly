@@ -163,6 +163,8 @@ export function mountSessionSave({ mount, keyboard, showStatus, site }, transpor
       history.replaceState(null, "", site ? sessionLoadUrl(name, site) : address);
       showStatus(`Saved ${name} locally${site ? " · /sessions lists your saves" : ""}`);
       update();
+      // The status line says it was saved; a failed save keeps the dialog open with its reason.
+      dialog.close();
       // The site's runtime is kept beside the save, which then opens without a
       // network (offline.mjs); the save does not wait for it.
       if (site) void keepRuntime(site).then(() => "kept", () => "failed").then(state => { dataset.sessionOffline = state; });

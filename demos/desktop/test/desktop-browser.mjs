@@ -5,7 +5,7 @@
 // as an X window at its home page, slopshare.dev, where an address typed into
 // its bar and a click on a link open pages of this test's server, and the
 // taskbar's Ladybird, the desktop's Ladybird and the menu's Ladybird start it too, and
-// Ctrl+Alt+P opens amy-gui, which lists the packages, filters them to those with a
+// Ctrl+Alt+P opens amy-gui on its categories, whose other tab lists the packages, filters them to those with a
 // window of their own, takes the browser's clipboard as its search (galculator)
 // and installs it; the text copied in its field is the browser's then. IceWM's menu then holds the application the package brought
 // (icewm-menu-fdo writes it from the desktop entry) and starts it, the
@@ -25,8 +25,10 @@ const width = 1600, height = 900;
 // its taskbar button is the first, and amy-gui where the configuration says
 // (~/.icewm/winoptions): its contents start under a title bar of 22 pixels.
 const terminal = [8, 50, 780, 560], terminalButton = [573, 11], packages = { x: 761, y: 143 };
-// In amy-gui: its search field, the first row's name, the names below it, and the first row's button.
-const search = [packages.x + 250, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
+// In amy-gui: its tabs (it opens on the categories, the categories tab in the accent), its search field,
+// the first row's name, the names below it, and the first row's button.
+const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], allTab = [packages.x + 181, packages.y + 22];
+const search = [packages.x + 350, packages.y + 22], first = [packages.x + 10, packages.y + 44, 195, 26];
 const below = [packages.x + 10, packages.y + 110, 195, 480], press = [packages.x + 762, packages.y + 61];
 // Where IceWM puts the file manager's window, its menu bar among them.
 const filesMenus = [900, 380, 700, 200];
@@ -323,9 +325,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
     "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"danluu\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
 
-  // Ctrl+Alt+P: amy-gui lists the packages, their names in the text's colour.
+  // Ctrl+Alt+P: amy-gui opens on its categories; its other tab lists the packages, their names in the text's colour.
   const listing = performance.now();
   await page.keyboard.press("Control+Alt+p");
+  await until(async () => await near(page, categoriesTab, accent, 30) > 800, 240, () => "amy-gui shows no categories");
+  await click(page, allTab);
   await until(async () => await near(page, below, text, 60) > 150, 240, () => "amy-gui lists no packages");
   const listed = performance.now();
   // An arrow over the wallpaper, the taskbar and amy-gui's list, the I-beam

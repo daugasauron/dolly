@@ -88,7 +88,7 @@ static void signal_wake(void) {
 }
 
 /* sendmsg and recvmsg gather and scatter when they carry no control data;
- * a duplicate is the same socket. */
+ * a duplicate is the same socket. A receive takes MSG_NOSIGNAL, as Linux's does. */
 static void vectors(void) {
   int ends[2], error = -1;
   socklen_t size = sizeof(error);
@@ -100,7 +100,7 @@ static void vectors(void) {
   const int duplicate = dup(ends[1]);
   CHECK(duplicate >= 0 && close(ends[1]) == 0);
   CHECK(sendmsg(duplicate, &gathered, 0) == 4);
-  CHECK(recvmsg(ends[0], &scattered, 0) == 4 && memcmp(first, "abc", 3) == 0 && second[0] == 'd');
+  CHECK(recvmsg(ends[0], &scattered, MSG_NOSIGNAL) == 4 && memcmp(first, "abc", 3) == 0 && second[0] == 'd');
   CHECK(getsockopt(ends[0], SOL_SOCKET, SO_ERROR, &error, &size) == 0 && error == 0);
   CHECK(close(duplicate) == 0 && recv(ends[0], first, 1, 0) == 0 && close(ends[0]) == 0);
 }

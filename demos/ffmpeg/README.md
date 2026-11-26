@@ -6,7 +6,7 @@ own `configure` under Slop and built by its Makefiles inside Dolly, as the
 
 ## Images
 
-- `ffmpeg`: FFmpeg: `ffmpeg` and `ffprobe` with FFmpeg's own codecs, formats and filters, and its libraries and headers for programs the `cc` package builds.
+- `ffmpeg`: FFmpeg: `ffmpeg`, `ffprobe` and its libraries, with FFmpeg's own codecs.
 
 ## Use
 

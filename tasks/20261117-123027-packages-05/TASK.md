@@ -1,6 +1,6 @@
 # Three versions of {fmt}: 0 A.D.'s package (7.1.3), Blender's build (12.1.0), Mojo's build (11.2.0)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: packages,audit,0.1.9
 
@@ -45,3 +45,12 @@ Python edits, saves and loads a scene, Cycles renders a PNG that Blender loads b
 - Its own build: upstream's CMake, static.
 - Verdict: done, if the next round's 0 A.D. and Mojo builds pass. OpenAL Soft's bundled 11.1.1 is
   part of its release and stays.
+
+## Closed (2026-11-26)
+
+The builds this waited for pass: round 019e (`work/integrate-018`, `ba3714a38`) built
+`zero-ad-deps`, `zero-ad-engine` and `zero-ad` over {fmt} 12.1.0 and kept `mojo`, `mojo-gpu` and
+`blender-deps` built on it (`build/round/images.passed`, `images.log`). Round 019d's GPU phase passed
+`demos/mojo/test/mojo-browser.mjs` (Chromium on a hardware adapter and on SwiftShader, Firefox) and
+`demos/deep-hedger/test/deep-hedger-browser.mjs` in both (`build/round/gpu.log`, 2026-11-25); round
+019e's suites passed Blender's test in both (`build/round/suites.log`).

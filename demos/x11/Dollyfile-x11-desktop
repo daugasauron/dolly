@@ -11,24 +11,27 @@ REQUIRES HOST threads@0
 REQUIRES HOST pty@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
+REQUIRES HOST clipboard@0
 
 # An X session on Dolly's display: the Xsdl server, twm managing the
 # windows, and three of X's own clients in theirs: a clock, eyes that follow
 # the pointer and a terminal with a shell, where imgui-x11 starts Dear ImGui's
-# example in a window of its own.
+# example in a window of its own. x11-clipboard makes X's CLIPBOARD the page's
+# clipboard: the user's paste reaches the focused X program as its Ctrl+V.
 INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
 INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
 INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/x11/Dollyfile-xorg-server 9c88fc97808ecb50e16022b165e8b0aaf11b77503fadd741aa60ec7d8c97cb07
-INSTALL /demos/x11/Dollyfile-twm d01d34b38860853ff7f182ec26bb9f1afbabaa264bc60fb30be2303dffde0e43
-INSTALL /demos/x11/Dollyfile-xclock 5630f4b9ac7f8485744bbebe8a87262436c26d35180f2b5c7d7b0d3b79f45708
-INSTALL /demos/x11/Dollyfile-xeyes 8d3c45ae6456bcfaf49c534a25829b1ccaa991920fd8bb7f9870f999e4050749
-INSTALL /demos/x11/Dollyfile-xterm 11fa416135f66717d5a96bf8c9117a09595919a36cee0931ac51c209766272f6
+INSTALL /demos/x11/Dollyfile-xorg-server 6a4de2564f6be0fe4b08fdd8871e876457c916a61cdf3f529685a58aa3610c25
+INSTALL /demos/x11/Dollyfile-twm 073a475598c26ea76a6b6968e525b27db91fc38147d1172f8937bca163dc2711
+INSTALL /demos/x11/Dollyfile-xclock c7fab4ec2a000afafcb0d770a4be49b98ac224a59ae2fa1b5f7b2cf22759955b
+INSTALL /demos/x11/Dollyfile-xeyes 6f88a18d7d8331b0db201552a585e0a02b94b4bebebd8e2853c44bbd9d84b713
+INSTALL /demos/x11/Dollyfile-xterm 65ba2a325732177993544708b1e3b081e57ddb456b9885fa7a5c64273e56ae66
 # amy installs packages into the session (tmux, nvim and the rest); nena
 # enables the host modules they need.
 INSTALL /Dollyfile-amy a16e085cd884e897d6bc91824085ffdf8f9079449f55ecd87ed3d74655905bbb
 INSTALL /Dollyfile-nena 94b18d14db5c58921e69b464b48a9674cd9aa83d63b69c491adb8ab04e4bbe85
-INSTALL /demos/sdl2/Dollyfile-imgui-x11 5d4682c35f72f620264455b9705ebe4b0e4e9735082a7f593d80973bb00df12b
+INSTALL /demos/x11/Dollyfile-x11-clipboard ddc10c30e6bbfa69ac7a20861d5cdd148f123851f5717663a7ae746b6f7f5fd9
+INSTALL /demos/sdl2/Dollyfile-imgui-x11 c4cd66da1b91564ce98f12d04f6e5b85773e607100bf69d2ad72be4316cfc181
 
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in the terminal); its clients end with it, and
@@ -40,6 +43,7 @@ FILE /etc/dolly/init.slop
     echo $server > /tmp/.X0-pid
     tries=0
     until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
+    x11-clipboard &
     twm &
     xclock -geometry 180x180+40+40 &
     xeyes -geometry 240x160+260+40 &

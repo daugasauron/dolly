@@ -8,12 +8,12 @@ the place of a keyboard, for Pi on a phone.
 
 ## Images
 
-- `transcribe`: the transcribe.cpp library and its ggml, built with CMake, which `speech-to-text` and `voice` link.
+- `transcribe`: the transcribe.cpp library and its ggml, for speech programs.
 - `speech-to-text-mic`: Speak, and what the microphone hears is written as text. English.
-- `pi-phone`: Pi for a phone: Speak, Send, Clear, and a Menu of models, thinking and all of Pi's commands. English.
-- `speech-to-text`: `speech-to-text` with the Parakeet model and Silero VAD, for an image that declares `microphone@0`.
-- `voice`: `voice` with the Parakeet model, for an image that declares `microphone@0`, `touch@0` and `pty@0`.
-- `parakeet`: NVIDIA's Parakeet TDT-CTC 110M speech model (English, 135 MB), which `speech-to-text` and `voice` read.
+- `pi-phone`: Pi for a phone: Speak, Send, Clear and a Menu. English.
+- `speech-to-text`: `speech-to-text` with Parakeet and Silero VAD, on `microphone@0`.
+- `voice`: `voice` with the Parakeet model, on `microphone@0`, `touch@0`, `pty@0`.
+- `parakeet`: NVIDIA's Parakeet TDT-CTC 110M speech model (English, 135 MB).
 
 Open `/speech-to-text-mic/` or `/pi-phone/` and allow the microphone; build with
 `npm run image -- pi-phone`.
