@@ -9,7 +9,7 @@ SOURCE /docs/process-model.md 8530192a50c942babaa5fee74115ab063f926f9a1626342bac
 SOURCE /docs/browser-stack.md 175383a5395dc62708fe9e1374ed929f1cf2bd0b7ddd9f53b423de20b6dbe665 /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/slop.md d49e5a151195ebb4b99c7ed0fac25343064a91f55d79c19df22137d14ff8b9a8 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/display.md 941ea71e5f7273895c232c674990176a2a87f43d72c53bfd83203b3bc2c20ee9 /usr/share/doc/dolly/docs/display.md
-SOURCE /docs/gpu.md ca3419ccffa9cd0f724abd5b68b409d154b8ea2738fa7bd47a80f098d45ac4cd /usr/share/doc/dolly/docs/gpu.md
+SOURCE /docs/gpu.md 4842489b1c843ed7cc75c17c6b473c40afbb644ceb392113ff42477883848267 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 973cf72bbe2221a36a94fd6ac99956c1624f39f279f7c190d7d0a63e337ce26c /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db515c619 /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
