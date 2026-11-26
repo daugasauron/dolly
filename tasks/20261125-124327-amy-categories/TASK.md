@@ -58,8 +58,8 @@ and the terminal programs. One that does not work is named here with why.
 but the contours are not nice make it cooler." A first redraw (Donna `cce90e6`, smooth hair with
 strands): "Still looks horrible. Make it more minimalistic". Redrawn in Donna's checkout, `124c9c6`
 (`dolly/donna.svg`): the same yellow on dark, one silhouette of the singer's head tilted up, hair
-swept back, and the microphone; no inner lines. The owner: "This one is ok", "But add a hand holding the mic": `76969f8`, a fist on the handle and the forearm from below. At the
+swept back, and the microphone; no inner lines. The owner: "This one is ok", "But add a hand holding the mic": `76969f8`, a fist on the handle with finger lines: "That hand is awful try again"; `2b2f17f`, the hand part of the silhouette, a fist with its thumb over the handle and four curled fingers. At the
 seed-round cut: the desktop's prepare copies it into the tile (amy-categories' pin follows), and
-`DOLLY_DONNA_COMMIT` moves to `76969f8` so the donna package's own entry shows it too (that takes
+`DOLLY_DONNA_COMMIT` moves to `2b2f17f` so the donna package's own entry shows it too (that takes
 Donna's `4948778`, the session's time zone, with it). Done when the tile shows it in amy-gui
 (nanosvg) in both browsers.
