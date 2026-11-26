@@ -11,9 +11,9 @@ REQUIRES HOST sockets@0
 # The game as xonotic-build compiled it, for the xonotic image and for a session to install: the
 # client, its shaders, the release's content, the player's starting settings and a desktop entry.
 # A window of the X server DISPLAY names, or the page without one.
-COPY /demos/xonotic/Dollyfile-xonotic-build 36ad316c6b57ee31783201756efdab9b36b41b853b328f2ca9f0eaebb8eae877 /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 152ee7dfe59134933038e210c259ed6c7adfbb91045ac371dcdbd4e591c167c4
-COPY /demos/xonotic/Dollyfile-xonotic-build 36ad316c6b57ee31783201756efdab9b36b41b853b328f2ca9f0eaebb8eae877 /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+COPY /demos/xonotic/Dollyfile-xonotic-build 76913d0f3e7a0ef62d9726be0a33ab6ea04647624b2f71d23e44847c3e583ded /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders d41ee8153f5c769f4fe777f9e29764215338ebda353119e5f191f6e4300abe26
+COPY /demos/xonotic/Dollyfile-xonotic-build 76913d0f3e7a0ef62d9726be0a33ab6ea04647624b2f71d23e44847c3e583ded /usr/share/licenses/xonotic /usr/share/licenses/xonotic
 # Licences of the libraries linked into the client.
 COPY /demos/sdl2/Dollyfile-sdl2-x11 eda986df6ab5575613a8148ed9d03141d24946ebf03f126888bec9525bd944c1 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
 COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
