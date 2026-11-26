@@ -38,3 +38,26 @@ server's pointer by the browser's relative motion, so warps hold. It ends when t
 when the browser ends the lock (its own Esc, which the browser announces when the lock starts). Done
 when ClassiCube, Xonotic and 0 A.D. turn their view by the mouse's motion and stop when it stops, in
 a window and fullscreen, in both browsers, and the desktop takes the pointer back afterwards.
+
+## Fixed on fix/xsdl-pointer-lock `eb487480a` (desktop agent, 26 November 17:30), for the round's second pass
+
+The cause was not only the warp. kdrive's pointer is relative, and Xsdl posted the page's absolute
+position as each motion, so SDL's raw mode read every move as a turn of hundreds of pixels (a 40 px
+move changed 233,533 px of the view in Chromium, 282,300 in Firefox) and it began as soon as the
+world loaded. Now Xsdl posts motion as deltas without acceleration; while a game holds its grab the
+page holds the pointer lock (only on a trusted press on the canvas while relative motion is
+requested, or within 1 s of one: `docs/browser-boundary.md`); the lock ends when the game lets go or
+by the browser's Esc, and one absolute event then puts the server's pointer where the browser shows
+its pointer again. View shift in px, ClassiCube on its own page against X (window about 960x600,
+fullscreen 1600x900), two runs each:
+
+| | page | X window | X fullscreen |
+|---|---|---|---|
+| Chromium, 4 / 40 px move | 4, 4 / 41, 35 | 3, 3 / 33, 33 | 5, 5 / 51, 50 |
+| Firefox, 4 / 40 px move | 4, 4 / 35, 35 | 3, 3 / 30, 29 | 6, 5 / 47, 47 |
+
+The view holds still after every move. `desktop-games-browser` checks the turn, presses Escape, and
+closes ClassiCube with one plain click on its title bar, in both browsers; x11-browser and
+desktop-browser pass. After a click into a game the owner presses Esc (the browser says so) before
+reaching the desktop, or closes it with Ctrl+Alt+W. Xonotic, 0 A.D. and Seven Kingdoms are checked on
+the round's catalog.
