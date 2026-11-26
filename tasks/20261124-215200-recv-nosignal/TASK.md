@@ -24,3 +24,9 @@ link `libdolly-sockets` are repinned; the round rebuilds them.
 
 Left: Ladybird's patch stops dropping the flag once a Ladybird build takes the new `libdolly-sockets`
 (the Ladybird agent's patch); then this task closes.
+
+## State (2026-11-26)
+
+The client's half is on main (round 019f, `2f2e563da`; `test/sockets-browser.mjs` passed in both
+browsers). Left: `demos/ladybird/ladybird-dolly.patch` still strips `MSG_NOSIGNAL` from LibCore's
+receives (`receiving_flags`), which can go now; it rides with port/ladybird's next build.

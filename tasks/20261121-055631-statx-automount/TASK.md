@@ -1,6 +1,6 @@
 # fstatat refuses AT_NO_AUTOMOUNT with EINVAL: GIO reads no file's information
 
-- STATUS: OPEN
+- STATUS: DONE
 - PRIORITY: 210
 - TAGS: bug,libc,seed,0.1.9
 
@@ -55,3 +55,12 @@ the handler runs when a child ends; a GIO program linked without the wrappers
 Left: the round rebuilds `gtk3` and the programs that link it; then
 `demos/gtk-apps/test/gtk-apps-browser.mjs` (Mousepad opens a file, Geany's build ends) in Chromium and
 Firefox closes this task.
+
+## Done (2026-11-26)
+
+On main since round 019f's merge (`2f2e563da`): the libc part (`f905fd570`, round 019d) and the
+`gtk3` package without its wrappers (`fix/core-0.1.9`). Round 019f's suites on that tree passed
+`test/process-browser.mjs` (the process library's checks, `test/fixtures/fs-check.c` with
+`AT_NO_AUTOMOUNT` and `test/fixtures/process-sigchld.c` with `SA_NOCLDSTOP`) and
+`demos/gtk-apps/test/gtk-apps-browser.mjs` (Mousepad opens a file, Geany builds), in Chromium and
+Firefox.
