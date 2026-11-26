@@ -50,3 +50,10 @@ a hover, a scroll or the next navigation. CNN Lite's head is about 260 KB of inl
 styles with four font preloads; one render-blocking fetch that never finishes through the broker
 would give the owner's case. The fix being built: a rendering update when a document stops being
 render-blocked, and failed resources out of the set, with a fixture that holds a stylesheet open.
+
+## Fixed on port/ladybird `a1857fe71` (26 November 09:30), served on 9065
+
+A document that stops being render-blocked now asks for a frame. `bin/render-block.mjs` (a green page,
+then a red one): a stylesheet that never comes, red after 30.4 s in Chromium and 30.5 s in Firefox
+(still green after 45 s on `b8be75569`); a script that removes its body, red after 0.5 s in both (still
+green before). The window test opens both blocked pages. Closes when the owner's steps pass on main.
