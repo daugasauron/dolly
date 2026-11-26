@@ -9,7 +9,7 @@ REQUIRES HOST runtime@0
 # that work on the desktop's X server are listed. Each icon is the project's
 # own (PNG, SVG or XPM, prepare-sources.sh), or
 # drawn here where its sources ship none. Only the desktop image installs it.
-SOURCE /dist/static/desktop/icons/pi.png 500d7b8cf600af87162aa010fd6a9bf4ff366a6db64194121878218a9d1e7a6e /usr/share/amy-categories/icons/pi.png
+SOURCE /dist/static/desktop/icons/pi.png 500d7b8cf600af87162aa010fd6a9bf4ff366a6db64194121878218a9d1e7a6e /usr/share/amy-categories/icons/pi-dolly.png
 SOURCE /dist/static/desktop/icons/codex.png cf28f544f436f22db504050641a740b4b00f981599da40231d3f1d0208412ae3 /usr/share/amy-categories/icons/codex.png
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/amy-categories/icons/classicube-game.png
 SOURCE /dist/static/desktop/icons/seven-kingdoms.png 12e1d4fec5c228b0f709a3fbd276014f31526bdb4ae3db110c12925150915ef3 /usr/share/amy-categories/icons/seven-kingdoms.png
@@ -45,7 +45,7 @@ SOURCE /dist/static/desktop/icons/blender.svg fd18ae29afd0743a6eee912fdfab71476f
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
     Each icon is its project's, unchanged unless said, under the project's licence:
-    pi.png               Pi, its logo drawn from its grid (pi-logo.ts); MIT
+    pi-dolly.png         Pi, its logo drawn from its grid (pi-logo.ts); MIT
     codex.png            Codex, its prompt mark drawn by Dolly; MIT
     classicube-game.png  ClassiCube, misc/CCicon.png; BSD-3-Clause
     seven-kingdoms.png   Seven Kingdoms: Ancient Adversaries, doc/assets/7kicongray.png; GPL-2.0-or-later
@@ -80,7 +80,7 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     pcmanfm.png          PCManFM: Adwaita's legacy system-file-manager, as the desktop shows it; CC-BY-SA-3.0 OR LGPL-3.0-only
 FILE /usr/share/amy-categories/categories
     Agents
-    pi | Pi | pi
+    pi-dolly | Pi | pi
     codex | Codex | codex
     Games
     classicube-game | ClassiCube

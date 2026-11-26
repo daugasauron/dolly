@@ -875,10 +875,13 @@ FILE /home/dolly/.icewm/keys
     key "Ctrl+Alt+b" ladybird
     key "Ctrl+Alt+p" amy-gui
     key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
-# Where the first windows open: the terminal at the left, amy-gui beside it.
+# Where the first windows open: the terminal at the left, amy-gui beside it,
+# Ladybird below the taskbar (Qt asks for the top left corner, under it).
 FILE /home/dolly/.icewm/winoptions
     amy-gui.geometry: +760+120
     amy-gui.icon: amy-gui
+    ladybird.geometry: 1280x780+160+60
+    Ladybird.geometry: 1280x780+160+60
 # The taskbar's buttons name what they start.
 FILE /home/dolly/.icewm/toolbar
     prog "Ghostty" - ghostty
