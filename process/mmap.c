@@ -28,6 +28,7 @@
 
 #define DOLLY_WASM_PAGE_SIZE 65536u
 #define DOLLY_MMAP2_OFFSET_UNIT 4096u
+#define DOLLY_HOST_PAGE_SIZE 4096u
 
 typedef struct dolly_mapping {
   void *address;
@@ -110,6 +111,19 @@ static int write_mapping(const dolly_mapping *mapping,
   return 0;
 }
 
+/* Zeroes the pages of the allocator's block that are not zero already. A page
+ * nothing ever wrote, which memory.grow gave or the break never reached, only
+ * reads zero and stays untouched: the browser makes it resident when the
+ * program writes it, where zeroing it made all of a mapping resident at once. */
+static void zero_written_pages(unsigned char *address, size_t length) {
+  for (size_t offset = 0; offset < length; offset += DOLLY_HOST_PAGE_SIZE) {
+    const size_t size = length - offset < DOLLY_HOST_PAGE_SIZE ? length - offset : DOLLY_HOST_PAGE_SIZE;
+    unsigned char written = 0;
+    for (size_t index = 0; index < size; ++index) written |= address[offset + index];
+    if (written) memset(address + offset, 0, size);
+  }
+}
+
 static intptr_t mmap2(void *requested_address, size_t length,
                          int protection, int flags, int descriptor,
                          off_t page_offset) {
@@ -134,7 +148,7 @@ static intptr_t mmap2(void *requested_address, size_t length,
     free(mapping);
     return -ENOMEM;
   }
-  memset(address, 0, length);
+  zero_written_pages(address, length);
 
   int retained_descriptor = -1;
   const uint64_t file_offset =

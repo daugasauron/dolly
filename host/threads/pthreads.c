@@ -113,7 +113,10 @@ int __pthread_create(pthread_t *restrict result, const pthread_attr_t *restrict 
   size_t size = header + tls_size + tsd_size + (attr._a_stackaddr ? 0 : stack_size);
   dolly_pthread *item;
   if (posix_memalign((void **)&item, alignment, size)) return EAGAIN;
-  memset(item, 0, size);
+  /* The header, TLS and TSD start zeroed; the stack needs no zeroing, and a
+   * page of it that the thread never reaches stays untouched: zeroing all of
+   * it made an 8 MiB stack 8 MiB resident at the thread's start. */
+  memset(item, 0, header + tls_size + tsd_size);
   item->tls = (char *)item + header;
   item->thread.tsd = (void **)((char *)item->tls + tls_size);
   item->stack_top = attr._a_stackaddr ? attr._a_stackaddr : (uintptr_t)item + size;
