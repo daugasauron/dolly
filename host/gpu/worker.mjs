@@ -51,15 +51,12 @@ function present(scope, completed) {
 // Firefox 159 on NVIDIA's driver loses the device presenting a canvas whose width is not a multiple
 // of 32 pixels (tasks/20261117-083224-ffgpu-resize): the canvas takes the next such width.
 const canvasWidth = width => Math.ceil(width / 32) * 32;
-// The texture a surface scope draws a frame into: the canvas's, or a texture of its own, charged
-// to the quota, while another scope's surface covers it or while the frame is narrower than the
-// canvas. The shown scope's own texture is copied into the canvas's first columns at SUBMIT, and
-// the page shows only those (gpu.mjs).
+// The texture a surface scope draws a frame into: one of its own, charged to the quota. The
+// canvas's texture expires at the canvas's next animation frame, which a frame may span (a batch
+// continued across packets, a SUBMIT waiting for the queue), so the shown scope's frame is copied
+// into it at SUBMIT, just before the submission: into its first columns, which the page shows
+// (gpu.mjs).
 function surfaceTexture(scope, width, height) {
-  if (surfaces.at(-1) === scope) {
-    if (canvas.width !== canvasWidth(width) || canvas.height !== height) { canvas.width = canvasWidth(width); canvas.height = height; }
-    if (canvas.width === width) return context.getCurrentTexture();
-  }
   if (scope.own?.width !== width || scope.own?.height !== height) {
     dropOwn(scope);
     ensure(width * height * 4 <= maxBytes - usedBytes, "Texture allocation quota", E.ENOMEM);
@@ -688,9 +685,14 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
       measured.busy = true;
     }
     const { texture } = batch;
-    // A frame narrower than the canvas goes into its first columns (surfaceTexture).
-    if (texture && texture === scope.own && surfaces.at(-1) === scope)
+    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture).
+    if (texture && surfaces.at(-1) === scope) {
+      if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
+        canvas.width = canvasWidth(texture.width);
+        canvas.height = texture.height;
+      }
       batch.encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
+    }
     const shown = surfaces.includes(scope);
     const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
     device.queue.submit([batch.encoder.finish()]);
