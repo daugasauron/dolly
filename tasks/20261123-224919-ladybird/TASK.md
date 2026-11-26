@@ -652,6 +652,18 @@ is shown instead.
   (`YUVData::to_bitmap_at_size`), no poster scaled; FFmpeg's four threads all but idle
   (`emscripten_futex_wait`, the function the profile before named only by number); WebContent the
   busiest, about 5.4 s of 10 apart from its waits (layout's commit, the visual context tree, mimalloc).
+- With the buffered ranges in half-percent steps and one synchronous check a frame (f7369734a):
+  WebContent's work 1.5 s of 10 (5.4 before), layout 0.5 s (3.2). It still waited 3.2 s of 10 in
+  synchronous calls to the compositor, 2.6 s of them taking async scroll offsets every frame
+  (`Navigable::adopt_pending_async_scroll_offsets`); the next build asks only after the compositor
+  has asked for a rendering update, which it does whenever it keeps offsets for WebContent.
+- **On X** (the desktop image on 9066, Chromium, Ladybird maximized at a page whose box moves without
+  end, 33 frames a second; `bin/x-profile.mjs`), per 8 s: the page's own thread 4.3 s (the kernel's
+  calls, the display's paint); Xsdl 1.4 s, a third of it SDL converting the screen's channel order to
+  the window's (`Blit_3or4_to_3or4__inversed_rgb`, 0.46 s), then `fbBlt` 0.21 s; Ladybird's Qt thread
+  0.6 s (`QXcbBackingStoreImage::flushPixmap`, `blitImage`, the X socket's writes); its compositor
+  0.5 s; WebContent 0.5 s of work and 1.6 s waiting on the compositor (the cut above). The cheapest
+  cut left is Xsdl's: a screen surface in the window's channel order makes SDL's blit a copy.
 - Firefox's "too much recursion" is LibJS's code generator nesting deeper than a Worker's native
   stack allows; measured, with the fix (`wasm-opt --coalesce-locals`), in
   `20261125-043819-ladybird-stable`.
