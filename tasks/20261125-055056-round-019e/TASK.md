@@ -55,3 +55,9 @@ Its python-browser fails until the seed round.
 open the typed address" in both browsers on a Qt desktop (Ladybird agent, run by hand). The test's
 Qt positions are in port/ladybird `f7369734a` and come with the seed round. So 019f merges with
 `python-browser` and `desktop-browser` failing ("Just merge, and fix later", the owner).
+
+A third, 12:20: `demos/rts/test/rts-browser.mjs` compiles its layout and input probes in rts-build
+with `-I/usr/include/SDL2`, but rts-build now installs sdl2-x11 (`bc0c17eeb`), whose headers are
+under `/usr/include/sdl2-x11`: "'SDL.h' file not found". The test is to take sdl2-x11's paths (its
+`sdl2-config` under `/usr/lib/sdl2-x11/bin`); fixed on main after the merge, checked against
+019f's catalog in both browsers.
