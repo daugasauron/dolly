@@ -110,3 +110,19 @@ checked by its content where it mattered, and the rest by grepping main for the 
   must be redone on today's layout; the branch stays.
 - `snapshot/deep-hedger-2026-11-24`: into the seed round (it adds files under demos/deep-hedger).
 - (d): the branches stay; nothing is deleted.
+
+## The paused Chromium branches (26 November, 13:00)
+
+What `port/chromium` holds outside its stages is in `trial/0.1.9d` in substance: Janis's
+WebAssembly on WAMR (`c3fc9c734`, as `cc6652ec4`), `require("..")`, `util.parseArgs` and
+`assert` (`git cherry` equal), `import.meta.filename`/`dirname` (`da0a8d516`, the oracle's
+cases), Go's goroutine blocked on a pipe or a terminal (`77d81effc`, in the Go patch), the Rollup
+test. Left on the branch, paused with it: `tsgo` (`a93a213c5`, staged, needs the 9 GB slot) and
+the Chromium stages (`chromium-*`, `bindgen`), whose state is in task `chromium`;
+`port/chromium-blink` and `port/chromium-gfx` are its earlier tips. Main already has `gn` and
+`d8`, the Chromium demo's packages that work.
+
+So once 019f is merged and the seed round takes `port/ladybird`, `feature/ladybird-desktop`,
+`fix/core-0.1.9-mmap`, `fix/category-apps` and `snapshot/deep-hedger-2026-11-24`, every branch
+since 0.1.7 is on main but the paused Chromium work, `proof/seeds` (evidence) and the serve trees'
+branches (`serve/*`, snapshots of `port/ladybird`).
