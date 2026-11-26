@@ -2,13 +2,14 @@
 // installs it and opens its main menu in an X window. Then, from Ghostty, the combat demo in a
 // 1024x768 window and fullscreen (the desktop's Ctrl+Alt+Shift+F), each a minute: the frames gpu@0
 // drew each second, which the page counts, and frames sampled with the battle's thousands of
-// colours. Each frame comes back from the GPU through libdolly-gpu into the X window.
+// colours. Each frame comes back from the GPU through libdolly-gpu into the X window. Then, back
+// in its window by the chord, a click in the battle and its title bar's close button close it.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-zero-ad-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, at, categoriesTab, changed, click, desktop, evidence, ghostty, gpuFrames, install, keep, near, sleep,
-  taskbar, type, until } from "./gpu-desktop.mjs";
+import { accent, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames, install,
+  keep, near, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
@@ -33,7 +34,9 @@ for (const name of browsers) await desktop(name, async page => {
   // The combat demo, once its units move: a minute in the window, a minute fullscreen.
   await ghostty(page, name);
   await keep(page);
-  await type(page, "zero-ad -autostart=scenarios/combat_demo\n");
+  // As an observer (-autostart-player=-1): the demo defeats player 1 at once, and the dialog that
+  // says so stays over the battle.
+  await type(page, "zero-ad -autostart=scenarios/combat_demo -autostart-player=-1\n");
   await until(page, name, async () => (await changed(page)).pixels > 400_000, 600, "the match's window did not open");
   const play = async (stage, pixels) => {
     const colours = [], first = await gpuFrames(page), started = performance.now();
@@ -58,8 +61,14 @@ for (const name of browsers) await desktop(name, async page => {
   await until(page, name, async () => !await taskbar(page), 60, "0 A.D. did not go fullscreen");
   await sleep(5000);
   const fullscreen = await play("fullscreen", 900_000);
-  await page.keyboard.press("Control+F10");
-  await until(page, name, () => taskbar(page), 120, "0 A.D. did not exit");
+  // Back in its window by the chord, then left as a player leaves a game: a click in the battle,
+  // and its title bar's close button.
+  await page.keyboard.press("Control+Alt+Shift+f");
+  await until(page, name, () => taskbar(page), 60, "0 A.D. stayed fullscreen");
+  await sleep(2000);
+  await clickIn(page, await windowFrame(page, name, "0 A.D., back from fullscreen,"));
+  await sleep(2000);
+  await closeByTitleBar(page, name, await windowFrame(page, name, "0 A.D."), "0 A.D.");
   console.log(`desktop zero-ad ${name}: opened from its tile ${opened} s after the press; the combat demo at ` +
     `${windowed.toFixed(1)} frames a second in a 1024x768 window and ${fullscreen.toFixed(1)} fullscreen at 1600x900`);
   console.log(`desktop zero-ad: ${name} passed`);

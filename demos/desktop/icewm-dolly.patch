@@ -226,3 +226,17 @@
      if (toolTipVisible() || strcmp(str, lastTime)) {
          memcpy(lastTime, str, TimeSize);
          drawn = prettyClock
+--- a/src/wmframe.cc
++++ b/src/wmframe.cc
+@@ -1005,6 +1005,11 @@
+ void YFrameWindow::configureClient(int cx, int cy, int cwidth, int cheight) {
+     MSG(("setting geometry (%d:%d %dx%d)", cx, cy, cwidth, cheight));
+     cy -= titleYN();
++    // Dolly: a fullscreen client that asks again for the size it has (0 A.D.
++    // answers each resize so) does not ask for a new size to leave it at.
++    if (isFullscreen() && cwidth == int(client()->width()) &&
++        cheight == int(client()->height()))
++        return;
+     if (isFullscreen()) {
+         XSizeHints *sh = client()->sizeHints();
+         if (sh) {

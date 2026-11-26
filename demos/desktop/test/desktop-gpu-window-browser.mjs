@@ -3,20 +3,24 @@
 // surface offscreen, reads each frame back (READ of handle 0) and SDL's x11 driver puts it in the
 // window; nothing of it reaches the page but through X. The program prints the milliseconds a
 // frame and its batch took (the read-back and the put are in the batch), which the page's shell
-// reads once the X server ends. Then gpu-window alone on the page, for the same numbers there.
+// reads once the X server ends. Fullscreen (Ctrl+Alt+Shift+F), its window covers the screen with
+// nothing over it, and the page shows its frames itself (gpu@0's SHOW), with no read-back. The bar
+// at the top edge, a window over it, brings the read-back back while it is open, and the chord
+// again the X window. Then gpu-window alone on the page, for the same numbers there.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-gpu-window-browser.mjs
 import assert from "node:assert/strict";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 import { installProbe } from "../../browser.mjs";
-import { afterX, changed, desktop, evidence, ghostty, gpuFrames, keep, sleep, type, until } from "./gpu-desktop.mjs";
+import { afterX, at, changed, desktop, evidence, ghostty, gpuFrames, keep, sleep, taskbar, type, until } from "./gpu-desktop.mjs";
 
 const measured = /gpu-window: (\d+) frames of 1280x720 in [\d.]+ s, ([\d.]+) ms a frame, ([\d.]+) ms of it in its batch/;
 
 for (const name of browsers) await desktop(name, async (page, browser) => {
   await ghostty(page, name);
   await keep(page);
-  await type(page, "amy install gpu-window > /tmp/amy 2>&1; gpu-window 30 > /tmp/gpu-window 2>&1 &\n");
+  await type(page, "amy install gpu-window > /tmp/amy 2>&1; gpu-window 120 > /tmp/gpu-window 2>&1 &\n");
+  const started = performance.now();
   await until(page, name, async () => (await changed(page)).pixels > 600_000, 300, "gpu-window's X window shows");
   await sleep(3000);
   // Its colour changes frame to frame: the window differs from itself half a second later.
@@ -27,8 +31,29 @@ for (const name of browsers) await desktop(name, async (page, browser) => {
   await sleep(5000);
   console.log(`desktop gpu-window ${name}: gpu@0 drew ${((await gpuFrames(page) - before) / 5).toFixed(1)} frames a second of its 1280x720 window`);
   await page.screenshot({ path: `${evidence}${name}-gpu-window.png` });
-  // The program's own numbers, once it has drawn for its 30 s.
-  await sleep(30_000);
+
+  // Fullscreen: shown by the page once fullscreen-bar's note (4 s) is gone; the bar at the top edge
+  // hides it while it is open; the chord leaves fullscreen and the X window has the frames again.
+  const shown = () => page.evaluate(() => !document.querySelector("#gpu-display").parentElement.hidden);
+  await page.keyboard.press("Control+Alt+Shift+KeyF");
+  await until(page, name, shown, 20, "the page did not show gpu-window's frames fullscreen");
+  const shownFrom = await gpuFrames(page);
+  await sleep(5000);
+  const fullscreen = ((await gpuFrames(page) - shownFrom) / 5).toFixed(1);
+  await page.screenshot({ path: `${evidence}${name}-gpu-window-shown.png` });
+  await page.mouse.move(...await at(page, 800, 300));
+  await page.mouse.move(...await at(page, 800, 0), { steps: 5 });
+  await until(page, name, async () => !await shown(), 10, "the bar at the top edge left gpu-window shown");
+  await page.mouse.move(...await at(page, 800, 450), { steps: 5 });
+  await until(page, name, shown, 20, "gpu-window was not shown again once the bar went");
+  await page.keyboard.press("Control+Alt+Shift+KeyF");
+  await until(page, name, async () => !await shown() && await taskbar(page), 20, "gpu-window stayed shown after fullscreen");
+  await keep(page);
+  await sleep(500);
+  assert.ok((await changed(page)).pixels > 600_000, "the X window's frames change again");
+  console.log(`desktop gpu-window ${name}: fullscreen and shown by the page, gpu@0 drew ${fullscreen} frames a second`);
+  // The program's own numbers, once it has drawn for its 120 s.
+  await sleep(started + 150_000 - performance.now());
   const { status, screen } = await afterX(page, "grep -q 'gpu-window installed' /tmp/amy && cat /tmp/gpu-window");
   assert.equal(status, 0);
   const onX = screen.match(measured);

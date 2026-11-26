@@ -31,6 +31,7 @@ INSTALL /demos/x11/Dollyfile-xterm 34abaf146cea09ed0892d2b89381031ea498a878f57bf
 INSTALL /Dollyfile-amy 5e8f1a8f18d43db4cae8dd66116393aa7b9ba7136da5f14c23198c56d3c5ea7e
 INSTALL /Dollyfile-nena 8e4c3f914ac6a0f1b8c06512167f77e3c308a87846453fe1e260958a7e2418d2
 INSTALL /demos/x11/Dollyfile-x11-clipboard 50e51d160571af247bf08f7babb77cbbdd2a64dd34678606e83c8d66be53ac95
+INSTALL /Dollyfile-tzdata eb82ca5e2c094b5341f4d9e72fae7a44f2268554eee30f29a157236e8719a0c3
 INSTALL /demos/sdl2/Dollyfile-imgui-x11 58c952a183dab148e3899e7dd19bad3894ce21eb2a0c1c73af1b747371fa7141
 
 # The server takes the display, the keyboard and the pointer until it ends

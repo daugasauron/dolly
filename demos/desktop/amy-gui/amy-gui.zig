@@ -512,12 +512,14 @@ fn drawing(data: *c.ImDrawData) u64 {
 }
 
 pub fn main() u8 {
-    // The window's class, by which a window manager knows it.
+    // The window's class, by which a window manager knows it; SDL reads it at its start, and the
+    // programs amy-gui opens have their own (with it, IceWM put them where amy-gui goes).
     _ = c.setenv("SDL_VIDEO_X11_WMCLASS", "amy-gui", 1);
     if (c.SDL_Init(c.SDL_INIT_VIDEO) != 0) {
         _ = c.fprintf(c.stderr, "amy-gui: %s\n", c.SDL_GetError());
         return 1;
     }
+    _ = c.unsetenv("SDL_VIDEO_X11_WMCLASS");
     const window = c.SDL_CreateWindow("Packages", c.SDL_WINDOWPOS_UNDEFINED, c.SDL_WINDOWPOS_UNDEFINED, 820, 640, c.SDL_WINDOW_RESIZABLE);
     const renderer = c.SDL_CreateRenderer(window, -1, c.SDL_RENDERER_SOFTWARE);
     if (window == null or renderer == null) {

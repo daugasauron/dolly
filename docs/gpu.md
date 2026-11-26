@@ -36,6 +36,16 @@ flowchart LR
   first frame. libdolly-gpu opens one for a program that shows its frames in a window of its
   own (`dolly_gpu_window_frame` in [`gpu.h`](../host/gpu/gpu.h), which SDL's x11 driver
   defines).
+- `SHOW` 1 of an offscreen surface shows its frames on the page instead, as an open surface's
+  are, over the display: the page lays the GPU canvas in the display's box, where input still
+  goes to the display. None is kept for `READ` then, and each counts in `stats.frames` and is
+  paced as a kept one is. `SHOW` 0, the scope's close and its process's exit end it, so a
+  program that crashes leaves the display shown; `SHOW` of any other scope fails with `EINVAL`.
+  libdolly-gpu sends it while the program's window covers the screen with nothing over it
+  (`dolly_gpu_window_covers`, which SDL's x11 driver defines: a fullscreen X window, the topmost
+  one shown), so a fullscreen game's frames skip the read-back and the X server's copy. A window
+  opened over it, such as the desktop's bar at the top edge, brings the read-back back for as
+  long as it is open.
 - The page shows one surface, the newest open. Any process may open the first;
   another only a descendant of the process shown, as the display lease
   nests, and the surface below is shown again when it closes. A covered

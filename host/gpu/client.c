@@ -26,7 +26,7 @@ static int call(dolly_gpu *g, unsigned operation, size_t bytes) {
 static struct {
   dolly_gpu *g;
   uint32_t width, height, drawn;
-  int bgra;
+  int bgra, shown;
   unsigned char *pixels;
   size_t capacity;
   unsigned char packet[56], reply[DOLLY_GPU_REPLY_BYTES];
@@ -53,10 +53,18 @@ static void window_scan(dolly_gpu *g) {
     at+=bytes;
   }
 }
-/* After a batch that presented: the frame, read back and handed to the window. */
+/* After a batch that presented: the frame, read back and handed to the window. While the window
+ * covers the screen with nothing over it (dolly_gpu_window_covers), the page shows the surface
+ * itself (SHOW): no read-back, and the window gets no frame. */
 static void window_present(dolly_gpu *g) {
   if(window.drawn!=2) return;
   window.drawn=0;
+  const int covers=dolly_gpu_window_covers && dolly_gpu_window_covers();
+  if(covers!=window.shown) {
+    memset(window.packet,0,sizeof(window.packet));u32(window.packet,32,covers);
+    if(request(g,DOLLY_GPU_SHOW,window.packet,40,window.reply,sizeof(window.reply))>=0) window.shown=covers;
+  }
+  if(window.shown) return;
   const size_t stride=(window.width*4+255)/256*256,size=stride*window.height;
   if(size>window.capacity) {
     unsigned char *grown=realloc(window.pixels,size);
@@ -86,7 +94,7 @@ int dolly_gpu_open(dolly_gpu *g, uint32_t width, uint32_t height) {
     unsigned char reply[128],packet[32];
     uint32_t features=0;
     if(request(g,DOLLY_GPU_CAPABILITIES,packet,sizeof(packet),reply,sizeof(reply))>=4) memcpy(&features,reply,4);
-    window.g=g;window.drawn=0;window.bgra=!!(features&DOLLY_GPU_FEATURE_SURFACE_BGRA);
+    window.g=g;window.drawn=0;window.shown=0;window.bgra=!!(features&DOLLY_GPU_FEATURE_SURFACE_BGRA);
   }
   return n;
 }
@@ -98,6 +106,7 @@ int dolly_gpu_wait(dolly_gpu *g) {return call(g,DOLLY_GPU_WAIT,32);}
 int dolly_gpu_info(dolly_gpu *g) {return call(g,DOLLY_GPU_INFO,32);}
 int dolly_gpu_capabilities(dolly_gpu *g) {return call(g,DOLLY_GPU_CAPABILITIES,32);}
 int dolly_gpu_limits(dolly_gpu *g) {return call(g,DOLLY_GPU_LIMITS,32);}
+int dolly_gpu_show(dolly_gpu *g, int shown) {u32(g->packet,32,!!shown);u32(g->packet,36,0);return call(g,DOLLY_GPU_SHOW,40);}
 int dolly_gpu_read(dolly_gpu *g, uint64_t buffer, uint64_t offset, uint64_t length) {
   u64(g->packet,32,buffer);u64(g->packet,40,offset);u64(g->packet,48,length);
   return call(g,DOLLY_GPU_READ,56);

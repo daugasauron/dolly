@@ -24,6 +24,8 @@ int dolly_gpu_wait(dolly_gpu *g);
 int dolly_gpu_info(dolly_gpu *g);
 int dolly_gpu_capabilities(dolly_gpu *g);
 int dolly_gpu_limits(dolly_gpu *g);
+/* SHOW: an offscreen surface's frames shown on the page, over the display, or kept for READ again. */
+int dolly_gpu_show(dolly_gpu *g, int shown);
 int dolly_gpu_read(dolly_gpu *g, uint64_t buffer, uint64_t offset, uint64_t length);
 void dolly_gpu_begin(dolly_gpu *g);
 void *dolly_gpu_record(dolly_gpu *g, uint32_t opcode, size_t bytes);
@@ -52,6 +54,10 @@ void dolly_gpu_submit(dolly_gpu *g);
  * where bgra is set, else RGBA. A program without it draws on the page as before. */
 int dolly_gpu_window_frame(const void *pixels, uint32_t width, uint32_t height, size_t stride, int bgra)
     __attribute__((weak));
+/* Defined beside it by a program whose window may cover the whole screen with nothing over it (a
+ * fullscreen window on an X server): nonzero then. Asked before each frame is read back; while
+ * nonzero, the page shows the surface itself (SHOW) and the window gets no frames. */
+int dolly_gpu_window_covers(void) __attribute__((weak));
 
 #ifdef __cplusplus
 }

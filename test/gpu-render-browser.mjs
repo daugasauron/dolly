@@ -46,6 +46,27 @@ try {
   assert.equal(await submit('cc /tmp/gpu-offscreen.c -ldolly-gpu -o /tmp/gpu-offscreen && /tmp/gpu-offscreen'),0,
     await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
+  // Shown (SHOW), it covers the display's box exactly, through a resize; interrupted while shown,
+  // the page shows the display again.
+  await page.evaluate(()=>{globalThis.gpuShowStatus=null;void __dolly.submit('/tmp/gpu-offscreen --hold').then(status=>{globalThis.gpuShowStatus=status;});});
+  for(let tried=0;!(await page.evaluate(()=>__dolly.visibleTerminalText())).includes('GPU_OFFSCREEN_SHOWN');tried++) {
+    assert.ok(tried<300,'gpu-offscreen --hold was never shown');
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  const boxes=()=>page.evaluate(()=>[document.querySelector('#gpu-display').parentElement,document.querySelector('#display')]
+    .map(element=>({hidden:element.hidden,...JSON.parse(JSON.stringify(element.getBoundingClientRect()))})));
+  await page.waitForFunction(()=>!document.querySelector('#gpu-display').parentElement.hidden,null,{timeout:10_000});
+  for(const viewport of [null,{width:900,height:700}]) {
+    if(viewport) await page.setViewportSize(viewport);
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const [shown,display]=await boxes();
+    for(const side of ['x','y','width','height'])
+      assert.ok(Math.abs(shown[side]-display[side])<1,`shown ${JSON.stringify(shown)} over ${JSON.stringify(display)}`);
+  }
+  await page.keyboard.press('Control+c');
+  await page.waitForFunction(()=>globalThis.gpuShowStatus!==null);
+  assert.equal(await page.evaluate(()=>globalThis.gpuShowStatus),130);
+  await page.waitForFunction(()=>document.querySelector('#gpu-display').parentElement.hidden,null,{timeout:10_000});
   await page.evaluate(()=>{globalThis.gpuHoldStatus=null;void __dolly.submit('/tmp/gpu-render --hold').then(status=>{globalThis.gpuHoldStatus=status;});});
   let held=false;
   for(let i=0;i<100;i++) {

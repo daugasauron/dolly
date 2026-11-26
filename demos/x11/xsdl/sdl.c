@@ -40,6 +40,10 @@
 #include "mipointer.h"
 #include "cursorstr.h"
 #include "dixstruct.h"
+#include "eventstr.h"
+#include "inputstr.h"
+#include "mi.h"
+#include "windowstr.h"
 #include <X11/Xproto.h>
 #include <X11/cursorfont.h>
 #include <SDL.h>
@@ -187,14 +191,16 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126,
 };
 
+/* A button changes where the page's pointer is, which a client may have
+ * warped the server's from. */
 static void
-sdlButton(unsigned long button, Bool pressed)
+sdlButton(unsigned long button, Bool pressed, int x, int y)
 {
     if (pressed)
         buttonState |= button;
     else
         buttonState &= ~button;
-    KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, 0, 0, 0);
+    KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
 }
 
 static unsigned long
@@ -234,14 +240,15 @@ sdlQueueEvents(SDL_Event event)
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (sdlPointer && sdlButtonBit(event.button.button))
-                sdlButton(sdlButtonBit(event.button.button), event.type == SDL_MOUSEBUTTONDOWN);
+                sdlButton(sdlButtonBit(event.button.button), event.type == SDL_MOUSEBUTTONDOWN,
+                          event.button.x, event.button.y);
             break;
         case SDL_MOUSEWHEEL:
             if (sdlPointer && event.wheel.y) {
                 unsigned long button = event.wheel.y > 0 ? KD_BUTTON_4 : KD_BUTTON_5;
 
-                sdlButton(button, TRUE);
-                sdlButton(button, FALSE);
+                sdlButton(button, TRUE, event.wheel.mouseX, event.wheel.mouseY);
+                sdlButton(button, FALSE, event.wheel.mouseX, event.wheel.mouseY);
             }
             break;
         case SDL_KEYDOWN:
@@ -530,6 +537,109 @@ static KdPointerDriver sdlMouseDriver = {
     .Fini = sdlMouseFini,
 };
 
+/* A game grabs the pointer confined to its window (SDL's relative mouse mode
+ * and its window grab do, as soon as the game has the focus), but the page's
+ * pointer goes on wherever it is moved: over the title bar's close button, a
+ * press would still be the game's. So a game's grab holds from a press in
+ * its window to a press outside it, which goes where it lands, and confines
+ * the server's pointer to nothing, so that it stays where the page's is. The
+ * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs,
+ * the window manager's and menus', confine to nothing and are left alone. */
+static struct {
+    ClientPtr client;
+    xGrabPointerReq request;
+} sdlGame;
+static int (*grabPointer) (ClientPtr);
+static int (*ungrabPointer) (ClientPtr);
+
+static WindowPtr
+sdlGameWindow(void)
+{
+    WindowPtr window = NULL;
+
+    if (sdlGame.client && (clients[sdlGame.client->index] != sdlGame.client ||
+                           dixLookupWindow(&window, sdlGame.request.grabWindow, sdlGame.client,
+                                           DixGetAttrAccess) != Success))
+        sdlGame.client = NULL;
+    return sdlGame.client ? window : NULL;
+}
+
+static Bool
+sdlGameHolds(DeviceIntPtr pointer)
+{
+    GrabPtr grab = pointer->deviceGrab.grab;
+
+    return grab && sdlGame.client && !pointer->deviceGrab.implicitGrab &&
+        SameClient(grab, sdlGame.client);
+}
+
+static void
+sdlGameGrab(DeviceIntPtr pointer)
+{
+    xGrabPointerReq *request = &sdlGame.request;
+    GrabMask mask = { .core = request->eventMask };
+    CARD8 status;
+
+    GrabDevice(sdlGame.client, pointer, request->pointerMode, request->keyboardMode,
+               request->grabWindow, request->ownerEvents, CurrentTime, &mask, CORE,
+               request->cursor, None, &status);
+}
+
+/* Granted at once while the game holds the pointer or a press in its window
+ * does (the one that asked); otherwise granted from the next press there. */
+static int
+sdlGrabPointer(ClientPtr client)
+{
+    REQUEST(xGrabPointerReq);
+    DeviceIntPtr pointer = PickPointer(client);
+    WindowPtr window, under;
+    xGrabPointerReply reply;
+
+    if (client->swapped || client->req_len != bytes_to_int32(sizeof(xGrabPointerReq)) ||
+        stuff->confineTo == None ||
+        dixLookupWindow(&window, stuff->grabWindow, client, DixGetAttrAccess) != Success)
+        return (*grabPointer) (client);
+    stuff->confineTo = None;
+    sdlGame.client = client;
+    sdlGame.request = *stuff;
+    under = GetSpriteWindow(pointer);
+    if (sdlGameHolds(pointer) ||
+        (pointer->button->buttonsDown && (under == window || IsParent(window, under))))
+        return (*grabPointer) (client);
+    reply = (xGrabPointerReply) {
+        .type = X_Reply,
+        .status = GrabSuccess,
+        .sequenceNumber = client->sequence,
+    };
+    WriteReplyToClient(client, sizeof(reply), &reply);
+    return Success;
+}
+
+static int
+sdlUngrabPointer(ClientPtr client)
+{
+    if (client == sdlGame.client)
+        sdlGame.client = NULL;
+    return (*ungrabPointer) (client);
+}
+
+static void
+sdlButtonPress(int screen, InternalEvent *event, DeviceIntPtr dev)
+{
+    WindowPtr window;
+
+    if (IsMaster(dev) && (window = sdlGameWindow())) {
+        Bool inside = RegionContainsPoint(&window->borderClip, event->device_event.root_x,
+                                          event->device_event.root_y, NULL);
+
+        if (inside && !sdlGameHolds(dev))
+            sdlGameGrab(dev);
+        else if (!inside && sdlGameHolds(dev))
+            DeactivatePointerGrab(dev);
+    }
+    dev->public.processInputProc(event, dev);
+}
+
 /* The server's own main takes envp, which WebAssembly's C has no entry for:
  * main(argc, argv) is the one it calls. */
 int
@@ -565,6 +675,13 @@ InitInput(int argc, char **argv)
     pi->driver = &sdlMouseDriver;
     KdAddPointer(pi);
     KdInitInput();
+    mieqSetHandler(ET_ButtonPress, sdlButtonPress);
+    if (!grabPointer) {
+        grabPointer = ProcVector[X_GrabPointer];
+        ProcVector[X_GrabPointer] = sdlGrabPointer;
+        ungrabPointer = ProcVector[X_UngrabPointer];
+        ProcVector[X_UngrabPointer] = sdlUngrabPointer;
+    }
     if (!sdlWakePipe[1]) {
         pthread_t thread;
 

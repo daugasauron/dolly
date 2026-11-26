@@ -6,13 +6,14 @@
 // engine leaves its software surface undrawn: every frame sampled has the world's thousands of
 // colours, never that surface's black.
 // The frame rates: the match's frames gpu@0 drew each second, which the page counts, and the
-// replays'.
+// replays'. Last, a match in a window is closed by its title bar's button after a click in it,
+// which takes the pointer.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-xonotic-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, afterX, at, categoriesTab, changed, click, desktop, evidence, ghostty, gpuFrames, install, keep, near,
-  sleep, taskbar, type, until } from "./gpu-desktop.mjs";
+import { accent, afterX, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
+  install, keep, near, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
 
@@ -78,6 +79,17 @@ for (const name of browsers) await desktop(name, async page => {
     assert.ok(played.length === 5 && played.every(colours => colours > 1000), `${stage}: its frames show the world, not a flat surface`);
   }
 
+  // A match in a window, left as a player leaves it: a click in it, then its title bar's button.
+  await keep(page);
+  await type(page, "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +sv_public 0 +bot_number 2 +cl_welcome 0 " +
+    "+g_warmup 0 +map stormkeep\n");
+  await until(page, name, async () => (await changed(page)).pixels > 400_000, 300, "the last match's window did not open");
+  await until(page, name, async () => { const first = await gpuFrames(page); await sleep(3000); return await gpuFrames(page) - first > 10; },
+    300, "the last match never drew");
+  await sleep(10_000);
+  await clickIn(page, await windowFrame(page, name, "Xonotic"));
+  await sleep(3000);
+  await closeByTitleBar(page, name, await windowFrame(page, name, "Xonotic"), "Xonotic in a match");
   // The engine's logs, read by the page's shell once the X server has ended.
   const logs = "/home/dolly/.xonotic/data";
   const { status, screen } = await afterX(page,

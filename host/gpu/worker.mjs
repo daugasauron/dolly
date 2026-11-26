@@ -132,7 +132,7 @@ async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    scope.shows.shift()();
+    scope.shows.shift()?.();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
@@ -163,7 +163,8 @@ const computePassRecords = new Set([A.DOLLY_GPU_SET_PIPELINE, A.DOLLY_GPU_SET_BI
   A.DOLLY_GPU_DISPATCH_INDIRECT, A.DOLLY_GPU_END_COMPUTE_PASS]);
 // A request's byte length, header included; BATCH's is its records'.
 const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 48], [A.DOLLY_GPU_WAIT, 32], [A.DOLLY_GPU_READ, 56],
-  [A.DOLLY_GPU_CLOSE, 32], [A.DOLLY_GPU_INFO, 32], [A.DOLLY_GPU_CAPABILITIES, 32], [A.DOLLY_GPU_LIMITS, 32]]);
+  [A.DOLLY_GPU_CLOSE, 32], [A.DOLLY_GPU_INFO, 32], [A.DOLLY_GPU_CAPABILITIES, 32], [A.DOLLY_GPU_LIMITS, 32],
+  [A.DOLLY_GPU_SHOW, 40]]);
 // The device features and limits LIMITS reports, in its order; the GPU Worker asks the adapter
 // for each limit, bounded by the scope quotas above where they are lower.
 const reportedFeatures = ["depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "timestamp-query",
@@ -357,16 +358,31 @@ function release(scope, id, progress) {
     });
   }
 }
+// The scope's surface no longer among those the page shows: the one below is shown again from its
+// next frame. Its frames waiting to be shown will not be, and the page may count no more frames:
+// they retire once the GPU has finished them.
+function hideSurface(scope) {
+  if (!surfaces.includes(scope)) return;
+  const shown = surfaces.at(-1) === scope;
+  surfaces.splice(surfaces.indexOf(scope), 1);
+  for (const waiting of scope.shows.splice(0)) waiting();
+  const below = surfaces.at(-1);
+  if (shown) postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
+}
+// SHOW: an offscreen surface shown on the page while its program asks (its window covers the
+// screen with nothing over it), over the display as an open surface is, its frames no longer kept
+// for READ; it is shown from its next frame, and hidden at once.
+function showOffscreen(request, scope) {
+  const shown = u32(request.v, 32);
+  ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  ensure(context, "GPU presentation requires the display provider", E.ENOSYS);
+  if (!shown) hideSurface(scope);
+  else if (!surfaces.includes(scope)) surfaces.push(scope);
+}
 function retire(scope) {
   if (scope.retiring) return scope.retiring;
   scope.lost = true;
-  if (surfaces.includes(scope)) {
-    const shown = surfaces.at(-1) === scope;
-    surfaces.splice(surfaces.indexOf(scope), 1);
-    // The surface below is shown again from its next frame.
-    const below = surfaces.at(-1);
-    if (shown) postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
-  }
+  hideSurface(scope);
   scope.retiring = (async () => {
     try { if (scope.device) await scope.device.queue.onSubmittedWorkDone(); } catch {}
     for (const r of scope.objects.values()) {
@@ -675,7 +691,8 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     // A frame narrower than the canvas goes into its first columns (surfaceTexture).
     if (texture && texture === scope.own && surfaces.at(-1) === scope)
       batch.encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
-    const kept = texture && scope.offscreen ? keepFrame(batch, texture) : null;
+    const shown = surfaces.includes(scope);
+    const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
     device.queue.submit([batch.encoder.finish()]);
     if (kept) mapFrame(scope, kept);
     batch.encoder = null;
@@ -697,7 +714,7 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     if (!texture) return;
     batch.texture = null;
     // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.
-    if (scope.offscreen) {
+    if (scope.offscreen && !shown) {
       stats.frames++;
       postMessage({ type: "status", stats: { ...stats, allocatedBytes: usedBytes } });
       return;
@@ -1620,6 +1637,7 @@ async function execute(request, scope, parsed) {
       else if (request.op === A.DOLLY_GPU_CAPABILITIES) output = capabilities;
       else if (request.op === A.DOLLY_GPU_LIMITS) output = limits;
       else if (request.op === A.DOLLY_GPU_INFO) output = info(scope);
+      else if (request.op === A.DOLLY_GPU_SHOW) showOffscreen(request, scope);
     }
     publish(request, 0, output);
   } catch (error) {
@@ -1657,7 +1675,7 @@ self.onmessage = event => {
       ensure(Number.isSafeInteger(address) && Number.isSafeInteger(size) && address > 0 && size >= 32 &&
         size <= A.DOLLY_GPU_PACKET_BYTES && address <= memory.byteLength - size, "Invalid GPU request span", E.EFAULT);
       const request = header(new Uint8Array(memory, address, size).slice());
-      ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_LIMITS, "Unknown GPU operation", E.ENOTSUP);
+      ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_SHOW, "Unknown GPU operation", E.ENOTSUP);
       ensure(!requestBytes.has(request.op) || requestBytes.get(request.op) === size, "GPU operation layout");
       const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       let scope = slots[request.index];
