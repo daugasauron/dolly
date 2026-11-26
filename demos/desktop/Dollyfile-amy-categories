@@ -33,7 +33,7 @@ SOURCE /dist/static/desktop/icons/mtpaint.png 780734cabfd3c63d8d9454e95cf00aa037
 SOURCE /dist/static/desktop/icons/gpicview.png beeb984f2a7d158e98a86d92fae6ea09182719a6b2289a01fa13e1403ea6edfd /usr/share/amy-categories/icons/gpicview.png
 SOURCE /dist/static/desktop/icons/evince.svg 0d2596135d3b2de4c32cd332f325faabe68c36912886ba2804d27c5b09b624c3 /usr/share/amy-categories/icons/evince.svg
 SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a789ad6e1269a38dcf2572baf8f8fd5497 /usr/share/amy-categories/icons/galculator.png
-SOURCE /dist/static/desktop/icons/donna.svg c7e56e72737d61b1169058bc67f6d9c75c4d2f44b11891ad5497e501a0209fe1 /usr/share/amy-categories/icons/donna.svg
+SOURCE /dist/static/desktop/icons/donna.svg 40bb885a89e71e94ffa05db6cf0d14ed148a8445e7474a954ca2c1469443bfa8 /usr/share/amy-categories/icons/donna.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
