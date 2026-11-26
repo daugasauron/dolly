@@ -278,6 +278,7 @@ _gdk_dolly_display_open (const gchar *display_name)
   _gdk_dolly = display;
   display->lease = lease;
   display->page_focused = TRUE;
+  display->stale = TRUE;
   display->cursor_shape = DOLLY_DISPLAY_CURSOR_DEFAULT;
   display->frame = g_new0 (guint32, (gsize) lease.width * lease.height);
   display->damage = cairo_region_create ();

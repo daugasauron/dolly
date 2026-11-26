@@ -102,11 +102,13 @@ _gdk_dolly_window_frame (GdkWindow *window, GdkRectangle *frame)
     }
 }
 
-static void
+/* Each of these writes the frame's pixels in the region and says whether any of them changed. */
+static gboolean
 blit (cairo_surface_t *surface, gint left, gint top, const cairo_region_t *region)
 {
   const guchar *data;
   gint stride, width = screen_width (), count = cairo_region_num_rectangles (region), i, x, y;
+  guint32 changed = 0;
 
   cairo_surface_flush (surface);
   data = cairo_image_surface_get_data (surface);
@@ -121,17 +123,23 @@ blit (cairo_surface_t *surface, gint left, gint top, const cairo_region_t *regio
           guint32 *target = _gdk_dolly->frame + (gsize) y * width + r.x;
           /* cairo's pixel has blue lowest, the frame's red. */
           for (x = 0; x < r.width; x++)
-            target[x] = 0xff000000u | (source[x] & 0xff00) | ((source[x] >> 16) & 0xff) | ((source[x] & 0xff) << 16);
+            {
+              const guint32 pixel = 0xff000000u | (source[x] & 0xff00) | ((source[x] >> 16) & 0xff) | ((source[x] & 0xff) << 16);
+              changed |= target[x] ^ pixel;
+              target[x] = pixel;
+            }
         }
     }
+  return changed != 0;
 }
 
 /* A window with alpha over what is under it; cairo's colours hold their alpha already. */
-static void
+static gboolean
 blend (cairo_surface_t *surface, gint left, gint top, const cairo_region_t *region)
 {
   const guchar *data;
   gint stride, width = screen_width (), count = cairo_region_num_rectangles (region), i, x, y;
+  guint32 changed = 0;
 
   cairo_surface_flush (surface);
   data = cairo_image_surface_get_data (surface);
@@ -146,20 +154,24 @@ blend (cairo_surface_t *surface, gint left, gint top, const cairo_region_t *regi
           guint32 *target = _gdk_dolly->frame + (gsize) y * width + r.x;
           for (x = 0; x < r.width; x++)
             {
-              const guint32 s = source[x], alpha = s >> 24;
+              const guint32 s = source[x], alpha = s >> 24, t = target[x];
+              guint32 pixel = t;
               if (alpha == 0xff)
-                target[x] = 0xff000000u | (s & 0xff00) | ((s >> 16) & 0xff) | ((s & 0xff) << 16);
+                pixel = 0xff000000u | (s & 0xff00) | ((s >> 16) & 0xff) | ((s & 0xff) << 16);
               else if (alpha != 0)
                 {
-                  const guint32 t = target[x], rest = 255 - alpha;
+                  const guint32 rest = 255 - alpha;
                   const guint32 red = ((s >> 16) & 0xff) + ((t & 0xff) * rest + 127) / 255;
                   const guint32 green = ((s >> 8) & 0xff) + (((t >> 8) & 0xff) * rest + 127) / 255;
                   const guint32 blue = (s & 0xff) + (((t >> 16) & 0xff) * rest + 127) / 255;
-                  target[x] = 0xff000000u | (MIN (blue, 255) << 16) | (MIN (green, 255) << 8) | MIN (red, 255);
+                  pixel = 0xff000000u | (MIN (blue, 255) << 16) | (MIN (green, 255) << 8) | MIN (red, 255);
                 }
+              changed |= t ^ pixel;
+              target[x] = pixel;
             }
         }
     }
+  return changed != 0;
 }
 
 static gboolean
@@ -168,10 +180,10 @@ has_alpha (GdkWindow *window)
   return window->visual != NULL && window->visual->depth == 32;
 }
 
-static void
+static gboolean
 fill (guint32 rgb, const cairo_region_t *region)
 {
-  guint32 pixel = 0xff000000u | (rgb & 0xff00) | ((rgb >> 16) & 0xff) | ((rgb & 0xff) << 16);
+  guint32 pixel = 0xff000000u | (rgb & 0xff00) | ((rgb >> 16) & 0xff) | ((rgb & 0xff) << 16), changed = 0;
   gint width = screen_width (), count = cairo_region_num_rectangles (region), i, x, y;
 
   for (i = 0; i < count; i++)
@@ -182,9 +194,13 @@ fill (guint32 rgb, const cairo_region_t *region)
         {
           guint32 *target = _gdk_dolly->frame + (gsize) y * width + r.x;
           for (x = 0; x < r.width; x++)
-            target[x] = pixel;
+            {
+              changed |= target[x] ^ pixel;
+              target[x] = pixel;
+            }
         }
     }
+  return changed != 0;
 }
 
 static void
@@ -240,13 +256,13 @@ present (gpointer data)
   GSList *parts = NULL, *windows = NULL, *p, *w;
   dolly_display_frame frame;
   GList *l;
+  gboolean changed = FALSE;
   int status;
 
   display->present_id = 0;
   /* The first frame is the first window's first paint, with the page behind it. */
-  if (!display->presented)
+  if (display->stale)
     cairo_region_union_rectangle (display->damage, &screen);
-  display->presented = TRUE;
   cairo_region_intersect_rectangle (display->damage, &screen);
   if (cairo_region_is_empty (display->damage))
     return G_SOURCE_REMOVE;
@@ -278,7 +294,7 @@ present (gpointer data)
       if (!has_alpha (window))
         cairo_region_subtract_rectangle (rest, &bounds);
     }
-  fill (BACKGROUND, rest);
+  changed |= fill (BACKGROUND, rest);
   cairo_region_destroy (rest);
   for (p = parts, w = windows; p; p = p->next, w = w->next)
     {
@@ -292,33 +308,41 @@ present (gpointer data)
           _gdk_dolly_window_frame (window, &bounds);
           bounds.height = GDK_DOLLY_TITLE_HEIGHT;
           cairo_region_intersect_rectangle (piece, &bounds);
-          blit (title_surface (window), bounds.x, bounds.y, piece);
+          changed |= blit (title_surface (window), bounds.x, bounds.y, piece);
           cairo_region_destroy (piece);
           cairo_region_subtract_rectangle (part, &bounds);
           piece = cairo_region_copy (part);
           cairo_region_subtract_rectangle (piece, &client);
-          fill (BORDER, piece);
+          changed |= fill (BORDER, piece);
           cairo_region_destroy (piece);
           cairo_region_intersect_rectangle (part, &client);
         }
-      (has_alpha (window) ? blend : blit) (GDK_DOLLY_IMPL (window)->surface, window->x, window->y, part);
+      changed |= (has_alpha (window) ? blend : blit) (GDK_DOLLY_IMPL (window)->surface, window->x, window->y, part);
       cairo_region_destroy (part);
     }
   g_slist_free (parts);
   g_slist_free (windows);
 
-  /* display@0 takes a whole frame. While a program this one started has the
-   * page (EAGAIN), the change waits for the page to come back. */
-  status = dolly_display_begin_frame (display->lease.generation, &frame);
-  if (status == 0 && frame.width == display->lease.width && frame.height == display->lease.height)
+  /* A paint that left every pixel as it was (a caret drawn where it was) is
+   * not handed over. display@0 takes a whole frame. While a program this one
+   * started has the page (EAGAIN), the change waits for the page to come back. */
+  status = 0;
+  if (changed || display->stale)
     {
-      memcpy (frame.pixels, display->frame, (gsize) frame.width * frame.height * 4);
-      status = dolly_display_present (display->lease.generation, frame.buffer_index);
+      status = dolly_display_begin_frame (display->lease.generation, &frame);
+      if (status == 0 && (frame.width != display->lease.width || frame.height != display->lease.height))
+        status = -EINVAL;
       if (status == 0)
         {
-          cairo_region_destroy (display->damage);
-          display->damage = cairo_region_create ();
+          memcpy (frame.pixels, display->frame, (gsize) frame.width * frame.height * 4);
+          status = dolly_display_present (display->lease.generation, frame.buffer_index);
         }
+    }
+  display->stale = status != 0;
+  if (status == 0)
+    {
+      cairo_region_destroy (display->damage);
+      display->damage = cairo_region_create ();
     }
   return G_SOURCE_REMOVE;
 }
@@ -338,6 +362,8 @@ void
 _gdk_dolly_damage_all (void)
 {
   const GdkRectangle screen = { 0, 0, screen_width (), screen_height () };
+
+  _gdk_dolly->stale = TRUE;
   _gdk_dolly_damage (&screen);
 }
 

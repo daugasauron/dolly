@@ -46,6 +46,14 @@ FOLDER /usr/share/licenses/gtk-runtime
 
 SLOP glib-compile-schemas --strict /usr/share/glib-2.0/schemas
 FILE /usr/share/glib-2.0/schemas/gschemas.compiled
+# A program alone on the page animates nothing: each step of an animation is a
+# whole frame through display@0. The desktop's own settings say the same.
+FILE /etc/gtk-3.0/settings.ini
+    [Settings]
+    gtk-enable-animations=0
+FILE /etc/gtk-4.0/settings.ini
+    [Settings]
+    gtk-enable-animations=0
 FILE /etc/fonts/fonts.conf
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">

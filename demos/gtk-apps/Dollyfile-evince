@@ -27,9 +27,9 @@ REQUIRES HOST threads@0
 FROM /demos/gtk/Dollyfile-gtk-build 855ca8cde29d682f4c5f75014732102a2ae5ec880dcf6b55a92fd831ef97fca5
 USE /demos/gtk/Dollyfile-gtk3 a4a53d0c87b5a2dc4cbd4403cae5b2e6959a439215e3ef7dea0bbfe0846e173a
 USE /demos/gtk/Dollyfile-libhandy 5ecf9b04f3507277e49193dbbb78308a0c8212033cd41cf3c269d140f3f21468
-USE /demos/gtk-apps/Dollyfile-poppler be5e94fab3f010d5e1619964671e76f7c39fb41b48d62267b80ab92df9bf42cd
+USE /demos/gtk-apps/Dollyfile-poppler d678ff3b04fd92a4a89343235869899c54823f833741c04bded8d5dc22f3bb70
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts f2911d8606db03100b7e2a08a52bc0fc756645cda2a3886bc1769a06e1f6d8d3
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 0703d0ca6cbade565f83a6a323ec572138d660d14dadf1ee6f084aecce4b59d2
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 93474dc5c1e3346ba6374e975c9317bfd1f32bd4ba9cdf0eec91af863cdae993
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL meson
