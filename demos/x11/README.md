@@ -63,7 +63,10 @@ is back.
   ended, at most 250 ms after it began, and the client is then sent
   `_NET_WM_FRAME_DRAWN`, as a compositor does. SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
-  keycodes of the default keymap (`us`, `pc105`). The pointer is SDL's
+  keycodes of the default keymap (`us`, `pc105`). The server's keyboard takes
+  SDL's, with its keymap, before any client connects. Otherwise the first key
+  made XKB announce a new keyboard, and IceWM grabbed its keys again while a
+  chord came, which went unseen. The pointer is SDL's
   cursor, the page's own: the server draws none into its screen, so a motion
   alone is no frame (it was one whole frame a motion until 2026-11-21), and a
   client's font cursor (the I-beam, the hand, the resize arrows) is the page's

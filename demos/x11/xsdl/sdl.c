@@ -47,6 +47,7 @@
 #include "propertyst.h"
 #include "registry.h"
 #include "misyncstr.h"
+#include "xkbsrv.h"
 #include <X11/Xproto.h>
 #include <X11/cursorfont.h>
 #include <SDL.h>
@@ -279,12 +280,30 @@ sdlFrameVisit(WindowPtr pWin, void *data)
  * answer to an event in two parts a few milliseconds apart (GTK's menus):
  * after a pause the second part follows the first without that wait, so the
  * page paints both in one frame of its own. */
+/* The server's keyboard takes SDL's as its device, with its keymap, before any
+ * client asks: otherwise the first key switches it, XKB tells the clients of a
+ * new keyboard, and IceWM ungrabs and grabs its keys again, about 140 of them,
+ * while a chord that comes meanwhile finds no grab (2 of 31 loads in Firefox). */
+static void
+sdlAdoptKeyboard(void)
+{
+    DeviceIntPtr keyboard = sdlKeyboard ? sdlKeyboard->dixdev : NULL;
+
+    if (!keyboard || inputInfo.keyboard->last.slave == keyboard)
+        return;
+    XkbCopyDeviceKeymap(inputInfo.keyboard, keyboard);
+    inputInfo.keyboard->last.slave = keyboard;
+    inputInfo.keyboard->lastSlave = keyboard;
+}
+
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
     RegionRec held;
     SdlFrameWalk walk = { .now = GetTimeInMillis(), .held = &held, .wait = FRAME_HOLD };
 
+    /* The first time the server waits, before it has read any client's request. */
+    sdlAdoptKeyboard();
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
