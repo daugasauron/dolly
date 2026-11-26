@@ -721,7 +721,21 @@
      };
  
      u64 next_use_sequence_number()
-@@ -137,6 +144,33 @@
+@@ -129,7 +136,13 @@
+     Impl::CachedImage cached_image {
+         .image = image,
+         .last_used_sequence_number = m_impl->next_use_sequence_number(),
++#if defined(__dolly__)
++        // Without a GPU the image wraps the frame's own pixels, no copy: only a scaled image is the cache's
++        // (scaled_image_for_frame), where counting each poster's whole bitmap evicted the scaled ones.
++        .approximate_byte_size = gr_context ? bitmap.size_in_bytes() : 0,
++#else
+         .approximate_byte_size = bitmap.size_in_bytes(),
++#endif
+     };
+     m_impl->approximate_byte_size += cached_image.approximate_byte_size;
+     m_impl->images.set(frame, move(cached_image));
+@@ -137,6 +150,33 @@
      return image;
  }
  
@@ -1582,6 +1596,34 @@
                      continue;
                  }
                  break;
+--- a/Libraries/LibMedia/VideoFrame.cpp
++++ b/Libraries/LibMedia/VideoFrame.cpp
+@@ -96,12 +96,25 @@
+ template<>
+ ErrorOr<void> encode(Encoder& encoder, NonnullRefPtr<Media::VideoFrame const> const& frame)
+ {
++#if defined(__dolly__)
++    // The helpers are threads of one process on Dolly (LibWebView/Process.cpp): a frame goes as a reference the
++    // receiver adopts, where its planes were copied out and in again, 3 MB a frame of a 1080p video.
++    NonnullRefPtr<Media::VideoFrame const> reference = frame;
++    return encoder.encode(bit_cast<u64>(&reference.leak_ref()));
++#else
+     return encoder.encode(*frame);
++#endif
+ }
+ 
+ template<>
+ ErrorOr<NonnullRefPtr<Media::VideoFrame const>> decode(Decoder& decoder)
+ {
++#if defined(__dolly__)
++    auto address = TRY(decoder.decode<u64>());
++    if (address == 0)
++        return Error::from_string_literal("IPC: VideoFrame reference was null");
++    return adopt_ref(*bit_cast<Media::VideoFrame const*>(static_cast<FlatPtr>(address)));
++#endif
+     auto yuv_data_buffer = TRY(decoder.decode<Core::AnonymousBuffer>());
+     if (!yuv_data_buffer.is_valid())
+         return Error::from_string_literal("IPC: VideoFrame contained invalid YUV data");
 --- a/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 +++ b/Libraries/LibWasm/AbstractMachine/BytecodeInterpreter.cpp
 @@ -264,6 +264,9 @@
@@ -1618,7 +1660,15 @@
  #include <LibWeb/HTML/WindowProxy.h>
  #include <LibWeb/HighResolutionTime/Performance.h>
  #include <LibWeb/HighResolutionTime/TimeOrigin.h>
-@@ -5385,6 +5388,10 @@
+@@ -790,6 +793,7 @@
+     visitor.visit(m_local_storage_holder);
+     visitor.visit(m_session_storage_holder);
+     visitor.visit(m_render_blocking_elements);
++    visitor.visit(m_render_blocking_timeout_timer);
+     visitor.visit(m_policy_container);
+     visitor.visit(m_style_invalidator);
+     visitor.visit(m_deferred_parser_start);
+@@ -5385,6 +5389,10 @@
      //         GC collects it. However, we need to be proactive about this when navigating for the sake of test-web.
      window.close_all_idb_connections();
  
@@ -1629,6 +1679,107 @@
      FileAPI::run_unloading_cleanup_steps(*this);
      fully_exit_fullscreen();
  }
+@@ -5602,6 +5610,13 @@
+         // 3. Make document unsalvageable given document and "parser-aborted".
+         make_unsalvageable("parser-aborted"_string);
+     }
++
++    // NB: Stopped fetches discard their completion tasks, so their elements cannot release rendering themselves.
++    //     (As upstream since 4e62e22491.)
++    while (!m_render_blocking_elements.is_empty()) {
++        auto element = *m_render_blocking_elements.begin();
++        element->unblock_rendering();
++    }
+ }
+ 
+ // https://html.spec.whatwg.org/multipage/document-lifecycle.html#abort-a-document-and-its-descendants
+@@ -5633,7 +5648,7 @@
+ }
+ 
+ // https://html.spec.whatwg.org/multipage/dom.html#active-parser
+-GC::Ptr<HTML::HTMLParser> Document::active_parser()
++GC::Ptr<HTML::HTMLParser> Document::active_parser() const
+ {
+     if (!m_parser)
+         return nullptr;
+@@ -8015,16 +8030,16 @@
+ }
+ 
+ // https://html.spec.whatwg.org/multipage/dom.html#render-blocked
++// NOTE: This timeout is implementation-defined.
++//       Other browsers are willing to wait longer, but let's start with 30 seconds.
++static constexpr auto max_time_to_block_rendering_in_ms = 30000.0;
++
+ bool Document::is_render_blocked() const
+ {
+     // A Document document is render-blocked if both of the following are true:
+     // - document's render-blocking element set is non-empty, or document allows adding render-blocking elements.
+     // - The current high resolution time given document's relevant global object has not exceeded an implementation-defined timeout value.
+ 
+-    // NOTE: This timeout is implementation-defined.
+-    //       Other browsers are willing to wait longer, but let's start with 30 seconds.
+-    static constexpr auto max_time_to_block_rendering_in_ms = 30000.0;
+-
+     auto now = HighResolutionTime::current_high_resolution_time(relevant_global_object(*this));
+     if (now > max_time_to_block_rendering_in_ms)
+         return false;
+@@ -8033,7 +8048,28 @@
+     if (!m_pending_css_import_rules.is_empty())
+         return true;
+ 
+-    return !m_render_blocking_elements.is_empty() || allows_adding_render_blocking_elements();
++    if (!m_render_blocking_elements.is_empty())
++        return true;
++
++    // AD-HOC: A document can only be render blocked before the body element is inserted. We check that the parser is
++    //         still active so that the document doesn't become render blocked if the body element is later removed.
++    //         (As upstream since 5cb74b66a0.)
++    return allows_adding_render_blocking_elements() && active_parser();
++}
++
++// A document still render-blocked when its timeout passes is no longer blocked, but nothing would ask for the
++// frame that shows it: a page left static by then kept the page before it on the screen. Ask for one then.
++void Document::request_frame_when_render_blocking_times_out()
++{
++    if (m_render_blocking_timeout_timer)
++        return;
++    auto now = HighResolutionTime::current_high_resolution_time(relevant_global_object(*this));
++    auto remaining = static_cast<int>(max(0.0, max_time_to_block_rendering_in_ms - now)) + 2;
++    m_render_blocking_timeout_timer = Platform::Timer::create_single_shot(heap(), remaining, GC::create_function(heap(), [this] {
++        if (navigable())
++            page().client().request_frame();
++    }));
++    m_render_blocking_timeout_timer->start();
+ }
+ 
+ // https://html.spec.whatwg.org/multipage/dom.html#allows-adding-render-blocking-elements
+--- a/Libraries/LibWeb/DOM/Document.h
++++ b/Libraries/LibWeb/DOM/Document.h
+@@ -748,7 +748,7 @@
+     void unload_a_document_and_its_descendants(GC::Ptr<Document> new_document, GC::Ptr<GC::Function<void()>> after_all_unloads = {});
+ 
+     // https://html.spec.whatwg.org/multipage/dom.html#active-parser
+-    GC::Ptr<HTML::HTMLParser> active_parser();
++    GC::Ptr<HTML::HTMLParser> active_parser() const;
+ 
+     // https://html.spec.whatwg.org/multipage/dom.html#load-timing-info
+     DocumentLoadTimingInfo& load_timing_info() { return m_load_timing_info; }
+@@ -1092,6 +1092,7 @@
+ 
+     // https:// html.spec.whatwg.org/multipage/dom.html#render-blocked
+     [[nodiscard]] bool is_render_blocked() const;
++    void request_frame_when_render_blocking_times_out();
+     // https://html.spec.whatwg.org/multipage/dom.html#allows-adding-render-blocking-elements
+     [[nodiscard]] bool allows_adding_render_blocking_elements() const;
+ 
+@@ -1611,6 +1612,7 @@
+ 
+     // https://html.spec.whatwg.org/multipage/dom.html#render-blocking-element-set
+     HashTable<GC::Ref<Element>> m_render_blocking_elements;
++    GC::Ptr<Platform::Timer> m_render_blocking_timeout_timer;
+ 
+     // https://drafts.csswg.org/css-view-transitions-1/#document-active-view-transition
+     GC::Ptr<ViewTransition::ViewTransition> m_active_view_transition;
 --- a/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
 +++ b/Libraries/LibWeb/HTML/BitmapDecodedImageData.cpp
 @@ -18,7 +18,13 @@
@@ -1646,9 +1797,70 @@
  }
  
  BitmapDecodedImageData::BitmapDecodedImageData(Vector<Frame>&& frames, size_t loop_count, bool animated)
+--- a/Libraries/LibWeb/HTML/EventLoop/EventLoop.cpp
++++ b/Libraries/LibWeb/HTML/EventLoop/EventLoop.cpp
+@@ -332,6 +332,7 @@
+ 
+         // doc is render-blocked;
+         if (document.is_render_blocked()) {
++            const_cast<DOM::Document&>(document).request_frame_when_render_blocking_times_out();
+             return false;
+         }
+ 
+--- a/Libraries/LibWeb/HTML/HTMLVideoElement.cpp
++++ b/Libraries/LibWeb/HTML/HTMLVideoElement.cpp
+@@ -210,6 +210,11 @@
+ 
+     static constexpr auto finalize = [](HTMLVideoElement& self, RefPtr<Gfx::Bitmap> poster_frame) {
+         self.m_poster_frame = move(poster_frame);
++#if defined(__dolly__)
++        self.m_poster_decoded_frame.clear();
++        if (self.m_poster_frame)
++            self.m_poster_decoded_frame = Gfx::DecodedImageFrame { *self.m_poster_frame };
++#endif
+         self.m_load_event_delayer.clear();
+         self.m_fetch_controller = nullptr;
+         self.update_natural_dimensions();
+--- a/Libraries/LibWeb/HTML/HTMLVideoElement.h
++++ b/Libraries/LibWeb/HTML/HTMLVideoElement.h
+@@ -44,6 +44,9 @@
+     Optional<CSSPixelSize> natural_element_size() const;
+ 
+     RefPtr<Gfx::Bitmap> const& poster_frame() const { return m_poster_frame; }
++#if defined(__dolly__)
++    Optional<Gfx::DecodedImageFrame> const& poster_decoded_frame() const { return m_poster_decoded_frame; }
++#endif
+ 
+     // https://html.spec.whatwg.org/multipage/media.html#the-video-element:the-video-element-7
+     // NB: We combine the values of...
+@@ -82,6 +85,11 @@
+     GC::Ptr<HTML::VideoTrack> m_video_track;
+     VideoFrame m_current_frame;
+     RefPtr<Gfx::Bitmap> m_poster_frame;
++#if defined(__dolly__)
++    // The poster as one frame for every paint: a frame made at each paint is a new image to the compositor,
++    // sent to it and scaled again every time the page is recorded.
++    Optional<Gfx::DecodedImageFrame> m_poster_decoded_frame;
++#endif
+ 
+     Optional<Gfx::Size<u32>> m_intrinsic_video_dimensions;
+     Optional<CSSPixelSize> m_natural_dimensiosn;
 --- a/Libraries/LibWeb/HTML/MediaControls.cpp
 +++ b/Libraries/LibWeb/HTML/MediaControls.cpp
-@@ -567,6 +567,11 @@
+@@ -552,6 +552,12 @@
+         auto range_duration = MUST(buffered->end(i)) - range_start;
+         auto left = range_start / duration;
+         auto width = range_duration / duration;
++#if defined(__dolly__)
++        // In steps of half a percent, as the timeline's fill (set_timeline_progress): a range that grew every frame
++        // while the video downloaded laid out the page again every frame.
++        left = static_cast<double>(round_to<i64>(left * 200)) / 200;
++        width = static_cast<double>(round_to<i64>(width * 200)) / 200;
++#endif
+         if (left == range.left && width == range.width)
+             continue;
+         range.left = left;
+@@ -567,6 +573,11 @@
  {
      VERIFY(m_dom->timeline_fill);
  
@@ -1660,6 +1872,47 @@
      if (m_last_timeline_progress == progress)
          return;
  
+--- a/Libraries/LibWeb/HTML/Navigable.cpp
++++ b/Libraries/LibWeb/HTML/Navigable.cpp
+@@ -3717,8 +3717,13 @@
+         return page().async_scrolling_enabled()
+             && compositor_context().should_defer_main_thread_present_for_async_scroll();
+     };
++    // On Dolly a synchronous message to the compositor crosses four threads, each a Worker woken in turn:
++    // asked twice for every frame, before and after recording, it held WebContent a quarter of a playing
++    // video's time. Asked once, after recording, a frame still waits for an async scroll that is pending.
++#if !defined(__dolly__)
+     if (should_defer_main_thread_present_for_async_scroll())
+         return;
++#endif
+ 
+     if (!record_display_list_and_scroll_state(paint_config))
+         return;
+--- a/Libraries/LibWeb/HTML/Navigation.cpp
++++ b/Libraries/LibWeb/HTML/Navigation.cpp
+@@ -1467,11 +1467,22 @@
+ {
+     auto& realm = relevant_realm(*this);
+ 
++#if defined(__dolly__)
++    // 1. and 2. A click on the bookmark of the site shown (slopshare.dev's, from its home page) ended Ladybird
++    //    here now and then: the new document's navigation had entries. They are started afresh, as for a
++    //    reconstructed session history, until the cause is found.
++    if (!m_entry_list.is_empty() || m_current_entry_index != -1) {
++        dbgln("Navigation: a new document's navigation had {} entries; started afresh", m_entry_list.size());
++        m_entry_list.clear();
++        m_current_entry_index = -1;
++    }
++#else
+     // 1. Assert: navigation's entry list is empty.
+     VERIFY(m_entry_list.is_empty());
+ 
+     // 2. Assert: navigation's current entry index is −1.
+     VERIFY(m_current_entry_index == -1);
++#endif
+ 
+     // AD-HOC: This flag is only set when an about:blank page is modified by document.open(). Reset it now that a new
+     //         navigation is happening.
 --- a/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
 +++ b/Libraries/LibWeb/HTML/WorkerAgentParent.cpp
 @@ -117,6 +117,18 @@
@@ -1754,6 +2007,22 @@
      canvas.drawImageRect(image.get(), dst_rect, to_skia_sampling_options(command.scaling_mode), &paint);
      canvas.restore();
  }
+--- a/Libraries/LibWeb/Painting/VideoPaintable.cpp
++++ b/Libraries/LibWeb/Painting/VideoPaintable.cpp
+@@ -53,7 +53,13 @@
+     auto const& poster_frame = video_element.poster_frame();
+ 
+     auto paint_bitmap = [&](auto const& bitmap) {
++#if defined(__dolly__)
++        // The poster is the one painted here (HTMLVideoElement::poster_decoded_frame).
++        (void)bitmap;
++        auto frame = video_element.poster_decoded_frame().value();
++#else
+         auto frame = Gfx::DecodedImageFrame { bitmap };
++#endif
+         auto dst_rect = get_replaced_box_painting_area(*this, context, computed_values().object_fit(), bitmap.size());
+         if (dst_rect.is_empty())
+             return;
 --- a/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 +++ b/Libraries/LibWeb/Platform/EventLoopPlugin.cpp
 @@ -10,7 +10,12 @@
@@ -2568,6 +2837,61 @@
  }
  
  bool WebSocketImplCurl::did_connect()
+--- a/Services/WebContent/CompositorConnection.cpp
++++ b/Services/WebContent/CompositorConnection.cpp
+@@ -117,6 +117,11 @@
+ {
+     if (!can_send_message_to_compositor())
+         return false;
++#if defined(__dolly__)
++    // Taken since the compositor last asked for a rendering update: it holds no offsets, so nothing to defer for.
++    if (m_scroll_updates_taken_at.get(context_id).value_or(0) == m_rendering_update_requests)
++        return false;
++#endif
+ 
+     auto response = send_sync_but_allow_failure<Messages::CompositorWebContentServer::ShouldDeferMainThreadPresentForAsyncScroll>(context_id);
+     if (!response) {
+@@ -130,6 +135,15 @@
+ {
+     if (!can_send_message_to_compositor())
+         return {};
++#if defined(__dolly__)
++    // The compositor keeps async scroll offsets for WebContent only together with a rendering update it asks for
++    // (ContextState's stores), so a context that took them since its last request has none. On Dolly each
++    // synchronous message crosses four Worker threads: asked on every frame of a video, it held WebContent a
++    // quarter of the time.
++    if (m_scroll_updates_taken_at.get(context_id).value_or(0) == m_rendering_update_requests)
++        return {};
++    m_scroll_updates_taken_at.set(context_id, m_rendering_update_requests);
++#endif
+ 
+     auto response = send_sync_but_allow_failure<Messages::CompositorWebContentServer::TakePendingAsyncScrollUpdates>(context_id);
+     if (!response) {
+@@ -176,6 +190,9 @@
+ 
+ void CompositorConnection::request_rendering_update()
+ {
++#if defined(__dolly__)
++    ++m_rendering_update_requests;
++#endif
+     Web::HTML::main_thread_event_loop().queue_task_to_update_the_rendering();
+ }
+ 
+--- a/Services/WebContent/CompositorConnection.h
++++ b/Services/WebContent/CompositorConnection.h
+@@ -75,6 +75,12 @@
+     Optional<PendingScreenshot> take_screenshot(Web::Compositor::ScreenshotRequestId);
+ 
+     HashMap<Web::Compositor::ScreenshotRequestId, PendingScreenshot> m_screenshots;
++#if defined(__dolly__)
++    // The rendering updates the compositor has asked for, and the count each context last took its async scroll
++    // offsets at (take_pending_async_scroll_updates).
++    u64 m_rendering_update_requests { 1 };
++    HashMap<Web::Compositor::CompositorContextId, u64> m_scroll_updates_taken_at;
++#endif
+     u64 m_next_screenshot_request_id { 1 };
+     bool m_has_lost_compositor { false };
+ };
 --- a/Services/WebContent/ConnectionFromClient.cpp
 +++ b/Services/WebContent/ConnectionFromClient.cpp
 @@ -14,6 +14,7 @@
@@ -2766,6 +3090,23 @@
      }
  
      auto& event_loop = WebView::Application::create_platform_event_loop();
+--- a/UI/Qt/LocationEdit.cpp
++++ b/UI/Qt/LocationEdit.cpp
+@@ -402,6 +402,14 @@
+     highlight_location();
+     animate_focus_glow(58);
+ 
++#if defined(__dolly__)
++    // Focus from a key (Ctrl+L, Tab) selects the address at once: keys typed right after it, before a zero timer
++    // ran on a busy machine, went in before the selection and were lost in it. A mouse press keeps the timer, as
++    // its release would clear a selection made now.
++    if (event->reason() != Qt::MouseFocusReason && event->reason() != Qt::PopupFocusReason) {
++        selectAll();
++    } else
++#endif
+     if (event->reason() != Qt::PopupFocusReason && !should_defer_full_url) {
+         QTimer::singleShot(0, this, [this] {
+             if (hasFocus())
 --- a/UI/Qt/main.cpp
 +++ b/UI/Qt/main.cpp
 @@ -5,6 +5,10 @@

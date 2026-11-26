@@ -8,8 +8,12 @@
 // through its 302, as slopshare.dev's; and a click on its link opens the next. Each request to the
 // site is noted: the target of a redirect is fetched once, by the broker following it, and LibWeb's
 // request for it is answered with that response; Ctrl+= zooms it, and it stays drawn. Once a page has
-// loaded, the window draws nothing for five seconds. Ctrl+Q ends Ladybird, and a second start opens
-// slopshare.dev again from its HTTP cache.
+// loaded, the window draws nothing for five seconds. A page whose stylesheet never comes is drawn once
+// its render-blocking times out (30 s), and one whose script removes its body at once; before, the window
+// kept the page before them. A long page scrolled by the wheel, by a drag of its scrollbar and by End
+// tells its script each time, whose box at the top shows how far: the compositor scrolls the first two,
+// and the page must take their offsets. Ctrl+Q ends Ladybird, and a second start opens slopshare.dev again
+// from its HTTP cache.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ladybird/test/ladybird-window-browser.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -23,9 +27,23 @@ const pages = {
     <a href="second.html" style="display: block; width: 600px; height: 200px; background: #e06010">next</a>`,
   "v1/second.html": `<!DOCTYPE html><title>Second</title><body style="margin: 0; background: #10a040">`,
   "v1/long.html": `<!DOCTYPE html><title>Long</title><body>${Array.from({ length: 400 }, (_, line) => `<p>Line ${line + 1} of a long page.</p>`).join("\n")}`,
+  // Render-blocked: a stylesheet answered never (v1/held.css), and a body its script removes.
+  "v1/held.html": `<!DOCTYPE html><title>Held</title><link rel="stylesheet" href="held.css"><body style="margin: 0; background: #c02828">`,
+  "v1/bodyless.html": `<!DOCTYPE html><title>Bodyless</title><html style="background: #c02828"><body><script>document.body.remove();</script>`,
+  // 60 bands of 200 px; the fixed box's colour says how far the script was told the page scrolled.
+  "v1/scroll.html": `<!DOCTYPE html><title>Scroll</title><body style="margin: 0">
+    <div id="mark" style="position: fixed; right: 40px; top: 0; width: 120px; height: 120px; background: rgb(200, 40, 40)"></div>
+    ${Array.from({ length: 60 }, (_, band) => `<div style="height: 200px; background: ${band % 2 ? "#404040" : "#606060"}"></div>`).join("")}
+    <script>
+      addEventListener("scroll", () => {
+        mark.style.background = scrollY >= 9000 ? "rgb(40, 160, 80)" : scrollY >= 3000 ? "rgb(40, 80, 200)" : scrollY > 0 ? "rgb(220, 200, 40)" : "rgb(200, 40, 40)";
+      });
+    </script>`,
 };
+const held = [];
 const site = createServer((request, response) => {
   const name = new URL(request.url, "http://site").pathname.slice(1);
+  if (name === "v1/held.css") return held.push(response);
   if (!(name in pages)) return response.writeHead(404, { "access-control-allow-origin": "*" }).end();
   requests.push(`${request.method} ${name || "/"}`);
   if (pages[name] === null) response.writeHead(302, { location: "/v1/", "access-control-allow-origin": "*" }).end();
@@ -156,6 +174,62 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await until(page, [], ([ink]) => ink > 0.002, "the long page");
   await idle(page, "the long page");
 
+  // Render-blocked pages: drawn once their stylesheet's wait times out, or at once when their body is removed.
+  const red = [[0xc0, 0x28, 0x28]];
+  for (const [name, timeout] of [["held", 45_000], ["bodyless", 15_000]]) {
+    await page.keyboard.press("Control+l");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type(`${siteOrigin}/v1/second.html\n`, { delay: 15 });
+    await until(page, [[0x10, 0xa0, 0x40]], ([background]) => background > 0.5, "the green page again");
+    await page.keyboard.press("Control+l");
+    await page.keyboard.press("Control+a");
+    await page.keyboard.type(`${siteOrigin}/v1/${name}.html\n`, { delay: 15 });
+    await until(page, red, ([background]) => background > 0.5, `the ${name} page`, timeout);
+  }
+
+  // A long page, scrolled three ways; each time its script learns how far (the box's colour).
+  const marks = [[200, 40, 40], [220, 200, 40], [40, 80, 200], [40, 160, 80]];
+  const mark = index => shares => shares[index] > 0.008;
+  await page.keyboard.press("Control+l");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type(`${siteOrigin}/v1/scroll.html\n`, { delay: 15 });
+  await until(page, marks, mark(0), "the long page, at its top");
+  // The wheel, over the page: the compositor scrolls it.
+  await page.mouse.move(...await framePoint(page, 640, 400));
+  await page.mouse.wheel(0, 800);
+  await until(page, marks, mark(1), "the page's script told of the wheel's scroll", 30_000);
+  // A drag of the scrollbar's thumb: the longest run of the frame's right edge that differs from the page
+  // beside it (an overlay, faint over the bands).
+  await page.mouse.move(...await framePoint(page, 1274, 400));
+  await delay(500);
+  await snapshotDisplay(page);
+  const thumb = await page.evaluate(() => {
+    const canvas = globalThis.displaySnapshot, { width, height } = canvas;
+    const context = canvas.getContext("2d");
+    const edge = context.getImageData(width - 5, 0, 1, height).data, beside = context.getImageData(width - 30, 0, 1, height).data;
+    let best = null;
+    for (let y = 120, start = -1; y <= height; y++) {
+      const differs = y < height && Math.abs(edge[y * 4] - beside[y * 4]) + Math.abs(edge[y * 4 + 1] - beside[y * 4 + 1]) + Math.abs(edge[y * 4 + 2] - beside[y * 4 + 2]) > 20;
+      if (differs && start < 0) start = y;
+      if (!differs && start >= 0) {
+        if (!best || y - start > best.length) best = { start, length: y - start };
+        start = -1;
+      }
+    }
+    return best && best.length >= 6 ? { x: width - 5, y: best.start + Math.round(best.length / 2) } : null;
+  });
+  if (!thumb) await page.screenshot({ path: new URL("../../../build/ladybird-window-failure.png", import.meta.url).pathname });
+  assert.ok(thumb, "no scrollbar thumb at the frame's right edge");
+  await page.mouse.move(...await framePoint(page, thumb.x, thumb.y));
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) await page.mouse.move(...await framePoint(page, thumb.x, thumb.y + step * 25));
+  await page.mouse.up();
+  await until(page, marks, shares => mark(2)(shares) || mark(3)(shares), "the page's script told of the scrollbar's drag", 30_000);
+  // End: Ladybird scrolls it itself.
+  await page.mouse.move(...await framePoint(page, 640, 400));
+  await page.keyboard.press("End");
+  await until(page, marks, mark(3), "the page's script told of End's scroll", 30_000);
+
   // Ctrl+Q, and a second start with the HTTP cache holding slopshare.dev's pages: they come from it.
   await page.keyboard.press("Control+q");
   await Promise.race([ladybird.done, delay(20_000)]);
@@ -164,4 +238,5 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await until(page, [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], ([background, heading]) => background > 0.5 && heading > 0.0005,
     "slopshare.dev on a second start", 120_000);
 });
+for (const response of held) response.destroy();
 site.close();

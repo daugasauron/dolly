@@ -568,7 +568,9 @@ Measured with it, in Chromium and Firefox:
   - Firefox stops at the 14th, typescriptlang.org: "too much recursion", as at `4fc1f674f`, so
     `ladybird-fixes.patch`'s gap 10 (b) is not that one.
 - **Threads** (Chromium, `page.workers()`): 13 at rest with one tab, against 25 the build before;
-  18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing.
+  18 with two tabs, 19 with three, 17 once both are closed, 19 with a video playing. The four more
+  once the tabs are closed are LibThreading's pool, which starts its four threads the first time it
+  is used (font loading, script fetching) and keeps them for the process.
 - **The browser app's settings** (`Dollyfile-ladybird-browser`'s files):
   - It starts at slopshare.dev, dark, with the bookmarks bar holding the nine favorites.
   - The demos page's big play symbol fetches and plays its video: the clock runs and the pause
@@ -629,8 +631,52 @@ is shown instead.
   profile shows it scaling again every frame: the image cache counts each poster's whole bitmap
   against its 64 MB, and 44 of them evict each other with their scaled images. The next build counts
   only the scaled images, since without a GPU the cached image wraps the frame's own pixels.
-- The video's decoding: four threads busy all the time in FFmpeg's H.264 C code
-  (`hl_decode_mb_simple_8`, `put_h264_chroma_mc8_8_c`), about 8 pictures a second shown.
+- The video's decoding is not what limits it: FFmpeg's four threads spend about 0.7 s each of the
+  10 s in its H.264 code (`hl_decode_mb_simple_8`, `put_h264_chroma_mc8_8_c`), and nine tenths of
+  their samples in one function beside `emscripten_futex_wait` in the symbol map, waiting. FFmpeg
+  9.0.2's WebAssembly SIMD code is HEVC's alone, so the ffmpeg package was left as it is.
+- **Skia with Wasm SIMD.** On WebAssembly Skia's raster pipeline is scalar. Built with `-msimd128
+  -DSK_CPU_SSE_LEVEL=41` and `dolly/sse` (`skia-dolly.patch`: Emscripten's SSE headers on Wasm SIMD,
+  in `/usr/include/compat`, given the x86 macros where Skia includes them), it takes its SSE 4.1
+  paths, 16-bit pipeline included. `SkOpts.cpp` has 13,877 SIMD instructions instead of 2,611. The
+  app test passes in both browsers.
+- With that build the posters were still scaled again, 4.4 s of 10 s: upstream's `VideoPaintable`
+  makes a new `DecodedImageFrame` (a new id) for the poster at every paint, so each recording sent
+  every poster to the compositor again as a new bitmap, which missed the cache. On Dolly,
+  `HTMLVideoElement` keeps one frame for its poster. In the next build, with `--coalesce-locals`.
+- With Skia on Wasm SIMD, one frame per poster and the image cache counting fixed (a1857fe71's
+  packages, load about 11): the demos page's presents while its first video plays, every 2 s, 64 to 67
+  in Chromium (about 33 a second, from 13.5) and 36 to 38, then 67, in Firefox (from 6). The video's
+  picture changed 120 and 113 times in 10 s, as often as the probe samples it (17 a second). The
+  profile: the compositor busy 2.5 s of 10, 1.1 s of it converting the frame
+  (`YUVData::to_bitmap_at_size`), no poster scaled; FFmpeg's four threads all but idle
+  (`emscripten_futex_wait`, the function the profile before named only by number); WebContent the
+  busiest, about 5.4 s of 10 apart from its waits (layout's commit, the visual context tree, mimalloc).
+- With the buffered ranges in half-percent steps and one synchronous check a frame (f7369734a):
+  WebContent's work 1.5 s of 10 (5.4 before), layout 0.5 s (3.2). It still waited 3.2 s of 10 in
+  synchronous calls to the compositor, 2.6 s of them taking async scroll offsets every frame
+  (`Navigable::adopt_pending_async_scroll_offsets`); the next build asks only after the compositor
+  has asked for a rendering update, which it does whenever it keeps offsets for WebContent.
+- With WebContent asking for scroll offsets only when the compositor has some, and video frames
+  passed by reference (1de256e11, load 5): 70 to 74 presents every 2 s in Chromium and 70 to 72 in
+  Firefox, the video's own rate. Per 10 s: WebContent 0.74 s busy (4.7 s before, 7.9 s on
+  b8be75569); the compositor 2.5 s, 1.18 s of it converting frames (`YUVData::to_bitmap_at_size`,
+  3.4 ms a frame) and 0.4 s Skia's SSE 4.1 blits; Qt's thread 0.56 s (Qt's `blit` 0.2 s, `blitImage`
+  0.09 s, `dolly_display_present` 0.06 s); the decoder thread 0.4 s (`get_decoded_frame` 0.19 s,
+  `YUVData::create` 0.08 s); FFmpeg's threads about 1 s each. What is left to cut, largest first, for
+  after the seed round: the frame's conversion (integer arithmetic, or LibGfx with Wasm SIMD as Skia
+  has), Qt's two copies of the window (Qt's `blit` into the backing store, then the dolly plugin's
+  copy into the display's frame), and `memset` of new YUV planes (Dolly's mmap zeroes them).
+- **On X** (the desktop image on 9066, Chromium, Ladybird maximized at a page whose box moves without
+  end, 33 frames a second; `bin/x-profile.mjs`), per 8 s: the page's own thread 4.3 s (the kernel's
+  calls, the display's paint); Xsdl 1.4 s, a third of it SDL converting the screen's channel order to
+  the window's (`Blit_3or4_to_3or4__inversed_rgb`, 0.46 s), then `fbBlt` 0.21 s; Ladybird's Qt thread
+  0.6 s (`QXcbBackingStoreImage::flushPixmap`, `blitImage`, the X socket's writes); its compositor
+  0.5 s; WebContent 0.5 s of work and 1.6 s waiting on the compositor (the cut above). The cheapest
+  cut left is Xsdl's: a screen surface in the window's channel order makes SDL's blit a copy.
+- Firefox's "too much recursion" is LibJS's code generator nesting deeper than a Worker's native
+  stack allows; measured, with the fix (`wasm-opt --coalesce-locals`), in
+  `20261125-043819-ladybird-stable`.
 - Firefox still ends Ladybird with "too much recursion" at typescriptlang.org, right after bun.sh
   (`FROM=12 SITES=14 bin/crawl-count.mjs firefox`, within a minute). Firefox's page console gives
   no stack for it.

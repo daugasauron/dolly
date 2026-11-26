@@ -63,6 +63,18 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
   No gain, as expected: X composes nothing, so the fullscreen window's pixels are the screen's.
   Xsdl copies the damage from its screen surface to the SDL window's surface, and that copy is the
   same in both. Presenting a fullscreen window's damage without it is open (below).
+- **Ladybird on Qt (xcb), 26 November** (f7369734a's packages, `build/ladybird-evidence/bin/fullscreen-cost.mjs`
+  on port/ladybird: presents a second over 8 s, at least 7 s after the chord, and each second after it):
+
+  | | maximized | fullscreen | maximized again |
+  |---|---|---|---|
+  | Chromium | 34.9 | 33.0 | 31.9 |
+  | Firefox | 32.0 | 29.1 | 28.9 |
+
+  Each second after entering fullscreen: Chromium 46, then 30 to 36; Firefox 22 to 34, as after
+  leaving it (22 to 35). Fullscreen costs nothing measurable. The test's own reading the same day
+  (Chromium 31.2 and 25.6, Firefox 22.2 and 12.6) came with three other browser sessions running
+  beside it: its 5 s after the note are what the machine left it, not the fullscreen window.
 - **Open:**
   - **A game holding the pointer: done** (2026-11-25, `desktop-games-browser.mjs`). ClassiCube on X,
     after a click in its world takes the pointer: Ctrl+Alt+Shift+F enters and leaves fullscreen

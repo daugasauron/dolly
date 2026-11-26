@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 3c4cd25ddf8906cc3eb5ee96999a785622b3040cbae2fd73b9dd3cdc96d3e0da /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz f7df06439485765e439a7a45a796968f40fd78373095fcb0f7a7568fb77cfa3a /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -69,10 +69,12 @@ SLOP mv /tmp/ladybird/build/UI/Qt/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
 # take 13 GB and more on this program (ladybird-js has them), so they are left out here. No cast
 # emulation: GTK's GObject asked for it, and without it every call through a pointer is direct, not
-# through a thunk. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
-# beside it.
+# through a thunk. Locals whose values are never live at once become one: a browser's first compiler
+# gives each local of a function a slot of its Worker's native stack, a megabyte or two, and nesting
+# of 100 (a + chain, recursion through forEach) ended it before. The program keeps no names; a trap's
+# wasm-function[N] is named by the symbol map beside it.
 SLOP mkdir -p /usr/lib/ladybird
-SLOP wasm-opt --spill-pointers --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
+SLOP wasm-opt --spill-pointers --coalesce-locals --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom
