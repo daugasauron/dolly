@@ -16,7 +16,7 @@ REQUIRES HOST threads@0
 FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 760f104bc07453db3d122e7b2041585b40b7d80ddeedadc4acb91e6b408ec338
-USE /demos/rust/Dollyfile-cargo 04eb3de394011793f1938b222610e465c6469dc8ef830fed3d8f814634570990
+USE /demos/rust/Dollyfile-cargo bb98ff7f5acce8d82532a14eec06efb18ec6b150e0d1194bf661ec1112ecacd5
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config
 REQUIRES TOOL wasm-opt
@@ -24,7 +24,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL cp
 
-SOURCE /dist/static/donna/donna.tar.gz 82bc73bee7d6ca58be09e65f30dd08b16612e1412531234da52fa0bb2f225ec4 /tmp/donna.tar.gz
+SOURCE /dist/static/donna/donna.tar.gz e8c9d11888967fa22fdfe626a5e98b86bbc6cd737f74703d264ebbe8230ef2ff /tmp/donna.tar.gz
 SLOP CWD /tmp gzip -dc donna.tar.gz | tar -xf -
 # rustc's type checker recurses deeper on wasmtime-environ than a Chrome Worker's stack holds: for
 # this build its executable asks for the larger stack, as cc's does (docs/browser-stack.md).
