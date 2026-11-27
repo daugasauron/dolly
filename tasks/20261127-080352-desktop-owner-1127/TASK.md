@@ -55,9 +55,10 @@ In work/capture (feature/x11-capture with fix/desktop-owner-1127), on Xvfb :155 
   title bar's close button closes it. The capture had waited for the next input record (Dolly's SDL
   driver cannot be woken); Xsdl's input thread now waits 50 ms at most (`e1682c130`). Since then the
   first click took the pointer in Firefox 4 runs of 4 and Chromium 9 of 12 (a second click took it
-  where tried), under the round's load. Xsdl's log of one miss: the game's grab was asked for, but
-  by the click the server no longer held the game (its client or window lookup had failed); not
-  seen again in four logged runs. Open.
+  where tried), under the round's load. Xsdl's log of a miss: the click came before Godot asked for
+  the grab (Airtime still loading 5 s after its window opened), and a deferred grab waits for the
+  next press. The test now clicks once Airtime's scene is drawn, as a player does once the game asks
+  (`27414d003`): 4 runs in each browser took the pointer at the first click.
 - Voxel Flyover: with x11-window centring in `_NET_WORKAREA` (`2056db752`) its window starts below the
   taskbar, its title bar shown; IceWM's map-time limit now keeps its borders on the screen too
   (`fdd0af8b7`), and a drag of its corner resized it in Chromium (0,25-1599,899 to 1400,700).
