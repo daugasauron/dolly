@@ -45,7 +45,8 @@ On main's desktop build (`work/desktop-serve6/build/probe/`, Chromium and Firefo
   the points inside its page showed default and pointer, not ew-resize.
 
 So neither the id table nor the threads was caught in the act. Both are fixed on
-`fix/desktop-owner-1128` (`983edd01d`, `650e4e50f`), in round 019o: the same two probes on that build
-(`work/desktop-serve7`) show the border's ew-resize and the page's cursors as before. If the owner
+`fix/desktop-owner-1128` (`983edd01d`, `650e4e50f`), in round 019o: on that build the drag probe (`work/desktop-serve7`)
+and a scan across Ladybird's border and page (`work/xsdl-1128/build/probe/cursor-scan.mjs`) show
+the border's ew-resize and the page's cursors as before, in both browsers. If the owner
 sees it again: what was done just before (a resize, the pointer leaving the browser, a window
 closing), to reproduce.
