@@ -510,8 +510,13 @@ sdlInputThread(void *arg)
     Bool more = TRUE;
 
     while (more) {
-        if (!SDL_WaitEvent(&event))
-            break;
+        /* The server's SDL_PushEvent (the capture) cannot wake a wait in input@0's
+         * read, so the wait ends every 50 ms for it: a click that starts a game's
+         * grab, with the mouse then still, was captured only at its next motion,
+         * after the page's second for the press had passed. A quit from the
+         * driver comes as SDL_QUIT. */
+        if (!SDL_WaitEventTimeout(&event, 50))
+            continue;
         input_lock();
         more = sdlQueueEvents(event);
         input_unlock();
