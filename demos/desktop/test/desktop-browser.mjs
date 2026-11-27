@@ -87,9 +87,10 @@ async function type(page, text) {
   }
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
-// Ladybird's window, maximized under the taskbar: its address bar, and the page under its header bar.
-// IceWM places it as it likes: the taskbar's window buttons tell when it has opened.
-const browserBar = [800, 90], browserPage = [0, 142, 1600, 758], tasks = [522, 0, 1078, 24];
+// Ladybird's window, maximized under the taskbar in IceWM's frame (its 22 pixel title bar): its address
+// bar, and the page under its header bar. IceWM places it as it likes: the taskbar's window buttons tell
+// when it has opened.
+const browserBar = [800, 112], browserPage = [0, 164, 1600, 736], tasks = [522, 0, 1078, 24];
 // The desktop's launchers, by name (amy, Ghostty, Ladybird, Mousepad, PCManFM): Mousepad's and Ladybird's;
 // the taskbar's Ladybird and the menu's second item.
 const editorIcon = [60, 403], ladybirdIcon = [60, 297], ladybirdButton = [150, 11], ladybirdItem = [48, 63];
