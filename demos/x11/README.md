@@ -94,7 +94,9 @@ is back.
   stops when it stops. The capture ends when the game lets go, or when the
   browser ends it with its Escape, which ends the grab too, and the server's
   pointer goes where the browser shows its pointer again, where the capture
-  began; a press in the window takes the pointer again. While it has the keyboard
+  began; a press in the window takes the pointer again. X tells a grab's client
+  of no such end, so the root window's `_DOLLY_POINTER_CAPTURE` is 1 while the
+  capture lasts and 0 after. While it has the keyboard
   it clears `ISIG` on the terminal it was started at, as kdrive's Linux
   keyboard driver sets its console raw: Ctrl+C is a key of the window under
   the pointer, where it interrupts a shell's command, and no signal to the
@@ -121,7 +123,9 @@ lantern-drift` or `amy install photocraft` in xterm, then `lantern-drift`,
 display (`:0`, which only this image sets) their platforms open the window through
 [`x11-window`](x11-window/x11-window.h): a static library over Xlib whose
 records are `input@0`'s, keys named as a browser names them, so a platform
-reads an X window with the code that reads the page. Their frames are drawn
+reads an X window with the code that reads the page; its relative pointer is
+the game's grab above, motion read while `_DOLLY_POINTER_CAPTURE` is 1 and
+the pointer warped back to the window's centre. Their frames are drawn
 on `gpu@0` into a texture, read back and put in the window with `XPutImage`,
 as the core protocol has no other way here (no GLX, DRI or MIT-SHM); twm
 frames, moves and closes the windows (Delete asks the program to close).

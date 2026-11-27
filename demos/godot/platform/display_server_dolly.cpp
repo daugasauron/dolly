@@ -366,12 +366,10 @@ static void read_motion(const dolly_input_event &p_event, const Point2i &mouse_p
 }
 
 void DisplayServerDolly::mouse_set_mode(DisplayServerEnums::MouseMode p_mode) {
-	if (x11) {
-		// An X window here has no pointer grab: the pointer stays the pointer.
-		return;
-	}
+	// An X window asks the X server for the capture as the page asks input@0, with the same records.
 	const bool wanted = p_mode == DisplayServerEnums::MOUSE_MODE_CAPTURED;
-	if (wanted != capture_wanted && dolly_input_set_pointer_relative(input, wanted) != 0) {
+	if (wanted != capture_wanted &&
+			(x11 ? x11_window_set_pointer_relative(x11, wanted) : dolly_input_set_pointer_relative(input, wanted)) != 0) {
 		return;
 	}
 	capture_wanted = wanted;

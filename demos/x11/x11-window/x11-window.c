@@ -23,6 +23,16 @@ struct x11_window {
   XImage *frame;
   Cursor cursor;
   uint32_t cursor_shape;
+  // Relative motion (x11_window_set_pointer_relative) while Xsdl's capture lasts, which the
+  // root window's _DOLLY_POINTER_CAPTURE tells: the pointer moves by the mouse's motion
+  // within the window, and is warped back to its centre before it reaches an edge.
+  Atom capture;
+  int relative, captured;
+  int last_x, last_y, have_last;
+  // A warp's request: motion the server made before it ran is counted from where the
+  // pointer was; motion after, from the centre.
+  int warping;
+  unsigned long warp_serial;
 };
 
 // The code a browser's KeyboardEvent gives each key, by its evdev number: the
@@ -115,6 +125,8 @@ x11_window *x11_window_open(const char *title, uint32_t width, uint32_t height) 
   XSelectInput(display, window->window, KeyPressMask | KeyReleaseMask | ButtonPressMask |
                ButtonReleaseMask | PointerMotionMask | EnterWindowMask | LeaveWindowMask |
                FocusChangeMask | StructureNotifyMask | ExposureMask);
+  window->capture = XInternAtom(display, "_DOLLY_POINTER_CAPTURE", False);
+  XSelectInput(display, RootWindow(display, screen), PropertyChangeMask);
   window->delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(display, window->window, &window->delete_window, 1);
   window->gc = XCreateGC(display, window->window, 0, NULL);
@@ -178,6 +190,75 @@ void x11_window_set_cursor(x11_window *window, uint32_t shape) {
   XFlush(window->display);
 }
 
+static uint32_t modifiers(unsigned state) {
+  return (state & ShiftMask ? DOLLY_INPUT_MOD_SHIFT : 0) | (state & ControlMask ? DOLLY_INPUT_MOD_CONTROL : 0) |
+         (state & Mod1Mask ? DOLLY_INPUT_MOD_ALT : 0) | (state & Mod4Mask ? DOLLY_INPUT_MOD_META : 0) |
+         (state & LockMask ? DOLLY_INPUT_MOD_CAPS_LOCK : 0) | (state & Mod2Mask ? DOLLY_INPUT_MOD_NUM_LOCK : 0);
+}
+
+int x11_window_set_pointer_relative(x11_window *window, int relative) {
+  relative = relative != 0;
+  if (relative == window->relative) return 0;
+  if (relative && XGrabPointer(window->display, window->window, False,
+                               ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync,
+                               GrabModeAsync, window->window, None, CurrentTime) != GrabSuccess) {
+    return -EBUSY;
+  }
+  if (!relative) XUngrabPointer(window->display, CurrentTime);
+  window->relative = relative;
+  window->captured = 0;
+  XFlush(window->display);
+  return 0;
+}
+
+static int capture_lasts(x11_window *window) {
+  Atom type;
+  int format;
+  unsigned long count, after;
+  unsigned char *value = NULL;
+  int lasts = XGetWindowProperty(window->display, DefaultRootWindow(window->display), window->capture, 0, 1,
+                                 False, XA_CARDINAL, &type, &format, &count, &after, &value) == Success &&
+              value && format == 32 && count == 1 && *(const long *)value != 0;
+  if (value) XFree(value);
+  return lasts;
+}
+
+static void centre_pointer(x11_window *window) {
+  window->warp_serial = NextRequest(window->display);
+  window->warping = 1;
+  XWarpPointer(window->display, None, window->window, 0, 0, 0, 0, (int)window->width / 2, (int)window->height / 2);
+  XFlush(window->display);
+}
+
+// The pointer's motion since the last, not counting the warps to the centre; zero when it has none.
+static int relative_motion(x11_window *window, const XMotionEvent *motion, dolly_input_event *event) {
+  const int centre_x = (int)window->width / 2, centre_y = (int)window->height / 2;
+  if (window->warping && motion->serial >= window->warp_serial) {
+    window->warping = 0;
+    window->last_x = centre_x;
+    window->last_y = centre_y;
+    window->have_last = 1;
+  }
+  if (!window->have_last) {
+    window->last_x = motion->x;
+    window->last_y = motion->y;
+    window->have_last = 1;
+  }
+  const int dx = motion->x - window->last_x, dy = motion->y - window->last_y;
+  window->last_x = motion->x;
+  window->last_y = motion->y;
+  if (!window->warping && (abs(motion->x - centre_x) > centre_x / 2 || abs(motion->y - centre_y) > centre_y / 2)) {
+    centre_pointer(window);
+  }
+  if (dx == 0 && dy == 0) return 0;
+  memset(event, 0, sizeof(*event));
+  event->type = DOLLY_INPUT_EVENT_POINTER_MOTION;
+  event->modifiers = modifiers(motion->state);
+  event->x = dx * 1000;
+  event->y = dy * 1000;
+  return 1;
+}
+
 static void show_frame(x11_window *window) {
   if (window->frame == NULL) return;
   XPutImage(window->display, window->window, window->gc, window->frame, 0, 0, 0, 0,
@@ -222,12 +303,6 @@ int x11_window_present(x11_window *window, const void *pixels, uint32_t width, u
   }
   show_frame(window);
   return 0;
-}
-
-static uint32_t modifiers(unsigned state) {
-  return (state & ShiftMask ? DOLLY_INPUT_MOD_SHIFT : 0) | (state & ControlMask ? DOLLY_INPUT_MOD_CONTROL : 0) |
-         (state & Mod1Mask ? DOLLY_INPUT_MOD_ALT : 0) | (state & Mod4Mask ? DOLLY_INPUT_MOD_META : 0) |
-         (state & LockMask ? DOLLY_INPUT_MOD_CAPS_LOCK : 0) | (state & Mod2Mask ? DOLLY_INPUT_MOD_NUM_LOCK : 0);
 }
 
 // Appends a string to the record's data; zero when it does not fit.
@@ -339,8 +414,21 @@ static int translate(x11_window *window, XEvent *x, dolly_input_event *event) {
       return 1;
     }
     case MotionNotify:
+      if (window->relative && window->captured) return relative_motion(window, &x->xmotion, event);
       pointer_record(x->xmotion.x, x->xmotion.y, x->xmotion.state, DOLLY_POINTER_ACTION_DRAG, 0, event);
       return 1;
+    case PropertyNotify: {
+      if (x->xproperty.atom != window->capture || !window->relative) return 0;
+      const int captured = capture_lasts(window);
+      if (captured == window->captured) return 0;
+      window->captured = captured;
+      window->have_last = 0;
+      if (captured) centre_pointer(window);
+      memset(event, 0, sizeof(*event));
+      event->type = DOLLY_INPUT_EVENT_POINTER_CAPTURE;
+      event->action = (uint32_t)captured;
+      return 1;
+    }
     case EnterNotify:
     case LeaveNotify:
       memset(event, 0, sizeof(*event));
