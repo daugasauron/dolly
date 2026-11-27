@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
-import { snapshotDisplay } from "../../browser.mjs";
 
 export const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -23,16 +22,35 @@ export async function type(page, characters) {
     else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
   }
 }
+// What the page shows on the display's canvas, as displaySnapshot at the display's size: a
+// screenshot, which has gpu@0's frames where the page shows them over the X server's (true
+// fullscreen), as the X server's frame alone does not.
+export async function snapshotShown(page) {
+  const clip = await page.evaluate(() => {
+    const canvas = document.querySelector("#display"), bounds = canvas.getBoundingClientRect();
+    const scale = Math.min(bounds.width / canvas.width, bounds.height / canvas.height);
+    return { x: bounds.left + (bounds.width - canvas.width * scale) / 2, y: bounds.top + (bounds.height - canvas.height * scale) / 2,
+      width: canvas.width * scale, height: canvas.height * scale };
+  });
+  const png = (await page.screenshot({ clip })).toString("base64");
+  await page.evaluate(async png => {
+    const { width, height } = document.querySelector("#display"), image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = globalThis.displaySnapshot = Object.assign(document.createElement("canvas"), { width, height });
+    canvas.getContext("2d", { willReadFrequently: true }).drawImage(image, 0, 0, width, height);
+  }, png);
+}
 // How many pixels of the box are within the tolerance of the colour.
-export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotDisplay(page).then(() => page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
+export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotShown(page).then(() => page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
   let count = 0;
   for (let i = 0; i < data.length; i += 4) count += Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < tolerance;
   return count;
 }, [x, y, w, h, r, g, b, tolerance]));
 // The screen kept, and its pixels that differ now with how many colours they have.
-export const keep = page => snapshotDisplay(page).then(() => page.evaluate(() => { window.kept = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; }));
-export const changed = page => snapshotDisplay(page).then(() => page.evaluate(() => {
+export const keep = page => snapshotShown(page).then(() => page.evaluate(() => { window.kept = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; }));
+export const changed = page => snapshotShown(page).then(() => page.evaluate(() => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data, colours = new Set();
   let pixels = 0;
   for (let i = 0; i < data.length; i += 4) {
@@ -61,7 +79,7 @@ export async function click(page, [x, y]) {
 // The focused window's frame, drawn in the accent: its top border's left end, row and right end (a
 // run of at least 400 pixels whose left end goes on down 200 more) and its left border's lowest
 // row, or null.
-const focusedFrame = page => snapshotDisplay(page).then(() => page.evaluate(([r, g, b]) => {
+const focusedFrame = page => snapshotShown(page).then(() => page.evaluate(([r, g, b]) => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
   const isAccent = (x, y) => { const i = (y * 1600 + x) * 4; return Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 40; };
   for (let y = 31; y < 700; y++) {
@@ -91,11 +109,11 @@ export const clickIn = (page, [left, top, right]) => click(page, [(left + right)
 // sideways shift of the box's pixels (every fourth row, every second column) that best matches them
 // as they were before, within 400 pixels either way.
 export async function turned(page, [x0, y0, x1, y1], [x, y]) {
-  await snapshotDisplay(page);
+  await snapshotShown(page);
   await page.evaluate(() => { window.before = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; });
   await page.mouse.move(...await at(page, x, y), { steps: 4 });
   await sleep(500);
-  await snapshotDisplay(page);
+  await snapshotShown(page);
   return page.evaluate(([x0, y0, x1, y1]) => {
     const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
     let shift = 0, least = Infinity;
