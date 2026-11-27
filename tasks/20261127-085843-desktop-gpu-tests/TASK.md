@@ -24,3 +24,17 @@ Until fixed they run on demand (`demos/run-browser-tests.mjs`, fix/desktop-owner
 The three read what the page shows (the shown gpu@0 box composed over `#display`, or the page's own
 screenshot), find Donna's window by its own title bar, pass in Chromium and Firefox on :148, and are
 back in the GPU stage.
+
+## Progress (27 November, 10:40)
+
+- `gpu-desktop.mjs`'s snapshot is a screenshot of the display's canvas (fix/desktop-owner-1127
+  `6f37e2c38`), which shows gpu@0's box in true fullscreen. Chromium on :155 with the images of
+  integrate/0.1.9e `ef4b3042d` (before round 019g4): Xonotic passes (window 29 fps, fullscreen 52.9
+  fps at 1600x900), 0 A.D. passes (27.5 and 53.2 fps).
+- Firefox draws a WebGPU canvas black here, in a page screenshot and drawn into a 2D canvas alike: a
+  canvas cleared to orange, from the main thread or a worker's OffscreenCanvas, reads 0 0 0 (the
+  installed Firefox 153 on Xvfb). So in Firefox the fullscreen stages are judged by the box shown
+  and gpu@0's frame count (`seesGpuBox`, `cb275a859`); what a Firefox on a real display shows of
+  gpu@0's box is unmeasured.
+- Donna: f4f9249 leaves its GTK window's frame to IceWM, and its test passes Donna's first screen
+  with Enter; to run once Donna is rebuilt.
