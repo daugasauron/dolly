@@ -19,3 +19,18 @@ Not yet reproduced. To find out:
 
 Two games started together each take the pointer and the keys when clicked, and give both back at
 Escape, in Chromium and Firefox (a desktop test with two games).
+
+## Reproduced and cause (28 November, 00:50)
+
+`work/desktop-serve6/build/probe/focus-capture.mjs` (Chromium, main's desktop): Airtime started from
+Ghostty, Ghostty clicked, then Airtime clicked. The click captured the page's pointer for Airtime,
+but the line typed then ran in Ghostty, and Airtime stayed under Ghostty
+(`build/desktop-evidence/chromium-focus-after.png`). Xsdl grants a game's grab at the press in its
+window before the press goes anywhere (`sdlButtonPress`), so IceWM, which focuses and raises at a
+click, never sees that click. Xsdl also kept only one game's request, the last one's: a game that
+asked once (Godot through x11-window) lost it to the next game that asked.
+
+Fix (`fix/desktop-owner-1128`, `26b869c66`): each game's request is kept, and the press goes where it
+lands first. The game's grab follows once no other client's grab holds the pointer (IceWM's, as it
+focuses and raises), within the second the browser lets that press capture the pointer. To verify:
+the probe and the desktop tests that capture (airtime, games, xonotic), in both browsers.

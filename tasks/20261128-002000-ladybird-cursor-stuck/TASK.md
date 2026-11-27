@@ -26,3 +26,11 @@ gets stuck sometimes and becomes more or less permanent. This is a definite bug 
 
 A probe reproduces the stuck cursor (or rules each candidate out), the cause is fixed, and the page's
 cursor over Ladybird follows the window under the pointer in Chromium and Firefox.
+
+## The id table (28 November, 01:00)
+
+Fix for the second candidate (`fix/desktop-owner-1128`, `983edd01d`): the glyph is a private of the
+cursor (`dixRegisterPrivateKey(PRIVATE_CURSOR)`), set at `CreateGlyphCursor`, and it dies with the
+cursor. The owner's case is not reproduced: a probe that opened and closed Ladybird, Ghostty and
+amy-gui did not close them (Alt+F4 is not IceWM's key here), so its second pass measured another
+window. The first candidate, two threads setting SDL's cursor, stays open.
