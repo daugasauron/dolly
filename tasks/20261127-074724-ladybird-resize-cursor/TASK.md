@@ -30,3 +30,15 @@ each with its size cursor), made by `layoutResizeIndicators` only while the fram
 hints), and destroyed otherwise. So for Ladybird's frame one of those is false, or the windows are
 made and then lie under something. Next: Ladybird's `_MOTIF_WM_HINTS` and `WM_NORMAL_HINTS` beside
 Ghostty's (`xprop` or `icesh` in the desktop's session), and whether a restore lays the frame out again.
+
+## Cause and fix (27 November, 09:50)
+
+Ladybird's Qt window is frameless: it draws its own title bar and window controls
+(`uses_client_side_decorations`, `UI/Qt/BrowserWindow.cpp`), so IceWM's frame has no border
+(`hasBorders()` false) and no border cursor windows. Ladybird's own edge (6 pixels inside its window,
+a Qt override cursor and `startSystemResize`) showed no cursor either: the probe across its right and
+bottom edges at 160,60 1280x780 (round tree's desktop, Chromium) found only the page's text cursor.
+Fix on fix/desktop-owner-1127 `4a753192e`: the desktop's Ladybird settings set
+`ui.window.use_server_side_decorations`, so IceWM frames it as it frames Ghostty; the desktop test's
+address bar and page box move under IceWM's 22 pixel title bar. To verify: the probe at its frame's
+border in Chromium and Firefox, and the desktop test.
