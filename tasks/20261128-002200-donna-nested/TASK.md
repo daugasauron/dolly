@@ -54,3 +54,21 @@ while native Donna shows it within 5 s. Its errors are those of every run (wineb
 WINSPOOL's Printers key); no process failed. The page warned of no process memory below its maximum
 (Donna's is 131,072 pages). Next: a process's maximum of 256 MiB (Donna `54157c8`), to tell whether
 Notepad stops at its 128 MiB.
+
+## Where it stands (28 November, 03:30)
+
+Donna `30c0ffc` (branch `fix/donna-memory`, `238a4c8ed`): a process's memory 256 MiB, its reservation
+its own maximum; the kernel's 768 MiB, allocated whole from the start. Measured in the desktop's
+Ghostty, Chromium, `work/donna-mem/build/probe/`:
+- Wine (256 MiB processes): its desktop and icons in about 33 s; Start at a click opens its menu;
+  Notepad as the foreground program takes keys and moves its caret at a click. With 128 MiB
+  processes no window after the desktop ever showed (Notepad, the icons, the menu).
+- X11 desktop (768 MiB kernel): IceWM's taskbar, PCManFM's wallpaper and icons; IceWM's menu at a
+  click. In 512 MiB the kernel refused Ghostty its process (`kernel memory for a process mailbox`);
+  in 1.5 GiB Donna's own allocations at boot failed (`memory allocation of 67530288 bytes failed`):
+  Donna's memory is within the page's 4 GiB budget (docs/process-model.md).
+- With the X11 desktop inside Donna open, the outer desktop's Ghostty could not start (`error
+  starting IO thread: error.SystemResources`): the page's 64 thread Workers were held, Donna's
+  guests' threads being Donna's. threads@0 now gives 128 (`fix/desktop-owner-1128`, `891e9b739`).
+- Not yet: Ghostty from the nested IceWM's menu did not show in 5 minutes, with 128 Workers too.
+  Next: what it waits on (the kernel's 64 threads a process for Donna, its memory, or its speed).
