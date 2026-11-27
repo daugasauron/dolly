@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { accent, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames, install,
-  keep, near, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
+  gpuBoxShown, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
@@ -42,9 +42,14 @@ for (const name of browsers) await desktop(name, async page => {
     const colours = [], first = await gpuFrames(page), started = performance.now();
     for (let sample = 0; sample < 12; sample++) {
       await sleep(5000);
-      const now = await changed(page);
-      assert.ok(now.pixels > pixels && now.colours > 1000, `${stage}: a frame shows the battle (${now.pixels} pixels changed, ${now.colours} colours)`);
-      colours.push(now.colours);
+      if (stage === "fullscreen" && !seesGpuBox(name)) {
+        assert.ok(await gpuBoxShown(page), `${stage}: the page shows gpu@0's frames`);
+        colours.push("shown");
+      } else {
+        const now = await changed(page);
+        assert.ok(now.pixels > pixels && now.colours > 1000, `${stage}: a frame shows the battle (${now.pixels} pixels changed, ${now.colours} colours)`);
+        colours.push(now.colours);
+      }
       if (sample === 6) await page.screenshot({ path: `${evidence}${name}-zero-ad-${stage}.png` });
     }
     const rate = (await gpuFrames(page) - first) / ((performance.now() - started) / 1000);

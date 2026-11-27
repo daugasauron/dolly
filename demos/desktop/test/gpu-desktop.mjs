@@ -41,6 +41,12 @@ export async function snapshotShown(page) {
     canvas.getContext("2d", { willReadFrequently: true }).drawImage(image, 0, 0, width, height);
   }, png);
 }
+// Whether the browser's screenshots show what gpu@0 draws on the page (its box over the display
+// in true fullscreen): the installed Firefox here draws a WebGPU canvas black, in a screenshot and
+// drawn into a 2D canvas alike (measured on 27 November), so a test there judges those frames by
+// the box being shown and gpu@0's count of them.
+export const seesGpuBox = name => name !== "firefox";
+export const gpuBoxShown = page => page.evaluate(() => !document.querySelector("#gpu-display").parentElement.hidden);
 // How many pixels of the box are within the tolerance of the colour.
 export const near = (page, [x, y, w, h], [r, g, b], tolerance = 30) => snapshotShown(page).then(() => page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
