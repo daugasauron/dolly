@@ -19,3 +19,17 @@ Cocoa and Win32.
 Natively (Linux) and in Dolly's desktop from Donna's tile, in Chromium and Firefox for the latter:
 Donna opens on the three choices, and each starts its image (a shell prompt, the X desktop's taskbar,
 Wine's desktop).
+
+## Progress (27 November)
+
+- Donna `ae500e0` (its main): `donna run` without IMAGE boots `default` and opens its window on a popup
+  (donna_html, the window's own, `Owner::Choice` in `src/desktop.rs`) with Command line, X11 desktop
+  and Wine; another choice ends the window and Donna execs itself with that image added
+  (`run_chosen`, `src/main.rs`; a child where there is no exec). One mechanism for every front end,
+  since the popup is drawn by Donna's desktop, not by GTK.
+- Natively under Xvfb (:153): the popup over the default session's terminal; X11 desktop clicked
+  (XTEST); the same process went on as `donna run ... desktop`, the window titled "Dolly desktop",
+  IceWM's taskbar and icons in it after about 45 s.
+- Dolly (branch fix/desktop-owner-1127 `57d85d7e1`): Donna's pin moves to `ae500e0`, its desktop
+  entry runs `donna run`. Builds in the next full round; the tile in Chromium and Firefox still to
+  try, and Wine natively.
