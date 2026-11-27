@@ -40,7 +40,7 @@ USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d4
 USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
 USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
 USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
-USE /demos/x11/Dollyfile-x11-window ed3e5a6da2235aabac7b20f803d3d9022d36d256b9ab4e85f05d86c6605f4208
+USE /demos/x11/Dollyfile-x11-window c503400a5031f420fc94f8ccc9498cc174859dee115ad34d5e6f85861c2d70e3
 USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 REQUIRES TOOL cmake
 REQUIRES TOOL make

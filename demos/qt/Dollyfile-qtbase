@@ -36,7 +36,7 @@ REQUIRES TOOL xz
 
 SOURCE /dist/static/qt/qtbase-everywhere-src-6.12.1.tar.xz cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53 /tmp/qt/qtbase.tar.xz
 SOURCE /dist/static/qt/qtbase-dolly.patch 527c3e473a1e57c443e84e65b12806d7e97f6730960fca0d82da6e012d948f23 /tmp/qt/qtbase-dolly.patch
-SOURCE /dist/static/qt/qt-dolly.tar 83af7a8ad9f3d5c95656cdd73532a1ad190db6d5d6e9498d60cbef3ea6375148 /tmp/qt/qt-dolly.tar
+SOURCE /dist/static/qt/qt-dolly.tar 349e792d0547fe5e1983f120ff8dc0bb3045e099388bb7a431d0ef1dcf3e8b94 /tmp/qt/qt-dolly.tar
 # Its tests and examples are not built: half of the source, left out as it is read.
 SLOP CWD /tmp/qt xz -dc qtbase.tar.xz | tar -xf - && rm -rf qtbase.tar.xz qtbase-everywhere-src-6.12.1/tests qtbase-everywhere-src-6.12.1/examples
 SLOP tar -xf /tmp/qt/qt-dolly.tar -C /

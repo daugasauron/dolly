@@ -29,7 +29,7 @@ USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc17503
 USE /demos/godot/Dollyfile-spirv-wgsl 95ba0c5d817050aa7aafd5eeb71c1ff8e7809e5b5551894c5c4564afeefdd93c
 USE /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
 USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
-USE /demos/x11/Dollyfile-x11-window ed3e5a6da2235aabac7b20f803d3d9022d36d256b9ab4e85f05d86c6605f4208
+USE /demos/x11/Dollyfile-x11-window c503400a5031f420fc94f8ccc9498cc174859dee115ad34d5e6f85861c2d70e3
 USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
 USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
 USE /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba
@@ -44,7 +44,7 @@ REQUIRES TOOL scons
 REQUIRES TOOL tar
 REQUIRES TOOL text-page
 
-SOURCE /dist/static/godot/source.tar.gz 6d28a26b223aa17987d3de835690ff642f6d2903080e1da2a183200c8cad3a9d /tmp/godot-source.tar.gz
+SOURCE /dist/static/godot/source.tar.gz a339ae6ba163066a6bfdcd9bdf5c0d6245cd7fbeefd202776b614f8737b95d6d /tmp/godot-source.tar.gz
 SLOP gzip -dc /tmp/godot-source.tar.gz | tar -xf - -C /
 # Godot's modern renderers take only the drivers main.cpp names; glslang builds beside them;
 # Forward+ starts SDFGI only on a device with image atomics, which its voxelization takes.
