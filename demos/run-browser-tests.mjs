@@ -26,6 +26,7 @@ const both = "a GPU window on a hardware adapter, in Chrome and the installed Fi
 const display = new Map([
   ["blender/test/blender-gpu-browser.mjs", both],
   ["deep-hedger/test/deep-hedger-browser.mjs", both],
+  ["desktop/test/desktop-airtime-browser.mjs", both],
   ["desktop/test/desktop-blender-browser.mjs", both],
   ["desktop/test/desktop-games-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
