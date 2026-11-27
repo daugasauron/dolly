@@ -793,45 +793,72 @@ static KdPointerDriver sdlMouseDriver = {
  * the server's pointer to nothing, so that it stays where the page's is. The
  * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs
  * are left alone: menus' and the window manager's confine to nothing, or to
- * the root window (twm's, as it places a new window where the pointer goes). */
-static struct {
+ * the root window (twm's, as it places a new window where the pointer goes).
+ * Each game's request is kept, as several run at once, and the press in a
+ * game's window goes there first, as any click does: the window manager
+ * focuses and raises the game, and its grab follows (sdlFollowGrab). */
+#define SDL_GAMES 8
+typedef struct {
     ClientPtr client;
     xGrabPointerReq request;
-} sdlGame;
+} SdlGame;
+static SdlGame sdlGames[SDL_GAMES];
+/* The game a press went into, and when: its grab is due. */
+static SdlGame *sdlPressed;
+static CARD32 sdlPressedAt;
 static int (*grabPointer) (ClientPtr);
 static int (*ungrabPointer) (ClientPtr);
 
 static WindowPtr
-sdlGameWindow(void)
+sdlGameWindow(SdlGame *game)
 {
     WindowPtr window = NULL;
 
-    if (sdlGame.client && (clients[sdlGame.client->index] != sdlGame.client ||
-                           dixLookupWindow(&window, sdlGame.request.grabWindow, sdlGame.client,
-                                           DixGetAttrAccess) != Success))
-        sdlGame.client = NULL;
-    return sdlGame.client ? window : NULL;
+    if (game->client && (clients[game->client->index] != game->client ||
+                         dixLookupWindow(&window, game->request.grabWindow, game->client,
+                                         DixGetAttrAccess) != Success))
+        game->client = NULL;
+    return game->client ? window : NULL;
 }
 
-static Bool
-sdlGameHolds(DeviceIntPtr pointer)
+/* The game whose grab holds the pointer, if one's does. */
+static SdlGame *
+sdlGameHolding(DeviceIntPtr pointer)
 {
     GrabPtr grab = pointer->deviceGrab.grab;
 
-    return grab && sdlGame.client && !pointer->deviceGrab.implicitGrab &&
-        SameClient(grab, sdlGame.client);
+    for (SdlGame *game = sdlGames; grab && !pointer->deviceGrab.implicitGrab && game < sdlGames + SDL_GAMES; game++)
+        if (game->client && SameClient(grab, game->client))
+            return game;
+    return NULL;
 }
 
-static void
-sdlGameGrab(DeviceIntPtr pointer)
+/* The client's game, or a place for it while one is free. */
+static SdlGame *
+sdlGameOf(ClientPtr client)
 {
-    xGrabPointerReq *request = &sdlGame.request;
+    SdlGame *free = NULL;
+
+    for (SdlGame *game = sdlGames; game < sdlGames + SDL_GAMES; game++) {
+        if (game->client == client)
+            return game;
+        if (!free && !sdlGameWindow(game))
+            free = game;
+    }
+    return free;
+}
+
+static Bool
+sdlGameGrab(SdlGame *game, DeviceIntPtr pointer)
+{
+    xGrabPointerReq *request = &game->request;
     GrabMask mask = { .core = request->eventMask };
     CARD8 status;
 
-    GrabDevice(sdlGame.client, pointer, request->pointerMode, request->keyboardMode,
+    GrabDevice(game->client, pointer, request->pointerMode, request->keyboardMode,
                request->grabWindow, request->ownerEvents, CurrentTime, &mask, CORE,
                request->cursor, None, &status);
+    return status == GrabSuccess;
 }
 
 /* Granted at once while the game holds the pointer or a press in its window
@@ -843,17 +870,18 @@ sdlGrabPointer(ClientPtr client)
     DeviceIntPtr pointer = PickPointer(client);
     WindowPtr window, under;
     xGrabPointerReply reply;
+    SdlGame *game;
 
     if (client->swapped || client->req_len != bytes_to_int32(sizeof(xGrabPointerReq)) ||
         stuff->confineTo == None ||
         dixLookupWindow(&window, stuff->grabWindow, client, DixGetAttrAccess) != Success ||
-        stuff->confineTo == window->drawable.pScreen->root->drawable.id)
+        stuff->confineTo == window->drawable.pScreen->root->drawable.id || !(game = sdlGameOf(client)))
         return (*grabPointer) (client);
     stuff->confineTo = None;
-    sdlGame.client = client;
-    sdlGame.request = *stuff;
+    game->client = client;
+    game->request = *stuff;
     under = GetSpriteWindow(pointer);
-    if (sdlGameHolds(pointer) ||
+    if (sdlGameHolding(pointer) == game ||
         (pointer->button->buttonsDown && (under == window || IsParent(window, under))))
         return (*grabPointer) (client);
     reply = (xGrabPointerReply) {
@@ -868,8 +896,9 @@ sdlGrabPointer(ClientPtr client)
 static int
 sdlUngrabPointer(ClientPtr client)
 {
-    if (client == sdlGame.client)
-        sdlGame.client = NULL;
+    for (SdlGame *game = sdlGames; game < sdlGames + SDL_GAMES; game++)
+        if (game->client == client)
+            game->client = NULL;
     return (*ungrabPointer) (client);
 }
 
@@ -900,15 +929,25 @@ static void
 sdlFollowGrab(void)
 {
     DeviceIntPtr pointer = inputInfo.pointer;
-    Bool capture;
+    SdlGame *holding;
+    Bool asked = FALSE, capture;
 
     if (sdlCaptureLost) {
         sdlCaptureLost = FALSE;
-        if (sdlGameHolds(pointer))
+        if (sdlGameHolding(pointer))
             DeactivatePointerGrab(pointer);
     }
-    sdlGameAsked = sdlGameWindow() != NULL;
-    capture = sdlGameAsked && sdlGameHolds(pointer);
+    /* A pressed game's grab, once no other client's holds the pointer (the
+     * window manager's, as it focuses and raises the game): within the second
+     * the browser lets a press capture its pointer. */
+    if (sdlPressed && (!sdlGameWindow(sdlPressed) || GetTimeInMillis() - sdlPressedAt > 1000 ||
+                       sdlGameGrab(sdlPressed, pointer)))
+        sdlPressed = NULL;
+    for (SdlGame *game = sdlGames; game < sdlGames + SDL_GAMES; game++)
+        asked |= sdlGameWindow(game) != NULL;
+    sdlGameAsked = asked;
+    holding = sdlGameHolding(pointer);
+    capture = holding && sdlGameWindow(holding);
     if (capture != sdlCaptureAsked) {
         SDL_Event event = { .type = sdlCaptureEvent };
 
@@ -922,18 +961,25 @@ sdlFollowGrab(void)
 static void
 sdlButtonPress(int screen, InternalEvent *event, DeviceIntPtr dev)
 {
-    WindowPtr window;
+    SdlGame *pressed = NULL, *holding = NULL;
 
-    if (IsMaster(dev) && (window = sdlGameWindow())) {
-        Bool inside = RegionContainsPoint(&window->borderClip, event->device_event.root_x,
-                                          event->device_event.root_y, NULL);
+    if (IsMaster(dev)) {
+        holding = sdlGameHolding(dev);
+        for (SdlGame *game = sdlGames; game < sdlGames + SDL_GAMES; game++) {
+            WindowPtr window = sdlGameWindow(game);
 
-        if (inside && !sdlGameHolds(dev))
-            sdlGameGrab(dev);
-        else if (!inside && sdlGameHolds(dev))
+            if (window && RegionContainsPoint(&window->borderClip, event->device_event.root_x,
+                                              event->device_event.root_y, NULL))
+                pressed = game;
+        }
+        if (holding && holding != pressed)
             DeactivatePointerGrab(dev);
     }
     dev->public.processInputProc(event, dev);
+    if (pressed && pressed != holding) {
+        sdlPressed = pressed;
+        sdlPressedAt = GetTimeInMillis();
+    }
 }
 
 /* The server's own main takes envp, which WebAssembly's C has no entry for:
