@@ -1,6 +1,6 @@
 // Xonotic on the desktop, drawn on gpu@0 (gpu-desktop.mjs): its tile in the package manager's Games
 // installs it and opens its menu in an X window. Then, from Ghostty, a bot match on stormkeep,
-// joined, in a window and, after 75 s, fullscreen at 1600x900 for 40 s once it has loaded again,
+// joined, in a window and, after 120 s, fullscreen at 1600x900 for 40 s once it has loaded again,
 // recorded; and the recording replayed as fast as it draws (-benchmark), in a 1024x768 window and
 // fullscreen. Each frame comes back from the GPU through libdolly-gpu into the X window, and the
 // engine leaves its software surface undrawn: every frame sampled has the world's thousands of
@@ -41,8 +41,8 @@ for (const name of browsers) await desktop(name, async page => {
   await ghostty(page, name);
   await keep(page);
   await type(page, "xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
-    "+record live stormkeep +defer 75 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
-    "+defer 76 \"defer 40 stop; defer 41 quit\"; " +
+    "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
+    "+defer 121 \"defer 40 stop; defer 41 quit\"; " +
     "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; " +
     "xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live\n");
   // Each stage until its end: every two seconds, how many colours the changed pixels have, and
@@ -64,10 +64,11 @@ for (const name of browsers) await desktop(name, async page => {
       else if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
       if (samples.length === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
     }
+    if (!frames.length) throw new Error(`${stage}: it had ended when it was first looked at`);
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
     stages[stage] = { samples, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
   };
-  await until(page, name, async () => (await changed(page)).pixels > 400_000, 300, "the match's window did not open");
+  await until(page, name, async () => (await changed(page)).pixels > 400_000 && await taskbar(page), 300, "the match's window did not open");
   await play("match-window", false, async () => !await taskbar(page), 300, "Space");
   await play("match-fullscreen", true, async () => await taskbar(page) && (await changed(page)).pixels < 300_000, 300, "Space");
   await until(page, name, async () => await taskbar(page) && (await changed(page)).pixels > 400_000, 300, "the window's replay did not open");
