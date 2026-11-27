@@ -1068,9 +1068,12 @@ FILE /home/dolly/Desktop/ladybird.desktop
     Exec=ladybird
     Icon=org.ladybird.Ladybird
 # Ladybird's home page, which a window or a tab opens with no address given,
-# and its bookmarks bar: its own settings, where its settings page writes them.
+# its bookmarks bar, and IceWM's frame in place of its own title bar, so its
+# border has IceWM's resize cursors as every window's does: its own settings,
+# where its settings page writes them.
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true}
+    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true,
+     "configVariables": {"ui.window.use_server_side_decorations": true}}
 # Its bookmarks, in place of upstream's first ones: sites that send CORS
 # headers and load whole, slopshare.dev first.
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
