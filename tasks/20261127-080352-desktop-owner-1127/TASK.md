@@ -64,3 +64,14 @@ In work/capture (feature/x11-capture with fix/desktop-owner-1127), on Xvfb :155 
   (`fdd0af8b7`), and a drag of its corner resized it in Chromium (0,25-1599,899 to 1400,700).
 - Donna (`desktop-donna-browser`): passes in both browsers through its first screen (Enter, the
   command line), in IceWM's frame.
+
+## State on main (27 November, 18:30)
+
+Round 019h merged (`9325cc926`), served on 9069 (work/desktop-serve6). Done in both browsers: Pi's
+tile runs commands (desktop packages test), Ladybird below the taskbar in IceWM's frame (desktop
+test), Airtime takes the pointer at a click and turns with it (desktop-airtime, the round's GPU stage).
+Voxel Flyover and PhotoCraft open within the screen, their title bar (Voxel Flyover's IceWM's,
+PhotoCraft's its own) below the taskbar and their borders on it. Left: resizing by the border. A
+drag of Voxel Flyover's right border (x 1599) narrows it to x 1400 in Chromium; in Firefox the same
+drag at the canvas's last column does nothing. A drag of PhotoCraft's right border (x 1521) in
+Chromium leaves it as it was and takes its focus away (its border turns grey).
