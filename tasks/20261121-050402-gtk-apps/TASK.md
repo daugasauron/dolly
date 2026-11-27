@@ -469,3 +469,12 @@ Not done: PCManFM's and Emacs's menus laid out from traces; Evince's popover; a 
 - NetSurf's GTK front end; `emacs-gtk` states the `sigaction` wrap: this commit.
 
 ## Next
+
+## GTK leftovers built and tested (27 November, 16:20)
+
+`feature/gtk-leftovers` (`12788841e`: GDK 3 on the page presents only frames that change a pixel;
+gtk-runtime turns GTK's animations off), merged on main's `cfbe6bb70` as trial/gtk-leftovers in
+work/integrate-018 and built with every image above gtk-runtime: `gtk-standalone-browser` (alone and on
+X), `desktop-category-apps-browser` and `desktop-browser` pass in Chromium and Firefox. The category
+apps' test took 150.7 s and 147.8 s against round 019g4's 167.6 and 168.4. It goes with the round after
+019h.
