@@ -161,6 +161,8 @@ private:
     dolly_display_surface m_lease;
     QImage m_frame;
     QRegion m_damage;
+    // display@0's buffer the last frame went out of: it holds that frame (present()).
+    const unsigned char *m_presented = nullptr;
     bool m_stale = true;
     bool m_presentPosted = false;
     bool m_pageFocused = true;

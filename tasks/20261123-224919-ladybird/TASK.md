@@ -667,6 +667,26 @@ is shown instead.
   after the seed round: the frame's conversion (integer arithmetic, or LibGfx with Wasm SIMD as Skia
   has), Qt's two copies of the window (Qt's `blit` into the backing store, then the dolly plugin's
   copy into the display's frame), and `memset` of new YUV planes (Dolly's mmap zeroes them).
+- **Next, on port/ladybird-next (written, not built: no image builds during the seed round):**
+  - The frame's conversion in integers (`YUVData::to_bitmap_at_size`): 16.16 fixed point, each row's
+    luma summed column by column once, each pixel then the sum of its box's columns. Measured outside
+    the image (`build/ladybird-evidence/yuvbench`, emcc, Node's V8, a 1920x1080 4:2:0 frame at
+    590x332): 2.40 ms a frame against 5.97 for the floats Ladybird has, at most 2 apart in a channel;
+    1.63 ms with `-msimd128` (the floats gain nothing from it, 6.72). Expected in Ladybird: the
+    compositor's 1.18 s of 10 to about 0.47 s, 0.3 s if LibGfx is built with Wasm SIMD as Skia is.
+  - The dolly plugin copies only the rows that changed into display@0's buffer, which keeps the last
+    frame presented (it copied the whole 1280x800 frame, 4 MB, for each present). For a playing video,
+    whose box and timeline are the damage, most of the 0.085 s of 10 `QDollyScreen::present` took.
+    The copies before it stay: Qt's paint of Ladybird's BGRx bitmap into the RGB32 backing store, and
+    the plugin's compose into its RGBX frame, which swaps the channels.
+  - All of Ladybird built with `-msimd128` (decided 26 November; Skia's build already asks the browser
+    for Wasm SIMD), one line in `demos/ladybird/CMakeLists.txt` (`bin/edit-simd-flag.py`).
+  - The order after the seed round: one build of the chain (qtbase, ladybird, ladybird-browser,
+    ladybird-js, desktop) with the integer conversion and the plugin's rows, the conversion measured
+    in the image; then the same with `-msimd128`, measured again, kept if the app, window and amy
+    tests and the crawl pass in both browsers.
+  - Later: one channel order from Ladybird's backing stores to display@0's frame (RGBX), which takes
+    away Qt's swap in the plugin's compose.
 - **On X** (the desktop image on 9066, Chromium, Ladybird maximized at a page whose box moves without
   end, 33 frames a second; `bin/x-profile.mjs`), per 8 s: the page's own thread 4.3 s (the kernel's
   calls, the display's paint); Xsdl 1.4 s, a third of it SDL converting the screen's channel order to
