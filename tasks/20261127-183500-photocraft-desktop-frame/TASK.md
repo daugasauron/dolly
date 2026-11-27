@@ -21,3 +21,15 @@ does nothing, where Chromium's resizes it.
 
 PhotoCraft's window on the desktop has the frame every window has, and a drag of its border resizes
 it, in Chromium and Firefox.
+
+## IceWM's view of it (27 November, 18:37)
+
+`icesh -focus getGeometry motif netState extents frame` on PhotoCraft's window (main's catalog on
+9069, `build/probe/photocraft-frame.mjs` in work/desktop-serve6): the client is 1440x851 at +81+25,
+its state only FOCUSED (not maximized), no Motif hints, frame extents left 1, right 1, top 23 (the
+22-pixel title and the border), bottom 1. So IceWM does give it a title bar, which lies at y 2-24,
+under the taskbar: the client's top, not the frame's, is at the work area's top. Voxel Flyover's frame
+(1920x1080 asked) starts at y 24 with its title shown. To find: where PhotoCraft's position comes
+from (x11-window centres the asked size in `_NET_WORKAREA`; PhotoCraft may resize after mapping), and
+whether IceWM's map-time limit (`wmmgr.cc`, posY from the frame's top plus its border, then
+`setNormalGeometryInner`) puts a limited window's client where its frame should be.
