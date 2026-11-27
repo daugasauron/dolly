@@ -79,7 +79,8 @@ for libffi.
   surfaces; the backend is their window manager (the main window fills the
   page, a dialog floats under a title that moves and closes it, menus and
   tooltips are above), makes the page's frame of them, redrawing what changed,
-  and presents it with `display@0`; `input@0`'s records become GDK's events,
+  and presents it with `display@0` only when a pixel did (a caret drawn where it
+  was is no frame); `input@0`'s records become GDK's events,
   with the grabs, crossings and focus an X server would decide, and the
   CLIPBOARD selection is the page's clipboard (`clipboard@0`). While the
   program has the page its terminal makes no signal of the interrupt key

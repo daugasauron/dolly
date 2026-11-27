@@ -66,11 +66,13 @@ struct _GdkDollyDisplay
   gboolean title_close;
   gint title_dx, title_dy;
 
-  /* The frame the page shows, RGBA, and what of it changed since it was presented. */
+  /* The frame the page shows, RGBA, and what of it changed since it was
+   * handed over; stale while the page may show something else (before the
+   * first frame, after another program had the page). */
   guint32 *frame;
   cairo_region_t *damage;
   guint present_id;
-  gboolean presented;
+  gboolean stale;
   guint32 cursor_shape;
 
   GHashTable *selections;

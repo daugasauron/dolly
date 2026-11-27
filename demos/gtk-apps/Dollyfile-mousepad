@@ -25,10 +25,10 @@ REQUIRES HOST threads@0
 # beside it, in an object nothing names, registers Mousepad's menus and
 # interface files, and a static link would leave the object out.
 FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
-USE /demos/gtk/Dollyfile-gtk3 2ea8f3896f1c14af07d050bc36c1f65d844b06015ee1f2c21cb3dc99ead8b778
-USE /demos/gtk/Dollyfile-gtksourceview4 fc3fcc35692b88856cf762605a4f0b1078683bbbfee32de66739f8d29ba4179f
+USE /demos/gtk/Dollyfile-gtk3 03a39832f6367aee85fd64515b66ca1802c82d0351eabd8b96acee32d2cff9e1
+USE /demos/gtk/Dollyfile-gtksourceview4 8cff3f723a5d6cecdd983dc55ceabb6db275cfcf11caa9a5733ac9317782aee7
 USE /demos/zero-ad/Dollyfile-libxml2 8c8f31d17d7c4150b828b73403495109736a4d1c9a3f6d7317684b74df2c8186
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 760f104bc07453db3d122e7b2041585b40b7d80ddeedadc4acb91e6b408ec338
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 0d4bafb570ab5d3a461f1d8bf043a7e8bedb87fee892449b0a6d549008e02232
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir
