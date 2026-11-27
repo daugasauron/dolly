@@ -1,6 +1,6 @@
 # Donna's first screen: a choice of the command line, the X11 desktop and Wine
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: feature,donna,owner,0.1.9
 
@@ -42,5 +42,12 @@ Wine's desktop).
   `donna run` then Tab and Enter (X11 desktop) opened "Dolly desktop" with the nested IceWM's taskbar
   within 8 minutes (Donna interprets there); `donna run wine` showed Wine's desktop within 10.
   `desktop-donna-browser` (the tile, the first screen, Enter for the command line, the nested prompt)
-  passes in Chromium and Firefox with Donna `f4f9249` (work/capture). Firefox's desktop and Wine
-  choices being measured.
+  passes in Chromium and Firefox with Donna `f4f9249` (work/capture).
+
+## Closed (27 November)
+
+On main since round 019g4's merge (`cfbe6bb70`, Donna `ae500e0`, its desktop entry `donna run`):
+natively the first screen's X11 desktop and Wine each start by a click; in Dolly's desktop on 9069,
+in Firefox, `donna run` then Tab and Enter showed the nested IceWM's taskbar within 8 minutes, and
+Tab, Tab and Enter Wine's desktop with its Start button within 8; in Chromium the X11 desktop the
+same way; the tile's command line passes `desktop-donna-browser` in both browsers.
