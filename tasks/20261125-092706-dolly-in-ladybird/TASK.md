@@ -1,12 +1,15 @@
 # Dolly inside Ladybird inside Dolly: what stands between Ladybird at its pin and Dolly's own page
 
 - STATUS: OPEN
-- PRIORITY: 50
+- PRIORITY: 120
 - TAGS: ladybird,research,0.1.9
 
 The owner's end goal: run Dolly inside Ladybird inside Dolly. This task lists what stands between
 Ladybird at its pin and Dolly's page: measured with probe pages where they reach, read from the
 pin's source where they do not. Each gap has the smallest change found and a rough size.
+
+The owner (2026-11-28, 00:05): Donna inside Dolly and Dolly inside Ladybird inside Dolly are
+"major bonuses" beside the 0.1.9 release candidate, worth trying overnight.
 
 ## State (2026-11-25)
 
