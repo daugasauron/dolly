@@ -1,0 +1,35 @@
+// Airtime on the desktop, as the owner plays it (2026-11-27: "it never takes the mouse on click"):
+// installed and started in Ghostty, Godot's window on the X server through x11-window (gpu@0's
+// frames read back into it). A click in its world takes the page's pointer, its view turns by the
+// mouse's motion and stops with it, and Escape gives the pointer back; its title bar's close
+// button closes it.
+// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-airtime-browser.mjs
+import { browsers } from "../../browsers.mjs";
+import { changed, clickIn, closeByTitleBar, desktop, evidence, ghostty, keep, sleep, turned, type, until,
+  windowFrame } from "./gpu-desktop.mjs";
+
+const locked = page => page.evaluate(() => document.pointerLockElement?.id === "display");
+
+for (const name of browsers) await desktop(name, async page => {
+  await ghostty(page, name);
+  await keep(page);
+  await type(page, "amy install airtime-godot > /tmp/amy 2>&1; airtime-godot > /tmp/airtime 2>&1 &\n");
+  await until(page, name, async () => (await changed(page)).pixels > 600_000, 600, "Airtime's window did not open");
+  await sleep(5000);
+  await page.screenshot({ path: `${evidence}${name}-airtime.png` });
+  const frame = await windowFrame(page, name, "Airtime");
+  if (await locked(page)) throw new Error("Airtime had the pointer before a click");
+  await clickIn(page, frame);
+  await until(page, name, () => locked(page), 10, "a click in Airtime's world did not capture the pointer");
+  // A 40-pixel move turns the view; then, the mouse still, it does not turn. A band across the
+  // window's middle, from the press's point. Firefox's first motion under a new pointer lock is
+  // the pointer's jump to its centre.
+  const [x, y] = [(frame[0] + frame[2]) / 2, frame[1] + 300], band = [frame[0] + 10, frame[1] + 200, frame[2] - 10, frame[1] + 400];
+  await turned(page, band, [x + 2, y]);
+  const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
+  if (Math.abs(turn) < 10 || Math.abs(after) > 2) throw new Error(`a 40-pixel move turned Airtime's view ${turn} pixels, then ${after}`);
+  console.log(`desktop airtime: ${name}: a 40-pixel move turned the view ${turn} pixels`);
+  await page.keyboard.press("Escape");
+  await until(page, name, async () => !await locked(page), 10, "Escape did not end Airtime's capture");
+  await closeByTitleBar(page, name, await windowFrame(page, name, "Airtime"), "Airtime");
+});

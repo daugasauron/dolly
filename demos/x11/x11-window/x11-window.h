@@ -41,6 +41,12 @@ int x11_window_present(x11_window *window, const void *pixels, uint32_t width, u
 void x11_window_set_title(x11_window *window, const char *title);
 // A DOLLY_DISPLAY_CURSOR_* shape (<dolly/display.h>).
 void x11_window_set_cursor(x11_window *window, uint32_t shape);
+// Asks for relative pointer motion or ends it, as dolly_input_set_pointer_relative
+// does: a grab of the pointer confined to the window, which Dolly's Xsdl grants
+// from a press in it with the page's capture. While the capture lasts, motion
+// comes as POINTER_MOTION records, and its start and end as POINTER_CAPTURE's.
+// Zero, or a negative errno.
+int x11_window_set_pointer_relative(x11_window *window, int relative);
 void x11_window_resize(x11_window *window, uint32_t width, uint32_t height);
 // The window's size as the X server last reported it, and its screen's.
 void x11_window_size(const x11_window *window, uint32_t *width, uint32_t *height);

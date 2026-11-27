@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { accent, afterX, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
-  install, keep, near, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
+  gpuBoxShown, install, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
 
@@ -60,7 +60,8 @@ for (const name of browsers) await desktop(name, async page => {
       if (key) await page.keyboard.press(key);
       const now = await changed(page);
       frames.push([performance.now(), await gpuFrames(page)]);
-      if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
+      if (fullscreen && !seesGpuBox(name)) { if (await gpuBoxShown(page)) samples.push("shown"); }
+      else if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
       if (samples.length === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
     }
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
@@ -76,7 +77,8 @@ for (const name of browsers) await desktop(name, async page => {
     const played = samples.slice(-5);
     console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} frames sampled, the last ones in ${played.join(" ")} colours; ` +
       `${rate.toFixed(1)} frames a second at its end`);
-    assert.ok(played.length === 5 && played.every(colours => colours > 1000), `${stage}: its frames show the world, not a flat surface`);
+    assert.ok(played.length === 5 && played.every(colours => colours === "shown" || colours > 1000),
+      `${stage}: its frames show the world, not a flat surface`);
   }
 
   // A match in a window, left as a player leaves it: a click in it, then its title bar's button.

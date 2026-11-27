@@ -69,9 +69,10 @@ class DisplayServerDolly : public DisplayServer {
 	Callable window_event_callback;
 	Callable rect_changed_callback;
 	Point2i mouse_position;
-	// MOUSE_MODE_CAPTURED asks input@0 for relative motion, and the page captures the pointer
-	// at the next click: the mode is CAPTURED while the page has it (POINTER_CAPTURE), and the
-	// request stays while it is wanted, so a click takes the pointer again after Escape.
+	// MOUSE_MODE_CAPTURED asks input@0 (or an X window) for relative motion, and the page
+	// captures the pointer at the next click: the mode is CAPTURED while the page has it
+	// (POINTER_CAPTURE), and the request stays while it is wanted, so a click takes the pointer
+	// again after Escape.
 	DisplayServerEnums::MouseMode mouse_mode = DisplayServerEnums::MOUSE_MODE_VISIBLE;
 	bool capture_wanted = false;
 	bool focused = true;
