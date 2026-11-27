@@ -45,3 +45,21 @@ their borders; Ladybird opens below the taskbar; Airtime takes the mouse on a cl
   (feature/x11-capture `2056db752`); building in work/capture with Airtime's capture.
 - Airtime: x11-window's relative pointer (feature/x11-capture `fac380e90`, Xsdl's
   `_DOLLY_POINTER_CAPTURE`) and its desktop test (`f5ad30621`); building in work/capture.
+
+## Airtime's capture and the windows' size, measured (27 November, 12:15)
+
+In work/capture (feature/x11-capture with fix/desktop-owner-1127), on Xvfb :155 and :157:
+
+- Airtime (`desktop-airtime-browser`): a click in its world takes the page's pointer, a 40-pixel move
+  turns the view (23 pixels in Firefox), it stops with the mouse, Escape gives the pointer back, its
+  title bar's close button closes it. The capture had waited for the next input record (Dolly's SDL
+  driver cannot be woken); Xsdl's input thread now waits 50 ms at most (`e1682c130`). Since then the
+  first click took the pointer in Firefox 4 runs of 4 and Chromium 9 of 12 (a second click took it
+  where tried), under the round's load. Xsdl's log of one miss: the game's grab was asked for, but
+  by the click the server no longer held the game (its client or window lookup had failed); not
+  seen again in four logged runs. Open.
+- Voxel Flyover: with x11-window centring in `_NET_WORKAREA` (`2056db752`) its window starts below the
+  taskbar, its title bar shown; IceWM's map-time limit now keeps its borders on the screen too
+  (`fdd0af8b7`), and a drag of its corner resized it in Chromium (0,25-1599,899 to 1400,700).
+- Donna (`desktop-donna-browser`): passes in both browsers through its first screen (Enter, the
+  command line), in IceWM's frame.
