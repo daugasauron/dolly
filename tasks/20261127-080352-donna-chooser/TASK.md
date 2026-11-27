@@ -33,3 +33,14 @@ Wine's desktop).
 - Dolly (branch fix/desktop-owner-1127 `57d85d7e1`): Donna's pin moves to `ae500e0`, its desktop
   entry runs `donna run`. Builds in the next full round; the tile in Chromium and Firefox still to
   try, and Wine natively.
+
+## Measured (27 November, 15:00)
+
+- Natively under Xvfb: the first screen, then X11 desktop (IceWM's taskbar and icons) and Wine (its
+  desktop with Start) each by a click.
+- In Dolly's desktop (round 019g4's catalog on 9069, Donna `ae500e0`), Chromium: from Ghostty,
+  `donna run` then Tab and Enter (X11 desktop) opened "Dolly desktop" with the nested IceWM's taskbar
+  within 8 minutes (Donna interprets there); `donna run wine` showed Wine's desktop within 10.
+  `desktop-donna-browser` (the tile, the first screen, Enter for the command line, the nested prompt)
+  passes in Chromium and Firefox with Donna `f4f9249` (work/capture). Firefox's desktop and Wine
+  choices being measured.
