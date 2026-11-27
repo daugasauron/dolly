@@ -14,8 +14,11 @@ for (const name of browsers) await desktop(name, async page => {
   await ghostty(page, name);
   await keep(page);
   await type(page, "amy install airtime-godot > /tmp/amy 2>&1; airtime-godot > /tmp/airtime 2>&1 &\n");
-  await until(page, name, async () => (await changed(page)).pixels > 600_000, 600, "Airtime's window did not open");
-  await sleep(5000);
+  // Its scene drawn, not Godot's boot splash: by then its _ready has asked for the mouse, as a player
+  // sees the game ask before clicking.
+  await until(page, name, async () => { const now = await changed(page); return now.pixels > 600_000 && now.colours > 2000; }, 600,
+    "Airtime's scene did not show");
+  await sleep(2000);
   await page.screenshot({ path: `${evidence}${name}-airtime.png` });
   const frame = await windowFrame(page, name, "Airtime");
   if (await locked(page)) throw new Error("Airtime had the pointer before a click");
