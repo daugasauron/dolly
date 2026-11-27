@@ -31,3 +31,17 @@ inside the desktop it says "dolly does not support detached processes" so almost
 Each of the four in the owner's steps on the desktop, in Chromium and Firefox: Pi's tile runs a
 command through its shell tool; Voxel Flyover and PhotoCraft open within the screen and resize by
 their borders; Ladybird opens below the taskbar; Airtime takes the mouse on a click and turns with it.
+
+## Progress (27 November, 11:00)
+
+- Pi: the tile's pi-dolly passes the desktop packages test in Chromium and Firefox (its first screen
+  in Dolly's theme, its window closed), round tree `ef4b3042d`.
+- Ladybird: opens at 160,60 1280x780 below the taskbar, now in IceWM's frame
+  (`ui.window.use_server_side_decorations`, task ladybird-resize-cursor); the desktop test passes
+  in both browsers.
+- Voxel Flyover and PhotoCraft: with IceWM's limit the frame fits the screen, but x11-window's
+  user position (centred on the screen: 0,0 for 1920x1080) put its title bar under the taskbar
+  (probe in Chromium and Firefox). x11-window now centres in `_NET_WORKAREA`
+  (feature/x11-capture `2056db752`); building in work/capture with Airtime's capture.
+- Airtime: x11-window's relative pointer (feature/x11-capture `fac380e90`, Xsdl's
+  `_DOLLY_POINTER_CAPTURE`) and its desktop test (`f5ad30621`); building in work/capture.
