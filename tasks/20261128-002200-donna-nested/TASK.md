@@ -31,3 +31,26 @@ read input@0; the nested command line takes its keys through the terminal.
 
 Inside Donna inside the desktop, Wine's Start menu opens at a click and the X11 desktop shows its
 wallpaper and Ghostty, measured in Chromium and Firefox.
+
+## Cause found for the black desktop (28 November, 00:30)
+
+`donna run desktop -- /bin/slop -c '…'` with PCManFM's and IceWM's errors in files: PCManFM's
+process failed with `mmap failed to reserve 0x20000000 bytes: Out of memory (os error 48)`. wasmtime
+takes the engine's reservation for every memory whose maximum fits in it, and Donna's was the
+kernel's 512 MiB, so each process took 512 MiB, whatever its own maximum (128 MiB). Donna `69285d2`
+makes the reservation a process's maximum and starts the kernel's memory at its own maximum, which a
+shared memory holds from the start anyway (`work/donna-mem`, branch `fix/donna-memory`).
+
+With it, the nested desktop shows IceWM's taskbar and PCManFM's wallpaper within 2 minutes. Ghostty
+is not started by the desktop (the outer desktop's probes open it with Ctrl+Alt+Enter, which the
+outer IceWM takes first). A click on the nested taskbar's Ghostty launcher opened nothing in
+4 minutes, and PCManFM's desktop icons do not show.
+
+## Wine (28 November, 01:00-01:30)
+
+Wine's desktop shows in about 31 s, but no window after it: Notepad as the wine image's foreground
+program (`donna run wine -- /bin/foreground -i /usr/bin/wine notepad`) never showed in 4 minutes,
+while native Donna shows it within 5 s. Its errors are those of every run (wineboot not supported,
+WINSPOOL's Printers key); no process failed. The page warned of no process memory below its maximum
+(Donna's is 131,072 pages). Next: a process's maximum of 256 MiB (Donna `54157c8`), to tell whether
+Notepad stops at its 128 MiB.
