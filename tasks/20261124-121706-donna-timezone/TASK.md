@@ -53,3 +53,10 @@ tree did not do: the staging of donna's closure took 12 GB of disk at the floor)
 to Asia/Kolkata (Chromium names it Asia/Calcutta, which `tzdata`'s backward links keep) and expects
 `+0530`, in Chromium and Firefox: the integration round builds the package and runs it. macOS is not
 measured.
+
+## Built and tested (27 November)
+
+Round 019g4 (`integrate/0.1.9e` `03961e8f2`) built the `donna` package from Donna `ae500e0`, which
+holds `4948778`; `demos/donna/test/donna-browser.mjs` passed in Chromium and Firefox, its nested
+session's `date +%z` printing `+0530` under the browser's Asia/Kolkata. Left: macOS, not measured
+(no Mac here); its path is Linux's (`TZ`, else `/etc/localtime`'s link after `zoneinfo/`).
