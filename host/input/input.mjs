@@ -555,14 +555,19 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
   // A program that starts asking within a second of a press on the canvas, as the X server asks when
   // a press in a game's window starts its grab, has that press's capture: the browser still counts it
-  // as the user's gesture. Only the start of a request: a capture the browser ended (its Escape)
-  // stays ended while the program still asks.
+  // as the user's gesture. Only the start of a request, and not after the user ended a capture (the
+  // browser's Escape) until a press captures again: Chrome takes such a capture back at once, which a
+  // game reads as its focus lost (ClassiCube's menu came back over the level it had just made).
+  let userEnded = false;
   function captureForPress() {
-    if (document.pointerLockElement !== canvas && relativePointerRequested() && performance.now() - pressed < 1000) {
+    if (!userEnded && document.pointerLockElement !== canvas && relativePointerRequested() &&
+        performance.now() - pressed < 1000) {
       try { void Promise.resolve(canvas.requestPointerLock()).catch(() => {}); } catch {}
     }
   }
   document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement === canvas) userEnded = false;
+    else if (relativePointerRequested()) userEnded = true;
     selecting = false;
     post({ type: "input-capture", captured: document.pointerLockElement === canvas });
     endStaleCapture();
