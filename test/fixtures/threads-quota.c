@@ -29,9 +29,9 @@ int main(int argc, char **argv) {
   if (argc == 2) {
     char entered[128];snprintf(entered, sizeof(entered), "%s.entered", argv[1]);publish(entered, 1);
     wait_file("/tmp/quota-start");
-    pthread_t threads[32];int count = 0, error;
-    while (count < 32 && !(error = pthread_create(threads + count, NULL, hold, NULL))) ++count;
-    assert(count < 32 && error == EAGAIN);
+    pthread_t threads[64];int count = 0, error;
+    while (count < 64 && !(error = pthread_create(threads + count, NULL, hold, NULL))) ++count;
+    assert(count < 64 && error == EAGAIN);
     publish(argv[1], count);
     wait_file("/tmp/quota-release");
     assert(pthread_mutex_lock(&lock) == 0);released = 1;
@@ -58,13 +58,13 @@ int main(int argc, char **argv) {
     assert(fd >= 0 && read(fd, &count, sizeof(count)) == sizeof(count) && close(fd) == 0);
     total += count;
   }
-  assert(total == 64);
+  assert(total == 128);
   pthread_t extra;
   assert(pthread_create(&extra, NULL, hold, NULL) == EAGAIN);
   publish("/tmp/quota-release", 1);
   for (int i = 0; i < 4; ++i) { int status;assert(dolly_waitpid(children[i], &status, 0) == children[i] && status == 0); }
   released = 1;
   assert(pthread_create(&extra, NULL, hold, NULL) == 0 && pthread_join(extra, NULL) == 0);
-  puts("THREAD-QUOTA-OK 64 concurrent Workers, refusal, reclamation");
+  puts("THREAD-QUOTA-OK 128 concurrent Workers, refusal, reclamation");
   return 0;
 }
