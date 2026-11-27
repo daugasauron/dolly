@@ -624,9 +624,9 @@ async function run(page, prompt, start, waitText) {
     return count;
   }, [75 * index, counted ?? desktop, counted !== undefined]));
   const selected = async () => { const cells = []; for (let index = 0; index < 9; index++) cells.push(await inCell(index, highlight) > 30); return cells.map(Number).join(""); };
-  // The desktop paints its icons after its colour.
-  await until(async () => (await inCell(8)) > 300, "the desktop's icons");
-  for (let index = 0; index < 9; index++) assert.ok(await inCell(index) > 300, `icon ${index} is drawn`);
+  // The desktop paints its icons after its colour, and may paint one again as it settles.
+  await until(async () => { for (let index = 0; index < 9; index++) if (await inCell(index) <= 300) return false; return true; },
+    "the desktop's nine icons");
   await page.screenshot({ path: `${evidence}shortcuts.png` });
   await click(page, 36, 20);                  // a click selects one
   await until(async () => await selected() === "100000000", "the first shortcut selected");
