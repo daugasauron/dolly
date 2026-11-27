@@ -43,9 +43,12 @@ for (const name of browsers) await desktop(name, async page => {
   await keep(page);
   await type(page, "xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
     "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
-    "+defer 121 \"defer 60 stop; defer 61 quit\"; " +
-    "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; " +
+    "+defer 121 \"defer 60 stop; defer 61 quit\"; sleep 15; " +
+    "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; sleep 15; " +
     "xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live\n");
+  // The desktop shows 15 s between the three, each stage's end: one opening at once after the last
+  // had quit was taken for the same one (round 019o, Firefox: its window's replay came and went
+  // while the match's fullscreen stage still waited for the empty desktop).
   // Each stage until its end: every two seconds, how many colours the changed pixels have, and
   // the frames gpu@0 drew each second over its last 10 s. In the match, Space every two seconds
   // joins it and respawns the player, as the game asks (cl_welcome 0: no welcome dialog, which
