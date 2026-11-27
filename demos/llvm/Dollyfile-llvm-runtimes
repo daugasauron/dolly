@@ -5,10 +5,13 @@ REQUIRES HOST runtime@0
 # Build-only: libc++, libc++abi, libunwind and the compiler-rt builtins as the
 # Emscripten container builds them, built by Dolly's c++ and cc from the same
 # pinned sources down to its DWARF (tasks/20260930-232236-llvm-in-dolly). The
-# seed ships the container's builtins; Dollyfile-system-build compiles the
-# other three itself. A process link takes these instead only when it names
-# the directory: -L/usr/lib/llvm-runtimes.
+# seed ships the container's builtins without their DWARF, stripped by emstrip
+# (scripts/prepare-process-sysroot.sh), and these by LLVM's llvm-strip, which
+# emstrip runs; Dollyfile-system-build compiles the other three itself. A
+# process link takes these instead only when it names the directory:
+# -L/usr/lib/llvm-runtimes.
 FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
+USE /demos/llvm/Dollyfile-llvm 4aeaa22a4897cdc63ecb2f2e8f654b3516685b7568877a21122a74f9ef24a4b1
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL ar
@@ -17,6 +20,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL ln
 REQUIRES TOOL tar
 REQUIRES TOOL time
+REQUIRES TOOL llvm-strip
 
 SOURCE /dist/static/llvm/runtimes.tar 9e84195766c7c4f79a1d7a9600e1d71e427873b7db7b9e9a7b9f2bee136a94f3 /tmp/runtimes.tar
 SLOP tar -xf /tmp/runtimes.tar -C /
@@ -102,6 +106,7 @@ FILE /tmp/llvm-runtimes/Makefile
     $(eval $(call assemble,plugin,$(PLUGIN)))
 SLOP mkdir -p /usr/lib/llvm-runtimes /tmp/llvm-runtimes/build/libc++ /tmp/llvm-runtimes/build/libc++abi /tmp/llvm-runtimes/build/libunwind /tmp/llvm-runtimes/build/builtins /tmp/llvm-runtimes/build/plugin
 SLOP CWD /tmp/llvm-runtimes time make -j2
+SLOP llvm-strip --strip-debug /usr/lib/llvm-runtimes/libclang_rt.builtins-wasmsjlj-ww.a
 
 EXPORTS FOLDER llvm-runtimes /usr/lib/llvm-runtimes
 # The base holds the licences of libc++, libc++abi and Emscripten's own files.
