@@ -72,3 +72,14 @@ Ghostty, Chromium, `work/donna-mem/build/probe/`:
   guests' threads being Donna's. threads@0 now gives 128 (`fix/desktop-owner-1128`, `891e9b739`).
 - Not yet: Ghostty from the nested IceWM's menu did not show in 5 minutes, with 128 Workers too.
   Next: what it waits on (the kernel's 64 threads a process for Donna, its memory, or its speed).
+
+## Ghostty in the nested desktop (03:40)
+
+With 128 Workers and the 768 MiB kernel, Ghostty started in the nested desktop was refused its
+executable: `process 135 was refused: Cannot allocate buffer: mmap failed to allocate 0xb360000 bytes`
+(Donna's own memory). Inside Dolly every process's memory is taken whole: the kernel's 768 MiB and
+256 MiB for each of the desktop's eight or so processes, beside Donna's compiled programs, and the
+page commits a threaded program at most what the browser gives (`page/process-worker.mjs`), here
+about 4 GiB by these numbers (not read: the page's warning is a Worker's console). To try next: a
+process's memory sized by its program (its initial size and some room) instead of one 256 MiB for
+all; Wine needed between 128 and 256 MiB.
