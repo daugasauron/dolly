@@ -1,6 +1,6 @@
 # Ladybird on the desktop: no resize arrow at its window's edges
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: bug,desktop,x11,ladybird,owner,0.1.9
 
@@ -42,3 +42,10 @@ Fix on fix/desktop-owner-1127 `4a753192e`: the desktop's Ladybird settings set
 `ui.window.use_server_side_decorations`, so IceWM frames it as it frames Ghostty; the desktop test's
 address bar and page box move under IceWM's 22 pixel title bar. To verify: the probe at its frame's
 border in Chromium and Firefox, and the desktop test.
+
+## Closed (27 November)
+
+On main with round 019g4's merge (`cfbe6bb70`): the desktop's Ladybird settings give its frame to
+IceWM (`4a753192e`). The probe across its window's right and bottom edges at 160,60 shows `ew-resize`
+on its right border and `ns-resize` on its bottom one, in Chromium (x 1440, y 862) and Firefox (x 1441,
+y 863), as at Ghostty's; the desktop test passes in both browsers.

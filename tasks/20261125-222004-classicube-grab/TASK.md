@@ -1,6 +1,6 @@
 # ClassiCube on the desktop takes the mouse from X: the owner can't get the pointer back to close it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 255
 - TAGS: bug,desktop,x11,classicube,owner,0.1.9
 
@@ -61,3 +61,10 @@ closes ClassiCube with one plain click on its title bar, in both browsers; x11-b
 desktop-browser pass. After a click into a game the owner presses Esc (the browser says so) before
 reaching the desktop, or closes it with Ctrl+Alt+W. Xonotic, 0 A.D. and Seven Kingdoms are checked on
 the round's catalog.
+
+## Closed (27 November)
+
+On main with round 019g4's merge (`cfbe6bb70`): `desktop-games-browser` passed in the round's GPU stage
+in Chromium and Firefox (ClassiCube from its tile; a click in its world takes the pointer, the view
+turns and stops, Escape gives it back, its title bar's close button closes it, the desktop's keys work
+after), and `classicube-browser` passed on the page.

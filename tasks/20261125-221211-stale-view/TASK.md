@@ -1,6 +1,6 @@
 # Ladybird on Qt: the page loads (loading stops, icons update) but what is shown does not change
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 255
 - TAGS: bug,ladybird,owner,0.1.9
 
@@ -57,3 +57,9 @@ A document that stops being render-blocked now asks for a frame. `bin/render-blo
 then a red one): a stylesheet that never comes, red after 30.4 s in Chromium and 30.5 s in Firefox
 (still green after 45 s on `b8be75569`); a script that removes its body, red after 0.5 s in both (still
 green before). The window test opens both blocked pages. Closes when the owner's steps pass on main.
+
+## Closed (27 November)
+
+On main with round 019g4's merge (`cfbe6bb70`): `ladybird-window-browser`, which opens both
+render-blocked pages (a stylesheet that never comes, a script that removes its body), passed in
+Chromium and Firefox in the round's suites.
