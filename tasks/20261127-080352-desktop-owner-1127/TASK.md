@@ -1,6 +1,6 @@
 # The owner's notes on the desktop of round 019g (27 November)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 255
 - TAGS: bug,desktop,x11,owner,0.1.9
 
@@ -75,3 +75,11 @@ PhotoCraft's its own) below the taskbar and their borders on it. Left: resizing 
 drag of Voxel Flyover's right border (x 1599) narrows it to x 1400 in Chromium; in Firefox the same
 drag at the canvas's last column does nothing. A drag of PhotoCraft's right border (x 1521) in
 Chromium leaves it as it was and takes its focus away (its border turns grey).
+
+## Closed (27 November)
+
+On main with round 019h (`9325cc926`), in Chromium and Firefox: Pi's tile runs commands, Ladybird opens
+below the taskbar in IceWM's frame, Airtime takes the pointer at a click and turns with it (the round's
+GPU stage), and Voxel Flyover and PhotoCraft open within the screen with their borders on it; Voxel
+Flyover's border resizes it in Chromium. PhotoCraft's frame and border resize, and the drag at the
+canvas's edge in Firefox, moved to `20261127-183500-photocraft-desktop-frame`.
