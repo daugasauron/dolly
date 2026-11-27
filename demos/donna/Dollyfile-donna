@@ -46,14 +46,16 @@ FILE /usr/share/applications/donna.desktop
     Type=Application
     Name=Donna
     Comment=A nested Dolly session in a window
-    Exec=donna run default
+    Exec=donna run
     Icon=donna
     Categories=System;
 FILE /usr/share/man/cat1/donna.1
     donna: Donna 0.0.0, Dolly's interface on wasmtime, built inside Dolly.
     
-      donna run IMAGE      opens IMAGE (default, core, ...) as a nested session in a
-                           GTK window; it needs an X server (x11-desktop)
+      donna run            opens a nested session in a GTK window, first offering
+                           the command line, the X11 desktop and Wine
+      donna run IMAGE      opens IMAGE (default, core, ...) so; it needs an X server
+                           (x11-desktop)
       donna --help         its other commands
     
     The images come from amy's server unless --images URL names another. wasmtime

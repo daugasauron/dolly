@@ -92,10 +92,12 @@ for (const browser of browsers) await demoTest("desktop packages", { image: "des
   // its name and the warning that it has no model in the accent (beyond the window's frame's).
   await until(async () => await near(page, left, piDim, 12) > 2000 && await near(page, left, accent, 12) > 3000, 600,
     () => "Pi's first screen never came");
+  const piShown = await near(page, left, piDim, 12);
   await page.screenshot({ path: `${evidence}${browser}-categories-pi.png` });
   const piSeconds = ((performance.now() - installing) / 1000).toFixed(1);
   await page.keyboard.press("Control+Alt+w");
-  await until(async () => await near(page, left, piDim, 12) < 50, 40, () => "Pi's window did not close");
+  // The wallpaper has some of that grey too: Pi's window is gone when most of its is.
+  await until(async () => await near(page, left, piDim, 12) < piShown / 4, 40, () => "Pi's window did not close");
 
   // ClassiCube: its install opens it, its world drawn with its textures; closed, its open does again.
   const cubeShown = async what => {
