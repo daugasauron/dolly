@@ -1,13 +1,13 @@
 // Xonotic on the desktop, drawn on gpu@0 (gpu-desktop.mjs): its tile in the package manager's Games
 // installs it and opens its menu in an X window. Then, from Ghostty, a bot match on stormkeep,
-// joined, in a window and, after 120 s, fullscreen at 1600x900 for 40 s once it has loaded again,
-// recorded; and the recording replayed as fast as it draws (-benchmark), in a 1024x768 window and
+// joined, in a window and, after 120 s, fullscreen at 1600x900 for 60 s from its reload (40 s
+// left 3 frames to sample in round 019m's Chromium), recorded; and the recording replayed as fast as it draws (-benchmark), in a 1024x768 window and
 // fullscreen. Each frame comes back from the GPU through libdolly-gpu into the X window, and the
 // engine leaves its software surface undrawn: every frame sampled has the world's thousands of
 // colours, never that surface's black.
 // The frame rates: the match's frames gpu@0 drew each second, which the page counts, and the
 // replays'. Last, a match in a window is closed by its title bar's button after a click in it,
-// which takes the pointer.
+// which may take the pointer, and Escape, which gives it back.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-xonotic-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -16,6 +16,7 @@ import { accent, afterX, at, categoriesTab, changed, click, clickIn, closeByTitl
   gpuBoxShown, install, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
+const locked = page => page.evaluate(() => document.pointerLockElement?.id === "display");
 
 for (const name of browsers) await desktop(name, async page => {
   await mkdir(evidence, { recursive: true });
@@ -42,7 +43,7 @@ for (const name of browsers) await desktop(name, async page => {
   await keep(page);
   await type(page, "xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
     "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
-    "+defer 121 \"defer 40 stop; defer 41 quit\"; " +
+    "+defer 121 \"defer 60 stop; defer 61 quit\"; " +
     "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; " +
     "xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live\n");
   // Each stage until its end: every two seconds, how many colours the changed pixels have, and
@@ -92,6 +93,10 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(10_000);
   await clickIn(page, await windowFrame(page, name, "Xonotic"));
   await sleep(3000);
+  if (await locked(page)) {
+    await page.keyboard.press("Escape");
+    await until(page, name, async () => !await locked(page), 10, "Escape did not give the pointer back");
+  }
   await closeByTitleBar(page, name, await windowFrame(page, name, "Xonotic"), "Xonotic in a match");
   // The engine's logs, read by the page's shell once the X server has ended.
   const logs = "/home/dolly/.xonotic/data";
