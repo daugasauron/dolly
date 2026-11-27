@@ -81,8 +81,11 @@ static KdPointerInfo *sdlPointer;
 static unsigned long buttonState;
 /* The page's pointer captured while a game holds its grab (below): the event
  * the server sends the input thread to switch SDL's relative mode, and the
- * input thread's word that the browser ended a capture. */
-static Uint32 sdlCaptureEvent;
+ * input thread's word that the browser ended a capture. The pointer's shape
+ * goes to the input thread as an event too: SDL shows its current cursor again
+ * there as the page's pointer comes and goes, and a shape set meanwhile from
+ * the server's thread could be shown before that stale one. */
+static Uint32 sdlCaptureEvent, sdlCursorEvent;
 static volatile Bool sdlCaptureLost;
 /* Whether a game has asked for its grab and its window is there, as the
  * server last saw: the input thread reads it to move the pointer (below). */
@@ -307,6 +310,7 @@ sdlAdoptKeyboard(void)
 }
 
 static void sdlFollowGrab(void);
+static void sdlShowCursor(SDL_SystemCursor shape);
 
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
@@ -456,6 +460,10 @@ sdlQueueEvents(SDL_Event event)
         }
         if (sdlPointer)
             sdlMove(&dx, &dy);
+        if (event.type == sdlCursorEvent) {
+            sdlShowCursor(event.user.code);
+            continue;
+        }
         if (event.type == sdlCaptureEvent) {
             SDL_SetRelativeMouseMode(event.user.code ? SDL_TRUE : SDL_FALSE);
             /* At the capture's end the browser shows its pointer where the
@@ -637,8 +645,17 @@ sdlUnrealizeCursor(DeviceIntPtr dev, ScreenPtr screen, CursorPtr cursor)
 static void
 sdlSetCursor(DeviceIntPtr dev, ScreenPtr screen, CursorPtr cursor, int x, int y)
 {
-    SDL_SystemCursor shape = sdlCursorShape(cursor);
+    SDL_Event event = { .type = sdlCursorEvent };
 
+    event.user.code = sdlCursorShape(cursor);
+    if (sdlCursorEvent)
+        SDL_PushEvent(&event);
+}
+
+/* On the input thread. */
+static void
+sdlShowCursor(SDL_SystemCursor shape)
+{
     if (!systemCursors[shape])
         systemCursors[shape] = SDL_CreateSystemCursor(shape);
     if (systemCursors[shape])
@@ -1017,8 +1034,10 @@ InitInput(int argc, char **argv)
     pi->driver = &sdlMouseDriver;
     KdAddPointer(pi);
     KdInitInput();
-    if (!sdlCaptureEvent)
-        sdlCaptureEvent = SDL_RegisterEvents(1);
+    if (!sdlCaptureEvent) {
+        sdlCaptureEvent = SDL_RegisterEvents(2);
+        sdlCursorEvent = sdlCaptureEvent + 1;
+    }
     mieqSetHandler(ET_ButtonPress, sdlButtonPress);
     if (!grabPointer) {
         grabPointer = ProcVector[X_GrabPointer];
