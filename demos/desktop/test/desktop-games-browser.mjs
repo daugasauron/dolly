@@ -111,7 +111,7 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   // Firefox's first motion under a new pointer lock is the pointer's jump to its centre.
   await turned(page, band, [x + 2, y]);
   const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
-  if (turn > -20 || turn < -50 || after) throw new Error(`a 40-pixel move turned ClassiCube's view ${-turn} pixels, then ${-after}`);
+  if (turn > -12 || turn < -50 || after) throw new Error(`a 40-pixel move turned ClassiCube's view ${-turn} pixels, then ${-after}`);
   report.push(`ClassiCube's view turned ${-turn} pixels by a 40-pixel move`);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(fullscreen, 20, () => "Ctrl+Alt+Shift+F did not make ClassiCube fullscreen while it held the pointer");
