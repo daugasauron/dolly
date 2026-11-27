@@ -580,11 +580,11 @@ sdlScreenFini(KdScreenInfo *screen)
 
 /* A client's cursor is nearly always a glyph of the cursor font
  * (XCreateFontCursor, and libXcursor without a theme): the request that makes
- * one is remembered by its id, and the pointer takes SDL's system cursor of
- * that shape. Any other cursor is the arrow. */
-#define GLYPH_CURSORS 512
-static struct { XID id; unsigned glyph; } glyphCursors[GLYPH_CURSORS];
-static unsigned glyphCursorCount;
+ * one marks the cursor with its glyph, plus one, and the pointer takes SDL's
+ * system cursor of that shape. Any other cursor is the arrow. The mark lives
+ * and dies with the cursor: an id outlives it, as the next client to take the
+ * departed one's place allocates the same ids. */
+static DevPrivateKeyRec glyphKey;
 static int (*createGlyphCursor) (ClientPtr);
 static SDL_Cursor *systemCursors[SDL_NUM_SYSTEM_CURSORS];
 
@@ -592,26 +592,22 @@ static int
 sdlCreateGlyphCursor(ClientPtr client)
 {
     REQUEST(xCreateGlyphCursorReq);
-    XID id = client->swapped ? 0 : stuff->cid;
+    XID id = stuff->cid;
     unsigned glyph = stuff->sourceChar;
     int status = (*createGlyphCursor) (client);
+    CursorPtr cursor;
 
-    if (status == Success && id) {
-        glyphCursors[glyphCursorCount % GLYPH_CURSORS].id = id;
-        glyphCursors[glyphCursorCount++ % GLYPH_CURSORS].glyph = glyph;
-    }
+    if (status == Success &&
+        dixLookupResourceByType((void **) &cursor, id, RT_CURSOR, client, DixReadAccess) == Success)
+        *(unsigned *) dixGetPrivateAddr(&cursor->devPrivates, &glyphKey) = glyph + 1;
     return status;
 }
 
 static SDL_SystemCursor
 sdlCursorShape(CursorPtr cursor)
 {
-    unsigned count = glyphCursorCount < GLYPH_CURSORS ? glyphCursorCount : GLYPH_CURSORS;
-
-    for (unsigned i = 0; cursor && i < count; i++) {
-        if (glyphCursors[i].id != cursor->id)
-            continue;
-        switch (glyphCursors[i].glyph) {
+    if (cursor) {
+        switch (*(unsigned *) dixGetPrivateAddr(&cursor->devPrivates, &glyphKey) - 1) {
         case XC_xterm: return SDL_SYSTEM_CURSOR_IBEAM;
         case XC_hand1: case XC_hand2: return SDL_SYSTEM_CURSOR_HAND;
         case XC_watch: return SDL_SYSTEM_CURSOR_WAIT;
@@ -677,6 +673,9 @@ static miPointerSpriteFuncRec sdlSpriteFuncs = {
 static Bool
 sdlCursorInit(ScreenPtr screen)
 {
+    /* Before the first cursor, the root's, is made. */
+    if (!dixRegisterPrivateKey(&glyphKey, PRIVATE_CURSOR, sizeof(unsigned)))
+        return FALSE;
     if (!createGlyphCursor) {
         createGlyphCursor = ProcVector[X_CreateGlyphCursor];
         ProcVector[X_CreateGlyphCursor] = sdlCreateGlyphCursor;
