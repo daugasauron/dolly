@@ -1,12 +1,13 @@
 // Airtime on the desktop, as the owner plays it (2026-11-27: "it never takes the mouse on click"):
 // installed and started in Ghostty, Godot's window on the X server through x11-window (gpu@0's
-// frames read back into it). A click in its world takes the page's pointer, its view turns by the
-// mouse's motion and stops with it, and Escape gives the pointer back; its title bar's close
-// button closes it.
+// frames read back into it). With Ghostty focused, a click in Airtime's world takes the page's
+// pointer and gives Airtime the focus too (2026-11-28: one window had the pointer, another the
+// keys); its view turns by the mouse's motion and stops with it, and Escape gives the pointer back;
+// its title bar's close button closes it.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-airtime-browser.mjs
 import { browsers } from "../../browsers.mjs";
-import { changed, clickIn, closeByTitleBar, desktop, evidence, ghostty, keep, sleep, turned, type, until,
-  windowFrame } from "./gpu-desktop.mjs";
+import { changed, click, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, keep, sleep, turned, type,
+  until, windowFrame } from "./gpu-desktop.mjs";
 
 const locked = page => page.evaluate(() => document.pointerLockElement?.id === "display");
 
@@ -22,8 +23,15 @@ for (const name of browsers) await desktop(name, async page => {
   await page.screenshot({ path: `${evidence}${name}-airtime.png` });
   const frame = await windowFrame(page, name, "Airtime");
   if (await locked(page)) throw new Error("Airtime had the pointer before a click");
-  await clickIn(page, frame);
+  // Ghostty's strip left of Airtime's window.
+  await click(page, [frame[0] / 2, 400]);
+  await until(page, name, async () => String(await focusedFrame(page)) !== String(frame), 10,
+    "a click in Ghostty did not take the focus from Airtime");
+  // Its world right of Ghostty's window, which now covers its left part.
+  await click(page, [frame[2] - 200, frame[1] + 300]);
   await until(page, name, () => locked(page), 10, "a click in Airtime's world did not capture the pointer");
+  if (String(await focusedFrame(page)) !== String(frame))
+    throw new Error("the click that captured the pointer for Airtime left the focus elsewhere");
   // A 40-pixel move turns the view; then, the mouse still, it does not turn. A band across the
   // window's middle, from the press's point. Firefox's first motion under a new pointer lock is
   // the pointer's jump to its centre.
