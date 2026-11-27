@@ -27,6 +27,7 @@ const display = new Map([
   ["blender/test/blender-gpu-browser.mjs", both],
   ["deep-hedger/test/deep-hedger-browser.mjs", both],
   ["desktop/test/desktop-blender-browser.mjs", both],
+  ["desktop/test/desktop-donna-browser.mjs", both],
   ["desktop/test/desktop-games-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
   ["desktop/test/desktop-xonotic-browser.mjs", both],
@@ -50,9 +51,6 @@ const display = new Map([
 // Display tests that also run here, on their software path alone.
 const withoutDisplayToo = ["xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
-  // Until Donna in IceWM's frame and its first screen are built and its test passes (task
-  // desktop-gpu-tests).
-  ["desktop/test/desktop-donna-browser.mjs", "a GPU window; its test waits for Donna's rebuild"],
   ["zero-ad/test/0ad-large-match-browser.mjs", "a GPU window for thirty minutes: it is run on demand"],
 ]);
 
