@@ -1,6 +1,7 @@
 // Donna from the desktop's package manager: Ctrl+Alt+P opens amy-gui on its categories; at their
-// end, System's first tile is Donna's. Its install opens it (donna run default): a GTK window
-// with a nested Dolly session, where echo $((6*7)) prints the line that echo 42 prints.
+// end, System's first tile is Donna's. Its install opens it (donna run): a GTK window in IceWM's
+// frame, on Donna's first screen, whose first choice, the command line, Enter takes: a nested
+// Dolly session, where echo $((6*7)) prints the line that echo 42 prints.
 // It needs the donna package in the site's index (a 9 GB image build).
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-donna-browser.mjs
 import assert from "node:assert/strict";
@@ -88,6 +89,13 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
     frame = await windowFrame(page, browser, "Donna").catch(() => null);
   }
   const terminal = [frame[0] + 4, frame[1] + 24, frame[2] - frame[0] - 8, frame[3] - frame[1] - 28];
+  // The first screen: its heading and its first button in the accent.
+  for (let tries = 0; await near(page, terminal, accent) < 500; tries++) {
+    assert.ok(tries < 600, "Donna's first screen never came");
+    await delay(1000);
+  }
+  await page.screenshot({ path: `${evidence}${browser}-donna-first-screen.png` });
+  await page.keyboard.press("Enter");
   const booted = await settled(page, terminal, shown => shown.length > 0, "Donna's nested session shows its prompt", 1_200_000);
   console.log(`desktop donna ${browser}: the nested prompt ${((performance.now() - started) / 1000).toFixed(0)} s after the press`);
   await page.screenshot({ path: `${evidence}${browser}-donna-prompt.png` });
