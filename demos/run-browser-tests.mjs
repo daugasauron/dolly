@@ -29,6 +29,8 @@ const display = new Map([
   ["desktop/test/desktop-blender-browser.mjs", both],
   ["desktop/test/desktop-games-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
+  ["desktop/test/desktop-xonotic-browser.mjs", both],
+  ["desktop/test/desktop-zero-ad-browser.mjs", both],
   ["godot/test/godot-airtime-browser.mjs", both],
   ["godot/test/godot-flyover-browser.mjs", both],
   ["godot/test/godot-flyover-touch-browser.mjs", both],
@@ -48,12 +50,9 @@ const display = new Map([
 // Display tests that also run here, on their software path alone.
 const withoutDisplayToo = ["xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
-  // Until each reads what the page shows (task desktop-gpu-tests): Xonotic's and 0 A.D.'s judge
-  // fullscreen by the X server's frame, which true fullscreen leaves (the page shows gpu@0's own);
-  // Donna's looks for IceWM's frame, which its GTK 4 window, drawing its own, does not have.
-  ["desktop/test/desktop-donna-browser.mjs", "a GPU window; its test does not yet find Donna's own window frame"],
-  ["desktop/test/desktop-xonotic-browser.mjs", "a GPU window; its test does not yet see true fullscreen"],
-  ["desktop/test/desktop-zero-ad-browser.mjs", "a GPU window; its test does not yet see true fullscreen"],
+  // Until Donna in IceWM's frame and its first screen are built and its test passes (task
+  // desktop-gpu-tests).
+  ["desktop/test/desktop-donna-browser.mjs", "a GPU window; its test waits for Donna's rebuild"],
   ["zero-ad/test/0ad-large-match-browser.mjs", "a GPU window for thirty minutes: it is run on demand"],
 ]);
 
