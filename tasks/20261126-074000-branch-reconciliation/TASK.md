@@ -126,3 +126,11 @@ So once 019f is merged and the seed round takes `port/ladybird`, `feature/ladybi
 `fix/core-0.1.9-mmap`, `fix/category-apps` and `snapshot/deep-hedger-2026-11-24`, every branch
 since 0.1.7 is on main but the paused Chromium work, `proof/seeds` (evidence) and the serve trees'
 branches (`serve/*`, snapshots of `port/ladybird`).
+
+## State, 27 November 14:35
+
+Main is round 019g4's merge (`cfbe6bb70`). Branches since 0.1.7 with commits main lacks: the paused
+Chromium work (`port/chromium`, `-blink`, `-gfx`), `proof/seeds` (evidence), `fix/paste-touch` and
+`fix/round-018k-runner` (their patches on main by subject), round 019h's (`integrate/0.1.9f`, with
+`feature/x11-capture`, `fix/desktop-owner-1127` and `port/ladybird-next`, running in work/capture),
+and `feature/gtk-leftovers` (one commit, not built), for the round after it.
