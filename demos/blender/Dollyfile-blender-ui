@@ -13,10 +13,10 @@ REQUIRES HOST threads@0
 
 # Blender's window on the page at once, drawn on gpu@0 where the browser
 # grants WebGPU; quitting it leaves a shell, where `blender` opens it again.
-INSTALL /Dollyfile-core 921f210e9cd42d7035b314197489148254aeeb7a7b93bcf03c8fdf7a98754f1e
-INSTALL /Dollyfile-posix bdde824578fb876ce84a4892bc03755f73c68da57100f31b48e01306517f403f
-INSTALL /Dollyfile-display 3813bc5d27174709e2734b110892aa751ff289c657d33e697ea131e794705913
-INSTALL /demos/blender/Dollyfile-blender 9e31012216ff095958b23ffcae6f9dfa3df9afac8582ce6c5ad31f1d992f4fc3
+INSTALL /Dollyfile-core 74b5582ac9fc927207db57fec4c91f706469d793ea7b37c7e8cbeda19672dce8
+INSTALL /Dollyfile-posix b7d0a09759e00dbde57ad4f0d1aa742218dc9b8cb3ab8db4c9bb5664274de4ad
+INSTALL /Dollyfile-display f5612d00d7d0bcf91c7a7dd85da85e55aa0453f0a1075efba8e385fb63175c9d
+INSTALL /demos/blender/Dollyfile-blender ae487ae557c46e25ffebaf479c2215b4bd5f4f6056a371365f32d6cd9ac1559e
 REQUIRES TOOL blender
 
 FILE /etc/dolly/init.slop

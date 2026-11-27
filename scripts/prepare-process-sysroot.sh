@@ -80,6 +80,8 @@ emar d "${staging}/libc-ww.a" \
 # The weak system calls replaced the adapter's madvise and mprotect whenever a link
 # took them first, for getgroups or sync. Dolly's libc-stubs.c defines what both held.
 emar d "${staging}/libstubs.a" emscripten_libc_stubs.o emscripten_syscall_stubs.o
+# Programs link without -g, so without the DWARF of Emscripten's archives: 70% of their bytes.
+emstrip --strip-debug "${libraries[@]/#/${staging}/}"
 
 emnm -j --defined-only --extern-only \
   "${staging}/libc-ww.a" \

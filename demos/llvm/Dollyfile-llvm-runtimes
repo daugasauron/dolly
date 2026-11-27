@@ -3,12 +3,15 @@ PACKAGE llvm-runtimes
 REQUIRES HOST runtime@0
 
 # Build-only: libc++, libc++abi, libunwind and the compiler-rt builtins as the
-# Emscripten container builds them, built by Dolly's c++ and cc from the same
-# pinned sources down to its DWARF (tasks/20260930-232236-llvm-in-dolly). The
-# seed ships the container's builtins; Dollyfile-system-build compiles the
-# other three itself. A process link takes these instead only when it names
-# the directory: -L/usr/lib/llvm-runtimes.
-FROM /Dollyfile-system-tools cfda8aaef63b13ff45ac81d71481ea929b0d6efa52867c226fdcb1309d20e33b
+# seed holds them, built by Dolly's c++ and cc from the same pinned sources
+# (tasks/20260930-232236-llvm-in-dolly). The seed's builtins are the Emscripten
+# container's, compiled with its DWARF and stripped by emstrip
+# (scripts/prepare-process-sysroot.sh, scripts/build.sh); these are stripped by
+# LLVM's llvm-strip, which emstrip runs. Dollyfile-system-build compiles the
+# other three without DWARF, and so does this. A process link takes these
+# instead only when it names the directory: -L/usr/lib/llvm-runtimes.
+FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
+USE /demos/llvm/Dollyfile-llvm 4aeaa22a4897cdc63ecb2f2e8f654b3516685b7568877a21122a74f9ef24a4b1
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL ar
@@ -17,6 +20,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL ln
 REQUIRES TOOL tar
 REQUIRES TOOL time
+REQUIRES TOOL llvm-strip
 
 SOURCE /dist/static/llvm/runtimes.tar 9e84195766c7c4f79a1d7a9600e1d71e427873b7db7b9e9a7b9f2bee136a94f3 /tmp/runtimes.tar
 SLOP tar -xf /tmp/runtimes.tar -C /
@@ -29,11 +33,11 @@ FILE /tmp/llvm-runtimes/Makefile
     S := /tmp/llvm-runtimes/system/lib
     B := /tmp/llvm-runtimes/build
     L := /usr/lib/llvm-runtimes
-    # Emscripten's -g, which is DWARF 4 where Dolly's is 5, and the container's
-    # file names; for a process, hidden static code.
+    # The builtins' Emscripten -g, which is DWARF 4 where Dolly's is 5, and the
+    # container's file names; for a process, hidden static code.
     CC1 := -gkey-instructions -debug-info-kind=constructor -dwarf-version=4 -debugger-tuning=gdb \
       -fdebug-compilation-dir=/emsdk/emscripten
-    FLAGS := -Wall -Werror -DNDEBUG $(addprefix -Xclang ,$(CC1)) -isystem /tmp/llvm-runtimes/cache/sysroot/include \
+    FLAGS := -Wall -Werror -DNDEBUG -isystem /tmp/llvm-runtimes/cache/sysroot/include \
       -ffile-prefix-map=/tmp/llvm-runtimes=/emsdk/emscripten \
       -fdebug-prefix-map=/usr/include=/emsdk/emscripten/cache/sysroot/include \
       -fdebug-prefix-map=/usr/lib/clang=/emsdk/upstream/lib/clang
@@ -51,7 +55,7 @@ FILE /tmp/llvm-runtimes/Makefile
       $(wildcard $S/compiler-rt/lib/builtins/*.c)) $(wildcard $S/compiler-rt/lib/profile/*.c $S/compiler-rt/lib/profile/*.cpp) \
       $(addprefix $S/compiler-rt/,emscripten_setjmp.c emscripten_exception_builtins.c __trap.c)
     ASSEMBLY := $(addprefix $S/compiler-rt/,stack_ops.S stack_limits.S __c_longjmp.S emscripten_tempret.s)
-    BUILTINS_FLAGS := -O2 -fno-builtin -DCOMPILER_RT_HAS_ATOMICS=1 -Wno-unused-but-set-variable \
+    BUILTINS_FLAGS := $(addprefix -Xclang ,$(CC1)) -O2 -fno-builtin -DCOMPILER_RT_HAS_ATOMICS=1 -Wno-unused-but-set-variable \
       -fno-unroll-loops -fignore-exceptions -I$S/libc -I$S/compiler-rt/include
     # /usr/lib/libclang_rt.builtins.a, for kernel plugins: PIC, without threads,
     # Wasm exceptions or Emscripten's setjmp.
@@ -102,6 +106,7 @@ FILE /tmp/llvm-runtimes/Makefile
     $(eval $(call assemble,plugin,$(PLUGIN)))
 SLOP mkdir -p /usr/lib/llvm-runtimes /tmp/llvm-runtimes/build/libc++ /tmp/llvm-runtimes/build/libc++abi /tmp/llvm-runtimes/build/libunwind /tmp/llvm-runtimes/build/builtins /tmp/llvm-runtimes/build/plugin
 SLOP CWD /tmp/llvm-runtimes time make -j2
+SLOP llvm-strip --strip-debug /usr/lib/llvm-runtimes/libclang_rt.builtins-wasmsjlj-ww.a /usr/lib/llvm-runtimes/libclang_rt.builtins.a
 
 EXPORTS FOLDER llvm-runtimes /usr/lib/llvm-runtimes
 # The base holds the licences of libc++, libc++abi and Emscripten's own files.

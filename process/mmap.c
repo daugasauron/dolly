@@ -4,8 +4,11 @@
  * Process-local mmap emulation for Dolly's WebAssembly target.
  *
  * A mapping is private Wasm memory, filled through Dolly's descriptor substrate.
- * Only MAP_SHARED retains a descriptor for msync()/munmap() writeback; all
- * mappings survive the caller closing the original descriptor.
+ * A MAP_SHARED mapping of a descriptor open for writing retains one for
+ * msync()/munmap() writeback; all mappings survive the caller closing the
+ * original descriptor. A retained descriptor takes a number the program sees,
+ * which Linux's mappings do not: one that can never write (O_RDONLY) keeps none,
+ * so musl's time zone file, mapped for good, holds no descriptor.
  *
  * Wasm cannot revoke access to a subrange of linear memory. Version 0 therefore
  * supports whole-mapping munmap(), which is the only operation for which it can
@@ -25,6 +28,7 @@
 
 #define DOLLY_WASM_PAGE_SIZE 65536u
 #define DOLLY_MMAP2_OFFSET_UNIT 4096u
+#define DOLLY_HOST_PAGE_SIZE 4096u
 
 typedef struct dolly_mapping {
   void *address;
@@ -107,6 +111,19 @@ static int write_mapping(const dolly_mapping *mapping,
   return 0;
 }
 
+/* Zeroes the pages of the allocator's block that are not zero already. A page
+ * nothing ever wrote, which memory.grow gave or the break never reached, only
+ * reads zero and stays untouched: the browser makes it resident when the
+ * program writes it, where zeroing it made all of a mapping resident at once. */
+static void zero_written_pages(unsigned char *address, size_t length) {
+  for (size_t offset = 0; offset < length; offset += DOLLY_HOST_PAGE_SIZE) {
+    const size_t size = length - offset < DOLLY_HOST_PAGE_SIZE ? length - offset : DOLLY_HOST_PAGE_SIZE;
+    unsigned char written = 0;
+    for (size_t index = 0; index < size; ++index) written |= address[offset + index];
+    if (written) memset(address + offset, 0, size);
+  }
+}
+
 static intptr_t mmap2(void *requested_address, size_t length,
                          int protection, int flags, int descriptor,
                          off_t page_offset) {
@@ -131,7 +148,7 @@ static intptr_t mmap2(void *requested_address, size_t length,
     free(mapping);
     return -ENOMEM;
   }
-  memset(address, 0, length);
+  zero_written_pages(address, length);
 
   int retained_descriptor = -1;
   const uint64_t file_offset =
@@ -157,7 +174,7 @@ static intptr_t mmap2(void *requested_address, size_t length,
       free(mapping);
       return -EACCES;
     }
-    if (mapping_type == MAP_SHARED) {
+    if (mapping_type == MAP_SHARED && (descriptor_flags & O_ACCMODE) == O_RDWR) {
       retained_descriptor = dup(descriptor);
       const int error = retained_descriptor < 0 ? errno : -__dolly_keep_locks(retained_descriptor);
       if (error != 0) {
@@ -241,8 +258,8 @@ static int advise(void *address, size_t length, int advice) {
       return 0;
     case MADV_DONTNEED:
       /* The range reads as freshly mapped afterwards: zero when anonymous,
-       * the file's bytes when shared. A private file mapping keeps no
-       * descriptor to read from. */
+       * the file's bytes when shared. A private file mapping, or a shared one
+       * of a read-only descriptor, keeps no descriptor to read from. */
       if ((mapping->flags & MAP_ANONYMOUS) != 0) {
         memset(address, 0, length);
         return 0;
@@ -264,9 +281,10 @@ static int protect(uintptr_t address, size_t length, int protection) {
   if (protection != (PROT_READ | PROT_WRITE)) return -ENOTSUP;
   for (dolly_mapping *mapping = mappings; mapping != NULL; mapping = mapping->next) {
     const uintptr_t start = (uintptr_t)mapping->address;
-    if (mapping->descriptor < 0 || (mapping->protection & PROT_WRITE) != 0 ||
+    if ((mapping->flags & (MAP_ANONYMOUS | MAP_TYPE)) != MAP_SHARED || (mapping->protection & PROT_WRITE) != 0 ||
         address >= start + mapping->length || start >= address + length) continue;
-    if ((fcntl(mapping->descriptor, F_GETFL) & O_ACCMODE) != O_RDWR) return -EACCES;
+    /* A shared mapping keeps a descriptor only when it was opened for writing. */
+    if (mapping->descriptor < 0) return -EACCES;
     mapping->protection |= PROT_WRITE;
   }
   return 0;

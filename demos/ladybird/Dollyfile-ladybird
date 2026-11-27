@@ -15,12 +15,12 @@ REQUIRES HOST clipboard@0
 # browser's process, their programs linked into it (ladybird-dolly.patch), and RequestServer
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-deps 7ba6f3aa60422c7c865873c214afa631aee01974152e92ece9063b1b2739a1e7
-USE /demos/rust/Dollyfile-rust dbb82cbc899c582a635db350cf3ec6173a1913b82e012c6c8e85ab2e2774905c
-USE /demos/rust/Dollyfile-cargo f1e9ef4e097d1ea77d00e1d7866e283bdb0739aefdd145784250153b9616b42f
-USE /demos/tools/Dollyfile-binaryen c4fc9d8e897f2dae01b6cdb53e6a6600600ad8a6b34cf9abde9a548a2ebd057d
-USE /demos/qt/Dollyfile-qtbase 95680ad6518948a8f74419e7dbdde9c9aec1ce68e029c5a5b2d107484ec418cd
-USE /Dollyfile-libdolly-sockets 51e418222548a1ebaf3f188b4cc456ca581f7f6bc13bae522cd48a387989aef8
+FROM /demos/ladybird/Dollyfile-ladybird-deps 5ec965dba11b90a91bae770a4f5dcd1166f44ff52a095065f25b781e8c30fc5e
+USE /demos/rust/Dollyfile-rust 71140b7ba08b02e619eb00e4a3e3a6072c3139d61b600c9675f3c8a634297d91
+USE /demos/rust/Dollyfile-cargo bb98ff7f5acce8d82532a14eec06efb18ec6b150e0d1194bf661ec1112ecacd5
+USE /demos/tools/Dollyfile-binaryen e0fe92b42a645292d61cd5dd91db841445c1ff581bc6f9385adad4bc40300097
+USE /demos/qt/Dollyfile-qtbase 0620a605b06ca34568af7f8c0fc78c30a4f6a3a1a11b7e92bccbb40129fff2d1
+USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo
@@ -38,7 +38,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 1057cf741c1e6ae62b5ceb6675a16db1b9b5960d3fc43f53d839178b0d2edc14 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz f7df06439485765e439a7a45a796968f40fd78373095fcb0f7a7568fb77cfa3a /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
@@ -67,12 +67,14 @@ SLOP cp /tmp/ladybird/source/UI/Icons/ladybird.png /usr/share/icons/hicolor/256x
 SLOP mv /tmp/ladybird/build/UI/Qt/Ladybird /tmp/Ladybird && rm -rf /tmp/ladybird
 # LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
 # Binaryen stores those live across a call on the stack first. Its optimizations after the pass
-# take 13 GB and more on this program (ladybird-js has them), so they are left out here. The cast
-# emulation GTK's GObject asked for runs beside the spill: whether the program still needs it on Qt
-# is not measured. The program keeps no names; a trap's wasm-function[N] is named by the symbol map
-# beside it.
+# take 13 GB and more on this program (ladybird-js has them), so they are left out here. No cast
+# emulation: GTK's GObject asked for it, and without it every call through a pointer is direct, not
+# through a thunk. Locals whose values are never live at once become one: a browser's first compiler
+# gives each local of a function a slot of its Worker's native stack, a megabyte or two, and nesting
+# of 100 (a + chain, recursion through forEach) ended it before. The program keeps no names; a trap's
+# wasm-function[N] is named by the symbol map beside it.
 SLOP mkdir -p /usr/lib/ladybird
-SLOP wasm-opt --spill-pointers --fpcast-emu --pass-arg=max-func-params@32 --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
+SLOP wasm-opt --spill-pointers --coalesce-locals --symbolmap=/usr/lib/ladybird/ladybird.symbols /tmp/Ladybird -o /usr/bin/ladybird
 
 EXPORTS TOOL ladybird
 EXPORTS FOLDER ladybird-resources /usr/share/Lagom
@@ -87,14 +89,14 @@ FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
 # none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's
 # aliases for the three, in a file of conf.d. fonts.conf is gtk-runtime's, byte for byte, so that
 # either package may be installed last: a session without gtk-runtime has none.
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0b5f7ebb7f67c8dd5622b569435cf4f51e38de8ff86d04ebfcfe0ef444d1333 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
+COPY /demos/gtk/Dollyfile-urw-base35-fonts 28eb810d52f06319f9412383e1223161228b1bd4b241812c15deb6a301daf930 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
 FILE /etc/fonts/conf.d/60-ladybird.conf
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">

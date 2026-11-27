@@ -63,6 +63,18 @@ stuff. Only do this if you think it makes sense." Goal: `20261125-124327-release
   No gain, as expected: X composes nothing, so the fullscreen window's pixels are the screen's.
   Xsdl copies the damage from its screen surface to the SDL window's surface, and that copy is the
   same in both. Presenting a fullscreen window's damage without it is open (below).
+- **Ladybird on Qt (xcb), 26 November** (f7369734a's packages, `build/ladybird-evidence/bin/fullscreen-cost.mjs`
+  on port/ladybird: presents a second over 8 s, at least 7 s after the chord, and each second after it):
+
+  | | maximized | fullscreen | maximized again |
+  |---|---|---|---|
+  | Chromium | 34.9 | 33.0 | 31.9 |
+  | Firefox | 32.0 | 29.1 | 28.9 |
+
+  Each second after entering fullscreen: Chromium 46, then 30 to 36; Firefox 22 to 34, as after
+  leaving it (22 to 35). Fullscreen costs nothing measurable. The test's own reading the same day
+  (Chromium 31.2 and 25.6, Firefox 22.2 and 12.6) came with three other browser sessions running
+  beside it: its 5 s after the note are what the machine left it, not the fullscreen window.
 - **Open:**
   - **A game holding the pointer: done** (2026-11-25, `desktop-games-browser.mjs`). ClassiCube on X,
     after a click in its world takes the pointer: Ctrl+Alt+Shift+F enters and leaves fullscreen
@@ -85,3 +97,39 @@ screen, the host shows the program's own frames on the page with no read-back an
 and switches back when the window leaves fullscreen. The exit chord and the top-edge bar keep
 working over it. Measured in a window and fullscreen, in both browsers, for Xonotic, 0 A.D. and
 Lantern Drift.
+
+## 0 A.D.'s window after fullscreen (desktop agent, 2026-11-26)
+
+Back from Ctrl+Alt+Shift+F, 0 A.D.'s window stayed the screen's size, its title bar above the
+screen. The cause:
+- 0 A.D. answers each resize event by asking for the same size (CVideoMode::ResizeWindow sets
+  the size and position again).
+- IceWM took that request from a fullscreen window as the size to leave fullscreen at.
+
+IceWM now ignores a fullscreen client's request for the size it already has
+(icewm-dolly.patch, wmframe.cc).
+
+## True fullscreen for gpu@0 programs (desktop agent, 2026-11-26)
+
+The owner asked why the games are slower fullscreen ("Must be something wrong?"). They are slower
+because the read-back and the X transfer grow with the 1600x900 pixels (`20261125-125759-gl-on-x`).
+The integrator moved true fullscreen into 0.1.9 and approved this design:
+
+- **gpu@0's `SHOW`** (op 9, `u32 shown,reserved`; docs/gpu.md, the boundary row) puts an
+  offscreen surface's frames on the page, over the display and in its box, with no read-back and
+  no XPutImage.
+  - It is refused for a scope that isn't offscreen.
+  - It ends with `SHOW` 0, the scope's close and the process's exit, so a crashed game never
+    leaves a frozen canvas over the desktop.
+  - A shown frame counts in `stats.frames` and is paced as a kept one is.
+- **Who switches:** libdolly-gpu asks the program's window before each read-back
+  (`dolly_gpu_window_covers`). SDL's x11 driver answers from X, at most every 100 ms: its window
+  spans the root, and its top-level window is the topmost one shown.
+  - The exit chord is IceWM's key, so it works while the game is shown.
+  - The top-edge bar and any other window opened over the game make the answer false, so the
+    game's frames go back to its X window under them.
+- **Waiting for the next round:** Godot reads its frames back through a buffer of its own, and
+  PhotoCraft through its own Rust, so each needs its own `SHOW`. Lantern Drift's fullscreen
+  number waits for that.
+- **Xonotic's, 0 A.D.'s and Lantern Drift's numbers** come from the seed round's catalog, which
+  rebuilds every gpu@0 package for the ABI digest.

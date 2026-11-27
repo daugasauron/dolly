@@ -51,15 +51,12 @@ function present(scope, completed) {
 // Firefox 159 on NVIDIA's driver loses the device presenting a canvas whose width is not a multiple
 // of 32 pixels (tasks/20261117-083224-ffgpu-resize): the canvas takes the next such width.
 const canvasWidth = width => Math.ceil(width / 32) * 32;
-// The texture a surface scope draws a frame into: the canvas's, or a texture of its own, charged
-// to the quota, while another scope's surface covers it or while the frame is narrower than the
-// canvas. The shown scope's own texture is copied into the canvas's first columns at SUBMIT, and
-// the page shows only those (gpu.mjs).
+// The texture a surface scope draws a frame into: one of its own, charged to the quota. The
+// canvas's texture expires at the canvas's next animation frame, which a frame may span (a batch
+// continued across packets, a SUBMIT waiting for the queue), so the shown scope's frame is copied
+// into it at SUBMIT, just before the submission: into its first columns, which the page shows
+// (gpu.mjs).
 function surfaceTexture(scope, width, height) {
-  if (surfaces.at(-1) === scope) {
-    if (canvas.width !== canvasWidth(width) || canvas.height !== height) { canvas.width = canvasWidth(width); canvas.height = height; }
-    if (canvas.width === width) return context.getCurrentTexture();
-  }
   if (scope.own?.width !== width || scope.own?.height !== height) {
     dropOwn(scope);
     ensure(width * height * 4 <= maxBytes - usedBytes, "Texture allocation quota", E.ENOMEM);
@@ -68,6 +65,58 @@ function surfaceTexture(scope, width, height) {
     usedBytes += width * height * 4;
   }
   return scope.own;
+}
+// An offscreen surface's frames, kept at SUBMIT for READ of handle 0 in at most two buffers the
+// scope's quota counts, each mapped as soon as it is submitted. READ serves the newest one mapped,
+// so a frame is read while the next one copies and maps (35 to 100 ms in Chrome): where mapping
+// takes longer than a frame, the frames a program reads come one late.
+function keepFrame({ scope, device, encoder }, texture) {
+  const bytesPerRow = Math.ceil(texture.width * 4 / 256) * 256, size = bytesPerRow * texture.height;
+  if (scope.kept[0]?.size !== size) dropFrames(scope);
+  // Into a second buffer, then into the one with the older frame; not while it still maps (the
+  // frame is not kept then).
+  let frame = scope.kept.length === 2 ? scope.kept.reduce((a, b) => a.sequence < b.sequence ? a : b) : null;
+  if (frame?.mapping) return null;
+  if (!frame) {
+    ensure(size <= maxBytes - usedBytes, "Frame allocation quota", E.ENOMEM);
+    frame = { buffer: device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }), size,
+      mapped: null, mapping: null, sequence: 0 };
+    usedBytes += size;
+    scope.kept.push(frame);
+  }
+  if (frame.mapped) { frame.buffer.unmap(); frame.mapped = null; }
+  encoder.copyTextureToBuffer({ texture }, { buffer: frame.buffer, bytesPerRow }, [texture.width, texture.height]);
+  frame.sequence = ++scope.keptSequence;
+  return frame;
+}
+function mapFrame(scope, frame) {
+  frame.mapping = settled(scope.device, frame.buffer.mapAsync(GPUMapMode.READ))
+    .then(() => { frame.mapped = frame.buffer.getMappedRange(); }, () => {})
+    .finally(() => { frame.mapping = null; });
+}
+function dropFrames(scope) {
+  for (const frame of scope.kept ?? []) {
+    usedBytes -= frame.size;
+    frame.buffer.destroy();
+  }
+  scope.kept = [];
+  scope.reading = null;
+}
+// A frame's first READ (offset 0) takes the newest kept frame mapped, waiting only while none is;
+// its other READs read that same frame.
+async function readFrame(request, scope) {
+  const offset = integer(request.v, 40), size = integer(request.v, 48);
+  ensure(scope.offscreen, "READ of handle 0 needs an offscreen surface");
+  ensure(scope.kept.length, "READ of handle 0 before a frame");
+  if (!offset) {
+    const mapping = scope.kept.map(frame => frame.mapping).filter(Boolean);
+    if (!scope.kept.some(frame => frame.mapped) && mapping.length) await Promise.race(mapping);
+    scope.reading = scope.kept.filter(frame => frame.mapped).sort((a, b) => b.sequence - a.sequence)[0] ?? null;
+  }
+  const frame = scope.reading;
+  ensure(frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= frame.size - size, "Invalid readback");
+  stats.readbackBytes += size;
+  return new Uint8Array(frame.mapped, offset, size).slice();
 }
 function dropOwn(scope) {
   if (!scope.own) return;
@@ -80,7 +129,7 @@ async function show(scope) {
   while (scope.shows.length) {
     const wait = pageFrames && Atomics.waitAsync(pageFrames, 0, Atomics.load(pageFrames, 0));
     if (wait?.async) await wait.value;
-    scope.shows.shift()();
+    scope.shows.shift()?.();
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
@@ -110,8 +159,9 @@ const viewPassRecords = new Set([A.DOLLY_GPU_SET_PIPELINE, A.DOLLY_GPU_SET_BIND_
 const computePassRecords = new Set([A.DOLLY_GPU_SET_PIPELINE, A.DOLLY_GPU_SET_BIND_GROUP, A.DOLLY_GPU_DISPATCH,
   A.DOLLY_GPU_DISPATCH_INDIRECT, A.DOLLY_GPU_END_COMPUTE_PASS]);
 // A request's byte length, header included; BATCH's is its records'.
-const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 40], [A.DOLLY_GPU_WAIT, 32], [A.DOLLY_GPU_READ, 56],
-  [A.DOLLY_GPU_CLOSE, 32], [A.DOLLY_GPU_INFO, 32], [A.DOLLY_GPU_CAPABILITIES, 32], [A.DOLLY_GPU_LIMITS, 32]]);
+const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 48], [A.DOLLY_GPU_WAIT, 32], [A.DOLLY_GPU_READ, 56],
+  [A.DOLLY_GPU_CLOSE, 32], [A.DOLLY_GPU_INFO, 32], [A.DOLLY_GPU_CAPABILITIES, 32], [A.DOLLY_GPU_LIMITS, 32],
+  [A.DOLLY_GPU_SHOW, 40]]);
 // The device features and limits LIMITS reports, in its order; the GPU Worker asks the adapter
 // for each limit, bounded by the scope quotas above where they are lower.
 const reportedFeatures = ["depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "timestamp-query",
@@ -305,16 +355,31 @@ function release(scope, id, progress) {
     });
   }
 }
+// The scope's surface no longer among those the page shows: the one below is shown again from its
+// next frame. Its frames waiting to be shown will not be, and the page may count no more frames:
+// they retire once the GPU has finished them.
+function hideSurface(scope) {
+  if (!surfaces.includes(scope)) return;
+  const shown = surfaces.at(-1) === scope;
+  surfaces.splice(surfaces.indexOf(scope), 1);
+  for (const waiting of scope.shows.splice(0)) waiting();
+  const below = surfaces.at(-1);
+  if (shown) postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
+}
+// SHOW: an offscreen surface shown on the page while its program asks (its window covers the
+// screen with nothing over it), over the display as an open surface is, its frames no longer kept
+// for READ; it is shown from its next frame, and hidden at once.
+function showOffscreen(request, scope) {
+  const shown = u32(request.v, 32);
+  ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
+  ensure(context, "GPU presentation requires the display provider", E.ENOSYS);
+  if (!shown) hideSurface(scope);
+  else if (!surfaces.includes(scope)) surfaces.push(scope);
+}
 function retire(scope) {
   if (scope.retiring) return scope.retiring;
   scope.lost = true;
-  if (scope.surface) {
-    const shown = surfaces.at(-1) === scope;
-    surfaces.splice(surfaces.indexOf(scope), 1);
-    // The surface below is shown again from its next frame.
-    const below = surfaces.at(-1);
-    if (shown) postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
-  }
+  hideSurface(scope);
   scope.retiring = (async () => {
     try { if (scope.device) await scope.device.queue.onSubmittedWorkDone(); } catch {}
     for (const r of scope.objects.values()) {
@@ -322,6 +387,7 @@ function retire(scope) {
       usedBytes -= r.size;
     }
     dropOwn(scope);
+    dropFrames(scope);
     scope.objects.clear();
     collectReleased(scope, Infinity);
     for (const t of scope.timers ?? []) { t.query.destroy(); t.resolve.destroy(); t.read.destroy(); }
@@ -619,10 +685,18 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
       measured.busy = true;
     }
     const { texture } = batch;
-    // A frame narrower than the canvas goes into its first columns (surfaceTexture).
-    if (texture && texture === scope.own && surfaces.at(-1) === scope)
+    // The shown scope's frame goes into the canvas's texture, taken now (surfaceTexture).
+    if (texture && surfaces.at(-1) === scope) {
+      if (canvas.width !== canvasWidth(texture.width) || canvas.height !== texture.height) {
+        canvas.width = canvasWidth(texture.width);
+        canvas.height = texture.height;
+      }
       batch.encoder.copyTextureToTexture({ texture }, { texture: context.getCurrentTexture() }, [texture.width, texture.height]);
+    }
+    const shown = surfaces.includes(scope);
+    const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
     device.queue.submit([batch.encoder.finish()]);
+    if (kept) mapFrame(scope, kept);
     batch.encoder = null;
     const submittedWork = ++progress.queued;
     if (measured) measured.read.mapAsync(GPUMapMode.READ, 0, count * 8).then(() => {
@@ -640,13 +714,19 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     scope.submissions.push(completed);
     completed.catch(() => {});
     if (!texture) return;
+    batch.texture = null;
+    // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.
+    if (scope.offscreen && !shown) {
+      stats.frames++;
+      postMessage({ type: "status", stats: { ...stats, allocatedBytes: usedBytes } });
+      return;
+    }
     present(scope, completed);
     scope.size = { width: texture.width, height: texture.height, canvasWidth: canvasWidth(texture.width) };
     if (surfaces.at(-1) === scope) {
       stats.frames++;
       postMessage({ type: "status", active: true, ...scope.size, stats: { ...stats, allocatedBytes: usedBytes } });
     }
-    batch.texture = null;
   } });
 
 operation(A.DOLLY_GPU_CAPTURE_FRAME, { bytes: 32,
@@ -1493,11 +1573,16 @@ function publish(request, error, data = new Uint8Array()) {
 async function open(request, scope) {
   scope.device = await getDevice();
   ensure(!scope.lost, "GPU scope cancelled", E.ECANCELED);
-  const width = u32(request.v, 32), height = u32(request.v, 36);
+  const width = u32(request.v, 32), height = u32(request.v, 36), flags = u32(request.v, 40);
   ensure((width === 0 && height === 0) || (width > 0 && height > 0 && width <= 4096 && height <= 2304), "Invalid surface size");
+  ensure(u32(request.v, 44) === 0 && (flags === 0 || (flags === A.DOLLY_GPU_OPEN_OFFSCREEN && !width)), "Invalid open flags");
   ensure(!width || context, "GPU presentation requires the display provider", E.ENOSYS);
-  scope.surface = width > 0;
-  if (scope.surface) { scope.size = { width, height, canvasWidth: canvasWidth(width) }; surfaces.push(scope); }
+  // An offscreen surface is never shown: its frames draw into its own texture (surfaceTexture)
+  // and SUBMIT keeps each for READ of handle 0 (keepFrame).
+  scope.offscreen = flags === A.DOLLY_GPU_OPEN_OFFSCREEN;
+  scope.kept = []; scope.keptSequence = 0; scope.reading = null;
+  scope.surface = width > 0 || scope.offscreen;
+  if (width > 0) { scope.size = { width, height, canvasWidth: canvasWidth(width) }; surfaces.push(scope); }
   scope.gpuMs = 0; scope.gpuTotalMs = 0; scope.gpuSamples = 0;
   if (device.features.has("timestamp-query")) scope.timers = Array.from({ length: 3 }, () => ({
     query: device.createQuerySet({ type: "timestamp", count: timestampQueries }),
@@ -1549,11 +1634,12 @@ async function execute(request, scope, parsed) {
       ensure(!scope.lost && device, "GPU scope lost", E.EIO);
       if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
-      else if (request.op === A.DOLLY_GPU_READ) output = readback(request, scope);
+      else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? readback(request, scope) : await readFrame(request, scope);
       else if (request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
       else if (request.op === A.DOLLY_GPU_CAPABILITIES) output = capabilities;
       else if (request.op === A.DOLLY_GPU_LIMITS) output = limits;
       else if (request.op === A.DOLLY_GPU_INFO) output = info(scope);
+      else if (request.op === A.DOLLY_GPU_SHOW) showOffscreen(request, scope);
     }
     publish(request, 0, output);
   } catch (error) {
@@ -1591,7 +1677,7 @@ self.onmessage = event => {
       ensure(Number.isSafeInteger(address) && Number.isSafeInteger(size) && address > 0 && size >= 32 &&
         size <= A.DOLLY_GPU_PACKET_BYTES && address <= memory.byteLength - size, "Invalid GPU request span", E.EFAULT);
       const request = header(new Uint8Array(memory, address, size).slice());
-      ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_LIMITS, "Unknown GPU operation", E.ENOTSUP);
+      ensure(request.op >= A.DOLLY_GPU_OPEN && request.op <= A.DOLLY_GPU_SHOW, "Unknown GPU operation", E.ENOTSUP);
       ensure(!requestBytes.has(request.op) || requestBytes.get(request.op) === size, "GPU operation layout");
       const parsed = request.op === A.DOLLY_GPU_BATCH ? records(request) : null;
       let scope = slots[request.index];

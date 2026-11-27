@@ -226,3 +226,64 @@
      if (toolTipVisible() || strcmp(str, lastTime)) {
          memcpy(lastTime, str, TimeSize);
          drawn = prettyClock
+--- a/src/wmframe.cc
++++ b/src/wmframe.cc
+@@ -1005,6 +1005,20 @@
+ void YFrameWindow::configureClient(int cx, int cy, int cwidth, int cheight) {
+     MSG(("setting geometry (%d:%d %dx%d)", cx, cy, cwidth, cheight));
+     cy -= titleYN();
++    // Dolly: a fullscreen client that asks again for the size it has (0 A.D.
++    // answers each resize so) does not ask for a new size to leave it at.
++    if (isFullscreen() && cwidth == int(client()->width()) &&
++        cheight == int(client()->height()))
++        return;
++    // Dolly: a client's own resize stays within the work area, as a new window's
++    // size does (LimitSize): Voxel Flyover's and PhotoCraft's went past the
++    // screen's edges, where their borders could not be reached to resize them.
++    if (limitSize && !isFullscreen()) {
++        int Mw, Mh;
++        manager->getWorkAreaSize(this, &Mw, &Mh);
++        cwidth = min(cwidth, Mw - 2 * int(borderXN()));
++        cheight = min(cheight, Mh - 2 * int(borderYN()) - int(titleYN()));
++    }
+     if (isFullscreen()) {
+         XSizeHints *sh = client()->sizeHints();
+         if (sh) {
+--- a/src/wmapp.cc
++++ b/src/wmapp.cc
+@@ -227,6 +227,7 @@
+         _XA_NET_WM_STRUT_PARTIAL,           // trivial support
+ //      _XA_NET_WM_SYNC_REQUEST,
+ //      _XA_NET_WM_SYNC_REQUEST_COUNTER,
++        _XA_NET_WM_FRAME_DRAWN,             // the X server sends it (Xsdl)
+         _XA_NET_WM_USER_TIME,
+         _XA_NET_WM_USER_TIME_WINDOW,
+         _XA_NET_WM_VISIBLE_ICON_NAME,       // trivial support
+--- a/src/wmmgr.h
++++ b/src/wmmgr.h
+@@ -550,6 +550,7 @@
+ extern Atom _XA_NET_WM_STRUT_PARTIAL;               // OK (minimal)
+ extern Atom _XA_NET_WM_SYNC_REQUEST;                // TODO
+ extern Atom _XA_NET_WM_SYNC_REQUEST_COUNTER;        // TODO
++extern Atom _XA_NET_WM_FRAME_DRAWN;
+ extern Atom _XA_NET_WM_USER_TIME;                   // OK
+ extern Atom _XA_NET_WM_USER_TIME_WINDOW;            // OK
+ extern Atom _XA_NET_WM_VISIBLE_ICON_NAME;           // OK
+--- a/src/yxapp.cc
++++ b/src/yxapp.cc
+@@ -148,6 +148,7 @@
+ Atom _XA_NET_WM_STRUT_PARTIAL;
+ Atom _XA_NET_WM_SYNC_REQUEST;
+ Atom _XA_NET_WM_SYNC_REQUEST_COUNTER;
++Atom _XA_NET_WM_FRAME_DRAWN;
+ Atom _XA_NET_WM_USER_TIME;
+ Atom _XA_NET_WM_USER_TIME_WINDOW;
+ Atom _XA_NET_WM_VISIBLE_ICON_NAME;
+@@ -404,6 +405,7 @@
+     { &_XA_NET_WM_STRUT_PARTIAL             , "_NET_WM_STRUT_PARTIAL" },
+     { &_XA_NET_WM_SYNC_REQUEST              , "_NET_WM_SYNC_REQUEST" },
+     { &_XA_NET_WM_SYNC_REQUEST_COUNTER      , "_NET_WM_SYNC_REQUEST_COUNTER" },
++    { &_XA_NET_WM_FRAME_DRAWN               , "_NET_WM_FRAME_DRAWN" },
+     { &_XA_NET_WM_USER_TIME                 , "_NET_WM_USER_TIME" },
+     { &_XA_NET_WM_USER_TIME_WINDOW          , "_NET_WM_USER_TIME_WINDOW" },
+     { &_XA_NET_WM_VISIBLE_ICON_NAME         , "_NET_WM_VISIBLE_ICON_NAME" },

@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 
 # Where X programs and libraries are built: tools-build with the x11-libs
 # package and Python.
-FROM /demos/tools/Dollyfile-tools-build 51b55c1f43211fa056ef0caf4f29d60e77ecaa83d122ec26d182c9cd0d1e7c06
-INSTALL /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
-INSTALL /demos/x11/Dollyfile-x11-libs 8c1e59c472268415cb9576da959e7e067944a30554142cfe65320a7134bbccb3
+FROM /demos/tools/Dollyfile-tools-build fb0e6c4d356fdfc41fbd7dcc27592931151079bc2e17076003931c584b215571
+INSTALL /demos/python/Dollyfile-python 3338eec25ecac1c0a2ae3060a21ee6235f0b2b56ece732483da8e9f85089f528
+INSTALL /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
 
 ENTRY /bin/foreground -i /bin/slop

@@ -10,6 +10,9 @@
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
+#if SDL_VIDEO_DRIVER_X11
+#include "../x11/SDL_x11video.h"
+#endif
 
 /* The one touch device: the page's fingers on the canvas. */
 #define DOLLY_TOUCH_ID 1
@@ -443,3 +446,85 @@ static SDL_VideoDevice *DollyCreateDevice(void)
 }
 
 VideoBootStrap DOLLY_bootstrap = { "dolly", "Dolly in-Wasm framebuffer", DollyCreateDevice, NULL };
+
+/* libdolly-gpu's read-back present (dolly/gpu.h, which this file need not include): under
+ * another video driver than this one, such as X11's, a program's gpu@0 frames come here and go
+ * into its first window through the window's surface. Under this driver the page shows them. */
+int dolly_gpu_window_frame(const void *pixels, Uint32 width, Uint32 height, size_t stride, int bgra)
+{
+    SDL_VideoDevice *video = SDL_GetVideoDevice();
+    SDL_Window *window = video ? video->windows : NULL;
+    if (!window || SDL_strcmp(video->name, "dolly") == 0) {
+        return 0;
+    }
+    if (pixels) {
+        SDL_Surface *frame = SDL_CreateRGBSurfaceWithFormatFrom((void *)pixels, (int)width, (int)height, 32, (int)stride,
+                                                                bgra ? SDL_PIXELFORMAT_ARGB8888 : SDL_PIXELFORMAT_ABGR8888);
+        SDL_Surface *surface = SDL_GetWindowSurface(window);
+        if (frame && surface && SDL_BlitSurface(frame, NULL, surface, NULL) == 0) {
+            SDL_UpdateWindowSurface(window);
+        }
+        SDL_FreeSurface(frame);
+    }
+    return 1;
+}
+
+/* libdolly-gpu asks before it reads a frame back: nonzero while the first window is an X window
+ * that covers the screen, its top-level window the topmost one shown, so nothing is over it. Then
+ * the page shows the program's frames itself (gpu@0's SHOW), over the X display, which would show
+ * the same pixels. The X server is asked at most every 100 ms: a window opened over it, such as
+ * the desktop's bar at the top edge, has its frames back in the window from the next frame after. */
+int dolly_gpu_window_covers(void)
+{
+#if SDL_VIDEO_DRIVER_X11
+    static Uint32 asked;
+    static int covers;
+    SDL_VideoDevice *video = SDL_GetVideoDevice();
+    SDL_Window *window = video ? video->windows : NULL;
+    SDL_WindowData *data;
+    Display *display;
+    XWindowAttributes attributes, root;
+    Window top, parent, child, rootWindow, *children = NULL;
+    unsigned count, i;
+    int x, y;
+    if (!window || SDL_strcmp(video->name, "x11") != 0) {
+        return 0;
+    }
+    if (asked && SDL_GetTicks() - asked < 100) {
+        return covers;
+    }
+    asked = SDL_GetTicks();
+    covers = 0;
+    data = (SDL_WindowData *)window->driverdata;
+    display = data->videodata->display;
+    if (!X11_XGetWindowAttributes(display, data->xwindow, &attributes) || attributes.map_state != IsViewable ||
+        !X11_XGetWindowAttributes(display, attributes.root, &root) ||
+        !X11_XTranslateCoordinates(display, data->xwindow, attributes.root, 0, 0, &x, &y, &child) ||
+        x != 0 || y != 0 || attributes.width != root.width || attributes.height != root.height) {
+        return 0;
+    }
+    for (top = data->xwindow;; top = parent) {
+        if (!X11_XQueryTree(display, top, &rootWindow, &parent, &children, &count)) {
+            return 0;
+        }
+        X11_XFree(children);
+        if (parent == rootWindow) {
+            break;
+        }
+    }
+    if (!X11_XQueryTree(display, rootWindow, &rootWindow, &parent, &children, &count)) {
+        return 0;
+    }
+    for (i = count; i-- > 0;) {
+        if (X11_XGetWindowAttributes(display, children[i], &attributes) && attributes.class == InputOutput &&
+            attributes.map_state == IsViewable) {
+            covers = children[i] == top;
+            break;
+        }
+    }
+    X11_XFree(children);
+    return covers;
+#else
+    return 0;
+#endif
+}

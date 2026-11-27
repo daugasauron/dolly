@@ -1,8 +1,8 @@
 // The desktop's package manager by category: Ctrl+Alt+P opens amy-gui on its categories, Pi's
-// tile first, and the full list one click away. Pi's install opens Pi in a Ghostty window at its
-// first screen: its logo, and its warning that it has no model (none is called). ClassiCube's
-// install opens it with its textures (no red errors), and so does its open once it is installed:
-// the owner's steps (2026-11-25).
+// tile first, and the full list one click away. Pi's install (pi-dolly) opens Pi in a Ghostty window
+// at its first screen in Dolly's theme, with its warning that it has no model (none is called).
+// ClassiCube's install opens it with its textures (no red errors), and so does its open once it is
+// installed: the owner's steps (2026-11-25).
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-packages-browser.mjs
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
@@ -10,8 +10,8 @@ import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs"
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
-// Pi's logo's pink and blue, and its warnings' yellow, as Ghostty draws them.
-const piPink = [0xe4, 0x8a, 0x7a], piBlue = [0x4f, 0x8e, 0xb3], piWarning = [0xbc, 0xa0, 0x29];
+// Pi's dim text in Dolly's theme (pi-dolly's), as Ghostty draws it.
+const piDim = [0x77, 0x73, 0x6c];
 // The screen, and its part left of amy-gui, where Pi's window shows what amy-gui's Pi tile does not.
 const screen = [0, 30, 1600, 870], left = [0, 30, 755, 870];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
@@ -88,12 +88,16 @@ for (const browser of browsers) await demoTest("desktop packages", { image: "des
   // Pi: installed, it opens in Ghostty at its first screen.
   const installing = performance.now();
   await click(page, piInstall);
-  await until(async () => await near(page, left, piPink, 12) > 200 && await near(page, left, piBlue, 12) > 200 &&
-    await near(page, left, piWarning, 12) > 1000, 600, () => "Pi's first screen never came");
+  // Its first screen in Dolly's theme: its keys, context, skills and extensions in the dim text, and
+  // its name and the warning that it has no model in the accent (beyond the window's frame's).
+  await until(async () => await near(page, left, piDim, 12) > 2000 && await near(page, left, accent, 12) > 3000, 600,
+    () => "Pi's first screen never came");
+  const piShown = await near(page, left, piDim, 12);
   await page.screenshot({ path: `${evidence}${browser}-categories-pi.png` });
   const piSeconds = ((performance.now() - installing) / 1000).toFixed(1);
   await page.keyboard.press("Control+Alt+w");
-  await until(async () => await near(page, left, piWarning, 12) < 50, 40, () => "Pi's window did not close");
+  // The wallpaper has some of that grey too: Pi's window is gone when most of its is.
+  await until(async () => await near(page, left, piDim, 12) < piShown / 4, 40, () => "Pi's window did not close");
 
   // ClassiCube: its install opens it, its world drawn with its textures; closed, its open does again.
   const cubeShown = async what => {

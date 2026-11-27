@@ -52,7 +52,7 @@ window. Goal: `20261125-124327-release-goal`.
   - Passes in Chromium (Pi at its first screen 11.6 s after the press) and Firefox (21.1 s).
   - `desktop-browser.mjs` now clicks "all packages" before its list steps, and passes in both.
 - **Left out:** PhotoCraft, Godot, Blender, Xonotic and 0 A.D. until their gpu@0 frames reach an X
-  window (`20261125-125759-gl-on-x`).
+  window (`20261125-125759-gl-on-x`). All are in now (below, 2026-11-26).
 - **Not yet checked one by one in a window and fullscreen:**
   - The GTK applications: `desktop-category-apps-browser.mjs` is written. NetSurf's and
     emacs-gtk's images were not rebuilt in this tree before the disk floor stopped the builds.
@@ -101,8 +101,9 @@ Donna's `4948778`, the session's time zone, with it). Done when the tile shows i
 
 The tile's copy drifts: `demos/desktop/prepare-sources.sh` copies `dolly/donna.svg` from Donna's
 working tree, so a desktop build picks up whatever is there (port/ladybird `43adc183a` pinned a draft
-made during the redraws). At the cut it reads the file at `DOLLY_DONNA_COMMIT` instead
-(`git -C "${DONNA_CHECKOUT}" show "${DOLLY_DONNA_COMMIT}:dolly/donna.svg"`), with the pin at `04bd905`.
+made during the redraws). Donna's own archive is made from the working tree too (`dolly/build.py`
+reads no commit), so both stay as they are: `DOLLY_DONNA_COMMIT` is `04bd905` for the seed round,
+and Donna's checkout is clean at that commit when the round prepares its sources.
 
 ### Done (desktop agent, 2026-11-26 night)
 
@@ -147,7 +148,119 @@ made during the redraws). At the cut it reads the file at `DOLLY_DONNA_COMMIT` i
   Lantern Drift opens from its tile's install 4 s after the press and runs at 40 (Chrome) and
   51.5 (Firefox) frames a second. `godot-editor` alone, what Godot's tile runs, shows its
   Project Manager 34 s after the command in both browsers.
-- **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, not committed): NetSurf
+- **The GTK applications one by one** (`desktop-category-apps-browser.mjs`, committed not yet passing,
+  handed to the core-fixes agent 2026-11-26): NetSurf
   and Geany opened, went fullscreen and back, and closed in one run. mtPaint opens its settings
   toolbar as a second window, so IceWM's close needs pressing twice. Runs were flaky (a Ghostty
   that did not open, Geany that did not close once), so the test is left for the next round.
+
+### The category apps one by one (core-fixes agent, 2026-11-26 morning, `fix/category-apps`)
+
+`demos/desktop/test/desktop-category-apps-browser.mjs` opens each windowed application the category view
+lists from its tile, one at a time, in Chromium and Firefox:
+- amy-gui maximized by its title bar's button; a tile's place computed from the categories file and
+  the catalog as amy-gui lays them out (148 pixels a column, 156 a row; the first five rows at the
+  top, the last five scrolled to the end). Its install opens the program, as the owner does it.
+- The taskbar's window list (a button 312 pixels wide each, the focused one's name in the accent)
+  says when the program's windows are there, which has the focus, and when they are gone; the next
+  program starts only when amy-gui is alone again. The WIP's pixel returns raced the next window.
+- Fullscreen with Ctrl+Alt+Shift+F and back: the taskbar's names and clock gone, then back (the names
+  alone mislead: galculator's fullscreen menu is in the accent where they were).
+- Closed with Ctrl+Alt+W while a program window has the focus, until amy-gui is alone. mtPaint's
+  main window ends its settings toolbar with it.
+- Ctrl+Alt+P pressed before IceWM has taken its keys was lost twice in Firefox; it is pressed again
+  while the window list stays empty.
+
+- mtPaint's toolbar leaves the window list a moment after its main window: the close does not wait
+  for it to take the focus (it failed 3 runs of 6 before).
+
+Passed three times in each browser on the desktop rebuilt without Emacs's tile, run one after
+another (`build/category-evidence/logs/three-each.log`): 4 to 9 minutes a run, a program's window
+1 to 51 s after its tile's press, the install included (Python's the longest).
+
+Kept, each opened, fullscreen and closed in both browsers: NetSurf, Neovim, Mousepad, Geany, tmux,
+Python, OCaml, mtPaint, GPicView, Evince, Galculator, PCManFM. Seen on the screenshots:
+- mtPaint opens its settings toolbar as a window of its own, over its main window's menu bar.
+- GPicView's fullscreen is its own, black without its toolbar: with no picture, a black screen.
+- Each GTK program fills the screen at fullscreen (galculator's buttons, Geany's editor, NetSurf's
+  page); Ghostty's programs too (tmux's status line at the bottom).
+
+Dropped: **Emacs** (`emacs-gtk`). From its tile its window shows and then closes by itself, about one
+launch in six: Chromium 1 of 7, Firefox 2 of 8 (logs `build/category-evidence/logs/emacs-*`). Started
+from Ghostty's shell (`emacs-gtk 2> FILE`) it stayed 40 s three times out of three, ended with
+status 0 at Ctrl+Alt+W and wrote nothing to stderr, so the cause is in how it starts from amy-gui
+(its desktop entry's `emacs-gtk %F`, field codes dropped, spawned by amy-gui with amy-gui's
+descriptors); the page's terminal shows no output for it (`bin/emacs-probe.mjs`). Its tile, icon and licence
+records are gone until that is found. (Its image had never been built on this branch: its pin
+named a source no staging here makes, `f5f551954`.)
+
+Not opened here: Go, Mojo, Rust, Zig and Lean, whose tiles open a shell in Ghostty after installs of
+hundreds of MB each; Codex; Donna, whose source this branch does not stage (no `donna` image here);
+Ladybird, ClassiCube, Seven Kingdoms, Lantern Drift, Godot and Pi, which have tests of their own.
+
+### Emacs's window that closes (2026-11-26, morning, one probe; the work then paused)
+
+`build/category-evidence/bin/emacs-launches.mjs` launches Emacs again and again from Ghostty's shell
+and from its tile (the session's categories file replaced with one whose first tile is Emacs), and
+saves the session's `/tmp/icewm.log`, where a program amy-gui starts writes its stderr (IceWM's).
+- From the shell: 12 launches of 12 stayed (two runs, Chromium); `emacs exit 0` each time.
+- From the tile: 1 of 15 closed at once (Chromium). Its stderr, in IceWM's log:
+  `Xlib: extension "RANDR" missing on display ":0".` / `Connection lost to X server ':0'` /
+  `When compiled with GTK, Emacs cannot recover from X disconnects.` So Emacs does not crash: its
+  X connection is lost right after its window maps, and GTK's Emacs exits on that.
+- An earlier run of the probe that saw every second launch go was Pi's tile, not Emacs's (the
+  session had no curl to replace the categories file), and a button whose name is two letters
+  ("pi") was not counted; the probe counts a window by its button's icon too now.
+
+Not yet known: whether Xsdl closed the connection (its log is the page's terminal, which the probe
+does not read) and why from the tile only. The tile's Emacs differs from the shell's in its parent
+(amy-gui, with its descriptors, stdin the page's terminal, stderr IceWM's log) and in the load on
+the X server (amy-gui maximized, drawing, beside it). Next: Emacs from the shell while amy-gui is
+open and maximized, which separates the load from the spawn.
+
+Then (2026-11-26, 08:00): Emacs from Ghostty's shell **with the package manager open and maximized
+behind it** (`build/category-evidence/bin/emacs-loaded.mjs`, Chromium): 1 launch of 15 lost its
+connection, the same lines, then `Fatal error 6: Aborted` and `emacs exit 134`
+(`build/category-evidence/logs/emacs-loaded-shell.err`). So the tile's spawn is ruled out: what
+matters is the package manager's window on the server beside Emacs's start (without it the shell's
+launches stayed 12 of 12).
+
+**The cause (2026-11-26, afternoon): Emacs's own libc, not the X server.** The process kernel answers
+a call with `EINTR` while a signal is pending, and the libc passed that on from a read or write of a
+non-blocking descriptor when the handler has no `SA_RESTART`, which Linux never does. An interactive
+Emacs installs its handlers so (SIGALRM's for its timers), and libxcb shuts its connection on a
+`writev` that fails with anything but `EAGAIN`: `Connection lost to X server`. The X server's
+handlers are restartable or for signals it does not get, so it drops no client this way. Measured
+with a small program (non-blocking `writev` and `read` under a millisecond SIGALRM): every alarm made
+one call fail, in both browsers; with the fix none does. Two more runs of `emacs-loaded.mjs` before
+the fix: the fifth launch exited before its window showed; then 15 of 15 stayed. So about 2 starts
+of 35 fail. The fix and its record are in
+`20261126-123229-nonblocking-eintr` (`fix/core-0.1.9-mmap`, a seed change). Emacs's tile comes back
+once a seed with it passes the 15 launches of `emacs-loaded.mjs` in both browsers.
+
+**amy-gui draws nothing while nothing changes.** It waits for an event (`SDL_WaitEventTimeout`, a
+second at most), draws a few frames after each, and does not send the server a frame like the one
+its window shows. Measured (`build/category-evidence/bin/amy-idle.mjs`), frames the page presented
+in 20 s with nothing happening, and the browser's CPU seconds:
+- Chromium: the desktop alone 0 frames and 1.1 s; amy-gui open 0 and 1.2 s; maximized 0 and 1.1 s.
+- Firefox: the desktop alone 0 frames and 1.0 s; amy-gui open 0 and 1.1 s; maximized 0 and 1.0 s.
+
+So it needs no change.
+
+- **Every program that works on the desktop has a tile** (the owner, 2026-11-26: "I want to add
+  all these things to the package manager"):
+  - Games: Voxel Flyover, Truck Town, Dodge the Creeps and Airtime: Foundry, beside ClassiCube,
+    Seven Kingdoms, Lantern Drift, Xonotic and 0 A.D.
+  - Media: Blender and PhotoCraft, beside Godot.
+  - Each icon is the project's own:
+    - Truck Town's and Dodge the Creeps': the demo projects ship WebP, which amy-gui does not
+      draw, so the same icons are taken as PNG from godot-demo-projects at 4bbf041, the commit
+      before upstream converted them (#885).
+    - Voxel Flyover had none, so the project gets one: a planet of blocks with a flight path
+      (its icon.svg, the project's config/icon).
+    - PhotoCraft's is its 128-pixel PNG; Blender's is its release's SVG.
+  - Xonotic and 0 A.D. stay in: the integrator dropped the 20 fps rule, since true fullscreen
+    (`20261125-124327-fullscreen`) will make them fast.
+  - The tiles show with their icons, Games now in two rows, in Chromium and Firefox. Opening each
+    from its tile waits for packages that match: Godot's, PhotoCraft's and Blender's are stale in
+    the desktop agent's tree after gpu.h's change, and the round rebuilds them.

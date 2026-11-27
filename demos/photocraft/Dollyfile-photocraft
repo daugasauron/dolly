@@ -20,17 +20,17 @@ REQUIRES HOST sockets@0
 # dialogs, on the same platforms. Where DISPLAY names an X server (x11-desktop) the app and zenity
 # are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
 # are the page's clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 9e3264dc750a0cac2cb644f1bb99b3be272284f7942758222b1c67891ac4828f
-USE /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
-USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
-USE /Dollyfile-libdolly-sockets 51e418222548a1ebaf3f188b4cc456ca581f7f6bc13bae522cd48a387989aef8
-USE /demos/x11/Dollyfile-x11-window 880fba4ce9ba50548c5ccafbc1dc436ab8488c10ea3569efc17bd861bbc265b0
+FROM /demos/rust/Dollyfile-rust-build 4659a4852c6806eda023d3cdb620cbfc6b6e17b1c4e042c78352a1fcf0a45e03
+USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
+USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
+USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
+USE /demos/x11/Dollyfile-x11-window ed3e5a6da2235aabac7b20f803d3d9022d36d256b9ab4e85f05d86c6605f4208
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs 8c1e59c472268415cb9576da959e7e067944a30554142cfe65320a7134bbccb3
-USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
-USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
-USE /Dollyfile-libdolly-upload fd737837e5a6d2990be01d2f90463963d688df4d1168536ea913079fe6e78fb9
-USE /Dollyfile-libdolly-download a14455140b1b5a3119eb1efdc0f753ca9d9fc83e704de082b293d815fb803790
+USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
+USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
+USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
+USE /Dollyfile-libdolly-upload 58b3606fd7d2b224352d55c015891871c28a19aa392c102a4652d7be79844821
+USE /Dollyfile-libdolly-download 0d78c391c365df348f838ad89feb82632f53e8c6a1ca8a127c10fab981c1e9f1
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -43,7 +43,7 @@ REQUIRES TOOL rm
 SOURCE /dist/static/photocraft/sources-00.part 303b6cc501df8621cb07cdddd9dbb67d18d03c7945bdba1ea651fa32709269c9 /tmp/photocraft-sources-00.part
 SOURCE /dist/static/photocraft/sources-01.part 4e542d171cd62471e62e2dd6c247a37fe1d72003432818642be3f87b08f7a718 /tmp/photocraft-sources-01.part
 SOURCE /dist/static/photocraft/sources-02.part c6baaded67ea62e8ea1605995dcd9f01eaed9275581d2819dba769b4489711e5 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 21cb9754ff0ef730e2ee6e67531622ba90ffd3246794802987b39ee1a2de326b /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-03.part fdcfe71da6d07322a4b2992754ffccabd483f8cef9b151076b4a036ca0ff8052 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

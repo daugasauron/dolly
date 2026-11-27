@@ -17,7 +17,7 @@ test("sysroot publication keys startup code and preserves previous versions", as
     await mkdir(path.startsWith(root) ? path : join(root, path), { recursive: true });
   await copyFile(new URL("../scripts/prepare-process-sysroot.sh", import.meta.url),
     join(root, "scripts/prepare-process-sysroot.sh"));
-  for (const [name, tool] of [["bin/emar", "ar"], ["bin/emnm", "nm"]]) {
+  for (const [name, tool] of [["bin/emar", "ar"], ["bin/emnm", "nm"], ["bin/emstrip", "strip"]]) {
     const { stdout } = await run("sh", ["-c", `command -v ${tool}`]);
     await symlink(stdout.trim(), join(root, name));
   }

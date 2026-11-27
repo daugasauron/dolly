@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# A stand-in for curl: the saved chain or the saved candles to the path after -o; the service's refusal for any symbol but AAPL.
+for argument in "$@"; do url="$argument"; done
+while [ $# -gt 0 ]; do
+  if [ "$1" = -o ]; then
+    case "$url" in */candles/D/AAPL/*) cp "$(dirname "$0")/history.json" "$2" ;; */AAPL/*) cp "$(dirname "$0")/chain.json" "$2" ;; *) printf '{"s":"error","errmsg":"Invalid token header. No credentials provided."}' > "$2" ;; esac
+  fi
+  shift
+done

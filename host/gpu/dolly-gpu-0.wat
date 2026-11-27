@@ -8,16 +8,18 @@
   (global (export "DOLLY_GPU_VERSION") i32 (i32.const 0))
   (global (export "DOLLY_GPU_PROCESS_OP") i32 (i32.const 128))
   (global (export "DOLLY_GPU_SLOTS") i32 (i32.const 8))
-  (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 65536))
+  (global (export "DOLLY_GPU_REPLY_BYTES") i32 (i32.const 262144))
   (global (export "DOLLY_GPU_PACKET_BYTES") i32 (i32.const 1048576))
   (global (export "DOLLY_GPU_HEADER_BYTES") i32 (i32.const 32))
   (global (export "DOLLY_GPU_OPEN") i32 (i32.const 1))
+  (global (export "DOLLY_GPU_OPEN_OFFSCREEN") i32 (i32.const 1))
   (global (export "DOLLY_GPU_BATCH") i32 (i32.const 2))
   (global (export "DOLLY_GPU_WAIT") i32 (i32.const 3))
   (global (export "DOLLY_GPU_READ") i32 (i32.const 4))
   (global (export "DOLLY_GPU_CLOSE") i32 (i32.const 5))
   (global (export "DOLLY_GPU_INFO") i32 (i32.const 6))
   (global (export "DOLLY_GPU_CAPABILITIES") i32 (i32.const 7))
+  (global (export "DOLLY_GPU_SHOW") i32 (i32.const 9))
   (global (export "DOLLY_GPU_MAX_BINDINGS") i32 (i32.const 16))
   (global (export "DOLLY_GPU_MAX_COMMANDS") i32 (i32.const 1024))
   (global (export "DOLLY_GPU_FEATURE_LARGE_BATCH") i32 (i32.const 128))
@@ -97,7 +99,13 @@
   ;; dolly_device_header (runtime.h) and the body below, answered in a
   ;; reply slot of dolly-supervisor-0.wat. Sizes in brackets are of bodies.
   ;; A lease is in slot (scope-1)%8. All fields are little-endian.
-  ;; OPEN body: u32 width,height. Reply: u64 scope, u32 width,height, then
+  ;; OPEN body: u32 width,height,flags,reserved. Flag OPEN_OFFSCREEN, with width and
+  ;; height 0: a surface the page never shows, drawn into a texture of its own;
+  ;; each SUBMIT that presents keeps its frame, rows of width*4 bytes rounded up
+  ;; to 256 in the surface's format, in one of two buffers mapped once copied (not
+  ;; while the older one still maps). READ of handle 0 at offset 0 reads the newest
+  ;; frame mapped, waiting while none is, then the same frame. The texture and both
+  ;; buffers count in the scope's quota. Reply: u64 scope, u32 width,height, then
   ;; at most 240 UTF-8 bytes of provider name (no terminating NUL). Browsers
   ;; return the fixed name "WebGPU", never the adapter's vendor or description.
   ;; BATCH body: u32 count,flags then count records, each 8-byte aligned. Flag
@@ -184,8 +192,13 @@
   ;; Queue writes occur before submitted encoders; use distinct uniform ranges
   ;; or submit before overwriting data consumed by earlier draws. Release only
   ;; after submit. No shader-selected network, host images or canvas handles.
+  ;; SHOW[8]: u32 shown,reserved. An offscreen surface's frames go to the page while
+  ;; shown is 1, as an open surface's do, over the display (its program's window
+  ;; covers the screen); none are kept for READ then. 0 keeps them again. EINVAL
+  ;; for a scope without an offscreen surface. Scope close and process exit end it.
   ;; WAIT body empty: queue completion, not packet admission. READ body: u64
-  ;; mapped_buffer,relative_offset,bytes<=65536. CLOSE body empty.
+  ;; mapped_buffer,relative_offset,bytes<=262144; buffer 0 is an offscreen
+  ;; surface's newest kept frame mapped (EINVAL without one). CLOSE body empty.
   ;; INFO body empty, 80-byte reply: u32 timestamp_available,max_bindings;
   ;; u64 max_buffer_bytes,max_total_bytes; f64 last_gpu_ms,total_gpu_ms;
   ;; u64 gpu_samples; f64 total_provider_ms; u64 frames,dispatches,allocated_bytes.

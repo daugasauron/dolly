@@ -14,3 +14,23 @@
  	if (opennetports)
  	{
  #ifndef NOSUPPORTIPV6
+--- darkplaces/vid_sdl.c
++++ darkplaces/vid_sdl.c
+@@ -92,6 +92,7 @@
+ static int window_flags;
+ #endif
+ static SDL_Surface *vid_softsurface;
++int DPGPURAST_Presents(void);
+ static vid_mode_t desktop_mode;
+ 
+ /////////////////////////
+@@ -2938,6 +2939,9 @@
+ 			SDL_Flip(video_screen);
+ 		}
+ #else
++			// dpgpurast (Dolly's) has presented the frame on gpu@0 already, on the page's
++			// surface or through libdolly-gpu into this window: the software surface is not drawn.
++			if (!DPGPURAST_Presents())
+ 			{
+ 				SDL_Surface *screen = SDL_GetWindowSurface(window);
+ 				SDL_BlitSurface(vid_softsurface, NULL, screen, NULL);

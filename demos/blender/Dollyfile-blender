@@ -18,7 +18,9 @@ REQUIRES HOST threads@0
 # - blender_lite.cmake, upstream's configuration with every optional library
 #   off, then Cycles and pugixml (OpenImageIO's static library needs it) on.
 # - WITH_GHOST_DOLLY: the window system is ghost/GHOST_SystemDolly, on
-#   display@0, input@0 and clipboard@0. WITH_WEBGPU_BACKEND: the GPU module
+#   display@0, input@0 and clipboard@0, or, where DISPLAY names an X server,
+#   a window there (x11-window, over Xlib, its socket Dolly's local stream
+#   sockets). WITH_WEBGPU_BACKEND: the GPU module
 #   draws through webgpu/ on gpu@0, with the glslang and
 #   spirv-wgsl packages; no OpenGL or Vulkan backend.
 # - Dolly claims no x86 or ARM: Cycles builds its scalar kernel and its own
@@ -30,13 +32,16 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps b591f79f9d2e29f6e8bf6eeee75604f9dd114a53b86b07c3daeb6b614eaf94a3
-INSTALL /demos/python/Dollyfile-python 80625301574e8a6b0773b213424a64b52f1e4e30e7e0a623f3ef5f1d1e4d1f3a
-USE /demos/godot/Dollyfile-spirv-wgsl 4b2e3656be84ffabd77c3c3e07238f7b387ed39e3c7fa1edaeb3bc51a22574c0
-USE /Dollyfile-libdolly-gpu 50638e8119887a17aeaac23d8dce876e7d5acbf8e7eab6c1ae66be4ee6f74c72
-USE /Dollyfile-libdolly-display bab32b94f29886ec400df22fe717d21b65c7589acc5ec33f76cc4aa31de794df
-USE /Dollyfile-libdolly-input 67c10d9214814161fd9711631b2401cffcf557af0c9a753b3cd73ec82a780ebb
-USE /Dollyfile-libdolly-clipboard 66e1f39de3147c7862909c39234879d3e45645468af5d2d9ab21e514ca5512a2
+FROM /demos/blender/Dollyfile-blender-deps 83614872501f2cd94b802c143963597858b6b97068c00f494dedd1503faa8696
+INSTALL /demos/python/Dollyfile-python 3338eec25ecac1c0a2ae3060a21ee6235f0b2b56ece732483da8e9f85089f528
+USE /demos/godot/Dollyfile-spirv-wgsl 95ba0c5d817050aa7aafd5eeb71c1ff8e7809e5b5551894c5c4564afeefdd93c
+USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
+USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
+USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
+USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
+USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
+USE /demos/x11/Dollyfile-x11-window ed3e5a6da2235aabac7b20f803d3d9022d36d256b9ab4e85f05d86c6605f4208
+USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -49,7 +54,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson c67a664709806bbaeb7c5e788ec9536b846fe4d4097b3468f0a1c60f221a66db
+USE /demos/tools/Dollyfile-meson 26f2b51d2d314eea4b6d41fb2df6ed10b6a3e6fe517b803baa79956a4a761208
 SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.4.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.1-py3-none-any.whl
@@ -62,7 +67,7 @@ SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
 SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
-SOURCE /dist/static/blender/blender.tar.gz 5e7a49c109b58004f1361b6c88882114e4e0694842d68f3a9270733d42d03571 /tmp/blender.tar.gz
+SOURCE /dist/static/blender/blender.tar.gz 907ca27b03b310474f8fe890a7940e57b3e601ada6f676efb34f1d6a3dc053ab /tmp/blender.tar.gz
 SLOP gzip -dc /tmp/blender.tar.gz | tar -xf - -C /
 SLOP rm /tmp/blender.tar.gz
 SLOP CWD /tmp/blender/source patch -p1 -i /tmp/blender/blender-dolly.patch
@@ -72,7 +77,7 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   "-DPYTHON_LINKFLAGS=-rdynamic --dolly-cast-emulation -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3" \
-  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon" \
+  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon -lx11-window -lX11 -lxcb -lXau -ldolly-sockets" \
   -DWITH_HEADLESS=OFF -DWITH_GHOST_DOLLY=ON -DWITH_GHOST_WAYLAND=OFF -DWITH_GHOST_X11=OFF -DWITH_GHOST_SDL=OFF \
   -DWITH_OPENGL_BACKEND=OFF -DWITH_VULKAN_BACKEND=OFF -DWITH_WEBGPU_BACKEND=ON \
   -DWITH_INPUT_NDOF=OFF -DWITH_INPUT_IME=OFF -DWITH_XR_OPENXR=OFF \

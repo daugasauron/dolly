@@ -13,10 +13,10 @@ REQUIRES HOST threads@0
 # from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
 # opens a nested Dolly session in a GTK window on the X server DISPLAY names (x11-desktop); its
 # images are amy's server's unless --images names another.
-FROM /demos/gtk/Dollyfile-gtk-build aa8d0648fe12c33cf009aaffb11a645fdfe924ccfc878057d95dbf9908171d7b
+FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 81fbae8aaf4e1cfbe6e9d324557588558e2faf93bb95702abe440ae31c10223c
-USE /demos/rust/Dollyfile-cargo f1e9ef4e097d1ea77d00e1d7866e283bdb0739aefdd145784250153b9616b42f
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 760f104bc07453db3d122e7b2041585b40b7d80ddeedadc4acb91e6b408ec338
+USE /demos/rust/Dollyfile-cargo bb98ff7f5acce8d82532a14eec06efb18ec6b150e0d1194bf661ec1112ecacd5
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config
 REQUIRES TOOL wasm-opt
@@ -24,7 +24,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL cp
 
-SOURCE /dist/static/donna/donna.tar.gz d9fbc1992d68d6062e89e86f6f6dceeafc90fa4bd4fb6bd13fa15ece19e821c7 /tmp/donna.tar.gz
+SOURCE /dist/static/donna/donna.tar.gz fd1607384633b0b18d145857f48d75d3cfed3547f654a29bd6491f477b3ea66f /tmp/donna.tar.gz
 SLOP CWD /tmp gzip -dc donna.tar.gz | tar -xf -
 # rustc's type checker recurses deeper on wasmtime-environ than a Chrome Worker's stack holds: for
 # this build its executable asks for the larger stack, as cc's does (docs/browser-stack.md).
@@ -46,14 +46,16 @@ FILE /usr/share/applications/donna.desktop
     Type=Application
     Name=Donna
     Comment=A nested Dolly session in a window
-    Exec=donna run default
+    Exec=donna run
     Icon=donna
     Categories=System;
 FILE /usr/share/man/cat1/donna.1
     donna: Donna 0.0.0, Dolly's interface on wasmtime, built inside Dolly.
     
-      donna run IMAGE      opens IMAGE (default, core, ...) as a nested session in a
-                           GTK window; it needs an X server (x11-desktop)
+      donna run            opens a nested session in a GTK window, first offering
+                           the command line, the X11 desktop and Wine
+      donna run IMAGE      opens IMAGE (default, core, ...) so; it needs an X server
+                           (x11-desktop)
       donna --help         its other commands
     
     The images come from amy's server unless --images URL names another. wasmtime

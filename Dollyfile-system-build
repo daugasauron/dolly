@@ -321,9 +321,10 @@ FILE /tmp/cpp/Makefile
     .RECIPEPREFIX := >
     S := /tmp/cpp/system/lib
     L := /usr/lib/dolly/process
-    # Static code with hidden symbols, as for a program. The directory is the one
-    # Emscripten's build names, so the code and data are its archives' bytes.
-    FLAGS := -Oz -g -fno-pic -fvisibility=hidden -ffile-prefix-map=/tmp/cpp=/emsdk/emscripten -DNDEBUG
+    # Static code with hidden symbols, as for a program, and no DWARF: programs
+    # link without it. The directory is the one Emscripten's build names, so the
+    # code and data are its archives' bytes.
+    FLAGS := -Oz -fno-pic -fvisibility=hidden -ffile-prefix-map=/tmp/cpp=/emsdk/emscripten -DNDEBUG
     COMPILE := c++ $(FLAGS) -std=c++23 -D_LIBCPP_BUILDING_LIBRARY -I$S/libcxx/src -I/tmp/cpp/system/include
     LIBCXX := $(filter-out %/int128_builtins.cpp,$(wildcard $S/libcxx/src/*.cpp $S/libcxx/src/filesystem/*.cpp \
       $S/libcxx/src/ryu/*.cpp)) $(addprefix $S/libcxx/src/experimental/,chrono_exception.cpp keep.cpp log_hardening_failure.cpp)

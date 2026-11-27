@@ -24,14 +24,38 @@ flowchart LR
   views, bind group and pipeline layouts, whole pipeline descriptors, copies, pass
   state, timestamps, and batches that continue one encoder until `SUBMIT`.
   `LIMITS` reports the features and limits the device was granted.
+- A surface opened with `OPEN_OFFSCREEN` (size 0 at OPEN, 48 bytes) is never shown: its
+  frames draw into a texture of its own, and each `SUBMIT` that presents keeps the frame (rows
+  of width*4 bytes rounded up to 256, in the surface's format) in one of two buffers, mapped
+  once the GPU has copied it. A frame is kept in the second buffer, then in the one holding the
+  older frame, and not kept while that one is still mapping. `READ` of handle 0 returns a kept
+  frame 256 KiB a call: at offset 0 the newest one mapped, waiting only while none is, and that
+  same frame at the other offsets. So where mapping takes longer than a frame (35 to 100 ms in
+  Chrome), a program reads its frames one late. The texture and both buffers count in the
+  scope's quota; `READ` of handle 0 fails with `EINVAL` on a scope without one, or before its
+  first frame. libdolly-gpu opens one for a program that shows its frames in a window of its
+  own (`dolly_gpu_window_frame` in [`gpu.h`](../host/gpu/gpu.h), which SDL's x11 driver
+  defines).
+- `SHOW` 1 of an offscreen surface shows its frames on the page instead, as an open surface's
+  are, over the display: the page lays the GPU canvas in the display's box, where input still
+  goes to the display. None is kept for `READ` then, and each counts in `stats.frames` and is
+  paced as a kept one is. `SHOW` 0, the scope's close and its process's exit end it, so a
+  program that crashes leaves the display shown; `SHOW` of any other scope fails with `EINVAL`.
+  libdolly-gpu sends it while the program's window covers the screen with nothing over it
+  (`dolly_gpu_window_covers`, which SDL's x11 driver defines: a fullscreen X window, the topmost
+  one shown), so a fullscreen game's frames skip the read-back and the X server's copy. A window
+  opened over it, such as the desktop's bar at the top edge, brings the read-back back for as
+  long as it is open.
 - The page shows one surface, the newest open. Any process may open the first;
   another only a descendant of the process shown, as the display lease
-  nests, and the surface below is shown again when it closes. A covered
-  surface draws into a texture of its own, charged to the quota. So does one
-  whose width is not a multiple of 32: Firefox 159 lost the device presenting
-  such a canvas on NVIDIA's driver (Xid 69, 2026-11-17), so the canvas takes the
-  next multiple, the frame is copied into its first columns and the page shows
-  only those.
+  nests, and the surface below is shown again when it closes. A surface draws
+  into a texture of its own, charged to the quota, and the shown one's frame is
+  copied into the canvas's texture at `SUBMIT`, just before it is submitted: the
+  canvas's texture expires at its next animation frame, which a frame may span
+  (a batch continued across packets, a `SUBMIT` waiting for the queue). It goes
+  into the canvas's first columns: Firefox 159 lost the device presenting a canvas
+  whose width is not a multiple of 32 on NVIDIA's driver (Xid 69, 2026-11-17), so
+  the canvas takes the next multiple and the page shows only the frame's width.
 - The kernel ([`host/gpu/kernel.c`](../host/gpu/kernel.c)) ties each scope to a process
   and revokes it on exit, abort or forced termination.
 - The provider copies each packet before acknowledging it and validates structure
@@ -60,8 +84,11 @@ flowchart LR
   rendering (64), large batches (128), BC textures (256), f16 vertices (512),
   explicit records (1024).
 - Normal frames go to the compositor without readback. Explicit readback returns
-  at most 64 KiB per call; `CAPTURE_FRAME` copies the caller's own surface
-  rectangle into its buffer.
+  at most `DOLLY_GPU_REPLY_BYTES`, 256 KiB, per call; `CAPTURE_FRAME` copies the caller's
+  own surface rectangle into its buffer. The kernel keeps a reply of that size for each of
+  the 8 scopes (2 MiB of its memory), and each `dolly_gpu` holds one (with its 1 MiB
+  packet). A 1280x720 frame comes back in 15 calls; at 64 KiB it took 57, and each call
+  costs a quarter of a millisecond in both browsers.
 - No packet names a URL, DOM node, host pointer or native process. Shader time and
   driver memory are not bounded; device loss depends on the browser. A failed
   GPU Worker wakes pending calls with `EIO`.

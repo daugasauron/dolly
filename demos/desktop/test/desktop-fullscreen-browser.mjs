@@ -71,9 +71,13 @@ for (const browser of browsers) await demoTest("desktop fullscreen", { image: "d
 
     // Ladybird, maximized, at the moving page.
     await page.mouse.move(...await at(page, 800, 700));
+    // Its window: the taskbar's button for it comes; maximized, its home page, slopshare.dev, whose
+    // ground fills the page under Ladybird's bars.
+    const tasks = [522, 0, 1078, 24], buttons = await near(page, tasks, accent);
     await page.keyboard.press("Control+Alt+b");
-    await delay(15_000);
+    await until(async () => await near(page, tasks, accent) > buttons + 150, 240, () => "Ctrl+Alt+B opened no window");
     await page.keyboard.press("Control+Alt+f");
+    await until(async () => await near(page, [0, 142, 1600, 758], [0x26, 0x26, 0x26], 8) > 600_000, 240, () => "Ladybird did not show its home page");
     await delay(2000);
     await page.keyboard.press("Control+l");
     await delay(500);

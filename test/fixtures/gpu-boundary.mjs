@@ -1,12 +1,16 @@
 const check=(value,message)=>{if(!value)throw Error(message);};
 
-function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true) {
-  const heap=new WebAssembly.Memory({initial:32n,maximum:64n,shared:true,address:"i64"});
-  let memory=heap.buffer, address=1024*1024;
+function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
+  // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
+  const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
+  let memory=heap.buffer, address=3*1024*1024;
   const control=new Int32Array(new SharedArrayBuffer(8));
   const mailbox=64, reply=new Int32Array(memory,mailbox,16);
   const worker=new Worker(workerUrl,{type:"module"});
-  const canvas=surface?new OffscreenCanvas(64,64):undefined;
+  // A canvas the page shows, as the display's (gpu.mjs): its frames are presented, so the
+  // texture it lends expires at its next animation frame.
+  const canvas=placeholder?document.body.appendChild(document.createElement("canvas")).transferControlToOffscreen()
+    :surface?new OffscreenCanvas(64,64):undefined;
   worker.postMessage({type:"configure",memory:heap,mailbox,control:control.buffer,canvas},canvas?[canvas]:[]);
   let sequence=0,scope=1;
   function packet(op,body=[]) {
@@ -37,7 +41,7 @@ function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.ur
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
   return {worker,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
-    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=3*1024*1024;}};
+    setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
 }
 
 export async function gpuBoundaryProof({surface=true}={}) {
@@ -46,7 +50,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
   const {worker,mailbox,packet,record,batch,send,setScope}=fixture;
   let {memory,address}=fixture;
   try {
-    check(await send(packet(1,new Uint8Array(8)))===0,"GPU open failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"GPU open failed");
     fixture.grow();({memory,address}=fixture);
     check(await send(packet(6))===0,"GPU info failed");
     const limits=new DataView(memory,mailbox+64,80);
@@ -113,7 +117,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check(await send(packet(3))===E.ESTALE,"Closed GPU scope accepted");
     if (surface) {
     setScope(9);
-    const surface=new Uint8Array(8);new DataView(surface.buffer).setUint32(0,64,true);new DataView(surface.buffer).setUint32(4,64,true);
+    const surface=new Uint8Array(16);new DataView(surface.buffer).setUint32(0,64,true);new DataView(surface.buffer).setUint32(4,64,true);
     check(await send(packet(1,surface))===0,"Surface scope open failed");
     check(await send(packet(7))===0,"Capture capabilities failed");
     const features=new DataView(memory,mailbox+64,128).getUint32(0,true);
@@ -144,10 +148,10 @@ export async function gpuBoundaryProof({surface=true}={}) {
     for(const at of [0,4,256,260])check(expected.every((n,i)=>Math.abs(pixels[at+i]-n)<=1),"Wrong captured colors or row stride");
     check(await send(packet(5))===0,"Capture scope close failed");
     } else {
-      const size=new Uint8Array(8);new DataView(size.buffer).setUint32(0,64,true);new DataView(size.buffer).setUint32(4,64,true);
+      const size=new Uint8Array(16);new DataView(size.buffer).setUint32(0,64,true);new DataView(size.buffer).setUint32(4,64,true);
       setScope(9);check(await send(packet(1,size))===E.ENOSYS,"Headless GPU accepted a display surface");
     }
-    setScope(17);check(await send(packet(1,new Uint8Array(8)))===0,"Validation scope open failed");
+    setScope(17);check(await send(packet(1,new Uint8Array(16)))===0,"Validation scope open failed");
     const invalidUsage=record(1,32,1);invalidUsage.v.setBigUint64(16,16n,true);invalidUsage.v.setUint32(24,129,true);
     // MAP_READ | STORAGE passes packet checks but WebGPU rejects the combination, after the
     // batch is answered: the next WAIT reports it, once.
@@ -175,7 +179,7 @@ export async function gpuRetirementProof() {
     return new DataView(memory,mailbox+64,80).getBigUint64(72,true);
   };
   try {
-    check(await send(packet(1,new Uint8Array(8)))===0,"Retirement scope open failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope open failed");
     check(await send(packet(7))===0,"Retirement capabilities failed");
     const limit=new DataView(memory,mailbox+64,128).getUint32(4,true);
     for(let base=0;base<limit;base+=1024)
@@ -207,7 +211,7 @@ export async function gpuRetirementProof() {
     worker.postMessage({type:"test-completion",hold:false});
     check(await closing===0,"Retirement close failed");
     setScope(9);
-    check(await send(packet(1,new Uint8Array(8)))===0,"Retirement scope restart failed");
+    check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope restart failed");
     check(await allocated()===0n,"Close and fence completion charged allocations twice");
     check(await send(packet(5))===0,"Restarted scope close failed");
     return {nonblockingRelease:true,staleHandles:true,retiredBytesCharged:true,retiredObjectsCharged:true,closeAndRestart:true};
@@ -229,7 +233,7 @@ async function queuedSubmissionsProof(size) {
     if(data.type==="test-held")held++;
   });
   try {
-    check(await send(packet(1,new Uint8Array(new Uint32Array([size,size]).buffer)))===0,"Submission scope open failed");
+    check(await send(packet(1,new Uint8Array(new Uint32Array([size,size,0,0]).buffer)))===0,"Submission scope open failed");
     const buffers=[1,2].map(id=>{
       const r=record(1,32,id);r.v.setBigUint64(16,16n,true);r.v.setUint32(24,12,true);return r;
     });
@@ -253,5 +257,43 @@ async function queuedSubmissionsProof(size) {
     check(submitted===bound+1,"The last submission did not reach the GPU");
     worker.postMessage({type:"test-completion",hold:false});
     check(await send(packet(5))===0,"Submission scope close failed");
+  } finally {worker.terminate();}
+}
+
+// A surface frame begun in one packet and submitted in a later one (BATCH_CONTINUE, as a frame
+// of more records than a packet holds), and one whose SUBMIT waits for the queue's oldest frame:
+// each spans the canvas's animation frames, and none may submit a texture that expired then.
+export async function gpuSurfaceFrameProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,packet,record,batch,send}=gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url),true,true);
+  const errors=[];
+  worker.addEventListener("message",({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);});
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const [width,height]=[320,240];
+  const pass=record(40,104,0);
+  pass.v.setUint32(16,1,true);pass.v.setUint32(20,width,true);pass.v.setUint32(24,height,true);
+  pass.v.setUint32(80,1,true);[0,0.5,1,1].forEach((n,i)=>pass.v.setFloat32(88+i*4,n,true));
+  const end=record(24,8),submit=record(13,8),frame=[pass,end,submit];
+  const continued=records=>{const bytes=batch(records);new DataView(bytes.buffer).setUint32(36,1,true);return bytes;};
+  try {
+    worker.postMessage({type:"test-completion",hold:false});
+    check(await send(packet(1,new Uint8Array(new Uint32Array([width,height,0,0]).buffer)))===0,"Surface frame scope open failed");
+    for(let run=0;run<3;run++) {
+      check(await send(continued([pass,end]))===0,"Continued surface pass failed");
+      await sleep(100);
+      check(await send(batch([submit]))===0,"Continued surface submit failed");
+      check(await send(packet(3))===0,`A frame continued across packets submitted an expired texture: ${errors.join("; ")}`);
+    }
+    // Two frames queued and held; the next batch's first frame fills the queue, so its second
+    // waits at SUBMIT with its texture taken until the queue's oldest frame completes.
+    worker.postMessage({type:"test-completion",hold:true});
+    check(await send(batch([...frame,...frame]))===0,"Held surface frames failed");
+    const waiting=send(batch([...frame,...frame]));
+    await sleep(100);
+    worker.postMessage({type:"test-completion",hold:false});
+    check(await waiting===0,"A frame waiting at SUBMIT failed");
+    check(await send(packet(3))===0,`A frame that waited at SUBMIT submitted an expired texture: ${errors.join("; ")}`);
+    check(await send(packet(5))===0,"Surface frame scope close failed");
+    return {continuedFrame:true,waitingFrame:true};
   } finally {worker.terminate();}
 }

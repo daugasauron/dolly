@@ -49,3 +49,36 @@
      cflags = [ "-fstrict-aliasing" ]
    }
  }
+--- /dev/null
++++ b/dolly/sse/dolly-sse.h
+@@ -0,0 +1,10 @@
++// Skia at SK_CPU_SSE_LEVEL 41 on WebAssembly SIMD: Emscripten's headers in /usr/include/compat implement
++// SSE with it and want the x86 macros, set here, where Skia includes them, rather than for all of Skia,
++// since skcms would take them for x86 and its AVX paths.
++#ifndef __SSE4_1__
++#define __SSE__ 1
++#define __SSE2__ 1
++#define __SSE3__ 1
++#define __SSSE3__ 1
++#define __SSE4_1__ 1
++#endif
+--- /dev/null
++++ b/dolly/sse/emmintrin.h
+@@ -0,0 +1,2 @@
++#include "dolly-sse.h"
++#include_next <emmintrin.h>
+--- /dev/null
++++ b/dolly/sse/immintrin.h
+@@ -0,0 +1,2 @@
++#include "dolly-sse.h"
++#include_next <immintrin.h>
+--- /dev/null
++++ b/dolly/sse/smmintrin.h
+@@ -0,0 +1,2 @@
++#include "dolly-sse.h"
++#include_next <smmintrin.h>
+--- /dev/null
++++ b/dolly/sse/xmmintrin.h
+@@ -0,0 +1,2 @@
++#include "dolly-sse.h"
++#include_next <xmmintrin.h>

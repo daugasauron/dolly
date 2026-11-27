@@ -173,6 +173,22 @@
  	))
  	{
  fail:
+--- a/source/lib/external_libraries/libsdl.h
++++ b/source/lib/external_libraries/libsdl.h
+@@ -33,6 +33,13 @@
+ # include <SDL.h>
+ # include <SDL_thread.h>
+ 
++#if OS_DOLLY
++// SDL's X11 driver gives the engine a window on an X server, never a GL context: the engine
++// draws with WebGPU, so the GL backend's X11 and Wayland paths stay out.
++# undef SDL_VIDEO_DRIVER_X11
++# undef SDL_VIDEO_DRIVER_WAYLAND
++#endif
++
+ #if !SDL_VERSION_ATLEAST(2,0,2)
+ #error You are using an old libsdl release. At least libsdl2 >= 2.0.2 is required.
+ #endif
 --- a/source/lib/file/io/io.cpp
 +++ b/source/lib/file/io/io.cpp
 @@ -58,12 +58,23 @@

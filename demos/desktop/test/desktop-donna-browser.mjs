@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
@@ -16,8 +17,6 @@ const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
 // scrolled to the end, the last category's first tile's install button.
 const packages = { x: 761, y: 143 };
 const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], donnaInstall = [packages.x + 74, packages.y + 572];
-// Where IceWM places Donna's window: the screen left of amy-gui.
-const terminal = [0, 30, 755, 860];
 const shifted = { "$": "Digit4", "(": "Digit9", ")": "Digit0", "*": "Digit8" };
 async function type(page, text) {
   for (const character of text) {
@@ -81,7 +80,15 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
   await delay(120);
   await page.mouse.up();
   const started = performance.now();
-  const booted = await settled(page, terminal, shown => shown.length > 1, "Donna's nested session shows its prompt", 1_200_000);
+  // Donna's window, focused once it opens (its frame in the accent, left of amy-gui's), and its
+  // terminal inside the frame: lines read against the window's own background, not the wallpaper.
+  let frame = null;
+  for (; !(frame && frame[0] < packages.x - 10); await delay(1000)) {
+    assert.ok(performance.now() - started < 600_000, "Donna's window never opened");
+    frame = await windowFrame(page, browser, "Donna").catch(() => null);
+  }
+  const terminal = [frame[0] + 4, frame[1] + 24, frame[2] - frame[0] - 8, frame[3] - frame[1] - 28];
+  const booted = await settled(page, terminal, shown => shown.length > 0, "Donna's nested session shows its prompt", 1_200_000);
   console.log(`desktop donna ${browser}: the nested prompt ${((performance.now() - started) / 1000).toFixed(0)} s after the press`);
   await page.screenshot({ path: `${evidence}${browser}-donna-prompt.png` });
   await type(page, "echo $((6*7))\n");

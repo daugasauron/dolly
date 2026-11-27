@@ -15,6 +15,7 @@ mouse of the first one, so every program built on the package declares
 - `imgui`: Dear ImGui with its SDL2 backends, and `imgui-demo`.
 - `sdl2-x11`: libSDL2 with its X11 driver and Dolly's: an X window or the page.
 - `imgui-x11`: upstream's ImGui example as an X client, over `sdl2-x11`.
+- `gpu-window`: a window drawn on gpu@0, on the page or as an X window.
 
 With `sdl2-x11` a program is a window of the X server `DISPLAY` names, or draws on the page without
 one; `SDL_VIDEODRIVER` names `x11` or `dolly`. It sits beside `sdl2` in `/usr/lib/sdl2-x11` and

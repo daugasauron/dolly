@@ -21,12 +21,31 @@
 #include <dolly/clipboard.h>
 #include <dolly/display.h>
 #include <dolly/input.h>
+#include <x11-window.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+
+/* The X window whose frames libdolly-gpu reads back (dolly_gpu_window_frame, dolly/gpu.h): with
+ * it, the GPU module's surface opens offscreen, and each frame comes here for the X window. On the
+ * page there is none, and the page shows the surface. */
+static x11_window *frames_window = nullptr;
+
+extern "C" int dolly_gpu_window_frame(
+    const void *pixels, uint32_t width, uint32_t height, size_t stride, int bgra)
+{
+  if (!frames_window) {
+    return 0;
+  }
+  if (pixels) {
+    x11_window_present(frames_window, pixels, width, height, stride, !bgra);
+  }
+  return 1;
+}
 
 GHOST_SystemDolly::GHOST_SystemDolly(bool background) : background_(background) {}
 
@@ -41,6 +60,10 @@ GHOST_SystemDolly::~GHOST_SystemDolly()
   if (display_) {
     dolly_display_release(display_);
   }
+  if (x11_) {
+    frames_window = nullptr;
+    x11_window_close(x11_);
+  }
 }
 
 GHOST_TSuccess GHOST_SystemDolly::init()
@@ -48,10 +71,26 @@ GHOST_TSuccess GHOST_SystemDolly::init()
   return GHOST_System::init();
 }
 
-/* The page is taken by the first window: a background process (`blender -b`) never shows one. */
+/* The page is taken by the first window: a background process (`blender -b`) never shows one.
+ * On an X server it is an X window instead, 1280 by 720, which the desktop's screen holds with its
+ * frame. */
 bool GHOST_SystemDolly::acquirePage()
 {
-  if (display_) {
+  if (display_ || x11_) {
+    return true;
+  }
+  if (x11_window_display()) {
+    x11_ = x11_window_open("Blender", 1280, 720);
+    if (!x11_) {
+      fprintf(stderr, "GHOST: no window on the X server %s: %s.\n", x11_window_display(),
+              strerror(errno));
+      return false;
+    }
+    frames_window = x11_;
+    x11_window_size(x11_, &screen_width_, &screen_height_);
+    if (dolly_clipboard_acquire(&clipboard_) != 0) {
+      clipboard_ = 0;
+    }
     return true;
   }
   dolly_display_surface surface;
@@ -135,8 +174,19 @@ void GHOST_SystemDolly::windowClosed(GHOST_WindowDolly *window)
 
 void GHOST_SystemDolly::setCursor(uint32_t cursor) const
 {
-  if (display_) {
+  if (x11_) {
+    x11_window_set_cursor(x11_, cursor);
+  }
+  else if (display_) {
     dolly_display_set_cursor(display_, cursor);
+  }
+}
+
+/* The X window's title is the shown window's, as a window manager names it. */
+void GHOST_SystemDolly::setTitle(GHOST_WindowDolly *window, const char *title) const
+{
+  if (x11_ && window == shownWindow()) {
+    x11_window_set_title(x11_, title);
   }
 }
 
@@ -565,6 +615,12 @@ void GHOST_SystemDolly::readEvent(const dolly_input_event &event)
     case DOLLY_INPUT_EVENT_SURFACE:
       resizePage(uint32_t(event.x), uint32_t(event.y));
       break;
+    case X11_WINDOW_EVENT_SIZE:
+      resizeWindows(uint32_t(event.x), uint32_t(event.y));
+      break;
+    case X11_WINDOW_EVENT_CLOSE:
+      pushEvent(std::make_unique<GHOST_Event>(getMilliSeconds(), GHOST_kEventWindowClose, window));
+      break;
   }
 }
 
@@ -580,26 +636,50 @@ void GHOST_SystemDolly::resizePage(uint32_t width, uint32_t height)
   {
     return;
   }
-  screen_width_ = surface.width;
-  screen_height_ = surface.height;
+  resizeWindows(surface.width, surface.height);
+}
+
+/* The screen's new size, which every window takes: the page's, or the X window's. */
+void GHOST_SystemDolly::resizeWindows(uint32_t width, uint32_t height)
+{
+  if (width == screen_width_ && height == screen_height_) {
+    return;
+  }
+  screen_width_ = width;
+  screen_height_ = height;
   for (GHOST_WindowDolly *window : stack_) {
     window->resize(screen_width_, screen_height_);
     pushEvent(std::make_unique<GHOST_Event>(getMilliSeconds(), GHOST_kEventWindowSize, window));
   }
 }
 
+/* Without the X server, an X program ends, as Xlib's default handler ends it. */
+int GHOST_SystemDolly::nextEvent(dolly_input_event &event, double timeout_milliseconds)
+{
+  if (!x11_) {
+    return dolly_input_next_event(input_, &event, timeout_milliseconds);
+  }
+  const int result = x11_window_next_event(x11_, &event, timeout_milliseconds);
+  if (result < 0) {
+    fprintf(stderr, "GHOST: the X server is gone: %s.\n", strerror(-result));
+    ::exit(1);
+  }
+  return result;
+}
+
 /* Records, then timers; waiting for either when asked to. */
 bool GHOST_SystemDolly::processEvents(bool waitForEvent)
 {
+  const bool records = input_ || x11_;
   bool any = false;
   do {
     dolly_input_event event;
-    if (waitForEvent && input_) {
+    if (waitForEvent && records) {
       const uint64_t next = getTimerManager()->nextFireTime();
       const double timeout = next == GHOST_kFireTimeNever ?
                                  -1.0 :
                                  double(std::max<int64_t>(int64_t(next - getMilliSeconds()), 0));
-      if (dolly_input_next_event(input_, &event, timeout) > 0) {
+      if (nextEvent(event, timeout) > 0) {
         readEvent(event);
         any = true;
       }
@@ -607,7 +687,7 @@ bool GHOST_SystemDolly::processEvents(bool waitForEvent)
     if (getTimerManager()->fireTimers(getMilliSeconds())) {
       any = true;
     }
-    while (input_ && dolly_input_next_event(input_, &event, 0) > 0) {
+    while (records && nextEvent(event, 0) > 0) {
       readEvent(event);
       any = true;
     }
@@ -618,6 +698,6 @@ bool GHOST_SystemDolly::processEvents(bool waitForEvent)
         any = true;
       }
     }
-  } while (waitForEvent && !any && input_);
+  } while (waitForEvent && !any && records);
   return any;
 }

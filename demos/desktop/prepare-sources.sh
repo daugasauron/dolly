@@ -40,13 +40,11 @@ if has_image amy-categories; then
   done <<'ICONS'
 ladybird ladybird */UI/Icons/ladybird.png
 netsurf netsurf */netsurf/frontends/gtk/res/netsurf.xpm
-emacs-gtk emacs */etc/images/icons/hicolor/128x128/apps/emacs.png
 mousepad mousepad */icons/128x128/org.xfce.mousepad.png
 nvim neovim */runtime/nvim.png
 geany geany */icons/scalable/geany.svg
 galculator galculator */pixmaps/galculator.png
 go go go/misc/chrome/gophertool/gopher.png
-lean lean */images/lean.png
 classicube-game classicube */misc/CCicon.png
 seven-kingdoms seven_kingdoms */doc/assets/7kicongray.png
 mtpaint mtpaint */doc/mtpaint.png
@@ -58,7 +56,7 @@ ICONS
   # ... or a file of its repository at a commit (source-pins.sh). OCaml's logo keeps its colours in
   # a style sheet, which nanosvg does not read: each shape gets its class's rule as its style.
   (source config/source-pins.sh
-  for name in python tmux zig-llvm rust mojo ocaml; do
+  for name in python tmux zig-llvm rust mojo ocaml truck-town dodge-the-creeps lean; do
     key="DOLLY_ICON_${name//-/_}"; key="${key^^}"; url="${key}_URL" sha="${key}_SHA256"
     file="$(bash scripts/fetch-verified-file.sh "${!url}" "${!sha}" ".cache/icon-${!sha}")"
     if [[ "${name}" == ocaml ]]; then
@@ -70,8 +68,33 @@ ICONS
     fi
     copy_static "${file}" "desktop/icons/${name}.${!url##*.}"
   done)
-  # Lantern Drift's, Dolly's own game's.
+  # Dolly's own Godot games'.
   copy_static demos/godot/lantern-drift/icon.svg desktop/icons/lantern-drift.svg
+  copy_static demos/godot/voxel-flyover/icon.svg desktop/icons/voxel-flyover.svg
+  copy_static demos/godot/airtime/icon.svg desktop/icons/airtime-godot.svg
+  # PhotoCraft's, from its pinned archive (demos/photocraft/config/sources.json).
+  read -r url sha < <(python3 -I -c 'import json; pin = json.load(open("demos/photocraft/config/sources.json"))["photocraft"]; print(pin["url"], pin["sha256"])')
+  tar -xzOf "$(bash scripts/fetch-verified-file.sh "${url}" "${sha}" ".cache/rust-sources/${sha}")" --wildcards \
+    '*/assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png' > "${staging}/icons/photocraft.png"
+  copy_static "${staging}/icons/photocraft.png" desktop/icons/photocraft.png
+  # Blender's, from the release's source archive, which demos/blender/prepare-build-sources.sh unpacks.
+  (source demos/blender/source-pins.sh
+  tar -xJOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_BLENDER_URL}" "${DOLLY_BLENDER_SHA256}" \
+    ".cache/blender/downloads/blender-${DOLLY_BLENDER_VERSION}.tar.xz")" "blender-${DOLLY_BLENDER_VERSION}/release/freedesktop/icons/scalable/apps/blender.svg" \
+    > "${staging}/icons/blender.svg")
+  copy_static "${staging}/icons/blender.svg" desktop/icons/blender.svg
+  # Xonotic's, from the release's source archive, which demos/xonotic/prepare-xonotic.sh unpacks.
+  (source config/source-pins.sh
+  unzip -p "$(bash scripts/fetch-verified-file.sh "${DOLLY_XONOTIC_SOURCE_URL}" "${DOLLY_XONOTIC_SOURCE_SHA256}" \
+    ".cache/xonotic/xonotic-${DOLLY_XONOTIC_VERSION}-source.zip")" Xonotic/misc/logos/icons_png/xonotic_128.png \
+    > "${staging}/icons/xonotic-game.png")
+  copy_static "${staging}/icons/xonotic-game.png" desktop/icons/xonotic-game.png
+  # 0 A.D.'s, from the release's source archive, which demos/zero-ad/prepare-build-sources.sh unpacks.
+  (source config/source-pins.sh
+  tar -xOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_0AD_SOURCE_URL}" "${DOLLY_0AD_SOURCE_SHA256}" \
+    ".cache/0ad/0ad-${DOLLY_0AD_VERSION}-unix-build.tar.xz")" "0ad-${DOLLY_0AD_VERSION}/build/resources/0ad.png" \
+    > "${staging}/icons/zero-ad-game.png")
+  copy_static "${staging}/icons/zero-ad-game.png" desktop/icons/zero-ad-game.png
   # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
   copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
   # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.

@@ -9,15 +9,16 @@ REQUIRES HOST runtime@0
 # that work on the desktop's X server are listed. Each icon is the project's
 # own (PNG, SVG or XPM, prepare-sources.sh), or
 # drawn here where its sources ship none. Only the desktop image installs it.
-SOURCE /dist/static/desktop/icons/pi.png 500d7b8cf600af87162aa010fd6a9bf4ff366a6db64194121878218a9d1e7a6e /usr/share/amy-categories/icons/pi.png
+SOURCE /dist/static/desktop/icons/pi.png 500d7b8cf600af87162aa010fd6a9bf4ff366a6db64194121878218a9d1e7a6e /usr/share/amy-categories/icons/pi-dolly.png
 SOURCE /dist/static/desktop/icons/codex.png cf28f544f436f22db504050641a740b4b00f981599da40231d3f1d0208412ae3 /usr/share/amy-categories/icons/codex.png
 SOURCE /dist/static/desktop/icons/classicube-game.png 7e3de521998d0b2478ac2cb4bc645e681d3c5742f52a9164ed7a2d1172a69b25 /usr/share/amy-categories/icons/classicube-game.png
 SOURCE /dist/static/desktop/icons/seven-kingdoms.png 12e1d4fec5c228b0f709a3fbd276014f31526bdb4ae3db110c12925150915ef3 /usr/share/amy-categories/icons/seven-kingdoms.png
 SOURCE /dist/static/desktop/icons/lantern-drift.svg ee58740bcf5272ca31e3ab240ca3bf09b4797ef7a6e9e91e78dea10ddc0ae988 /usr/share/amy-categories/icons/lantern-drift.svg
+SOURCE /dist/static/desktop/icons/xonotic-game.png 87a5e035849256fcaf3d7093bdc93bf891a135356b45be8e6257dcb0698187d7 /usr/share/amy-categories/icons/xonotic-game.png
+SOURCE /dist/static/desktop/icons/zero-ad-game.png 087d5e2fab85a7c84a57c3cc397b3ea26716fb399c9bd8e37d86d3bf1d59dca4 /usr/share/amy-categories/icons/zero-ad-game.png
 SOURCE /dist/static/desktop/icons/godot-editor.png 4c7157447b020ecb1a0cb755fe0569620247bf5def9f7c4409f063ac479509a9 /usr/share/amy-categories/icons/godot-editor.png
 SOURCE /dist/static/desktop/icons/ladybird.png c6904267ec1569c707297e3142852db0547b3992d94b9329666ab94e2f907492 /usr/share/amy-categories/icons/ladybird.png
 SOURCE /dist/static/desktop/icons/netsurf.xpm 281011417ac0442f2e55833abe965a974a185f0d90ae372bb39ff2b07de6f1c6 /usr/share/amy-categories/icons/netsurf.xpm
-SOURCE /dist/static/desktop/icons/emacs-gtk.png f6cedac6246b93ff336771efbcc97172bd1284e448039b7d2ddf38feca7a4091 /usr/share/amy-categories/icons/emacs-gtk.png
 SOURCE /dist/static/desktop/icons/nvim.png e6e68a31327f67c24f5fcbea175b13862275363c2e7b0a5999781104c8658c16 /usr/share/amy-categories/icons/nvim.png
 SOURCE /dist/static/desktop/icons/mousepad.png 89ff89b9a0dbccb3de1fbf870ff7f23dc340f4771c6b3011bf71dba26728f2b1 /usr/share/amy-categories/icons/mousepad.png
 SOURCE /dist/static/desktop/icons/geany.svg 0ab38a4c312cc0fe259aa3ce8b362dde4f1517a6385f0608e2f67866f775d140 /usr/share/amy-categories/icons/geany.svg
@@ -27,26 +28,33 @@ SOURCE /dist/static/desktop/icons/go.png 1e510d795337f3693248d60f733f729701ec970
 SOURCE /dist/static/desktop/icons/mojo.png 49a9c54da22948331c02141d029c01c70d85c693636f8d3b37de33f6ef1bc97f /usr/share/amy-categories/icons/mojo.png
 SOURCE /dist/static/desktop/icons/rust.png eab170b8849fbedeee8a1489dadb213eb28620345d7b4e58bab34f336b844f94 /usr/share/amy-categories/icons/rust.png
 SOURCE /dist/static/desktop/icons/zig-llvm.svg ecc0a34fa5f753e5bb1730f97dea337b6df2722b59aa52696ea90e2ea6e45ed4 /usr/share/amy-categories/icons/zig-llvm.svg
-SOURCE /dist/static/desktop/icons/lean.png dad99aa8eb2699b7a7fc7dfbecc402b59f6398f23d386251f2e14d1279b7a7a9 /usr/share/amy-categories/icons/lean.png
+SOURCE /dist/static/desktop/icons/lean.png 4928a4b4514e72964475c74b75eef1ec83b0727b08055834fcb6a619b1236239 /usr/share/amy-categories/icons/lean.png
 SOURCE /dist/static/desktop/icons/ocaml.svg 984e70ae8a687774646fcce1b3864730f70209ba26adda603f666ff687e89c6d /usr/share/amy-categories/icons/ocaml.svg
 SOURCE /dist/static/desktop/icons/mtpaint.png 780734cabfd3c63d8d9454e95cf00aa037502b9767f3efd8769ae5a51e623756 /usr/share/amy-categories/icons/mtpaint.png
 SOURCE /dist/static/desktop/icons/gpicview.png beeb984f2a7d158e98a86d92fae6ea09182719a6b2289a01fa13e1403ea6edfd /usr/share/amy-categories/icons/gpicview.png
 SOURCE /dist/static/desktop/icons/evince.svg 0d2596135d3b2de4c32cd332f325faabe68c36912886ba2804d27c5b09b624c3 /usr/share/amy-categories/icons/evince.svg
 SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a789ad6e1269a38dcf2572baf8f8fd5497 /usr/share/amy-categories/icons/galculator.png
-SOURCE /dist/static/desktop/icons/donna.svg c7e56e72737d61b1169058bc67f6d9c75c4d2f44b11891ad5497e501a0209fe1 /usr/share/amy-categories/icons/donna.svg
+SOURCE /dist/static/desktop/icons/donna.svg c22b043d6f4f5089d9020a95f1f92005a7eecba02e4d327a34848d6b7408fe1f /usr/share/amy-categories/icons/donna.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
+SOURCE /dist/static/desktop/icons/voxel-flyover.svg 021985036db37e677c75e2b31b1dadeab0920b4aa71286f68acdd2e0aa0770ad /usr/share/amy-categories/icons/voxel-flyover.svg
+SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f /usr/share/amy-categories/icons/truck-town.png
+SOURCE /dist/static/desktop/icons/dodge-the-creeps.png c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41 /usr/share/amy-categories/icons/dodge-the-creeps.png
+SOURCE /dist/static/desktop/icons/airtime-godot.svg 0502c2b14708803145d3240ff8e0c04f8e5ce44556ce752bb78cf02921d0e1e1 /usr/share/amy-categories/icons/airtime-godot.svg
+SOURCE /dist/static/desktop/icons/photocraft.png bc03601d01b058a723f6c07b1af45281133148218ccd66de2c6c296ea706f56a /usr/share/amy-categories/icons/photocraft.png
+SOURCE /dist/static/desktop/icons/blender.svg fd18ae29afd0743a6eee912fdfab71476f6da0f6699a16c1ecd7db7ea8a5de59 /usr/share/amy-categories/icons/blender.svg
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
     Each icon is its project's, unchanged unless said, under the project's licence:
-    pi.png               Pi, its logo drawn from its grid (pi-logo.ts); MIT
+    pi-dolly.png         Pi, its logo drawn from its grid (pi-logo.ts); MIT
     codex.png            Codex, its prompt mark drawn by Dolly; MIT
     classicube-game.png  ClassiCube, misc/CCicon.png; BSD-3-Clause
     seven-kingdoms.png   Seven Kingdoms: Ancient Adversaries, doc/assets/7kicongray.png; GPL-2.0-or-later
     lantern-drift.svg    Lantern Drift, Dolly's Godot game, its icon.svg; MIT
+    xonotic-game.png     Xonotic, misc/logos/icons_png/xonotic_128.png; GPL-3.0-or-later
+    zero-ad-game.png     0 A.D., build/resources/0ad.png; GPL-2.0-or-later
     godot-editor.png     Godot, misc/logo/icon.png; MIT
     ladybird.png         Ladybird, UI/Icons/ladybird.png; BSD-2-Clause
     netsurf.xpm          NetSurf, frontends/gtk/res/netsurf.xpm; GPL-2.0-only
-    emacs-gtk.png        GNU Emacs, etc/images/icons/hicolor/128x128/apps/emacs.png; GPL-3.0-or-later
     nvim.png             Neovim, runtime/nvim.png; Apache-2.0
     mousepad.png         Mousepad, icons/128x128/org.xfce.mousepad.png; GPL-2.0-or-later
     geany.svg            Geany, icons/scalable/geany.svg; GPL-2.0-or-later
@@ -56,27 +64,38 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     mojo.png             Mojo, Mojo/utils/jupyter-mojo/kernel/logo-64x64.png; Apache-2.0 WITH LLVM-exception
     rust.png             Rust, src/librustdoc/html/static/images/favicon-32x32.png; MIT OR Apache-2.0
     zig-llvm.svg         Zig, zig-mark.svg of ziglang/logo; CC-BY-SA-4.0
-    lean.png             Lean, images/lean.png; Apache-2.0
+    lean.png             Lean, vscode-lean4/images/lean_logo.png of its VS Code extension; Apache-2.0
     ocaml.svg            OCaml, asset/logo.svg of ocaml.org, its style sheet's rules inlined; CC-BY-SA-4.0
     mtpaint.png          mtPaint, doc/mtpaint.png; GPL-3.0-or-later
     gpicview.png         GPicView, gpicview.png; GPL-2.0-or-later
     evince.svg           Evince, data/icons/scalable/apps/org.gnome.Evince.svg; GPL-2.0-or-later
     galculator.png       galculator, pixmaps/galculator.png; GPL-2.0-or-later
     donna.svg            Donna, dolly/donna.svg of its checkout; MIT
+    voxel-flyover.svg    Voxel Flyover, Dolly's Godot game, its icon.svg; MIT
+    truck-town.png       Truck Town, 3d/truck_town/icon.png of godot-demo-projects; MIT
+    dodge-the-creeps.png Dodge the Creeps, 2d/dodge_the_creeps/icon.png of godot-demo-projects; MIT
+    airtime-godot.svg    Airtime: Foundry, Dolly's Godot game, its icon.svg; MIT
+    photocraft.png       PhotoCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png; MIT OR Apache-2.0
+    blender.svg          Blender, release/freedesktop/icons/scalable/apps/blender.svg; GPL-2.0-or-later
     pcmanfm.png          PCManFM: Adwaita's legacy system-file-manager, as the desktop shows it; CC-BY-SA-3.0 OR LGPL-3.0-only
 FILE /usr/share/amy-categories/categories
     Agents
-    pi | Pi | pi
+    pi-dolly | Pi | pi
     codex | Codex | codex
     Games
     classicube-game | ClassiCube
     seven-kingdoms | Seven Kingdoms
     lantern-drift | Lantern Drift | !lantern-drift
+    xonotic-game | Xonotic
+    zero-ad-game | 0 A.D.
+    voxel-flyover | Voxel Flyover | !voxel-flyover
+    truck-town | Truck Town | !truck-town
+    dodge-the-creeps | Dodge the Creeps | !dodge-the-creeps
+    airtime-godot | Airtime: Foundry | !airtime-godot
     Internet
     ladybird | Ladybird
     netsurf | NetSurf
     Tools
-    emacs-gtk | Emacs
     nvim | Neovim | nvim
     mousepad | Mousepad
     geany | Geany
@@ -91,6 +110,8 @@ FILE /usr/share/amy-categories/categories
     ocaml | OCaml | ocaml
     Media
     godot-editor | Godot | !godot-editor
+    blender | Blender | !blender
+    photocraft | PhotoCraft | !photocraft
     mtpaint | mtPaint
     gpicview | GPicView
     Office

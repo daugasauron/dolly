@@ -7,6 +7,7 @@ libraries and SpiderMonkey are built inside Dolly from pinned sources.
 ## Images
 
 - `zero-ad`: 0 A.D. Release 28: economy and combat scenarios. Requires WebGPU.
+- `zero-ad-game`: the engine and its content, for the image and a desktop.
 - `openal`: OpenAL Soft's mixer through its loopback device, for 0 A.D.
 - `zero-ad-deps`: A build stage: the engine's libraries from their packages, pkgconf and SDL2.
 - `spidermonkey`: SpiderMonkey 128.13.0, built inside Dolly with mozbuild and Cargo.
@@ -34,8 +35,8 @@ The engine's libraries are packages built from the pinned upstream sources of
 libsodium (which has only autotools) and ENet, whose sockets Dolly's transport
 replaces, by compiling their source directories.
 `zero-ad-deps` ([`Dollyfile-zero-ad-deps`](Dollyfile-zero-ad-deps)) installs them
-with `pkgconf` and copies SDL2
-from `sdl2`. `zero-ad-engine` ([`Dollyfile-zero-ad-engine`](Dollyfile-zero-ad-engine))
+with `pkgconf` and `sdl2-x11`, SDL with its X11 driver beside Dolly's: the
+game is an X window on the desktop, else on the page. `zero-ad-engine` ([`Dollyfile-zero-ad-engine`](Dollyfile-zero-ad-engine))
 installs `premake` ([`premake-dolly.patch`](premake-dolly.patch)), generates
 upstream's Makefiles and builds `pyrogenesis` with `make -j4`. `zero-ad-data`
 ([`Dollyfile-zero-ad-data`](Dollyfile-zero-ad-data)) unpacks Wildfire Games' data

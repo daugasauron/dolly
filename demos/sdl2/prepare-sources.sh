@@ -54,3 +54,6 @@ if has_image sdl2-mixer; then
   done
   node scripts/build-source-tar.mjs "${static_dir}/sdl2-mixer/source.tar" "${mixer_inputs[@]}"
 fi
+if has_image gpu-window; then
+  copy_static demos/sdl2/gpu-window.c sdl2/gpu-window.c
+fi

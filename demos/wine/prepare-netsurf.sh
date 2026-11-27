@@ -9,8 +9,7 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
 demo_dir="${project_dir}/demos/wine"
 libraries=(libwapcaplet libparserutils libhubbub libdom libcss libnsbmp libnsgif libnsutils libutf8proc libnspsl)
-archive="$("${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_NETSURF_URL}" "${DOLLY_NETSURF_SHA256}" \
-  "${project_dir}/.cache/netsurf-all-${DOLLY_NETSURF_VERSION}.tar.gz")"
+archive="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" netsurf)"
 gperf="$(bash "${demo_dir}/build-gperf.sh")"
 recipe_hash="$(sha256sum "${demo_dir}/netsurf-dolly.patch" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)"
 output="${project_dir}/build/generated/netsurf-${DOLLY_NETSURF_VERSION}-${recipe_hash:0:16}"

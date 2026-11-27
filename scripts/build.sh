@@ -285,6 +285,7 @@ node scripts/dolly-abi.mjs emit-digest-header \
 "${container[@]}" /emsdk/upstream/emscripten/embuilder \
   --wasm64 --pic build libclang_rt.builtins
 ./scripts/prepare-compiler-rt.sh
+"${container[@]}" emstrip --strip-debug build/generated/libclang_rt.dolly.a
 
 "${container[@]}" /emsdk/upstream/emscripten/emcmake cmake \
   -S toolchain \

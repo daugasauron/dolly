@@ -9,13 +9,13 @@ SOURCE /docs/process-model.md 9fe1ed68f2f3bf7b6805f3a6a806dc08312df02b09ace96d0f
 SOURCE /docs/browser-stack.md 175383a5395dc62708fe9e1374ed929f1cf2bd0b7ddd9f53b423de20b6dbe665 /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/slop.md d49e5a151195ebb4b99c7ed0fac25343064a91f55d79c19df22137d14ff8b9a8 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/display.md 941ea71e5f7273895c232c674990176a2a87f43d72c53bfd83203b3bc2c20ee9 /usr/share/doc/dolly/docs/display.md
-SOURCE /docs/gpu.md 97a2983d1e0b380eada17e17201f854e973c88b8de4f5db8a6245b4b230b9bc6 /usr/share/doc/dolly/docs/gpu.md
+SOURCE /docs/gpu.md 4842489b1c843ed7cc75c17c6b473c40afbb644ceb392113ff42477883848267 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 973cf72bbe2221a36a94fd6ac99956c1624f39f279f7c190d7d0a63e337ce26c /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/http.md 5b26637adfbb10a37c0a0c2c1599caa8e2b721b6da0dea3c4e6b661db515c619 /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/sessions.md 43c665d49d95e917a19d580cc9f0686af48f1d474bd899e19810c481e0109577 /usr/share/doc/dolly/docs/sessions.md
 SOURCE /docs/dollyfile.md e813e5ff1cbb0feaf2dcedd9c70d594adb0d650e5a0883ab02cba8f8f23a2507 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/architecture.md 7cd8c5e92c784b60c3ecabf585200ce43a9f31e6553aad162314226bebdfdae8 /usr/share/doc/dolly/docs/architecture.md
-SOURCE /docs/browser-boundary.md 43df6d1955ede13d07b1ebbc684fb1730a7190af2103e7455fc2d3fb9194a5d8 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 6d43ff12d4ce2c40297149c1c4a47f4e8a6f24fcd985557a61ab9f5dabb8cd25 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/image-build-service.md de733a5e52ee826f6e19a45747ade9aafa8a7778e29690d1465cd56850075d1c /usr/share/doc/dolly/docs/image-build-service.md
 SOURCE /abi/README.md 2f26aee594495b5af3e0a10474fe822879971407e12d6e30b9f0f5b4d9b70d15 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 4762f14dba53231bc4d913bf64f1bf58efa1e2232db698610f62eb50921e772c /usr/share/doc/dolly/host/README.md
@@ -23,7 +23,7 @@ SOURCE /abi/dolly-browser-0.wat 7bea6213b5ba9daebb36b0844501406f3ad97a26784621bc
 SOURCE /abi/dolly-host-0.wat 7d1a02e3317086c06ca022e917d6d8537d9a005e9804e5ffdf256dc7d70c8671 /usr/share/doc/dolly/abi/dolly-host-0.wat
 SOURCE /abi/dolly-image-0.wat 0847e61734bd6435ab298d103935137a75f9b6fd30282a1fcc1e801377afd6f8 /usr/share/doc/dolly/abi/dolly-image-0.wat
 SOURCE /abi/dolly-kernel-plugin-0.wat 8ed18bd8b9221ac11e077bba609db2e161b34f90f3ab1adc088a5597bb409d36 /usr/share/doc/dolly/abi/dolly-kernel-plugin-0.wat
-SOURCE /docs/input.md e36360398e6718db2ac8398c326e5555549e5cb626e8ff8d3cd5e3cfa4e8e225 /usr/share/doc/dolly/docs/input.md
+SOURCE /docs/input.md 5570cfeac9f38efc7936d08c741cc15c6fa305bf5e5bf9c06367191c1063e6f2 /usr/share/doc/dolly/docs/input.md
 SOURCE /abi/dolly-process-0.wat f2e58c46f0267e1cf6a727d6ca7cbdc1b04b8f42fce0659bcf13707a47f4e85a /usr/share/doc/dolly/abi/dolly-process-0.wat
 SOURCE /abi/dolly-process-gate-0.wat 98bba53806de79cc2a5013f31dbbb0ec85b471475c91edcf3fbc51130bd7dfdb /usr/share/doc/dolly/abi/dolly-process-gate-0.wat
 SOURCE /abi/dolly-supervisor-0.wat 578d14d9e42fe26820cfef802bf194df3d33049cacfe642b4f0fcbce0c4930c4 /usr/share/doc/dolly/abi/dolly-supervisor-0.wat
@@ -39,7 +39,7 @@ SOURCE /host/download/dolly-download-0.wat 6aacfaf743af4bc16ce3099e0068369370d59
 SOURCE /host/html/dolly-html-0.wat 3d2227e25d3e2972973a8698511eb4114d4f664fe4a6425a673529feca0d50ba /usr/share/doc/dolly/host/html/dolly-html-0.wat
 SOURCE /host/dso/dolly-dso-0.wat 24bf62ade97f2aea68b0ecafc3fed63369c3a6b7f3a4ba9916b18119e321ec43 /usr/share/doc/dolly/host/dso/dolly-dso-0.wat
 SOURCE /host/stack/dolly-stack-0.wat 60e29cb49bedc7e2b891c2837343939cab882a4ca32d03672f9e362cfcd8c1b3 /usr/share/doc/dolly/host/stack/dolly-stack-0.wat
-SOURCE /host/gpu/dolly-gpu-0.wat f18fddcab55cad35c43b7e834ab7ad82da36fecb759ca2e0b947d089467bd498 /usr/share/doc/dolly/host/gpu/dolly-gpu-0.wat
+SOURCE /host/gpu/dolly-gpu-0.wat 8d2efeef33c6adfdf57a68ed6f78d7604573c4ca6460a007dbe91fd333c1a1fe /usr/share/doc/dolly/host/gpu/dolly-gpu-0.wat
 SOURCE /host/http/dolly-http-0.wat c1f94c4d5fb599f2fed2f03b22056521fa34c92973181e2bcf17494de458c2a6 /usr/share/doc/dolly/host/http/dolly-http-0.wat
 SOURCE /host/pty/dolly-pty-0.wat 3c9e5a7645a57de619730260aa0b2ab83bcd2c99b512e171e8e5328d58a871e1 /usr/share/doc/dolly/host/pty/dolly-pty-0.wat
 SOURCE /host/console/dolly-console-0.wat 321c0f8a252e960698c9cc8b9f18d3b8b7bed9c2528c46be0cf15ee577347a25 /usr/share/doc/dolly/host/console/dolly-console-0.wat

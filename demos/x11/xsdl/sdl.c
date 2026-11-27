@@ -40,6 +40,14 @@
 #include "mipointer.h"
 #include "cursorstr.h"
 #include "dixstruct.h"
+#include "eventstr.h"
+#include "inputstr.h"
+#include "mi.h"
+#include "windowstr.h"
+#include "propertyst.h"
+#include "registry.h"
+#include "misyncstr.h"
+#include "xkbsrv.h"
 #include <X11/Xproto.h>
 #include <X11/cursorfont.h>
 #include <SDL.h>
@@ -54,6 +62,10 @@ int dix_main(int argc, char *argv[], char *envp[]);
  * soon the first copy after a pause may be followed by a second. */
 #define FRAME_INTERVAL 16
 #define SETTLE_INTERVAL 4
+/* The longest the damage of a window whose client is still drawing a frame is
+ * held: a whole window reaches the server here in bands tens of milliseconds
+ * apart (5.6 MB of PutImage for a maximized one). */
+#define FRAME_HOLD 250
 
 static SDL_Window *window;
 static SDL_Surface *screenSurface;
@@ -65,6 +77,14 @@ static Bool mayFollow;
 static KdKeyboardInfo *sdlKeyboard;
 static KdPointerInfo *sdlPointer;
 static unsigned long buttonState;
+/* The page's pointer captured while a game holds its grab (below): the event
+ * the server sends the input thread to switch SDL's relative mode, and the
+ * input thread's word that the browser ended a capture. */
+static Uint32 sdlCaptureEvent;
+static volatile Bool sdlCaptureLost;
+/* Whether a game has asked for its grab and its window is there, as the
+ * server last saw: the input thread reads it to move the pointer (below). */
+static volatile Bool sdlGameAsked;
 
 static Bool
 sdlScreenInit(KdScreenInfo *screen)
@@ -99,26 +119,167 @@ sdlScreenInit(KdScreenInfo *screen)
     return TRUE;
 }
 
-/* Copies what was drawn since the last copy to the window. */
+/* A box of the screen into the window's surface. The screen's pixels are
+ * 0x00RRGGBB words, the visual X clients know; Dolly's SDL driver's window is
+ * red first in memory. Swapping red and blue in a word is quicker than SDL's
+ * blit, which takes each pixel's channels apart by their masks (a third of the
+ * server's time, Ladybird maximized, 2026-11-26). Any other window format is
+ * SDL's to convert. */
 static void
-sdlCopyDamage(void)
+sdlCopyBox(SDL_Surface *to, SDL_Rect *box)
 {
-    RegionPtr region = DamageRegion(damage);
-    int count = RegionNumRects(region);
-    BoxPtr box = RegionRects(region);
-    SDL_Rect *rects = calloc(count, sizeof(SDL_Rect));
-
-    if (!rects)
+    if (to->format->format != SDL_PIXELFORMAT_ABGR8888) {
+        SDL_BlitSurface(screenSurface, box, to, box);
         return;
-    for (int i = 0; i < count; i++) {
-        rects[i] = (SDL_Rect) { box[i].x1, box[i].y1, box[i].x2 - box[i].x1, box[i].y2 - box[i].y1 };
-        SDL_BlitSurface(screenSurface, &rects[i], SDL_GetWindowSurface(window), &rects[i]);
     }
-    if (SDL_UpdateWindowSurfaceRects(window, rects, count) < 0)
-        ErrorF("Xsdl: %s\n", SDL_GetError());
-    free(rects);
-    DamageEmpty(damage);
-    lastCopy = GetTimeInMillis();
+    for (int y = box->y; y < box->y + box->h; y++) {
+        const Uint32 *from = (const Uint32 *)((const Uint8 *)screenSurface->pixels + y * screenSurface->pitch) + box->x;
+        Uint32 *into = (Uint32 *)((Uint8 *)to->pixels + y * to->pitch) + box->x;
+
+        for (int x = 0; x < box->w; x++) {
+            Uint32 pixel = from[x];
+
+            into[x] = 0xff000000 | (pixel & 0xff00) | (pixel & 0xff) << 16 | (pixel >> 16 & 0xff);
+        }
+    }
+}
+
+/* Copies what was drawn since the last copy to the window, but for the held
+ * region; whether there was anything to copy. */
+static Bool
+sdlCopyDamage(RegionPtr held)
+{
+    RegionRec region;
+    int count;
+    BoxPtr box;
+    SDL_Rect *rects;
+
+    RegionNull(&region);
+    RegionSubtract(&region, DamageRegion(damage), held);
+    count = RegionNumRects(&region);
+    box = RegionRects(&region);
+    rects = count ? calloc(count, sizeof(SDL_Rect)) : NULL;
+    if (rects) {
+        for (int i = 0; i < count; i++) {
+            rects[i] = (SDL_Rect) { box[i].x1, box[i].y1, box[i].x2 - box[i].x1, box[i].y2 - box[i].y1 };
+            sdlCopyBox(SDL_GetWindowSurface(window), &rects[i]);
+        }
+        if (SDL_UpdateWindowSurfaceRects(window, rects, count) < 0)
+            ErrorF("Xsdl: %s\n", SDL_GetError());
+        free(rects);
+        DamageSubtract(damage, &region);
+        lastCopy = GetTimeInMillis();
+    }
+    RegionUninit(&region);
+    return rects != NULL;
+}
+
+/* A client that draws in frames marks them on the extended counter of its
+ * top-level's _NET_WM_SYNC_REQUEST_COUNTER (the second): odd while it draws
+ * one, even once it is done, as GTK does. Then a frame's pixels may reach the
+ * server in many requests (a whole window is megabytes of PutImage), so the
+ * damage of a window in the middle of a frame is held, up to FRAME_HOLD, and
+ * copied whole. Once a frame is copied, its client is sent
+ * _NET_WM_FRAME_DRAWN, as a compositor does: GTK waits for it before its next
+ * frame when the window manager lists it in _NET_SUPPORTED. */
+typedef struct {
+    int64_t answered;           /* the counter value _NET_WM_FRAME_DRAWN last answered */
+    Bool drawing;               /* the counter is odd */
+    CARD32 since;               /* when it became odd */
+} SdlFrame;
+
+typedef struct {
+    CARD32 now;
+    RegionPtr held;             /* the windows whose frames are drawn now */
+    CARD32 wait;                /* until the first of their holds ends */
+    Bool answer;                /* send _NET_WM_FRAME_DRAWN for the frames copied */
+} SdlFrameWalk;
+
+static DevPrivateKeyRec frameKey;
+static Atom syncCounterAtom, frameDrawnAtom;
+static RESTYPE counterType;
+
+/* The value of a window's extended frame counter, if it has one. */
+static Bool
+sdlFrameCounter(WindowPtr pWin, int64_t *value)
+{
+    PropertyPtr prop;
+    SyncCounter *counter;
+
+    if (!counterType)
+        for (RESTYPE type = 1; type <= lastResourceType && !counterType; type++)
+            if (!strcmp(LookupResourceName(type), "SyncCounter"))
+                counterType = type;
+    if (!counterType ||
+        dixLookupProperty(&prop, pWin, syncCounterAtom, serverClient, DixReadAccess) != Success ||
+        prop->format != 32 || prop->size < 2 ||
+        dixLookupResourceByType((void **) &counter, ((CARD32 *) prop->data)[1], counterType,
+                                serverClient, DixReadAccess) != Success)
+        return FALSE;
+    *value = counter->value;
+    return TRUE;
+}
+
+static Bool
+sdlDamaged(RegionPtr region)
+{
+    RegionRec overlap;
+    Bool damaged;
+
+    RegionNull(&overlap);
+    RegionIntersect(&overlap, DamageRegion(damage), region);
+    damaged = RegionNotEmpty(&overlap);
+    RegionUninit(&overlap);
+    return damaged;
+}
+
+static void
+sdlFrameDrawn(WindowPtr pWin, int64_t value)
+{
+    CARD64 now = GetTimeInMicros();
+    xEvent event = { .u.clientMessage.window = pWin->drawable.id };
+
+    event.u.u.type = ClientMessage;
+    event.u.u.detail = 32;
+    event.u.clientMessage.u.l.type = frameDrawnAtom;
+    event.u.clientMessage.u.l.longs0 = (CARD32) value;
+    event.u.clientMessage.u.l.longs1 = (CARD32) ((uint64_t) value >> 32);
+    event.u.clientMessage.u.l.longs2 = (CARD32) now;
+    event.u.clientMessage.u.l.longs3 = (CARD32) (now >> 32);
+    DeliverEventsToWindow(PickPointer(serverClient), pWin, &event, 1, NoEventMask, NullGrab);
+}
+
+/* Each viewable top-level with a frame counter: holds a frame drawn now, or
+ * answers one done whose damage has been copied. */
+static int
+sdlFrameVisit(WindowPtr pWin, void *data)
+{
+    SdlFrameWalk *walk = data;
+    SdlFrame *frame;
+    int64_t value;
+
+    if (!pWin->viewable)
+        return WT_DONTWALKCHILDREN;
+    if (!sdlFrameCounter(pWin, &value))
+        return WT_WALKCHILDREN;
+    frame = dixLookupPrivate(&pWin->devPrivates, &frameKey);
+    if (value & 1) {
+        if (!frame->drawing) {
+            frame->drawing = TRUE;
+            frame->since = walk->now;
+        }
+        if (walk->now - frame->since < FRAME_HOLD) {
+            RegionUnion(walk->held, walk->held, &pWin->borderClip);
+            walk->wait = min(walk->wait, FRAME_HOLD - (walk->now - frame->since));
+        }
+    } else {
+        frame->drawing = FALSE;
+        if (walk->answer && value != frame->answered && !(damage && sdlDamaged(&pWin->borderClip))) {
+            frame->answered = value;
+            sdlFrameDrawn(pWin, value);
+        }
+    }
+    return WT_DONTWALKCHILDREN;
 }
 
 /* Before the server waits, when it has drawn all its clients asked so far:
@@ -127,26 +288,58 @@ sdlCopyDamage(void)
  * answer to an event in two parts a few milliseconds apart (GTK's menus):
  * after a pause the second part follows the first without that wait, so the
  * page paints both in one frame of its own. */
+/* The server's keyboard takes SDL's as its device, with its keymap, before any
+ * client asks: otherwise the first key switches it, XKB tells the clients of a
+ * new keyboard, and IceWM ungrabs and grabs its keys again, about 140 of them,
+ * while a chord that comes meanwhile finds no grab (2 of 31 loads in Firefox). */
+static void
+sdlAdoptKeyboard(void)
+{
+    DeviceIntPtr keyboard = sdlKeyboard ? sdlKeyboard->dixdev : NULL;
+
+    if (!keyboard || inputInfo.keyboard->last.slave == keyboard)
+        return;
+    XkbCopyDeviceKeymap(inputInfo.keyboard, keyboard);
+    inputInfo.keyboard->last.slave = keyboard;
+    inputInfo.keyboard->lastSlave = keyboard;
+}
+
+static void sdlFollowGrab(void);
+
 static void
 sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 {
+    RegionRec held;
+    SdlFrameWalk walk = { .now = GetTimeInMillis(), .held = &held, .wait = FRAME_HOLD };
+
+    /* Each time the server waits: SDL's keyboard is the server's from the first,
+     * before any client's request is read; the capture follows the game's grab. */
+    sdlAdoptKeyboard();
+    sdlFollowGrab();
     pScreen->BlockHandler = screenBlockHandler;
     (*pScreen->BlockHandler) (pScreen, timeout);
     screenBlockHandler = pScreen->BlockHandler;
     pScreen->BlockHandler = sdlBlockHandler;
 
+    RegionNull(&held);
     if (damage && RegionNotEmpty(DamageRegion(damage))) {
-        CARD32 since = GetTimeInMillis() - lastCopy;
+        CARD32 since = walk.now - lastCopy;
 
+        TraverseTree(pScreen->root, sdlFrameVisit, &walk);
+        if (RegionNotEmpty(&held))
+            AdjustWaitForDelay(timeout, walk.wait);
         if (since >= FRAME_INTERVAL) {
-            mayFollow = since >= 2 * FRAME_INTERVAL;
-            sdlCopyDamage();
+            if (sdlCopyDamage(&held))
+                mayFollow = since >= 2 * FRAME_INTERVAL;
         } else if (mayFollow && since >= SETTLE_INTERVAL) {
-            mayFollow = FALSE;
-            sdlCopyDamage();
+            if (sdlCopyDamage(&held))
+                mayFollow = FALSE;
         } else
             AdjustWaitForDelay(timeout, (mayFollow ? SETTLE_INTERVAL : FRAME_INTERVAL) - since);
     }
+    walk.answer = TRUE;
+    TraverseTree(pScreen->root, sdlFrameVisit, &walk);
+    RegionUninit(&held);
 }
 
 /* SDL's scancodes are USB usages; X's keymap is evdev's, Linux key codes
@@ -187,14 +380,40 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126,
 };
 
+/* Where the page's pointer was last told, or -1. While a game has asked for its
+ * grab, motion goes to the server as a delta from it, so that it moves the
+ * server's pointer from where the game warps it, and the game reading raw
+ * motion (SDL's relative mode on X) reads the mouse's motion: the pointer's
+ * position read as motion spun its view. Otherwise it goes where the page's
+ * pointer is, so that what a game's warps left is gone at the next move. While
+ * SDL's mouse is relative (the page's pointer captured, below) the page's
+ * motion is the delta, and this is where the capture began. */
+static int pageX = -1, pageY;
+
 static void
-sdlButton(unsigned long button, Bool pressed)
+sdlMove(int *dx, int *dy)
+{
+    if (*dx || *dy)
+        KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, *dx, *dy, 0);
+    *dx = *dy = 0;
+}
+
+/* A button is pressed where the page's pointer is, which a client may have
+ * warped the server's from; with the pointer captured, where the server's is. */
+static void
+sdlButton(unsigned long button, Bool pressed, int x, int y)
 {
     if (pressed)
         buttonState |= button;
     else
         buttonState &= ~button;
-    KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, 0, 0, 0);
+    if (SDL_GetRelativeMouseMode()) {
+        KdEnqueuePointerEvent(sdlPointer, buttonState | KD_MOUSE_DELTA, 0, 0, 0);
+        return;
+    }
+    KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+    pageX = x;
+    pageY = y;
 }
 
 static unsigned long
@@ -209,39 +428,61 @@ sdlButtonBit(Uint8 button)
 }
 
 /* SDL's events become the server's, from the one given to the last SDL has.
- * Of the motions read together the last is where the pointer is: the ones
- * before it are told to nobody, unless a button or a key came between.
+ * The motions read together go as one, unless a button or a key came between.
  * False once SDL has no more to give. */
 static Bool
 sdlQueueEvents(SDL_Event event)
 {
-    Bool moved = FALSE;
-    int x = 0, y = 0;
+    int dx = 0, dy = 0;
 
     do {
-        if (event.type == SDL_MOUSEMOTION) {
-            moved = TRUE;
-            x = event.motion.x;
-            y = event.motion.y;
+        if (event.type == SDL_MOUSEMOTION && sdlPointer) {
+            if (SDL_GetRelativeMouseMode()) {
+                dx += event.motion.xrel;
+                dy += event.motion.yrel;
+            } else if (pageX < 0 || !sdlGameAsked) {
+                KdEnqueuePointerEvent(sdlPointer, buttonState, event.motion.x, event.motion.y, 0);
+                pageX = event.motion.x;
+                pageY = event.motion.y;
+            } else {
+                dx += event.motion.x - pageX;
+                dy += event.motion.y - pageY;
+                pageX = event.motion.x;
+                pageY = event.motion.y;
+            }
             continue;
         }
-        if (moved && sdlPointer)
-            KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
-        moved = FALSE;
+        if (sdlPointer)
+            sdlMove(&dx, &dy);
+        if (event.type == sdlCaptureEvent) {
+            SDL_SetRelativeMouseMode(event.user.code ? SDL_TRUE : SDL_FALSE);
+            /* At the capture's end the browser shows its pointer where the
+             * capture took it, and the server's goes there at once, from
+             * where the captured motion and the game's warps left it. */
+            if (!event.user.code && sdlPointer && pageX >= 0)
+                KdEnqueuePointerEvent(sdlPointer, buttonState, pageX, pageY, 0);
+            continue;
+        }
         switch (event.type) {
+        case SDL_WINDOWEVENT:
+            /* The browser ended the capture (its Escape), or the page lost the focus. */
+            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && SDL_GetRelativeMouseMode())
+                sdlCaptureLost = TRUE;
+            break;
         case SDL_QUIT:
             return FALSE;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (sdlPointer && sdlButtonBit(event.button.button))
-                sdlButton(sdlButtonBit(event.button.button), event.type == SDL_MOUSEBUTTONDOWN);
+                sdlButton(sdlButtonBit(event.button.button), event.type == SDL_MOUSEBUTTONDOWN,
+                          event.button.x, event.button.y);
             break;
         case SDL_MOUSEWHEEL:
             if (sdlPointer && event.wheel.y) {
                 unsigned long button = event.wheel.y > 0 ? KD_BUTTON_4 : KD_BUTTON_5;
 
-                sdlButton(button, TRUE);
-                sdlButton(button, FALSE);
+                sdlButton(button, TRUE, event.wheel.mouseX, event.wheel.mouseY);
+                sdlButton(button, FALSE, event.wheel.mouseX, event.wheel.mouseY);
             }
             break;
         case SDL_KEYDOWN:
@@ -252,8 +493,8 @@ sdlQueueEvents(SDL_Event event)
             break;
         }
     } while (SDL_PollEvent(&event));
-    if (moved && sdlPointer)
-        KdEnqueuePointerEvent(sdlPointer, buttonState, x, y, 0);
+    if (sdlPointer)
+        sdlMove(&dx, &dy);
     return TRUE;
 }
 
@@ -313,6 +554,11 @@ sdlCreateResources(ScreenPtr pScreen)
 static Bool
 sdlFinishInitScreen(ScreenPtr pScreen)
 {
+    if (!dixRegisterPrivateKey(&frameKey, PRIVATE_WINDOW, sizeof(SdlFrame)))
+        return FALSE;
+    syncCounterAtom = MakeAtom("_NET_WM_SYNC_REQUEST_COUNTER", strlen("_NET_WM_SYNC_REQUEST_COUNTER"), TRUE);
+    frameDrawnAtom = MakeAtom("_NET_WM_FRAME_DRAWN", strlen("_NET_WM_FRAME_DRAWN"), TRUE);
+    counterType = 0;
     screenBlockHandler = pScreen->BlockHandler;
     pScreen->BlockHandler = sdlBlockHandler;
     return TRUE;
@@ -511,9 +757,12 @@ sdlMouseInit(KdPointerInfo *pi)
     return Success;
 }
 
+/* Motion goes as deltas (sdlMove), which the server would accelerate: the
+ * pointer goes as far as the mouse. */
 static Status
 sdlMouseEnable(KdPointerInfo *pi)
 {
+    InitPointerAccelerationScheme(pi->dixdev, PtrAccelNoOp);
     return Success;
 }
 
@@ -529,6 +778,143 @@ static KdPointerDriver sdlMouseDriver = {
     .Enable = sdlMouseEnable,
     .Fini = sdlMouseFini,
 };
+
+/* A game grabs the pointer confined to its window (SDL's relative mouse mode
+ * and its window grab do, as soon as the game has the focus), but the page's
+ * pointer goes on wherever it is moved: over the title bar's close button, a
+ * press would still be the game's. So a game's grab holds from a press in
+ * its window to a press outside it, which goes where it lands, and confines
+ * the server's pointer to nothing, so that it stays where the page's is. The
+ * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs
+ * are left alone: menus' and the window manager's confine to nothing, or to
+ * the root window (twm's, as it places a new window where the pointer goes). */
+static struct {
+    ClientPtr client;
+    xGrabPointerReq request;
+} sdlGame;
+static int (*grabPointer) (ClientPtr);
+static int (*ungrabPointer) (ClientPtr);
+
+static WindowPtr
+sdlGameWindow(void)
+{
+    WindowPtr window = NULL;
+
+    if (sdlGame.client && (clients[sdlGame.client->index] != sdlGame.client ||
+                           dixLookupWindow(&window, sdlGame.request.grabWindow, sdlGame.client,
+                                           DixGetAttrAccess) != Success))
+        sdlGame.client = NULL;
+    return sdlGame.client ? window : NULL;
+}
+
+static Bool
+sdlGameHolds(DeviceIntPtr pointer)
+{
+    GrabPtr grab = pointer->deviceGrab.grab;
+
+    return grab && sdlGame.client && !pointer->deviceGrab.implicitGrab &&
+        SameClient(grab, sdlGame.client);
+}
+
+static void
+sdlGameGrab(DeviceIntPtr pointer)
+{
+    xGrabPointerReq *request = &sdlGame.request;
+    GrabMask mask = { .core = request->eventMask };
+    CARD8 status;
+
+    GrabDevice(sdlGame.client, pointer, request->pointerMode, request->keyboardMode,
+               request->grabWindow, request->ownerEvents, CurrentTime, &mask, CORE,
+               request->cursor, None, &status);
+}
+
+/* Granted at once while the game holds the pointer or a press in its window
+ * does (the one that asked); otherwise granted from the next press there. */
+static int
+sdlGrabPointer(ClientPtr client)
+{
+    REQUEST(xGrabPointerReq);
+    DeviceIntPtr pointer = PickPointer(client);
+    WindowPtr window, under;
+    xGrabPointerReply reply;
+
+    if (client->swapped || client->req_len != bytes_to_int32(sizeof(xGrabPointerReq)) ||
+        stuff->confineTo == None ||
+        dixLookupWindow(&window, stuff->grabWindow, client, DixGetAttrAccess) != Success ||
+        stuff->confineTo == window->drawable.pScreen->root->drawable.id)
+        return (*grabPointer) (client);
+    stuff->confineTo = None;
+    sdlGame.client = client;
+    sdlGame.request = *stuff;
+    under = GetSpriteWindow(pointer);
+    if (sdlGameHolds(pointer) ||
+        (pointer->button->buttonsDown && (under == window || IsParent(window, under))))
+        return (*grabPointer) (client);
+    reply = (xGrabPointerReply) {
+        .type = X_Reply,
+        .status = GrabSuccess,
+        .sequenceNumber = client->sequence,
+    };
+    WriteReplyToClient(client, sizeof(reply), &reply);
+    return Success;
+}
+
+static int
+sdlUngrabPointer(ClientPtr client)
+{
+    if (client == sdlGame.client)
+        sdlGame.client = NULL;
+    return (*ungrabPointer) (client);
+}
+
+/* While a game holds its grab, the page's pointer is captured (input@0's
+ * pointer lock), and the server's pointer moves by the mouse's motion: a game
+ * that warps it to its window's centre turns as the mouse moves and stops when
+ * it stops, and the page's pointer neither leaves the window nor shows. The
+ * press in the game's window that starts the grab is the gesture the browser
+ * needs. The capture ends when the game lets go, and when the browser ends it
+ * with its own Escape (which it announces as the capture starts); its grab
+ * ends then too, and a press in its window takes the pointer again. */
+static Bool sdlCaptureAsked;
+
+static void
+sdlFollowGrab(void)
+{
+    DeviceIntPtr pointer = inputInfo.pointer;
+    Bool capture;
+
+    if (sdlCaptureLost) {
+        sdlCaptureLost = FALSE;
+        if (sdlGameHolds(pointer))
+            DeactivatePointerGrab(pointer);
+    }
+    sdlGameAsked = sdlGameWindow() != NULL;
+    capture = sdlGameAsked && sdlGameHolds(pointer);
+    if (capture != sdlCaptureAsked) {
+        SDL_Event event = { .type = sdlCaptureEvent };
+
+        sdlCaptureAsked = capture;
+        event.user.code = capture;
+        SDL_PushEvent(&event);
+    }
+}
+
+static void
+sdlButtonPress(int screen, InternalEvent *event, DeviceIntPtr dev)
+{
+    WindowPtr window;
+
+    if (IsMaster(dev) && (window = sdlGameWindow())) {
+        Bool inside = RegionContainsPoint(&window->borderClip, event->device_event.root_x,
+                                          event->device_event.root_y, NULL);
+
+        if (inside && !sdlGameHolds(dev))
+            sdlGameGrab(dev);
+        else if (!inside && sdlGameHolds(dev))
+            DeactivatePointerGrab(dev);
+    }
+    dev->public.processInputProc(event, dev);
+}
 
 /* The server's own main takes envp, which WebAssembly's C has no entry for:
  * main(argc, argv) is the one it calls. */
@@ -565,6 +951,15 @@ InitInput(int argc, char **argv)
     pi->driver = &sdlMouseDriver;
     KdAddPointer(pi);
     KdInitInput();
+    if (!sdlCaptureEvent)
+        sdlCaptureEvent = SDL_RegisterEvents(1);
+    mieqSetHandler(ET_ButtonPress, sdlButtonPress);
+    if (!grabPointer) {
+        grabPointer = ProcVector[X_GrabPointer];
+        ProcVector[X_GrabPointer] = sdlGrabPointer;
+        ungrabPointer = ProcVector[X_UngrabPointer];
+        ProcVector[X_UngrabPointer] = sdlUngrabPointer;
+    }
     if (!sdlWakePipe[1]) {
         pthread_t thread;
 

@@ -129,6 +129,15 @@ and the chunks of blocks they hold, go when it ends (`BlockAllocator`), and a ch
 2 MiB, since each thread now has one per type it allocates. Also: WebContent and WebWorker drop their
 client and collect before their thread ends, so their documents go while their event loop does.
 
+## Chromium's "load 4: no answer" (26 November): a lost key, not a Worker
+
+The Worker probe once saw a load whose page never turned green in 60 s, in Chromium. Thirty loads of
+the probe page on 9065 (b8be75569's packages), each from a grey page: 27 green within 0.7 s, and 3
+whose address had lost its first letter ("ttp://127.0.0.1:.../worker.html?8"), Ladybird's error page
+on screen. Ctrl+L focuses the address bar, whose `LocationEdit::focusInEvent` selects its text on a
+zero timer; the probe typed at once, 10 ms a key, and the first key went in before the selection,
+which the second then replaced. The probe now waits 300 ms after Ctrl+L, as the app test does.
+
 ## Done when
 
 `new Worker` on a page in Ladybird's window runs the worker's script and its messages reach the
