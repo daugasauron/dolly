@@ -34,3 +34,11 @@ Fix (`fix/desktop-owner-1128`, `26b869c66`): each game's request is kept, and th
 lands first. The game's grab follows once no other client's grab holds the pointer (IceWM's, as it
 focuses and raises), within the second the browser lets that press capture the pointer. To verify:
 the probe and the desktop tests that capture (airtime, games, xonotic), in both browsers.
+
+## Verified (28 November, 02:40)
+
+On the fixed Xsdl (`work/xsdl-1128`, display :155): the probe's click into Airtime with Ghostty
+focused now raises and focuses Airtime, and the line typed goes nowhere near Ghostty. The Airtime
+desktop test gained that case (`2abbde9d2`: Ghostty focused, then the capturing click must focus
+Airtime): it fails on main's Xsdl ("left the focus elsewhere") and passes on the fixed one in
+Chromium and Firefox. The games test (ClassiCube, Seven Kingdoms) passes in both too. In round 019o.

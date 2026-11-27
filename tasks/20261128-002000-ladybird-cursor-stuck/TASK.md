@@ -34,3 +34,18 @@ cursor (`dixRegisterPrivateKey(PRIVATE_CURSOR)`), set at `CreateGlyphCursor`, an
 cursor. The owner's case is not reproduced: a probe that opened and closed Ladybird, Ghostty and
 amy-gui did not close them (Alt+F4 is not IceWM's key here), so its second pass measured another
 window. The first candidate, two threads setting SDL's cursor, stays open.
+
+## Not reproduced; both candidates fixed (28 November, 04:00)
+
+On main's desktop build (`work/desktop-serve6/build/probe/`, Chromium and Firefox, display :157):
+- `cursor-relaunch.mjs`: Ladybird opened, its cursors read at 401 points, closed by its title bar,
+  Ghostty opened and exited; three times. No point changed (294 default, 91 text, 15 pointer, the
+  border ew-resize).
+- `cursor-drag.mjs`: four drags of Ladybird's right border at different speeds; after each release
+  the points inside its page showed default and pointer, not ew-resize.
+
+So neither the id table nor the threads was caught in the act. Both are fixed on
+`fix/desktop-owner-1128` (`983edd01d`, `650e4e50f`), in round 019o: the same two probes on that build
+(`work/desktop-serve7`) show the border's ew-resize and the page's cursors as before. If the owner
+sees it again: what was done just before (a resize, the pointer leaving the browser, a window
+closing), to reproduce.
