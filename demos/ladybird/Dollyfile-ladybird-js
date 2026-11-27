@@ -30,9 +30,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz f7df06439485765e439a7a45a796968f40fd78373095fcb0f7a7568fb77cfa3a /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz 52e4b049b9b2eca0d5c0ccc5f4d18838a0f73d49f797c8fc78a185c8232b4447 /tmp/ladybird-source.tar.gz
 SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
-SOURCE /dist/static/ladybird/deps.tar.gz 54d7a55073e817a4a70e29e5ab2ee8cdd32769ff40bc05cbbb97bbef71cf1be7 /tmp/ladybird-deps.tar.gz
+SOURCE /dist/static/ladybird/deps.tar.gz f1e966bf429485520539b62d69e90e4e859b55c3499d7ea2cca91cf32924467d /tmp/ladybird-deps.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /

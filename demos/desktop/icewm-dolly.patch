@@ -287,3 +287,18 @@
      { &_XA_NET_WM_USER_TIME                 , "_NET_WM_USER_TIME" },
      { &_XA_NET_WM_USER_TIME_WINDOW          , "_NET_WM_USER_TIME_WINDOW" },
      { &_XA_NET_WM_VISIBLE_ICON_NAME         , "_NET_WM_VISIBLE_ICON_NAME" },
+--- a/src/wmmgr.cc
++++ b/src/wmmgr.cc
+@@ -1925,8 +1925,10 @@
+             int Mw, Mh;
+             getWorkAreaSize(frame, &Mw, &Mh);
+ 
+-            posWidth = min(posWidth, Mw);
+-            posHeight = min(posHeight, Mh);
++            // Dolly: the frame's borders within the work area too, so that its
++            // right and bottom borders, with its resize corner, are on the screen.
++            posWidth = min(posWidth, Mw - 2 * int(frame->borderXN()));
++            posHeight = min(posHeight, Mh - 2 * int(frame->borderYN()));
+ 
+ /// TODO #warning "cleanup the constrainSize code, there is some duplication"
+             posHeight -= frame->titleYN();

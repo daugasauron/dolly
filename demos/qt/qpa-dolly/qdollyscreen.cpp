@@ -387,8 +387,17 @@ void QDollyScreen::present()
         if (status == 0 && (frame.width != m_lease.width || frame.height != m_lease.height))
             status = -EINVAL;
         if (status == 0) {
-            memcpy(frame.pixels, m_frame.constBits(), size_t(frame.stride) * frame.height);
+            // display@0's client sends a frame from one buffer of the process, which keeps the last frame
+            // presented: only the rows that changed go into it, unless it is another buffer than last time.
+            int top = 0, bottom = int(frame.height) - 1;
+            if (frame.pixels == m_presented) {
+                const QRect rows = m_damage.boundingRect();
+                top = rows.top();
+                bottom = rows.bottom();
+            }
+            memcpy(frame.pixels + size_t(top) * frame.stride, m_frame.constScanLine(top), size_t(frame.stride) * size_t(bottom - top + 1));
             status = dolly_display_present(m_lease.generation, frame.buffer_index);
+            m_presented = status == 0 ? frame.pixels : nullptr;
         }
     }
     m_stale = status != 0;

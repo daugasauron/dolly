@@ -44,10 +44,12 @@
 #include "inputstr.h"
 #include "mi.h"
 #include "windowstr.h"
+#include "property.h"
 #include "propertyst.h"
 #include "registry.h"
 #include "misyncstr.h"
 #include "xkbsrv.h"
+#include <X11/Xatom.h>
 #include <X11/Xproto.h>
 #include <X11/cursorfont.h>
 #include <SDL.h>
@@ -508,8 +510,13 @@ sdlInputThread(void *arg)
     Bool more = TRUE;
 
     while (more) {
-        if (!SDL_WaitEvent(&event))
-            break;
+        /* The server's SDL_PushEvent (the capture) cannot wake a wait in input@0's
+         * read, so the wait ends every 50 ms for it: a click that starts a game's
+         * grab, with the mouse then still, was captured only at its next motion,
+         * after the page's second for the press had passed. A quit from the
+         * driver comes as SDL_QUIT. */
+        if (!SDL_WaitEventTimeout(&event, 50))
+            continue;
         input_lock();
         more = sdlQueueEvents(event);
         input_unlock();
@@ -874,8 +881,21 @@ sdlUngrabPointer(ClientPtr client)
  * press in the game's window that starts the grab is the gesture the browser
  * needs. The capture ends when the game lets go, and when the browser ends it
  * with its own Escape (which it announces as the capture starts); its grab
- * ends then too, and a press in its window takes the pointer again. */
+ * ends then too, and a press in its window takes the pointer again. The root
+ * window's _DOLLY_POINTER_CAPTURE is 1 while the capture lasts and 0 after:
+ * X tells a grab's client of no such end, and x11-window reads it. */
 static Bool sdlCaptureAsked;
+
+static void
+sdlAnnounceCapture(Bool capture)
+{
+    static const char name[] = "_DOLLY_POINTER_CAPTURE";
+    CARD32 value = capture;
+
+    dixChangeWindowProperty(serverClient, screenInfo.screens[0]->root,
+                            MakeAtom(name, sizeof(name) - 1, TRUE), XA_CARDINAL, 32,
+                            PropModeReplace, 1, &value, TRUE);
+}
 
 static void
 sdlFollowGrab(void)
@@ -896,6 +916,7 @@ sdlFollowGrab(void)
         sdlCaptureAsked = capture;
         event.user.code = capture;
         SDL_PushEvent(&event);
+        sdlAnnounceCapture(capture);
     }
 }
 
