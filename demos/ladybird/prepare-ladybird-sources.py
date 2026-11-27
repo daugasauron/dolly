@@ -106,6 +106,10 @@ subprocess.run(["make", *generated], cwd=openssl, check=True, stdin=subprocess.D
 # The configured tree, its Makefile and generated files with it: Dolly's make builds the libraries.
 shutil.copytree(openssl, deps / "openssl", ignore=shutil.ignore_patterns("test", "doc", "fuzz", "demos", "apps", "external",
                                                                         "*.pod", "*.md"))
+# configdata.pm names the directory Configure ran in, which would name this checkout: it names the
+# one the sources have in Dolly.
+configdata = deps / "openssl/configdata.pm"
+configdata.write_text(configdata.read_text().replace(str(openssl.resolve()), "/tmp/ladybird/deps/openssl"))
 for pin, name in [("simdutf", "simdutf"), ("simdjson", "simdjson"), ("fast_float", "fast_float"),
                   ("mimalloc", "mimalloc"), ("libtommath", "ltm"), ("libedit", "libedit")]:
     unpack(pin, deps / name)
