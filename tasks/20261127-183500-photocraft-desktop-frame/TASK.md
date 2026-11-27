@@ -33,3 +33,8 @@ under the taskbar: the client's top, not the frame's, is at the work area's top.
 from (x11-window centres the asked size in `_NET_WORKAREA`; PhotoCraft may resize after mapping), and
 whether IceWM's map-time limit (`wmmgr.cc`, posY from the frame's top plus its border, then
 `setNormalGeometryInner`) puts a limited window's client where its frame should be.
+Not the old x11-window: PhotoCraft's `/usr/bin/photocraft` in main's catalog holds `_NET_WORKAREA`
+and `_DOLLY_POINTER_CAPTURE`, as Godot's does. IceWM's map-time limit keeps a frame where it was
+(`updateDerivedSize` puts it at the normal y less the border), so it does not move it either. Next:
+the sizes and positions PhotoCraft's window asks for from its open on (it may resize after mapping),
+against Voxel Flyover's, with the requests the server receives.
