@@ -29,6 +29,7 @@ const display = new Map([
   ["desktop/test/desktop-airtime-browser.mjs", both],
   ["desktop/test/desktop-blender-browser.mjs", both],
   ["desktop/test/desktop-donna-browser.mjs", both],
+  ["desktop/test/desktop-donna-wine-browser.mjs", both],
   ["desktop/test/desktop-games-browser.mjs", both],
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
   ["desktop/test/desktop-xonotic-browser.mjs", both],
