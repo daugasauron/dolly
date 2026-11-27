@@ -90,6 +90,25 @@ static const unsigned cursor_shapes[] = {
 
 const char *x11_window_display(void) { return getenv("DISPLAY"); }
 
+// The part of the screen the window manager leaves to windows (EWMH's _NET_WORKAREA, its first
+// desktop's: x, y, width, height), or the whole screen where it names none.
+static void work_area(Display *display, int screen, long area[4]) {
+  area[0] = 0;
+  area[1] = 0;
+  area[2] = DisplayWidth(display, screen);
+  area[3] = DisplayHeight(display, screen);
+  Atom type;
+  int format;
+  unsigned long count, after;
+  unsigned char *value = NULL;
+  if (XGetWindowProperty(display, RootWindow(display, screen), XInternAtom(display, "_NET_WORKAREA", False), 0, 4,
+                         False, XA_CARDINAL, &type, &format, &count, &after, &value) == Success &&
+      value && format == 32 && count == 4) {
+    memcpy(area, value, 4 * sizeof(long));
+  }
+  if (value) XFree(value);
+}
+
 x11_window *x11_window_open(const char *title, uint32_t width, uint32_t height) {
   if (x11_window_display() == NULL) {
     errno = ENOENT;
@@ -111,14 +130,18 @@ x11_window *x11_window_open(const char *title, uint32_t width, uint32_t height) 
   window->width = width;
   window->height = height;
   window->cursor_shape = DOLLY_DISPLAY_CURSOR_DEFAULT;
-  // Centred on the screen, a place the window manager takes as the user's (USPosition), as SDL's
-  // X11 driver places a window: twm would otherwise have the user place it.
+  // Centred in the work area, a place the window manager takes as the user's (USPosition), as SDL's
+  // X11 driver places a window: twm would otherwise have the user place it. A window larger than
+  // the work area starts at its corner, its title bar below IceWM's taskbar, which then limits its
+  // size to the work area.
+  long area[4];
+  work_area(display, screen, area);
   XSizeHints hints = {0};
   hints.flags = USPosition | USSize;
   hints.width = (int)width;
   hints.height = (int)height;
-  hints.x = DisplayWidth(display, screen) > (int)width ? (DisplayWidth(display, screen) - (int)width) / 2 : 0;
-  hints.y = DisplayHeight(display, screen) > (int)height ? (DisplayHeight(display, screen) - (int)height) / 2 : 0;
+  hints.x = (int)area[0] + (area[2] > (long)width ? (int)(area[2] - (long)width) / 2 : 0);
+  hints.y = (int)area[1] + (area[3] > (long)height ? (int)(area[3] - (long)height) / 2 : 0);
   window->window = XCreateSimpleWindow(display, RootWindow(display, screen), hints.x, hints.y, width, height, 0,
                                        BlackPixel(display, screen), BlackPixel(display, screen));
   XSetWMNormalHints(display, window->window, &hints);
