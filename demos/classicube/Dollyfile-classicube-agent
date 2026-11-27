@@ -10,7 +10,7 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # The agent of ClassiCube's world, its viewer and the world packer, with their sources.
-FROM /demos/pi/Dollyfile-pi-runtime f37de78206cadf4b1151e363353772844ad72a16d1fbc1144596a50e4011fe36
+FROM /demos/pi/Dollyfile-pi-runtime 58650dcfca58bd99f4f356a717560b0b75c62fb158f38336b56e20aacd7a5c62
 USE /demos/sdl2/Dollyfile-sdl2 e2296b35a41e61f9920a377c86c8a716706ac20b01c912615923707ae4eea6d3
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner
