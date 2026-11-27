@@ -42,3 +42,6 @@ focused now raises and focuses Airtime, and the line typed goes nowhere near Gho
 desktop test gained that case (`2abbde9d2`: Ghostty focused, then the capturing click must focus
 Airtime): it fails on main's Xsdl ("left the focus elsewhere") and passes on the fixed one in
 Chromium and Firefox. The games test (ClassiCube, Seven Kingdoms) passes in both too. In round 019o.
+
+The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
+`probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.

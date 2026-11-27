@@ -83,3 +83,6 @@ page commits a threaded program at most what the browser gives (`page/process-wo
 about 4 GiB by these numbers (not read: the page's warning is a Worker's console). To try next: a
 process's memory sized by its program (its initial size and some room) instead of one 256 MiB for
 all; Wine needed between 128 and 256 MiB.
+
+The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
+`probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.

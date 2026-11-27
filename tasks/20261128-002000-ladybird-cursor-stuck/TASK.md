@@ -50,3 +50,6 @@ and a scan across Ladybird's border and page (`work/xsdl-1128/build/probe/cursor
 the border's ew-resize and the page's cursors as before, in both browsers. If the owner
 sees it again: what was done just before (a resize, the pointer leaving the browser, a window
 closing), to reproduce.
+
+The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
+`probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.
