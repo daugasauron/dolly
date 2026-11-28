@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
-INSTALL /demos/javascript/Dollyfile-quickjs 5843be4d32915c8e4db5adc1155ca82ff7fa813fcb301bc2ec49cadb07ef9437
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
+INSTALL /demos/javascript/Dollyfile-quickjs c7fdd1ebd4b3a0e93bd771a4d911980a4c3793f194f567eb6c5131bcad5184b8
 INSTALL /Dollyfile-libdolly-download 0d78c391c365df348f838ad89feb82632f53e8c6a1ca8a127c10fab981c1e9f1
 
 REQUIRES HEADER libc
@@ -31,7 +31,7 @@ SOURCE /dist/static/default/runtimes/dolly-node.js    5c14dffd4b28f43ee1223b5911
 SOURCE /dist/static/default/runtimes/janis.js         57b9fe78dea4b423cbd9df951c8f1e412e60bbd2c6d0875b7026567b1e19cadf /usr/lib/janis/runtime.js
 SOURCE /dist/static/default/commands/janis.c          08c40227d11f06e851a6406fe5ed8f8d7e5f7cdd28a3dad2609c04650a7afe1b /tmp/janis/janis.c
 SOURCE /dist/static/default/runtimes/quickjs-wasm.c   de65445f01f5d6194d633deabd113a2a3baa3a195875cd35ef8e79e9867fcc3b /tmp/janis/quickjs-wasm.c
-SOURCE /dist/static/default/janis-wamr.tar            d4a4f6e095818d0099fb46fa4018f030f84ba067076eba52092c14df2ac01cbd /tmp/janis-wamr.tar
+SOURCE /dist/static/default/janis-wamr.tar            9335bc19e160be8400b95f4dcb073e101feb7789bd79265c8841b88d46419a00 /tmp/janis-wamr.tar
 SLOP tar -xf /tmp/janis-wamr.tar -C /
 
 # The runner and, beside it, WAMR as an interpreter alone on a WebAssembly

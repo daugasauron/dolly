@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 # CMake bootstrapped from upstream's source inside Dolly, on the libuv package,
 # which it links statically (USE); cmake-build installs it for the CMake builds
 # that start from it.
-FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
 USE /Dollyfile-curl e053b14fe87e273238d7630724f4ad709af08a37346a5cb15624dbfb24171bc7
-USE /demos/cmake/Dollyfile-libuv 33ae1cd3e6bdca551740cd16da0bc28d12ae199e03260ea49654c800a69155a5
+USE /demos/cmake/Dollyfile-libuv 9ebe16e6347e4ca40eb45e474cfe9b28aeb43b6378a917efaca102293a446fac
 # Configuring runs the C compiler and building runs make.
 INSTALL /Dollyfile-cc 7e4f52ad6abf008fa3eb0434dd530b5f9f72d0cb2f2db312e37fb1920a8aee28
 REQUIRES HEADER libc

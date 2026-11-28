@@ -12,19 +12,19 @@ REQUIRES HOST sockets@0
 # Build-only: the libraries the 0 A.D. engine links, installed from their
 # packages (ENet with Dolly's transport among them), SDL with its X11 driver
 # beside Dolly's (sdl2-x11); pkgconf for its premake scripts.
-FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
 INSTALL /Dollyfile-curl e053b14fe87e273238d7630724f4ad709af08a37346a5cb15624dbfb24171bc7
-INSTALL /demos/zero-ad/Dollyfile-openal 40b0ee5de2eddbc763549bdbb0a4b1c6a105001bd565495c5b6712fb5f44ca2b
-INSTALL /demos/tools/Dollyfile-pkgconf a73c6d2e172f6a5c4b93c696626454ebc920487efc371c5f0691ce935213c80b
-INSTALL /demos/tools/Dollyfile-freetype f0b95763a80839fd9f6761b07c9b6bcc325fd4fcc6cd875032212a053f16d006
-INSTALL /demos/xonotic/Dollyfile-libvorbis 941b8dd4a530490c2106c7e6af171868adbac51b2762968e81d19218510495fe
-INSTALL /demos/tools/Dollyfile-fmt 0a44c349a6db7a031c8520f22d4fe152a32fe231dc34fb5dff277578bc312775
-INSTALL /demos/zero-ad/Dollyfile-enet 2dcae9809199a928c528029182ab917b1775fe3c372cd9c8b31cebb5e52c9983
-INSTALL /demos/zero-ad/Dollyfile-libxml2 8c8f31d17d7c4150b828b73403495109736a4d1c9a3f6d7317684b74df2c8186
-INSTALL /demos/zero-ad/Dollyfile-libsodium 4f2232dd8d704b2c05b1143548987f9c8c990f7e7aaf9a879be20f87fd9e9ce0
-INSTALL /demos/zero-ad/Dollyfile-boost-headers 48753443ffb4f05fea04f4fe10db0941896a96fae6c6248a4746cf47feabf817
-INSTALL /demos/zero-ad/Dollyfile-icu f96b15f7608a3b7ce45ff15083f7171a9de2dddc1bb2b185ca5c0ddbe1a24832
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 eda986df6ab5575613a8148ed9d03141d24946ebf03f126888bec9525bd944c1
+INSTALL /demos/zero-ad/Dollyfile-openal ca7529fc98468fd50fcb6533ffc6f5d47ba9dfa27f896aaeba60a5ea3ef8fd5b
+INSTALL /demos/tools/Dollyfile-pkgconf e2aa96f32ea05d00ee08c6f1db65c3f059a9dc41eac8c36d838312388a6d1991
+INSTALL /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371
+INSTALL /demos/xonotic/Dollyfile-libvorbis a925840e7c360ee08be340d5b3c27617c9d64a9c1710cbe15219b44731807d94
+INSTALL /demos/tools/Dollyfile-fmt 8b71afbcbfa3a0400efc91239ceab55fd554a7b1a19930357a1066dc5e0dd8dd
+INSTALL /demos/zero-ad/Dollyfile-enet a242947d612b1a8594613085da6b127a51fb4b730b55dcdd75bb02e1227f58e8
+INSTALL /demos/zero-ad/Dollyfile-libxml2 28e7a60126feaca73611dea9e5b4b544b1a391b06fc1b90ef3a6c3e309428ba7
+INSTALL /demos/zero-ad/Dollyfile-libsodium b86e29d9e3e4cdac1a2311e9d84bf5dfb77b909988a67d05563a51ab0d0b28e5
+INSTALL /demos/zero-ad/Dollyfile-boost-headers 82bc0f03a22138d5360d2417eac2fe8e7d3aa57367b96ccc368fc08f07380964
+INSTALL /demos/zero-ad/Dollyfile-icu e5d59e06a641b04b887c90b4da31f5bbded5b5e9f48913a86cb4ed2e598d26c9
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc

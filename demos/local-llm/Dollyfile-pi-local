@@ -13,9 +13,9 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST gpu@0
 
-INSTALL /Dollyfile-core 74b5582ac9fc927207db57fec4c91f706469d793ea7b37c7e8cbeda19672dce8
-INSTALL /Dollyfile-posix b7d0a09759e00dbde57ad4f0d1aa742218dc9b8cb3ab8db4c9bb5664274de4ad
-INSTALL /Dollyfile-display f5612d00d7d0bcf91c7a7dd85da85e55aa0453f0a1075efba8e385fb63175c9d
+INSTALL /Dollyfile-core 3c3f2660fd64309f42cd7c8dae078fbc19d4866d14f8ffbbf1f0cd80e7253245
+INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
+INSTALL /Dollyfile-display 782b281616920e14d17873bdd8ab0b6379f5c7ebb2a632e48b7ebabb1645ceeb
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
 INSTALL /Dollyfile-cc 7e4f52ad6abf008fa3eb0434dd530b5f9f72d0cb2f2db312e37fb1920a8aee28
@@ -32,8 +32,8 @@ INSTALL /Dollyfile-nena 8e4c3f914ac6a0f1b8c06512167f77e3c308a87846453fe1e260958a
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
 # with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 30b3b35033e0a59312eaad79711c905722124fb4c8b31c5d98a219d7a7367cd7
-INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b c64204e184a8e596d2cf074f7f7312c38c55e93ba57d13b8bf76af3a2cab3080
+INSTALL /demos/local-llm/Dollyfile-pi-llm a733be473111cc08f22df57dc1c012599564f9d42f2442f2eb9bc01407c7ebaf
+INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 007aa4e1da7d57723682183b84185fce2b9807f780e9f99578e34397d79874d0
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}
 

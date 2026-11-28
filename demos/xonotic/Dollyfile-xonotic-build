@@ -9,18 +9,18 @@ REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 REQUIRES HOST sockets@0
 
-FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 eda986df6ab5575613a8148ed9d03141d24946ebf03f126888bec9525bd944c1
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
-INSTALL /demos/xonotic/Dollyfile-libvorbis 941b8dd4a530490c2106c7e6af171868adbac51b2762968e81d19218510495fe
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 1068b99ba9e53c3bbd71014c1d390ed2f3b9ca86dd39828ff4a227d9b7c5c537
-INSTALL /demos/tools/Dollyfile-freetype f0b95763a80839fd9f6761b07c9b6bcc325fd4fcc6cd875032212a053f16d006
+INSTALL /demos/xonotic/Dollyfile-libvorbis a925840e7c360ee08be340d5b3c27617c9d64a9c1710cbe15219b44731807d94
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 528151d2c65b46d5b220ef11048d424b5832bdd1f7f04a260ea61c0a2c0adcbf
+INSTALL /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371
 # gmqcc, which compiles the game logic.
-INSTALL /demos/xonotic/Dollyfile-gmqcc a66c6c01241a1e1826b788d66a55a2f76953cff2cedc386c895f95acd49c11ad
+INSTALL /demos/xonotic/Dollyfile-gmqcc 6a1e849118b1d85d660ba215c0ce8f4d78307d04d6e829ac46f221b062d35f7c
 # The gpu@0 client the render path draws with, and its shaders.
 INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders d41ee8153f5c769f4fe777f9e29764215338ebda353119e5f191f6e4300abe26
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 905832afeba35d464ce886cd005bed0e26f6aa49deeb0d5cc204ce2a40ab7bfb
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11

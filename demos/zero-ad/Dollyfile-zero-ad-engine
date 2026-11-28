@@ -14,8 +14,8 @@ REQUIRES HOST sockets@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps cee38be5a91ab799736e68d6886cb6f049b39abaf962bc5ee52038b0ab4fc751
-INSTALL /demos/zero-ad/Dollyfile-premake 1f2ff73f4d10c4c849561427d1013c33595b8a043a5dbac0a834728f17619286
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 0856bc602112177ff623a74768021a7b7679b06a88de1f1e5e5960a2fb8b5729
+INSTALL /demos/zero-ad/Dollyfile-premake 37ec9ee91723a3fe988a32c8b41874a5d6c89f5e1d93c66538700436225d5f92
 INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 INSTALL /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
 INSTALL /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba
@@ -39,7 +39,7 @@ SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey e8358c79f8edd0106787e3faf81e462bb22cfed97425148236baf0664109daf4
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey c2a77efe6b9d0353c4af82ce934fc0da791e182d9cc4c50689e1489b49869089
 
 # Probe for test/0ad-spidermonkey-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad

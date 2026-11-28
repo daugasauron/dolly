@@ -20,13 +20,13 @@ REQUIRES HOST sockets@0
 # dialogs, on the same platforms. Where DISPLAY names an X server (x11-desktop) the app and zenity
 # are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
 # are the page's clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 4659a4852c6806eda023d3cdb620cbfc6b6e17b1c4e042c78352a1fcf0a45e03
+FROM /demos/rust/Dollyfile-rust-build 22fa5eef118b1405bb7e69de78c3b1f6cc8b2318d974b5c306fe0cb4f6643dc1
 USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
 USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
-USE /demos/x11/Dollyfile-x11-window c503400a5031f420fc94f8ccc9498cc174859dee115ad34d5e6f85861c2d70e3
+USE /demos/x11/Dollyfile-x11-window 696ad7a30e745a2606a289144c979c8dc749644a23e66f849bf789d545b5c426
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
+USE /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653
 USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
 USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
 USE /Dollyfile-libdolly-upload 58b3606fd7d2b224352d55c015891871c28a19aa392c102a4652d7be79844821

@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 
-INSTALL /Dollyfile-core 74b5582ac9fc927207db57fec4c91f706469d793ea7b37c7e8cbeda19672dce8
-INSTALL /Dollyfile-posix b7d0a09759e00dbde57ad4f0d1aa742218dc9b8cb3ab8db4c9bb5664274de4ad
-INSTALL /Dollyfile-display f5612d00d7d0bcf91c7a7dd85da85e55aa0453f0a1075efba8e385fb63175c9d
+INSTALL /Dollyfile-core 3c3f2660fd64309f42cd7c8dae078fbc19d4866d14f8ffbbf1f0cd80e7253245
+INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
+INSTALL /Dollyfile-display 782b281616920e14d17873bdd8ab0b6379f5c7ebb2a632e48b7ebabb1645ceeb
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
 INSTALL /Dollyfile-cc 7e4f52ad6abf008fa3eb0434dd530b5f9f72d0cb2f2db312e37fb1920a8aee28
@@ -25,7 +25,7 @@ INSTALL /Dollyfile-libdolly-upload 58b3606fd7d2b224352d55c015891871c28a19aa392c1
 INSTALL /Dollyfile-libdolly-threads 76bd0c1f00a75749fe9a1031bff7c2dde924879edb56be0c205f33c0b6d74328
 INSTALL /Dollyfile-git 9e589b85ab05b3587ef9d156c855bd4f7af504165abf93ec7edaa73c9a485901
 INSTALL /Dollyfile-curl e053b14fe87e273238d7630724f4ad709af08a37346a5cb15624dbfb24171bc7
-INSTALL /demos/pi/Dollyfile-pi-dolly 3f9c77b873eb2bfeefb8da887889ab47fee161bfb40a7a9408bf8b9e84ee8754
+INSTALL /demos/pi/Dollyfile-pi-dolly 942e81751190656e9200ee19c52d1eb45780dcd882c52eec9ffb5ec9b52432e4
 INSTALL /Dollyfile-amy 5e8f1a8f18d43db4cae8dd66116393aa7b9ba7136da5f14c23198c56d3c5ea7e
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena 8e4c3f914ac6a0f1b8c06512167f77e3c308a87846453fe1e260958a7e2418d2
