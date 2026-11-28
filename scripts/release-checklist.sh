@@ -80,6 +80,11 @@ found="$({ git log -p origin/main..HEAD | { /usr/bin/grep -a -o -E "${tokens}|${
 # lists by the SHA-256 of its PEM block.
 for snapshot in dist/dolly-*-system.snapshot; do
   while IFS=: read -r offset _; do
+    # A header no END line follows within 16 KiB is a pattern, not a key: shared-mime-info's magic
+    # names PKCS#8 files by it.
+    ends="$(dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
+      /usr/bin/grep -a -c -E -- '-----END [A-Z ]*PRIVATE KEY-----' || true)"
+    [[ "${ends}" != 0 ]] || continue
     # One write of 16 KiB, which the pipe holds whole: awk may stop reading before its end.
     digest="$(dd if="${snapshot}" iflag=skip_bytes skip="${offset}" bs=16384 count=1 status=none |
       awk '{ print } /-----END [A-Z ]*PRIVATE KEY-----/ { exit }' |
