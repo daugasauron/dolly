@@ -28,10 +28,10 @@ REQUIRES TOOL zig
 
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
-SOURCE /dist/static/desktop/system-monitor/system-monitor.zig 0000000000000000000000000000000000000000000000000000000000000000 /tmp/system-monitor/system-monitor.zig
-SOURCE /dist/static/desktop/system-monitor/system-monitor.h 0000000000000000000000000000000000000000000000000000000000000000 /tmp/system-monitor/system-monitor.h
-SOURCE /dist/static/desktop/system-monitor/system-monitor-io.c 0000000000000000000000000000000000000000000000000000000000000000 /tmp/system-monitor/system-monitor-io.c
-SOURCE /dist/static/desktop/system-monitor/build.zig 0000000000000000000000000000000000000000000000000000000000000000 /tmp/system-monitor/build.zig
+SOURCE /dist/static/desktop/system-monitor/system-monitor.zig 9c440a192ebba79110a5b93f6718189ba43acefcf552f2ab75321089c7be9590 /tmp/system-monitor/system-monitor.zig
+SOURCE /dist/static/desktop/system-monitor/system-monitor.h 032cbcacf5988380a7aff426dbad5e1ed939f1bc6c4083ff0fce9c5d242fced0 /tmp/system-monitor/system-monitor.h
+SOURCE /dist/static/desktop/system-monitor/system-monitor-io.c 22f1abe4da1c0645e29b5da3b93386417c475a082d6af489f1e412147c174921 /tmp/system-monitor/system-monitor-io.c
+SOURCE /dist/static/desktop/system-monitor/build.zig a88bc23ede8ea2d21e411fcd7143d792a1e34cdafa1cd9d126c47175116dd0fe /tmp/system-monitor/build.zig
 SLOP tar -xf /tmp/imgui.tar -C /
 SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
 SLOP CWD /tmp/cimgui-1.92.9b rm -rf imgui && ln -s /tmp/imgui/source imgui

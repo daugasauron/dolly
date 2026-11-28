@@ -15,6 +15,7 @@ home directory.
 - `libxft`: libXft: text drawn with FreeType through X's Render extension.
 - `amy-gui`: a window over amy that lists, installs, removes and opens packages.
 - `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
+- `system-monitor`: where the memory goes: the programs as a map of the budget, the kernel.
 - `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
 - `desktop-wallpaper`: the desktop's wallpaper: a night sky over ridges, drawn by cairo.
 - `dmenu`: dmenu, suckless.org's menu that narrows lines as one types.

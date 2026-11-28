@@ -33,7 +33,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
-SOURCE /dist/static/desktop/icewm-dolly.patch 85a658d7f583522aa1276621bfdd827708e9d39908a36244339bf73be2ecdd7a /tmp/icewm-dolly.patch
+SOURCE /dist/static/desktop/icewm-dolly.patch 26c9f7d8f2c042814bcce00a8d594426e8b6e6c92971c1a8a244d295b3a6cb65 /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
 SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
 

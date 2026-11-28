@@ -35,7 +35,7 @@ SOURCE /dist/static/desktop/icons/gpicview.png beeb984f2a7d158e98a86d92fae6ea091
 SOURCE /dist/static/desktop/icons/evince.svg 0d2596135d3b2de4c32cd332f325faabe68c36912886ba2804d27c5b09b624c3 /usr/share/amy-categories/icons/evince.svg
 SOURCE /dist/static/desktop/icons/galculator.png c2175b18cff206cf0d1e576b61ed31a789ad6e1269a38dcf2572baf8f8fd5497 /usr/share/amy-categories/icons/galculator.png
 SOURCE /dist/static/desktop/icons/donna.svg c22b043d6f4f5089d9020a95f1f92005a7eecba02e4d327a34848d6b7408fe1f /usr/share/amy-categories/icons/donna.svg
-SOURCE /dist/static/desktop/icons/system-monitor.svg 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/amy-categories/icons/system-monitor.svg
+SOURCE /dist/static/desktop/icons/system-monitor.svg caf995111702d3ea57f8734c025f3d55fd16f9191460532b15348f9fbb6576cf /usr/share/amy-categories/icons/system-monitor.svg
 SOURCE /dist/static/desktop/icons/pcmanfm.png e066c803336c6abbd5053769cfcc0e50ffc30b18638d3a3dbec4981eb7ee4edb /usr/share/amy-categories/icons/pcmanfm.png
 SOURCE /dist/static/desktop/icons/voxel-flyover.svg 021985036db37e677c75e2b31b1dadeab0920b4aa71286f68acdd2e0aa0770ad /usr/share/amy-categories/icons/voxel-flyover.svg
 SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d02c0ef8c9a3dbcb6357403fd6c0191e20f /usr/share/amy-categories/icons/truck-town.png
