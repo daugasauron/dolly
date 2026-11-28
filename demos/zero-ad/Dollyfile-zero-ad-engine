@@ -39,7 +39,7 @@ SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey c2a77efe6b9d0353c4af82ce934fc0da791e182d9cc4c50689e1489b49869089
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 9d86786b96d0955b6a034d1ca2ced57b8b3f916bebd18149a4c413aef93eea1b
 
 # Probe for test/0ad-spidermonkey-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad

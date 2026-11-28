@@ -9,7 +9,7 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
 USE /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
 USE /demos/tools/Dollyfile-xz d1d675a4974e3bfb7150e692c58899e7ac17e128468f11adb227df25614a2182
-USE /demos/rust/Dollyfile-naga d55ce8c83e598f3c1df3843cad5deab45882b5fccea2d41d14a8357c7cf529c7
+USE /demos/rust/Dollyfile-naga 230db1e1b2a05cbf050cf90821ae1168e83f17573ec219a435442956297d5b17
 REQUIRES TOOL python3
 REQUIRES TOOL xz
 REQUIRES TOOL naga
