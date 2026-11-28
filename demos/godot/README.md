@@ -31,17 +31,12 @@ Dolly, as it exported Dodge the Creeps for `amy install dodge-the-creeps`
 - `dodge-the-creeps`: Dodge the Creeps, the game of Godot's first 2D tutorial.
 - `truck-town`: Truck Town, Godot's vehicle physics demo, on `gpu@0`.
 - `lantern-drift`: Lantern Drift, a paper lantern through rings of light, Godot on `gpu@0`.
-- `godot-lantern-drift`: Lantern Drift at once; Q leaves a shell with its project for the editor.
 - `airtime-godot`: Airtime: Foundry, strafe trials of bhop in Godot on `gpu@0`.
-- `godot-airtime`: Airtime in Godot at once; Q leaves a shell with its project for the editor.
 - `voxel-flyover`: Voxel Flyover, a corgi on a jet surfboard over a planet, on `gpu@0`.
 - `godot-voxel-flyover`: Voxel Flyover at once: the corgi flies until a key, click or touch.
 - `blender-flyover`: Blender's script that makes Voxel Flyover's flyer; then the flyover flies it.
 
-In `godot-airtime` and `godot-lantern-drift`, Q leaves a shell where `godot-editor -e --path
-~/airtime` (or `~/lantern-drift`) opens a copy of the project in Godot's editor; the eye beside the
-HUD in the Scene dock hides the game's display, F5 plays the game so, and Ctrl+S saves the scene. In
-`godot-voxel-flyover` the keys or a thumb then steer the board and the mouse or a finger looks
+In `godot-voxel-flyover` the keys or a thumb then steer the board and the mouse or a finger looks
 around; Q leaves a shell. `blender-flyover` opens Blender on the script that makes the flyer, the
 board, its jets, the corgi and the pelican; Run Script makes it anew, and `voxel-flyover`, after
 Blender quits, flies what it made.
@@ -591,7 +586,7 @@ Godot's build is SCons over its own platforms, each a directory of
   OpenGL 3.3 core context on Mesa's surfaceless EGL platform. Godot draws into
   a pbuffer of the window's size; each frame is read back, turned upright and
   presented, and with vsync Godot then waits for the page's next animation
-  frame. Where `DISPLAY` names an X server (`x11-desktop`), the window is one of
+  frame. Where `DISPLAY` names an X server (the `desktop` image), the window is one of
   its windows instead, through [`x11-window`](../x11/README.md), whose records are
   `input@0`'s: the window manager moves, resizes and closes it, and frames
   RenderingDevice draws into a texture are read back and put in it. Its clipboard
@@ -688,13 +683,6 @@ a hardware adapter, in Chrome and the installed Firefox on a display: a 2D
 scene on the Mobile renderer, a 3D scene with a sky, light and shadow, and
 the editor, each reading its own frame back.
 
-[`test/godot-projects-browser.mjs`](test/godot-projects-browser.mjs) opens each game's project
-in the editor as a newcomer does, on a hardware adapter, in Chrome and Firefox: a probe plugin
-counts the meshes the scene shows and the colours of the 3D view; the HUD is hidden with its eye,
-the game runs with F5 and the scene is saved; a node's name copied in its rename field is the
-browser's clipboard's and pastes into another's, and the browser's text pastes as a third's.
-Both games passed in both browsers on 2026-11-13, the editor's log without an error.
-
 [`test/godot-flyover-browser.mjs`](test/godot-flyover-browser.mjs) opens `godot-voxel-flyover` from
 the front page's list of applications, on a hardware adapter, in Chrome and Firefox: the game
 draws on `gpu@0`, Enter takes the board, a click captures the pointer, 300 pixels of the mouse
@@ -713,13 +701,3 @@ sideways, a tap takes the board, the left thumb's stick up and to the right turn
 it while a second finger turns the view, and two fingers apart zoom; held upright (in Chrome), a
 tap takes the board and the ring gives it back.
 
-[`test/godot-airtime-browser.mjs`](test/godot-airtime-browser.mjs) opens `godot-airtime` from the
-front page, on a hardware adapter, in Chrome and Firefox: a click on the crosshair captures the
-pointer, 300 pixels of the mouse to the right and 100 up turn the view 19 and 6 degrees, and Q
-prints that and leaves the shell.
-
-[`test/godot-x11-browser.mjs`](test/godot-x11-browser.mjs) installs the editor and Lantern Drift
-with amy in `x11-desktop`'s xterm: the game and then the editor open windows of their own on the
-X server, take keys and the pointer, and close at twm's Delete. On 2026-11-13 (NVIDIA RTX 5070)
-the game's window drew 12 to 14 s after its command and the X server showed 28.2 frames a second
-of it in Chrome and 49.0 in Firefox; the editor's window drew 53 s after its command.

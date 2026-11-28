@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 
 # Donna, the host of Dolly's interface on wasmtime, as a program inside Dolly: Cargo compiles it
 # from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
-# opens a nested Dolly session in a GTK window on the X server DISPLAY names (x11-desktop); its
+# opens a nested Dolly session in a GTK window on the X server DISPLAY names (the desktop's); its
 # images are amy's server's unless --images names another.
 FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
@@ -55,7 +55,7 @@ FILE /usr/share/man/cat1/donna.1
       donna run            opens a nested session in a GTK window, first offering
                            the command line, the X11 desktop and Wine
       donna run IMAGE      opens IMAGE (default, core, ...) so; it needs an X server
-                           (x11-desktop)
+                           (the desktop's)
       donna --help         its other commands
     
     The images come from amy's server unless --images URL names another. wasmtime

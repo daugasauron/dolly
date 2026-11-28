@@ -40,6 +40,13 @@
       .unavailable { color: #6f6a61; text-decoration: underline; text-decoration-color: #6f6a61; text-underline-offset: 0.22em; cursor: not-allowed; }
       .group th { padding-top: 1.2rem; color: #f2d45c; font-weight: inherit; }
       .image:hover { background: #30302c; }
+      .userspaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+      .userspace { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border: 1px solid #55524c; text-decoration: none; }
+      .userspace:hover, .userspace:focus-visible { border-color: #f2d45c; background: #30302c; color: inherit; }
+      .userspace strong { color: #f2d45c; font-weight: inherit; font-size: 1.2rem; }
+      .userspace span { color: #b7b1a6; }
+      .userspace small { margin-top: auto; color: #6f6a61; font-size: 0.9rem; }
+      .userspace.first { border-color: #f2d45c; }
       #shortcuts dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.5rem; }
       #shortcuts dd { margin: 0; }
       kbd { font: inherit; white-space: nowrap; }
@@ -51,6 +58,15 @@
       <p class="lead">A tribute to Gary Bernhardt's <a href="https://www.destroyallsoftware.com/talks/the-birth-and-death-of-javascript">The Birth &amp; Death of JavaScript</a> (PyCon 2014). A modular POSIX-ish userspace in a browser tab that builds itself, seeded with a C/C++ compiler. Everything else is compiled from source ish. Includes the terminal, a libghostty framebuffer compiled with a bootstrapped Zig. One network edge through the browser. Start with <a href="./{{DOLLY_PRIMARY}}/">{{DOLLY_PRIMARY}}</a> and try <code>amy list</code>. Cors is annoying as always.</p>
       <p class="lead">Maybe everything was already written once to run anywhere.</p>
       <!-- site-links -->
+
+      <section id="userspace" aria-labelledby="userspace-title">
+        <h2 id="userspace-title">Userspace</h2>
+        <nav class="userspaces" aria-label="Userspaces">
+          <a class="userspace first" href="./{{DOLLY_PRIMARY}}/"><strong>Command line</strong><span>A shell in the terminal, its text tools, and amy to install the rest.</span><small>default, the one to start with</small></a>
+          <a class="userspace" href="./desktop/"><strong>Desktop</strong><span>X11 with IceWM: Ghostty, Ladybird, files, an editor, the System Monitor, and amy's installer by category.</span><small>desktop</small></a>
+          <a class="userspace" href="./wine/"><strong>Windows programs</strong><span>Wine's desktop, built from its sources: Windows programs on the page.</span><small>wine</small></a>
+        </nav>
+      </section>
 
       <h2>Images</h2>
       <p id="pages"><a href="./licences/">Licences and sources</a> · <a href="./amy-index.txt">Package index</a> · <a href="./custom/">Run a Dollyfile →</a> · <a href="./sessions/">Saved sessions →</a> · <a href="#shortcuts">Shortcuts</a></p>

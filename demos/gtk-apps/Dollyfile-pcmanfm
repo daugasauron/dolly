@@ -164,7 +164,7 @@ FILE /usr/share/licenses/libfm/COPYING
 FILE /usr/share/licenses/menu-cache/COPYING
 FILE /usr/share/man/cat1/pcmanfm.1
     pcmanfm: PCManFM 1.4.0, LXDE's file manager, built inside Dolly from
-    upstream's release, for an X server (x11-desktop starts one).
+    upstream's release, for an X server (the desktop starts one).
     
       pcmanfm                  a window on the home directory
       pcmanfm DIRECTORY...     a window on each directory

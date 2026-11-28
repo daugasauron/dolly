@@ -67,7 +67,7 @@ FILE /usr/share/icons/hicolor/scalable/apps/galculator.svg
 FILE /usr/share/licenses/galculator/COPYING
 FILE /usr/share/man/cat1/galculator.1
     galculator: galculator 2.1.4, a GTK calculator, built inside Dolly from
-    upstream's release, for an X server (x11-desktop starts one).
+    upstream's release, for an X server (the desktop starts one).
     
       galculator               the calculator
     

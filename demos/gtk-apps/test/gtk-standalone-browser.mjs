@@ -1,12 +1,10 @@
-// Mousepad from one package both ways, chosen at its start. Alone on the page
-// (GDK_BACKEND=dolly, in the default image, which has no X server): its
+// Mousepad alone on the page (GDK_BACKEND=dolly, in the default image, which has
+// no X server; desktop-category-apps-browser.mjs opens it on the desktop's X server): its
 // window fills the page, a click puts the caret at the end of the file's line,
 // the keyboard types, a menu opens at a press over what was drawn and leaves
 // those pixels as they were when Escape closes it, as a dialog does, Ctrl+C
 // copies to the browser's clipboard and Ctrl+V pastes from it, Ctrl+S saves
-// and Ctrl+Q gives the terminal back. As a window on the X server
-// (GDK_BACKEND=x11, in x11-desktop, where twm places it at a click): the same
-// keys write and save the same line. The shell reads each file.
+// and Ctrl+Q gives the terminal back. The shell reads the file.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk-apps/test/gtk-standalone-browser.mjs
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -47,14 +45,6 @@ async function settled(page, box) {
   throw new Error("the display never came to rest");
 }
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "_": "Minus" };
-async function type(page, text) {
-  for (const character of text) {
-    if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
-    else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
-    else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
-  }
-}
 // The keys of " 42", then Ctrl+S; Mousepad has saved when the file holds the line.
 async function writesAndSaves(page, box) {
   const before = (await region(page, box)).digest;
@@ -115,34 +105,5 @@ for (const browser of browsers) {
     assert.equal(await running.done, 0, "Mousepad did not end at Ctrl+Q");
     await prompt(shellPrompt);
     await run("grep -qx 'dolly 42' /tmp/files/note.txt && grep -qx pasted /tmp/files/note.txt");
-  });
-
-  await demoTest("gtk-standalone on X", { image: "x11-desktop", timeout: 600_000, browser }, async ({ open }) => {
-    const { page, run, prompt } = await open({ prompt: null });
-    await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
-      null, { timeout: 120_000, polling: 100 });
-    // xterm's window, which the session places at +40+300, shows Slop's prompt; the pointer in it gives it the keys.
-    await until(page, async () => (await region(page, [42, 320, 484, 316])).lit > 100, 480, "no prompt in xterm");
-    await page.mouse.move(...await at(page, 300, 625));
-    await delay(300);
-    // twm names a new window at the screen's corner until a click places it.
-    const corner = [0, 0, 70, 22], unplaced = (await region(page, corner)).digest, place = [860, 30], inside = [870, 60, 400, 320];
-    await type(page, "amy install mousepad > /tmp/amy.log 2>&1; mkdir /tmp/files; echo dolly > /tmp/files/note.txt; GDK_BACKEND=x11 mousepad /tmp/files/note.txt &\n");
-    await until(page, async () => (await region(page, corner)).digest !== unplaced, 960, "twm never asked where Mousepad's window goes");
-    await page.mouse.move(...await at(page, ...place));
-    await delay(300);
-    await page.mouse.click(...await at(page, ...place));
-    await until(page, async () => (await region(page, inside)).lit > inside[2] * inside[3] / 2, 480, "Mousepad drew no window");
-    await settled(page, inside);
-    await page.mouse.click(...await at(page, 1270, 88));
-    await delay(500);
-    await writesAndSaves(page, inside);
-    await page.screenshot({ path: `${evidence}standalone-${browser}-x11.png` });
-    // The shell ends the server and reads the file in the terminal that is back.
-    await page.mouse.move(...await at(page, 300, 625));
-    await delay(300);
-    await type(page, "kill $(cat /tmp/.X0-pid)\n");
-    await prompt(shellPrompt);
-    await run("grep -qx 'dolly 42' /tmp/files/note.txt");
   });
 }

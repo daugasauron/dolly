@@ -6,7 +6,6 @@ own under a stock window manager.
 
 ## Images
 
-- `x11-desktop`: an X session: the X server, twm, xclock, xeyes and xterm.
 - `xorg-server`: Xsdl, the X server in Dolly's display, with xkbcomp and keyboards.
 - `pixman`: the pixel library the X server draws with.
 - `libxkbfile`: X.Org's library of XKB keymap files.
@@ -26,16 +25,10 @@ own under a stock window manager.
 - `libxkbcommon`: libxkbcommon and libxkbcommon-x11, the keymaps Qt's xcb reads.
 - `x11-window`: A program's window on the X server, for a platform drawing on the page.
 
-Open `/x11-desktop/`; build with `npm run image -- x11-desktop`. The session
-starts the server, twm, xclock, xeyes and xterm, and `x11-clipboard`: the
-browser's paste reaches the focused X program as its Ctrl+V, and a text an X
-program copies is the browser's. Windows move by their title
-bars; the keyboard goes to the window under the pointer; twm's menu, on a
-press on the root window, starts another xterm, placed where you click.
-`imgui-x11 &` in xterm opens Dear ImGui's example, SDL2 drawing through its
-X11 driver, and amy installs packages there (`amy install tmux nvim`).
-`kill $(cat /tmp/.X0-pid)` in xterm ends the server, and the terminal's shell
-is back.
+The X session is the `desktop` image ([desktop](../desktop/README.md)): the server, IceWM and
+`x11-clipboard`, whose browser's paste reaches the focused X program as its Ctrl+V, and a text an
+X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
+`kill $(cat /tmp/.X0-pid)` ends the server, and the page's shell is back.
 
 ## How it is built
 
@@ -139,8 +132,8 @@ Copy and paste are `clipboard@0`'s while the program holds it.
   layout types.
 - Fonts are the server's built-in `fixed` and `cursor`; twm's Helvetica falls
   back to `fixed`.
-- Xlib's locale data is the `x11-locale` package, which `x11-desktop` does not
-  install: its clients say the locale is not supported and run in C, and xterm
-  opens no input method.
+- Xlib's locale data is the `x11-locale` package, which the desktop installs: without it,
+  clients say the locale is not supported and run in C, and xterm opens no input method.
 
-Test: `node demos/x11/test/x11-browser.mjs [chromium|firefox ...]` ([`test/`](test/)).
+Tests: the packages' installs ([`test/amy-cases.json`](test/amy-cases.json)); the session, the
+desktop's ([`test/`](../desktop/test/)).

@@ -62,7 +62,7 @@ FILE /usr/share/icons/hicolor/48x48/apps/mtpaint.png
 FILE /usr/share/licenses/mtpaint/COPYING
 FILE /usr/share/man/cat1/mtpaint.1
     mtpaint: mtPaint 3.50, a painting program, built inside Dolly from
-    upstream's sources, for an X server (x11-desktop starts one).
+    upstream's sources, for an X server (the desktop starts one).
     
       mtpaint                  an empty canvas
       mtpaint FILE...          the pictures, each to step through

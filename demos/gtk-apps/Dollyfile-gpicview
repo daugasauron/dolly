@@ -47,7 +47,7 @@ FILE /usr/share/icons/hicolor/48x48/apps/gpicview.png
 FILE /usr/share/licenses/gpicview/COPYING
 FILE /usr/share/man/cat1/gpicview.1
     gpicview: GPicView 0.3.1, LXDE's image viewer, built inside Dolly from
-    upstream's release, for an X server (x11-desktop starts one).
+    upstream's release, for an X server (the desktop starts one).
     
       gpicview FILE            a PNG or JPEG picture
       gpicview DIRECTORY       the pictures of a directory

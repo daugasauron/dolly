@@ -38,7 +38,7 @@ FILE /usr/share/man/cat1/voice.1
     In MENU, "[NAME] caption" begins a page of buttons and "LABEL = TEXT" is a
     button that types TEXT (\r Enter, \e Escape, \t Tab, \xHH a byte, \w a wait
     of 0.4 s). After the text, :speak listens and types what was said and
-    :page NAME shows another page. pi-phone's /etc/dolly/pi.menu is one.
+    :page NAME shows another page.
     PROGRAM runs on a pseudo-terminal; the keyboard and a paste still reach it,
     and PROGRAM may ask voice for the same, a line each, on the pipe
     VOICE_CONTROL_FD names: page NAME, type TEXT. It needs touch@0,

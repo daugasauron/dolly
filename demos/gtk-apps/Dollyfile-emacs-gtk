@@ -73,7 +73,7 @@ FILE /usr/share/icons/hicolor/48x48/apps/emacs.png
 FILE /usr/share/icons/hicolor/scalable/apps/emacs.svg
 FILE /usr/share/man/cat1/emacs-gtk.1
     emacs-gtk: GNU Emacs 31.1 in a GTK 3 window, built inside Dolly from the
-    pinned release, for an X server (x11-desktop starts one). The emacs
+    pinned release, for an X server (the desktop starts one). The emacs
     package, which comes with it, is Emacs for the terminal and its Lisp.
     
       emacs-gtk FILE       edits FILE in a window: menus, a tool bar, the mouse

@@ -1,13 +1,11 @@
-// gtk4-check, GTK 4 and libadwaita, from one package both ways, chosen at its
-// start. Alone on the page (GDK_BACKEND=dolly, in the default image, which has
-// no X server): its window fills the page, its view takes a click, keys and
+// gtk4-check, GTK 4 and libadwaita, alone on the page (GDK_BACKEND=dolly, in the
+// default image, which has no X server; Ghostty is GTK 4 on the desktop's X server,
+// desktop-browser.mjs): its window fills the page, its view takes a click, keys and
 // the wheel, its menu opens over what was drawn and a press outside it leaves
 // those pixels as they were, as its alert dialog's Cancel does, its location
 // entry takes keys and copies to and pastes from the browser's clipboard, its
-// menu makes it fullscreen and back, and its Quit gives the terminal back. As
-// a window on the X server (GDK_BACKEND=x11, in x11-desktop, where twm places
-// it at a click): its view takes the same click and keys. The program writes
-// each thing it is told; the shell reads that. The test sends no key a browser
+// menu makes it fullscreen and back, and its Quit gives the terminal back. The
+// program writes each thing it is told; the shell reads that. The test sends no key a browser
 // takes before the page (Escape, F11, Ctrl+T, Ctrl+Q), as a user cannot.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gtk/test/gtk4-standalone-browser.mjs
 import { mkdir } from "node:fs/promises";
@@ -56,14 +54,6 @@ const changes = async (page, box, act, failure, tries = 120) => {
 };
 const returns = (page, box, digest, failure) => until(page, async () => (await region(page, box)).digest === digest, 120, failure);
 // X maps keys, not characters: a shifted character is Shift and its key.
-const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "_": "Minus" };
-async function type(page, text) {
-  for (const character of text) {
-    if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
-    else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
-    else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
-  }
-}
 // The shell checks that the lines the program wrote, in order, begin so.
 const wrote = expected => `awk -v want=${shellQuote(expected.join("|"))} ` +
   `'BEGIN { n = split(want, w, "|"); i = 1 } i <= n && index($0, w[i]) == 1 { i++ } END { exit i <= n }' /tmp/check.log`;
@@ -136,34 +126,5 @@ for (const browser of browsers) {
     await prompt(shellPrompt);
     await run(wrote(["mapped GdkDollyDisplay", "press 1", "key a", "key b", "scroll",
       "dialog shown", "dialog cancel", "entry dolly", "entry pasted", "fullscreen 1", "fullscreen 0", "quit"]));
-  });
-
-  await demoTest("gtk4-standalone on X", { image: "x11-desktop", timeout: 600_000, browser }, async ({ open }) => {
-    const { page, run, prompt } = await open({ prompt: null });
-    await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
-      null, { timeout: 120_000, polling: 100 });
-    // xterm's window, which the session places at +40+300, shows Slop's prompt; the pointer in it gives it the keys.
-    await until(page, async () => (await region(page, [42, 320, 484, 316])).lit > 100, 480, "no prompt in xterm");
-    await page.mouse.move(...await at(page, 300, 625));
-    await delay(300);
-    // twm names a new window at the screen's corner until a click places it.
-    const corner = [0, 0, 70, 22], unplaced = (await region(page, corner)).digest, place = [560, 30];
-    const view = [570, 195, 900, 500];
-    await type(page, "amy install gtk4-check > /tmp/amy.log 2>&1; GDK_BACKEND=x11 gtk4-check > /tmp/check.log 2>&1 &\n");
-    await until(page, async () => (await region(page, corner)).digest !== unplaced, 960, "twm never asked where gtk4-check's window goes");
-    await page.mouse.move(...await at(page, ...place));
-    await delay(300);
-    await page.mouse.click(...await at(page, ...place));
-    await until(page, async () => (await region(page, view)).lit > view[2] * view[3] / 2, 480, "gtk4-check drew no window");
-    await settled(page, view);
-    await changes(page, view, async () => page.mouse.click(...await at(page, 1000, 500)), "the view showed no click", 480);
-    await changes(page, view, () => page.keyboard.press("KeyA"), "the view showed no key", 480);
-    await page.screenshot({ path: `${evidence}gtk4-${browser}-x11.png` });
-    // The shell ends the server, and with it the program, and reads its lines in the terminal that is back.
-    await page.mouse.move(...await at(page, 300, 625));
-    await delay(300);
-    await type(page, "kill $(cat /tmp/.X0-pid)\n");
-    await prompt(shellPrompt);
-    await run(wrote(["mapped GdkX11Display", "press 1", "key a"]));
   });
 }

@@ -76,7 +76,7 @@ FILE /usr/share/licenses/libxml2/Copyright
 FILE /usr/share/man/cat1/mousepad.1
     mousepad: Mousepad 0.7, Xfce's text editor, built inside Dolly from
     upstream's release. It is a window on the X server DISPLAY names
-    (x11-desktop starts one), or fills the page where there is none;
+    (the desktop starts one), or fills the page where there is none;
     GDK_BACKEND=x11 or GDK_BACKEND=dolly chooses.
     
       mousepad                 an empty document

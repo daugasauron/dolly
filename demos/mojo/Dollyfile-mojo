@@ -599,5 +599,5 @@ FILE /usr/share/man/cat1/mojo.1
     process cannot do: they refuse and print the line above. mojo repl and mojo
     debug need LLDB, which is not built, and mojo format a formatter that is not
     installed. The only target is Dolly's (wasm64). A program that imports gpu
-    runs where the image has gpu@0, as mojo-gpu does; elsewhere it is refused
+    runs where gpu@0 is enabled (nena enable gpu); elsewhere it is refused
     with status 126. The compiler runs on one thread.

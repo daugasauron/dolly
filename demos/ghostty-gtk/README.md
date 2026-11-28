@@ -12,9 +12,8 @@ with Zig and LLVM built in Dolly ([zig](../zig/README.md)).
 - `libadwaita`: libadwaita, GNOME's widgets and styles for GTK 4, a static library.
 - `ghostty-gtk`: Ghostty's GTK application, a package; it needs an X server.
 
-Open `/x11-desktop/` and, in its xterm, `amy install ghostty-gtk`, then
-`ghostty &`: twm places Ghostty's window where the pointer clicks, drawn by
-softpipe, with `$SHELL` in its terminal.
+The `desktop` image's terminal is this package: Ctrl+Alt+Enter opens a window, drawn by softpipe,
+with `$SHELL` in its terminal.
 
 ## Key files
 
@@ -88,7 +87,7 @@ softpipe, with `$SHELL` in its terminal.
 ## Softpipe
 
 What the renderer's changes for softpipe gave, in a window of 102 by 37
-cells (1020x777 pixels) on `x11-desktop` in Chromium, from a key's press to
+cells (1020x777 pixels) on `x11-desktop` (since removed) in Chromium, from a key's press to
 the frame that shows it (2026-11-13; the machine's load was 15 on 16 cores):
 
 | | Neovim, a full window of code | a shell |

@@ -68,7 +68,7 @@ FOLDER /usr/share/icons/hicolor/scalable/actions
 FOLDER /usr/share/licenses/geany
 FILE /usr/share/man/cat1/geany.1
     geany: Geany 2.1, a programmer's editor, built inside Dolly from
-    upstream's sources, for an X server (x11-desktop starts one).
+    upstream's sources, for an X server (the desktop starts one).
     
       geany                    the files of its last session, or an empty one
       geany FILE...            the files, each in a tab

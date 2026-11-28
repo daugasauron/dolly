@@ -4,7 +4,7 @@ Donna is a second host of Dolly's interface: a Rust program on wasmtime that run
 outside a browser, on Linux, macOS and Windows. Dolly is its fourth target. The `donna` package is
 Donna built inside Dolly by Cargo, offline, from its sources and vendored crates, with GTK 4 from
 `gtk-build` linked in: `donna run default` opens a nested Dolly session in a GTK window on an X
-server, which `x11-desktop` has.
+server, which the `desktop` image has.
 
 ## Image
 
@@ -12,24 +12,25 @@ server, which `x11-desktop` has.
 
 ## Use
 
-Open `/x11-desktop/` and, in xterm:
+On the desktop, Donna is a tile in amy's System category, whose install opens it on Donna's first
+screen. In a terminal there:
 
 ```sh
 amy install donna
 donna run default
 ```
 
-twm asks where the window goes; a click places it. The nested session's images come from the
+The nested session's images come from the
 directory `amy server` names, the page's own, through the page's `http@0`; `--images URL` names
 another. wasmtime interprets there (Pulley), so the nested session starts and runs slower than
 the page's.
 
 ## Measured
 
-2026-11-22, headless Chrome 156 and Playwright's Firefox ([test](test/donna-browser.mjs)): from the
-command line above typed as one line, twm asks for the window's place after 9 to 10 s, and the
-nested shell's prompt is in the window within 6 s of the click. `echo $((6*7))` typed there
-prints 42, and Donna prints no fontconfig error. The package is 45.4 MB. Cargo compiles it in
+2026-11-28, round 019q, Chrome and Firefox on a hardware adapter
+([test](../desktop/test/desktop-donna-browser.mjs)): the nested shell's prompt is in the window 13 s
+(Chrome) and 14 s (Firefox) after the press of the tile's install, and `echo $((6*7))` typed there
+prints 42. On 2026-11-22 the package was 45.4 MB. Cargo compiles it in
 5 min 31 s with two jobs on an idle machine (6 min 56 s beside a catalog round); the image build
 took 382 s idle, and its browser reached 7.8 GB, so it needs the 9 GB build slot.
 

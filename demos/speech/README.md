@@ -10,15 +10,14 @@ the place of a keyboard, for Pi on a phone.
 
 - `transcribe`: the transcribe.cpp library and its ggml, for speech programs.
 - `speech-to-text-mic`: Speak, and what the microphone hears is written as text. English.
-- `pi-phone`: Pi for a phone: Speak, Send, Clear and a Menu. English.
 - `speech-to-text`: `speech-to-text` with Parakeet and Silero VAD, on `microphone@0`.
 - `voice`: `voice` with the Parakeet model, on `microphone@0`, `touch@0`, `pty@0`.
 - `parakeet`: NVIDIA's Parakeet TDT-CTC 110M speech model (English, 135 MB).
 
-Open `/speech-to-text-mic/` or `/pi-phone/` and allow the microphone; build with
-`npm run image -- pi-phone`.
+Open `/speech-to-text-mic/` and allow the microphone; build with
+`npm run image -- speech-to-text-mic`.
 
-The two images are a base and a package each. A recipe that declares the host
+The image is a base and a package. A recipe that declares the host
 modules installs the same: `INSTALL` of `speech-to-text` or `voice`. `default`
 declares neither `microphone@0` nor `pty@0`: there `amy install speech-to-text`
 has `nena` enable the microphone (and `voice` also `pty@0`); the browser asks
@@ -32,43 +31,16 @@ After 15 s a breath (0.3 s) ends the line, and at 30 s it ends anyway. Ctrl+C
 leaves a shell, where `speech-to-text [MODEL.gguf [DETECTOR.gguf]]` listens
 again.
 
-## pi-phone
+## voice
 
-`voice` runs Pi on a pseudo-terminal (`pty@0`) in all but the terminal's last
-rows, where it shows what it hears, and gives the page its buttons, which the
-page shows before its Paste in a bar below the terminal (`touch@0`,
-[input](../../docs/input.md#touch)):
-
-- **Speak** listens and is **Stop** while it does: what was heard so far shows
-  below Pi. Stop types it into Pi's editor, **Send** types it and Enter,
-  **Clear** drops it. Otherwise Send sends what Pi's editor holds and Clear
-  empties it.
-- **Menu** types F12 and Clear F11, which [`phone-menu.js`](phone-menu.js), a
-  Pi extension, takes for itself. Menu shows Pi's menu in a popup of the page
-  (`html@0`), built from Pi's own state each time it opens.
-
-The menu holds:
-
-- **Stop**, while Pi runs, and **Arrow keys** (below).
-- **Model**: every model Pi can reach with the keys it has, by provider (and
-  by maker for OpenRouter's). **Thinking**: the levels the model has.
-- **Commands**: all of Pi's, its own and those of its extensions, skills and
-  prompts, with what each does. One runs as if typed; one that wants an
-  argument waits in the editor for it, said or typed.
-- **Sign in**: Pi's own `/login` for a provider, which keeps the key in
-  `~/.pi/agent/auth.json` in the session: copy the key, tap the page's Paste.
-- Where Pi shows a list of its own (`/login`, `/resume`, `/tree`, `/settings`),
-  voice's buttons become ↑, ↓, Enter, Esc and Done; **Arrow keys** shows them
-  too. The keyboard still types into Pi, and a paste reaches it as without voice.
-- The microphone is open only while voice listens.
-
-The extension asks voice for Enter and the arrow row on a pipe only Pi holds,
-so nothing Pi shows can ask it. [`pi.menu`](pi.menu) is voice's
-part; `voice MENU [MODEL.gguf] -- PROGRAM` runs any terminal program so.
+`voice MENU [MODEL.gguf] -- PROGRAM` runs PROGRAM on a pseudo-terminal (`pty@0`) in all but the
+terminal's last rows, where it shows what it hears, and gives the page the buttons MENU describes,
+which the page shows before its Paste in a bar below the terminal (`touch@0`,
+[input](../../docs/input.md#touch)). A button types its text, or types what was said; the keyboard
+and a paste still reach PROGRAM. The microphone is open only while voice listens.
 
 Nothing that is said leaves the page: the sound goes from `microphone@0`
-([audio](../../docs/audio.md#microphone)) to the model in Wasm memory. What Pi
-is told goes to the model provider like anything typed.
+([audio](../../docs/audio.md#microphone)) to the model in Wasm memory.
 
 ## Key files
 
@@ -79,8 +51,6 @@ is told goes to the model provider like anything typed.
   sound, 32 ms at a time; a stretch of speech is a line.
 - [`voice.c`](voice.c): the program on its pseudo-terminal, its buttons and
   their presses, typing, and the program's pipe.
-- [`phone-menu.js`](phone-menu.js): Pi's menu, from Pi's commands, models and
-  thinking levels.
 - [`Dollyfile-transcribe`](Dollyfile-transcribe): the engine's CPU backend
   with threads and Wasm SIMD.
 

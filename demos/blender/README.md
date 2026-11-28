@@ -10,7 +10,6 @@ tagged `blender`.
 
 - `blender`: Blender 5.3: its window on `gpu@0`, and `blender -b` rendering with Cycles.
 - `blender-deps`: A build stage: the libraries Blender links, at the versions it pins.
-- `blender-ui`: Blender's window on the page at once; quitting it leaves a shell.
 
 ## Use
 
@@ -44,7 +43,7 @@ blender -b --python script.py -- arguments
 ## The window
 
 `blender` without `-b` opens Blender's window on the page, where the browser
-grants WebGPU; `blender-ui` opens it at once. Two parts of the port draw it:
+grants WebGPU; on the desktop it is a tile in Media. Two parts of the port draw it:
 
 - **A GHOST system for Dolly** ([`ghost/`](ghost)): one window at a time fills
   the page (`display@0`); keys, text, the pointer, the wheel and focus are

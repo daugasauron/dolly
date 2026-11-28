@@ -48,11 +48,6 @@ if has_image mojo; then
     demos/mojo/mojo-dolly.patch /tmp/mojo/mojo-dolly.patch \
     demos/mojo/target/patches /tmp/mojo/target/patches demos/mojo/target/gpu /tmp/mojo/target/gpu
 fi
-if has_image mojo-gpu; then
-  for example in hello saxpy mandelbrot; do
-    copy_static "demos/mojo/target/test/fixtures/${example}.mojo" "mojo/examples/${example}.mojo"
-  done
-fi
 # The xxhash package's sources: the library's, xxhsum's, its manual page and both licences.
 if has_image xxhash; then
   xxhash_dir="$(bash scripts/fetch-pinned-source.sh xxhash)"

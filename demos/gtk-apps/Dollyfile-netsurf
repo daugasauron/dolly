@@ -121,7 +121,7 @@ FILE /usr/share/icons/hicolor/16x16/apps/netsurf.xpm
 FOLDER /usr/share/licenses/netsurf
 FILE /usr/share/man/cat1/netsurf-gtk.1
     netsurf-gtk: NetSurf 3.11, a web browser, built inside Dolly from
-    upstream's sources, for an X server (x11-desktop starts one).
+    upstream's sources, for an X server (the desktop starts one).
     
       netsurf-gtk              its home page, https://slopshare.dev/
       netsurf-gtk URL          that address

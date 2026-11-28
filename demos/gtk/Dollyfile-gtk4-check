@@ -41,7 +41,7 @@ FILE /usr/share/man/cat1/gtk4-check.1
     gtk4-check: a GTK 4 and libadwaita window of the widgets and controllers
     a browser's front end uses, which writes each thing it is told (a key, a
     press, the wheel, a dialog's answer) as a line. It is a window on the X
-    server DISPLAY names (x11-desktop starts one), or fills the page where
+    server DISPLAY names (the desktop starts one), or fills the page where
     there is none; GDK_BACKEND=x11 or GDK_BACKEND=dolly chooses.
     
       gtk4-check               the window

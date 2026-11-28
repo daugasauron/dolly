@@ -71,6 +71,10 @@ await browserTest("site", { server: { handle } }, async ({ browser, server }) =>
   for (const { heading, images } of menu.groups) inOrder(images, heading);
   inOrder(menu.pages, "the menu's pages");
   inOrder(menu.shortcuts, "the shortcuts");
+  // The userspaces: the command line first, then the desktop and Wine, each an existing route.
+  const userspaces = await page.$$eval("#userspace a", links => links.map(link => new URL(link.href).pathname));
+  assert.deepEqual(userspaces, ["default", "desktop", "wine"].map(image => `${prefix}/${image}/`));
+  for (const link of userspaces) assert.ok(existsSync(`${root}${link.slice(prefix.length + 1)}index.html`), link);
   // The lead links default, the image a newcomer starts with.
   assert.equal(new URL(await page.locator('.lead a[href$="default/"]').getAttribute("href"), page.url()).pathname, `${prefix}/default/`);
   // The menu links the package index, a plain file with a row per package.

@@ -5,11 +5,9 @@ GNU Emacs 31.1 for the terminal, compiled inside Dolly from the pinned release.
 ## Images
 
 - `emacs`: `emacs`, GNU Emacs for the terminal, and `etags`.
-- `gnu-emacs`: an application that opens straight into Emacs.
 
-Open `/gnu-emacs/`; build with `npm run image -- gnu-emacs`. `C-x C-c` returns
-to Slop and `emacs` reopens the editor. `M-!`, `M-x compile` and other process
-commands run Slop through `posix_spawn` over pipes.
+`amy install emacs` adds it to a session; `C-x C-c` returns to the shell. `M-!`, `M-x compile`
+and other process commands run Slop through `posix_spawn` over pipes.
 
 ## Key files
 

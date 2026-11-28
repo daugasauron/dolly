@@ -1,38 +1,19 @@
-// Neovim in the neovim image: the editor entry, keys, :w, :! and :q recovery,
-// then a Unicode paste, resize, terminal modes after exit and Ctrl-C as input.
+// Neovim, the nvim package installed into default, in Chrome and Firefox: a Unicode paste,
+// the mode line, a resize it hears, :wq, the terminal's discipline after it exits, its shell,
+// and Ctrl-C as its input.
 // Usage: [DOLLY_BROWSER=firefox] node demos/neovim/test/neovim-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
-import { delay, demoTest, recoveryPrompt, snapshotDisplay } from "../../browser.mjs";
+import { delay, demoTest, snapshotDisplay } from "../../browser.mjs";
 
-for (const browser of browsers) await demoTest("neovim", { image: "neovim", timeout: 600_000, browser }, async ({ open }) => {
-  const { page, run, start, prompt, waitText, input } = await open({ prompt: null });
+for (const browser of browsers) await demoTest("neovim", { image: "default", timeout: 600_000, browser }, async ({ open }) => {
+  const { page, run, start, waitText, input } = await open();
   const ex = async command => {
     await page.keyboard.type(":");
     await input(command);
     await page.keyboard.press("Enter");
   };
-  let marker = 0;
-  const shell = async command => {
-    const label = `DOLLY-SHELL-${++marker}:`;
-    await ex(`lua vim.fn.system(${JSON.stringify(command)}); print('${label}' .. vim.v.shell_error)`);
-    return Number((await waitText(new RegExp(`${label}\\d+`))).match(new RegExp(`${label}(\\d+)`))[1]);
-  };
-  await page.keyboard.press("Escape");
-  await waitText(/Neovim inside Dolly/);
-  await ex("edit /tmp/dolly-neovim-entry.txt");
-  await page.keyboard.type("iA:?_");
-  await waitText(/A:\?_/);
-  await page.keyboard.press("Escape");
-  await delay(300);
-  await ex("w");
-  await waitText(/written/);
-  assert.equal(await shell("test ! -e /usr/bin/cmake && test \"$(cat /tmp/dolly-neovim-entry.txt)\" = 'A:?_' && rm /tmp/dolly-neovim-entry.txt"), 0);
-  await ex("!printf NVIM-SLOP-COMMAND");
-  await waitText(/NVIM-SLOP-COMMAND[\s\S]*Press ENTER/);
-  await page.keyboard.press("Enter");
-  await ex("q");
-  await prompt(recoveryPrompt);
+  await run("amy install nvim");
 
   const scratch = "/tmp/dolly-neovim-test";
   await run(`mkdir ${scratch} && printf 'DOLLY-NVIM-READY\\n' > ${scratch}/edit.txt && clear`);
