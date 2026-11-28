@@ -114,6 +114,12 @@ async function readFrame(request, scope) {
     scope.reading = scope.kept.filter(frame => frame.mapped).sort((a, b) => b.sequence - a.sequence)[0] ?? null;
   }
   const frame = scope.reading;
+  // The newest frame was drawn while the page showed the surface and is in no buffer, and the
+  // one kept before it, at another size, holds less than the program reads: the program, which
+  // stopped that just after drawing it (its window no longer covering the screen), goes without
+  // this frame as without one not yet drawn.
+  if (scope.drawnShown && frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset > frame.size - size)
+    throw Object.assign(new Error("no frame of that size kept"), { errno: E.EAGAIN, reported: true });
   ensure(frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= frame.size - size, "Invalid readback");
   stats.readbackBytes += size;
   return new Uint8Array(frame.mapped, offset, size).slice();
@@ -695,6 +701,7 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     }
     const shown = surfaces.includes(scope);
     const kept = texture && scope.offscreen && !shown ? keepFrame(batch, texture) : null;
+    if (texture && scope.offscreen) scope.drawnShown = shown;
     device.queue.submit([batch.encoder.finish()]);
     if (kept) mapFrame(scope, kept);
     batch.encoder = null;

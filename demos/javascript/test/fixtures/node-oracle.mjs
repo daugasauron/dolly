@@ -207,7 +207,15 @@ export async function observe(root) {
   await settle();
   watcher.close();
   fs.unwatchFile(`${watched}/file`);
-  cases.watch = [[...new Set(watchEvents)].sort(), fileChanges, await outcome(() => fs.watch(missing))];
+  // A write truncates the file before it writes: a poll between the two sees it empty for a moment,
+  // which Node and Janis catch or miss as their timers fall. That moment is left out.
+  const changes = [];
+  for (const change of fileChanges) {
+    const last = changes.at(-1);
+    if (last && last[0] === 0 && change[1] === 0 && change[0] !== 0) last[0] = change[0];
+    else changes.push([...change]);
+  }
+  cases.watch = [[...new Set(watchEvents)].sort(), changes, await outcome(() => fs.watch(missing))];
   cases.exit = [
     node(["-e", "try { process.exit(3); } catch { console.log('caught'); }"]),
     node(["-e", "process.on('exit', code => { console.log('exit', code); process.exitCode = 9; }); setTimeout(() => process.exit(5), 5)"]),

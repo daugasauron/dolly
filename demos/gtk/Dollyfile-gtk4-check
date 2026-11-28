@@ -19,7 +19,7 @@ USE /demos/ghostty-gtk/Dollyfile-libadwaita 480aa9de463c1cb6f0e33725c61b866dbaa5
 USE /demos/zero-ad/Dollyfile-libxml2 8c8f31d17d7c4150b828b73403495109736a4d1c9a3f6d7317684b74df2c8186
 USE /demos/gtk/Dollyfile-librsvg2.40 4c0f5922c91dba6218a26ba8d8419515702cb7a9523455587901dcbc910f235d
 # What GTK reads as it starts: its settings schemas, fontconfig's configuration, hicolor's index.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 760f104bc07453db3d122e7b2041585b40b7d80ddeedadc4acb91e6b408ec338
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 0d4bafb570ab5d3a461f1d8bf043a7e8bedb87fee892449b0a6d549008e02232
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir

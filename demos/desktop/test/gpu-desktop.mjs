@@ -85,7 +85,7 @@ export async function click(page, [x, y]) {
 // The focused window's frame, drawn in the accent: its top border's left end, row and right end (a
 // run of at least 400 pixels whose left end goes on down 200 more) and its left border's lowest
 // row, or null.
-const focusedFrame = page => snapshotShown(page).then(() => page.evaluate(([r, g, b]) => {
+export const focusedFrame = page => snapshotShown(page).then(() => page.evaluate(([r, g, b]) => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
   const isAccent = (x, y) => { const i = (y * 1600 + x) * 4; return Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 40; };
   for (let y = 31; y < 700; y++) {

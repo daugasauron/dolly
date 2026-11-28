@@ -503,7 +503,17 @@ async function site(page, prompt, start, waitText, server) {
   const dark = [0x26, 0x26, 0x26], purple = [0x60, 0x20, 0x80];
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   const [, height] = await frameSize(page);
-  const startMenu = async key => { await click(page, 30, height - 14); await delay(700); await page.keyboard.press(key); };
+  // The Start menu's key once the menu shows (its face beside its first item, where the desktop or a
+  // window was): pressed while it opens, the key went to the window before it (round 019j, Firefox).
+  const startMenu = async key => {
+    const beside = [122, height - 175];
+    const covered = await snapshotDisplay(page).then(() => page.evaluate(([x, y, colour]) =>
+      [...displaySnapshot.getContext("2d").getImageData(x, y, 1, 1).data].slice(0, 3).join() === colour.join(), [...beside, face]));
+    await click(page, 30, height - 14);
+    if (covered) await delay(700);
+    else await pixelIs(page, ...beside, face);
+    await page.keyboard.press(key);
+  };
   // No run of this test asks an outside site: NetSurf's home page, the owner's choice of one, is set to
   // site:/ in its Choices file before it starts, from the shell the desktop leaves.
   await pixelIs(page, 640, height - 6, face);
@@ -607,7 +617,17 @@ async function run(page, prompt, start, waitText) {
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   const [width, height] = await frameSize(page);
   // Start menu: the key of a program's name starts it.
-  const startMenu = async key => { await click(page, 30, height - 14); await delay(700); await page.keyboard.press(key); };
+  // The Start menu's key once the menu shows (its face beside its first item, where the desktop or a
+  // window was): pressed while it opens, the key went to the window before it (round 019j, Firefox).
+  const startMenu = async key => {
+    const beside = [122, height - 175];
+    const covered = await snapshotDisplay(page).then(() => page.evaluate(([x, y, colour]) =>
+      [...displaySnapshot.getContext("2d").getImageData(x, y, 1, 1).data].slice(0, 3).join() === colour.join(), [...beside, face]));
+    await click(page, 30, height - 14);
+    if (covered) await delay(700);
+    else await pixelIs(page, ...beside, face);
+    await page.keyboard.press(key);
+  };
 
   // The desktop: its colour, and the taskbar along the bottom.
   await pixelIs(page, width >> 1, height >> 1, desktop);
@@ -624,9 +644,9 @@ async function run(page, prompt, start, waitText) {
     return count;
   }, [75 * index, counted ?? desktop, counted !== undefined]));
   const selected = async () => { const cells = []; for (let index = 0; index < 9; index++) cells.push(await inCell(index, highlight) > 30); return cells.map(Number).join(""); };
-  // The desktop paints its icons after its colour.
-  await until(async () => (await inCell(8)) > 300, "the desktop's icons");
-  for (let index = 0; index < 9; index++) assert.ok(await inCell(index) > 300, `icon ${index} is drawn`);
+  // The desktop paints its icons after its colour, and may paint one again as it settles.
+  await until(async () => { for (let index = 0; index < 9; index++) if (await inCell(index) <= 300) return false; return true; },
+    "the desktop's nine icons");
   await page.screenshot({ path: `${evidence}shortcuts.png` });
   await click(page, 36, 20);                  // a click selects one
   await until(async () => await selected() === "100000000", "the first shortcut selected");

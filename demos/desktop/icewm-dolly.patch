@@ -228,7 +228,25 @@
          drawn = prettyClock
 --- a/src/wmframe.cc
 +++ b/src/wmframe.cc
-@@ -1005,6 +1005,20 @@
+@@ -730,6 +730,17 @@
+     const int mask = int(cr.value_mask);
+     cw = (mask & CWWidth) ? cr.width : client()->width();
+     ch = (mask & CWHeight) ? cr.height : client()->height();
++    // Dolly: a client's own resize stays within the work area, as a new window's
++    // size does (LimitSize), before the window moves to make room for it below,
++    // which takes the client's top, not its title bar's, to the work area's: Voxel
++    // Flyover's and PhotoCraft's went past the screen's edges, where their borders
++    // could not be reached to resize them, and PhotoCraft's title went under the taskbar.
++    if (limitSize && !isFullscreen()) {
++        int Mw, Mh;
++        manager->getWorkAreaSize(this, &Mw, &Mh);
++        cw = min(cw, Mw - 2 * int(borderXN()));
++        ch = min(ch, Mh - 2 * int(borderYN()) - int(titleYN()));
++    }
+     bool widens = (cw > int(client()->width()));
+     bool taller = (ch > int(client()->height()));
+ 
+@@ -1005,6 +1016,11 @@
  void YFrameWindow::configureClient(int cx, int cy, int cwidth, int cheight) {
      MSG(("setting geometry (%d:%d %dx%d)", cx, cy, cwidth, cheight));
      cy -= titleYN();
@@ -237,15 +255,6 @@
 +    if (isFullscreen() && cwidth == int(client()->width()) &&
 +        cheight == int(client()->height()))
 +        return;
-+    // Dolly: a client's own resize stays within the work area, as a new window's
-+    // size does (LimitSize): Voxel Flyover's and PhotoCraft's went past the
-+    // screen's edges, where their borders could not be reached to resize them.
-+    if (limitSize && !isFullscreen()) {
-+        int Mw, Mh;
-+        manager->getWorkAreaSize(this, &Mw, &Mh);
-+        cwidth = min(cwidth, Mw - 2 * int(borderXN()));
-+        cheight = min(cheight, Mh - 2 * int(borderYN()) - int(titleYN()));
-+    }
      if (isFullscreen()) {
          XSizeHints *sh = client()->sizeHints();
          if (sh) {

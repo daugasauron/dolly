@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames, install,
+import { accent, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames, install,
   gpuBoxShown, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
@@ -70,9 +70,11 @@ for (const name of browsers) await desktop(name, async page => {
   // and its title bar's close button.
   await page.keyboard.press("Control+Alt+Shift+f");
   await until(page, name, () => taskbar(page), 60, "0 A.D. stayed fullscreen");
-  await sleep(2000);
+  // Its frame shows a moment after the taskbar (Firefox, round 019m).
+  await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show back from fullscreen");
   await clickIn(page, await windowFrame(page, name, "0 A.D., back from fullscreen,"));
   await sleep(2000);
+  await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show after the click");
   await closeByTitleBar(page, name, await windowFrame(page, name, "0 A.D."), "0 A.D.");
   console.log(`desktop zero-ad ${name}: opened from its tile ${opened} s after the press; the combat demo at ` +
     `${windowed.toFixed(1)} frames a second in a 1024x768 window and ${fullscreen.toFixed(1)} fullscreen at 1600x900`);
