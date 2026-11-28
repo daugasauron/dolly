@@ -130,6 +130,19 @@ static int count_walked(const char *path, const struct stat *status, int type) {
   return ++walked > 2;
 }
 
+/* This process's memory in use, as /proc/memory gives it, or 0. */
+static unsigned long long memory_in_use(void) {
+  FILE *list = fopen("/proc/memory", "r");
+  unsigned long long bytes = 0;
+  int pid;
+  for (char line[64]; list != NULL && fgets(line, sizeof(line), list) != NULL;) {
+    if (sscanf(line, "%d %llu", &pid, &bytes) == 2 && pid == getpid()) break;
+    bytes = 0;
+  }
+  if (list != NULL) fclose(list);
+  return bytes;
+}
+
 int main(int argc, char **argv) {
   main_tid = gettid(); main_pid = getpid();
   assert(sched_yield() == 0);
@@ -228,6 +241,15 @@ int main(int argc, char **argv) {
   assert(mkdir("/tmp/threads-ftw", 0700) == 0 || errno == EEXIST);
   FILE *entry = fopen("/tmp/threads-ftw/entry", "w");
   assert(entry && fclose(entry) == 0 && ftw("/tmp/threads-ftw", count_walked, 4) == 0 && walked == 2);
+  /* /proc/memory gives a threaded program's heap break, not its memory's size,
+     which is its maximum: 64 MiB more once malloc has handed them out. */
+  unsigned long long before = memory_in_use(), after;
+  char *block = malloc(64 << 20);
+  assert(block != NULL && before > 0 && before < (1ull << 30));
+  memset(block, 1, 64 << 20);
+  after = memory_in_use();
+  assert(after >= before + (64 << 20) && after < (1ull << 31));
+  free(block);
   puts("PTHREAD-OK mutex barrier semaphore once TLS errno TSD allocator detach C11");
   return 0;
 }

@@ -147,6 +147,8 @@ FILE /usr/share/man/cat1/system-monitor.1
     
     It reads /proc/memory, "budget BYTES", "kernel BYTES MOST", "files
     BYTES" and "PID BYTES" a process, and /proc/processes for the command
-    lines. A program's memory is its Wasm memory as its Worker last
-    reported it; its memory grows and never shrinks, as Wasm memory does.
+    lines. A program's memory is what its Worker last reported: its Wasm
+    memory, or a threaded program's heap, since its Wasm memory takes its
+    maximum as it starts. Neither shrinks; the kernel's figure is what its
+    malloc has handed out, as df counts it.
 SLOP rm -rf /tmp/system-monitor /tmp/imgui /usr/share/licenses/imgui /tmp/imgui.tar /tmp/cimgui-1.92.9b /tmp/cimgui.tar.gz

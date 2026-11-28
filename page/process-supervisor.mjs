@@ -602,8 +602,8 @@ export class DollyProcessSupervisor {
     return local;
   }
 
-  // A process's memory as its Worker reports it, for /proc/memory: its maximum
-  // once a threaded one starts, which the budget does not count.
+  // A process's memory as its Worker reports it, for /proc/memory: a threaded
+  // one's heap break where it exports it, else its memory's size, its maximum.
   #reportMemory(process, bytes) {
     if (process.reportedMemory === bytes) return;
     process.reportedMemory = bytes;

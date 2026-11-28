@@ -54,10 +54,13 @@ sequenceDiagram
   [`ps`](../Dollyfile-ps) prints it under a heading.
 - `/proc/memory` is read the same way: `budget BYTES`, the processes' memory
   past which a spawn of a process with a live child waits; `kernel BYTES
-  MOST`, the kernel's memory and the most it may grow to; `files BYTES`, the
-  part of it file contents take; then `PID BYTES` a process, its Wasm memory
-  as its Worker last reported it. Wasm memory grows and never shrinks, so
-  neither do these, files aside. The desktop's System Monitor draws it.
+  MOST`, the kernel's memory in use, as `df` counts it, and the most it may
+  have; `files BYTES`, the part of it file contents take; then `PID BYTES` a
+  process, the memory it uses as its Worker last reported it: its Wasm
+  memory's size, or, for a threaded program, whose memory takes its maximum
+  as it starts, its heap's break where it exports `dolly_heap_break`
+  ([process contract](../abi/dolly-process-0.wat)). A process's figure never
+  shrinks. The desktop's System Monitor draws it.
 - The target's identity: a program sees `__dolly__`, `__unix__` and
   `__wasm64__`, and no macro of Emscripten, Linux or WASI; `cc -dumpmachine`
   prints `wasm64-unknown-dolly` and `uname` `Dolly wasm64`. The libc is a

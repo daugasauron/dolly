@@ -324,7 +324,7 @@ fn map(width: f32, height: f32) void {
     var own: [32]u8 = undefined;
     var own_tip: [200]u8 = undefined;
     block(list, .{ .x = column.x, .y = column.y, .w = column.w, .h = column.h - files_height }, 0x55534a, &.{"kernel"},
-        size(&own, kernel_bytes - files), print(&own_tip, "the rest of the kernel's memory, {s}: its own and what it holds free (its memory grows, never shrinks)", .{size(&amount, kernel_bytes - files)}), 0);
+        size(&own, kernel_bytes - files), print(&own_tip, "the kernel's own memory in use, {s}: its processes' records, pipes, sockets and the rest", .{size(&amount, kernel_bytes - files)}), 0);
     var files_amount: [32]u8 = undefined;
     var files_tip: [160]u8 = undefined;
     block(list, .{ .x = column.x, .y = column.y + column.h - files_height, .w = column.w, .h = files_height }, 0x7a7358, &.{"files"},

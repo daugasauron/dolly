@@ -1188,14 +1188,17 @@ int dolly_process_memory(int pid, uint64_t bytes) {
 
 /* /proc/memory, as /proc/processes: an empty file whose every open gets, in a
  * pipe without a writer, the memory as it is then. "budget BYTES", the
- * programs' budget; "kernel BYTES MAXIMUM", the kernel's memory and the most it
- * may have; "files BYTES", what the files' contents take of it; then a line
- * "PID BYTES" for each process that has not exited, its memory. */
+ * programs' budget; "kernel BYTES MAXIMUM", the kernel's memory in use and the
+ * most it may have; "files BYTES", what the files' contents take of it; then a
+ * line "PID BYTES" for each process that has not exited, its memory in use. */
 static int memory_file(int kernel_fd) {
   struct stat opened, list;
   return fstat(kernel_fd, &opened) == 0 && stat("/proc/memory", &list) == 0 &&
       list.st_dev == opened.st_dev && list.st_ino == opened.st_ino;
 }
+
+/* The kernel memory in use: below the break, what malloc has handed out. */
+static uint64_t kernel_memory_used(void) { return (uintptr_t)sbrk(0) - mallinfo().fordblks; }
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
   enum { line_limit = 64 };
@@ -1215,8 +1218,7 @@ static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
     size_t length = (size_t)snprintf(lines, line_limit, "budget %llu\n",
                                      (unsigned long long)memory_budget);
     length += (size_t)snprintf(lines + length, line_limit, "kernel %llu %llu\n",
-        (unsigned long long)__builtin_wasm_memory_size(0) * 65536,
-        (unsigned long long)DOLLY_KERNEL_MEMORY_MAXIMUM);
+        (unsigned long long)kernel_memory_used(), (unsigned long long)DOLLY_KERNEL_MEMORY_MAXIMUM);
     length += (size_t)snprintf(lines + length, line_limit, "files %llu\n",
                                (unsigned long long)dolly_kernel_file_bytes());
     for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
@@ -1430,7 +1432,7 @@ static void encode_stat(const struct stat *metadata,
  * report the absent inode limit as zero files. */
 static void encode_filesystem_stat(dolly_process_filesystem_stat_response *response) {
   const uint64_t block = 4096, capacity = DOLLY_KERNEL_MEMORY_MAXIMUM;
-  const uint64_t used = (uintptr_t)sbrk(0) - mallinfo().fordblks;
+  const uint64_t used = kernel_memory_used();
   memset(response, 0, sizeof(*response));
   response->block_size = block;
   response->fragment_size = block;
