@@ -74,6 +74,7 @@ for (const name of browsers) await desktop(name, async page => {
   await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show back from fullscreen");
   await clickIn(page, await windowFrame(page, name, "0 A.D., back from fullscreen,"));
   await sleep(2000);
+  await until(page, name, async () => !!await focusedFrame(page), 30, "0 A.D.'s frame did not show after the click");
   await closeByTitleBar(page, name, await windowFrame(page, name, "0 A.D."), "0 A.D.");
   console.log(`desktop zero-ad ${name}: opened from its tile ${opened} s after the press; the combat demo at ` +
     `${windowed.toFixed(1)} frames a second in a 1024x768 window and ${fullscreen.toFixed(1)} fullscreen at 1600x900`);
