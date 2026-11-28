@@ -202,6 +202,7 @@ export class DollyProcessSupervisor {
       throw new TypeError("invalid Dolly process supervisor configuration");
     }
     this.kernel = kernel;
+    kernel.dolly_process_memory(0, BigInt(processMemoryBudgetBytes));
     this.kernelMemory = kernelMemory;
     this.gateModule = gateModule;
     this.workerUrl = workerUrl;
@@ -601,10 +602,19 @@ export class DollyProcessSupervisor {
     return local;
   }
 
+  // A process's memory as its Worker reports it, for /proc/memory: its maximum
+  // once a threaded one starts, which the budget does not count.
+  #reportMemory(process, bytes) {
+    if (process.reportedMemory === bytes) return;
+    process.reportedMemory = bytes;
+    this.kernel.dolly_process_memory(process.pid, BigInt(bytes));
+  }
+
   #start(process, compiled, local) {
     const { memoryRequirements, processInterface, threaded, largeStack } = compiled;
     Object.assign(process, { memoryRequirements, memoryBytes: Number(memoryRequirements.initial) * 65536,
       compiled, processInterface, threaded, largeStack, local });
+    this.#reportMemory(process, process.memoryBytes);
     if (threaded) {
       const tid = this.threadHost.attach(process.pid);
       if (tid <= 0) throw new Error(`kernel could not reserve main thread: ${tid}`);
@@ -779,6 +789,7 @@ export class DollyProcessSupervisor {
     // The size the budget counts: a threaded process's memory takes its maximum
     // as it starts (page/process-worker.mjs), and it counts its initial size.
     if (!process.threaded) process.memoryBytes = message.memoryBytes;
+    this.#reportMemory(process, message.memoryBytes);
     let result;
     let threadArgument;
     let portTaken = false;

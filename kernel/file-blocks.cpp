@@ -37,6 +37,8 @@ constexpr size_t kKernelReserve = size_t{128} << 20;
 
 // The last version number given, of any file; none is given twice.
 uint64_t lastVersion;
+// The bytes every file's blocks take (/proc/memory's files).
+uint64_t fileBytes;
 
 void *reallocateLeavingReserve(void *bytes, size_t size) {
   void *reserve = malloc(kKernelReserve);
@@ -92,6 +94,7 @@ class BlockFile : public DataFile {
       void *block = reallocateLeavingReserve(blocks[blockCount - 1], grown);
       if (block == nullptr) return false;
       blocks[blockCount - 1] = static_cast<uint8_t *>(block);
+      fileBytes += grown - lastCapacity;
       lastCapacity = grown;
     }
     return true;
@@ -101,8 +104,12 @@ class BlockFile : public DataFile {
   // reserve added.
   void release(size_t kept) {
     const size_t keptBlocks = (kept + kBlockSize - 1) / kBlockSize;
-    if (blockCount > keptBlocks) lastCapacity = kBlockSize;
-    while (blockCount > keptBlocks) free(blocks[--blockCount]);
+    while (blockCount > keptBlocks) {
+      fileBytes -= lastCapacity;
+      free(blocks[--blockCount]);
+      // The blocks before the last are whole.
+      lastCapacity = kBlockSize;
+    }
     if (blockCount == 0) {
       free(blocks);
       blocks = nullptr;
@@ -311,6 +318,8 @@ extern "C" uintptr_t dolly_fs_block(int descriptor, uintptr_t index) {
   auto file = blockFile(descriptor);
   return file == nullptr ? 0 : reinterpret_cast<uintptr_t>(file->block(index));
 }
+
+extern "C" uint64_t dolly_kernel_file_bytes(void) { return fileBytes; }
 
 extern "C" int dolly_fs_input_file(const char *path, uint32_t input, uint64_t size) {
   auto parsed = path::parseParent(path);
