@@ -23,6 +23,12 @@ if has_image amy-gui; then
     copy_static "$(bash scripts/fetch-verified-file.sh "${!url}" "${!sha}" ".cache/nanosvg-${DOLLY_NANOSVG_COMMIT}/${header}.h")" "desktop/amy-gui/${header}.h"
   done)
 fi
+if has_image system-monitor; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh cimgui)" desktop/cimgui-1.92.9b.tar.gz
+  for source in system-monitor.zig system-monitor.h system-monitor-io.c build.zig; do
+    copy_static "demos/desktop/system-monitor/${source}" "desktop/system-monitor/${source}"
+  done
+fi
 if has_image desktop-wallpaper; then
   copy_static demos/desktop/wallpaper.c desktop/wallpaper.c
 fi
@@ -97,6 +103,7 @@ ICONS
   copy_static "${staging}/icons/zero-ad-game.png" desktop/icons/zero-ad-game.png
   # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
   copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
+  copy_static demos/desktop/system-monitor/system-monitor.svg desktop/icons/system-monitor.svg
   # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.
   node demos/desktop/drawn-icons.mjs "${staging}/icons"
   copy_static "${staging}/icons/pi.png" desktop/icons/pi.png

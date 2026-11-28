@@ -52,6 +52,15 @@ sequenceDiagram
   by any path, is its own copy of the table in a pipe; neither the file nor
   its descriptor takes a write, and sessions do not save `/proc`.
   [`ps`](../Dollyfile-ps) prints it under a heading.
+- `/proc/memory` is read the same way: `budget BYTES`, the processes' memory
+  past which a spawn of a process with a live child waits; `kernel BYTES
+  MOST`, the kernel's memory in use, as `df` counts it, and the most it may
+  have; `files BYTES`, the part of it file contents take; then `PID BYTES` a
+  process, the memory it uses as its Worker last reported it: its Wasm
+  memory's size, or, for a threaded program, whose memory takes its maximum
+  as it starts, its heap's break where it exports `dolly_heap_break`
+  ([process contract](../abi/dolly-process-0.wat)). A process's figure never
+  shrinks. The desktop's System Monitor draws it.
 - The target's identity: a program sees `__dolly__`, `__unix__` and
   `__wasm64__`, and no macro of Emscripten, Linux or WASI; `cc -dumpmachine`
   prints `wasm64-unknown-dolly` and `uname` `Dolly wasm64`. The libc is a
@@ -125,7 +134,7 @@ sequenceDiagram
   So is the one scheduling priority, nice 0: `nice` and `setpriority` to
   another fail with `EPERM`.
 - Pipes hold 64 KiB, and the kernel at most 512 of them (an open of
-  `/proc/processes` among them); one more fails with `ENFILE`. Empty reads
+  `/proc/processes` or `/proc/memory` among them); one more fails with `ENFILE`. Empty reads
   and full writes return `EAGAIN` when
   nonblocking; closing all writers gives EOF, also to a reader that was
   waiting. Writing with no reader, or waiting to write when the last reader

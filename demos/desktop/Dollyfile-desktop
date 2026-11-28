@@ -35,7 +35,8 @@ INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk befdd2c425f607074a98b0d717e2449
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 0d4bafb570ab5d3a461f1d8bf043a7e8bedb87fee892449b0a6d549008e02232
 INSTALL /demos/gtk/Dollyfile-desktop-file-utils 617402043cc5b1c4236296ce38c1edb23912ac18de7be39e70ba6ed5741c575b
 INSTALL /demos/desktop/Dollyfile-amy-gui 1fb011a3eeb4ae95a3cad41303add5e7dd8123de8ba673b24e4db64dbc5b5c23
-INSTALL /demos/desktop/Dollyfile-amy-categories 51b44aa84f71835f81f4bad87b5a78ef34ee107cf4350f5d9c692f467dfc8c26
+INSTALL /demos/desktop/Dollyfile-system-monitor 999cef3e1f4180885f1eed65a0643052ace5fefd88e4347e7fdceecdbfcde42e
+INSTALL /demos/desktop/Dollyfile-amy-categories d8792d215cc31c5e600aa3351576aa9bc9313627e6217a709ab172dbbd075cbe
 INSTALL /demos/gtk-apps/Dollyfile-mousepad be786182716bcc828517c3b966ab461a25e703c2303c750c980ed61c5edb6586
 INSTALL /demos/gtk-apps/Dollyfile-pcmanfm d600929d399dadda30a814ae3a252300d8d820b98969779cb8e633da40c8ffb1
 INSTALL /demos/gtk-apps/Dollyfile-evince 7366c2b7e958ce0dedd76710c116ecf16ea5083355d42e2fecf19c6aae0388ea
@@ -869,17 +870,20 @@ FILE /home/dolly/.icewm/preferences
     KeySysShowDesktop=""
     KeySysCollapseTaskBar=""
 # Ghostty is the terminal: Ctrl+Alt+Enter, the taskbar's button and the menu;
-# Ladybird the browser: Ctrl+Alt+B. Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui.
+# Ladybird the browser: Ctrl+Alt+B. Ctrl+Alt+R is the launcher, Ctrl+Alt+P amy-gui,
+# Ctrl+Alt+S the System Monitor.
 FILE /home/dolly/.icewm/keys
     key "Ctrl+Alt+Return" ghostty
     key "Ctrl+Alt+b" ladybird
     key "Ctrl+Alt+p" amy-gui
+    key "Ctrl+Alt+s" system-monitor
     key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
 # Where the first windows open: the terminal at the left, amy-gui beside it,
 # Ladybird below the taskbar (Qt asks for the top left corner, under it).
 FILE /home/dolly/.icewm/winoptions
     amy-gui.geometry: +760+120
     amy-gui.icon: amy-gui
+    system-monitor.icon: system-monitor
     ladybird.geometry: 1280x780+160+60
     Ladybird.geometry: 1280x780+160+60
 # The taskbar's buttons name what they start.
@@ -1106,6 +1110,12 @@ FILE /home/dolly/Desktop/amy.desktop
     Name=amy
     Exec=amy-gui
     Icon=amy-gui
+FILE /home/dolly/Desktop/system-monitor.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=System Monitor
+    Exec=system-monitor
+    Icon=system-monitor
 # update-desktop-database writes the cache from which GIO learns the programs
 # of a file type (PCManFM's "open with"); amy-gui writes it again after an
 # install.

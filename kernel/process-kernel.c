@@ -116,6 +116,8 @@ typedef struct {
   int grace_at_start;
   /* Spawned by the host, which collects it; an orphan is reaped instead. */
   int host_waits;
+  /* Its memory, as the supervisor counts it (dolly_process_memory). */
+  uint64_t memory_bytes;
 } dolly_kernel_process;
 
 /* How long a program has to take a delivered signal (a handler acknowledges
@@ -1169,6 +1171,71 @@ static int64_t open_process_list(dolly_kernel_process *reader, uint32_t flags) {
   return respond(&response, sizeof(response));
 }
 
+/* The memory programs may commit before a spawn waits for one to end, as the
+ * supervisor tells it (dolly_process_memory of pid 0). */
+static uint64_t memory_budget;
+
+int dolly_process_memory(int pid, uint64_t bytes) {
+  if (pid == 0) {
+    memory_budget = bytes;
+    return 0;
+  }
+  dolly_kernel_process *process = find_process(pid);
+  if (process == NULL) return -ESRCH;
+  process->memory_bytes = bytes;
+  return 0;
+}
+
+/* /proc/memory, as /proc/processes: an empty file whose every open gets, in a
+ * pipe without a writer, the memory as it is then. "budget BYTES", the
+ * programs' budget; "kernel BYTES MAXIMUM", the kernel's memory in use and the
+ * most it may have; "files BYTES", what the files' contents take of it; then a
+ * line "PID BYTES" for each process that has not exited, its memory in use. */
+static int memory_file(int kernel_fd) {
+  struct stat opened, list;
+  return fstat(kernel_fd, &opened) == 0 && stat("/proc/memory", &list) == 0 &&
+      list.st_dev == opened.st_dev && list.st_ino == opened.st_ino;
+}
+
+/* The kernel memory in use: below the break, what malloc has handed out. */
+static uint64_t kernel_memory_used(void) { return (uintptr_t)sbrk(0) - mallinfo().fordblks; }
+
+static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
+  enum { line_limit = 64 };
+  _Static_assert(line_limit * (DOLLY_KERNEL_PROCESS_LIMIT + 3) <= DOLLY_KERNEL_PIPE_CAPACITY,
+                 "every line fits the pipe");
+  if ((flags & ~(DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_NOFOLLOW |
+                 DOLLY_PROCESS_OPEN_CLOEXEC)) != 0) return -EACCES;
+  dolly_kernel_socket *ends[2];
+  const int made = dolly_kernel_pipe_open(ends);
+  if (made != 0) return made;
+  dolly_kernel_pipe *list = pipe_of(ends[0]);
+  uint32_t descriptor;
+  const int placed = place_streams(reader, ends, 1,
+      (flags & DOLLY_PROCESS_OPEN_CLOEXEC) ? DOLLY_PROCESS_FD_CLOEXEC : 0, &descriptor);
+  if (placed == 0) {
+    char *lines = (char *)list->bytes;
+    size_t length = (size_t)snprintf(lines, line_limit, "budget %llu\n",
+                                     (unsigned long long)memory_budget);
+    length += (size_t)snprintf(lines + length, line_limit, "kernel %llu %llu\n",
+        (unsigned long long)kernel_memory_used(), (unsigned long long)DOLLY_KERNEL_MEMORY_MAXIMUM);
+    length += (size_t)snprintf(lines + length, line_limit, "files %llu\n",
+                               (unsigned long long)dolly_kernel_file_bytes());
+    for (const dolly_kernel_process *process = next_live_process(0); process != NULL;
+         process = next_live_process(process->pid)) {
+      length += (size_t)snprintf(lines + length, line_limit, "%d %llu\n", process->pid,
+                                 (unsigned long long)process->memory_bytes);
+    }
+    list->size = length;
+  }
+  /* No writer: the reader reads the list to its end. */
+  dolly_kernel_socket_release(ends[1]);
+  dolly_kernel_socket_release(ends[0]);
+  if (placed != 0) return placed;
+  const dolly_process_path_open_response response = {descriptor, 0};
+  return respond(&response, sizeof(response));
+}
+
 static int path_from_packet(dolly_kernel_process *process,
                             uint32_t directory_descriptor,
                             const unsigned char *bytes, uint32_t size,
@@ -1365,7 +1432,7 @@ static void encode_stat(const struct stat *metadata,
  * report the absent inode limit as zero files. */
 static void encode_filesystem_stat(dolly_process_filesystem_stat_response *response) {
   const uint64_t block = 4096, capacity = DOLLY_KERNEL_MEMORY_MAXIMUM;
-  const uint64_t used = (uintptr_t)sbrk(0) - mallinfo().fordblks;
+  const uint64_t used = kernel_memory_used();
   memset(response, 0, sizeof(*response));
   response->block_size = block;
   response->fragment_size = block;
@@ -2218,6 +2285,10 @@ static int64_t path_open_packet(dolly_kernel_process *process, uintptr_t request
   if (process_list_file(kernel_fd)) {
     close(kernel_fd);
     return open_process_list(process, request.flags);
+  }
+  if (memory_file(kernel_fd)) {
+    close(kernel_fd);
+    return open_memory_list(process, request.flags);
   }
   int stream = standard_stream(kernel_fd);
   dolly_kernel_socket *terminal = NULL;

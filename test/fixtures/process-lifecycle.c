@@ -65,6 +65,19 @@ static int listed(const char *text) {
   return count;
 }
 
+/* The numbers /proc/memory gives after `name` ("budget", "kernel", "files" or a PID): 0, or -1 without it. */
+static int memory(const char *name, unsigned long long *first, unsigned long long *second) {
+  FILE *list = fopen("/proc/memory", "r");
+  if (list == NULL) return -1;
+  int found = -1;
+  for (char line[64], key[24]; found < 0 && fgets(line, sizeof(line), list) != NULL;) {
+    *second = 0;
+    if (sscanf(line, "%23s %llu %llu", key, first, second) >= 2 && strcmp(key, name) == 0) found = 0;
+  }
+  fclose(list);
+  return found;
+}
+
 /* The children the orphans and adopting modes leave running. */
 static int abandoned(void) { return listed(" foreground-exit") + listed(" adopted"); }
 
@@ -457,6 +470,21 @@ int main(int argc, char **argv) {
   const long tick = sysconf(_SC_CLK_TCK);
   CHECK(elapsed > 0 && ticks.tms_stime == 0 && ticks.tms_cutime == 0 && ticks.tms_cstime == 0 &&
         ticks.tms_utime >= cpu.tv_sec * tick && ticks.tms_utime <= elapsed);
+  // /proc/memory: the programs' budget, the kernel's memory and the most it may have, its files'
+  // part of it, and a process's memory as its Worker reported it. A file written is kernel memory.
+  unsigned long long budget, kernel, most, files, mine, grown, unused;
+  char self[16];
+  snprintf(self, sizeof(self), "%d", getpid());
+  CHECK(memory("budget", &budget, &unused) == 0 && budget > 0);
+  CHECK(memory("kernel", &kernel, &most) == 0 && kernel > 0 && kernel <= most);
+  CHECK(memory(self, &mine, &unused) == 0 && mine > 0);
+  CHECK(memory("files", &files, &unused) == 0 && files > 0 && files < kernel);
+  static char megabyte[1 << 20];
+  memset(megabyte, 'x', sizeof(megabyte));
+  const int written = open("/tmp/memory-file", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  for (int count = 0; count < 4; ++count) CHECK(write(written, megabyte, sizeof(megabyte)) == sizeof(megabyte));
+  CHECK(close(written) == 0 && memory("files", &grown, &unused) == 0 && grown >= files + (4 << 20));
+  CHECK(unlink("/tmp/memory-file") == 0 && memory("files", &grown, &unused) == 0 && grown < files + (1 << 20));
   // waitid reports a child's exit, and nothing of one that never stops.
   const int waited = child(argv[0], "exit130");
   siginfo_t information;
