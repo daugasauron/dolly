@@ -109,15 +109,17 @@ async function readFrame(request, scope) {
   ensure(scope.offscreen, "READ of handle 0 needs an offscreen surface");
   ensure(scope.kept.length, "READ of handle 0 before a frame");
   if (!offset) {
-    // The newest frame was drawn while the page showed the surface and is in no buffer: the
-    // program, which stopped that just after drawing it (its window no longer covering the
-    // screen), goes without it as without a frame not yet drawn, and reads the next.
-    if (scope.drawnShown) throw Object.assign(new Error("no frame kept"), { errno: E.EAGAIN, reported: true });
     const mapping = scope.kept.map(frame => frame.mapping).filter(Boolean);
     if (!scope.kept.some(frame => frame.mapped) && mapping.length) await Promise.race(mapping);
     scope.reading = scope.kept.filter(frame => frame.mapped).sort((a, b) => b.sequence - a.sequence)[0] ?? null;
   }
   const frame = scope.reading;
+  // The newest frame was drawn while the page showed the surface and is in no buffer, and the
+  // one kept before it, at another size, holds less than the program reads: the program, which
+  // stopped that just after drawing it (its window no longer covering the screen), goes without
+  // this frame as without one not yet drawn.
+  if (scope.drawnShown && frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset > frame.size - size)
+    throw Object.assign(new Error("no frame of that size kept"), { errno: E.EAGAIN, reported: true });
   ensure(frame?.mapped && size <= A.DOLLY_GPU_REPLY_BYTES && offset <= frame.size - size, "Invalid readback");
   stats.readbackBytes += size;
   return new Uint8Array(frame.mapped, offset, size).slice();
