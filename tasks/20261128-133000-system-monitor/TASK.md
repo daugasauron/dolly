@@ -31,3 +31,20 @@ macOS Activity Monitor's memory, WinDirStat and Baobab's treemaps (here for memo
 The desktop has System Monitor (preinstalled, its icon on the desktop, in amy's System category),
 and a desktop test in Chromium and Firefox sees the programs it starts appear in it with their
 memory, the kernel's files, and the budget.
+
+## Findings (28 November)
+
+- Built on `feature/system-monitor` (`349394f09`), merged into `integrate/0.1.9j` (`2460d59ba`):
+  `demos/desktop/system-monitor/` (Zig, cimgui), its package, its tile in amy's System category, an
+  icon on the desktop and Ctrl+Alt+S (Ctrl+Alt+M is IceWM's menu). `/proc/memory` in
+  `docs/process-model.md`, the sizes in `docs/browser-boundary.md`.
+- The first desktop run (Chromium, `build/desktop-evidence/chromium-system-monitor*.png` in
+  work/sysmon) drew the map, the kernel column and the table, a second monitor over Ladybird too, but
+  Xsdl, IceWM, PCManFM and Ladybird each at 8 GiB: a threaded program's shared memory takes its
+  maximum as it starts (Chrome's late size checks), so its size says nothing of its use. Fixed in
+  `a4fa49dfc`: crt1 exports `dolly_heap_break`, the address of the heap's break, which the process
+  Worker (and Donna, `3f0cba2`) reads for a threaded program; the kernel's figure is its malloc's
+  in use, as `df`. Every program is linked again: round 019r, a full rebuild, with the WAMR fix
+  (task wamr-zero-memory) that waited for one.
+- `threads-pthread.c` checks a threaded program's figure grows by a 64 MiB block and stays under
+  1 GiB; `process-lifecycle.c` checks the budget, the kernel's lines and the files' growth.
