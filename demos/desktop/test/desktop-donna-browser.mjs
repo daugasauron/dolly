@@ -17,7 +17,7 @@ const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
 // amy-gui's contents start at (761, 143) (~/.icewm/winoptions), 640 high: the categories tab, and,
 // scrolled to the end, the last category's first tile's install button.
 const packages = { x: 761, y: 143 };
-const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], donnaInstall = [packages.x + 74, packages.y + 572];
+const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], donnaInstall = [packages.x + 222, packages.y + 572];
 const shifted = { "$": "Digit4", "(": "Digit9", ")": "Digit0", "*": "Digit8" };
 async function type(page, text) {
   for (const character of text) {
@@ -71,7 +71,7 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
   await page.mouse.move(...await at(page, 1100, 500));
   await page.keyboard.press("Control+Alt+p");
   for (let tries = 0; await near(page, categoriesTab, accent) < 800; tries++) { assert.ok(tries < 240, "amy-gui shows no categories"); await delay(500); }
-  // The categories' end: System, Donna first.
+  // The categories' end: System, Donna second, after the System Monitor.
   for (let notch = 0; notch < 30; notch++) await page.mouse.wheel(0, 120);
   await delay(2000);
   await page.screenshot({ path: `${evidence}${browser}-categories-system.png` });
