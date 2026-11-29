@@ -58,7 +58,19 @@ const about = "Screenshots are the whole screen at its own size, given with each
   "maximizes a window, Ctrl+Alt+W closes it, Ctrl+Alt+N goes to the next. A terminal's `amy install NAME` " +
   "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open.";
 
+// What the model is sent keeps only the newest screenshots: each request carries the whole
+// conversation, and a screen is hundreds of KB. Older ones go six at a time, so that most requests
+// resend the same beginning, which providers cache (as demos/rts/player.js does).
+export function recentScreens(messages, { batch = 6, kept = 2 } = {}) {
+  const screens = messages.flatMap((message, index) => Array.isArray(message.content) &&
+    message.content.some(part => part.type === "image") ? [index] : []);
+  const shown = new Set(screens.slice(Math.max(0, Math.floor((screens.length - 1) / batch) * batch - kept)));
+  return messages.map((message, index) => !Array.isArray(message.content) || shown.has(index) ? message
+    : { ...message, content: message.content.map(part => part.type === "image" ? { type: "text", text: "[an earlier screenshot]" } : part) });
+}
+
 export default function desktopTools(pi) {
+  pi.on("context", event => ({ messages: recentScreens(event.messages) }));
   pi.registerTool({
     name: "desktop_screenshot",
     label: "screenshot",
