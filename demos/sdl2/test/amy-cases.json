@@ -52,6 +52,7 @@
       "why": "gpu-window draws with gpu@0 into an SDL window, on the page or in X: nena enables the modules it declares beyond default's, gpu@0 among them, which a page admits with or without WebGPU.",
       "script": "amy install gpu-window && grep -qx gpu@0 /etc/dolly/enabled && grep -qx sockets@0 /etc/dolly/enabled && command -v gpu-window",
       "status": 0
-    }
+    },
+    {"fresh": true, "why": "Dear ImGui's example on SDL2's X11 driver: it installs alone.", "script": "amy install imgui-x11 && command -v imgui-x11", "status": 0}
   ]
 }

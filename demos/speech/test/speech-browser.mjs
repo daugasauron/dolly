@@ -53,9 +53,10 @@ for (const browser of browsers) await demoTest("speech refused", { image, browse
 });
 
 // The programs need the microphone, which default does not declare: amy has
-// nena enable it and installs speech-to-text with the model it names.
+// nena enable it and installs speech-to-text with the model it names, and voice with pty@0.
 for (const browser of browsers) await demoTest("speech packages", { image: "default", browser }, async ({ open }) => {
   const { run } = await open();
   await run("amy install speech-to-text && grep -qx microphone@0 /etc/dolly/enabled && command -v speech-to-text && " +
     "test -f /usr/share/dolly/speech/parakeet-tdt_ctc-110m.gguf");
+  await run("amy install voice && grep -qx pty@0 /etc/dolly/enabled && command -v voice");
 });
