@@ -48,3 +48,11 @@ memory, the kernel's files, and the budget.
   (task wamr-zero-memory) that waited for one.
 - `threads-pthread.c` checks a threaded program's figure grows by a 64 MiB block and stays under
   1 GiB; `process-lifecycle.c` checks the budget, the kernel's lines and the files' growth.
+
+## Seen in the pi-deeper take (29 November, 15:17)
+
+With Wine running inside Donna on the desktop (9073, feature/pi-desktop), the monitor showed
+"17 running, in the budget" over a bar of 6.73 GiB of 4.00 GiB, Donna at 3.96 GiB. The budget only
+holds back fan-out spawns, so programs can be over it, but the note says "in the budget" whatever
+the sum is: over the budget it should say so. Donna's figure is its heap break; that it is near
+4 GiB fits the inner kernel's and Wine's memories Donna allocates, not yet measured.
