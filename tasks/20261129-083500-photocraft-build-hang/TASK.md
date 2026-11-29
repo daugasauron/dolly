@@ -15,3 +15,17 @@ pass (019r) had built it. Its build was stopped at 08:33 and the round restarted
 
 The cause is known, or PhotoCraft builds in the restarted round and the hang does not recur in
 the next full rebuild; the image builder ends a build whose page stays idle, rather than waiting.
+
+## Findings (29 November)
+
+- It hung again, at the same crate, after the restart (08:33, silent from 08:51): not a one-off.
+- Nothing of the Rust port or libc changed since the last seed round; the second pass's toolchain
+  behaves as the first's. With the page's new memory report off (no heap-break read, no kernel
+  call per call), PhotoCraft built in 978 s, past that crate. The report then made a kernel call
+  in nearly every call of a threaded program, and every thread's Worker called the program's
+  `dolly_heap_break` before its entry.
+- Changed on fix/memory-report (`ec5fc6617`): only a process's first Worker reads the break; the
+  supervisor keeps the figure each call brings and hands it to the kernel from a one-second timer.
+  Round 019t (from seed on ec5fc6617) runs the suites' Cargo builds with it.
+- Not known: which of the two parts, and how a kernel call that only stores a number blocks a
+  build. Donna (3f0cba2) still reads the break in every thread and reports per call.
