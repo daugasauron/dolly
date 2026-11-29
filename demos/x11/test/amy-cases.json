@@ -37,6 +37,7 @@
     { "script": "amy install cc", "status": 0 },
     { "script": "amy install pkgconf", "status": 0 },
     { "script": "printf '%s\\n' '#include <stdio.h>' '#include <X11/XKBlib.h>' '#include <X11/extensions/XKBfile.h>' 'int main(void) { return XkbConfigText(0, XkbMessage) == NULL; }' > /tmp/amy-libxkbfile.c && cc /tmp/amy-libxkbfile.c $(pkg-config --cflags --static --libs xkbfile) -o /tmp/amy-libxkbfile && /tmp/amy-libxkbfile", "status": 0 },
-    {"fresh": true, "why": "X's own clients and twm, which no image starts any more: they install alone, with the X libraries they link.", "script": "amy install twm xclock xeyes xterm && command -v twm && command -v xclock && command -v xeyes && command -v xterm", "status": 0}
+    {"fresh": true, "why": "X's own clients and twm, which no image starts any more: they install alone, with the X libraries they link.", "script": "amy install twm xclock xeyes xterm && command -v twm && command -v xclock && command -v xeyes && command -v xterm", "status": 0},
+    {"fresh": true, "why": "xdotool installs alone and runs; with no X server to talk to it says so.", "script": "amy install xdotool && command -v xdotool && test \"$(xdotool version | cut -d ' ' -f 1-2)\" = 'xdotool version'", "status": 0}
   ]
 }
