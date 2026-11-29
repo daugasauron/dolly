@@ -7,6 +7,6 @@ REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # seaborn: its root of python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-pandas 3b926995a18e2b4891535ce5be7f8e44ad746fb07f3bd1737ce3e251a5dff90c
-INSTALL /demos/python/Dollyfile-matplotlib 490019823ec8fb6ae567b18dbb50a77c1c145743e5fd567c6cd36fa6daea8489
-COPY /demos/python/Dollyfile-python-data-build ec9aa3c50d3916e0e0dd382b2ae6f27f4e69a9d581f05cdd21e210f1535b7841 /opt/python-data/seaborn /
+INSTALL /demos/python/Dollyfile-pandas 535f61a3f2e55b1a471f3e18d8a71e32d4fb247e2670aef1e3be31e0cfb73623
+INSTALL /demos/python/Dollyfile-matplotlib 24d9e06b448cd7537fe75ae914c89fba3de6e1003afe70ff29f8fb486c323ced
+COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/seaborn /

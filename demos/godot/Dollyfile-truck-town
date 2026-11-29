@@ -15,10 +15,10 @@ REQUIRES HOST clipboard@0
 # or night, drawn by Godot's Forward+ renderer on gpu@0. Godot's editor imports
 # its assets and exports its pack here, and truck-town plays the pack with
 # godot, which installs with it. Its physics is Godot's own (Jolt's is not built).
-FROM /Dollyfile-system 9b55443759a60523ced053fd5ee63d22b2aa0f7137ec4ec3895ff69a36e0dee3
-INSTALL /demos/godot/Dollyfile-godot 1d93e2dee8267e20edd9d0b6ca0c70e591f8cc630d41e34597536408ef95dd14
-USE /demos/godot/Dollyfile-godot-editor e54fccd432b96377f4636addce5b9e83ea36fde5c3809ed7d81ca1d05eb3e62b
-USE /demos/tools/Dollyfile-unzip afaaa68aeb776ad933a4654eda33fdcedce8176d46c15c1061144f3583bb5216
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+INSTALL /demos/godot/Dollyfile-godot 7a2deeb7dad8c4cdef68b6c0e6aa8c27c6cf75cc37b9e10aac27b5cee70dbfb2
+USE /demos/godot/Dollyfile-godot-editor 4da254ac053e5ded994fd2a8378b63380e99d5bdcf96bf6fdad831620c49d149
+USE /demos/tools/Dollyfile-unzip 838163d23b030ccfac1fe7e3100197ca80bf47c1269f995740199e0ad72b82c1
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

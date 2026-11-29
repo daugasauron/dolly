@@ -6,15 +6,15 @@ REQUIRES HOST runtime@0
 # builds with Bazel, the standard library and the package gpu it precompiles,
 # and what a program links against: mojo build NAME.mojo makes a Dolly
 # executable.
-FROM /demos/mojo/Dollyfile-mojo-llvm ebe96e0cc88e81827abe1d67a5b7a39bc78a776bdf4f37ccc0a30831e96d70c9
+FROM /demos/mojo/Dollyfile-mojo-llvm 6a41f419388915d089d0473360906570f3f601f700028b7ac8269d9c21006d78
 # mojo build links what it compiles with the C toolchain.
 INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 INSTALL /Dollyfile-cc 7e4f52ad6abf008fa3eb0434dd530b5f9f72d0cb2f2db312e37fb1920a8aee28
 # {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
 # headers; mojo-llvm brings Zstandard's package.
-USE /demos/tools/Dollyfile-fmt 0a44c349a6db7a031c8520f22d4fe152a32fe231dc34fb5dff277578bc312775
-USE /demos/mojo/Dollyfile-xxhash 18dd15477afa80ff7ca5fb4dbeca54247af27421f04a069a40da79a4120577d0
-USE /demos/mojo/Dollyfile-opentelemetry-cpp b493d5f4b25a247ac9db8275412a2872388ab9b39aec477ca07ae78d8b2ba99b
+USE /demos/tools/Dollyfile-fmt 8b71afbcbfa3a0400efc91239ceab55fd554a7b1a19930357a1066dc5e0dd8dd
+USE /demos/mojo/Dollyfile-xxhash 74747103f29d79dcee460d7b9f05a6945f3664b7c384d6d65a0f8b061efb4416
+USE /demos/mojo/Dollyfile-opentelemetry-cpp d9d9a0eac2157b6b1e59a31183c3d51928b450cea121d342cf42b13090999334
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL cmake
@@ -599,5 +599,5 @@ FILE /usr/share/man/cat1/mojo.1
     process cannot do: they refuse and print the line above. mojo repl and mojo
     debug need LLDB, which is not built, and mojo format a formatter that is not
     installed. The only target is Dolly's (wasm64). A program that imports gpu
-    runs where the image has gpu@0, as mojo-gpu does; elsewhere it is refused
+    runs where gpu@0 is enabled (nena enable gpu); elsewhere it is refused
     with status 126. The compiler runs on one thread.

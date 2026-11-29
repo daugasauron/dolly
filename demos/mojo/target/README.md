@@ -31,12 +31,12 @@ flowchart LR
   kernel-side names and `gpu.sync.barrier`. A program imports it with `-I`
   this directory.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
-  [the `mojo-gpu` image's test](../test/mojo-browser.mjs) compiles and runs.
+  [the mojo test](../test/mojo-browser.mjs) compiles and runs.
 
 ## Build and test
 
-In [the `mojo-gpu` image](../README.md) `mojo build program.mojo` does all of
-it, and that image's test compiles these fixtures there.
+In a session with the `mojo` package ([Mojo](../README.md)) `mojo build program.mojo` does all
+of it, and its test compiles these fixtures there.
 
 ## A program
 

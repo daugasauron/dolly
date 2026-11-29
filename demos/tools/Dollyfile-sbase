@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # The sbase commands that posix leaves out and people type, unchanged, built
 # by sbase's own Makefile from the archive system-tools builds its from.
-FROM /demos/tools/Dollyfile-tools-build fb0e6c4d356fdfc41fbd7dcc27592931151079bc2e17076003931c584b215571
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

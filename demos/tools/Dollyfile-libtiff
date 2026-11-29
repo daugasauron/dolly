@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # libtiff from upstream's release archive, unchanged, built by its CMake
 # project, for programs the cc package builds: TIFF images, compressed with
 # zlib's Deflate and libjpeg-turbo's JPEG among the codecs it carries.
-FROM /demos/cmake/Dollyfile-cmake-build 38213d7cdcde6d14a56d4185cdf48e2f3b5a9bba61eae56b4f15060ce07435d3
+FROM /demos/cmake/Dollyfile-cmake-build e8bfde7579e13bfbdf768000e92850b74db27967db40b7654b3b9068e7874b15
 INSTALL /Dollyfile-zlib 21be884d94708a0215042f8d68566d7daecb4ea0123d6ca9a1c643775eb7adce
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 1068b99ba9e53c3bbd71014c1d390ed2f3b9ca86dd39828ff4a227d9b7c5c537
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 528151d2c65b46d5b220ef11048d424b5832bdd1f7f04a260ea61c0a2c0adcbf
 REQUIRES HEADER libc
 REQUIRES HEADER jpeglib
 REQUIRES HEADER zlib

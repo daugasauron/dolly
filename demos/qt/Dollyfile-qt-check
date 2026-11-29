@@ -12,9 +12,9 @@ REQUIRES HOST threads@0
 # which writes each thing it is told. One build, chosen as it starts: straight on the page with
 # Qt's dolly platform or a window on an X server with xcb. Built by CMake over the qtbase
 # package, as Ladybird's Qt front end is; fontconfig's configuration is gtk-runtime's.
-FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
-USE /demos/qt/Dollyfile-qtbase 7320407f48cdc8ae7f3fb9248a230c93ecc86bacd72311e0523a2e93aa68ac70
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 0d4bafb570ab5d3a461f1d8bf043a7e8bedb87fee892449b0a6d549008e02232
+FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
+USE /demos/qt/Dollyfile-qtbase 2c9a44bba265db40ba88b84af03fe80fb110d79d2ccbd05bbe49bf596a897f3c
+INSTALL /demos/gtk/Dollyfile-gtk-runtime f1a0665e61cb341c3dd858a49569ada2d0dd87a31ce05bdf502f76650fb3bd9b
 REQUIRES TOOL cmake
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
@@ -35,7 +35,7 @@ FILE /usr/share/man/cat1/qt-check.1
     qt-check: a Qt Widgets window of the parts a browser's front end uses (a
     menu bar, a location entry, a dialog, a view that is clicked, typed at and
     scrolled), which writes each thing it is told as a line. It is a window on
-    the X server DISPLAY names (x11-desktop starts one), or fills the page where
+    the X server DISPLAY names (the desktop starts one), or fills the page where
     there is none; QT_QPA_PLATFORM=xcb or QT_QPA_PLATFORM=dolly chooses.
     
       qt-check                 the window

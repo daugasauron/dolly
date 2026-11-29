@@ -111,7 +111,9 @@ os_mmap(void *hint, size_t size, int prot, int flags, os_file_handle file)
     (void)prot;
     (void)flags;
     (void)file;
-    return malloc(size);
+    /* A mapping's bytes are zero, and WAMR takes a module's linear memory as one: malloc's
+       may hold an earlier allocation's (Janis's memory.fill test read a byte it never wrote). */
+    return calloc(1, size);
 }
 
 void
@@ -133,8 +135,11 @@ os_mprotect(void *addr, size_t size, int prot)
 void *
 os_mremap(void *old_addr, size_t old_size, size_t new_size)
 {
-    (void)old_size;
-    return realloc(old_addr, new_size);
+    /* The pages memory.grow adds are zero too. */
+    unsigned char *grown = realloc(old_addr, new_size);
+    if (grown && new_size > old_size)
+        memset(grown + old_size, 0, new_size - old_size);
+    return grown;
 }
 
 void

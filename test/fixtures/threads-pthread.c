@@ -130,6 +130,30 @@ static int count_walked(const char *path, const struct stat *status, int type) {
   return ++walked > 2;
 }
 
+/* This process's memory in use, as /proc/memory gives it, or 0. */
+static unsigned long long memory_in_use(void) {
+  FILE *list = fopen("/proc/memory", "r");
+  unsigned long long bytes = 0;
+  int pid;
+  for (char line[64]; list != NULL && fgets(line, sizeof(line), list) != NULL;) {
+    if (sscanf(line, "%d %llu", &pid, &bytes) == 2 && pid == getpid()) break;
+    bytes = 0;
+  }
+  if (list != NULL) fclose(list);
+  return bytes;
+}
+
+/* /proc/memory's figure for this process once it is at least `least`, which the page hands the
+   kernel once a second; 0 if it is not within five seconds. */
+static unsigned long long memory_reaching(unsigned long long least) {
+  for (int tenth = 0; tenth < 50; ++tenth) {
+    unsigned long long bytes = memory_in_use();
+    if (bytes >= least && bytes > 0) return bytes;
+    usleep(100000);
+  }
+  return 0;
+}
+
 int main(int argc, char **argv) {
   main_tid = gettid(); main_pid = getpid();
   assert(sched_yield() == 0);
@@ -228,6 +252,15 @@ int main(int argc, char **argv) {
   assert(mkdir("/tmp/threads-ftw", 0700) == 0 || errno == EEXIST);
   FILE *entry = fopen("/tmp/threads-ftw/entry", "w");
   assert(entry && fclose(entry) == 0 && ftw("/tmp/threads-ftw", count_walked, 4) == 0 && walked == 2);
+  {
+    /* /proc/memory gives a threaded program's heap break, not its memory's size, which is
+       its maximum: once the break moves 16 MiB, the figure reaches it. */
+    unsigned long long first = memory_reaching(1);
+    assert(first > 0 && first < (1ull << 30));
+    assert(sbrk(16 << 20) != (void *)-1);
+    unsigned long long now = (uintptr_t)sbrk(0);
+    assert(memory_reaching(now) >= now);
+  }
   puts("PTHREAD-OK mutex barrier semaphore once TLS errno TSD allocator detach C11");
   return 0;
 }

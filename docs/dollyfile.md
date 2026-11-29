@@ -95,8 +95,8 @@ and a new pin for every recipe and a rebuild of every image.
   `sdl2`); toolchains are `family-variant`
   (`rust-sdk`, `cmake-build`, `pi-runtime`); versions go in the family
   (`qwen3.5-2b`). An application that opens into a package takes another
-  name: what the image adds (`pi-agent`, `mojo-gpu`) or the product's
-  longer name (`neovim`, `gnu-emacs`). The
+  name: what the image adds (`pi-agent`, `codex-agent`) or the product's
+  longer name (`ladybird-browser`). The
   start page lists images in groups by role, each group by name.
 - `/etc/dolly/recipes/` retains every recipe an image was built from, by file
   name; `/etc/dolly/Dollyfile` is the image's own.
@@ -271,8 +271,7 @@ and a new pin for every recipe and a rebuild of every image.
   ([browser boundary](browser-boundary.md)), which the image's `HTTP` rows
   narrow. An application declares the
   kernel, the terminal (`display@0`, `input@0`), the session's save
-  (`snapshot@0`) and what its packages need: `gnu-emacs` the first four,
-  `tmux-panes` also `pty@0`, `sockets@0` and `amy`'s `packages@0`. `default` declares no module for a package it does not hold:
+  (`snapshot@0`) and what its packages need. `default` declares no module for a package it does not hold:
   where an image declares `nena@0`, `amy install` has `nena` enable what a
   package needs beyond the image's list (`python` loads modules, `dso@0`;
   every SDL2 program records `touch@0` and `audio@0`). A terminal draws with `display@0` and reads keys
@@ -349,7 +348,7 @@ nothing, and installed by recipes and sessions with the same row.
 Software is a package when a session would install it (`amy install cmake`)
 or more than one image uses it. An application is then `core`, `posix`,
 `display`, its packages and its own entry and configuration (`codex-agent`,
-`neovim`); a toolchain people open is a base and `INSTALL` rows
+`pi-agent`); a toolchain people open is a base and `INSTALL` rows
 (`rust-tools`); a toolchain remains where software is built. The same `COPY` rows in two recipes are a missing package. The core
 is packaged the same way: `core` (Slop and its commands), `cc` (the C/C++
 toolchain) and `dollyfile` (the recipe engine, which `amy` installs) are kept

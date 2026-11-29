@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # XZ Utils from upstream's release archive, unchanged: the xz program and
 # liblzma. unxz and xzcat are xz under the names it looks for.
-FROM /demos/tools/Dollyfile-tools-build fb0e6c4d356fdfc41fbd7dcc27592931151079bc2e17076003931c584b215571
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

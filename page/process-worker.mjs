@@ -84,6 +84,10 @@ let threadResult;
 let ending = null;
 const ended = how => { ending = how; return deferredResult; };
 let instance;
+// The heap's break of a threaded program, whose memory takes its maximum as it starts: the
+// memory it uses, as its dolly_heap_break export locates it (abi/dolly-process-0.wat). Only the
+// process's first Worker reads it; its threads' Workers call nothing of the program but their entry.
+let heapBreak = null;
 let memory, gate;
 // Host modules the executable records that are served in this Worker, without
 // entering the kernel (configuration.local: the loader and FFI of dso@0).
@@ -258,8 +262,9 @@ function call(operation, requestAddressValue, requestSizeValue,
   if (request.size > DOLLY_PROCESS_PACKET_LIMIT || response.size > DOLLY_PROCESS_PACKET_LIMIT) {
     return -BigInt(DOLLY_ERRNO.E2BIG);
   }
-  // The size the spawn budget counts (a threaded process counts its initial size: page/process-supervisor.mjs).
-  const memoryBytes = memory.buffer.byteLength;
+  // The memory the process uses: its memory's size, or a threaded program's break.
+  const memoryBytes = heapBreak ? Math.min(Number(Atomics.load(heapBreak, 0)), memory.buffer.byteLength)
+    : memory.buffer.byteLength;
   // A new thread's Worker gets the memory from this one, over a channel the
   // supervisor hands it without opening.
   let channel;
@@ -371,6 +376,12 @@ try {
   });
   if (typeof instance.exports._start !== "function") {
     throw new TypeError("Dolly process does not export _start");
+  }
+  if (configuration.threaded && !configuration.port && typeof instance.exports.dolly_heap_break === "function") {
+    const address = Number(instance.exports.dolly_heap_break());
+    if (Number.isSafeInteger(address) && address % 8 === 0 && address + 8 <= memory.buffer.byteLength) {
+      heapBreak = new BigUint64Array(memory.buffer, address, 1);
+    }
   }
   localModules = await Promise.all(configuration.local.map(async ({ bundle, configuration: options }) => {
     const url = URL.createObjectURL(bundle);

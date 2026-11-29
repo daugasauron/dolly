@@ -120,6 +120,8 @@ int dolly_kernel_change_waits(int descriptor);
  * count was last cleared; CLEAR clears it. */
 uint32_t dolly_kernel_changes(int clear);
 void dolly_kernel_wake(void);
+/* The bytes the files' contents take of the kernel's memory (kernel/file-blocks.cpp). */
+uint64_t dolly_kernel_file_bytes(void);
 /* Raises `number` for `pid`, which the supervisor delivers as it delivers a
  * kill: what a module's device decides, as a pseudo-terminal's interrupt key. */
 void dolly_kernel_raise(int pid, int number);

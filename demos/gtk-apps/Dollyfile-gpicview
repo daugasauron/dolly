@@ -13,9 +13,9 @@ REQUIRES HOST threads@0
 # a GTK 3 program has here, with zoom, rotation and the next picture of a directory.
 # Slop does not run its configure script: config.h says what it would find
 # here and one cc command builds the program.
-FROM /demos/gtk/Dollyfile-gtk-build bf8943d7c696b7682520c56dd011335bf19a93f2598c1fb06d28817cbde517a0
-USE /demos/gtk/Dollyfile-gtk3 03a39832f6367aee85fd64515b66ca1802c82d0351eabd8b96acee32d2cff9e1
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 0d4bafb570ab5d3a461f1d8bf043a7e8bedb87fee892449b0a6d549008e02232
+FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
+USE /demos/gtk/Dollyfile-gtk3 953b94a3a75be99bace512dd4d158ba85fce46e740b91586a2e9edb9cbe6937f
+INSTALL /demos/gtk/Dollyfile-gtk-runtime f1a0665e61cb341c3dd858a49569ada2d0dd87a31ce05bdf502f76650fb3bd9b
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
@@ -47,7 +47,7 @@ FILE /usr/share/icons/hicolor/48x48/apps/gpicview.png
 FILE /usr/share/licenses/gpicview/COPYING
 FILE /usr/share/man/cat1/gpicview.1
     gpicview: GPicView 0.3.1, LXDE's image viewer, built inside Dolly from
-    upstream's release, for an X server (x11-desktop starts one).
+    upstream's release, for an X server (the desktop starts one).
     
       gpicview FILE            a PNG or JPEG picture
       gpicview DIRECTORY       the pictures of a directory

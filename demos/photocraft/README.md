@@ -18,11 +18,8 @@ touchscreen with no fine pointer a tap lands on the window's pixel under the fin
 page's bar has come below the canvas and left the window less room
 ([test](test/photocraft-touch-browser.mjs), Chrome, 2026-11-18).
 
-On `x11-desktop` (2026-11-13, [test](test/photocraft-x11-browser.mjs)), `amy install photocraft`
-and `photocraft` with the Great Wave open its window 21 to 23 s after the command, in Chrome and
-Firefox; Ctrl+I's inverted picture shows within a frame, a drag of the title bar moves it, and
-twm's Delete closes it after PhotoCraft asks to save. Its title shows the em dash as other
-characters: twm reads `WM_NAME`, where x11-window stores the UTF-8 title as Latin-1 text.
+On the desktop, PhotoCraft is a tile in amy's Media category, whose install opens its window in
+IceWM's frame ([test](../desktop/test/desktop-category-apps-browser.mjs)).
 
 ## Images
 
@@ -37,7 +34,7 @@ characters: twm reads `WM_NAME`, where x11-window stores the UTF-8 title as Lati
   committed as an input method's. A thread of the window's own waits for each record, so the
   loop waits on one condition for records, other threads' events and its deadline. While the
   window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). Where
-  `DISPLAY` names an X server (`x11-desktop`), the window is one of its windows instead, through
+  `DISPLAY` names an X server (the `desktop` image), the window is one of its windows instead, through
   [`x11-window`](../x11/README.md), whose records are `input@0`'s: the window manager moves,
   resizes and closes it.
 - wgpu ([`platform/wgpu`](platform/wgpu), installed in its `backend/dolly` by `wgpu.patch`): the

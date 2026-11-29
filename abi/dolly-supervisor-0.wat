@@ -103,6 +103,11 @@
   (func $exec_refused (param i32 i64) (result i32) i32.const 0)
   (func $collect (param i32) (result i32) i32.const 0)
   (func $parent (param i32) (result i32) i32.const 0)
+  ;; A process's memory in bytes, as its Worker last reported it, each time that
+  ;; changes; PID 0 gives the memory programs may commit before a spawn waits
+  ;; (the budget). The kernel shows them in /proc/memory. Zero, or -ESRCH for a
+  ;; process it does not know.
+  (func $memory (param i32 i64) (result i32) i32.const 0)
   ;; The terminal mailbox, display or not: six atomic little-endian u32 words
   ;; (kernel/dolly.c mirrors them). Wasm writes result_sequence (incremented and
   ;; notified after each shell result), result_status, foreground_pid and
@@ -148,6 +153,7 @@
   (export "dolly_process_exec_refused" (func $exec_refused))
   (export "dolly_process_collect" (func $collect))
   (export "dolly_process_parent" (func $parent))
+  (export "dolly_process_memory" (func $memory))
   (export "dolly_terminal_mailbox_address" (func $terminal_mailbox_address))
 
   ;; A device leased per process (gpu@0, audio@0, microphone@0, nena@0): a

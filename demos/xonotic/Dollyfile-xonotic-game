@@ -11,26 +11,26 @@ REQUIRES HOST sockets@0
 # The game as xonotic-build compiled it, for the xonotic image and for a session to install: the
 # client, its shaders, the release's content, the player's starting settings and a desktop entry.
 # A window of the X server DISPLAY names, or the page without one.
-COPY /demos/xonotic/Dollyfile-xonotic-build 76913d0f3e7a0ef62d9726be0a33ab6ea04647624b2f71d23e44847c3e583ded /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders d41ee8153f5c769f4fe777f9e29764215338ebda353119e5f191f6e4300abe26
-COPY /demos/xonotic/Dollyfile-xonotic-build 76913d0f3e7a0ef62d9726be0a33ab6ea04647624b2f71d23e44847c3e583ded /usr/share/licenses/xonotic /usr/share/licenses/xonotic
+COPY /demos/xonotic/Dollyfile-xonotic-build 2ec23c0a8783aa58694993a75909f74565bd978e90fd76a63937502b9975d88d /usr/bin/xonotic-sdl /usr/bin/xonotic-sdl
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders ea4b407ad0d336d81b852f89fb1eb1274264d82ae4379e06fdd752e82f0bc077
+COPY /demos/xonotic/Dollyfile-xonotic-build 2ec23c0a8783aa58694993a75909f74565bd978e90fd76a63937502b9975d88d /usr/share/licenses/xonotic /usr/share/licenses/xonotic
 # Licences of the libraries linked into the client.
-COPY /demos/sdl2/Dollyfile-sdl2-x11 eda986df6ab5575613a8148ed9d03141d24946ebf03f126888bec9525bd944c1 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXi /usr/share/licenses/libXi
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXrender /usr/share/licenses/libXrender
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXext /usr/share/licenses/libXext
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libX11 /usr/share/licenses/libX11
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libxcb /usr/share/licenses/libxcb
-COPY /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a /usr/share/licenses/libXau /usr/share/licenses/libXau
-COPY /demos/tools/Dollyfile-libjpeg-turbo 1068b99ba9e53c3bbd71014c1d390ed2f3b9ca86dd39828ff4a227d9b7c5c537 /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
-COPY /demos/tools/Dollyfile-freetype f0b95763a80839fd9f6761b07c9b6bcc325fd4fcc6cd875032212a053f16d006 /usr/share/licenses/freetype /usr/share/licenses/freetype
-COPY /demos/tools/Dollyfile-brotli f3d108144b942e4a7233f150feeae0a6de2736b2e0a4e1cc870a9509b1e8d629 /usr/share/licenses/brotli /usr/share/licenses/brotli
-COPY /demos/tools/Dollyfile-libpng 83301c3ffb999fb27b54280e9de3a7fba3ad9ad5de6fedc0975a6cc558aa8c33 /usr/share/licenses/libpng /usr/share/licenses/libpng
-COPY /demos/xonotic/Dollyfile-libogg 0f0349455b346e128a72804728cf23f8c2f18899a8e4ac61404a895eb4da5a1e /usr/share/licenses/libogg /usr/share/licenses/libogg
-COPY /demos/xonotic/Dollyfile-libvorbis 941b8dd4a530490c2106c7e6af171868adbac51b2762968e81d19218510495fe /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
+COPY /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557 /usr/share/licenses/sdl2-x11 /usr/share/licenses/sdl2-x11
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXcursor /usr/share/licenses/libXcursor
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXrandr /usr/share/licenses/libXrandr
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXi /usr/share/licenses/libXi
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXfixes /usr/share/licenses/libXfixes
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXrender /usr/share/licenses/libXrender
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXext /usr/share/licenses/libXext
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libX11 /usr/share/licenses/libX11
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libxcb /usr/share/licenses/libxcb
+COPY /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653 /usr/share/licenses/libXau /usr/share/licenses/libXau
+COPY /demos/tools/Dollyfile-libjpeg-turbo 528151d2c65b46d5b220ef11048d424b5832bdd1f7f04a260ea61c0a2c0adcbf /usr/share/licenses/libjpeg-turbo /usr/share/licenses/libjpeg-turbo
+COPY /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371 /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/tools/Dollyfile-brotli 20b7f06fb498718aa0c8e5b73efd7d7795d9ac56f8433e8bb9c148a7dddb3f1a /usr/share/licenses/brotli /usr/share/licenses/brotli
+COPY /demos/tools/Dollyfile-libpng e46c36c03284bfa1729f4f94148adeae7da2befa21af279d6c455e24deb0d98e /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/xonotic/Dollyfile-libogg cb6d768a95a041b43cef06438d04fe604d0cab4395471776ac5795a5a9fc851d /usr/share/licenses/libogg /usr/share/licenses/libogg
+COPY /demos/xonotic/Dollyfile-libvorbis a925840e7c360ee08be340d5b3c27617c9d64a9c1710cbe15219b44731807d94 /usr/share/licenses/libvorbis /usr/share/licenses/libvorbis
 # Dolly's notices for this image: the IJG sentence, the fonts' terms and the
 # Bitstream Vera glyph sheet (the release carries no notice for it).
 FILE /usr/share/licenses/xonotic/NOTICE

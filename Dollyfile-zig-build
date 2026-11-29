@@ -14,7 +14,7 @@ REQUIRES TOOL   cc
 REQUIRES TOOL   tar
 
 SOURCE /dist/static/default/zig.tar  4cec52ed75d44c9fcbf52f9c61594c7be1f7ae5dd48b1c74d8c64fb773c670d8 /tmp/zig.tar
-SOURCE /dist/static/default/wamr.tar d35ec64a48e61f6a65397d3d9f13823735a94623a9dcd007b093279e5e0e3615 /tmp/wamr.tar
+SOURCE /dist/static/default/wamr.tar 67cc77157c69108f786b75a3760ab4e9d008ddd7e1c250f408c3904f5f59413d /tmp/wamr.tar
 SLOP tar \
   -xf /tmp/zig.tar \
   -C /

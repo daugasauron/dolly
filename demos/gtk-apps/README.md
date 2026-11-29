@@ -20,12 +20,10 @@ server: in the default image, `amy install mousepad` and `mousepad FILE`
 - `mtpaint`: mtPaint, a painting program with layers, palettes and effects; needs X.
 - `pcmanfm`: PCManFM, LXDE's file manager with tabs and a places pane; needs X.
 
-Open `/x11-desktop/` and, in its xterm, `amy install mousepad galculator gpicview pcmanfm emacs-gtk evince`,
-then `mousepad FILE &`, `galculator &`, `gpicview PICTURE &` or
-`pcmanfm DIRECTORY &`, `emacs-gtk FILE &` or `evince FILE.pdf &`: twm
-places the window where the pointer clicks. A
-double click in PCManFM opens a text file in Mousepad and a picture in
-GPicView.
+On the desktop, each is a tile of amy's categories, and Mousepad and PCManFM come installed; in
+its terminal, `mousepad FILE &`, `galculator &`, `gpicview PICTURE &`, `pcmanfm DIRECTORY &`,
+`emacs-gtk FILE &` or `evince FILE.pdf &` opens a window. A double click in PCManFM opens a text
+file in Mousepad and a picture in GPicView.
 
 ## Key files
 

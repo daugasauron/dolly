@@ -515,12 +515,13 @@ async function site(page, prompt, start, waitText, server) {
     await page.keyboard.press(key);
   };
   // No run of this test asks an outside site: NetSurf's home page, the owner's choice of one, is set to
-  // site:/ in its Choices file before it starts, from the shell the desktop leaves.
+  // site:/#pages in its Choices file before it starts, from the shell the desktop leaves: the landing
+  // page at its row of links, which the userspaces above put below the window's height otherwise.
   await pixelIs(page, 640, height - 6, face);
   await startMenu("u");
   await prompt(shellPrompt);
   assert.equal(await start("mkdir -p /home/dolly/.wine/drive_c/NetSurf").done, 0);
-  assert.equal(await start("echo homepage_url:site:/ > /home/dolly/.wine/drive_c/NetSurf/Choices").done, 0);
+  assert.equal(await start("echo homepage_url:site:/#pages > /home/dolly/.wine/drive_c/NetSurf/Choices").done, 0);
   const session = start("wine desktop");
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 60_000 });
   await pixelIs(page, 640, height - 6, face);
@@ -531,7 +532,7 @@ async function site(page, prompt, start, waitText, server) {
   // typed there, when it shows one: the title tells a loaded page from another, where the address
   // changes while the page is still fetched.
   const home = await titleEnd(page);
-  await click(page, 95, 459);                 // "Licences and sources", the first of the row of links under IMAGES
+  await click(page, 95, 89);                  // "Licences and sources", the first of the row of links, at the top
   await until(async () => await titleEnd(page) > home, "the licences page");
   await click(page, 18, 58);                  // Back
   await until(async () => await titleEnd(page) === home, "the home page after Back");

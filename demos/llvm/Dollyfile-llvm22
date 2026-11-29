@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # LLVM 22 with every default target, Clang and LLD as libraries and headers,
 # and llvm-config, under /usr/lib/llvm22: what Zig 0.17 links. Built by its
 # CMake inside Dolly with the TableGen tools of llvm22-tablegen.
-FROM /demos/llvm/Dollyfile-llvm22-tablegen f73105d61b690c3f06969678c25d4f3f633b26865e5f8ed5586048119b97fe98
+FROM /demos/llvm/Dollyfile-llvm22-tablegen 372f2859a5761d43dd737823dd0906f3df59f6dd2dafa6da4f0f3c6f282ba7ae
 REQUIRES TOOL llvm-tblgen
 REQUIRES TOOL clang-tblgen
 REQUIRES TOOL cmake

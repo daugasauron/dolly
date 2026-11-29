@@ -11,7 +11,6 @@ files.
 
 - `mojo-llvm`: a build stage: the LLVM and MLIR libraries Mojo's compiler links.
 - `mojo`: Mojo's compiler, standard library and `gpu` package: `mojo build`.
-- `mojo-gpu`: a shell that installs `mojo` where its kernels run on `gpu@0`. WebGPU.
 - `xxhash`: xxHash: `xxhsum` and libxxhash for XXH32, XXH64 and XXH128 sums.
 - `opentelemetry-cpp`: OpenTelemetry's C++ API and SDK: traces, metrics and logs.
 
@@ -19,23 +18,18 @@ Programs for Dolly, their runtime and GPU kernels: [target](target/README.md).
 
 ## Using it
 
-Open the `mojo-gpu` image (`/mojo-gpu/`). `~/mojo` holds three programs:
+In a session, `amy install mojo` brings the compiler, its libraries and `cc` (1,963 files,
+227 MB):
 
 ```sh
-cd ~/mojo
+nena enable gpu
+amy install mojo
 mojo build hello.mojo && ./hello
-mojo build mandelbrot.mojo && ./mandelbrot    # the set as text, from a kernel on the GPU
 ```
 
-In another image, `amy install mojo` brings the compiler, its libraries and
-`cc` (1,963 files, 227 MB), and `mojo build hello.mojo && ./hello` works
-there, on `default` too. The package has the plain name, as what a session
-installs; the image that opens into it is named for what it adds, the GPU.
-The package declares `runtime@0` alone: a program that imports `gpu` builds
-and links anywhere, and where the image has no `gpu@0`, as on `default`,
-starting it fails with status 126 and `dolly: process 128 was refused: host
-module gpu@0 is not declared by this image (REQUIRES HOST)`. Its kernels run
-in the `mojo-gpu` image.
+The package declares `runtime@0` alone: a program that imports `gpu` builds and links anywhere,
+and its kernels run where `gpu@0` is enabled, which `nena enable gpu` does in an image that
+declares `nena@0`, as `default` does ([test](test/mojo-browser.mjs)).
 
 - `mojo build` compiles for Dolly when given no `--target-triple`
   (`wasm64-unknown-dolly` is this LLVM's default target) and links with `cc`
@@ -72,11 +66,10 @@ absent, and builds and runs a hello.
 
 ## Building it
 
-`npm run image -- mojo-gpu` builds the chain: `mojo-llvm` takes 45 to 77 minutes
+`npm run image -- mojo` builds the chain: `mojo-llvm` takes 45 to 77 minutes
 at four jobs and `mojo` 13 minutes at three, each in a 9 GB slot
 (`mojo-llvm`'s `ROCDLDialect.cpp` alone takes a compiler about 5 GB natively;
-the compiler's build held 6.2 GB of anonymous memory), `mojo-gpu` under a
-minute.
+the compiler's build held 6.2 GB of anonymous memory).
 
 ## Key files
 

@@ -244,11 +244,14 @@ int dolly_kernel_boot_environment(void) {
       return 1;
     }
   }
-  // The kernel answers an open of this empty file with its process list.
-  const int processes = open("/proc/processes", O_WRONLY | O_CREAT, 0444);
-  if (processes < 0 || close(processes) != 0) {
-    fprintf(stderr, "dolly: /proc/processes: %s\n", strerror(errno));
-    return 1;
+  // The kernel answers an open of these empty files with its process list and its memory.
+  static const char *const answered[] = {"/proc/processes", "/proc/memory"};
+  for (size_t index = 0; index < sizeof(answered) / sizeof(*answered); ++index) {
+    const int file = open(answered[index], O_WRONLY | O_CREAT, 0444);
+    if (file < 0 || close(file) != 0) {
+      fprintf(stderr, "dolly: %s: %s\n", answered[index], strerror(errno));
+      return 1;
+    }
   }
   // What every process starts from, before the image's own environment
   // (load_image_environment). The browser supplies none of it but TZ

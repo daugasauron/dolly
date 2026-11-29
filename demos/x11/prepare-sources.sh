@@ -63,6 +63,10 @@ twm twm-1.0.13.1.tar.gz
 xclock xclock-1.2.1.tar.gz
 xeyes xeyes-1.3.1.tar.gz
 ARCHIVES
+if has_image xdotool; then
+  copy_static "$(bash scripts/fetch-pinned-archive.sh xdotool)" x11/xdotool-3.20211022.1.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libxtst)" x11/libXtst-1.2.5.tar.xz
+fi
 if has_image xterm; then
   # The release as GitHub archives it, and xterm-pty.c, Dolly's part.
   copy_static "$(bash scripts/fetch-pinned-archive.sh xterm)" x11/xterm-412.tar.gz

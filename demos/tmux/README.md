@@ -9,14 +9,9 @@ pseudo-terminal of `pty@0`
 - `tmux`: tmux, the terminal multiplexer.
 - `libevent`: libevent's core: the event loop with its buffers and listeners.
 - `libterminfo`: NetBSD's terminfo library with its terminal descriptions.
-- `tmux-panes`: an application that opens into tmux with a shell in each of two panes.
 
-Open `/tmux-panes/`; build with `npm run image -- tmux-panes`. `Ctrl+B d`
-detaches to Slop, the shells keep running, and `tmux attach` returns. `amy`
-installs into a pane a package whose host modules the image declares:
-`amy install vi` puts an editor beside a shell. The image declares no
-`nena@0`, so a package that needs another module, such as `nvim`'s `dso@0`,
-is refused there.
+`amy install tmux` adds it to a session, enabling `pty@0` and `sockets@0` with `nena`. `Ctrl+B d`
+detaches to Slop, the shells keep running, and `tmux attach` returns.
 
 ## Use
 

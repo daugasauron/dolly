@@ -19,17 +19,17 @@ REQUIRES HOST clipboard@0
 # browser grants WebGPU, and its Compatibility renderer on Mesa's OpenGL (EGL
 # and softpipe, the mesa package's, linked in) where it does not, with its
 # sound on audio@0. It plays on the page or runs a project with --headless.
-FROM /Dollyfile-system-tools e448821341b01ee46b3cc51f5955e6e1d763f57647a014f4bb75d3a7b988d7e5
-USE /demos/ghostty-gtk/Dollyfile-mesa ce49b157fb16c598ec35b7ffe673e2ce8c81fd1c029c2d8628351ed7c577a5ca
-USE /demos/x11/Dollyfile-x11-libs ef6afe1800f76a719cd798dc6271630ef5ddca67cb517fd32c680383e3418b2a
-USE /demos/tools/Dollyfile-scons 603bdb99405003d6c133fa7710919acd358c17d04528df71efc74ae233d5be0b
-USE /Dollyfile-mandoc 0e6a3a3d080d6978ae4ebaf2153e5893d6544886411479b1a953a6ee07043b0f
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
+USE /demos/ghostty-gtk/Dollyfile-mesa 0943f9ce5cbaa7bbc7ab02089e30d74a006819d357efe5cdf2735fe6bb08df8c
+USE /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06ef794b2dc829246e653
+USE /demos/tools/Dollyfile-scons fa31f2c4ec8e1acc49809534a3c946cd30b511a78df8ab19bc1c6d6d77cadb5f
+USE /Dollyfile-mandoc 63395496dbb3293d70a2584519e9eb43bb4dd79f8575480a08bf6196a768f631
 USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
-USE /demos/godot/Dollyfile-spirv-wgsl 95ba0c5d817050aa7aafd5eeb71c1ff8e7809e5b5551894c5c4564afeefdd93c
+USE /demos/godot/Dollyfile-spirv-wgsl 257e470c4e34a999ffe37a94a8f785b513bbe8e60d8f7bf4f3e800d01d2dcb5b
 USE /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
 USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec
-USE /demos/x11/Dollyfile-x11-window c503400a5031f420fc94f8ccc9498cc174859dee115ad34d5e6f85861c2d70e3
+USE /demos/x11/Dollyfile-x11-window 696ad7a30e745a2606a289144c979c8dc749644a23e66f849bf789d545b5c426
 USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
 USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
 USE /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba

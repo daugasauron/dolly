@@ -5,12 +5,12 @@ to four players, each optionally driven by its own Pi agent.
 
 ## Images
 
-- `classicube`: Explore and build in a block world, with an optional agent.
 - `classicube-build`: ClassiCube with the Dolly SDL2 software renderer.
 - `classicube-agent`: the world's agent, its viewer and `classicube-pack`, with their sources.
 - `classicube-game`: ClassiCube alone as a package: an X window, or the page.
 
-Open `/classicube/`; build with `npm run image -- classicube`.
+`amy install classicube-game` adds the game, `classicube`; on the desktop it is a tile in Games. The
+`classicube-agent` package holds the agent world's launcher, `classicube-agent`.
 
 ## Use
 
@@ -33,7 +33,7 @@ Open `/classicube/`; build with `npm run image -- classicube`.
 
 - [`Dollyfile-classicube-build`](Dollyfile-classicube-build) compiles pinned upstream C with
   [`platform.c`](platform.c), [`window.c`](window.c) and [`input.c`](input.c);
-  [`Dollyfile-classicube`](Dollyfile-classicube) adds the viewer and supervisor.
+  [`Dollyfile-classicube-agent`](Dollyfile-classicube-agent) adds the viewer and supervisor.
 - A Janis server ([`agent/room.mjs`](agent/room.mjs)) owns the map and exchanges
   Classic protocol packets with the clients through private files in WasmFS. The
   socket wrapper accepts only that room: no host sockets, no browser authority.

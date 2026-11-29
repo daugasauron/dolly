@@ -28,4 +28,9 @@
   ;; Dolly's crt1 (process/crt1.c) calls the EXIT operation with main's status.
   (func $_start)
   (export "_start" (func $_start))
+
+  ;; Optional, so not declared here: "dolly_heap_break", () -> i64, the address
+  ;; of the i64 that holds the heap's break (process/crt1.c). A threaded
+  ;; program's memory takes its maximum as it starts, so the page reports the
+  ;; break as the memory it uses (/proc/memory); without it, the memory's size.
 )

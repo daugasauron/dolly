@@ -4,14 +4,12 @@ Neovim, PUC Lua and Tree-sitter grammars compiled inside Dolly from pinned sourc
 
 ## Images
 
-- `neovim`: Neovim with Lua and syntax parsers.
 - `nvim`: `nvim`, Neovim with its runtime and parsers.
 - `lua`: `lua`, PUC Lua 5.1, with its library and the LPeg and luv modules.
 - `utf8proc`: utf8proc: Unicode normalization, case folding and character widths.
 - `tree-sitter`: the tree-sitter runtime, which grammars' parsers run on.
 
-Open `/neovim/`; build with `npm run image -- neovim`. The image enters the
-editor; `:q` returns to Slop and `nvim` reopens it. `:!command` runs Slop.
+`amy install nvim` adds it to a session; `:q` returns to the shell. `:!command` runs Slop.
 Ctrl+C is Dolly's process interrupt, not an insert-mode exit.
 
 ## Key files

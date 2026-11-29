@@ -6,15 +6,13 @@
 // file says: the pointer onto a widget and off it, a key, a notch of the wheel
 // and a second of them, a menu and its items, a change of the window's size,
 // and the frames of five seconds in which nothing is asked.
-// IMAGE=desktop measures the desktop image (Ghostty, IceWM's Super+Up);
-// IMAGE=default each application alone on the page, drawn by GDK's dolly
-// backend (no X server), installed and started in the terminal of a page of its own;
-// the default is x11-desktop, whose twm is started again with a key that
-// zooms a window, and whose GTK reads the settings of GTK_CONFIG, a directory
-// with a settings.ini and a gtk.css (the desktop image's, to compare). The text
-// cursor does not blink while measuring: each blink is a frame.
+// It measures the desktop image (Ghostty, IceWM's Super+Up); IMAGE=default each
+// application alone on the page, drawn by GDK's dolly backend (no X server),
+// installed and started in the terminal of a page of its own, its GTK reading the
+// settings of GTK_CONFIG, a directory with a settings.ini and a gtk.css (the desktop
+// image's, to compare). The text cursor does not blink while measuring: each blink is a frame.
 // FRAMES=1 prints each frame's time. The machine's load average is printed first.
-// Usage: [DOLLY_BROWSER=firefox] [IMAGE=desktop] [GTK_CONFIG=dir] [APPS=mousepad,evince] [TRACE=name] [FRAMES=1]
+// Usage: [DOLLY_BROWSER=firefox] [IMAGE=default] [GTK_CONFIG=dir] [APPS=mousepad,evince] [TRACE=name] [FRAMES=1]
 //   node demos/gtk-apps/test/gtk-apps-latency.mjs
 // DOLLY_TREE names another checkout whose built image is measured.
 // TRACE=name writes Chrome's trace of that application's measurements, with
@@ -95,9 +93,7 @@ function pdfDocument(pages) {
 }
 const gtkConfig = async name => process.env.GTK_CONFIG ? readFile(`${process.env.GTK_CONFIG}/${name}`, "utf8") : name === "settings.ini" ? "[Settings]\n" : "";
 const fixtures = { "long.html": ["text/html", html], "long.pdf": ["application/pdf", pdfDocument(20)],
-  "settings.ini": ["text/plain", `${await gtkConfig("settings.ini")}gtk-cursor-blink=0\n`], "gtk.css": ["text/css", await gtkConfig("gtk.css")],
-  // twm puts a new window where it likes and F12 makes the window under the pointer the screen's size, or its own again.
-  "twmrc": ["text/plain", 'RandomPlacement\nBorderWidth 1\n"F12" = : window|title|frame : f.fullzoom\n'] };
+  "settings.ini": ["text/plain", `${await gtkConfig("settings.ini")}gtk-cursor-blink=0\n`], "gtk.css": ["text/css", await gtkConfig("gtk.css")] };
 async function serve(request, response, path, headers) {
   const [, name] = path.match(/^\/fixture\/latency\/([a-z.]+)$/) ?? [];
   if (!fixtures[name]) return false;
@@ -107,10 +103,9 @@ async function serve(request, response, path, headers) {
 
 // The two sessions: where the terminal takes keys, how a window is made the
 // screen's size and half of it, and where a full window's first menu is.
-const desktop = process.env.IMAGE === "desktop", alone = process.env.IMAGE === "default";
-const session = desktop ? { image: "desktop", full: "Meta+ArrowUp", half: "Meta+ArrowLeft", first: [22, 61] }
-  : alone ? { image: "default", first: [22, 12] }
-  : { image: "x11-desktop", shell: [300, 625], full: "F12", half: "F12", first: [22, 36] };
+const alone = process.env.IMAGE === "default";
+const session = alone ? { image: "default", first: [22, 12] }
+  : { image: "desktop", full: "Meta+ArrowUp", half: "Meta+ArrowLeft", first: [22, 61] };
 // Places are those of a full window on the desktop image; another session's are moved by its first menu's place.
 const here = ([x, y]) => [x + session.first[0] - 22, y + session.first[1] - 61];
 // hover names two widgets the pointer goes between, body the middle of what scrolls,
@@ -209,23 +204,14 @@ else await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_0
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await delay(6000);
   console.log(`latency ${browser}: load average ${loadavg()[0].toFixed(1)}`);
-  const toShell = async () => { if (session.shell) { await page.mouse.move(...await at(page, ...session.shell)); await delay(400); } };
   const fetched = (name, path) => `curl -s -o ${path} ${server.origin}/fixture/latency/${name}`;
-  const installs = new Set(chosen.flatMap(name => (applications[name].install ?? (desktop ? "" : name)).split(" ")).filter(Boolean));
-  if (desktop) {
-    // Ghostty, maximized, is the shell the applications start from.
-    await page.keyboard.press("Meta+Enter");
-    await delay(5000);
-    await page.keyboard.press("Meta+ArrowUp");
-    await delay(1500);
-    await type(page, "echo gtk-cursor-blink=0 >> /home/dolly/.config/gtk-3.0/settings.ini\n");
-  } else {
-    await toShell();
-    await type(page, `amy install curl ps > /tmp/amy.log 2>&1; mkdir -p /home/dolly/.config/gtk-3.0 /home/dolly/.config/gtk-4.0; ${fetched("settings.ini", "/home/dolly/.config/gtk-3.0/settings.ini")}; ` +
-      `${fetched("settings.ini", "/home/dolly/.config/gtk-4.0/settings.ini")}; ` +
-      `${fetched("gtk.css", "/home/dolly/.config/gtk-3.0/gtk.css")}; ${fetched("twmrc", "/home/dolly/.twmrc")}; kill $(ps | grep twm | cut -d " " -f 1); twm &\n`);
-    await delay(15_000);
-  }
+  const installs = new Set(chosen.flatMap(name => (applications[name].install ?? "").split(" ")).filter(Boolean));
+  // Ghostty, maximized, is the shell the applications start from.
+  await page.keyboard.press("Meta+Enter");
+  await delay(5000);
+  await page.keyboard.press("Meta+ArrowUp");
+  await delay(1500);
+  await type(page, "echo gtk-cursor-blink=0 >> /home/dolly/.config/gtk-3.0/settings.ini\n");
   // A directory of four hundred files for the file manager.
   await type(page, "mkdir /tmp/many; for n in $(seq 400); do echo $n > /tmp/many/file$n; done\n");
   await type(page, `cat /usr/share/man/cat1/* > /tmp/long.txt; amy install curl ${[...installs].join(" ")} > /tmp/amy.log 2>&1; ${fetched("long.pdf", "/tmp/long.pdf")}; echo ready\n`);
@@ -233,12 +219,9 @@ else await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_0
 
   for (const name of chosen) {
     const { start } = applications[name], body = here(applications[name].body);
-    await toShell();
     await type(page, `${typeof start === "function" ? start(server.origin) : start} > /tmp/${name}.log 2>&1 &`);
     say(name, "start", await measured(page, () => page.keyboard.press("Enter"), 1000));
     await delay(1500);
-    // twm puts its new windows near the top left corner; the pointer in one gives it the keys.
-    if (!desktop) { await page.mouse.move(...await at(page, 300, 200)); await delay(800); }
     say(name, "made the screen's size", await measured(page, () => page.keyboard.press(session.full), 500));
     await delay(1500);
     await page.mouse.move(...await at(page, ...body));
@@ -259,14 +242,7 @@ else await demoTest("gtk-apps latency", { image: session.image, timeout: 1_800_0
     say(name, "made the screen's size again", await measured(page, () => page.keyboard.press(session.full), 500));
     await delay(800);
     if (tracing) await writeFile(`${evidence}trace-${name}.json`, await page.context().browser().stopTracing());
-    if (desktop) await page.keyboard.press("Meta+q");
-    else {
-      // Its own size again leaves the terminal in sight below it.
-      await page.keyboard.press(session.full);
-      await delay(1500);
-      await toShell();
-      await type(page, `kill $(ps | grep "${name}" | cut -d " " -f 1)\n`);
-    }
+    await page.keyboard.press("Meta+q");
     await delay(2500);
   }
 });

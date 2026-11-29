@@ -1,0 +1,12 @@
+{
+  "image": "default",
+  "directory": "/tmp/amy-donna",
+  "steps": [
+    {
+      "fresh": true,
+      "why": "Donna installs alone into a default session (the desktop's test opens its window).",
+      "script": "amy install donna && command -v donna",
+      "status": 0
+    }
+  ]
+}

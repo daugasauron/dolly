@@ -1,5 +1,5 @@
-// The Mojo compiler built inside Dolly (the mojo package), in the mojo-gpu image:
-// it compiles in the session the programs demos/mojo/target cross-compiles,
+// The Mojo compiler built inside Dolly (the mojo package), installed into default with gpu@0
+// enabled: it compiles in the session the programs demos/mojo/target cross-compiles,
 // and they run: the standard library, coroutines, kernels that DeviceContext
 // launches on WebGPU and that print, and upstream's own two GPU hellos with
 // the package's name for max's. Usage: node demos/mojo/test/mojo-browser.mjs
@@ -28,19 +28,20 @@ if (process.env.DISPLAY) {
   launches.firefox = () => launchInstalledFirefox();
 }
 
-const server = await startBrowserServer(root.pathname, "mojo-gpu");
+const server = await startBrowserServer(root.pathname, "default");
 try {
   for (const [name, launch] of Object.entries(launches)) {
     const browser = await launch();
     try {
       const page = await (await browser.newContext()).newPage();
-      await page.goto(`${server.origin}/mojo-gpu/`);
+      await page.goto(`${server.origin}/default/`);
       await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
       assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready", await page.locator("#bootstrap-log").textContent());
       await page.evaluate(([source, flags]) => __dolly.waitForInteractiveTerminal(new RegExp(source, flags), "terminal prompt", 0),
         [shellPrompt.source, shellPrompt.flags]);
       const run = async (command, status = 0) => assert.equal(await page.evaluate(command => __dolly.submit(command), command), status,
         `${name}: ${command}\n${await page.evaluate(() => __dolly.visibleTerminalText())}\n${await page.evaluate(() => __dolly.gpu.error ?? "")}`);
+      await run("nena enable gpu && amy install mojo > /tmp/amy.log 2>&1");
       await run("mojo --version | grep -q '^Mojo 1\\.1\\.0 ' && mkdir /tmp/mojo-test && cd /tmp/mojo-test");
       for (const program of programs) {
         await run(`${writeCommand(`${program}.mojo`, sources[program])} && mojo build ${program}.mojo`);
@@ -61,8 +62,6 @@ try {
         " && grep -q 'Assert Error: thread 2 stops here$' output.txt && grep -qx 'MOJO-OUTPUT \\[-1.0, -1.0, 2.25\\]' output.txt");
       await run("./shared | grep -qx 'MOJO-SHARED wrong: 0 of 8 fewest marks 256'");
       await run("./mandelbrot > set.txt && grep -q '^ *[.:=+*#%@-]*@\\{40\\}' set.txt && grep -qx 'MOJO-MATMUL wrong: 0 of 576 6.0' set.txt");
-      // The image's own copies of three of them, as its greeting says.
-      await run("(cd ~/mojo && mojo build -o /tmp/mojo-test/shipped mandelbrot.mojo) && ./shipped | grep -qx 'MOJO-MATMUL wrong: 0 of 576 6.0'");
       // An object is what cc links; a package precompiled here is imported by name.
       await run("mojo build --emit object -o hello.o hello.mojo && cc hello.o -lmojo-rt -o hello-linked && ./hello-linked | grep -qx 'hello from mojo'");
       await run("mkdir shapes && " + writeCommand("shapes/__init__.mojo", "def area(width: Int, height: Int) -> Int:\n    return width * height\n"));

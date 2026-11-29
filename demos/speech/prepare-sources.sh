@@ -30,7 +30,3 @@ if has_image speech-to-text; then
     copy_static "$(bash scripts/fetch-verified-file.sh "${DOLLY_SILERO_VAD_URL}" "${DOLLY_SILERO_VAD_SHA256}" \
       .cache/silero-vad-v6.2-F32.gguf)" speech/silero-vad.gguf)
 fi
-if has_image pi-phone; then
-  copy_static demos/speech/pi.menu speech/pi.menu
-  copy_static demos/speech/phone-menu.js speech/phone-menu.js
-fi

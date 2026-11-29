@@ -3,6 +3,10 @@ if has_image pi; then
   copy_static demos/pi/pi.c default/commands/pi.c
   node scripts/build-source-tar.mjs "${static_dir}/default/pi-npm.tar" "$(node demos/pi/prepare-pi-npm.mjs)" /tmp/pi-npm
 fi
+if has_image pi-desktop; then
+  copy_static demos/pi/desktop/x11-shot.c pi-desktop/x11-shot.c
+  copy_static demos/pi/desktop/desktop.js pi-desktop/desktop.js
+fi
 if has_image pi-dolly; then
   copy_static demos/pi/dolly-tools.js default/pi/dolly-tools.js
   copy_static demos/pi/ask-user.js default/pi/ask-user.js

@@ -20,7 +20,6 @@ import { existsSync, readdirSync } from "node:fs";
 import { runSideBySide } from "../test/side-by-side.mjs";
 
 const limit = 4;
-// classicube compares the game's pixels and failed one of four runs beside three others.
 const together = ["python", "rts", "pi", "closed-source-agent", "codex", "javascript", "cmake", "tmux", "emacs", "neovim", "sdl2"];
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const display = new Map([
@@ -34,16 +33,12 @@ const display = new Map([
   ["desktop/test/desktop-gpu-window-browser.mjs", both],
   ["desktop/test/desktop-xonotic-browser.mjs", both],
   ["desktop/test/desktop-zero-ad-browser.mjs", both],
-  ["godot/test/godot-airtime-browser.mjs", both],
   ["godot/test/godot-flyover-browser.mjs", both],
   ["godot/test/godot-flyover-touch-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
-  ["godot/test/godot-projects-browser.mjs", both],
-  ["godot/test/godot-x11-browser.mjs", both],
   ["local-llm/test/local-llm-browser.mjs", both],
   ["mojo/test/mojo-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", both],
-  ["photocraft/test/photocraft-x11-browser.mjs", both],
   ["photocraft/test/photocraft-touch-browser.mjs", "a GPU window on a hardware adapter, in Chrome"],
   ["slopyard/test/slopyard-browser.mjs", "a GPU window"],
   ["xonotic/test/xonotic-browser.mjs", "a GPU window in Chrome"],
