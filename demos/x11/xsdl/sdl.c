@@ -806,7 +806,8 @@ static KdPointerDriver sdlMouseDriver = {
  * and its window grab do, as soon as the game has the focus), but the page's
  * pointer goes on wherever it is moved: over the title bar's close button, a
  * press would still be the game's. So a game's grab holds from a press in
- * its window to a press outside it, which goes where it lands, and confines
+ * its window to a press outside it while the page's pointer is not captured,
+ * which goes where it lands, and confines
  * the server's pointer to nothing, so that it stays where the page's is. The
  * game's own way out, its pause menu ungrabbing, is unchanged. Other grabs
  * are left alone: menus' and the window manager's confine to nothing, or to
@@ -989,7 +990,11 @@ sdlButtonPress(int screen, InternalEvent *event, DeviceIntPtr dev)
                                               event->device_event.root_y, NULL))
                 pressed = game;
         }
-        if (holding && holding != pressed)
+        /* With the page's pointer captured the server's is unseen, moved by the mouse's motion
+         * and confined to nothing: a press is the game's wherever that took it (the owner,
+         * 2026-11-30: Xonotic's shots went to the window behind it). The capture's end, the
+         * browser's Escape, ends the grab (sdlFollowGrab). */
+        if (holding && holding != pressed && !sdlCaptureAsked)
             DeactivatePointerGrab(dev);
     }
     dev->public.processInputProc(event, dev);

@@ -40,6 +40,17 @@ for (const name of browsers) await desktop(name, async page => {
   const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
   if (Math.abs(turn) < 10 || Math.abs(after) > 2) throw new Error(`a 40-pixel move turned Airtime's view ${turn} pixels, then ${after}`);
   console.log(`desktop airtime: ${name}: a 40-pixel move turned the view ${turn} pixels`);
+  // A long turn takes the server's unseen pointer over Ghostty's window; a press then is still
+  // Airtime's, which keeps the pointer and the focus (the owner, 2026-11-30: Xonotic's shots went
+  // to the window behind it).
+  await page.mouse.move(x - 1400, y, { steps: 40 });
+  await sleep(1000);
+  await page.mouse.down();
+  await sleep(150);
+  await page.mouse.up();
+  await sleep(2000);
+  if (!await locked(page) || String(await focusedFrame(page)) !== String(frame))
+    throw new Error("a press after a long turn left Airtime: it lost the pointer or the focus");
   await page.keyboard.press("Escape");
   await until(page, name, async () => !await locked(page), 10, "Escape did not end Airtime's capture");
   await closeByTitleBar(page, name, await windowFrame(page, name, "Airtime"), "Airtime");
