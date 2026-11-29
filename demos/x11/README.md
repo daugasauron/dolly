@@ -19,6 +19,7 @@ own under a stock window manager.
 - `x11-clipboard`: X's CLIPBOARD selection and the page's clipboard as one.
 - `x11-locale`: Xlib's locale data: locales, encodings and compose sequences.
 - `xterm`: xterm, the terminal emulator for X, with a shell on a pseudo-terminal.
+- `xdotool`: the pointer, keys and windows of the X server from the command line.
 - `x11-build`: A build stage: the `x11-libs` package and Python, for X's programs.
 - `x11-libs`: X's client libraries, Xlib to libxcb and the Athena widgets, static.
 - `xcb-util`: The X client libraries Qt's xcb platform links beyond x11-libs.

@@ -1,0 +1,50 @@
+DOLLY 8
+PACKAGE pi-desktop
+REQUIRES HOST runtime@0
+REQUIRES HOST download@0
+REQUIRES HOST html@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+REQUIRES HOST upload@0
+
+# Pi on the desktop: a Pi extension (desktop/desktop.js) with which Pi sees the X server's screen
+# and works it with the pointer and the keyboard, as a person does. desktop_screenshot returns the
+# screen, which x11-shot (desktop/x11-shot.c) takes as a PNG; desktop runs clicks, drags, typing,
+# keys and scrolls through xdotool and returns the screen after them. It brings Pi (pi-dolly) and
+# xdotool with it; Pi started in a terminal on the desktop has them.
+FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
+USE /Dollyfile-zlib 21be884d94708a0215042f8d68566d7daecb4ea0123d6ca9a1c643775eb7adce
+INSTALL /demos/x11/Dollyfile-xdotool 0d9b066f61a2afe24806b852840c0fc52aac06a046e256d1b50296875dbd5877
+INSTALL /demos/pi/Dollyfile-pi-dolly d300c056e37c7457cfa841da0357519bf3122d3c66ae2252903a5c94e395df63
+REQUIRES TOOL cc
+REQUIRES TOOL rm
+
+SOURCE /dist/static/pi-desktop/x11-shot.c e0b39cea4a4964283e27dd0275f847ba1fdc766f8a857767c0b98938707a585b /tmp/x11-shot.c
+SOURCE /dist/static/pi-desktop/desktop.js 8d00ab8d48b4d34c556c49040addd398b32745cafc36a61336c98e5e8b46faf7 /home/dolly/.pi/agent/extensions/desktop.js
+SLOP cc -O2 -Wall -Wextra /tmp/x11-shot.c -o /usr/bin/x11-shot -lX11 -lxcb -lXau -ldolly-sockets -lz
+
+EXPORTS TOOL x11-shot
+FILE /home/dolly/.pi/agent/extensions/desktop.js
+# The licences of the libraries x11-shot links.
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau
+FILE /usr/share/licenses/zlib/LICENSE
+FILE /usr/share/man/cat1/x11-shot.1
+    x11-shot FILE: the screen of the X server DISPLAY names, as a PNG.
+    
+    Pi's desktop_screenshot tool (pi-desktop) runs it; the image is the
+    screen's own size, so its pixels are the coordinates xdotool takes.
+FILE /usr/share/man/cat7/pi-desktop.7
+    pi-desktop: Pi on the desktop. Start pi in a terminal on the desktop
+    (Ctrl+Alt+Return); its tools there:
+    
+      desktop_screenshot   the screen, as Pi sees it
+      desktop              clicks, drags, typing, keys and scrolls, in order,
+                           then the screen after them
+    
+    Pi's shell tool runs xdotool too (xdotool search --name NAME
+    windowactivate). Pi works the desktop as a person does: what it can
+    reach is what the desktop's programs can.
+SLOP rm -f /tmp/x11-shot.c

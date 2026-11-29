@@ -8,6 +8,7 @@ Dolly's files, processes and HTTP broker.
 
 - `pi`: `pi`, the Pi coding agent as npm publishes it, with `ripgrep` and `fd`.
 - `pi-dolly`: Pi's Dolly extension: its prompt, skill, tools, settings and theme.
+- `pi-desktop`: Pi on the desktop: it sees the screen and works the pointer and keys.
 - `pi-agent`: Pi coding agent with JavaScript, shell tools, ripgrep and fd.
 - `pi-minimal`: Pi with a shell, POSIX tools and curl, on the fewest host modules.
 - `pi-runtime`: Reusable Pi and Janis runtime.

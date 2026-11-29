@@ -95,6 +95,12 @@ DOLLY_XCLOCK_SHA256=b44845fae9857861a144a1be7418a8f18e745e05a7697804682d24702716
 DOLLY_XEYES_VERSION=1.3.1
 DOLLY_XEYES_URL='https://www.x.org/releases/individual/app/xeyes-1.3.1.tar.gz'
 DOLLY_XEYES_SHA256=d223283270488b1a6b408d0e97bd69a7704cf6a9596c0320035d807e63cdc084
+DOLLY_XDOTOOL_VERSION=3.20211022.1
+DOLLY_XDOTOOL_URL='https://github.com/jordansissel/xdotool/releases/download/v3.20211022.1/xdotool-3.20211022.1.tar.gz'
+DOLLY_XDOTOOL_SHA256=96f0facfde6d78eacad35b91b0f46fecd0b35e474c03e00e30da3fdd345f9ada
+DOLLY_LIBXTST_VERSION=1.2.5
+DOLLY_LIBXTST_URL='https://www.x.org/releases/individual/lib/libXtst-1.2.5.tar.xz'
+DOLLY_LIBXTST_SHA256=b50d4c25b97009a744706c1039c598f4d8e64910c9fde381994e1cae235d9242
 # xterm: Thomas Dickey's release 412, as his repository on GitHub tags it.
 DOLLY_XTERM_VERSION=412
 DOLLY_XTERM_URL='https://github.com/ThomasDickey/xterm-snapshots/archive/refs/tags/xterm-412.tar.gz'

@@ -1,3 +1,4 @@
 [
-{"name": "npm packages", "use": "Pi, the coding agent, and the packages it depends on", "npm": true, "sources": ["dist/static/default/pi-npm.tar"]}
+{"name": "npm packages", "use": "Pi, the coding agent, and the packages it depends on", "npm": true, "sources": ["dist/static/default/pi-npm.tar"]},
+{"name": "Dolly's desktop tools for Pi", "use": "desktop.js and x11-shot.c: Pi sees and works the X desktop (pi-desktop)", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/pi-desktop/"]}
 ]
