@@ -252,15 +252,17 @@ int main(int argc, char **argv) {
   assert(mkdir("/tmp/threads-ftw", 0700) == 0 || errno == EEXIST);
   FILE *entry = fopen("/tmp/threads-ftw/entry", "w");
   assert(entry && fclose(entry) == 0 && ftw("/tmp/threads-ftw", count_walked, 4) == 0 && walked == 2);
-  /* /proc/memory gives a threaded program's heap break, not its memory's size,
-     which is its maximum: 64 MiB more once malloc has handed them out. */
-  unsigned long long before = memory_reaching(1), after;
-  char *block = malloc(64 << 20);
-  assert(block != NULL && before > 0 && before < (1ull << 30));
-  memset(block, 1, 64 << 20);
-  after = memory_reaching(before + (64 << 20));
-  assert(after > 0 && after < (1ull << 31));
-  free(block);
+  {
+    /* /proc/memory gives a threaded program's heap break, not its memory's size,
+       which is its maximum: 64 MiB more once malloc has handed them out. */
+    unsigned long long before = memory_reaching(1), after;
+    char *block = malloc(64 << 20);
+    assert(block != NULL && before > 0 && before < (1ull << 30));
+    memset(block, 1, 64 << 20);
+    after = memory_reaching(before + (64 << 20));
+    assert(after > 0 && after < (1ull << 31));
+    free(block);
+  }
   puts("PTHREAD-OK mutex barrier semaphore once TLS errno TSD allocator detach C11");
   return 0;
 }

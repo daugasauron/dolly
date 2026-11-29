@@ -1,7 +1,7 @@
 // The System Monitor on the desktop: Ctrl+Alt+S opens it, its Programs meter (the accent bar at its
 // top left) showing the programs' memory of the budget, as the kernel's /proc/memory lists it. Once
 // Ladybird has started, its processes take more of the budget: the meter of a monitor opened then
-// (over Ladybird's window) is longer.
+// (over Ladybird's window, where IceWM may put it on the first) is longer.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/system-monitor-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -39,7 +39,7 @@ for (const browser of browsers) await demoTest("system monitor", { image: "deskt
   let second = first;
   await until(page, name, async () => {
     second = await programsMeter(page, name);
-    return second.frame.join() !== first.frame.join() && second.pixels > first.pixels + 200;
+    return second.pixels > first.pixels + 200;
   }, 180, "a monitor opened over Ladybird shows a longer Programs meter");
   await page.screenshot({ path: `${evidence}${name}-ladybird.png` });
   console.log(`system monitor ${browser}: the Programs meter ${first.pixels} accent pixels, ${second.pixels} with Ladybird`);

@@ -470,23 +470,25 @@ int main(int argc, char **argv) {
   const long tick = sysconf(_SC_CLK_TCK);
   CHECK(elapsed > 0 && ticks.tms_stime == 0 && ticks.tms_cutime == 0 && ticks.tms_cstime == 0 &&
         ticks.tms_utime >= cpu.tv_sec * tick && ticks.tms_utime <= elapsed);
-  // /proc/memory: the programs' budget, the kernel's memory and the most it may have, its files'
-  // part of it, and a process's memory as its Worker reported it. A file written is kernel memory.
-  unsigned long long budget, kernel, most, files, mine, grown, unused;
-  char self[16];
-  snprintf(self, sizeof(self), "%d", getpid());
-  CHECK(memory("budget", &budget, &unused) == 0 && budget > 0);
-  CHECK(memory("kernel", &kernel, &most) == 0 && kernel > 0 && kernel <= most);
-  // The page hands the kernel each process's memory once a second.
-  for (int tenth = 0; tenth < 50 && (memory(self, &mine, &unused) != 0 || mine == 0); ++tenth) usleep(100000);
-  CHECK(mine > 0);
-  CHECK(memory("files", &files, &unused) == 0 && files > 0 && files < kernel);
-  static char megabyte[1 << 20];
-  memset(megabyte, 'x', sizeof(megabyte));
-  const int written = open("/tmp/memory-file", O_WRONLY | O_CREAT | O_TRUNC, 0644);
-  for (int count = 0; count < 4; ++count) CHECK(write(written, megabyte, sizeof(megabyte)) == sizeof(megabyte));
-  CHECK(close(written) == 0 && memory("files", &grown, &unused) == 0 && grown >= files + (4 << 20));
-  CHECK(unlink("/tmp/memory-file") == 0 && memory("files", &grown, &unused) == 0 && grown < files + (1 << 20));
+  {
+    // /proc/memory: the programs' budget, the kernel's memory and the most it may have, its files'
+    // part of it, and a process's memory as its Worker reported it. A file written is kernel memory.
+    unsigned long long budget, kernel, most, files, mine, grown, unused;
+    char self[16];
+    snprintf(self, sizeof(self), "%d", getpid());
+    CHECK(memory("budget", &budget, &unused) == 0 && budget > 0);
+    CHECK(memory("kernel", &kernel, &most) == 0 && kernel > 0 && kernel <= most);
+    // The page hands the kernel each process's memory once a second.
+    for (int tenth = 0; tenth < 50 && (memory(self, &mine, &unused) != 0 || mine == 0); ++tenth) usleep(100000);
+    CHECK(mine > 0);
+    CHECK(memory("files", &files, &unused) == 0 && files > 0 && files < kernel);
+    static char megabyte[1 << 20];
+    memset(megabyte, 'x', sizeof(megabyte));
+    const int written = open("/tmp/memory-file", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    for (int count = 0; count < 4; ++count) CHECK(write(written, megabyte, sizeof(megabyte)) == sizeof(megabyte));
+    CHECK(close(written) == 0 && memory("files", &grown, &unused) == 0 && grown >= files + (4 << 20));
+    CHECK(unlink("/tmp/memory-file") == 0 && memory("files", &grown, &unused) == 0 && grown < files + (1 << 20));
+  }
   // waitid reports a child's exit, and nothing of one that never stops.
   const int waited = child(argv[0], "exit130");
   siginfo_t information;
