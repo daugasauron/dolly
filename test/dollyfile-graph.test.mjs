@@ -188,15 +188,13 @@ test("images separate reusable toolchains and packages from applications", async
   }
   assert.deepEqual((await selectImageDefinitions(definitions, "all")).map(item => item.image),
     definitions.map(item => item.image));
-  // The site publishes the packages default's start-up text suggests and those the desktop's amy
-  // offers as tiles: amy is the installer, whether or not an image of the site carries them.
-  const suggested = [...(await readFile(resolve(project, "Dollyfile"), "utf8")).matchAll(/amy install ((?:[a-z0-9.+-]+ ?)+)/g)]
-    .flatMap(([, names]) => names.trim().split(" "))
-    .concat([...(await readFile(resolve(project, "demos/desktop/Dollyfile-amy-categories"), "utf8")).matchAll(/^ {4}([a-z0-9.+-]+) \| /gm)]
-      .map(([, name]) => name));
-  const published = await selectImageDefinitions(definitions,
-    (await readFile(resolve(project, "config/domain-pages-images.txt"), "utf8")).trim().split("\n").join(","));
-  assert.deepEqual(suggested.filter(name => !published.some(item => item.image === name)), []);
+  // The site publishes every package: amy is the installer, whether or not an image of the site
+  // carries one.
+  const published = new Set((await selectImageDefinitions(definitions,
+    (await readFile(resolve(project, "config/domain-pages-images.txt"), "utf8")).trim().split("\n").join(",")))
+    .map(item => item.image));
+  assert.deepEqual(definitions.filter(item => item.parsed.role === "package" && !published.has(item.image))
+    .map(item => item.image), []);
 });
 
 test("demo recipes are published at their checkout paths and names stay unique", async () => {
