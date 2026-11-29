@@ -100,14 +100,17 @@ export const focusedFrame = page => snapshotShown(page).then(() => page.evaluate
   }
   return null;
 }, accent));
-// That frame, its close button on the screen.
+// That frame, its close button on the screen, looked for up to 10 s: a window that has just drawn
+// may not be framed and focused yet (Firefox, round 019v: Xonotic's, framed in the screenshot taken
+// a moment after the look).
 export async function windowFrame(page, name, what) {
-  const top = await focusedFrame(page);
-  if (!top || top[2] === 1599) {
-    await page.screenshot({ path: `${evidence}${name}-failed.png` });
-    throw new Error(top ? `${what}'s window runs past the screen's right edge, its close button with it` : `${what}: no focused window`);
+  let top = null;
+  for (const started = Date.now(); Date.now() - started < 10_000; await sleep(500)) {
+    top = await focusedFrame(page);
+    if (top && top[2] !== 1599) return top;
   }
-  return top;
+  await page.screenshot({ path: `${evidence}${name}-failed.png` });
+  throw new Error(top ? `${what}'s window runs past the screen's right edge, its close button with it` : `${what}: no focused window`);
 }
 // A press in the middle of the window whose frame is given, as a player's into a game.
 export const clickIn = (page, [left, top, right]) => click(page, [(left + right) / 2, top + 300]);
