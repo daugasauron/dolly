@@ -1,0 +1,53 @@
+DOLLY 8
+PACKAGE xdotool
+REQUIRES HOST runtime@0
+REQUIRES HOST sockets@0
+
+# xdotool from its release archive, unchanged: it moves and clicks the pointer, types and presses
+# keys through the X server's XTEST extension, and finds, raises, moves and closes windows. libXtst,
+# X.Org's client of XTEST, which x11-libs does not hold, is compiled into it from its own release.
+FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
+USE /demos/x11/Dollyfile-libxkbcommon b0a227b1037fe4306e2c412f8c7cb4da9b27219e53807c045faa5d633ab9771c
+USE /demos/tools/Dollyfile-xz d1d675a4974e3bfb7150e692c58899e7ac17e128468f11adb227df25614a2182
+REQUIRES TOOL cc
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL xz
+
+SOURCE /dist/static/x11/xdotool-3.20211022.1.tar.gz 96f0facfde6d78eacad35b91b0f46fecd0b35e474c03e00e30da3fdd345f9ada /tmp/xdotool.tar.gz
+SOURCE /dist/static/x11/libXtst-1.2.5.tar.xz b50d4c25b97009a744706c1039c598f4d8e64910c9fde381994e1cae235d9242 /tmp/libXtst.tar.xz
+SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
+SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
+SLOP CWD /tmp/xdotool-3.20211022.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.5/include xdo.c xdo_search.c xdotool.c cmd_*.c \
+  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+SLOP mkdir -p /usr/share/licenses/xdotool /usr/share/licenses/libXtst
+SLOP cp /tmp/xdotool-3.20211022.1/COPYRIGHT /usr/share/licenses/xdotool/
+SLOP cp /tmp/libXtst-1.2.5/COPYING /usr/share/licenses/libXtst/
+
+EXPORTS TOOL xdotool
+FOLDER /usr/share/licenses/xdotool
+FOLDER /usr/share/licenses/libXtst
+# The licences of the libraries it links.
+FOLDER /usr/share/licenses/libxkbcommon
+FOLDER /usr/share/licenses/libXinerama
+FOLDER /usr/share/licenses/libXi
+FOLDER /usr/share/licenses/libXext
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau
+FILE /usr/share/man/cat1/xdotool.1
+    xdotool: the pointer, the keyboard and the windows of the X server DISPLAY
+    names, from the command line, as a person works them.
+    
+      xdotool mousemove X Y click 1       move the pointer there and click
+      xdotool type -- 'some text'         type it into the focused window
+      xdotool key ctrl+s Return           press keys by their X names
+      xdotool search --name NAME windowactivate
+                                          raise and focus a window by title
+      xdotool getmouselocation            where the pointer is
+    
+    Commands chain in one invocation. Input goes through the server's XTEST
+    extension, so programs take it as a person's. Upstream's manual, as POD,
+    is xdotool.pod of its release; Dolly has no Perl to format it.
+SLOP rm -rf /tmp/xdotool.tar.gz /tmp/libXtst.tar.xz /tmp/xdotool-3.20211022.1 /tmp/libXtst-1.2.5

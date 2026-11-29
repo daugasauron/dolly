@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: MIT
+// Pi on Dolly's desktop (the pi-desktop package): it sees the X server's screen and works it with
+// the pointer and the keyboard, as a person does. x11-shot takes the screen as a PNG; xdotool
+// moves, clicks, types and presses keys through the server's XTEST extension. Pi's shell tool can
+// run xdotool itself too, for window searches and the like.
+import { spawn } from "node:child_process";
+import { readFile, rm } from "node:fs/promises";
+
+const run = (command, args) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+  let errors = "";
+  child.stderr.on("data", bytes => { errors += bytes; });
+  child.on("error", reject);
+  child.on("close", status => status === 0 ? resolve()
+    : reject(new Error(`${command} ${args.join(" ")}: ${errors.trim() || `status ${status}`}`)));
+});
+
+// The screen as a PNG, and its size, from the PNG's header.
+async function screenshot() {
+  const file = `/tmp/pi-desktop-${process.pid}.png`;
+  await run("x11-shot", [file]);
+  const png = await readFile(file);
+  await rm(file, { force: true });
+  return { size: `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`,
+    image: { type: "image", mimeType: "image/png", data: png.toString("base64") } };
+}
+
+const buttons = { left: "1", middle: "2", right: "3" };
+const at = ({ x, y }) => {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("an action's x and y are screen pixels");
+  return [String(Math.round(x)), String(Math.round(y))];
+};
+// One action as one xdotool command line.
+function command(action) {
+  const button = buttons[action.button ?? "left"];
+  switch (action.type) {
+    case "move": return ["mousemove", ...at(action)];
+    case "click": return ["mousemove", ...at(action), "click", "--repeat", String(action.count ?? 1), button];
+    case "drag": {
+      const path = action.path ?? [];
+      if (path.length < 2) throw new Error("a drag's path has two points or more");
+      return ["mousemove", ...at(path[0]), "mousedown", button,
+        ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button];
+    }
+    case "type": return ["type", "--delay", "15", "--", String(action.text ?? "")];
+    case "key": return ["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)];
+    case "scroll": return ["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
+      action.direction === "up" ? "4" : action.direction === "left" ? "6" : action.direction === "right" ? "7" : "5"];
+    default: throw new Error(`no action ${action.type}`);
+  }
+}
+
+const about = "Screenshots are the whole screen at its own size, given with each, top-left (0,0): their pixels " +
+  "are the coordinates actions take. It is an X11 desktop under IceWM: a taskbar along the top, its windows' " +
+  "buttons in it, and a title bar on each window. Keys: Ctrl+Alt+Return a terminal (Ghostty), Ctrl+Alt+B the " +
+  "browser (Ladybird), Ctrl+Alt+P amy-gui, which installs applications by category, Ctrl+Alt+S the System " +
+  "Monitor, Ctrl+Alt+R a launcher that starts an application by name, Ctrl+Alt+M the menu, Ctrl+Alt+F " +
+  "maximizes a window, Ctrl+Alt+W closes it, Ctrl+Alt+N goes to the next. A terminal's `amy install NAME` " +
+  "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open.";
+
+export default function desktopTools(pi) {
+  pi.registerTool({
+    name: "desktop_screenshot",
+    label: "screenshot",
+    executionMode: "sequential",
+    description: `Look at the desktop: returns a screenshot of the whole screen. ${about}`,
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+    async execute() {
+      const { size, image } = await screenshot();
+      return { content: [{ type: "text", text: `The screen now, ${size}.` }, image], details: {} };
+    },
+  });
+
+  pi.registerTool({
+    name: "desktop",
+    label: "desktop",
+    executionMode: "sequential",
+    description: "Work the desktop with the pointer and the keyboard, as a person does: the actions run in order " +
+      "through the X server, then a screenshot shows the result. move: x,y. click: x,y, button (left, middle, " +
+      "right), count (2 for a double click). drag: a path of {x,y} points with a button held, for selecting, " +
+      "moving windows by their title bars and drawing. type: text into the focused window. key: X key names " +
+      "separated by spaces, modifiers joined by + (ctrl+s, ctrl+alt+Return, alt+F4, Return, Escape, Tab, " +
+      "BackSpace, Up). scroll: x,y, direction (up, down, left, right), amount. wait: ms, for a program to " +
+      `open or draw. Click a window before typing into it. ${about}`,
+    parameters: {
+      type: "object",
+      properties: {
+        actions: {
+          type: "array",
+          maxItems: 40,
+          items: {
+            type: "object",
+            properties: {
+              type: { type: "string", enum: ["move", "click", "drag", "type", "key", "scroll", "wait"] },
+              x: { type: "number" }, y: { type: "number" },
+              button: { type: "string", enum: ["left", "middle", "right"] },
+              count: { type: "integer", minimum: 1, maximum: 3 },
+              path: { type: "array", items: { type: "object", properties: { x: { type: "number" }, y: { type: "number" } },
+                required: ["x", "y"] } },
+              text: { type: "string" }, keys: { type: "string" },
+              direction: { type: "string", enum: ["up", "down", "left", "right"] },
+              amount: { type: "integer", minimum: 1, maximum: 30 },
+              ms: { type: "integer", minimum: 0, maximum: 10000 },
+            },
+            required: ["type"],
+          },
+        },
+      },
+      required: ["actions"],
+      additionalProperties: false,
+    },
+    async execute(_id, { actions }, signal) {
+      for (const action of actions) {
+        if (signal?.aborted) throw new Error("aborted");
+        if (action.type === "wait") await new Promise(resolve => setTimeout(resolve, action.ms ?? 500));
+        else await run("xdotool", command(action));
+      }
+      // What the actions set going draws before the screenshot.
+      await new Promise(resolve => setTimeout(resolve, 600));
+      const { size, image } = await screenshot();
+      return { content: [{ type: "text", text: `Did ${actions.length} action(s); the screen now, ${size}.` }, image],
+        details: { actions } };
+    },
+  });
+}
