@@ -1,6 +1,6 @@
 // What a hostile guest can reach through microphone@0, tried at the page's provider.
 export async function microphoneBoundaryProof() {
-  const [{createMicrophoneProvider}, M, {DOLLY_ERRNO: E}] = await Promise.all([
+  const [{createMicrophoneProvider, raw}, M, {DOLLY_ERRNO: E}] = await Promise.all([
     import("../../host/microphone/provider.mjs"), import("../../host/microphone/abi.mjs"), import("../../page/process-constants.mjs")]);
   const check = (ok, message) => { if (!ok) throw Error(message); };
   let sequence = 0, asked = 0;
@@ -15,7 +15,9 @@ export async function microphoneBoundaryProof() {
   const devices = navigator.mediaDevices, native = devices.getUserMedia;
   devices.getUserMedia = function(constraints) {
     ++asked;
-    check(constraints.audio === true && constraints.video === false, "More than the default audio input was asked for");
+    check(constraints.audio === raw && constraints.video === false && Object.keys(constraints).length === 2 &&
+      JSON.stringify(raw) === '{"echoCancellation":false,"noiseSuppression":false,"autoGainControl":false}',
+      "More than the default audio input, unprocessed, was asked for");
     return native.call(this, constraints);
   };
   const provider = createMicrophoneProvider();

@@ -10,6 +10,8 @@ const names = { [M.DOLLY_MICROPHONE_WAITING]: "waiting", [M.DOLLY_MICROPHONE_CAP
 // OPEN asks the browser, whose own prompt decides; nothing here grants it.
 // `changed` runs whenever the capture's state does; `consent` resolves to
 // whether the user lets the capture go ahead, before the browser is asked.
+export const raw = Object.freeze({ echoCancellation: false, noiseSuppression: false, autoGainControl: false });
+
 export function createMicrophoneProvider(changed = () => {}, consent = async () => true) {
   let capture, generation = 0;
 
@@ -39,7 +41,9 @@ export function createMicrophoneProvider(changed = () => {}, consent = async () 
     try {
       if (!await consent()) return set(target, M.DOLLY_MICROPHONE_DENIED);
       if (target.released) return;
-      target.stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      // The default input as the device gives it: the browser's processing off, which changed a steady tone's
+      // level as it adapted (test/microphone-browser.mjs).
+      target.stream = await navigator.mediaDevices.getUserMedia({ audio: raw, video: false });
       if (target.released) return stop(target);
       target.context = new AudioContext({ sampleRate: M.DOLLY_MICROPHONE_RATE });
       await target.context.audioWorklet.addModule(new URL("./worklet.mjs", import.meta.url));
