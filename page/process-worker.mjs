@@ -85,7 +85,8 @@ let ending = null;
 const ended = how => { ending = how; return deferredResult; };
 let instance;
 // The heap's break of a threaded program, whose memory takes its maximum as it starts: the
-// memory it uses, as its dolly_heap_break export locates it (abi/dolly-process-0.wat).
+// memory it uses, as its dolly_heap_break export locates it (abi/dolly-process-0.wat). Only the
+// process's first Worker reads it; its threads' Workers call nothing of the program but their entry.
 let heapBreak = null;
 let memory, gate;
 // Host modules the executable records that are served in this Worker, without
@@ -376,7 +377,7 @@ try {
   if (typeof instance.exports._start !== "function") {
     throw new TypeError("Dolly process does not export _start");
   }
-  if (configuration.threaded && typeof instance.exports.dolly_heap_break === "function") {
+  if (configuration.threaded && !configuration.port && typeof instance.exports.dolly_heap_break === "function") {
     const address = Number(instance.exports.dolly_heap_break());
     if (Number.isSafeInteger(address) && address % 8 === 0 && address + 8 <= memory.buffer.byteLength) {
       heapBreak = new BigUint64Array(memory.buffer, address, 1);

@@ -143,6 +143,17 @@ static unsigned long long memory_in_use(void) {
   return bytes;
 }
 
+/* /proc/memory's figure for this process once it is at least `least`, which the page hands the
+   kernel once a second; 0 if it is not within five seconds. */
+static unsigned long long memory_reaching(unsigned long long least) {
+  for (int tenth = 0; tenth < 50; ++tenth) {
+    unsigned long long bytes = memory_in_use();
+    if (bytes >= least && bytes > 0) return bytes;
+    usleep(100000);
+  }
+  return 0;
+}
+
 int main(int argc, char **argv) {
   main_tid = gettid(); main_pid = getpid();
   assert(sched_yield() == 0);
@@ -243,12 +254,12 @@ int main(int argc, char **argv) {
   assert(entry && fclose(entry) == 0 && ftw("/tmp/threads-ftw", count_walked, 4) == 0 && walked == 2);
   /* /proc/memory gives a threaded program's heap break, not its memory's size,
      which is its maximum: 64 MiB more once malloc has handed them out. */
-  unsigned long long before = memory_in_use(), after;
+  unsigned long long before = memory_reaching(1), after;
   char *block = malloc(64 << 20);
   assert(block != NULL && before > 0 && before < (1ull << 30));
   memset(block, 1, 64 << 20);
-  after = memory_in_use();
-  assert(after >= before + (64 << 20) && after < (1ull << 31));
+  after = memory_reaching(before + (64 << 20));
+  assert(after > 0 && after < (1ull << 31));
   free(block);
   puts("PTHREAD-OK mutex barrier semaphore once TLS errno TSD allocator detach C11");
   return 0;

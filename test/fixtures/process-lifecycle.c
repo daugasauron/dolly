@@ -477,7 +477,9 @@ int main(int argc, char **argv) {
   snprintf(self, sizeof(self), "%d", getpid());
   CHECK(memory("budget", &budget, &unused) == 0 && budget > 0);
   CHECK(memory("kernel", &kernel, &most) == 0 && kernel > 0 && kernel <= most);
-  CHECK(memory(self, &mine, &unused) == 0 && mine > 0);
+  // The page hands the kernel each process's memory once a second.
+  for (int tenth = 0; tenth < 50 && (memory(self, &mine, &unused) != 0 || mine == 0); ++tenth) usleep(100000);
+  CHECK(mine > 0);
   CHECK(memory("files", &files, &unused) == 0 && files > 0 && files < kernel);
   static char megabyte[1 << 20];
   memset(megabyte, 'x', sizeof(megabyte));

@@ -228,6 +228,7 @@ export class DollyProcessSupervisor {
       throw new Error("Dolly kernel supplied an invalid process mailbox");
     }
     this.serviceTimer = setInterval(() => this.#serviceTick(), 16);
+    this.memoryTimer = setInterval(() => this.#reportMemory(), 1000);
   }
 
   static async create(kernel, kernelMemory, runtimeBase, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
@@ -602,19 +603,22 @@ export class DollyProcessSupervisor {
     return local;
   }
 
-  // A process's memory as its Worker reports it, for /proc/memory: a threaded
-  // one's heap break where it exports it, else its memory's size, its maximum.
-  #reportMemory(process, bytes) {
-    if (process.reportedMemory === bytes) return;
-    process.reportedMemory = bytes;
-    this.kernel.dolly_process_memory(process.pid, BigInt(bytes));
+  // Each process's memory as its first Worker last reported it, for /proc/memory: a threaded
+  // one's heap break where it exports it, else its memory's size. Handed to the kernel once a
+  // second, never while a call is handled: with it in every call's path, Cargo's build of
+  // PhotoCraft waited forever (task photocraft-build-hang).
+  #reportMemory() {
+    for (const process of this.processes.values()) {
+      if (process.memoryInUse === undefined || process.reportedMemory === process.memoryInUse) continue;
+      process.reportedMemory = process.memoryInUse;
+      this.kernel.dolly_process_memory(process.pid, BigInt(process.memoryInUse));
+    }
   }
 
   #start(process, compiled, local) {
     const { memoryRequirements, processInterface, threaded, largeStack } = compiled;
     Object.assign(process, { memoryRequirements, memoryBytes: Number(memoryRequirements.initial) * 65536,
-      compiled, processInterface, threaded, largeStack, local });
-    this.#reportMemory(process, process.memoryBytes);
+      compiled, processInterface, threaded, largeStack, local, memoryInUse: Number(memoryRequirements.initial) * 65536 });
     if (threaded) {
       const tid = this.threadHost.attach(process.pid);
       if (tid <= 0) throw new Error(`kernel could not reserve main thread: ${tid}`);
@@ -789,7 +793,7 @@ export class DollyProcessSupervisor {
     // The size the budget counts: a threaded process's memory takes its maximum
     // as it starts (page/process-worker.mjs), and it counts its initial size.
     if (!process.threaded) process.memoryBytes = message.memoryBytes;
-    this.#reportMemory(process, message.memoryBytes);
+    if (thread === process) process.memoryInUse = message.memoryBytes;
     let result;
     let threadArgument;
     let portTaken = false;
@@ -1092,6 +1096,7 @@ export class DollyProcessSupervisor {
 
   dispose() {
     clearInterval(this.serviceTimer);
+    clearInterval(this.memoryTimer);
     clearTimeout(this.serviceDue);
     for (const process of this.processes.values()) {
       this.#stop(process);
