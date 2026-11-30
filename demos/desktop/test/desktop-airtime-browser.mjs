@@ -40,10 +40,10 @@ for (const name of browsers) await desktop(name, async page => {
   const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
   if (Math.abs(turn) < 10 || Math.abs(after) > 2) throw new Error(`a 40-pixel move turned Airtime's view ${turn} pixels, then ${after}`);
   console.log(`desktop airtime: ${name}: a 40-pixel move turned the view ${turn} pixels`);
-  // A long turn takes the server's unseen pointer over Ghostty's window; a press then is still
-  // Airtime's, which keeps the pointer and the focus (the owner, 2026-11-30: Xonotic's shots went
-  // to the window behind it).
-  await page.mouse.move(x - 1400, y, { steps: 40 });
+  // A long turn, to the page's left edge (Firefox moves nowhere beyond it), takes the server's unseen
+  // pointer over Ghostty's window; a press then is still Airtime's, which keeps the pointer and the
+  // focus (the owner, 2026-11-30: Xonotic's shots went to the window behind it).
+  await page.mouse.move(10, y, { steps: 40 });
   await sleep(1000);
   await page.mouse.down();
   await sleep(150);
