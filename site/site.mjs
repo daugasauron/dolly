@@ -88,7 +88,8 @@ export async function bootRoute(mount, { image: route, mode = "snapshot", loadSe
       required: runnable ? required : [],
       enabled: runnable ? [...required, ...rebuild ? buildHost : []] : registry.buildHostFor(required),
       configuration: selected?.configuration,
-      inherited: rebuild ? undefined : custom,
+      // A rebuild keeps the policies its tab inherited; a recipe typed into /custom/ in a fresh tab has none.
+      inherited: rebuild && custom?.policies === undefined ? undefined : custom,
       declared: recipe.httpPolicy,
       worker: rebuild || image === "custom" ? new URL("./build-worker.mjs", import.meta.url) : undefined,
       async start(host, report, network) {
