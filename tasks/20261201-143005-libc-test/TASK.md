@@ -40,8 +40,9 @@ In short:
   - `pthread_cancel` and `pthread_kill`, PI and process-shared mutexes are ENOTSUP;
   - a program without `-pthread` gets a libc with no threads at all;
   - `sem_open` fails;
-  - `strtol`'s end pointer is wrong by 2^32 (wasm64);
-  - `strptime` lacks `%s` and `%z`;
+  - `strtol`'s end pointer is wrong: Emscripten's own replacement of musl's `strtol` (musl's
+    is correct);
+  - `strptime`'s `%s` and `%z` fail;
   - regex back-references fail;
   - `flockfile` traps on an unaligned atomic;
   - `statvfs` reports 0 file nodes.
