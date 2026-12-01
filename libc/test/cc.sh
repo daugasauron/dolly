@@ -3,7 +3,8 @@
 # inside the pinned container: compiles against its headers, links as v0.1.9's
 # cc links a program, and stamps it with the process contract LIBC_CONTRACT
 # names, so it runs in a session of that release (libc/test/session.mjs).
-# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's. -shared
+# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's;
+# -ldolly-sockets is sockets@0's client, ahead of libc's refusals. -shared
 # links a module for dso@0 as v0.1.9's cc does, stamped with the contract too;
 # -rdynamic links dso@0's client into a program and exports libc's interface
 # (libc/interface.txt) for the modules it loads.
@@ -26,6 +27,7 @@ while (($#)); do
     -pthread) pthread=1 ;;
     -shared) shared=1; flags+=(-fPIC) ;;
     -rdynamic) dynamic=--export-dynamic ;;
+    -ldolly-sockets) sources+=("${project}/host/sockets/client.c") ;;
     -l*|-static|-g|-pipe) ;;
     *.c) sources+=("$1") ;;
     *.o|*.a) objects+=("$1") ;;

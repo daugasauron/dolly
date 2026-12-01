@@ -18,18 +18,25 @@ rmSync(staging, { recursive: true, force: true });
 mkdirSync(resolve(staging, "new"), { recursive: true });
 cpSync(cases, resolve(staging, "cases"), { recursive: true });
 cpSync(resolve(project, "libc/test/abort.c"), resolve(staging, "abort.c"));
+// The image declares sockets@0 but installs no libdolly-sockets: today's cc
+// takes its client from source.
+cpSync(resolve(project, "host/sockets/client.c"), resolve(staging, "sockets/client.c"));
+for (const header of ["sockets.h", "sockets-abi.h"])
+  cpSync(resolve(project, "build/include/dolly", header), resolve(staging, "sockets/dolly", header));
 
 await fetchContract();
 const built = [...names.map(name => [name, `libc/test/cases/${name}.c`]),
   ["copy", "libc/test/copy.c"], ["abort", "libc/test/abort.c"], ["target-identity", "test/fixtures/target-identity.c"]];
-// A threads* case is built with -pthread, both ways; a modules* case with
-// -rdynamic, and with -shared -DMODULE as the module it loads, NAME.so.
-const flags = name => name.startsWith("threads") ? "-O2 -pthread" : name.startsWith("modules") ? "-O2 -rdynamic" : "-O2";
+// A case named for threads is built with -pthread, both ways; sockets with
+// sockets@0's client; a modules* case with -rdynamic, and with -shared -DMODULE
+// as the module it loads, NAME.so.
+const flags = name => ["-O2", name.includes("threads") && "-pthread", name === "sockets" && "-ldolly-sockets",
+  name.startsWith("modules") && "-rdynamic"].filter(Boolean).join(" ");
 const module = (name, directory) => name.startsWith("modules") ? `-O2 -shared -DMODULE -o ${directory}/${name}.so` : "";
 inContainer([...built.map(([name, source]) => `libc/test/cc.sh ${flags(name)} -o build/libc-test-cases/new/${name} ${source}`),
   ...names.filter(name => module(name)).map(name =>
     `libc/test/cc.sh ${module(name, "build/libc-test-cases/new")} libc/test/cases/${name}.c`)].join("\n"));
-execFileSync("tar", ["-czf", "libc.tar.gz", "new", "cases", "abort.c"], { cwd: staging });
+execFileSync("tar", ["-czf", "libc.tar.gz", "new", "cases", "abort.c", "sockets"], { cwd: staging });
 
 const failures = [];
 const check = (label, status, expected = 0) => {
@@ -42,8 +49,11 @@ try {
   check("unpack", await submit("rm -rf /root/libc && mkdir -p /root/libc/old /root/libc/out && cd /root/libc && " +
     "gzip -dc /tmp/libc.tar.gz | tar -xf -"));
   for (const name of names) {
-    check(`${name}, today's libc: cc`, await submit(`cd /root/libc && cc ${flags(name)} -o old/${name} cases/${name}.c > out/${name}.cc 2>&1` +
-      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`)));
+    const oldFlags = flags(name).replace("-ldolly-sockets", "-I sockets sockets/client.c");
+    const compiled = await submit(`cd /root/libc && cc ${oldFlags} -o old/${name} cases/${name}.c > out/${name}.cc 2>&1` +
+      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`));
+    check(`${name}, today's libc: cc`, compiled);
+    if (compiled !== 0) for (const line of await lines(`/root/libc/out/${name}.cc`)) console.log(`  ${line}`);
     for (const libc of ["new", "old"]) {
       const status = await submit(`cd /root/libc && timeout 20 ./${libc}/${name} > out/${libc}-${name} 2>&1`);
       check(`${name}, ${libc === "new" ? "new libc" : "today's libc"}`, status);
