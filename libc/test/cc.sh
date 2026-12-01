@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# The C compiler of programs on Dolly's libc built by libc/build-host.sh, run
+# inside the pinned container: compiles against its headers, links as v0.1.9's
+# cc links a program, and stamps it with the process contract LIBC_CONTRACT
+# names, so it runs in a session of that release (libc/test/session.mjs).
+# -l libraries are libc.a's; there are no shared objects.
+set -euo pipefail
+project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+tree="${project}/build/libc-source"
+bin=/emsdk/upstream/bin
+compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1 -D__unix__=1 -nostdinc
+  -isystem "${project}/build/libc-sysroot/usr/include" -isystem "${project}/include"
+  -isystem "$("${bin}/clang" -print-resource-dir)/include"
+  -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
+  -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
+compile=0 output=a.out sources=() objects=() flags=()
+while (($#)); do
+  case "$1" in
+    -c) compile=1 ;;
+    -o) output="$2"; shift ;;
+    -l*|-pthread|-static|-rdynamic|-g|-pipe) ;;
+    -shared) echo "cc.sh: no shared objects" >&2; exit 1 ;;
+    *.c) sources+=("$1") ;;
+    *.o|*.a) objects+=("$1") ;;
+    *) flags+=("$1") ;;
+  esac
+  shift
+done
+if ((compile)); then
+  exec "${bin}/clang" "${compile_flags[@]}" "${flags[@]}" -c "${sources[@]}" -o "${output}"
+fi
+scratch="$(mktemp -d)"
+trap 'rm -rf -- "${scratch}"' EXIT
+for source in "${sources[@]}"; do
+  objects+=("${scratch}/${#objects[@]}.o")
+  "${bin}/clang" "${compile_flags[@]}" "${flags[@]}" -c "${source}" -o "${objects[-1]}"
+done
+"${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
+  --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
+  --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const --no-export-dynamic -mwasm64 \
+  "${tree}/lib/crt1.o" "${objects[@]}" "${tree}/lib/libc.a" \
+  "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
+node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null

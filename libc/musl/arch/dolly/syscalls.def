@@ -91,6 +91,7 @@ SYSCALL(getrandom, 3)
 SYSCALL(clock_gettime, 2)
 SYSCALL(clock_getres, 2)
 SYSCALL(clock_nanosleep, 4)
+SYSCALL(nanosleep, 2)
 
 /* children and the end: exit.c */
 SYSCALL(wait4, 4)

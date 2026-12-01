@@ -16,7 +16,8 @@ static uint64_t process_started;
 
 static int64_t clock_call(uint32_t operation, uint32_t clock, uint64_t *nanoseconds)
 {
-	const dolly_process_clock_request request = {clock, 0, 1};
+	/* A reading asks for nanoseconds; a resolution has no precision. */
+	const dolly_process_clock_request request = {clock, 0, operation == DOLLY_PROCESS_CLOCK_TIME};
 	dolly_process_clock_response response = {0};
 	const int64_t result = dolly_process_call(operation, &request, sizeof(request), &response, sizeof(response));
 	if (result < 0) return result;
@@ -116,4 +117,10 @@ long __dolly_sys_clock_nanosleep(long clock, long flags, long request, long rema
 		*(struct timespec *)remaining = (struct timespec){left / 1000000000u, left % 1000000000u};
 	}
 	return result < 0 ? result : result == 0 ? 0 : -EIO;
+}
+
+/* musl's relative sleep on CLOCK_REALTIME (nanosleep, sleep, usleep). */
+long __dolly_sys_nanosleep(long request, long remaining)
+{
+	return __dolly_sys_clock_nanosleep(CLOCK_MONOTONIC, 0, request, remaining);
 }
