@@ -86,7 +86,9 @@ Done, each step committed after its check:
   `ftw` replaced (musl calls the callback through the wrong type, which WebAssembly traps on).
 - Step 8, `329055125`: threads over threads@0 (today's `pthreads.c` on musl's `struct pthread`,
   `src/thread/dolly/`), futex over atomic wait and notify, robust mutexes; without `-pthread`
-  `pthread_create` refuses with ENOTSUP. One libc for both.
+  `pthread_create` refuses with ENOTSUP. One libc for both. `551fca1bd`: a threaded link's
+  allocator is mimalloc 3.4.1 (pinned as `LIBC_MIMALLOC`, Dolly's primitives in
+  `libc/mimalloc/prim.c`), by the measurement below; `sbrk` moves the break both allocators share.
 - Step 7 in part, `f930fbacb`: `libc/interface.txt` (1,670 names), which the build checks; the
   libc compiled with default visibility, its internals hidden.
 - Step 9 in part, `d709bd03e`: `dlopen`, `dlsym`, `dlclose` over dso@0's client or refused with
@@ -103,17 +105,24 @@ Measured:
   `abort` ends by SIGABRT (134) after its handler, both ways.
 - libc-test in Chromium, upstream flags: after step 4, 95 of 146 non-math (baseline 91) and 198
   of 199 math (190); after step 5, **98 and 198, and every program that passes on today's libc
-  passes** (`results-new-libc-step5-chromium.txt`). Every difference and remaining failure with
-  its cause: `work/libc-evidence/libc-test/NEW-LIBC.md`.
+  passes** (`results-new-libc-step5-chromium.txt`). With `-pthread` after step 8: **109 of 146
+  (the baseline's `-pthread` run: 102)** and 198, again losing nothing
+  (`results-new-libc-pthread-chromium.txt`). Every difference and remaining failure with its
+  cause: `work/libc-evidence/libc-test/NEW-LIBC.md`. libc-test was not run in Firefox.
 - Real programs built on the host against the new libc and run beside the release's: Slop from
   `programs/slop.c` gives the release's slop's output on a script of pipelines, substitutions,
   traps and sleeps, and Ctrl+C ends it with 130 (`slop-1.log`); `dollyfile` answers as the
   release's (`dollyfile-1.log`); 43 sbase tools built by sbase's own Makefile give the release's
-  output on a script of 12 lines using all of them (`sbase-1.log`).
+  output on a script of 12 lines using all of them (`sbase-1.log`); Git 2.55.0 and zlib, built
+  with the git image's flags and `-pthread`, give the release's Git's output (and commit hashes) on
+  init, add, commit, diff, log, status, branch, checkout, cat-file, a local clone, gc, fsck,
+  rev-list, grep and stash (`git-2.log`, with mimalloc). The scripts that ran them are in
+  `work/libc-impl-scratch/` (not committed).
 - The allocator under threads (`allocator-1.log`, 200,000 allocations a thread): one thread 13 to
   15 ms on the new libc's dlmalloc, 10 to 12 on today's mimalloc; four threads **206 to 216 ms
-  against 12 to 18**. dlmalloc under one lock does not serve threaded programs: a threaded link
-  needs mimalloc (or another per-thread allocator), as DESIGN.md 2.3 anticipated.
+  against 12 to 18**. dlmalloc under one lock does not serve threaded programs, as DESIGN.md 2.3
+  anticipated; with mimalloc in the threaded link, 12 to 15 ms against 11 to 13
+  (`allocator-2.log`).
 - The slice's done-point 5 held at the slice's end: nothing under `process/`, `kernel/`, `host/`,
   `programs/`, `scripts/build.sh` or `abi/` changed (still true); `test:source` 477/477,
   `test:artifacts` 27/27, `test/core-browser.mjs` in Chromium and Firefox passed.
@@ -137,8 +146,8 @@ Left, in order:
 - Step 7: `omit.txt` waits for the owner's answer to DESIGN.md 4.3; the names only today's libc
   has (dlmalloc's `mallinfo` family, `strlwr`, `strupr`, the `strto*_l` four, `dysize`,
   `sysctlbyname`, which Zig's C output references) are not added.
-- Step 8: mimalloc for threaded links (pinned upstream release, a `prim` over `sbrk`), by the
-  numbers above.
+- Step 8: cancellation and `pthread_kill` still refuse, as today; priority-inheritance mutexes
+  are ENOSYS.
 - Step 9: the `DOLLY_LIBC_ABI` stamp and dso@0's refusal of a module whose stamp differs (a
   change of dso@0's contract and a runtime rebuild); the client path of `dlopen` in an image with
   dso@0 and a module `cc.sh` cannot build yet; git and CPython cross-built.
