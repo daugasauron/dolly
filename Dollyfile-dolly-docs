@@ -10,14 +10,14 @@ SOURCE /docs/kernel.md 3d32a4491ddef8420566503260182b4dc188f6b04fe8af1dcb984bbe5
 SOURCE /docs/process-model.md f2b23ad31f14ace16bb21a2b3dc789bdab421e32eded3ac2c34ca14df9e8281f /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md f823ca0487ea7333871a37be254737359560ed39909bb6d29c2b86d4f4244d6f /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md c9f0f767159ae5f46b26c07458c43f60559f5b6d4901d977eb0b75c56de81ee8 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 0961804ca1bcea7db74c33f0adb3a84cfebc25d4f0fb3faf2ffbf31ebebafa5b /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 31da8b95335935a0fb2f6f2f87034bc93fd95b529a0551e9cbe73c787732bf4d /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 1670541cbe3df4012307d2ea58f44e66072e5ad14e123637b3c9fda100ce5539 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md cb36410330a05fce38ced7cccbf4dac169b29e87384e1b1e4f43f5108e5a2e10 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93956edd /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 250fabbe0d64fa8a3733e9bcc5802dfecc8a3f1f3f553935e4b5e18858bbc39d /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190879ec84454 /usr/share/doc/dolly/docs/dollyfile.md
-SOURCE /docs/packages.md 9a0d919ee9ca97adc238a86d2ee0af1cdd5635277ad3d2881df84447736c1822 /usr/share/doc/dolly/docs/packages.md
+SOURCE /docs/packages.md d5e7c1cd46d4e45ce2affc7f230cbb43c1ac9166cfdae233737d9cdaaf43c0c1 /usr/share/doc/dolly/docs/packages.md
 SOURCE /docs/sessions.md cd5057344feedff9dbd4014f306dfdd7bf899c196d68893ee75a18f4f9ad4b2d /usr/share/doc/dolly/docs/sessions.md
 SOURCE /abi/README.md 2f26aee594495b5af3e0a10474fe822879971407e12d6e30b9f0f5b4d9b70d15 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 4762f14dba53231bc4d913bf64f1bf58efa1e2232db698610f62eb50921e772c /usr/share/doc/dolly/host/README.md
@@ -38,7 +38,7 @@ SOURCE /host/microphone/dolly-microphone-0.wat 308f1b09702e2d7033e32500f3d8753f5
 SOURCE /host/nena/dolly-nena-0.wat 16ede7792fa857525f06c2b5834203e085c28e82b78b5e08f22be30c17f62c08 /usr/share/doc/dolly/host/nena/dolly-nena-0.wat
 SOURCE /abi/dolly-kernel-plugin-0.wat 8ed18bd8b9221ac11e077bba609db2e161b34f90f3ab1adc088a5597bb409d36 /usr/share/doc/dolly/abi/dolly-kernel-plugin-0.wat
 SOURCE /abi/dolly-supervisor-0.wat cb13b541be464f029e433d1434f6daf45d8077583f5db16662b066889236dfe5 /usr/share/doc/dolly/abi/dolly-supervisor-0.wat
-SOURCE /abi/dolly-image-0.wat 0847e61734bd6435ab298d103935137a75f9b6fd30282a1fcc1e801377afd6f8 /usr/share/doc/dolly/abi/dolly-image-0.wat
+SOURCE /abi/dolly-image-0.wat 17970294b4c2af45dab31d82be8a27bc32414196e190dcec699a9ae626f91eb6 /usr/share/doc/dolly/abi/dolly-image-0.wat
 SOURCE /host/console/dolly-console-0.wat 321c0f8a252e960698c9cc8b9f18d3b8b7bed9c2528c46be0cf15ee577347a25 /usr/share/doc/dolly/host/console/dolly-console-0.wat
 SOURCE /abi/dolly-timezone-0.wat 4f1b0efda85f2c164b2bee0d9fea2693b0cc8e7409e3e7a03d13234624262fa0 /usr/share/doc/dolly/abi/dolly-timezone-0.wat
 SOURCE /host/display/dolly-display-0.wat 1deb4bbdc090abdc9bc300a1daab1e008ca140e922e86c7e53ec6cc164e3f9be /usr/share/doc/dolly/host/display/dolly-display-0.wat

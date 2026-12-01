@@ -195,9 +195,6 @@ test("each module's JavaScript calls exactly the kernel functions its contracts 
       for (const name of takenFrom(await readFile(file, "utf8"))) called[owner(file.href)].add(name);
     }
   }
-  // Declared and no longer called since a rebuild boots the image it built (arch-03's D3):
-  // it leaves the image contract with the next round (tasks/20261201-093700-arch-03).
-  declared[runtimeModule].delete("dolly_bootstrap_finish");
   const sorted = sets => Object.fromEntries(Object.entries(sets).map(([name, set]) => [name, [...set].sort()]));
   assert.deepEqual(sorted(called), sorted(declared));
 });
@@ -216,7 +213,7 @@ test("the runtime exposes typed bootstrap and process-supervisor boundaries", as
     assert.ok(actual, `runtime is missing ${required.name}`);
     assert.equal(sameWasmType(actual.type, required.type), true);
   }
-  const bootstrap = runtime.exports.find((entry) => entry.name === "dolly_bootstrap_finish");
+  const bootstrap = runtime.exports.find((entry) => entry.name === "dolly_bootstrap_environment");
   const spawn = runtime.exports.find((entry) => entry.name === "dolly_process_spawn_serialized");
   const mailbox = runtime.exports.find(
     (entry) => entry.name === "dolly_display_mailbox_address",

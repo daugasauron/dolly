@@ -260,3 +260,13 @@ the actual image" (no `--reach`; H2, B1 and B2 accepted; `tasks/20261201-200819-
   leaves `abi/dolly-image-0.wat` and `kernel/dolly.c` then (the image contract is in every
   image's build ID), and `test/dolly.artifacts.mjs` drops its one exception. Also then: the
   pinned documents (`docs/browser-boundary.md`, `docs/packages.md`) and amy's EACCES message.
+
+## State, 2 December 2026, 08:27 JST: what waits for the next round, on branch `round/arch-03`
+
+One commit on `round/arch-03` (from `integrate/2026-12-02`), for the next seed round, untested
+until then: `dolly_bootstrap_finish` leaves `abi/dolly-image-0.wat` and `kernel/dolly.c`, and
+`test/dolly.artifacts.mjs` loses its exception; amy's EACCES message names `http@0` beside the
+policy (`programs/commands/amy.c`, a seed input); `docs/browser-boundary.md` (what crosses, the
+packages edge, the rules for the guest's requests, sinks and builds, the perimeter test),
+`docs/packages.md` (`amy server` needs `http@0`) and `docs/embedding.md` (no `http@0`, no request);
+`Dollyfile-dolly-docs` repinned and the 12 recipes that install it after it.
