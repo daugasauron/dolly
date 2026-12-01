@@ -40,12 +40,13 @@ In short:
   - `pthread_cancel` and `pthread_kill`, PI and process-shared mutexes are ENOTSUP;
   - a program without `-pthread` gets a libc with no threads at all;
   - `sem_open` fails;
-  - `fcntl` locks between processes fail in the threaded build;
   - `strtol`'s end pointer is wrong by 2^32 (wasm64);
   - `strptime` lacks `%s` and `%z`;
   - regex back-references fail;
   - `flockfile` traps on an unaligned atomic;
   - `statvfs` reports 0 file nodes.
+- **Vacuous:** `functional/fcntl` passes as written only because `fork` fails (its child never
+  runs); no other test passes that way.
 - **Math:** directed rounding modes are defined but cannot be set (WebAssembly rounds to
   nearest only).
 - **Tools:** `cc` refuses `-frounding-math`, there is no `ranlib`, and no `-lcrypt` or
