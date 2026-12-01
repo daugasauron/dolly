@@ -220,8 +220,8 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   await run("! amy remove zig 2> /tmp/amy-error && grep -q zig /tmp/amy-error");
 });
 
-// Another directory comes over packages@0's channel too, in an image without
-// http@0: each of its files is read as the guest's own GETs are, judged by the
+// Another directory comes over packages@0's channel only while http@0 is
+// enabled: each of its files is read as the guest's own GETs are, judged by the
 // page's HTTP policy and counted, without the cookies of the page's origin, and
 // none of its packs is kept in the page's store.
 await browserTest("amy another directory", { image: "default", server: { handle } }, async ({ server, open }) => {
@@ -229,10 +229,19 @@ await browserTest("amy another directory", { image: "default", server: { handle 
     .reduce((sum, [, count]) => sum + count, 0);
   const rules = [{ origin: server.origin, path: "/exact/", methods: ["GET"] },
     { origin: server.origin, pathPrefix: "/mirror/", methods: ["GET"] }];
+  // Without http@0 nothing of it is read, with a policy that admits it or with none
+  // (the server is the browsers': it counts the one before too).
+  const mirrored = requests("mirror");
+  for (const policy of [{ rules }, undefined]) {
+    const closed = await open({ policy });
+    assert.ok(!(await closed.page.evaluate(() => __dolly.hostModules)).includes("http@0"));
+    await check(closed)(`amy server ${server.origin}/mirror/ && ! amy list && ! amy install less`);
+  }
+  assert.equal(requests("mirror"), mirrored);
   const session = await open({ policy: { rules },
     setup: page => page.context().addCookies([{ name: "probe", value: "page-cookie", url: server.origin }]) });
   const run = check(session);
-  assert.ok(!(await session.page.evaluate(() => __dolly.hostModules)).includes("http@0"));
+  await run("nena enable http");
   // A rule for the directory's own URL admits none of its files: the index is refused.
   await run(`amy server ${server.origin}/exact/ && ! amy list 2> /tmp/refused && grep -q "policy does not admit" /tmp/refused`);
   assert.equal(requests("exact"), 0);
@@ -249,11 +258,11 @@ await browserTest("amy another directory", { image: "default", server: { handle 
   assert.ok(records.every(directory => !directory.includes("/mirror/")), records.join(" "));
   // Each file is a request of the page's quota: two hold no package.
   const counted = await open({ policy: { maxRequests: 2, rules } }), before = requests("mirror");
-  assert.equal(await counted.submit(`amy server ${server.origin}/mirror/ && amy install less`), 1);
+  assert.equal(await counted.submit(`nena enable http && amy server ${server.origin}/mirror/ && amy install less`), 1);
   assert.ok(requests("mirror") - before <= 2);
   // The image's own HTTP rows narrow the page's policy for these reads too: a
   // recipe declaring only the index refuses the catalog the page admits.
-  const declaring = await open({ policy: { rules }, ...await composed([], [], { base: "default",
+  const declaring = await open({ policy: { rules }, ...await composed(["http"], [], { base: "default",
     entry: "/bin/foreground -i /bin/slop /etc/dolly/init.slop", http: [`HTTP GET ${server.origin}/mirror/amy-index.txt`] }) });
   const served = mirror.served.length;
   await check(declaring)(`amy server ${server.origin}/mirror/ && amy list > /dev/null && ! amy install less 2> /tmp/refused && grep -q "policy does not admit" /tmp/refused`);

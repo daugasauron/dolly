@@ -22,23 +22,37 @@ export function pageNetwork({ embedding = {}, inherited, declared, applicationBa
 
 function network(policy, site, fetchRequest, notices) {
   const { refused } = notices;
-  // A GET a host module makes for the guest, judged and counted as the guest's
-  // own requests are and shown as theirs when refused: the rule that admits it.
-  function admit(url) {
+  // The guest causes requests only while http@0 is enabled: its page side opens
+  // them and closes them when it is disabled (host/http/http.mjs).
+  let guestRequests = false;
+  const judge = url => {
     try {
       return policy.authorize(url, "GET", new Headers(), 0);
     } catch (error) {
       refused({ method: "GET", target: url, reason: error.message });
       throw error;
     }
-  }
+  };
   return {
-    policy, site, fetchRequest, refused, admit,
-    // A file the page fetches for a build (a SOURCE row's URL): admitted as
+    policy, site, fetchRequest, refused,
+    openGuestRequests() {
+      guestRequests = true;
+      return () => { guestRequests = false; };
+    },
+    // A GET a host module makes for the guest (packages@0's other directories),
+    // judged and counted as the guest's own requests are and shown as theirs
+    // when refused: the rule that admits it.
+    admit(url) {
+      if (guestRequests) return judge(url);
+      const reason = "http@0 is not enabled";
+      refused({ method: "GET", target: url, reason });
+      throw new Error(reason);
+    },
+    // A file the page fetches for a build (a SOURCE row's URL): judged as
     // above, without credentials, at most LIMIT bytes and the rule's, in its
-    // time. A Blob.
+    // time. A Blob. A guest names one only through build@0, which needs http@0.
     async fetch(url, limit) {
-      const target = new URL(url), rule = admit(target);
+      const target = new URL(url), rule = judge(target);
       const response = await (fetchRequest ?? globalThis.fetch)(rule.relay ? new URL(rule.relay) : target, {
         credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
         signal: AbortSignal.timeout(rule.timeoutMilliseconds) });

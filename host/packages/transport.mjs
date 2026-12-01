@@ -88,8 +88,8 @@ export class PackagesTransport {
       }
       // The packages Worker (worker.mjs) reads the index, or finds the package
       // and merges its checked packs into its snapshot, a chunk per message.
-      // Of another directory it asks before each file it reads: a refusal of
-      // the page's policy ends the request with EACCES.
+      // Of another directory it asks before each file it reads: a refusal (no
+      // http@0, or the page's policy) ends the request with EACCES.
       worker = this.makeWorker();
       let asked;
       worker.addEventListener("message", ({ data }) => {

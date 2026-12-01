@@ -9,9 +9,6 @@
 // module, no policy; (c) the site's route for `default` with the policy { rules: [] }; (a) the same without a policy; (d) a page of one's own that calls boot()
 // as docs/embedding.md writes it, with default's modules but nena@0 and no `http` option; (e) the
 // same with a rule admitting the CORS listener.
-// FAILS UNTIL STEP 1 of the plan (H1, tasks/20261201-143005-packages-network): packages@0
-// fetches a directory the guest names without http@0, so in (a), (d) and (e) `amy server`
-// reaches the listeners.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { createServer } from "node:http";

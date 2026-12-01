@@ -2,8 +2,9 @@
 // mailbox (dolly-packages-0.wat, transport.mjs). The guest names a package by
 // the recipe pin an image directory publishes, by default the page's own; the
 // page materializes and verifies its snapshot exactly as it does a build input.
-// Another directory's files are each read only where the page's HTTP policy
-// admits it, as a request of the guest's (page/network.mjs, worker.mjs).
+// Another directory's files are each read only while http@0 is enabled and where
+// the page's HTTP policy admits it, as requests of the guest's (page/network.mjs,
+// worker.mjs).
 import { PackagesTransport, maxSnapshots } from "./transport.mjs";
 export { DOLLY_PACKAGES_ABI_DIGEST as digest } from "./abi.mjs";
 
