@@ -21,6 +21,7 @@ SOURCE /dist/static/desktop/icons/godot-editor.png 4c7157447b020ecb1a0cb755fe056
 SOURCE /dist/static/desktop/icons/ladybird.png c6904267ec1569c707297e3142852db0547b3992d94b9329666ab94e2f907492 /usr/share/amy-categories/icons/ladybird.png
 SOURCE /dist/static/desktop/icons/netsurf.xpm 281011417ac0442f2e55833abe965a974a185f0d90ae372bb39ff2b07de6f1c6 /usr/share/amy-categories/icons/netsurf.xpm
 SOURCE /dist/static/desktop/icons/nvim.png e6e68a31327f67c24f5fcbea175b13862275363c2e7b0a5999781104c8658c16 /usr/share/amy-categories/icons/nvim.png
+SOURCE /dist/static/desktop/icons/emacs-gtk.png f6cedac6246b93ff336771efbcc97172bd1284e448039b7d2ddf38feca7a4091 /usr/share/amy-categories/icons/emacs-gtk.png
 SOURCE /dist/static/desktop/icons/mousepad.png 89ff89b9a0dbccb3de1fbf870ff7f23dc340f4771c6b3011bf71dba26728f2b1 /usr/share/amy-categories/icons/mousepad.png
 SOURCE /dist/static/desktop/icons/geany.svg 0ab38a4c312cc0fe259aa3ce8b362dde4f1517a6385f0608e2f67866f775d140 /usr/share/amy-categories/icons/geany.svg
 SOURCE /dist/static/desktop/icons/tmux.svg bdc956f2193c3cf4a49d304b76f43d6c6e69670224a45e0422b3e8066de8e358 /usr/share/amy-categories/icons/tmux.svg
@@ -59,6 +60,7 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     ladybird.png         Ladybird, UI/Icons/ladybird.png; BSD-2-Clause
     netsurf.xpm          NetSurf, frontends/gtk/res/netsurf.xpm; GPL-2.0-only
     nvim.png             Neovim, runtime/nvim.png; Apache-2.0
+    emacs-gtk.png        GNU Emacs, etc/images/icons/hicolor/128x128/apps/emacs.png; GPL-3.0-or-later
     mousepad.png         Mousepad, icons/128x128/org.xfce.mousepad.png; GPL-2.0-or-later
     geany.svg            Geany, icons/scalable/geany.svg; GPL-2.0-or-later
     tmux.svg             tmux, logo/tmux-logomark.svg; ISC
@@ -102,6 +104,7 @@ FILE /usr/share/amy-categories/categories
     netsurf | NetSurf
     Tools
     nvim | Neovim | nvim
+    emacs-gtk | Emacs
     mousepad | Mousepad
     geany | Geany
     tmux | tmux | tmux

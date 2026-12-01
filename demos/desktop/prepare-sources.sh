@@ -48,6 +48,7 @@ ladybird ladybird */UI/Icons/ladybird.png
 netsurf netsurf */netsurf/frontends/gtk/res/netsurf.xpm
 mousepad mousepad */icons/128x128/org.xfce.mousepad.png
 nvim neovim */runtime/nvim.png
+emacs-gtk emacs */etc/images/icons/hicolor/128x128/apps/emacs.png
 geany geany */icons/scalable/geany.svg
 galculator galculator */pixmaps/galculator.png
 go go go/misc/chrome/gophertool/gopher.png

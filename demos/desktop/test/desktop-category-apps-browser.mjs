@@ -16,7 +16,7 @@ const accent = [0xf2, 0xd4, 0x5c], normalText = [0x77, 0x73, 0x6c];
 // may be in the accent where the names were (galculator's), not also where the clock was.
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
 // Checked, each with the windows it opens: mtPaint's settings toolbar is a window of its own.
-const checked = new Map([["netsurf", 1], ["nvim", 1], ["mousepad", 1], ["geany", 1], ["tmux", 1],
+const checked = new Map([["netsurf", 1], ["nvim", 1], ["emacs-gtk", 1], ["mousepad", 1], ["geany", 1], ["tmux", 1],
   ["python", 1], ["ocaml", 1], ["mtpaint", 2], ["gpicview", 1], ["evince", 1], ["galculator", 1], ["pcmanfm", 1]]);
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...checked.keys()];
 
