@@ -1,6 +1,6 @@
 # A custom tab loaded at /custom/rebuild/ drops the HTTP policy it inherited
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 270
 - TAGS: security,boundary,audit
 
@@ -40,6 +40,15 @@ Not run: the whole path from a building page through "Open image" and the `/cust
 - A test first, in `test/image-network-browser.mjs`: the probe's two cases, with nothing arriving
   in either, both browsers.
 
-## State, 2 December 2026
+## Closed, 2 December 2026
 
-Confirmed and recorded; nothing implemented. Step 2b of the plan. Page JavaScript only.
+`7c3e2109a` (branch `fix/arch-03`): `site/site.mjs` passes the tab's inherited policies for a
+rebuild too, and none where the tab holds none. `test/image-network-browser.mjs` rebuilds the
+test's recipe (rows `HTTP GET ORIGIN/fixture/http.txt`, `HTTP GET ORIGIN/wide/*`) in a tab that
+inherited `{ rules: [{ origin, pathPrefix: "/fixture/" }] }`, on the site's own policy (any URL):
+`/fixture/http.txt` answers, `/wide/x` is refused and never reaches the server. Before the fix
+curl exited 22 there (the request arrived and got 404): `logs/implement-2b-image-network-before.chromium.log`.
+The control, the page's own policy refusing a declared request, is the test's first page. After:
+`image-network-browser.mjs` and `session-without-http-browser.mjs` pass in Chromium and Firefox,
+the source suite 477/477 (`logs/implement-2b-*.log`, under `work/arch03-evidence/`). The fresh-tab
+case is the test's first page, a rebuild with no inherited policy, which still opens.
