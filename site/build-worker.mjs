@@ -11,7 +11,7 @@ import { describeImageArtifact, saveImageArtifact, sha256 } from "./image-artifa
 import { imageInputs } from "../page/image-inputs.mjs";
 import { imageFileName, inspectDollyfile, MAX_DOLLYFILE_BYTES, recipeFileName, recipeRows } from "./dollyfile-view.mjs";
 import { checkedCustomArtifact } from "./custom-image.mjs";
-import { boundedAssetBlob, siteReference, sitePath, decodeStaticAsset } from "../page/static-asset.mjs";
+import { boundedAssetBlob, siteFile, siteReference, sitePath, decodeStaticAsset } from "../page/static-asset.mjs";
 import { checkedMemoryRange, kernelArtifact, runImage } from "../page/worker-image.mjs";
 
 const encoder = new TextEncoder();
@@ -65,8 +65,8 @@ async function sourceFile({ location, line }, stage) {
   try {
     if (!location.startsWith("/")) return await pageFetch(location);
     const path = sitePath(location), published = DOLLY_STATIC_SOURCES.find(source => source.path === path);
-    if (!published) throw new Error("not a file this image directory publishes");
-    const url = new URL(path.slice(1), imageBase), init = { credentials: "same-origin", redirect: "error" };
+    const url = siteFile(location, imageBase), init = { credentials: "same-origin", redirect: "error" };
+    if (!published || !url) throw new Error("not a file this image directory publishes");
     const response = await decodeStaticAsset(await fetch(url, init), url, init, published.byteLength);
     return await boundedAssetBlob(response, published.byteLength);
   } catch (error) {

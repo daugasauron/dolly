@@ -4,15 +4,16 @@ import { imageInputs, imageInputsMatch } from "../page/image-inputs.mjs";
 import { describeImageArtifact, loadImageArtifactDescriptor, loadImageArtifact, saveImageArtifact } from "./image-artifact.mjs";
 import { loadPackagedSnapshotMetadata, packagedSystemSnapshot } from "../page/packaged-snapshot.mjs";
 import { forgetImages } from "../page/pack-store.mjs";
-import { siteReference, sitePath } from "../page/static-asset.mjs";
+import { siteFile, siteReference } from "../page/static-asset.mjs";
 
 
 // A custom recipe builds from this release's published recipes and sources.
 async function customRecipeGraph(customSource, signal) {
   return loadRecipeGraph(async reference => {
     if (reference === "Dollyfile") return new TextEncoder().encode(customSource);
-    const response = await fetch(new URL(sitePath(reference).slice(1), imageBase),
-      { credentials: "same-origin", redirect: "error", signal });
+    const url = siteFile(reference, imageBase);
+    if (!url) throw new Error(`${reference}: not a file of this image directory`);
+    const response = await fetch(url, { credentials: "same-origin", redirect: "error", signal });
     if (!response.ok) throw new Error(`${reference}: HTTP ${response.status}; this release does not publish that recipe`);
     return response.arrayBuffer();
   }, "Dollyfile");

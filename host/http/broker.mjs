@@ -1,6 +1,6 @@
 import { HttpError, isDollyCredentialHeader, stripDollyBrowserOwnedHeaders } from "../../page/http-policy.mjs";
 import { DOLLY_ERRNO as errno } from "./abi.mjs";
-import { sitePath } from "../../page/static-asset.mjs";
+import { siteFile } from "../../page/static-asset.mjs";
 import { DOLLY_HTTP_SLOT_COUNT, DOLLY_HTTP_CHUNK_CAPACITY, DOLLY_HTTP_MAX_METHOD, DOLLY_HTTP_MAX_URL,
   DOLLY_HTTP_MAX_HEADERS, DOLLY_HTTP_MAX_BODY, DOLLY_HTTP_HEADER_SIZE, DOLLY_HTTP_WORD_SEQUENCE,
   DOLLY_HTTP_WORD_STATUS, DOLLY_HTTP_WORD_LENGTH, DOLLY_HTTP_WORD_EOF, DOLLY_HTTP_WORD_ERROR,
@@ -161,10 +161,7 @@ export class NetworkTransport {
   // this release, never above its root. The policy then judges it like any
   // other URL.
   target(url) {
-    const absolute = URL.parse(url);
-    if (absolute || !url.startsWith("/")) return absolute;
-    const file = URL.parse(sitePath(url).slice(1), this.site);
-    return file?.href.startsWith(this.site) ? file : null;
+    return URL.parse(url) ?? siteFile(url, this.site);
   }
 
   slotIndex(sequence) {
