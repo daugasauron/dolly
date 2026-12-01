@@ -46,24 +46,41 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 1 December 2026: what crosses, counted; a finding in packages@0
+## State, 2 December 2026: audited in part; two holes confirmed; the plan is written
 
-The owner wants this understood and strict. Counted in the tree: the trusted JavaScript of the
-runtime Worker takes guest-controlled values in three ways, all of which are the perimeter:
+The audit and plan the owner asked for: `work/arch03-evidence/PLAN.md` (outside git; probes in
+`probes/`, their output in `logs/`). One session of 2 December, no subagents, nothing implemented.
+The plan's section 6 lists what was not looked at: the audit is not complete.
 
-- 13 import functions the kernel calls (`abi/dolly-browser-0.wat`; exact list,
-  `test/dolly.artifacts.mjs:420`);
-- 79 kernel exports it calls (`grep -rhoE 'kernel\.dolly_[a-z0-9_]+' host page site`); their
-  results are the guest's. The kernel exports exactly what the contracts name
-  (`test/dolly.artifacts.mjs:158`);
-- 23 of those exports give the address of a mailbox, a fixed region of kernel memory whose words
-  the module's WAT lays out; the Worker reads it at the service tick and posts what it found to
-  the page, which holds no view of kernel memory.
+The answer, per configuration, for Tier 1 (a request, code in the page, data outside the session,
+its own authority):
 
-Found by reading (not run in a browser): `packages@0` fetches a directory the guest names
-(`host/packages/transport.mjs:83,107`). The page's own directory is fetched as the site's files;
-another directory's files are admitted file by file by the page's HTTP policy
-(`page/network.mjs:27-34`), whether or not the image has `http@0`: the manifest depends on
-`runtime@0` only. An image with `packages@0` and without `http@0` can therefore send GET requests
-with a path of its choosing wherever the policy admits, and an unconfigured policy admits any URL
-(`page/http-policy.mjs:170,188`). 8 recipes declare `packages@0`.
+- The site: does not hold in one confirmed way. `packages@0` without `http@0` sends GETs to a
+  directory the guest names and reads the answer where the server sends CORS
+  (`tasks/20261201-143005-packages-network`, Chromium and Firefox).
+- An npm embedding: the same, for the page `docs/embedding.md` shows (no `http` option),
+  confirmed with the released 0.1.9. Closed where the page has any HTTP policy, which every site
+  `dolly-build` writes has.
+- `dolly-build`: does not hold. A build step's requests are Node's, so a step reads HTTP services
+  of the build machine, redirects followed (`tasks/20261201-200819-arch-03-01`, Chrome, 0.1.9).
+
+Found closed in what was read: no `eval`, `Function`, `importScripts`, XHR, WebSocket or beacon in
+the trusted JavaScript; every `import()` and Worker URL is the page's own; every DOM sink that
+parses markup takes a constant template; guest text is written as text; `html@0` copies an
+allowlist into a scriptless sandboxed frame; recipe locations cannot name another origin; a
+build's `SOURCE` URL is judged by the same policy and needs `build@0`, which needs `http@0`;
+`dolly-build` names its own output files. The counts of this task hold: 13 import functions and
+the memory, 79 kernel exports called, 23 of them mailbox addresses.
+
+The wording question of this task is answered in the plan's section 2: the perimeter is the
+imports, the kernel exports the Workers call, the mailboxes, the Workers' messages to the page
+and the Node tool; "sole edge" becomes "a request exists only with `http@0` enabled and only as
+the policy admits, by three named callers". Proposed text for `AGENTS.md` and
+`docs/browser-boundary.md` is there.
+
+What is left: the plan's steps 0 to 6, for an implementer (the request and sink ledger test
+first, then the two holes, then the documents, the export exactness test, the sink table, the
+hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
+build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
+kernel exports and mailboxes one by one against hostile values, gpu, dso, threads, sockets, pty,
+console, touch, audio, session import, storage across versions, the demos' page scripts.

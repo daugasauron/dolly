@@ -11,10 +11,10 @@ Hole H2 of the arch-03 audit (`tasks/20261201-093700-arch-03`, plan in
 ## What the code does
 
 `dolly-build` builds the image in a headless browser whose page has no HTTP policy
-(`scripts/dolly-build.mjs:375-377`: `buildImageInPage(..., relay)` without a policy;
+(`scripts/dolly-build.mjs:388-390`: `buildImageInPage(..., relay)` without a policy;
 `scripts/page-image-build.mjs:35`). Every request a build step makes through `http@0` is fetched
 by Node, not by the browser: the page asks `/relay/SCHEME/HOST/PATH` of dolly-build's own server
-(`scripts/dolly-build.mjs:296-322`), which calls Node's `fetch` with the step's method, headers
+(`scripts/dolly-build.mjs:305-333`), which calls Node's `fetch` with the step's method, headers
 and body and `redirect: "follow"`. Node's fetch has no same-origin rule, no CORS and no
 private-network check, so a step reads what a browser page could not:
 
@@ -48,7 +48,7 @@ the image make no request: the recipe declares no HTTP row".
 - Any other local process, or a page in the user's own browser, can ask the relay while a build
   runs (a random port on 127.0.0.1, no token). Read only: not probed.
 - `dollyBuildLog` writes the build's output to the user's terminal unfiltered
-  (`scripts/dolly-build.mjs:373`): escape sequences of a step reach it. Read only.
+  (`scripts/dolly-build.mjs:386`): escape sequences of a step reach it. Read only.
 - Playwright starts Chromium without its OS sandbox unless `chromiumSandbox: true` is passed;
   `dolly-build` does not pass it (`:63-64`). Read only (finding F3 of 2026-11-07).
 
