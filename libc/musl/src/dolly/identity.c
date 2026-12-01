@@ -59,10 +59,29 @@ static long ids(long real, long effective, long saved)
 long __dolly_sys_getresuid(long real, long effective, long saved) { return ids(real, effective, saved); }
 long __dolly_sys_getresgid(long real, long effective, long saved) { return ids(real, effective, saved); }
 
-/* No supplementary groups. */
+/* The one user's one group is 0. */
 long __dolly_sys_getgroups(long size, long list)
 {
-	return size < 0 ? -EINVAL : 0;
+	if (size < 0) return -EINVAL;
+	if (size > 0) *(gid_t *)list = 0;
+	return 1;
+}
+
+/* The one user holds no privilege to change its groups, its root or the
+ * domain's name. */
+long __dolly_sys_setgroups(long count, long list)
+{
+	return count > NGROUPS_MAX ? -EINVAL : -EPERM;
+}
+
+long __dolly_sys_chroot(long path)
+{
+	return -EPERM;
+}
+
+long __dolly_sys_setdomainname(long name, long length)
+{
+	return -EPERM;
 }
 
 static long set_ids(long real, long effective, long saved)

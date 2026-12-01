@@ -237,6 +237,33 @@ long __dolly_sys_madvise(long address, long length, long advice)
 	return result;
 }
 
+/* No page of a process's memory is ever written out: locked is how it always
+ * is. A mapping neither moves nor grows: realloc copies. */
+long __dolly_sys_mlock(long address, long length)
+{
+	return 0;
+}
+
+long __dolly_sys_munlock(long address, long length)
+{
+	return 0;
+}
+
+long __dolly_sys_mlockall(long flags)
+{
+	return 0;
+}
+
+long __dolly_sys_munlockall(void)
+{
+	return 0;
+}
+
+long __dolly_sys_mremap(long address, long length, long new_length, long flags, long new_address)
+{
+	return -ENOMEM;
+}
+
 long __dolly_sys_mprotect(long address, long length, long protection)
 {
 	LOCK(mapping_lock);

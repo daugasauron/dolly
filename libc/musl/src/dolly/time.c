@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include <sys/time.h>
+#include <sys/times.h>
 #include <time.h>
 #include "dolly.h"
 
@@ -41,8 +42,18 @@ void __dolly_start_clocks(void)
 /* Linux names more clocks than Dolly's kernel, and programs ask for them
  * (Godot reads CLOCK_MONOTONIC_RAW): the raw and coarse ones are the kernel's
  * two, which are never slewed and have no cheaper reading. */
+/* CLOCK_PROCESS_CPUTIME_ID, or the same clock as clock_getcpuclockid names it
+ * for this process (Linux's encoding: the pid's complement above 2). */
+static int process_time(long clock)
+{
+	const long pid = ~(clock >> 3);
+	return clock == CLOCK_PROCESS_CPUTIME_ID ||
+	       (clock < 0 && (clock & 7) == 2 && (pid == 0 || pid == __dolly_sys_getpid()));
+}
+
 static long kernel_clock(long clock)
 {
+	if (process_time(clock)) return DOLLY_PROCESS_CLOCK_MONOTONIC;
 	switch (clock) {
 	case CLOCK_REALTIME:
 	case CLOCK_REALTIME_COARSE:
@@ -50,7 +61,6 @@ static long kernel_clock(long clock)
 	case CLOCK_MONOTONIC:
 	case CLOCK_MONOTONIC_RAW:
 	case CLOCK_MONOTONIC_COARSE:
-	case CLOCK_PROCESS_CPUTIME_ID:
 		return DOLLY_PROCESS_CLOCK_MONOTONIC;
 	default:
 		return -EINVAL;
@@ -64,7 +74,7 @@ long __dolly_sys_clock_gettime(long clock, long time)
 	uint64_t nanoseconds;
 	const int64_t result = clock_call(DOLLY_PROCESS_CLOCK_TIME, kernel, &nanoseconds);
 	if (result) return result;
-	if (clock == CLOCK_PROCESS_CPUTIME_ID) nanoseconds -= process_started;
+	if (process_time(clock)) nanoseconds -= process_started;
 	*(struct timespec *)time = (struct timespec){nanoseconds / 1000000000u, nanoseconds % 1000000000u};
 	return 0;
 }
@@ -123,4 +133,19 @@ long __dolly_sys_clock_nanosleep(long clock, long flags, long request, long rema
 long __dolly_sys_nanosleep(long request, long remaining)
 {
 	return __dolly_sys_clock_nanosleep(CLOCK_MONOTONIC, 0, request, remaining);
+}
+
+/* The clock is the browser's: nothing in Dolly sets it. */
+long __dolly_sys_clock_settime(long clock, long time)
+{
+	return kernel_clock(clock) < 0 ? -EINVAL : -EPERM;
+}
+
+/* The process's times as getrusage reports them, in clock ticks (100 a second,
+ * musl's sysconf(_SC_CLK_TCK)); the result is the monotonic clock's. */
+long __dolly_sys_times(long times)
+{
+	const uint64_t now = __dolly_monotonic_now(), ticks = 10000000;
+	if (times) *(struct tms *)times = (struct tms){.tms_utime = (now - process_started) / ticks};
+	return now / ticks;
 }

@@ -21,6 +21,8 @@ int main(void)
 	const long long started = nanoseconds(CLOCK_MONOTONIC);
 	CHECK(started > 0 && nanoseconds(CLOCK_MONOTONIC_RAW) >= started);
 	CHECK(nanoseconds(CLOCK_PROCESS_CPUTIME_ID) >= 0);
+	clockid_t own;
+	CHECK(clock_getcpuclockid(0, &own) == 0 && nanoseconds(own) >= 0);
 	struct timespec resolution;
 	CHECK(clock_getres(CLOCK_MONOTONIC, &resolution) == 0 && resolution.tv_sec == 0 && resolution.tv_nsec > 0);
 	CHECK(clock_gettime(12345, &resolution) == -1 && errno == EINVAL);
