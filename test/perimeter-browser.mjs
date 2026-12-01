@@ -17,6 +17,8 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { browserTest, workbench } from "./browser.mjs";
+import { siteReference } from "../page/static-asset.mjs";
+import catalog from "../dist/dolly-images.json" with { type: "json" };
 
 const marker = "PERIMETER-MARKER";
 
@@ -170,22 +172,35 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }, { 
 
 // (b): the site's route for `system` with http@0 and the modules a guest reaches the page through,
 // no policy (the site's admits every URL), the page's cookie set for its host: the guest's own
-// requests arrive, as curl's and amy's alone and without the cookie; html@0 shows a document
-// whose every URL is a listener's and closes.
+// requests arrive, as curl's, amy's and a build's SOURCE row's alone and without the cookie;
+// html@0 shows a document whose every URL is a listener's and closes; recipes whose FROM or
+// INSTALL name a listener are refused before anything is fetched.
 const document = `<p>report</p><img src="${silent.origin}/html/img"><a href="${silent.origin}/html/a">a</a>
 <link rel="stylesheet" href="${silent.origin}/html/css"><iframe src="${silent.origin}/html/iframe"></iframe>
 <form action="${silent.origin}/html/form"><button>Send</button></form><div style="background:url(${silent.origin}/html/style)">x</div>`;
+const system = catalog.images.find(({ image }) => image === "system");
+const pin = `${siteReference(system.dollyfile)} ${system.sha256}`, zero = "0".repeat(64), host = silent.origin.slice(7);
+const head = `DOLLY 8\nAPPLICATION perimeter\n${system.hostRequirements.map(module => `REQUIRES HOST ${module}\n`).join("")}`;
+const recipes = {
+  "source.dolly": `${head}FROM ${pin}\nSOURCE ${silent.origin}/source/x ${zero} /x\n` +
+    `SOURCE /\\${host}/source-site/x ${zero} /y\nENTRY /bin/slop\n`,
+  ...Object.fromEntries([`FROM ///${host}/from/x ${zero}`, `FROM /\\${host}/from/x ${zero}`, `FROM ${silent.origin}/from/x ${zero}`,
+    `FROM ${pin}\nINSTALL ///${host}/install/x ${zero}`, `FROM ${pin}\nINSTALL /\\${host}/install/x ${zero}`]
+    .map((rows, index) => [`refused-${index}.dolly`, `${head}${rows}\nENTRY /bin/slop\n`])),
+};
 await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, async ({ server, open }) => {
   const origin = server.origin;
   let recorded;
-  const image = await workbench(["html", "clipboard", "packages", "nena"], ["html", "amy"], { files: { "/home/dolly/hostile.html": document } });
+  const files = Object.fromEntries([["/home/dolly/hostile.html", document],
+    ...Object.entries(recipes).map(([name, text]) => [`/home/dolly/${name}`, text])]);
+  const image = await workbench(["html", "clipboard", "packages", "nena", "build"], ["html", "amy"], { files });
   const { page } = await open({ ...image, async setup(page) {
     await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
     recorded = await record(page);
     await image.setup(page);
   } });
   await hostileGuest("(b) the site, system with http@0", page, "__dolly", origin, recorded, {
-    http: true, allowed: ["/leak/", "/curl/"],
+    http: true, allowed: ["/leak/", "/curl/", "/source/"],
     directories: [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`],
     async extra(submit, page) {
       for (const target of [`${silent.origin}/curl/silent`, `${answering.origin}/curl/answering`, `${answering.origin}/curl/redirect`]) {
@@ -200,6 +215,11 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, as
       await page.frameLocator("#html-popup iframe").locator("body").waitFor();
       await page.locator("#html-popup").getByRole("button", { name: "Close" }).click();
       await shown;
+      // build@0: each recipe POSTed as a guest's request; a refused one is answered 400.
+      for (const name of Object.keys(recipes)) {
+        await submit(`curl -sS --data-binary @/home/dolly/${name} https://build.dolly.invalid/v1/builds > /tmp/${name}.log`);
+      }
+      assert.ok(silent.arrived.some(({ line }) => line === "GET /source/x"), "the build's SOURCE row through the policy");
     },
   });
 });
