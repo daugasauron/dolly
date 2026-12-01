@@ -1,6 +1,7 @@
 import { buildLog } from "./build-log.mjs";
 import { holdIndicators, indicatorCorner, showIndicators } from "./page-indicators.mjs";
 import { hostRegistry } from "../host/modules.mjs";
+import { hostRequirement } from "../host/requirements.mjs";
 import { pageChords } from "./page-chords.mjs";
 import { terminalText } from "./terminal-text.mjs";
 import { imageBase, imageDefinition, loadImages } from "./images.mjs";
@@ -78,11 +79,22 @@ export function boot(mount, { images, image, modules, site, http = {}, files = {
     const definition = imageDefinition(selected?.image ?? image);
     if (!definition || typeof files !== "object" || files === null) throw new Error("invalid Dolly boot options");
     if (definition.entry === null) throw new Error(`${image} has no ENTRY; it only builds`);
+    const given = [];
+    for (const value of definition.hostRequirements) if (registry.has(value) || !await switchesOthers(value)) given.push(value);
     return { image: definition.image, label: selected?.label ?? "PRECOMPILED SYSTEM", configuration: selected?.configuration,
       declared: definition.httpPolicy,
-      required: [...new Set([...definition.hostRequirements, ...selected ? [selected.module] : []])],
+      required: [...new Set([...given, ...selected ? [selected.module] : []])],
       start: () => ({ message: { files: selected ? {} : files }, transfers: [] }) };
   });
+}
+
+// A module that switches others (its manifest's `switches`: nena@0) is the
+// embedding's to give: where boot()'s modules leave it out, an image that
+// declares it runs without switching modules (docs/embedding.md). Only the
+// runtime's own modules can be one, so its manifest lies beside this file.
+async function switchesOthers(value) {
+  const url = new URL(`../host/${hostRequirement(value).name}/module.json`, import.meta.url).href;
+  return import(url, { with: { type: "json" } }).then(({ default: manifest }) => manifest.switches === true, () => false);
 }
 
 // What boot() does, for the routes of the site too (site.mjs), which build and
@@ -231,6 +243,7 @@ export async function run(mount, { images, modules, site, http, imageBuilder }, 
       modules: registry.urls,
       hostModules: host.enabled,
       hostConfiguration: host.configuration,
+      required: selected.required,
       ...started.message,
     }, [...host.transfers, ...started.transfers]);
 

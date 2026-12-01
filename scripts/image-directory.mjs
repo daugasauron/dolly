@@ -54,9 +54,11 @@ export function snapshotMetadata(image, graph, inputs, snapshot, parsed, entry, 
 export const metadataJson = metadata => `${JSON.stringify(metadata, null, 2)}\n`;
 
 // An image directory's index.mjs, for boot(): the directory, IMAGE, and the
-// manifests of the host modules it declares at PATHS, relative to the directory.
+// manifests of the host modules it declares at PATHS, relative to the directory,
+// but one that switches others (nena), which the embedding adds itself.
 export const indexSource = (image, paths) => `// The ${image} image for boot(): its directory, and the manifests of the host modules it
-// declares, from the packages that hold them.
+// declares, from the packages that hold them. A module that enables others (nena) is
+// not among them: add its manifest to let the session enable modules (docs/embedding.md).
 export const images = new URL("./", import.meta.url).href;
 export const image = ${JSON.stringify(image)};
 export const modules = ${JSON.stringify(paths)}

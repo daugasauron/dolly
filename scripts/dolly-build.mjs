@@ -147,9 +147,12 @@ const holder = reference => directories.find(candidate => {
   return siteReference(definition.dollyfile) === reference.location && definition.sha256 === reference.sha256;
 });
 // The host module packages: the runtime's own and one package each.
-const modules = new Map();
+const modules = new Map(), switching = new Set();
 for (const name of await readdir(join(scope, "dolly/host"))) {
-  if (existsSync(join(scope, "dolly/host", name, "module.json"))) modules.set(name, `dolly/host/${name}/module.json`);
+  if (!existsSync(join(scope, "dolly/host", name, "module.json"))) continue;
+  modules.set(name, `dolly/host/${name}/module.json`);
+  // A module that switches others (nena) is the page's to give: index.mjs leaves it out.
+  if (JSON.parse(await readFile(join(scope, "dolly/host", name, "module.json"), "utf8")).switches) switching.add(name);
 }
 for (const name of (await readdir(scope)).filter(name => name.startsWith("dolly-host-"))) {
   modules.set(JSON.parse(await readFile(join(scope, name, "module.json"), "utf8")).name, `${name}/module.json`);
@@ -412,7 +415,7 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
   }
   const held = heldPackages(catalog, image);
   await writeFile(join(directory, "amy-index.txt"), amyIndex(catalog.filter(record => held.includes(record.image)), descriptions));
-  await writeFile(join(directory, "index.mjs"), indexSource(image, declared.map(name => `../${modules.get(name)}`)));
+  await writeFile(join(directory, "index.mjs"), indexSource(image, declared.filter(name => !switching.has(name)).map(name => `../${modules.get(name)}`)));
 }
 
 // Last, once every constant above is initialized: the relay reads them during a build.

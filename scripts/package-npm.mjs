@@ -44,6 +44,8 @@ const scope = "@daugasauron";
 // published on its own: the rest of host/manifests.mjs but build@0, which builds
 // with the site's image builder (host/README.md, `imageBuilder`) and is not published.
 const runtimeModules = ["runtime", "http", "threads", "dso", "stack", "nena", "snapshot", "packages"];
+// A module that switches others (nena) is the embedding's to give: index.mjs leaves it out.
+const switching = hostManifests.filter(manifest => manifest.switches).map(({ name }) => name);
 const deviceModules = hostManifests.map(({ name }) => name).filter(name => ![...runtimeModules, "build"].includes(name));
 const hostPackage = name => npmPackageName("host", name);
 
@@ -152,7 +154,7 @@ async function writeImageDirectory(image) {
   await writeFile(join(directory, "dist/dolly-images.json"), registry);
   await writeFile(join(directory, "amy-index.txt"), amyIndex(held, described));
   if (bootable) {
-    await writeFile(join(directory, "index.mjs"), indexSource(image, declared.map(name =>
+    await writeFile(join(directory, "index.mjs"), indexSource(image, declared.filter(name => !switching.includes(name)).map(name =>
       runtimeModules.includes(name) ? `../dolly/host/${name}/module.json` : `../${hostPackage(name)}/module.json`)));
   }
   const install = [`${scope}/dolly`, `${scope}/${name}`,

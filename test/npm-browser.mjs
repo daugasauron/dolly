@@ -9,9 +9,11 @@
 // left the machine.
 // - Every image and host module depends on the runtime alone, a package also on the
 //   packages it installs.
-// - The guide's page boots default, which enables exactly its host modules.
-// - A page that adds every other device module loads them all, enables gpu@0,
-//   and holds the http@0 policy it gives boot().
+// - The guide's page boots default, which enables exactly its host modules but
+//   nena@0: an embedding gives the module that switches others only by naming it,
+//   and without it the session enables nothing.
+// - A page that adds nena@0 and every other device module loads them all, enables
+//   gpu@0, and holds the http@0 policy it gives boot().
 // - A page that lacks a module the image requires, or isolation, says so.
 // - docs/npm.md's Pi agent, as written: dolly-build alone is installed, and its init
 //   installs what the project it writes needs (Git, Python, Neovim); add puts jq,
@@ -284,6 +286,7 @@ try {
   const options = 'document.querySelector("#dolly"), { images, image, modules }';
   assert.ok(page.includes(options), "the guide's page calls boot() as the test expects");
   const extended = page.replace(options, `document.querySelector("#dolly"), { images, image, modules: [...modules,
+    new URL("./node_modules/@daugasauron/dolly/host/nena/module.json", location.href).href,
     ...["gpu", "microphone", "pty"].map(name => new URL(\`./node_modules/@daugasauron/dolly-host-\${name}/module.json\`, location.href).href)],
     http: { policy: { rules: [{ origin: location.origin, pathPrefix: "/allowed/", methods: ["GET"] }] } },
     files: { "/home/dolly/.pi/agent/AGENTS.md": "Answer in French.\\n", "/etc/bytes": new Uint8Array([104, 105, 10]) } }`);
@@ -421,8 +424,11 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       const tab = await newPage(), submit = await booted(tab, `${origin(isolated)}/`);
       assert.equal(await submit("echo npm-$((6 * 7))"), 0);
       assert.match(await tab.evaluate(() => window.dolly.visibleTerminalText()), /npm-42/);
-      // An explicit check of the capability set: what default declares, no more.
-      assert.deepEqual((await tab.evaluate(() => window.dolly.hostModules)).sort(), declared("default"));
+      // An explicit check of the capability set: what default declares, no more, and
+      // not nena@0, which the guide's page does not give: nothing can be enabled.
+      assert.deepEqual((await tab.evaluate(() => window.dolly.hostModules)).sort(),
+        declared("default").filter(value => value !== "nena@0"));
+      assert.equal(await submit("! nena enable gpu 2> /tmp/refused && grep -q 'nena@0 is not in this session' /tmp/refused"), 0);
       // amy reads the image directory's index of what the image holds.
       assert.equal(await submit("amy list | grep -q '^ps  *installed '"), 0);
 

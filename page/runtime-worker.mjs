@@ -6,14 +6,17 @@ import { loadImageMetadata, streamPackagedSystemSnapshot } from "./packaged-snap
 import { siteReference } from "./static-asset.mjs";
 import { checkedMemoryRange, runImage } from "./worker-image.mjs";
 
-await runImage(async ({ image, files: given = {} }, host) => {
+await runImage(async ({ image, files: given = {}, required }, host) => {
   const definition = imageDefinition(image);
-  if (!definition) throw new Error("invalid Dolly image selection");
+  if (!definition || !Array.isArray(required)) throw new Error("invalid Dolly image selection");
   // Fetched while the kernel compiles; a saved session restores no image.
   const loading = host.restoresFilesystem() ? null : loadImageMetadata(image);
   loading?.catch(() => {});
-  host.require(definition.hostRequirements);
-  await host.admit(definition.hostRequirements);
+  // The image's modules that the page gave: all it declares, but a module
+  // that switches others where the embedding left it out (browser.mjs).
+  const declared = definition.hostRequirements.filter(value => required.includes(value));
+  host.require(declared);
+  await host.admit(declared);
   return {
     name: image,
     prepare({ files }) {

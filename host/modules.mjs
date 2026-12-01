@@ -32,6 +32,7 @@ export async function hostRegistry(urls) {
   const registry = { byName, owners, contracts, runtimes };
   return Object.freeze({
     urls: Object.freeze([...urls]),
+    has: value => byName.get(hostRequirement(value).name)?.contract.version === hostRequirement(value).version,
     buildHostFor: declared => [...declared.filter(value => runtimes.includes(value)), ...buildHost],
     load: values => loadProviders(byName, values),
     selectBoot: route => selectBoot(definitions, route),

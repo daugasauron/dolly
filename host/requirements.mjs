@@ -56,7 +56,7 @@ export function checkHostAbi(required, available) {
   for (const [requirement, digest] of required) {
     if (!available.has(requirement)) throw new Error(available.has("nena@0")
       ? `host module ${requirement} is not enabled: nena enable ${hostRequirement(requirement).name}`
-      : `host module ${requirement} is not declared by this image (REQUIRES HOST)`);
+      : `host module ${requirement} is not in this session: the image does not declare it (REQUIRES HOST), or the page does not give it`);
     if (available.get(requirement) !== digest) throw new Error(`host module ${requirement} has a different layout than this program was built for`);
   }
 }
