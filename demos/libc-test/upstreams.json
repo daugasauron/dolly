@@ -1,0 +1,3 @@
+[
+{"name": "libc-test", "use": "musl's libc tests, built and run by the libc-test image", "licence": "MIT", "repository": "https://repo.or.cz/libc-test.git", "pins": ["LIBC_TEST"], "sources": ["dist/static/libc-test/libc-test.tar.gz"]}
+]

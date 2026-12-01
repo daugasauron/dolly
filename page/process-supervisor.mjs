@@ -2,7 +2,7 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "./generated.mjs";
 import { DOLLY_ERRNO } from "./process-constants.mjs";
 import { callFields, callFieldsOffset, controlBytes, controlWord } from "./process-control.mjs";
 import { castThunkTargets, exportFunctionsByTable, exportIndex, parseWasmInterface } from "./wasm-interface.mjs";
-import { validateProcessInterface } from "./process-abi.mjs";
+import { libcStamp, validateProcessInterface } from "./process-abi.mjs";
 import { executableHostRequirements, checkHostAbi } from "../host/requirements.mjs";
 import {
   DOLLY_PROCESS_EXEC, DOLLY_PROCESS_EXIT, DOLLY_PROCESS_PACKET_LIMIT as packetLimit,
@@ -485,6 +485,8 @@ export class DollyProcessSupervisor {
     try {
       const parsed = parseWasmInterface(bytes);
       memoryRequirements = validateProcessInterface(this.processContract, parsed, DOLLY_PROCESS_ABI_DIGEST);
+      // Read before the bytes go (below): parsed's sections are views of them.
+      const libc = libcStamp(parsed);
       requirements = executableHostRequirements(parsed);
       checkHostAbi(requirements, this.hostAbi);
       threaded = this.threadHost?.threaded(parsed, requirements) ?? false;
@@ -501,7 +503,7 @@ export class DollyProcessSupervisor {
       }
       module = bytes.byteLength >= heldModuleBytes ? await compileHeld(bytes, this.pageWorker) : await WebAssembly.compile(bytes);
       processInterface = { imports: parsed.imports, exports: exportIndex(parsed.exports, byTable?.slots, thunks),
-        castEmulationParameters: parsed.castEmulationParameters };
+        castEmulationParameters: parsed.castEmulationParameters, libc };
       prepared = true;
     } finally {
       clearTimeout(notice);

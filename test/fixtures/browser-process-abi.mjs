@@ -1,5 +1,5 @@
 import { appendCustomSection, exportIndex, parseWasmInterface } from "../../page/wasm-interface.mjs";
-import { validateProcessInterface } from "../../page/process-abi.mjs";
+import { libcStamp, validateProcessInterface } from "../../page/process-abi.mjs";
 import { DOLLY_PROCESS_ABI_DIGEST } from "../../dist/dolly-process-abi.mjs";
 import { DOLLY_ERRNO } from "../../page/process-constants.mjs";
 import { controlBytes } from "../../page/process-control.mjs";
@@ -47,7 +47,8 @@ async function runDsoChecks() {
   const fetchBytes = async path => new Uint8Array(await (await fetch(path)).arrayBuffer());
   const local = await dsoModule();
   const hostBytes = await fetchBytes("/fixture/process-dso-host.wasm");
-  const processInterface = parseWasmInterface(hostBytes);
+  const host = parseWasmInterface(hostBytes);
+  const processInterface = { ...host, libc: libcStamp(host) };
   const module = await WebAssembly.compile(hostBytes);
   const errors = {
     "wrong-self": /DSO answer: expected func\(i64\)->\(i64\), got func\(i32\)->\(i32\)/,
@@ -63,9 +64,12 @@ async function runDsoChecks() {
     "wrong-symbol-kind": /DSO GOT.func.data: expected a function symbol/,
     "wrong-data": /DSO GOT.mem.data/,
     "wrong-hook": /DSO __wasm_call_ctors/,
+    // A library of a libc that stamps its ABI, in a program of one that does not.
+    "wrong-libc": /another libc than its program/,
   };
-  for (const name of ["types", "local", "start", ...Object.keys(errors), "bad-host"]) {
-    const bytes = await fetchBytes(`/fixture/dso-${name === "bad-host" ? "types" : name}.wasm`);
+  const file = { "bad-host": "types", "wrong-libc": "libc" };
+  for (const name of ["types", "local", "start", "libc", ...Object.keys(errors), "bad-host"]) {
+    const bytes = await fetchBytes(`/fixture/dso-${file[name] ?? name}.wasm`);
     await WebAssembly.compile(bytes); // Each negative fixture is valid Wasm.
     const memory = new WebAssembly.Memory({ initial: 1n, maximum: 131072n, shared: true, address: "i64" });
     const data = new DataView(memory.buffer);
@@ -73,9 +77,13 @@ async function runDsoChecks() {
     data.setBigUint64(1032, BigInt(bytes.length), true);
     new Uint8Array(memory.buffer, 1040, bytes.length).set(bytes);
     let configuration = { module, processInterface, memory, local };
+    // A program of the library's libc.
+    if (name === "libc") configuration.processInterface = { ...processInterface, libc: libcStamp(parseWasmInterface(bytes)) };
     if (name === "bad-host") {
-      const host = await fetchBytes("/fixture/process-dso-bad-host.wasm");
-      configuration = { ...configuration, module: await WebAssembly.compile(host), processInterface: parseWasmInterface(host) };
+      const badBytes = await fetchBytes("/fixture/process-dso-bad-host.wasm");
+      const badHost = parseWasmInterface(badBytes);
+      configuration = { ...configuration, module: await WebAssembly.compile(badBytes),
+        processInterface: { ...badHost, libc: libcStamp(badHost) } };
     }
     await runWorker(configuration);
     const error = errors[name] ?? (name === "bad-host" ? /DSO __dolly_dso_allocate/ : undefined);
@@ -93,7 +101,7 @@ async function runDsoChecks() {
       if (name === "start") check(data.getUint32(76, true) === 1, "Wasm initialization did not run");
     }
   }
-  return { rejected: Object.keys(errors).length + 1, loaded: 3 };
+  return { rejected: Object.keys(errors).length + 1, loaded: 4 };
 }
 
 export async function runProcessAbiChecks() {
