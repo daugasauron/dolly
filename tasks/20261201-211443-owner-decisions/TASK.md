@@ -1,6 +1,6 @@
 # Owner decisions from the night of 1-2 December: arch-06's four (the libc) and arch-03's four (the perimeter)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: libc,security,boundary
 
@@ -44,7 +44,8 @@ The owner's answers, 07:10 JST ("1: elaborate on this 2: yeah sounds reasonable?
 5: ok 6: I want the builds to be flexible and convenient, the important part is when running the
 actual image. 7: ok 8: ok"):
 
-- arch-06 1 (the ABI): asked for an explanation; open.
+- arch-06 1 (the ABI): asked for an explanation; after it, 07:40 JST: "Ok it seems pretty clear to go with
+  option A": the standard WebAssembly C ABI with musl's generic layouts.
 - arch-06 2, 3, 4: yes.
 - D1, D3, D4: yes.
 - D2: no `--reach` flag and no refusal of private addresses. A build reaches what the build
