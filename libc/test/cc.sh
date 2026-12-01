@@ -13,10 +13,11 @@ compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1
   -isystem "$("${bin}/clang" -print-resource-dir)/include"
   -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
   -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
-compile=0 output=a.out sources=() objects=() flags=()
+compile=0 preprocess=0 output=a.out sources=() objects=() flags=()
 while (($#)); do
   case "$1" in
     -c) compile=1 ;;
+    -E) preprocess=1 ;;
     -o) output="$2"; shift ;;
     -l*|-pthread|-static|-rdynamic|-g|-pipe) ;;
     -shared) echo "cc.sh: no shared objects" >&2; exit 1 ;;
@@ -26,6 +27,9 @@ while (($#)); do
   esac
   shift
 done
+if ((preprocess)); then
+  exec "${bin}/clang" "${compile_flags[@]}" -E "${flags[@]}" "${sources[@]}"
+fi
 if ((compile)); then
   exec "${bin}/clang" "${compile_flags[@]}" "${flags[@]}" -c "${sources[@]}" -o "${output}"
 fi
