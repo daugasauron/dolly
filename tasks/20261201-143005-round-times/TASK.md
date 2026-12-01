@@ -1,6 +1,6 @@
 # The round's commits carry each stage's time; rounds per release read from git
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: iteration,seed
 
@@ -45,3 +45,13 @@ and the next "Seeds: pinned".
 
 Left: the stage times in `round.sh`'s own commits (the first done-when), and whether the counting
 belongs in a script in the repository or stays a recorded command.
+
+## State, 2 December 2026, 07:42 JST: the stage times are in git
+
+`scripts/round.sh`'s `commit_pins` adds a second paragraph to each commit it makes, "Round stage
+STAGE: N min", the minutes that stage had run (exercised in a scratch repository: "Round stage
+images: 121 min"). Stages that commit nothing (lint, suites, gpu) keep their times in the round's
+log only. `docs/development.md` names the query: `git log --grep='^Round stage' vA..vB`. With the
+trailer, the per-release count is that query and the two greps above, so no script is added; the
+seed-input commits between rounds are `git log --oneline vA..vB -- process programs/compiler.cpp
+kernel include` (with `libc` once arch-06 lands).

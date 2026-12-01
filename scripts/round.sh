@@ -45,12 +45,13 @@ first="${1:-seed}" last="${2:-gpu}"
 [[ -z "$(git status --porcelain)" ]] || { echo "dolly: the round needs a clean tree" >&2; exit 1; }
 
 log() { echo "== $* $(date +%H:%M)"; }
-# Commits what the pins changed, in the recipes and the source-pins.sh files.
+# Commits what the pins changed, in the recipes and the source-pins.sh files, naming the stage
+# and how long it had run, so that a round's times are in git.
 commit_pins() {
   [[ -n "$(git status --porcelain)" ]] || return 0
   git add -u -- ':(glob)**/Dollyfile*' ':(glob)**/source-pins.sh'
   [[ -z "$(git status --porcelain | grep -v '^M  ')" ]] || { echo "dolly: the stage changed more than pins:"; git status --porcelain; return 1; }
-  git commit -q -m "$1" && log "committed $(git rev-parse --short HEAD): $1"
+  git commit -q -m "$1" -m "Round stage ${stage}: $(((SECONDS - began) / 60)) min" && log "committed $(git rev-parse --short HEAD): $1"
 }
 seeds() { grep -h -E '^DOLLY_(SEED_COMPILER|RUST_SEED|GO_SEED)_SHA256=' config/source-pins.sh demos/*/source-pins.sh; }
 # The stages' steps: each runs to its end and fails on any step that failed.
