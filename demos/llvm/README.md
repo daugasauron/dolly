@@ -35,7 +35,10 @@ Key files: [`Dollyfile-llvm-tablegen`](Dollyfile-llvm-tablegen),
 [`lld-dolly.patch`](lld-dolly.patch), with which a link without `-mllvm` leaves
 LLVM's options as the compile set them, and stages the tree without tests or docs) and
 [`llvm-host-triple.patch`](llvm-host-triple.patch) (LLVM runs `config.guess`
-even when given `LLVM_HOST_TRIPLE`). CMake comes from
+even when given `LLVM_HOST_TRIPLE`) and [`llvm-dolly-os.patch`](llvm-dolly-os.patch)
+(Dolly as an OS of the triple, `wasm64-unknown-dolly`: `__dolly__` and `__unix__`,
+the WebAssembly C ABI's layouts, the thread-local model of loaded libraries with
+threads, which upstream gives Emscripten alone). CMake comes from
 [`cmake`](../cmake/README.md) and the Python 3 its configure requires from
 [`python`](../python/README.md).
 

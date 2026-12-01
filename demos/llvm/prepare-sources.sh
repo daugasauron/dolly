@@ -43,6 +43,7 @@ if has_image llvm-tablegen; then
   bash scripts/verify-git-source.sh "${llvm_dir}" "${llvm_commit}" "${project_dir}/demos/llvm/lld-dolly.patch"
   stage_llvm "${llvm_dir}" "${static_dir}/llvm/llvm-project.tar.gz"
   copy_static demos/llvm/llvm-host-triple.patch llvm/llvm-host-triple.patch
+  copy_static demos/llvm/llvm-dolly-os.patch llvm/llvm-dolly-os.patch
 fi
 if has_image llvm22-tablegen; then
   llvm22_archive="$(bash scripts/fetch-pinned-archive.sh llvm22)"

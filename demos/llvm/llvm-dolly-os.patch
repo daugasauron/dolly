@@ -1,0 +1,107 @@
+diff --git a/clang/lib/Basic/Targets.cpp b/clang/lib/Basic/Targets.cpp
+index 8c01cfca..78fd199c 100644
+--- a/clang/lib/Basic/Targets.cpp
++++ b/clang/lib/Basic/Targets.cpp
+@@ -749,6 +749,9 @@ std::unique_ptr<TargetInfo> AllocateTarget(const llvm::Triple &Triple,
+     case llvm::Triple::Emscripten:
+       return std::make_unique<EmscriptenTargetInfo<WebAssembly32TargetInfo>>(
+           Triple, Opts);
++    case llvm::Triple::Dolly:
++      return std::make_unique<DollyTargetInfo<WebAssembly32TargetInfo>>(
++          Triple, Opts);
+ 
+       case llvm::Triple::Linux:
+         return std::make_unique<WALITargetInfo<WebAssembly32TargetInfo>>(Triple,
+@@ -778,6 +781,9 @@ std::unique_ptr<TargetInfo> AllocateTarget(const llvm::Triple &Triple,
+     case llvm::Triple::Emscripten:
+       return std::make_unique<EmscriptenTargetInfo<WebAssembly64TargetInfo>>(
+           Triple, Opts);
++    case llvm::Triple::Dolly:
++      return std::make_unique<DollyTargetInfo<WebAssembly64TargetInfo>>(
++          Triple, Opts);
+       case llvm::Triple::UnknownOS:
+       return std::make_unique<WebAssemblyOSTargetInfo<WebAssembly64TargetInfo>>(
+           Triple, Opts);
+diff --git a/clang/lib/Basic/Targets/OSTargets.h b/clang/lib/Basic/Targets/OSTargets.h
+index fb5c17ce..1233fddb 100644
+--- a/clang/lib/Basic/Targets/OSTargets.h
++++ b/clang/lib/Basic/Targets/OSTargets.h
+@@ -1053,6 +1053,22 @@ public:
+   }
+ };
+ 
++// Dolly target: a POSIX-like userspace in a WebAssembly sandbox, with its own
++// libc (musl's), and the WebAssembly target's own layouts.
++template <typename Target>
++class LLVM_LIBRARY_VISIBILITY DollyTargetInfo
++    : public WebAssemblyOSTargetInfo<Target> {
++  void getOSDefines(const LangOptions &Opts, const llvm::Triple &Triple,
++                    MacroBuilder &Builder) const final {
++    WebAssemblyOSTargetInfo<Target>::getOSDefines(Opts, Triple, Builder);
++    DefineStd(Builder, "unix", Opts);
++    Builder.defineMacro("__dolly__");
++  }
++
++public:
++  using WebAssemblyOSTargetInfo<Target>::WebAssemblyOSTargetInfo;
++};
++
+ // OHOS target
+ template <typename Target>
+ class LLVM_LIBRARY_VISIBILITY OHOSTargetInfo : public OSTargetInfo<Target> {
+diff --git a/llvm/include/llvm/TargetParser/Triple.h b/llvm/include/llvm/TargetParser/Triple.h
+index 18634a8b..d8c0ca74 100644
+--- a/llvm/include/llvm/TargetParser/Triple.h
++++ b/llvm/include/llvm/TargetParser/Triple.h
+@@ -348,7 +348,8 @@ public:
+     Firmware,
+     QURT,
+     H2,
+-    LastOSType = H2
++    Dolly,
++    LastOSType = Dolly
+   };
+   enum EnvironmentType {
+     UnknownEnvironment,
+@@ -842,6 +843,9 @@ public:
+   /// Tests whether the OS is Emscripten.
+   bool isOSEmscripten() const { return getOS() == Triple::Emscripten; }
+ 
++  /// Tests whether the OS is Dolly.
++  bool isOSDolly() const { return getOS() == Triple::Dolly; }
++
+   /// Tests whether the OS uses glibc.
+   bool isOSGlibc() const {
+     return (getOS() == Triple::Linux || getOS() == Triple::KFreeBSD ||
+diff --git a/llvm/include/llvm/TargetParser/TripleName.def b/llvm/include/llvm/TargetParser/TripleName.def
+index 95026bd3..5673805d 100644
+--- a/llvm/include/llvm/TargetParser/TripleName.def
++++ b/llvm/include/llvm/TargetParser/TripleName.def
+@@ -87,6 +87,7 @@ TRIPLE_OS(ChipStar, "chipstar", "Generic")
+ TRIPLE_OS(Firmware, "firmware", "Generic")
+ TRIPLE_OS(QURT, "qurt", "Generic")
+ TRIPLE_OS(H2, "h2", "Generic")
++TRIPLE_OS(Dolly, "dolly", "Generic")
+ 
+ #undef TRIPLE_OS
+ #undef TRIPLE_OS_ALIAS
+diff --git a/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp b/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
+index bd8c9169..b9781597 100644
+--- a/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
++++ b/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
+@@ -2072,10 +2072,11 @@ WebAssemblyTargetLowering::LowerGlobalTLSAddress(SDValue Op,
+ 
+   const GlobalValue *GV = GA->getGlobal();
+ 
+-  // Currently only Emscripten supports dynamic linking with threads. Therefore,
+-  // on other targets, if we have thread-local storage, only the local-exec
+-  // model is possible.
+-  auto model = Subtarget->getTargetTriple().isOSEmscripten()
++  // Currently only Emscripten and Dolly support dynamic linking with threads.
++  // Therefore, on other targets, if we have thread-local storage, only the
++  // local-exec model is possible.
++  const Triple &TT = Subtarget->getTargetTriple();
++  auto model = TT.isOSEmscripten() || TT.isOSDolly()
+                    ? GV->getThreadLocalMode()
+                    : GlobalValue::LocalExecTLSModel;
+ 
