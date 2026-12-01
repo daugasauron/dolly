@@ -40,11 +40,11 @@ in `work/night-1201`.
 
 ## State, 2 December 2026
 
-The owner's answers, 07:10 JST ("1: elaborate on this 2: yeah sounds reasonable? 3: ok 4: ok
+The owner's answers, about 07:10 JST ("1: elaborate on this 2: yeah sounds reasonable? 3: ok 4: ok
 5: ok 6: I want the builds to be flexible and convenient, the important part is when running the
 actual image. 7: ok 8: ok"):
 
-- arch-06 1 (the ABI): asked for an explanation; after it, 07:40 JST: "Ok it seems pretty clear to go with
+- arch-06 1 (the ABI): asked for an explanation; after it, 07:20 JST: "Ok it seems pretty clear to go with
   option A": the standard WebAssembly C ABI with musl's generic layouts.
 - arch-06 2, 3, 4: yes.
 - D1, D3, D4: yes.
