@@ -79,3 +79,5 @@ etc. This is important."
 A Fable agent audits and plans (brief `work/briefs-2026-12-01/arch-03.md`, branch
 `audit/arch-03` in `work/night-1201`, plan to `work/arch03-evidence/PLAN.md`); an Opus agent
 implements the plan after.
+
+Paused at 23:40 the same night: the owner set arch-06 as the focus with one agent at a time, so the audit was stopped before it wrote anything. Resume from the same brief when arch-06 allows.
