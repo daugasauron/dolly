@@ -47,11 +47,41 @@ The owner's statement of direction. If permanent: a generated table of the libc 
 their unsupported results, checked like the ABI is. If a bootstrap: a task that names what
 replaces it and what measures that it is time.
 
-## State, 1 December 2026: the owner
+## The owner, 1 December 2026
 
 "Why are you against the permanent fix that would replace emscriptem musl? That seems the proper
 way to do it?" The integrator had recommended keeping Emscripten's musl and calling it the libc,
 weighing the cost (new compiler targets, every image rebuilt); by the project's rules cost is not
-the measure. Direction: a libc of Dolly's own on the process contract replaces the adapter. First
-the table of what the adapter does today (growth-01's libc test run), which becomes the new
-libc's acceptance list; then a design (Fable) and an implementation (Opus).
+the measure. Direction: a libc of Dolly's own on the process contract replaces the adapter.
+
+## State, 2 December 2026: designed, not implemented
+
+The design is `work/libc-evidence/DESIGN.md` (outside git, on the machine that wrote it): upstream
+musl 1.2.6 with one header hunk changed and a port directory `libc/` laid over it; musl's system
+calls resolved at compile time to one function each over the 51 operations, the contract
+unchanged; the ABI the WebAssembly standard one with musl's generic layouts and the contract's
+error numbers; the triple `wasm64-unknown-dolly`; the seed carrying the libc as source, built
+inside Dolly by the seed's compiler.
+
+Measured for it (`work/libc-evidence/experiment/`): all 1,349 of musl's objects compile for
+wasm64 with an 11-file architecture directory and no source change; a program on it runs in a
+session of the served v0.1.9 beside that release's programs; v0.1.9's own `cc` and `make` build
+the libc inside a session in 47.5 s; dlmalloc 2.8.6 serves as musl's allocator there. The
+baseline is `work/libc-evidence/libc-test/SUMMARY.md`: 91 of 146 non-math programs pass on
+today's libc (102 with `-pthread`), 190 of 199 math programs.
+
+Left, in the design's order: steps 1 to 4 (the port, the gate and file calls, signals, libc-test
+against it in a served session; no image is rebuilt), 5 to 9 (mappings, processes, sockets,
+threads, dynamic loading, the interface lists, real programs cross-built), 10 (the compiler: a
+Dolly OS in LLVM, the C++ runtimes from LLVM's own tree), 11 (the seed), 12 and 13 (two rounds:
+the catalog, then the compiler's fixed point). Rust and Zig keep Emscripten's name in their own
+sources until `20261201-145926-arch-06-01` and `20261201-145926-arch-06-02`.
+
+For the owner (DESIGN.md 4): the standard ABI instead of Emscripten's layouts; a Dolly OS as a
+patch on LLVM; leaving out headers for Linux facilities Dolly lacks; Rust and Zig after the libc.
+
+## Done when
+
+No Emscripten archive or header is in the seed outside the kernel, `process/` is gone, every
+image is built on the libc the seed's compiler built from `libc/`, libc-test passes at the
+baseline or better with every failure explained, and the compiler reproduces itself on it.
