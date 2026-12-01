@@ -85,7 +85,16 @@ alone did not establish. Also confirmed after the first commit: H1 on main's `bo
 about `dolly-build` (task `20261201-200819-arch-03-01`); seven existing boundary tests pass in
 both browsers.
 
-What is left: the plan's steps 0 to 6, for an implementer (the request and sink ledger test
+Second pass of the same night, by reading (the integrator's order): every message the Workers
+post to the page and every call site of a kernel export that returns an address or a size; the
+module registry; the lease bridge; `http@0`'s mailbox; sessions, their import and the image cache
+and pack store; `dso`'s import resolution and FFI; the Tier 2 gates of input, display, audio and
+fullscreen. No further way to a request, a code or markup sink or another session's storage was
+found. One more hole was confirmed in both browsers: a custom tab loaded at `/custom/rebuild/`
+drops the HTTP policy it inherited (`tasks/20261201-202420-arch-03-02`, the plan's H3 and
+step 2b).
+
+What is left: the plan's steps 0 to 6 (with 2b and 5a), for an implementer (the request and sink ledger test
 first, then the two holes, then the documents, the export exactness test, the sink table, the
 hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
 build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
