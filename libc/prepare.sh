@@ -2,9 +2,10 @@
 # Dolly's libc as source, in build/libc-source: the pinned musl release, the
 # port (libc/musl/) laid over it, its one hunk (libc/setjmp.patch) applied,
 # Doug Lea's malloc beside the allocator that includes it, the build's
-# configuration (libc/config.mak), and mimalloc's release in mimalloc/ for a
-# threaded link's allocator (libc/mimalloc/). Host preparation of pinned trees;
-# nothing is compiled here (docs/sources.md).
+# configuration (libc/config.mak) and what it leaves out (libc/omit.txt), and
+# mimalloc's release in mimalloc/ for a threaded link's allocator
+# (libc/mimalloc/). Host preparation of pinned trees; nothing is compiled here
+# (docs/sources.md).
 set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
@@ -22,5 +23,6 @@ patch -d "${tree}" -p1 --quiet --no-backup-if-mismatch < "${project_dir}/libc/se
 mkdir -p -- "${tree}/src/malloc/dlmalloc/upstream"
 cp -- "${dlmalloc}" "${tree}/src/malloc/dlmalloc/upstream/malloc.c"
 cp -- "${project_dir}/libc/config.mak" "${tree}/config.mak"
+cp -- "${project_dir}/libc/omit.txt" "${tree}/omit.txt"
 tar -xzf "${mimalloc}" -C "${tree}/mimalloc" --strip-components=1
 printf '%s\n' "${tree}"

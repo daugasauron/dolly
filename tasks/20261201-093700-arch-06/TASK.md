@@ -252,9 +252,9 @@ Left, in order:
   ENOENT. `process-lifecycle` checks the one user's home is `HOME`: the file must say the home
   every image sets, or the libc keep making the user up. musl's `getprotobyname` has its own
   table where today's said ENOSYS (kept).
-- Step 7: `omit.txt` waits for the owner's answer to DESIGN.md 4.3; the names only today's libc
-  has (dlmalloc's `mallinfo` family, `strlwr`, `strupr`, the `strto*_l` four, `dysize`,
-  `sysctlbyname`, which Zig's C output references) are not added.
+- Step 7, the rest: the names only today's libc has (dlmalloc's `mallinfo` family, `strlwr`,
+  `strupr`, the `strto*_l` four, `dysize`, `sysctlbyname`, which Zig's C output references) are
+  not added. `omit.txt` is done (below).
 - Step 9: CPython with an extension module. Its source is configured by `emconfigure` for the
   Emscripten host (`demos/python/prepare-cpython.sh`); on the new libc it is configured for Dolly,
   which is the python demo's part of step 12 rather than a check of the libc. Lua stood in as the
@@ -276,3 +276,32 @@ patch on LLVM; leaving out headers for Linux facilities Dolly lacks; Rust and Zi
 No Emscripten archive or header is in the seed outside the kernel, `process/` is gone, every
 image is built on the libc the seed's compiler built from `libc/`, libc-test passes at the
 baseline or better with every failure explained, and the compiler reproduces itself on it.
+
+## State, 2 December 2026, 08:05 JST: step 7's `omit.txt` (the owner's decision 4.3)
+
+The owner answered all of DESIGN.md section 4 this morning (`tasks/20261201-211443-owner-decisions`
+on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and Zig later.
+
+- `libc/omit.txt`, which `libc/prepare.sh` copies beside musl's Makefile and
+  `arch/dolly/arch.mak` filters out of the installed headers and the built sources: the 22
+  headers today's sysroot does not ship (Emscripten's choice, measured against musl's
+  `include/`) and the sources of 91 functions of Linux facilities whose system call is not in
+  `syscalls.def` and that neither of today's two libcs defines (measured with `llvm-nm` against
+  v0.1.9's process sysroot, `libc-ww.a` and `threads/libc-mt.a` with their adapters): inotify,
+  fanotify, eventfd, timerfd, signalfd, AIO, mount, ptrace, personality, sendfile, splice,
+  swap, reboot, modules, namespaces, capabilities, POSIX message queues, System V message queues
+  and semaphores, POSIX timers, `wordexp` and `daemon` (they fork), `dl_iterate_phdr`, and more,
+  each family with its reason in the file.
+- Kept, though first omitted: `prctl` (pthread_setname_np calls it), `getauxval` (sysconf reads
+  `__getauxval`; its header is left out), named semaphores (today's threaded libc defines
+  `sem_open`). Kept because their system call is implemented: `fallocate`, `renameat2`,
+  `prlimit`, `sysinfo`, `settimeofday`.
+- Checked: `libc.a`'s symbols that nothing in it defines are the same set before and after
+  (compiler runtime, linker, host modules' functions); no installed header includes a left-out
+  one; `libc/interface.txt` loses those 91 names; the libc ABI digest does not change (only
+  `bits/` counts).
+- libc-test (`build/libc-test-omit2.txt`, Chromium): 98 of 146 and 198 of 199 as before; the
+  four programs that built and failed with ENOSYS or at `fork` (`ipc_msg`, `ipc_sem`, `wordexp`,
+  `daemon-failure`) do not build, as on today's libc. A first run with named semaphores left out
+  lost `regression/sem_close-unmap` (97), which is how today's threaded libc was found to have
+  them.

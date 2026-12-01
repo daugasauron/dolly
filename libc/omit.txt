@@ -1,0 +1,116 @@
+# What Dolly's libc leaves out of musl (DESIGN.md 2.2, the owner's decision of 2 December 2026):
+# public headers and sources of facilities Dolly does not have, so that a configure script sees
+# them missing and takes its fallback, as it does today. A path is relative to musl's tree;
+# libc/musl/arch/dolly/arch.mak filters these out of the headers it installs and the sources it
+# builds. Each family names why. What either of today's two libcs defines stays, and so does a
+# function whose system call is in syscalls.def (fallocate, renameat2, prlimit, sysinfo,
+# settimeofday).
+
+# Headers today's libc does not ship either (Emscripten's sysroot), and their functions.
+include/aio.h
+src/aio/aio.c
+src/aio/aio_suspend.c
+src/aio/lio_listio.c
+# getauxval.c stays: sysconf reads __getauxval.
+include/sys/auxv.h
+include/sys/cachectl.h
+include/sys/eventfd.h
+src/linux/eventfd.c
+include/sys/fanotify.h
+src/linux/fanotify.c
+include/sys/fsuid.h
+src/linux/setfsgid.c
+src/linux/setfsuid.c
+include/sys/inotify.h
+src/linux/inotify.c
+include/sys/io.h
+include/sys/kd.h
+include/sys/klog.h
+src/linux/klogctl.c
+include/sys/personality.h
+src/linux/personality.c
+# prctl.c stays: pthread_setname_np and pthread_getname_np call it.
+include/sys/prctl.h
+include/sys/ptrace.h
+src/linux/ptrace.c
+include/sys/quota.h
+src/linux/quotactl.c
+include/sys/reboot.h
+src/linux/reboot.c
+include/sys/sendfile.h
+src/linux/sendfile.c
+include/sys/signalfd.h
+src/linux/signalfd.c
+include/sys/soundcard.h
+include/sys/swap.h
+src/linux/swap.c
+include/sys/timerfd.h
+src/linux/timerfd.c
+include/sys/timex.h
+src/linux/adjtimex.c
+src/linux/clock_adjtime.c
+src/linux/adjtime.c
+include/sys/vt.h
+
+# Linux administration and namespaces: no system call of Dolly's serves them.
+src/linux/cap.c
+src/linux/module.c
+src/linux/mount.c
+src/linux/pivot_root.c
+src/linux/setns.c
+src/linux/unshare.c
+src/linux/sethostname.c
+src/linux/vhangup.c
+
+# Linux file and memory calls Dolly does not implement.
+src/linux/copy_file_range.c
+src/linux/membarrier.c
+src/linux/memfd_create.c
+src/linux/mlock2.c
+src/linux/name_to_handle_at.c
+src/linux/open_by_handle_at.c
+src/linux/preadv2.c
+src/linux/pwritev2.c
+src/linux/process_vm.c
+src/linux/readahead.c
+src/linux/remap_file_pages.c
+src/linux/splice.c
+src/linux/tee.c
+src/linux/vmsplice.c
+src/linux/sync_file_range.c
+src/linux/syncfs.c
+src/sched/sched_getcpu.c
+
+# Facilities between processes that Dolly does not have: POSIX message queues, System V
+# message queues and semaphores, POSIX timers. Named semaphores stay: today's threaded libc
+# defines sem_open.
+src/mq/mq_close.c
+src/mq/mq_getattr.c
+src/mq/mq_notify.c
+src/mq/mq_open.c
+src/mq/mq_receive.c
+src/mq/mq_send.c
+src/mq/mq_setattr.c
+src/mq/mq_timedreceive.c
+src/mq/mq_timedsend.c
+src/mq/mq_unlink.c
+src/ipc/msgctl.c
+src/ipc/msgget.c
+src/ipc/msgrcv.c
+src/ipc/msgsnd.c
+src/ipc/semctl.c
+src/ipc/semget.c
+src/ipc/semop.c
+src/ipc/semtimedop.c
+src/time/timer_create.c
+src/time/timer_delete.c
+src/time/timer_getoverrun.c
+src/time/timer_gettime.c
+src/time/timer_settime.c
+
+# fork underneath: Dolly starts processes with posix_spawn.
+src/misc/wordexp.c
+src/legacy/daemon.c
+
+# ELF program headers: Dolly's executables and libraries are WebAssembly (dso@0).
+src/ldso/dl_iterate_phdr.c
