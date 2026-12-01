@@ -21,4 +21,4 @@ stage took and what triggered a seed round.
 
 ## State, 1 December 2026
 
-Not started; tonight's focus is arch-06 (owner, 23:35).
+Not started; tonight's focus is arch-06 (owner, 1 December).

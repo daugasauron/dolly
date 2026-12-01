@@ -59,4 +59,4 @@ presenter, the page side), its contract and kernel side, and the open tasks that
   ABI and a Ghostty plugin built for it: a seed round. Untouched pages are not resident, so today
   it costs `/proc/memory`'s figure and 72 MiB of the kernel's 8 GiB maximum, not the tab's memory.
 
-The integrator's answer to the owner's "What do you think?" (1 December, 23:05): leave the framebuffers as they are. Growing Wasm memory by the 72 MiB adds 1.7 MiB of resident memory in V8 and a 1280x720 frame 3.5 MiB (perf-03); sizing them to the surface needs a new driver interface and a seed round for no measured gain. No answer from the owner yet.
+The integrator's answer to the owner's "What do you think?" (1 December): leave the framebuffers as they are. Growing Wasm memory by the 72 MiB adds 1.7 MiB of resident memory in V8 and a 1280x720 frame 3.5 MiB (perf-03); sizing them to the surface needs a new driver interface and a seed round for no measured gain. No answer from the owner yet.

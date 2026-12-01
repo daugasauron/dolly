@@ -68,7 +68,7 @@ commits was followed by another "Recipes: pinned for the round" within minutes: 
 change cost a second full round, because the round's own compiler, linked with the changed
 libc, differs from the pinned one (`scripts/round.sh`, `stage_compiler`).
 
-The owner agreed (1 December, 23:20) to the integrator's steps: track the rounds per release with
+The owner agreed (1 December) to the integrator's steps: track the rounds per release with
 their triggers and times; run a libc conformance suite inside Dolly to find gaps before ports do
 and fix them in batches; take the compiler's fixed point out of development rounds (once at
 release), after checking that a compiler differing only in its libc compiles the same output;

@@ -5,7 +5,7 @@
 - TAGS: libc,iteration
 
 Step 2 of `20261201-093700-growth-01` and the baseline of `20261201-093700-arch-06` (Dolly's own
-libc, the owner's focus from 1 December, 23:35). Ports find the libc's gaps one at a time, each a
+libc, the owner's focus from the evening of 1 December). Ports find the libc's gaps one at a time, each a
 seed round (six of 0.1.9's twelve seed changes were adapter fixes). musl's own test suite,
 libc-test (functional, regression, math), built and run inside a Dolly session with the image's
 `cc`, finds them first and gives a table of what the libc does: the acceptance list a libc of

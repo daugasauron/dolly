@@ -48,4 +48,4 @@ module, in a scratch tree) and close with the evidence, or rewrite its State to 
 
 ## State, 1 December 2026
 
-The integrator's to do (told the owner, 23:05): run the done-when of each of the seven tasks on main and close each with its evidence, or rewrite its State to what is left. modules-modular's drop test ran on 1 December (its State); the identity half is decided (arch-05). Not started; tonight is arch-06.
+The integrator's to do (told the owner, 1 December): run the done-when of each of the seven tasks on main and close each with its evidence, or rewrite its State to what is left. modules-modular's drop test ran on 1 December (its State); the identity half is decided (arch-05). Not started; tonight is arch-06.

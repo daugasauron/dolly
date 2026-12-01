@@ -68,7 +68,7 @@ another directory's files are admitted file by file by the page's HTTP policy
 with a path of its choosing wherever the policy admits, and an unconfigured policy admits any URL
 (`page/http-policy.mjs:170,188`). 8 recipes declare `packages@0`.
 
-## State, 1 December 2026, 23:20: the owner
+## State, 1 December 2026: the owner
 
 "arch-03: this is extremely important. I want a full fable audit/plan on how to solve this and
 then an implementation in opus. This should be done *correctly* no shortcuts. I understand the
@@ -80,4 +80,4 @@ A Fable agent audits and plans (brief `work/briefs-2026-12-01/arch-03.md`, branc
 `audit/arch-03` in `work/night-1201`, plan to `work/arch03-evidence/PLAN.md`); an Opus agent
 implements the plan after.
 
-Paused at 23:40 the same night: the owner set arch-06 as the focus with one agent at a time, so the audit was stopped before it wrote anything. Resume from the same brief when arch-06 allows.
+Paused later that evening: the owner set arch-06 as the focus with one agent at a time, so the audit was stopped before it wrote anything. Resume from the same brief when arch-06 allows.
