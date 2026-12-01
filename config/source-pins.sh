@@ -116,6 +116,15 @@ DOLLY_NEATVI_VERSION=20
 DOLLY_NEATVI_URL='https://github.com/aligrudi/neatvi/archive/refs/tags/20.tar.gz'
 DOLLY_NEATVI_SHA256=e1d9a89d770aa5bb60da472be1a526eb1d99be9267c4d6067fc625f10efc8fe5
 
+# Dolly's libc (libc/): upstream musl's release with libc/musl/ laid over it, and
+# Doug Lea's malloc, its allocator (libc/prepare.sh).
+DOLLY_MUSL_VERSION=1.2.6
+DOLLY_MUSL_URL='https://musl.libc.org/releases/musl-1.2.6.tar.gz'
+DOLLY_MUSL_SHA256=d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a
+DOLLY_DLMALLOC_VERSION=2.8.6
+DOLLY_DLMALLOC_URL='https://gee.cs.oswego.edu/pub/misc/malloc-2.8.6.c'
+DOLLY_DLMALLOC_SHA256=103602c3fcbe200d5e257cdd7353d84bcc033d887bea3b245321319bf5401f47
+
 # Each demo's own pins: demos/DEMO/source-pins.sh.
 for demo_pins in "$(dirname -- "${BASH_SOURCE[0]}")"/../demos/*/source-pins.sh; do
   if [[ -f "${demo_pins}" ]]; then source "${demo_pins}"; fi
