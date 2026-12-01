@@ -272,3 +272,10 @@ Left: the seed compiler's names (above), for its next round; `scripts/dolly-abi.
   declaring it (measured for pty, console and threads at least), and the browser suites pass.
 - `host/README.md` and `docs/browser-boundary.md` say the kinds; Donna's task records the contract
   changes.
+
+Measured for the owner's question, 2 December: what the image identity covers changed rarely.
+Since v0.1.5 (7 November), by `git log` of the inputs of `scripts/write-build-id.mjs`: the five
+module WATs with a process side (threads, dso, stack, sockets, pty) changed in 2 commits, both
+pty on 12 November in one batch; the process ABI in 1 (`a4fa49dfc`, 28 November), apart from the
+layout move and comments. The seed changed in each of 0.1.9's five seed rounds, and each of those
+rebuilds every image whatever the identity covers.

@@ -49,3 +49,11 @@ Measure first: the round trip of an empty `blob:` Worker in the same page (the f
 sets), and `--js-flags=--trace-gc` in a process Worker to see why each one collects (unchecked
 guess: the shared memory64's 8 GiB maximum counted as external memory). If the floor is near
 3 ms, nothing in Dolly's code is the cost and only pre-creation helps.
+
+## State, 2 December 2026
+
+The owner: no Worker made ahead ("No, I prefer simplicity"; measured in `mod-runtime`: 3.46 to
+1.91 ms in Chrome, 5.01 to 2.57 ms in Firefox, not merged). What stays open is the part of a
+spawn that is Dolly's own and adds no machinery: the floor of an empty `blob:` Worker in the
+same page, and why each process Worker compiles the 26 KB bundle again (1.1 ms) and runs a full
+GC (0.38 ms).

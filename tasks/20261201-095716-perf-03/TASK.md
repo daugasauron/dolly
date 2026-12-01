@@ -75,3 +75,10 @@ memory; of the kernel's 8 GiB maximum it is under 1%. Sizing them to the surface
 display driver's `initialize` (`host/display/display.h:211`, frames and capacity given once),
 which the Ghostty plugin is built against: a question for the owner (`mod-display`).
 
+
+Measured, 2 December: growing a Wasm memory by those 72 MiB in V8 (Node 22, the same engine as
+Chrome) adds 1.7 MiB of resident memory; writing one 1280 x 720 frame into it adds 3.5 MiB more;
+only writing all 72 MiB makes them resident (132.6 MiB against 60.6). The Ghostty driver writes
+stride x height of the surface and no more (`programs/ghostty/display.c:600`) and never clears a
+whole frame. So the cost is the frame shown, plus address space; Firefox not measured. Script:
+`work/night-1201-evidence/grow-rss.mjs`.

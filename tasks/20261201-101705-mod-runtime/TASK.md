@@ -76,3 +76,8 @@ Found, for the owner (no change made):
   kernel's (the contract) and which the supervisor's.
 - A full read makes a second kernel call (`process/libc-adapter.c:245-262`, audit perf-02): a
   libc change, so a seed round.
+
+## State, 2 December 2026: the owner on the spare Worker
+
+"No, I prefer simplicity." Not merged; branch `exp/spare-worker` deleted (its commit was
+`e2e10a200`). A spawn keeps making its Worker when it starts.
