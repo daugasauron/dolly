@@ -53,6 +53,20 @@ Found, for the owner (no change made):
   the Worker). One spare Worker made ahead would take that off each spawn and cost one idle
   Worker (about 2.6 MiB). AGENTS.md prefers simple serial semantics over performance machinery,
   so this is the owner's call; builds spawn thousands of processes (configure, make).
+  Measured with a prototype on branch `exp/spare-worker` (`e2e10a200`, 7 lines of
+  `host/runtime/runtime.mjs`, not merged): the audit's spawn probe on a served checkout, 3 runs
+  each, the baseline measured twice (load 0.9 to 2.3, the same result):
+
+  | Spawn to exit | Baseline | One Worker made ahead |
+  | --- | --- | --- |
+  | `/bin/true`, Chrome | 3.46-3.48 ms | 1.91 ms |
+  | `/bin/true`, Firefox | 4.97-5.01 ms | 2.57 ms |
+  | `xargs -n1 /bin/true`, Chrome | 3.40-3.44 ms | 1.90 ms |
+  | `xargs -n1 /bin/true`, Firefox | 4.95 ms | 2.59 ms |
+
+  core-browser passes with it in both browsers. The cost is one idle Worker at all times (its
+  memory not measured; a sleeping process costs about 2.6 MiB by the audit's measure). Logs:
+  `work/night-1201-evidence/spawn-*.log`.
 - `reservationPatienceMilliseconds = 5000` appears twice (`page/process-supervisor.mjs:40`,
   `page/process-worker.mjs:26`, audit core-03), but deliberately: a spawn waits at the process
   count as long as a Worker retries a memory Chromium has not released yet, and the comment above
