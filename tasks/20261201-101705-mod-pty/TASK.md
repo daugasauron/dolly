@@ -1,0 +1,32 @@
+# Module review: pty@0, pseudo-terminals: a terminal one program gives another, as tmux does
+
+- STATUS: OPEN
+- PRIORITY: 230
+- TAGS: modules,host-modules
+
+The owner (2026-12-01), on the audit's question about trusted code: "I want you to investigate and improve each module separately. Some modules should be more stable than others, if there's some weird one it doesn't matter much, GPU is mostly for show at this point, but runtime and display are very important."
+
+Stability wanted: medium.
+
+## What it owns ([`host/pty/module.json`](../../host/pty/module.json))
+
+Imports: none.
+
+- `host` (3 lines): [`host/pty/pty.mjs`](../../host/pty/pty.mjs)
+- `kernel` (46 lines): [`host/pty/kernel.c`](../../host/pty/kernel.c)
+- `client` (41 lines): [`host/pty/client.c`](../../host/pty/client.c)
+- `process` (45 lines): [`host/pty/dolly-pty-0.wat`](../../host/pty/dolly-pty-0.wat)
+- `headers` (18 lines): [`host/pty/pty.h`](../../host/pty/pty.h), [`host/pty/pty-abi.h`](../../host/pty/pty-abi.h)
+
+Audit findings that belong here: arch-05.
+
+## The review
+
+What the module gives and to whom; whether each file it names is its own; its open tasks
+(`tatr ref`, `grep -rl pty@ tasks/`); its tests and what they leave out; defects found.
+Fixes that stay inside the module are made and tested in both browsers; a change to its contract
+or to another module is written here for the owner, not made.
+
+## Done when
+
+A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.

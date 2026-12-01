@@ -1,8 +1,14 @@
 # Contract versions: every module is @0 after incompatible changes; the digests are what gates
 
 - STATUS: OPEN
-- PRIORITY: 300
+- PRIORITY: 40
 - TAGS: audit,abi,host-modules
+
+## State, 1 December 2026: later, on the owner's word
+
+The owner (2026-12-01): "This is not a problem yet. I want the host module setup to stabilize
+before versioning them individually." Nothing to do until the module reviews (tag `modules`)
+have settled the modules; then each module is versioned on its own.
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, host modules). An investigation for
 the owner to decide; nothing is proposed to go.

@@ -4,6 +4,22 @@
 - PRIORITY: 280
 - TAGS: audit,security,boundary,host-modules
 
+## State, 1 December 2026: decided; the work is here
+
+The owner (2026-12-01), asked whether the public `default` image keeps `nena@0`: "yes. I want it
+to be useful, explicit sandbox setups using the npm package should not have nena enabled when they
+are configured, and thats where the security is important."
+
+So the site's `default` keeps switching modules; a page that configures its own sandbox with the
+npm package (`boot(element, { modules, ... })`, docs/embedding.md) has nena only if it lists it.
+Today it cannot leave it out: `default` declares `nena@0` (`Dollyfile:3-10`) and an image's
+`REQUIRES HOST` must be among the page's modules.
+
+Done when: an embedding whose `modules` leave out nena boots `default`, and there `nena enable`
+of any module is refused and amy says it cannot enable modules; the site's pages behave as
+before; browser tests of both in Chromium and Firefox; docs/embedding.md and
+docs/browser-boundary.md say who adds nena.
+
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, host modules). Recurs from the
 security audit of 2026-11-07 (`work/audit-security-2026-11-07/REPORT.md`, F4).
 
