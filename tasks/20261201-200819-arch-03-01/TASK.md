@@ -42,15 +42,18 @@ the image make no request: the recipe declares no HTTP row".
 `test/npm-browser.mjs:319-344` relies on the same reach: its build installs from a pip index on
 127.0.0.1 that sends no CORS header.
 
-## Not confirmed (leads)
+## Also confirmed about the build (2 December, Chrome, 0.1.9)
 
-- Firefox was not run; the relay is Node's, so the browser should not matter.
-- Any other local process, or a page in the user's own browser, can ask the relay while a build
-  runs (a random port on 127.0.0.1, no token). Read only: not probed.
-- `dollyBuildLog` writes the build's output to the user's terminal unfiltered
-  (`scripts/dolly-build.mjs:386`): escape sequences of a step reach it. Read only.
-- Playwright starts Chromium without its OS sandbox unless `chromiumSandbox: true` is passed;
-  `dolly-build` does not pass it (`:63-64`). Read only (finding F3 of 2026-11-07).
+- The relay answers any client on the machine while a build runs: another process asked
+  `/relay/http/127.0.0.1:SINK/asked-by-another-process` on the build's port and got the sink's
+  answer (`logs/dolly-build-leads.log`). No token. A page in the user's own browser was not tried.
+- A step's escape sequences reach the user's terminal: `ESC ] 0 ; TITLE BEL` from a `SLOP` row
+  was in dolly-build's stderr byte for byte (the same log; `scripts/dolly-build.mjs:386`).
+- The build's Chrome runs with `--no-sandbox`: Playwright adds it unless `chromiumSandbox: true`
+  is passed, and `dolly-build` does not pass it (`:63-64`; `logs/dolly-build-sandbox.log`).
+  Finding F3 of 2026-11-07, still so.
+
+Not run: Firefox (the relay is Node's, so the browser should not matter).
 
 ## Done when
 
@@ -60,6 +63,9 @@ the image make no request: the recipe declares no HTTP row".
   The refusal is a 403 whose text names the origin and the flag.
 - The relay answers only requests that carry a token the build page was given (a random path
   segment), so no other page or process uses it.
+- The log callback replaces control characters other than tab, newline and carriage return.
+- The launch passes `chromiumSandbox: true`; `--no-browser-sandbox` turns it off where the
+  browser cannot start so (the owner's decision D4 in the plan).
 - A test in `test/npm-browser.mjs`, written first: a build step asks a 127.0.0.1 listener and a
   public-looking host that redirects to it; nothing arrives at the listener and the step fails
   with the refusal; with `--reach` the existing pip case passes.
