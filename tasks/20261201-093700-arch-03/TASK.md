@@ -46,7 +46,7 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 2 December 2026: audited in part; the plan is written; steps 2b and 4 done
+## State, 2 December 2026: audited in part; the plan is written; steps 2b and 4 done, 0 begun
 
 The audit and plan the owner asked for: `work/arch03-evidence/PLAN.md` (outside git; probes in
 `probes/`, their output in `logs/`). One session of 2 December, no subagents, nothing implemented.
@@ -103,9 +103,24 @@ and each is called by its own module. The 79 above was a grep of `kernel.dolly_`
 counts `kernel?.dolly_session_service`, `_initialize`, `malloc` and `free`. 22 of the 83 return an
 address (names ending `_address`).
 
-What is left: the plan's steps 0, 1, 2, 3, 5a, 5 and 6, for an implementer (the request and sink
-ledger test first, then the two holes, then the documents, the sink table, the hostile-kernel
-fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
+Step 0 begun: `test/perimeter-browser.mjs` holds configuration (a), the site's `default` with no
+policy. It FAILS UNTIL STEP 1, as the plan says it must: `amy server` reaches both 127.0.0.1
+listeners (H1), in Chromium and Firefox, and the browser context's record of requests agrees with
+what arrived. With H1's two assertions set aside, the rest passes in both browsers: no other
+request beyond the page's own served files, no sink write (HTML, URL, Worker, `window.open`,
+`document.write`, `eval` and `Function` called from a page file) carrying the marker or a
+listener's origin, no added element loading another origin, the title unchanged. Its hostile
+script uses `amy` (two listeners and another directory of the page's origin), terminal OSC 8,
+0, 2, 52, 7 and markup, a download named with markup, and `nena` with names that are no module.
+Not in it yet: configurations (b) to (e); the CDP recorder in Chromium (a page-level session sees
+the Workers attach but not their requests; their nested sessions need a child session per Worker,
+which Playwright's CDP API does not give); the C program of the image's `cc`; `amy` packs named
+with `..` or absolute URLs (they matter where `http@0` is on); `upload`, `snapshot` and `nena
+enable` of real modules. `test/browser-apis.test.mjs` has no row for `eval`, `Function` or `importScripts` (the
+plan cites it for them; the audit's grep, `logs/sink-grep.txt`, is their only source check).
+
+What is left: the rest of step 0 (above), steps 1, 2, 3, 5a, 5 and 6, for an implementer (the two
+holes, then the documents, the sink table, the hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
 build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
 kernel exports and mailboxes one by one against hostile values, gpu, dso, threads, sockets, pty,
 console, touch, audio, session import, storage across versions, the demos' page scripts.

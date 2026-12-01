@@ -58,6 +58,11 @@ and sends no CORS header). Probes and logs: `work/arch03-evidence/probes/package
 Not measured: a rebuild route gives the image `http@0` (the build's modules), so the probe's
 composed image with `packages@0` only showed `http@0` in `hostModules` and proves nothing more.
 
+`test/perimeter-browser.mjs` (the plan's step 0, configuration (a): the site, `default`, no
+policy) fails on this hole alone in both browsers, by design until step 1: the GETs of
+`amy server` reach both of its listeners. With that assertion and the own-origin `/leak/` path set
+aside, the rest of it passes in Chromium and Firefox.
+
 What is left: the fix and its test, step 1 of `work/arch03-evidence/PLAN.md`: another directory
 is read only when the session has `http@0` enabled (the Worker's transport refuses with `EACCES`
 before any `admit`), and an unconfigured policy is no longer what stands between `packages@0`
