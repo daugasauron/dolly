@@ -45,3 +45,7 @@ commit." Here the verification is what is missing, not the work.
 
 For each row: run its done-when on main at v0.1.9 (for modules-modular the drop test with one
 module, in a scratch tree) and close with the evidence, or rewrite its State to what is left.
+
+## State, 1 December 2026
+
+The integrator's to do (told the owner, 23:05): run the done-when of each of the seven tasks on main and close each with its evidence, or rewrite its State to what is left. modules-modular's drop test ran on 1 December (its State); the identity half is decided (arch-05). Not started; tonight is arch-06.

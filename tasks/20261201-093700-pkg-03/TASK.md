@@ -42,3 +42,7 @@ build?
 For ImGui: a link test of `amy-gui` against the `imgui` package over `sdl2-x11`. For sbase: the
 size of `posix` with the eight tools added against the owner's view of what the base holds
 (`tasks/20261104-143110-modules-r3`).
+
+## State, 1 December 2026
+
+Folded into the owner's pkg-02 decision (1 December): every upstream gets one package with its own build, which removes the duplicates here. Still to check per row: amy-gui against the `imgui` package over `sdl2-x11`; sbase built once; Blender's NumPy variant. Not started.

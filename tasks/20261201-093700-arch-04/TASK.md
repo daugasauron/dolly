@@ -39,3 +39,7 @@ transport)? Or is growth of the GPU bridge accepted as the price of running Godo
 
 The owner's answer. For a split, first measure what share of `worker.mjs` is authority
 (validation, quotas, object tables) and what is transport and bookkeeping; the audit did not.
+
+## State, 1 December 2026
+
+The integrator's to do: count the trusted JavaScript again and keep the count per release in docs/browser-boundary.md; no split of the GPU Worker (the owner: GPU is mostly for show). arch-03's audit covers what of it is Tier 1. Not started.

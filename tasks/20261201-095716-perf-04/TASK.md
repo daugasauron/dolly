@@ -52,3 +52,7 @@ already could write), and may the page start the kernel's download beside its ow
 The same measurement against the public site over HTTP/2 with real round trips (the audit
 measured an HTTP/1.1 proxy only), then with a per-image record: the bytes and rounds before the
 prompt.
+
+## State, 1 December 2026
+
+The integrator's to do: the page fetches its image's own record instead of the 781 KB catalog, and starts the kernel's download beside its modules; measure the request rounds and bytes before and after. Not started.

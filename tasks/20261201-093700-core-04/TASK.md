@@ -45,3 +45,7 @@ the discriminator and the rule in AGENTS.md narrowed to prose that discriminates
 
 Sort the 102 into "discriminates a behaviour" and "wording"; the second kind and the five
 source-text tests are the finding's size. Then the owner's choice.
+
+## State, 1 December 2026
+
+The integrator's to do: sort the 102 assertions into "discriminates a behaviour" and "wording"; delete the wording-only ones and the five tests that match source text, keep message matches that tell one refusal from another. Not started.

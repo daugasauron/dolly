@@ -50,3 +50,7 @@ acceptable under "assume total compromise" (a chain of 56 processes at their max
 Track per release: constants in the supervisor, commits and regressions there. Keep the
 process-memory browser tests in both browsers as the gate. For the chain: measure what a chain of
 maximal processes does to a tab in a 6 GB slot, as `spawn-budget` plans for fan-out.
+
+## State, 1 December 2026
+
+The integrator's to do: check the process budget's exemption for a chain of waiting processes against "assume total compromise" (it belongs with arch-03's perimeter work), and state the per-browser limits as the browser host's in docs/process-model.md. Not started.

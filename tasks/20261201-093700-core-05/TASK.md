@@ -29,3 +29,7 @@ contradictions and `105cd61cc` fixed them, so the rate is lower now, not zero.
 The three texts corrected to the code. Whether a number that code owns (a limit) should be
 repeated in prose at all, or the doc should link the constant, is the owner's call: both rotted
 lines are repeated limits.
+
+## State, 1 December 2026
+
+The integrator's to do: the docs were rewritten on 1 December (`5602c45d4`; the thread limits now come from the code, and sessions.md no longer has the Save button); check both claims again, fix `host/threads/pthreads.c:308-309`, and remove the task paths from code comments. Not started.

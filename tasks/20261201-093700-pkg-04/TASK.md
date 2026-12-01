@@ -50,3 +50,7 @@ Measure: run one of the seven configures (zsh's is the smallest) under Slop insi
 `umask` that prints 022 and stores nothing, in a scratch build, and list what stops it next and
 how long it takes (FFmpeg's went from 331 s to 19 s once utilities ran in the shell). The audit
 did not run it.
+
+## State, 1 December 2026
+
+The integrator's to do: in a scratch build, find whether `umask` is the only thing stopping an Autoconf configure under Slop, and bring the result to the owner (his 2026-10-14 ruling on permission bits stands until then). Not started.

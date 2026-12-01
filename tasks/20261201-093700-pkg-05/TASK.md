@@ -38,3 +38,7 @@ corpus of refused recipes run through both)?
 `REQUIRES TOOL` rows are 1,736 of 9,515 directive rows (18%; 681 at the October audit), 77% of
 them naming base tools. The owner ruled on 2026-10-14 that the assertions are the explicit
 contract; the figure is recorded so the next audit can compare.
+
+## State, 1 December 2026
+
+The integrator's to do: `HTTP` rules for `pi-agent` and `codex-agent` (their providers), so the published agents run under a stated policy and the instruction has a user; browser tests for both. Belongs with arch-03's network work. Not started.
