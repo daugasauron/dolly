@@ -124,6 +124,10 @@ DOLLY_MUSL_SHA256=d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f8246051
 DOLLY_DLMALLOC_VERSION=2.8.6
 DOLLY_DLMALLOC_URL='https://gee.cs.oswego.edu/pub/misc/malloc-2.8.6.c'
 DOLLY_DLMALLOC_SHA256=103602c3fcbe200d5e257cdd7353d84bcc033d887bea3b245321319bf5401f47
+# mimalloc: the allocator of a threaded link (libc/mimalloc/); Ladybird pins its own.
+DOLLY_LIBC_MIMALLOC_VERSION=3.4.1
+DOLLY_LIBC_MIMALLOC_URL='https://github.com/microsoft/mimalloc/archive/refs/tags/v3.4.1.tar.gz'
+DOLLY_LIBC_MIMALLOC_SHA256=37107a52c16baa80c5f74861dddda7b27bb9949e41a6637691867a94c88ca446
 
 # Each demo's own pins: demos/DEMO/source-pins.sh.
 for demo_pins in "$(dirname -- "${BASH_SOURCE[0]}")"/../demos/*/source-pins.sh; do

@@ -1,12 +1,15 @@
 /* Doug Lea's malloc 2.8.6 (upstream/malloc.c, his file unchanged) as musl's
  * allocator: memory from the heap's break (src/dolly/sbrk.c), which only
- * grows, under musl's own lock. */
+ * grows, under musl's own lock. aligned_alloc and malloc_usable_size are
+ * members of their own, as in musl's mallocng, so that a threaded link's
+ * mimalloc (libc/mimalloc/) replaces them with malloc. */
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include "lock.h"
+#include "dlmalloc.h"
 
 hidden void *__dolly_sbrk(intptr_t);
 
@@ -22,7 +25,7 @@ hidden void *__dolly_sbrk(intptr_t);
 #define NO_MALLINFO 1
 #define NO_MALLOC_STATS 1
 #define USE_DL_PREFIX 1
-#define DLMALLOC_EXPORT static
+#define DLMALLOC_EXPORT hidden
 #define USE_LOCKS 2
 #define MLOCK_T volatile int
 #define INITIAL_LOCK(lock) (*(lock) = 0)
@@ -31,8 +34,6 @@ hidden void *__dolly_sbrk(intptr_t);
 #define RELEASE_LOCK(lock) __unlock(lock)
 #define TRY_LOCK(lock) (__lock(lock), 1)
 static MLOCK_T malloc_global_mutex;
-/* Declared before Doug Lea's file defines it, so that it stays this file's. */
-static size_t dlmalloc_usable_size(void *);
 
 #include "upstream/malloc.c"
 
@@ -49,14 +50,4 @@ void *__libc_realloc(void *pointer, size_t size)
 void __libc_free(void *pointer)
 {
 	dlfree(pointer);
-}
-
-void *aligned_alloc(size_t alignment, size_t size)
-{
-	return dlmemalign(alignment, size);
-}
-
-size_t malloc_usable_size(void *pointer)
-{
-	return dlmalloc_usable_size(pointer);
 }

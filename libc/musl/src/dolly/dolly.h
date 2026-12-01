@@ -62,6 +62,7 @@ hidden void __dolly_start_clocks(void);
 hidden _Noreturn void __dolly_start(int (*main)(void));
 hidden uintptr_t *__dolly_heap_break(void);
 hidden void *__dolly_sbrk(intptr_t increment);
+hidden void *__dolly_sbrk_aligned(intptr_t increment, uintptr_t alignment);
 
 /* Threads (src/thread/dolly/pthread_create.c), weak where a program may have
  * none: futex.c and exit.c ask them. */

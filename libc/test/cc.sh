@@ -14,7 +14,7 @@ compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1
   -isystem "$("${bin}/clang" -print-resource-dir)/include"
   -fvisibility=default -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
   -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
-compile=0 preprocess=0 pthread=0 output=a.out sources=() objects=() flags=() exports=()
+compile=0 preprocess=0 pthread=0 output=a.out sources=() objects=() flags=() exports=() libraries=()
 while (($#)); do
   case "$1" in
     -c) compile=1 ;;
@@ -37,10 +37,12 @@ if ((compile)); then
 fi
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
-# Threads: threads@0's client, and the entry its Workers start at (libc.a's).
+# Threads: threads@0's client, the entry its Workers start at (libc.a's), and
+# mimalloc, a heap per thread where dlmalloc locks one.
 if ((pthread)); then
   sources+=("${project}/host/threads/client.c")
   exports+=(--export=dolly_thread_start)
+  libraries+=("${tree}/lib/libmimalloc.a")
 fi
 for source in "${sources[@]}"; do
   objects+=("${scratch}/${#objects[@]}.o")
@@ -50,6 +52,6 @@ done
   --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
   --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const --no-export-dynamic --strip-debug -mwasm64 \
   "${exports[@]}" \
-  "${tree}/lib/crt1.o" "${objects[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
+  "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
   "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null
