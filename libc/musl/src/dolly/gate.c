@@ -258,6 +258,39 @@ long __dolly_signal_wait(uint64_t set, siginfo_t *information, uint64_t deadline
 	}
 }
 
+/* The signals ignored, which a spawned or exec'd program starts ignoring. */
+uint64_t __dolly_signals_ignored(void)
+{
+	uint64_t ignored = 0;
+	LOCK(action_lock);
+	for (int number = 1; number < _NSIG; ++number)
+		if (is_ignored(&actions[number])) ignored |= BIT(number);
+	UNLOCK(action_lock);
+	return ignored;
+}
+
+/* EXEC, carrying the signal state the program has when the kernel takes the
+ * call (a handler that a pending signal runs first may change it): the mask,
+ * the ignored signals and those taken from the kernel but not delivered, of
+ * the signals the kernel numbers. Returns only on failure. */
+long __dolly_exec(dolly_process_exec_request *request, uint64_t size)
+{
+	for (;;) {
+		const uint64_t ignored = __dolly_signals_ignored();
+		request->signals = (dolly_process_exec_state){0};
+		for (int number = 1; number < 32; ++number) {
+			if (blocked & BIT(number)) request->signals.blocked_signals |= 1u << number;
+			if (pending & BIT(number)) request->signals.pending_signals |= 1u << number;
+			if (ignored & BIT(number)) request->signals.ignored_signals |= 1u << number;
+		}
+		const int64_t result = kernel_call(DOLLY_PROCESS_EXEC, request, size, NULL, 0);
+		if (result != -EINTR) return result < 0 ? result : -EIO;
+		/* EINTR with no signal to take, as inside a handler: call again. */
+		const int64_t ended = interrupted(DOLLY_PROCESS_EXEC, request);
+		if (ended != 0 && ended != -EINTR) return ended;
+	}
+}
+
 /* The signal state the program that exec replaced, or the spawning one, left
  * this one, read before any call a pending signal could interrupt. The kernel
  * knows these ignored signals already. */

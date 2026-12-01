@@ -3,7 +3,8 @@
 # inside the pinned container: compiles against its headers, links as v0.1.9's
 # cc links a program, and stamps it with the process contract LIBC_CONTRACT
 # names, so it runs in a session of that release (libc/test/session.mjs).
-# -l libraries are libc.a's; there are no shared objects.
+# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's; there are no
+# shared objects.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 tree="${project}/build/libc-source"
@@ -41,7 +42,7 @@ for source in "${sources[@]}"; do
 done
 "${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
   --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
-  --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const --no-export-dynamic -mwasm64 \
-  "${tree}/lib/crt1.o" "${objects[@]}" "${tree}/lib/libc.a" \
+  --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const --no-export-dynamic --strip-debug -mwasm64 \
+  "${tree}/lib/crt1.o" "${objects[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
   "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null

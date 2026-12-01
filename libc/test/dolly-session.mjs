@@ -58,17 +58,21 @@ export async function openSession(name = process.env.LIBC_BROWSER ?? "chromium")
     return result;
   }
 
-  // The file's bytes at TARGET, in pieces a command line holds (about 3 KB).
+  // The file's bytes at TARGET, in pieces a command line holds (about 3 KB),
+  // appended to parts of 256 KB that are joined at the end.
   async function transfer(file, target) {
     const bytes = readFileSync(file);
     const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
     const escaped = byte => byte >= 0x20 && byte < 0x7f && byte !== 0x5c && byte !== 0x25
       ? String.fromCharCode(byte) : `\\0${byte.toString(8).padStart(3, "0")}`;
-    await submit(`: > ${target}`);
+    const parts = [];
     for (let offset = 0; offset < bytes.length; offset += 3072) {
+      const part = `${target}.${String(Math.floor(offset / 262144)).padStart(4, "0")}`;
+      if (parts.at(-1) !== part) parts.push(part);
       const piece = [...bytes.subarray(offset, offset + 3072)].map(escaped).join("");
-      if (await submit(`printf %b ${quote(piece)} >> ${target}`) !== 0) throw new Error(`${target}: at ${offset}`);
+      if (await submit(`printf %b ${quote(piece)} >> ${part}`) !== 0) throw new Error(`${target}: at ${offset}`);
     }
+    await submit(`cat ${parts.join(" ")} > ${target} && rm ${parts.join(" ")}`);
     await submit(`clear; sha256sum ${target}`);
     if (!(await screen()).includes(createHash("sha256").update(bytes).digest("hex")))
       throw new Error(`${target}: hash mismatch`);

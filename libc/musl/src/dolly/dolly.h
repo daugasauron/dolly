@@ -49,6 +49,9 @@ hidden long __dolly_signal_action(int signal_number, const struct k_sigaction *a
                                   struct k_sigaction *previous);
 hidden long __dolly_signal_mask(int how, const uint64_t *set, uint64_t *previous);
 hidden uint64_t __dolly_signals_pending(void);
+hidden uint64_t __dolly_signals_ignored(void);
+/* EXEC with this program's signal state; returns only on failure. */
+hidden long __dolly_exec(dolly_process_exec_request *request, uint64_t size);
 hidden long __dolly_signal_wait(uint64_t set, siginfo_t *information, uint64_t deadline);
 /* A handler is over, by returning or by a jump out of it. */
 hidden long __dolly_handler_finished(void);
