@@ -21,4 +21,38 @@ Dolly's own must meet.
 
 ## State, 1 December 2026
 
-The integrator starts it tonight beside the arch-06 design.
+Baseline measured on today's libc (served v0.1.9, `system` image, Chromium headless): libc-test
+`63e36e934e8f` built by upstream's Makefile inside Dolly, each test under `timeout 20`.
+
+| part | programs | pass | fail | timeout | cannot run | not built |
+| --- | --- | --- | --- | --- | --- | --- |
+| functional, regression, musl; upstream flags | 146 | 91 | 31 | 1 | 3 | 20 |
+| the same with `-pthread` | 146 | 102 | 26 | 5 | 4 | 9 |
+| math | 199 | 190 | 9 | 0 | 0 | 0 |
+
+The failures by cause, with each test named, are in `work/libc-evidence/libc-test/SUMMARY.md`.
+In short:
+- **By design or not in `system`:** no `fork`, `syscall()`, AF_INET or `dso@0`.
+- **Missing interfaces:** SysV IPC, `wordexp`, `<aio.h>`, two `unistd.h` names; `_POSIX_SPAWN`
+  and three other options advertised as unsupported.
+- **Behaviour:**
+  - `setrlimit` refuses even lowering a limit;
+  - `pthread_cancel` and `pthread_kill`, PI and process-shared mutexes are ENOTSUP;
+  - a program without `-pthread` gets a libc with no threads at all;
+  - `sem_open` fails;
+  - `fcntl` locks between processes fail in the threaded build;
+  - `strtol`'s end pointer is wrong by 2^32 (wasm64);
+  - `strptime` lacks `%s` and `%z`;
+  - regex back-references fail;
+  - `flockfile` traps on an unaligned atomic;
+  - `statvfs` reports 0 file nodes.
+- **Math:** directed rounding modes are defined but cannot be set (WebAssembly rounds to
+  nearest only).
+- **Tools:** `cc` refuses `-frounding-math`, there is no `ranlib`, and no `-lcrypt` or
+  `-lresolv`.
+
+Repeatable: `node work/libc-evidence/libc-test/harness/run.mjs build chromium` (environment
+`PARTS`, `DIRS`, `EXTRA`; see its header), against any served route via `ORIGIN`. Left: run the
+dynamic-loading tests in an image with `dso@0`; Firefox (running); and, for arch-06, move the
+harness into the repository (a recipe that builds libc-test from its pinned archive and a test
+with the expected results), so a libc change is measured by the suite.
