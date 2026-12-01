@@ -8,7 +8,9 @@ import { resolve } from "node:path";
 
 export const project = resolve(import.meta.dirname, "../..");
 const origin = process.env.LIBC_ORIGIN ?? "http://127.0.0.1:9045";
-const route = process.env.LIBC_ROUTE ?? "/v0.1.9/system/";
+// An image with cc, threads@0 and dso@0: the compiler's own, as v0.1.9's
+// system declares no dso@0.
+const route = process.env.LIBC_ROUTE ?? "/v0.1.9/llvm-tablegen/";
 export const contract = resolve(project, "build/libc-contract.wasm");
 
 // The served release's process contract, which programs are stamped with.
