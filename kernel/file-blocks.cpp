@@ -11,6 +11,9 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
+#include <list>
+#include <string_view>
+#include <unordered_map>
 #include <malloc.h>
 #include <unistd.h>
 
@@ -272,6 +275,97 @@ public:
   InputFile(uint32_t input, size_t size) : DataFile(0644, NullBackend), input(input), size(size) {}
 };
 
+// A directory: its entries in the order they were made, as WasmFS's memory
+// directory keeps them, so readdir, and the images and sessions made from it,
+// list them as before; with an index by name and by file, so that a lookup, an
+// unlink or a rename costs the same among 40,000 entries as among ten. WasmFS's
+// searches its list (tasks/20261201-095716-perf-03). A rename moves a file only
+// between directories of one backend (WasmFS refuses it with EXDEV), so a moved
+// file's old parent is a BlockDirectory too.
+class BlockDirectory : public Directory {
+  struct ChildEntry {
+    std::string name;
+    std::shared_ptr<File> child;
+  };
+  using Position = std::list<ChildEntry>::iterator;
+  std::list<ChildEntry> entries;
+  // The names are views of the entries' own, which a list never moves.
+  std::unordered_map<std::string_view, Position> byName;
+  std::unordered_map<const File *, Position> byFile;
+
+  void insertChild(const std::string &name, std::shared_ptr<File> child) {
+    const Position entry = entries.insert(entries.end(), {name, std::move(child)});
+    byName.emplace(entry->name, entry);
+    byFile.emplace(entry->child.get(), entry);
+  }
+
+  void erase(Position entry) {
+    byName.erase(entry->name);
+    byFile.erase(entry->child.get());
+    entries.erase(entry);
+  }
+
+protected:
+  std::shared_ptr<File> getChild(const std::string &name) override {
+    const auto found = byName.find(name);
+    return found == byName.end() ? nullptr : found->second->child;
+  }
+
+  int removeChild(const std::string &name) override {
+    const auto found = byName.find(name);
+    if (found != byName.end()) {
+      found->second->child->locked().setParent(nullptr);
+      erase(found->second);
+    }
+    return 0;
+  }
+
+  std::shared_ptr<DataFile> insertDataFile(const std::string &name, mode_t mode) override {
+    auto child = getBackend()->createFile(mode);
+    insertChild(name, child);
+    return child;
+  }
+
+  std::shared_ptr<Directory> insertDirectory(const std::string &name, mode_t mode) override {
+    auto child = getBackend()->createDirectory(mode);
+    insertChild(name, child);
+    return child;
+  }
+
+  std::shared_ptr<Symlink> insertSymlink(const std::string &name, const std::string &target) override {
+    auto child = getBackend()->createSymlink(target);
+    insertChild(name, child);
+    return child;
+  }
+
+  int insertMove(const std::string &name, std::shared_ptr<File> file) override {
+    auto &old = *std::static_pointer_cast<BlockDirectory>(file->locked().getParent());
+    if (const auto found = old.byFile.find(file.get()); found != old.byFile.end()) old.erase(found->second);
+    (void)removeChild(name);
+    insertChild(name, std::move(file));
+    return 0;
+  }
+
+  ssize_t getNumEntries() override { return entries.size(); }
+
+  Directory::MaybeEntries getEntries() override {
+    std::vector<Directory::Entry> result;
+    result.reserve(entries.size());
+    for (auto &[name, child] : entries) result.push_back({name, child->kind, child->getIno()});
+    return {result};
+  }
+
+  std::string getName(std::shared_ptr<File> file) override {
+    const auto found = byFile.find(file.get());
+    return found == byFile.end() ? "" : found->second->name;
+  }
+
+  bool maintainsFileIdentity() override { return true; }
+
+public:
+  BlockDirectory(mode_t mode, backend_t backend) : Directory(mode, backend) {}
+};
+
 class BlockBackend : public Backend {
   // WasmFS's memory backend only populates the root with /dev and /tmp.
   backend_t memory = createMemoryBackend();
@@ -281,7 +375,7 @@ public:
     return std::make_shared<BlockFile>(mode, this);
   }
   std::shared_ptr<Directory> createDirectory(mode_t mode) override {
-    return std::make_shared<MemoryDirectory>(mode, this);
+    return std::make_shared<BlockDirectory>(mode, this);
   }
   std::shared_ptr<Symlink> createSymlink(std::string target) override {
     return std::make_shared<MemorySymlink>(target, this);

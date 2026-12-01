@@ -43,3 +43,35 @@ Both are about the substrate the Hard constraints put all state in ("Mutable use
 lives in WebAssembly memory"). Is the filesystem's directory structure Dolly's to choose
 (`kernel/file-blocks.cpp` already replaces WasmFS's file contents), and is 1 MiB of kernel memory
 per process the intended size of its bookkeeping?
+
+## State, 2 December 2026
+
+Both causes found, one fixed.
+
+Lookups: WasmFS's memory directory (Emscripten 6.0.8,
+`system/lib/wasmfs/backends/memory_backend.cpp`, read in the pinned build image) keeps its
+entries in a vector and finds a name with `std::find_if`: lookups, unlinks and renames are
+linear. Dolly's backend (`kernel/file-blocks.cpp`) now makes its own `BlockDirectory`: the entries
+in the same order (readdir, images and sessions unchanged), indexed by name and by file. Every
+directory of the root is one, `/tmp` and `/dev` included. Kernel only: the image inputs stay
+`e6cf3b84…`. bench.c's files test in `system`, Chromium, 3 runs each, the old kernel on the
+served v0.1.9 beside the new on a served checkout:
+
+| entries | stat old | stat new | unlink old | unlink new | create old | create new |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1,000 | 6.5 us | 5.6-6.0 us | 6.4-7.1 us | 5.7-6.3 us | 21-23 us | 21-23 us |
+| 10,000 | 12.8 us | 5.7 us | 13.4 us | 5.1-5.5 us | 24-25 us | 17-18.5 us |
+| 40,000 | 30.2-30.6 us | 5.3-5.7 us | 36.3 us | 5.5-5.9 us | 41-43 us | 16-17 us |
+
+Firefox, new kernel: stat 5.0 to 5.4 us at every size. Source suite 402/402; core-browser,
+session-save, session-times, snapshot-stream and session-large-file pass in both browsers. Logs:
+`work/night-1201-evidence/files-*.log`, `blockdir-*.log`.
+
+The kernel's memory at the prompt: 72 of the 81 MiB not attributed are display@0's two
+framebuffers, each allocated at the largest frame (4096 x 2304 x 4 bytes = 36 MiB) when the
+display installs (`host/display/kernel.c:274`), whatever the surface's size. Pages a frame never
+writes are not resident, so it shows in `/proc/memory`'s "kernel" figure more than in the tab's
+memory; of the kernel's 8 GiB maximum it is under 1%. Sizing them to the surface would change the
+display driver's `initialize` (`host/display/display.h:211`, frames and capacity given once),
+which the Ghostty plugin is built against: a question for the owner (`mod-display`).
+
