@@ -80,52 +80,86 @@ Done, each step committed after its check:
 - Step 4, `550984569`: `libc/test/libc-test.mjs`.
 - Step 5, `1369c6835`: mappings, `execve`, `waitid`, `posix_spawn` over SPAWN (musl's `popen`,
   `system`, `posix_spawnp` stock), `socket` EAFNOSUPPORT without sockets@0, `pthread_cancel`
-  ENOTSUP; `<dolly/runtime.h>`'s API as `libc/runtime.c`.
+  ENOTSUP; `<dolly/runtime.h>`'s API as `libc/runtime.c`. `c0d4c60ac`: a record lock a parent
+  holds is refused to its child, as a case.
 - Step 6 in part, `d00d226b1`: today's answers where musl's stock call would say ENOSYS (groups,
   chroot, extended attributes, mlock, times, clock_settime, this process's CPU clock id), and
   `ftw` replaced (musl calls the callback through the wrong type, which WebAssembly traps on).
+  `e8842882e`: `sysinfo` reports the memory the process has (musl's `sysconf(_SC_PHYS_PAGES)`
+  gave 0 where today's gives 257 pages), `getloadavg` refuses as today's.
+- Step 7 in part, `f930fbacb`: `libc/interface.txt` (1,670 names), which the build checks; the
+  libc compiled with default visibility, its internals hidden.
 - Step 8, `329055125`: threads over threads@0 (today's `pthreads.c` on musl's `struct pthread`,
   `src/thread/dolly/`), futex over atomic wait and notify, robust mutexes; without `-pthread`
   `pthread_create` refuses with ENOTSUP. One libc for both. `551fca1bd`: a threaded link's
   allocator is mimalloc 3.4.1 (pinned as `LIBC_MIMALLOC`, Dolly's primitives in
   `libc/mimalloc/prim.c`), by the measurement below; `sbrk` moves the break both allocators share.
-- Step 7 in part, `f930fbacb`: `libc/interface.txt` (1,670 names), which the build checks; the
-  libc compiled with default visibility, its internals hidden.
 - Step 9 in part, `d709bd03e`: `dlopen`, `dlsym`, `dlclose` over dso@0's client or refused with
-  ENOSYS, today's `dladdr`.
+  ENOSYS, today's `dladdr`. `a58a3b3aa`: `cc.sh -shared` and `-rdynamic` link as v0.1.9's `cc`
+  does, the host exporting `interface.txt`; the `modules` case loads a module that shares the
+  program's errno, environment, heap, `FILE`, function table and constructors. `fdec00a4c`:
+  `modules-threads` (a module placed in the Worker of a thread started before the load) and
+  `sockets` (sockets@0's client from source: a pair, and a listener a spawned child connects to).
+  `318b11636`: `DOLLY_LIBC_ABI`, the SHA-256 of the installed `bits/*.h`, `syscalls.def` and the
+  target (DESIGN.md names the first two; the triple decides `long double`'s alignment, and step 10
+  changes it), in `usr/lib/dolly/libc/ABI`; `cc.sh` stamps it as `dolly.libc` into programs and
+  modules; the supervisor reads a program's stamp and dso@0 refuses a library whose stamp differs.
+  dso@0's imports and exports do not change, so neither its digest nor the image inputs do: no
+  catalog rebuild. The supervisor first read the stamp after giving up the program's bytes and
+  refused every stamped program; `test/process-browser.mjs` now runs a stamped program and fails
+  without the fix.
 
 Measured:
 
-- `libc/test/session.mjs`: fourteen cases (files, directories, descriptors, identity, memory,
-  signals, stdio, time, processes, mappings, names, refusals, threads, loading) pass on the new
-  libc and, built by v0.1.9's `cc`, on today's, in one session of `127.0.0.1:9045/v0.1.9/system/`,
-  in Chromium (`session-7.log`; `loading` in `session-9a.log`) and, all but `loading`, in Firefox
-  (`session-7-firefox.log`); target-identity passes on a
-  five-byte file; pipes run between the two libcs; Ctrl+C ends a new-libc program with 130;
-  `abort` ends by SIGABRT (134) after its handler, both ways.
-- libc-test in Chromium, upstream flags: after step 4, 95 of 146 non-math (baseline 91) and 198
-  of 199 math (190); after step 5, **98 and 198, and every program that passes on today's libc
-  passes** (`results-new-libc-step5-chromium.txt`). With `-pthread` after step 8: **109 of 146
-  (the baseline's `-pthread` run: 102)** and 198, again losing nothing
+- `libc/test/session.mjs`: seventeen cases (files, directories, descriptors, identity, memory,
+  signals, stdio, time, processes, mappings, names, refusals, threads, loading, modules,
+  modules-threads, sockets) pass on the new libc and, built by v0.1.9's `cc`, on today's, in a
+  session of `127.0.0.1:9045/v0.1.9/llvm-tablegen/` (an image with `cc`, threads@0, dso@0 and
+  sockets@0): all 57 checks in Firefox (`session-9e-firefox.log`), and in Chromium over three runs
+  (`session-9c.log`, `session-9d.log`, `session-5d.log`); target-identity passes on a five-byte
+  file; pipes run between the two libcs; Ctrl+C ends a new-libc program with 130; `abort` ends by
+  SIGABRT (134) after its handler, both ways.
+- The stamp, in a session of this checkout's runtime (`npm run dev -- llvm-tablegen`): the
+  `modules` case loads a new-libc module into a new-libc program and today's into today's, and
+  dso@0 refuses both mixed pairs (`cross-stamp-3.log`). `test/process-browser.mjs` and
+  `test/dso-browser.mjs` pass in Chromium and Firefox; `test:source` 477/477.
+- libc-test, upstream flags: after step 4, 95 of 146 non-math (baseline 91) and 198 of 199 math
+  (190); after step 5, **98 and 198, and every program that passes on today's libc passes**
+  (`results-new-libc-step5-chromium.txt`), and in Firefox after step 8 the same status for all 345
+  programs (`results-new-libc-firefox.txt`). With `-pthread` after step 8: **109 of 146 (the
+  baseline's `-pthread` run: 102)** and 198, again losing nothing
   (`results-new-libc-pthread-chromium.txt`). Every difference and remaining failure with its
-  cause: `work/libc-evidence/libc-test/NEW-LIBC.md`. libc-test was not run in Firefox.
+  cause: `work/libc-evidence/libc-test/NEW-LIBC.md`.
 - Real programs built on the host against the new libc and run beside the release's: Slop from
   `programs/slop.c` gives the release's slop's output on a script of pipelines, substitutions,
   traps and sleeps, and Ctrl+C ends it with 130 (`slop-1.log`); `dollyfile` answers as the
   release's (`dollyfile-1.log`); 43 sbase tools built by sbase's own Makefile give the release's
-  output on a script of 12 lines using all of them (`sbase-1.log`); Git 2.55.0 and zlib, built
-  with the git image's flags and `-pthread`, give the release's Git's output (and commit hashes) on
-  init, add, commit, diff, log, status, branch, checkout, cat-file, a local clone, gc, fsck,
-  rev-list, grep and stash (`git-2.log`, with mimalloc). The scripts that ran them are in
-  `work/libc-impl-scratch/` (not committed).
+  output on a script of 12 lines using all of them (`sbase-1.log`); One True Awk (`awk-1.log`) and
+  GNU make 4.4.1 with `-j2`, a recursive make and a failing rule (`make-1.log`) give the release's
+  output; Git 2.55.0 and zlib, built with the git image's flags and `-pthread`, give the release's
+  Git's output (and commit hashes) on init, add, commit, diff, log, status, branch, checkout,
+  cat-file, a local clone, gc, fsck, rev-list, grep and stash (`git-2.log`); Lua 5.1.5 linked as
+  `Dollyfile-lua` links it (`-rdynamic`, `LUA_USE_DLOPEN`), with a C module that `require` loads
+  through `dlopen`, gives the output of the same built in the session by its `cc` (`lua-1.log`).
+  The scripts that ran them are in `work/libc-impl-scratch/` (not committed).
 - The allocator under threads (`allocator-1.log`, 200,000 allocations a thread): one thread 13 to
   15 ms on the new libc's dlmalloc, 10 to 12 on today's mimalloc; four threads **206 to 216 ms
   against 12 to 18**. dlmalloc under one lock does not serve threaded programs, as DESIGN.md 2.3
   anticipated; with mimalloc in the threaded link, 12 to 15 ms against 11 to 13
   (`allocator-2.log`).
-- The slice's done-point 5 held at the slice's end: nothing under `process/`, `kernel/`, `host/`,
-  `programs/`, `scripts/build.sh` or `abi/` changed (still true); `test:source` 477/477,
-  `test:artifacts` 27/27, `test/core-browser.mjs` in Chromium and Firefox passed.
+- The standard WebAssembly ABI (DESIGN.md 4.1), tried and not committed: the libc built for
+  `wasm64-unknown-dolly` by the container's unpatched clang (`-D__dolly__ -D__unix__`, no
+  `emscripten-triple.c`; `long double` and `max_align_t` aligned to 16), and every case of that hour
+  built the same way, passed all 48 checks (`session-dolly-triple.log`; scripts
+  `work/libc-impl-scratch/cc-dolly.sh`, `session-dolly.mjs`). Unpatched, LLVM gives such a triple
+  local-exec thread-locals only, which a loaded module in a threaded host needs otherwise (2.4):
+  not exercised.
+- The slice's done-point 5 held at the slice's end (nothing under `process/`, `kernel/`, `host/`,
+  `programs/`, `scripts/build.sh` or `abi/` changed; `test:source` 477/477, `test:artifacts` 27/27,
+  `test/core-browser.mjs` in Chromium and Firefox). Since then only `318b11636` touches the runtime
+  (`page/process-supervisor.mjs`, `page/process-abi.mjs`, `host/dso/process.mjs`); after it
+  `test:source` 477/477, `test:artifacts` 27/27 and `test/core-browser.mjs` in Chromium and
+  Firefox pass (`core-browser-2.log`).
 
 Found on the way: today's libc traps (memory out of bounds) on `malloc(SIZE_MAX / 2)`, the new one
 returns NULL; sigaction's int flags reach `rt_sigaction` sign-extended (SA_RESETHAND is bit 31);
@@ -134,12 +168,12 @@ clang hides every symbol by default on WebAssembly, so the libc is compiled with
 libcs; `fmaf` (upstream's, with `#pragma STDC FENV_ACCESS ON`, which Emscripten's copy leaves out)
 is half an ulp off in four subnormal round-to-nearest cases; `strptime`, `strtold` and regex
 back-references fail on upstream musl 1.2.6's own code, so DESIGN.md's expectation for
-`strptime` does not hold; the `socket` test needs real UDP and TCP and passes with no refusal.
+`strptime` does not hold; the `socket` test needs real UDP and TCP and passes with no refusal; a
+module linked without `--max-memory` has a 16 GiB ceiling, which dso@0 refuses; the processor
+count is 4 on the new libc with or without `-pthread`, on today's 4 with and 1 without.
 
 Left, in order:
 
-- Step 5: a record lock between a parent and its child, and an AF_UNIX pair in an image with
-  sockets@0, as cases; pty calls need nothing (pty@0's client defines them first).
 - Step 6: `/etc/passwd` and `/etc/group` in the base image (step 11); until then `getpwuid` finds
   no user in v0.1.9's image, where today's libc made one up. musl's `getprotobyname` has its own
   table where today's said ENOSYS (kept).
@@ -148,9 +182,10 @@ Left, in order:
   `sysctlbyname`, which Zig's C output references) are not added.
 - Step 8: cancellation and `pthread_kill` still refuse, as today; priority-inheritance mutexes
   are ENOSYS.
-- Step 9: the `DOLLY_LIBC_ABI` stamp and dso@0's refusal of a module whose stamp differs (a
-  change of dso@0's contract and a runtime rebuild); the client path of `dlopen` in an image with
-  dso@0 and a module `cc.sh` cannot build yet; git and CPython cross-built.
+- Step 9: CPython with an extension module. Its source is configured by `emconfigure` for the
+  Emscripten host (`demos/python/prepare-cpython.sh`); on the new libc it is configured for Dolly,
+  which is the python demo's part of step 12 rather than a check of the libc. Lua stood in as the
+  real program that loads C modules. C++ modules wait for the C++ runtimes of step 10.
 - Steps 10 to 13: the compiler (a Dolly OS in LLVM, the C++ runtimes from LLVM's tree), the seed
   (`sources.list` and the generated headers in `prepare.sh` belong there), the catalog round and
   the compiler's fixed point. Rust and Zig keep Emscripten's name in their own sources until
