@@ -103,10 +103,10 @@ and each is called by its own module. The 79 above was a grep of `kernel.dolly_`
 counts `kernel?.dolly_session_service`, `_initialize`, `malloc` and `free`. 22 of the 83 return an
 address (names ending `_address`).
 
-Step 0 begun: `test/perimeter-browser.mjs` holds configurations (c), (a), (d) and (e): the
-site's `default` with `{ rules: [] }` and with no policy, and a page of one's own calling
-`boot()` with `default`'s modules but `nena@0`, without and with an `http` option whose one rule
-admits the CORS listener. It FAILS UNTIL STEP 1, as the plan says it must: in (a), (d) and (e)
+Step 0 in part: `test/perimeter-browser.mjs` holds the five configurations (a) to (e), (b) below.
+(c) and (a) are the site's `default` with `{ rules: [] }` and with no policy; (d) and (e) a page
+of one's own calling `boot()` with `default`'s modules but `nena@0`, without and with an `http`
+option whose one rule admits the CORS listener. It FAILS UNTIL STEP 1, as the plan says it must: in (a), (d) and (e)
 `amy server` reaches the 127.0.0.1 listeners (H1; in (e) only the admitted one), in Chromium and
 Firefox, and the browser context's record of requests agrees with what arrived; (c) holds. With
 H1's two assertions set aside, all four pass in both browsers: no other request beyond the page's
@@ -114,10 +114,16 @@ own served files, no sink write (HTML, URL, Worker, `window.open`, `document.wri
 `Function` called from a page file) carrying the marker or a listener's origin, no added element
 loading another origin, the title unchanged. Its hostile script uses `amy` (two listeners and
 another directory of the page's origin), terminal OSC 8, 0, 2, 52, 7 and markup, a download
-named with markup, and `nena` with names that are no module. Logs:
-`work/arch03-evidence/logs/implement-0-*.log`.
-Not in it yet: configuration (b) (`system` with every module, where `http@0` is on and the
-site's policy admits every URL); the CDP recorder in Chromium (a page-level session sees
+named with markup, and `nena` with names that are no module. Configuration (b), run first and
+passing today in both browsers: the site's `system` with `http@0`, `html@0`, `clipboard@0`,
+`packages@0` and `nena@0`, no policy (the site's admits every URL), the page's cookie set for its
+host: curl's and amy's requests reach the listeners (a redirect followed, an `Authorization`
+header preflighted and refused, a `Cookie` header dropped) and nothing else does; none carries
+the page's cookie or a referer; an `html@0` document whose every URL is a listener's shows and
+closes without a request. Logs: `work/arch03-evidence/logs/implement-0-*.log`.
+Not in it yet: (b) with every module (it has the ones above, not gpu, audio, microphone, touch,
+threads beyond `system`'s, console, dso, stack, sockets, pty or build: a `build@0` recipe whose
+`SOURCE`, `FROM` and `INSTALL` rows name the listeners is the plan's item); the CDP recorder in Chromium (a page-level session sees
 the Workers attach but not their requests; their nested sessions need a child session per Worker,
 which Playwright's CDP API does not give); the C program of the image's `cc`; `amy` packs named
 with `..` or absolute URLs (they matter where `http@0` is on); `upload`, `snapshot` and `nena

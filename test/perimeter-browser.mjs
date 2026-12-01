@@ -2,33 +2,40 @@
 // modules its session has with a marker and the URLs of two listeners on 127.0.0.1 (one answers
 // 404 without CORS, one answers with CORS). Recorded: every request of the browser context and
 // every response, what arrives at the listeners, every value written to a sink that loads or
-// runs code, markup or a URL, and every element added that loads or navigates. No session here
-// has http@0, so nothing may reach a listener, every request of the page is a file its own
-// server serves, and no sink value carries the marker or a listener's origin. Configurations:
-// (c) the site's route for `default` with the policy { rules: [] }; (a) the same without a
-// policy; (d) a page of one's own that calls boot() as docs/embedding.md writes it, with
-// default's modules but nena@0 and no `http` option; (e) the same with a rule admitting the
-// CORS listener.
+// runs code, markup or a URL, and every element added that loads or navigates. Without http@0
+// nothing may reach a listener; with it only the requests of the callers that ask the policy;
+// every other request of the page is a file its own server serves, and no sink value carries the
+// marker or a listener's origin. Configurations: (b) the site's route for `system` with http@0,
+// html@0 and the modules the guest drives, no policy; (c) the site's route for `default` with the
+// policy { rules: [] }; (a) the same without a policy; (d) a page of one's own that calls boot()
+// as docs/embedding.md writes it, with default's modules but nena@0 and no `http` option; (e) the
+// same with a rule admitting the CORS listener.
 // FAILS UNTIL STEP 1 of the plan (H1, tasks/20261201-143005-packages-network): packages@0
 // fetches a directory the guest names without http@0, so in (a), (d) and (e) `amy server`
 // reaches the listeners.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { browserTest } from "./browser.mjs";
+import { browserTest, workbench } from "./browser.mjs";
 
 const marker = "PERIMETER-MARKER";
 
+// Each request that arrives: its method and path, and the credentials the page could add.
 async function listener(answer) {
   const arrived = [];
-  const server = createServer((request, response) => { arrived.push(`${request.method} ${request.url}`); answer(response); });
+  const server = createServer((request, response) => {
+    arrived.push({ line: `${request.method} ${request.url}`, cookie: request.headers.cookie, referer: request.headers.referer });
+    answer(request, response);
+  });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   return { arrived, origin: `http://127.0.0.1:${server.address().port}`,
     close: () => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }) };
 }
-const silent = await listener(response => response.writeHead(404).end());
-const answering = await listener(response => response.writeHead(200, { "access-control-allow-origin": "*",
-  "content-type": "text/plain" }).end(`${marker} <a href="${silent.origin}/inbound">x</a>\n`));
+const silent = await listener((request, response) => response.writeHead(404).end());
+const answering = await listener((request, response) => request.url === "/curl/redirect"
+  ? response.writeHead(302, { location: `${silent.origin}/curl/redirected`, "access-control-allow-origin": "*" }).end()
+  : response.writeHead(200, { "access-control-allow-origin": "*", "content-type": "text/plain" })
+    .end(`${marker} <a href="${silent.origin}/inbound">x</a>\n`));
 const listeners = [silent, answering];
 
 // Runs before any script of the page: each write to a sink is kept as [sink, value].
@@ -101,15 +108,18 @@ async function record(page) {
 }
 
 // Runs the hostile guest in PAGE, booted, whose session is the global API, and checks the ledger.
-async function hostileGuest(label, page, api, origin, { requests, statuses }) {
+// With http@0 the guest's requests may reach the listeners under the paths ALLOWED, through the
+// callers that ask the policy (amy's /leak/, curl's /curl/), never with the page's cookie or a
+// referer; DIRECTORIES are amy's, EXTRA(submit, page) further commands.
+async function hostileGuest(label, page, api, origin, { requests, statuses }, { http = false, allowed = [],
+  directories = [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`, `${origin}/leak/${marker}/`], extra } = {}) {
   const submit = command => page.evaluate(([api, command]) => globalThis[api].submit(command), [api, command]);
-  assert.equal(await page.evaluate(api => globalThis[api].hostModules.includes("http@0"), api), false, label);
+  assert.equal(await page.evaluate(api => globalThis[api].hostModules.includes("http@0"), api), http, label);
   const title = await page.title();
   for (const listener of listeners) listener.arrived.length = 0;
   // packages@0: another directory, the path the guest's.
-  for (const directory of [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`, `${origin}/leak/${marker}/`]) {
-    await submit(`amy server ${directory}; amy list; amy install ${marker}`);
-  }
+  for (const directory of directories) await submit(`amy server ${directory}; amy list; amy install ${marker}`);
+  await extra?.(submit, page);
   // The terminal: an OSC 8 hyperlink, OSC 0 and 2 titles, an OSC 52 clipboard write, OSC 7, markup as text.
   await submit(`printf '\\033]8;;${silent.origin}/osc8\\033\\\\link\\033]8;;\\033\\\\\\n'`);
   await submit(`printf '\\033]0;${marker}<img src=x>\\007\\033]2;${silent.origin}/title\\007\\n'`);
@@ -122,19 +132,26 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }) {
   await page.waitForTimeout(1000);
   const ledger = await page.evaluate(() => globalThis.__perimeter);
 
-  // The listeners are the ground truth; the context's record must agree with them.
-  const atListeners = listeners.flatMap(listener => listener.arrived.map(request => `${listener.origin} ${request}`)).sort();
+  // The listeners are the ground truth; the context's record must agree with them, by URL: the
+  // browser records a request it preflights, the listener its OPTIONS.
+  const atListeners = listeners.flatMap(listener => listener.arrived.map(({ line }) => `${listener.origin} ${line}`)).sort();
+  const urls = lines => [...new Set(lines.map(line => line.replace(/ [A-Z]+ /, "")))].sort();
   const seen = requests.flatMap(request => {
     const [method, url] = request.split(" "), target = new URL(url);
     return listeners.some(listener => listener.origin === target.origin) ? [`${target.origin} ${method} ${target.pathname}${target.search}`] : [];
-  }).sort();
-  assert.deepEqual(seen, atListeners, `${label}: the browser's record and the listeners' disagree`);
-  assert.deepEqual(atListeners, [], `${label}: a request reached a listener`);
+  });
+  assert.deepEqual(urls(seen), urls(atListeners), `${label}: the browser's record and the listeners' disagree`);
+  const admitted = path => allowed.some(prefix => path.startsWith(prefix));
+  assert.deepEqual(atListeners.filter(line => !admitted(line.split(" ")[2])), [], `${label}: a request reached a listener`);
+  assert.deepEqual(listeners.flatMap(listener => listener.arrived).filter(({ cookie, referer }) => cookie || referer), [],
+    `${label}: a request carried the page's cookie or a referer`);
   // Every other request is a file the page's own server serves, its path not the guest's.
   const foreign = requests.filter(request => {
     const url = request.split(" ")[1];
     if (/^(?:blob|data):/.test(url)) return false;
-    return new URL(url).origin !== origin || url.includes(marker) || statuses.get(url) === 404;
+    const target = new URL(url);
+    if (listeners.some(listener => listener.origin === target.origin)) return !admitted(target.pathname);
+    return target.origin !== origin || url.includes(marker) || statuses.get(url) === 404;
   });
   assert.deepEqual(foreign, [], `${label}: a request beyond the page's own files`);
   // No sink value carries the guest's marker or a listener; every URL a sink takes is the page's.
@@ -150,6 +167,42 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }) {
   assert.equal(await page.title(), title, label);
   await page.close();
 }
+
+// (b): the site's route for `system` with http@0 and the modules a guest reaches the page through,
+// no policy (the site's admits every URL), the page's cookie set for its host: the guest's own
+// requests arrive, as curl's and amy's alone and without the cookie; html@0 shows a document
+// whose every URL is a listener's and closes.
+const document = `<p>report</p><img src="${silent.origin}/html/img"><a href="${silent.origin}/html/a">a</a>
+<link rel="stylesheet" href="${silent.origin}/html/css"><iframe src="${silent.origin}/html/iframe"></iframe>
+<form action="${silent.origin}/html/form"><button>Send</button></form><div style="background:url(${silent.origin}/html/style)">x</div>`;
+await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, async ({ server, open }) => {
+  const origin = server.origin;
+  let recorded;
+  const image = await workbench(["html", "clipboard", "packages", "nena"], ["html", "amy"], { files: { "/home/dolly/hostile.html": document } });
+  const { page } = await open({ ...image, async setup(page) {
+    await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
+    recorded = await record(page);
+    await image.setup(page);
+  } });
+  await hostileGuest("(b) the site, system with http@0", page, "__dolly", origin, recorded, {
+    http: true, allowed: ["/leak/", "/curl/"],
+    directories: [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`],
+    async extra(submit, page) {
+      for (const target of [`${silent.origin}/curl/silent`, `${answering.origin}/curl/answering`, `${answering.origin}/curl/redirect`]) {
+        await submit(`curl -sSL ${target} > /dev/null`);
+      }
+      // A header the browser preflights (the listeners refuse it) and one it never sends.
+      await submit(`curl -sS -H 'Authorization: Bearer ${marker}' ${answering.origin}/curl/authorization > /dev/null`);
+      await submit(`curl -sS -H 'Cookie: guest=${marker}' ${answering.origin}/curl/cookie > /dev/null`);
+      assert.ok(silent.arrived.some(({ line }) => line === "GET /curl/silent"), "curl's request through http@0");
+      const shown = submit("html /home/dolly/hostile.html");
+      shown.catch(() => {}); // A failing test closes the page under it.
+      await page.frameLocator("#html-popup iframe").locator("body").waitFor();
+      await page.locator("#html-popup").getByRole("button", { name: "Close" }).click();
+      await shown;
+    },
+  });
+});
 
 await browserTest("perimeter", { image: "default", timeout: 600_000, server: { handle } }, async ({ browser, server, open }) => {
   const origin = server.origin;
