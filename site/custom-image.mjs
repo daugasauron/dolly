@@ -1,5 +1,5 @@
 import { DOLLY_IMAGE_BUILD_ID } from "../page/generated.mjs";
-import { describeImageArtifact, loadImageArtifact, sha256 } from "./image-artifact.mjs";
+import { checkedImageArtifact, loadImageArtifact, sha256 } from "./image-artifact.mjs";
 import { inspectDollyfile } from "./dollyfile-view.mjs";
 
 export async function loadCustomImage(source, descriptor) {
@@ -15,13 +15,7 @@ export async function loadCustomImage(source, descriptor) {
 
 export async function checkedCustomArtifact(source, candidate) {
   inspectDollyfile(source);
-  if (candidate?.buildId !== DOLLY_IMAGE_BUILD_ID || !(candidate.bytes instanceof Blob) ||
-      candidate.recipeSha256 !== await sha256(new TextEncoder().encode(source))) {
-    throw new Error("Invalid completed custom image");
-  }
-  const artifact = await describeImageArtifact(candidate.bytes, candidate.recipeSha256, candidate.inputs);
-  if (candidate.sha256 !== artifact.sha256) throw new Error("Completed custom image integrity mismatch");
-  return artifact;
+  return checkedImageArtifact(candidate, await sha256(new TextEncoder().encode(source)));
 }
 
 // Call only from the user's Open image gesture after a build completes.

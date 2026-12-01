@@ -70,9 +70,8 @@ function acknowledged(type, failure) {
 
 // `image(config, host)` checks what the page asked for and returns its steps:
 // prepare({ kernel, memory, files, stage }) before the kernel's modules start,
-// restore({ kernel, memory, files, stage }) to { status, supervisor? },
-// and an optional finish({ kernel, stage }) once the supervisor runs; `name` is
-// the image the route asked for ("custom" names none).
+// and restore({ kernel, memory, files, stage }) to { status }; `name` is the
+// image the route asked for ("custom" names none).
 export async function runImage(image) {
   let host;
   self.addEventListener("message", event => { void host?.handle(event.data).catch(error => {
@@ -109,8 +108,7 @@ export async function runImage(image) {
       self.close();
       return;
     }
-    const supervisor = restored.supervisor ?? await host.kernel.supervisor(kernel);
-    await steps.finish?.({ kernel, stage });
+    const supervisor = await host.kernel.supervisor(kernel);
 
     await host.imageRestored({ kernel, memory, supervisor, stage, files, image: steps.name });
     if (kernel.dolly_bootstrap_environment() !== 0) throw new Error("Dolly image environment is invalid");

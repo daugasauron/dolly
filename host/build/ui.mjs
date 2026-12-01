@@ -20,6 +20,7 @@ export function mountImageBuild(network, builder, mount, keyboard) {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
   panel.innerHTML = `<p role="status"></p>
     <details><summary>Review Dollyfile</summary><pre data-recipe></pre></details>
+    <p data-modules></p>
     <pre data-output aria-label="Build output" tabindex="0"></pre>
     <p>One build · 45 minute limit · existing HTTP policy</p>
     <button data-action="cancel">Cancel</button>
@@ -30,7 +31,11 @@ export function mountImageBuild(network, builder, mount, keyboard) {
     panel.hidden = false;
     panel.dataset.state = service.state;
     panel.querySelector('[role="status"]').textContent = service.detail;
-    panel.querySelector("[data-recipe]").textContent = service.active?.source ?? service.result?.source ?? "";
+    const source = service.active?.source ?? service.result?.source;
+    panel.querySelector("[data-recipe]").textContent = source ?? "";
+    // What the image's tab runs with: the modules its Dollyfile declares.
+    panel.querySelector("[data-modules]").textContent = source === undefined ? ""
+      : `Its tab's host modules: ${builder.inspect(source).hostRequirements.join(", ")}`;
     if (service.state === "building") output.clear();
     for (const button of panel.querySelectorAll("button")) {
       button.hidden = button.dataset.action === "cancel" ? service.state !== "building"

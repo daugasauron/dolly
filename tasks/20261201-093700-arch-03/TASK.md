@@ -196,3 +196,31 @@ holes, then the documents, the hostile-kernel fixture); three owner decisions (D
 build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
 kernel exports and mailboxes one by one against hostile values, gpu, dso, threads, sockets, pty,
 console, touch, audio, session import, storage across versions, the demos' page scripts.
+
+## State, 2 December 2026, 08:20 JST: the owner's decisions; D1, D3, D4 done on `fix/arch-03`
+
+The owner answered PLAN.md's four decisions (`tasks/20261201-211443-owner-decisions`): D1, D3 and
+D4 yes; D2: "I want the builds to be flexible and convenient, the important part is when running
+the actual image" (no `--reach`; H2, B1 and B2 accepted; `tasks/20261201-200819-arch-03-01`).
+
+- D1 (H1): `4e2471ca5`, `tasks/20261201-143005-packages-network`. The perimeter ledger passes in
+  Chromium and Firefox.
+- D4 and the perimeter text in AGENTS.md: `647c69825`.
+- D3: a rebuild route builds its image in a build Worker of its own (`site/image-builder.mjs`,
+  the build's modules) and the tab then boots the built artifact with the modules its recipe
+  declares; the session Worker no longer builds and runs in place (`site/build-worker.mjs`'s
+  run-in-place path, `page/worker-image.mjs`'s `finish` and the `buildHost` export are gone).
+  build@0's panel says which modules the opened image's tab gets. Test first:
+  `test/image-network-browser.mjs` rebuilds `default` and requires exactly its declared modules
+  (it failed with `dso@0`, `http@0`, `stack@0`, `threads@0` beside them); then passes in both
+  browsers. `test/host-modules-browser.mjs` asserted the old sets and now asserts the declared
+  ones (its images still compile and run their C programs without the build's modules).
+  `demos/studio/test/studio-browser.mjs` checks the opened tab's modules against the panel.
+  Verified: source 479/479, artifacts 28/28, the core browser suite (59 files, Chromium and
+  Firefox; `npm-browser.mjs` among them, which packages this checkout and runs `dolly-build`), and
+  the demos that boot rebuilt images: studio, emacs, pi, tools, rust, tmux, llvm (the GPU demos
+  blender, godot and xonotic not run: they need a GPU window).
+- Left for the next round, with arch-06's seed: `dolly_bootstrap_finish` has no caller now; it
+  leaves `abi/dolly-image-0.wat` and `kernel/dolly.c` then (the image contract is in every
+  image's build ID), and `test/dolly.artifacts.mjs` drops its one exception. Also then: the
+  pinned documents (`docs/browser-boundary.md`, `docs/packages.md`) and amy's EACCES message.

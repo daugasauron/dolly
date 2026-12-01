@@ -1,13 +1,13 @@
-// The site's runtime Worker (worker-image.mjs): it builds an image from its
-// recipe, from the base image or the engine package the page hands it or from
-// the compiler seed, caches it and runs it, telling the page its identity, or,
-// for the image builder, hands the page the cached artifact (buildOnly); or it
-// restores a custom image the site built before. Images cross to and from Wasm
+// The site's runtime Worker (worker-image.mjs): for the image builder
+// (image-builder.mjs, buildOnly) it builds an image from its recipe, from the
+// base image or the engine package the page hands it or from the compiler seed,
+// caches it and hands the page the artifact; or it restores an image the site
+// built before, a custom one or the one a rebuild route built. Images cross to and from Wasm
 // memory a piece at a time: the page holds them as Blobs, never in a JS heap.
 import { DOLLY_IMAGE_BUILD_ID } from "../page/generated.mjs";
 import { DOLLY_STATIC_SOURCES, imageBase, imageDefinition } from "../page/images.mjs";
 import { scanSnapshotRecords, MAX_SNAPSHOT_BYTES as snapshotSizeLimit } from "../page/snapshot-records.mjs";
-import { describeImageArtifact, saveImageArtifact, sha256 } from "./image-artifact.mjs";
+import { checkedImageArtifact, describeImageArtifact, saveImageArtifact, sha256 } from "./image-artifact.mjs";
 import { imageInputs } from "../page/image-inputs.mjs";
 import { imageFileName, inspectDollyfile, MAX_DOLLYFILE_BYTES, recipeFileName, recipeRows } from "./dollyfile-view.mjs";
 import { checkedCustomArtifact } from "./custom-image.mjs";
@@ -79,7 +79,8 @@ await runImage(async (config, host) => {
   const { image, mode, customSource } = config;
   const definition = imageDefinition(image);
   const custom = image === "custom";
-  if (!(definition || custom) || !["snapshot", "rebuild"].includes(mode) || (mode === "snapshot" && !custom)) {
+  if (!(definition || custom) || !["snapshot", "rebuild"].includes(mode) || (mode === "rebuild") !== (config.buildOnly === true) ||
+      (mode === "snapshot" && !custom && config.artifact === undefined)) {
     throw new Error("invalid Dolly image selection");
   }
   if ((custom || customSource !== undefined) && (typeof customSource !== "string" ||
@@ -108,8 +109,9 @@ await runImage(async (config, host) => {
   };
   if (mode === "snapshot") {
     // A saved session is the whole filesystem: it needs the recipe, not the image.
-    const artifact = config.customArtifact === undefined ? null : await checkedCustomArtifact(customSource, config.customArtifact);
-    config.customArtifact = undefined;
+    const artifact = config.artifact === undefined ? null : custom ? await checkedCustomArtifact(customSource, config.artifact)
+      : await checkedImageArtifact(config.artifact, definition.sha256);
+    config.artifact = undefined;
     const hosts = artifact?.hostRequirements ?? recipe.hostRequirements;
     host.require(hosts);
     await host.admit(hosts);
@@ -162,7 +164,7 @@ await runImage(async (config, host) => {
   const engine = engineReference ? artifacts.get(engineReference.sha256) : null;
   if (engineReference && !engine) throw new Error("dollyfile package artifact was not provided");
   const builder = base ?? engine, builderReference = baseReference ?? engineReference;
-  let seed = null, built = false, sources;
+  let seed = null, sources;
   return {
     name: image,
     async prepare({ files, stage }) {
@@ -219,24 +221,8 @@ await runImage(async (config, host) => {
       stage("caching completed image...");
       const saved = await saveImageArtifact(artifact, custom ? `custom:${recipe.image}` : `/${definition.dollyfile}`);
       stage(saved ? "saved completed image artifact" : "image built; local cache unavailable");
-      if (config.buildOnly) {
-        self.postMessage({ type: "image-built", artifact });
-        return { status };
-      }
-      // The image runs here with its own modules. The page keeps its identity,
-      // which a session saved on it names, not its bytes.
-      host.require(artifact.hostRequirements);
-      await host.admit(artifact.hostRequirements);
-      const { buildId, sha256: digest, byteLength } = artifact;
-      self.postMessage({ type: "image-built", artifact: { buildId, recipeSha256, sha256: digest, byteLength, inputs: artifact.inputs } });
-      built = true;
-      return { status, supervisor };
-    },
-    finish({ kernel, stage }) {
-      if (!built) return;
-      stage("finishing image bootstrap...");
-      const status = kernel.dolly_bootstrap_finish();
-      if (status !== 0) throw new Error(`Dolly bootstrap failed with status ${status}`);
+      self.postMessage({ type: "image-built", artifact });
+      return { status };
     },
   };
 });

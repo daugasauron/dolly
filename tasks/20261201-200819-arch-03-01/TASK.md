@@ -91,6 +91,7 @@ the browser cannot start its sandbox, dolly-build says so and names the flag. Me
 Playwright's launch on this machine: Chrome 156 starts with its sandbox; in a unit with user
 namespaces forbidden (`RestrictNamespaces=yes`, `NoNewPrivileges=yes`) it fails with "The setuid
 sandbox is not running as root" and "Failed to move to new namespace", the words dolly-build
-matches. Not measured: `test/npm-browser.mjs` (it needs a packaged npm tree), and the CI workflow
-`init` writes on a hosted runner (Playwright's Chromium headless shell); if that runner gives no
-sandbox, the error names the flag for the workflow's build line.
+matches. `test/npm-browser.mjs` passes in Chromium and Firefox with the sandbox on (it packages this
+checkout and runs `dolly-build` in both). Not measured: the CI workflow `init` writes, on a hosted
+runner (Playwright's Chromium headless shell); if that runner gives no sandbox, the error names
+the flag for the workflow's build line.

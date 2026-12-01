@@ -4,7 +4,7 @@
 // here and in the site's runtime Worker (build-worker.mjs), never in a page
 // that only runs images: their code is imported by the routes that build or
 // run a custom image, and by build@0's panel (imageBuilder).
-import { buildHost, hostManifests, switching } from "../host/manifests.mjs";
+import { hostManifests, switching } from "../host/manifests.mjs";
 import { run } from "../page/browser.mjs";
 import { imageDefinition, loadImages } from "../page/images.mjs";
 
@@ -79,50 +79,48 @@ export async function bootRoute(mount, { image: route, mode = "snapshot", loadSe
     if (!runnable && !rebuild) throw new Error(`${image} has no ENTRY; it only builds`);
     // An image declares its modules itself; nothing is inherited from what it is built from.
     const required = [...recipe.hostRequirements, ...selected ? [selected.module] : []];
-    // The completed custom image this tab restores, or the identity of the one it rebuilt.
-    let customArtifact, rebuilt = null;
+    // The image this tab restores: a completed custom image, or the one its rebuild built.
+    let artifact;
     return {
       image,
       label: selected?.label ?? (rebuild ? "REBUILD FROM SOURCE" : "PRECOMPILED SYSTEM"),
-      // An image without ENTRY is built with the build host alone and never runs.
+      // An image runs with the modules it declares: a rebuild builds it beforehand
+      // in a build host of its own (image-builder.mjs). One without ENTRY never runs.
       required: runnable ? required : [],
-      enabled: runnable ? [...required, ...rebuild ? buildHost : []] : registry.buildHostFor(required),
+      enabled: runnable ? required : registry.buildHostFor(required),
       configuration: selected?.configuration,
       // A rebuild keeps the policies its tab inherited; a recipe typed into /custom/ in a fresh tab has none.
       inherited: rebuild && custom?.policies === undefined ? undefined : custom,
       declared: recipe.httpPolicy,
       worker: rebuild || image === "custom" ? new URL("./build-worker.mjs", import.meta.url) : undefined,
       async start(host, report, network) {
-        // The site's builds have every module it builds, whatever the page enables.
-        const site = hostManifests.map(({ url }) => url);
-        // Only a rebuild builds: an image without ENTRY never runs (above).
-        const [{ buildImage }, { prepareImageArtifacts }] = rebuild
-          ? await Promise.all([import("./image-builder.mjs"), import("./image-build.mjs")]) : [{}, {}];
-        const build = (name, inputs) => buildImage(name, inputs, network.builder(), report, { modules: site });
-        const artifacts = rebuild ? await prepareImageArtifacts(image, source, build, text => report(`${text}\n`)) : [];
-        if (!runnable) {
-          // An image without ENTRY has no program to run: keep the complete log and report the result.
-          const built = await buildImage(image, artifacts, network.builder(), report, { modules: site, customSource: source });
-          report(`\nBUILT ${source === undefined ? image : recipe.image} · ${(built.byteLength / 1024 / 1024).toFixed(1)} MiB · sha256 ${built.sha256}\n`);
-          return null;
+        if (rebuild) {
+          // The site's builds have every module it builds, whatever the page enables.
+          const site = hostManifests.map(({ url }) => url);
+          const [{ buildImage }, { prepareImageArtifacts }] = await Promise.all([import("./image-builder.mjs"), import("./image-build.mjs")]);
+          const build = (name, inputs, customSource) => buildImage(name, inputs, network.builder(), report, { modules: site, customSource });
+          artifact = await build(image, await prepareImageArtifacts(image, source, build, text => report(`${text}\n`)), source);
+          if (!runnable) {
+            // An image without ENTRY has no program to run: keep the complete log and report the result.
+            report(`\nBUILT ${source === undefined ? image : recipe.image} · ${(artifact.byteLength / 1024 / 1024).toFixed(1)} MiB · sha256 ${artifact.sha256}\n`);
+            return null;
+          }
         }
         // A saved session is the whole filesystem: its custom image is not loaded.
-        if (image === "custom" && !rebuild && !selected) customArtifact = await customImages.loadCustomImage(source, custom.artifact);
+        else if (image === "custom" && !selected) artifact = await customImages.loadCustomImage(source, custom.artifact);
         return {
-          message: { mode, artifacts, ...source === undefined ? {} : { customSource: source },
-            ...customArtifact === undefined ? {} : { customArtifact } },
+          message: { mode: "snapshot", ...source === undefined ? {} : { customSource: source },
+            ...artifact === undefined ? {} : { artifact } },
           transfers: [],
         };
       },
-      message(message) {
-        if (message.type === "image-built") rebuilt = message.artifact;
-      },
       // A save of a custom image carries its recipe and what the tab inherited.
       async running(host, network) {
-        const page = { get builtImage() { return rebuilt; } };
+        const identity = artifact && { buildId: artifact.buildId, recipeSha256: artifact.recipeSha256, sha256: artifact.sha256,
+          byteLength: artifact.byteLength, inputs: artifact.inputs };
+        const page = { get builtImage() { return rebuild ? identity : null; } };
         if (image !== "custom") return { page };
-        const { buildId, recipeSha256, sha256: digest, byteLength, inputs } = customArtifact ?? rebuilt ?? custom.artifact;
-        return { page, context: { custom: { source, artifact: { buildId, recipeSha256, sha256: digest, byteLength, inputs }, ...network.inherited() } } };
+        return { page, context: { custom: { source, artifact: identity ?? custom.artifact, ...network.inherited() } } };
       },
     };
   });
