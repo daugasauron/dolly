@@ -46,7 +46,7 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 2 December 2026: audited in part; the plan is written; steps 2b and 4 done, 0 begun
+## State, 2 December 2026: audited in part; the plan is written; steps 2b, 4, 5 and 5a done, 0 begun
 
 The audit and plan the owner asked for: `work/arch03-evidence/PLAN.md` (outside git; probes in
 `probes/`, their output in `logs/`). One session of 2 December, no subagents, nothing implemented.
@@ -78,9 +78,9 @@ and the Node tool; "sole edge" becomes "a request exists only with `http@0` enab
 the policy admits, by three named callers". Proposed text for `AGENTS.md` and
 `docs/browser-boundary.md` is there.
 
-Not settled: whether every recipe location the parser accepts resolves under the image
-directory (the plan's lead L7 and step 5a); an earlier line here called it closed, which reading
-alone did not establish. Also confirmed after the first commit: H1 on main's `boot()` without
+Whether every recipe location the parser accepts resolves under the image directory (the
+plan's lead L7) is answered below under step 5a: by source, not always; now closed. Also
+confirmed after the first commit: H1 on main's `boot()` without
 `nena@0`, refused by the browser under the strict CSP of `docs/embedding.md`; three more findings
 about `dolly-build` (task `20261201-200819-arch-03-01`); seven existing boundary tests pass in
 both browsers.
@@ -103,6 +103,38 @@ module's) each fail it. It found no dead export: the 17 modules' contracts decla
 and each is called by its own module. The 79 above was a grep of `kernel.dolly_`; the test also
 counts `kernel?.dolly_session_service`, `_initialize`, `malloc` and `free`. 22 of the 83 return an
 address (names ending `_address`).
+
+Step 5 (commit `4e36c9f18`): `test/browser-apis.test.mjs` has a second table, per module
+directory, `page` and `site`, of how often the trusted JavaScript writes each DOM and code sink
+(`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `srcdoc`, `document.write`,
+`createContextualFragment`, `setHTMLUnsafe`, `DOMParser`, `.href =`, `.src =`, `setAttribute(`,
+`window.open`, `location.`, `import(`, `createObjectURL`, `replaceSync`, `cssText`); a count that
+differs fails. Every sink that parses markup into the live page must take a literal, or a const
+of the same file that is one, interpolating only `DOLLY_UPLOAD_MAX_SIZE / 1073741824`; the four
+today (`build`'s and `upload`'s `innerHTML`, `snapshot`'s `insertAdjacentHTML`, `html`'s `srcdoc`)
+do. `html@0`'s one `DOMParser` (guest markup into a document without a browsing context, then an
+allowlist copied) is counted, not held to a literal. The API table gains `eval`, `Function`,
+`importScripts` and a string timer, allowed in no row; none is called today. Mutations seen to
+fail: `eval(` in `host/build/ui.mjs`, `new Function(` in `page/browser.mjs`, an `innerHTML` with
+`${document.title}`, an `innerHTML` of a variable. A regex misses aliased calls, as the plan
+says; step 0's run-time record is the check of the same rule.
+
+Step 5a (commit `ca6cffa46`): `siteFile(reference, base)` in `page/static-asset.mjs` resolves a
+site path against a base and returns null unless the result's href begins with the base; the
+page's recipe reads (`site/image-build.mjs`), a build's `SOURCE` files (`site/build-worker.mjs`)
+and `http@0`'s site paths (the broker's `target`) use it. `test/static-asset.test.mjs` holds 24
+spellings against an https and an http base, each resolved under the base or null; with the
+prefix check removed it and the broker's site-path test fail. L7, by source and not run in a
+browser (no probe was written, as asked): the parser's check (`recipeFileName`) accepts
+`/https:HOST/Dollyfile-x`, `/http:HOST/Dollyfile-x`, `/C:/Dollyfile-x` and
+`/javascript:Dollyfile-x` (no `//`, no `..`), and the old resolution in `image-build.mjs` made
+the first `https://HOST/Dollyfile-x` from a page served over http and the second
+`http://HOST/Dollyfile-x` from one served over https: a fetch outside the HTTP policy, without
+cookies (`credentials: "same-origin"`), redirects refused, readable only with CORS. Each now
+resolves to nothing. The runtime and process Worker bundles do not include these call sites
+(rebundled: same digests). After it `custom-session-browser.mjs`, whose rebuild reads the
+custom recipe's `FROM` and `INSTALL` recipes through `siteFile`, passes in Chromium (45.9 s) and
+Firefox (50.9 s): `logs/implement-5a-custom-session.log`.
 
 Step 0 in part: `test/perimeter-browser.mjs` holds the plan's five configurations. A hostile guest
 drives its session's modules with a marker and the URLs of two 127.0.0.1 listeners (one 404
@@ -141,12 +173,10 @@ URLs in a hostile directory's catalog (with `http@0` each such read is judged by
 lead, read and not run: `page/packaged-snapshot.mjs:44-46` puts the catalog's image name into
 `dist/dolly-${image}-system-snapshot.json` with no check of its own, so a name with `/` and `..`
 steers the path within that directory's origin);
-`upload`, `snapshot` and `nena enable` of real modules. `test/browser-apis.test.mjs` has no row for
-`eval`, `Function` or `importScripts` (the plan cites it for them; the audit's grep,
-`logs/sink-grep.txt`, is their only source check).
+`upload`, `snapshot` and `nena enable` of real modules.
 
-What is left: the rest of step 0 (above), steps 1, 2, 3, 5a, 5 and 6, for an implementer (the two
-holes, then the documents, the sink table, the hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
+What is left: the rest of step 0 (above), steps 1, 2, 3 and 6, for an implementer (the two
+holes, then the documents, the hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
 build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
 kernel exports and mailboxes one by one against hostile values, gpu, dso, threads, sockets, pty,
 console, touch, audio, session import, storage across versions, the demos' page scripts.
