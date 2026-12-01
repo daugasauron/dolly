@@ -252,9 +252,14 @@ Left, in order:
   ENOENT. `process-lifecycle` checks the one user's home is `HOME`: the file must say the home
   every image sets, or the libc keep making the user up. musl's `getprotobyname` has its own
   table where today's said ENOSYS (kept).
-- Step 7, the rest: the names only today's libc has (dlmalloc's `mallinfo` family, `strlwr`,
-  `strupr`, the `strto*_l` four, `dysize`, `sysctlbyname`, which Zig's C output references) are
-  not added. `omit.txt` is done (below).
+- Step 7 is done (below). The public names only today's libcs have, measured against both of
+  v0.1.9's: dlmalloc's extras (`mallinfo`, `mallopt`, `malloc_trim`, `pvalloc`, the
+  `malloc_footprint` four, `independent_calloc`, `independent_comalloc`, `bulk_free`,
+  `realloc_in_place`), `strlwr`, `strupr`, the `strto*_l` four, `dysize`, newlib's integer-only
+  `vfiprintf`, `vsiprintf`, `vsniprintf`, and `sysctlbyname`. None is added: upstream musl has
+  none, and a port finds them missing as on Alpine. `sysctlbyname` waits for step 12: Zig's C
+  output references it on the Emscripten triple, which Zig keeps until
+  `20261201-145926-arch-06-02`; it gets a refusal then if Zig's programs still link it.
 - Step 9: CPython with an extension module. Its source is configured by `emconfigure` for the
   Emscripten host (`demos/python/prepare-cpython.sh`); on the new libc it is configured for Dolly,
   which is the python demo's part of step 12 rather than a check of the libc. Lua stood in as the
