@@ -10,6 +10,7 @@ agent, A coding agent running inside Dolly, or a model driving a demo
 agent-experience, What an agent meets when it uses the system without help
 agents, Guidance and interfaces for agents and game controllers
 amy, The package installer
+arch-06, Dolly's own libc: the work that follows from task arch-06
 architecture, Where a responsibility lives among kernel, modules and page
 art, Look of the Slopyard world
 audio, Sound playback and capture
@@ -98,7 +99,7 @@ javascript, JavaScript programs running inside Dolly
 kernel, The Wasm kernel
 ladybird, Ladybird, the web browser, in Dolly
 lean, Lean 4, the theorem prover and language
-libc, The process libc adapter
+libc, The process libc and its system-call layer
 licences, Licences of what is built and served
 lifecycle, Process termination and recovery
 llm, Model inference inside Dolly
