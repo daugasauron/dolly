@@ -32,4 +32,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. Its boundary row keeps the essentials: sandboxed scriptless popup rebuilt from an allowlist, 1 MiB in, 64 KiB of fields out.
+Read `host/html/html.mjs`'s popup: a srcdoc frame sandboxed `allow-same-origin allow-forms` (no scripts, popups, modals or navigation), the guest's document parsed by DOMParser and copied element by element from an allowlist of tags and attributes into new elements (no URL, style, script or event attribute survives; password, file and image inputs left out), autofill off on every form and control, the submit event taken by the page. The parser's own depth limit bounds the copy's recursion. No defect found. 3 tests.
