@@ -62,6 +62,17 @@ async function storeFile(opened) {
 // of the store (a Blob in memory where the browser has no origin-private
 // storage). The snapshot is digested and checked as it passes; only the
 // identity's files under /etc/dolly are held.
+// A completed image the page hands a Worker, of this runtime and built from the
+// recipe RECIPESHA256: its identity read again from its bytes.
+export async function checkedImageArtifact(candidate, recipeSha256) {
+  if (candidate?.buildId !== DOLLY_IMAGE_BUILD_ID || !(candidate.bytes instanceof Blob) || candidate.recipeSha256 !== recipeSha256) {
+    throw new Error("Invalid completed image");
+  }
+  const artifact = await describeImageArtifact(candidate.bytes, candidate.recipeSha256, candidate.inputs);
+  if (candidate.sha256 !== artifact.sha256) throw new Error("Completed image integrity mismatch");
+  return artifact;
+}
+
 export async function describeImageArtifact(source, recipeSha256, inputs = []) {
   const blob = source instanceof Blob ? source : null, hash = new Sha256(), parts = [];
   const file = blob ? null : await openStoreFile();

@@ -2,10 +2,13 @@
 // fixtures, the declared request answers, and another path, method or host and a
 // declared request the embedding does not admit are refused before they leave. A
 // save of the image keeps its declaration where the page admits everything, even
-// with the save's own record of what its tab inherited widened.
+// with the save's own record of what its tab inherited widened, and a rebuild in a
+// tab that inherited a policy keeps it. A rebuilt image runs with the modules its
+// recipe declares, not with those its build had.
 // Usage: node test/image-network-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
-import { browserTest, routeAttributes, workbench } from "./browser.mjs";
+import { browserTest, composed, routeAttributes, workbench } from "./browser.mjs";
+import catalog from "../dist/dolly-images.json" with { type: "json" };
 
 // curl's status for a request the page's policy refuses.
 const refused = 9;
@@ -54,5 +57,24 @@ await browserTest("image network", { image: "system", timeout: 600_000 }, async 
   assert.equal(await restored.curl(`${origin}/fixture/large`), refused, "another path, restored");
   assert.equal(await restored.curl("https://example.com/"), refused, "another host, restored");
   assert.equal(server.requests.has("/fixture/large"), false);
+
+  // A tab opened from a page with a policy, rebuilt where the page admits everything: what
+  // it inherited still holds.
+  const inheriting = await shell(context, `${origin}${image.path}`, async page => {
+    await page.addInitScript(policy => { if (location.protocol.startsWith("http"))
+      sessionStorage.setItem("dolly-custom-inherited", JSON.stringify({ policies: [policy] })); },
+    { rules: [{ origin, pathPrefix: "/fixture/", methods: ["GET", "HEAD"] }] });
+    await image.setup(page);
+  });
+  assert.equal(await inheriting.curl(`${origin}/fixture/http.txt`), 0, "the declared request, inherited");
+  assert.equal(await inheriting.curl(`${origin}/wide/x`), refused, "a declared request the inherited policy does not admit");
+  assert.equal(server.requests.has("/wide/x"), false);
+
+  // default rebuilt: its build has http@0, the image does not.
+  const declared = catalog.images.find(definition => definition.image === "default").hostRequirements;
+  assert.ok(!declared.includes("http@0"));
+  const plain = await composed([], [], { base: "default" });
+  const rebuilt = await shell(context, `${origin}${plain.path}`, plain.setup);
+  assert.deepEqual((await rebuilt.page.evaluate(() => __dolly.hostModules)).toSorted(), declared.toSorted());
   await context.close();
 });

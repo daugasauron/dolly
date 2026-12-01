@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 as digest } from "../scripts/sha256.mjs";
 import test from "node:test";
-import { decodeStaticAsset } from "../page/static-asset.mjs";
+import { decodeStaticAsset, siteFile } from "../page/static-asset.mjs";
 const parts = [Buffer.from("part one"), Buffer.from(" and part two")];
 const bytes = Buffer.concat(parts);
 const manifest = () => ({ byteLength: bytes.length, sha256: digest(bytes),
@@ -49,6 +49,41 @@ test("multipart delivery rejects malformed sizes and hashes before following any
   const controller = new AbortController();
   await assert.rejects(read(async () => { controller.abort(); return new Response(parts[0]); },
     { signal: controller.signal }), { name: "AbortError" });
+});
+
+test("a site path resolves to a file under the base, or to nothing", () => {
+  // Spellings a recipe or a program may give, against a page served over
+  // https and over http: the URL each names, null for none.
+  const https = "https://site.example/release/", http = "http://site.example/release/";
+  const table = [
+    ["/Dollyfile-system", `${https}Dollyfile-system`, `${http}Dollyfile-system`],
+    ["/dist/static/a.tar", `${https}dist/static/a.tar`, `${http}dist/static/a.tar`],
+    ["/a/../b", `${https}b`, `${http}b`],
+    ["/x?y#z", `${https}x?y#z`, `${http}x?y#z`],
+    ["Dollyfile", null, null],
+    ["https://other.example/x", null, null],
+    ["//other.example/x", null, null],
+    ["///other.example/x", null, null],
+    ["/\\other.example/x", null, null],
+    ["/\\\\other.example/x", null, null],
+    ["/\t//other.example/x", null, null],
+    ["/\n/other.example/x", null, null],
+    ["/ //other.example/x", null, null],
+    ["/../x", null, null],
+    ["/%2e%2e/x", null, null],
+    ["/.%2E/x", null, null],
+    ["/a/../../x", null, null],
+    ["/https://other.example/x", null, null],
+    ["/https:other.example/x", `${https}other.example/x`, null],
+    ["/http:other.example/x", null, `${http}other.example/x`],
+    ["/javascript:alert(1)", null, null],
+    ["/data:text/html,x", null, null],
+    ["/blob:https://site.example/x", null, null],
+    ["/C:/x", null, null],
+  ];
+  assert.deepEqual(table.map(([reference]) => [reference, siteFile(reference, https)?.href ?? null, siteFile(reference, http)?.href ?? null]), table);
+  assert.equal(siteFile("/x", new URL(https))?.href, `${https}x`);
+  assert.equal(siteFile("/x", undefined), null, "without a base a site path names nothing");
 });
 
 test("multipart delivery streams one verified part at a time", async () => {

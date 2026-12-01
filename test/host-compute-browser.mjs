@@ -65,7 +65,7 @@ await browserTest("host compute", { image: "system-build" }, async ({ browser, s
       const report = () => {};
       const artifacts = await prepareImageArtifacts("custom", recipe, (name, inputs) => buildImage(name, inputs, builders, report, { modules }), report);
       const artifact = await buildImage("custom", artifacts, builders, report, { modules, customSource: recipe });
-      return { artifact, configuration: { image: "custom", customSource: recipe, customArtifact: artifact } };
+      return { artifact, configuration: { image: "custom", customSource: recipe, artifact } };
     };
   });
   // Firefox's test build offers no adapter without a desktop: gpu@0 is there

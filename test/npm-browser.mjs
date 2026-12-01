@@ -13,7 +13,8 @@
 //   nena@0: an embedding gives the module that switches others only by naming it,
 //   and without it the session enables nothing.
 // - A page that adds nena@0 and every other device module loads them all, enables
-//   gpu@0, and holds the http@0 policy it gives boot().
+//   gpu@0; amy reads another directory only once it enables http@0, under the
+//   policy the page gives boot().
 // - A page that lacks a module the image requires, or isolation, says so.
 // - docs/npm.md's Pi agent, as written: dolly-build alone is installed, and its init
 //   installs what the project it writes needs (Git, Python, Neovim); add puts jq,
@@ -286,7 +287,7 @@ try {
   const options = 'document.querySelector("#dolly"), { images, image, modules }';
   assert.ok(page.includes(options), "the guide's page calls boot() as the test expects");
   const extended = page.replace(options, `document.querySelector("#dolly"), { images, image, modules: [...modules,
-    new URL("./node_modules/@daugasauron/dolly/host/nena/module.json", location.href).href,
+    ...["nena", "http"].map(name => new URL(\`./node_modules/@daugasauron/dolly/host/\${name}/module.json\`, location.href).href),
     ...["gpu", "microphone", "pty"].map(name => new URL(\`./node_modules/@daugasauron/dolly-host-\${name}/module.json\`, location.href).href)],
     http: { policy: { rules: [{ origin: location.origin, pathPrefix: "/allowed/", methods: ["GET"] }] } },
     files: { "/home/dolly/.pi/agent/AGENTS.md": "Answer in French.\\n", "/etc/bytes": new Uint8Array([104, 105, 10]) } }`);
@@ -441,9 +442,10 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       assert.ok((await devices.evaluate(() => window.dolly.hostModules)).includes("gpu@0"));
       assert.equal(await run("nena disable gpu"), 0);
       assert.equal(await run("grep -qx 'Answer in French.' ~/.pi/agent/AGENTS.md && grep -qx hi /etc/bytes"), 0);
-      // What leaves the page for the guest passes the embedding's policy: amy reads
-      // another directory's index only where a rule admits it.
-      assert.equal(await run(`amy server ${origin(isolated)}/allowed/ && amy list | grep -q 'through the policy'`), 0);
+      // What leaves the page for the guest needs http@0 and passes the embedding's
+      // policy: amy reads another directory's index only then, where a rule admits it.
+      assert.equal(await run(`amy server ${origin(isolated)}/allowed/ && ! amy list`), 0);
+      assert.equal(await run(`nena enable http && amy list | grep -q 'through the policy'`), 0);
       assert.equal(await run(`amy server ${origin(isolated)}/refused/ && ! amy list 2> /tmp/refused && ` +
         "grep -q 'policy does not admit' /tmp/refused && rm /etc/dolly/packages-server"), 0);
 

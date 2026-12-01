@@ -27,6 +27,15 @@ export const PUBLIC_ORIGIN = "https://slopshare.dev";
 // files, or null for an absolute URL.
 export const sitePath = reference => reference.startsWith("/") ? reference : null;
 
+// The URL of the file a site reference names under BASE, or null when it is
+// no site path or resolves anywhere else: above the base, to another host or
+// scheme ("/http:host/x" from an https page), or with no base at all.
+export function siteFile(reference, base) {
+  const root = URL.parse(base)?.href, path = sitePath(reference);
+  const file = root && path !== null ? URL.parse(path.slice(1), root) : null;
+  return file?.href.startsWith(root) ? file : null;
+}
+
 // A response's body as a Blob, which a browser may keep on disk: refused past
 // LIMIT bytes.
 export function boundedAssetBlob(response, limit) {

@@ -4,7 +4,7 @@ import { hostFiles } from "../scripts/host-modules.mjs";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -166,6 +166,40 @@ test("the kernel exports exactly what its contracts name", async () => {
     .map(entry => entry.name);
   const runtime = await readWasmInterface(artifact("dolly.wasm"));
   assert.deepEqual(runtime.exports.map(entry => entry.name).sort(), [...new Set(named)].sort());
+});
+
+// The perimeter's second part is as exact as the imports: the kernel functions a module's
+// JavaScript calls by name are the ones its contracts declare. The runtime's JavaScript is
+// also the page's and the site's; the kernel plugin is linked by its own contract's list.
+test("each module's JavaScript calls exactly the kernel functions its contracts declare", async () => {
+  const runtime = await readWasmInterface(artifact("dolly.wasm"));
+  const functions = new Set(runtime.exports.filter(entry => entry.type.kind === "func").map(entry => entry.name));
+  const exported = new Set(runtime.exports.map(entry => entry.name));
+  // A name taken from the kernel: a function it exports, or a dolly_ name it does not.
+  const takenFrom = text => [...text.matchAll(/\bkernel\??\.([A-Za-z_]\w*)/g)].map(match => match[1])
+    .filter(name => functions.has(name) || (!exported.has(name) && name.startsWith("dolly_")));
+  const declared = {}, called = {};
+  for (const { name } of hostManifests) declared[name] = new Set(), called[name] = new Set();
+  for (const { name, file } of hostFiles("contracts")) {
+    for (const entry of (await readWasmInterface(contractArtifact(file))).exports) {
+      if (entry.type.kind === "func") declared[name].add(entry.name);
+    }
+  }
+  const runtimeModule = hostManifests.find(({ provides }) => provides === "kernel").name;
+  const owner = path => hostManifests.find(({ url }) => path.startsWith(new URL(".", url).href))?.name ?? runtimeModule;
+  for (const directory of ["host", "page", "site"]) {
+    const base = new URL(`../${directory}/`, import.meta.url);
+    for (const path of await readdir(base, { recursive: true })) {
+      if (!/\.m?js$/.test(path)) continue;
+      const file = new URL(path, base);
+      for (const name of takenFrom(await readFile(file, "utf8"))) called[owner(file.href)].add(name);
+    }
+  }
+  // Declared and no longer called since a rebuild boots the image it built (arch-03's D3):
+  // it leaves the image contract with the next round (tasks/20261201-093700-arch-03).
+  declared[runtimeModule].delete("dolly_bootstrap_finish");
+  const sorted = sets => Object.fromEntries(Object.entries(sets).map(([name, set]) => [name, [...set].sort()]));
+  assert.deepEqual(sorted(called), sorted(declared));
 });
 
 test("the runtime implements the resident kernel plugin contract", async () => {

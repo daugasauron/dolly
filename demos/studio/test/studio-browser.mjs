@@ -107,6 +107,10 @@ ENTRY /bin/foreground -i /bin/slop
   const [result] = await Promise.all([page.context().waitForEvent("page"), panel.locator('[data-action="open"]').click()]);
   await result.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 180_000 });
   await result.evaluate(() => __dolly.waitForInteractiveTerminal(/(?:^|\n)dolly:[^\n]*\$\s*$/, "result shell"));
+  // The tab runs with the modules its Dollyfile declares, which the panel named.
+  assert.deepEqual((await result.evaluate(() => __dolly.hostModules)).toSorted(), system.hostRequirements.toSorted());
+  const named = await panel.locator("[data-modules]").textContent();
+  for (const module of system.hostRequirements) assert.ok(named.includes(module), named);
   for (const [command, status] of [['test "$(hello)" = BUILT-IN-WASM', 0], ["test ! -f /workspace/build-parent-proof", 0]]) {
     assert.equal(await result.evaluate(command => __dolly.submit(command), command), status, command);
   }

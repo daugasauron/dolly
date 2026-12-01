@@ -8,6 +8,7 @@ export { DOLLY_HTTP_ABI_DIGEST as digest } from "./abi.mjs";
 export function browser({ network, send, ask }) {
   let transport, admission;
   const services = {}, local = localServicesTransport(network.policy, services, network.fetchRequest);
+  const closeGuestRequests = network.openGuestRequests();
   return {
     services,
     page: {
@@ -35,7 +36,7 @@ export function browser({ network, send, ask }) {
         Atomics.notify(admission, 0);
       },
     },
-    dispose() { transport?.close(); },
+    dispose() { transport?.close(); closeGuestRequests(); },
   };
 }
 

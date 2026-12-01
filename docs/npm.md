@@ -52,6 +52,11 @@ The recipe's `HTTP` rows are the only requests the sandbox may make; the page
 enforces them in the browser ([HTTP](http.md)). `init` admits the model
 providers' APIs and nothing else.
 
+A build is yours to trust: its steps' requests go through Node and reach
+what your machine reaches. Its browser keeps its OS sandbox; where the
+machine has none to give (a container without user namespaces),
+`--no-browser-sandbox` builds without it.
+
 ## An agent in place of a frontend
 
 Give Pi your instructions, skills that describe your API, and an `HTTP` row
