@@ -130,8 +130,8 @@ Measured:
   signals, stdio, time, processes, mappings, names, refusals, threads, loading, modules,
   modules-threads, sockets) pass on the new libc and, built by v0.1.9's `cc`, on today's, in a
   session of `127.0.0.1:9045/v0.1.9/llvm-tablegen/` (an image with `cc`, threads@0, dso@0 and
-  sockets@0): all 64 checks in Chromium and in Firefox (`session-8b.log`,
-  `session-8b-firefox.log`); target-identity passes on a five-byte file; pipes run between the two
+  sockets@0): all 64 checks in Chromium (`session-6d.log`) and, at the last libc commit, in Firefox
+  (`session-final-firefox.log`); target-identity passes on a five-byte file; pipes run between the two
   libcs; Ctrl+C ends a new-libc program with 130; `abort` ends by SIGABRT (134)
   after its handler, both ways; test/'s thread programs (`threads-pthread` with `--main-exit` and
   Ctrl+C on `--busy`, `threads-quota`, `threads-grown`, `thread-churn`, `process-serial-threads`)
@@ -163,7 +163,8 @@ Measured:
   baseline's `-pthread` run: 102)** and 198, again losing nothing
   (`results-new-libc-pthread-chromium.txt`). After step 8's single-thread waits, 98 and 198 again,
   in 67 s of running instead of 246: the eight programs that waited for threads a program without
-  `-pthread` cannot have now fail at once (`results-new-libc-step8b-chromium.txt`). With `-pthread`
+  `-pthread` cannot have now fail at once (`results-new-libc-step8b-chromium.txt`; the same for
+  every program at the night's last libc commit, `results-new-libc-final-chromium.txt`). With `-pthread`
   on mimalloc after `eb545647a`: **108 of 146 (baseline 102)** and 198, no baseline pass lost
   (`results-new-libc-pthread-step8d-chromium.txt`); against the dlmalloc run only
   `syscall-sign-extend` differs (see below).
