@@ -143,13 +143,26 @@ pid_t dolly_waitpid(pid_t pid, int *status, int options)
 	return waitpid(pid, status, options);
 }
 
+/* The kernel delivers, this process included: kill() raises a signal to its
+ * own process in the calling thread. The kernel validates the number. */
 int dolly_kill(pid_t pid, int signal_number)
 {
 	if (pid <= 0) {
 		errno = ENOTSUP;
 		return -1;
 	}
-	return kill(pid, signal_number);
+	const dolly_process_signal_request request = {(uint32_t)pid, (uint32_t)signal_number};
+	dolly_process_signal_request response;
+	const int64_t result = dolly_process_call(DOLLY_PROCESS_SIGNAL, &request, sizeof(request), &response, sizeof(response));
+	if (result < 0) {
+		errno = -result;
+		return -1;
+	}
+	if (result != sizeof(response) || response.pid != request.pid || response.signal_number != request.signal_number) {
+		errno = EIO;
+		return -1;
+	}
+	return 0;
 }
 
 int dolly_write_file(const char *path, const void *bytes, size_t length)

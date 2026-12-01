@@ -10,17 +10,18 @@ project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 tree="${project}/build/libc-source"
 bin=/emsdk/upstream/bin
 compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1 -D__unix__=1 -nostdinc
-  -isystem "${project}/build/libc-sysroot/usr/include" -isystem "${project}/include"
+  -isystem "${project}/build/libc-sysroot/usr/include" -isystem "${project}/build/include"
   -isystem "$("${bin}/clang" -print-resource-dir)/include"
   -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
   -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
-compile=0 preprocess=0 output=a.out sources=() objects=() flags=()
+compile=0 preprocess=0 pthread=0 output=a.out sources=() objects=() flags=() exports=()
 while (($#)); do
   case "$1" in
     -c) compile=1 ;;
     -E) preprocess=1 ;;
     -o) output="$2"; shift ;;
-    -l*|-pthread|-static|-rdynamic|-g|-pipe) ;;
+    -pthread) pthread=1 ;;
+    -l*|-static|-rdynamic|-g|-pipe) ;;
     -shared) echo "cc.sh: no shared objects" >&2; exit 1 ;;
     *.c) sources+=("$1") ;;
     *.o|*.a) objects+=("$1") ;;
@@ -36,6 +37,11 @@ if ((compile)); then
 fi
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
+# Threads: threads@0's client, and the entry its Workers start at (libc.a's).
+if ((pthread)); then
+  sources+=("${project}/host/threads/client.c")
+  exports+=(--export=dolly_thread_start)
+fi
 for source in "${sources[@]}"; do
   objects+=("${scratch}/${#objects[@]}.o")
   "${bin}/clang" "${compile_flags[@]}" "${flags[@]}" -c "${source}" -o "${objects[-1]}"
@@ -43,6 +49,7 @@ done
 "${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
   --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
   --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const --no-export-dynamic --strip-debug -mwasm64 \
+  "${exports[@]}" \
   "${tree}/lib/crt1.o" "${objects[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
   "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null

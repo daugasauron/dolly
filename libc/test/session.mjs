@@ -22,7 +22,9 @@ cpSync(resolve(project, "libc/test/abort.c"), resolve(staging, "abort.c"));
 await fetchContract();
 const built = [...names.map(name => [name, `libc/test/cases/${name}.c`]),
   ["copy", "libc/test/copy.c"], ["abort", "libc/test/abort.c"], ["target-identity", "test/fixtures/target-identity.c"]];
-inContainer(built.map(([name, source]) => `libc/test/cc.sh -O2 -o build/libc-test-cases/new/${name} ${source}`).join("\n"));
+// A threads* case is built with -pthread, both ways.
+const flags = name => name.startsWith("threads") ? "-O2 -pthread" : "-O2";
+inContainer(built.map(([name, source]) => `libc/test/cc.sh ${flags(name)} -o build/libc-test-cases/new/${name} ${source}`).join("\n"));
 execFileSync("tar", ["-czf", "libc.tar.gz", "new", "cases", "abort.c"], { cwd: staging });
 
 const failures = [];
@@ -36,7 +38,7 @@ try {
   check("unpack", await submit("rm -rf /root/libc && mkdir -p /root/libc/old /root/libc/out && cd /root/libc && " +
     "gzip -dc /tmp/libc.tar.gz | tar -xf -"));
   for (const name of names) {
-    check(`${name}, today's libc: cc`, await submit(`cd /root/libc && cc -O2 -o old/${name} cases/${name}.c > out/${name}.cc 2>&1`));
+    check(`${name}, today's libc: cc`, await submit(`cd /root/libc && cc ${flags(name)} -o old/${name} cases/${name}.c > out/${name}.cc 2>&1`));
     for (const libc of ["new", "old"]) {
       const status = await submit(`cd /root/libc && timeout 20 ./${libc}/${name} > out/${libc}-${name} 2>&1`);
       check(`${name}, ${libc === "new" ? "new libc" : "today's libc"}`, status);

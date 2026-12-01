@@ -6,8 +6,12 @@
 #include <sys/wait.h>
 #include "dolly.h"
 
+/* pthread_create.c's, in a program with threads: they wake into the end. */
+weak void __dolly_threads_end(void);
+
 _Noreturn void __dolly_exit(int status, int signal_number)
 {
+	if (__dolly_threads_end) __dolly_threads_end();
 	const dolly_process_exit_request request = {status & 255u, signal_number};
 	__dolly_process_raw(DOLLY_PROCESS_EXIT, &request, sizeof(request), NULL, 0);
 	__builtin_trap();

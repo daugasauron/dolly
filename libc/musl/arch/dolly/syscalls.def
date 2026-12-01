@@ -139,6 +139,13 @@ SYSCALL(removexattr, 2)
 SYSCALL(lremovexattr, 2)
 SYSCALL(fremovexattr, 2)
 
+/* threads: futex.c, over threads@0 when cc -pthread links its client */
+SYSCALL(futex, 6)
+SYSCALL(sched_yield, 0)
+SYSCALL(sched_getaffinity, 3)
+SYSCALL(set_robust_list, 2)
+SYSCALL(get_robust_list, 3)
+
 /* sockets: sockets.c */
 SYSCALL(socket, 3)
 SYSCALL(socketpair, 4)

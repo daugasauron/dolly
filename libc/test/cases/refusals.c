@@ -1,11 +1,13 @@
 /* What the one user and the memory-resident files answer: one group, no root
  * or group change, no extended attributes, memory always locked, process
- * times, and ftw, whose callback takes three arguments. */
+ * times, ftw, whose callback takes three arguments, and no threads without
+ * -pthread. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <ftw.h>
 #include <grp.h>
+#include <pthread.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -16,6 +18,8 @@
 #include "check.h"
 
 static int visited;
+
+static void *nothing(void *argument) { return argument; }
 
 static int visit(const char *path, const struct stat *status, int type)
 {
@@ -40,6 +44,9 @@ int main(void)
 	CHECK(times(&usage) != (clock_t)-1 && usage.tms_cutime == 0 && usage.tms_cstime == 0);
 	const struct timespec epoch = {0, 0};
 	CHECK(clock_settime(CLOCK_REALTIME, &epoch) == -1 && time(NULL) > 1700000000);
+	/* A program linked without -pthread has no threads. */
+	pthread_t thread;
+	CHECK(pthread_create(&thread, NULL, nothing, NULL) == ENOTSUP);
 
 	char directory[] = "/tmp/refusals-XXXXXX", path[64];
 	CHECK(mkdtemp(directory) != NULL);

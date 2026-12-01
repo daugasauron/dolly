@@ -7,6 +7,9 @@
 #include <sys/utsname.h>
 #include <time.h>
 #include "dolly.h"
+#include "pthread_impl.h"
+
+weak int dolly_thread_self(void);
 
 static long process_id(int parent)
 {
@@ -31,15 +34,18 @@ long __dolly_sys_getppid(void)
 	return process_id(1);
 }
 
-/* A process without threads@0 is its one thread. */
 long __dolly_sys_gettid(void)
 {
-	return __dolly_sys_getpid();
+	return __pthread_self()->tid;
 }
 
+/* The main thread's id, as musl's startup asks: threads@0's in a program
+ * linked with -pthread, so that no thread's id is another's; otherwise the
+ * process is its one thread. */
 long __dolly_sys_set_tid_address(long address)
 {
-	return __dolly_sys_gettid();
+	const int tid = dolly_thread_self ? dolly_thread_self() : 0;
+	return tid > 0 ? tid : __dolly_sys_getpid();
 }
 
 /* One user, id 0. A process may set the ids it has, as POSIX allows, and no
