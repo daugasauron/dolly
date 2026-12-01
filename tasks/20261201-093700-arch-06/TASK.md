@@ -204,7 +204,20 @@ Measured:
   (`libc-dolly-os.log`), exports `interface.txt` less the seven `iprintf` names; every case built
   the same way passes all 57 checks beside v0.1.9's `cc` (`session-dolly-os.log`); libc-test built
   so gives every one of the 345 programs the status of the step 5 run, 98 of 146 and 198 of 199
-  (`results-new-libc-dolly-os-chromium.txt`). Scripts: `work/libc-impl-scratch/llvm-host/`. An
+  (`results-new-libc-dolly-os-chromium.txt`). libc++, libc++abi and libunwind's WebAssembly
+  unwinder from the LLVM pin's tree, built by that clang for the Dolly OS against the new libc
+  (`work/libc-impl-scratch/cxx/build.sh`, all 76 units), link and run: `cpp-check.cpp`
+  (`PROCESS-CXX23-OK`), `threads-cpp.cpp` (`std::thread`, conditions, mutexes, exceptions, TLS
+  destructors), a module catching its own, an `int` and `std::out_of_range`, and `dso-threads`
+  with its C++ module in a threaded host (`DSO-THREADS-OK`: thread-locals per thread, a catch in
+  the module, an FFI closure, in threads started before the load) (`cxx-run-2.log`). Three things
+  linking and running found, beyond the design's one libc++ line: libc++abi defines
+  `__cxa_thread_atexit` for Linux and Fuchsia only (a second line, `|| defined(__dolly__)`);
+  built with threads, libunwind's `__wasm_lpad_context` is a real thread-local, and a module's
+  typed catch works only when the process exports its thread wrapper `_ZTW19__wasm_lpad_context`,
+  which dso@0 already looks for (`cxx/lpad-wrapper.c`, three lines; without it every typed catch
+  in a module falls to `catch (...)`); `Unwind-wasm.c` wants `NDEBUG`. A host of modules exports
+  the C++ runtime's names, as today's provider list does. Scripts: `work/libc-impl-scratch/llvm-host/`. An
   earlier try with the container's unpatched clang and `-D` macros passed the cases of that hour
   too (`session-dolly-triple.log`).
 - The slice's done-point 5 held at the slice's end (nothing under `process/`, `kernel/`, `host/`,
