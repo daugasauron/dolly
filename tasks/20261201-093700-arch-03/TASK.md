@@ -46,7 +46,7 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 2 December 2026: audited in part; the plan is written; steps 2b, 4, 5 and 5a done, 0 begun
+## State, 2 December 2026: audited in part; the plan is written; steps 2b, 4, 5 and 5a done, 0 begun; the catalog-name lead settled
 
 The audit and plan the owner asked for: `work/arch03-evidence/PLAN.md` (outside git; probes in
 `probes/`, their output in `logs/`). One session of 2 December, no subagents, nothing implemented.
@@ -168,12 +168,28 @@ of requests must agree.
 
 Logs: `work/arch03-evidence/logs/implement-0-*.log`. Not in it yet: a guest that drives gpu,
 audio, microphone, touch, console, dso, stack, sockets, pty and threads (present in (b) and
-started, not driven); the C program of the image's `cc`; `amy` packs named with `..` or absolute
-URLs in a hostile directory's catalog (with `http@0` each such read is judged by the policy; a
-lead, read and not run: `page/packaged-snapshot.mjs:44-46` puts the catalog's image name into
-`dist/dolly-${image}-system-snapshot.json` with no check of its own, so a name with `/` and `..`
-steers the path within that directory's origin);
-`upload`, `snapshot` and `nena enable` of real modules.
+started, not driven); the C program of the image's `cc`; `upload`, `snapshot` and `nena enable`
+of real modules.
+
+The lead on a hostile catalog's image names (`page/packaged-snapshot.mjs` `importMetadata`),
+settled by reading on 2 December, 06:10 to 06:20: not a hole, no test or fix. Only packages@0
+reads a catalog the page did not choose (`host/packages/worker.mjs`: the directory the guest
+names with `amy server`, any string without NUL). Every other caller reads the page's own catalog
+(the site's, or the embedding's `images`), and the runtime Worker takes only a name that catalog
+has (`imageDefinition`). From the guest's catalog the name becomes
+``new URL(`dist/dolly-${image}-system-snapshot.json`, directory)``, a path reference: no name gives
+it another scheme, host or port. `..`, `%2e%2e`, `\` and `?` move it to any path and query of the
+directory's own origin; `%2f` stays encoded, which a prefix rule refuses (19 names, URL parsing
+only: `work/arch03-evidence/probes/catalog-image-names.mjs`, `logs/catalog-image-names.log`). That
+URL as resolved is the one the page's policy admits and the one fetched (`judgedFetch`:
+credentials omitted, redirects an error, the body bounded), and the guest that names the
+directory already chooses its origin and path, so the name reaches nothing the directory does
+not; without `http@0` this is H1, which step 1 closes. Nothing is written with it: for another
+directory the pack store is `noStore` (the real one names its files by digests in any case); packs are
+fetched by their checked 64-hex digests; the error that names the image becomes an errno. Seen on
+the way, not run: packages@0 ignores a rule's `relay` (`packages-admit` returns only the limits)
+and fetches a relayed origin directly, so such a directory would not be read; a gap of
+function, not of reach.
 
 What is left: the rest of step 0 (above), steps 1, 2, 3 and 6, for an implementer (the two
 holes, then the documents, the hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
