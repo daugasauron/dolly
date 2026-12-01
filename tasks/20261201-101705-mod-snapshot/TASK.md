@@ -31,4 +31,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read beyond its manifest tonight. 17 tests name it; 2 open tasks. `docs/sessions.md` rewritten from the old document, checked against `host/snapshot/` file names only. Left for a later pass.
+Read `host/snapshot/session-store.mjs`: names checked, a save capped at 8 GiB compressed and decompressed, every stored record validated before use, custom sessions by their recipe and artifact identity, a save opened only on a runtime of its image build ID. Saves live in one IndexedDB database per version (`dolly-sessions-vVERSION`), so a new version's pages list none of an older one's; `docs/sessions.md` says so again (the rewrite had dropped it). `kernel.c` (643 lines) not read tonight. 17 tests name it.

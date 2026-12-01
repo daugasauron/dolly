@@ -31,4 +31,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read beyond its manifest tonight: no process-side contract, so dropping it from `host/manifests.mjs` changes no image build ID (the drop test candidate). 1 test names it.
+Read `host/console/console.mjs`'s page side: a console's output is held up to a 4 MiB window, past which the program waits on the page's reader instead of the page growing; nothing but bytes, size and the end reaches the program. No process-side contract, so dropping it from `host/manifests.mjs` changes no image build ID (the drop test candidate). 1 test names it.
