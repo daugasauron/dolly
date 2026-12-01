@@ -13,6 +13,7 @@
 #define _DEFAULT_SOURCE
 #define heap_main __mi_heap_main_data
 #define theap_main __mi_theap_main_data
+#include <errno.h>
 #include "mimalloc.h"
 #include "mimalloc/internal.h"
 #include "alloc.c"
@@ -34,9 +35,26 @@
 #include "threadlocal.c"
 #include "prim.c"
 
-void *malloc(size_t size) { return mi_malloc(size); }
-void *calloc(size_t count, size_t size) { return mi_calloc(count, size); }
-void *realloc(void *pointer, size_t size) { return mi_realloc(pointer, size); }
+/* mimalloc's calls fail without errno; these set ENOMEM, and aligned_alloc
+ * EINVAL for an alignment that is not a power of two, as musl's do (zero is
+ * the least alignment there is). */
+static void *allocated(void *pointer, size_t size)
+{
+	if (!pointer && size) errno = ENOMEM;
+	return pointer;
+}
+
+void *malloc(size_t size) { return allocated(mi_malloc(size), 1); }
+void *calloc(size_t count, size_t size) { return allocated(mi_calloc(count, size), 1); }
+void *realloc(void *pointer, size_t size) { return allocated(mi_realloc(pointer, size), size); }
 void free(void *pointer) { mi_free(pointer); }
-void *aligned_alloc(size_t alignment, size_t size) { return mi_aligned_alloc(alignment, size); }
 size_t malloc_usable_size(void *pointer) { return mi_usable_size(pointer); }
+
+void *aligned_alloc(size_t alignment, size_t size)
+{
+	if (alignment & (alignment - 1)) {
+		errno = EINVAL;
+		return NULL;
+	}
+	return allocated(mi_malloc_aligned(size, alignment ? alignment : 1), 1);
+}
