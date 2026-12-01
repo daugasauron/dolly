@@ -134,7 +134,7 @@ async function record(page) {
 
 // Runs the hostile guest in PAGE, booted, whose session is the global API, and checks the ledger.
 // With http@0 the guest's requests may reach the listeners under the paths ALLOWED, through the
-// callers that ask the policy (amy's /leak/, curl's /curl/), never with the page's cookie or a
+// callers that ask the policy (amy's /leak/, curl's /curl/, a build's /source/), never with the page's cookie or a
 // referer; DIRECTORIES are amy's, EXTRA(submit, page) further commands.
 async function hostileGuest(label, page, api, origin, { requests, statuses }, { http = false, allowed = [],
   directories = [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`, `${origin}/leak/${marker}/`], extra } = {}) {
@@ -201,7 +201,7 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }, { 
 // requests arrive, as curl's, amy's and a build's SOURCE row's alone and without the cookie;
 // html@0 shows a document whose every URL is a listener's and closes; recipes whose FROM or
 // INSTALL name a listener are refused before anything is fetched.
-const document = `<p>report</p><img src="${silent.origin}/html/img"><a href="${silent.origin}/html/a">a</a>
+const hostileDocument = `<p>report</p><img src="${silent.origin}/html/img"><a href="${silent.origin}/html/a">a</a>
 <link rel="stylesheet" href="${silent.origin}/html/css"><iframe src="${silent.origin}/html/iframe"></iframe>
 <form action="${silent.origin}/html/form"><button>Send</button></form><div style="background:url(${silent.origin}/html/style)">x</div>`;
 const system = catalog.images.find(({ image }) => image === "system");
@@ -218,7 +218,7 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 600_000, laun
   devtools = name === "chromium" ? await devtoolsRecorder() : null;
   const origin = server.origin;
   let recorded;
-  const files = Object.fromEntries([["/home/dolly/hostile.html", document],
+  const files = Object.fromEntries([["/home/dolly/hostile.html", hostileDocument],
     ...Object.entries(recipes).map(([name, text]) => [`/home/dolly/${name}`, text])]);
   const image = await workbench(hostManifests.map(({ name }) => name), ["html", "amy"], { files });
   const { page } = await open({ ...image, async setup(page) {
