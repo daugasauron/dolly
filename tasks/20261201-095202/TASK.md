@@ -43,3 +43,22 @@ without any relay.
 - Under Janis (QuickJS-ng), the speed of a full Claude Code session.
 - What of the development itself (image builds, browser tests in Chrome and Firefox) can run in a
   Donna image at all.
+
+## The owner: "Could I use some emulator to run a native newer claude binary?" (2026-12-01)
+
+Not measured; what it would take, from what is measured:
+- Releases after 2.1.112 are Bun executables (JavaScriptCore and the bundled JS) for x86-64 or
+  arm64 Linux. Inside Wasm only an interpreting user-mode emulator fits (a Blink-style one, in C);
+  box64 and FEX need a native host to recompile to, QEMU's user mode its JIT.
+- Speed: the nearest measurement is d8 on V8's arm64 simulator, 90 to 220 times slower than V8's
+  interpreter natively (demos/chromium/README.md, "Speed"), against which Janis is 2 to 3 times
+  slower. JavaScriptCore's JIT gains nothing under an interpreted CPU, so every line of Claude
+  Code's JS, its start-up and its terminal redraws, runs at about that pace.
+- Network: the binary opens TCP connections and does its own TLS. Programs in Dolly and Donna get
+  no outside sockets, only `http@0` (AGENTS.md). It would need a proxy in the image that ends
+  its TLS with a CA of ours (`HTTPS_PROXY` and `NODE_EXTRA_CA_CERTS`, which Claude Code supports for
+  corporate proxies) and sends each request through `http@0`; the sign-in token passes through
+  that proxy.
+- Interface: Bun wants epoll, eventfd, futex-based threads, signals for its collector and
+  `/proc/self/exe` to find its code; epoll is not in Dolly's substrate today.
+- Terms: the binary runs unmodified, as published.
