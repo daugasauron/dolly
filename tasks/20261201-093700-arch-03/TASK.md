@@ -116,9 +116,9 @@ own served files, no sink write (HTML, URL, Worker, `window.open`, `document.wri
 loading another origin, the title unchanged. Its hostile script uses `amy` (two listeners and
 another directory of the page's origin), terminal OSC 8, 0, 2, 52, 7 and markup, a download
 named with markup, and `nena` with names that are no module. Configuration (b), run first and
-passing today in both browsers: the site's `system` with `http@0`, `html@0`, `clipboard@0`,
-`packages@0`, `nena@0` and `build@0`, no policy (the site's admits every URL), the page's cookie
-set for its host: the requests of curl, amy and a build's `SOURCE` row reach the listeners (a
+passing today in both browsers: the site's `system` with every module `host/manifests.mjs` lists
+(the session's list is asserted equal to it), no policy (the site's admits every URL), the
+page's cookie set for its host: the requests of curl, amy and a build's `SOURCE` row reach the listeners (a
 redirect followed, an `Authorization` header preflighted and refused, a `Cookie` header dropped)
 and nothing else does; none carries the page's cookie or a referer; an `html@0` document whose
 every URL is a listener's shows and closes without a request; `build@0` recipes whose `FROM` or
@@ -126,8 +126,9 @@ every URL is a listener's shows and closes without a request; `build@0` recipes 
 and a `SOURCE /\host/...` row reaches nothing (the recipe tokenizer reads `\` as an escape, so it
 is the own site path `/host/...`, which the catalog does not publish). Logs:
 `work/arch03-evidence/logs/implement-0-*.log`.
-Not in it yet: (b) with every module (it lacks gpu, audio, microphone, touch, console, dso,
-stack, sockets and pty); the CDP recorder in Chromium (a page-level session sees
+Not in it yet: a guest that drives gpu, audio, microphone, touch, console, dso, stack, sockets,
+pty and threads (in (b) they are present and start, but the script only drives http, packages,
+build, html, download and nena); the CDP recorder in Chromium (a page-level session sees
 the Workers attach but not their requests; their nested sessions need a child session per Worker,
 which Playwright's CDP API does not give); the C program of the image's `cc`; `amy` packs named
 with `..` or absolute URLs (they matter where `http@0` is on); `upload`, `snapshot` and `nena

@@ -5,9 +5,8 @@
 // runs code, markup or a URL, and every element added that loads or navigates. Without http@0
 // nothing may reach a listener; with it only the requests of the callers that ask the policy;
 // every other request of the page is a file its own server serves, and no sink value carries the
-// marker or a listener's origin. Configurations: (b) the site's route for `system` with http@0,
-// html@0 and the modules the guest drives, no policy; (c) the site's route for `default` with the
-// policy { rules: [] }; (a) the same without a policy; (d) a page of one's own that calls boot()
+// marker or a listener's origin. Configurations: (b) the site's route for `system` with every
+// module, no policy; (c) the site's route for `default` with the policy { rules: [] }; (a) the same without a policy; (d) a page of one's own that calls boot()
 // as docs/embedding.md writes it, with default's modules but nena@0 and no `http` option; (e) the
 // same with a rule admitting the CORS listener.
 // FAILS UNTIL STEP 1 of the plan (H1, tasks/20261201-143005-packages-network): packages@0
@@ -19,6 +18,7 @@ import { createServer } from "node:http";
 import { browserTest, workbench } from "./browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 import catalog from "../dist/dolly-images.json" with { type: "json" };
+import { hostManifests } from "../host/manifests.mjs";
 
 const marker = "PERIMETER-MARKER";
 
@@ -170,7 +170,7 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }, { 
   await page.close();
 }
 
-// (b): the site's route for `system` with http@0 and the modules a guest reaches the page through,
+// (b): the site's route for `system` with every module the repository builds (http@0 among them),
 // no policy (the site's admits every URL), the page's cookie set for its host: the guest's own
 // requests arrive, as curl's, amy's and a build's SOURCE row's alone and without the cookie;
 // html@0 shows a document whose every URL is a listener's and closes; recipes whose FROM or
@@ -193,13 +193,15 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, as
   let recorded;
   const files = Object.fromEntries([["/home/dolly/hostile.html", document],
     ...Object.entries(recipes).map(([name, text]) => [`/home/dolly/${name}`, text])]);
-  const image = await workbench(["html", "clipboard", "packages", "nena", "build"], ["html", "amy"], { files });
+  const image = await workbench(hostManifests.map(({ name }) => name), ["html", "amy"], { files });
   const { page } = await open({ ...image, async setup(page) {
     await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
     recorded = await record(page);
     await image.setup(page);
   } });
-  await hostileGuest("(b) the site, system with http@0", page, "__dolly", origin, recorded, {
+  assert.deepEqual((await page.evaluate(() => __dolly.hostModules)).toSorted(),
+    hostManifests.map(({ name, version }) => `${name}@${version}`).toSorted());
+  await hostileGuest("(b) the site, system with every module", page, "__dolly", origin, recorded, {
     http: true, allowed: ["/leak/", "/curl/", "/source/"],
     directories: [`${silent.origin}/leak/${marker}/`, `${answering.origin}/leak/${marker}/`],
     async extra(submit, page) {
