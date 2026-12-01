@@ -44,6 +44,12 @@ and sends no CORS header). Probes and logs: `work/arch03-evidence/probes/package
   it. amy then prints "I/O error": the answer is not readable without CORS, the request is sent.
 - The npm embedding, released 0.1.9 from the local registry, the page of `docs/embedding.md`
   (`boot(mount, { images, image, modules })`, no `http`): the same GET arrived.
+- Main's code, a page of one's own (`boot()` with `default`'s modules but `nena@0`, no `http@0`,
+  no `http` option; `probes/packages-embedding-main.mjs`): the GET arrived, both browsers. Under
+  the strict Content-Security-Policy `docs/embedding.md` recommends the browser refused it
+  (`connect-src` falls back to `'self'`): the embedder's header, not Dolly's enforcement.
+- The channel is two-way: a listener that answers CORS served `amy-index.txt`, and `amy list`
+  showed its text to the guest (`probes/packages-no-http-inbound.mjs`, both browsers).
 - Closed where a policy exists: with `policy: { rules: [] }` or a rule for another origin nothing
   arrived and amy printed "this page's HTTP policy does not admit it". A site `dolly-build` writes
   is in that case: its catalog gives a recipe without `HTTP` rows `{ rules: [] }`
