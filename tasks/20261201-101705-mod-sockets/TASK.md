@@ -33,4 +33,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight beyond its limits (512 sockets, `host/sockets/kernel.c:17`). Audit arch-05 (module or fact of runtime@0) stands for the owner.
+Skimmed only: 512 sockets, 64 KiB a direction allocated per connection, 107-byte paths, 33 errno refusals; AF_UNIX only. Audit arch-05 (a module, or a fact of runtime@0: 100 of 307 recipes declare it) stands for the owner.

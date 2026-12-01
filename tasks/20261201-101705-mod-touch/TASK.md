@@ -32,4 +32,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. 3 tests.
+Skimmed only: 14 errno refusals; the boundary row (10 fingers, 512 queued, 12 labelled buttons) not re-checked against the code tonight. 3 tests.

@@ -33,4 +33,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. It has a process-side contract (`dolly-pty-0.wat`), so adding or dropping the module changes every image's build ID.
+Skimmed only: 99 lines of its own, 32 pseudo-terminals (`DOLLY_PTY_LIMIT`, asserted equal to the kernel's); the pseudo-terminal itself is the kernel's (`kernel/pty.c`). Its process-side contract (`dolly-pty-0.wat`) makes it an input of every image: dropping it from the manifests changes every image's build ID (see modules-modular).

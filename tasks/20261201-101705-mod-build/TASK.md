@@ -29,4 +29,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight.
+Skimmed only: the local service admits one `POST /v1/builds` under its byte limits (`BUILD_LIMITS`), through http@0's reserved URL; only Dollyfile Studio declares it.
