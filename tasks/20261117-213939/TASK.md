@@ -136,3 +136,34 @@ again against the owner's measure.
 
 Every candidate above is a package that installs and passes its case in Chrome and Firefox, or
 has a recorded reason that is not "one consumer".
+
+## Audit 2026-12-01: library stacks that live in toolchains
+
+From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, helper packages; evidence
+`work/audit-1201-evidence/packages/duplicates.tsv`, `packages.tsv`). Candidates this task does not
+name yet:
+
+- `demos/gtk/Dollyfile-gtk-build:64-75` (since 2026-10-15) builds FriBidi, HarfBuzz, fontconfig,
+  cairo, graphene, gdk-pixbuf, Pango and GTK 4 into the toolchain; none is a package. The `gtk3`
+  package's `gtk+-3.0.pc`, read in its snapshot, requires cairo, gdk-pixbuf, pangoft2, fribidi and
+  fontconfig, which no package provides: `amy install gtk3` in a session likely cannot link a
+  program. Not tried; `pkg-config --libs gtk+-3.0` after the install in `default` confirms or
+  refutes it.
+- `demos/ladybird/Dollyfile-ladybird-deps` (2026-11-25, a week after the owner's rule) builds 21
+  libraries in one toolchain, by its own comment (`:11-17`) "the libraries Ladybird's browser
+  links that Dolly has no package of": OpenSSL, ICU 78, libwebp, dav1d, libavif, libjxl, Highway,
+  Little CMS, libpsl, WOFF2, simdutf, simdjson, libedit, LibTomMath, SDL3, Skia, and libpng 1.6.50
+  with the APNG patch beside the `libpng` package's 1.6.59 and ICU 78.2 beside the `icu`
+  package's 68.2.
+- Dear ImGui and cimgui are compiled in `demos/desktop/Dollyfile-amy-gui` (2026-11-21) and
+  `Dollyfile-system-monitor` (2026-11-28) beside the `imgui` package (`demos/sdl2/Dollyfile-imgui`);
+  whether `libimgui.a` links over `sdl2-x11` is not measured.
+
+The question the version cases raise for the owner: when a consumer needs another version or a
+patched build of a library that is a package (APNG, ICU 78), is that a second package
+(`icu78`), a newer first package that the older consumer moves to, or a recorded reason to build
+inside the consumer's toolchain?
+
+The catalog as measured: 250 packages (40 core, 210 in 37 demos), 215 with their own build; of
+the 66 added since 2026-11-18, 58 are own builds; 53 have no recipe consumer and 98 exactly one,
+which by the owner's measure is no defect.

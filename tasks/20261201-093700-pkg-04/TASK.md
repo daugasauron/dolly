@@ -1,0 +1,52 @@
+# Autoconf's configure never runs under Slop inside Dolly: seven builds are configured on the host in Podman
+
+- STATUS: OPEN
+- PRIORITY: 230
+- TAGS: audit,slop,bootstrap
+
+From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, Unix philosophy and on track).
+
+## What it is
+
+AGENTS.md's Goal: programs "built from their upstream sources inside the sandbox itself".
+`docs/sources.md:35-36` allows an exception: "Host preparation may configure and patch pinned
+trees deterministically and reviewably, but must not compile the programs an image claims to
+build."
+
+Under that exception the most common upstream build script, an Autoconf `configure`, is run on
+the host for every program that has one and is not CMake or Meson: `scripts/prepare-make.sh`,
+`demos/python/prepare-cpython.sh` (`emconfigure ./configure` in the Emscripten container, line
+82; "podman or docker is required to configure CPython", line 75), `prepare-libffi.sh`,
+`demos/zsh/prepare-zsh.sh`, `demos/ocaml/prepare-ocaml.sh`, `demos/emacs/prepare-emacs.sh`,
+`demos/gtk-apps/prepare-emacs-gtk.sh`; Ladybird's OpenSSL `Configure` also runs at staging
+(`demos/ladybird/Dollyfile-ladybird-deps:14`). The image then compiles the configured tree.
+
+Inside Dolly, Slop does run large scripts: FFmpeg's configure (not Autoconf), CMake's bootstrap,
+Make recipes, 1,797 `SLOP` rows of the catalog; natively it is tested on 209 cases against Bash
+under ASan and UBSan. An Autoconf configure stops at `config.status`, which calls `umask`; Slop
+refuses it by name (`programs/slop.c:3481`: "Dolly has no permission bits"), following the
+owner's ruling of 2026-10-14 against stored modes, umask and chmod.
+
+## What it costs
+
+- A fresh checkout needs Podman or Docker and the Emscripten container to prepare seven builds,
+  so "from a compiler seed, Dolly builds the rest" has a host step for each of them.
+- CPython is configured by `emconfigure`, that is, as an Emscripten target, on the host: the
+  detection AGENTS.md's Porting rules care about ("Do not claim Linux or AMD64 to pass
+  detection") happens outside the sandbox where Dolly's own answers are not the ones tested.
+- Slop's corpus lacks the script a Dolly user is most likely to run on an upstream tarball:
+  `./configure && make` does not work in a session.
+
+## The question
+
+This is not a proposal to add permission bits; that is decided. It is whether `umask` is the only
+thing between Slop and Autoconf (then: a `umask` that accepts and ignores, or reports 022, is a
+shell builtin and stores nothing), or the first of several. And whether configuring inside is a
+goal at all, or the host step stays as `docs/sources.md` words it.
+
+## What would settle it
+
+Measure: run one of the seven configures (zsh's is the smallest) under Slop inside `cc` with a
+`umask` that prints 022 and stores nothing, in a scratch build, and list what stops it next and
+how long it takes (FFmpeg's went from 331 s to 19 s once utilities ran in the shell). The audit
+did not run it.
