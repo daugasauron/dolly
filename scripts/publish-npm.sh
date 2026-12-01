@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The release's npm step (docs/deployment.md, step 5): publishes the tarballs the release
+# The release's npm step (docs/development.md, step 5): publishes the tarballs the release
 # checklist packed into DIR and tested, in DIR.order's order, each after those it depends on, and
 # skips a package already at the version; then checks that the registry holds exactly these bytes.
 #   bash scripts/publish-npm.sh build/npm-vX.Y.Z

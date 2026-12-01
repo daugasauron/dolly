@@ -26,7 +26,7 @@ export async function refuseExisting(output) {
   }
   throw new Error(`export destination already exists: ${output}`);
 }
-// A published version never changes but by its one allowed addition (docs/deployment.md): a
+// A published version never changes but by its one allowed addition (docs/development.md): a
 // later deployment adds its showcase, agents/, which it had none of, and the link to it on its
 // page, index.html. PUBLISHED and EXPORTED are its deployment.sha256 before and after.
 export function refuseChange(name, published, exported) {

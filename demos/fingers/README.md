@@ -4,7 +4,7 @@ A program for a touchscreen: one finger moves a figure, two fingers zoom it
 about their midpoint and move it, and each finger is marked with its id while
 it is down. [`fingers.c`](fingers.c) is an ordinary SDL2 program that reads
 SDL's finger events; Dolly's SDL2 makes them of the records of `touch@0`
-([input](../../docs/input.md#touch)), and SDL's own mouse of the first finger.
+([input](../../docs/display.md)), and SDL's own mouse of the first finger.
 
 ## Images
 

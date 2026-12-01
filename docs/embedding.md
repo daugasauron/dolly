@@ -1,18 +1,15 @@
 # Embedding Dolly
 
-Dolly is a POSIX-like userspace for wasm64 that runs in a browser tab: a Wasm
-kernel, programs in private Wasm memories, and host modules that bridge it to
-the browser. These npm packages put it in a page of your own: this document is
-`boot()` and the page around it. [Dolly from npm](npm.md) is the guide to the
-packages and to `dolly-build`, which builds an image of your own: a coding agent
-with your tools and skills, as a static site.
+Run an image in a page of your own: `boot()`, the image's directory and the
+host modules you give it. To build an image of your own, see
+[Dolly from npm](npm.md).
 
-| Package | What it holds |
-| --- | --- |
-| `@daugasauron/dolly` | The runtime: `boot()`, the kernel, the process runtime, its image builder, and the host modules that are its own machinery (`runtime`, `http`, `threads`, `dso`, `stack`, `nena`, `snapshot`, `packages`) |
-| `@daugasauron/dolly-host-NAME` | One device host module each: `display` (Ghostty's terminal and programs' frames), `input`, `gpu`, `audio`, `microphone`, `touch`, `download` (as `dolly-host-save`: npm takes no new name with the word), `upload`, `html`, `clipboard` (what a program copies, and the user's paste), `sockets`, `pty`, `console` ([a terminal into the session](#a-terminal-into-the-session)) |
-| `@daugasauron/dolly-image-NAME` | An image's directory for `boot()`: `default` (a shell, its text tools, the terminal, `amy`, `nena`, `ps`), `pi-minimal` (the Pi coding agent with JavaScript, a shell, POSIX tools, curl, ripgrep and fd, on `display`, `input`, `download` and `html` alone: the README's "Pi with npm"), `python-data` (`default` with Python 3.14, pip, the C compiler, NumPy, pandas, Matplotlib and seaborn). Its README gives the install line and the `FROM` row of a recipe built on it. Its `amy-index.txt` lists the packages the image holds, so `amy list` and `amy info` describe them |
-| `@daugasauron/dolly-package-NAME`, `@daugasauron/dolly-build` | Packages for an image of your own, and the command that builds it ([Dolly from npm](npm.md)) |
+```mermaid
+flowchart LR
+  R["@daugasauron/dolly<br/>runtime and its own modules"] --> P["your page: boot()"]
+  H["@daugasauron/dolly-host-NAME<br/>a device module each"] --> P
+  I["@daugasauron/dolly-image-NAME<br/>an image's directory"] --> P
+```
 
 ```sh
 npm install @daugasauron/dolly @daugasauron/dolly-image-default \
@@ -20,12 +17,11 @@ npm install @daugasauron/dolly @daugasauron/dolly-image-default \
   @daugasauron/dolly-host-upload @daugasauron/dolly-host-html
 ```
 
-Each host module and image depends on the runtime alone, at its own version, and
-a package also on the packages it installs. An image or package does not depend on
-the host modules it declares: install them with it (its README names them), so
-that all lie side by side under `node_modules/@daugasauron/`.
-npm, pnpm and Yarn 1 install them so. Yarn 2 and later need `nodeLinker: node-modules`
-in `.yarnrc.yml`: Plug'n'Play leaves no files to serve.
+Devices beyond those `default` declares, for a page that gives nena (below):
+
+```sh
+npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-pty
+```
 
 ## A page
 
@@ -40,147 +36,50 @@ in `.yarnrc.yml`: Plug'n'Play leaves no files to serve.
 </script>
 ```
 
-`boot(element, options)` runs an image in `element`, which the page sizes. It
-resolves once the image's program starts, to the page's handle on the session
-(`hostModules`, `visibleTerminalText()`, `waitForInteractiveTerminal(pattern)`,
-then `submit(command)` at the shell's prompt, and what each module adds), and
-shows its own failure in the element. What Dolly shows, its modules' buttons,
-dialogs and indicators among them, stays inside `element`, and its styles
-select only there; keys typed outside it, into the page's own controls, are
-the page's.
-
-| Option | Meaning |
+| Option | |
 | --- | --- |
-| `images` | URL of an image directory: `dist/dolly-images.json`, the images' metadata and packs, their recipes, all data. `@daugasauron/dolly-image-default`'s `index.mjs` exports its own. A page has one image directory, which is also `amy`'s package server unless a session names another (`amy server URL`, [Dollyfile](dollyfile.md)). The packs an image reads stay in the origin's private storage, so it starts again without downloading them (`page/pack-store.mjs`) |
-| `image` | The image to run, by name |
-| `modules` | URLs of the `module.json` of each host module the page has. The registry loads these and no other; an image's `REQUIRES HOST` must be among them |
-| `site` | Optional: the URL of a site that serves Dolly's own pages (`session/`, `sessions/`, `docs/`), as Dolly's site does. Given, a saved session names itself in the tab's URL as the site's session route and modules link to those pages |
-| `http` | Optional `{ policy, relays }` for the HTTP broker, the page's one network edge (docs/http.md). Without a policy a program may fetch any HTTPS URL, unless its image declares the requests it may make: the `HTTP` rows of its recipe, which narrow the page's policy and never widen it |
-| `files` | Optional `{ "/absolute/path": text or Uint8Array }`, written over the image before its program starts: Pi's instructions and skills (`docs/agent-frontend.md`), a start script. Programs can read them; they are not for secrets |
-| `session` | Optional: the name of a session saved in this browser, opened as it was saved in place of a fresh start (`files` are not written over it). It needs `snapshot@0`, whose Save (Ctrl+Shift+S) keeps a session in the browser's storage for the page's origin and, on a page without a `site`, names it in the tab's address as `?session=NAME` for the page to give back here |
+| `images`, `image` | The image's directory and name |
+| `modules` | The `module.json` URLs of the modules the page gives; nothing else exists |
+| `http` | `{ policy, relays }`: what the sandbox may request ([HTTP](http.md)) |
+| `files` | `{ "/path": text or bytes }` written before the program starts |
+| `site` | A site serving Dolly's own pages (sessions, docs) |
+| `session` | A saved session to open ([sessions](sessions.md)) |
 
-The page, not the image, chooses the modules and the policy, before anything of
-the image runs; an image's recipe can only narrow the policy. A program reaches
-nothing of the browser but through them.
+The page chooses the modules and the policy before anything of the image runs
+([`page/browser.mjs`](../page/browser.mjs)). `boot()` resolves to a handle:
+`hostModules`, `visibleTerminalText()`, `waitForInteractiveTerminal(pattern)`,
+`submit(command)`, and what modules add (`openConsole()` of `console@0`).
 
-## More host modules
+## nena: a fixed set, unless you give it
 
-`default` declares `nena@0`, so a session can enable a module the page has and
-the image does not declare. Install its package and add its `module.json`:
-
-```sh
-npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-pty
-```
+An image's `index.mjs` lists the modules it declares but never nena. Without
+it the session's modules are exactly the list, whatever runs inside. To let
+the session enable modules itself, give nena by name:
 
 ```js
-const gpu = new URL("./node_modules/@daugasauron/dolly-host-gpu/module.json", location.href).href;
-const dolly = await boot(element, { images, image, modules: [...modules, gpu] });
+const module = name => new URL(`./node_modules/@daugasauron/${name}/module.json`, location.href).href;
+const nena = new URL("./node_modules/@daugasauron/dolly/host/nena/module.json", location.href).href;
+const dolly = await boot(element, { images, image, modules: [...modules, nena, module("dolly-host-gpu")] });
 ```
 
-`nena enable gpu` then gives a program the GPU, or, where the browser has no
-WebGPU adapter, a device that fails to open with `ENODEV`.
-
-## Colours
-
-The terminal's colours, the popups' and those of the rest of Dolly's own UI in
-the element (the boot log, the status line, the dialogs, the notices and the
-indicators) are the page's, not the image's. Set these on the element (or above
-it) in your style sheet to match your page; unset, they are Dolly's:
-
-```css
-#dolly {
-  --dolly-background: #262626;          /* the terminal's and the popups' */
-  --dolly-color: #e8e3d7;               /* their text */
-  --dolly-accent: #f2d45c;              /* the cursor and the selection; the popups' headings, buttons, focus */
-  --dolly-display-palette-1: #e8e3d7;   /* -0 to -15: the 16 colours programs name */
-}
-```
-
-Unset, of the 16 colours programs name, black (`-0`) is the background, yellow
-and bright yellow (`-3`, `-11`) the accent, bright black (`-8`) `#77736c` and
-the others the text's colour, so a program's red shows as its text does. A
-value may be any CSS colour; one that is not counts as unset. The terminal
-takes them at boot and whenever they change, by any rule or media query; a
-popup as it opens. Dolly's UI draws its quieter lines in bright black (`-8`),
-its raised and sunken parts in mixes of the background and the text, and an
-alert in `#e98773`.
-
-## Popups
-
-`html@0` shows a program's HTML document in a popup over the terminal, in
-boot()'s element: a report, or a form whose submitted fields go back to the
-program (Pi's `ask_user` and `show_html`). The popup takes the document's text,
-headings, lists, tables and forms and nothing else of it; its look is the
-page's: the colours above and these, unset Dolly's:
-
-```css
-#dolly {
-  --dolly-html-font: ui-monospace, monospace;   /* the notes in the element's corners take it too */
-  --dolly-html-color-scheme: dark;       /* the form controls' own colours */
-  --dolly-html-font-file: none;          /* or url(…): the font of the first family above */
-}
-```
-
-The popup loads nothing itself: the page fetches the font file, once, and hands
-the popup its bytes; without one, name fonts the system has. The page reads the
-properties each time a popup opens. Dolly's site sets
-`"Dolly IosevkaTerm SemiBold", monospace` and its font file.
-
-## A terminal into the session
-
-An image that declares `console@0` (`@daugasauron/dolly-host-console`) gives
-boot()'s handle `openConsole({ columns, rows, argv })`: a terminal the page
-holds, with `argv`'s program started on it, for something other than the
-page's own terminal to use, such as a socket to another machine. It resolves
-to `{ output, write(bytes), resize(columns, rows), close(), exited }`:
-`output` is a `ReadableStream` of what the programs show, which ends when the
-last of them lets go of the terminal; `write` takes bytes or text as typed,
-Ctrl+C included, and resolves to how many it took, fewer while the input is
-full; `exited` is the program's status. The terminal is a pseudo-terminal's
-([process model](process-model.md#pseudo-terminals)). With `pipes: true` in
-place of the size, the program's standard streams are pipes: `write` is its
-input byte for byte, `endInput()` ends it, `interrupt()` is its Ctrl+C (SIGINT
-to the program, as a terminal's interrupt key), and `output` and `errors` are
-its standard output and error apart.
-
-```js
-const shell = await dolly.openConsole({ columns: 100, rows: 30, argv: ["/bin/slop"] });
-await shell.write("echo hello\r");
-const sort = await dolly.openConsole({ pipes: true, argv: ["/bin/sort"] });
-await sort.write("b\na\n");
-await sort.endInput();
-```
+`nena enable gpu` then gives a program the GPU, or `ENODEV` where the browser
+has no adapter.
 
 ## Serving
 
-- Serve the installed packages as they lie: the runtime finds its own files
-  beside itself, and `dolly-image-default`'s `index.mjs` finds the modules in the
-  packages installed beside it under `node_modules/@daugasauron/`.
-- Send `Cross-Origin-Opener-Policy: same-origin` and
-  `Cross-Origin-Embedder-Policy: require-corp` with the page: Dolly needs shared
-  memory, which a browser gives only to a cross-origin isolated page.
-- Serve `.wasm` as `application/wasm`, `.mjs` as `text/javascript` and `.json`
-  as `application/json`: a browser imports a host module's manifest and an image
-  directory's catalog and metadata only with that type.
-- No bundler is needed: these are ES modules, Workers and Wasm files.
-- A Content-Security-Policy that Dolly runs under, with no `'unsafe-inline'` or
-  `'unsafe-eval'`: `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:;
+- Serve `node_modules/@daugasauron/` as it lies; no bundler.
+- `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp`: shared memory needs them.
+- `.wasm` as `application/wasm`, `.mjs` as `text/javascript`, `.json` as
+  `application/json`.
+- A strict Content-Security-Policy works ([test](../test/csp-browser.mjs)):
+  `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:;
   worker-src 'self' blob:; img-src 'self' blob:; object-src 'none'; base-uri 'none'`,
-  with `connect-src` naming the origins the HTTP policy allows (or their relay).
-  WebAssembly needs `'wasm-unsafe-eval'`; processes start in Workers from `blob:` URLs
-  of code fetched once, so a program starts without a request. Neither boot() nor a
-  host module writes a script or style element (the popup is a frame in which no
-  script runs), so the page's own script and style, as files, are all the policy
-  admits ([test](../test/csp-browser.mjs)).
+  with `connect-src` naming what the HTTP policy admits.
 
-## Your own image
+## Look
 
-`dolly-build` (`@daugasauron/dolly-build`) builds a recipe of your own from
-installed packages into a static site: [Dolly from npm](npm.md).
-
-## Host modules
-
-A host module is a directory with a `module.json`; its provider receives what it
-needs from the runtime through the registry, and a device module imports
-nothing outside its directory. `host/README.md` in the repository describes the
-interface.
+The terminal's and popups' colours are the page's CSS properties on the
+element: `--dolly-background`, `--dolly-color`, `--dolly-accent`,
+`--dolly-display-palette-0` to `-15`; the popups' font `--dolly-html-font`
+and `--dolly-html-font-file`.

@@ -1,4 +1,4 @@
-// Pi in place of a web frontend (docs/agent-frontend.md): an image the page
+// Pi in place of a web frontend (docs/npm.md): an image the page
 // builds on pi-runtime with a system prompt, a skill for an orders API and an
 // entry that asks for the user's token, whose HTTP rows declare that API and the
 // model's provider alone. A scripted model on an origin of its own makes the

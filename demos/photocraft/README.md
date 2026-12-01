@@ -60,7 +60,7 @@ IceWM's frame ([test](../desktop/test/desktop-category-apps-browser.mjs)).
 - rfd's other dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
   (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
   from PhotoCraft and gives it back when it exits.
-- Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/input.md#clipboard)):
+- Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/display.md)):
   arboard holds it for the process (`arboard.patch`), so egui's Ctrl+C and Ctrl+X reach the
   browser's clipboard and its Ctrl+V reads what the user pasted. `open` uses a Unix desktop's
   openers, which Dolly does not have (`open.patch`).

@@ -16,7 +16,7 @@ const { images, image, modules } = await import("./image/index.mjs");
 // one rule per host the agent needs (api.github.com, pypi.org). A rule names an
 // origin, its paths and methods, and the header that carries the key (docs/http.md
 // in @daugasauron/dolly). Hosts without CORS headers go through a relay of your
-// own (docs/agent-frontend.md).
+// own (docs/npm.md).
 const policy = { rules: [
   { origin: "https://openrouter.ai", pathPrefix: "/api/v1/", methods: ["GET", "POST"], credentialHeaders: ["authorization"] },
   // { origin: "https://api.anthropic.com", pathPrefix: "/v1/", methods: ["POST"], credentialHeaders: ["x-api-key"] },

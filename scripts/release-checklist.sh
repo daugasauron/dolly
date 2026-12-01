@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The release checklist of docs/deployment.md, as far as a script can check it, for the site
+# The release checklist of docs/development.md, as far as a script can check it, for the site
 # packaged from HEAD:
 #   scripts/release-checklist.sh RELEASES [ARCHIVE]              the version's deployment
 #   scripts/release-checklist.sh --showcase RELEASES [ARCHIVE]   its later one, with its showcase
@@ -119,7 +119,7 @@ deployment="build/pages-${version}"
 rm -rf -- "${deployment}"
 exported="$(node scripts/export-cloudflare-pages.mjs "${archive}" "${deployment}" "${domain}" 2>&1)" || {
   echo "${exported}" >&2
-  # A version that does not fit Pages: the oldest leaves the site first (docs/deployment.md).
+  # A version that does not fit Pages: the oldest leaves the site first (docs/development.md).
   [[ "${exported}" != *"20,000-file limit"* ]] ||
     stop "the deployment exceeds Pages' 20,000 files: the oldest version leaves first, and the release notes say so:
    mkdir -p $(dirname -- "${archive}")/retired && mv ${archive}/$(ls "${archive}" | sort -V | head -1) $(dirname -- "${archive}")/retired/

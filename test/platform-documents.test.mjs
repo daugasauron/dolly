@@ -14,7 +14,7 @@ import { publishedDocument } from "../scripts/host-modules.mjs";
 
 const project = new URL("..", import.meta.url).pathname;
 // About the checkout, its build or its deployment: not for an image.
-const repository = new Set(["AGENTS.md", "docs/deployment.md", "docs/licences.md", "docs/sources.md",
+const repository = new Set(["AGENTS.md", "docs/development.md", "docs/embedding.md", "docs/licences.md", "docs/npm.md", "docs/sources.md",
   "programs/ghostty/generated/README.md"]);
 
 test("the docs package ships the linked documents and contracts of this checkout", async () => {

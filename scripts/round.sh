@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The round of docs/deployment.md's release step 1, on this checkout:
+# The round of docs/development.md's release step 1, on this checkout:
 #   scripts/round.sh [FIRST [LAST]]   the stages from FIRST (default seed) to LAST (default gpu)
 #   scripts/round.sh verdict          whether the round passed on HEAD
 # The stages, in order:

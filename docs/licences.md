@@ -200,7 +200,7 @@ version. Each release records the Dolly commit that built it
 (`release/source.commit`); the patches and preparation scripts behind a
 prepared source are in that commit on GitHub. The host's terms do not change a
 licence. The export writes the site's `robots.txt` at the host root
-([deployment](deployment.md)).
+([development](development.md)).
 
 ## 0 A.D.
 

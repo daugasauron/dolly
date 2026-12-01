@@ -1,7 +1,7 @@
 # Dollyfile Studio
 
 Write, lint and build Dollyfiles with Pi and Neovim. Builds use the
-core `build@0` service ([Studio builds](../../docs/image-build-service.md)).
+core `build@0` service ([Studio builds](../../docs/dollyfile.md)).
 
 ## Images
 

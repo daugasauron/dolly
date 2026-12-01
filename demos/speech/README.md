@@ -36,7 +36,7 @@ again.
 `voice MENU [MODEL.gguf] -- PROGRAM` runs PROGRAM on a pseudo-terminal (`pty@0`) in all but the
 terminal's last rows, where it shows what it hears, and gives the page the buttons MENU describes,
 which the page shows before its Paste in a bar below the terminal (`touch@0`,
-[input](../../docs/input.md#touch)). A button types its text, or types what was said; the keyboard
+[input](../../docs/display.md)). A button types its text, or types what was said; the keyboard
 and a paste still reach PROGRAM. The microphone is open only while voice listens.
 
 Nothing that is said leaves the page: the sound goes from `microphone@0`

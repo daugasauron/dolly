@@ -1,0 +1,61 @@
+# Development
+
+Host tools: Node.js, Git, Chrome, Podman or Docker, Python 3, a C compiler,
+GNU Make. None of them is part of the sandbox.
+
+```sh
+npm ci
+npx playwright-core install firefox
+npm run build:runtime              # kernel and seed, in the pinned container
+npm run image -- default           # an image and what it needs
+npm run dev -- default             # serve this checkout (DOLLY_PORT)
+```
+
+## What to run after a change
+
+```mermaid
+flowchart TD
+  E{"what changed?"} -- "scripts, Node code" --> T1["npm run test:source"]
+  E -- "page JavaScript" --> T2["reload; npm run test:core"]
+  E -- "kernel C" --> T3["npm run build:runtime; npm run test:core"]
+  E -- "a recipe or its sources" --> T4["npm run image -- IMAGE"]
+  E -- "seed: headers, Slop, commands, libc" --> T5["every image rebuilds: a round"]
+  T1 & T2 & T3 & T4 & T5 --> M["before merging:<br/>npm run test:browser, npm run test:demos"]
+```
+
+- Image builds rewrite the SHA-256 pins in `Dollyfile*`; commit them.
+- `npm run image -- IMAGE --plan` says what would rebuild.
+- A kernel-only change keeps every image: check that `build:runtime` prints
+  the same `image inputs`.
+- Browser tests run headless in Chrome and Firefox (`test/*-browser.mjs`,
+  `demos/*/test/`); never on the display of someone's desktop.
+
+## A release
+
+```mermaid
+flowchart LR
+  R["round: every image,<br/>both browsers"] --> PKG["package-pages.sh<br/>sealed release"]
+  PKG --> CHK["release-checklist.sh"]
+  CHK --> TAG["tag vX.Y.Z,<br/>GitHub release + seeds"]
+  TAG --> NPM["npm packages"]
+  TAG --> CF["Cloudflare Pages:<br/>every published version"]
+  CF --> SH["later: the demos page<br/>(--showcase)"]
+```
+
+- The version is one line, [`page/version.mjs`](../page/version.mjs); no recipe
+  holds it, so a version bump rebuilds nothing.
+- A published version never changes; a fix is a new version. Each lives at
+  `/vX.Y.Z/` beside the others until Pages' 20,000-file limit retires the oldest.
+- [`scripts/release-checklist.sh`](../scripts/release-checklist.sh) checks
+  everything it can, then prints the steps that publish: it never publishes
+  itself.
+
+| Part | Code |
+| --- | --- |
+| Images | [`scripts/build-image.mjs`](../scripts/build-image.mjs) |
+| A sealed release | [`scripts/package-pages.sh`](../scripts/package-pages.sh) |
+| The Pages deployment | [`scripts/export-cloudflare-pages.mjs`](../scripts/export-cloudflare-pages.mjs) |
+| npm packages | [`scripts/package-npm.mjs`](../scripts/package-npm.mjs) |
+| Serving a release | [`scripts/serve.mjs`](../scripts/serve.mjs) |
+
+Issues live in [`tasks/`](../tasks/README.md).

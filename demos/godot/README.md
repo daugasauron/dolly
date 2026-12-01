@@ -590,7 +590,7 @@ Godot's build is SCons over its own platforms, each a directory of
   its windows instead, through [`x11-window`](../x11/README.md), whose records are
   `input@0`'s: the window manager moves, resizes and closes it, and frames
   RenderingDevice draws into a texture are read back and put in it. Its clipboard
-  is `clipboard@0`'s ([input](../../docs/input.md#clipboard)), and the program's
+  is `clipboard@0`'s ([input](../../docs/display.md)), and the program's
   own beside a program that holds that; the screen is never kept on, as on
   Godot's web platform.
 - [`audio_driver_dolly.cpp`](platform/audio_driver_dolly.cpp) plays Godot's

@@ -42,5 +42,5 @@ look.setProperty("--dolly-display-palette-8", vars.muted);
 const session = new URLSearchParams(location.search).get("session") ?? undefined;
 // The requests the sandbox may make are the HTTP rows of the recipe, which boot() applies.
 // A host without CORS headers goes through a relay of your own, boot()'s http: { relays }
-// (docs/agent-frontend.md in @daugasauron/dolly).
+// (docs/npm.md in @daugasauron/dolly).
 await boot(document.querySelector("#dolly"), { images, image, modules, files, session });
