@@ -125,8 +125,10 @@ Prefer simple serial semantics over multiprocessing or performance machinery.
 - Do not test implementation spelling, user-facing prose or the wording of other
   tests. Keep explicit ABI/capability checks and mocks that exercise real behavior.
 - The core (runtime, host modules and minimal userspace) lives at the top level
-  and never depends on `demos/`, the compiler's bootstrap aside (below). Each
-  demo owns its recipes, sources, staging hook, tests and docs in `demos/DEMO/`.
+  and never depends on `demos/`, the compiler's bootstrap aside (below). The
+  rule is the runtime's and its userspace's: release, packaging and test tooling
+  may name demos. Each demo owns its recipes, sources, staging hook, tests and
+  docs in `demos/DEMO/`.
 
 # Porting rules
 

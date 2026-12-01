@@ -1,6 +1,6 @@
 # Release and npm tooling name demos: Pi in package.json and dolly-build's template, Rust's and Go's seed pins
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,release,architecture
 
@@ -49,3 +49,8 @@ naming them. If no, say that the rule is about the runtime and its userspace.
 
 The owner's reading, as one sentence in AGENTS.md. A test for whichever reading:
 `grep -rn 'demos/[a-z]' scripts package.json` against an allowlist.
+
+## State, 2 December 2026: decided, closed
+
+The owner: the rule is about the runtime and its userspace ("sounds good"). AGENTS.md now says
+so: release, packaging and test tooling may name demos.
