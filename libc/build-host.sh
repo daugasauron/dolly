@@ -27,8 +27,9 @@ fi
     -isystem "$2/usr/include" -I"$1/include" -Wall -Werror -fsyntax-only "$1/libc/test/abi.c"
   "$1/libc/test/cc.sh" -O2 -Wall -Werror -c "$1/libc/runtime.c" -o lib/runtime.o
   rm -f lib/libdolly-runtime.a && /emsdk/upstream/bin/llvm-ar rcs lib/libdolly-runtime.a lib/runtime.o
-  # A threaded link'"'"'s allocator: mimalloc, malloc and its kin replaced.
-  "$1/libc/test/cc.sh" -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -I mimalloc/include -I mimalloc/src \
+  # A threaded link'"'"'s allocator: mimalloc, malloc and its kin replaced
+  # (libc/mimalloc/static.c).
+  "$1/libc/test/cc.sh" -O2 -DNDEBUG -I mimalloc/include -I mimalloc/src \
     -c "$1/libc/mimalloc/static.c" -o lib/mimalloc.o
   rm -f lib/libmimalloc.a && /emsdk/upstream/bin/llvm-ar rcs lib/libmimalloc.a lib/mimalloc.o
   # The interface: what libc.a defines for programs, its hidden internals aside.
