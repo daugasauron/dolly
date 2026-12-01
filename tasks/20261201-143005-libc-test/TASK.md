@@ -51,8 +51,9 @@ In short:
 - **Tools:** `cc` refuses `-frounding-math`, there is no `ranlib`, and no `-lcrypt` or
   `-lresolv`.
 
-Repeatable: `node work/libc-evidence/libc-test/harness/run.mjs build chromium` (environment
-`PARTS`, `DIRS`, `EXTRA`; see its header), against any served route via `ORIGIN`. Left: run the
-dynamic-loading tests in an image with `dso@0`; Firefox (running); and, for arch-06, move the
-harness into the repository (a recipe that builds libc-test from its pinned archive and a test
-with the expected results), so a libc change is measured by the suite.
+In the repository (branch `feature/libc-test`, `3c4caed3e`, not yet on main): `demos/libc-test`,
+an image that builds libc-test at its pinned commit both ways (it declares `dso@0`, so the
+dynamic-loading tests run), `libc-test` to run them, and `expected.txt`, today's 690 results
+(281 and 292 pass), identical in Chromium and Firefox. `demos/libc-test/test/libc-test-browser.mjs`
+diffs a session's output with the list (passes in both browsers, about 205 s each). A libc change
+updates the list with it. Left: merge to main with arch-06's first step.
