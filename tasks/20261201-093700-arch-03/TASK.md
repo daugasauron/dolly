@@ -67,7 +67,7 @@ its own authority):
 Found closed in what was read: no `eval`, `Function`, `importScripts`, XHR, WebSocket or beacon in
 the trusted JavaScript; every `import()` and Worker URL is the page's own; every DOM sink that
 parses markup takes a constant template; guest text is written as text; `html@0` copies an
-allowlist into a scriptless sandboxed frame; recipe locations cannot name another origin; a
+allowlist into a scriptless sandboxed frame; a
 build's `SOURCE` URL is judged by the same policy and needs `build@0`, which needs `http@0`;
 `dolly-build` names its own output files. The counts of this task hold: 13 import functions and
 the memory, 79 kernel exports called, 23 of them mailbox addresses.
@@ -77,6 +77,13 @@ imports, the kernel exports the Workers call, the mailboxes, the Workers' messag
 and the Node tool; "sole edge" becomes "a request exists only with `http@0` enabled and only as
 the policy admits, by three named callers". Proposed text for `AGENTS.md` and
 `docs/browser-boundary.md` is there.
+
+Not settled: whether every recipe location the parser accepts resolves under the image
+directory (the plan's lead L7 and step 5a); an earlier line here called it closed, which reading
+alone did not establish. Also confirmed after the first commit: H1 on main's `boot()` without
+`nena@0`, refused by the browser under the strict CSP of `docs/embedding.md`; three more findings
+about `dolly-build` (task `20261201-200819-arch-03-01`); seven existing boundary tests pass in
+both browsers.
 
 What is left: the plan's steps 0 to 6, for an implementer (the request and sink ledger test
 first, then the two holes, then the documents, the export exactness test, the sink table, the
