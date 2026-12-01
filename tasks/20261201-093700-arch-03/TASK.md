@@ -46,7 +46,7 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 2 December 2026: audited in part; two holes confirmed; the plan is written
+## State, 2 December 2026: audited in part; the plan is written; steps 2b and 4 done
 
 The audit and plan the owner asked for: `work/arch03-evidence/PLAN.md` (outside git; probes in
 `probes/`, their output in `logs/`). One session of 2 December, no subagents, nothing implemented.
@@ -94,9 +94,18 @@ found. One more hole was confirmed in both browsers: a custom tab loaded at `/cu
 drops the HTTP policy it inherited (`tasks/20261201-202420-arch-03-02`, the plan's H3 and
 step 2b).
 
-What is left: the plan's steps 0 to 6 (with 2b and 5a), for an implementer (the request and sink ledger test
-first, then the two holes, then the documents, the export exactness test, the sink table, the
-hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
+Implemented on `fix/arch-03` the same morning: step 2b (H3 closed, its task closed with the
+evidence) and step 4. Step 4's test, in `test/dolly.artifacts.mjs`, holds each module's
+JavaScript (the runtime's being also `page/` and `site/`) to exactly the kernel functions its
+contracts declare; three mutations (an undeclared name, a declared one no longer called, another
+module's) each fail it. It found no dead export: the 17 modules' contracts declare 83 functions
+and each is called by its own module. The 79 above was a grep of `kernel.dolly_`; the test also
+counts `kernel?.dolly_session_service`, `_initialize`, `malloc` and `free`. 22 of the 83 return an
+address (names ending `_address`).
+
+What is left: the plan's steps 0, 1, 2, 3, 5a, 5 and 6, for an implementer (the request and sink
+ledger test first, then the two holes, then the documents, the sink table, the hostile-kernel
+fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a
 build may reach, a rebuild route's added modules); and the rest of the audit, section 6: the
 kernel exports and mailboxes one by one against hostile values, gpu, dso, threads, sockets, pty,
 console, touch, audio, session import, storage across versions, the demos' page scripts.
