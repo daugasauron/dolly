@@ -1,6 +1,6 @@
 # default declares nena@0: a compromised guest can enable http@0 and gpu@0 without a click
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 280
 - TAGS: audit,security,boundary,host-modules
 
@@ -60,3 +60,15 @@ The owner's decision. To see the present behaviour: in `default` on the served r
 `nena enable http` and then `curl https://example.com/`; record what the page shows and whether
 anything asks. If a click is wanted, a browser test that the enable fails without one, in both
 browsers.
+
+## Closed (2 December 2026)
+
+Done on `night/2026-12-01` (`8dbc591d5`): boot() leaves out a declared module whose manifest
+`switches` where the page does not give it, the runtime Worker requires and admits what the page
+settled, and the npm image packages' and dolly-build's `index.mjs` list no switching module.
+`test/npm-browser.mjs`: the guide's page runs default without nena and `nena enable gpu` is
+refused; a page that names nena enables gpu. Passed in Chromium and Firefox, with core-browser in
+both. The site's own pages are unchanged: `default` there still switches modules. The documents
+(`docs/embedding.md`, `docs/browser-boundary.md`) say who gives nena in the documentation rewrite
+(`20261201-101714-docs-rewrite`).
+
