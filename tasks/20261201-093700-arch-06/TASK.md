@@ -218,7 +218,8 @@ Measured:
   typed catch works only when the process exports its thread wrapper `_ZTW19__wasm_lpad_context`,
   which dso@0 already looks for (`cxx/lpad-wrapper.c`, three lines; without it every typed catch
   in a module falls to `catch (...)`); `Unwind-wasm.c` wants `NDEBUG`. A host of modules exports
-  the C++ runtime's names, as today's provider list does. Scripts: `work/libc-impl-scratch/llvm-host/`. An
+  the C++ runtime's names, as today's provider list does. Scripts: `work/libc-impl-scratch/llvm-host/` and
+  `cxx/`, copied to `work/libc-evidence/impl/step10/`. An
   earlier try with the container's unpatched clang and `-D` macros passed the cases of that hour
   too (`session-dolly-triple.log`).
 - The slice's done-point 5 held at the slice's end (nothing under `process/`, `kernel/`, `host/`,
