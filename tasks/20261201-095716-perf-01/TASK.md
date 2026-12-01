@@ -1,0 +1,51 @@
+# A spawn costs 3.5 ms in Chrome and 5 ms in Firefox, nearly all of it a fresh Worker: 19 to 40 times native
+
+- STATUS: OPEN
+- PRIORITY: 230
+- TAGS: audit,performance,core
+
+From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, performance). Measured on the served
+v0.1.9 (`127.0.0.1:9045`), headless, Chrome 156 and Playwright's Firefox; scripts and logs in
+`work/audit-1201-evidence/perf/`.
+
+## What was measured
+
+- `/bin/true` in a loop of 300 in Slop: 3.51 ms a spawn in Chromium (3.47 to 3.95), 5.04 ms in
+  Firefox; Slop's `time` and the page's clock agree (`spawn-chromium.log`, `spawn-firefox.log`).
+  The same loop natively on this host: dash 0.13 ms, bash 0.18 ms (`native-summary.txt`; another
+  machine layer, an order-of-magnitude yardstick only).
+- On 2026-11-04 the same was 6 and 11 ms: improved by about half.
+- The executable's size makes no difference: 3.6 to 4.6 ms for programs of 19 to 272 KB
+  (`spawn-size-chromium.log`).
+- A Chrome trace of 100 spawns (`trace-spawn.json`, `trace-spawn-summary.txt`): each process
+  Worker is busy about 3.2 ms, of which parsing and compiling the 26 KB
+  `dolly-process-worker.mjs` bundle again in each Worker is about 1.1 ms, one full garbage
+  collection per Worker 0.38 ms, receiving its configuration and instantiating 1.1 ms. The
+  browser process spends another 1.9 ms a spawn creating the Worker and loading its script, the
+  page's main thread 0.9 ms.
+
+## Why it is so
+
+AGENTS.md, Runtime model: "Ordinary commands run in fresh private Wasm memories", one Worker per
+process, and "Prefer simple serial semantics over multiprocessing or performance machinery." A
+fresh Worker per process is the simple model and what makes forced termination safe. The module
+cache already removes compilation of the program; what is left is the Worker itself.
+
+## What it costs
+
+A configure script or a Make build is thousands of spawns: 10,000 spawns are 35 to 50 s of
+Worker creation. Slop's six compiled-in utilities exist because of this cost (FFmpeg's configure
+went from 331 s to 19 s).
+
+## The question
+
+Is 3.5 to 5 ms a spawn accepted as the price of the simple model, or is a Worker kept warm for
+the next process (a pool of one: created ahead, never reused after a process ran in it) within
+"simple"? A reused Worker would not be; a pre-created one changes no semantics.
+
+## What would settle it
+
+Measure first: the round trip of an empty `blob:` Worker in the same page (the floor the browser
+sets), and `--js-flags=--trace-gc` in a process Worker to see why each one collects (unchecked
+guess: the shared memory64's 8 GiB maximum counted as external memory). If the floor is near
+3 ms, nothing in Dolly's code is the cost and only pre-creation helps.
