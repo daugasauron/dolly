@@ -8,6 +8,11 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
 tree="$(bash "${project_dir}/libc/prepare.sh")"
 sysroot="${project_dir}/build/libc-sysroot"
+# Each host module's client sources (module.json), less the runtime's, which
+# are today's libc adapter, and those a program requests (-ldolly-sockets).
+clients="$(cd "${project_dir}" && node -e 'const fs = require("fs"); for (const name of fs.readdirSync("host").sort()) {
+  const path = `host/${name}/module.json`; if (!fs.existsSync(path)) continue; const module = JSON.parse(fs.readFileSync(path));
+  if (!module.requested) for (const client of module.client ?? []) if (!client.startsWith("../")) console.log(`host/${name}/${client}`); }')"
 if command -v podman >/dev/null 2>&1; then
   container=(podman run --rm --userns=keep-id)
 else
@@ -32,10 +37,15 @@ fi
   "$1/libc/test/cc.sh" -O2 -DNDEBUG -I mimalloc/include -I mimalloc/src \
     -c "$1/libc/mimalloc/static.c" -o lib/mimalloc.o
   rm -f lib/libmimalloc.a && /emsdk/upstream/bin/llvm-ar rcs lib/libmimalloc.a lib/mimalloc.o
+  # The host modules'"'"' clients, which cc links as it links them today: a
+  # program takes the ones it calls.
+  rm -rf lib/hosts lib/libdolly-hosts.a && mkdir lib/hosts
+  for client in $3; do "$1/libc/test/cc.sh" -O2 -c "$1/${client}" -o "lib/hosts/${client//\//-}.o"; done
+  /emsdk/upstream/bin/llvm-ar rcs lib/libdolly-hosts.a lib/hosts/*.o
   # The interface: what libc.a defines for programs, its hidden internals aside.
   /emsdk/upstream/bin/llvm-objdump -t lib/libc.a | awk '"'"'($2 == "g" || $2 == "w") && !/\*UND\*/ && !/\.hidden/ {print $NF}'"'"' \
     | LC_ALL=C sort -u > interface.txt
-' build-host "${project_dir}" "${sysroot}"
+' build-host "${project_dir}" "${sysroot}" "${clients}"
 # A change of the interface is a change of libc/interface.txt in the same commit.
 if ! cmp -s "${project_dir}/libc/interface.txt" "${tree}/interface.txt"; then
   diff "${project_dir}/libc/interface.txt" "${tree}/interface.txt" | head -40 >&2

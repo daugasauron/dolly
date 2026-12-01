@@ -3,11 +3,12 @@
 # inside the pinned container: compiles against its headers, links as v0.1.9's
 # cc links a program, and stamps it with the process contract LIBC_CONTRACT
 # names, so it runs in a session of that release (libc/test/session.mjs).
-# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's;
-# -ldolly-sockets is sockets@0's client, ahead of libc's refusals. -shared
-# links a module for dso@0 as v0.1.9's cc does, stamped with the contract too;
-# -rdynamic links dso@0's client into a program and exports libc's interface
-# (libc/interface.txt) for the modules it loads. Both carry the libc's ABI.
+# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's, the host
+# modules' clients libdolly-hosts.a's; -ldolly-sockets is sockets@0's client,
+# ahead of libc's refusals. -shared links a module for dso@0 as v0.1.9's cc
+# does, stamped with the contract too; -rdynamic takes dso@0's client into a
+# program and exports libc's interface (libc/interface.txt) for the modules it
+# loads. Both carry the libc's ABI.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 tree="${project}/build/libc-source"
@@ -60,7 +61,6 @@ fi
 # A host of modules: dso@0's client, selected by the allocator it exports, and
 # every name of libc's interface, which the modules' imports resolve to.
 if [[ "${dynamic}" = --export-dynamic ]]; then
-  sources+=("${project}/host/dso/client.c" "${project}/host/dso/ffi.c")
   exports+=(--export=__dolly_dso_allocate)
   mapfile -t provided < "${project}/libc/interface.txt"
   exports+=("${provided[@]/#/--export-if-defined=}")
@@ -86,7 +86,8 @@ fi
   --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
   --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const "${dynamic}" --strip-debug -mwasm64 \
   "${exports[@]}" \
-  "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
+  "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}/lib/libdolly-hosts.a" \
+  "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
   "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null
 section dolly.libc "$(cat "${abi}")"
