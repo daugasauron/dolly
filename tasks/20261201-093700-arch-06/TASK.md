@@ -210,7 +210,8 @@ Measured:
   (`PROCESS-CXX23-OK`), `threads-cpp.cpp` (`std::thread`, conditions, mutexes, exceptions, TLS
   destructors), a module catching its own, an `int` and `std::out_of_range`, and `dso-threads`
   with its C++ module in a threaded host (`DSO-THREADS-OK`: thread-locals per thread, a catch in
-  the module, an FFI closure, in threads started before the load) (`cxx-run-2.log`). Three things
+  the module, an FFI closure, in threads started before the load), and the core's `dso-cpp-check`
+  with `dso-cpp-library.cpp` (`cxx-run-2.log`). Three things
   linking and running found, beyond the design's one libc++ line: libc++abi defines
   `__cxa_thread_atexit` for Linux and Fuchsia only (a second line, `|| defined(__dolly__)`);
   built with threads, libunwind's `__wasm_lpad_context` is a real thread-local, and a module's
