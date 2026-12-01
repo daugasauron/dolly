@@ -32,4 +32,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. 1 test.
+Read the provider: a write reaches the browser's clipboard only while the page has the focus and the user's activation (`navigator.userActivation.isActive`), as the boundary says. No defect found. 1 test: thin for a module that writes to the user's clipboard.

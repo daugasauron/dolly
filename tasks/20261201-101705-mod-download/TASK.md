@@ -32,4 +32,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. 6 tests.
+Read the provider: a file is saved only from the Save button's handler, the user's click (`host/download/download.mjs:92`); a name is checked and the size capped (1 GiB); a second stream while one is open is `EBUSY`; object URLs are revoked after a minute and only a few are kept. No defect found. 6 tests.

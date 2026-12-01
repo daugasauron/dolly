@@ -33,4 +33,4 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 
 ## State, 2 December 2026 (night review)
 
-Not read tonight. 9 tests.
+Read the provider's bounds: at most 1 GiB (`DOLLY_UPLOAD_MAX_SIZE`) in chunks of the contract's size, a cancel ends the stream with `ECANCELED` and refuses the next request for 2 s. No defect found. 9 tests.
