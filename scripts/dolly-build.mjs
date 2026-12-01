@@ -4,7 +4,7 @@
 // site a static host serves as it lies (docs/npm.md).
 //   npx dolly-build init NAME [PACKAGE…]   writes Dollyfile-NAME, Pi's project, public/ (the page) and a CI workflow
 //   npx dolly-build add NAME [PACKAGE…]    adds INSTALL rows to Dollyfile-NAME, and writes every row's installed pin
-//   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox]
+//   npx dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]
 // init and add install with the project's package manager what they name and lack.
 // OUT is the files of public/, workspace.json and skills.json listing public/workspace/
 // and public/skills/, the runtime
@@ -54,20 +54,29 @@ function fail(message) {
 const load = path => import(pathToFileURL(path).href);
 const usage = `usage: dolly-build init NAME [PACKAGE...]   a project: Pi with the packages named
        dolly-build add NAME [PACKAGE...]    Dollyfile-NAME with these packages too, every row at its installed pin
-       dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox]   the site, built in a browser`;
-const { positionals, values: { browser: browserName } } = (() => {
-  try { return parseArgs({ allowPositionals: true, options: { browser: { type: "string" } } }); } catch { fail(usage); }
+       dolly-build Dollyfile-NAME OUT [--browser chrome|chromium|firefox] [--no-browser-sandbox]   the site, built in a browser`;
+const { positionals, values: { browser: browserName, "no-browser-sandbox": unsandboxed } } = (() => {
+  try {
+    return parseArgs({ allowPositionals: true, options: { browser: { type: "string" }, "no-browser-sandbox": { type: "boolean" } } });
+  } catch { fail(usage); }
 })();
-// Firefox's system add-on updater resolves its host even behind a proxy.
+// A build runs the recipe's programs in the browser: Chrome keeps its OS sandbox
+// unless the user turns it off, where the machine has none to give (a container
+// without user namespaces). Firefox's system add-on updater resolves its host even behind a proxy.
+const sandbox = { chromiumSandbox: !unsandboxed };
 const browsers = {
-  chrome: options => chromium.launch({ channel: "chrome", headless: true, ...options }),
-  chromium: options => chromium.launch({ headless: true, ...options }),
+  chrome: options => chromium.launch({ channel: "chrome", headless: true, ...sandbox, ...options }),
+  chromium: options => chromium.launch({ headless: true, ...sandbox, ...options }),
   firefox: options => firefox.launch({ headless: true, firefoxUserPrefs: { "extensions.systemAddon.update.enabled": false }, ...options }),
 };
 // Without --browser: the first of them this machine has.
 async function launch(options) {
   for (const name of browserName ? [browserName] : Object.keys(browsers)) {
     try { return await browsers[name](options); } catch (error) {
+      // Chrome's own words (measured with user namespaces forbidden), and Chromium's without a setuid helper.
+      if (/setuid sandbox is not running|Failed to move to new namespace|No usable sandbox/.test(error.message)) {
+        fail("the browser cannot start its OS sandbox on this machine: build with --no-browser-sandbox to run it without one");
+      }
       if (!/is not found at|Executable doesn't exist/.test(error.message)) throw error;
     }
   }

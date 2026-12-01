@@ -1,6 +1,6 @@
 # dolly-build's relay lets a build step read HTTP services of the build machine
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 290
 - TAGS: security,boundary,audit
 
@@ -75,3 +75,22 @@ Not run: Firefox (the relay is Node's, so the browser should not matter).
 Confirmed and recorded; nothing implemented (the audit implements nothing). Step 2 of the plan.
 The owner's decision that remains: whether a build is also bound by the recipe's `HTTP` rows
 (PLAN.md, owner decisions).
+
+## State, 2 December 2026: decided by the owner; B3 fixed
+
+The owner, D2 and D4 (`tasks/20261201-211443-owner-decisions`): "I want the builds to be flexible
+and convenient, the important part is when running the actual image." So a build step's requests
+keep reaching what the building machine reaches (H2), the relay keeps answering local processes
+(B1) and a step's output keeps reaching the terminal as it is (B2): no `--reach` flag. AGENTS.md
+says the perimeter is the running image's, and `docs/npm.md` says a build reaches what the
+machine reaches.
+
+B3, the browser's OS sandbox (D4: on by default, a flag to turn it off): `scripts/dolly-build.mjs`
+launches Chrome and Chromium with `chromiumSandbox` unless `--no-browser-sandbox` is given; where
+the browser cannot start its sandbox, dolly-build says so and names the flag. Measured with
+Playwright's launch on this machine: Chrome 156 starts with its sandbox; in a unit with user
+namespaces forbidden (`RestrictNamespaces=yes`, `NoNewPrivileges=yes`) it fails with "The setuid
+sandbox is not running as root" and "Failed to move to new namespace", the words dolly-build
+matches. Not measured: `test/npm-browser.mjs` (it needs a packaged npm tree), and the CI workflow
+`init` writes on a hosted runner (Playwright's Chromium headless shell); if that runner gives no
+sandbox, the error names the flag for the workflow's build line.

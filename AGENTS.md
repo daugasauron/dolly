@@ -60,13 +60,25 @@ semantics, and lifecycle rules matter more than a high-level wrapper API.
   subprocesses.
 - Network access crosses one explicit, restrictable browser broker. Programs do
   not receive ambient `fetch`, socket, or browser capabilities.
-- Assume total compromise of the in-Wasm userspace. The outer imports of the
-  main runtime and their trusted browser implementations are the security
-  perimeter; internal command isolation is not required for host containment.
-- `env.dolly_http_dispatch` is the sole intentional agent-selected network
-  edge. Destination, credential, redirect, quota, and approval policy belongs
-  to its browser-side provider and must remain enforceable after complete Wasm
+- Assume total compromise of the in-Wasm userspace, the kernel included: every
+  byte of Wasm memory, every argument of an import, every value a kernel export
+  returns and every word of a module's mailbox is the attacker's. The security
+  perimeter is the trusted JavaScript that takes those values: the outer
+  imports of the main runtime (`abi/dolly-browser-0.wat`), the kernel exports
+  its Workers call and the mailboxes they read (each module's WAT), and the
+  messages those Workers post to the page. Internal command isolation is not
+  required for host containment.
+- The userspace causes a network request only while `http@0` is enabled, and
+  only one the page's HTTP policy admitted: through `env.dolly_http_dispatch`,
+  and through the two readers that act for it under the same policy and count,
+  `packages@0` for a directory other than the page's own and a build for its
+  `SOURCE` rows. Destination, credential, redirect, quota and approval policy
+  belongs to the page and must remain enforceable after complete Wasm
   compromise.
+- No value of the userspace reaches a browser sink that loads or runs code,
+  markup or a URL.
+- The perimeter is the running image's. A build runs a recipe its user chose:
+  `dolly-build`'s steps reach what the building machine reaches.
 - Programs share the same in-memory filesystem regardless of their source
   language or runtime.
 - The core interface must remain small, typed, inspectable, and versioned.
