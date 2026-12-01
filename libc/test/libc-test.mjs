@@ -18,8 +18,11 @@ mkdirSync(tree, { recursive: true });
 for (const part of ["nomath", "math"]) execFileSync("tar", ["-xzf", `${sources}/libc-test-${part}.tar.gz`, "-C", tree]);
 const upstream = readFileSync(resolve(tree, "config.mak.def"), "utf8").replace(/\n# glibc[^]*$/, "\n")
   .replace(" -frounding-math", "").replace(/^(CFLAGS|LDFLAGS) \+= -g\n/gm, "");
+// LIBC_TEST_FLAGS (-pthread, as the baseline's second run) go to compile and link.
+const extra = process.env.LIBC_TEST_FLAGS ?? "";
 writeFileSync(resolve(tree, "config.mak"), `${upstream}CC = ${project}/libc/test/cc.sh\n` +
-  "AR = /emsdk/upstream/bin/llvm-ar\nRANLIB = /emsdk/upstream/bin/llvm-ranlib\n");
+  "AR = /emsdk/upstream/bin/llvm-ar\nRANLIB = /emsdk/upstream/bin/llvm-ranlib\n" +
+  (extra ? `CFLAGS += ${extra}\nLDFLAGS += ${extra}\n` : ""));
 
 await fetchContract();
 const programs = inContainer("make debug", { cwd: tree }).split(/\s+/)
