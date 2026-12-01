@@ -31,6 +31,8 @@ hidden void *__dolly_sbrk(intptr_t);
 #define RELEASE_LOCK(lock) __unlock(lock)
 #define TRY_LOCK(lock) (__lock(lock), 1)
 static MLOCK_T malloc_global_mutex;
+/* Declared before Doug Lea's file defines it, so that it stays this file's. */
+static size_t dlmalloc_usable_size(void *);
 
 #include "upstream/malloc.c"
 

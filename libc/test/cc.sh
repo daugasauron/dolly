@@ -12,7 +12,7 @@ bin=/emsdk/upstream/bin
 compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1 -D__unix__=1 -nostdinc
   -isystem "${project}/build/libc-sysroot/usr/include" -isystem "${project}/build/include"
   -isystem "$("${bin}/clang" -print-resource-dir)/include"
-  -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
+  -fvisibility=default -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
   -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
 compile=0 preprocess=0 pthread=0 output=a.out sources=() objects=() flags=() exports=()
 while (($#)); do

@@ -325,6 +325,3 @@
 #define __NR_file_setattr	469
 #define __NR_listns		470
 
-#define __NR_sysriscv __NR_arch_specific_syscall
-#define __NR_riscv_flush_icache (__NR_sysriscv + 15)
-#define __NR_riscv_hwprobe (__NR_sysriscv + 14)

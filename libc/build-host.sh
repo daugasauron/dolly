@@ -21,4 +21,13 @@ fi
     -isystem "$2/usr/include" -I"$1/include" -Wall -Werror -fsyntax-only "$1/libc/test/abi.c"
   "$1/libc/test/cc.sh" -O2 -Wall -Werror -c "$1/libc/runtime.c" -o lib/runtime.o
   rm -f lib/libdolly-runtime.a && /emsdk/upstream/bin/llvm-ar rcs lib/libdolly-runtime.a lib/runtime.o
+  # The interface: what libc.a defines for programs, its hidden internals aside.
+  /emsdk/upstream/bin/llvm-objdump -t lib/libc.a | awk '"'"'($2 == "g" || $2 == "w") && !/\*UND\*/ && !/\.hidden/ {print $NF}'"'"' \
+    | LC_ALL=C sort -u > interface.txt
 ' build-host "${project_dir}" "${sysroot}"
+# A change of the interface is a change of libc/interface.txt in the same commit.
+if ! cmp -s "${project_dir}/libc/interface.txt" "${tree}/interface.txt"; then
+  diff "${project_dir}/libc/interface.txt" "${tree}/interface.txt" | head -40 >&2
+  echo "libc: the interface differs from libc/interface.txt (build/libc-source/interface.txt is the new one)" >&2
+  exit 1
+fi

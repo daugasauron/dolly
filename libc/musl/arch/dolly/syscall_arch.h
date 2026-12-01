@@ -22,7 +22,8 @@
 #define __dolly_arguments_5 a, b, c, d, e
 #define __dolly_arguments_6 a, b, c, d, e, f
 
-#define SYSCALL(name, arity) long __dolly_sys_##name(__dolly_parameters_##arity);
+#define SYSCALL(name, arity) \
+	__attribute__((__visibility__("hidden"))) long __dolly_sys_##name(__dolly_parameters_##arity);
 #include "syscalls.def"
 #undef SYSCALL
 

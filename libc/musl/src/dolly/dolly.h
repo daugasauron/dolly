@@ -57,3 +57,16 @@ hidden long __dolly_signal_wait(uint64_t set, siginfo_t *information, uint64_t d
 hidden long __dolly_handler_finished(void);
 hidden _Noreturn void __dolly_exit(int status, int signal_number);
 hidden void __dolly_start_clocks(void);
+
+/* Startup and the heap (start.c, sbrk.c), which crt1.o calls. */
+hidden _Noreturn void __dolly_start(int (*main)(void));
+hidden uintptr_t *__dolly_heap_break(void);
+hidden void *__dolly_sbrk(intptr_t increment);
+
+/* Threads (src/thread/dolly/pthread_create.c), weak where a program may have
+ * none: futex.c and exit.c ask them. */
+hidden volatile void *volatile *__dolly_waiting_slot(void);
+hidden int __dolly_threads_ending(void);
+hidden _Noreturn void __dolly_await_end(void);
+hidden void __dolly_threads_end(void);
+hidden uint64_t __dolly_thread_main(uint32_t tid, uint64_t argument);

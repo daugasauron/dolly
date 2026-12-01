@@ -1,5 +1,5 @@
 /* WebAssembly has no thread register: the pointer is a thread-local word. */
-extern _Thread_local uintptr_t __dolly_thread_pointer;
+extern __attribute__((__visibility__("hidden"))) _Thread_local uintptr_t __dolly_thread_pointer;
 
 static inline uintptr_t __get_tp()
 {
