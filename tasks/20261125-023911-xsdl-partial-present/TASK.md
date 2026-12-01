@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 80
-- TAGS: bug,x11,desktop,0.1.9
+- TAGS: bug,x11,desktop
 
 Measured by the Ladybird desktop agent (2026-11-25, `feature/ladybird-desktop` `7436dba5b`):
 - On the X desktop a wheel notch in Ladybird takes 3 frames, about 62 ms to settle, where
@@ -107,3 +107,7 @@ Firefox, with Ghostty's and amy-gui's numbers no worse.
 
 - **Tests:** in Chromium and Firefox, x11-browser (twm, with the colours), desktop-browser and the
   desktop's fullscreen test pass, at 14:30 to 14:37.
+
+## State, 1 December 2026
+
+The frame's end on the sync counter (`e1860cfa2`) is in v0.1.9. Left: the wheel notch in Ladybird on X measured as one frame.

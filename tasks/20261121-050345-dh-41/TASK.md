@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 140
-- TAGS: dh,demo,0.1.9
+- TAGS: dh,demo
 
 The owner, 2026-11-21: "keep working on improving the deep hedger. Might be time to reconcile
 the GUI a bit now. Use a separate 'trader agent' with no programming knowledge as a test user."

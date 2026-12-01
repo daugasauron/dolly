@@ -1,6 +1,6 @@
 # Donna hands over no time zone: its sessions show UTC
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: donna,runtime,0.1.9
 
@@ -60,3 +60,7 @@ Round 019g4 (`integrate/0.1.9e` `03961e8f2`) built the `donna` package from Donn
 holds `4948778`; `demos/donna/test/donna-browser.mjs` passed in Chromium and Firefox, its nested
 session's `date +%z` printing `+0530` under the browser's Asia/Kolkata. Left: macOS, not measured
 (no Mac here); its path is Linux's (`TZ`, else `/etc/localtime`'s link after `zoneinfo/`).
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Donna hands its sessions the system's time zone; `demos/donna/test/donna-browser.mjs` passed in the round.

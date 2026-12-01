@@ -1,6 +1,6 @@
 # One libSDL2 with Dolly's driver and X11's, chosen at start, so SDL programs run standalone and on X
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
 - TAGS: sdl2,x11,display,0.1.9
 
@@ -118,3 +118,7 @@ Done:
   read 51 fps in the window and 13 fullscreen.
 - Both still run on the page as before: one build, whichever driver the session has.
 - Not yet run: their own tests (`classicube`, `rts-arena` images), which the round runs.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): one libSDL2 with both drivers; ClassiCube, Seven Kingdoms and Xonotic on X, their tests in the round.

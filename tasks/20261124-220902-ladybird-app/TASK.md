@@ -1,6 +1,6 @@
 # Ladybird running smoothly: its own application image, on X11 too, and a default application next to Ghostty on the desktop
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: feature,ladybird,desktop,owner,0.1.9
 
@@ -470,3 +470,6 @@ recipe. Built here: urw-base35-fonts, the desktop's 12 stale images, ghostty-gtk
 - With `~/.cache/Ladybird` removed first, the second start opens at slopshare.dev
   (`build/ladybird-desktop-evidence/bin/second-start.mjs`).
 
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9).

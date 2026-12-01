@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 140
-- TAGS: core,libc,memory,0.1.9
+- TAGS: core,libc,memory
 
 Found by the Ladybird agent (2026-11-26): every page of every thread's stack is resident from the
 thread's creation, as is every page of an anonymous mapping. Ladybird's helpers ask for 8 MiB stacks
@@ -42,3 +42,7 @@ zero (`ZERO-CHECKS PASSED`, both browsers, both builds).
 ## Done when
 
 The fix is in a seed, and Ladybird's tab memory with 1 and 3 tabs is measured before and after it.
+
+## State, 1 December 2026
+
+The fix (`117bad506`) is in v0.1.9's seed, measured above. Left: Ladybird's tab memory with 1 and 3 tabs before and after.

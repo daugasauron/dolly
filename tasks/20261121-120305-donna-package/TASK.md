@@ -1,6 +1,6 @@
 # Donna as an amy package
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: donna,packages,0.1.9
 
@@ -75,3 +75,7 @@ Left:
   error: Cannot load default config file`, and `Gtk-WARNING: Unable to acquire session bus`.
 - Its window is wider than what is left of a 1600 pixel screen beside xterm; twm lets it pass
   the screen's edge.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Donna is a package inside Dolly with its desktop tile.

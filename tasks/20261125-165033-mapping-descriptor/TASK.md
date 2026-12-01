@@ -1,6 +1,6 @@
 # A read-only shared mapping holds a descriptor the program sees
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: core,libc,0.1.9
 
@@ -27,3 +27,7 @@ is free again. A seed change: every program links it, so it waits for a round th
 ## Done when
 
 The fix is in a seed, `test/process-browser.mjs` passes, and `python-browser.mjs` passes in both browsers.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): `3ccba0c08` in the seed; `test/process-browser.mjs` and `python-browser.mjs` passed in the round's suites, both browsers.

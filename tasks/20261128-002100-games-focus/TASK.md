@@ -1,6 +1,6 @@
 # Desktop: two games at once, the pointer captured by one window and the keys going to another
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 165
 - TAGS: bug,desktop,x11,games,owner,0.1.9
 
@@ -45,3 +45,7 @@ Chromium and Firefox. The games test (ClassiCube, Seven Kingdoms) passes in both
 
 The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
 `probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): verified on 28 November (above), in every round since.

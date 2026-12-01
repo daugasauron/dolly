@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 190
-- TAGS: site,owner,0.1.9
+- TAGS: site,owner
 
 The owner (2026-11-28, 16:20): the top of the site offers a "userspace" to choose: command line
 (default), X11 (the desktop) and Wine, better named; then the images as now, without blender-ui,
@@ -27,3 +27,7 @@ their packages stay.
 - python-data as an npm image: keep, or remove it there too (the npm test's data project moves
   to another image then).
 - Verified in round 019r, both browsers.
+
+## State, 1 December 2026
+
+The chooser is in v0.1.9. Left: the owner's answer on python-data as an npm image.

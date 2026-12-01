@@ -1,6 +1,6 @@
 # A dolly GDK backend: GTK applications straight on the page, on display@0 and input@0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: gtk,display,0.1.9
 
@@ -217,3 +217,7 @@ As of the overnight checkpoint (2026-11-24, 21:25), in order:
    toplevel/popup interfaces differ from GDK 3's). Its sources are extracted for reading in
    `build/gdk-evidence/gtk4-src/`.
 6. The display@0 contract change above: the integrator's and owner's decision.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): GTK applications straight on the page (`gtk-standalone-browser` passed in the round); GTK 4's backend is `20261124-141405-gdk4-dolly`.

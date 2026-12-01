@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 290
-- TAGS: godot,demo,planet,0.1.9
+- TAGS: godot,demo,planet
 
 Owner (2026-11-16, 22:20 to 22:40): "Is it feasible to make the world renderer spherical like the
 earth with an actual horizon? I want it to still be larger than what would make it realistic for

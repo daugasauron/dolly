@@ -1,6 +1,6 @@
 # Go on Dolly: a goroutine blocked reading a pipe stops every goroutine
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: go,chromium,0.1.9
 
@@ -42,3 +42,7 @@ probe as a case, a goroutine reading an empty pipe and then the terminal while `
 it failed on the old images (the pipe case, status 1) and passes, with the rest of the test,
 in Chromium (56.7 s) and Firefox (62.2 s). esbuild's JavaScript API (DevTools' package) builds
 a module under Janis with Dolly's `esbuild` as its binary at once, where it hung before.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): in the release's fixes.

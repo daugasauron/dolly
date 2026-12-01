@@ -1,6 +1,6 @@
 # Desktop: the horizontal resize cursor sometimes stays over Ladybird's window
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: bug,desktop,x11,ladybird,owner,0.1.9
 
@@ -53,3 +53,7 @@ closing), to reproduce.
 
 The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
 `probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): both candidates fixed (X's cursors known by their own record, set on the thread that shows them); not seen since.

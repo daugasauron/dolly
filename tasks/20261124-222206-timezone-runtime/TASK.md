@@ -1,6 +1,6 @@
 # The time zone in the runtime, as the clock is: no timezone@0 module
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: core,runtime,owner,0.1.9
 
@@ -136,3 +136,7 @@ On main since round 019f's merge (`2f2e563da`): no `host/timezone/` and no recip
 `timezone@0`; `docs/browser-boundary.md`'s `runtime@0` row names the zone and what the guest learns;
 round 019f's suites passed `test/timezone-browser.mjs` and `demos/donna/test/donna-browser.mjs` in
 Chromium and Firefox. Donna's own hand-over is task `donna-timezone`, pinned for the seed round.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): the page hands every image the browser's time zone.

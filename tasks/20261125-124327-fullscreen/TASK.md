@@ -1,6 +1,6 @@
 # Applications in a window or truly fullscreen on the desktop, with an obvious exit that collides with nothing
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 235
 - TAGS: feature,desktop,x11,display,owner,0.1.9
 
@@ -133,3 +133,7 @@ The integrator moved true fullscreen into 0.1.9 and approved this design:
   number waits for that.
 - **Xonotic's, 0 A.D.'s and Lantern Drift's numbers** come from the seed round's catalog, which
   rebuilds every gpu@0 package for the ABI digest.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Ctrl+Alt+Shift+F, a gpu@0 program's frames shown by the page, the bar at the top edge; the desktop's fullscreen test passed in the round's suites, both browsers.

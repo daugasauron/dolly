@@ -1,6 +1,6 @@
 # GTK applications for the X11 desktop: GTK 3 beside GTK 4, a text editor, a calculator and the rest
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: gtk,x11,packages,0.1.9
 
@@ -478,3 +478,7 @@ work/integrate-018 and built with every image above gtk-runtime: `gtk-standalone
 X), `desktop-category-apps-browser` and `desktop-browser` pass in Chromium and Firefox. The category
 apps' test took 150.7 s and 147.8 s against round 019g4's 167.6 and 168.4. It goes with the round after
 019h.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): GTK 3 beside GTK 4, and Qt, for applications on X; `gtk-standalone-browser` and `desktop-category-apps-browser` passed in the round.

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: chromium,port,0.1.9
+- TAGS: chromium,port
 
 The owner (2026-11-21): "a serious attempt to try to run chromium inside dolly, everything done
 by the book". By the book: upstream's release at a pin, built inside Dolly by Dolly's compiler and

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 250
-- TAGS: ladybird,owner,0.1.9
+- TAGS: ladybird,owner
 
 The owner (2026-11-25): "Ladybird is the main focus. When I tried it a lot of things just crashed
 it.. it's a great start I want it in Qt and with as many fixes as possible so it's reasonably

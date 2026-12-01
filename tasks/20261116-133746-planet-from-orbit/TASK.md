@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 272
-- TAGS: godot,demo,planet,0.1.9
+- TAGS: godot,demo,planet
 
 The research and its plan: `work/research/planet-2026-11-16.md`; the parent task is `tasks/20261116-133746-planet`.
 

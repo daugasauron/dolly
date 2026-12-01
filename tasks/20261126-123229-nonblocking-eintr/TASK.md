@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: core,libc,signals,x11,0.1.9
+- TAGS: core,libc,signals,x11
 
 Found by Emacs on the desktop (`20261125-124327-amy-categories`): about one start in fifteen with the
 package manager open, Emacs prints `Connection lost to X server ':0'` and exits.
@@ -44,3 +44,7 @@ Every alarm made one call fail before; none does now.
 The fix is in a seed, and Emacs started 15 times from Ghostty's shell with the package manager open
 and maximized (`build/category-evidence/bin/emacs-loaded.mjs` of `fix/category-apps`) stays 15 times
 in both browsers.
+
+## State, 1 December 2026
+
+The fix (`412c96075`) is in v0.1.9's seed, measured above. Left: the done-when's 15 Emacs starts with the package manager open.

@@ -1,6 +1,6 @@
 # recv refuses MSG_NOSIGNAL with ENOTSUP, where Linux ignores it on receive
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: bug,libc,seed,0.1.9
 
@@ -30,3 +30,7 @@ Left: Ladybird's patch stops dropping the flag once a Ladybird build takes the n
 The client's half is on main (round 019f, `2f2e563da`; `test/sockets-browser.mjs` passed in both
 browsers). Left: `demos/ladybird/ladybird-dolly.patch` still strips `MSG_NOSIGNAL` from LibCore's
 receives (`receiving_flags`), which can go now; it rides with port/ladybird's next build.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): `b952089e3` (recv takes MSG_NOSIGNAL) and `6bcf80dc0` (Ladybird's patch no longer strips it), built in every round since 019h.

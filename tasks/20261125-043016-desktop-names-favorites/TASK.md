@@ -1,6 +1,6 @@
 # Desktop: apps named Ladybird and Ghostty, and Ladybird's toolbar has CORS-friendly favorites by default
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: feature,desktop,ladybird,owner,0.1.9
 
@@ -17,3 +17,7 @@ The CORS-friendly sites are listed in `20261124-220902-ladybird-app` (checked 20
 - Ladybird, in the desktop and in `ladybird-browser`, opens with favorites in its toolbar: a few of
   the CORS-friendly sites that load whole, slopshare.dev first. A click on one opens its site.
 - The desktop and app tests check the names and a favorite's click in Chromium and Firefox.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): the desktop names Ladybird and Ghostty; Ladybird's bookmarks bar holds sites that load whole, slopshare.dev first; the app and desktop tests passed in the round.

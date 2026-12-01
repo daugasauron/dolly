@@ -1,6 +1,6 @@
 # Round 019e on integrate/0.1.9b: Ladybird, its desktop, the time zone in the runtime, libcurl's, Go's and Janis's fixes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: checkpoint,0.1.9
 
@@ -86,3 +86,7 @@ PhotoCraft passed in both browsers, `godot-projects` and `photocraft-gpu` includ
 node click was timing. PhotoCraft's "Destroyed texture [1600x900] used in a submit" in Chrome is
 intermittent; it points at a race between a surface's resize and a frame's submit in gpu@0's
 worker, to watch in the seed round's GPU stage (gpu@0 changed again there with SHOW).
+
+## Closed (1 December 2026)
+
+Moot: 019e was folded into round 019f, merged into main in `2f2e563da`; v0.1.9 is released.

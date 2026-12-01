@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 200
-- TAGS: feature,desktop,kernel,owner,0.1.9
+- TAGS: feature,desktop,kernel,owner
 
 The owner (2026-11-28, 13:15): "Add a "system monitor" application thats included by default in amy
 and is on the desktop. I want to see how much memory the system has available, how much of it the
@@ -56,3 +56,7 @@ With Wine running inside Donna on the desktop (9073, feature/pi-desktop), the mo
 holds back fan-out spawns, so programs can be over it, but the note says "in the budget" whatever
 the sum is: over the budget it should say so. Donna's figure is its heap break; that it is near
 4 GiB fits the inner kernel's and Wine's memories Donna allocates, not yet measured.
+
+## State, 1 December 2026
+
+The System Monitor is in v0.1.9. Left: the note says "in the budget" whatever the sum (above).

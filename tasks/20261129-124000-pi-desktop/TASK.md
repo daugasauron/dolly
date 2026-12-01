@@ -1,6 +1,6 @@
 # Pi controls the desktop through the X server (pi-desktop), with a demo video
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: 0.1.9,pi,desktop,x11,video
 
@@ -26,3 +26,7 @@ desktop. A new demo video of it with OpenRouter, doing something that shows off 
 - Round 019v passes with it; the video goes beside the release's videos.
 - Anthropic's models through OpenRouter fail in the browser: OpenRouter's CORS refuses the
   anthropic-version header that Pi's anthropic-messages API sends.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): pi-desktop in amy's tiles, its test passed in rounds 019y and 019z2; the videos are in `work/videos-2026-11-29/pi-desktop-live/`.

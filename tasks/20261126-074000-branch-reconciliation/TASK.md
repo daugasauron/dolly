@@ -1,6 +1,6 @@
 # Branch reconciliation: what each local branch ahead of main holds that main lacks
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: release,branches,0.1.9
 
@@ -134,3 +134,7 @@ Chromium work (`port/chromium`, `-blink`, `-gfx`), `proof/seeds` (evidence), `fi
 `fix/round-018k-runner` (their patches on main by subject), round 019h's (`integrate/0.1.9f`, with
 `feature/x11-capture`, `fix/desktop-owner-1127` and `port/ladybird-next`, running in work/capture),
 and `feature/gtk-leftovers` (one commit, not built), for the round after it.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): main holds every branch of 0.1.9; ahead of it are only the paused Chromium branches (`port/chromium`, `-blink`, `-gfx`) and `trial/gtk-leftovers`, whose one commit is a merge main has (`556c7a51f`).

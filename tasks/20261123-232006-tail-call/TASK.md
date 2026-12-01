@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: compiler,0.1.9
+- TAGS: compiler
 
 ## State (2026-11-24)
 

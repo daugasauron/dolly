@@ -1,6 +1,6 @@
 # fstatat refuses AT_NO_AUTOMOUNT with EINVAL: GIO reads no file's information
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 210
 - TAGS: bug,libc,seed,0.1.9
 
@@ -64,3 +64,7 @@ On main since round 019f's merge (`2f2e563da`): the libc part (`f905fd570`, roun
 `AT_NO_AUTOMOUNT` and `test/fixtures/process-sigchld.c` with `SA_NOCLDSTOP`) and
 `demos/gtk-apps/test/gtk-apps-browser.mjs` (Mousepad opens a file, Geany builds), in Chromium and
 Firefox.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): in the release's fixes.

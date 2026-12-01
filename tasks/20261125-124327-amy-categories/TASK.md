@@ -1,6 +1,6 @@
 # The desktop's package manager by category with icons (Media, Games, Programming, Tools, ...), the full list and search kept; icons only in the desktop image
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 235
 - TAGS: feature,desktop,amy,owner,0.1.9
 
@@ -264,3 +264,7 @@ So it needs no change.
   - The tiles show with their icons, Games now in two rows, in Chromium and Firefox. Opening each
     from its tile waits for packages that match: Godot's, PhotoCraft's and Blender's are stale in
     the desktop agent's tree after gpu.h's change, and the round rebuilds them.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): amy-gui's tiles by category with icons, the list and search kept; `desktop-category-apps-browser` passed in the round, both browsers.

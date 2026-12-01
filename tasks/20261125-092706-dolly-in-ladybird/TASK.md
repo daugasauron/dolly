@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: ladybird,research,0.1.9
+- TAGS: ladybird,research
 
 The owner's end goal: run Dolly inside Ladybird inside Dolly. This task lists what stands between
 Ladybird at its pin and Dolly's page: measured with probe pages where they reach, read from the

@@ -1,6 +1,6 @@
 # gpu@0 programs in X windows: Xonotic, 0 A.D. and Blender through the read-back path Godot and PhotoCraft already take
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 232
 - TAGS: feature,x11,gpu,desktop,0.1.9
 
@@ -286,3 +286,7 @@ The contract change was approved by the integrator, 2026-11-26.
 
 Xonotic, 0 A.D., Godot's editor and Blender run in an X window on the desktop, in Chromium and
 Firefox, at a measured frame rate, and the category view lists the ones that work nicely.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Xonotic and 0 A.D. drawn on gpu@0 into their X windows (their desktop tests passed in the round's GPU stage), Blender and Godot open in a window; the frame rates are measured above.

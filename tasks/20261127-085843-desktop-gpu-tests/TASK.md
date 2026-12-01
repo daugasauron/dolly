@@ -1,6 +1,6 @@
 # The desktop's Donna, Xonotic and 0 A.D. tests read what the page shows
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: test,desktop,gpu,0.1.9
 
@@ -38,3 +38,7 @@ back in the GPU stage.
   gpu@0's box is unmeasured.
 - Donna: f4f9249 leaves its GTK window's frame to IceWM, and its test passes Donna's first screen
   with Enter; to run once Donna is rebuilt.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): the Donna, Xonotic and 0 A.D. desktop tests read the page and passed in the round's GPU stage.

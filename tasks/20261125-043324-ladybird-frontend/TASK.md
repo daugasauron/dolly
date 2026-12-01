@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 60
-- TAGS: ladybird,decision,0.1.9
+- TAGS: ladybird,decision
 
 Found by the Ladybird desktop agent (2026-11-25). Upstream removed the GTK port on 2026-07-09
 (`6d34270e28` "UI: Remove the Gtk port", "entirely unmaintained"). Our pin, `48f845b3b` of

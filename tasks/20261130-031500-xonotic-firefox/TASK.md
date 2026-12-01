@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 175
-- TAGS: 0.1.9,bug,desktop,xonotic,firefox,gpu
+- TAGS: bug,desktop,xonotic,firefox,gpu
 
 The desktop Xonotic test (demos/desktop/test/desktop-xonotic-browser.mjs) passed in Chromium in
 every GPU stage of 29-30 November and failed in Firefox in all four:

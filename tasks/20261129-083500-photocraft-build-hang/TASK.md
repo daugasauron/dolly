@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: bug,photocraft,rust,build,0.1.9
+- TAGS: bug,photocraft,rust,build
 
 Round 019s (the second pass of the seed round, integrate/0.1.9j f1d8302b6, new seeds with
 crt1's `dolly_heap_break`) built every image but PhotoCraft by 05:28 on 29 November. PhotoCraft's
@@ -29,3 +29,7 @@ the next full rebuild; the image builder ends a build whose page stays idle, rat
   Round 019t (from seed on ec5fc6617) runs the suites' Cargo builds with it.
 - Not known: which of the two parts, and how a kernel call that only stores a number blocks a
   build. Donna (3f0cba2) still reads the break in every thread and reports per call.
+
+## State, 1 December 2026
+
+fix/memory-report is in v0.1.9, and PhotoCraft built in every round since 019s2, the full rebuild 019w among them. Left: the image builder ends a build whose page stays idle.

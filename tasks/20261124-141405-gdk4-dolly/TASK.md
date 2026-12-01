@@ -1,6 +1,6 @@
 # GTK 4 straight on the page: a dolly GDK backend for GTK 4, for Ladybird's window
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
 - TAGS: gtk,display,0.1.9
 
@@ -176,3 +176,7 @@ GTK 4's `dolly` backend is in gtk-build beside X11, chosen by `GDK_BACKEND` as G
 and libadwaita check program of the widgets and controllers Ladybird's front end uses runs from
 one package straight on the page and on the X desktop, with a browser test of both in Chromium
 and Firefox; the GTK 3 backend's probes measured both ways.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): GTK 4's dolly backend in gtk-build, chosen by `GDK_BACKEND`.

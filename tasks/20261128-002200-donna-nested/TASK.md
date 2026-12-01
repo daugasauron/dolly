@@ -1,6 +1,6 @@
 # Donna inside Dolly: Wine takes no clicks or keys, the X11 desktop stays black
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: bug,donna,desktop,wine,owner,0.1.9
 
@@ -86,3 +86,7 @@ all; Wine needed between 128 and 256 MiB.
 
 The probes and screenshots named above are kept in `work/evidence-2026-11-28/` (`probe-desktop-serve6`,
 `probe-xsdl-1128`, `probe-donna-mem`): those trees were retired.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Wine runs inside Donna inside Dolly and the X11 desktop shows; that its larger programs do not start in the memory left is in the release's known limits.

@@ -1,6 +1,6 @@
 # A riced X11 desktop image: IceWM, Ghostty, a GUI for amy
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: demo,x11,0.1.9
 
@@ -582,3 +582,7 @@ them two runs each of requests 1 to 3 alone; `x11-browser.mjs` and
 `amy-gui-alone-browser.mjs` in both. The catalog stays narrowed to the 64
 images this tree builds (`build/rice-evidence/images.txt`): the whole one
 would rebuild what sdl2's and amy's earlier changes repin, the round's work.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): the `desktop` image, IceWM, Ghostty, amy-gui.

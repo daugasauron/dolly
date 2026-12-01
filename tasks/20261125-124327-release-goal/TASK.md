@@ -1,6 +1,6 @@
 # 0.1.9's goal: Ladybird smooth on its own and on X through Qt, in the desktop; a visual package manager; true fullscreen; every open 0.1.9 item reconciled on main
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
 - TAGS: owner,release,0.1.9
 
@@ -90,3 +90,7 @@ the package manager, the applications on X, fullscreen, X's smoothness), the cor
   Xonotic, 0 A.D. and Seven Kingdoms there (pointer lock, fullscreen numbers), close the tasks it
   proves, then a local release candidate. Waiting behind it: port/ladybird-next (video conversion in
   integers, Qt's changed rows, SIMD for Ladybird, the recv flag), feature/gtk-leftovers.
+
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): Ladybird alone and on X through Qt, amy-gui by category, true fullscreen; every 0.1.9 branch on main (`20261126-074000-branch-reconciliation`).

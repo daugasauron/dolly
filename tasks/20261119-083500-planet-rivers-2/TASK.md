@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 190
-- TAGS: godot,demo,planet,0.1.9
+- TAGS: godot,demo,planet
 
 What `tasks/20261115-121944-research-05` (rivers, lakes and their valleys) left when it was
 closed against its first step for 0.1.8 (flow drawn on the river water, rivers seen to the

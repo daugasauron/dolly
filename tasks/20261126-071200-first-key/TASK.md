@@ -1,6 +1,6 @@
 # The desktop loses its first key chord now and then
 
-- STATUS: DONE
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,desktop,input,0.1.9
 
@@ -76,3 +76,6 @@ Xsdl now gives the server's keyboard SDL's, with its keymap, before any client's
 With the core-fixes agent's `first-key.mjs`, 30 loads of two chords each lost none, in Firefox and
 in Chromium (16:05 to 16:21). x11-browser passes in both.
 
+## Closed (1 December 2026)
+
+Released in v0.1.9 (tag on `99f462dbf`, round 019z2, https://github.com/daugasauron/dolly/releases/tag/v0.1.9): in the release's fixes.
