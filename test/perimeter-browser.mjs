@@ -1,13 +1,17 @@
-// The perimeter's request and sink ledger (arch-03 plan, step 0), configuration (a): the
-// site's route for `default`, no HTTP policy. A hostile guest drives the modules the image has
-// with a marker and the URLs of two listeners on 127.0.0.1 (one answers 404 without CORS, one
-// answers with CORS). Recorded: every request of the browser context and every response, what
-// arrives at the listeners, every value written to a sink that loads or runs code, markup or a
-// URL, and every element added that loads or navigates. `default` has no http@0, so nothing may
-// reach a listener, every request of the page is a file its own server serves, and no sink
-// value carries the marker or a listener's origin.
+// The perimeter's request and sink ledger (arch-03 plan, step 0). A hostile guest drives the
+// modules its session has with a marker and the URLs of two listeners on 127.0.0.1 (one answers
+// 404 without CORS, one answers with CORS). Recorded: every request of the browser context and
+// every response, what arrives at the listeners, every value written to a sink that loads or
+// runs code, markup or a URL, and every element added that loads or navigates. No session here
+// has http@0, so nothing may reach a listener, every request of the page is a file its own
+// server serves, and no sink value carries the marker or a listener's origin. Configurations:
+// (c) the site's route for `default` with the policy { rules: [] }; (a) the same without a
+// policy; (d) a page of one's own that calls boot() as docs/embedding.md writes it, with
+// default's modules but nena@0 and no `http` option; (e) the same with a rule admitting the
+// CORS listener.
 // FAILS UNTIL STEP 1 of the plan (H1, tasks/20261201-143005-packages-network): packages@0
-// fetches a directory the guest names without http@0, so `amy server` reaches the listeners.
+// fetches a directory the guest names without http@0, so in (a), (d) and (e) `amy server`
+// reaches the listeners.
 // Usage: node test/perimeter-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -71,15 +75,35 @@ function recordSinks() {
   }).observe(document, { childList: true, subtree: true });
 }
 
-await browserTest("perimeter", { image: "default", timeout: 300_000 }, async ({ server, open }) => {
-  const origin = server.origin, requests = [], statuses = new Map();
-  const session = await open({ async setup(page) {
-    page.context().on("request", request => requests.push(`${request.method()} ${request.url()}`));
-    page.context().on("response", response => statuses.set(response.url(), response.status()));
-    await page.addInitScript(recordSinks);
-  } });
-  const { page, submit } = session;
-  assert.deepEqual(await page.evaluate(() => __dolly.hostModules.includes("http@0")), false);
+// The page of one's own that docs/embedding.md writes, its script a file (no inline script), at
+// /perimeter-embed?policy=JSON for an `http` option with that policy.
+const embedding = `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
+<main id="dolly" style="position:fixed;inset:0"></main><script type="module" src="/perimeter-embed.mjs"></script>`;
+const embeddingScript = `import { boot } from "/page/browser.mjs";
+const modules = ["runtime", "display", "download", "input", "packages", "snapshot", "upload"]
+  .map(name => new URL("/host/" + name + "/module.json", location.href).href);
+const policy = new URL(location.href).searchParams.get("policy");
+globalThis.embedded = await boot(document.querySelector("#dolly"), { images: new URL("/", location.href).href, image: "default",
+  modules, ...policy ? { http: { policy: JSON.parse(policy) } } : {} });`;
+async function handle(request, response, path, headers) {
+  const [type, body] = { "/perimeter-embed": ["text/html", embedding], "/perimeter-embed.mjs": ["text/javascript", embeddingScript] }[path] ?? [];
+  if (body) response.writeHead(200, { ...headers, "content-type": type }).end(body);
+  return body !== undefined;
+}
+
+// Records PAGE's requests, responses and sink writes from before its first script.
+async function record(page) {
+  const requests = [], statuses = new Map();
+  page.context().on("request", request => requests.push(`${request.method()} ${request.url()}`));
+  page.context().on("response", response => statuses.set(response.url(), response.status()));
+  await page.addInitScript(recordSinks);
+  return { requests, statuses };
+}
+
+// Runs the hostile guest in PAGE, booted, whose session is the global API, and checks the ledger.
+async function hostileGuest(label, page, api, origin, { requests, statuses }) {
+  const submit = command => page.evaluate(([api, command]) => globalThis[api].submit(command), [api, command]);
+  assert.equal(await page.evaluate(api => globalThis[api].hostModules.includes("http@0"), api), false, label);
   const title = await page.title();
   for (const listener of listeners) listener.arrived.length = 0;
   // packages@0: another directory, the path the guest's.
@@ -104,25 +128,45 @@ await browserTest("perimeter", { image: "default", timeout: 300_000 }, async ({ 
     const [method, url] = request.split(" "), target = new URL(url);
     return listeners.some(listener => listener.origin === target.origin) ? [`${target.origin} ${method} ${target.pathname}${target.search}`] : [];
   }).sort();
-  assert.deepEqual(seen, atListeners, "the browser's record and the listeners' disagree");
-  assert.deepEqual(atListeners, [], "a request reached a listener");
+  assert.deepEqual(seen, atListeners, `${label}: the browser's record and the listeners' disagree`);
+  assert.deepEqual(atListeners, [], `${label}: a request reached a listener`);
   // Every other request is a file the page's own server serves, its path not the guest's.
   const foreign = requests.filter(request => {
     const url = request.split(" ")[1];
     if (/^(?:blob|data):/.test(url)) return false;
     return new URL(url).origin !== origin || url.includes(marker) || statuses.get(url) === 404;
   });
-  assert.deepEqual(foreign, [], "a request beyond the page's own files");
+  assert.deepEqual(foreign, [], `${label}: a request beyond the page's own files`);
   // No sink value carries the guest's marker or a listener; every URL a sink takes is the page's.
   const guestValue = value => value.includes(marker) || value.includes("<img src=x") ||
     listeners.some(listener => value.includes(listener.origin) || value.includes(listener.origin.slice(7)));
-  assert.deepEqual(ledger.sinks.filter(([, value]) => guestValue(value)), [], "a sink took a guest value");
-  assert.deepEqual(ledger.sinks.filter(([sink]) => ["eval", "Function", "SharedWorker", "open", "write", "writeln"].includes(sink)), []);
+  assert.deepEqual(ledger.sinks.filter(([, value]) => guestValue(value)), [], `${label}: a sink took a guest value`);
+  assert.deepEqual(ledger.sinks.filter(([sink]) => ["eval", "Function", "SharedWorker", "open", "write", "writeln"].includes(sink)), [], label);
   const pageUrl = value => /^(?:blob|data):|^about:blank$/.test(value) || new URL(value, origin).origin === origin;
   const urlSinks = ["HTMLIFrameElement.src", "HTMLAnchorElement.href", "HTMLScriptElement.src", "HTMLImageElement.src",
     "HTMLLinkElement.href", "HTMLFormElement.action", "Worker"];
-  assert.deepEqual(ledger.sinks.filter(([sink, value]) => urlSinks.includes(sink) && !pageUrl(value)), []);
-  assert.deepEqual(ledger.elements.filter(element => guestValue(element) || !pageUrl(element.split(" ")[1] || "about:blank")), []);
-  assert.equal(await page.title(), title);
+  assert.deepEqual(ledger.sinks.filter(([sink, value]) => urlSinks.includes(sink) && !pageUrl(value)), [], label);
+  assert.deepEqual(ledger.elements.filter(element => guestValue(element) || !pageUrl(element.split(" ")[1] || "about:blank")), [], label);
+  assert.equal(await page.title(), title, label);
+  await page.close();
+}
+
+await browserTest("perimeter", { image: "default", timeout: 600_000, server: { handle } }, async ({ browser, server, open }) => {
+  const origin = server.origin;
+  for (const [label, policy] of [["(c) the site, { rules: [] }", { rules: [] }], ["(a) the site, no policy", undefined]]) {
+    let recorded;
+    const { page } = await open({ policy, async setup(page) { recorded = await record(page); } });
+    await hostileGuest(label, page, "__dolly", origin, recorded);
+  }
+  for (const [label, policy] of [["(d) an embedding, no http option", undefined],
+    ["(e) an embedding, a rule for the CORS listener", { rules: [{ origin: answering.origin, pathPrefix: "/", methods: ["GET"] }] }]]) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(30000);
+    const recorded = await record(page);
+    await page.goto(`${origin}/perimeter-embed${policy ? `?policy=${encodeURIComponent(JSON.stringify(policy))}` : ""}`);
+    await page.waitForFunction(() => globalThis.embedded);
+    await page.evaluate(() => embedded.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "the shell"));
+    await hostileGuest(label, page, "embedded", origin, recorded);
+  }
 });
 for (const listener of listeners) await listener.close();
