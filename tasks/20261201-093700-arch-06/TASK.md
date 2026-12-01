@@ -46,3 +46,12 @@ hashed, the adapter's behaviour is not listed anywhere.
 The owner's statement of direction. If permanent: a generated table of the libc entry points and
 their unsupported results, checked like the ABI is. If a bootstrap: a task that names what
 replaces it and what measures that it is time.
+
+## State, 1 December 2026: the owner
+
+"Why are you against the permanent fix that would replace emscriptem musl? That seems the proper
+way to do it?" The integrator had recommended keeping Emscripten's musl and calling it the libc,
+weighing the cost (new compiler targets, every image rebuilt); by the project's rules cost is not
+the measure. Direction: a libc of Dolly's own on the process contract replaces the adapter. First
+the table of what the adapter does today (growth-01's libc test run), which becomes the new
+libc's acceptance list; then a design (Fable) and an implementation (Opus).

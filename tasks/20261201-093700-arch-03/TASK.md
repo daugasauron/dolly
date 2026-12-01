@@ -67,3 +67,15 @@ another directory's files are admitted file by file by the page's HTTP policy
 `runtime@0` only. An image with `packages@0` and without `http@0` can therefore send GET requests
 with a path of its choosing wherever the policy admits, and an unconfigured policy admits any URL
 (`page/http-policy.mjs:170,188`). 8 recipes declare `packages@0`.
+
+## State, 1 December 2026, 23:20: the owner
+
+"arch-03: this is extremely important. I want a full fable audit/plan on how to solve this and
+then an implementation in opus. This should be done *correctly* no shortcuts. I understand the
+clipboard etc are "edges" but they are still "modular" and it's not close to as unsecure as it is
+to be able to send HTTP requests or execute arbitrary Javascript, read files from the host etc.
+etc. This is important."
+
+A Fable agent audits and plans (brief `work/briefs-2026-12-01/arch-03.md`, branch
+`audit/arch-03` in `work/night-1201`, plan to `work/arch03-evidence/PLAN.md`); an Opus agent
+implements the plan after.

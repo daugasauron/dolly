@@ -44,3 +44,11 @@ the docs already answer; say whether that answer stands.
 
 The owner's ruling. To inform it: build `numpy` alone from its sdist in a recipe FROM `python`
 and compare the result with the slice (files, size, time); the audit did not.
+
+## State, 1 December 2026: decided
+
+The owner: "Split the python packages as you suggested, I want the long term correct solution
+here. That goes for all packages not only these examples." Every package holds its own build;
+a build image that needs one installs it instead of building it and handing out slices. Covers
+the 12 demo views and the 9 core views of the list above, and the upstreams built more than once
+(`20261201-093700-pkg-03`).
