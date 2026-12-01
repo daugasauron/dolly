@@ -104,36 +104,46 @@ and each is called by its own module. The 79 above was a grep of `kernel.dolly_`
 counts `kernel?.dolly_session_service`, `_initialize`, `malloc` and `free`. 22 of the 83 return an
 address (names ending `_address`).
 
-Step 0 in part: `test/perimeter-browser.mjs` holds the five configurations (a) to (e), (b) below.
-(c) and (a) are the site's `default` with `{ rules: [] }` and with no policy; (d) and (e) a page
-of one's own calling `boot()` with `default`'s modules but `nena@0`, without and with an `http`
-option whose one rule admits the CORS listener. It FAILS UNTIL STEP 1, as the plan says it must: in (a), (d) and (e)
-`amy server` reaches the 127.0.0.1 listeners (H1; in (e) only the admitted one), in Chromium and
-Firefox, and the browser context's record of requests agrees with what arrived; (c) holds. With
-H1's two assertions set aside, all four pass in both browsers: no other request beyond the page's
-own served files, no sink write (HTML, URL, Worker, `window.open`, `document.write`, `eval` and
-`Function` called from a page file) carrying the marker or a listener's origin, no added element
-loading another origin, the title unchanged. Its hostile script uses `amy` (two listeners and
-another directory of the page's origin), terminal OSC 8, 0, 2, 52, 7 and markup, a download
-named with markup, and `nena` with names that are no module. Configuration (b), run first and
-passing today in both browsers: the site's `system` with every module `host/manifests.mjs` lists
-(the session's list is asserted equal to it), no policy (the site's admits every URL), the
-page's cookie set for its host: the requests of curl, amy and a build's `SOURCE` row reach the listeners (a
-redirect followed, an `Authorization` header preflighted and refused, a `Cookie` header dropped)
-and nothing else does; none carries the page's cookie or a referer; an `html@0` document whose
-every URL is a listener's shows and closes without a request; `build@0` recipes whose `FROM` or
-`INSTALL` name a listener (`///host`, `/\host`, `http://`) are answered 400 before any request,
-and a `SOURCE /\host/...` row reaches nothing (the recipe tokenizer reads `\` as an escape, so it
-is the own site path `/host/...`, which the catalog does not publish). Logs:
-`work/arch03-evidence/logs/implement-0-*.log`.
-Not in it yet: a guest that drives gpu, audio, microphone, touch, console, dso, stack, sockets,
-pty and threads (in (b) they are present and start, but the script only drives http, packages,
-build, html, download and nena); the CDP recorder in Chromium (a page-level session sees
-the Workers attach but not their requests; their nested sessions need a child session per Worker,
-which Playwright's CDP API does not give); the C program of the image's `cc`; `amy` packs named
-with `..` or absolute URLs (they matter where `http@0` is on); `upload`, `snapshot` and `nena
-enable` of real modules. `test/browser-apis.test.mjs` has no row for `eval`, `Function` or `importScripts` (the
-plan cites it for them; the audit's grep, `logs/sink-grep.txt`, is their only source check).
+Step 0 in part: `test/perimeter-browser.mjs` holds the plan's five configurations. A hostile guest
+drives its session's modules with a marker and the URLs of two 127.0.0.1 listeners (one 404
+without CORS, one answering with CORS); the test records the browser context's requests and
+responses, in Chromium also every request DevTools sees (a connection of the test's on a
+debugging port that attaches to every target and, recursively, its Workers; Playwright's own CDP
+sessions cannot reach nested Workers), what arrives at the listeners, every write to a sink that
+takes code, markup or a URL, and every element added that loads or navigates. The three records
+of requests must agree.
+
+- (b), run first, passes today in both browsers: the site's `system` with every module
+  `host/manifests.mjs` lists (asserted), no policy (the site's admits every URL), the page's
+  cookie set for its host. The requests of curl, amy and a build's `SOURCE` row reach the
+  listeners (a redirect followed, an `Authorization` header preflighted and refused, a `Cookie`
+  header dropped) and nothing else does; none carries the page's cookie or a referer. An `html@0`
+  document whose every URL is a listener's shows and closes without a request. `build@0` recipes
+  whose `FROM` or `INSTALL` name a listener (`///host`, `/\host`, `http://`) are answered 400
+  before any request; a `SOURCE /\host/...` row reaches nothing (the recipe tokenizer reads `\` as
+  an escape, so it is the own site path `/host/...`, which the catalog does not publish).
+- (c) the site's `default` with `{ rules: [] }` holds; (a) without a policy, (d) a page of one's
+  own calling `boot()` with `default`'s modules but `nena@0`, and (e) the same with an `http`
+  option whose one rule admits the CORS listener FAIL UNTIL STEP 1, as the plan says they must:
+  `amy server` reaches the listeners (H1; in (e) only the admitted one), in Chromium and Firefox,
+  all three records agreeing. With H1's two assertions set aside, all five pass in both browsers:
+  no other request beyond the page's own served files, no sink write (HTML, URL, Worker,
+  `window.open`, `document.write`, `eval` and `Function` called from a page file) carrying the
+  marker or a listener's origin, no added element loading another origin, the title unchanged.
+  The script there: `amy` (two listeners and another directory of the page's origin), terminal
+  OSC 8, 0, 2, 52, 7 and markup, a download named with markup, `nena` with names that are no
+  module.
+
+Logs: `work/arch03-evidence/logs/implement-0-*.log`. Not in it yet: a guest that drives gpu,
+audio, microphone, touch, console, dso, stack, sockets, pty and threads (present in (b) and
+started, not driven); the C program of the image's `cc`; `amy` packs named with `..` or absolute
+URLs in a hostile directory's catalog (with `http@0` each such read is judged by the policy; a
+lead, read and not run: `page/packaged-snapshot.mjs:44-46` puts the catalog's image name into
+`dist/dolly-${image}-system-snapshot.json` with no check of its own, so a name with `/` and `..`
+steers the path within that directory's origin);
+`upload`, `snapshot` and `nena enable` of real modules. `test/browser-apis.test.mjs` has no row for
+`eval`, `Function` or `importScripts` (the plan cites it for them; the audit's grep,
+`logs/sink-grep.txt`, is their only source check).
 
 What is left: the rest of step 0 (above), steps 1, 2, 3, 5a, 5 and 6, for an implementer (the two
 holes, then the documents, the sink table, the hostile-kernel fixture); three owner decisions (D1 to D3: `amy server` without `http@0`, what a

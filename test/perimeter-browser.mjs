@@ -1,7 +1,7 @@
 // The perimeter's request and sink ledger (arch-03 plan, step 0). A hostile guest drives the
 // modules its session has with a marker and the URLs of two listeners on 127.0.0.1 (one answers
 // 404 without CORS, one answers with CORS). Recorded: every request of the browser context and
-// every response, what arrives at the listeners, every value written to a sink that loads or
+// every response, in Chromium also every request DevTools sees, what arrives at the listeners, every value written to a sink that loads or
 // runs code, markup or a URL, and every element added that loads or navigates. Without http@0
 // nothing may reach a listener; with it only the requests of the callers that ask the policy;
 // every other request of the page is a file its own server serves, and no sink value carries the
@@ -100,6 +100,29 @@ async function handle(request, response, path, headers) {
   return body !== undefined;
 }
 
+// Chromium's own record of every request ("METHOD URL"), nested Workers included: a DevTools
+// connection of the test's that attaches to every target and, recursively, to its children.
+const devtoolsPort = await new Promise(resolve => {
+  const probe = createServer().listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+});
+let devtools = null;
+const launch = { chromium: [`--remote-debugging-port=${devtoolsPort}`] };
+async function devtoolsRecorder() {
+  const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${devtoolsPort}/json/version`)).json();
+  const socket = new WebSocket(webSocketDebuggerUrl), requests = [];
+  let id = 0;
+  const send = (method, params, sessionId) => socket.send(JSON.stringify({ id: ++id, method, params, sessionId }));
+  const attach = sessionId => send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, sessionId);
+  socket.addEventListener("message", ({ data }) => {
+    const { method, params } = JSON.parse(data);
+    if (method === "Target.attachedToTarget") { send("Network.enable", {}, params.sessionId); attach(params.sessionId); }
+    if (method === "Network.requestWillBeSent") requests.push(`${params.request.method} ${params.request.url}`);
+  });
+  await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }));
+  attach();
+  return { requests };
+}
+
 // Records PAGE's requests, responses and sink writes from before its first script.
 async function record(page) {
   const requests = [], statuses = new Map();
@@ -119,6 +142,7 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }, { 
   assert.equal(await page.evaluate(api => globalThis[api].hostModules.includes("http@0"), api), http, label);
   const title = await page.title();
   for (const listener of listeners) listener.arrived.length = 0;
+  devtools?.requests.splice(0);
   // packages@0: another directory, the path the guest's.
   for (const directory of directories) await submit(`amy server ${directory}; amy list; amy install ${marker}`);
   await extra?.(submit, page);
@@ -134,21 +158,23 @@ async function hostileGuest(label, page, api, origin, { requests, statuses }, { 
   await page.waitForTimeout(1000);
   const ledger = await page.evaluate(() => globalThis.__perimeter);
 
-  // The listeners are the ground truth; the context's record must agree with them, by URL: the
-  // browser records a request it preflights, the listener its OPTIONS.
+  // The listeners are the ground truth; the context's record, and in Chromium its DevTools
+  // record, must agree with them, by URL: a browser records a request it preflights, the
+  // listener its OPTIONS.
   const atListeners = listeners.flatMap(listener => listener.arrived.map(({ line }) => `${listener.origin} ${line}`)).sort();
   const urls = lines => [...new Set(lines.map(line => line.replace(/ [A-Z]+ /, "")))].sort();
-  const seen = requests.flatMap(request => {
+  const toListeners = lines => lines.flatMap(request => {
     const [method, url] = request.split(" "), target = new URL(url);
     return listeners.some(listener => listener.origin === target.origin) ? [`${target.origin} ${method} ${target.pathname}${target.search}`] : [];
   });
-  assert.deepEqual(urls(seen), urls(atListeners), `${label}: the browser's record and the listeners' disagree`);
+  assert.deepEqual(urls(toListeners(requests)), urls(atListeners), `${label}: the browser's record and the listeners' disagree`);
+  if (devtools) assert.deepEqual(urls(toListeners(devtools.requests)), urls(atListeners), `${label}: DevTools' record and the listeners' disagree`);
   const admitted = path => allowed.some(prefix => path.startsWith(prefix));
   assert.deepEqual(atListeners.filter(line => !admitted(line.split(" ")[2])), [], `${label}: a request reached a listener`);
   assert.deepEqual(listeners.flatMap(listener => listener.arrived).filter(({ cookie, referer }) => cookie || referer), [],
     `${label}: a request carried the page's cookie or a referer`);
   // Every other request is a file the page's own server serves, its path not the guest's.
-  const foreign = requests.filter(request => {
+  const foreign = [...requests, ...devtools?.requests ?? []].filter(request => {
     const url = request.split(" ")[1];
     if (/^(?:blob|data):/.test(url)) return false;
     const target = new URL(url);
@@ -188,7 +214,8 @@ const recipes = {
     `FROM ${pin}\nINSTALL ///${host}/install/x ${zero}`, `FROM ${pin}\nINSTALL /\\${host}/install/x ${zero}`]
     .map((rows, index) => [`refused-${index}.dolly`, `${head}${rows}\nENTRY /bin/slop\n`])),
 };
-await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, async ({ server, open }) => {
+await browserTest("perimeter, http@0", { image: "system", timeout: 600_000, launch }, async ({ name, server, open }) => {
+  devtools = name === "chromium" ? await devtoolsRecorder() : null;
   const origin = server.origin;
   let recorded;
   const files = Object.fromEntries([["/home/dolly/hostile.html", document],
@@ -226,7 +253,8 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 600_000 }, as
   });
 });
 
-await browserTest("perimeter", { image: "default", timeout: 600_000, server: { handle } }, async ({ browser, server, open }) => {
+await browserTest("perimeter", { image: "default", timeout: 600_000, server: { handle }, launch }, async ({ name, browser, server, open }) => {
+  devtools = name === "chromium" ? await devtoolsRecorder() : null;
   const origin = server.origin;
   for (const [label, policy] of [["(c) the site, { rules: [] }", { rules: [] }], ["(a) the site, no policy", undefined]]) {
     let recorded;
