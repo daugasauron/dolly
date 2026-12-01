@@ -1,6 +1,7 @@
 /* Clocks and sleeps. */
 #define _GNU_SOURCE
 #include <errno.h>
+#include <signal.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
@@ -10,6 +11,13 @@ static long long nanoseconds(clockid_t clock)
 {
 	struct timespec now;
 	return clock_gettime(clock, &now) ? -1 : now.tv_sec * 1000000000ll + now.tv_nsec;
+}
+
+static volatile sig_atomic_t rang;
+
+static void ring(int number)
+{
+	rang = number == SIGALRM;
 }
 
 int main(void)
@@ -46,5 +54,8 @@ int main(void)
 	CHECK(gmtime_r(&epoch, &parts) && parts.tm_year == 71 && parts.tm_yday == 0);
 	char text[64];
 	CHECK(strftime(text, sizeof(text), "%Y-%m-%d", &parts) == 10);
+
+	/* A sleep a signal ends says what is left, rounded up. */
+	CHECK(signal(SIGALRM, ring) != SIG_ERR && alarm(1) == 0 && sleep(3) == 2 && rang);
 	return failures != 0;
 }
