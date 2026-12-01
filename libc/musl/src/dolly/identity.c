@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/random.h>
 #include <sys/resource.h>
+#include <sys/sysinfo.h>
 #include <sys/utsname.h>
 #include <time.h>
 #include "dolly.h"
@@ -193,6 +194,18 @@ long __dolly_sys_getrusage(long who, long usage)
 		if (result) return result;
 	}
 	*(struct rusage *)usage = (struct rusage){.ru_utime = {used.tv_sec, used.tv_nsec / 1000}};
+	return 0;
+}
+
+/* The memory a process has is what its memory has grown to, and all of it is
+ * its own; it grows on demand to the program's maximum. No load average is
+ * kept (getloadavg refuses) and the kernel counts no processes for one. */
+long __dolly_sys_sysinfo(long information)
+{
+	const size_t memory = __builtin_wasm_memory_size(0) * PAGESIZE;
+	*(struct sysinfo *)information = (struct sysinfo){
+		.uptime = __dolly_monotonic_now() / 1000000000u, .totalram = memory, .freeram = memory, .mem_unit = 1,
+	};
 	return 0;
 }
 

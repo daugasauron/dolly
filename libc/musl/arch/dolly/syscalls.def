@@ -89,6 +89,7 @@ SYSCALL(getpriority, 2)
 SYSCALL(setpriority, 3)
 SYSCALL(getrusage, 2)
 SYSCALL(getrandom, 3)
+SYSCALL(sysinfo, 1)
 
 /* clocks: time.c */
 SYSCALL(clock_gettime, 2)

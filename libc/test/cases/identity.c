@@ -35,6 +35,9 @@ int main(void)
 
 	unsigned char bytes[64] = {0}, zero[64] = {0};
 	CHECK(getrandom(bytes, sizeof(bytes), 0) == sizeof(bytes) && memcmp(bytes, zero, sizeof(bytes)));
+	CHECK(sysconf(_SC_PHYS_PAGES) > 0 && sysconf(_SC_NPROCESSORS_ONLN) >= 1);
+	double load[3];
+	CHECK(getloadavg(load, 3) == -1);
 	CHECK(getentropy(bytes, 32) == 0);
 
 	CHECK(umask(077) == 022 && umask(022) == 077);
