@@ -45,3 +45,25 @@ A sentence each in AGENTS.md's Hard constraints, and for the mailbox surface the
 the imports have: a test that the set of page-called kernel exports per module equals what the
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
+
+## State, 2 December 2026: what crosses, counted; a finding in packages@0
+
+The owner wants this understood and strict. Counted in the tree: the trusted JavaScript of the
+runtime Worker takes guest-controlled values in three ways, all of which are the perimeter:
+
+- 13 import functions the kernel calls (`abi/dolly-browser-0.wat`; exact list,
+  `test/dolly.artifacts.mjs:420`);
+- 79 kernel exports it calls (`grep -rhoE 'kernel\.dolly_[a-z0-9_]+' host page site`); their
+  results are the guest's. The kernel exports exactly what the contracts name
+  (`test/dolly.artifacts.mjs:158`);
+- 23 of those exports give the address of a mailbox, a fixed region of kernel memory whose words
+  the module's WAT lays out; the Worker reads it at the service tick and posts what it found to
+  the page, which holds no view of kernel memory.
+
+Found by reading (not run in a browser): `packages@0` fetches a directory the guest names
+(`host/packages/transport.mjs:83,107`). The page's own directory is fetched as the site's files;
+another directory's files are admitted file by file by the page's HTTP policy
+(`page/network.mjs:27-34`), whether or not the image has `http@0`: the manifest depends on
+`runtime@0` only. An image with `packages@0` and without `http@0` can therefore send GET requests
+with a path of its choosing wherever the policy admits, and an unconfigured policy admits any URL
+(`page/http-policy.mjs:170,188`). 8 recipes declare `packages@0`.

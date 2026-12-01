@@ -59,3 +59,11 @@ Record per release: seed rounds, pin rounds, and for each seed round its trigger
 port that found it). Two more releases give a trend. A corpus run that finds libc gaps before a
 port does (a POSIX conformance subset against the adapter) would move discovery ahead of the
 rounds; the audit did not check whether one exists beyond `test/`.
+
+## State, 2 December 2026: the owner
+
+"yesss!!! please!! the current workflow is unsustainable..". To work on now, not only to track.
+In 0.1.9 every one of the five "Seeds: pinned as the round built them; not yet a fixed point"
+commits was followed by another "Recipes: pinned for the round" within minutes: each seed
+change cost a second full round, because the round's own compiler, linked with the changed
+libc, differs from the pinned one (`scripts/round.sh`, `stage_compiler`).
