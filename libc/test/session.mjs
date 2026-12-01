@@ -17,12 +17,13 @@ const staging = resolve(project, "build/libc-test-cases");
 rmSync(staging, { recursive: true, force: true });
 mkdirSync(resolve(staging, "new"), { recursive: true });
 cpSync(cases, resolve(staging, "cases"), { recursive: true });
+cpSync(resolve(project, "libc/test/abort.c"), resolve(staging, "abort.c"));
 
 await fetchContract();
 const built = [...names.map(name => [name, `libc/test/cases/${name}.c`]),
-  ["copy", "libc/test/copy.c"], ["target-identity", "test/fixtures/target-identity.c"]];
+  ["copy", "libc/test/copy.c"], ["abort", "libc/test/abort.c"], ["target-identity", "test/fixtures/target-identity.c"]];
 inContainer(built.map(([name, source]) => `libc/test/cc.sh -O2 -o build/libc-test-cases/new/${name} ${source}`).join("\n"));
-execFileSync("tar", ["-czf", "libc.tar.gz", "new", "cases"], { cwd: staging });
+execFileSync("tar", ["-czf", "libc.tar.gz", "new", "cases", "abort.c"], { cwd: staging });
 
 const failures = [];
 const check = (label, status, expected = 0) => {
@@ -46,6 +47,11 @@ try {
   check("pipes between the libcs", await submit("cd /root/libc && echo old-libc | cat | ./new/copy | cat > piped && " +
     "test \"$(cat piped)\" = old-libc"));
   check("Ctrl+C ends a program", await interrupted("/root/libc/new/copy"), 130);
+  for (const libc of ["new", "old"]) {
+    check(`abort ends a program by SIGABRT, its handler run, ${libc}`, await submit(`cd /root/libc && ` +
+      `{ test ${libc} = new || cc -o old/abort abort.c; } && ./${libc}/abort 2> aborted; status=$?; ` +
+      `test "$(cat aborted)" = handled && test $status = 134`));
+  }
 } finally {
   await browser.close();
 }

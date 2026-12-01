@@ -93,6 +93,17 @@ SYSCALL(clock_getres, 2)
 SYSCALL(clock_nanosleep, 4)
 SYSCALL(nanosleep, 2)
 
+/* signals: signal.c over the gate's state (gate.c) */
+SYSCALL(rt_sigaction, 4)
+SYSCALL(rt_sigprocmask, 4)
+SYSCALL(rt_sigpending, 2)
+SYSCALL(rt_sigsuspend, 2)
+SYSCALL(rt_sigtimedwait, 4)
+SYSCALL(tkill, 2)
+SYSCALL(tgkill, 3)
+SYSCALL(setitimer, 3)
+SYSCALL(getitimer, 2)
+
 /* children and the end: exit.c */
 SYSCALL(wait4, 4)
 SYSCALL(kill, 2)

@@ -87,9 +87,10 @@ long __dolly_signal_action(int signal_number, const struct k_sigaction *action,
 	if (signal_number < 1 || signal_number >= _NSIG ||
 	    (action && (signal_number == SIGKILL || signal_number == SIGSTOP))) return -EINVAL;
 	/* SA_ONSTACK uses the current stack when no alternate stack is set. No
-	 * child stops, so SA_NOCLDSTOP is met by doing nothing. */
-	const unsigned long known = SA_RESTART | SA_RESETHAND | SA_NODEFER | SA_SIGINFO | SA_ONSTACK | SA_NOCLDSTOP;
-	if (action && (action->flags & ~known)) return -ENOTSUP;
+	 * child stops, so SA_NOCLDSTOP is met by doing nothing. The flags are
+	 * sigaction's int, which musl widens with its sign (SA_RESETHAND). */
+	const unsigned known = SA_RESTART | SA_RESETHAND | SA_NODEFER | SA_SIGINFO | SA_ONSTACK | SA_NOCLDSTOP;
+	if (action && ((unsigned)action->flags & ~known)) return -ENOTSUP;
 	LOCK(action_lock);
 	const struct k_sigaction kept = actions[signal_number];
 	if (action) actions[signal_number] = *action;
