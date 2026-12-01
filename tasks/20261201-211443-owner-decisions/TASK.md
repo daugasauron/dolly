@@ -40,4 +40,14 @@ in `work/night-1201`.
 
 ## State, 2 December 2026
 
-Waiting for the owner.
+The owner's answers, 07:10 JST ("1: elaborate on this 2: yeah sounds reasonable? 3: ok 4: ok
+5: ok 6: I want the builds to be flexible and convenient, the important part is when running the
+actual image. 7: ok 8: ok"):
+
+- arch-06 1 (the ABI): asked for an explanation; open.
+- arch-06 2, 3, 4: yes.
+- D1, D3, D4: yes.
+- D2: no `--reach` flag and no refusal of private addresses. A build reaches what the build
+  machine reaches; the perimeter is the running image. B1 (the relay answers other local
+  processes) and B2 (a step's escape sequences reach the terminal) are accepted on the same
+  answer. The text of N6 in PLAN.md and the boundary documents say so.
