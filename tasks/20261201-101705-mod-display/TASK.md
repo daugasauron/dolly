@@ -52,3 +52,9 @@ presenter, the page side), its contract and kernel side, and the open tasks that
   frame, Xsdl), not of the module.
 - Nothing to fix found in the module; the documents (`docs/display.md`) were rewritten from the
   code.
+- For the owner: the two framebuffers are allocated at the largest frame, 36 MiB each, when the
+  display installs (`host/display/kernel.c:274`): 72 of the 81 MiB of kernel memory the audit
+  could not attribute (perf-03). The driver gets both and their capacity once
+  (`initialize`, `host/display/display.h:211`), so sizing them to the surface means a new driver
+  ABI and a Ghostty plugin built for it: a seed round. Untouched pages are not resident, so today
+  it costs `/proc/memory`'s figure and 72 MiB of the kernel's 8 GiB maximum, not the tab's memory.
