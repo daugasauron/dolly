@@ -1,0 +1,73 @@
+DOLLY 8
+TOOLCHAIN libc-test
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+
+# musl's libc-test, unchanged upstream, built by its own Makefile with the
+# system image's cc, twice: as written, and with -pthread (a program gets
+# threads only when built with it). Upstream's flags without -frounding-math,
+# which cc refuses, and -g; RANLIB is true, as cc's ar writes the index.
+# Nothing runs here: libc-test runs each program under timeout(1) in a session.
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL find
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL mktemp
+REQUIRES TOOL sed
+REQUIRES TOOL tar
+REQUIRES TOOL timeout
+REQUIRES TOOL tr
+
+SOURCE /dist/static/libc-test/libc-test.tar.gz 2b80bfaae7fefde4a26f1763f1f4d6f30ef932f5b4703f577a3e0d7439cf0439 /tmp/libc-test.tar.gz
+SLOP gzip -dc /tmp/libc-test.tar.gz | tar -xf - -C /
+
+FILE /tmp/libc-test-build
+    set -e
+    cd /usr/src/libc-test
+    for variant in plain pthread; do
+      flags=
+      test "$variant" = pthread && flags=-pthread
+      sed -e '/glibc/,$d' -e 's/ -frounding-math//' -e 's/^CFLAGS += -g$//' -e 's/^LDFLAGS += -g$//' \
+        config.mak.def > config.mak
+      printf 'RANLIB = true\nCFLAGS += %s\nLDFLAGS += %s\n' "$flags" "$flags" >> config.mak
+      build=/tmp/libc-test-$variant
+      programs=$(make B=$build debug | sed -n 's/^BINS //p' | tr ' ' '\n' | grep -v -- '-static\.exe$')
+      make -k B=$build $programs > /usr/lib/libc-test/$variant.log 2>&1 || true
+      for program in $programs; do echo "${program#$build/}"; done > /usr/lib/libc-test/$variant.list
+      cd $build
+      for program in $(find . -name '*.exe'); do
+        mkdir -p "/usr/lib/libc-test/$variant/${program%/*}"
+        cp "$program" "/usr/lib/libc-test/$variant/$program"
+      done
+      cd /usr/src/libc-test
+    done
+SLOP mkdir -p /usr/lib/libc-test && sh /tmp/libc-test-build
+FOLDER /usr/lib/libc-test
+
+FILE /usr/bin/libc-test
+    #!/bin/sh
+    # Runs every libc-test program built here under timeout(1), in a scratch
+    # directory, and prints "STATUS VARIANT PROGRAM": its exit status, 124 when
+    # it ran out of time, or nobuild when it did not build (VARIANT.log in
+    # /usr/lib/libc-test says why). Run one program alone to read its output.
+    cd "$(mktemp -d)" || exit 1
+    for variant in plain pthread; do
+      for program in $(cat /usr/lib/libc-test/$variant.list); do
+        if test -f /usr/lib/libc-test/$variant/$program; then
+          timeout 20 /usr/lib/libc-test/$variant/$program > /dev/null 2>&1
+          echo "$? $variant $program"
+        else
+          echo "nobuild $variant $program"
+        fi
+      done
+    done
+FOLDER /usr/share/licenses/libc-test
+
+ENTRY /bin/foreground -i /bin/slop
