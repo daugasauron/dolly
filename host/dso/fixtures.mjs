@@ -40,6 +40,7 @@ const cases = {
   "dso-wrong-data": change(library, '(export "data") i64 (i64.const 16384)', '(export "data") i32 (i32.const 16384)'),
   "dso-wrong-hook": change(library, '(export "__wasm_call_ctors")', '(export "__wasm_call_ctors") (param i32)'),
   "dso-start": library.trim().slice(0, -1) + '\n  (func $initialize (i32.store (i64.const 76) (i32.const 1))) (start $initialize))',
+  "dso-libc": library,
 };
 const staging = await mkdtemp(resolve("build/dso-fixtures-"));
 try {
@@ -55,6 +56,8 @@ try {
       bytes = appendCustomSection(bytes, "dylink.0", Uint8Array.of(1, 4, 16, 0, 0, 0));
       bytes = appendCustomSection(bytes, "dolly.process.dso", Buffer.from(DOLLY_PROCESS_ABI_DIGEST, "hex"));
     }
+    // A library linked against a libc that stamps its ABI.
+    if (name === "dso-libc") bytes = appendCustomSection(bytes, "dolly.libc", new Uint8Array(32).fill(1));
     await writeFile(`build/${name}.wasm`, bytes);
   }
 } finally { await rm(staging, { recursive: true, force: true }); }

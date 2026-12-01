@@ -11,6 +11,15 @@ export function unique(entries, key) {
   return result;
 }
 
+// The libc ABI a module was linked against: the hex of its one dolly.libc
+// section, or "" for the libc before Dolly's own, which stamps none. dso@0
+// loads a library only into a program of the same.
+export function libcStamp(module) {
+  const entries = module.customSectionData.filter(x => x.name === "dolly.libc");
+  if (entries.length > 1) throw new TypeError(`${module.label}: more than one dolly.libc section`);
+  return entries.length ? hex(entries[0].data) : "";
+}
+
 // Both the build tools and browser admission call this exact validator on
 // parsed bytes. The contract is assembled from abi/dolly-process-0.wat.
 export function validateProcessInterface(contract, process, digest) {

@@ -7,7 +7,7 @@
 # -ldolly-sockets is sockets@0's client, ahead of libc's refusals. -shared
 # links a module for dso@0 as v0.1.9's cc does, stamped with the contract too;
 # -rdynamic links dso@0's client into a program and exports libc's interface
-# (libc/interface.txt) for the modules it loads.
+# (libc/interface.txt) for the modules it loads. Both carry the libc's ABI.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 tree="${project}/build/libc-source"
@@ -43,6 +43,13 @@ if ((compile)); then
 fi
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
+# The custom section NAME of the bytes the hex HEX gives, added to the output.
+# A program and a module carry the libc ABI as dolly.libc, which dso@0 compares.
+abi="${project}/build/libc-sysroot/usr/lib/dolly/libc/ABI"
+section() {
+  printf "$(printf "%s" "$2" | sed 's/../\\x&/g')" > "${scratch}/$1"
+  "${bin}/llvm-objcopy" --add-section="$1=${scratch}/$1" "${output}"
+}
 # Threads: threads@0's client, the entry its Workers start at (libc.a's), and
 # mimalloc, a heap per thread where dlmalloc locks one.
 if ((pthread)); then
@@ -71,8 +78,8 @@ if ((shared)); then
     --stack-first --max-memory=8589934592 --extra-features=extended-const --strip-debug -mwasm64 "${objects[@]}" \
     "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
   node "${project}/scripts/dolly-abi.mjs" emit-digest-header "${LIBC_CONTRACT}" "${scratch}/digest.h" > /dev/null
-  printf "$(grep -o '0x[0-9a-f]*' "${scratch}/digest.h" | sed 's/^0x/\\x/' | tr -d '\n')" > "${scratch}/stamp"
-  "${bin}/llvm-objcopy" --add-section="dolly.process.dso=${scratch}/stamp" "${output}"
+  section dolly.process.dso "$(grep -o '0x[0-9a-f]*' "${scratch}/digest.h" | sed 's/^0x//' | tr -d '\n')"
+  section dolly.libc "$(cat "${abi}")"
   exit
 fi
 "${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
@@ -82,3 +89,4 @@ fi
   "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
   "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null
+section dolly.libc "$(cat "${abi}")"

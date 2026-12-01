@@ -95,6 +95,9 @@ await browserTest("process", { image: "system", server: { fixtures, handle }, ti
 
   await fetchFixture("process-errors.c");
   await run(`cc -O0 ${scratch}/process-errors.c -o ${scratch}/errors && ${scratch}/errors`);
+  // A program that carries a libc ABI (a 32-byte dolly.libc section) runs as one without.
+  await run(`cp ${scratch}/errors ${scratch}/stamped && ` +
+    `printf %b '\\0000\\0053\\0012dolly.libc${"\\0001".repeat(32)}' >> ${scratch}/stamped && ${scratch}/stamped`);
   const cancelled = submit(`${scratch}/errors cancel`);
   await waitForText(/ERRNO-SLEEPING\s*$/);
   await settle();

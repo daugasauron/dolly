@@ -8,6 +8,7 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "../../page/generated.mjs";
 import { DOLLY_ERRNO } from "./abi.mjs";
 import { DOLLY_EXPORT_TABLE, findExport, parseWasmInterface, Reader } from "../../page/wasm-interface.mjs";
 import { executableHostRequirements, checkHostAbi } from "../requirements.mjs";
+import { libcStamp } from "../../page/process-abi.mjs";
 import { DOLLY_DSO_CLOSE, DOLLY_DSO_ERROR_CAPACITY, DOLLY_DSO_GLOBAL, DOLLY_DSO_LIMIT, DOLLY_DSO_OPEN,
   DOLLY_DSO_SYMBOL, DOLLY_DSO_THREADS_SIZE, DOLLY_DSO_WAIT, DOLLY_FFI_CALL, DOLLY_FFI_CLOSURE_FREE,
   DOLLY_FFI_CLOSURE_PREP } from "./abi.mjs";
@@ -200,6 +201,9 @@ function instantiateDso(bytes, flags, placement = {}) {
   const contract = configuration.contract;
   const source = parseWasmInterface(bytes);
   const parsed = validateDsoInterface(contract, source, DOLLY_PROCESS_ABI_DIGEST);
+  if (libcStamp(source) !== configuration.processInterface.libc) {
+    throw new TypeError("shared object was linked against another libc than its program: link both with one cc");
+  }
   checkHostAbi(executableHostRequirements(source), configuration.hostAbi);
   if (threadRecords && !["__wasm_init_tls", "__tls_size", "__tls_align"].every(name => parsed.exports.has(name))) {
     throw new TypeError("shared object exports no __wasm_init_tls for other threads: link it again with this cc");
