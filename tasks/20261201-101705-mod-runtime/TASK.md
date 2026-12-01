@@ -33,7 +33,7 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Reviewed: `host/runtime/` (runtime.mjs 292, boot-files, grower, lease-bridge), the page's
 process supervisor and Worker (`page/process-supervisor.mjs` 1,114, `page/process-worker.mjs` 431),
@@ -77,7 +77,7 @@ Found, for the owner (no change made):
 - A full read makes a second kernel call (`process/libc-adapter.c:245-262`, audit perf-02): a
   libc change, so a seed round.
 
-## State, 2 December 2026: the owner on the spare Worker
+## State, 1 December 2026: the owner on the spare Worker
 
 "No, I prefer simplicity." Not merged; branch `exp/spare-worker` deleted (its commit was
 `e2e10a200`). A spawn keeps making its Worker when it starts.

@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read `host/nena/nena.mjs`'s page side: packets of exact sizes, a NUL-terminated name checked to its end, only modules of the page's registry, `/etc/dolly/enabled` read only where the image declares nena. Changed tonight (`8dbc591d5`): a page that leaves nena out has no provider at all; the npm image packages' `index.mjs` never lists it. 4 tests name it.

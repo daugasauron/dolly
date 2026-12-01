@@ -32,6 +32,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read `host/packages/worker.mjs` and the transport's choice: the page's own image directory is read as the page's own files (same-origin, no redirect); any other directory (`amy server URL`) file by file, each GET admitted and counted by the page's HTTP policy, `credentials: "omit"`, no referrer, no redirect, bounded by the rule's `maxResponseBytes` and timeout; only a package of the catalog with the asked pin passes. No defect found. The audit's arch-03 (it fetches another directory's files through the page network's admission, not `dolly_http_dispatch`) is stated in `docs/browser-boundary.md` as it is. 3 tests name it.

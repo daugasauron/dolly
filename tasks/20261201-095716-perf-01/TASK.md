@@ -50,7 +50,7 @@ sets), and `--js-flags=--trace-gc` in a process Worker to see why each one colle
 guess: the shared memory64's 8 GiB maximum counted as external memory). If the floor is near
 3 ms, nothing in Dolly's code is the cost and only pre-creation helps.
 
-## State, 2 December 2026
+## State, 1 December 2026
 
 The owner: no Worker made ahead ("No, I prefer simplicity"; measured in `mod-runtime`: 3.46 to
 1.91 ms in Chrome, 5.01 to 2.57 ms in Firefox, not merged). What stays open is the part of a

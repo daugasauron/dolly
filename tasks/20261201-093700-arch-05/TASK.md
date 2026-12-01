@@ -42,7 +42,7 @@ close to a fact.
 Per module: the kernel bytes and the seed/libc change of making it unconditional (measure the
 kernel Wasm with and without), and the owner's choice. The audit measured only the declarations.
 
-## State, 2 December 2026: decided
+## State, 1 December 2026: decided
 
 The owner agreed ("sounds good") to move `sockets@0` and `pty@0` into `runtime@0`, as the time
 zone was: neither grants a program anything of the browser. `dso@0` stays a module (it changes

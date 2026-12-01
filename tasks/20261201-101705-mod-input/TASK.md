@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read `host/input/input.mjs`'s ring producer: one producer (the page), records bounded, a record the ring has no room for is counted, reported and marked in the ring's last slot, never queued on the page; pointer lock only after a trusted press on the canvas. 10 tests name it; 5 open tasks mention it, none a defect of the module. No change. `docs/display.md` now covers it (input.md merged there).

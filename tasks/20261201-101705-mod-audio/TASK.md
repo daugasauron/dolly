@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Skimmed the page side: a write is checked against the contract's minimum and maximum frames, and refused with `EAGAIN` past one second queued or the buffer count. `docs/audio.md` rewritten with microphone in it.

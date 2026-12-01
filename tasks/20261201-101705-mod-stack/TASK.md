@@ -28,6 +28,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Skimmed only: `stack-wrap`'s rewriter parses a module's sections with checked counts; the provider runs the program's own `dolly_stack_continue` on a fresh stack. `docs/browser-stack.md` rewritten (measurements kept as ranges). 2 tests.

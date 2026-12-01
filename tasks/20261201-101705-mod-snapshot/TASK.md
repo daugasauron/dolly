@@ -29,6 +29,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read `host/snapshot/session-store.mjs`: names checked, a save capped at 8 GiB compressed and decompressed, every stored record validated before use, custom sessions by their recipe and artifact identity, a save opened only on a runtime of its image build ID. Saves live in one IndexedDB database per version (`dolly-sessions-vVERSION`), so a new version's pages list none of an older one's; `docs/sessions.md` says so again (the rewrite had dropped it). `kernel.c` (643 lines) not read tonight. 17 tests name it.

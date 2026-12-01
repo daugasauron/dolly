@@ -44,7 +44,7 @@ lives in WebAssembly memory"). Is the filesystem's directory structure Dolly's t
 (`kernel/file-blocks.cpp` already replaces WasmFS's file contents), and is 1 MiB of kernel memory
 per process the intended size of its bookkeeping?
 
-## State, 2 December 2026
+## State, 1 December 2026
 
 Both causes found, one fixed.
 
@@ -76,7 +76,7 @@ display driver's `initialize` (`host/display/display.h:211`, frames and capacity
 which the Ghostty plugin is built against: a question for the owner (`mod-display`).
 
 
-Measured, 2 December: growing a Wasm memory by those 72 MiB in V8 (Node 22, the same engine as
+Measured, 1 December: growing a Wasm memory by those 72 MiB in V8 (Node 22, the same engine as
 Chrome) adds 1.7 MiB of resident memory; writing one 1280 x 720 frame into it adds 3.5 MiB more;
 only writing all 72 MiB makes them resident (132.6 MiB against 60.6). The Ghostty driver writes
 stride x height of the surface and no more (`programs/ghostty/display.c:600`) and never clears a

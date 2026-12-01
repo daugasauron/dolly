@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read `host/http/broker.mjs`'s checks: argument and record caps (`E2BIG`), response byte counter and limit, `credentials: "omit"`, redirects only where the rule says `followRedirects` under the default policy, refusals counted and shown. 20 tests name it, the most of any module. No change. `docs/http.md` rewritten from these.

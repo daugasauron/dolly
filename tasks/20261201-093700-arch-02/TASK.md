@@ -61,7 +61,7 @@ The owner's decision. To see the present behaviour: in `default` on the served r
 anything asks. If a click is wanted, a browser test that the enable fails without one, in both
 browsers.
 
-## Closed (2 December 2026)
+## Closed (1 December 2026)
 
 Done on `night/2026-12-01` (`8dbc591d5`): boot() leaves out a declared module whose manifest
 `switches` where the page does not give it, the runtime Worker requires and admits what the page

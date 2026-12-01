@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read the provider: capture only through `getUserMedia` (the browser's prompt), audio only, one capture at a time (`EBUSY`), `ENODEV` without the browser's APIs, a read checked against `DOLLY_MICROPHONE_MAX_FRAMES`. No defect found. Merged into `docs/audio.md`.

@@ -60,7 +60,7 @@ port that found it). Two more releases give a trend. A corpus run that finds lib
 port does (a POSIX conformance subset against the adapter) would move discovery ahead of the
 rounds; the audit did not check whether one exists beyond `test/`.
 
-## State, 2 December 2026: the owner
+## State, 1 December 2026: the owner
 
 "yesss!!! please!! the current workflow is unsustainable..". To work on now, not only to track.
 In 0.1.9 every one of the five "Seeds: pinned as the round built them; not yet a fixed point"

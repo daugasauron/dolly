@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Skimmed only: 512 sockets, 64 KiB a direction allocated per connection, 107-byte paths, 33 errno refusals; AF_UNIX only. Audit arch-05 (a module, or a fact of runtime@0: 100 of 307 recipes declare it) stands for the owner.

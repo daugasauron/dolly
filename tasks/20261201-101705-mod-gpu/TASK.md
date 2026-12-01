@@ -32,6 +32,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Last, as the owner said ("mostly for show"). Not read tonight: 2,696 lines, the largest module, 13 open tasks and 18 tests name it. `docs/gpu.md` rewritten short. The audit's arch-04 (its Worker 699 to 1,712 lines) is where a pass would start, if the owner wants it smaller rather than better.

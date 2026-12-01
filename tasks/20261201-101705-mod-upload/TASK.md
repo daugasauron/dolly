@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Read the provider's bounds: at most 1 GiB (`DOLLY_UPLOAD_MAX_SIZE`) in chunks of the contract's size, a cancel ends the stream with `ECANCELED` and refuses the next request for 2 s. No defect found. 9 tests.

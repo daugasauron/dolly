@@ -31,7 +31,7 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Reviewed: `host/display/display.mjs` (469 lines: the Worker's mailbox transport, the
 presenter, the page side), its contract and kernel side, and the open tasks that name it.

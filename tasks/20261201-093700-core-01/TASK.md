@@ -50,7 +50,7 @@ naming them. If no, say that the rule is about the runtime and its userspace.
 The owner's reading, as one sentence in AGENTS.md. A test for whichever reading:
 `grep -rn 'demos/[a-z]' scripts package.json` against an allowlist.
 
-## State, 2 December 2026: decided, closed
+## State, 1 December 2026: decided, closed
 
 The owner: the rule is about the runtime and its userspace ("sounds good"). AGENTS.md now says
 so: release, packaging and test tooling may name demos.

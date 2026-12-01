@@ -46,7 +46,7 @@ the imports have: a test that the set of page-called kernel exports per module e
 module WATs declare (check whether `test/dolly.artifacts.mjs:420-444` already covers exports; the
 audit confirmed it for imports only).
 
-## State, 2 December 2026: what crosses, counted; a finding in packages@0
+## State, 1 December 2026: what crosses, counted; a finding in packages@0
 
 The owner wants this understood and strict. Counted in the tree: the trusted JavaScript of the
 runtime Worker takes guest-controlled values in three ways, all of which are the perimeter:

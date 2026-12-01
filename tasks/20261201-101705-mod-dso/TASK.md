@@ -31,6 +31,6 @@ or to another module is written here for the owner, not made.
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
 
-## State, 2 December 2026 (night review)
+## State, 1 December 2026 (night review)
 
 Skimmed only (2,015 lines, the largest after gpu and http): a 512 MiB limit a module (`DOLLY_DSO_LIMIT`), table and memory maxima checked against what a library declares, 19 errno refusals. 8 open tasks name it, most of them ports that load libraries. 6 tests. Its size for what it gives (dlopen and FFI in the process's own Worker) is the question a deeper pass should answer.

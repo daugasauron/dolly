@@ -10,7 +10,7 @@ fine, but it definitely seems the current implementation is broken from an archi
 view." Earlier: 2026-10-01 "If the core is slop it will be impossible to extend it"; 2026-11-04 "I
 feel like the modularity of the host modules have been lost somewhere along the way".
 
-## State, 2 December 2026: the drop test, run
+## State, 1 December 2026: the drop test, run
 
 Run in `work/night-1201` (`night/2026-12-01`), each module taken out of `host/manifests.mjs`
 alone, `npm run build:runtime`, then put back (logs in `work/night-1201-evidence/`):
@@ -273,7 +273,7 @@ Left: the seed compiler's names (above), for its next round; `scripts/dolly-abi.
 - `host/README.md` and `docs/browser-boundary.md` say the kinds; Donna's task records the contract
   changes.
 
-Measured for the owner's question, 2 December: what the image identity covers changed rarely.
+Measured for the owner's question, 1 December: what the image identity covers changed rarely.
 Since v0.1.5 (7 November), by `git log` of the inputs of `scripts/write-build-id.mjs`: the five
 module WATs with a process side (threads, dso, stack, sockets, pty) changed in 2 commits, both
 pty on 12 November in one batch; the process ABI in 1 (`a4fa49dfc`, 28 November), apart from the

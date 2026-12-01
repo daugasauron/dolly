@@ -20,7 +20,7 @@ Each component has one short page with a diagram, a few lines and links to its c
 is one screen; `dolly-docs` and the site's documentation follow the new files; the documentation
 link check passes; nothing in the old docs that is still true and needed is lost.
 
-## Closed (2 December 2026)
+## Closed (1 December 2026)
 
 `5602c45d4` on `night/2026-12-01`: README 206 -> 126 lines (with the core images' list the menu
 reads), docs/ 4,880 -> 1,389 lines in 19 files, 24 Mermaid diagrams, every page with its code

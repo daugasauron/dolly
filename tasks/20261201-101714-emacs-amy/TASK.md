@@ -16,7 +16,7 @@ GNU Emacs 31.1 in a GTK 3 window, with its `.desktop` file) is an amy package to
 On the desktop, amy-gui's application list shows Emacs with its own icon beside Neovim; installing
 it from there starts it in a window; a desktop test does that in Chromium and Firefox.
 
-## Closed (2 December 2026)
+## Closed (1 December 2026)
 
 `emacs-gtk | Emacs` follows Neovim in amy-categories' Tools row, with GNU Emacs's own 128-pixel icon
 (`etc/images/icons/hicolor/128x128/apps/emacs.png` of the pinned 31.1 archive, GPL-3.0-or-later,
