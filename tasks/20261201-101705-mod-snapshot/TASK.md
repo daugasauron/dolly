@@ -28,3 +28,7 @@ or to another module is written here for the owner, not made.
 ## Done when
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
+
+## State, 2 December 2026 (night review)
+
+Not read beyond its manifest tonight. 17 tests name it; 2 open tasks. `docs/sessions.md` rewritten from the old document, checked against `host/snapshot/` file names only. Left for a later pass.

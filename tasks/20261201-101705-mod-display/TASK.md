@@ -30,3 +30,25 @@ or to another module is written here for the owner, not made.
 ## Done when
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
+
+## State, 2 December 2026 (night review)
+
+Reviewed: `host/display/display.mjs` (469 lines: the Worker's mailbox transport, the
+presenter, the page side), its contract and kernel side, and the open tasks that name it.
+
+- The presenter copies a frame once out of shared memory, sets each pixel's fourth byte and
+  paints: measured in Node 22 on a 1920×1080 frame, the copy 0.31 ms and the alpha pass
+  0.57 ms more; a 32-bit OR is slower (1.10 ms). Kept as it is.
+- Idle cost: with no frame and no lease the presenter requests no animation frames and waits on
+  the frame sequence (`Atomics.waitAsync`); the kernel's service tick wakes it.
+- Every value read from the mailbox is checked before use (frame index, size, stride, capacity,
+  addresses), and the frame is re-read when its sequence moved during the copy: a guest that
+  writes the mailbox under it gets a fatal error, not a wrong read.
+- The kernel side (`host/display/kernel.c`) checks the mailbox layout word by word at compile
+  time; a lease is found by generation and owner PID together, leases nest at most four deep, a
+  process's lease goes with it; the page's surface and palette are read under a sequence (odd
+  while the page writes, re-read after) and applied on a later tick when torn.
+- Open tasks touching the display are of its users (Godot pacing, Ghostty GTK, PhotoCraft's
+  frame, Xsdl), not of the module.
+- Nothing to fix found in the module; the documents (`docs/display.md`) were rewritten from the
+  code.

@@ -32,3 +32,33 @@ or to another module is written here for the owner, not made.
 ## Done when
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
+
+## State, 2 December 2026 (night review)
+
+Reviewed: `host/runtime/` (runtime.mjs 292, boot-files, grower, lease-bridge), the page's
+process supervisor and Worker (`page/process-supervisor.mjs` 1,114, `page/process-worker.mjs` 431),
+the kernel's limits (`kernel/process-kernel.c:22-35`), and the audit's runtime findings.
+
+Done:
+- The limits the documents state were read from the code and written once, in
+  `docs/process-model.md` ("Limits"): 56 processes, 1024 descriptors, 512 pipes of 64 KiB, 512
+  sockets, 64 threads a process (`host/threads/kernel.c:12`) and 128 thread Workers in the page
+  (`host/threads/threads.mjs:8`). The old text's "32 a process and 64 in total" was wrong
+  (audit core-05).
+- The drop test of `20261112-074501-modules-modular` (console, touch, pty, threads): see that task.
+
+Found, for the owner (no change made):
+- A spawn makes a Worker on the page from a blob URL (`host/runtime/runtime.mjs:113-119`) and
+  compiles the 26 KB process bundle again each time (audit perf-01: 1.1 ms of the 3.2 ms busy in
+  the Worker). One spare Worker made ahead would take that off each spawn and cost one idle
+  Worker (about 2.6 MiB). AGENTS.md prefers simple serial semantics over performance machinery,
+  so this is the owner's call; builds spawn thousands of processes (configure, make).
+- `reservationPatienceMilliseconds = 5000` appears twice (`page/process-supervisor.mjs:40`,
+  `page/process-worker.mjs:26`, audit core-03), but deliberately: a spawn waits at the process
+  count as long as a Worker retries a memory Chromium has not released yet, and the comment above
+  the supervisor's says so. No change.
+- The memory policy's constants (`page/process-supervisor.mjs:30-105`, 14 of them) are the
+  browser host's, not the contract; `docs/process-model.md` now says which limits are the
+  kernel's (the contract) and which the supervisor's.
+- A full read makes a second kernel call (`process/libc-adapter.c:245-262`, audit perf-02): a
+  libc change, so a seed round.

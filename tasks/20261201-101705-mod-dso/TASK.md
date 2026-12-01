@@ -30,3 +30,7 @@ or to another module is written here for the owner, not made.
 ## Done when
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
+
+## State, 2 December 2026 (night review)
+
+Not read tonight. 8 open tasks name it (most about ports that load libraries). 6 tests.

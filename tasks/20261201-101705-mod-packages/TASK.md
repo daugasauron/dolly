@@ -31,3 +31,7 @@ or to another module is written here for the owner, not made.
 ## Done when
 
 A dated State here says what was reviewed, what was fixed (commits, tests) and what is left.
+
+## State, 2 December 2026 (night review)
+
+Not read beyond its manifest tonight. The audit's arch-03 (it fetches another directory's files through the page network's admission, not `dolly_http_dispatch`) is stated in `docs/browser-boundary.md` as it is. 3 tests name it. Left for a later pass.

@@ -10,6 +10,31 @@ fine, but it definitely seems the current implementation is broken from an archi
 view." Earlier: 2026-10-01 "If the core is slop it will be impossible to extend it"; 2026-11-04 "I
 feel like the modularity of the host modules have been lost somewhere along the way".
 
+## State, 2 December 2026: the drop test, run
+
+Run in `work/night-1201` (`night/2026-12-01`), each module taken out of `host/manifests.mjs`
+alone, `npm run build:runtime`, then put back (logs in `work/night-1201-evidence/`):
+
+| Dropped | Runtime builds | Image inputs | Source suite | core-browser |
+| --- | --- | --- | --- | --- |
+| none (baseline) | yes, `c72af241…` | `e6cf3b84…` | | |
+| `console` | yes; `console/kernel.c` not compiled | same | 402/402 | Chromium and Firefox pass |
+| `touch` | yes | same | 402/402 | Chromium and Firefox pass |
+| `pty` | yes | `63c76e81…`: changed | | not run: every image is stale |
+| `threads` | yes | `c3fa5401…`: changed | | not run: every image is stale |
+
+So the done-when holds for modules without a process-side contract: the core builds without
+them and boots images that do not declare them. A module with one (`pty`, `threads`, and every
+module whose manifest lists `process` contracts) is an input of every image: the image build ID
+covers the process-side contracts of all the modules the build knows
+(`scripts/write-build-id.mjs:9-13`), whether an image declares the module or not. Adding,
+dropping or changing such a module rebuilds the whole catalog.
+
+The question for the owner: is that coupling wanted (one sysroot, one identity for every image),
+or should an image's identity cover only the contracts of the modules it declares, so that a
+new module rebuilds only the images that use it? It touches the seed and the image identity, so
+it is a round's change, not a night's.
+
 ## State (2026-11-17, ws/modules)
 
 The names the 2026-11-16 audit found left in the core are gone, on `ws/modules` (from
