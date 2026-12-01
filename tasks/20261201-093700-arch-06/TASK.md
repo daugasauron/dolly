@@ -54,62 +54,98 @@ way to do it?" The integrator had recommended keeping Emscripten's musl and call
 weighing the cost (new compiler targets, every image rebuilt); by the project's rules cost is not
 the measure. Direction: a libc of Dolly's own on the process contract replaces the adapter.
 
-## State, 2 December 2026: the slice done (DESIGN.md steps 1 to 4), on `feature/libc`
+## State, 2 December 2026: steps 1 to 4 done, 5 to 9 in part, on `feature/libc`
 
 The design is `work/libc-evidence/DESIGN.md` (outside git): upstream musl 1.2.6 with one header
 hunk and a port directory `libc/` laid over it; musl's system calls resolved at compile time to
 one function each over the process contract, which does not change; the contract's error and
 signal numbers; musl's generic 64-bit layouts; later the triple `wasm64-unknown-dolly` and the
 seed carrying the libc as source. The baseline is `work/libc-evidence/libc-test/SUMMARY.md`.
+Logs and measurements are in `work/libc-evidence/impl/` (outside git).
 
-Done, each step committed after its check (logs in `work/libc-evidence/impl/`, outside git):
+Done, each step committed after its check:
 
 - Step 1, `d89730472`: `libc/prepare.sh` lays `libc/musl/` over the pinned release
   (`config/source-pins.sh`, `config/upstreams.json`) and applies `libc/setjmp.patch`;
-  `libc/build-host.sh` builds `libc.a` and `crt1.o` from clean with the container's clang (the
-  port's files `-Wall -Werror`, musl's as upstream wrote them) and compiles `libc/test/abi.c`: the
-  76 error numbers and 12 signals are the contract's, the layouts musl's generic 64-bit ones.
-  `arch/dolly/syscalls.def` is the table; `read.o` references `__dolly_sys_read` only.
+  `libc/build-host.sh` builds `libc.a`, `crt1.o` and `libdolly-runtime.a` from clean with the
+  container's clang (the port's files `-Wall -Werror`, musl's as upstream wrote them) and compiles
+  `libc/test/abi.c`: the 76 error numbers and 12 signals are the contract's, the layouts musl's
+  generic 64-bit ones. `arch/dolly/syscalls.def` is the table; `read.o` references
+  `__dolly_sys_read` only.
 - Step 2, `74cafa340`: the gate, startup (`__main_void` first, as wasi-libc does), dlmalloc 2.8.6
-  under musl's lock (and `lite_malloc` without its brk/mmap bump allocator), setjmp
+  under musl's lock (`lite_malloc` without its brk/mmap bump allocator), setjmp
   (`src/setjmp/dolly/`), and the file, descriptor, directory, terminal, identity, clock and child
   system calls (`src/dolly/`).
-- Step 3, `28eab7b42`: signals as `rt_sig*`, `tkill` and `setitimer` over the gate's state; musl's
-  `sigaction`, `raise`, `abort`, `alarm`, `pause` are stock.
+- Step 3, `28eab7b42`: signals as `rt_sig*`, `tkill` and `setitimer` over the gate's state.
 - Step 4, `550984569`: `libc/test/libc-test.mjs`.
+- Step 5, `1369c6835`: mappings, `execve`, `waitid`, `posix_spawn` over SPAWN (musl's `popen`,
+  `system`, `posix_spawnp` stock), `socket` EAFNOSUPPORT without sockets@0, `pthread_cancel`
+  ENOTSUP; `<dolly/runtime.h>`'s API as `libc/runtime.c`.
+- Step 6 in part, `d00d226b1`: today's answers where musl's stock call would say ENOSYS (groups,
+  chroot, extended attributes, mlock, times, clock_settime, this process's CPU clock id), and
+  `ftw` replaced (musl calls the callback through the wrong type, which WebAssembly traps on).
+- Step 8, `329055125`: threads over threads@0 (today's `pthreads.c` on musl's `struct pthread`,
+  `src/thread/dolly/`), futex over atomic wait and notify, robust mutexes; without `-pthread`
+  `pthread_create` refuses with ENOTSUP. One libc for both.
+- Step 7 in part, `f930fbacb`: `libc/interface.txt` (1,670 names), which the build checks; the
+  libc compiled with default visibility, its internals hidden.
+- Step 9 in part, `d709bd03e`: `dlopen`, `dlsym`, `dlclose` over dso@0's client or refused with
+  ENOSYS, today's `dladdr`.
 
-Measured (done-points of DESIGN.md 3, all five hold):
+Measured:
 
-1. Clean host build, no warning from the port's files (`build-host.log`).
-2. `libc/test/abi.c` compiles.
-3. `libc/test/session.mjs` builds each case of `libc/test/cases/` on the host against the new libc
-   and with v0.1.9's `cc` in a session of `127.0.0.1:9045/v0.1.9/system/`, and runs both: files,
-   directories, descriptors, identity, memory, signals, stdio, time pass both ways;
-   target-identity passes on a five-byte file; today's `cat` pipes into a new-libc program and
-   back; Ctrl+C ends a new-libc program with 130; `abort` ends by SIGABRT (134) after its handler,
-   both ways (`session-4.log`).
-4. libc-test (Chromium): **95 of 146 non-math pass (baseline 91), 198 of 199 math (190)**;
-   `work/libc-evidence/libc-test/results-new-libc-chromium.txt`, and every difference and every
-   remaining failure with its cause in `work/libc-evidence/libc-test/NEW-LIBC.md`. Lost: `popen`,
-   `spawn`, `execle-env` (step 5). Not run in Firefox.
-5. Nothing under `process/`, `kernel/`, `host/`, `programs/`, `scripts/build.sh` or `abi/`
-   changed; `npm test`'s parts pass: `test:source` 477/477, `test:artifacts` 27/27,
-   `test/core-browser.mjs` in Chromium and Firefox.
+- `libc/test/session.mjs`: fourteen cases (files, directories, descriptors, identity, memory,
+  signals, stdio, time, processes, mappings, names, refusals, threads, loading) pass on the new
+  libc and, built by v0.1.9's `cc`, on today's, in one session of `127.0.0.1:9045/v0.1.9/system/`,
+  in Chromium (`session-7.log`; `loading` in `session-9a.log`) and, all but `loading`, in Firefox
+  (`session-7-firefox.log`); target-identity passes on a
+  five-byte file; pipes run between the two libcs; Ctrl+C ends a new-libc program with 130;
+  `abort` ends by SIGABRT (134) after its handler, both ways.
+- libc-test in Chromium, upstream flags: after step 4, 95 of 146 non-math (baseline 91) and 198
+  of 199 math (190); after step 5, **98 and 198, and every program that passes on today's libc
+  passes** (`results-new-libc-step5-chromium.txt`). Every difference and remaining failure with
+  its cause: `work/libc-evidence/libc-test/NEW-LIBC.md`.
+- Real programs built on the host against the new libc and run beside the release's: Slop from
+  `programs/slop.c` gives the release's slop's output on a script of pipelines, substitutions,
+  traps and sleeps, and Ctrl+C ends it with 130 (`slop-1.log`); `dollyfile` answers as the
+  release's (`dollyfile-1.log`); 43 sbase tools built by sbase's own Makefile give the release's
+  output on a script of 12 lines using all of them (`sbase-1.log`).
+- The allocator under threads (`allocator-1.log`, 200,000 allocations a thread): one thread 13 to
+  15 ms on the new libc's dlmalloc, 10 to 12 on today's mimalloc; four threads **206 to 216 ms
+  against 12 to 18**. dlmalloc under one lock does not serve threaded programs: a threaded link
+  needs mimalloc (or another per-thread allocator), as DESIGN.md 2.3 anticipated.
+- The slice's done-point 5 held at the slice's end: nothing under `process/`, `kernel/`, `host/`,
+  `programs/`, `scripts/build.sh` or `abi/` changed (still true); `test:source` 477/477,
+  `test:artifacts` 27/27, `test/core-browser.mjs` in Chromium and Firefox passed.
 
 Found on the way: today's libc traps (memory out of bounds) on `malloc(SIZE_MAX / 2)`, the new one
 returns NULL; sigaction's int flags reach `rt_sigaction` sign-extended (SA_RESETHAND is bit 31);
-`execve` of `/proc/self/exe` fails on both libcs; `fmaf` (upstream's, with
-`#pragma STDC FENV_ACCESS ON`, which Emscripten's copy leaves out) is half an ulp off in four
-subnormal round-to-nearest cases; `strptime`, `strtold` and regex back-references fail on
-upstream musl 1.2.6's own code, so DESIGN.md's expectation for `strptime` does not hold; the
-`socket` test needs real UDP and TCP and passes with no refusal.
+clang hides every symbol by default on WebAssembly, so the libc is compiled with
+`-fvisibility=default` as `cc` compiles programs; `execve` of `/proc/self/exe` fails on both
+libcs; `fmaf` (upstream's, with `#pragma STDC FENV_ACCESS ON`, which Emscripten's copy leaves out)
+is half an ulp off in four subnormal round-to-nearest cases; `strptime`, `strtold` and regex
+back-references fail on upstream musl 1.2.6's own code, so DESIGN.md's expectation for
+`strptime` does not hold; the `socket` test needs real UDP and TCP and passes with no refusal.
 
-Left, in the design's order: steps 5 to 9 (mappings, processes, sockets, ptys; stock or override
-per function, with `/etc/passwd`; the interface lists; threads; dynamic loading, the libc ABI stamp
-and real programs cross-built), 10 (the compiler: a Dolly OS in LLVM, the C++ runtimes from LLVM's
-own tree), 11 (the seed; `sources.list` and the generated headers in `prepare.sh` belong there),
-12 and 13 (the catalog round, then the compiler's fixed point). Rust and Zig keep Emscripten's
-name in their own sources until `20261201-145926-arch-06-01` and `20261201-145926-arch-06-02`.
+Left, in order:
+
+- Step 5: a record lock between a parent and its child, and an AF_UNIX pair in an image with
+  sockets@0, as cases; pty calls need nothing (pty@0's client defines them first).
+- Step 6: `/etc/passwd` and `/etc/group` in the base image (step 11); until then `getpwuid` finds
+  no user in v0.1.9's image, where today's libc made one up. musl's `getprotobyname` has its own
+  table where today's said ENOSYS (kept).
+- Step 7: `omit.txt` waits for the owner's answer to DESIGN.md 4.3; the names only today's libc
+  has (dlmalloc's `mallinfo` family, `strlwr`, `strupr`, the `strto*_l` four, `dysize`,
+  `sysctlbyname`, which Zig's C output references) are not added.
+- Step 8: mimalloc for threaded links (pinned upstream release, a `prim` over `sbrk`), by the
+  numbers above.
+- Step 9: the `DOLLY_LIBC_ABI` stamp and dso@0's refusal of a module whose stamp differs (a
+  change of dso@0's contract and a runtime rebuild); the client path of `dlopen` in an image with
+  dso@0 and a module `cc.sh` cannot build yet; git and CPython cross-built.
+- Steps 10 to 13: the compiler (a Dolly OS in LLVM, the C++ runtimes from LLVM's tree), the seed
+  (`sources.list` and the generated headers in `prepare.sh` belong there), the catalog round and
+  the compiler's fixed point. Rust and Zig keep Emscripten's name in their own sources until
+  `20261201-145926-arch-06-01` and `20261201-145926-arch-06-02`.
 
 For the owner (DESIGN.md 4): the standard ABI instead of Emscripten's layouts; a Dolly OS as a
 patch on LLVM; leaving out headers for Linux facilities Dolly lacks; Rust and Zig after the libc.
