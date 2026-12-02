@@ -23,7 +23,7 @@ flowchart LR
 
 | Module | Gives | Browser import |
 | --- | --- | --- |
-| [runtime](../host/runtime/module.json) | Kernel memory, clocks, time zone, entropy, process Workers | memory, clocks, entropy, boot text, build inputs |
+| [runtime](../host/runtime/module.json) | Kernel memory, clocks, time zone, entropy, local sockets, pseudo-terminals, process Workers | memory, clocks, entropy, boot text, build inputs |
 | [display](../host/display/module.json) | The terminal and programs' frames | none |
 | [input](../host/input/module.json) | Keys, text, paste, pointer, wheel | none |
 | [touch](../host/touch/module.json) | Fingers on a touchscreen | none |
@@ -40,8 +40,6 @@ flowchart LR
 | [threads](../host/threads/module.json) | pthreads, a Worker each | none |
 | [dso](../host/dso/module.json) | `dlopen` and FFI | none |
 | [stack](../host/stack/module.json) | Recursion deeper than one browser stack | none |
-| [sockets](../host/sockets/module.json) | Local stream sockets | none |
-| [pty](../host/pty/module.json) | Pseudo-terminals | none |
 | [console](../host/console/module.json) | A host's standard streams (Donna) | none |
 | [build](../host/build/module.json) | Build an image from a Dollyfile | none: a reserved URL through `http@0` |
 | [nena](../host/nena/module.json) | Enable and disable modules at run time | `dolly_nena_dispatch` |

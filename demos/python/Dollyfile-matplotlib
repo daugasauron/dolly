@@ -3,7 +3,6 @@ PACKAGE matplotlib
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Matplotlib (Agg) from its PyPI source release, built by meson-python, and the libraries it

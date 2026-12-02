@@ -38,7 +38,6 @@ a page of the site names those its route uses ([`site.mjs`](../site/site.mjs)).
 | `tools` | Process C a package builds from the module's directory: a program (`stack-wrap`) or a library over the module (http's `libcurl.c`, which the `curl` package builds); optional |
 | `package` | The package whose recipe installs the module's headers and clients, which the seed then leaves out; absent when the seed holds them |
 | `fixtures` | A Node script the build runs, given the toolchain container's command, once the contracts are assembled: it builds the module's contract fixtures into `build/` for its tests and checks them (dso@0's hosts and libraries); optional |
-| `requested` | `true` on a module whose client defines names of libc's (`sockets`, `pty`): `cc` links it only when a program asks (`-ldolly-NAME`), so its package installs it in `/usr/lib`, not among the clients `cc` links unasked (`/usr/lib/dolly/process`); absent otherwise |
 | `ccExports` | What `cc` exports from a program built with an option: `{"rdynamic": [...]}` (dso@0's allocator, which selects its client), `{"pthread": [...]}` (threads@0's entry); the process sysroot holds each list as `OPTION.exports`; optional |
 | `files` | The module's other files: the JavaScript its `host` and `processWorker` import, the headers its C includes that programs do not (input's `ring.h`) and a client the seed builds rather than `client` names (threads@0's, which `cc -pthread` links, libc/prepare.sh); optional |
 
@@ -52,9 +51,8 @@ each a field of its manifest or a member of its provider:
   that runs a process on several Workers (`threads`); `device`, for a device
   leased per process (`gpu`, `audio`, `microphone`, `nena`); `terminal_output`
   and `terminal_input`, the halves of the terminal the boot starts on
-  (`display`, `input`). It raises signals for delivery with `dolly_kernel_raise`
-  (`pty`) and opens streams with `dolly_kernel_socket_open` (`sockets`, `pty`,
-  `console`).
+  (`display`, `input`). It opens streams with `dolly_kernel_socket_open`
+  (`console`).
 - **Browser authority** (`imports`): the kernel imports it provides, each a row
   of `abi/dolly-browser-0.wat` and [the review map](../docs/browser-boundary.md).
 - **Its own kernel exports** (`contracts`): what its provider calls.
@@ -196,32 +194,11 @@ process's Worker by running the program's `dolly_stack_continue` on a fresh
 stack, and sets each stack's room. It serves every thread's Worker of a
 program using `threads@0`.
 
-## Local sockets
+## Consoles
 
-`sockets@0` has no import, no page or Worker side and no browser authority.
-Its kernel side is a descriptor kind of the runtime's table
-([`process-kernel.h`](../kernel/process-kernel.h)). Its client defines the
-libc's socket calls, which many programs reference for a network path they
-never take here, so `cc` does not link it with the other clients: a program
-asks with `-ldolly-sockets`
-([process model](../docs/process-model.md#local-sockets)). That argument
-comes before the archives `cc` adds, and the linker takes each name from the
-first archive that defines it; every other program gets libc's refusals
-(the system calls of [`sockets.c`](../libc/musl/src/dolly/sockets.c)) and
-records nothing.
-
-## Pseudo-terminals
-
-`pty@0` has no import and no page side either: its kernel side opens a
-pseudo-terminal for a program, a descriptor kind of the kernel's own
-([`kernel/pty.c`](../kernel/pty.c)), which the boot terminal is too, and the
-supervisor delivers the signals one raises for the programs on its slave
-([process model](../docs/process-model.md#pseudo-terminals)). Its client
-defines the libc's `openpty`, so a program asks with `-ldolly-pty` as one
-asks for sockets (the `libdolly-pty` package). The libc itself forwards `ioctl(TIOCSWINSZ)` on a master. `console@0` is a
-root process's standard streams that the host holds, a pseudo-terminal's
-master or three pipes: no program calls it, and its terminals are the
-kernel's, through `kernel/pty-kernel.h`.
+`console@0` is a root process's standard streams that the host holds, a
+pseudo-terminal's master or three pipes: no program calls it, and its
+terminals are the kernel's, through `kernel/pty-kernel.h`.
 
 ## Runtimes
 
@@ -245,6 +222,14 @@ thereby declared. A runtime provides:
   the environment every process starts from. An image's own environment
   replaces it, the rules are the image's (`tzdata`), and programs read `TZ`
   as anywhere;
+- local stream sockets and pseudo-terminals
+  ([`dolly-sockets-0.wat`](../abi/dolly-sockets-0.wat),
+  [`dolly-pty-0.wat`](../abi/dolly-pty-0.wat)), as it gives pipes:
+  descriptor kinds of the kernel's table (`kernel/sockets.c`,
+  `kernel/pty.c`) that the libc's `socket` and `openpty` call. They stay in
+  kernel memory between processes and grant nothing of the browser; the
+  supervisor delivers the signals a pseudo-terminal raises for the programs
+  on its slave;
 - the kernel (`kernel`: its sources link as the kernel itself, not as a
   `dolly_NAME_kernel` module) and its outer `imports`, bound through
   `bindings` like any module's;

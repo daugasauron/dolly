@@ -152,8 +152,6 @@ if (ENABLE_GUI_TARGETS)
     endif()
   endforeach()
   if (TARGET ladybird)
-    # Local sockets are sockets@0's, whose client defines libc's socket functions.
-    target_link_libraries(ladybird PRIVATE dolly-sockets)
     # A static FreeType (Qt's) reads WOFF2 with Brotli, which CMake's FindFreetype does not name.
     target_link_libraries(ladybird PRIVATE brotlidec brotlicommon)
     target_link_options(ladybird PRIVATE -Wl,--allow-multiple-definition)

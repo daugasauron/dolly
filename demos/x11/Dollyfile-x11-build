@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Where X programs and libraries are built: tools-build with the x11-libs

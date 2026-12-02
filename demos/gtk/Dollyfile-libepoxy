@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libepoxy
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # libepoxy, the OpenGL function pointer dispatch (GTK's and Blender's), from

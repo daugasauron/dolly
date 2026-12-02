@@ -27,7 +27,7 @@ test("the python package builds CPython and pip with their licenses and exports,
   for (const key of ["TOOL:python", "TOOL:pip", "HEADER:python", "FOLDER:python-stdlib"]) {
     assert.ok(graph.exporters.has(key), key);
   }
-  assert.deepEqual(recipe.hostRequirements, ["dso@0", "http@0", "runtime@0", "sockets@0", "threads@0"]);
+  assert.deepEqual(recipe.hostRequirements, ["dso@0", "http@0", "runtime@0", "threads@0"]);
 });
 
 test("each package of the demo holds its own build, none copies another image's files, and python-data installs the data libraries", async () => {

@@ -43,7 +43,7 @@ CLIENT_CFLAGS := $(CFLAGS) -DCONFIG_MENU -DCONFIG_CD -DSSE_PRESENT -DSSE2_PRESEN
   -DLINK_TO_LIBJPEG -DDP_FREETYPE_STATIC -I/usr/include/freetype2 -DLINK_TO_LIBVORBIS
 SIMD_UNITS := dpsoftrast mod_skeletal_animatevertices_sse
 # SDL with its X11 driver beside Dolly's: the game is an X window on the desktop, else on the page.
-SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
 
 all: /usr/bin/xonotic-dedicated /usr/bin/xonotic-sdl
 

@@ -1003,11 +1003,7 @@ bool link_side_module(const std::string &output,
 }
 
 // Every host module's client archive in the process sysroot. The linker pulls
-// only referenced members, so a program records only the modules it uses. A
-// client that defines names of libc's (sockets@0's socket calls, pty@0's
-// openpty) is installed in /usr/lib instead, linked only when a program asks
-// (-ldolly-sockets): that argument comes before these archives, and the
-// linker takes a name from the first archive that has it.
+// only referenced members, so a program records only the modules it uses.
 std::vector<std::string> host_client_libraries() {
   std::vector<std::string> libraries;
   DIR *directory = opendir(kProcessSysroot);

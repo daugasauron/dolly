@@ -1,17 +1,13 @@
 DOLLY 8
 PACKAGE tmux
 REQUIRES HOST runtime@0
-REQUIRES HOST pty@0
-REQUIRES HOST sockets@0
 
 # tmux from upstream's release archive over the libevent and libterminfo
 # packages. tmux takes Dolly's port (README.md): a patch and its operating
 # system file.
 FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
-USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 USE /demos/tmux/Dollyfile-libevent 8c548d9bf57543d5890d5cb967dc84f6e4e975426d2af783f1acfdf0d35ec9dd
 USE /demos/tmux/Dollyfile-libterminfo 0cecbe090902686c1ca242bf866455ddba6928aecb201ccba2cda25999f54e9a
-USE /Dollyfile-libdolly-pty 69b9a27468d38022dc93154d73ccdc8d2a5599056a368fb3234797d9f0ad2950
 
 REQUIRES HEADER libc
 REQUIRES HEADER event
@@ -49,7 +45,7 @@ FILE /tmp/tmux.mk
     all: /usr/bin/tmux
     
     # tmux: HAVE is what its configure would define here and COMPAT the
-    # functions it would replace. Not claimed: SO_PEERCRED, which sockets@0
+    # functions it would replace. Not claimed: SO_PEERCRED, which the libc
     # refuses (tmux then answers the one user itself). TMUX_SOCK_PERM is
     # upstream's knob: Dolly has no permission bits to check on /tmp/tmux-0.
     # TMUX_TERM is configure's pick among the names libterminfo knows.
@@ -69,7 +65,7 @@ FILE /tmp/tmux.mk
     $(T)/%.o: $(T)/%.c
     >cc -O2 -std=gnu99 $(CPPFLAGS) -c $< -o $@
     /usr/bin/tmux: $(SOURCES:.c=.o)
-    >cc $^ -levent_core -lterminfo -ldolly-sockets -ldolly-pty -o $@
+    >cc $^ -levent_core -lterminfo -o $@
 SLOP make -j4 -f /tmp/tmux.mk
 SLOP mkdir -p /usr/share/licenses/tmux
 SLOP cp /tmp/tmux-3.8/COPYING /usr/share/licenses/tmux/COPYING

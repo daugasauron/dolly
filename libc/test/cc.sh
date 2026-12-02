@@ -3,8 +3,7 @@
 # inside the pinned container: compiles for Dolly's triple against its headers
 # (sysroot/), links what the bootstrap installs (lib/) as cc links a program,
 # and stamps it with the process contract LIBC_CONTRACT names, so it runs in a
-# session of that release (libc/test/session.mjs). -ldolly-sockets is
-# sockets@0's client, ahead of libc's refusals. -shared links a module for dso@0
+# session of that release (libc/test/session.mjs). -shared links a module for dso@0
 # as cc does; -rdynamic links dso@0's client into a program and exports libc's
 # interface (libc/interface.txt) for the modules it loads. Both carry the
 # libc's ABI.
@@ -27,7 +26,6 @@ while (($#)); do
     -pthread) pthread=1 ;;
     -shared) shared=1; flags+=(-fPIC) ;;
     -rdynamic) dynamic=--export-dynamic ;;
-    -ldolly-sockets) sources+=("${project}/host/sockets/client.c") ;;
     -l*|-static|-g|-pipe) ;;
     *.c) sources+=("$1") ;;
     *.o|*.a) objects+=("$1") ;;

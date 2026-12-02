@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST audio@0
-REQUIRES HOST sockets@0
 REQUIRES HOST gpu@0
 
 # A window of its own drawn on gpu@0 (gpu-window.c), the check of libdolly-gpu's read-back
@@ -17,7 +16,7 @@ USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a7
 REQUIRES TOOL cc
 SOURCE /dist/static/sdl2/gpu-window.c c73e61f0f8f8cb638fe3380bbfe76d544a3955816048b23b7ed2aa9688cc593c /tmp/gpu-window.c
 SLOP cc -O2 -I/usr/include/sdl2-x11/SDL2 /tmp/gpu-window.c -o /usr/bin/gpu-window -L/usr/lib/sdl2-x11 -lSDL2 \
-  -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+  -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 EXPORTS TOOL gpu-window
 FILE /usr/share/man/cat1/gpu-window.1
     gpu-window [SECONDS]

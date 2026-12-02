@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST audio@0
-REQUIRES HOST sockets@0
 
 # Dear ImGui's SDL2 example as an X client, over the sdl2-x11 package: SDL2
 # with upstream's X11 video driver in place of Dolly's, so it draws on the
@@ -27,7 +26,7 @@ SLOP mkdir -p /usr/lib/imgui-x11
 SLOP CWD /tmp/imgui/source c++ -O2 -I. -Ibackends -I/usr/include/sdl2-x11/SDL2 \
   imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp imgui_demo.cpp \
   backends/imgui_impl_sdl2.cpp backends/imgui_impl_sdlrenderer2.cpp examples/example_sdl2_sdlrenderer2/main.cpp \
-  -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm \
+  -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm \
   -o /usr/lib/imgui-x11/imgui-x11
 FILE /usr/lib/imgui-x11/imgui-x11
 # Upstream's example asks for an accelerated renderer; SDL's software one is

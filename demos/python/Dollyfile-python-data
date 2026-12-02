@@ -11,7 +11,6 @@ REQUIRES HOST http@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # default's packages and seaborn, which installs Python, NumPy, pandas and

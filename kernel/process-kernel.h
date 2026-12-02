@@ -64,9 +64,17 @@ void dolly_kernel_thread_released(int pid, int tid);
 int64_t dolly_kernel_request_path(int pid, uintptr_t request_size,
                                   char *path, size_t capacity);
 
+/* The runtime's own calls of abi/dolly-sockets-0.wat (kernel/sockets.c) and
+ * abi/dolly-pty-0.wat (kernel/pty.c), with the request in the process mailbox,
+ * where the response goes. */
+int64_t dolly_kernel_sockets_call(int pid, uint32_t operation, unsigned char *mailbox,
+                                  uintptr_t request_size, uintptr_t response_capacity);
+int64_t dolly_kernel_pty_open(int pid, unsigned char *mailbox, uintptr_t request_size,
+                              uintptr_t response_capacity);
+
 /* A stream: the open description its descriptors name, a pipe's end, a
- * pseudo-terminal's (kernel/pty.c) or one a host module implements
- * (host/sockets/kernel.c). The kernel counts them, keeps the description's
+ * pseudo-terminal's (kernel/pty.c), a local socket's (kernel/sockets.c) or
+ * one a host module implements. The kernel counts them, keeps the description's
  * O_NONBLOCK, closes the stream with its last descriptor and passes on reads,
  * writes and polls; `wait` is whether an empty read or a full write may be
  * deferred. A kind that is a terminal answers the terminal request of its

@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libxkbcommon
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libxkbcommon and libxkbcommon-x11, the keymaps Qt's xcb platform reads from the X server,
 # from upstream's release, unchanged, built by its Meson project as static libraries. 1.9.2 is

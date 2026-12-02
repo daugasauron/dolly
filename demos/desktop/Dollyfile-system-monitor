@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST audio@0
-REQUIRES HOST sockets@0
 
 # The System Monitor, in Zig and Dear ImGui (system-monitor/system-monitor.zig):
 # where Dolly's memory goes, as the kernel's /proc/memory and /proc/processes
@@ -44,7 +43,7 @@ SLOP CWD /tmp/system-monitor ar rcs libcimgui.a *.o
 FILE /tmp/system-monitor/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 SLOP CWD /tmp/system-monitor PATH=/tmp/system-monitor/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
   -Dcimgui=/tmp/system-monitor/libcimgui.a -Dinclude=/tmp/cimgui-1.92.9b:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/system-monitor/zig-out/bin/system-monitor.wasm /usr/bin/system-monitor

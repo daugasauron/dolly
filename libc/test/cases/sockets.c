@@ -1,5 +1,4 @@
-/* Local stream sockets, sockets@0's (linked with -ldolly-sockets, whose client
- * defines the socket calls ahead of libc): a pair, and a listener on a path
+/* Local stream sockets, the libc's own: a pair, and a listener on a path
  * that a child connects to. The case runs itself as the child (argv[1] the
  * path). */
 #define _GNU_SOURCE

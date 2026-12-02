@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # PCManFM, LXDE's file manager, with its library libfm and menu-cache's client
@@ -20,7 +19,7 @@ REQUIRES HOST threads@0
 # library says it cannot connect, and "Open with" lists no applications but
 # takes a command.
 # pcmanfm-dolly.patch: PCManFM gives up where SO_REUSEADDR cannot be set on
-# the local socket of its one instance, an option sockets@0 has not and a
+# the local socket of its one instance, an option Dolly's sockets have not and a
 # local socket does not need, and it marks its tool bar for a super user,
 # which user 0 is not here. libfm-dolly.patch: libfm starts a file's application with a function to
 # run in the child between fork and exec and has GLib close the child's other

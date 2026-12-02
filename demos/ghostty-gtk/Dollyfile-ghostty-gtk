@@ -5,8 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST pty@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Ghostty's GTK application from its release tarball, which carries its
@@ -16,7 +14,6 @@ REQUIRES HOST threads@0
 FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
 USE /demos/zig/Dollyfile-zig-llvm 140317c66a0a2606f6c84a2ccc2ee7ec1c9cf10a70c5bbe5aa07f4835c5cc2d5
 USE /demos/ghostty-gtk/Dollyfile-libadwaita 4419193981bb1f2be80a7edca5620fc739e1f3b2723c27b5e70966b97f891638
-USE /Dollyfile-libdolly-pty 69b9a27468d38022dc93154d73ccdc8d2a5599056a368fb3234797d9f0ad2950
 # What GTK reads as it starts (its settings schemas, fontconfig's
 # configuration, hicolor's index), with the licences of GTK's libraries.
 INSTALL /demos/gtk/Dollyfile-gtk-runtime f1a0665e61cb341c3dd858a49569ada2d0dd87a31ce05bdf502f76650fb3bd9b
@@ -48,7 +45,7 @@ FILE /tmp/ghostty-cc/cc.c
     extern char **environ;
     static const char *const ghostty[] = {"--dolly-cast-emulation", "-Wl,--initial-memory=268435456",
       "-Wl,--export=adw_get_resource", "-Wl,--export=adw_stylesheet_get_resource", "-L/usr/lib",
-      "-lgallium_dri", "-lXext", "-lX11", "-lxcb", "-lXau", "-lz", "-ldolly-sockets", "-lm"};
+      "-lgallium_dri", "-lXext", "-lX11", "-lxcb", "-lXau", "-lz", "-lm"};
     int main(int argc, char **argv) {
       int link = 1, program = 0;
       for (int i = 1; i < argc; i++) {
@@ -70,7 +67,7 @@ FILE /tmp/ghostty-cc/cc.c
       return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     }
 SLOP cc -O1 /tmp/ghostty-cc/cc.c -o /tmp/ghostty-cc/cc
-# Ghostty's build finds libdolly-sockets and libdolly-pty under a prefix's lib.
+# Zig looks for the libraries Ghostty links under a prefix's lib.
 SLOP mkdir -p /tmp/ghostty-prefix && ln -s /usr/lib /tmp/ghostty-prefix/lib
 
 SOURCE /dist/static/ghostty-gtk/ghostty.tar.gz 62f53cd7ad5a6460501d985c0a73f4a75df2eb3ac365f002c050340842a4a52f /tmp/ghostty.tar.gz

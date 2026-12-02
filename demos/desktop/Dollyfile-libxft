@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libxft
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libXft from X.Org's release archive, unchanged: text drawn in the program
 # with FreeType, chosen by fontconfig and composited by the Render extension,

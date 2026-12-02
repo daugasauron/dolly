@@ -9,7 +9,7 @@
       "status": 0
     },
     { "script": "amy install cc", "status": 0 },
-    { "script": "printf '%s\\n' '#include <x11-window.h>' '#include <errno.h>' 'int main(void) { return x11_window_open(\"amy\", 64, 48) != NULL || errno != ENOENT; }' > /tmp/amy-x11.c && cc -O0 /tmp/amy-x11.c -lx11-window -lX11 -lxcb -lXau -ldolly-sockets -o /tmp/amy-x11 && /tmp/amy-x11", "status": 0 },
+    { "script": "printf '%s\\n' '#include <x11-window.h>' '#include <errno.h>' 'int main(void) { return x11_window_open(\"amy\", 64, 48) != NULL || errno != ENOENT; }' > /tmp/amy-x11.c && cc -O0 /tmp/amy-x11.c -lx11-window -lX11 -lxcb -lXau -o /tmp/amy-x11 && /tmp/amy-x11", "status": 0 },
     {
       "fresh": true,
       "why": "The MD5, SHA-1 and SHA-256 of abc, by the BSD functions that return them as text.",

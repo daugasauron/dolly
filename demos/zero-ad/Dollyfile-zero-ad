@@ -10,7 +10,6 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST snapshot@0
 REQUIRES HOST upload@0
-REQUIRES HOST sockets@0
 
 # The shell, its tools, the terminal, curl and the file exchange, as default
 # installs them. Not FROM default: a change to the image people open then

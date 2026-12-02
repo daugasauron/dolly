@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE dmenu
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # dmenu from suckless.org's release archive, unchanged: a menu of the lines

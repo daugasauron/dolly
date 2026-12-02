@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST input@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Build-only: the libraries Blender 5.3.0 links, each a package at the version
@@ -46,7 +45,6 @@ INSTALL /demos/tools/Dollyfile-glslang 4c476e93cc207b82940a0a2643e76d64837dbe281
 INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
 # What the python package links and does not bring: libpython's modules need them.
 INSTALL /Dollyfile-curl e053b14fe87e273238d7630724f4ad709af08a37346a5cb15624dbfb24171bc7
-INSTALL /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch

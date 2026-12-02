@@ -2,7 +2,6 @@ DOLLY 8
 PACKAGE xkbcomp
 REQUIRES HOST runtime@0
 # It reaches the X server through libX11, over a socket.
-REQUIRES HOST sockets@0
 
 # xkbcomp, X.Org's XKB keymap compiler, which the X server runs for its
 # keymap: from its release archive, built by its Meson project against the

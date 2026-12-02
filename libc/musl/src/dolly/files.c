@@ -116,8 +116,10 @@ long __dolly_sys_readv(long descriptor, long vectors, long count)
 	return result;
 }
 
-/* Gathers VECTORS into packets until all is written, a write is short, or one
- * fails after some bytes went (which returns those). A write to a pipe nobody
+/* Gathers VECTORS into packets until all is written or one fails after some
+ * bytes went (which returns those). The kernel takes what fits: a blocking
+ * pipe or terminal then waits for room, so a write returns its whole count as
+ * POSIX has it, and a nonblocking one fails EAGAIN. A write to a pipe nobody
  * reads raises SIGPIPE, as on Linux. */
 static long write_vectors(int descriptor, const struct iovec *vector, long count)
 {
@@ -141,7 +143,7 @@ static long write_vectors(int descriptor, const struct iovec *vector, long count
 		if (result < 0) return completed ? (long)completed : result;
 		if (result != sizeof(response) || response.size > size) return -EIO;
 		completed += response.size;
-		if (response.size < size || size == 0) break;
+		if (response.size == 0) break;
 		size_t written = response.size;
 		while (count > 0 && written >= vector[0].iov_len - offset) {
 			written -= vector[0].iov_len - offset;

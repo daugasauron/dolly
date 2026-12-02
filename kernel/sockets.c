@@ -1,4 +1,4 @@
-// sockets@0 kernel side: local stream sockets. A connection is two sockets,
+// Local stream sockets (abi/dolly-sockets-0.wat). A connection is two sockets,
 // each holding the bytes the other wrote until they are read. An address is a
 // file the bound socket keeps open; connect finds a listener by its inode.
 #include "process-kernel.h"
@@ -252,9 +252,8 @@ static int64_t socket_accept(int pid, dolly_socket *listener, uint32_t flags,
   return dolly_kernel_respond(mailbox, &response, sizeof(response));
 }
 
-static int64_t sockets_call(int pid, int tid, uint32_t operation, unsigned char *mailbox,
-                            uintptr_t request_size, uintptr_t response_capacity) {
-  (void)tid;
+int64_t dolly_kernel_sockets_call(int pid, uint32_t operation, unsigned char *mailbox,
+                                  uintptr_t request_size, uintptr_t response_capacity) {
   dolly_socket_request request;
   if (request_size < sizeof(request)) return -EINVAL;
   memcpy(&request, mailbox, sizeof(request));
@@ -325,6 +324,3 @@ static int64_t sockets_call(int pid, int tid, uint32_t operation, unsigned char 
   }
   return -ENOSYS;
 }
-
-const dolly_kernel_module dolly_sockets_kernel = {
-    DOLLY_SOCKET_CREATE, DOLLY_SOCKET_NAME, sockets_call, NULL};

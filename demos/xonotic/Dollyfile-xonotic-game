@@ -6,7 +6,6 @@ REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST gpu@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 
 # Xonotic for the xonotic image and for a session to install: the engine, the
 # release's content, the player's starting settings and a desktop entry. A window

@@ -7,7 +7,6 @@ REQUIRES HOST audio@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 # Where Xonotic is rebuilt in a session: the release's source under
 # /usr/src/xonotic and Dolly's port under /usr/src/dolly/xonotic, gmqcc and the

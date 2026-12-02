@@ -2,7 +2,6 @@ DOLLY 8
 PACKAGE voice
 REQUIRES HOST runtime@0
 REQUIRES HOST microphone@0
-REQUIRES HOST pty@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 
@@ -13,7 +12,6 @@ INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10
 USE /demos/speech/Dollyfile-transcribe d56f9b0ff2fd50b656c38d30502ebd4a5497142351c8ef2b6ce289982978f846
 USE /Dollyfile-libdolly-microphone cbd8d31c211157fb82e3696211618808b7d72847ef960c6ccf0edb6a311a7344
 USE /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba
-USE /Dollyfile-libdolly-pty 69b9a27468d38022dc93154d73ccdc8d2a5599056a368fb3234797d9f0ad2950
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL tar
@@ -23,7 +21,7 @@ SOURCE /dist/static/speech/programs.tar 8055dd388ad56c7462112366154bd22838a8593e
 SLOP tar -xf /tmp/speech/programs.tar -C /
 SLOP cc -pthread -msimd128 -O2 -Wall -Werror -c /tmp/speech/voice.c -o /tmp/speech/voice.o
 SLOP c++ -pthread -msimd128 -O2 /tmp/speech/voice.o /usr/lib/transcribe/libtranscribe.a \
-  /usr/lib/transcribe/libggml.a /usr/lib/transcribe/libggml-cpu.a /usr/lib/transcribe/libggml-base.a -ldolly-pty -lm -o /usr/bin/voice
+  /usr/lib/transcribe/libggml.a /usr/lib/transcribe/libggml-cpu.a /usr/lib/transcribe/libggml-base.a -lm -o /usr/bin/voice
 
 EXPORTS TOOL   voice
 EXPORTS FOLDER transcribe-licenses /usr/share/licenses/transcribe.cpp
@@ -41,7 +39,7 @@ FILE /usr/share/man/cat1/voice.1
     :page NAME shows another page.
     PROGRAM runs on a pseudo-terminal; the keyboard and a paste still reach it,
     and PROGRAM may ask voice for the same, a line each, on the pipe
-    VOICE_CONTROL_FD names: page NAME, type TEXT. It needs touch@0,
-    pty@0 and microphone@0; the
+    VOICE_CONTROL_FD names: page NAME, type TEXT. It needs touch@0
+    and microphone@0; the
     microphone is open only while it listens, and nothing that is said leaves
     the page.

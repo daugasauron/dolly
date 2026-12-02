@@ -30,8 +30,8 @@ SOURCE /host/dso/dolly-dso-0.wat 24bf62ade97f2aea68b0ecafc3fed63369c3a6b7f3a4ba9
 SOURCE /host/threads/dolly-threads-0.wat b900fd7380154710aad9bfe76cd4ee69a73de31a7265b5cb81f1008e1e19d003 /usr/share/doc/dolly/host/threads/dolly-threads-0.wat
 SOURCE /host/threads/dolly-threads-supervisor-0.wat af90e6b1e934c3762b915e2b075cbff3b2f74d7164e61c2a6b07dccd9f1c2504 /usr/share/doc/dolly/host/threads/dolly-threads-supervisor-0.wat
 SOURCE /host/stack/dolly-stack-0.wat 60e29cb49bedc7e2b891c2837343939cab882a4ca32d03672f9e362cfcd8c1b3 /usr/share/doc/dolly/host/stack/dolly-stack-0.wat
-SOURCE /host/sockets/dolly-sockets-0.wat 9be4f7cb45d09c2e442033f8ce283c1ce5d04d1538918540740423a29443fbe4 /usr/share/doc/dolly/host/sockets/dolly-sockets-0.wat
-SOURCE /host/pty/dolly-pty-0.wat 3c9e5a7645a57de619730260aa0b2ab83bcd2c99b512e171e8e5328d58a871e1 /usr/share/doc/dolly/host/pty/dolly-pty-0.wat
+SOURCE /abi/dolly-sockets-0.wat 9be4f7cb45d09c2e442033f8ce283c1ce5d04d1538918540740423a29443fbe4 /usr/share/doc/dolly/abi/dolly-sockets-0.wat
+SOURCE /abi/dolly-pty-0.wat 3c9e5a7645a57de619730260aa0b2ab83bcd2c99b512e171e8e5328d58a871e1 /usr/share/doc/dolly/abi/dolly-pty-0.wat
 SOURCE /abi/dolly-host-0.wat 7d1a02e3317086c06ca022e917d6d8537d9a005e9804e5ffdf256dc7d70c8671 /usr/share/doc/dolly/abi/dolly-host-0.wat
 SOURCE /host/audio/dolly-audio-0.wat 11af30193a705efb16820bdd96ef139af0ebce6b04811070828f0bde4a5884e0 /usr/share/doc/dolly/host/audio/dolly-audio-0.wat
 SOURCE /host/microphone/dolly-microphone-0.wat 308f1b09702e2d7033e32500f3d8753f54c808e9ffa91459ee75ddf6c0295d9a /usr/share/doc/dolly/host/microphone/dolly-microphone-0.wat

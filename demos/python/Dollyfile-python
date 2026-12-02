@@ -3,12 +3,10 @@ PACKAGE python
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
 USE /Dollyfile-curl e053b14fe87e273238d7630724f4ad709af08a37346a5cb15624dbfb24171bc7
-USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 USE /demos/tools/Dollyfile-sqlite 6f59ffcb7f538a9186623365230a47c9490cc595dffcfa6d757e2c7d45e1e210
 USE /demos/tools/Dollyfile-bzip2 de92c7e5b7edbce5f0f0beb49846a775d52d49e75b012e5ea1229cb68532b006
 USE /demos/tools/Dollyfile-xz d1d675a4974e3bfb7150e692c58899e7ac17e128468f11adb227df25614a2182
@@ -208,7 +206,7 @@ SLOP CWD /usr/src/python make \
   MODULE_ZLIB_LDFLAGS=-lz \
   MODULE__CTYPES_CFLAGS=-DHAVE_FFI_PREP_CIF_VAR\ -DHAVE_FFI_PREP_CLOSURE_LOC\ -DHAVE_FFI_CLOSURE_ALLOC \
   MODULE__CTYPES_LDFLAGS=-lffi \
-  LIBS=-ldolly-sockets \
+  LIBS= \
   SYSLIBS= \
   LIBM= \
   LIBC= \

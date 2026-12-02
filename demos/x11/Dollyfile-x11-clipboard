@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE x11-clipboard
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 REQUIRES HOST clipboard@0
 
 # x11-clipboard (x11-clipboard.c): X's CLIPBOARD selection and the page's
@@ -15,7 +14,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/x11/x11-clipboard.c 35d1fe4a84dcdc6412e911d05279a49a2927b9b1d4086315b9dd5e3e9c120502 /tmp/x11-clipboard.c
-SLOP cc -O2 -Wall -Wextra /tmp/x11-clipboard.c -o /usr/bin/x11-clipboard -lXfixes -lX11 -lxcb -lXau -ldolly-sockets -ldolly-clipboard
+SLOP cc -O2 -Wall -Wextra /tmp/x11-clipboard.c -o /usr/bin/x11-clipboard -lXfixes -lX11 -lxcb -lXau -ldolly-clipboard
 
 EXPORTS TOOL x11-clipboard
 # The licences of the X libraries it links.

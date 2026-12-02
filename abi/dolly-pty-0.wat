@@ -4,7 +4,7 @@
   ;; What its holder writes to the master is the slave's input; what is
   ;; written to the slave is read from the master. Each is read, written,
   ;; polled, duplicated, inherited and closed like a pipe; the bytes stay in
-  ;; kernel memory and the module has no browser import.
+  ;; kernel memory and nothing of them reaches the browser.
   ;;
   ;; The slave is a terminal to the program that holds it. The terminal
   ;; request of the process contract (DOLLY_PROCESS_TERMINAL, process.h)

@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE xdotool
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # xdotool from its release archive, unchanged: it moves and clicks the pointer, types and presses
 # keys through the X server's XTEST extension, and finds, raises, moves and closes windows. libXtst,
@@ -20,7 +19,7 @@ SOURCE /dist/static/x11/libXtst-1.2.5.tar.xz b50d4c25b97009a744706c1039c598f4d8e
 SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
 SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
 SLOP CWD /tmp/xdotool-3.20211022.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.5/include xdo.c xdo_search.c xdotool.c cmd_*.c \
-  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -lm
 SLOP mkdir -p /usr/share/licenses/xdotool /usr/share/licenses/libXtst
 SLOP cp /tmp/xdotool-3.20211022.1/COPYRIGHT /usr/share/licenses/xdotool/
 SLOP cp /tmp/libXtst-1.2.5/COPYING /usr/share/licenses/libXtst/

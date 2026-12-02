@@ -23,7 +23,7 @@ Ctrl+C is Dolly's process interrupt, not an insert-mode exit.
 
 ## Limits
 
-- No `:terminal` (it is not linked with `-ldolly-pty`), detached jobs, network
+- No `:terminal` (Neovim starts it with `forkpty`, and Dolly has no `fork`), detached jobs, network
   sockets, threads or LuaJIT FFI.
 
 Test: `npm run test:demos -- neovim` ([`test/`](test/)).

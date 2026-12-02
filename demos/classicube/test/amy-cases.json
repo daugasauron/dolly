@@ -5,7 +5,7 @@
     {
       "fresh": true,
       "why": "classicube-game in a default session of its own: nena enables the modules it declares beyond default's, and its command finds the textures and settings it plays with where the package put them.",
-      "script": "amy install classicube-game && grep -qx threads@0 /etc/dolly/enabled && grep -qx sockets@0 /etc/dolly/enabled && command -v classicube && test -s /usr/share/classicube/texpacks/default.zip && test -s /usr/share/classicube/options.txt",
+      "script": "amy install classicube-game && grep -qx threads@0 /etc/dolly/enabled && command -v classicube && test -s /usr/share/classicube/texpacks/default.zip && test -s /usr/share/classicube/options.txt",
       "status": 0
     },
     {"fresh": true, "why": "The agent world's launcher, viewer and pack tool: they install alone.", "script": "amy install classicube-agent && command -v classicube-agent && command -v classicube-viewer && command -v classicube-pack", "status": 0}

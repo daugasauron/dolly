@@ -1,6 +1,6 @@
 (module
   ;; The standard streams of a root process the host starts. A terminal
-  ;; console is a pseudo-terminal (host/pty) whose master end the host holds in
+  ;; console is a pseudo-terminal (kernel/pty.c) whose master end the host holds in
   ;; place of a process: the host types into it, reads what its programs show,
   ;; sizes it and hangs it up. Its mode, its interrupt key and the signals of
   ;; its size and hang-up are a pseudo-terminal's, delivered as theirs are
