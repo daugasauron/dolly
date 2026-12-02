@@ -91,15 +91,17 @@ if has_image session-recover; then
 fi
 if has_image system-build; then
   # libc++, libc++abi and libunwind at the compiler's LLVM commit, with
-  # libc/libcxx-dolly.patch: the headers where they are installed, with LLVM's
-  # default assertion handler, and the sources Dollyfile-system-build compiles,
-  # with the parts of LLVM's libc that libc++ includes.
+  # libc/libcxx-dolly.patch: the headers where they are installed (libc++abi's
+  # cxxabi.h beside libc++'s, as LLVM installs it), with LLVM's default
+  # assertion handler, and the sources Dollyfile-system-build compiles, with the
+  # parts of LLVM's libc that libc++ includes.
   mkdir "${staging}/cpp-runtimes"
   cp -r -- "${llvm_runtimes_dir}"/{libcxx,libcxxabi,libunwind,libc} "${staging}/cpp-runtimes/"
   patch -d "${staging}/cpp-runtimes" -p1 --quiet < libc/libcxx-dolly.patch
   libcxx_include="${staging}/cpp-runtimes/libcxx/include"
   rm -- "${libcxx_include}"/{CMakeLists.txt,__config_site.in,module.modulemap.in}
   cp -- "${staging}/cpp-runtimes/libcxx/vendor/llvm/default_assertion_handler.in" "${libcxx_include}/__assertion_handler"
+  cp -- "${staging}/cpp-runtimes/libcxxabi/include"/{cxxabi.h,__cxxabi_config.h} "${libcxx_include}/"
   node scripts/build-source-tar.mjs "${static_dir}/default/libcxx-headers.tar" "${libcxx_include}" /usr/include/c++/v1
   rm -r -- "${libcxx_include}" "${staging}/cpp-runtimes/libcxx/vendor"
   node scripts/build-source-tar.mjs "${static_dir}/default/libcxx.tar" "${staging}/cpp-runtimes" /tmp/cpp

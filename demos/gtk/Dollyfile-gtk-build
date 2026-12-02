@@ -71,7 +71,7 @@ SOURCE /dist/static/gtk/gdk-pixbuf-dolly.patch 21b128d55e0670e5e0cc9f09ce20b7293
 SOURCE /dist/static/gtk/pango-1.58.2.tar.xz 342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a /tmp/gtk/pango.tar.xz
 SOURCE /dist/static/gtk/gtk-4.24.1.tar.xz e98abe720e16129c8c0f50761dee0a2e9ae2478055e31018f6cf977fcf6513e9 /tmp/gtk/gtk.tar.xz
 SOURCE /dist/static/gtk/gtk-4-dolly-backend.tar 8d7c4d1275029676b1bae3e0d9fab6b91097af1d345ae4c830b133dc6f27234d /tmp/gtk/dolly-backend.tar
-SOURCE /dist/static/gtk/gtk-dolly.patch fb08844b09f6344a265f5267384707eb39b9133fe758feaa7460f4b6f87fd91c /tmp/gtk/gtk-dolly.patch
+SOURCE /dist/static/gtk/gtk-dolly.patch ac9fa0855b3803c89e127bbc39e2a4cd600bf18fce3526eeb090e418effa7d99 /tmp/gtk/gtk-dolly.patch
 SLOP CWD /tmp/gtk for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
 SLOP tar -xf /tmp/gtk/dolly-backend.tar -C /
 SLOP patch -p1 -d /tmp/gtk/fontconfig-2.18.3 -i /tmp/gtk/fontconfig-dolly.patch
