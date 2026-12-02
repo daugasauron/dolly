@@ -30,6 +30,11 @@ static dolly_process_signal_dispositions reported;
  * the process 500 ms after a terminating one, until it hears that this one's
  * handler is over. */
 static _Thread_local int32_t taken;
+/* A vfork child (src/process/dolly/vfork.c) runs in this process. Its signal
+ * dispositions and mask are a shadow only a spawn reads; the parent's mask
+ * blocks every signal until the child has ended. */
+int __dolly_vfork_child;
+static uint64_t child_ignored, child_default, child_blocked, parent_blocked;
 
 static int is_ignored(const struct k_sigaction *action) { return action->handler == SIG_IGN; }
 static int is_default(const struct k_sigaction *action) { return action->handler == SIG_DFL; }
@@ -81,6 +86,23 @@ static int64_t report_dispositions(void)
 	return result;
 }
 
+/* The child's sigaction: the old action reads back as the shadow has it. */
+static long child_action(int number, const struct k_sigaction *action, struct k_sigaction *previous)
+{
+	const int ignores = action && is_ignored(action);
+	if (previous) {
+		*previous = actions[number];
+		if (child_ignored & BIT(number)) previous->handler = SIG_IGN;
+		else if (child_default & BIT(number)) previous->handler = SIG_DFL;
+	}
+	if (action) {
+		child_ignored &= ~BIT(number);
+		child_default &= ~BIT(number);
+		*(ignores ? &child_ignored : &child_default) |= BIT(number);
+	}
+	return 0;
+}
+
 long __dolly_signal_action(int signal_number, const struct k_sigaction *action,
                            struct k_sigaction *previous)
 {
@@ -91,6 +113,7 @@ long __dolly_signal_action(int signal_number, const struct k_sigaction *action,
 	 * sigaction's int, which musl widens with its sign (SA_RESETHAND). */
 	const unsigned known = SA_RESTART | SA_RESETHAND | SA_NODEFER | SA_SIGINFO | SA_ONSTACK | SA_NOCLDSTOP;
 	if (action && ((unsigned)action->flags & ~known)) return -ENOTSUP;
+	if (__dolly_vfork_child) return child_action(signal_number, action, previous);
 	LOCK(action_lock);
 	const struct k_sigaction kept = actions[signal_number];
 	if (action) actions[signal_number] = *action;
@@ -152,19 +175,41 @@ long __dolly_raise(int signal_number)
 	return deliver_pending() < 0 ? -ENOTSUP : 0;
 }
 
+/* The mask SET and HOW make of MASK. */
+static uint64_t masked(int how, uint64_t mask, uint64_t set)
+{
+	mask = how == SIG_BLOCK ? mask | set : how == SIG_UNBLOCK ? mask & ~set : set;
+	return mask & ~(BIT(SIGKILL) | BIT(SIGSTOP));
+}
+
 /* Returns deliver_pending's result. */
 static int set_mask(int how, uint64_t set)
 {
-	if (how == SIG_BLOCK) blocked |= set;
-	else if (how == SIG_UNBLOCK) blocked &= ~set;
-	else blocked = set;
-	blocked &= ~(BIT(SIGKILL) | BIT(SIGSTOP));
+	blocked = masked(how, blocked, set);
 	return deliver_pending();
+}
+
+void __dolly_vfork_signals(int begin)
+{
+	if (!begin) {
+		set_mask(SIG_SETMASK, parent_blocked);
+		return;
+	}
+	child_ignored = __dolly_signals_ignored();
+	child_default = 0;
+	child_blocked = parent_blocked = blocked;
+	blocked = masked(SIG_SETMASK, 0, -1);
 }
 
 long __dolly_signal_mask(int how, const uint64_t *set, uint64_t *previous)
 {
 	if (set && how != SIG_BLOCK && how != SIG_UNBLOCK && how != SIG_SETMASK) return -EINVAL;
+	if (__dolly_vfork_child) {
+		const uint64_t kept = child_blocked;
+		if (set) child_blocked = masked(how, child_blocked, *set);
+		if (previous) *previous = kept;
+		return 0;
+	}
 	const uint64_t kept = blocked;
 	if (set && set_mask(how, *set) < 0) return -ENOTSUP;
 	if (previous) *previous = kept;
@@ -180,6 +225,7 @@ uint64_t __dolly_signals_pending(void)
  * -EINTR when a signal it unblocks was delivered at once. */
 long __dolly_mask_swap(const uint64_t *mask, uint64_t *previous)
 {
+	if (__dolly_vfork_child) return __dolly_signal_mask(SIG_SETMASK, mask, previous);
 	*previous = blocked;
 	const int delivered = set_mask(SIG_SETMASK, *mask);
 	return delivered < 0 ? -ENOTSUP : delivered < 2 ? -EINTR : 0;
@@ -261,6 +307,7 @@ long __dolly_signal_wait(uint64_t set, siginfo_t *information, uint64_t deadline
 /* The signals ignored, which a spawned or exec'd program starts ignoring. */
 uint64_t __dolly_signals_ignored(void)
 {
+	if (__dolly_vfork_child) return child_ignored;
 	uint64_t ignored = 0;
 	LOCK(action_lock);
 	for (int number = 1; number < _NSIG; ++number)

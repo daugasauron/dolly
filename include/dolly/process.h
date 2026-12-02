@@ -178,6 +178,11 @@ enum dolly_process_operation {
   /* dolly_process_signal_dispositions, after every change -> nothing; it is
    * never interrupted. */
   DOLLY_PROCESS_SIGNAL_DISPOSITIONS = 71,
+  /* dolly_process_exit_request -> dolly_process_spawn_response: a child of
+   * the caller that has ended already with that status and runs no program,
+   * what a vfork child leaves that exits without exec. It is a process until
+   * it is waited for, as any child that ended. */
+  DOLLY_PROCESS_SPAWN_EXITED = 72,
 };
 
 enum dolly_process_spawn_flags {

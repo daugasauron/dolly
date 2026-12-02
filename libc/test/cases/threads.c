@@ -2,7 +2,8 @@
  * thread's stack, mutexes, barriers, once, thread-specific data and its destructors, semaphores,
  * thread-local storage and errno, detached threads in number, C11 threads, a
  * signal and SIGCHLD reaching the main thread inside pthread_join, a robust
- * mutex its owner left, and a thread woken by a pipe at once. The signal is
+ * mutex its owner left, a thread woken by a pipe at once, and vfork refused
+ * while another thread runs. The signal is
  * the kernel's (dolly_kill), which a waiting thread takes. After
  * test/fixtures/threads-pthread.c. */
 #define _GNU_SOURCE
@@ -177,6 +178,8 @@ int main(void)
 	CHECK(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
 
 	CHECK(pipe(ping) == 0 && pipe(pong) == 0 && pthread_create(&helper, NULL, echo, NULL) == 0);
+	/* A vfork child would rewrite the descriptors the other threads use. */
+	CHECK(vfork() == -1 && errno == ENOSYS);
 	struct timespec started, finished;
 	clock_gettime(CLOCK_MONOTONIC, &started);
 	for (unsigned char byte = 100; byte; --byte) {

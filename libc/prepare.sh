@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The C runtime the seed compiles inside Dolly, as source, in build/libc-source:
-# the pinned musl release with the port (libc/musl/) laid over it and its one
-# hunk (libc/setjmp.patch), Doug Lea's malloc beside the allocator that includes
-# it, mimalloc's release for a threaded link (libc/mimalloc/), compiler-rt's
+# the pinned musl release with the port (libc/musl/) laid over it and its
+# header hunks (libc/setjmp.patch: the calls that return twice), Doug Lea's
+# malloc beside the allocator that includes it, mimalloc's release for a
+# threaded link (libc/mimalloc/), compiler-rt's
 # builtins at the compiler's LLVM commit, and the clients of the host modules
 # the seed holds (host/*/module.json) with every module's header.
 #

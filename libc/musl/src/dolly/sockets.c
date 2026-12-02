@@ -47,7 +47,10 @@ static long create(uint32_t operation, long domain, long type, long protocol, do
 	if ((type & ~(SOCK_NONBLOCK | SOCK_CLOEXEC)) != SOCK_STREAM) return -EPROTOTYPE;
 	if (protocol != 0) return -EPROTONOSUPPORT;
 	const int64_t result = socket_call(operation, 0, descriptor_flags(type), created, sizeof(*created));
-	return result == sizeof(*created) ? 0 : result < 0 ? result : -EIO;
+	if (result != sizeof(*created)) return result < 0 ? result : -EIO;
+	__dolly_made(created->first);
+	if (operation == DOLLY_SOCKET_PAIR) __dolly_made(created->second);
+	return 0;
 }
 
 long __dolly_sys_socket(long domain, long type, long protocol)
@@ -133,7 +136,7 @@ long __dolly_sys_accept4(long descriptor, long address, long length, long flags)
 	                                   &accepted, sizeof(accepted));
 	if (result != sizeof(accepted)) return result < 0 ? result : -EIO;
 	if (address) name(accepted.first, DOLLY_SOCKET_PEER, address, length);
-	return accepted.first;
+	return __dolly_made(accepted.first);
 }
 
 long __dolly_sys_accept(long descriptor, long address, long length)

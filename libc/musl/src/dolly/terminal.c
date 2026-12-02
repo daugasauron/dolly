@@ -89,13 +89,6 @@ static long discard_input(long descriptor)
 	return result;
 }
 
-static long descriptor_flag(long descriptor, uint32_t flags)
-{
-	const dolly_process_fd_flags request = {(uint32_t)descriptor, flags};
-	const int64_t result = dolly_process_call(DOLLY_PROCESS_FD_SET_DESCRIPTOR_FLAGS, &request, sizeof(request), NULL, 0);
-	return result < 0 ? result : 0;
-}
-
 long __dolly_sys_ioctl(long descriptor, long request, long argument)
 {
 	dolly_process_terminal_response response;
@@ -103,7 +96,7 @@ long __dolly_sys_ioctl(long descriptor, long request, long argument)
 	switch ((int)request) {
 	case FIOCLEX:
 	case FIONCLEX:
-		return descriptor < 0 ? -EBADF : descriptor_flag(descriptor, (int)request == FIOCLEX ? DOLLY_PROCESS_FD_CLOEXEC : 0);
+		return __dolly_sys_fcntl(descriptor, F_SETFD, (int)request == FIOCLEX ? FD_CLOEXEC : 0);
 	case FIONBIO: {
 		if (!argument) return -EFAULT;
 		const long flags = __dolly_sys_fcntl(descriptor, F_GETFL, 0);
