@@ -8,10 +8,10 @@ REQUIRES HOST threads@0
 # prepare-mesa.sh), for programs the cc package builds: libEGL and the gallium
 # driver it links, static, with the EGL, KHR and GL headers. Mesa is partly
 # C++: a program links it with c++, -lEGL -lgallium_dri -lz -lm -pthread.
-FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
-INSTALL /Dollyfile-zlib ca8b0d2f8cb9f17ccca02e11751f3749500ff884315316c35819642ada673da0
-USE /demos/tools/Dollyfile-meson efe099a60443d4a88c8a26df61147abb761369d5c4eca62e70705335b2d13d8c
-USE /demos/tools/Dollyfile-pkgconf c402a1c6325cebedfb910349f664431fd40aba7ac3e4d9ee12063b900d091761
+FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
+INSTALL /Dollyfile-zlib 51d0bd9c46c5cc62202b6339d91e877efb2e2956a3e70efd523852e8b03ffd67
+USE /demos/tools/Dollyfile-meson 3158e5d7f7953126d4d91eba0a931bc63acb8f6831de2d3f1477467aa11de4ac
+USE /demos/tools/Dollyfile-pkgconf 5921bda01de3f748ab671e37c5c3242f742ff6aced6087df748e38835c2fab60
 
 REQUIRES TOOL   ar
 REQUIRES TOOL   c++

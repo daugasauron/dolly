@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # autotools, which Slop cannot run; as Emscripten's port does, every source of
 # common, i18n and stubdata is compiled. The data stays a file, which ICU finds
 # in /usr/share/icu/68.2 unless ICU_DATA names another directory.
-FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
+FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL ar

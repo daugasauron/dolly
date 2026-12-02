@@ -801,10 +801,17 @@
       "bash": 7
     },
     {
-      "name": "aliases, umask and ulimit are refused",
-      "script": "alias x=y; a=$?; umask 022; b=$?; ulimit -n > /dev/null; exit $((a + b + $?))",
-      "status": 6,
+      "name": "aliases and ulimit are refused",
+      "script": "alias x=y; a=$?; ulimit -n > /dev/null; exit $((a + $?))",
+      "status": 4,
       "bash": 0
+    },
+    {
+      "name": "umask accepts a mask, keeps none and reads 0022",
+      "why": "Autoconf's config.guess and config.status set one; Dolly stores no permission bits.",
+      "script": "umask 077 && umask u=rwx,g=rx,o= && case \"$(umask):$(umask -S)\" in 0022:u=rwx,g=rx,o=rx) ;; *) exit 3;; esac && ! umask 9 2>/dev/null && ! umask -x 2>/dev/null",
+      "status": 0,
+      "bash": 3
     },
     {
       "name": "jobs, fg, bg and a job spec to kill are refused",

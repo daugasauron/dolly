@@ -4,10 +4,10 @@ REQUIRES HOST runtime@0
 
 # Slop and the commands system-build compiles beside it: a shell without the
 # compiler or the recipe engine.
-FROM /Dollyfile-system-build 0e46e21a1d9e0fd06f661a3907c4e40f17fa87943c548d93bf7f076156a932fa
+FROM /Dollyfile-system-build 0b956a595ba386a5a7b8b3b0f639d8a4dc9af764c9922d8e35771c23c692f51b
 # The time zones' rules, which ls, stat and every program's localtime read
 # for the TZ the runtime hands over: every image that has a shell has them.
-INSTALL /Dollyfile-tzdata f83a48e29d5e3a53645b2f0a73c74cd111d95f52399e44b7bf5dacfde3a50da7
+INSTALL /Dollyfile-tzdata 9d21a4cd558430746534e54d4fa100c343f5b21b643bebe6009b56519a9b0b10
 # The user and the groups libc reads (system-build's): every image with a shell has them.
 FILE /etc/passwd
 FILE /etc/group

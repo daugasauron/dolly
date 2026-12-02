@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # for programs the cc package builds: cc links every client archive in
 # /usr/lib/dolly/process, and a program records clipboard@0 only when it calls
 # the client.
-FROM /Dollyfile-system-build 0e46e21a1d9e0fd06f661a3907c4e40f17fa87943c548d93bf7f076156a932fa
+FROM /Dollyfile-system-build 0b956a595ba386a5a7b8b3b0f639d8a4dc9af764c9922d8e35771c23c692f51b
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

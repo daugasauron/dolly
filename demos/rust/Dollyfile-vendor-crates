@@ -10,9 +10,9 @@ REQUIRES HOST threads@0
 # for the files its cache holds, so Cargo cannot resolve there from a page.
 # It is one Janis script linked with the runner, as janis-install is, and
 # checks and decompresses crates with sha256sum (posix) and gzip.
-FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
-INSTALL /demos/javascript/Dollyfile-janis e476f34d215b145c23c902571f4ab75290e85b36599506fc26e951bb305c80d4
-INSTALL /Dollyfile-gzip 566a7882b920102142af3f5158bc6726423fcd1cdc1884fafe6fae7ee8b8ce17
+FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
+INSTALL /demos/javascript/Dollyfile-janis af6d5ea32b8640014f03842b33cd1a388bac242cba62f3acbba6286f6bda55f8
+INSTALL /Dollyfile-gzip a827f944be8d248b86da84e6fefafcaeaa40795cab1868a77cf5b062b2fc2c12
 
 REQUIRES HEADER libc
 REQUIRES HEADER quickjs-runner

@@ -19,16 +19,16 @@ REQUIRES HOST clipboard@0
 # dialogs, on the same platforms. Where DISPLAY names an X server (the desktop's) the app and zenity
 # are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
 # are the page's clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 1998201e461402a7724817dfa16d05b4a59bd402cfe5ca2ad8a688ee9df651cd
-USE /Dollyfile-libdolly-gpu 97fa90f3d813d796e087e6376527a98798f33078265f6c003446dde2fcddd484
-USE /Dollyfile-libdolly-clipboard 8b36b2ae31529d39ad18185057eafc36691d2a3b2456e6801b9dfd8c5a2886af
-USE /demos/x11/Dollyfile-x11-window 38af06593a8e369d1a2eb4311e55535ea1e4643a063b17b85c935e69d39751a0
+FROM /demos/rust/Dollyfile-rust-build 1b13c20103377a52099abf97f68e9dc63ac5c49a275262b0f405ca07f2aeb740
+USE /Dollyfile-libdolly-gpu 539b14a02243cfaa6b496a3feec7a49e1de97e93369dacf5a0256518cf37943a
+USE /Dollyfile-libdolly-clipboard b704391e8e16cec7c16e423b7cbc6a96b976d08876073ff4b7ea87236c43d843
+USE /demos/x11/Dollyfile-x11-window 3a0ced62479f759f23d1f47e589803277ccc3097fbeebb7b7c91dbfeb3290607
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs afc2f37b261c1cb5b6ea55d5311b62182701b23363ed5e1ecf6d72e7ba931cfb
-USE /Dollyfile-libdolly-display 09573baca4cf52fde1eb45ce2badb405bcfebec538f90a0f10a63a945bd5a4ca
-USE /Dollyfile-libdolly-input edc2aacfb9a3e7293c9b04ae8200327abfcd197328e79c56cf2b5f56d9bbacfe
-USE /Dollyfile-libdolly-upload cded0bc95e8d6bb41ced7c40e6e26926b861576b19c3d4e50d9f650b0c72e356
-USE /Dollyfile-libdolly-download fe6001b9447506739cdd6e4cdde50744518dc150058c2016fa190feda6876987
+USE /demos/x11/Dollyfile-x11-libs 58066d1df62c668e34ad568dfaac348e0ea6dd3a33d2d7466b3b4c1d0380fbfb
+USE /Dollyfile-libdolly-display 5de5920041c67949ee392adb0999ecc339052a583c1eb75dbdf756305e6a78ef
+USE /Dollyfile-libdolly-input 221d04c1c7c1dbc787dc6cebbf0767a6c50f1c975927ad97c253a4c1f9560f65
+USE /Dollyfile-libdolly-upload 8178bc98bb036eb3bb906bb3fdd2f04a9189e7c2823d3798518f5c242cb9561f
+USE /Dollyfile-libdolly-download e8eec885bb1385547c335734993848c6791f05fa834b2b9134a6d6d40610d942
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

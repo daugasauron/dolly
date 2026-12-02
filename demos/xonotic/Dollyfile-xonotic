@@ -8,11 +8,11 @@ REQUIRES HOST audio@0
 REQUIRES HOST gpu@0
 REQUIRES HOST touch@0
 
-INSTALL /Dollyfile-core db46f4fe5cd474cfd0f5c17fd6868ac2793217644bf6608f7068831adab8e01d
-INSTALL /Dollyfile-posix 83b5ff68b7723e13c4970bdca8cbb6650ec695080259938c90363ea416bc2f10
-INSTALL /Dollyfile-display 819b99c2a5b313ef8a664fef559f7a746d7bea4190fcae4cf58414852432cfc0
+INSTALL /Dollyfile-core 2b5dc2fe55d26723edcf81955a1aaf0b81ea1b7cc1889f1940b668f807f581fd
+INSTALL /Dollyfile-posix fae8c5d492cfe295c600f59648a25de2f72c03c320160fafb74912d489ad082e
+INSTALL /Dollyfile-display db2a6f4047037b6c873209fe7e8c4a9b8b331c3d5e457779de0a087742f7c8d4
 # The game, which a desktop session installs as well.
-INSTALL /demos/xonotic/Dollyfile-xonotic-game 2d9b0fecf551c5e0880c0df48e1e4a6ca20e9c07bf05072f9d19fdd6c8837f38
+INSTALL /demos/xonotic/Dollyfile-xonotic-game 4f8e8655b09c7fb9e127c8ff4b284d5d25d36392af2ca9e8e17611f634c69ab7
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/xonotic

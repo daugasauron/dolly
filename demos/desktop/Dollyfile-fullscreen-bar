@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # fullscreen-bar (fullscreen-bar.c): while the active X window is fullscreen,
 # a note on how to leave it, and a bar at the screen's top edge whose press
 # leaves it, through the window manager. The desktop starts it.
-FROM /demos/x11/Dollyfile-x11-build 3074e03c7f7c84f728c6b67760a16cbffbd998a6bd5b6c275ae45889221dc427
+FROM /demos/x11/Dollyfile-x11-build 7b60c1db93642491f4d5bde00e533de5522c6e69797eee31745bea8c52e1e32e
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 

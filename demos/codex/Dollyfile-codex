@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 # Codex compiled by Cargo from its pinned sources, offline, with the launcher
 # that seeds CODEX_HOME and the search tools Codex runs. The lock file is kept
 # as the build's record.
-FROM /demos/rust/Dollyfile-rust-build 1998201e461402a7724817dfa16d05b4a59bd402cfe5ca2ad8a688ee9df651cd
-USE /demos/rust/Dollyfile-protox 14bd6445f0fc710a0528557c509fa05347fb0bf8b3a10f8be67c102245784550
-INSTALL /demos/rust/Dollyfile-ripgrep 252c9525a3663079ad9855e623c23170681f5776f7081a40e1798f7580fe45f9
-INSTALL /demos/rust/Dollyfile-fd 3c1debdfc503addbeab01850f283d4967b63126081c280022643eac40c674315
+FROM /demos/rust/Dollyfile-rust-build 1b13c20103377a52099abf97f68e9dc63ac5c49a275262b0f405ca07f2aeb740
+USE /demos/rust/Dollyfile-protox 5aa292993836dfbba253b10ecd1967330d726d11df29f7d2596a0c3a8c7d1788
+INSTALL /demos/rust/Dollyfile-ripgrep f1d2287c8b1d62b736c77abc64d8ed6fbb0cc2ace45a0daf16087e6af3453583
+INSTALL /demos/rust/Dollyfile-fd e8b9fa390ffdd66d11a48585b65b6fd99b23a10414867c67226c371a4cd80feb
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES TOOL cargo

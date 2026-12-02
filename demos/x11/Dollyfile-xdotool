@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # xdotool from its release archive, unchanged: it moves and clicks the pointer, types and presses
 # keys through the X server's XTEST extension, and finds, raises, moves and closes windows. libXtst,
 # X.Org's client of XTEST, which x11-libs does not hold, is compiled into it from its own release.
-FROM /demos/x11/Dollyfile-x11-build 3074e03c7f7c84f728c6b67760a16cbffbd998a6bd5b6c275ae45889221dc427
-USE /demos/x11/Dollyfile-libxkbcommon 9821d9e2df84b581859dbca1f72f82d509e80c431590c5df3e9bd492afd86969
-USE /demos/tools/Dollyfile-xz fb4af6329f6c248cccf42c96882101592cff22c6df6150110ba98e0ab53fb21f
+FROM /demos/x11/Dollyfile-x11-build 7b60c1db93642491f4d5bde00e533de5522c6e69797eee31745bea8c52e1e32e
+USE /demos/x11/Dollyfile-libxkbcommon 9d64b82873d7e2e1482d95d3e340b33020679559393d67d21458dbb01ef54baf
+USE /demos/tools/Dollyfile-xz 115b51bf4434b2fb1a6775f4f44b28da014020e3389c62a8737fed8207b3b34e
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL rm

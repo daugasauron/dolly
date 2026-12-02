@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # libdeflate, whole-buffer DEFLATE, zlib and gzip compression and
 # decompression (OpenEXR's), from upstream's release archive, unchanged, built
 # by its CMake project, for programs the cc package builds.
-FROM /demos/cmake/Dollyfile-cmake-build 99e409eeacc20933a5d9fad15b11168d6b6ba37d2ef165ddb1b76deb52d07ac8
+FROM /demos/cmake/Dollyfile-cmake-build a6e9cc1dc8091843b5a3abbdf66a5291c57049a6232752a6f0df10f38a2cffb7
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip

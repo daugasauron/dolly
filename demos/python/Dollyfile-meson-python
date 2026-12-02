@@ -7,11 +7,11 @@ REQUIRES HOST threads@0
 
 # meson-python, the build backend of NumPy, pandas, Matplotlib and contourpy, from the wheel PyPI
 # publishes; it runs Meson.
-FROM /demos/tools/Dollyfile-tools-build 838b07bf389e74e6206c77452771783c8018eed43cfb510ab7e1b76044bb1d54
-INSTALL /demos/python/Dollyfile-python 1e66663c69c3eac0cae75b4c31f9a1073d8af3546602c1172971a9e9e0ac636d
-INSTALL /demos/tools/Dollyfile-meson efe099a60443d4a88c8a26df61147abb761369d5c4eca62e70705335b2d13d8c
-INSTALL /demos/python/Dollyfile-packaging 2638745878bad4dbd3c1397a4a16032a349b4cad8720ab05ada7a143ef84fea9
-INSTALL /demos/python/Dollyfile-pyproject-metadata 77fcf51d798554a3f3e120a66ed840085150e9ac94a30070c905f9569a0da0a5
+FROM /demos/tools/Dollyfile-tools-build 4620c22270e6cf4d8d58062813c29cf2dbf2688da393384143072cb5ce3f0039
+INSTALL /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
+INSTALL /demos/tools/Dollyfile-meson 3158e5d7f7953126d4d91eba0a931bc63acb8f6831de2d3f1477467aa11de4ac
+INSTALL /demos/python/Dollyfile-packaging ef07da831a0365003960b5775a5411cfc330bced7403b681507e40cb6af66aea
+INSTALL /demos/python/Dollyfile-pyproject-metadata 021c46de457bd83cc675975ca47e568847ec717fa45bf59d7211748d6497b733
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/meson_python-0.22.1-py3-none-any.whl

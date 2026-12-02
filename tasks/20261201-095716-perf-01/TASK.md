@@ -1,6 +1,6 @@
 # A spawn costs 3.5 ms in Chrome and 5 ms in Firefox, nearly all of it a fresh Worker: 19 to 40 times native
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: audit,performance,core
 
@@ -57,3 +57,16 @@ The owner: no Worker made ahead ("No, I prefer simplicity"; measured in `mod-run
 spawn that is Dolly's own and adds no machinery: the floor of an empty `blob:` Worker in the
 same page, and why each process Worker compiles the 26 KB bundle again (1.1 ms) and runs a full
 GC (0.38 ms).
+
+## Closed, 2 December 2026: the floor is the browser's
+
+Measured (`work/evidence-2026-12-02/perf01/`: a page that starts 30 module Workers one after
+another and times `new Worker` to the Worker's first message; headless, Chrome 138 and Firefox
+153): an empty module Worker takes 2.4 ms (median) in Chrome and 4 ms in Firefox. The process
+Worker's 26 KB bundle in its place: 2.5 ms and 4 ms. From a `blob:` URL, as Dolly starts it,
+or from the same bytes at a cached HTTP URL: the same in Chrome (2.5 against 2.5 ms; V8's code
+cache gains nothing measurable), slower by URL in Firefox (5 against 4 ms). So the bundle's own
+compile adds about 0.1 ms to a spawn's Worker start (the audit's 1.1 ms of compile overlaps the
+Worker's startup in its trace rather than adding to it), and the rest is the browser's empty
+Worker, which only a Worker made ahead would hide: the owner chose simplicity. The full GC
+(0.38 ms) was not measured here; it is the browser's to schedule.

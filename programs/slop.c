@@ -2868,7 +2868,7 @@ static int builtin_name(const char *name) {
   static const char *const names[] = {
       ":", ".", "source", "eval", "return", "exit", "break", "continue", "cd",
       "export", "unset", "set", "shift", "read", "getopts", "local",
-      "type", "exec", "command", "trap", "wait",
+      "type", "exec", "command", "trap", "wait", "umask",
   };
   for (size_t index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
     if (strcmp(name, names[index]) == 0) return 1;
@@ -2914,6 +2914,34 @@ static int trap_condition(const char *word) {
 }
 
 // trap [ACTION] CONDITION...: `-` or no action restores the default.
+// umask: Dolly stores no permission bits, so a script's mask is accepted and
+// kept nowhere, as Autoconf's config.guess and config.status need: it reads
+// 0022, the mask a file's fixed mode answers to. A mask of another form fails.
+static int builtin_umask(int argc, char **argv) {
+  int index = 1, symbolic = 0, reusable = 0;
+  for (; index < argc && argv[index][0] == '-' && argv[index][1] != '\0'; index++) {
+    if (strcmp(argv[index], "--") == 0) { index++; break; }
+    for (const char *flag = argv[index] + 1; *flag != '\0'; flag++) {
+      if (*flag == 'S') symbolic = 1;
+      else if (*flag == 'p') reusable = 1;
+      else { fprintf(stderr, "slop: umask: -%c: invalid option\n", *flag); return 2; }
+    }
+  }
+  if (index == argc) {
+    printf("%s%s\n", reusable ? (symbolic ? "umask -S " : "umask ") : "", symbolic ? "u=rwx,g=rx,o=rx" : "0022");
+    return 0;
+  }
+  const char *mask = argv[index];
+  const size_t length = strlen(mask);
+  const int octal = length > 0 && length <= 4 && strspn(mask, "01234567") == length;
+  const int clauses = length > 0 && strspn(mask, "ugoa+-=rwx,") == length && strpbrk(mask, "+-=") != NULL;
+  if (index + 1 < argc || !(octal || clauses)) {
+    fprintf(stderr, "slop: umask: %s: not a mask\n", mask);
+    return 1;
+  }
+  return 0;
+}
+
 static int builtin_trap(Shell *shell, int argc, char **argv) {
   int first = 1;
   if (first < argc && strcmp(argv[first], "--") == 0) first++;
@@ -3189,6 +3217,7 @@ static int builtin(Shell *shell, int argc, char **argv) {
     shell->exit_status = (int)(parsed & 255);
     return shell->exit_status;
   }
+  if (strcmp(argv[0], "umask") == 0) return builtin_umask(argc, argv);
   if (strcmp(argv[0], "cd") == 0) {
     int argument = 1;
     // PWD is always the directory's real path, so -P is what cd does; -e
@@ -3478,7 +3507,6 @@ static const char *unsupported_builtin(const char *name) {
       {"bg", "there is no job control; `wait` collects programs started with &"},
       {"fg", "there is no job control; `wait` collects programs started with &"},
       {"jobs", "there is no job control; `wait` collects programs started with &"},
-      {"umask", "Dolly has no permission bits"},
       {"ulimit", "limits are fixed; `help` lists them"},
   };
   for (size_t index = 0; index < sizeof(reasons) / sizeof(reasons[0]); index++) {

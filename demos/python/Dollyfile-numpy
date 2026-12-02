@@ -6,10 +6,10 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # NumPy from its PyPI source release, built by meson-python as upstream builds its wheels.
-FROM /Dollyfile-system 4ab23a8560b9a733624f8f85976de59fe65bdfa8ddf0acce2a4ff34a37c9c127
-INSTALL /demos/python/Dollyfile-python 1e66663c69c3eac0cae75b4c31f9a1073d8af3546602c1172971a9e9e0ac636d
-USE /demos/python/Dollyfile-meson-python 64a1cbab22ab9f4a87dd00982ed7b497d167c9f6e957a4c902c4f1d298971141
-USE /demos/python/Dollyfile-cython 9170c510b253505c6335c71fad169ef05be8c83fceb33f19928a4f88c6d0ac4c
+FROM /Dollyfile-system 7557278d18c6dd332beb06275c140b792c01c6c3dca2841a0f7a7c3d7251c705
+INSTALL /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
+USE /demos/python/Dollyfile-meson-python 9fd8401a06a1011dec977bc8e87692e90f406e037c991d3eb71e6406ba076793
+USE /demos/python/Dollyfile-cython 32bbb7f1e699da8defc73f8e8a044fdd314ed84fd509c15aad5207e65484b891
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja

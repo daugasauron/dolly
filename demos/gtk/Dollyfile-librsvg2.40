@@ -14,8 +14,8 @@ REQUIRES HOST threads@0
 # does not run the two configure scripts: the config.h files say what they
 # would find here. librsvg's error handler for libxml2 takes the error without
 # the const that libxml2 has given it since: clang is told to let that pass.
-FROM /demos/gtk/Dollyfile-gtk-build 8c7542f87fa94a1b27833ac87d476438f7c437bcd3ee73c19a5c5d0de83020f4
-USE /demos/zero-ad/Dollyfile-libxml2 41492ea118884b95315565ae1a0e3a25893f673dbcc9ee83d57488c613703769
+FROM /demos/gtk/Dollyfile-gtk-build ee637c84267b6a508042afbf4ee45396ba8a50eca522aaf9ec1cd07ccb8c0544
+USE /demos/zero-ad/Dollyfile-libxml2 b1deb7aab9a45cf4beda86ac5ac528d0ddaef7fe0057ec34e41596e28e609641
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp

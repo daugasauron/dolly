@@ -10,10 +10,10 @@ REQUIRES HOST threads@0
 # bytecode, and the builtins mksnapshot compiled for arm64 run in the
 # simulator. build-dolly.patch and v8-dolly.patch are applied where the sources
 # are staged (demos/chromium/README.md says what each part is for).
-FROM /demos/tools/Dollyfile-tools-build 838b07bf389e74e6206c77452771783c8018eed43cfb510ab7e1b76044bb1d54
-USE /demos/python/Dollyfile-python 1e66663c69c3eac0cae75b4c31f9a1073d8af3546602c1172971a9e9e0ac636d
-USE /demos/chromium/Dollyfile-gn 889c0a9cdb8920bccf2619a96093a43534e7d7b7b52eafa5e73ffb55bb866ee5
-USE /demos/tools/Dollyfile-binaryen 0a4d4712972e8212d871ff8336cb82819c625a407e5116fab1b8ca4ed88355a3
+FROM /demos/tools/Dollyfile-tools-build 4620c22270e6cf4d8d58062813c29cf2dbf2688da393384143072cb5ce3f0039
+USE /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
+USE /demos/chromium/Dollyfile-gn c3a827c44323278e53313ea6bbb3647e347c4bd46d652c4047377b63903c352d
+USE /demos/tools/Dollyfile-binaryen 1ef34d4c4d49db886df67863c0f5bfb3067be4a02ee64a409889a6e973e83327
 
 REQUIRES TOOL c++
 REQUIRES TOOL cp

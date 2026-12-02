@@ -6,18 +6,18 @@ REQUIRES HOST input@0
 REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
-INSTALL /Dollyfile-session-recover 3f58609b675e3b8df7037da4e1d0d5f6322d8a7e45483b63bcd56cfa14a3d351
+FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
+INSTALL /Dollyfile-session-recover ea2e0c406b55d44da6dff374a197c30d29f0a9767d346574af23a1b5b2493e8f
 # The packages made of what system-build and system-tools built: this image
 # holds their files, and its record says so, as it does for every INSTALL.
-INSTALL /Dollyfile-core db46f4fe5cd474cfd0f5c17fd6868ac2793217644bf6608f7068831adab8e01d
-INSTALL /Dollyfile-cc 858a836413e9345d064e8deccc866c742d27fd9e22933830213822e0f85fa012
-INSTALL /Dollyfile-posix 83b5ff68b7723e13c4970bdca8cbb6650ec695080259938c90363ea416bc2f10
-INSTALL /Dollyfile-ninja d71b56327473683389de09e29db4de9c57f5bf680b30aa4c9d2453ba5fe3250e
+INSTALL /Dollyfile-core 2b5dc2fe55d26723edcf81955a1aaf0b81ea1b7cc1889f1940b668f807f581fd
+INSTALL /Dollyfile-cc 5a58069305392f6e057585dab762b1640cfc5ac430b821190ca0dec066a1f905
+INSTALL /Dollyfile-posix fae8c5d492cfe295c600f59648a25de2f72c03c320160fafb74912d489ad082e
+INSTALL /Dollyfile-ninja ba65cc6242e7250231d2749e589d8afbc7e960a82d66197c3eb82f77df0ec96a
 # The headers and clients of the modules this toolchain declares, for the
 # programs it builds.
-INSTALL /Dollyfile-libdolly-display 09573baca4cf52fde1eb45ce2badb405bcfebec538f90a0f10a63a945bd5a4ca
-INSTALL /Dollyfile-libdolly-input edc2aacfb9a3e7293c9b04ae8200327abfcd197328e79c56cf2b5f56d9bbacfe
-INSTALL /Dollyfile-libdolly-threads 5034d70eafb24945eda27fb4a55ca633e973e53826be176672ec147ea9835cb6
+INSTALL /Dollyfile-libdolly-display 5de5920041c67949ee392adb0999ecc339052a583c1eb75dbdf756305e6a78ef
+INSTALL /Dollyfile-libdolly-input 221d04c1c7c1dbc787dc6cebbf0767a6c50f1c975927ad97c253a4c1f9560f65
+INSTALL /Dollyfile-libdolly-threads c4b07a4380028c1fd1c34e602ab564883e0d29156a06f9fbb7f62a5db10a5dbe
 
 ENTRY /bin/foreground -i /bin/slop
