@@ -19,9 +19,6 @@
 #include "../../dolly/dolly.h"
 #include "libc.h"
 
-struct __jmp_buf_tag *__dolly_vfork_enter(void);
-pid_t __dolly_vfork(int resumed);
-
 #undef vfork
 /* The function: an address taken, a program's own declaration. A function
  * cannot return twice here; <unistd.h>'s macro can. */

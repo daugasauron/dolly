@@ -754,18 +754,19 @@ Done, each committed after its check:
   (its pty path needs `HAVE_PTYS`, off in the port) are unchanged.
 - `cc8f2b7b9`: every recipe repinned (`process.h` is system-build's SOURCE).
 - `4ba2b5d53`: `tasks/20261202-232116-setjmp-cxx-destructor`, the C++ finding, measured again.
-- The next commit: this section, and the operation's raw check in the lifecycle fixture.
+- `ce66491dc`: this section, and the operation's raw check in the lifecycle fixture.
 
 Evidence:
 
-- `libc/build-host.sh`: the port with `-Werror`, the interface (`vfork-libc-1.log`, `-2`).
-- v0.1.9's session on 9045, `node libc/test/session.mjs vfork threads` (`vfork-session-1.log`):
-  every exec path of `vfork.c` passes; the children that exit without exec fail, that kernel
-  having no `SPAWN_EXITED`; `threads.c`'s refusal passes on both libcs, and every other check
-  of the run passes.
-- This tree's runtime and a scratch image (`demos/vfork-scratch/`, not committed:
-  system-build with `console@0` and `threads@0`; `display@0` needs the Ghostty library, whose
-  closure is the Zig build), driven through `console@0` (`run2.mjs`): built there by the
+- `libc/build-host.sh`: the port with `-Werror`, the interface (`vfork-libc-1.log` to `-3`).
+- v0.1.9's session on 9045, `node libc/test/session.mjs` with every case
+  (`vfork-session-12.log`; `-1` for vfork and threads alone): every case passes on both libcs,
+  `threads.c`'s refusal among them, and so do the process checks after them; `vfork.c`'s exec
+  paths pass and its 13 checks of children that exit without exec fail, that kernel having no
+  `SPAWN_EXITED`.
+- This tree's runtime and a scratch image (its recipe in `impl/scratch-demo/`, never
+  committed: system-build with `console@0` and `threads@0`; `display@0` needs the Ghostty
+  library, whose closure is the Zig build), driven through `console@0` (`run2.mjs`): built by the
   seed's `cc` against the libc its bootstrap built, `vfork.c` passes every check at `-O2` and
   `-O0` (the exits without exec, `waitpid(-1)`, `waitid`, SIGCHLD once, an ignored SIGCHLD
   leaving no child, EAGAIN at the process limit among them), and so do `processes`,
