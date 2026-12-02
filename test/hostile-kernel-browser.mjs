@@ -31,7 +31,7 @@ const surfaces = [
     .filter(Boolean).map(group => `exports:${group}`),
   "imports",
   // Well-formed requests to the providers that take one (the fixture's records).
-  ...["http", "html", "download"].filter(name => types.imports[`dolly_${name}_dispatch`]).map(name => `records:${name}`),
+  ...["http", "html", "download", "nena"].filter(name => types.imports[`dolly_${name}_dispatch`]).map(name => `records:${name}`),
   ...(types.exports.dolly_packages_mailbox_address ? ["records:packages"] : []),
 ];
 
@@ -55,7 +55,7 @@ const state = page => page.evaluate(() => [document.documentElement.dataset.doll
 async function attack(page, surface, seed, seconds) {
   const ended = page.evaluate(({ surface, listeners, marker, seed, seconds }) => new Promise(resolve => {
     const channel = new BroadcastChannel("dolly-hostile-kernel");
-    channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(true); });
+    channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data.accepted ?? {}); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
     setTimeout(() => resolve(false), (seconds + 10) * 1000);
   }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds });
@@ -64,9 +64,9 @@ async function attack(page, surface, seed, seconds) {
     if (step === 2) await page.setViewportSize({ width: 900 + seed % 200, height: 700 });
     await page.waitForTimeout(250);
   }
-  const through = await ended;
+  const accepted = await ended, through = accepted !== false;
   await page.waitForTimeout(500);
-  return { through, state: await state(page) };
+  return { through, accepted: through ? accepted : {}, state: await state(page) };
 }
 
 await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, server: { sourceOverrides }, launch },
@@ -100,13 +100,16 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
     let current = null;
     for (const [index, surface] of surfaces.entries()) {
       current ??= await session({ rules: [] });
-      const { through, state: [status, reason] } = await attack(current.page, surface, index + 1, 2);
+      const { through, accepted, state: [status, reason] } = await attack(current.page, surface, index + 1, 2);
       // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it.
       const kind = /^records:(http|packages)$/.exec(surface)?.[1];
       const judged = current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
       if (kind && status === "ready") assert.ok(judged > 0, `${name}: the policy judged the ${kind} records`);
+      // A record the provider took went to the page: nena's switches are answered there.
+      const taken = accepted[surface.slice("records:".length)] ?? 0;
+      if (surface === "records:nena" && status === "ready") assert.ok(taken > 0, `${name}: the page took nena's packets`);
       outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
-        (kind ? `, ${judged} refused` : ""));
+        (surface.startsWith("records:") ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : ""));
       if (status !== "ready") {
         await close(`${name}, { rules: [] }, up to ${surface}`, current, []);
         current = null;
