@@ -1,6 +1,6 @@
 /* Pseudo-terminals, kernel/pty.c: the boot terminal (kernel/dolly.c), console@0's
- * terminal consoles and the libc's openpty (abi/dolly-pty-0.wat, whose
- * DOLLY_PTY_LIMIT numbered pairs there are). Kernel-private. */
+ * terminal consoles and the libc's openpty (abi/dolly-pty-0.wat): at most
+ * DOLLY_PTY_LIMIT numbered pairs. Kernel-private. */
 #pragma once
 #include "process-kernel.h"
 
