@@ -27,16 +27,16 @@ static const struct {
 int dolly_process_dso_answer(int value) {
   assert(value >= 0);
   assert(time(NULL) > 0);
-  assert(getprotobyname("tcp") == NULL && errno == ENOSYS);
-  assert(getprotobynumber(6) == NULL && errno == ENOSYS);
+  assert(getprotobyname("tcp") != NULL);
+  assert(getprotobynumber(6) != NULL);
   freeaddrinfo(NULL);
   /* The owner's libc serves a library's socket calls too: here its refusal. */
-  assert(socket(AF_INET, SOCK_STREAM, 0) == -1 && errno == ENOSYS);
+  assert(socket(AF_INET, SOCK_STREAM, 0) == -1 && errno == EAFNOSUPPORT);
   assert(in6addr_any.s6_addr[0] == 0 && in6addr_any.s6_addr[15] == 0);
   pthread_condattr_t attribute;
-  assert(pthread_condattr_init(&attribute) == ENOSYS);
+  assert(pthread_condattr_init(&attribute) == 0);
   sem_t semaphore;
-  assert(sem_init(&semaphore, 0, 0) == -1 && errno == ENOSYS);
+  assert(sem_init(&semaphore, 0, 0) == 0);
   return strcmp(library.name, "dolly-process-dso") == 0
              ? library.transform(value)
              : -1;
