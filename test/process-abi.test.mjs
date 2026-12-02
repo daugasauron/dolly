@@ -102,7 +102,7 @@ test("function exports move into an exported table, which dso@0 reads by name", 
 
 test("a useful freestanding executable needs only the canonical process imports and _start", async () => {
   const bytes = await readFile(fixture("minimal"));
-  assert.deepEqual(validate(bytes), { initial: 1n, maximum: 131072n });
+  assert.deepEqual(validate(bytes), { initial: 1n, maximum: 262144n });
   assert.deepEqual(parseWasmInterface(bytes).exports.map(x => x.name), ["_start"]);
   await validateProcess(contractPath, [fixture("minimal"), fixture("no-dso")]);
 });

@@ -1314,7 +1314,7 @@ index 00000000..efd78be7
 +// contract it was linked against and its memory limits in the dolly.process
 +// and dolly.process.memory sections, as Dolly's cc stamps them.
 +
-+const dollyMaximumMemoryPages = 131072 // 8 GiB
++const dollyMaximumMemoryPages = 262144 // 16 GiB
 +
 +func writeDollyMemoryImport(ctxt *ld.Link, ldr *loader.Loader) {
 +	writeName(ctxt.Out, "env")

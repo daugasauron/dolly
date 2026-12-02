@@ -2,7 +2,7 @@
   ;; Image boot contract. The browser may pack and persist system snapshots;
   ;; the runtime validates and restores the retained filesystem. This adds no
   ;; callable browser import and therefore no escape capability.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; A snapshot part: DOLLYSNP, its version and its record count (u32 each,
   ;; little-endian), then the records in path order, each a header of its

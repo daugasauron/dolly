@@ -4,7 +4,7 @@
   ;; user's selection supplies bytes. No host path, filename, handle, URL or
   ;; filesystem operation crosses. A request right after the user cancelled
   ;; fails with ECANCELED without reopening the picker.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (func (export "dolly_upload_mailbox_address") (result i64) i64.const 0)
 
   ;; Ten atomic little-endian u32 words (upload.h mirrors them; kernel.c

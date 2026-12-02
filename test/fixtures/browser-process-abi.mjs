@@ -18,7 +18,7 @@ let gateModule, kernelMemory;
 // can be read afterwards. Its exports go as the supervisor sends them.
 async function runWorker({ memory, processInterface, ...configuration }) {
   gateModule ??= await WebAssembly.compile(await dist("dolly-process-gate-0.wasm"));
-  kernelMemory ??= new WebAssembly.Memory({ initial: 1024n, maximum: 131072n, shared: true, address: "i64" });
+  kernelMemory ??= new WebAssembly.Memory({ initial: 1024n, maximum: 262144n, shared: true, address: "i64" });
   const worker = new Worker(new URL("../../page/process-worker.mjs", import.meta.url), { type: "module" });
   const channel = new MessageChannel();
   let timer;
@@ -31,7 +31,7 @@ async function runWorker({ memory, processInterface, ...configuration }) {
         else if (data.type !== "started") reject(new Error(data.message ?? `unexpected process message: ${data.type}`));
       };
       worker.postMessage({ type: "configure", pid: 1, control: new SharedArrayBuffer(controlBytes), clockOrigin: performance.timeOrigin,
-        local: [], memory: { initial: BigInt(memory.buffer.byteLength / 65536), maximum: 131072n }, port: channel.port1,
+        local: [], memory: { initial: BigInt(memory.buffer.byteLength / 65536), maximum: 262144n }, port: channel.port1,
         mailbox: 65536, gateModule, kernelMemory, ...configuration,
         processInterface: { ...processInterface, exports: exportIndex(processInterface.exports) } }, [channel.port1]);
       channel.port2.postMessage({ memory, received: new Int32Array(new SharedArrayBuffer(4)) });
@@ -71,7 +71,7 @@ async function runDsoChecks() {
   for (const name of ["types", "local", "start", "libc", ...Object.keys(errors), "bad-host"]) {
     const bytes = await fetchBytes(`/fixture/dso-${file[name] ?? name}.wasm`);
     await WebAssembly.compile(bytes); // Each negative fixture is valid Wasm.
-    const memory = new WebAssembly.Memory({ initial: 1n, maximum: 131072n, shared: true, address: "i64" });
+    const memory = new WebAssembly.Memory({ initial: 1n, maximum: 262144n, shared: true, address: "i64" });
     const data = new DataView(memory.buffer);
     data.setBigUint64(80, BigInt(16 + bytes.length), true);
     data.setBigUint64(1032, BigInt(bytes.length), true);

@@ -40,7 +40,7 @@ test("the resident kernel plugin contract is exact, wasm64, and has no command e
     (entry) => entry.module === "env" && entry.name === "__indirect_function_table",
   );
 
-  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=131072,shared)");
+  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=262144,shared)");
   assert.equal(formatWasmType(table.type), "table64(min=1,max=*):funcref");
   assert.deepEqual(contract.exports, []);
   assert.equal(contract.imports.some((item) => item.name === "dolly_toolchain_main"), false);
@@ -60,7 +60,7 @@ test("dolly-process-0 is a minimal private-memory executable contract", async ()
     contract.imports.map((entry) => `${entry.module}.${entry.name}`),
     ["env.memory", "dolly_process_0.call"],
   );
-  assert.equal(formatWasmType(contract.imports[0].type), "memory64(min=1,max=131072,shared)");
+  assert.equal(formatWasmType(contract.imports[0].type), "memory64(min=1,max=262144,shared)");
   assert.equal(
     formatWasmType(contract.imports[1].type),
     "func(i32,i64,i64,i64,i64)->(i64)",
@@ -97,10 +97,10 @@ test("the production seed contains only bootstrap and compiler executables, not 
     const built = new URL(`../build/seed-compiler/usr/libexec/dolly/process-bin/${name}`, import.meta.url);
     assert.deepEqual(Buffer.from(files.get(prefix + name).data), await readFile(built));
   }
-  // No other binary, no archive or object: the bootstrap compiles the C
+  // No other binary but the two contracts, no archive or object: the bootstrap compiles the C
   // runtime from its source. The headers are the libc's and the modules'.
   assert.deepEqual([...files.keys()].filter(path => /\.(a|o|so|wasm)$/.test(path)),
-    ["/usr/lib/dolly/dolly-kernel-plugin-0.wasm"]);
+    ["/usr/lib/dolly/dolly-kernel-plugin-0.wasm", "/usr/lib/dolly/process/dolly-process-0.wasm"]);
   const build = path => new URL(`../build/${path}`, import.meta.url);
   for (const path of [...files.keys()].filter(path => path.startsWith("/usr/include/"))) {
     const header = path.slice("/usr/include/".length);
@@ -450,7 +450,7 @@ test("the kernel module owns its wasm64 WasmFS memory and table", async () => {
     (entry) => entry.module === "env" && entry.name === "memory",
   );
   const table = runtime.exports.find((entry) => entry.name === "__indirect_function_table");
-  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=131072,shared)");
+  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=262144,shared)");
   assert.match(formatWasmType(table.type), /^table64\(min=/);
 });
 

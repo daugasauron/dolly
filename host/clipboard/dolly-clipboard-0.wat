@@ -4,7 +4,7 @@
   ;; program's copy to the browser's clipboard only while it has the focus and
   ;; the user's activation (a key press or a click on it moments before), and
   ;; reads the browser's clipboard only in a paste the user makes.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; The mailbox starts with four atomic little-endian u32 words (clipboard.h
   ;; mirrors them; kernel.c checks the offsets), then the text at byte 16:

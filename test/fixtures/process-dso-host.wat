@@ -1,5 +1,5 @@
 (module
-  (import "env" "memory" (memory i64 1 131072 shared))
+  (import "env" "memory" (memory i64 1 262144 shared))
   (import "dolly_process_0" "call" (func $call (param i32 i64 i64 i64 i64) (result i64)))
   (table (export "__indirect_function_table") i64 1 funcref)
   (global (export "__stack_pointer") (mut i64) (i64.const 65536))

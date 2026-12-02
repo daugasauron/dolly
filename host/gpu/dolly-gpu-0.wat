@@ -1,7 +1,7 @@
 (module
   ;; Experimental, additive process operation. The base process call/layout is
   ;; unchanged; an older kernel returns ENOSYS. No image needs a new libc.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (import "env" "dolly_gpu_dispatch" (func (param i64 i64) (result i32)))
   (func (export "dolly_gpu_mailbox_address") (result i64) i64.const 0)
 

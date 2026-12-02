@@ -105,10 +105,11 @@ libc_tree="$(bash libc/prepare.sh)"
 "${container[@]}" /emsdk/upstream/bin/clang --target=wasm64-unknown-dolly -D__dolly__=1 -nostdinc \
   -isystem "${libc_tree}/sysroot/usr/include" -I/src/build/include -fsyntax-only build/process-abi-check.c
 # What the seed puts in /usr/lib/dolly/process beside what the bootstrap
-# builds there: the libc's ABI and public names, and what cc exports from a
+# builds there: the libc's ABI and public names, the process contract (cc reads its memory's
+# maximum), and what cc exports from a
 # program built with -rdynamic or -pthread (the host modules' ccExports).
 rm -rf build/process-seed && mkdir -p build/process-seed
-cp -- "${libc_tree}/lib/libc.abi" "${libc_tree}/lib/libc.symbols" build/process-seed/
+cp -- "${libc_tree}/lib/libc.abi" "${libc_tree}/lib/libc.symbols" build/dolly-process-0.wasm build/process-seed/
 for option in rdynamic pthread; do node scripts/host-modules.mjs exports "${option}" > "build/process-seed/${option}.exports"; done
 
 # The seed's compiler and bootstrap, built inside Dolly by the previous seed.

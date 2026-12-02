@@ -47,14 +47,14 @@ sequenceDiagram
 | Pseudo-terminals | 32 | [`abi/dolly-pty-0.wat`](../abi/dolly-pty-0.wat) |
 | Threads a process | 64 | [`host/threads/kernel.c`](../host/threads/kernel.c) |
 | Thread Workers in the page | 128 | [`host/threads/threads.mjs`](../host/threads/threads.mjs) |
-| Memory a process | 8 GiB | link time |
+| Memory a process | 16 GiB, the browsers' maximum | link time |
 | Executable file | 512 MiB | kernel |
 | A call's packet | 1 MiB | `process.h` |
 | Memory of all processes | 4 GiB, then a spawn with a live child waits | supervisor |
 
 The kernel's limits are the contract; the supervisor's are this browser
 host's own; another host (Donna) sets its own. The memory budget paces builds
-and is no security limit: one process may grow to 8 GiB, and a compromised
+and is no security limit: one process may grow to 16 GiB, and a compromised
 guest can exhaust its own tab as any page can, which the browser bounds.
 
 ## Spawn, exec, wait

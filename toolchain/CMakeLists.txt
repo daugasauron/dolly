@@ -6,7 +6,7 @@ if(NOT DOLLY_KERNEL_SOURCES)
 endif()
 add_executable(dolly ${DOLLY_KERNEL_SOURCES})
 # statvfs reports the kernel's maximum memory as the filesystem's capacity.
-set(DOLLY_KERNEL_MEMORY_MAXIMUM 8589934592)
+set(DOLLY_KERNEL_MEMORY_MAXIMUM 17179869184)
 target_compile_definitions(dolly PRIVATE DOLLY_KERNEL_MEMORY_MAXIMUM=${DOLLY_KERNEL_MEMORY_MAXIMUM})
 
 target_include_directories(dolly PRIVATE

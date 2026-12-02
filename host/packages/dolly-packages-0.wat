@@ -14,7 +14,7 @@
   ;; at EOF, when it holds exactly the size. A directory other than the page's
   ;; is refused (EACCES): the page's HTTP policy does not judge it here yet.
   ;; One request at a time, at most MAX_SIZE bytes; both sides check the bounds.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (func (export "dolly_packages_mailbox_address") (result i64) i64.const 0)
 
   ;; Twelve atomic little-endian u32 words (packages.h mirrors them; kernel.c

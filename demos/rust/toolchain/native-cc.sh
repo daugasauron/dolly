@@ -61,7 +61,7 @@ rm -rf "${root}" && mkdir -p "${root}/tmp" "${root}/usr/src" "${root}/usr/lib/cl
 cp -r "${tree}/sysroot/usr/include" "${root}/usr/include"
 cp -r build/include/dolly "${root}/usr/include/"
 cp -r "${llvm}/build/lib/clang/." "${root}/usr/lib/clang/"
-cp "${tree}/lib/libc.abi" "${tree}/lib/libc.symbols" "${process}/"
+cp "${tree}/lib/libc.abi" "${tree}/lib/libc.symbols" build/dolly-process-0.wasm "${process}/"
 for option in pthread rdynamic; do
   node scripts/host-modules.mjs exports "${option}" < /dev/null > "${process}/${option}.exports"
 done

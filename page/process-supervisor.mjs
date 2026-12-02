@@ -25,8 +25,8 @@ const interruptedSystemCall = -BigInt(DOLLY_ERRNO.EINTR);
 // Trusted bounds on concurrent process Workers, independent of kernel
 // records: a spawn is admitted while the processes' committed Wasm memory is
 // under the budget or the spawning process has no live child, and the count,
-// the kernel's table, is the backstop. It stays below what Chromium reserves:
-// the memory of a 61st process of 8 GiB was refused.
+// the kernel's table, is the backstop. It stays below what Chromium holds:
+// 62 shared 64-bit memories in a page, whatever their maximum.
 const processWorkerLimit = 56;
 const processMemoryBudgetBytes = 4 * 1024 * 1024 * 1024;
 // A spawn the count refuses waits as long as a Worker asks again for a memory

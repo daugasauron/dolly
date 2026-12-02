@@ -43,7 +43,7 @@ to this table.
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob, 1 GiB; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
 | `upload@0` | mailbox | A file the user picks, 1 GiB, no name or path |
-| `snapshot@0` | mailbox | Save and restore the filesystem (8 GiB) on the user's action |
+| `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C |
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |

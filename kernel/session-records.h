@@ -18,7 +18,7 @@ enum {
   DOLLY_SESSION_DELETED = DOLLY_FS_DELETED,
 };
 
-static const uintptr_t DOLLY_SESSION_MAX_SIZE = (uintptr_t)8 * 1024 * 1024 * 1024;
+static const uintptr_t DOLLY_SESSION_MAX_SIZE = (uintptr_t)16 * 1024 * 1024 * 1024;
 static const unsigned char DOLLY_SESSION_MAGIC[8] = {'D', 'O', 'L', 'L', 'Y', 'S', 'E', 'S'};
 
 // A decoded save: its records and each one's modification time.

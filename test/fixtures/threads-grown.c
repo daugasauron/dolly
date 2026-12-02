@@ -2,7 +2,7 @@
  * (page/process-supervisor.mjs): Chrome checks memory.fill against each
  * thread's own record of the size, which another thread's growth updates
  * late. Here the thread that started the second fills the last page of the
- * maximum (8 GiB, cc's) at once, then grows the memory and hands each new page
+ * maximum (cc's) at once, then grows the memory and hands each new page
  * to the other thread, which fills it at once: that trapped until the memory
  * stopped growing while two threads run. */
 #include <pthread.h>

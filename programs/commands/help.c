@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
   fputs("  there is no chown, id, whoami or df\n", stdout);
   fputs("processes: cat /proc/processes lists them, as ps does (in default;\n", stdout);
   fputs("  elsewhere amy install ps)\n", stdout);
-  fputs("limits: 1024 descriptors and 8 GiB of memory per process, 56 processes,\n", stdout);
+  fputs("limits: 1024 descriptors and 16 GiB of memory per process, 56 processes,\n", stdout);
   fputs("  64 threads per process (128 in all), 64 KiB pipes; getrlimit reports them\n", stdout);
   fputs("a program that exits 126 was refused or failed: its stderr says why\n", stdout);
   return 0;

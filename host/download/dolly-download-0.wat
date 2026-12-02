@@ -3,7 +3,7 @@
   ;; bounded byte ranges from its own shared memory, but it cannot name a host
   ;; path or access host storage. The browser implementation sanitizes the
   ;; suggested filename and offers an ordinary user-visible download.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   ;; (operation, span address, span byte length) -> 0 or -errno; one stream at
   ;; a time. OPEN's span is the UTF-8 basename; EBUSY while a stream is open or
   ;; 4 offers wait for a click. WRITE appends 1 to CHUNK_CAPACITY bytes, copied

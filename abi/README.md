@@ -33,7 +33,7 @@ Architecture and authority: [architecture](../docs/architecture.md),
 ## Process executables
 
 ```wat
-(import "env" "memory" (memory i64 1 131072 shared))
+(import "env" "memory" (memory i64 1 262144 shared))
 (import "dolly_process_0" "call"
   (func (param i32 i64 i64 i64 i64) (result i64)))
 ;; operation, request address/size, response address/capacity
@@ -115,7 +115,7 @@ session loads again.
 A session file, what the sessions page exports and imports
 ([`session-file.mjs`](../site/session-file.mjs)): `DOLLYSF1`, a u32 length of its
 metadata (at most 1 MiB), the metadata, UTF-8 JSON, then the session's bytes
-(at most 8 GiB). The metadata: `version` (the Dolly release, which alone imports
+(at most 16 GiB). The metadata: `version` (the Dolly release, which alone imports
 it), `name`, `formatVersion` (4), `buildId`, `image`, `imageIdentity`,
 `updatedAt`, `encoding` (`gzip`), `customImage` for a custom image's session,
 and `byteLength` and `sha256` of the bytes that follow. The event a host takes

@@ -14,13 +14,13 @@
     { "script": "./fs-growth size sized 3072 && test $(stat -c %s sized) = 3221225472 && rm sized", "status": 0 },
     {
       "why": "A growth past what memory can hold fails with ENOSPC (51, Dolly's errno), and the kernel and the shell carry on.",
-      "script": "./fs-growth size huge 9000",
+      "script": "./fs-growth size huge 17000",
       "status": 51
     },
-    { "script": "rm huge && ./fs-growth append full 16384", "status": 51 },
+    { "script": "rm huge && ./fs-growth append full 32768", "status": 51 },
     {
-      "why": "Appending needs no second copy of the file: it filled most of 8 GiB.",
-      "script": "test $(stat -c %s full) -gt 6442450944 && rm full && ./fs-growth append under 2047 && rm under",
+      "why": "Appending needs no second copy of the file: it filled most of 16 GiB.",
+      "script": "test $(stat -c %s full) -gt 12884901888 && rm full && ./fs-growth append under 2047 && rm under",
       "status": 0
     }
   ]

@@ -1,5 +1,5 @@
 (module
-  (import "env" "memory" (memory i64 0 131072 shared))
+  (import "env" "memory" (memory i64 0 262144 shared))
   (import "env" "__indirect_function_table" (table i64 0 funcref))
   (import "env" "__stack_pointer" (global (mut i64)))
   (import "env" "__memory_base" (global i64))

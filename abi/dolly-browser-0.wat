@@ -4,7 +4,7 @@
   ;; Each function is provided by the host module whose manifest owns its name
   ;; (host/NAME/module.json); addresses and sizes name kernel memory, and every
   ;; i32 result is zero or a negative error number of include/dolly/process.h.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; Bounded GPU device commands only; no URL, DOM selector or host pointer.
   (import "env" "dolly_gpu_dispatch" (func (param i64 i64) (result i32)))

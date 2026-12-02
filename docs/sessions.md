@@ -16,7 +16,7 @@ flowchart LR
 | Open | `/session/?name=NAME`, or `/sessions/` to list, rename, export, import |
 | Holds | Every file, directory, link and its time; installed packages |
 | Leaves out | `/dev`, `/proc`, `/run`, processes, scrollback, the shell's state |
-| Size | 8 GiB, 1,000,000 paths |
+| Size | 16 GiB, 1,000,000 paths |
 | Recover | `session-recover` copies a saved session's files to a directory |
 | Version | A save belongs to the version that made it: `/v0.1.9/sessions/` lists 0.1.9's, a later version's pages do not |
 
