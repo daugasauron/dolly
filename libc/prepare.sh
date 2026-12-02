@@ -93,7 +93,8 @@ headers="-isystem sysroot/usr/include -Idolly-include"
       -c -o "${objects[-1]}" "compiler-rt/builtins/${source}"
   done
   archive "${process}/libclang_rt.builtins.a" "${objects[@]}"
-  compile -O2 -DNDEBUG ${headers} -Imimalloc/include -Imimalloc/src -c -o obj/dolly/mimalloc.o dolly-mimalloc/static.c
+  # mimalloc prints its build date and time (__DATE__, __TIME__): the epoch makes them fixed.
+  compile -O2 -DNDEBUG -Xclang -source-date-epoch -Xclang 0 ${headers} -Imimalloc/include -Imimalloc/src -c -o obj/dolly/mimalloc.o dolly-mimalloc/static.c
   archive "${process}/libmimalloc.a" obj/dolly/mimalloc.o
   for module in $(printf '%s\n' "${clients[@]%%:*}" | uniq); do
     objects=()
