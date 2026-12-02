@@ -1,0 +1,22 @@
+DOLLY 8
+PACKAGE slopyard-box3d
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# Box3D from gamedev-sdk's sources as Slopyard links it: its SIMD paths
+# (box3d-simd.c) and pthreads, built by box3d.mk, with Box3D's licence.
+FROM /demos/slopyard/Dollyfile-gamedev-sdk c34cbae8b67268a2734725c0a5c72bfaf8e756156b900d853b3d142ec50ca88f
+REQUIRES TOOL cc
+REQUIRES TOOL ar
+REQUIRES TOOL make
+REQUIRES TOOL tar
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+SOURCE /dist/static/slopyard/box3d.tar bd6a5dfd4a7a1ea81b1a9e603a5263fdde30876b24c1b038b3951b0859a8abdf /tmp/slopyard-box3d.tar
+SLOP tar -xf /tmp/slopyard-box3d.tar -C / && rm /tmp/slopyard-box3d.tar
+SLOP make -f /usr/src/dolly/slopyard/box3d.mk
+SLOP rm -rf /tmp/slopyard-box3d
+EXPORTS LIB slopyard-box3d /usr/lib/libslopyard-box3d.a
+SLOP mkdir -p /usr/share/licenses/slopyard-box3d && cp /usr/share/licenses/box3d/LICENSE /usr/share/licenses/slopyard-box3d/
+FOLDER /usr/share/licenses/slopyard-box3d

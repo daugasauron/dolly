@@ -9,7 +9,7 @@ for xiph in libogg libvorbis; do
       "${xiph_dir}/COPYING" "/usr/share/licenses/${xiph}/COPYING"
   fi
 done
-if has_image xonotic-build || has_image xonotic-shaders || has_image gmqcc; then
+if has_image xonotic-engine || has_image xonotic-build || has_image xonotic-shaders || has_image gmqcc; then
   xonotic_dir="$(bash demos/xonotic/prepare-xonotic.sh)"
   # The MIT notice of qcsrc/lib/csqcmodel is the header of each of its files.
   sed -n '1,/^ \*\/$/p' "${xonotic_dir}/qcsrc/lib/csqcmodel/cl_model.qc" > build/generated/xonotic-csqcmodel-COPYING
@@ -29,7 +29,7 @@ if has_image xonotic-build || has_image xonotic-shaders || has_image gmqcc; then
   node scripts/build-source-tar.mjs "${static_dir}/xonotic/gmqcc.tar" \
     "${xonotic_dir}/gmqcc" /tmp/gmqcc "${xonotic_dir}/gmqcc/LICENSE" /usr/share/licenses/gmqcc/LICENSE
 fi
-if has_image xonotic-game; then
+if has_image xonotic-data; then
   xonotic_data="$(bash demos/xonotic/prepare-xonotic-data.sh)"
   for archive in font-unifont-20230620.pk3 font-xolonium-20230620.pk3 xonotic-20230620-data.pk3 xonotic-20230620-maps.pk3; do
     copy_static "${xonotic_data}/${archive}" "xonotic/data/${archive}"

@@ -11,16 +11,18 @@ each `gpu@0` frame back into it. The task is `tasks/20261006-122433-xonotic/TASK
 
 ## Images
 
-- `xonotic-build`: Xonotic's dedicated server and SDL client, compiled in Dolly.
+- `xonotic-engine`: the engine's SDL client and dedicated server, built in Dolly.
+- `xonotic-data`: the release's content archives and the notices for its fonts.
+- `xonotic-build`: the engine with its source, gmqcc and libraries, to rebuild it.
 - `gmqcc`: the QuakeC compiler, compiled from the same release source.
 - `xonotic-shaders`: the engine's shaders as WGSL, for the client's `gpu@0` path.
 - `libogg`: Ogg 1.3.5, a static library.
 - `libvorbis`: Vorbis 1.3.7 with vorbisfile and vorbisenc; it brings `libogg`.
-- `xonotic-game`: the client and the release's content, for a desktop too.
+- `xonotic-game`: the engine and the content with a launcher, for a desktop too.
 - `xonotic`: Xonotic's client with the release's data; `/xonotic/` starts it.
 
 `xonotic` keeps the release's data, maps and font archives (946 MB) under `/usr/share/xonotic/data`
-and runs in software at 1024×768. `xonotic-build` keeps the engine and `qcsrc` under
+and runs in software at 1024×768. `xonotic-build` keeps the engine's source and `qcsrc` under
 `/usr/src/xonotic`; `make -f /usr/src/dolly/xonotic/Makefile qc` compiles `progs.dat`, `csprogs.dat`
 and `menu.dat` into `/tmp/xonotic/build/qc`.
 
@@ -116,7 +118,7 @@ and is printed once (`dpgpurast: no WGSL for shader mode M permutation P`).
 
 ## Data
 
-The release's `data/*.pk3` archives (1.2 GB) are pinned; the `xonotic` image
+The release's `data/*.pk3` archives (1.2 GB) are pinned; the `xonotic-data` package
 takes four of them as one `SOURCE` each (`data`, `maps` and the two font
 archives, staged by [`prepare-sources.sh`](prepare-sources.sh) from
 [`prepare-xonotic-data.sh`](prepare-xonotic-data.sh), which extracts them from

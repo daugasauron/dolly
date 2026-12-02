@@ -7,7 +7,7 @@ import { imageFile } from "./fixtures/image-file.mjs";
 
 const server = await startBrowserServer(new URL("../../../", import.meta.url).pathname,
   "default", { fixtures: { "spidermonkey.wasm":
-    await imageFile("zero-ad-engine", "/usr/libexec/zero-ad/spidermonkey-check", "spidermonkey-check.wasm") } });
+    await imageFile("zero-ad-deps", "/usr/libexec/zero-ad/spidermonkey-check", "spidermonkey-check.wasm") } });
 let browser, deadline, page;
 try {
   browser = browsers[0] === "firefox" ? await firefox.launch({ headless: true }) : await chromium.launch({ channel: "chrome", headless: true,

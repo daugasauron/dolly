@@ -7,12 +7,12 @@ libraries and SpiderMonkey are built inside Dolly from pinned sources.
 ## Images
 
 - `zero-ad`: 0 A.D. Release 28: economy and combat scenarios. Requires WebGPU.
-- `zero-ad-game`: the engine and its content, for the image and a desktop.
+- `zero-ad-game`: the engine and its content with a launcher, for a desktop too.
 - `openal`: OpenAL Soft's mixer through its loopback device, for 0 A.D.
-- `zero-ad-deps`: A build stage: the engine's libraries from their packages, pkgconf and SDL2.
+- `zero-ad-deps`: the engine's libraries from their packages, with their probes.
 - `spidermonkey`: SpiderMonkey 128.13.0, built inside Dolly with mozbuild and Cargo.
-- `zero-ad-engine`: A build stage: the 0 A.D. engine built inside Dolly with Premake and Make.
-- `zero-ad-data`: A build stage: 0 A.D.'s release data made into what the game reads.
+- `zero-ad-engine`: the engine, built inside Dolly with Premake and Make.
+- `zero-ad-data`: 0 A.D.'s release data made into what the game reads.
 - `libxml2`: libxml2 with zlib, a static library.
 - `libsodium`: libsodium, compiled as its `build.zig` does, a static library.
 - `boost-headers`: Boost's header-only libraries.
@@ -37,14 +37,14 @@ replaces, by compiling their source directories.
 `zero-ad-deps` ([`Dollyfile-zero-ad-deps`](Dollyfile-zero-ad-deps)) installs them
 with `pkgconf` and `sdl2-x11`, SDL with its X11 driver beside Dolly's: the
 game is an X window on the desktop, else on the page. `zero-ad-engine` ([`Dollyfile-zero-ad-engine`](Dollyfile-zero-ad-engine))
-installs `premake` ([`premake-dolly.patch`](premake-dolly.patch)), generates
+uses `premake` ([`premake-dolly.patch`](premake-dolly.patch)), generates
 upstream's Makefiles and builds `pyrogenesis` with `make -j4`. `zero-ad-data`
 ([`Dollyfile-zero-ad-data`](Dollyfile-zero-ad-data)) unpacks Wildfire Games' data
 archive with `xz` into Dolly's CPython, which keeps its 3.6 GB of mod archives in
 its own memory: [`package-data.py`](toolchain/package-data.py) applies the AI
 patch, writes the scripts and maps a game without graphics reads, translates the
 shaders ([`shaders.py`](toolchain/shaders.py), with the `naga` package) and packs
-all content in archives below 24 MiB. `zero-ad` copies the engine and the
+all content in archives below 24 MiB. `zero-ad-game` installs the engine and the
 content; other pins live in `config/source-pins.sh`. The image is about 2 GB.
 
 The data archive is the one input made outside Dolly: Wildfire Games builds

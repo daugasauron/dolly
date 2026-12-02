@@ -1,6 +1,6 @@
 // Slopyard needs a GPU window; run it with DISPLAY set:
 //   node demos/slopyard/test/slopyard-browser.mjs [fixtures/NAME.c ...]
-// In slopyard-build, where the game is compiled, compiles and runs every C
+// In slopyard-build, where the game's tests compile, compiles and runs every C
 // fixture (each includes world.c) against the checkout's game sources; then, in
 // the slopyard image, drives the starter car with a real keyboard.
 import {compileCommand,parseLua,writeLua} from './slopyard-data.mjs';

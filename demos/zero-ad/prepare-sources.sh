@@ -79,7 +79,8 @@ fi
 if has_image zero-ad-deps; then
   node scripts/build-source-tar.mjs "${static_dir}/zero-ad-build/deps.tar.gz" \
     demos/zero-ad/test/fixtures/0ad-enet.c /tmp/zad/enet-check.c \
-    demos/zero-ad/test/fixtures/0ad-openal.cpp /tmp/zad/openal-check.cpp
+    demos/zero-ad/test/fixtures/0ad-openal.cpp /tmp/zad/openal-check.cpp \
+    demos/zero-ad/test/fixtures/0ad-spidermonkey.cpp /tmp/zad/spidermonkey-check.cpp
 fi
 if has_image zero-ad-engine; then
   zad_source="${zad_dir}/0ad-$(source config/source-pins.sh && echo "${DOLLY_0AD_VERSION}")"
@@ -89,8 +90,7 @@ if has_image zero-ad-engine; then
     "${zad_source}/source" /tmp/0ad/source \
     "${zad_source}/libraries/source/cxxtest-4.4" /tmp/0ad/libraries/source/cxxtest-4.4 \
     "${zad_source}/LICENSE.md" /tmp/0ad/LICENSE.md \
-    demos/zero-ad/engine.patch /tmp/0ad-patches/engine.patch \
-    demos/zero-ad/test/fixtures/0ad-spidermonkey.cpp /tmp/0ad-patches/spidermonkey-check.cpp
+    demos/zero-ad/engine.patch /tmp/0ad-patches/engine.patch
 fi
 if has_image spidermonkey; then
   # SpiderMonkey's pinned tarball without the test suites a --disable-tests build
