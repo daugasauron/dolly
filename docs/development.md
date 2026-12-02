@@ -49,6 +49,12 @@ flowchart LR
 - The round ([`scripts/round.sh`](../scripts/round.sh)) commits the pins it
   changes with its stage's minutes: `git log --grep='^Round stage' vA..vB`
   lists a release's rounds and their times.
+- Between releases a round is `scripts/round.sh seed images`, then
+  `scripts/round.sh lint suites`: the compilers' fixed point (the `compiler`
+  stage, which costs a second round whenever a seed's libc changed) is the
+  release round's. Each round still checks the compilers it builds: `llvm-cc`
+  compiles its sample with the seed's compiler and its own to the same bytes,
+  and `rust-build`'s second generation rebuilds its library byte for byte.
 - [`scripts/release-checklist.sh`](../scripts/release-checklist.sh) checks
   everything it can, then prints the steps that publish: it never publishes
   itself.
