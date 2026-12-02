@@ -49,6 +49,7 @@ the script would find here, in the comments beside its flags.
 - `opencolorio`: OpenColorIO, colour management for film and graphics.
 - `openimageio`: OpenImageIO: `oiiotool`, `iinfo`, `maketx` and its libraries.
 - `onetbb`: oneTBB: parallel algorithms and concurrent containers on threads.
+- `wasm-sse`: Emscripten's SSE and SSE2 intrinsics as Wasm SIMD: headers.
 - `glslang`: glslang, the GLSL front end and SPIR-V writer, a static library.
 - `toybox`: toybox's `grep` and `sed`, which have `grep -r` and `sed -i`.
 - `dte`: dte, a small full-screen editor with the keys of a desktop one.
