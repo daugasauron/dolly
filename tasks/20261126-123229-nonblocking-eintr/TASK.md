@@ -1,6 +1,6 @@
 # A read or write that cannot wait fails with EINTR when a signal arrives
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: core,libc,signals,x11
 
@@ -38,6 +38,14 @@ and with this branch's `signal.o` first, plain and `-pthread`:
 | `-pthread`, fixed | 0 of 62,778 | 0 of 24,944 |
 
 Every alarm made one call fail before; none does now.
+
+## Closed, 2 December 2026 (core-02)
+
+The done-when, on main `89b03c182` (v0.1.9's seed, with `412c96075`): Emacs started 15 times from
+Ghostty's shell with the package manager open and maximized behind it stays all 15 times, in
+Chromium and in Firefox (`emacs-loaded.mjs` of `fix/category-apps`, from
+`work/evidence-2026-11-27/category-apps/`; its window in 0.6 s, the first in 1.2 s; the log in
+`work/evidence-2026-12-02/emacs-eintr/`).
 
 ## Done when
 

@@ -58,3 +58,8 @@ proposal), `modules-r3`, `modules-r4` (`go-sdk`'s `http@0` is r3's rule since `3
 `modules-r5`, `cc-flto`. Open, each with what is left in its State: `resident-stacks` (Ladybird's
 tab memory with 1 and 3 tabs, before and after) and `nonblocking-eintr` (Emacs started 15 times
 with the package manager open, in both browsers). This task closes when those two do.
+
+## State, 2 December 2026, 15:00: six closed
+
+`nonblocking-eintr` closed: its 15 Emacs starts stay in both browsers. Open: `resident-stacks`
+(Ladybird's tab memory with 1 and 3 tabs, before and after its fix).
