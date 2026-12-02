@@ -54,3 +54,25 @@ did not run it.
 ## State, 1 December 2026
 
 The integrator's to do: in a scratch build, find whether `umask` is the only thing stopping an Autoconf configure under Slop, and bring the result to the owner (his 2026-10-14 ruling on permission bits stands until then). Not started.
+
+## State, 2 December 2026: measured; three things stop it, none stores a mode
+
+zsh 5.9.2's configure (Dolly's patch applied, the host's cache answers for the terminal library),
+under Slop in a session of `system` (`work/evidence-2026-12-02/pkg04/`: the probe, each run's
+output and `config.log`):
+1. Unchanged: stops at once. `config.guess` calls `umask 077` to make its temporary directory, and
+   Slop refuses `umask` ("Dolly has no permission bits"); `config.status` does the same later.
+2. With those `umask` calls made no-ops: `config.guess` cannot name the build system
+   (`uname -s` says Dolly, which it does not know), and `config.sub` refuses
+   `wasm64-unknown-dolly` ("OS 'dolly' not recognized"). With `--build=wasm64-unknown-none`
+   (which claims neither Linux nor Emscripten) every check runs, about 400 of them.
+3. Then `chmod +x config.status` fails: Dolly has no `chmod`.
+4. With `chmod +x` a no-op too, configure completes and writes its summary: 24 s in Chromium,
+   32 s in Firefox.
+
+So `umask` is not the only thing; the three are `umask` and `chmod` (each could be a builtin that
+accepts and stores nothing) and the build triplet (a `--build` the recipe gives, or Dolly in the
+`config.guess` and `config.sub` copies each tarball carries). Not compared yet: the configured
+tree against the host's (`prepare-zsh.sh` configures for Emscripten in the container).
+For the owner: whether Slop's `umask` and `chmod` may accept and store nothing, so that
+`./configure` runs inside Dolly (the ruling of 2026-10-14 stands until then).
