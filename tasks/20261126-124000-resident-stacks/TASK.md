@@ -54,5 +54,5 @@ arch-06's libc (`feature/libc-seed`, round 1 on 3 December) replaces `process/mm
 a reused block that are not zero (`zero_written_pages`), and
 `libc/musl/src/thread/dolly/pthread_create.c` zeroes a thread's header, TLS and TSD, not its stack.
 A before-and-after on the old libc measures code that leaves tomorrow. Left, after round 1: the
-`resident.c` fixture (`bin/resident.mjs` of `work/evidence-2026-11-27/category-apps/`) on the new
+`resident.c` fixture (`work/evidence-2026-11-27/category-apps/mmap-evidence/`, `bin/resident.mjs`) on the new
 libc, and Ladybird's tab memory with 1 and 3 tabs on it.
