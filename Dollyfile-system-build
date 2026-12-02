@@ -383,7 +383,7 @@ FILE /tmp/cpp/Makefile
       -D_LIBCPP_BUILDING_LIBRARY -DLIBCXXABI_NON_DEMANGLING_TERMINATE -D_LIBCXXABI_USE_FUTEX -I$S/libcxxabi/include \
       -I$S/libcxxabi/src -I$S/libcxx/src -I$S/libunwind/include)))
     $(eval $(call compile,libunwind,$S/libunwind/src/Unwind-wasm.c,cc $(FLAGS) -D_LIBUNWIND_HIDE_SYMBOLS -I$S/libunwind/include))
-SLOP mkdir /tmp/cpp/libc++ /tmp/cpp/libc++abi /tmp/cpp/libunwind
+SLOP mkdir /tmp/cpp/libc++ /tmp/cpp/libc++abi
 SLOP make -C /tmp/cpp -j2
 
 EXPORTS HEADER cpp    /usr/include/c++/v1
