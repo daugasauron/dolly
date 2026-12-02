@@ -260,3 +260,31 @@ the actual image" (no `--reach`; H2, B1 and B2 accepted; `tasks/20261201-200819-
   leaves `abi/dolly-image-0.wat` and `kernel/dolly.c` then (the image contract is in every
   image's build ID), and `test/dolly.artifacts.mjs` drops its one exception. Also then: the
   pinned documents (`docs/browser-boundary.md`, `docs/packages.md`) and amy's EACCES message.
+
+## State, 2 December 2026, 09:04 JST: step 6, the hostile kernel, first stage
+
+`test/hostile-kernel-browser.mjs` with `test/fixtures/hostile-kernel.mjs`: the runtime Worker's
+code is served with its kernel behind a JavaScript stand-in (the one statement that makes the
+kernel, in the bundle and in `page/worker-image.mjs`, which the site's build Worker imports). Told
+by the test, it attacks one surface at a time with values of the kernel's own types (read from
+`dist/dolly.wasm`): each of the 20 mailboxes (hostile bytes every 20 ms: the listeners' URLs, the
+marker, markup, words at and past memory's end), each of 16 groups of exports (half their calls
+return hostile values) and the 13 imports (called with hostile arguments). A session of `default`
+on the site, under `{ rules: [] }`, with every module nena gives enabled, takes the surfaces in
+turn until one ends it; a fresh one takes the next; last, all at once without a policy. The shared
+ledger (`test/perimeter.mjs`, moved out of `perimeter-browser.mjs`) holds after each: nothing
+reaches the listeners under `{ rules: [] }`, nothing carries the page's cookie or a referer, no
+sink takes a hostile value, the page stays and either runs on or ends with its notice.
+
+Passes in Chromium and Firefox (37 attacks each, about 3 minutes). The surfaces that ended a
+session, the same in both: the terminal's and nena's mailboxes (the kernel itself trapped on the
+bytes written into its memory: the attacker's own end), the display's (the provider refused
+"an invalid framebuffer"), the input's and the terminal's exports (the terminal refused a hostile
+status), the process exports (the supervisor refused "unknown event 0"). Every other surface left
+the session running. `perimeter-browser.mjs` passes on the shared ledger in both browsers.
+
+Not covered by this stage: the bytes are random, not well-formed records, so a provider that
+checks a record's frame first never parses a hostile body (the HTTP request record with a
+listener's URL, a GPU packet, a session transfer); a second stage writes well-formed hostile
+records from each module's WAT layout. The process Workers' view of the kernel (dso, stack, the
+gate) is not wrapped. The build Worker's kernel is wrapped but not attacked.
