@@ -27,13 +27,12 @@ SLOP tar -xf /tmp/toybox.tar -C /
 # toybox stops the compiler (#error) in the three functions that take a
 # device's number apart on a system it does not know, each above a fallback
 # of its own. grep and sed read no device number, so those lines go; it is
-# the one change to the source. Its <sys/statfs.h> is named for Linux alone,
-# and syscall(), which is not here, is what it would copy a file range with
-# had it found that call's number. It calls what runs at exit with the signal
-# as an argument, and the function that removes sed -i's temporary file is
-# declared with none: WebAssembly traps on such a call, so it is given one.
+# the one change to the source. Its <sys/statfs.h> is named for Linux alone.
+# It calls what runs at exit with the signal as an argument, and the function
+# that removes sed -i's temporary file is declared with none: WebAssembly
+# traps on such a call, so it is given one.
 SLOP CWD /tmp/toybox sed '/^#error$/d' lib/portability.c > portability.c && mv portability.c lib/portability.c
-SLOP CWD /tmp/toybox cc -O2 -funsigned-char -fno-strict-aliasing -include sys/statfs.h '-Dsyscall(...)=-1' '-Dtempfile_handler(...)=tempfile_handler(int at_exit)' -I. '-DTOYBOX_VERSION="0.8.15"' main.c lib/*.c toys/posix/grep.c toys/posix/sed.c -o /usr/bin/toybox
+SLOP CWD /tmp/toybox cc -O2 -funsigned-char -fno-strict-aliasing -include sys/statfs.h '-Dtempfile_handler(...)=tempfile_handler(int at_exit)' -I. '-DTOYBOX_VERSION="0.8.15"' main.c lib/*.c toys/posix/grep.c toys/posix/sed.c -o /usr/bin/toybox
 SLOP ln -sf /usr/bin/toybox /bin/grep
 SLOP ln -sf /usr/bin/toybox /bin/sed
 
