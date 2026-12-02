@@ -7,10 +7,10 @@ REQUIRES HOST runtime@0
 # The rows are checked against the documents' links (test/platform-documents.test.mjs).
 SOURCE /docs/architecture.md fcd8d915fcb46576a60844f845dbf0ba1e212a0393204495e809da7e842df59a /usr/share/doc/dolly/docs/architecture.md
 SOURCE /docs/kernel.md 3d32a4491ddef8420566503260182b4dc188f6b04fe8af1dcb984bbe5bdc587c /usr/share/doc/dolly/docs/kernel.md
-SOURCE /docs/process-model.md f2b23ad31f14ace16bb21a2b3dc789bdab421e32eded3ac2c34ca14df9e8281f /usr/share/doc/dolly/docs/process-model.md
+SOURCE /docs/process-model.md ba6d8c781e278791191f337deef18450f5571ed5ba1d5cad94c7156969ff10ed /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md f823ca0487ea7333871a37be254737359560ed39909bb6d29c2b86d4f4244d6f /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md c9f0f767159ae5f46b26c07458c43f60559f5b6d4901d977eb0b75c56de81ee8 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 33b399ff4f39cbf0894dd3c42fe5a5d9a4d94dfa73b0ec6c80627249b39e9169 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 31da8b95335935a0fb2f6f2f87034bc93fd95b529a0551e9cbe73c787732bf4d /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 1670541cbe3df4012307d2ea58f44e66072e5ad14e123637b3c9fda100ce5539 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md cb36410330a05fce38ced7cccbf4dac169b29e87384e1b1e4f43f5108e5a2e10 /usr/share/doc/dolly/docs/gpu.md
