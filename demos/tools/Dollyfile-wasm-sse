@@ -2,15 +2,20 @@ DOLLY 8
 PACKAGE wasm-sse
 REQUIRES HOST runtime@0
 
-# Emscripten's <xmmintrin.h> and <emmintrin.h>, header only, at the Emscripten
-# pin: the SSE and SSE2 intrinsics as Wasm SIMD, for C that keeps an x86 SIMD
-# path (Box3D, DarkPlaces). Clang's own x86 headers of the same names come
+# Emscripten's x86 SIMD headers, header only, at the Emscripten pin: the SSE to
+# SSE4.2 intrinsics and <immintrin.h> as Wasm SIMD, for C that keeps an x86 SIMD
+# path (Box3D, DarkPlaces, Skia). Clang's own x86 headers of the same names come
 # first unless a unit names -I/usr/include/wasm-sse; the unit needs Wasm SIMD
 # (-msimd128) and __SSE__ and __SSE2__ defined.
 FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
 REQUIRES HEADER libc
 SOURCE /dist/static/wasm-sse/xmmintrin.h 9d3ebd5ec58e07bc97a788cd0ef21559adcbbc5f11bb779eb1864f45f8d167b9 /usr/include/wasm-sse/xmmintrin.h
 SOURCE /dist/static/wasm-sse/emmintrin.h ca357b61aa173bd5e617bc0b149c0165b57d21210787eeff5367175dfe63c947 /usr/include/wasm-sse/emmintrin.h
+SOURCE /dist/static/wasm-sse/pmmintrin.h a516eeb25fb87467c9758fcd7fecc3fc4f6c2acdb05284dd9a5e819b3d36fd60 /usr/include/wasm-sse/pmmintrin.h
+SOURCE /dist/static/wasm-sse/tmmintrin.h dee25e8b78bc72d0151dc2465c4ce0bc2961a0c8c1bf360bab7c6ef8d448a35d /usr/include/wasm-sse/tmmintrin.h
+SOURCE /dist/static/wasm-sse/smmintrin.h 7b7b7f1d0754c2366903b2cf224e56f409ff70d7e73a3921042b0fcbb0d53ac3 /usr/include/wasm-sse/smmintrin.h
+SOURCE /dist/static/wasm-sse/nmmintrin.h a4af1cdcf40486f96abb7107ae9c14f1cb734e55af2141cc84f081806453f98b /usr/include/wasm-sse/nmmintrin.h
+SOURCE /dist/static/wasm-sse/immintrin.h 1f6cf58fd385f70c72567fc144ad1dff94075479664b3930ee4bc932800860e1 /usr/include/wasm-sse/immintrin.h
 SOURCE /dist/static/wasm-sse/LICENSE 620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86 /usr/share/licenses/wasm-sse/LICENSE
 
 EXPORTS HEADER wasm-sse /usr/include/wasm-sse

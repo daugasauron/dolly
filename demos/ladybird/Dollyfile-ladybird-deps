@@ -26,6 +26,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 8ff9ae0928c4af2863aeb9031b3fa2023c3a0ff
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 16feaa1847691ff24dc99f69021c4cb5b64a8ad359075fd6ef7a1d807e211523
 INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 89de8c10771fdf4ba4e184782413424ebb1a5e2ba6e5e2749c6ff7b96b1752a5
 INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /demos/tools/Dollyfile-wasm-sse 0000000000000000000000000000000000000000000000000000000000000000
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++

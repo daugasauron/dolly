@@ -55,9 +55,9 @@ cp $D/HSTSPreload/transport_security_state_static.json $P/share/HSTSPreload/
 
 # Skia: the library with its headers in its repository's layout, as vcpkg installs them. On
 # WebAssembly its raster pipeline is scalar, a pixel at a time; at SSE 4.1 it takes 4 pixels at
-# once, and 8 in its 16-bit pipeline, through Emscripten's SSE headers on Wasm SIMD (dolly/sse).
+# once, and 8 in its 16-bit pipeline, through Emscripten's SSE headers on Wasm SIMD (dolly/sse, then wasm-sse).
 cd /tmp/skia
-gn gen out --args='target_os="dolly" target_cpu="wasm64" cc="cc" cxx="c++" ar="ar" is_official_build=true is_component_build=false skia_enable_tools=false skia_use_fontconfig=true skia_use_freetype=true skia_use_system_freetype2=true skia_use_harfbuzz=false skia_use_icu=false skia_use_gl=false skia_use_vulkan=false skia_enable_pdf=false skia_use_libjpeg_turbo_decode=false skia_use_libjpeg_turbo_encode=false skia_use_no_jpeg_encode=true skia_use_libpng_decode=false skia_use_libpng_encode=false skia_use_no_png_encode=true skia_use_libwebp_decode=false skia_use_libwebp_encode=false skia_use_no_webp_encode=true skia_use_expat=true skia_use_system_expat=true skia_use_zlib=true skia_use_system_zlib=true skia_use_wuffs=false skia_use_piex=false skia_use_dng_sdk=false skia_use_lua=false skia_enable_spirv_validation=false skia_enable_graphite=false skia_use_perfetto=false skia_use_x11=false extra_cflags=["-I/usr/include/freetype2","-DSK_R32_SHIFT=16","-msimd128","-DSK_CPU_SSE_LEVEL=41","-I/tmp/skia/dolly/sse"]'
+gn gen out --args='target_os="dolly" target_cpu="wasm64" cc="cc" cxx="c++" ar="ar" is_official_build=true is_component_build=false skia_enable_tools=false skia_use_fontconfig=true skia_use_freetype=true skia_use_system_freetype2=true skia_use_harfbuzz=false skia_use_icu=false skia_use_gl=false skia_use_vulkan=false skia_enable_pdf=false skia_use_libjpeg_turbo_decode=false skia_use_libjpeg_turbo_encode=false skia_use_no_jpeg_encode=true skia_use_libpng_decode=false skia_use_libpng_encode=false skia_use_no_png_encode=true skia_use_libwebp_decode=false skia_use_libwebp_encode=false skia_use_no_webp_encode=true skia_use_expat=true skia_use_system_expat=true skia_use_zlib=true skia_use_system_zlib=true skia_use_wuffs=false skia_use_piex=false skia_use_dng_sdk=false skia_use_lua=false skia_enable_spirv_validation=false skia_enable_graphite=false skia_use_perfetto=false skia_use_x11=false extra_cflags=["-I/usr/include/freetype2","-DSK_R32_SHIFT=16","-msimd128","-DSK_CPU_SSE_LEVEL=41","-I/tmp/skia/dolly/sse","-I/usr/include/wasm-sse"]'
 ninja -C out -j4 skia
 cp out/libskia.a $P/lib/
 mkdir -p $P/include/skia/modules
@@ -67,3 +67,4 @@ cp -R modules/skcms $P/include/skia/modules/skcms
 cd /
 rm -rf /tmp/skia
 mkdir -p $P/share/licenses && cp -R $D/licenses/. $P/share/licenses/
+cp -R /usr/share/licenses/wasm-sse $P/share/licenses/
