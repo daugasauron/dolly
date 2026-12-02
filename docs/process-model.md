@@ -53,7 +53,9 @@ sequenceDiagram
 | Memory of all processes | 4 GiB, then a spawn with a live child waits | supervisor |
 
 The kernel's limits are the contract; the supervisor's are this browser
-host's own; another host (Donna) sets its own.
+host's own; another host (Donna) sets its own. The memory budget paces builds
+and is no security limit: one process may grow to 8 GiB, and a compromised
+guest can exhaust its own tab as any page can, which the browser bounds.
 
 ## Spawn, exec, wait
 

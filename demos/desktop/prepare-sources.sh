@@ -10,8 +10,10 @@ fi
 if has_image dmenu; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh dmenu)" desktop/dmenu-5.3.tar.gz
 fi
-if has_image amy-gui; then
+if has_image cimgui; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh cimgui)" desktop/cimgui-1.92.9b.tar.gz
+fi
+if has_image amy-gui; then
   for source in amy-gui.zig amy-gui.h amy-gui-io.c build.zig; do
     copy_static "demos/desktop/amy-gui/${source}" "desktop/amy-gui/${source}"
   done
@@ -24,7 +26,6 @@ if has_image amy-gui; then
   done)
 fi
 if has_image system-monitor; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh cimgui)" desktop/cimgui-1.92.9b.tar.gz
   for source in system-monitor.zig system-monitor.h system-monitor-io.c build.zig; do
     copy_static "demos/desktop/system-monitor/${source}" "desktop/system-monitor/${source}"
   done

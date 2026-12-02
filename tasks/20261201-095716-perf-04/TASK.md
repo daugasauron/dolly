@@ -56,3 +56,14 @@ prompt.
 ## State, 1 December 2026
 
 The integrator's to do: the page fetches its image's own record instead of the 781 KB catalog, and starts the kernel's download beside its modules; measure the request rounds and bytes before and after. Not started.
+
+## State, 2 December 2026: what the change reaches
+
+Read for the change: the page uses the catalog for more than its record. `packaged-snapshot.mjs`
+resolves every artifact an image is built from through it (`inputClosure`, `referenced`), the
+session UI derives the identity from it, a rebuild needs `staticSources`, and packages@0's Worker
+needs the whole of another directory's. A per-image record is therefore the image's input closure
+(and its static sources), written wherever `dist/dolly-images.json` is: `scripts/build-image.mjs`,
+`package-pages.sh`, the npm packager and `dolly-build`, and checked by `site-release.mjs`'s
+verification. The kernel's early fetch is the page's alone. Not started: it is a packaging change,
+for after the seed round.

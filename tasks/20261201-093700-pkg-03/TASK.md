@@ -46,3 +46,21 @@ size of `posix` with the eight tools added against the owner's view of what the 
 ## State, 1 December 2026
 
 Folded into the owner's pkg-02 decision (1 December): every upstream gets one package with its own build, which removes the duplicates here. Still to check per row: amy-gui against the `imgui` package over `sdl2-x11`; sbase built once; Blender's NumPy variant. Not started.
+
+## State, 2 December 2026: Dear ImGui and cimgui built once each
+
+Four recipes compiled ImGui (the audit counted three: `imgui-x11` makes four). Now:
+- `cimgui` (`demos/desktop`) builds ImGui, cimgui and the SDL2 and SDL_Renderer backends over
+  `sdl2-x11` once, as cimgui's own build makes them (C linkage, no exceptions or RTTI, obsolete
+  functions and demo windows out): `libcimgui.a` and `cimgui.h`. `amy-gui` and `system-monitor`
+  use it, each adding its own C object to a copy of the archive for `zig build`.
+- `imgui-x11` links the `imgui` package's core (`-limgui`) and compiles only the backends over
+  `sdl2-x11` and upstream's example.
+- What stays two builds, being two configurations: the `imgui` package (upstream's defaults, for
+  C++ programs) and `cimgui` (cimgui's).
+Built: cimgui, amy-gui, system-monitor, imgui-x11, desktop. Passed in Chromium and Firefox:
+imgui, sdl2, sdl2 both, sdl2 audio, amy sdl2 (its cases install imgui-x11), amy-gui alone, the
+System Monitor; source tests 479.
+
+Left of this task: sbase and Git (core recipes: after arch-06's seed round, which rewrites
+`system-build`), Blender's NumPy variant, libpng and ICU at two versions.

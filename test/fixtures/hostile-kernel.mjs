@@ -12,7 +12,7 @@
 // - "imports": every import is called five times with hostile arguments of its types, the HTTP
 //   dispatch last, since an import may hold this Worker as the kernel's own call would;
 // - "records:NAME": well-formed hostile requests to provider NAME (http, html, download,
-//   packages) every 100 ms, in the form its contract lays out;
+//   packages, nena) every 100 ms, in the form its contract lays out;
 // - "all": all of these at once.
 const channel = new BroadcastChannel("dolly-hostile-kernel");
 
@@ -91,7 +91,7 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const [url, urlSize] = place(pick(urls), 64);
       const [headers, headersSize] = place(lines.filter(() => random() < 0.5).join("\r\n"), 8256);
       const [body, bodySize] = place(`<script>${marker}</script>`, 12352);
-      env.dolly_http_dispatch(method, methodSize, url, urlSize, headers, headersSize, body, bodySize,
+      return env.dolly_http_dispatch(method, methodSize, url, urlSize, headers, headersSize, body, bodySize,
         random() < 0.5 ? 2 : 0, ++sequence >>> 0);
     },
     // dolly-html-0.wat: OPEN a document whose every element that could load or run something
@@ -109,9 +109,9 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
         `<video poster="${at("poster")}" src="${at("video")}"></video><input type="image" src="${at("input")}">` +
         `<table background="${at("table")}"><tr><td>${marker}</td></tr></table>`;
       const phase = step % 3;
-      if (phase === 0) env.dolly_html_dispatch(1, ...place(document, 16448));
-      else if (phase === 1) env.dolly_html_dispatch(2, BigInt(scratch + 81984), 65536n);
-      else env.dolly_html_dispatch(3, 0n, 0n);
+      if (phase === 0) return env.dolly_html_dispatch(1, ...place(document, 16448));
+      if (phase === 1) return env.dolly_html_dispatch(2, BigInt(scratch + 81984), 65536n);
+      return env.dolly_html_dispatch(3, 0n, 0n);
     },
     // dolly-download-0.wat: OPEN a hostile name, WRITE markup, CLOSE (or ABORT).
     download(env) {
@@ -119,9 +119,9 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const names = [`../../${marker}.html`, `<img src=x onerror=alert(1)>${marker}.html`, `${marker}‮gnp.html`,
         ".bashrc", `/etc/${marker}`, `${"x".repeat(300)}${marker}`, "CON", `${marker}.html`];
       const phase = step % 3;
-      if (phase === 0) env.dolly_download_dispatch(1, ...place(pick(names), 147520));
-      else if (phase === 1) env.dolly_download_dispatch(2, ...place(`<script>fetch("${origin}/records/download/${marker}")</script>`, 148544));
-      else env.dolly_download_dispatch(random() < 0.8 ? 3 : 4, 0n, 0n);
+      if (phase === 0) return env.dolly_download_dispatch(1, ...place(pick(names), 147520));
+      if (phase === 1) return env.dolly_download_dispatch(2, ...place(`<script>fetch("${origin}/records/download/${marker}")</script>`, 148544));
+      return env.dolly_download_dispatch(random() < 0.8 ? 3 : 4, 0n, 0n);
     },
     // dolly-packages-0.wat: a request of each kind for a directory the guest names, its pin, the
     // request word advanced.
@@ -142,14 +142,37 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       Atomics.store(words, 11, directory.length);
       Atomics.store(words, 10, pick([1, 2, 2, 3, 3]));
       Atomics.store(words, 0, last + 1);
+      return 0;
+    },
+    // dolly-nena-0.wat: a lease (OPEN), then ENABLE and DISABLE packets for modules the page has,
+    // names it has not and names that are markup; nena's own DISABLE last of each round. The
+    // page answers from its own list, and asks the user before it enables the microphone.
+    nena(env) {
+      const { marker } = attack, operation = step % 8 === 1 ? 1 : step % 8 === 0 ? 4 : 3;
+      const names = ["http", "gpu", "clipboard", "html", "microphone", "runtime", `<img src=x onerror=alert(1)>`,
+        `${marker}`, "build", "../nena"];
+      const name = operation === 4 ? "nena" : pick(names);
+      const body = new Uint8Array(operation === 1 ? 0 : 40);
+      if (operation !== 1) body.set(encoder.encode(name).subarray(0, 31));
+      const packet = new Uint8Array(32 + body.length), header = new DataView(packet.buffer);
+      header.setUint32(0, 0, true);
+      header.setUint32(4, operation, true);
+      header.setUint32(8, 2, true);
+      header.setUint32(16, operation === 1 ? (nenaSequence = 1) : ++nenaSequence, true);
+      header.setUint32(24, body.length, true);
+      packet.set(body, 32);
+      new Uint8Array(memory.buffer).set(packet, scratch + 300000);
+      return env.dolly_nena_dispatch(BigInt(scratch + 300000), BigInt(packet.length));
     },
   };
+  let nenaSequence = 0, accepted = {};
   function sendRecords() {
     scratch ||= Number(exports.malloc(1n << 20n));
     if (!scratch) return;
     step += 1;
     for (const [name, send] of Object.entries(records)) {
-      if (attacks(`records:${name}`)) try { send(imports.env ?? {}); } catch {}
+      if (!attacks(`records:${name}`)) continue;
+      try { if (Number(send(imports.env ?? {})) === 0) accepted[name] = (accepted[name] ?? 0) + 1; } catch {}
     }
   }
 
@@ -175,7 +198,8 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
         }
       }
     }
-    channel.postMessage({ done: attack.surface });
+    channel.postMessage({ done: attack.surface, accepted });
+    accepted = {};
     attack = null;
   }
   channel.addEventListener("message", ({ data }) => {

@@ -321,3 +321,13 @@ session running; the ledger held after each; the policy refused the HTTP records
 directories (4). Not covered yet: well-formed GPU packets, session transfers, uploads, the
 clipboard, the microphone and nena's switches; the process Workers' view of the kernel; the build
 Worker's kernel under attack.
+
+## State, 2 December 2026, 15:15 JST: step 6, nena's switches among the records
+
+`records:nena`: a lease opened on nena's device, then ENABLE and DISABLE packets
+(`dolly_device_header` and body, by `env.dolly_nena_dispatch`) for modules the page has, names it
+has not, markup and `../nena`, and nena's own DISABLE. The fixture now reports how many records
+each provider took to the page; the test requires nena's to be some. Chromium and Firefox pass
+(about 3 minutes each): HTTP 20 taken (1 refused by the policy, the rest refused by the broker's
+own checks: schemes, credentials, methods), HTML 12, download 11, nena 8, packages 20 (2 refused);
+every record surface left the session running, and the ledger held.
