@@ -29,13 +29,24 @@ The seed is Rust 1.98.1 as Dolly built it in the previous round: `rust-build`'s
 rustc and standard library and the `cargo` package's Cargo, which
 [`pin-seed.mjs`](pin-seed.mjs) archives and pins in
 [`source-pins.sh`](source-pins.sh) (`DOLLY_RUST_SEED_*`), and the GitHub release
-carries ([sources](../../docs/sources.md#the-rust-and-go-seeds)). A round pins
+carries ([sources](../../docs/sources.md#the-seed-compiler)). A round pins
 it after its images; a pin it leaves unchanged is the fixed point. `rust-sdk`
 compiles its linker adapter itself. Rust is written in Rust, so the first
 compiler came from outside: Rust 1.98.1 with LLVM 22.1.8, cross-built on Linux
-in Podman by `build-rust-toolchain.sh` (last in commit `6a610431`). The 0.1.7
+in Podman by `build-rust-toolchain.sh` (in commit `6a610431`). The 0.1.7
 images it built gave the first seed built in Dolly; a bootstrap from nothing
 starts there.
+
+When Dolly's own libc replaced Emscripten's, no Rust inside Dolly could build
+the next seed: the seed's standard library had the old libc's layouts, and its
+rustc, a program of that libc, refuses procedural macros linked against the new
+one. So the seed of that round is cross-built on the host once more, a
+[bootstrap exception](../../docs/sources.md#bootstrap-exceptions):
+[`build-rust-toolchain.sh`](build-rust-toolchain.sh) compiles the same sources
+with the pinned Rust for the host, with Dolly's `cc` built natively
+([`toolchain/native-cc.sh`](toolchain/native-cc.sh)) where Emscripten was. Its
+library aborts on a panic, as the first seed's did. That round's `rust-build`
+gives the next seed, built in Dolly.
 
 ## Built inside Dolly
 
@@ -55,8 +66,8 @@ compiler against `rust-llvm`'s libraries and keeps the second:
 5. The second rustc compiles Cargo.
 
 - So nothing of the seed is in the `rust` or `cargo` package: every Rust
-  crate in them was compiled inside Dolly. Like every program here they link
-  Dolly's libc, which is built with the kernel, outside.
+  crate in them was compiled inside Dolly, as was Dolly's libc, which they
+  link like every program here.
 - A third rustc is the second again: measured in a Chrome session, 264 files
   (the 251.3 MiB `rustc` and 263 libraries) were the same between the second
   and third generation ([task](../../tasks/20260930-231100-self-host-rust/TASK.md)),
