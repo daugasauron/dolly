@@ -79,6 +79,9 @@ static int run_list_line(char *line) {
 static int build_runtime(void) {
   char previous[PATH_MAX];
   if (getcwd(previous, sizeof(previous)) == NULL || chdir(runtime_source) != 0) {
+    // A seed whose C runtime is prebuilt, as until arch-06's round 1, holds
+    // no source: this bootstrap is built and pinned in such a world first.
+    if (errno == ENOENT) return 0;
     fprintf(stderr, "dolly-bootstrap: %s: %s\n", runtime_source, strerror(errno));
     return 1;
   }
