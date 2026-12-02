@@ -3,7 +3,6 @@ PACKAGE meson-python
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # meson-python, the build backend of NumPy, pandas, Matplotlib and contourpy, from the wheel PyPI

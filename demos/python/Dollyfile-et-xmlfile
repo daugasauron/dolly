@@ -3,7 +3,6 @@ PACKAGE et-xmlfile
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # et_xmlfile, openpyxl's XML writer, from the wheel PyPI publishes.

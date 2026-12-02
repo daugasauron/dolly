@@ -3,7 +3,6 @@ PACKAGE contourpy
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # contourpy, Matplotlib's contours, from its PyPI source release, built by meson-python.

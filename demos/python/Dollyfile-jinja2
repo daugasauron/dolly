@@ -3,7 +3,6 @@ PACKAGE jinja2
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Jinja, templates (pandas' Styler), from the wheel PyPI publishes.

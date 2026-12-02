@@ -3,7 +3,6 @@ PACKAGE python-tzdata
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # tzdata, the IANA time zones python-dateutil and pandas read, from the wheel PyPI publishes.

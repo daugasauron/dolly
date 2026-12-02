@@ -3,7 +3,6 @@ PACKAGE cppy
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # cppy, kiwisolver's C++ helpers, from the wheel PyPI publishes.

@@ -3,7 +3,6 @@ PACKAGE setuptools
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # setuptools, the build backend of Pillow, kiwisolver and MarkupSafe, from the wheel PyPI publishes.

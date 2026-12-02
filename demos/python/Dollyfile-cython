@@ -3,7 +3,6 @@ PACKAGE cython
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Cython, which compiles NumPy's and pandas' extensions, from the wheel PyPI publishes.

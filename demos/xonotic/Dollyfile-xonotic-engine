@@ -6,7 +6,6 @@ REQUIRES HOST gpu@0
 REQUIRES HOST audio@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 
 # Xonotic 0.8.6's engine, DarkPlaces, from the release's source with Dolly's port
 # (Makefile, dpgpurast.c, dpshaders.c, simd-unit.c): the SDL client, which draws
