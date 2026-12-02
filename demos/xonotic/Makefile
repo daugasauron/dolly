@@ -62,7 +62,7 @@ $(BUILD)/engine/%.o: $(ENGINE)/%.c
 
 $(patsubst %,$(BUILD)/client/%.o,$(SIMD_UNITS)): $(BUILD)/client/%.o: $(ENGINE)/%.c $(PORT)/simd-unit.c
 	mkdir -p $(@D)
-	$(CC) $(CLIENT_CFLAGS) -D__SSE__ -D__SSE2__ -DDOLLY_XONOTIC_TRANSLATION_UNIT='"$<"' -c $(PORT)/simd-unit.c -o $@
+	$(CC) $(CLIENT_CFLAGS) -D__SSE__ -D__SSE2__ -I/usr/include/wasm-sse -DDOLLY_XONOTIC_TRANSLATION_UNIT='"$<"' -c $(PORT)/simd-unit.c -o $@
 
 $(BUILD)/client/dpsoftrast.o: CLIENT_CFLAGS += $(foreach call,$(DPSOFTRAST_CALLS),-DDPSOFTRAST_$(call)=dpsoft_$(call))
 

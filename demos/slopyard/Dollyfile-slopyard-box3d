@@ -4,8 +4,10 @@ REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
 # Box3D from gamedev-sdk's sources as Slopyard links it: its SIMD paths
-# (box3d-simd.c) and pthreads, built by box3d.mk, with Box3D's licence.
+# (box3d-simd.c, SSE2 through wasm-sse) and pthreads, built by box3d.mk, with
+# Box3D's licence.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk 8101d38854ab71f9762884ec7fe41807d1fd737e0273103fd7324a706da8a9f3
+USE /demos/tools/Dollyfile-wasm-sse 0000000000000000000000000000000000000000000000000000000000000000
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make
@@ -19,4 +21,5 @@ SLOP make -f /usr/src/dolly/slopyard/box3d.mk
 SLOP rm -rf /tmp/slopyard-box3d
 EXPORTS LIB slopyard-box3d /usr/lib/libslopyard-box3d.a
 SLOP mkdir -p /usr/share/licenses/slopyard-box3d && cp /usr/share/licenses/box3d/LICENSE /usr/share/licenses/slopyard-box3d/
+SLOP cp -R /usr/share/licenses/wasm-sse /usr/share/licenses/slopyard-box3d/
 FOLDER /usr/share/licenses/slopyard-box3d

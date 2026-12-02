@@ -114,6 +114,17 @@ fi
 if has_image onetbb; then
   copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
 fi
+if has_image wasm-sse; then
+  # Emscripten's SSE and SSE2 headers at the Emscripten pin, read from the checkout's objects
+  # (its sparse work tree omits them).
+  emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
+  mkdir "${staging}/wasm-sse"
+  git -C "${emscripten_checkout}" archive HEAD LICENSE system/include/compat/xmmintrin.h \
+    system/include/compat/emmintrin.h | tar -x -C "${staging}/wasm-sse"
+  copy_static "${staging}/wasm-sse/system/include/compat/xmmintrin.h" wasm-sse/xmmintrin.h
+  copy_static "${staging}/wasm-sse/system/include/compat/emmintrin.h" wasm-sse/emmintrin.h
+  copy_static "${staging}/wasm-sse/LICENSE" wasm-sse/LICENSE
+fi
 if has_image pkgconf; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh pkgconf)"
   node scripts/build-source-tar.mjs "${static_dir}/pkgconf/source.tar" \

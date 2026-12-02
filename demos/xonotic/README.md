@@ -104,7 +104,7 @@ and is printed once (`dpgpurast: no WGSL for shader mode M permutation P`).
   (the rules are in the file); naga translates it to WGSL there.
 - [`simd-unit.c`](simd-unit.c) compiles the two SSE2 units (`dpsoftrast.c`,
   `mod_skeletal_animatevertices_sse.c`) as Wasm SIMD through a per-function
-  target pragma over Emscripten's compat `<emmintrin.h>`, until `cc` accepts
+  target pragma over Emscripten's `<emmintrin.h>` (the `wasm-sse` package), until `cc` accepts
   `-msimd128` (`core/cc-simd`); the client is built with `-DSSE_PRESENT
   -DSSE2_PRESENT` so the engine takes its SSE2 paths and registers `vid_soft`.
 - [`Makefile`](Makefile) builds DarkPlaces' `OBJ_SV` unit list (the `*_null.c`

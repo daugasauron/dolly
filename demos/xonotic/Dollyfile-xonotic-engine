@@ -18,6 +18,7 @@ USE /demos/sdl2/Dollyfile-sdl2-x11 d575311f43c3c4d94867a6e1d9eb1bbdffdfe1a3890c8
 USE /demos/xonotic/Dollyfile-libvorbis e63eded100e2e2a8f7e4fae27e17ef7c4b109555748901daa5ab16332629ad35
 USE /demos/tools/Dollyfile-libjpeg-turbo b85e62b7091f47cf2e0c623e17a6f524194e92b3d51dc25b0012c4714816a16d
 USE /demos/tools/Dollyfile-freetype 70086be32c719227845b5e79b341028f58a4ddc014c2e3fbb53f7b1d2e0caf25
+USE /demos/tools/Dollyfile-wasm-sse 0000000000000000000000000000000000000000000000000000000000000000
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 1bc9e76cf9c1d494166c1e5a95dab6fc5aa507854ade9cd4a88b5aab6b8dd2a9
@@ -63,7 +64,8 @@ SLOP cp -R /usr/share/licenses/sdl2-x11 /usr/share/licenses/libXcursor \
   /usr/share/licenses/libXrender /usr/share/licenses/libXext /usr/share/licenses/libX11 \
   /usr/share/licenses/libxcb /usr/share/licenses/libXau /usr/share/licenses/libjpeg-turbo \
   /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/libpng \
-  /usr/share/licenses/libogg /usr/share/licenses/libvorbis /usr/share/licenses/xonotic/
+  /usr/share/licenses/libogg /usr/share/licenses/libvorbis /usr/share/licenses/wasm-sse \
+  /usr/share/licenses/xonotic/
 FILE /usr/share/licenses/xonotic/NOTICE
     Notices for Xonotic's engine, beside Xonotic's COPYING, GPL-2 and GPL-3.
     
