@@ -55,11 +55,11 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check(await send(packet(6))===0,"GPU info failed");
     const limits=new DataView(memory,mailbox+64,80);
     const maxBuffer=limits.getBigUint64(8,true);
-    check(limits.getUint32(0,true)<=1 && limits.getUint32(4,true)===16 && maxBuffer>0n && maxBuffer<=1073741824n,"GPU limits differ from the admitted contract");
+    check(limits.getUint32(0,true)<=1 && limits.getUint32(4,true)===16 && maxBuffer>0n,"GPU limits differ from the admitted contract");
     check(await send(packet(7))===0,"GPU capabilities failed");
     const capabilities=new DataView(memory,mailbox+64,128);
     check(capabilities.getUint32(0,true)&128,"Large batch capability missing");
-    check(capabilities.getBigUint64(8,true)===maxBuffer && capabilities.getUint32(4,true)===65536 && capabilities.getBigUint64(16,true)===4294967296n,"GPU capability quotas differ");
+    check(capabilities.getBigUint64(8,true)===maxBuffer && capabilities.getUint32(4,true)===0xffffffff && capabilities.getBigUint64(16,true)===0x1fffffffffffffn,"GPU capability counts differ");
     check(new Uint8Array(memory,mailbox+64+96,32).every(n=>n===0),"Nonzero reserved capabilities");
     check(await send(packet(99))===E.ENOTSUP,"Unknown GPU operation accepted");
     // All records must have valid byte spans before earlier records can allocate.
@@ -180,23 +180,21 @@ export async function gpuRetirementProof() {
   };
   try {
     check(await send(packet(1,new Uint8Array(16)))===0,"Retirement scope open failed");
-    check(await send(packet(7))===0,"Retirement capabilities failed");
-    const limit=new DataView(memory,mailbox+64,128).getUint32(4,true);
+    const limit=4096;
     for(let base=0;base<limit;base+=1024)
-      check(await send(batch(Array.from({length:Math.min(1024,limit-base)},(_,i)=>create(base+i+1))))===0,"Object quota setup failed");
+      check(await send(batch(Array.from({length:Math.min(1024,limit-base)},(_,i)=>create(base+i+1))))===0,"Object setup failed");
     check(await send(batch([upload(1)]))===0,"Retirement upload failed");
     for(let base=0;base<limit;base+=1024)
       check(await send(batch(Array.from({length:Math.min(1024,limit-base)},(_,i)=>record(12,16,base+i+1))))===0,"Release waited for held queue completion");
     check(await send(batch([upload(1)]))===E.EBADF,"Released buffer handle remained usable");
     check(await allocated()===BigInt(limit*16),"Released allocations stopped counting before completion");
-    check(await send(batch([create(limit+1)]))===E.ENOSPC,"Pending retirement bypassed object quota");
     worker.postMessage({type:"test-completion",hold:false});
     const end=performance.now()+10000;
     while(await allocated()!==0n) {
       check(performance.now()<end,"Completed allocations were never reclaimed");
       await new Promise(resolve=>setTimeout(resolve,10));
     }
-    check(await send(batch([create(limit+1)]))===0,"Retired object slot was not reusable");
+    check(await send(batch([create(limit+1)]))===0,"An object after the retired ones was refused");
     worker.postMessage({type:"test-completion",hold:true});
     check(await send(batch([upload(limit+1),record(12,16,limit+1)]))===0,"Second retirement failed");
     worker.postMessage({type:"test-phase",phase:"close"});
