@@ -6,12 +6,12 @@ REQUIRES HOST http@0
 REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
 INSTALL /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
 INSTALL /Dollyfile-libdolly-display 5de5920041c67949ee392adb0999ecc339052a583c1eb75dbdf756305e6a78ef
 INSTALL /Dollyfile-libdolly-input 221d04c1c7c1dbc787dc6cebbf0767a6c50f1c975927ad97c253a4c1f9560f65
 # FreeType (with its libpng) for gdi32's fonts, as 0 A.D. built them; libpng's headers for NetSurf.
-INSTALL /demos/tools/Dollyfile-freetype ebfac0e35ab6335e32f178270edc0d8b092e34c8293c66ebc9df026c24670bfc
+INSTALL /demos/tools/Dollyfile-freetype 9ebfb42fb1e4dd4acc109cdf479d286d5a50ebc5d59cb7993b7f5a1359b7e1a6
 REQUIRES HEADER curl
 REQUIRES HEADER zlib
 REQUIRES LIB curl
@@ -27,7 +27,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL sort
 REQUIRES TOOL tar
 
-SOURCE /dist/static/wine/source.tar.gz 9ee44f1c298ca1a3b53a20481e90028c75dc7491c1d02557cea8673439e3765f /tmp/wine-source.tar.gz
+SOURCE /dist/static/wine/source.tar.gz f6a56c0d4d6831913e5dcc8adac0915cb3b3750e1a2b4e82e7fb35bb4da4a7e6 /tmp/wine-source.tar.gz
 SLOP gzip -dc /tmp/wine-source.tar.gz | tar -xf - -C /
 # TinyCC's win64 binaries, unmodified: x86-64 code for x86emu, which builds the Start menu's x86-64 sample with them.
 SOURCE /dist/static/wine/tinycc.tar.gz 20709ea054c77d290a1837699bd8993dfbe84f97b5900002057a50dfd002fe4a /tmp/tinycc.tar.gz

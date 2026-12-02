@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # libevent's core from upstream's release archive, unchanged: the event loop
 # over poll, buffers and listeners, for programs the cc package builds
 # (-levent_core).
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar

@@ -8,9 +8,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Build-only: LLVM 24 configured by CMake inside Dolly, its TableGen tools and outputs.
-FROM /demos/cmake/Dollyfile-cmake-build a6e9cc1dc8091843b5a3abbdf66a5291c57049a6232752a6f0df10f38a2cffb7
+FROM /demos/cmake/Dollyfile-cmake-build ed71058ee0d3e9a940679ff51cf4525d3a1a08ffa99094406487bfbcb8a0755c
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
+INSTALL /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
 # Configure the pinned LLVM 24 tree as llvm-build configures it for the seed's
 # compiler, then build and run its TableGen tools.
 REQUIRES TOOL cmake

@@ -6,8 +6,8 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # pyparsing, Matplotlib's mathtext and fontconfig patterns, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 4620c22270e6cf4d8d58062813c29cf2dbf2688da393384143072cb5ce3f0039
-INSTALL /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
+FROM /demos/tools/Dollyfile-tools-build 67b261f566244a55bf8c0b5803e11ea5bf6fc743a106e70f0be8dcc22344c052
+INSTALL /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/pyparsing-3.3.3-py3-none-any.whl ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4 /tmp/pyparsing-3.3.3-py3-none-any.whl

@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 
-FROM /Dollyfile-zig-build 3f5ef055f919ee75fbf7c0545de510825a29d3dcdfd446f109ad017dcfc719d6
+FROM /Dollyfile-zig-build 2e5d627dcba008ecc0d5659dcd8c2382987ccef6e010eb1e0355d7bee23b5a20
 INSTALL /Dollyfile-libdolly-display 5de5920041c67949ee392adb0999ecc339052a583c1eb75dbdf756305e6a78ef
 INSTALL /Dollyfile-libdolly-input 221d04c1c7c1dbc787dc6cebbf0767a6c50f1c975927ad97c253a4c1f9560f65
 

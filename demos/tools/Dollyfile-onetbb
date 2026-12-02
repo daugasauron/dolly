@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # archive, unchanged, built by its CMake project, for programs the cc package
 # builds with -pthread, on threads@0: the tbb library without hwloc and
 # without its allocator.
-FROM /demos/cmake/Dollyfile-cmake-build a6e9cc1dc8091843b5a3abbdf66a5291c57049a6232752a6f0df10f38a2cffb7
+FROM /demos/cmake/Dollyfile-cmake-build ed71058ee0d3e9a940679ff51cf4525d3a1a08ffa99094406487bfbcb8a0755c
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

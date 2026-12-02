@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
-INSTALL /demos/javascript/Dollyfile-quickjs 4b9a515353f2eaa15bb1672548d468f5e6666121d938a427b15786a8a80cc5af
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
+INSTALL /demos/javascript/Dollyfile-quickjs 28b17079f8582a9206a51025beef64f89e1a363c6a4ecd7a9752d8020d181f78
 INSTALL /Dollyfile-libdolly-download e8eec885bb1385547c335734993848c6791f05fa834b2b9134a6d6d40610d942
 
 REQUIRES HEADER libc

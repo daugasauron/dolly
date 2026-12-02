@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 
 # voice, linked against the transcribe package, with the model it reads:
 # buttons and speech in the place of a keyboard, for a terminal program.
-FROM /Dollyfile-system 7557278d18c6dd332beb06275c140b792c01c6c3dca2841a0f7a7c3d7251c705
+FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe ec22d5dc4827cf458437a56ac4e7781800cbfe49fde7823f2324ecb2c24da1f0
+USE /demos/speech/Dollyfile-transcribe d156db2b883a8849d55b4cfdf80d5ddde74d745180ef20101ea0edd8f3348e41
 USE /Dollyfile-libdolly-microphone 337c3934f21a723360eb03a08c531c29ddd8ad7112213818b773b531c52fed5c
 USE /Dollyfile-libdolly-touch 829145a923211835e4188a6322741204e01a1b7262d357018469a627de2aa44d
 REQUIRES TOOL cc

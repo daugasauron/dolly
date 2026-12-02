@@ -12,8 +12,8 @@ REQUIRES HOST threads@0
 # textures and options, and a desktop entry. The classicube command plays in
 # /usr/share/classicube, where they are, from wherever it starts. A window of the
 # X server DISPLAY names, or the page without one.
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
-USE /demos/sdl2/Dollyfile-sdl2-x11 1326cb84fa21a7ad0c4d63e10ffe84099e013cc0ca03d33b6152a57882b17025
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
+USE /demos/sdl2/Dollyfile-sdl2-x11 f3fe7a9d96c16fa4301b2409208baaf2e26afd66542ec8c391bbc490e58f1992
 REQUIRES HEADER sdl2-x11
 REQUIRES LIB SDL2-x11
 REQUIRES TOOL cc
@@ -24,7 +24,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/classicube/source.tar.gz fbc2920b1c742c0810b8f1e9f272cba8b0dce7556aa7fa6416528b3921a75bb6 /tmp/classicube/source.tar.gz
+SOURCE /dist/static/classicube/source.tar.gz 496fb67f9e0279bbac828cf2bb3dc6c3975048c3ab844376500e058c51d6f15c /tmp/classicube/source.tar.gz
 SLOP gzip -dc /tmp/classicube/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/classicube/Makefile
 SLOP rm -rf /tmp/classicube

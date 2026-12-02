@@ -11,7 +11,7 @@ REQUIRES HOST dso@0
 # threads only when built with it). Upstream's flags without -frounding-math,
 # which cc refuses, and -g; RANLIB is true, as cc's ar writes the index.
 # Nothing runs here: libc-test runs each program under timeout(1) in a session.
-FROM /Dollyfile-system 7557278d18c6dd332beb06275c140b792c01c6c3dca2841a0f7a7c3d7251c705
+FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
 
 REQUIRES TOOL cc
 REQUIRES TOOL cp

@@ -17,16 +17,16 @@ REQUIRES HOST clipboard@0
 # knows WebAssembly only as Emscripten (3D physics is Godot's own), and the
 # JSON-RPC module, whose one user is the GDScript language server: it listens
 # on TCP, which Dolly does not have.
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
-USE /demos/ghostty-gtk/Dollyfile-mesa 7154fa9c6cb5d04527518b17b778fe95f5b3bc260a077c26bcff1c4fc3dbb4ff
-USE /demos/x11/Dollyfile-x11-libs 58066d1df62c668e34ad568dfaac348e0ea6dd3a33d2d7466b3b4c1d0380fbfb
-USE /demos/tools/Dollyfile-scons 153d33e1ce9f84e81934d97858ed2bc686e08d504f2604d5f0d512aa1db591dd
-USE /Dollyfile-mandoc c160ee20e12a5f2c78c85603f164e7e6095eec40d54d6d2fa9959bf03793ab5d
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
+USE /demos/ghostty-gtk/Dollyfile-mesa ccb53d7e95626e5bdece35869f7d02a7ffd375791bf1707ac34c6eaf0cf88c97
+USE /demos/x11/Dollyfile-x11-libs c094b4477e4c3369ff33970c614ff03435a8b452d8d8e56dc16b6c748646de3c
+USE /demos/tools/Dollyfile-scons 814c240c8f8d4f8dbb32be1a07ca9d3b14d5f5810940bc5e11b9f8ae5f76f67a
+USE /Dollyfile-mandoc 1b1e20740775e9e36032ca9a9afd55e3c7de543f624e5d45527b2036d32bd785
 USE /Dollyfile-libdolly-gpu 539b14a02243cfaa6b496a3feec7a49e1de97e93369dacf5a0256518cf37943a
-USE /demos/godot/Dollyfile-spirv-wgsl a0753625c33371cd53c8a4de454efa37234a94be707754cb54c3ca19638a5c73
+USE /demos/godot/Dollyfile-spirv-wgsl 05c1106ef766a451e61ffffafd50097db93941b3212d88a49a67765cbe4a2457
 USE /Dollyfile-libdolly-audio 07a7ce7a4d2f9b6fa1c21c2ce9f37440813e410e5911a49f4419e91712c262f0
 USE /Dollyfile-libdolly-clipboard b704391e8e16cec7c16e423b7cbc6a96b976d08876073ff4b7ea87236c43d843
-USE /demos/x11/Dollyfile-x11-window 3a0ced62479f759f23d1f47e589803277ccc3097fbeebb7b7c91dbfeb3290607
+USE /demos/x11/Dollyfile-x11-window b2cf6c11f9620df2cc6c79b9e9ab290274817d1fbe03bf674f60b8fad1e3aa7c
 USE /Dollyfile-libdolly-display 5de5920041c67949ee392adb0999ecc339052a583c1eb75dbdf756305e6a78ef
 USE /Dollyfile-libdolly-input 221d04c1c7c1dbc787dc6cebbf0767a6c50f1c975927ad97c253a4c1f9560f65
 USE /Dollyfile-libdolly-touch 829145a923211835e4188a6322741204e01a1b7262d357018469a627de2aa44d
@@ -42,7 +42,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL test
 REQUIRES TOOL text-page
 
-SOURCE /dist/static/godot/source.tar.gz a339ae6ba163066a6bfdcd9bdf5c0d6245cd7fbeefd202776b614f8737b95d6d /tmp/godot-source.tar.gz
+SOURCE /dist/static/godot/source.tar.gz 79367c8636f654c64540a5191a215d9901e6499748d19044434b39593283c83d /tmp/godot-source.tar.gz
 SLOP gzip -dc /tmp/godot-source.tar.gz | tar -xf - -C /
 # Godot's modern renderers take only the drivers main.cpp names; glslang builds beside them;
 # Forward+ starts SDFGI only on a device with image atomics, which its voxelization takes.

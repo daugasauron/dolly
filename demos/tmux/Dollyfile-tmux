@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # tmux from upstream's release archive over the libevent and libterminfo
 # packages. tmux takes Dolly's port (README.md): a patch and its operating
 # system file.
-FROM /demos/tools/Dollyfile-tools-build 4620c22270e6cf4d8d58062813c29cf2dbf2688da393384143072cb5ce3f0039
-USE /demos/tmux/Dollyfile-libevent 1a5431cb7c74f4a046427b27f6f90a173e77acd477acca24a5cbe44542084568
-USE /demos/tmux/Dollyfile-libterminfo 675a9627147a33f37db535a0dc7fc77e8e5fd8ad00913b0f300415a05fdc6ac9
+FROM /demos/tools/Dollyfile-tools-build 67b261f566244a55bf8c0b5803e11ea5bf6fc743a106e70f0be8dcc22344c052
+USE /demos/tmux/Dollyfile-libevent 08c2e2480c06e091047e7b80c48d81bcf0b46c59db10390c8cbb25a4977b846a
+USE /demos/tmux/Dollyfile-libterminfo fc3d528baef603dd5b486be58e2052c93f7791f367bcb550679d0bc010c5fb43
 
 REQUIRES HEADER libc
 REQUIRES HEADER event
@@ -27,7 +27,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL text-page
 
 SOURCE /dist/static/tmux/tmux-3.8.tar.gz e79c699c7e949dccd0a4a125e17b8d1261e311b16979dbc8eb34542f3966d82e /tmp/tmux.tar.gz
-SOURCE /dist/static/tmux/port.tar cc83eaa1e2ae12ac98e2415ebd136650eef0997e840394ff4eb3dfbcb46e0296 /tmp/tmux-port.tar
+SOURCE /dist/static/tmux/port.tar 522575751e35c6afbc55c563e754593df707f8f9db6d93db4336321666102edd /tmp/tmux-port.tar
 SLOP gzip -dc /tmp/tmux.tar.gz | tar -xf - -C /tmp
 SLOP tar -xf /tmp/tmux-port.tar -C /
 SLOP patch -p1 -d /tmp/tmux-3.8 -i /tmp/tmux-3.8/tmux-dolly.patch

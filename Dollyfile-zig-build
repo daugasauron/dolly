@@ -13,7 +13,7 @@ REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/zig.tar  4cec52ed75d44c9fcbf52f9c61594c7be1f7ae5dd48b1c74d8c64fb773c670d8 /tmp/zig.tar
+SOURCE /dist/static/default/zig.tar  dbafe8b46f362d0c068d9abd3f938ba2d64379cc8dee9a8ef230d31c06265be7 /tmp/zig.tar
 SOURCE /dist/static/default/wamr.tar 67cc77157c69108f786b75a3760ab4e9d008ddd7e1c250f408c3904f5f59413d /tmp/wamr.tar
 SLOP tar \
   -xf /tmp/zig.tar \

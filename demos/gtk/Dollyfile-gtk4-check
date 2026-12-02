@@ -12,13 +12,13 @@ REQUIRES HOST threads@0
 # it is told. One build, chosen as it starts: straight on the page with GDK's
 # dolly backend or a window on an X server. Built over gtk-build and the
 # libadwaita package, as Ghostty's window is.
-FROM /demos/gtk/Dollyfile-gtk-build ee637c84267b6a508042afbf4ee45396ba8a50eca522aaf9ec1cd07ccb8c0544
-USE /demos/ghostty-gtk/Dollyfile-libadwaita 489a82350793feda86c044b5f1b84545922aab325b0cc55df4b057f464a1fb3f
+FROM /demos/gtk/Dollyfile-gtk-build de258cf4d785ee08930be17e6c8a1148a1a26714458a1dff949fe231570bb9af
+USE /demos/ghostty-gtk/Dollyfile-libadwaita 8ecf3d12a5f1f4101269f5c25abf96be7dd9cd96e12ff1e0029370b591d7bad5
 # GTK's symbolic icons are SVG: the C librsvg is gdk-pixbuf's loader for them.
-USE /demos/zero-ad/Dollyfile-libxml2 b1deb7aab9a45cf4beda86ac5ac528d0ddaef7fe0057ec34e41596e28e609641
-USE /demos/gtk/Dollyfile-librsvg2.40 cd1a8b3b1e6b08b16bca39c3a95a3c1a12a243090b117f8f6cb194a1bbb5ae47
+USE /demos/zero-ad/Dollyfile-libxml2 8cf8c126bc64bf74ce24ac5c8061213d909342960090ea0bf7972c14270dd5ed
+USE /demos/gtk/Dollyfile-librsvg2.40 75e774ba960e49a780cef92b7bf7f9efa35fcb2dde7ab743a5b8ca43c52d524b
 # What GTK reads as it starts: its settings schemas, fontconfig's configuration, hicolor's index.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 7caa1ec5c60fdb4269ca4a0a5d0c11d7850de8077be2df9509aa78ad4d6f77b4
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 570a681d4b0785c81ef2c01ac699cd8cc316a30ce17888f296a75b3be8b0dcb8
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir

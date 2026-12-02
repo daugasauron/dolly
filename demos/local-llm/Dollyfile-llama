@@ -6,8 +6,8 @@ REQUIRES HOST gpu@0
 # dolly-llama, linked on the llama-cpp package: llama.cpp with its WebGPU
 # backend, serving the model it is given over stdin and stdout. A model package
 # brings the GGUF.
-FROM /Dollyfile-system-tools e9ae5ef62067183e8cbf40e9bb7a743f77dd9f7e448ffc6ad3bb9926c4737f34
-USE /demos/local-llm/Dollyfile-llama-cpp bb645785649f94837aa768eeffe12325a4be7fcf661714c7d52478d925c24df2
+FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
+USE /demos/local-llm/Dollyfile-llama-cpp 40d9d7182f64354259132b86aad72f62da022182ac77d4c1e4eaa26fdd4db929
 REQUIRES HEADER llama
 REQUIRES LIB llama
 REQUIRES LIB llama-common

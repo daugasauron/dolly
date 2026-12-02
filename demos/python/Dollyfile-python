@@ -5,11 +5,11 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system 7557278d18c6dd332beb06275c140b792c01c6c3dca2841a0f7a7c3d7251c705
+FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
 USE /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
-USE /demos/tools/Dollyfile-sqlite cfe28b35d93cd69f913800d7db3b7f688750f26c6687536cd3752aa56bea740a
-USE /demos/tools/Dollyfile-bzip2 7f29bf2de8411716af4a863222c82d8696874839b4ce9111b6e789c9a3ea86e9
-USE /demos/tools/Dollyfile-xz 115b51bf4434b2fb1a6775f4f44b28da014020e3389c62a8737fed8207b3b34e
+USE /demos/tools/Dollyfile-sqlite 8098feda51d90b21f194a35a25800330021c4772a224834ef822f681b2521890
+USE /demos/tools/Dollyfile-bzip2 6ba9cd905ed6973f580975e49d11aadced59d88e376275f7fbcd02bf09ee0e56
+USE /demos/tools/Dollyfile-xz e10d9bf113352a93abca2c27f739abdde38bf5b0b2e2a3bf83364eecd784762e
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER libc
@@ -35,7 +35,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 1822ea49747ca2bc727ac852fc22a54330c874467517e0f4197a7871cf1e4d20
+INSTALL /demos/python/Dollyfile-libffi 8cf12cf606dc69ad56bcd44c412a021428a3f32bc4509b3fc6818b95a027e543
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE

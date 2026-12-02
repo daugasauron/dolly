@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # xeyes from X.Org's release archive, unchanged, drawn with the Render
 # extension; Present is not built (it needs xcb's extension libraries).
-FROM /demos/x11/Dollyfile-x11-build 7b60c1db93642491f4d5bde00e533de5522c6e69797eee31745bea8c52e1e32e
+FROM /demos/x11/Dollyfile-x11-build c9d33b209207e61d28112727a6ef8eb01c416874e13433e6d8584e78d398f197
 
 SOURCE /dist/static/x11/xeyes-1.3.1.tar.gz d223283270488b1a6b408d0e97bd69a7704cf6a9596c0320035d807e63cdc084 /tmp/xeyes.tar.gz
 SLOP CWD /tmp gzip -dc xeyes.tar.gz | tar -xf -

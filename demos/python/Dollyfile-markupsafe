@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 
 # MarkupSafe, Jinja's escaping, from its PyPI source release, built by setuptools with its C
 # speedups.
-FROM /Dollyfile-system 7557278d18c6dd332beb06275c140b792c01c6c3dca2841a0f7a7c3d7251c705
-INSTALL /demos/python/Dollyfile-python fca085bce3b4ee336ce558f0630296d7fe99f28513a3020342b938a95381cc59
-USE /demos/python/Dollyfile-setuptools 9fa08b174f7f7b47246eec4b9fb07b524630fc83930a989fc9ad9bc52a3b7496
+FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
+INSTALL /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
+USE /demos/python/Dollyfile-setuptools 356e6c5dde11e9c29b04702ebeb8cbe38daf54746b572978a3c3ca6681f5597f
 REQUIRES TOOL cc
 REQUIRES TOOL pip
 

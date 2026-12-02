@@ -8,8 +8,8 @@ REQUIRES HOST runtime@0
 # run its configure, so config.h says what it would find here. Its own
 # grammar is compiled by yacc, and a scanner seldom goes without a grammar,
 # so the yacc package comes with it.
-FROM /demos/tools/Dollyfile-tools-build 4620c22270e6cf4d8d58062813c29cf2dbf2688da393384143072cb5ce3f0039
-INSTALL /demos/tools/Dollyfile-yacc 1691961a9aa4d9ee9a53da1a4d37f4496db688c89953120c24aa399fdddc1d93
+FROM /demos/tools/Dollyfile-tools-build 67b261f566244a55bf8c0b5803e11ea5bf6fc743a106e70f0be8dcc22344c052
+INSTALL /demos/tools/Dollyfile-yacc 5e0286002b333b97c80fd0646019b29e94c71cbd1a681331dcc3955ebe0c0e15
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

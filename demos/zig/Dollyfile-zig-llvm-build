@@ -13,7 +13,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   cp
 REQUIRES TOOL   rm
 
-SOURCE /dist/static/zig-llvm/zig.tar 6196a5c65f4c4a07972bdcf9b9a308c490103bcde7c847fa6c6aed0258fbeb25 /tmp/zig.tar
+SOURCE /dist/static/zig-llvm/zig.tar ecc11466ffd3300077d7ee49b52f702996066194cfcec163bbb40ca659821680 /tmp/zig.tar
 SOURCE /dist/static/zig-llvm/wamr.tar 21bc6522455302dd610a76320d088b374b2f3f2ce6870612606f6086fd682294 /tmp/wamr.tar
 SLOP tar -xf /tmp/zig.tar -C /
 SLOP tar -xf /tmp/wamr.tar -C /

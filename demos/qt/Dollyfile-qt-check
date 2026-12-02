@@ -11,9 +11,9 @@ REQUIRES HOST threads@0
 # which writes each thing it is told. One build, chosen as it starts: straight on the page with
 # Qt's dolly platform or a window on an X server with xcb. Built by CMake over the qtbase
 # package, as Ladybird's Qt front end is; fontconfig's configuration is gtk-runtime's.
-FROM /demos/gtk/Dollyfile-gtk-build ee637c84267b6a508042afbf4ee45396ba8a50eca522aaf9ec1cd07ccb8c0544
-USE /demos/qt/Dollyfile-qtbase d407af5f38514607e57898271cf42aa99362bc447db30dbe3d3bb14a082f7075
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 7caa1ec5c60fdb4269ca4a0a5d0c11d7850de8077be2df9509aa78ad4d6f77b4
+FROM /demos/gtk/Dollyfile-gtk-build de258cf4d785ee08930be17e6c8a1148a1a26714458a1dff949fe231570bb9af
+USE /demos/qt/Dollyfile-qtbase 4a1219906615f9c0ce05baf7cf41ab3d633f22cd6f31d0338b2a1afa29193dd0
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 570a681d4b0785c81ef2c01ac699cd8cc316a30ce17888f296a75b3be8b0dcb8
 REQUIRES TOOL cmake
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir

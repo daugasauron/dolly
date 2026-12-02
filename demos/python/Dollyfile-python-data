@@ -16,16 +16,16 @@ REQUIRES HOST threads@0
 # default's packages and seaborn, which installs Python, NumPy, pandas and
 # Matplotlib with what they import: a session imports NumPy, pandas,
 # Matplotlib and seaborn at once, with nothing to build or fetch.
-INSTALL /Dollyfile-core 2b5dc2fe55d26723edcf81955a1aaf0b81ea1b7cc1889f1940b668f807f581fd
-INSTALL /Dollyfile-posix fae8c5d492cfe295c600f59648a25de2f72c03c320160fafb74912d489ad082e
-INSTALL /Dollyfile-display db2a6f4047037b6c873209fe7e8c4a9b8b331c3d5e457779de0a087742f7c8d4
+INSTALL /Dollyfile-core c3c0c0dfb56501116571d373d8186ec53fabfccb91193c27d6bf83148c963ea1
+INSTALL /Dollyfile-posix e3a4ee5fef85bd50447ffe5e76077808cde213568aeda506d10942f58443ed66
+INSTALL /Dollyfile-display 8c00c6dad06c6e37b1c77367018b4e559cb1ed5dd55e90a9330cf3941efa1698
 INSTALL /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
-INSTALL /Dollyfile-amy fa5de5ea35c409c987dfd593cf55969e2f2fae67cea3f49123c382a592db05e3
+INSTALL /Dollyfile-amy c39383df0bee314288fee4306720cd021d7e2e24ba87a10253d0b4e92c54d928
 INSTALL /Dollyfile-nena 28ad59e7cc4ebecac9bc6333212ab6851d842d23b762b8da53e6c6034d6ecd02
 INSTALL /Dollyfile-transfer 36cd287e93ffda1d79d4c96e6354e21c55dd53300c083d968cddd68f6b961dcb
 INSTALL /Dollyfile-html 8a6e202fc8bdc3f1fdc689269f2124d0f18efacd9965b9f522f6ab0daaabe144
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /demos/python/Dollyfile-seaborn 55be297b7a043a26abd3abc15dfe636433b6c7362cba84435e73791121b85d6b
+INSTALL /demos/python/Dollyfile-seaborn 191fcdf7c70621a279187e570541495ab28f163656d0381deadac1214a81ec6e
 REQUIRES TOOL python
 
 # The font list Matplotlib writes on its first import, which takes 6 s, kept
