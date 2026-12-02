@@ -129,8 +129,11 @@ which saves memory.
   ([bug 1870699](https://bugzilla.mozilla.org/show_bug.cgi?id=1870699)), and a
   token waits twice, so it generates about 5 tokens/s where Chrome generates
   25-80.
-- `gpu@0` grants 4 GiB of buffers, 1 GiB each, for weights, KV cache and
-  scratch together: a GGUF above about 3 GB cannot load on any card.
+- `gpu@0` gives what the device gives: weights, KV cache and scratch together
+  fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
+  (4.48 GB, no package) loads at 16,384 tokens of context in 5.9 GB of an RTX
+  5070's memory
+  ([measurements](../../tasks/20261202-231820-limits/TASK.md)).
 - A package is an image and an image holds at most 2 GiB, so a model's weights
   do too ([the limit](../../tasks/20261013-143039-qwen-4b-out/TASK.md)).
 - Weight sizes are not total memory: each tab holds weights in WasmFS, the

@@ -105,7 +105,7 @@
   ;; to 256 in the surface's format, in one of two buffers mapped once copied (not
   ;; while the older one still maps). READ of handle 0 at offset 0 reads the newest
   ;; frame mapped, waiting while none is, then the same frame. The texture and both
-  ;; buffers count in the scope's quota. Reply: u64 scope, u32 width,height, then
+  ;; buffers count in the scope's bytes. Reply: u64 scope, u32 width,height, then
   ;; at most 240 UTF-8 bytes of provider name (no terminating NUL). Browsers
   ;; return the fixed name "WebGPU", never the adapter's vendor or description.
   ;; BATCH body: u32 count,flags then count records, each 8-byte aligned. Flag
@@ -148,8 +148,8 @@
   ;; BC base dimensions must be multiples of 4; render attachments are absent.
   ;; Texture usage is WebGPU usage bits
   ;; COPY_SRC=1,COPY_DST=2,TEXTURE_BINDING=4,RENDER_ATTACHMENT=16; storage absent.
-  ;; Each texture <=1 GiB; all mip/layer bytes count against the shared 4 GiB
-  ;; allocation quota (depth 4 bytes/pixel; BC mip dimensions rounded to blocks).
+  ;; All mip/layer bytes are counted with the page's other GPU bytes, which the device
+  ;; bounds (ENOMEM; depth 4 bytes/pixel; BC mip dimensions rounded to blocks).
   ;; Samples always 1.
   ;; WRITE_TEXTURE[48+n]: u64 id; u32 mip,layer,x,y,width,height,data_bytes,
   ;; reserved; tightly packed rows of native format bytes. Depth uploads absent.
@@ -242,7 +242,7 @@
   ;; LIMITS feature texture-formats-tier1 adds 57 r16unorm,58 r16snorm,
   ;; 59 rg16unorm,60 rg16snorm,61 rgba16unorm,62 rgba16snorm. A view in an sRGB
   ;; format leaves out its texture's STORAGE_BINDING usage.
-  ;; Quotas count every mip, layer, depth slice and sample at the format's
+  ;; The count holds every mip, layer, depth slice and sample at the format's
   ;; block size (stencil8 1, depth16unorm 2 and depth32float-stencil8 8 bytes).
   ;; SAMPLER[56]: SAMPLER[48], then f32 lod_min_clamp,lod_max_clamp (finite,
   ;; 0 <= min <= max). Vertex formats continue: 15 uint8x2,16 sint8x2,

@@ -94,8 +94,6 @@ int main(int argc,char **argv) {
   upload(source,0,0,2,0,1,1,colors,4);rejected(EINVAL);
   upload(source,0,0,0,0,2,2,colors,16);
   upload(source,1,0,0,0,1,1,colors,4);batch();
-  // Six full mip chains exceed the per-texture 1 GiB ceiling; no allocation.
-  texture(8192,8192,6,14,1,4);rejected(ENOMEM);
   end();rejected(EINVAL);
   unsigned target=texture(64,64,1,1,1,20),depth=texture(64,64,1,1,6,16);
   unsigned sampler=id();void *p=dolly_gpu_record(&gpu,DOLLY_GPU_CREATE_SAMPLER,48);u64(p,8,sampler);u32(p,44,1);

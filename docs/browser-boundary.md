@@ -48,7 +48,7 @@ to this table.
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only under the user's activation, only by the foreground; read nothing |
-| `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 8 scopes, 65,536 objects each, 4 GiB, one canvas; nothing without an adapter |
+| `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 8 scopes, one canvas, bytes counted and bounded by the device; nothing without an adapter |
 | `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s; no capture |
 | `microphone@0` | `dolly_microphone_dispatch` | Mono PCM of the default input, only through the browser's prompt; no device list |
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
