@@ -1,0 +1,65 @@
+DOLLY 8
+PACKAGE xonotic-engine
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST gpu@0
+REQUIRES HOST audio@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST sockets@0
+
+# Xonotic 0.8.6's engine, DarkPlaces, from the release's source with Dolly's port
+# (Makefile, dpgpurast.c, dpshaders.c, simd-unit.c): the SDL client, which draws
+# on gpu@0 with the shaders it installs or in its software rasterizer, and the
+# dedicated server.
+FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
+USE /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
+# FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
+# for its textures, Vorbis (with its Ogg) for its sounds.
+USE /demos/xonotic/Dollyfile-libvorbis a925840e7c360ee08be340d5b3c27617c9d64a9c1710cbe15219b44731807d94
+USE /demos/tools/Dollyfile-libjpeg-turbo 528151d2c65b46d5b220ef11048d424b5832bdd1f7f04a260ea61c0a2c0adcbf
+USE /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371
+# The gpu@0 client the render path draws with, and its shaders.
+USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders ea4b407ad0d336d81b852f89fb1eb1274264d82ae4379e06fdd752e82f0bc077
+REQUIRES HEADER cpp
+REQUIRES HEADER gpu
+REQUIRES HEADER sdl2-x11
+REQUIRES HEADER zlib
+REQUIRES HEADER zconf
+REQUIRES LIB SDL2-x11
+REQUIRES LIB z
+REQUIRES TOOL ar
+REQUIRES TOOL cc
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL tar
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+SOURCE /dist/static/xonotic/source.tar.gz 4cda43cfd8030a263de80b799e34e21092d24f7a645a1a64a4fcbb44450c53ce /tmp/xonotic/source.tar.gz
+SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
+# __DATE__ and __TIME__ are the newest file time of Xonotic 0.8.6's source release, for reproducible builds.
+SLOP SOURCE_DATE_EPOCH=1687230584 make -f /usr/src/dolly/xonotic/Makefile
+SLOP rm -rf /tmp/xonotic
+EXPORTS TOOL xonotic-dedicated
+EXPORTS TOOL xonotic-sdl
+# Xonotic's COPYING, GPL-2 and GPL-3, the MIT notices of qcsrc/lib/warpzone and
+# qcsrc/lib/csqcmodel (compiled into the game logic), and the licences of the
+# libraries linked into the client.
+SLOP cp -R /usr/share/licenses/sdl2-x11 /usr/share/licenses/libXcursor \
+  /usr/share/licenses/libXrandr /usr/share/licenses/libXi /usr/share/licenses/libXfixes \
+  /usr/share/licenses/libXrender /usr/share/licenses/libXext /usr/share/licenses/libX11 \
+  /usr/share/licenses/libxcb /usr/share/licenses/libXau /usr/share/licenses/libjpeg-turbo \
+  /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/libpng \
+  /usr/share/licenses/libogg /usr/share/licenses/libvorbis /usr/share/licenses/xonotic/
+FILE /usr/share/licenses/xonotic/NOTICE
+    Notices for Xonotic's engine, beside Xonotic's COPYING, GPL-2 and GPL-3.
+    
+    This software is based in part on the work of the Independent JPEG Group:
+    libjpeg-turbo is linked into /usr/bin/xonotic-sdl (its README.ijg is at
+    /usr/share/licenses/xonotic/libjpeg-turbo/README.ijg).
+    
+    FreeType is used under its GPL option (/usr/share/licenses/xonotic/freetype).
+FOLDER /usr/share/licenses/xonotic

@@ -98,3 +98,28 @@ catalog round it is ready for, since every image it touches rebuilds.
 Checks for each: `demos/packages.test.mjs`, the demo's own tests, and for the Python split, a
 comparison of each package's files with today's slice (names and sizes), so that nothing is lost
 or gained by accident.
+
+## Step 2 done, 2 December 2026: the games (branch pkg-02/games)
+
+Each game's package builds it; a toolchain that needs the game installs it.
+- `classicube-game` compiles ClassiCube (its Makefile now writes `/usr/lib/classicube/classicube`);
+  `classicube-build`, which nothing used, is gone. The package now keeps the licences of SDL2 and
+  the nine X libraries it links statically, which the view lacked.
+- Xonotic: `xonotic-engine` builds the SDL client and the dedicated server, `xonotic-data` holds
+  the release's four archives (946 MB) and the fonts' notices, `xonotic-game` installs both with
+  the launcher, and `xonotic-build` (where gmqcc rebuilds the game logic, as its test does) installs
+  the engine beside the sources instead of compiling it. Engine and content apart: an engine change
+  no longer copies the content again, and the development image does not hold it.
+- 0 A.D.: `zero-ad-engine` is the package that builds pyrogenesis, with the licences of what it
+  links in `/usr/share/licenses/zero-ad/`; `zero-ad-game` installs it and `zero-ad-data`. The
+  SpiderMonkey probe moved beside the ENet and OpenAL ones in `zero-ad-deps`; the engine tests run
+  on `default` with `amy install curl zero-ad-engine`. Cost: `zero-ad-data` keeps the engine tests'
+  headless data and translated shaders (`/usr/share/zero-ad`, 36.5 MiB), which the game now
+  installs with the content (`zero-ad` grew from 1842 to 1878 MiB); making them apart would unpack
+  the 1.8 GB release twice.
+- Slopyard: `slopyard-box3d` builds Box3D as the game links it (SIMD, pthreads) from an archive of
+  its own build files; `slopyard-game` compiles the game; `slopyard-build`, where the tests compile,
+  installs both (the test reads the compile line from `Dollyfile-slopyard-game`).
+- Measured on the way: a package's `EXPORTS FOLDER` keeps that folder whole, files of packages it
+  installs included (`xonotic-game` came out at 915 MB); the games export no folders now. Engines
+  declare the modules they run with: a build admits its base's (`threads@0` from `system-tools`).

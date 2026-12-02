@@ -5,9 +5,8 @@ to four players, each optionally driven by its own Pi agent.
 
 ## Images
 
-- `classicube-build`: ClassiCube with the Dolly SDL2 software renderer.
 - `classicube-agent`: the world's agent, its viewer and `classicube-pack`, with their sources.
-- `classicube-game`: ClassiCube alone as a package: an X window, or the page.
+- `classicube-game`: ClassiCube over Dolly's SDL2: an X window, or the page.
 
 `amy install classicube-game` adds the game, `classicube`; on the desktop it is a tile in Games. The
 `classicube-agent` package holds the agent world's launcher, `classicube-agent`.
@@ -31,7 +30,7 @@ to four players, each optionally driven by its own Pi agent.
 
 ## How it works
 
-- [`Dollyfile-classicube-build`](Dollyfile-classicube-build) compiles pinned upstream C with
+- [`Dollyfile-classicube-game`](Dollyfile-classicube-game) compiles pinned upstream C with
   [`platform.c`](platform.c), [`window.c`](window.c) and [`input.c`](input.c);
   [`Dollyfile-classicube-agent`](Dollyfile-classicube-agent) adds the viewer and supervisor.
 - A Janis server ([`agent/room.mjs`](agent/room.mjs)) owns the map and exchanges

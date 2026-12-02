@@ -5,15 +5,12 @@ import { browsers } from "../../browsers.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { routeAttributes } from "../../../test/browser.mjs";
 import { acceptDownload } from "../../browser.mjs";
-import { engineFixture, headlessData } from "./fixtures/image-file.mjs";
+import { headlessData } from "./fixtures/image-file.mjs";
 
 const output = new URL("../../../.cache/0ad/browser/", import.meta.url);
 await mkdir(output, { recursive: true });
 const server = await startBrowserServer(new URL("../../../", import.meta.url).pathname,
-  "zero-ad-engine", { fixtures: {
-    "pyrogenesis.wasm": await engineFixture(),
-    "0ad-data.tar": await headlessData(),
-  } });
+  "default", { fixtures: { "0ad-data.tar": await headlessData() } });
 let browser, deadline, page;
 try {
   browser = browsers[0] === "firefox" ? await firefox.launch({ headless: true }) : await chromium.launch({ channel: "chrome", headless: true,
@@ -23,7 +20,7 @@ try {
   page.on("pageerror", error => console.error(error.message));
   await routeAttributes(page, { policy: { maxRequests: 2,
     rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-  await page.goto(`${server.origin}/zero-ad-engine/`);
+  await page.goto(`${server.origin}/default/`);
   await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
   assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
     await page.locator("#bootstrap-log").textContent());
@@ -38,8 +35,8 @@ try {
     assert.equal(await running, 0);
     return readFile(destination, "utf8");
   };
-  assert.equal(await submit("mkdir -p /opt/0ad/system"), 0);
-  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/pyrogenesis.wasm -o /opt/0ad/system/pyrogenesis`), 0);
+  // The engine as its package installs it, which enables the modules it declares.
+  assert.equal(await submit("amy install curl zero-ad-engine"), 0);
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/0ad-data.tar -o /tmp/0ad-data.tar && tar -xf /tmp/0ad-data.tar -C /opt/0ad && rm /tmp/0ad-data.tar`), 0);
   const engine = "ICU_DATA=/opt/0ad/data/icu /opt/0ad/system/pyrogenesis -quickstart -writableRoot";
   assert.equal(await submit(`${engine} -version`), 0);

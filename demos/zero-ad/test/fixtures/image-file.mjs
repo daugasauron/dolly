@@ -12,5 +12,4 @@ export async function imageFile(image, path, name) {
   await rename(new URL(`${output}.tmp`, root), new URL(output, root));
   return output;
 }
-export const engineFixture = () => imageFile("zero-ad-engine", "/opt/0ad/system/pyrogenesis", "zero-ad-engine.wasm");
 export const headlessData = () => imageFile("zero-ad-data", "/usr/share/zero-ad/headless-data.tar", "zero-ad-headless-data.tar");

@@ -8,7 +8,7 @@ import {routeAttributes} from "../../../test/browser.mjs";
 import {acceptDownload} from "../../browser.mjs";
 import {createRelayRoom} from "../toolchain/relay.mjs";
 import {hasGameHud} from "./fixtures/0ad-hud.mjs";
-import {engineFixture, headlessData} from "./fixtures/image-file.mjs";
+import {headlessData} from "./fixtures/image-file.mjs";
 
 const output = new URL("../../../.cache/0ad/browser/", import.meta.url);
 const mode=process.argv[2]??"headless", backend=process.argv[3]??"hardware";
@@ -16,12 +16,12 @@ assert.ok(process.argv.length<=4 && ["headless","visual","visual-client"].includ
   ["hardware","software"].includes(backend),
   "usage: node demos/zero-ad/test/0ad-multiplayer-browser.mjs [headless|visual|visual-client] [hardware|software]");
 const visualIndex=mode==="visual"?0:mode==="visual-client"?1:-1;
-const visual = visualIndex!==-1, image=visual?"zero-ad":"zero-ad-engine";
+const visual = visualIndex!==-1, image=visual?"zero-ad":"default";
 if (visual && browsers[0] === "firefox") { console.log("0ad multiplayer: firefox skipped: the visual modes draw on Chrome's GPU window"); process.exit(77); }
 await mkdir(output, {recursive: true});
 // The software backend is Chrome's own SwiftShader adapter, by the launch flags below.
 const server = await startBrowserServer(new URL("../../../", import.meta.url).pathname, image, { fixtures: {
-  "pyrogenesis.wasm": await engineFixture(), "0ad-data.tar": await headlessData()
+  "0ad-data.tar": await headlessData()
 } });
 const room = createRelayRoom();
 const relay = createServer((request, response) => void room.handle(request, response, server.origin));
@@ -54,8 +54,7 @@ try {
       await page.waitForFunction(()=>!__dolly.graphicsActive);
     }
     await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
-    if (!visual) for (const command of ["mkdir -p /opt/0ad/system",
-      `curl -fsS ${server.origin}/fixture/pyrogenesis.wasm -o /opt/0ad/system/pyrogenesis`,
+    if (!visual) for (const command of ["amy install curl zero-ad-engine",
       `curl -fsS ${server.origin}/fixture/0ad-data.tar -o /tmp/0ad.tar && tar -xf /tmp/0ad.tar -C /opt/0ad && rm /tmp/0ad.tar`])
       assert.equal(await page.evaluate(command => __dolly.submit(command), command), 0);
   }

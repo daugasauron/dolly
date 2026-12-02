@@ -1,5 +1,5 @@
 # Sourced by scripts/prepare-image-sources.sh.
-if has_image classicube-build; then
+if has_image classicube-game; then
   classicube_dir="$(bash demos/classicube/prepare-classicube.sh)"
   node demos/classicube/textures.mjs "${staging}/classicube-default.zip"
   classicube_port_inputs=()

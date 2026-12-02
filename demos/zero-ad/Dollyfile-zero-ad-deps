@@ -37,7 +37,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
-SOURCE /dist/static/zero-ad-build/deps.tar.gz b13d056455b3e0686aec5cc804fea002951bfd593aa9a4a79df08efe23b20c0a /tmp/zad/deps.tar.gz
+SOURCE /dist/static/zero-ad-build/deps.tar.gz dfe3943a63e03fc00ebb271be2c8ee85402115d8614d92aaf25bd94f1a22e97a /tmp/zad/deps.tar.gz
 SLOP gzip -dc /tmp/zad/deps.tar.gz | tar -xf - -C /
 # Licences of the libraries the engine links; zero-ad copies them.
 FOLDER /usr/share/licenses
@@ -50,10 +50,17 @@ FILE /usr/lib/pkgconfig/libcurl.pc
     Libs: -lcurl
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
-# Probes for test/0ad-enet-browser.mjs and test/0ad-openal-browser.mjs.
+# SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 9d86786b96d0955b6a034d1ca2ced57b8b3f916bebd18149a4c413aef93eea1b
+
+# Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
+# test/0ad-spidermonkey-browser.mjs.
 SLOP mkdir -p /usr/libexec/zero-ad
 SLOP cc -O1 /tmp/zad/enet-check.c -lenet -o /usr/libexec/zero-ad/enet-check
 SLOP c++ -O1 /tmp/zad/openal-check.cpp -lopenal -lm -o /usr/libexec/zero-ad/openal-check
+SLOP c++ -std=c++20 -O1 -I/opt/mozjs/include /tmp/zad/spidermonkey-check.cpp \
+  -L/opt/mozjs/lib -ljs_static -ljsrust -lz -o /usr/libexec/zero-ad/spidermonkey-check
+SLOP /usr/libexec/zero-ad/spidermonkey-check
 FOLDER /usr/libexec/zero-ad
 
 EXPORTS FOLDER zero-ad-pkgconfig /usr/lib/pkgconfig
