@@ -111,6 +111,9 @@ fi
 if has_image openimageio; then
   copy_static demos/tools/openimageio-dolly.patch openimageio/openimageio-dolly.patch
 fi
+if has_image onetbb; then
+  copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
+fi
 if has_image pkgconf; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh pkgconf)"
   node scripts/build-source-tar.mjs "${static_dir}/pkgconf/source.tar" \
