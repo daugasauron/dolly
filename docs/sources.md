@@ -1,8 +1,8 @@
 # Sources and bootstrap
 
-Outside the browser, a pinned container builds only the kernel and the seed's
-libc. Every program, the compiler itself among them, is compiled inside Dolly
-from pinned upstream source.
+Outside the browser, a pinned container builds only the kernel. Every program,
+the compiler itself among them, is compiled inside Dolly from pinned upstream
+source, and so is the C runtime they link: the seed carries it as source.
 
 ```mermaid
 flowchart TD
@@ -18,7 +18,7 @@ flowchart TD
 
 | Built outside Dolly | How | Result |
 | --- | --- | --- |
-| Kernel, process sysroot, gate, seed libc | Emscripten 6.0.8 in a digest-pinned container ([`scripts/build.sh`](../scripts/build.sh), [`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)) | `dist/dolly.wasm`, `dist/dolly.data` |
+| Kernel | Emscripten 6.0.8 in a digest-pinned container ([`scripts/build.sh`](../scripts/build.sh), [`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)); its libc and WasmFS are inside it, where no program sees them | `dist/dolly.wasm` |
 | Awk's grammar | Bison 3.8.2 on the host ([`scripts/generate-awk.sh`](../scripts/generate-awk.sh)) | `awkgram.tab.c`, which `system-tools` compiles |
 | Ghostty's build graph | The host's Zig ran it once | [`programs/ghostty/generated/`](../programs/ghostty/generated/README.md), which `ghostty-build` compiles |
 | The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin |
@@ -36,10 +36,28 @@ flowchart LR
 
 Clang and LLD of LLVM with Dolly's driver
 ([`programs/compiler.cpp`](../programs/compiler.cpp)), one private process
-behind `cc`, `c++`, `ld`, `ar`. Pinned as `DOLLY_SEED_COMPILER_*` in
-[`config/source-pins.sh`](../config/source-pins.sh); each GitHub release carries
-its seeds. Rust and Go seed their demos the same way
-(`DOLLY_RUST_SEED_*`, `DOLLY_GO_SEED_*`).
+behind `cc`, `c++`, `ld`, `ar`, for `wasm64-unknown-dolly`
+([`llvm-dolly-os.patch`](../demos/llvm/llvm-dolly-os.patch)). Pinned as
+`DOLLY_SEED_COMPILER_*` in [`config/source-pins.sh`](../config/source-pins.sh),
+with the bootstrap `llvm-cc` built beside it; each GitHub release carries its
+seeds. Rust and Go seed their demos the same way (`DOLLY_RUST_SEED_*`,
+`DOLLY_GO_SEED_*`).
+
+## The seed
+
+`dist/dolly.data` ([`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)):
+the compiler and the bootstrap, both built inside Dolly by the previous seed,
+and source. The bootstrap ([`programs/bootstrap.c`](../programs/bootstrap.c))
+first runs the compiler over `/usr/src/libc/build.list`
+([`libc/prepare.sh`](../libc/prepare.sh)): Dolly's libc (musl 1.2.6 with the
+port in [`libc/`](../libc/)), compiler-rt's builtins at the compiler's LLVM
+commit, mimalloc and the seed's host clients, into `/usr/lib/dolly/process`.
+Then it compiles the recipe engine and runs the first recipe,
+[`Dollyfile-system-build`](../Dollyfile-system-build), which builds libc++,
+libc++abi and libunwind of the same commit. The libc is a function of the
+compiler's pin and the source: there is no libc binary to pin.
+[`libc/build-host.sh`](../libc/build-host.sh) runs the same list with the
+container's clang for the libc's tests; nothing it builds is shipped.
 
 ## Pins and identity
 

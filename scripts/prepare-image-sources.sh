@@ -53,7 +53,7 @@ has_image zlib && zlib_dir="$("${project_dir}/scripts/prepare-zlib.sh")"
 has_image git && git_dir="$("${project_dir}/scripts/prepare-git.sh")"
 has_image system-build && make_dir="$("${project_dir}/scripts/prepare-make.sh")"
 has_image system-tools && samurai_dir="$("${project_dir}/scripts/prepare-samurai.sh")"
-has_image system-build && emscripten_system_dir="$("${project_dir}/scripts/fetch-pinned-checkout.sh" emscripten)"
+has_image system-build && llvm_runtimes_dir="$("${project_dir}/scripts/fetch-pinned-checkout.sh" llvm-runtimes)"
 if has_image zig-build; then
   zig_dir="$("${project_dir}/scripts/prepare-zig-native.sh")"
   wamr_dir="$("${project_dir}/scripts/prepare-wamr.sh")"
@@ -90,28 +90,32 @@ if has_image session-recover; then
   done
 fi
 if has_image system-build; then
-  # As for the libc headers in scripts/prepare-kernel-seed.sh.
-  cp -r -- "${project_dir}/.cache/emscripten/sysroot/include/c++/v1" "${staging}/libcxx"
-  grep -rlZw __EMSCRIPTEN__ "${staging}/libcxx" | xargs -0 sed -i 's/\b__EMSCRIPTEN__\b/__dolly__/g'
-  node scripts/build-source-tar.mjs "${static_dir}/default/libcxx-headers.tar" \
-    "${staging}/libcxx" /usr/include/c++/v1
-  # The library those headers declare, and its unwinder, which
-  # Dollyfile-system-build compiles: the pinned copy, with the same rename, and
-  # the sysroot's Emscripten headers its threading and console calls are
-  # declared in.
-  mkdir "${staging}/libcxx-source"
-  git -C "${emscripten_system_dir}" archive HEAD system/lib/libcxx/src system/lib/libcxxabi \
-    system/lib/libunwind system/lib/llvm-libc | tar -x -C "${staging}/libcxx-source"
-  mkdir "${staging}/libcxx-source/system/include"
-  cp -r -- "${project_dir}/.cache/emscripten/sysroot/include/emscripten" "${staging}/libcxx-source/system/include/"
-  grep -rlZw __EMSCRIPTEN__ "${staging}/libcxx-source" | xargs -0 sed -i 's/\b__EMSCRIPTEN__\b/__dolly__/g'
-  node scripts/build-source-tar.mjs "${static_dir}/default/libcxx.tar" "${staging}/libcxx-source" /tmp/cpp
-  copy_static "${emscripten_system_dir}/system/lib/libcxx/LICENSE.TXT" default/licenses/libcxx
-  copy_static "${emscripten_system_dir}/system/lib/libcxxabi/LICENSE.TXT" default/licenses/libcxxabi
-  copy_static "${emscripten_system_dir}/LICENSE" default/licenses/emscripten
-  # The sparse checkout omits musl's tree; its notice is in the pinned commit.
-  git -C "${emscripten_system_dir}" show HEAD:system/lib/libc/musl/COPYRIGHT > "${staging}/musl-COPYRIGHT"
+  # libc++, libc++abi and libunwind at the compiler's LLVM commit, with
+  # libc/libcxx-dolly.patch: the headers where they are installed, with LLVM's
+  # default assertion handler, and the sources Dollyfile-system-build compiles,
+  # with the parts of LLVM's libc that libc++ includes.
+  mkdir "${staging}/llvm-runtimes"
+  cp -r -- "${llvm_runtimes_dir}"/{libcxx,libcxxabi,libunwind,libc} "${staging}/llvm-runtimes/"
+  patch -d "${staging}/llvm-runtimes" -p1 --quiet < libc/libcxx-dolly.patch
+  libcxx_include="${staging}/llvm-runtimes/libcxx/include"
+  rm -- "${libcxx_include}"/{CMakeLists.txt,__config_site.in,module.modulemap.in}
+  cp -- "${staging}/llvm-runtimes/libcxx/vendor/llvm/default_assertion_handler.in" "${libcxx_include}/__assertion_handler"
+  node scripts/build-source-tar.mjs "${static_dir}/default/libcxx-headers.tar" "${libcxx_include}" /usr/include/c++/v1
+  rm -r -- "${libcxx_include}" "${staging}/llvm-runtimes/libcxx/vendor"
+  node scripts/build-source-tar.mjs "${static_dir}/default/libcxx.tar" "${staging}/llvm-runtimes" /tmp/cpp
+  copy_static "${llvm_runtimes_dir}/libcxx/LICENSE.TXT" default/licenses/libcxx
+  copy_static "${llvm_runtimes_dir}/libcxxabi/LICENSE.TXT" default/licenses/libcxxabi
+  copy_static "${llvm_runtimes_dir}/compiler-rt/LICENSE.TXT" default/licenses/compiler-rt
+  source config/source-pins.sh
+  # The notices of what the bootstrap built into every program before this
+  # recipe: musl's and mimalloc's, from their pinned releases.
+  tar -xzOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_MUSL_URL}" "${DOLLY_MUSL_SHA256}" \
+    "${project_dir}/.cache/musl-${DOLLY_MUSL_SHA256}.tar.gz")" "musl-${DOLLY_MUSL_VERSION}/COPYRIGHT" > "${staging}/musl-COPYRIGHT"
   copy_static "${staging}/musl-COPYRIGHT" default/licenses/musl
+  tar -xzOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_LIBC_MIMALLOC_URL}" "${DOLLY_LIBC_MIMALLOC_SHA256}" \
+    "${project_dir}/.cache/mimalloc-${DOLLY_LIBC_MIMALLOC_SHA256}.tar.gz")" \
+    "mimalloc-${DOLLY_LIBC_MIMALLOC_VERSION}/LICENSE" > "${staging}/mimalloc-LICENSE"
+  copy_static "${staging}/mimalloc-LICENSE" default/licenses/mimalloc
 fi
 if has_image ghostty-build; then
   copy_static "${project_dir}/programs/ghostty/display.c" default/ghostty/display.c

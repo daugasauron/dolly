@@ -99,161 +99,28 @@ for fixture in "${fixtures[@]}"; do
   fi
 done
 
-"${container[@]}" /emsdk/upstream/emscripten/emcc -m64 -fsyntax-only -I/src/build/include \
-  build/process-abi-check.c
+# The C runtime the seed's compiler builds first, as source (libc/prepare.sh):
+# its error numbers must be the contract's.
+libc_tree="$(bash libc/prepare.sh)"
+"${container[@]}" /emsdk/upstream/bin/clang --target=wasm64-unknown-dolly -D__dolly__=1 -nostdinc \
+  -isystem "${libc_tree}/sysroot/usr/include" -I/src/build/include -fsyntax-only build/process-abi-check.c
+# What the seed puts in /usr/lib/dolly/process beside what the bootstrap
+# builds there: the libc's ABI and public names, and what cc exports from a
+# program built with -rdynamic or -pthread (the host modules' ccExports).
+rm -rf build/process-seed && mkdir -p build/process-seed
+cp -- "${libc_tree}/lib/libc.abi" "${libc_tree}/lib/libc.symbols" build/process-seed/
+for option in rdynamic pthread; do node scripts/host-modules.mjs exports "${option}" > "build/process-seed/${option}.exports"; done
 
-process_compile_flags=(
-  -m64 -O1 -matomics -mbulk-memory -fwasm-exceptions
-  -sSUPPORT_LONGJMP=wasm -sWASM_LEGACY_EXCEPTIONS=0
-  -I/src/build/include
-)
-process_libc_internal_flags=(
-  -I/emsdk/upstream/emscripten/system/lib/libc/musl/arch/emscripten
-  -I/emsdk/upstream/emscripten/system/lib/libc/musl/arch/generic
-  -I/emsdk/upstream/emscripten/system/lib/libc/musl/src/internal
-  -I/emsdk/upstream/emscripten/system/lib/libc/musl/src/include
-  -I/emsdk/upstream/emscripten/system/lib/libc/musl/include
-  -I/emsdk/upstream/emscripten/system/lib/libc
-  -I/emsdk/upstream/emscripten/system/lib/pthread
-)
-process_link_flags=(
-  -nostartfiles build/process-crt1.o
-  -sSTANDALONE_WASM=1
-  -sIMPORTED_MEMORY=1
-  -sSHARED_MEMORY=1
-  -sSUPPORT_LONGJMP=wasm
-  -sWASM_LEGACY_EXCEPTIONS=0
-  -sALLOW_MEMORY_GROWTH=1
-  -sINITIAL_MEMORY=16777216
-  -sMAXIMUM_MEMORY=8589934592
-  -sSTACK_SIZE=8388608
-  -Wl,--export=__stack_pointer,--export-table,--growable-table
-)
-
-(
-  startup_staging="$(mktemp -d build/.process-startup.XXXXXX)"
-  trap 'rm -rf -- "${startup_staging}"' EXIT
-  "${container[@]}" /emsdk/upstream/emscripten/emcc \
-    "${process_compile_flags[@]}" -c process/crt1.c \
-    -o "${startup_staging}/crt1.o"
-  if ! cmp -s "${startup_staging}/crt1.o" build/process-crt1.o; then
-    mv -- "${startup_staging}/crt1.o" build/process-crt1.o
+# The seed's compiler and bootstrap, built inside Dolly by the previous seed.
+for program in compiler bootstrap; do
+  if ! node scripts/dolly-abi.mjs validate-process \
+    build/dolly-process-0.wasm \
+    "build/seed-compiler/usr/libexec/dolly/process-bin/${program}"; then
+    echo "dolly: the seed's ${program} is for another process contract; for one that only adds," \
+      "node scripts/restamp-seed-compiler.mjs (docs/sources.md)" >&2
+    exit 1
   fi
-)
-emcc="/emsdk/upstream/emscripten/emcc ${process_compile_flags[*]}"
-# Dolly's own sources stop the build at a warning; musl's compile as upstream wrote them.
-checked="${emcc} -Wall -Werror"
-libc_internal="${process_libc_internal_flags[*]}"
-emscripten_libc=/emsdk/upstream/emscripten/system/lib
-in_container <<EOF
-${checked} -c process/libc-adapter.c -o build/process-libc-adapter.o
-${checked} -c process/mmap.c -o build/process-mmap.o
-${checked} -c process/time.c -o build/process-time.o
-${checked} -c process/poll.c -o build/process-poll.o
-${checked} -c process/signal.c -o build/process-signal.o
-${checked} -c process/abort.c -o build/process-abort.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/pthread/pthread_self_stub.c -o build/process-pthread-self.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/default_attr.c -o build/process-default-attr.o
-${emcc} ${libc_internal} -c process/pthread-stubs.c -o build/process-pthread-stub.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_mutexattr_init.c -o build/process-pthread_mutexattr_init.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_mutexattr_settype.c -o build/process-pthread_mutexattr_settype.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_mutexattr_destroy.c -o build/process-pthread_mutexattr_destroy.o
-EOF
-rm -f -- build/libdolly-process.a.new
-"${container[@]}" /emsdk/upstream/emscripten/emar rcsD build/libdolly-process.a.new \
-  build/process-libc-adapter.o \
-  build/process-mmap.o \
-  build/process-time.o \
-  build/process-poll.o \
-  build/process-signal.o \
-  build/process-abort.o \
-  build/process-pthread-self.o \
-  build/process-default-attr.o \
-  build/process-pthread-stub.o \
-  build/process-pthread_mutexattr_init.o \
-  build/process-pthread_mutexattr_settype.o \
-  build/process-pthread_mutexattr_destroy.o
-replace_if_changed build/libdolly-process.a.new build/libdolly-process.a
-
-# Each host module's process client forms libdolly-NAME.a.
-mapfile -t clients < <(node scripts/host-modules.mjs client)
-for client in "${clients[@]}"; do
-  read -r module source <<<"${client}"
-  rm -f -- "build/libdolly-${module}.a.new"
-  object="build/process-${module}-$(basename "${source}" .c).o"
-  echo "${checked} -c ${source} -o ${object}"
-  echo "/emsdk/upstream/emscripten/emar rcsD build/libdolly-${module}.a.new ${object}"
-done | in_container
-# musl's getdate and getpass, which Emscripten's libc leaves out, and the
-# thread attributes its single-threaded libc leaves out, which Rust's std
-# prepares before pthread_create refuses.
-in_container <<EOF
-${emcc} -c ${emscripten_libc}/libc/musl/src/time/getdate.c -o build/process-getdate.o
-${emcc} -c ${emscripten_libc}/libc/musl/src/legacy/getpass.c -o build/process-getpass.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_attr_init.c -o build/process-pthread_attr_init.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_attr_setstacksize.c -o build/process-pthread_attr_setstacksize.o
-${emcc} ${libc_internal} -c ${emscripten_libc}/libc/musl/src/thread/pthread_attr_destroy.c -o build/process-pthread_attr_destroy.o
-/emsdk/upstream/emscripten/emar rcsD build/libdolly-runtime.a.new build/process-getdate.o build/process-getpass.o \
-  build/process-pthread_attr_init.o build/process-pthread_attr_setstacksize.o build/process-pthread_attr_destroy.o
-EOF
-for module in $(printf '%s\n' "${clients[@]%% *}" | uniq); do
-  replace_if_changed "build/libdolly-${module}.a.new" "build/libdolly-${module}.a"
 done
-# Not the clients a program asks for (manifest `requested`), which define libc's own names.
-mapfile -t client_links < <(node scripts/host-modules.mjs links)
-
-build_process() {
-  local output="$1"
-  local staged="${output}.wasm"
-  shift
-  "${container[@]}" /emsdk/upstream/emscripten/emcc \
-    "${process_compile_flags[@]}" "${process_link_flags[@]}" "$@" \
-    build/libdolly-process.a \
-    -Lbuild "${client_links[@]}" \
-    -o "${staged}"
-  mv -- "${staged}" "${output}"
-}
-
-build_process_cxx() {
-  local output="$1"
-  local staged="${output}.wasm"
-  shift
-  "${container[@]}" /emsdk/upstream/emscripten/em++ \
-    "${process_compile_flags[@]}" "${process_link_flags[@]}" "$@" \
-    build/libdolly-process.a \
-    -Lbuild "${client_links[@]}" \
-    -o "${staged}"
-  mv -- "${staged}" "${output}"
-}
-
-rm -rf -- "${project_dir}/build/process-bin"
-mkdir -p "${project_dir}/build/process-bin" "${project_dir}/build/process-probes"
-
-build_process build/process-probes/process-check test/fixtures/process-check.c
-build_process_cxx build/process-probes/process-cpp-check test/fixtures/cpp-check.cpp
-build_process build/process-bin/bootstrap programs/bootstrap.c
-
-# Building the C++ process probe materializes the exact wasm64/native-EH libc++
-# profile. Publish only that closed runtime set for the compiler running inside
-# Dolly; no Emscripten driver or JavaScript library enters the process sysroot.
-# Each module's part of the process sysroot (module.json `seed`), such as
-# threads@0's threaded libc, in build/process-sysroot-parts/NAME/.
-rm -rf -- "${project_dir}/build/process-sysroot-parts"
-while read -r seed; do "${container[@]}" bash "${seed}"; done < <(node scripts/host-modules.mjs seed)
-mapfile -t client_libraries < <(node scripts/host-modules.mjs client | while read -r module _; do
-  packaged "${module}" || echo "libdolly-${module}.a"; done | uniq)
-# What cc exports from a program built with -rdynamic or -pthread (the manifests' ccExports),
-# and the seed part -pthread links (ccSysroot).
-for option in rdynamic pthread; do node scripts/host-modules.mjs exports "${option}" > "build/${option}.exports"; done
-node scripts/host-modules.mjs sysroot pthread > build/pthread.sysroot
-process_sysroot_container_dir="$("${container[@]}" ./scripts/prepare-process-sysroot.sh "${client_libraries[@]}")"
-
-node scripts/dolly-abi.mjs stamp-process \
-  build/dolly-process-0.wasm \
-  build/process-bin/bootstrap build/process-probes/process-check build/process-probes/process-cpp-check
-node scripts/dolly-abi.mjs validate-process \
-  build/dolly-process-0.wasm \
-  build/process-bin/bootstrap build/process-probes/process-check build/process-probes/process-cpp-check
 node scripts/dolly-abi.mjs emit-digest-module \
   build/dolly-process-0.wasm \
   dist/dolly-process-abi.mjs \
@@ -282,24 +149,12 @@ node scripts/dolly-abi.mjs emit-digest-header \
   build/dolly-process-0.wasm \
   build/generated/dolly-process-abi-digest.h \
   DOLLY_PROCESS_ABI_DIGEST
-"${container[@]}" /emsdk/upstream/emscripten/embuilder \
-  --wasm64 --pic build libclang_rt.builtins
-./scripts/prepare-compiler-rt.sh
-"${container[@]}" emstrip --strip-debug build/generated/libclang_rt.dolly.a
 
 "${container[@]}" /emsdk/upstream/emscripten/emcmake cmake \
   -S toolchain \
   -B build/runtime \
   -DCMAKE_BUILD_TYPE=Release \
-  -DDOLLY_PROCESS_SYSROOT_DIR="${process_sysroot_container_dir}" \
   -DDOLLY_KERNEL_SOURCES="$(node scripts/host-modules.mjs kernel | sed 's#^#/src/#' | paste -sd ';')"
-if ! node scripts/dolly-abi.mjs validate-process \
-  build/dolly-process-0.wasm \
-  build/seed-compiler/usr/libexec/dolly/process-bin/compiler; then
-  echo "dolly: the seed compiler is for another process contract; for one that only adds," \
-    "node scripts/restamp-seed-compiler.mjs (docs/sources.md)" >&2
-  exit 1
-fi
 "${container[@]}" cmake --build build/runtime --target dolly --parallel
 
 node scripts/dolly-abi.mjs stamp \

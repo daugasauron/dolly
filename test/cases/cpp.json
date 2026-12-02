@@ -255,7 +255,7 @@
     },
     {
       "why": "The root build links C programs before it has built the unwinder.",
-      "script": "mv /usr/lib/dolly/process/libunwind-ww-wasmexcept.a held.a && cc cmake-flags.c -o early; status=$?; mv held.a /usr/lib/dolly/process/libunwind-ww-wasmexcept.a && test $status = 0 && ./early",
+      "script": "mv /usr/lib/dolly/process/libunwind.a held.a && cc cmake-flags.c -o early; status=$?; mv held.a /usr/lib/dolly/process/libunwind.a && test $status = 0 && ./early",
       "status": 0
     },
     {

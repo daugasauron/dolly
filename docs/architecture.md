@@ -22,7 +22,7 @@ flowchart TB
 
 | Layer | What it is | Code | Doc |
 | --- | --- | --- | --- |
-| Programs | C, C++, Zig, Rust, Go… built for `wasm64-unknown-dolly` | [`process/`](../process/libc-adapter.c) | [processes](process-model.md) |
+| Programs | C, C++, Zig, Rust, Go… built for `wasm64-unknown-dolly` | [`libc/`](../libc/prepare.sh) | [processes](process-model.md) |
 | Kernel | WasmFS in memory, descriptors, processes, terminal | [`kernel/`](../kernel/process-kernel.c) | [kernel](kernel.md) |
 | Host modules | One bridge each to a browser capability | [`host/`](../host/README.md) | [host modules](host-modules.md) |
 | Page | Boots an image, owns the Workers and the broker | [`page/`](../page/browser.mjs) | [boundary](browser-boundary.md) |
@@ -65,7 +65,7 @@ One import, bounded packets, no pointers across memories
 | Directory | |
 | --- | --- |
 | `kernel/` | The Wasm kernel |
-| `process/` | What every program links: libc adapter, signals, mmap |
+| `libc/` | What every program links: musl with Dolly's port (system calls as process operations, signals, mmap) |
 | `host/NAME/` | A host module: manifest, JS provider, contract, header, kernel C, client |
 | `page/` | Trusted page and Worker code `boot()` loads |
 | `site/` | The site's own: routes, image builder, sessions |

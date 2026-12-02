@@ -12,8 +12,7 @@ const records = new Map();
 async function add(source, path) {
   if ((await stat(source)).isDirectory()) {
     for (const name of await readdir(source)) await add(`${source}/${name}`, `${path}/${name}`);
-  // libc++'s headers are their own archive, installed by Dollyfile-system-build.
-  } else if (!path.includes("/c++/v1/")) records.set(path, { kind: DOLLY_SNAPSHOT_RECORD_FILE, data: await readFile(source) });
+  } else records.set(path, { kind: DOLLY_SNAPSHOT_RECORD_FILE, data: await readFile(source) });
 }
 for (const mapping of mappings) await add(...mapping.split("@"));
 await writeFile(output, encodeSnapshotRecords(records));

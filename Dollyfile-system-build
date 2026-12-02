@@ -2,9 +2,11 @@ DOLLY 8
 TOOLCHAIN system-build
 REQUIRES HOST runtime@0
 
-# This is the first step. It has no requirements: its exact compiler commands
-# and C headers are the externally supplied bootstrap seed. How those headers
-# eventually map to the lower-level machine contract is deliberately open.
+# This is the first step. It has no requirements: the seed holds the compiler
+# and the C runtime's source, which its bootstrap compiled before this recipe
+# into /usr/lib/dolly/process (libc/prepare.sh): Dolly's libc (musl with its
+# port over the process contract), the compiler's builtins and the seed's host
+# clients. Its headers are /usr/include.
 SOURCE /include/dolly/runtime.h   d57f5242814e516035781cc4fb23c6c5d6c8c6b1b89eafc7447f566fe0b7ad21 /usr/include/dolly/runtime.h
 SOURCE /include/dolly/process.h   48ee65d4ed5513e197d8cc6e9e7b2265fc510084931d3620290ccbc7075dfba6 /usr/include/dolly/process.h
 SOURCE /include/dolly/host.h 9737f9b15bd65f5732e16bd942fe593132c7c886c3076dfda89a529a23fee08a /usr/include/dolly/host.h
@@ -17,20 +19,27 @@ EXPORTS HEADER runtime   /usr/include/dolly/runtime.h
 EXPORTS HEADER process   /usr/include/dolly/process.h
 EXPORTS HEADER host /usr/include/dolly/host.h
 EXPORTS HEADER host-abi /usr/include/dolly/host-abi.h
-EXPORTS LIB compiler-rt /usr/lib/libclang_rt.builtins.a
+EXPORTS LIB compiler-rt /usr/lib/dolly/process/libclang_rt.builtins.a
 
-# These are the complete externally seeded compiler dependencies, not ambient
-# additions to every boot. Images retain them by re-exporting these objects.
+# These are the complete compiler dependencies, not ambient additions to every
+# boot. Images retain them by re-exporting these objects.
 EXPORTS FOLDER process-sdk       /usr/lib/dolly/process
 EXPORTS FOLDER clang-headers     /usr/lib/clang/24/include
 EXPORTS FILE   compiler          /usr/libexec/dolly/process-bin/compiler
 EXPORTS FILE   kernel-plugin-abi /usr/lib/dolly/dolly-kernel-plugin-0.wasm
 
-# Every program links the process libc: Emscripten's musl.
+# Every program links Dolly's libc, musl with its port, and compiler-rt's
+# builtins; a threaded one mimalloc.
 SOURCE /dist/static/default/licenses/musl b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b /usr/share/licenses/musl/COPYRIGHT
-SOURCE /dist/static/default/licenses/emscripten 620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86 /usr/share/licenses/emscripten/LICENSE
+SOURCE /dist/static/default/licenses/compiler-rt 1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d /usr/share/licenses/compiler-rt/LICENSE
+SOURCE /dist/static/default/licenses/mimalloc 82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9 /usr/share/licenses/mimalloc/LICENSE
 FILE /usr/share/licenses/musl/COPYRIGHT
-FILE /usr/share/licenses/emscripten/LICENSE
+FILE /usr/share/licenses/compiler-rt/LICENSE
+FILE /usr/share/licenses/mimalloc/LICENSE
+# Dolly has one user, id 0, whose home is the one the kernel gives a session,
+# and no groups (musl reads both files).
+FILE /etc/passwd
+    dolly::0:0::/home/dolly:/bin/slop
 
 # cc, c++, ld and ar forward to the seed compiler. Only that compiler exists at
 # this point, so RUN starts it for them; every later recipe step uses SLOP.
@@ -49,7 +58,7 @@ EXPORTS ENV CC    cc
 EXPORTS ENV AR    ar
 EXPORTS ENV PATH  /bin:/usr/bin
 
-# These programs are linked against the seeded process adapter, so their
+# These programs are linked against the libc the seed's bootstrap built, so their
 # complete input identity is the image build ID rather than this recipe
 # alone. They are still validated as dolly-process-0 executables when loaded.
 # /bin/dollyfile is the engine running this recipe; the bootstrap compiles it.
@@ -191,6 +200,8 @@ EXPORTS TOOL [
 EXPORTS TOOL mv
 EXPORTS TOOL cp
 EXPORTS TOOL sleep
+SLOP touch /etc/group
+FILE /etc/group
 
 # A page is a file under /usr/share/man. One of Dolly's own commands has a
 # single text: the page is what NAME --help prints, captured when it is built.
@@ -295,18 +306,18 @@ SLOP rm \
   -rf \
   /tmp/make-4.4.1.tar \
   /usr/src/make
-# libc++, libc++abi and libunwind are Emscripten's copy, compiled here from its
-# pinned source with the flags of its own build (tools/system_libs.py,
-# -ww-wasmexcept; its -mt-wasmexcept build is the same bytes) for the headers
-# installed beside them. Every C++ link takes them, including explicit
-# -lc++/-lc++abi; the links above this point are C and need none.
+# libc++, libc++abi and libunwind of the compiler's LLVM commit, with
+# libc/libcxx-dolly.patch, compiled here for the headers installed beside them
+# and configured below for musl and pthreads. Every C++ link takes them,
+# including explicit -lc++/-lc++abi; the links above this point are C and need
+# none.
 REQUIRES TOOL   c++
 REQUIRES TOOL   cc
 REQUIRES TOOL   ar
 REQUIRES TOOL   make
 
-SOURCE /dist/static/default/libcxx-headers.tar 5e558f6f862d4a3fb22cc3c5b62c5e2652bf699f176fa349eeecb85d1a946735 /tmp/cpp/libcxx-headers.tar
-SOURCE /dist/static/default/libcxx.tar         2dff834a9e5e907476841437518cfdd568563e922e7a22f3261da114e1b1a1e8 /tmp/cpp/libcxx.tar
+SOURCE /dist/static/default/libcxx-headers.tar c470ebd1bd675df2b96575826b58cd0a6186d30b87b7c4f288b937f565a5762d /tmp/cpp/libcxx-headers.tar
+SOURCE /dist/static/default/libcxx.tar         031b01975fbcfc880c59d3d20c61f9cca916a134e459fe8ed8bf35ea5d0c6b56 /tmp/cpp/libcxx.tar
 SOURCE /dist/static/default/licenses/libcxx    539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b /usr/share/licenses/libcxx/LICENSE
 SOURCE /dist/static/default/licenses/libcxxabi e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c /usr/share/licenses/libcxxabi/LICENSE
 
@@ -317,44 +328,67 @@ SLOP tar \
   -xf /tmp/cpp/libcxx.tar \
   -C /
 
+FILE /usr/include/c++/v1/__config_site
+    #ifndef _LIBCPP___CONFIG_SITE
+    #define _LIBCPP___CONFIG_SITE
+    #define _LIBCPP_ABI_VERSION 1
+    #define _LIBCPP_ABI_NAMESPACE __1
+    #define _LIBCPP_ABI_FORCE_ITANIUM 0
+    #define _LIBCPP_ABI_FORCE_MICROSOFT 0
+    #define _LIBCPP_HAS_THREADS 1
+    #define _LIBCPP_HAS_MONOTONIC_CLOCK 1
+    #define _LIBCPP_HAS_MUSL_LIBC 1
+    #define _LIBCPP_HAS_THREAD_API_PTHREAD 1
+    #define _LIBCPP_HAS_THREAD_API_EXTERNAL 0
+    #define _LIBCPP_HAS_THREAD_API_WIN32 0
+    #define _LIBCPP_HAS_THREAD_API_C11 0
+    #define _LIBCPP_HAS_VENDOR_AVAILABILITY_ANNOTATIONS 0
+    #define _LIBCPP_HAS_FILESYSTEM 1
+    #define _LIBCPP_HAS_RANDOM_DEVICE 1
+    #define _LIBCPP_HAS_LOCALIZATION 1
+    #define _LIBCPP_HAS_UNICODE 1
+    #define _LIBCPP_HAS_WIDE_CHARACTERS 1
+    #define _LIBCPP_HAS_TIME_ZONE_DATABASE 0
+    #define _LIBCPP_INSTRUMENTED_WITH_ASAN 0
+    #define _LIBCPP_PSTL_BACKEND_SERIAL
+    #define _LIBCPP_HARDENING_MODE_DEFAULT _LIBCPP_HARDENING_MODE_NONE
+    #define _LIBCPP_ASSERTION_SEMANTIC_DEFAULT _LIBCPP_ASSERTION_SEMANTIC_HARDENING_DEPENDENT
+    #define _LIBCPP_LIBC_PICOLIBC 0
+    #define _LIBCPP_LIBC_NEWLIB 0
+    #define _LIBCPP_LIBC_LLVM_LIBC 0
+    #endif
 FILE /tmp/cpp/Makefile
     .RECIPEPREFIX := >
-    S := /tmp/cpp/system/lib
+    S := /tmp/cpp
     L := /usr/lib/dolly/process
-    # Static code with hidden symbols, as for a program, and no DWARF: programs
-    # link without it. The directory is the one Emscripten's build names, so the
-    # code and data are its archives' bytes.
-    FLAGS := -Oz -fno-pic -fvisibility=hidden -ffile-prefix-map=/tmp/cpp=/emsdk/emscripten -DNDEBUG
-    COMPILE := c++ $(FLAGS) -std=c++23 -D_LIBCPP_BUILDING_LIBRARY -I$S/libcxx/src -I/tmp/cpp/system/include
+    # Static code with libc++'s own annotations deciding what is public, and no DWARF.
+    FLAGS := -O2 -fno-pic -fvisibility=hidden -fvisibility-inlines-hidden -pthread -DNDEBUG
     LIBCXX := $(filter-out %/int128_builtins.cpp,$(wildcard $S/libcxx/src/*.cpp $S/libcxx/src/filesystem/*.cpp \
-      $S/libcxx/src/ryu/*.cpp)) $(addprefix $S/libcxx/src/experimental/,chrono_exception.cpp keep.cpp log_hardening_failure.cpp)
-    LIBCXXABI := $(addprefix $S/libcxxabi/src/,abort_message.cpp cxa_aux_runtime.cpp cxa_default_handlers.cpp \
-      cxa_demangle.cpp cxa_guard.cpp cxa_handlers.cpp cxa_virtual.cpp cxa_thread_atexit.cpp fallback_malloc.cpp \
-      stdlib_new_delete.cpp stdlib_exception.cpp stdlib_stdexcept.cpp stdlib_typeinfo.cpp private_typeinfo.cpp \
-      cxa_exception_js_utils.cpp cxa_exception_storage.cpp cxa_exception.cpp cxa_personality.cpp)
-    objects = $(sort $(addprefix /tmp/cpp/$1/,$(addsuffix .o,$(basename $(notdir $2)))))
-    all: $L/libc++-ww-wasmexcept.a $L/libc++abi-ww-wasmexcept.a $L/libunwind-ww-wasmexcept.a
-    $L/libc++-ww-wasmexcept.a: $(call objects,libc++,$(LIBCXX))
-    $L/libc++abi-ww-wasmexcept.a: $(call objects,libc++abi,$(LIBCXXABI))
-    $L/libunwind-ww-wasmexcept.a: /tmp/cpp/libunwind/Unwind-wasm.o
+      $S/libcxx/src/ryu/*.cpp))
+    LIBCXXABI := $(wildcard $S/libcxxabi/src/*.cpp)
+    objects = $(sort $(addprefix $S/$1/,$(addsuffix .o,$(basename $(notdir $2)))))
+    all: $L/libc++.a $L/libc++abi.a $L/libunwind.a
+    $L/libc++.a: $(call objects,libc++,$(LIBCXX))
+    $L/libc++abi.a: $(call objects,libc++abi,$(LIBCXXABI))
+    $L/libunwind.a: $S/libunwind/Unwind-wasm.o
     $L/%.a:
     >ar rc $@ $^
     define compile
-    /tmp/cpp/$1/$(basename $(notdir $2)).o: $2
+    $S/$1/$(basename $(notdir $2)).o: $2
     >$3 -c $$< -o $$@
     endef
-    $(foreach source,$(LIBCXX),$(eval $(call compile,libc++,$(source),$(COMPILE) -DLIBCXX_BUILDING_LIBCXXABI=1 \
-      -D_LIBCPP_DISABLE_VISIBILITY_ANNOTATIONS -DLIBC_NAMESPACE=__llvm_libc -I$S/llvm-libc)))
-    $(foreach source,$(LIBCXXABI),$(eval $(call compile,libc++abi,$(source),$(COMPILE) -D_LIBCXXABI_USE_FUTEX \
-      -D_LIBCXXABI_BUILDING_LIBRARY -DLIBCXXABI_NON_DEMANGLING_TERMINATE -I$S/libunwind/include)))
-    $(eval $(call compile,libunwind,$S/libunwind/src/Unwind-wasm.c,cc $(FLAGS) -D_LIBUNWIND_HIDE_SYMBOLS \
-      -I$S/libunwind/include))
+    $(foreach source,$(LIBCXX),$(eval $(call compile,libc++,$(source),c++ $(FLAGS) -std=c++26 -D_LIBCPP_BUILDING_LIBRARY \
+      -DLIBCXX_BUILDING_LIBCXXABI=1 -I$S/libcxx/src -I$S/libc -I$S/libcxxabi/include)))
+    $(foreach source,$(LIBCXXABI),$(eval $(call compile,libc++abi,$(source),c++ $(FLAGS) -std=c++23 -D_LIBCXXABI_BUILDING_LIBRARY \
+      -D_LIBCPP_BUILDING_LIBRARY -DLIBCXXABI_NON_DEMANGLING_TERMINATE -D_LIBCXXABI_USE_FUTEX -I$S/libcxxabi/include \
+      -I$S/libcxxabi/src -I$S/libcxx/src -I$S/libunwind/include)))
+    $(eval $(call compile,libunwind,$S/libunwind/src/Unwind-wasm.c,cc $(FLAGS) -D_LIBUNWIND_HIDE_SYMBOLS -I$S/libunwind/include))
 SLOP mkdir /tmp/cpp/libc++ /tmp/cpp/libc++abi /tmp/cpp/libunwind
 SLOP make -C /tmp/cpp -j2
 
 EXPORTS HEADER cpp    /usr/include/c++/v1
-EXPORTS LIB    c++    /usr/lib/dolly/process/libc++-ww-wasmexcept.a
-EXPORTS LIB    c++abi /usr/lib/dolly/process/libc++abi-ww-wasmexcept.a
+EXPORTS LIB    c++    /usr/lib/dolly/process/libc++.a
+EXPORTS LIB    c++abi /usr/lib/dolly/process/libc++abi.a
 EXPORTS ENV    CXX    c++
 
 FILE /usr/share/licenses/libcxx/LICENSE

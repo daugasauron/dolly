@@ -25,7 +25,7 @@ sequenceDiagram
 | Process table, spawn, wait, exec, signals | [`kernel/process-kernel.c`](../kernel/process-kernel.c) |
 | Workers, compiled-module cache, memory budget | [`page/process-supervisor.mjs`](../page/process-supervisor.mjs) |
 | A process's side: memory, gate, packets | [`page/process-worker.mjs`](../page/process-worker.mjs) |
-| libc's calls as process operations | [`process/libc-adapter.c`](../process/libc-adapter.c), [`process/runtime-adapter.c`](../process/runtime-adapter.c), [`process/signal.c`](../process/signal.c) |
+| libc's system calls as process operations | [`libc/musl/src/dolly/`](../libc/musl/src/dolly/gate.c), the table [`syscalls.def`](../libc/musl/arch/dolly/syscalls.def) |
 | The contract: operations, packets, errors | [`include/dolly/process.h`](../include/dolly/process.h), [`abi/dolly-process-0.wat`](../abi/dolly-process-0.wat) |
 
 ## An executable
@@ -66,7 +66,7 @@ host's own; another host (Donna) sets its own.
 
 - `SIGHUP INT QUIT ABRT KILL USR1 USR2 PIPE ALRM TERM CHLD WINCH`.
 - Delivered at the next system call, which returns `EINTR`; libc runs the
-  handler ([`process/signal.c`](../process/signal.c)).
+  handler ([`libc/musl/src/dolly/gate.c`](../libc/musl/src/dolly/gate.c)).
 - A handler still running 500 ms later ends the process.
 
 ## Files and the terminal
@@ -75,7 +75,7 @@ host's own; another host (Donna) sets its own.
 - The terminal is a pseudo-terminal the kernel holds ([`kernel/pty.c`](../kernel/pty.c));
   it starts as `stty sane` leaves it. Ctrl+C is `SIGINT` to the foreground.
 - `mmap` makes copies; `MAP_SHARED` writes back on `msync` and `munmap`
-  ([`process/mmap.c`](../process/mmap.c)).
+  ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
 - `/proc/processes` and `/proc/memory` list the processes and their memory.
 
 ## Unsupported

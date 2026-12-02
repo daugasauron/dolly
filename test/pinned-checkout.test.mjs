@@ -50,3 +50,12 @@ test("pinned Git fetches publish cleanly under overlap and refuse changed caches
   assert.equal(await fetch(), destination);
   assert.deepEqual(await readdir(join(project, ".cache")), [`sbase-${commit}`]);
 });
+
+// libc++ and the builtins the seed builds are the compiler's own: one LLVM commit.
+test("the seed's runtime sources are at the seed compiler's LLVM commit", async () => {
+  const pin = async (file, key) => new RegExp(`^${key}=([0-9a-f]{40})$`, "m")
+    .exec(await readFile(new URL(`../${file}`, import.meta.url), "utf8"))?.[1];
+  const compiler = await pin("demos/llvm/source-pins.sh", "DOLLY_LLVM_COMMIT");
+  assert.ok(compiler);
+  assert.equal(await pin("config/source-pins.sh", "DOLLY_LLVM_RUNTIMES_COMMIT"), compiler);
+});

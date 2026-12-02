@@ -12,7 +12,7 @@ EXPORTS FILE   compiler      /usr/libexec/dolly/process-bin/compiler
 EXPORTS FOLDER process-sdk   /usr/lib/dolly/process
 EXPORTS FOLDER clang-headers /usr/lib/clang/24/include
 EXPORTS HEADER libc          /usr/include
-EXPORTS LIB    compiler-rt   /usr/lib/libclang_rt.builtins.a
+EXPORTS LIB    compiler-rt   /usr/lib/dolly/process/libclang_rt.builtins.a
 EXPORTS FILE   kernel-plugin-abi /usr/lib/dolly/dolly-kernel-plugin-0.wasm
 EXPORTS TOOL cc
 EXPORTS TOOL c++
@@ -27,3 +27,6 @@ FILE /usr/share/man/cat1/cc.1
 FILE /usr/share/man/cat1/ld.1
 FILE /usr/share/licenses/libcxx/LICENSE
 FILE /usr/share/licenses/libcxxabi/LICENSE
+FILE /usr/share/licenses/musl/COPYRIGHT
+FILE /usr/share/licenses/compiler-rt/LICENSE
+FILE /usr/share/licenses/mimalloc/LICENSE

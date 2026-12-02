@@ -74,7 +74,7 @@ test("dolly-process-0 is a minimal private-memory executable contract", async ()
 });
 
 test("a statically linked process executable satisfies dolly-process-0", async () => {
-  const executablePath = new URL("../build/process-probes/process-check", import.meta.url);
+  const executablePath = new URL("../build/seed-compiler/usr/libexec/dolly/process-bin/bootstrap", import.meta.url);
   await validateProcess(processContractPath, [executablePath]);
   const executable = await readWasmInterface(executablePath);
   assert.equal(executable.customSections.includes("dylink.0"), false);
@@ -92,15 +92,23 @@ test("the production seed contains only bootstrap and compiler executables, not 
   const prefix = "/usr/libexec/dolly/process-bin/";
   assert.deepEqual([...files.keys()].filter(path => path.startsWith(prefix))
     .map(path => path.slice(prefix.length)), ["bootstrap", "compiler"]);
-  // build.sh links the bootstrap and seeds the pinned compiler from its archive.
-  for (const [name, built] of [["bootstrap", "build/process-bin/bootstrap"],
-    ["compiler", "build/seed-compiler/usr/libexec/dolly/process-bin/compiler"]]) {
-    assert.deepEqual(Buffer.from(files.get(prefix + name).data), await readFile(new URL(`../${built}`, import.meta.url)));
+  // build.sh seeds the pinned compiler and bootstrap from their archive.
+  for (const name of ["bootstrap", "compiler"]) {
+    const built = new URL(`../build/seed-compiler/usr/libexec/dolly/process-bin/${name}`, import.meta.url);
+    assert.deepEqual(Buffer.from(files.get(prefix + name).data), await readFile(built));
   }
-  assert.ok(files.has("/usr/include/stdio.h"));
-  assert.ok(![...files.keys()].some(path => path.includes("/c++/v1/")));
-  for (const port of ["boost/version.hpp", "png.h", "unicode/utypes.h"])
-    assert.ok(!files.has("/usr/include/" + port), `SDK cache port leaked into the compiler seed: ${port}`);
+  // No other binary, no archive or object: the bootstrap compiles the C
+  // runtime from its source. The headers are the libc's and the modules'.
+  assert.deepEqual([...files.keys()].filter(path => /\.(a|o|so|wasm)$/.test(path)),
+    ["/usr/lib/dolly/dolly-kernel-plugin-0.wasm"]);
+  const build = path => new URL(`../build/${path}`, import.meta.url);
+  for (const path of [...files.keys()].filter(path => path.startsWith("/usr/include/"))) {
+    const header = path.slice("/usr/include/".length);
+    const from = header.startsWith("dolly/") ? build(`seed-include/${header}`) : build(`libc-source/sysroot/usr/include/${header}`);
+    assert.deepEqual(Buffer.from(files.get(path).data), await readFile(from), path);
+  }
+  assert.ok(files.has("/usr/include/stdio.h") && files.has("/usr/src/libc/build.list"));
+  const list = Buffer.from(files.get("/usr/src/libc/build.list").data).toString();
   // A module whose manifest names a package is not in the seed, and that package's recipe
   // takes its headers and clients; every other module's are in the seed.
   const definitions = await discoverImageDefinitions(new URL("..", import.meta.url).pathname);
@@ -114,18 +122,17 @@ test("the production seed contains only bootstrap and compiler executables, not 
       assert.equal(files.has(`/usr/include/dolly/${basename(file)}`), !image, file);
     }
     if (hostFiles("client").some(entry => entry.name === name)) {
-      assert.equal(files.has(`/usr/lib/dolly/process/libdolly-${name}.a`), !image, name);
+      assert.equal(list.includes(` /usr/lib/dolly/process/libdolly-${name}.a `), !image, name);
     }
   }
 });
 
-// The seed lists what an -rdynamic host exports from the container's build of
-// the C++ runtime; programs link the one the root recipe compiles.
-test("the C++ runtime built by system-build defines the names the seed lists for hosts", async () => {
+// An -rdynamic host exports the libc's public names (libc.symbols, from
+// libc/interface.txt) and the C++ runtime's, which cc reads from the archives.
+test("the C runtime the bootstrap built and the C++ runtime system-build built define what hosts export", async () => {
   const { decodeSnapshotRecords } = await import("../page/snapshot-records.mjs");
   const files = decodeSnapshotRecords(await readFile(artifact("dolly-system-build-system.snapshot")));
   const sdk = "/usr/lib/dolly/process/";
-  const listed = new Set(Buffer.from(files.get(sdk + "dynamic-provider.symbols").data).toString().split("\n"));
   // A GNU archive's index: a count, that many member offsets, then the names.
   const defined = name => {
     const archive = Buffer.from(files.get(sdk + name).data);
@@ -133,10 +140,11 @@ test("the C++ runtime built by system-build defines the names the seed lists for
     const index = archive.subarray(68, 68 + Number(archive.toString("latin1", 56, 66)));
     return index.subarray(4 + 4 * index.readUInt32BE(0)).toString().split("\0").filter(Boolean);
   };
-  const built = ["libc++-ww-wasmexcept.a", "libc++abi-ww-wasmexcept.a", "libunwind-ww-wasmexcept.a"].flatMap(defined);
-  assert.ok(built.length > 3000);
-  assert.deepEqual(built.filter(symbol => !listed.has(symbol)), []);
-  assert.deepEqual([...listed].filter(symbol => symbol.startsWith("_Z") && !built.includes(symbol)), []);
+  const libc = new Set(defined("libc.a"));
+  const listed = Buffer.from(files.get(sdk + "libc.symbols").data).toString().split("\n").filter(Boolean);
+  assert.deepEqual(listed, (await readFile(new URL("../libc/interface.txt", import.meta.url), "utf8")).split("\n").filter(Boolean));
+  assert.deepEqual(listed.filter(symbol => !libc.has(symbol)), []);
+  assert.ok(["libc++.a", "libc++abi.a", "libunwind.a"].flatMap(defined).length > 3000);
 });
 
 test("the process gate can only copy between one process and kernel memory and pass its call", async () => {
@@ -340,7 +348,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     // An application or toolchain built on a base carries the seed its base
     // retained. A package, or an image composed from packages, keeps only what
     // it declares: the engine is in dollyfile, the toolchain in cc, the shell in core.
-    const toolchain = ["/usr/libexec/dolly/process-bin/compiler", "/usr/lib/dolly/process/libc-ww.a",
+    const toolchain = ["/usr/libexec/dolly/process-bin/compiler", "/usr/lib/dolly/process/libc.a",
       "/usr/lib/clang/24/include/stddef.h", "/usr/lib/dolly/dolly-kernel-plugin-0.wasm"];
     const base = graph.root.role === "package" || graph.root.from === null ? undefined : definitions.find(
       definition => definition.filename === sitePath(graph.root.from.location).slice(1)).image;
