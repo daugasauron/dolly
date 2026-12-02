@@ -119,10 +119,12 @@ if has_image wasm-sse; then
   # (its sparse work tree omits them).
   emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
   mkdir "${staging}/wasm-sse"
-  git -C "${emscripten_checkout}" archive HEAD LICENSE system/include/compat/xmmintrin.h \
-    system/include/compat/emmintrin.h | tar -x -C "${staging}/wasm-sse"
-  copy_static "${staging}/wasm-sse/system/include/compat/xmmintrin.h" wasm-sse/xmmintrin.h
-  copy_static "${staging}/wasm-sse/system/include/compat/emmintrin.h" wasm-sse/emmintrin.h
+  wasm_sse_headers=(xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h nmmintrin.h immintrin.h)
+  git -C "${emscripten_checkout}" archive HEAD LICENSE "${wasm_sse_headers[@]/#/system/include/compat/}" |
+    tar -x -C "${staging}/wasm-sse"
+  for header in "${wasm_sse_headers[@]}"; do
+    copy_static "${staging}/wasm-sse/system/include/compat/${header}" "wasm-sse/${header}"
+  done
   copy_static "${staging}/wasm-sse/LICENSE" wasm-sse/LICENSE
 fi
 if has_image pkgconf; then

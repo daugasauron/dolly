@@ -52,7 +52,7 @@
 --- /dev/null
 +++ b/dolly/sse/dolly-sse.h
 @@ -0,0 +1,10 @@
-+// Skia at SK_CPU_SSE_LEVEL 41 on WebAssembly SIMD: Emscripten's headers in /usr/include/compat implement
++// Skia at SK_CPU_SSE_LEVEL 41 on WebAssembly SIMD: Emscripten's headers in /usr/include/wasm-sse implement
 +// SSE with it and want the x86 macros, set here, where Skia includes them, rather than for all of Skia,
 +// since skcms would take them for x86 and its AVX paths.
 +#ifndef __SSE4_1__
