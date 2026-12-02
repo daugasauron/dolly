@@ -13,10 +13,10 @@ REQUIRES HOST clipboard@0
 # Dodge the Creeps, the game of Godot's first 2D tutorial, from the demo
 # projects' release: Godot's editor imports its assets and exports its pack
 # here, and dodge-the-creeps plays the pack with godot, which installs with it.
-FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
-INSTALL /demos/godot/Dollyfile-godot 7a2deeb7dad8c4cdef68b6c0e6aa8c27c6cf75cc37b9e10aac27b5cee70dbfb2
-USE /demos/godot/Dollyfile-godot-editor 4da254ac053e5ded994fd2a8378b63380e99d5bdcf96bf6fdad831620c49d149
-USE /demos/tools/Dollyfile-unzip 838163d23b030ccfac1fe7e3100197ca80bf47c1269f995740199e0ad72b82c1
+FROM /Dollyfile-system fc244f49a4371705d281d02dea973308cc30188535cc4ce7a24484d349c0a348
+INSTALL /demos/godot/Dollyfile-godot ec6d82ffd1cf0724577de54ef4bf52dfb57188d5f03489e2ddaff032556b6bb3
+USE /demos/godot/Dollyfile-godot-editor ed4c27d6fe01a5a73d7043b7e2649f6baa50a37a0e4f53a630f6af5e22aac57c
+USE /demos/tools/Dollyfile-unzip dbabb934767ea6c20a006d22cbc2d330d6ad4ccab71eadab556f046ba54a6da4
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

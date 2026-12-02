@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # threads, is compiled with it and linked through Binaryen's cast emulation:
 # upstream starts a Worker's thread through a pointer of another type
 # (js_thread_create in cutils.h). os.exec fails because nothing here forks.
-FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
-USE /demos/tools/Dollyfile-binaryen 65af14042703d60ce82f0938ea75ea26da34e7df812fea9128a011ac0062c07d
+FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
+USE /demos/tools/Dollyfile-binaryen 30d76e676dd23739afca996f6f0393a1e98974cc821238322c6ee5bb0f8402b5
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

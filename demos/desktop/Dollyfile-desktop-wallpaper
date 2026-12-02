@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # The desktop's wallpaper: a night sky over flat ridges in Dolly's colours,
 # low in contrast, 1600 by 900 (the session's screen), which a cairo program
 # (wallpaper.c) draws as the package is built.
-FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
+FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
 REQUIRES TOOL cc
 REQUIRES TOOL mkdir
 REQUIRES TOOL pkg-config

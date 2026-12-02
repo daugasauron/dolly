@@ -17,10 +17,10 @@ REQUIRES HOST threads@0
 # (-export-dynamic). Two of its files define prefs, which linkers merged as a
 # common symbol when it was written; WebAssembly has none, so the link is
 # told to take the first definition.
-FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
-USE /demos/gtk/Dollyfile-gtk3 953b94a3a75be99bace512dd4d158ba85fce46e740b91586a2e9edb9cbe6937f
-USE /demos/tools/Dollyfile-flex 44e4c148583ebb4b0ed2d690dc8313f80d20bee8b35cd3c872e33b7fa7e6d9d0
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f1a0665e61cb341c3dd858a49569ada2d0dd87a31ce05bdf502f76650fb3bd9b
+FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
+USE /demos/gtk/Dollyfile-gtk3 c2eca737e585745600081561bfedd48fa0231445db4b33259e53eda6f76600cc
+USE /demos/tools/Dollyfile-flex daa974166883e748a4b810b9ab8701ef5b3de868d4c00a0a5c02428dbfbed1f7
+INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL flex

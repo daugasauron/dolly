@@ -11,12 +11,12 @@ REQUIRES HOST threads@0
 # here from their pinned sources. The seed builds the first rustc; that one
 # builds the rustc kept. Every Rust program in the catalog is built by this
 # image's toolchain.
-FROM /demos/rust/Dollyfile-rust-sdk 27f376a13d3a4f64413bdaae4ef33aa3e7213eaf35076de9f718333052699920
-COPY /demos/rust/Dollyfile-rust-llvm afadb5b37d3b034639ceb741d1380974d237975823fcbfa6a27fc353fa159cc7 /opt/rust-llvm /opt/rust-llvm
+FROM /demos/rust/Dollyfile-rust-sdk a09f5fe0bfc3761397de100cd551ffdbaa6337417d24b239b65768e44cd24755
+COPY /demos/rust/Dollyfile-rust-llvm eea0fdf7e3bf469c88568d6a5e37f1d9d9bd62717541e1f2d9d588de3d9c5c34 /opt/rust-llvm /opt/rust-llvm
 # patch, for the compiler's patch below.
-INSTALL /Dollyfile-git 9e589b85ab05b3587ef9d156c855bd4f7af504165abf93ec7edaa73c9a485901
+INSTALL /Dollyfile-git 47b8860c2148582a0357464627c2fc78f3a48f1f5bd381beada2f0563ccaacbc
 # cmp, for the check that the second generation rebuilds the same library.
-INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
+INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
 REQUIRES TOOL cargo
 REQUIRES TOOL rustc
 REQUIRES TOOL cc

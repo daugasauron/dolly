@@ -5,7 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-build 4afd5c191f3e14c2b2e23a3822377c15e051048fb96f6e60defa579aae3af546
+FROM /Dollyfile-system-build 8d6c9ceaaacda72d75aade1577f6bbbbe56c4b46ce1edae59b9d0be11a5c9699
 # Unchanged upstream sbase commands, built by sbase's own Makefile.
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -112,9 +112,9 @@ SLOP rm \
   -rf \
   /tmp/ninja
 # zlib and gzip for builds, and Git, which Dolly's patch and diff run.
-INSTALL /Dollyfile-zlib 21be884d94708a0215042f8d68566d7daecb4ea0123d6ca9a1c643775eb7adce
-INSTALL /Dollyfile-gzip 637719671701c66bf166d09a2b0f7592823a02b0458b322b3264b5bfe71c8fad
-INSTALL /Dollyfile-git 9e589b85ab05b3587ef9d156c855bd4f7af504165abf93ec7edaa73c9a485901
+INSTALL /Dollyfile-zlib 1956c8feb557b5cb393ea81c638f3a49cbfbc81c05e235b6bee8b57e02f71fb7
+INSTALL /Dollyfile-gzip 252e0c5524468aff6f1dbf261ea88faa71cfad7f67653f914d4f9345b23b067c
+INSTALL /Dollyfile-git 47b8860c2148582a0357464627c2fc78f3a48f1f5bd381beada2f0563ccaacbc
 SOURCE /dist/static/default/awk.tar f28cae177fa60793a70066d10667e8d06775d979f2262be1c48f8eb941090015 /tmp/awk.tar
 SLOP tar \
   -xf /tmp/awk.tar \
@@ -161,10 +161,11 @@ SOURCE /dist/static/default/commands/realpath.c    6ec82439ecf3ab1d21a40293ab7e5
 SOURCE /dist/static/default/commands/hostname.c    14a20a493c8559d8b28f221a6edd9b6f89f893f3e3067093b44d7235b4ae060f /tmp/agent-tools/hostname.c
 SOURCE /dist/static/default/commands/tty.c         c51c9598e8245d5f651ade70995f2b03fb936c42a0e99c4c81c83749c5714c7e /tmp/agent-tools/tty.c
 SOURCE /dist/static/default/commands/nproc.c       462121be10de74053f49d96a96ea9fdf37c9b11d0ca5cbcf3bc786468b675c8e /tmp/agent-tools/nproc.c
+SOURCE /dist/static/default/commands/chmod.c       8bfc5062cded52f8e6bd2998a8f0e3b921f618e7496627294cf32868c0a4f615 /tmp/agent-tools/chmod.c
 
 FILE /tmp/agent-tools/Makefile
     .RECIPEPREFIX := >
-    NAMES := install du rev command xargs find env time timeout realpath hostname tty nproc
+    NAMES := install du rev command xargs find env time timeout realpath hostname tty nproc chmod
     TOOLS := $(addprefix /bin/,$(NAMES))
     all: $(TOOLS) $(NAMES:%=/usr/share/man/cat1/%.1)
     /bin/%: /tmp/agent-tools/%.c /tmp/agent-tools/run-program.h /tmp/agent-tools/path.h
@@ -187,6 +188,7 @@ EXPORTS TOOL realpath
 EXPORTS TOOL hostname
 EXPORTS TOOL tty
 EXPORTS TOOL nproc
+EXPORTS TOOL chmod
 
 SLOP rm \
   -rf \
@@ -200,6 +202,6 @@ SLOP ln -s /bin/env /usr/bin/env
 FILE /usr/bin/env
 SLOP cp /usr/share/man/cat1/slop.1 /usr/share/man/cat1/sh.1
 FOLDER /usr/share/man
-INSTALL /Dollyfile-display 782b281616920e14d17873bdd8ab0b6379f5c7ebb2a632e48b7ebabb1645ceeb
+INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
 
 ENTRY /bin/foreground -i /bin/slop

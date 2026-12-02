@@ -11,14 +11,14 @@ REQUIRES HOST threads@0
 # packages: its libraries and its programs (oiiotool, iinfo, iconvert, idiff, igrep, maketx,
 # testtex) with -pthread, on threads@0. No TBB, FreeType, video, camera raw,
 # HEIF, WebP, GIF, JPEG 2000 or OpenGL.
-FROM /demos/cmake/Dollyfile-cmake-build e8bfde7579e13bfbdf768000e92850b74db27967db40b7654b3b9068e7874b15
-INSTALL /demos/tools/Dollyfile-openexr 993728d1282c6b7ef95b8d7f3e658afb50025c09a3247cc95ed64dcea6894336
-INSTALL /demos/tools/Dollyfile-libtiff 3509cf632555cd679e6e04e4338b696393494502db7172b52e4ab3946efa6ea3
-INSTALL /demos/tools/Dollyfile-libpng e46c36c03284bfa1729f4f94148adeae7da2befa21af279d6c455e24deb0d98e
-INSTALL /demos/tools/Dollyfile-pugixml f7ed9f182cc232143b24fb2270e26a674926538305561a048cf6a5234800afbd
-INSTALL /demos/tools/Dollyfile-fmt 8b71afbcbfa3a0400efc91239ceab55fd554a7b1a19930357a1066dc5e0dd8dd
-INSTALL /demos/tools/Dollyfile-opencolorio dda83dbfaa71dac4b089ffa86730a87021a28b5e3644cf91b0fd50651a245b34
-USE /demos/tools/Dollyfile-robin-map be47b9fc8ea39284cc93226204ee7110c35a9c997cd8b11e8fef80f2a6e85a77
+FROM /demos/cmake/Dollyfile-cmake-build f9799fa922ff9bc9cc57ebb0a7aeafc04aa5b037a960059f82a2eee7014da280
+INSTALL /demos/tools/Dollyfile-openexr 1a2ee3ec0f49fa1bae0991bad2401a0a323b3bc3c98447c23a42fc716d1caa13
+INSTALL /demos/tools/Dollyfile-libtiff a788ab66aa126894d14974f284b96fea77d9ad5d7c00dbadf486cefb4870f25b
+INSTALL /demos/tools/Dollyfile-libpng a04ae4a07e82ea2c910ab93b9218c1092390c472cf8bfa328f1e301f3f715d23
+INSTALL /demos/tools/Dollyfile-pugixml 846f5550acc05568e19dfa0bda22cc075b337d0daaa810a5c364e0f290d94e80
+INSTALL /demos/tools/Dollyfile-fmt be81037eecee17f7ae67218852dc523a43d3a0008646870ce7c0872753b30cdb
+INSTALL /demos/tools/Dollyfile-opencolorio 73380127a7bb808ca1d72db573dee9d7922377d819803090a6768514c8f4c30f
+USE /demos/tools/Dollyfile-robin-map f70e575fc41fd205f6e9cca66fbe948653d654893b39c1664fc0f62b7e98e20e
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER tsl

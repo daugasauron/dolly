@@ -8,29 +8,29 @@ REQUIRES HOST http@0
 REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
-INSTALL /Dollyfile-core 3c3f2660fd64309f42cd7c8dae078fbc19d4866d14f8ffbbf1f0cd80e7253245
-INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
-INSTALL /Dollyfile-display 782b281616920e14d17873bdd8ab0b6379f5c7ebb2a632e48b7ebabb1645ceeb
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/bin/wine /usr/bin/wine
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/wine /usr/share/wine
+INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
+INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
+INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/bin/wine /usr/bin/wine
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/wine /usr/share/wine
 # Wine is LGPL; FreeType (under its GPL option) with Brotli and libpng are linked into it. TinyCC (LGPL) is under /usr/share/wine/x86.
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/wine /usr/share/licenses/wine
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/freetype /usr/share/licenses/freetype
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/brotli /usr/share/licenses/brotli
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/libpng /usr/share/licenses/libpng
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/tinycc /usr/share/licenses/tinycc
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/wine /usr/share/licenses/wine
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/freetype /usr/share/licenses/freetype
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/brotli /usr/share/licenses/brotli
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/libpng /usr/share/licenses/libpng
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/tinycc /usr/share/licenses/tinycc
 # NetSurf is GPL-2.0-only; IJG's libjpeg is linked with it.
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/netsurf /usr/share/licenses/netsurf
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/libjpeg /usr/share/licenses/libjpeg
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/netsurf /usr/share/licenses/netsurf
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/libjpeg /usr/share/licenses/libjpeg
 # GIMP is GPL-2.0-or-later; GLib, ATK, Pango, GTK+ and libart under it are LGPL, fontconfig and expat MIT.
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/licenses/gimp /usr/share/licenses/gimp
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /usr/share/gimp /usr/share/gimp
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /etc/gimp /etc/gimp
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /etc/fonts /etc/fonts
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /home/dolly/.gimp-2.2 /home/dolly/.gimp-2.2
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/licenses/gimp /usr/share/licenses/gimp
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /usr/share/gimp /usr/share/gimp
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /etc/gimp /etc/gimp
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /etc/fonts /etc/fonts
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /home/dolly/.gimp-2.2 /home/dolly/.gimp-2.2
 # The source of the Start menu's x86-64 sample, where the terminal starts, and the Desktop folder.
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /home/dolly/hello_win.c /home/dolly/hello_win.c
-COPY /demos/wine/Dollyfile-wine-build c7f5b9b28332ddfb77ee53a598b2d44ffa1f6dd2cdb6cc64c249f8d64dd81346 /home/dolly/Desktop /home/dolly/Desktop
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /home/dolly/hello_win.c /home/dolly/hello_win.c
+COPY /demos/wine/Dollyfile-wine-build bb89659a9a87b368dbebb345d39bb10a98e913398d41b1ea8be617003239be67 /home/dolly/Desktop /home/dolly/Desktop
 EXPORTS TOOL wine
 REQUIRES TOOL wine
 

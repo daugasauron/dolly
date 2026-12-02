@@ -10,7 +10,7 @@ REQUIRES HOST http@0
 # installs it over the seed's. Its commands are the next seed
 # (demos/go/pin-seed.mjs). The commands start it by its own path, from which
 # it finds its GOROOT.
-FROM /demos/go/Dollyfile-go-sdk d6f4703d1517e1b33efbe0e08864893ed2308669fa8470c3504d4e3e6dcfe792
+FROM /demos/go/Dollyfile-go-sdk 98cf9c9239ff96f8cec7af080647735efdfa5573ea80fc8be93937dd195f8b4c
 REQUIRES TOOL go
 # Two compiles at a time, each held near 2 GiB: compiling cmd/compile/internal/ssa
 # can grow a process to 3.9 GiB with the default collector (1.8 GB natively).

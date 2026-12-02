@@ -7,11 +7,11 @@ REQUIRES HOST sockets@0
 # tmux from upstream's release archive over the libevent and libterminfo
 # packages. tmux takes Dolly's port (README.md): a patch and its operating
 # system file.
-FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
-USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
-USE /demos/tmux/Dollyfile-libevent 8c548d9bf57543d5890d5cb967dc84f6e4e975426d2af783f1acfdf0d35ec9dd
-USE /demos/tmux/Dollyfile-libterminfo 0cecbe090902686c1ca242bf866455ddba6928aecb201ccba2cda25999f54e9a
-USE /Dollyfile-libdolly-pty 69b9a27468d38022dc93154d73ccdc8d2a5599056a368fb3234797d9f0ad2950
+FROM /demos/tools/Dollyfile-tools-build 971bc3e109c215abcb64751a78195dc3cd6d3be63bdc77245dd6ce4d055c6f40
+USE /Dollyfile-libdolly-sockets dcdfbd0a7cc07a8738d38101ab3130e60c3ffc786bf08fed51963307bae203df
+USE /demos/tmux/Dollyfile-libevent 6575d59beab794c64f948a755764d0bb77d83d101ca291e15ab9f00fbd28fe2c
+USE /demos/tmux/Dollyfile-libterminfo efd09d52b65da5e8cac79efe7193d6717050107c85cb8f99f7a406693fcf7fa4
+USE /Dollyfile-libdolly-pty d629a23c76840c6cfc5f1c13de7f0ac40ec78851e4d77065758f75a86d4bb763
 
 REQUIRES HEADER libc
 REQUIRES HEADER event

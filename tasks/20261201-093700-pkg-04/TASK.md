@@ -76,3 +76,14 @@ accepts and stores nothing) and the build triplet (a `--build` the recipe gives,
 tree against the host's (`prepare-zsh.sh` configures for Emscripten in the container).
 For the owner: whether Slop's `umask` and `chmod` may accept and store nothing, so that
 `./configure` runs inside Dolly (the ruling of 2026-10-14 stands until then).
+
+## State, 2 December 2026: the owner's answer, done
+
+The owner (2 December): "sure add umask and chmod as noops". Slop's `umask` is a builtin that
+accepts a mask (octal or symbolic), keeps none and reads `0022` (`-S`: `u=rwx,g=rx,o=rx`); a mask
+of another form fails. `chmod` is a command of the core (`programs/commands/chmod.c`, in
+`system-tools` and `posix`): each FILE must exist and MODE must have a mode's form; it changes
+nothing. `help`, `docs/slop.md` say so; Slop's suite has the case against Bash, `default`'s cases
+a step. Left for configuring inside Dolly: the build triplet (`--build=wasm64-unknown-none`, or
+Dolly in `config.guess` and `config.sub`) per recipe, and comparing a tree configured inside
+with the host's.

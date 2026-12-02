@@ -12,13 +12,13 @@ REQUIRES HOST html@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-INSTALL /Dollyfile-core 3c3f2660fd64309f42cd7c8dae078fbc19d4866d14f8ffbbf1f0cd80e7253245
-INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
-INSTALL /Dollyfile-display 782b281616920e14d17873bdd8ab0b6379f5c7ebb2a632e48b7ebabb1645ceeb
+INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
+INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
+INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
 # download and upload, which the game runs to export and import designs (transfer).
-INSTALL /Dollyfile-transfer ed8851b9f1f182fd84ee1558030fc3ef213f6bcabe64b655928d53a34781a2d3
-INSTALL /demos/pi/Dollyfile-pi-dolly 02dccb7066985eadb3018e35eb14e1966695e2b0072860a61efb5b933622eab0
-INSTALL /demos/slopyard/Dollyfile-slopyard-game 0c4b48c440237b6e016b72e0446e12d8022c607d2c3967044101426042af64e8
+INSTALL /Dollyfile-transfer 9a45a60ae3828fdadefada7d96c49af32f4fa95be374f61fa5bd42879e6a95fc
+INSTALL /demos/pi/Dollyfile-pi-dolly bad3bcb189051d1cb85d4a12dc3ca03ff0eb7ba5fe584fe05e2f403676a92e18
+INSTALL /demos/slopyard/Dollyfile-slopyard-game 136431ad048d6ddc1c6ccf5497e22b87b980a0a03ddc01b01bdcca39d657c411
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/slopyard

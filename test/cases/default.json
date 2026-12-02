@@ -25,6 +25,8 @@
       "status": 127
     },
     { "script": "make --version", "status": 127 },
-    { "script": "git --version", "status": 127 }
+    { "script": "git --version", "status": 127 },
+    { "why": "Dolly stores no permission bits: a build's chmod and umask are accepted and change nothing.",
+      "script": "touch chmod-check && chmod +x chmod-check && chmod -R u=rwx,go=rx . && ! chmod 999 chmod-check 2>/dev/null && ! chmod +x chmod-missing 2>/dev/null && umask 077 && test \"$(umask)\" = 0022", "status": 0 }
   ]
 }

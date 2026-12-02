@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # pugixml, the C++ XML parser with XPath (OpenImageIO's), from upstream's
 # release archive, unchanged, built by its CMake project, for programs the cc
 # package builds.
-FROM /demos/cmake/Dollyfile-cmake-build e8bfde7579e13bfbdf768000e92850b74db27967db40b7654b3b9068e7874b15
+FROM /demos/cmake/Dollyfile-cmake-build f9799fa922ff9bc9cc57ebb0a7aeafc04aa5b037a960059f82a2eee7014da280
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake

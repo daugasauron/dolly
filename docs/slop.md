@@ -23,7 +23,8 @@ slop [-efnux] script [arg…]
 | Asked for | Slop |
 | --- | --- |
 | POSIX, used by a build or an agent | supported; a gap is a defect |
-| POSIX, without meaning here (`umask`, `ulimit`, a compound after `&`) | refused, with the reason |
+| POSIX, without meaning here (`ulimit`, a compound after `&`) | refused, with the reason |
+| `umask`, which builds set (Autoconf) | accepted; it keeps nothing and reads `0022` |
 | POSIX, not yet needed | fails explicitly |
 | Not POSIX (`[[ ]]`, arrays, `<( )`, brace expansion) | refused, by name where agents type it |
 
