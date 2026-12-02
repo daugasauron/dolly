@@ -20,7 +20,9 @@ REQUIRES HOST threads@0
 # - a build command runs: GLib starts a program by posix_spawn only if it is
 #   to change no directory and close no descriptor, and Dolly has no fork, so
 #   a shell changes to the file's directory and the command inherits Geany's
-#   descriptors.
+#   descriptors;
+# - Lexilla's OptionSet.h includes the <cstdlib> its atoi is in, which libc++ 24
+#   no longer brings in.
 # _GNU_SOURCE, which upstream's build defines where it finds glibc, has musl
 # declare what Geany calls under -std=c11 (kill).
 # The C and C++ compile and build commands name cc and c++, the compilers
@@ -38,7 +40,7 @@ REQUIRES TOOL sort
 REQUIRES TOOL tar
 
 SOURCE /dist/static/gtk-apps/geany-2.1.0.tar.gz 95a9bfa1c176684fb6ccd528ba9c948f0c2d777d2370bb0e9c3502ea575ceb3d /tmp/geany.tar.gz
-SOURCE /dist/static/gtk-apps/geany-dolly.patch 0cbc1f5635f3b6abad9dedfed97c7b99920950360c8502bb8e8d3f8f3c201c68 /tmp/geany-dolly.patch
+SOURCE /dist/static/gtk-apps/geany-dolly.patch d858fab5975c4b5bb1ed88aa227cb9e3ca70bdb25838f230ff68bbadd6f836ee /tmp/geany-dolly.patch
 SLOP gzip -dc /tmp/geany.tar.gz | tar -xf - -C /tmp
 SLOP patch -p1 -d /tmp/geany-2.1.0 -i /tmp/geany-dolly.patch
 SLOP CWD /tmp/geany-2.1.0 sed -n 's/^.*handler="\([^"]*\)".*$/ITEM(\1)/p' data/geany.glade | sort -u > src/signallist.i
