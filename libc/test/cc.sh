@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 # The C compiler of programs on Dolly's libc built by libc/build-host.sh, run
-# inside the pinned container: compiles against its headers, links as v0.1.9's
-# cc links a program, and stamps it with the process contract LIBC_CONTRACT
-# names, so it runs in a session of that release (libc/test/session.mjs).
-# -l libraries are libc.a's, <dolly/runtime.h> libdolly-runtime.a's, the host
-# modules' clients libdolly-hosts.a's; -ldolly-sockets is sockets@0's client,
-# ahead of libc's refusals. -shared links a module for dso@0 as v0.1.9's cc
-# does, stamped with the contract too; -rdynamic takes dso@0's client into a
-# program and exports libc's interface (libc/interface.txt) for the modules it
-# loads. Both carry the libc's ABI.
+# inside the pinned container: compiles for Dolly's triple against its headers
+# (sysroot/), links what the bootstrap installs (lib/) as cc links a program,
+# and stamps it with the process contract LIBC_CONTRACT names, so it runs in a
+# session of that release (libc/test/session.mjs). -ldolly-sockets is
+# sockets@0's client, ahead of libc's refusals. -shared links a module for dso@0
+# as cc does; -rdynamic links dso@0's client into a program and exports libc's
+# interface (libc/interface.txt) for the modules it loads. Both carry the
+# libc's ABI.
 set -euo pipefail
 project="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 tree="${project}/build/libc-source"
 bin=/emsdk/upstream/bin
-compile_flags=(--target=wasm64-unknown-emscripten -U__EMSCRIPTEN__ -D__dolly__=1 -D__unix__=1 -nostdinc
-  -isystem "${project}/build/libc-sysroot/usr/include" -isystem "${project}/build/include"
+compile_flags=(--target=wasm64-unknown-dolly -D__dolly__=1 -D__unix__=1 -nostdinc
+  -isystem "${tree}/sysroot/usr/include" -isystem "${tree}/dolly-include"
   -isystem "$("${bin}/clang" -print-resource-dir)/include"
   -fvisibility=default -matomics -mbulk-memory -mmutable-globals -mmultivalue -mreference-types
   -fwasm-exceptions -mllvm -wasm-use-legacy-eh=0 -mllvm -wasm-enable-sjlj)
@@ -46,17 +45,15 @@ scratch="$(mktemp -d)"
 trap 'rm -rf -- "${scratch}"' EXIT
 # The custom section NAME of the bytes the hex HEX gives, added to the output.
 # A program and a module carry the libc ABI as dolly.libc, which dso@0 compares.
-abi="${project}/build/libc-sysroot/usr/lib/dolly/libc/ABI"
 section() {
   printf "$(printf "%s" "$2" | sed 's/../\\x&/g')" > "${scratch}/$1"
   "${bin}/llvm-objcopy" --add-section="$1=${scratch}/$1" "${output}"
 }
-# Threads: threads@0's client, the entry its Workers start at (libc.a's), and
-# mimalloc, a heap per thread where dlmalloc locks one.
+# Threads: threads@0's client and mimalloc, a heap per thread where dlmalloc
+# locks one, ahead of libc's malloc; the entry its Workers start at is libc's.
 if ((pthread)); then
-  sources+=("${project}/host/threads/client.c")
   exports+=(--export=dolly_thread_start)
-  libraries+=("${tree}/lib/libmimalloc.a")
+  libraries+=("${tree}/lib/threads.o" "${tree}/lib/libmimalloc.a")
 fi
 # A host of modules: dso@0's client, selected by the allocator it exports, and
 # every name of libc's interface, which the modules' imports resolve to.
@@ -76,18 +73,17 @@ if ((shared)); then
     --export=__wasm_call_ctors --export-dynamic --unresolved-symbols=import-dynamic -shared -Bsymbolic \
     --export-if-defined=__wasm_init_tls --export-if-defined=__tls_size --export-if-defined=__tls_align \
     --stack-first --max-memory=8589934592 --extra-features=extended-const --strip-debug -mwasm64 "${objects[@]}" \
-    "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
+    "${tree}/lib/libclang_rt.builtins.a"
   node "${project}/scripts/dolly-abi.mjs" emit-digest-header "${LIBC_CONTRACT}" "${scratch}/digest.h" > /dev/null
   section dolly.process.dso "$(grep -o '0x[0-9a-f]*' "${scratch}/digest.h" | sed 's/^0x//' | tr -d '\n')"
-  section dolly.libc "$(cat "${abi}")"
+  section dolly.libc "$(cat "${tree}/lib/libc.abi")"
   exit
 fi
 "${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
   --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
   --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const "${dynamic}" --strip-debug -mwasm64 \
   "${exports[@]}" \
-  "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}/lib/libdolly-hosts.a" \
-  "${tree}/lib/libdolly-runtime.a" "${tree}/lib/libc.a" \
-  "${project}/.cache/emscripten/sysroot/lib/wasm64-emscripten/libclang_rt.builtins-wasmsjlj-ww.a"
+  "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}"/lib/libdolly-*.a "${tree}/lib/libc.a" \
+  "${tree}/lib/libclang_rt.builtins.a"
 node "${project}/scripts/dolly-abi.mjs" stamp-process "${LIBC_CONTRACT}" "${output}" > /dev/null
-section dolly.libc "$(cat "${abi}")"
+section dolly.libc "$(cat "${tree}/lib/libc.abi")"
