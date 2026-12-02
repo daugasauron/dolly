@@ -21,7 +21,7 @@ flowchart TD
 | Kernel | Emscripten 6.0.8 in a digest-pinned container ([`scripts/build.sh`](../scripts/build.sh), [`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)); its libc and WasmFS are inside it, where no program sees them | `dist/dolly.wasm` |
 | Awk's grammar | Bison 3.8.2 on the host ([`scripts/generate-awk.sh`](../scripts/generate-awk.sh)) | `awkgram.tab.c`, which `system-tools` compiles |
 | Ghostty's build graph | The host's Zig ran it once | [`programs/ghostty/generated/`](../programs/ghostty/generated/README.md), which `ghostty-build` compiles |
-| The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin |
+| The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit) |
 
 Host preparation may configure and patch pinned trees, never compile what an
 image claims to build.
