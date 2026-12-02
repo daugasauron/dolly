@@ -1,0 +1,19 @@
+DOLLY 8
+PACKAGE jinja2
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Jinja, templates (pandas' Styler), from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+INSTALL /demos/python/Dollyfile-markupsafe e5e5f3be9e7f66918cae0b4f33bd6d7c0dcd5a13d3a023c0bc8dd5736be91422
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/jinja2-3.1.6-py3-none-any.whl 85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67 /tmp/jinja2-3.1.6-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp jinja2==3.1.6
+
+FOLDER /usr/lib/python3.14/site-packages/jinja2
+FOLDER /usr/lib/python3.14/site-packages/jinja2-3.1.6.dist-info

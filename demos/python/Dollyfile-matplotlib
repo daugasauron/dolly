@@ -6,15 +6,56 @@ REQUIRES HOST http@0
 REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
-# Matplotlib (Agg) and the libraries it imports, Pillow among them: their roots
-# of python-data-build (README.md).
-INSTALL /demos/python/Dollyfile-numpy ede265474be1e4e995f7264265ef7325830c0e80585c3838a72749a21bdfb635
-INSTALL /demos/python/Dollyfile-python-dateutil 8dd5e1d0a9004dcda3eefed3384defa6cad6af8eb53c5295d26aec609cc5c5bd
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/matplotlib /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/pillow /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/kiwisolver /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/contourpy /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/cycler /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/fonttools /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/pyparsing /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/packaging /
+# Matplotlib (Agg) from its PyPI source release, built by meson-python, and the libraries it
+# imports.
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+INSTALL /demos/python/Dollyfile-numpy 1ed748a4f6be7ade0fa7d80635f55340f62d6533d71388332096afd2258aa90f
+INSTALL /demos/python/Dollyfile-python-dateutil ce699e48075ce558e71eaa4bd45ee4d222c76581e98ad74f4566349e621f1a71
+INSTALL /demos/python/Dollyfile-packaging 273f17d73440088ecb9cf79506b1ba78763de270188941d97b588aa7e5bd1658
+INSTALL /demos/python/Dollyfile-pyparsing f1377a5e06fcadf035bcd88165d2290f84c7212d81a7f9dca9d18e4e69f0bd3d
+INSTALL /demos/python/Dollyfile-cycler ecc89770615c6c484e32a43c87098cfd240879113a0a900b6be69027940e6e92
+INSTALL /demos/python/Dollyfile-fonttools c45928881c1c5ab542d3964d70ade2a8f12fd33c0252eabb244901604a20d92a
+INSTALL /demos/python/Dollyfile-kiwisolver 8c9c0a51760bcbd5ff004fcf7c8ec697499bc446ae64bc27a367b3951c66eba2
+INSTALL /demos/python/Dollyfile-contourpy 60c51a12336923a76f19eefb3157ae5dfd0811e1db41f740bd9db23eafb2b97e
+INSTALL /demos/python/Dollyfile-pillow c4ecb80b1d49c955a09cdb764db9390de4435f41b1480b454a56b1f9c98c8cb9
+USE /demos/python/Dollyfile-meson-python 9d36f6e5ee8bc3a6ae1f707f009a58f87aacf5f97cd8cd7b24ba86ad6f98f72c
+USE /demos/python/Dollyfile-pybind11 723f98f35cc4c911e9983041667cc2750295fd2173f75c728132140a27b87589
+USE /demos/python/Dollyfile-setuptools-scm 2136650fe9a32bb3833aa49a6ef5772f041f613e273d8a25f153ee7fa23360b7
+USE /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371
+USE /demos/tools/Dollyfile-pkgconf e2aa96f32ea05d00ee08c6f1db65c3f059a9dc41eac8c36d838312388a6d1991
+REQUIRES HEADER freetype2
+REQUIRES HEADER zlib
+REQUIRES LIB freetype
+REQUIRES LIB z
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL pip
+REQUIRES TOOL pkg-config
+REQUIRES TOOL tar
+
+SOURCE /dist/static/python-data/matplotlib-3.10.9.tar.gz fd66508e8c6877d98e586654b608a0456db8d7e8a546eb1e2600efd957302358 /tmp/matplotlib-3.10.9.tar.gz
+SOURCE /dist/static/python-data/qhull-8.0.2.tar.gz 8774e9a12c70b0180b95d6b0b563c5aa4bea8d5960c15e18ae3b6d2521d64f8b /tmp/matplotlib-packagecache/qhull-8.0.2.tgz
+# Its own FreeType, 2.6.1, calls its autofitter through a function pointer of another
+# signature (af_dummy_hints_apply takes two parameters, the call passes three), which
+# Wasm traps: it links the freetype package's instead, statically (prefer_static), with
+# the libpng and zlib that one reads. Qhull, which it builds into its extensions, comes
+# from Meson's package cache: its wrap builds it offline, unchanged.
+SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dsystem-freetype=true --config-settings=setup-args=-Dprefer_static=true --find-links /tmp matplotlib==3.10.9
+# Its extensions link FreeType with Brotli, libpng and Qhull, whose licences its wheel does
+# not carry.
+SLOP gzip -dc /tmp/matplotlib-packagecache/qhull-8.0.2.tgz | tar -xf - -C /tmp
+SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng
+SLOP cp -R /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/matplotlib/
+SLOP cp /usr/share/licenses/libpng/LICENSE /usr/share/licenses/matplotlib/libpng/LICENSE
+SLOP cp /tmp/qhull-8.0.2/COPYING.txt /usr/share/licenses/matplotlib/qhull/COPYING.txt
+
+FOLDER /usr/lib/python3.14/site-packages/matplotlib
+FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.10.9.dist-info
+FOLDER /usr/lib/python3.14/site-packages/mpl_toolkits
+FOLDER /usr/share/licenses/matplotlib
+FILE /usr/lib/python3.14/site-packages/pylab.py

@@ -40,9 +40,15 @@ if has_image openblas; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh openblas)" openblas/OpenBLAS-0.3.34.tar.gz
   copy_static demos/python/openblas-dolly.patch openblas/openblas-dolly.patch
 fi
-# python-data-build's inputs as PyPI and Qhull publish them (source pin, file
-# name).
-if has_image python-data-build; then
+# The Python packages' sources as PyPI and Qhull publish them (source pin, file
+# name), for those packages and for Blender, which builds its own NumPy.
+python_data=false
+for image in numpy python-tzdata python-dateutil pandas pyparsing cycler fonttools kiwisolver contourpy pillow \
+    matplotlib seaborn markupsafe jinja2 et-xmlfile openpyxl tabulate packaging pyproject-metadata meson-python cython \
+    pybind11 setuptools setuptools-scm cppy versioneer blender; do
+  if has_image "${image}"; then python_data=true; fi
+done
+if "${python_data}"; then
   while read -r python_data_pin python_data_file; do
     copy_static "$(bash scripts/fetch-pinned-archive.sh "${python_data_pin}")" "python-data/${python_data_file}"
   done <<'FILES'

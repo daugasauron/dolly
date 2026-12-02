@@ -1,0 +1,22 @@
+DOLLY 8
+PACKAGE meson-python
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# meson-python, the build backend of NumPy, pandas, Matplotlib and contourpy, from the wheel PyPI
+# publishes; it runs Meson.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+INSTALL /demos/tools/Dollyfile-meson 171af59c2feabcc4a34538e7e32137599b7e0a2cbb49424ecf042012ce9bc862
+INSTALL /demos/python/Dollyfile-packaging 273f17d73440088ecb9cf79506b1ba78763de270188941d97b588aa7e5bd1658
+INSTALL /demos/python/Dollyfile-pyproject-metadata b7709ff92e503fdc0eb748d98ca96005ac7ba1d503029a960dfed88197d80ec9
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/meson_python-0.22.1-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp meson_python==0.22.1
+
+FOLDER /usr/lib/python3.14/site-packages/mesonpy
+FOLDER /usr/lib/python3.14/site-packages/meson_python-0.22.1.dist-info

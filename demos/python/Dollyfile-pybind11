@@ -1,0 +1,19 @@
+DOLLY 8
+PACKAGE pybind11
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# pybind11, the C++ bindings of Matplotlib and contourpy, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/pybind11-3.1.0-py3-none-any.whl b8488090f8acffbcb6b5d6a85571a6827a0a2981ffb75e5a0b27b87c4a6b7dd0 /tmp/pybind11-3.1.0-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pybind11==3.1.0
+
+FOLDER /usr/lib/python3.14/site-packages/pybind11
+FOLDER /usr/lib/python3.14/site-packages/pybind11-3.1.0.dist-info
+FILE /usr/bin/pybind11-config

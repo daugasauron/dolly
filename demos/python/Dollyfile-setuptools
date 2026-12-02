@@ -1,0 +1,20 @@
+DOLLY 8
+PACKAGE setuptools
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# setuptools, the build backend of Pillow, kiwisolver and MarkupSafe, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/setuptools-84.2.1-py3-none-any.whl ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2 /tmp/setuptools-84.2.1-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp setuptools==84.2.1
+
+FOLDER /usr/lib/python3.14/site-packages/setuptools
+FOLDER /usr/lib/python3.14/site-packages/_distutils_hack
+FOLDER /usr/lib/python3.14/site-packages/setuptools-84.2.1.dist-info
+FILE /usr/lib/python3.14/site-packages/distutils-precedence.pth

@@ -6,8 +6,14 @@ REQUIRES HOST http@0
 REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
-# python-dateutil and the IANA time zones it reads (tzdata): their roots of
-# python-data-build (README.md).
+# python-dateutil from the wheel PyPI publishes, with the IANA time zones it reads.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
 INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/python-dateutil /
-COPY /demos/python/Dollyfile-python-data-build 0cd9c7c1abd425d211af7ca0c3074c8aaecc9081bc55a8ed3e9d8c17e6b8ed9e /opt/python-data/tzdata /
+INSTALL /demos/python/Dollyfile-python-tzdata 9a550b8f853f336805b9baaf3b523a274f24a7c41b8a27fe4c8b45b3348c384a
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/python_dateutil-4.0.0-py3-none-any.whl a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c /tmp/python_dateutil-4.0.0-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp python_dateutil==4.0.0
+
+FOLDER /usr/lib/python3.14/site-packages/dateutil
+FOLDER /usr/lib/python3.14/site-packages/python_dateutil-4.0.0.dist-info

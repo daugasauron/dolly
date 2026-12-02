@@ -1,0 +1,18 @@
+DOLLY 8
+PACKAGE packaging
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# packaging, version and requirement parsing, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/packaging-26.3-py3-none-any.whl d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c /tmp/packaging-26.3-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp packaging==26.3
+
+FOLDER /usr/lib/python3.14/site-packages/packaging
+FOLDER /usr/lib/python3.14/site-packages/packaging-26.3.dist-info

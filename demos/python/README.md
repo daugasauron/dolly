@@ -12,8 +12,28 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `pandas`: pandas 3.0.5 with NumPy, python-dateutil, tzdata, Jinja and openpyxl.
 - `matplotlib`: Matplotlib 3.10.9, drawing with Agg into PNG, SVG and PDF files.
 - `seaborn`: seaborn 0.13.2, statistical plots on pandas and Matplotlib.
-- `python-dateutil`: python-dateutil 4.0.0 and tzdata's time zones, for pandas.
-- `python-data-build`: A build stage: NumPy, pandas and Matplotlib compiled in Dolly.
+- `python-dateutil`: python-dateutil 4.0.0 with the time zones it reads, for pandas.
+- `python-tzdata`: tzdata 2026.6, the IANA time zones as a Python package.
+- `pyparsing`: pyparsing 3.3.3, Matplotlib's mathtext and fontconfig patterns.
+- `cycler`: cycler 0.12.1, Matplotlib's style cycles.
+- `fonttools`: fontTools 4.68.0, Matplotlib's font subsetting, with `ttx` and `pyftsubset`.
+- `kiwisolver`: Kiwi 1.5.1, Matplotlib's constraint solver, compiled in Dolly.
+- `contourpy`: contourpy 1.4.0, Matplotlib's contours, compiled in Dolly.
+- `pillow`: Pillow 13.0.0 with libjpeg-turbo and FreeType, compiled in Dolly.
+- `markupsafe`: MarkupSafe 3.0.3 with its C speedups, Jinja's escaping.
+- `jinja2`: Jinja 3.1.6, templates: pandas' Styler.
+- `et-xmlfile`: et_xmlfile 2.0.0, openpyxl's XML writer.
+- `openpyxl`: openpyxl 3.1.5, Excel files for pandas.
+- `tabulate`: tabulate 0.10.0, text tables: pandas' `to_markdown`.
+- `packaging`: packaging 26.3, version and requirement parsing.
+- `pyproject-metadata`: pyproject-metadata 0.12.1, for meson-python.
+- `meson-python`: meson-python 0.22.1, the build backend of NumPy, pandas and Matplotlib.
+- `cython`: Cython 3.3.1, which compiles NumPy's and pandas' extensions.
+- `pybind11`: pybind11 3.1.0, the C++ bindings of Matplotlib and contourpy.
+- `setuptools`: setuptools 84.2.1, the build backend of Pillow and kiwisolver.
+- `setuptools-scm`: setuptools-scm 9.2.2, the versions of Matplotlib and kiwisolver.
+- `cppy`: cppy 1.3.1, kiwisolver's C++ helpers.
+- `versioneer`: Versioneer 0.29, pandas' version.
 - `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
 
 Install it with `INSTALL` or `amy install python`; build with
@@ -38,26 +58,24 @@ Install it with `INSTALL` or `amy install python`; build with
 
 ## The data libraries
 
-`python-data-build` compiles each native library in Dolly from its PyPI sdist,
-at the settings of upstream's wheels (meson-python's `buildtype=release`), and
-installs every library, native or pure Python, into a root of its own,
-`/opt/python-data/NAME`, laid out as `/` is. The packages `numpy`,
-`python-dateutil`, `pandas`, `matplotlib` and `seaborn` each `COPY` their roots
-and `INSTALL` the packages they need, so one row takes a library into an image
-with what it needs (`python` among them), and `amy install matplotlib` into a
-session:
+Each library is a package of its own: one with native code is compiled in Dolly
+from its PyPI sdist at the settings of upstream's wheels (meson-python's
+`buildtype=release`), with its build tools for that build alone (`USE`); a pure
+Python one is its wheel. Each `INSTALL`s the packages it imports, so one row
+takes a library into an image with what it needs (`python` among them), and
+`amy install matplotlib` into a session:
 
 ```text
 INSTALL /demos/python/Dollyfile-matplotlib SHA256
 ```
 
-| Package | Its roots, at their versions | It installs |
-| --- | --- | --- |
-| `numpy` | `numpy` 2.5.4 | `python` |
-| `python-dateutil` | `python-dateutil` 4.0.0, `tzdata` 2026.6 | `python` |
-| `pandas` | `pandas` 3.0.5; for its HTML, Excel and Markdown `markupsafe` 3.0.3, `jinja2` 3.1.6, `et-xmlfile` 2.0.0, `openpyxl` 3.1.5, `tabulate` 0.10.0 | `numpy`, `python-dateutil` |
-| `matplotlib` | `matplotlib` 3.10.9 (with the `freetype` package's FreeType 2.14.3 and its Qhull), `pillow` 13.0.0 (with zlib, libjpeg and FreeType), `kiwisolver` 1.5.1, `contourpy` 1.4.0, `cycler` 0.12.1, `fonttools` 4.68.0, `pyparsing` 3.3.3, `packaging` 26.3 | `numpy`, `python-dateutil` |
-| `seaborn` | `seaborn` 0.13.2 | `pandas`, `matplotlib` |
+| Package | It installs |
+| --- | --- |
+| `numpy` 2.5.4 | `python` |
+| `python-dateutil` 4.0.0 | `python-tzdata` |
+| `pandas` 3.0.5 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
+| `matplotlib` 3.10.9, with the `freetype` package's FreeType and its Qhull | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
+| `seaborn` 0.13.2 | `pandas`, `matplotlib` |
 
 pip lists and uninstalls what the packages hold. `python-data` installs them all.
 
@@ -86,10 +104,9 @@ print(f"\033_Ga=T,f=100;{base64.b64encode(open('/tmp/plot.png', 'rb').read()).de
 - [`Dollyfile-openblas`](Dollyfile-openblas), [`openblas-dolly.patch`](openblas-dolly.patch): OpenBLAS
   with LAPACK's subroutines returning void, as their callers declare them (WebAssembly traps a call
   of another type); the patch's head says why each change.
-- [`Dollyfile-python-data-build`](Dollyfile-python-data-build): the data libraries, one root each,
-  and why each build setting; their packages ([`Dollyfile-numpy`](Dollyfile-numpy),
+- The data libraries, a recipe each, with why each build setting ([`Dollyfile-numpy`](Dollyfile-numpy),
   [`Dollyfile-pandas`](Dollyfile-pandas), [`Dollyfile-matplotlib`](Dollyfile-matplotlib),
-  [`Dollyfile-seaborn`](Dollyfile-seaborn), [`Dollyfile-python-dateutil`](Dollyfile-python-dateutil));
+  [`Dollyfile-pillow`](Dollyfile-pillow), [`Dollyfile-contourpy`](Dollyfile-contourpy) …);
   [`Dollyfile-python-data`](Dollyfile-python-data): the image with them all.
 - Tests: [`test/`](test/).
 
@@ -102,11 +119,11 @@ print(f"\033_Ga=T,f=100;{base64.b64encode(open('/tmp/plot.png', 'rb').read()).de
   extension module and a `ctypes` callback work in every thread.
 - The browser owns TLS, redirects and content decoding: client certificates
   and custom TLS verification fail.
-- In a session pip builds NumPy and pandas from source as python-data-build
-  does; other native packages may not build.
+- In a session pip builds NumPy and pandas from source as their packages do;
+  other native packages may not build.
 - python-data has no SciPy yet, nor scikit-learn or statsmodels, which need it.
   SciPy 1.18 builds without Fortran on the `openblas` package, in 5 minutes in
-  a session; python-data-build does not build it yet
+  a session; no package builds it yet
   ([task](../../tasks/20261103-133557-scipy/TASK.md)).
 
 Test: `npm run test:demos -- python` ([`test/`](test/)).

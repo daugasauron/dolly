@@ -98,3 +98,19 @@ catalog round it is ready for, since every image it touches rebuilds.
 Checks for each: `demos/packages.test.mjs`, the demo's own tests, and for the Python split, a
 comparison of each package's files with today's slice (names and sizes), so that nothing is lost
 or gained by accident.
+
+## Step 1 done, 2 December 2026: Python's data libraries (branch pkg-02/python)
+
+26 recipes in `demos/python`, one per upstream; `python-data-build` is gone. Each installs its
+upstream by name from its pinned archive (`pip install --no-index --no-deps
+--no-build-isolation --find-links /tmp NAME==VERSION`: by name, pip writes no `direct_url.json`
+naming a `/tmp` path) and keeps its `site-packages` folders.
+- Measured against `python-data-build`'s roots (every path and size of each
+  `/opt/python-data/NAME`): the same files in all 19, but for two moves on purpose: the licences
+  of what Matplotlib and Pillow link statically are in `/usr/share/licenses/matplotlib/` and
+  `/usr/share/licenses/pillow/` (a package keeps only its own files, and these no longer collide
+  with the `freetype` package's), and contourpy's root had a `direct_url.json` it no longer has.
+- Found on the way: Pillow 13's `setup.py` imports pybind11, which `python-data-build`'s shared
+  root happened to hold; `pillow` `USE`s `pybind11`.
+- `data-pi` (an npm project, `demos/pi/data-pi`) pins the published 0.1.9 packages; its rows
+  follow when it moves to 0.1.10's (`dolly-build init`), not in this branch.

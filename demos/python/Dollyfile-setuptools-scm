@@ -1,0 +1,21 @@
+DOLLY 8
+PACKAGE setuptools-scm
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# setuptools-scm, the versions of Matplotlib and kiwisolver, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+INSTALL /demos/python/Dollyfile-packaging 273f17d73440088ecb9cf79506b1ba78763de270188941d97b588aa7e5bd1658
+INSTALL /demos/python/Dollyfile-setuptools a3c1ed9e5d9a2687966f2dae21c8e45211823775f77fde611a02d3a789e0c58a
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/setuptools_scm-9.2.2-py3-none-any.whl 30e8f84d2ab1ba7cb0e653429b179395d0c33775d54807fc5f1dd6671801aef7 /tmp/setuptools_scm-9.2.2-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp setuptools_scm==9.2.2
+
+FOLDER /usr/lib/python3.14/site-packages/setuptools_scm
+FOLDER /usr/lib/python3.14/site-packages/setuptools_scm-9.2.2.dist-info
+FILE /usr/bin/setuptools-scm
