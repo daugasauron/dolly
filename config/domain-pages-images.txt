@@ -140,5 +140,4 @@ emacs-gtk
 gpu-window
 gtk4-check
 ladybird-js
-llvm-runtimes
 qt-check

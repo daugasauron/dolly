@@ -10,7 +10,6 @@ seed's own `cc`.
 - `llvm-build`: a build stage: the seed compiler's LLVM libraries, compiled in Dolly.
 - `llvm-cc`: a shell whose `cc` and `c++` are the compiler built in Dolly.
 - `llvm`: LLVM's tools, libraries, headers and `llvm-config`, from the seed's tree.
-- `llvm-runtimes`: libc++, libc++abi, libunwind and compiler-rt as compiled in Dolly.
 - `llvm22-tablegen`: a build stage: LLVM 22 configured by CMake inside Dolly, and TableGen.
 - `llvm22`: LLVM 22 with Clang and LLD as libraries, in `/usr/lib/llvm22`, for Zig.
 
@@ -22,13 +21,6 @@ for the `llvm` package. `llvm-cc`, with that directory copied, compiles the seed
 (`programs/compiler.cpp`), links the compiler from those archives without its names
 (`-Wl,--strip-all`), requires the same bytes from it as from the seed compiler for two programs and
 a sample of LLVM's sources, and installs it for `cc`, `c++`, `ld` and `ar`.
-
-  libc++, libc++abi, libunwind and the compiler-rt builtins from the pinned
-  Emscripten sources, as Emscripten's container builds them, DWARF included.
-  The seed ships the container's builtins; `system-build` compiles the other
-  three itself. A link takes these instead with `-L/usr/lib/llvm-runtimes`;
-  `test/llvm-browser.mjs` compares both links. The site does not publish it:
-  it serves this comparison, which a checkout runs.
 
 Key files: [`Dollyfile-llvm-tablegen`](Dollyfile-llvm-tablegen),
 [`prepare-sources.sh`](prepare-sources.sh) (checks out the pinned commit, applies
