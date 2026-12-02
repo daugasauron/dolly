@@ -26,7 +26,7 @@ test("the python package builds CPython and pip with their licenses and exports,
   for (const key of ["TOOL:python", "TOOL:pip", "HEADER:python", "FOLDER:python-stdlib"]) {
     assert.ok(graph.exporters.has(key), key);
   }
-  assert.deepEqual(recipe.hostRequirements, ["dso@0", "http@0", "runtime@0", "sockets@0", "threads@0"]);
+  assert.deepEqual(recipe.hostRequirements, ["dso@0", "http@0", "runtime@0", "threads@0"]);
 });
 
 test("the data packages copy each root python-data-build installs, once, and python-data installs them all", async () => {

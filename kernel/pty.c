@@ -2,7 +2,7 @@
 // descriptor table, each holding the bytes the other wrote until they are
 // read. The slave also answers the terminal request, so a program that holds
 // it has a terminal. The boot terminal is one whose master the kernel holds
-// (kernel/dolly.c); console@0's terminal consoles and pty@0's openpty are others.
+// (kernel/dolly.c); console@0's terminal consoles and the libc's openpty are others.
 #include "pty-kernel.h"
 
 #include <dolly/process.h>
@@ -41,7 +41,7 @@ struct dolly_pty {
   const dolly_pty_holder *holder; /* The kernel's, of a held master; else NULL. */
 };
 
-static dolly_pty *ptys[DOLLY_KERNEL_PTY_LIMIT];
+static dolly_pty *ptys[DOLLY_PTY_LIMIT];
 
 static pty_end *other_end(const pty_end *end) {
   return end == &end->pty->master ? &end->pty->slave : &end->pty->master;
@@ -208,7 +208,7 @@ static void pty_close(dolly_kernel_socket *closing) {
   end->open = 0;
   dolly_kernel_wake();
   if (pty->master.open || pty->slave.open) return;
-  for (size_t index = 0; index < DOLLY_KERNEL_PTY_LIMIT; ++index) {
+  for (size_t index = 0; index < DOLLY_PTY_LIMIT; ++index) {
     if (ptys[index] == pty) ptys[index] = NULL;
   }
   free(pty->master.unread);
@@ -344,8 +344,8 @@ static const dolly_kernel_socket_kind pty_kind = {
 static dolly_pty *pty_new(uint32_t rows, uint32_t columns) {
   dolly_pty *pty = calloc(1, sizeof(*pty));
   if (pty == NULL) return NULL;
-  pty->master.capacity = DOLLY_KERNEL_PTY_OUTPUT_BYTES;
-  pty->slave.capacity = DOLLY_KERNEL_PTY_INPUT_BYTES;
+  pty->master.capacity = DOLLY_PTY_OUTPUT_BYTES;
+  pty->slave.capacity = DOLLY_PTY_INPUT_BYTES;
   pty->master.unread = malloc(pty->master.capacity);
   pty->slave.unread = malloc(pty->slave.capacity);
   if (pty->master.unread == NULL || pty->slave.unread == NULL) {
@@ -365,8 +365,8 @@ static dolly_pty *pty_new(uint32_t rows, uint32_t columns) {
 
 dolly_pty *dolly_pty_pair(uint32_t rows, uint32_t columns, int *error) {
   uint32_t number = 0;
-  while (number < DOLLY_KERNEL_PTY_LIMIT && ptys[number] != NULL) ++number;
-  *error = !valid_size(rows, columns) ? -EINVAL : number == DOLLY_KERNEL_PTY_LIMIT ? -ENFILE : -ENOMEM;
+  while (number < DOLLY_PTY_LIMIT && ptys[number] != NULL) ++number;
+  *error = !valid_size(rows, columns) ? -EINVAL : number == DOLLY_PTY_LIMIT ? -ENFILE : -ENOMEM;
   dolly_pty *pty = *error == -ENOMEM ? pty_new(rows, columns) : NULL;
   if (pty == NULL) return NULL;
   pty->number = number;
@@ -401,6 +401,29 @@ void dolly_pty_release(dolly_pty *pty) {
   const int unheld = pty->slave.open && pty->slave.shared.descriptors == 0;
   pty_close(&pty->master.shared);
   if (unheld) pty_close(&pty->slave.shared);
+}
+
+/* openpty: a numbered pair whose two ends become descriptors of `pid`. */
+int64_t dolly_kernel_pty_open(int pid, unsigned char *mailbox, uintptr_t request_size,
+                              uintptr_t response_capacity) {
+  dolly_pty_request request;
+  if (request_size != sizeof(request)) return -EINVAL;
+  memcpy(&request, mailbox, sizeof(request));
+  if (request.descriptor != 0 || (request.flags & ~(DOLLY_PTY_CLOEXEC | DOLLY_PTY_NONBLOCK)) != 0 ||
+      response_capacity < sizeof(dolly_pty_descriptors)) return -EINVAL;
+  int error;
+  dolly_pty *pty = dolly_pty_pair(request.rows, request.columns, &error);
+  if (pty == NULL) return error;
+  pty->master.shared.nonblocking = (request.flags & DOLLY_PTY_NONBLOCK) != 0;
+  dolly_kernel_socket *const ends[2] = {&pty->master.shared, &pty->slave.shared};
+  dolly_pty_descriptors response = {0, 0, pty->number, 0};
+  const int result = dolly_kernel_socket_open(pid, ends, 2, (request.flags & DOLLY_PTY_CLOEXEC) != 0,
+                                              &response.master);
+  if (result != 0) {
+    dolly_pty_release(pty);
+    return result;
+  }
+  return dolly_kernel_respond(mailbox, &response, sizeof(response));
 }
 
 size_t dolly_pty_input_room(const dolly_pty *pty) {

@@ -4,7 +4,6 @@ REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST threads@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
@@ -20,7 +19,6 @@ USE /demos/rust/Dollyfile-rust 024347e7fed27a6ca20254baf35791b2c8748bb8b20cfbefd
 USE /demos/rust/Dollyfile-cargo a5c59fa36daedee7e43507efc249727fda021cce73cecd9b5f3db081e2b68ee3
 USE /demos/tools/Dollyfile-binaryen 65af14042703d60ce82f0938ea75ea26da34e7df812fea9128a011ac0062c07d
 USE /demos/qt/Dollyfile-qtbase 2c9a44bba265db40ba88b84af03fe80fb110d79d2ccbd05bbe49bf596a897f3c
-USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo

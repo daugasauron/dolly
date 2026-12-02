@@ -8,7 +8,6 @@ REQUIRES HOST http@0
 REQUIRES HOST input@0
 REQUIRES HOST runtime@0
 REQUIRES HOST snapshot@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # The Pi coding agent, and Python with NumPy, pandas and Matplotlib: images and

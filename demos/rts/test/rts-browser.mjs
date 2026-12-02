@@ -38,7 +38,7 @@ const scratch = await mkdtemp(join(tmpdir(), "dolly-rts-"));
 // rts-build's SDL is sdl2-x11's: its headers as its sdl2-config gives them, its libraries as the
 // game's Makefile names them (sdl2-config --libs names X's archives -l/usr/lib/libX11.a).
 const sdlFlags = "$(/usr/lib/sdl2-x11/bin/sdl2-config --cflags)";
-const sdlLibraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets";
+const sdlLibraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau";
 try {
   // In rts-build: the replay layout the game's headers give, and offscreen
   // player input, which is ordered and never acquires the browser display.

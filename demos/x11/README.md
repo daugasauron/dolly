@@ -40,7 +40,7 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   libXdamage, libXcomposite and libXinerama, which GTK links, by a script;
   xcb's protocol code is written by xcb-proto's generator in Dolly's Python.
   Static libraries and pkg-config files: `pkg-config --libs xaw7` names what
-  to link, sockets@0's client (`-ldolly-sockets`) included.
+  to link.
 - pixman, libxkbfile, xkbcomp, libmd and libxfont2 are packages, each built by
   upstream's Meson or by a Makefile that states what its configure script would
   find; xkeyboard-config's package writes its evdev rules with its own

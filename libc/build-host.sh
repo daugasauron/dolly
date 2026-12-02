@@ -8,15 +8,11 @@ set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
 tree="$(bash "${project_dir}/libc/prepare.sh")"
-# The clients a package installs in /usr/lib/dolly/process, but not those a
-# program requests (-ldolly-sockets).
+# The clients a package installs in /usr/lib/dolly/process.
 modules="$(cd "${project_dir}" && node scripts/host-modules.mjs packaged)"
-links="$(cd "${project_dir}" && node scripts/host-modules.mjs links)"
 packaged=()
 while read -r module source; do
-  if grep -qx "${module}" <<< "${modules}" && grep -qx -- "-ldolly-${module}" <<< "${links}"; then
-    packaged+=("${module}:${source}")
-  fi
+  if grep -qx "${module}" <<< "${modules}"; then packaged+=("${module}:${source}"); fi
 done < <(cd "${project_dir}" && node scripts/host-modules.mjs client)
 if command -v podman >/dev/null 2>&1; then
   container=(podman run --rm --userns=keep-id)

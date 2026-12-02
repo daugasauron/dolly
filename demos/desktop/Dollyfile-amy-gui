@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST audio@0
-REQUIRES HOST sockets@0
 
 # amy-gui, a window over the amy command, in Zig and Dear ImGui
 # (amy-gui/amy-gui.zig): it lists, installs and removes packages by running
@@ -56,7 +55,7 @@ SLOP CWD /tmp/amy-gui ar rcs libcimgui.a *.o
 FILE /tmp/amy-gui/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 SLOP CWD /tmp/amy-gui PATH=/tmp/amy-gui/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
   -Dcimgui=/tmp/amy-gui/libcimgui.a -Dinclude=/tmp/cimgui-1.92.9b:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/amy-gui/zig-out/bin/amy-gui.wasm /usr/bin/amy-gui

@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # ClassiCube as classicube-build compiled it, for a session to install: the

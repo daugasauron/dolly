@@ -46,8 +46,6 @@ libdolly-input
 libdolly-microphone
 libdolly-nena
 libdolly-packages
-libdolly-pty
-libdolly-sockets
 libdolly-threads
 libdolly-touch
 libdolly-upload

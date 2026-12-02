@@ -7,7 +7,6 @@ REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST gpu@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 
 # 0 A.D. as zero-ad-engine built it, with zero-ad-data's content, for the zero-ad image and for a
 # session to install. A window of the X server DISPLAY names, or the page without one.

@@ -136,7 +136,7 @@ for (const name of browsers) {
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
-    const image = await composed(["gpu", "display", "input", "threads", "sockets", "clipboard", "http", "dso"], ["blender"], { base: "system" });
+    const image = await composed(["gpu", "display", "input", "threads", "clipboard", "http", "dso"], ["blender"], { base: "system" });
     await image.setup(page);
     await page.goto(server.origin + image.path);
     await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 300_000 });

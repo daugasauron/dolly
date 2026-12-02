@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
 
-const libraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm";
+const libraries = "-L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm";
 // The program's four quarters at the display's top left, in a display of this size.
 const quarters = ([width, height]) => {
   const canvas = document.querySelector("canvas");

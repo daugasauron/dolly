@@ -5,6 +5,8 @@
 
 #include <dolly/process.h>
 #include <dolly/runtime.h>
+#include <dolly/pty.h>
+#include <dolly/sockets.h>
 
 #include <errno.h>
 #include <dirent.h>
@@ -2823,7 +2825,12 @@ static int64_t process_dispatch(int pid, int tid, int takes_signals, uint32_t op
       return random_packet(request_size, response_capacity);
     case DOLLY_PROCESS_EXIT:
       return exit_packet(process, request_size);
+    case DOLLY_PTY_OPEN:
+      return dolly_kernel_pty_open(pid, process_mailbox, request_size, response_capacity);
     default:
+      if (operation >= DOLLY_SOCKET_CREATE && operation <= DOLLY_SOCKET_NAME) {
+        return dolly_kernel_sockets_call(pid, operation, process_mailbox, request_size, response_capacity);
+      }
       return -ENOSYS;
   }
 }

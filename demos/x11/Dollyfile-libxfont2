@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libxfont2
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libXfont2, the font library of X servers, from X.Org's release archive,
 # unchanged, for servers the cc package builds (the xorg-server package): its

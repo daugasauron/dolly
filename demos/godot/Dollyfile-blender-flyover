@@ -10,7 +10,6 @@ REQUIRES HOST gpu@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Blender and Voxel Flyover on one filesystem: Blender's window opens on the

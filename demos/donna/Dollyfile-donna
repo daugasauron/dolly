@@ -6,7 +6,6 @@ REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Donna, the host of Dolly's interface on wasmtime, as a program inside Dolly: Cargo compiles it

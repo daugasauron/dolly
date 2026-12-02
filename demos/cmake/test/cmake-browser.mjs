@@ -27,7 +27,7 @@ install(TARGETS probe RUNTIME DESTINATION bin)
 
 for (const browser of browsers) await demoTest("cmake", { browser, image: "cmake-build", timeout: 600_000,
   server: { fixtures: { "libuv-source.tar": "build/fixtures/libuv-source.tar" } } }, async ({ server, open }) => {
-  const { page, run, start, waitText } = await open({ ...await displayProbe("cmake-build", ["dso@0", "sockets@0"], ["libdolly-sockets", "curl"]),
+  const { page, run, start, waitText } = await open({ ...await displayProbe("cmake-build", ["dso@0"], ["curl"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const scratch = "/tmp/dolly-cmake-test";
   await run(`mkdir ${scratch}`);
@@ -41,7 +41,7 @@ for (const browser of browsers) await demoTest("cmake", { browser, image: "cmake
   for (const command of [
     `curl -fsS ${server.origin}/fixture/libuv-source.tar | tar -xf - -C /`,
     "cd /tmp/dolly-libuv && make",
-    "cc -O0 -Isource/include probe.c libuv.a -ldolly-sockets -o probe",
+    "cc -O0 -Isource/include probe.c libuv.a -o probe",
     "timeout 30 ./probe",
     "cc -shared -rdynamic objects/*.o -o libuv.so",
     "cc -O0 -rdynamic -Isource/include dso.c -o dso",

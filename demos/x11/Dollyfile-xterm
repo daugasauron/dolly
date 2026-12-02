@@ -1,8 +1,6 @@
 DOLLY 8
 PACKAGE xterm
 REQUIRES HOST runtime@0
-REQUIRES HOST pty@0
-REQUIRES HOST sockets@0
 
 # xterm from Thomas Dickey's release, unchanged, without the Tektronix
 # window, graphics and Xft fonts, over NetBSD's terminfo library. Dolly has
@@ -11,7 +9,6 @@ REQUIRES HOST sockets@0
 # slave. It is installed as xterm; upstream's program is /usr/libexec/xterm.
 FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
 USE /demos/tmux/Dollyfile-libterminfo 0cecbe090902686c1ca242bf866455ddba6928aecb201ccba2cda25999f54e9a
-USE /Dollyfile-libdolly-pty 69b9a27468d38022dc93154d73ccdc8d2a5599056a368fb3234797d9f0ad2950
 
 REQUIRES HEADER term
 REQUIRES LIB terminfo
@@ -117,9 +114,9 @@ FILE /tmp/xterm/xterm.mk
     $(X)/%.o: $(X)/%.c $(X)/VTparse.hin $(X)/builtin_icons.h
     >cc $(CFLAGS) -c $< -o $@
     /usr/libexec/xterm: $(addprefix $(X)/,$(addsuffix .o,$(SOURCES)))
-    >cc $^ -o $@ -lXaw7 -lXmu -lXpm -lXt -lSM -lICE -lXext -lX11 -lxcb -lXau -lterminfo -ldolly-sockets
+    >cc $^ -o $@ -lXaw7 -lXmu -lXpm -lXt -lSM -lICE -lXext -lX11 -lxcb -lXau -lterminfo
     /usr/bin/xterm: /tmp/xterm-pty.c
-    >cc -O2 $< -o $@ -ldolly-pty
+    >cc -O2 $< -o $@
 SLOP make -j4 -f /tmp/xterm/xterm.mk
 SLOP mkdir -p /usr/share/X11/app-defaults /usr/share/licenses/xterm
 SLOP cp /tmp/xterm/XTerm.ad /usr/share/X11/app-defaults/XTerm

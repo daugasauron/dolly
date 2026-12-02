@@ -279,7 +279,7 @@
          // install it. The resulting value here is the termcap source in case
 --- a/src/build/SharedDeps.zig
 +++ b/src/build/SharedDeps.zig
-@@ -203,12 +203,15 @@
+@@ -203,12 +203,13 @@
          .freebsd,
          .linux,
          .macos,
@@ -290,12 +290,10 @@
                  .target = target,
                  .optimize = optimize,
              });
-+            // Dolly's openpty is pty@0's client.
-+            if (target.result.os.tag == .emscripten) step.root_module.linkSystemLibrary("dolly-pty", .{});
          },
          else => {},
      }
-@@ -242,7 +245,8 @@
+@@ -242,7 +243,8 @@
          );
  
          if (b.systemIntegrationOption("freetype", .{})) {

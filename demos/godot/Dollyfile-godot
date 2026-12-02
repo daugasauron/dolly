@@ -6,7 +6,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 REQUIRES HOST gpu@0
 REQUIRES HOST clipboard@0
 
@@ -25,7 +24,6 @@ USE /demos/x11/Dollyfile-x11-libs b65e3faa3000dacaec0e0f49efc2892d486833f9aac06e
 USE /demos/tools/Dollyfile-scons fa31f2c4ec8e1acc49809534a3c946cd30b511a78df8ab19bc1c6d6d77cadb5f
 USE /Dollyfile-mandoc 63395496dbb3293d70a2584519e9eb43bb4dd79f8575480a08bf6196a768f631
 USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
-USE /Dollyfile-libdolly-sockets 5058325b9e23aae806fd4902b3735dbe116a1fa39fc175032d1c69a950f9c15e
 USE /demos/godot/Dollyfile-spirv-wgsl 257e470c4e34a999ffe37a94a8f785b513bbe8e60d8f7bf4f3e800d01d2dcb5b
 USE /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
 USE /Dollyfile-libdolly-clipboard 0e469ca9059515dddaff0b149e228eb02c4a7edffd4001bcc5d93a4e4aa0edec

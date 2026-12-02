@@ -7,7 +7,6 @@ REQUIRES HOST audio@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
 INSTALL /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557

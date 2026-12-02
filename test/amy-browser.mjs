@@ -27,26 +27,26 @@ const pin = name => {
   return `${siteReference(dollyfile)} ${sha256}`;
 };
 
-// A sealed package that needs sockets@0, as the engine would build it: the
+// A sealed package that needs dso@0, as the engine would build it: the
 // retained recipe plus its receipt (recipe chain, host requirements, exports).
 const encoder = new TextEncoder();
 const u32 = value => { const bytes = new Uint8Array(4); new DataView(bytes.buffer).setUint32(0, value, true); return bytes; };
 const text = value => [u32(encoder.encode(value).length), encoder.encode(value)];
-const connects = { url: siteReference("Dollyfile-connects"),
-  source: "DOLLY 8\nPACKAGE connects\nREQUIRES HOST runtime@0\nREQUIRES HOST sockets@0\nFILE /usr/share/connects\n    needs sockets\n" };
-connects.sha256 = sha256(connects.source);
+const loads = { url: siteReference("Dollyfile-loads"),
+  source: "DOLLY 8\nPACKAGE loads\nREQUIRES HOST runtime@0\nREQUIRES HOST dso@0\nFILE /usr/share/loads\n    needs dso\n" };
+loads.sha256 = sha256(loads.source);
 const receipt = [encoder.encode("DOLLYART"), u32(5), u32(1),
-  ...["PACKAGE", "connects", connects.url, connects.sha256, connects.source].flatMap(text),
-  u32(1), ...text("sockets@0"), u32(1), ...text("FILE"), ...text("connects"), ...text("/usr/share/connects"), u32(1),
-  ...text("/usr/share/connects")];
+  ...["PACKAGE", "loads", loads.url, loads.sha256, loads.source].flatMap(text),
+  u32(1), ...text("dso@0"), u32(1), ...text("FILE"), ...text("loads"), ...text("/usr/share/loads"), u32(1),
+  ...text("/usr/share/loads")];
 const bytes = parts => { const joined = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0)); let offset = 0;
   for (const part of parts) { joined.set(part, offset); offset += part.length; } return joined; };
 const file = data => ({ kind: 2, data: encoder.encode(data) });
-const snapshot = encodeSnapshotRecords(new Map([["/etc/dolly/Dollyfile", file(connects.source)],
-  ["/etc/dolly/artifact", { kind: 2, data: bytes(receipt) }], ["/usr/share/connects", file("needs sockets\n")]]));
+const snapshot = encodeSnapshotRecords(new Map([["/etc/dolly/Dollyfile", file(loads.source)],
+  ["/etc/dolly/artifact", { kind: 2, data: bytes(receipt) }], ["/usr/share/loads", file("needs dso\n")]]));
 const scratch = await mkdtemp(join(tmpdir(), "dolly-amy-"));
-await writeFile(join(scratch, "connects.snapshot"), snapshot);
-const fixtures = { "connects.snapshot": join(scratch, "connects.snapshot") };
+await writeFile(join(scratch, "loads.snapshot"), snapshot);
+const fixtures = { "loads.snapshot": join(scratch, "loads.snapshot") };
 // Sealed packages of one file, /usr/share/NAME, as the engine would build
 // them. `needed` are the packages the recipe installs: its INSTALL rows, which
 // the snapshot records and does not hold. `hosts` are its host modules,
@@ -75,8 +75,8 @@ const needs = await sealed("needs", "top", [newer]), listens = await sealed("lis
 // building recipe does not declare, and a package that needs `newer` too.
 const library = await sealed("library", "lib", [newer], ["microphone@0"], { LIBRARY_BUILT: "used" });
 const shared = await sealed("shared", "also", [newer]);
-const artifact = `/etc/dolly/artifacts/${connects.sha256}.snapshot`;
-const row = `INSTALL ${connects.url} ${connects.sha256}`;
+const artifact = `/etc/dolly/artifacts/${loads.sha256}.snapshot`;
+const row = `INSTALL ${loads.url} ${loads.sha256}`;
 const check = ({ submit, text }) => async command => assert.equal(await submit(command), 0, `${command}\n${await text()}`);
 // While set, the site answers with this index, as after a newer release.
 const site = { index: null };
@@ -134,7 +134,7 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
   // default holds no HTTP client and declares no http@0: installing curl has
   // nena enable it, and the session fetches the fixtures below with it.
   assert.ok(!(await session.page.evaluate(() => __dolly.hostModules)).includes("http@0"));
-  await run(`amy install curl && curl -fsS ${server.origin}/fixture/connects.snapshot -o /dev/null`);
+  await run(`amy install curl && curl -fsS ${server.origin}/fixture/loads.snapshot -o /dev/null`);
   assert.ok((await session.page.evaluate(() => __dolly.hostModules)).includes("http@0"));
   // Two amy commands and a list at once take turns, a command at a time:
   // zig installs cc, which the other installs too.
@@ -167,12 +167,12 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
     mirror.served.join(" "));
   await run(`rm /etc/dolly/packages-server && test "$(amy server)" = '${server.origin}/'`);
   // An install is the engine's INSTALL row: a package whose host modules the
-  // session has, sockets@0 enabled here, installs and is recorded, so amy lists it.
-  await run(`mkdir -p /etc/dolly/artifacts && curl -fsS ${server.origin}/fixture/connects.snapshot -o ${artifact}`);
-  await run(`nena enable sockets && dollyfile install ${connects.url} ${connects.sha256} && test ! -e ${artifact}`);
-  await run(`test "$(cat /usr/share/connects)" = 'needs sockets' && grep -qx '${row}' /etc/dolly/installed`);
-  await run("test \"$(amy files connects)\" = '14 /usr/share/connects'");
-  await run(`test "$(amy installed | tail -n 1)" = "connects ${connects.url} ${connects.sha256}"`);
+  // session has, dso@0 enabled here, installs and is recorded, so amy lists it.
+  await run(`mkdir -p /etc/dolly/artifacts && curl -fsS ${server.origin}/fixture/loads.snapshot -o ${artifact}`);
+  await run(`nena enable dso && dollyfile install ${loads.url} ${loads.sha256} && test ! -e ${artifact}`);
+  await run(`test "$(cat /usr/share/loads)" = 'needs dso' && grep -qx '${row}' /etc/dolly/installed`);
+  await run("test \"$(amy files loads)\" = '10 /usr/share/loads'");
+  await run(`test "$(amy installed | tail -n 1)" = "loads ${loads.url} ${loads.sha256}"`);
   // A package names the packages its recipe installs and holds none of their
   // files: the engine installs those rows first, each from its own snapshot.
   // Without a row's snapshot it ends with 3 and changes nothing: amy then
@@ -208,7 +208,7 @@ await browserTest("amy", { image: "default", timeout: 300_000, server: { fixture
     await session.page.locator("#bootstrap-log").textContent());
   await session.page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "session shell"));
   await run("test -x /usr/bin/zig && test \"$ZIG_LIB_DIR\" = /usr/lib/zig && test \"$CC\" = cc");
-  await run(`amy installed | grep -qx "zig ${pin("zig")}" && test "$(cat /usr/share/connects)" = 'needs sockets'`);
+  await run(`amy installed | grep -qx "zig ${pin("zig")}" && test "$(cat /usr/share/loads)" = 'needs dso'`);
   await run(`test "$(cat /usr/share/needs)" = top && amy installed | grep -qx "needed ${newer.url} ${newer.sha256}"`);
   // amy remove takes away what a session installed: zig's own files, its record
   // and its row. cc, which zig's install brought first, stays whole, and a
@@ -287,7 +287,6 @@ const elsewhere = {
   "libdolly-audio": "audio-browser.mjs",
   "libdolly-gpu": "gpu-render-browser.mjs",
   "libdolly-microphone": "microphone-browser.mjs",
-  "libdolly-sockets": "sockets-browser.mjs",
   "libdolly-touch": "touch-browser.mjs",
   "libdolly-clipboard": "clipboard-browser.mjs",
   clip: "clipboard-browser.mjs",
@@ -299,7 +298,6 @@ const elsewhere = {
   "libdolly-threads": "system installs it",
   "libdolly-nena": "nena's build uses it",
   "libdolly-packages": "amy's build uses it",
-  "libdolly-pty": "pty-browser.mjs",
   html: "html-browser.mjs",
 };
 const used = new Set([...preinstalled, ...[programCases, toolCases].flatMap(({ steps }) => steps.flatMap(({ script }) => installs(script))),
@@ -345,13 +343,13 @@ await browserTest("amy in an uploaded recipe's image", { image: "default", timeo
 await browserTest("amy refusal", { image: "system" }, async ({ open }) => {
   const system = await open();
   const refuse = async command => assert.equal(await system.submit(command), 0, `${command}\n${await system.text()}`);
-  await put(system.submit, artifact, await readFile(fixtures["connects.snapshot"]));
-  assert.equal(await system.submit(`dollyfile install ${connects.url} ${connects.sha256} 2> /tmp/refused`), 2);
-  await refuse("grep -q 'Dollyfile-connects needs sockets@0.* default$' /tmp/refused");
+  await put(system.submit, artifact, await readFile(fixtures["loads.snapshot"]));
+  assert.equal(await system.submit(`dollyfile install ${loads.url} ${loads.sha256} 2> /tmp/refused`), 2);
+  await refuse("grep -q 'Dollyfile-loads needs dso@0.* default$' /tmp/refused");
   await put(system.submit, `/etc/dolly/artifacts/${listens.sha256}.snapshot`, await readFile(fixtures[`${listens.sha256}.snapshot`]));
   assert.equal(await system.submit(`dollyfile install ${listens.url} ${listens.sha256} 2> /tmp/refused`), 2);
   await refuse("grep -q 'Dollyfile-listens needs microphone@0 and gpu@0.* default$' /tmp/refused");
-  await refuse("test ! -e /usr/share/connects && ! grep -q connects /etc/dolly/installed");
+  await refuse("test ! -e /usr/share/loads && ! grep -q loads /etc/dolly/installed");
 });
 
 // USE, by the engine built from this checkout: the library and the row it

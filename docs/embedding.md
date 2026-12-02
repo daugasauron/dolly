@@ -20,7 +20,7 @@ npm install @daugasauron/dolly @daugasauron/dolly-image-default \
 Devices beyond those `default` declares, for a page that gives nena (below):
 
 ```sh
-npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-pty
+npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-touch
 ```
 
 ## A page

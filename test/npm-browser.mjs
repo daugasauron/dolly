@@ -288,7 +288,7 @@ try {
   assert.ok(page.includes(options), "the guide's page calls boot() as the test expects");
   const extended = page.replace(options, `document.querySelector("#dolly"), { images, image, modules: [...modules,
     ...["nena", "http"].map(name => new URL(\`./node_modules/@daugasauron/dolly/host/\${name}/module.json\`, location.href).href),
-    ...["gpu", "microphone", "pty"].map(name => new URL(\`./node_modules/@daugasauron/dolly-host-\${name}/module.json\`, location.href).href)],
+    ...["gpu", "microphone", "touch"].map(name => new URL(\`./node_modules/@daugasauron/dolly-host-\${name}/module.json\`, location.href).href)],
     http: { policy: { rules: [{ origin: location.origin, pathPrefix: "/allowed/", methods: ["GET"] }] } },
     files: { "/home/dolly/.pi/agent/AGENTS.md": "Answer in French.\\n", "/etc/bytes": new Uint8Array([104, 105, 10]) } }`);
   await writeFile(join(app, "devices.html"), extended);
@@ -434,7 +434,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       assert.equal(await submit("amy list | grep -q '^ps  *installed '"), 0);
 
       const devices = await newPage(), run = await booted(devices, `${origin(isolated)}/devices.html`);
-      for (const module of ["gpu@0", "microphone@0", "pty@0"]) {
+      for (const module of ["gpu@0", "microphone@0", "touch@0"]) {
         assert.equal(await run(`nena | grep -q '^${module}  *available '`), 0, `nena lists ${module}`);
       }
       // gpu@0 starts its part in the runtime Worker; without an adapter its OPEN fails.

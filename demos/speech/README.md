@@ -11,7 +11,7 @@ the place of a keyboard, for Pi on a phone.
 - `transcribe`: the transcribe.cpp library and its ggml, for speech programs.
 - `speech-to-text-mic`: Speak, and what the microphone hears is written as text. English.
 - `speech-to-text`: `speech-to-text` with Parakeet and Silero VAD, on `microphone@0`.
-- `voice`: `voice` with the Parakeet model, on `microphone@0`, `touch@0`, `pty@0`.
+- `voice`: `voice` with the Parakeet model, on `microphone@0` and `touch@0`.
 - `parakeet`: NVIDIA's Parakeet TDT-CTC 110M speech model (English, 135 MB).
 
 Open `/speech-to-text-mic/` and allow the microphone; build with
@@ -19,8 +19,8 @@ Open `/speech-to-text-mic/` and allow the microphone; build with
 
 The image is a base and a package. A recipe that declares the host
 modules installs the same: `INSTALL` of `speech-to-text` or `voice`. `default`
-declares neither `microphone@0` nor `pty@0`: there `amy install speech-to-text`
-has `nena` enable the microphone (and `voice` also `pty@0`); the browser asks
+does not declare `microphone@0`: there `amy install speech-to-text`
+has `nena` enable the microphone (and for `voice` the others it declares); the browser asks
 before it gives the microphone to the page. `parakeet` installs anywhere.
 
 ## speech-to-text
@@ -33,7 +33,7 @@ again.
 
 ## voice
 
-`voice MENU [MODEL.gguf] -- PROGRAM` runs PROGRAM on a pseudo-terminal (`pty@0`) in all but the
+`voice MENU [MODEL.gguf] -- PROGRAM` runs PROGRAM on a pseudo-terminal in all but the
 terminal's last rows, where it shows what it hears, and gives the page the buttons MENU describes,
 which the page shows before its Paste in a bar below the terminal (`touch@0`,
 [input](../../docs/display.md)). A button types its text, or types what was said; the keyboard

@@ -147,9 +147,23 @@ SYSCALL(sched_getaffinity, 3)
 SYSCALL(set_robust_list, 2)
 SYSCALL(get_robust_list, 3)
 
-/* sockets: sockets.c */
+/* local stream sockets: sockets.c */
 SYSCALL(socket, 3)
 SYSCALL(socketpair, 4)
+SYSCALL(bind, 3)
+SYSCALL(connect, 3)
+SYSCALL(listen, 2)
+SYSCALL(accept, 3)
+SYSCALL(accept4, 4)
+SYSCALL(getsockname, 3)
+SYSCALL(getpeername, 3)
+SYSCALL(shutdown, 2)
+SYSCALL(sendto, 6)
+SYSCALL(sendmsg, 3)
+SYSCALL(recvfrom, 6)
+SYSCALL(recvmsg, 3)
+SYSCALL(getsockopt, 5)
+SYSCALL(setsockopt, 5)
 
 /* children and the end: exit.c */
 SYSCALL(wait4, 4)

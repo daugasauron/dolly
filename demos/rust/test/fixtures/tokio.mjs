@@ -35,7 +35,7 @@ export function createTokioFixture() {
       try {
         await run(`curl -fsS ${origin}/fixture/tokio.tar -o /tmp/tokio.tar`);
         await run("tar -xf /tmp/tokio.tar -C /");
-        await run("cd /tmp/tokio/probe && cargo rustc -j 4 --offline --target-dir /tmp/tokio/build -- -C link-arg=-ldolly-sockets");
+        await run("cd /tmp/tokio/probe && cargo rustc -j 4 --offline --target-dir /tmp/tokio/build");
         for (let i = 0; i < 2; i++) {
           await run(`TOKIO_HTTP_ORIGIN=${origin}/tokio TOKIO_HTTP_RUN=${i} /tmp/tokio/build/debug/dolly-tokio-probe`);
         }

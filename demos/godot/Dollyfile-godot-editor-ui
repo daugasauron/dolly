@@ -8,7 +8,6 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST audio@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 REQUIRES HOST clipboard@0
 
 # Godot's editor on the page at once, on a copy of Lantern Drift's project in the home

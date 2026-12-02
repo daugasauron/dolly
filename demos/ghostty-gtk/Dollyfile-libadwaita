@@ -2,7 +2,6 @@ DOLLY 8
 PACKAGE libadwaita
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # libadwaita, GNOME's widgets and styles for GTK 4 (Ghostty's window), from

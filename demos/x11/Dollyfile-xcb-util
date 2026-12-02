@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE xcb-util
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # The X client libraries Qt's xcb platform links beyond x11-libs, from X.Org's release archives,
 # unchanged: libxcb's libraries of the RENDER, RANDR, SHAPE, MIT-SHM, SYNC, XFIXES and XKEYBOARD

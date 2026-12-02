@@ -4,7 +4,6 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Qt 6's qtbase from upstream's release, built by its own CMake inside Dolly as static
@@ -44,7 +43,7 @@ SLOP patch -p1 -d /tmp/qt/qtbase-everywhere-src-6.12.1 -i /tmp/qt/qtbase-dolly.p
 
 # A native build: CMake's own platform is Dolly, so Qt builds and runs its moc, rcc and uic.
 # Qt looks for X's libraries on the systems it lists (Qt finds every package, as when it lists
-# features); a static xcb takes Xau and sockets@0's client, which its configure test links.
+# features); a static xcb takes Xau, which its configure test links.
 # Precompiled headers are Clang's, which cc does not take. Threads are -pthread's, as in Dolly's
 # other CMake builds: CMake finds pthread's names in the unthreaded libc and adds no flag. Left
 # out: the modules Ladybird does not use (Network, Sql, D-Bus, Xml, PrintSupport, Concurrent,
@@ -59,7 +58,7 @@ SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DC
   -DINSTALL_TRANSLATIONSDIR=share/qt6/translations -DINSTALL_DESCRIPTIONSDIR=share/qt6/modules \
   -DINSTALL_QMLDIR=lib/qt6/qml -DINSTALL_EXAMPLESDIR=share/qt6/examples \
   -DBUILD_WITH_PCH=OFF -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_BUILD_BENCHMARKS=OFF \
-  -DQT_GENERATE_SBOM=OFF -DQT_FIND_ALL_PACKAGES_ALWAYS=ON "-DCMAKE_EXE_LINKER_FLAGS=-lXau -ldolly-sockets" \
+  -DQT_GENERATE_SBOM=OFF -DQT_FIND_ALL_PACKAGES_ALWAYS=ON "-DCMAKE_EXE_LINKER_FLAGS=-lXau" \
   "-DQT_QPA_PLATFORMS=dolly;xcb" \
   -DFEATURE_sql=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF -DFEATURE_testlib=OFF -DFEATURE_concurrent=OFF \
   -DFEATURE_xml=OFF -DFEATURE_printsupport=OFF -DINPUT_opengl=no -DFEATURE_vulkan=OFF -DFEATURE_glib=OFF \

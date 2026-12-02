@@ -43,7 +43,8 @@ sequenceDiagram
 | Processes | 56 | kernel |
 | Descriptors a process | 1024 | kernel |
 | Pipes, each 64 KiB | 512 | kernel |
-| Local sockets | 512 | [`host/sockets/kernel.c`](../host/sockets/kernel.c) |
+| Local sockets | 512 | [`kernel/sockets.c`](../kernel/sockets.c) |
+| Pseudo-terminals | 32 | [`abi/dolly-pty-0.wat`](../abi/dolly-pty-0.wat) |
 | Threads a process | 64 | [`host/threads/kernel.c`](../host/threads/kernel.c) |
 | Thread Workers in the page | 128 | [`host/threads/threads.mjs`](../host/threads/threads.mjs) |
 | Memory a process | 8 GiB | link time |

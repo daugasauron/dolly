@@ -99,7 +99,6 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `libdolly-gpu`: the `gpu@0` module's header and client library.
 - `libdolly-audio`: the `audio@0` module's header and client library.
 - `libdolly-microphone`: the `microphone@0` module's header and client library.
-- `libdolly-sockets`: the `sockets@0` module's header and client library.
 - `libdolly-touch`: the `touch@0` module's header and client library.
 - `libdolly-clipboard`: the `clipboard@0` module's header and client library.
 - `libdolly-display`: the `display@0` module's header and client library.
@@ -109,7 +108,6 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `libdolly-threads`: the `threads@0` module's header; `cc -pthread` links its client.
 - `libdolly-nena`: the `nena@0` module's header and client library.
 - `libdolly-packages`: the `packages@0` module's header and client library.
-- `libdolly-pty`: the `pty@0` module's header and client library (`-ldolly-pty`).
 - `stack-wrap`: rewrites a `cc` program to recurse deeper than one browser stack (`stack@0`).
 - `ps`: `ps`, which lists the processes: PID, parent, state and command line.
 - `tzdata`: the world's time zones (IANA's database) in `/usr/share/zoneinfo`.

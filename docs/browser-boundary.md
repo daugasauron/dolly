@@ -30,7 +30,7 @@ to this table.
 
 | Module | Channel | Authority |
 | --- | --- | --- |
-| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only |
+| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob, 1 GiB; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
@@ -46,7 +46,6 @@ to this table.
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
 | `threads@0` | supervisor | A Worker per thread, 128 in the page |
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
-| `sockets@0`, `pty@0` | kernel memory | Between processes only: 512 sockets, 32 pseudo-terminals. No network |
 | `console@0` | kernel exports | Standard streams of a root process the page starts |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
 | `packages@0` | mailbox | An image directory's index and verified package snapshots, 2 GiB each; another directory only where the HTTP policy admits each file |

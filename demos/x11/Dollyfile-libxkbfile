@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libxkbfile
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libxkbfile, X.Org's library of XKB keymap files, from its release archive,
 # built by its Meson project as a static library: xkbcomp and the X server

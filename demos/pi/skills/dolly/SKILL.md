@@ -24,9 +24,9 @@ filesystem, no sockets to the outside, no root and no `apt`, `npm` or
   them, and `amy install NAME` installs it; its commands work at once. If amy
   says the image must declare `packages@0`, this image cannot install packages.
 - `amy install` refuses a package whose host module this image lacks:
-  "needs dso@0: add REQUIRES HOST dso@0" (`python` needs `dso@0` and
-  `sockets@0`). Where `nena` exists (the image declares `nena@0`, as `default`
-  does), `nena` lists the page's modules and `nena enable dso sockets` adds them
+  "needs dso@0: add REQUIRES HOST dso@0" (`python` needs `dso@0`).
+  Where `nena` exists (the image declares `nena@0`, as `default`
+  does), `nena` lists the page's modules and `nena enable dso` adds one
   for the session. Elsewhere nothing inside the image adds one: say that the
   task needs an image that declares it.
 - Processes: `cat /proc/processes` (PID, parent, state, command), or `ps` after
@@ -119,8 +119,7 @@ module, as `file` says: never `cat` one. Upstream `./configure` scripts usually 
 than Slop has: compile the sources directly or write a small Makefile. `-lm`, `-lz` and `-lcurl` (libcurl over the browser)
 link from `/usr/lib`. To use a Dolly interface (`display.h` draws on the
 terminal's canvas, `input.h` reads keys and the pointer), include its header from `/usr/include/dolly/`: its client
-library links automatically, with no `-l` (local sockets and
-pseudo-terminals take `-ldolly-sockets` and `-ldolly-pty`). The program then runs only in images whose recipe declares that
+library links automatically, with no `-l`. The program then runs only in images whose recipe declares that
 module, and `-pthread` needs `threads@0`. A program that draws or reads keys
 needs the terminal: build it with the tool, and the user runs it from Slop.
 Time code with `clock_gettime(CLOCK_MONOTONIC)`.

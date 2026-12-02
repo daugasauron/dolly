@@ -10,7 +10,6 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 # Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
 # generates from upstream's scripts, with Dolly's c++.
@@ -54,7 +53,7 @@ FILE /tmp/zad-pkgconfig/sdl2.pc
     Name: sdl2
     Description: SDL with its X11 driver beside Dolly's (sdl2-x11)
     Version: 2.32.10
-    Libs: -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+    Libs: -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
     Cflags: -I/usr/include/sdl2-x11 -I/usr/include/sdl2-x11/SDL2
 SLOP CWD /tmp/0ad/build/premake CC=cc CXX=c++ PKG_CONFIG_PATH=/tmp/zad-pkgconfig \
   premake5 --os=emscripten --minimal-flags --strip-binaries --with-system-mozjs \

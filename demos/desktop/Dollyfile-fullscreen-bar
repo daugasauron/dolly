@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE fullscreen-bar
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # fullscreen-bar (fullscreen-bar.c): while the active X window is fullscreen,
 # a note on how to leave it, and a bar at the screen's top edge whose press
@@ -11,7 +10,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/desktop/fullscreen-bar.c 7aba31e43c7a5dacd334c8e639cabab6eb2cc66b1423a3103ed984debfbc60cc /tmp/fullscreen-bar.c
-SLOP cc -O2 -Wall -Wextra /tmp/fullscreen-bar.c -o /usr/bin/fullscreen-bar -lX11 -lxcb -lXau -ldolly-sockets
+SLOP cc -O2 -Wall -Wextra /tmp/fullscreen-bar.c -o /usr/bin/fullscreen-bar -lX11 -lxcb -lXau
 SLOP rm /tmp/fullscreen-bar.c
 
 EXPORTS TOOL fullscreen-bar
