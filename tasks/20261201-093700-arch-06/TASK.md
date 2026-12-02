@@ -386,6 +386,12 @@ On `feature/libc-seed` after `21bca0e8b` (the pre-round) and `c54d8795c` (the li
   bootstrap's code run natively (its paths moved under the root) built the libc and linked the
   engine. `core` keeps `/etc/passwd` and `/etc/group` (`d24b91dea`): an image of packages holds
   only what they declare.
+- libc-test on the libc `build-host.sh` built from the list (Dolly's triple, static code,
+  `copy_file_range` kept, the `iprintf` family gone): 98 of 146 and 198 of 199, every program
+  the status of last night's final run but the four `omit.txt` stopped building this morning
+  (`seed-libc-test-1.txt`). The session cases built by the native driver pass in Firefox too, 64
+  of 64 (`seed-session-native-firefox-1.log`), and so do the five C++ programs
+  (`seed-cxx-native-firefox-1.log`).
 - Not checked without images: the bootstrap and the driver running inside Dolly (the list's 1,457
   runs serially took 24 s natively; in Dolly unmeasured), `system-build`'s C++ make in Dolly,
   every image on the new seed, the core browser suite, the reproducibility of two checkouts.
