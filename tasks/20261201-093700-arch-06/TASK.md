@@ -336,3 +336,46 @@ on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and 
   `libc.a`. libc++'s filesystem calls `copy_file_range` on musl, which `omit.txt` had left out:
   kept (ENOSYS, on which libc++ copies another way). Dolly's `cc` assembles no `.S`: the two
   port files are module assembly in C.
+
+## State, 2 December 2026, 13:35 JST: the seed switch written, checked as far as no image
+
+On `feature/libc-seed` after `0004b68b3` (the pre-round) and `d79e5da91` (the list):
+
+- `c67c224cb`: `scripts/build.sh` compiles no `process/` and takes no Emscripten archive or
+  header for programs; the seed is the compiler, the bootstrap, Clang's resource headers, the
+  libc's installed headers and the modules' at `/usr/include`, the C runtime's source at
+  `/usr/src/libc` and `libc.abi`, `libc.symbols` and the modules' exports in
+  `/usr/lib/dolly/process`. `Dollyfile-system-build` writes `/etc/passwd`
+  (`dolly::0:0::/home/dolly:/bin/slop`, today's synthesized user) and an empty `/etc/group`
+  (today: no groups), builds libc++, libc++abi and libunwind from the LLVM pin's tree as measured
+  on the host, and keeps musl's, compiler-rt's and mimalloc's notices instead of Emscripten's.
+  Deleted: `process/`, `host/threads/{seed.sh,pthreads.c,pthreads-start.S}`,
+  `scripts/prepare-process-sysroot.sh`, `scripts/prepare-compiler-rt.sh`,
+  `config/process-libc-provider.symbols`, `config/libc-setjmp-dolly.patch`, the manifests'
+  `seed` and `ccSysroot`. Docs: `docs/sources.md` (a section on the seed), AGENTS.md's interface
+  layers and bootstrapping direction, architecture, process model, licences, `host/README.md`.
+- `31d00291d`: `llvm-cc`'s round-1 form (the comparisons and links back, the macro check kept).
+- `b5ec9325e`: `process-signals.c` and `dso-library.c` state the new libc's answers (measured on
+  1 December).
+- `a4efbe372`: `restamp-seed-compiler.mjs` restamps the bootstrap too.
+- Checked: `npm run build:runtime` with a local seed archive (the pinned compiler and a bootstrap
+  linked by the native driver, not committed, the pin restored after): the seed builds, 4,077
+  files, 113 MB (`seed-build-runtime-1.log`; this tree's `dist/dolly.data` and `dolly.wasm` are
+  that build's). `test:artifacts` 24 of 28 (`seed-test-artifacts-1.log`): the seed's tests pass
+  (only the two executables, no archive or object, the headers the libc's and the modules',
+  each seed module's client in `build.list`); three fail on the stale recipe pin and one reads
+  `dist/`'s old `system-build` snapshot, which has no `libc.a` until the round. `test:source`
+  460 of 479 (`seed-test-source-3.log`): every failure a stale recipe or document pin.
+- The kernel plugin: its C (`programs/ghostty/display.c`) calls the kernel's libc only through
+  `FILE` streams; `fstat`, `readv` and the other calls of the contract are Zig's code, with Zig's
+  own Emscripten layouts, which match the kernel's libc. So it compiles against the headers
+  programs do, with no contract change: the native driver links `display.c` in kernel-plugin
+  mode with v0.1.9's `libghostty-vt.a` and the new builtins, and its contract check passes. Not
+  loaded by a kernel. When step 12 moves Zig's `.emscripten` layouts to the new libc's, the
+  plugin's Zig half would call the kernel's `fstat` with the new `struct stat`: the plugin's Zig
+  needs the kernel's layouts, not the programs'.
+- Not checked without images: the bootstrap and the driver running inside Dolly (the list's 1,457
+  runs serially took 24 s natively; in Dolly unmeasured), `system-build`'s C++ make in Dolly,
+  every image on the new seed, the core browser suite, the reproducibility of two checkouts.
+  Zig's programs (core `zig`, `zig-build`, `ghostty-build`) target `wasm64-emscripten` with
+  today's layouts and will meet the new libc in round 1 (step 12, task `arch-06-02`).
