@@ -42,7 +42,7 @@ REQUIRES TOOL scons
 REQUIRES TOOL tar
 REQUIRES TOOL text-page
 
-SOURCE /dist/static/godot/source.tar.gz 79367c8636f654c64540a5191a215d9901e6499748d19044434b39593283c83d /tmp/godot-source.tar.gz
+SOURCE /dist/static/godot/source.tar.gz e7a180e6f34751c82c128017d0db6aac5e347b7ade46b5cc628e220359925939 /tmp/godot-source.tar.gz
 SLOP gzip -dc /tmp/godot-source.tar.gz | tar -xf - -C /
 # Godot's modern renderers take only the drivers main.cpp names; glslang builds beside them;
 # Forward+ starts SDFGI only on a device with image atomics, which its voxelization takes.

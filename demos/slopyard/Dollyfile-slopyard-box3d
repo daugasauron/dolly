@@ -7,7 +7,7 @@ REQUIRES HOST threads@0
 # (box3d-simd.c, SSE2 through wasm-sse) and pthreads, built by box3d.mk, with
 # Box3D's licence.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk 389f89031e0e99cb67255f64473d1add86ca8ccc14c0fbdb86947f256cadc465
-USE /demos/tools/Dollyfile-wasm-sse 3f81561a261050bff5d94cba7ca7a2c15e27e11d9d932752a869f3983157c01e
+USE /demos/tools/Dollyfile-wasm-sse aaa9005a04e94510a1fa9dc1a69dec22f2d6a910d30ba87d92cb1c4d570ea088
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make
