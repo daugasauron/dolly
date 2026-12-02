@@ -279,7 +279,7 @@ public:
 // directory keeps them, so readdir, and the images and sessions made from it,
 // list them as before; with an index by name and by file, so that a lookup, an
 // unlink or a rename costs the same among 40,000 entries as among ten. WasmFS's
-// searches its list (tasks/20261201-095716-perf-03). A rename moves a file only
+// searches its list. A rename moves a file only
 // between directories of one backend (WasmFS refuses it with EXDEV), so a moved
 // file's old parent is a BlockDirectory too.
 class BlockDirectory : public Directory {

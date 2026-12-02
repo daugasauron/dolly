@@ -1,6 +1,6 @@
 # Doc and comment rot found by the audit: thread limits, the Save button, task ids in comments
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
 - TAGS: audit,docs
 
@@ -33,3 +33,12 @@ lines are repeated limits.
 ## State, 1 December 2026
 
 The integrator's to do: the docs were rewritten on 1 December (`5602c45d4`; the thread limits now come from the code, and sessions.md no longer has the Save button); check both claims again, fix `host/threads/pthreads.c:308-309`, and remove the task paths from code comments. Not started.
+
+## Closed, 2 December 2026
+
+- `docs/process-model.md` no longer states a thread limit, and `docs/sessions.md` no longer has a
+  Save button: the documentation rewrite of 1 December (`5602c45d4`) removed both.
+- `host/threads/pthreads.c`'s "32 Workers per process" goes with the file: arch-06's seed switch
+  (`feature/libc-seed`) deletes it, and the next round builds that.
+- No comment in `kernel`, `process`, `page`, `host`, `programs` or `include` cites a task by path
+  or id now (seven did); each keeps what it says of the code.
