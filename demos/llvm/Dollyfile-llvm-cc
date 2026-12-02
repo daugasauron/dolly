@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
 FROM /demos/llvm/Dollyfile-llvm-tablegen d31d467f9a3f6f84adf0d73cde331dc025228e4ae799d6e2c453c29c6ffa883c
-COPY /demos/llvm/Dollyfile-llvm-build 2d4aff8c5f1f71c0cc92e34890511cc7c5d908a4859405caaab60bdb5ffc55f2 /usr/lib/llvm-build /usr/lib/llvm-build
+COPY /demos/llvm/Dollyfile-llvm-build 449f418909f44837672ec90f5f5372592e2d92845bf49042577bd1a4fab53326 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -32,7 +32,7 @@ SOURCE /dist/static/llvm/llvm-project.tar.gz 033390c4520e51f261eb7572f0a1b4a1592
 SLOP slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
 # With llvm-build's Dolly OS, so the driver sees the headers its archives were compiled with.
-SOURCE /dist/static/llvm/llvm-dolly-os.patch 66f1b9eea5294244954edae4d623587f235be3611e01910b8cb42d1b541d4cf7 /tmp/llvm-dolly-os.patch
+SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.

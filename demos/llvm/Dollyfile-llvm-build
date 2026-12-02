@@ -35,7 +35,7 @@ SOURCE /dist/static/llvm/llvm-host-triple.patch ec739fd5932c1040d07344a8511bae4d
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-host-triple.patch
 # Dolly as an OS of the target triple, wasm64-unknown-dolly (arch-06): its macros, the
 # WebAssembly C ABI's layouts, and the thread-local model loaded libraries with threads need.
-SOURCE /dist/static/llvm/llvm-dolly-os.patch 66f1b9eea5294244954edae4d623587f235be3611e01910b8cb42d1b541d4cf7 /tmp/llvm-dolly-os.patch
+SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 
 # Configured as llvm-tablegen is, and further:
