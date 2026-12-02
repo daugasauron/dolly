@@ -11,7 +11,7 @@ REQUIRES HOST runtime@0
 # other three without DWARF, and so does this. A process link takes these
 # instead only when it names the directory: -L/usr/lib/llvm-runtimes.
 FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
-USE /demos/llvm/Dollyfile-llvm 86ac8452a466a3546a324af8207747f5aafdbd35fef642600389f0fce9c0d782
+USE /demos/llvm/Dollyfile-llvm 6dc62ef77ad5ed80040c5cf1d1d00b85989205c958a8dde5fb917e21ef61888b
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL ar
