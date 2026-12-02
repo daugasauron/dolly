@@ -313,14 +313,18 @@ on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and 
 
 ## State, 2 December 2026, 13:25 JST: steps 10 and 11 on `feature/libc-seed`
 
-- **The pre-round builds `llvm-cc` at `0004b68b3`** (the driver, the bootstrap, the pre-round
+- **The pre-round builds `llvm-cc` at `21bca0e8b`** (the driver, the bootstrap, the pre-round
   form of `Dollyfile-llvm-cc`, `pin-seed-compiler.mjs` archiving the bootstrap beside the
   compiler). Its recipe pins of changed sources (`compiler.cpp`, `bootstrap.c`, llvm-build's
   `COPY` pin, which `8d9e63cec` left stale: 7 `test:source` failures, all that one message) are
   for `update-recipe-pins.mjs`. In the pre-round the new compiler is only checked for its macros
   and a unit with no headers: it cannot be compared with the seed's (another triple) and cannot
-  link (that image has no Dolly libc).
-- `d79e5da91`: the seed's C runtime as source and one list (`libc/prepare.sh`'s `build.list`),
+  link (that image has no Dolly libc). At that commit `build.sh` is still today's, and a runtime
+  built there holds the new bootstrap, linked by emcc as today's (measured: it satisfies the
+  contract); with no `/usr/src/libc` in that seed it goes on to the engine (`21bca0e8b` over
+  `0004b68b3`, which would have stopped every root build). From round 1 it requires the source
+  (`247e0df56`).
+- `c54d8795c`: the seed's C runtime as source and one list (`libc/prepare.sh`'s `build.list`),
   which the bootstrap runs in Dolly and `libc/build-host.sh` on the host.
 - Verified without images, the driver built natively against the patched host LLVM (paths moved
   under a scratch root, `work/libc-seed-scratch/native/`): the list builds libc, builtins and
@@ -339,9 +343,9 @@ on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and 
 
 ## State, 2 December 2026, 13:35 JST: the seed switch written, checked as far as no image
 
-On `feature/libc-seed` after `0004b68b3` (the pre-round) and `d79e5da91` (the list):
+On `feature/libc-seed` after `21bca0e8b` (the pre-round) and `c54d8795c` (the list):
 
-- `c67c224cb`: `scripts/build.sh` compiles no `process/` and takes no Emscripten archive or
+- `64c5c6e68`: `scripts/build.sh` compiles no `process/` and takes no Emscripten archive or
   header for programs; the seed is the compiler, the bootstrap, Clang's resource headers, the
   libc's installed headers and the modules' at `/usr/include`, the C runtime's source at
   `/usr/src/libc` and `libc.abi`, `libc.symbols` and the modules' exports in
@@ -354,10 +358,10 @@ On `feature/libc-seed` after `0004b68b3` (the pre-round) and `d79e5da91` (the li
   `config/process-libc-provider.symbols`, `config/libc-setjmp-dolly.patch`, the manifests'
   `seed` and `ccSysroot`. Docs: `docs/sources.md` (a section on the seed), AGENTS.md's interface
   layers and bootstrapping direction, architecture, process model, licences, `host/README.md`.
-- `31d00291d`: `llvm-cc`'s round-1 form (the comparisons and links back, the macro check kept).
-- `b5ec9325e`: `process-signals.c` and `dso-library.c` state the new libc's answers (measured on
+- `e061721e7`: `llvm-cc`'s round-1 form (the comparisons and links back, the macro check kept).
+- `d6f1bb16f`: `process-signals.c` and `dso-library.c` state the new libc's answers (measured on
   1 December).
-- `a4efbe372`: `restamp-seed-compiler.mjs` restamps the bootstrap too.
+- `7207046c3`: `restamp-seed-compiler.mjs` restamps the bootstrap too.
 - Checked: `npm run build:runtime` with a local seed archive (the pinned compiler and a bootstrap
   linked by the native driver, not committed, the pin restored after): the seed builds, 4,077
   files, 113 MB (`seed-build-runtime-1.log`; this tree's `dist/dolly.data` and `dolly.wasm` are
