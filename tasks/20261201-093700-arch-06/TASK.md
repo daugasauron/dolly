@@ -408,3 +408,118 @@ recommendation, a Rust seed cross-built once on the host with Dolly's own `cc` (
 was), recorded as a one-round bootstrap exception in `docs/sources.md` and `demos/rust/README.md`;
 round 1 in two parts: tonight the core, C, C++ and Zig on the new libc, then the Rust half on the
 cross-built seed.
+
+## State, 2 December 2026, 16:43 JST: step 12, layouts
+
+On `feature/libc-layouts`, from `integrate/seed-1` at `38f6c9f64`: STEP12.md's sections 2.1 to
+2.4 and 2.7 (`work/libc-evidence/STEP12.md`), the `iprintf` item its section 4 left open, and two
+things the checks found. Logs `work/libc-evidence/impl/step12-*`; scratch
+`work/libc-seed-scratch/step12impl/`. Every check used the committed files: patches applied to
+the pristine sources with `--fuzz=0`, recipe lines read out of the committed Dollyfiles.
+
+- `79967bdbd` Zig (Z1-Z5): the design's `config/zig-0.17.0-dolly-native.patch`;
+  `-D_PLATFORM_WASI_TYPES_H` out of `zig-build`, `zig-llvm-build` and `janis`; Ghostty's two
+  return-address defines out; `compiler.cpp`'s plugin comment. Checked: Zig's declarations
+  against the libc leave the design's residue and no `Stat`, `Sigaction`, `sigset_t`, `timeval`
+  or `*_t` line (`step12-zig-probe.log`); upstream's stage 1 (wasm2c, native) emits `zig2.c` and
+  `compiler_rt.c` with the design's SHA-256s and the recipe's three `cc` lines by the native
+  driver build the design's `zig` byte for byte, and the same through the release Zig
+  (`step12-zig-build.log`); that `zig`, which the design did not run, compiles `layouts.zig` and
+  `compiler_rt.zig` in a v0.1.9 session to the host Zig's C, numbers aside
+  (`step12-session-zig.log`, `step12-zig-host-emit.txt`); `zig-build`'s WAMR line builds the
+  design's `zig1` (`step12-zig1-recipe-line.log`; with the macro, 67 errors), `zig-llvm-build`'s
+  builds from its staged `wamr.tar`, and all 28 of janis's interpreter units compile with its
+  `WAMRFLAGS` (27 fail with the macro, `step12-janis-*.log`); the plugin, from the recipe's
+  Makefile without the defines, is the design's `libdisplay.so` byte for byte, 23 imports, the
+  file v0.1.9's kernel ran with kitty graphics (`step12-ghostty-build.log`); uucode's generator
+  is the design's, and Ghostty's other two, built as the Makefile builds them, write the native
+  generators' files byte for byte in a v0.1.9 session (`step12-session-ghostty-tables-2.log`);
+  `f128.zig` fails only the `c_longdouble` structure's assertion, by design
+  (`step12-zig-f128.log`); a Zig and a C program print the same layouts in a v0.1.9 session
+  (`step12-session-layouts.log`).
+- `93bf92e25` Rust (R1): the design's `libc` patches; `toolchain/futex.c`, compiled by
+  `rust-sdk` and added by `rust-linker.c` to every link; the two futex names and `__trap` out of
+  the host's export list. Checked: both patches apply to the crates.io archives; the probe fails
+  only `cpu_set_t`'s alignment and no function type, for 0.2.186 and 0.2.185
+  (`step12-rust-probe.log`); the committed `rust-linker.c`, built for the host with a
+  `dolly_spawn` that runs the native driver (`step12impl/rust/shim/`), links a program, a library
+  linked as a procedural macro and a C host linked as `rustc` is (`step12-rust-build-2.log`), and
+  in v0.1.9 sessions the program prints the design's lines and the host loads the library through
+  dso@0 (`step12-session-rust-*.log`); the adapter compiles for Dolly by `rust-sdk`'s line.
+  The host's `rustc` passes `--target=` to its linker only because the host's linker flavour
+  differs from the target's (`rustc_codegen_ssa` `back/link.rs:3813`); `rustc` in Dolly does not.
+- `8e6a4286e` rustix, found by compiling every staged crate whose Emscripten code names a type
+  the patch changes, with std from source on the new `libc` patch (`step12-crates-check-*.log`):
+  rustix's `major` and `minor` cast `dev_t` to Emscripten's 32 bits and fail to compile on the
+  64-bit one, in the five versions the catalog locks (Cargo, fd, protox, rustc, Codex,
+  PhotoCraft); nix 0.30.1 and 0.31.3, socket2 0.6.4 and filetime compile; on the old patch all
+  compile. `config/patches/rustix.patch` (two lines) applies to all five and each compiles with
+  it; each project's staging applies it (staging protox and fd checked, `step12-stage-rust-1.log`).
+- `72b1b38bf` the adapter's `--wrap=dl*` and `toolchain/dlopen.c` go: Dolly's libc's `dlopen`
+  family is dso@0's client. A C host linked by the adapter without them, and one by the native
+  driver, load the Rust library in a v0.1.9 session (`step12-session-rust-host2.log`,
+  `-nowrap.log`).
+- `78aa22edc` Mojo: `_c_stat` is musl's 128-byte `struct stat`; the patch applies to the pinned
+  modular. Not compiled (no Mojo on the host).
+- `bbeb3be56` Zig with LLVM, the `iprintf` item: LLVM gives Emscripten's triple the rewrite of
+  `printf`, `fprintf` and `sprintf` to the `iprintf` and `__small_printf` families and lowers a
+  return address to `emscripten_return_address`; Dolly's libc has neither. Fixed in the demo's
+  Zig patch, not the libc (its `emscripten-triple.c` went at step 10 by design, and its public
+  names are the owner's list) nor the recipes (they cannot reach the C Ghostty's `build.zig`
+  compiles): `codegen/llvm.zig` gives every function on the target `no-builtin-printf`,
+  `-fprintf`, `-sprintf`; `Compilation.zig` passes Clang the three `-fno-builtin-` flags;
+  `target.zig` makes `@returnAddress()` 0 there, as in Zig's release builds. Measured with the
+  host Zig 0.17.0's LLVM 22 (`step12-llvm-names.log`): all six names from Zig code in every
+  release mode and from C, the call in Debug; none with the flags, nor from Zig's IR with the
+  attributes. The compiler with the hunks passes the host Zig's analysis for its target, and a
+  planted error in each hunk fails it (`step12-zig-llvm-check.log`). Not built: Zig with LLVM.
+- `test:source`: 461 of 480 at `72b1b38bf`; all 19 failures are stale pins
+  (`Dollyfile-ghostty-build`'s, 18, and `Dollyfile-dolly-docs:8`), for `update-recipe-pins.mjs`
+  (`step12-test-source-2.log`).
+
+Written, not checked, round 1's: `zig.tar`'s and the recipes' pins; Dolly's `cc` compiling
+`zig2.c` inside Dolly; `ghostty-build` with Zig inside Dolly and the core browser suite on its
+plugin; janis, zig-llvm, amy-gui, system-monitor and ghostty-gtk built; Mojo's `_c_stat`
+compiled; part two: `rust-sdk`'s lines and the adapter inside Dolly, `rustc` loading a
+procedural macro, and the crates no check here reached (only those whose Emscripten code names
+a changed type were compiled; Codex's nix and socket2 need its own edits to compile at all).
+
+Notes for R2, the Rust seed cross-built on the host (not started; read from `6a610431`, the last
+commit with the first seed's scripts, and today's recipes):
+
+- The order stays `build-rust-toolchain.sh`'s: `toolchain/prepare.sh` (in the tree today), the
+  target JSON with `panic-strategy` `abort` for the seed, `build-llvm.sh`, `build.sh`
+  (`cargo rustc -p rustc-main --features llvm -- -Zno-link --emit=obj -Ccodegen-units=1`),
+  `build-sdk.sh` (std, panic_abort and proc_macro from source, `-C relocation-model=pic -C
+  embed-bitcode=yes`, no debug assertions), `package.py`, `build-cargo.sh`, `link.sh`; with
+  `env.sh`'s compiler identity, which today's `env.sh` still has.
+- Where the scripts name Emscripten, and what takes its place: `cc.sh` and `cxx.sh` (emcc and em++
+  in the container, `-m64 -fPIC -matomics -mbulk-memory`, C++ with `-fwasm-exceptions
+  -sSUPPORT_LONGJMP=wasm -sWASM_LEGACY_EXCEPTIONS=0`) become the native driver
+  (`work/libc-seed-scratch/arch05/compiler --dolly-toolchain-mode=c`, and `c++`) with `-fPIC`,
+  the target's flags being its defaults; `ar.sh` the host LLVM's `llvm-ar`; `build-llvm.sh`'s
+  `emcmake` (threads off) CMake with the native driver and `rust-llvm`'s own `Dolly.cmake`
+  (threads on, `-pthread -fPIC`, the same host and target triples), with the native
+  `llvm-tblgen` and `llvm-config-host` as before; `link.sh`'s `wasm-ld` over the process
+  sysroot, the container's C++ runtime, `--wrap=dl*` (gone, `72b1b38bf`) and `dolly-abi.mjs
+  stamp-process` one link through the adapter, as `rust-build` links `rustc` inside Dolly
+  (`cargo rustc ... -C link-arg=-rdynamic -C link-arg=-Wl,--initial-memory=33554432`,
+  `Dollyfile-rust-build:53`). `rust-linker.c` built for the host with a `dolly_spawn` that runs
+  the native driver is `work/libc-seed-scratch/step12impl/rust/sdk/bin/dolly-rust-link` (source
+  `shim/`): it linked today's program, library and C host, the driver adding the new libc,
+  libc++, the dso client and the stamp. The host's `rustc` gives its linker
+  `--target=wasm64-unknown-emscripten`, which the shim drops.
+- Cargo: `build-cargo.sh` made one relocatable object (`wasm-ld -r`) for the archive; the seed
+  now carries `/usr/bin/cargo` linked (`pin-seed.mjs`), so it is linked on the host too, libgit2
+  and SQLite by Cargo's build scripts (`CC_wasm64_emscripten_probe` the native driver,
+  `CRATE_CC_NO_DEFAULTS=1`), zlib and libcurl for Dolly, which have no host build today,
+  compiled by the native driver from their pins.
+- The crates: `toolchain/prepare.sh` patches `libc` (both versions) and `jobserver` in
+  `build/rustc-port`; the compiler's `rustix` 1.1.2 needs `config/patches/rustix.patch` there
+  too (`prepare-rustc-sources.py` applies it for `rust-build`), and Cargo's 1.1.4 as
+  `prepare-rust-sources.py` does.
+- The archive: `pin-seed.mjs`'s layout (`/opt/rust-sdk` less what `rust-sdk` makes, and
+  `/usr/bin/cargo`), pinned by `scripts/seed-archive.mjs` as `DOLLY_RUST_SEED`. The bootstrap
+  exception goes in `docs/sources.md` and `demos/rust/README.md`, whose "built with the kernel,
+  outside" about the libc is already out of date.
+- Disk: the design names several GB for `rust-llvm` on the host; `/home` had 23 GB free today.
