@@ -77,6 +77,16 @@ Unsaved state dies with the tab. A saved session, an export or a custom image
 can carry a compromise: discard them when trust is lost. Sessions may hold
 credentials, unencrypted; every page of the origin can read them.
 
+## Size
+
+The JavaScript that runs with the page's authority, counted at each release
+(`git ls-tree -r --name-only TAG -- src page site host | grep '\.mjs$'`, their
+lines, generated `abi.mjs` included):
+
+| v0.1.4 | v0.1.5 | v0.1.6 | v0.1.8 | v0.1.9 |
+| --- | --- | --- | --- | --- |
+| 11,549 | 13,474 | 15,400 | 16,064 | 16,310 |
+
 ## Checks
 
 ```sh

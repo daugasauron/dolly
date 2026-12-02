@@ -1,6 +1,6 @@
 # Trusted page code grew from 10.9k to 16.3k lines since its ledger stopped; gpu@0's Worker is 1,712
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: audit,boundary,host-modules
 
@@ -43,3 +43,11 @@ The owner's answer. For a split, first measure what share of `worker.mjs` is aut
 ## State, 1 December 2026
 
 The integrator's to do: count the trusted JavaScript again and keep the count per release in docs/browser-boundary.md; no split of the GPU Worker (the owner: GPU is mostly for show). arch-03's audit covers what of it is Tier 1. Not started.
+
+## Closed, 2 December 2026
+
+Counted again, the audit's way (`page/`, `site/`, `host/**/*.mjs`, and `src/` while it existed;
+generated `abi.mjs` included): 11,549 (v0.1.4), 13,474 (v0.1.5), 15,400 (v0.1.6, v0.1.7),
+16,064 (v0.1.8), 16,310 (v0.1.9), 16,356 on main today. `docs/browser-boundary.md` keeps the count
+per release ("Size") with its command; each release adds its column. No split of the GPU Worker
+(the owner: GPU is mostly for show); what of the trusted code is Tier 1 is arch-03's audit.
