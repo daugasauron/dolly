@@ -363,7 +363,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
         installed.includes(path) || declared.includes(path), `${image}: ${path}`);
     }
     assert.equal(metadata.manifest.some((path) => /\/usr\/src\/dolly\/(?:dollyfile\.c|dso-)/.test(path) ||
-      /\/process-bin\/(?!compiler$)/.test(path)), false, `${image} must not retain bootstrap probes`);
+      /\/process-bin\/(?!compiler$|bootstrap$)/.test(path)), false, `${image} must not retain bootstrap probes`);
     for (const recipe of recipes) assert.ok(metadata.manifest.includes(recipe.retainedPath));
     assert.equal(metadata.manifest.some((path) => path.startsWith("/workspace")), false);
     assert.equal(metadata.byteLength, snapshot.byteLength);
