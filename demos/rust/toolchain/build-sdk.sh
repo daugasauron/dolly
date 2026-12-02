@@ -2,8 +2,9 @@
 # The seed's target, its linker and its standard library. The target is Dolly's with panics
 # aborting, as the first seed's: rust-build builds the unwinding library for its own. The linker
 # is rust-linker.c with its futex object, built as rust-sdk builds them but for the host. The
-# library is std, panic_abort and proc_macro from source against the toolchain's libc patch,
-# with the profile rust-build compiles them with (prepare-rustc-sources.py).
+# library is std, panic_abort, proc_macro and test (rustdoc links it) from source against the
+# toolchain's libc patch, with the profile rust-build compiles them with
+# (prepare-rustc-sources.py).
 source "$(dirname -- "${BASH_SOURCE[0]}")/cross.sh"
 cd "${project_dir}"
 mkdir -p "${port_dir}/spec" "${port_dir}/linker/bin" "${port_dir}/linker/lib"
@@ -24,7 +25,7 @@ recipe_file demos/rust/Dollyfile-rust-build /tmp/rustc/sdk/Cargo.toml > "${port_
 recipe_file demos/rust/Dollyfile-rust-build /tmp/rustc/sdk/src/lib.rs > "${port_dir}/sdk/src/lib.rs"
 cd "${port_dir}/sdk"
 RUSTFLAGS='-C relocation-model=pic -C embed-bitcode=yes' "${cargo}" build -j 8 --offline --lib "${target[@]}" \
-  -Z build-std=std,panic_abort,proc_macro --target-dir "${port_dir}/sdk-target" --config "${port_dir}/rustc.toml"
+  -Z build-std=std,panic_abort,proc_macro,test --target-dir "${port_dir}/sdk-target" --config "${port_dir}/rustc.toml"
 cp "${port_dir}"/sdk-target/wasm64-emscripten-probe/debug/deps/*.rlib "${library}/lib/"
 rm "${library}"/lib/libdolly_rust_sdk-*
 cp "${port_dir}/spec/wasm64-emscripten-probe.json" "${library}/target.json"
