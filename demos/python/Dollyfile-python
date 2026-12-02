@@ -5,11 +5,11 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
-USE /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
-USE /demos/tools/Dollyfile-sqlite 8098feda51d90b21f194a35a25800330021c4772a224834ef822f681b2521890
-USE /demos/tools/Dollyfile-bzip2 6ba9cd905ed6973f580975e49d11aadced59d88e376275f7fbcd02bf09ee0e56
-USE /demos/tools/Dollyfile-xz e10d9bf113352a93abca2c27f739abdde38bf5b0b2e2a3bf83364eecd784762e
+FROM /Dollyfile-system e7ab5c3366cebb829e725d50cd78e60b5bfde470e48d26942e158bd14d46d70a
+USE /Dollyfile-curl 54534fade3ca0d7c12c6f2e8272207c05fe0154edb49e8c62a24456e04f52090
+USE /demos/tools/Dollyfile-sqlite 2e82262b97ce9705f281b14e785efb2448487c2a1791149ef895e9ca5bc6bfce
+USE /demos/tools/Dollyfile-bzip2 e026280a528ecca9d1537b8a8f7351906bbe9b27840fb813d0f56e2da37d88b8
+USE /demos/tools/Dollyfile-xz 2063a5524309e9a68c62a577849d4db4312f80925523d0d1781ef6ad0ccf6491
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER libc
@@ -35,7 +35,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 8cf12cf606dc69ad56bcd44c412a021428a3f32bc4509b3fc6818b95a027e543
+INSTALL /demos/python/Dollyfile-libffi 5d4e60fb83dd29b929d04120088c42a9f79c0c935081ce142cdb195a41dfbc66
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE
@@ -363,7 +363,7 @@ EXPORTS TOOL pip3
 
 # pip builds what has no wheel for Dolly, which is every native package: a C
 # extension with the compiler, a Meson project such as NumPy with Ninja too.
-INSTALL /Dollyfile-cc 5a58069305392f6e057585dab762b1640cfc5ac430b821190ca0dec066a1f905
+INSTALL /Dollyfile-cc a67d0917c1dfc5b2546775d6ce79823bbb8d7cfb642659a047fe08b53c5af5f3
 
 # The browser policy decides which indexes are reachable; skip pip's own
 # PyPI version check. Dolly has one user, uid 0. sdists build as upstream

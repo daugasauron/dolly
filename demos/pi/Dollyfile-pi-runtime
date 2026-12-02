@@ -10,9 +10,9 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
-INSTALL /demos/pi/Dollyfile-pi-dolly a0c5b4404c56a2a9403068490a2a0e5b3b5101a7813fee0c18156e6079495bb7
+FROM /Dollyfile-system e7ab5c3366cebb829e725d50cd78e60b5bfde470e48d26942e158bd14d46d70a
+INSTALL /demos/pi/Dollyfile-pi-dolly bb033d66b6220aec1a58ed03b9c4a54fc0d634cf3c6eac8fb05e5d26f282e4e3
 # curl, which Pi's dolly skill fetches with: system holds none.
-INSTALL /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
+INSTALL /Dollyfile-curl 54534fade3ca0d7c12c6f2e8272207c05fe0154edb49e8c62a24456e04f52090
 
 ENTRY /bin/foreground -i /bin/slop

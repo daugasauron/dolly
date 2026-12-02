@@ -3,7 +3,7 @@ PACKAGE qwen3.5-4b
 REQUIRES HOST runtime@0
 
 # Qwen3.5-4B Q3_K_S, the exact upstream GGUF assembled from parts SOURCE accepts, its description and its license.
-FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
+FROM /Dollyfile-system e7ab5c3366cebb829e725d50cd78e60b5bfde470e48d26942e158bd14d46d70a
 REQUIRES TOOL cat
 REQUIRES TOOL cut
 REQUIRES TOOL mkdir

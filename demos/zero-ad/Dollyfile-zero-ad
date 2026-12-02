@@ -14,13 +14,13 @@ REQUIRES HOST upload@0
 # The shell, its tools, the terminal, curl and the file exchange, as default
 # installs them. Not FROM default: a change to the image people open then
 # rebuilds no game, and this page holds none of default's amy or nena.
-INSTALL /Dollyfile-core c3c0c0dfb56501116571d373d8186ec53fabfccb91193c27d6bf83148c963ea1
-INSTALL /Dollyfile-posix e3a4ee5fef85bd50447ffe5e76077808cde213568aeda506d10942f58443ed66
-INSTALL /Dollyfile-display 8c00c6dad06c6e37b1c77367018b4e559cb1ed5dd55e90a9330cf3941efa1698
-INSTALL /Dollyfile-curl 1e1791a215d71b30f5f1e2ff42e39b8913ffa087d79ccc3a2ff8d358a8e71739
-INSTALL /Dollyfile-transfer 36cd287e93ffda1d79d4c96e6354e21c55dd53300c083d968cddd68f6b961dcb
+INSTALL /Dollyfile-core a4beea84c1f4aca5ae5408b4c29dd63393024bdf54cff9fad4ddb1be0e79417f
+INSTALL /Dollyfile-posix 28ab8d51183ff840657ae0a667f13b104bdd4a927eadd30e6a28116ae2a3bd83
+INSTALL /Dollyfile-display a8b6264a6745646de96056592fc48d8e25d2a32858f201add6f648b40da2c830
+INSTALL /Dollyfile-curl 54534fade3ca0d7c12c6f2e8272207c05fe0154edb49e8c62a24456e04f52090
+INSTALL /Dollyfile-transfer de889b4912c605c9add986a196f0a5183b64b0ce60e31834326419a3b5894f1d
 # The game, which a desktop session installs as well.
-INSTALL /demos/zero-ad/Dollyfile-zero-ad-game 2ecbb942bec0c3af90ff41feeb6958a22bbc6389c5061746e4c54099659d8c72
+INSTALL /demos/zero-ad/Dollyfile-zero-ad-game f9819902d718314fcf5a11e8d2e84e72015edcc903f4a2e10e5b2da833363d20
 SLOP /usr/bin/zero-ad -version
 
 FILE /etc/dolly/init.slop

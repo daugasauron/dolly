@@ -8,8 +8,8 @@ REQUIRES HOST touch@0
 
 # fingers, an SDL2 program that reads SDL's finger events and nothing of
 # Dolly's: SDL2 is linked into it and needed by no one who installs it.
-FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
-USE /demos/sdl2/Dollyfile-sdl2 74aad39232fe3aa4f9388380b3197929b9cb39e4beb2f06e7886af74520c76ed
+FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
+USE /demos/sdl2/Dollyfile-sdl2 d6389ade8d7cbb888498b51b93678d783145158b6cadb943fb6ead97c2224e77
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2

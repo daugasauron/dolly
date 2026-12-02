@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 
 # SCons from the wheel PyPI publishes, installed by pip; Python runs it. Its base
 # holds the C compiler it starts. The host modules are Python's.
-FROM /Dollyfile-system 39874b133a407326cc58dc254ff282c55a93ff8a9b43fafde2e1f2f64991c368
-INSTALL /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
-USE /Dollyfile-mandoc 1b1e20740775e9e36032ca9a9afd55e3c7de543f624e5d45527b2036d32bd785
+FROM /Dollyfile-system e7ab5c3366cebb829e725d50cd78e60b5bfde470e48d26942e158bd14d46d70a
+INSTALL /demos/python/Dollyfile-python 818b197e9b1a8d8c52905f67a716e867c139fc755f319ebbd0508bdce603f8b6
+USE /Dollyfile-mandoc 93dc3bbcddc205ea5380c88bb07070bd071fb8fceade96a72a159ea59670a763
 
 REQUIRES TOOL cc
 REQUIRES TOOL cp

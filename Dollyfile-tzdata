@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # TZ names the zone: a session's own, or the browser's, which the runtime
 # hands every image. The old names (backward) are kept, as browsers still
 # answer with some of them (Asia/Calcutta).
-FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
+FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cat

@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # The C/C++ toolchain as system-build bootstraps it: the compiler and its
 # drivers, the C and C++ headers and libraries and the host clients, with the
 # make package.
-FROM /Dollyfile-system-build 0b956a595ba386a5a7b8b3b0f639d8a4dc9af764c9922d8e35771c23c692f51b
-INSTALL /Dollyfile-make efd6053ad8da994810768bce20bf42c5bd3829a3f188200ac3e6050a785e6918
+FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
+INSTALL /Dollyfile-make fbaf718bce193663887894d10475da6d21244cbb474dd81b239f4bb34ed32bd3
 
 EXPORTS FILE   compiler      /usr/libexec/dolly/process-bin/compiler
 EXPORTS FOLDER process-sdk   /usr/lib/dolly/process

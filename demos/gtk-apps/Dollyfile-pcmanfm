@@ -25,10 +25,10 @@ REQUIRES HOST threads@0
 # run in the child between fork and exec and has GLib close the child's other
 # descriptors there, and Dolly has no fork; without the two GLib starts the
 # program by posix_spawn (its own descriptors are closed on exec).
-FROM /demos/gtk/Dollyfile-gtk-build de258cf4d785ee08930be17e6c8a1148a1a26714458a1dff949fe231570bb9af
-USE /demos/gtk/Dollyfile-gtk3 7e0e89e5232d14e7aad5a9a990b0e3e10b9e5a14d9f20203d6cee32f9946fefb
-USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 451abf2c15ba8ce44ba9f188918ad31ac91743f25d58e244a04a7d0b75b10c6d
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 570a681d4b0785c81ef2c01ac699cd8cc316a30ce17888f296a75b3be8b0dcb8
+FROM /demos/gtk/Dollyfile-gtk-build b5947dd56cbfe18f463a79fdcf1f067ea7edd6b5a9b21623e0b7f6f853b418c6
+USE /demos/gtk/Dollyfile-gtk3 ab14431ce511d8d1d36a6497a86d46147f1db996e3647240120a33e746d63c6a
+USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 65e5ea8ce2011502cf2b12038d4750afb058434b546a0314d8418c93efe12c6c
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 2eb4665aa0f54b63a235caa4b29e3ea27df3ea22f54bd97af0f5d489173453ad
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL glib-genmarshal

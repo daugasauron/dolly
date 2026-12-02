@@ -10,9 +10,9 @@ REQUIRES HOST threads@0
 # args.cc, and starts exec_script's program with posix_spawn, since there is
 # no fork. GN loads build files on threads; a script it runs needs Python,
 # which a project that has one installs.
-FROM /demos/tools/Dollyfile-tools-build 67b261f566244a55bf8c0b5803e11ea5bf6fc743a106e70f0be8dcc22344c052
-USE /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
-INSTALL /Dollyfile-ninja 88a49812671b40bf5e0f5b1fbd3950c2543c932d26df1b8a4e65f9e170fc0acf
+FROM /demos/tools/Dollyfile-tools-build 294eb9e5470be017b05349a1d5b02f1117489c4b0362bd60a72ed3ba7084b891
+USE /demos/python/Dollyfile-python 818b197e9b1a8d8c52905f67a716e867c139fc755f319ebbd0508bdce603f8b6
+INSTALL /Dollyfile-ninja 01ff4dbd144b0478aafbad0bd9fef1a47836df3b633ad6146d0a552c5d566a78
 
 REQUIRES TOOL c++
 REQUIRES TOOL ar

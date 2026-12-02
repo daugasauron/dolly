@@ -10,8 +10,8 @@ REQUIRES HOST runtime@0
 # LLVM's llvm-strip, which emstrip runs. Dollyfile-system-build compiles the
 # other three without DWARF, and so does this. A process link takes these
 # instead only when it names the directory: -L/usr/lib/llvm-runtimes.
-FROM /Dollyfile-system-tools eb9c49a8ebb4172edb24c5ef0915c91ee7c13678da9f2b9543fb49a7350498ca
-USE /demos/llvm/Dollyfile-llvm ff2a9446e7abb1b3d0c43ec2f5335a4999ab7b208f75174bac7090946da6d94d
+FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
+USE /demos/llvm/Dollyfile-llvm 7db26b1730384d96caca88d92fad2c93b35cc0989de5d690fa6e082472abc67c
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL ar

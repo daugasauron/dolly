@@ -7,8 +7,8 @@ REQUIRES HOST runtime@0
 # its own and reads no terminal database. Its ! commands and language servers
 # start by fork, which fails here, and it says so. It is Git's editor, so it
 # is built where Git is, without the tools Git comes with: ex is vi -e.
-FROM /Dollyfile-system-build 0b956a595ba386a5a7b8b3b0f639d8a4dc9af764c9922d8e35771c23c692f51b
-USE /Dollyfile-gzip a827f944be8d248b86da84e6fefafcaeaa40795cab1868a77cf5b062b2fc2c12
+FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
+USE /Dollyfile-gzip 4f33af5a1e5c899c68a4bfaaf0a1f8e821ed5f1e34317acc32a8560051badead
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cat

@@ -6,10 +6,10 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # setuptools-scm, the versions of Matplotlib and kiwisolver, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 67b261f566244a55bf8c0b5803e11ea5bf6fc743a106e70f0be8dcc22344c052
-INSTALL /demos/python/Dollyfile-python 838efd2500b14f100799e9a6827ed11315976d2f6228318e384925ee210fa015
-INSTALL /demos/python/Dollyfile-packaging 6a4fced8eb27c6994010ada6e7ce4c561dfefc876f5a2f43df344dc70bbba973
-INSTALL /demos/python/Dollyfile-setuptools 356e6c5dde11e9c29b04702ebeb8cbe38daf54746b572978a3c3ca6681f5597f
+FROM /demos/tools/Dollyfile-tools-build 294eb9e5470be017b05349a1d5b02f1117489c4b0362bd60a72ed3ba7084b891
+INSTALL /demos/python/Dollyfile-python 818b197e9b1a8d8c52905f67a716e867c139fc755f319ebbd0508bdce603f8b6
+INSTALL /demos/python/Dollyfile-packaging fa6106316fd12e5386566cf9e766f2a1c7214f7d7681bb52675ef8a71e55cd26
+INSTALL /demos/python/Dollyfile-setuptools 394e0229c8af5b2ae0dc46d27dd5f2597eb0775996c78c0832ed0addfce1ea36
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/setuptools_scm-9.2.2-py3-none-any.whl 30e8f84d2ab1ba7cb0e653429b179395d0c33775d54807fc5f1dd6671801aef7 /tmp/setuptools_scm-9.2.2-py3-none-any.whl
