@@ -8,7 +8,8 @@ a shared coastal scrapyard where two teams compete to deliver cargo.
 
 - `slopyard`: Build machines, haul cargo and compete in a scrapyard. Requires WebGPU.
 - `slopyard-game`: the game the `slopyard` image opens, with the sources it reads when it runs.
-- `slopyard-build`: where Slopyard is compiled, with its tests.
+- `slopyard-build`: where Slopyard's tests compile, with the game and its sources.
+- `slopyard-box3d`: Box3D with its SIMD paths and pthreads, as Slopyard links it.
 - `gamedev-sdk`: the `raylib`, `box3d` and `transfer` packages and Box3D's sources.
 - `raylib`: raylib 6.0 with its software renderer and a Dolly platform backend.
 - `box3d`: libbox3d, the Box3D physics library.
@@ -43,8 +44,8 @@ Open `/slopyard/`; build with `npm run image -- slopyard`. Slopyard needs
   draws the editor panels in software.
 - Controllers run at 20 Hz by default in separate Lua 5.5 states with no I/O.
 - Buoyancy samples each block's volume; it is not a fluid simulation.
-- Key files: [`prepare-slopyard.mjs`](prepare-slopyard.mjs), which writes the `slopyard`, `slopyard-game`
-  and `slopyard-build` recipes, [`Dollyfile-gamedev-sdk`](Dollyfile-gamedev-sdk),
+- Key files: [`prepare-slopyard.mjs`](prepare-slopyard.mjs), which writes the `slopyard`, `slopyard-game`,
+  `slopyard-box3d` and `slopyard-build` recipes, [`Dollyfile-gamedev-sdk`](Dollyfile-gamedev-sdk),
   [`src/main.c`](src/main.c),
   [`src/pi.mjs`](src/pi.mjs), catalog programs in [`src/programs/`](src/programs/);
   tests in [`test/`](test/).

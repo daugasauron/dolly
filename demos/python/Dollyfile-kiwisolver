@@ -1,0 +1,22 @@
+DOLLY 8
+PACKAGE kiwisolver
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Kiwi, Matplotlib's constraint solver, from its PyPI source release, built by setuptools.
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+USE /demos/python/Dollyfile-setuptools a3c1ed9e5d9a2687966f2dae21c8e45211823775f77fde611a02d3a789e0c58a
+USE /demos/python/Dollyfile-setuptools-scm 2136650fe9a32bb3833aa49a6ef5772f041f613e273d8a25f153ee7fa23360b7
+USE /demos/python/Dollyfile-cppy 1791cb2a771949ad406738507a5467167493251a30101aa9c9a0609de007da13
+REQUIRES TOOL cc
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/kiwisolver-1.5.1.tar.gz f1303ef2eec81262a4b708c3e858afe58d7c75ad91c1c05266eda7673369859a /tmp/kiwisolver-1.5.1.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp kiwisolver==1.5.1
+
+FOLDER /usr/lib/python3.14/site-packages/kiwisolver
+FOLDER /usr/lib/python3.14/site-packages/kiwisolver-1.5.1.dist-info

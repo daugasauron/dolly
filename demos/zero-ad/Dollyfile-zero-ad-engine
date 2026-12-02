@@ -1,28 +1,23 @@
 DOLLY 8
-TOOLCHAIN zero-ad-engine
+PACKAGE zero-ad-engine
 REQUIRES HOST runtime@0
 REQUIRES HOST audio@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
-REQUIRES HOST download@0
 REQUIRES HOST gpu@0
 REQUIRES HOST http@0
-REQUIRES HOST upload@0
-REQUIRES HOST threads@0
 REQUIRES HOST sockets@0
 
-# Build-only: the 0 A.D. engine (pyrogenesis), built by the Makefiles premake
-# generates from upstream's scripts, with Dolly's c++.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 0856bc602112177ff623a74768021a7b7679b06a88de1f1e5e5960a2fb8b5729
-INSTALL /demos/zero-ad/Dollyfile-premake 37ec9ee91723a3fe988a32c8b41874a5d6c89f5e1d93c66538700436225d5f92
-INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
-INSTALL /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
-INSTALL /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba
-INSTALL /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
-INSTALL /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
-# download, which the engine's test takes its logs out with.
-INSTALL /Dollyfile-transfer ed8851b9f1f182fd84ee1558030fc3ef213f6bcabe64b655928d53a34781a2d3
+# The 0 A.D. engine (pyrogenesis), built by the Makefiles premake generates from
+# upstream's scripts, with Dolly's c++, and the licences of the libraries it links.
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps ebfacea2a7b71fc928b84c4ba98a21e6f84dfaa7abd892ef045576306b79f65a
+USE /demos/zero-ad/Dollyfile-premake 37ec9ee91723a3fe988a32c8b41874a5d6c89f5e1d93c66538700436225d5f92
+USE /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
+USE /Dollyfile-libdolly-audio 2981a5d0580216d5a07bc37a5d6cb79c94d9a522ef975a857c3f6872867c7434
+USE /Dollyfile-libdolly-touch c2edfb1f9ecc4c9b46a05132da355e479291fa228a3cc80655a17b613d77a3ba
+USE /Dollyfile-libdolly-display 4630ce78cb8472cda8bb0451cc7a07207bd2e2e5ac8fe6d42e374d90150fd9e0
+USE /Dollyfile-libdolly-input 23eef3cb1d37b5ac15560c4745f90c2c1c4a3db7632a5df103e3997cfa311206
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL ar
@@ -34,19 +29,9 @@ REQUIRES TOOL patch
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 
-SOURCE /dist/static/zero-ad-build/engine.tar.gz 31359db337a9a0d3404106990049e65b42079ce305f54ff318fe67d4e5d2a24e /tmp/0ad.tar.gz
+SOURCE /dist/static/zero-ad-build/engine.tar.gz 5f45d2a3e01f4324ec7ac70354e46900d8affe5f9c8d53b64867c2c767dc3965 /tmp/0ad.tar.gz
 SLOP gzip -dc /tmp/0ad.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/0ad -i /tmp/0ad-patches/engine.patch
-
-# SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey 9d86786b96d0955b6a034d1ca2ced57b8b3f916bebd18149a4c413aef93eea1b
-
-# Probe for test/0ad-spidermonkey-browser.mjs.
-SLOP mkdir -p /usr/libexec/zero-ad
-SLOP c++ -std=c++20 -O1 -I/opt/mozjs/include /tmp/0ad-patches/spidermonkey-check.cpp \
-  -L/opt/mozjs/lib -ljs_static -ljsrust -lz -o /usr/libexec/zero-ad/spidermonkey-check
-SLOP /usr/libexec/zero-ad/spidermonkey-check
-FOLDER /usr/libexec/zero-ad
 
 # SDL as premake reads it: sdl2-x11's own sdl2.pc names X's libraries by their paths, which
 # premake would pass on as -l names; here they are -l names, as in ClassiCube's Makefile.
@@ -68,5 +53,9 @@ SLOP cp /tmp/0ad/binaries/system/pyrogenesis.wasm /opt/0ad/system/pyrogenesis
 SLOP /opt/0ad/system/pyrogenesis -version
 
 EXPORTS FILE pyrogenesis /opt/0ad/system/pyrogenesis
-
-ENTRY /bin/foreground -i /bin/slop
+# The licences of the libraries linked into the engine; zero-ad-data has 0 A.D.'s own.
+SLOP mkdir -p /usr/share/licenses/zero-ad
+SLOP CWD /usr/share/licenses cp -R OpenAL sdl2-x11 libXcursor libXrandr libXi libXfixes \
+  libXrender libXext libX11 libxcb libXau enet fmt freetype brotli icu libogg libpng \
+  libsodium libvorbis libxml2 spidermonkey zero-ad/
+FOLDER /usr/share/licenses/zero-ad

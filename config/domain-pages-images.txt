@@ -41,6 +41,7 @@ less
 xonotic
 libogg
 libvorbis
+gmqcc
 closed-source-agent
 llvm-cc
 llvm

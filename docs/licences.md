@@ -46,7 +46,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 | Family | Shipped as binaries | Obligation | Status |
 | --- | --- | --- | --- |
 | GPL-2.0/3.0 | Git, Make, less (through GNU termcap), Emacs, tree, dte, the lz4 program, Seven Kingdoms, 0 A.D. engine, Xonotic (engine, game logic, data, fonts), Blender, Mousepad, galculator, GPicView, PCManFM, shared-mime-info's `update-mime-database`, desktop-file-utils, Emacs's GTK build (`emacs-gtk`), Poppler and its tools, Evince, mtPaint, Geany (with Scintilla and Lexilla, whose HPND licence text is in `/usr/share/licenses/geany`), NetSurf's GTK build (the `netsurf` package: GPL-2.0-only, with GTK and GLib under LGPL, a combination GPL-2.0 permits; its libraries' licences are in `/usr/share/licenses/netsurf` and its source is the served `gtk-apps/netsurf-gtk.tar.gz`), Dolly's GPL files | Complete corresponding source, including build scripts, or a written offer | Met: the prepared source archives and the recipe that builds them are served beside the images, for 0 A.D., Xonotic and Blender too (below) |
-| IJG | IJG libjpeg in Wine's NetSurf; libjpeg-turbo in Xonotic, Pillow (`python-data`), GTK and Blender | Source: the unaltered `README` with it; binaries: the documentation states that the software is based in part on the work of the Independent JPEG Group | `README` kept as `/usr/share/licenses/libjpeg/README` in `wine`, libjpeg-turbo's `README.ijg` as `/usr/share/licenses/libjpeg-turbo/README.ijg` (and `/usr/share/licenses/blender/libjpeg-turbo/README.ijg`); the statement is in the Xonotic section below, under combined binaries and on `/licences/` |
+| IJG | IJG libjpeg in Wine's NetSurf; libjpeg-turbo in Xonotic, Pillow (`python-data`), GTK and Blender | Source: the unaltered `README` with it; binaries: the documentation states that the software is based in part on the work of the Independent JPEG Group | `README` kept as `/usr/share/licenses/libjpeg/README` in `wine`, libjpeg-turbo's `README.ijg` as `/usr/share/licenses/libjpeg-turbo/README.ijg` (and `/usr/share/licenses/blender/libjpeg-turbo/README.ijg`, `/usr/share/licenses/pillow/libjpeg-turbo/README.ijg`, `/usr/share/licenses/xonotic/libjpeg-turbo/README.ijg`); the statement is in the Xonotic section below, under combined binaries and on `/licences/` |
 | LGPL-2.0+ | OpenAL Soft, static in the 0 A.D. engine; FFmpeg (LGPL-2.1-or-later), static in `ffmpeg` and `ffprobe`; GLib, Pango, cairo, gdk-pixbuf, ATK, GTK 3 and GtkSourceView, static in `mousepad`, `galculator`, `gpicview`, `emacs-gtk`, `evince` (with libhandy) and `pcmanfm` (with libfm and menu-cache); librsvg 2.40 and libcroco, static in each of them; IceWM (LGPL-2.0-or-later), the programs of `icewm` | Source, and the means to relink | Source served (`openal/source.tar`, `ffmpeg/ffmpeg-9.0.2.tar.gz` and the `gtk/` archives as released), and the engine's (below) and the four programs' with libfm's and menu-cache's (`gtk-apps/`), so they can be relinked; the `ffmpeg` package holds its libraries' archives, `gtk-build`, `gtk3` and `gtksourceview4` GTK's; the texts are in `gtk-runtime` (`/usr/share/licenses/gtk-runtime`). IceWM's source is served as released (`desktop/icewm-4.1.0.tar.gz`) with `icewm-dolly.patch`, which changes four of its files, and the recipe that builds it; `COPYING` is in the package |
 | LGPL-3.0 | Qt 6's qtbase (`LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, taken under LGPL-3.0), static in `qt-check` | Source, the means to relink, the licence text with the program | Source served as released (`qt/qtbase-everywhere-src-6.12.1.tar.xz`) with `qtbase-dolly.patch`, which changes three of its files, the plugin and mkspec it adds (`qt/qt-dolly.tar`) and the recipe that builds them; the `qtbase` package holds Qt's archives, so a program can be relinked; Qt's texts are in `/usr/share/licenses/qtbase`, and `qt-check` carries the LGPL-3.0 text |
 | MPL-2.0 | SpiderMonkey in 0 A.D.; MPL crates vendored by Codex; Eigen's headers in Blender | Source of the MPL files available; tell recipients where | Codex sources served; SpiderMonkey's pinned tarball is served (below); its MPL text is in `zero-ad`; Eigen's source is the `eigen` package's served archive, unchanged, its texts in `eigen` and `blender` |
@@ -93,7 +93,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   (BSD-2-Clause).
 - `python` links SQLite, bzip2 and XZ Utils statically, and `git` libcurl; each
   package carries their licence files.
-- `python-data`, the roots of `python-data-build` and the packages that copy them
+- `python-data` and the packages of its libraries
   (`numpy`, `python-dateutil`, `pandas`, `matplotlib`, `seaborn`) hold NumPy (BSD-3-Clause,
   with 0BSD, MIT, Zlib and CC0-1.0 parts), pandas, contourpy, kiwisolver,
   cycler, seaborn, python-dateutil, Jinja and MarkupSafe (BSD-3-Clause), Pillow
@@ -107,7 +107,7 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   Independent JPEG Group. Each library's licence files
   are in its `*.dist-info/licenses/`, as its wheel installs them (Matplotlib's
   include its bundled fonts'); FreeType's, Brotli's, libpng's and Qhull's are in
-  Matplotlib's root under `usr/share/licenses`, and libjpeg-turbo's and Brotli's in Pillow's.
+  `/usr/share/licenses/matplotlib`, and libjpeg-turbo's and Brotli's in `/usr/share/licenses/pillow`.
 - `blender` is one executable: Blender (GPL-3.0-or-later as a whole; its own
   sources GPL-2.0-or-later, Cycles Apache-2.0, and the libraries it bundles
   under the licences its `doc/license` lists, kept in
@@ -212,21 +212,21 @@ Dolly's, and `enet/source.tar.gz`, ENet with Dolly's transport) and
 `zero-ad-engine` (the engine, from `zero-ad-build/engine.tar.gz`), whose inputs
 the site serves. `zero-ad-data` makes the game content from Wildfire Games' data
 archive, which the site serves too: its SPIR-V shaders are translated to WGSL
-by Naga, built in Dolly (the GLSL sources stay in the mod archives). The `zero-ad` image keeps the
-licences of every statically linked library under `/usr/share/licenses/`,
+by Naga, built in Dolly (the GLSL sources stay in the mod archives). `zero-ad-engine` keeps the
+licences of every statically linked library under `/usr/share/licenses/zero-ad/`,
 SpiderMonkey's MPL-2.0 text and the licence files of the vendored Rust crates
 compiled into its `libjsrust.a` (Mozilla's own crates are MPL-2.0).
 
 ## Xonotic
 
-Xonotic 0.8.6 is built in Dolly: `xonotic-build` compiles DarkPlaces
-(GPL-2.0-or-later), gmqcc (MIT) and Dolly's files for the port from
-`xonotic/source.tar.gz`, the release's source zip, and links libjpeg-turbo
-(its own licences, `README.ijg` kept as `/usr/share/licenses/libjpeg-turbo/README.ijg`),
+Xonotic 0.8.6 is built in Dolly: the `xonotic-engine` package compiles DarkPlaces
+(GPL-2.0-or-later) and Dolly's files for the port, and the `gmqcc` package gmqcc (MIT), from
+`xonotic/source.tar.gz`, the release's source zip; the engine links libjpeg-turbo
+(its own licences, `README.ijg` kept as `/usr/share/licenses/xonotic/libjpeg-turbo/README.ijg`),
 which the `libjpeg-turbo` package builds from `libjpeg-turbo/source.tar.gz`; the site
 serves both as recipe inputs, together with the
 QuakeC game logic (`qcsrc`, GPL-3.0-or-later; `lib/warpzone` MIT or
-GPL-2.0-or-later, `lib/csqcmodel` MIT) that gmqcc compiles there.
+GPL-2.0-or-later, `lib/csqcmodel` MIT) that gmqcc compiles in `xonotic-build`.
 Dolly's own files compiled into the engine, `demos/xonotic/Makefile`,
 `dpgpurast.c`, `dpshaders.c` and `simd-unit.c`, carry
 `SPDX-License-Identifier: GPL-2.0-or-later`; the six
@@ -234,7 +234,7 @@ hunks of `darkplaces-dolly.patch` change engine files and take the engine's
 licence. FreeType, libpng, Ogg and Vorbis come as static libraries from their
 packages, with their licence files; FreeType is used under its GPL option, as in 0 A.D.,
 and its source, `freetype/source.tar.gz`, is in the `xonotic` closure the
-site serves. The `xonotic` image takes the release's
+site serves. The `xonotic-data` package takes the release's
 `data`, `maps` and font archives unmodified as prebuilt files
 (`xonotic/data/`, GPL-3.0-or-later by Xonotic's `COPYING`; the compiled
 `progs.dat`, `csprogs.dat` and `menu.dat` inside `data.pk3` are the
@@ -243,11 +243,13 @@ font embedding exception, and the site serves their corresponding source
 beside the image: GNU's `unifont-7.0.06.tar.gz`, whose precompiled TTF is
 the shipped file, and `xolonium-v4.2.tar.gz` from the font's repository,
 whose `xonotic/` directory and Makefile build the shipped GPL variant from
-the FontForge sources) and keeps Xonotic's `COPYING`, `GPL-2` and
-`GPL-3`, the warpzone and csqcmodel MIT notices, Xolonium's README,
-Bitstream's notice for the Vera glyph sheet, Dolly's `NOTICE` (the IJG
-sentence and the fonts' terms), gmqcc's `LICENSE`, libjpeg-turbo's, FreeType's,
-Brotli's, libpng's, Ogg's, Vorbis's and SDL2's under `/usr/share/licenses/`.
+the FontForge sources) and keeps Xolonium's README, Bitstream's notice for
+the Vera glyph sheet and Dolly's `NOTICE` for the fonts under
+`/usr/share/licenses/xonotic-data/`. `xonotic-engine` keeps Xonotic's `COPYING`,
+`GPL-2` and `GPL-3`, the warpzone and csqcmodel MIT notices, Dolly's `NOTICE`
+(the IJG sentence and FreeType's GPL option) and the licences of what the client
+links (libjpeg-turbo, FreeType, Brotli, libpng, Ogg, Vorbis, SDL2 and the X
+libraries) under `/usr/share/licenses/xonotic/`.
 This software is based in part on the work of the Independent JPEG Group.
 The pass over the shipped archives (task `20261006-122433-xonotic`,
 2026-10-07) found every statement inside them GPL or GPL-compatible and none

@@ -1,0 +1,28 @@
+DOLLY 8
+PACKAGE contourpy
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# contourpy, Matplotlib's contours, from its PyPI source release, built by meson-python.
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+INSTALL /demos/python/Dollyfile-numpy 1ed748a4f6be7ade0fa7d80635f55340f62d6533d71388332096afd2258aa90f
+USE /demos/python/Dollyfile-meson-python 9d36f6e5ee8bc3a6ae1f707f009a58f87aacf5f97cd8cd7b24ba86ad6f98f72c
+USE /demos/python/Dollyfile-pybind11 723f98f35cc4c911e9983041667cc2750295fd2173f75c728132140a27b87589
+REQUIRES TOOL cc
+REQUIRES TOOL meson
+REQUIRES TOOL ninja
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/contourpy-1.4.0.tar.gz 20156f5a1ac4f8ce02656e39a61e82164a3d359796dc8026f75b062783d500e1 /tmp/contourpy-1.4.0.tar.gz
+# Its default werror=true fails on what Clang 24 reports in pybind11's headers
+# (-Wunused-template). It writes the directory it is built in into
+# contourpy.util.build_config(): built in a directory named here, where pip and
+# meson-python name theirs at random.
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dwerror=false --config-settings=build-dir=/tmp/contourpy-build --find-links /tmp contourpy==1.4.0
+
+FOLDER /usr/lib/python3.14/site-packages/contourpy
+FOLDER /usr/lib/python3.14/site-packages/contourpy-1.4.0.dist-info

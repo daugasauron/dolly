@@ -14,7 +14,7 @@ DOLLY_PACKAGING_URL='https://files.pythonhosted.org/packages/63/34/ba1c580383c9e
 DOLLY_PACKAGING_SHA256=d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
 
 # The python-data images' libraries (demos/python): PyPI's sdists of the native ones, which
-# python-data-build compiles, and the wheels of the pure-Python ones and of the build tools.
+# their packages compile, and the wheels of the pure-Python ones and of the build tools.
 # Meson, packaging and MarkupSafe are the MESON, PACKAGING and MARKUPSAFE pins.
 DOLLY_NUMPY_VERSION=2.5.4
 DOLLY_NUMPY_URL='https://files.pythonhosted.org/packages/95/b0/c7453d0b6e2073c3264468b106ee1563750cecc910965e67357e3698c83e/numpy-2.5.4.tar.gz'

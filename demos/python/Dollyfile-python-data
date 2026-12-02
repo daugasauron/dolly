@@ -14,8 +14,8 @@ REQUIRES HOST dso@0
 REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
-# default's packages and seaborn, which installs Python and the packages of the
-# libraries python-data-build compiled: a session imports NumPy, pandas,
+# default's packages and seaborn, which installs Python, NumPy, pandas and
+# Matplotlib with what they import: a session imports NumPy, pandas,
 # Matplotlib and seaborn at once, with nothing to build or fetch.
 INSTALL /Dollyfile-core 3c3f2660fd64309f42cd7c8dae078fbc19d4866d14f8ffbbf1f0cd80e7253245
 INSTALL /Dollyfile-posix f6a6ce43ce2248132cfb7813a1ba33bd298c37ba505cf2a03534b71deaf4911e
@@ -26,7 +26,7 @@ INSTALL /Dollyfile-nena 8e4c3f914ac6a0f1b8c06512167f77e3c308a87846453fe1e260958a
 INSTALL /Dollyfile-transfer ed8851b9f1f182fd84ee1558030fc3ef213f6bcabe64b655928d53a34781a2d3
 INSTALL /Dollyfile-html fee505746720f92ac66e748da2915b96ebaca81636209a48634e30c09bb5adec
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /demos/python/Dollyfile-seaborn f84144edf1bac3fda6da4f238e3371a47d91f03afc32c14a1f1537dd3316eb70
+INSTALL /demos/python/Dollyfile-seaborn 06f73ddc0a96f568c3b889c2a01f39011f2f30fc803d0d8bf9a9cba03cbeecc9
 REQUIRES TOOL python
 
 # The font list Matplotlib writes on its first import, which takes 6 s, kept

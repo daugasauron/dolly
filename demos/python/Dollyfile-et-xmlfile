@@ -1,0 +1,18 @@
+DOLLY 8
+PACKAGE et-xmlfile
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# et_xmlfile, openpyxl's XML writer, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/et_xmlfile-2.0.0-py3-none-any.whl 7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa /tmp/et_xmlfile-2.0.0-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp et_xmlfile==2.0.0
+
+FOLDER /usr/lib/python3.14/site-packages/et_xmlfile
+FOLDER /usr/lib/python3.14/site-packages/et_xmlfile-2.0.0.dist-info

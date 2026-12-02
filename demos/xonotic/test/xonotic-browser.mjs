@@ -1,4 +1,4 @@
-// The dedicated server built in the xonotic-build image runs Xonotic's own
+// The dedicated server (xonotic-engine, in the xonotic-build image) runs Xonotic's own
 // server benchmark (serverbench.cfg: bots only, benchmark clock) to the end of
 // the match, from the release's pk3 archives, which curl (composed onto the
 // image) fetches into the shared filesystem; then the client draws its menu and a

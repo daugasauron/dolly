@@ -1,0 +1,43 @@
+DOLLY 8
+PACKAGE pillow
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Pillow from its PyPI source release, built by setuptools (its setup.py imports
+# pybind11), with libjpeg-turbo and FreeType (and the libpng, Brotli and zlib
+# FreeType reads with), linked statically.
+FROM /Dollyfile-system b2c82a3892f8c2f97502fec4e20472d2a86c4ca507f41fed3a3d7f8304986005
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+USE /demos/python/Dollyfile-pybind11 723f98f35cc4c911e9983041667cc2750295fd2173f75c728132140a27b87589
+USE /demos/python/Dollyfile-setuptools a3c1ed9e5d9a2687966f2dae21c8e45211823775f77fde611a02d3a789e0c58a
+USE /demos/tools/Dollyfile-freetype 0ba223aa964a33857746866bf2320c7f799ee86b9d542b5611daa62adafd1371
+USE /demos/tools/Dollyfile-libjpeg-turbo 528151d2c65b46d5b220ef11048d424b5832bdd1f7f04a260ea61c0a2c0adcbf
+USE /demos/tools/Dollyfile-pkgconf e2aa96f32ea05d00ee08c6f1db65c3f059a9dc41eac8c36d838312388a6d1991
+REQUIRES HEADER freetype2
+REQUIRES HEADER jpeglib
+REQUIRES HEADER zlib
+REQUIRES LIB freetype
+REQUIRES LIB jpeg
+REQUIRES LIB z
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL pip
+REQUIRES TOOL pkg-config
+
+SOURCE /dist/static/python-data/pillow-13.0.0.tar.gz cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510 /tmp/pillow-13.0.0.tar.gz
+# Pillow's FreeType module links -lfreetype alone, and the freetype package's static
+# library needs libpng, Brotli and zlib, which its freetype2.pc requires: the linker
+# takes them from LDFLAGS.
+SLOP LDFLAGS='-lpng16 -lbrotlidec -lbrotlicommon -lz' pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pillow==13.0.0
+# It links libjpeg-turbo, whose licence asks for its README.ijg beside the program, and
+# FreeType's Brotli.
+SLOP mkdir -p /usr/share/licenses/pillow
+SLOP cp -R /usr/share/licenses/libjpeg-turbo /usr/share/licenses/brotli /usr/share/licenses/pillow/
+
+FOLDER /usr/lib/python3.14/site-packages/PIL
+FOLDER /usr/lib/python3.14/site-packages/pillow-13.0.0.dist-info
+FOLDER /usr/share/licenses/pillow

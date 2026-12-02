@@ -1,0 +1,23 @@
+DOLLY 8
+PACKAGE cython
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST sockets@0
+REQUIRES HOST threads@0
+
+# Cython, which compiles NumPy's and pandas' extensions, from the wheel PyPI publishes.
+FROM /demos/tools/Dollyfile-tools-build 0b8d6d86581ded9aceba597d3703522674523771f636530085fafb987dc4ce7d
+INSTALL /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/cython-3.3.1-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp cython==3.3.1
+
+FOLDER /usr/lib/python3.14/site-packages/Cython
+FOLDER /usr/lib/python3.14/site-packages/cython-3.3.1.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pyximport
+FILE /usr/lib/python3.14/site-packages/cython.py
+FILE /usr/bin/cython
+FILE /usr/bin/cythonize
+FILE /usr/bin/cygdb

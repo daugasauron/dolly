@@ -11,41 +11,13 @@ REQUIRES HOST gpu@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-# Where Slopyard is compiled: the lua5.5 package, its Box3D build, the game and its
-# sources. slopyard-game keeps the game; the game's tests compile here.
+# Where Slopyard's tests compile: the game and its sources, the lua5.5 package and
+# Slopyard's Box3D, on gamedev-sdk.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk c34cbae8b67268a2734725c0a5c72bfaf8e756156b900d853b3d142ec50ca88f
 INSTALL /Dollyfile-libdolly-gpu fae1ff6542489ce767500e25b08657c3a3f72e5b8505771419a79b9dd32529e0
 INSTALL /demos/javascript/Dollyfile-janis ccdfe954282a811b3115936cebb4cbd32ef4fe2af5a5c09cd7ff5ad9ae6a382a
 INSTALL /demos/slopyard/Dollyfile-lua5.5 3fe7781e308b8b6c4c299e12f50689e262dfc4d81c04d2df9f0c8a92dee3b185
-REQUIRES TOOL cc
-REQUIRES TOOL ar
-REQUIRES TOOL make
-REQUIRES TOOL gzip
-REQUIRES TOOL tar
-REQUIRES TOOL cp
-REQUIRES TOOL mkdir
-REQUIRES TOOL rm
-REQUIRES HEADER libc
-
-REQUIRES LIB raylib
-REQUIRES LIB box3d
-REQUIRES LIB dolly-raylib
-REQUIRES LIB dolly-js
-REQUIRES LIB quickjs
-REQUIRES LIB lua55
-REQUIRES HEADER lua55
-REQUIRES HEADER gpu
-REQUIRES HEADER quickjs
-REQUIRES HEADER quickjs-runner
-
-SOURCE /dist/static/slopyard/source.tar 2df9107d64587a5f208778c52cf03167348b2e4950d658af0b69860cf07a8e09 /tmp/slopyard.tar
-SLOP tar -xf /tmp/slopyard.tar -C / && rm /tmp/slopyard.tar
-SLOP make -f /usr/src/dolly/slopyard/box3d.mk
-SLOP cc -std=c17 -O2 -pthread -I/usr/include/lua5.5 /usr/src/dolly/slopyard/main.c /usr/src/dolly/slopyard/data.c /usr/src/dolly/slopyard/pi.c /usr/src/dolly/slopyard/character.c /usr/src/dolly/slopyard/render.c /usr/src/dolly/slopyard/world.c /usr/src/dolly/slopyard/terrain.c /usr/src/dolly/slopyard/magnet.c -ldolly-gpu -llua5.5 -ldolly-js -lquickjs -ldolly-raylib -lraylib -lslopyard-box3d -lm -o /usr/bin/slopyard
-SLOP /usr/bin/slopyard --check
-SLOP rm -rf /tmp/slopyard-box3d
-EXPORTS TOOL slopyard
-EXPORTS LIB slopyard-box3d /usr/lib/libslopyard-box3d.a
-EXPORTS FOLDER slopyard-source /usr/src/dolly/slopyard
+INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 2d19d7f1c78a99cd7063cb74340e004bc7e1978759cf19b023c07edd23ef30eb
+INSTALL /demos/slopyard/Dollyfile-slopyard-game 0c4b48c440237b6e016b72e0446e12d8022c607d2c3967044101426042af64e8
 
 ENTRY /bin/foreground -i /bin/slop

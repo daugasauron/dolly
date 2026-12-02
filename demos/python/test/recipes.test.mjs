@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
 import { createDollyfileGraphLoader } from "../../../scripts/dollyfile-graph.mjs";
@@ -29,23 +30,20 @@ test("the python package builds CPython and pip with their licenses and exports,
   assert.deepEqual(recipe.hostRequirements, ["dso@0", "http@0", "runtime@0", "sockets@0", "threads@0"]);
 });
 
-test("the data packages copy each root python-data-build installs, once, and python-data installs them all", async () => {
-  const build = (await loadProjectGraph("demos/python/Dollyfile-python-data-build")).root;
-  const roots = build.slops.filter(({ command }) => command.includes("/tmp/python-data/install"))
-    .map(({ command }) => command[command.indexOf("/tmp/python-data/install") + 1]).sort();
-  const packages = ["numpy", "python-dateutil", "pandas", "matplotlib", "seaborn"];
-  const copied = [];
-  for (const name of packages) {
-    const recipe = (await loadProjectGraph(`demos/python/Dollyfile-${name}`)).root;
-    assert.equal(recipe.role, "package");
-    for (const { location, source } of recipe.artifacts.filter(({ operation }) => operation === "copy")) {
-      assert.ok(location.endsWith("/demos/python/Dollyfile-python-data-build"), name);
-      copied.push(source.slice("/opt/python-data/".length));
-    }
+test("each package of the demo holds its own build, none copies another image's files, and python-data installs the data libraries", async () => {
+  for (const file of (await readdir(resolve(projectDir, "demos/python"))).filter(name => name.startsWith("Dollyfile-"))) {
+    const recipe = (await loadProjectGraph(`demos/python/${file}`)).root;
+    if (recipe.role === "package") assert.deepEqual(recipe.artifacts.filter(({ operation }) => operation === "copy"), [], file);
   }
-  assert.deepEqual(copied.sort(), roots);
+  const packages = ["numpy", "python-dateutil", "pandas", "matplotlib", "seaborn"];
   const data = (await loadProjectGraph("demos/python/Dollyfile-python-data")).root;
   assert.equal(data.artifacts.filter(({ operation }) => operation === "copy").length, 0);
-  assert.deepEqual(data.installs.map(({ location }) => location.split("Dollyfile-")[1]).filter(name => packages.includes(name)).sort(),
-    [...packages].sort());
+  const installed = new Set();
+  const closure = async location => {
+    for (const { location: next } of (await loadProjectGraph(location.replace(/^\//, ""))).root.installs) {
+      if (!installed.has(next)) { installed.add(next); await closure(next); }
+    }
+  };
+  await closure("/demos/python/Dollyfile-python-data");
+  for (const name of packages) assert.ok(installed.has(`/demos/python/Dollyfile-${name}`), name);
 });
