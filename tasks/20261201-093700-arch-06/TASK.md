@@ -310,3 +310,29 @@ on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and 
   `daemon-failure`) do not build, as on today's libc. A first run with named semaphores left out
   lost `regression/sem_close-unmap` (97), which is how today's threaded libc was found to have
   them.
+
+## State, 2 December 2026, 13:25 JST: steps 10 and 11 on `feature/libc-seed`
+
+- **The pre-round builds `llvm-cc` at `0004b68b3`** (the driver, the bootstrap, the pre-round
+  form of `Dollyfile-llvm-cc`, `pin-seed-compiler.mjs` archiving the bootstrap beside the
+  compiler). Its recipe pins of changed sources (`compiler.cpp`, `bootstrap.c`, llvm-build's
+  `COPY` pin, which `8d9e63cec` left stale: 7 `test:source` failures, all that one message) are
+  for `update-recipe-pins.mjs`. In the pre-round the new compiler is only checked for its macros
+  and a unit with no headers: it cannot be compared with the seed's (another triple) and cannot
+  link (that image has no Dolly libc).
+- `d79e5da91`: the seed's C runtime as source and one list (`libc/prepare.sh`'s `build.list`),
+  which the bootstrap runs in Dolly and `libc/build-host.sh` on the host.
+- Verified without images, the driver built natively against the patched host LLVM (paths moved
+  under a scratch root, `work/libc-seed-scratch/native/`): the list builds libc, builtins and
+  clients (1,457 runs); the session cases built by it, 64 of 64 beside v0.1.9
+  (`seed-session-native-4.log`); libc++, libc++abi and libunwind from the pin's tree with
+  `libc/libcxx-dolly.patch`: `cpp-check`, `threads-cpp`, `dso-cpp-check`, `dso-threads`, a
+  module's typed catches (`seed-cxx-native-1.log`); the host tools' build, 64 of 64
+  (`seed-session-host-1.log`).
+- Found: a link that puts the program before `crt1.o` gives its first address-taken function
+  table index 1, which is `SIG_IGN`: a signal handler there is ignored (the session's signal and
+  alarm cases failed so). `cc` now links `crt1.o` first, as Clang does. musl's `stdio_impl.h` asks
+  for protected visibility under `__PIC__`: the libc is compiled `-fno-pic`, as musl builds
+  `libc.a`. libc++'s filesystem calls `copy_file_range` on musl, which `omit.txt` had left out:
+  kept (ENOSYS, on which libc++ copies another way). Dolly's `cc` assembles no `.S`: the two
+  port files are module assembly in C.
