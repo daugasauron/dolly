@@ -607,3 +607,115 @@ Seen on the way, not for this task: `build.list` compiles mimalloc's `options.c`
 and `08:12:15` (`r2/snapshot-strings.mjs`), so each build of the libc, and every threaded
 program, differs by the time it was built; `96d9d2827` fixed this for the Emscripten seed by
 setting `SOURCE_DATE_EPOCH`, which the bootstrap does not.
+
+## State, 2-3 December 2026, 22:05 JST: round 1, CPython's spin
+
+On `fix/python-spin`, from `round/seed-1` at `2f839d2d0`. Logs `work/libc-evidence/impl/py-*`;
+scratch `work/libc-seed-scratch/py/`. Sessions ran on round 1's runtime and images
+(`work/night-1201/dist`, read through links in `py/serve/`, served by `py/serve.mjs` on 9081):
+`cmake-build` (cc, make, threads@0, http@0) and `libc-test` (cc, make, threads@0, dso@0);
+`py/run.mjs` drives them.
+
+The cause: musl's `pthread_getattr_np` on the main thread. musl finds the main thread's stack by
+growing a page mapping below it with `mremap` until the call fails with other than `ENOMEM`;
+Dolly's `mremap` always fails with `ENOMEM` (`src/dolly/mmap.c`: a mapping neither moves nor
+grows), so the loop does not end. CPython 3.14 calls it as it starts: `Python/ceval.c`,
+`hardware_stack_limits`, under `HAVE_PTHREAD_GETATTR_NP` and `!defined(__linux__)`. On v0.1.9
+the call was Emscripten's libc's, which returned (the same step took about a second).
+
+Evidence:
+
+- A program calling `pthread_getattr_np(pthread_self())` on a created thread and then on the
+  main thread, built by the round's `cc -pthread`: the thread's returns at once; the main
+  thread's had not returned after 5 s, when a watchdog thread ended the program
+  (`py-getattr-1.log`, `py-getattr-2.log`).
+- CPython built in a `cmake-build` session as the python recipe builds it (`py/build-python.sh`,
+  `py/cpython.mjs`, `py-cpython-2.log`): the recipe's `-O0` outliers, then its `make` with the
+  same variables, `-j4`, from the round's `cpython.tar.gz` with the recipe's Dolly sources, less
+  `_ctypes`, `_sqlite3`, `_bz2` and `_lzma` (taken out of `MODOBJS`, `LOCALMODLIBS` and
+  `Modules/config.c`: the image has no libffi, SQLite, bzip2 or xz). `./Programs/_freeze_module
+  getpath ./Modules/getpath.py ...` on the round's libc ran until `timeout 40` ended it (124).
+  A Chrome trace with V8's sampling profiler over those 40 s (`py-freeze-profile.txt`): of the
+  program's Worker's 251,013 samples, 48.8 % in `pthread_getattr_np`, 48.7 % in `__mremap` and
+  2.5 % in `_Py_InitializeRecursionLimits` (where `hardware_stack_limits` is inlined), under
+  `_PyThreadState_Attach`, `_PyEval_InitGIL`, `init_interp_create_gil`, `pyinit_config`,
+  `Py_InitializeFromConfig`, `main`.
+
+The fix (`91f3a444e`): `libc/musl/src/thread/dolly/pthread_getattr_np.c` replaces musl's. A
+created thread's stack is the one `pthread_create` gave it, as before; the main thread's runs
+from the linker's `__stack_low` to `__stack_high` (8 MiB, cc's `-z stack-size`). Checked by
+compiling the port's file with the native compiler (`arch05/compiler`, the port's flags with
+`-Wall -Werror`) and linking it ahead of the round's `libc.a` (`LIBS`); musl's `make -n` over
+the port compiles it in place of `src/thread/pthread_getattr_np.c`, so `prepare.sh`'s
+`build.list` takes it:
+
+- the test program reports stack `0x11a50` + 8,388,608 holding main's frame (`py-getattr-2.log`);
+- `libc/test/cases/threads.c`, which now checks that the reported stack holds the caller's frame
+  on the main thread and on each worker, hangs without the fix (`timeout`'s 124) and passes with
+  it (`py-threads-case-1.log`);
+- `_freeze_module` relinked with it froze `getpath` at once (46,422 bytes of `getpath.h`), and
+  the recipe's `make ... python` then ran every freeze of the build, made `libpython3.14.a` and
+  linked `python` (`py-cpython-2.log`); `python` did not run there: linked `-rdynamic`, it
+  records dso@0, which `cmake-build` does not give;
+- in `libc-test` (`py/python-start.mjs`, `py-python-start-*.log`), which has no http@0, the same
+  build without `_dolly_http` (which records it), installed as the recipe installs it
+  (`/usr/lib/python3.14`, `/usr/bin/python`): `python --version` prints `Python 3.14.7`; the
+  interpreter initializes and stops in `site` at `import _dolly_http`, the module left out
+  (`-3.log`); with `-S`: `sys.platform` `dolly`, a thread started and joined, `os.listdir`, and
+  the recipe's `python -m sysconfig --generate-posix-vars` writes
+  `_sysconfigdata__dolly_dolly_0_wasm64.py` (`-4.log`).
+
+Found on the way, fixed (`2dd4f3236`): sessions of round 1's images often end at once, "Dolly
+process 100 failed: unreachable" in `strings_size` (22 of the 33 page loads in the `py-*` logs;
+`run.mjs` loads the page again until the shell is up). `src/dolly/start.c` read the argument and
+environment sizes and strings with the raw import; the kernel fails each call of a running
+process with EINTR while a signal is pending, until the process takes it through the gate
+(`dolly_process_call`, INTERRUPT_POLL); a terminal's resize sends SIGWINCH to every process
+holding the terminal, and the session's first process holds it from its start. `start.c` now
+calls through the gate. A parent that sends SIGWINCH to its child from `posix_spawn` until
+`waitpid` reaps it lost 100 of 100 children with the round's `start.o` and none with the fixed
+one linked ahead (`py-startsignal-3.log`). That the sessions' signal is the resize's SIGWINCH is
+inferred from the kernel (`dolly_pty_resize` raises it to every holder of the terminal, and
+`strings_size` fails only on a call that does not return its size), not observed. Browser tests
+that open sessions of this libc's images would fail the same way.
+
+Seen in both builds, v0.1.9's `python-data-build` on 9045 and the session's
+(`py-v019-python.log`, `py-python-start-4.log`), so not this libc's: `repr` of a list nested
+200,000 deep ends the process with the browser's "Maximum call stack size exceeded" instead of a
+RecursionError (CPython's C recursion limit counts the 8 MiB stack in memory; the browser's own
+stack is smaller), and `time.thread_time()` raises `OSError` EINVAL (`timemodule.c` reads
+`CLOCK_THREAD_CPUTIME_ID`, which `src/dolly/time.c` refuses).
+
+Configure's answers in `pyconfig.h` (the round's `dist/static/python/cpython.tar.gz`) that are
+not Dolly's libc's. None causes the spin; none is changed here, since checking a change needs
+`prepare-cpython.sh`, which runs git in `.cache`:
+
+- `HAVE_ALIGNED_REQUIRED 1`: configure's default when cross compiling (its run test cannot
+  run); WebAssembly loads unaligned words. It makes `Include/pyhash.h` hash `str` and `bytes`
+  with FNV instead of SipHash-1-3 (`sys.hash_info.algorithm` is `fnv` in both builds above).
+  `ac_cv_aligned_required=no` would state it.
+- `ALIGNOF_MAX_ALIGN_T 8`: Dolly's is 16 (long double's alignment; `py/sizes.c`'s static
+  assertions compile with the native compiler, as do pyconfig's other sizes). Read only by
+  `_testlimitedcapi`, which is not built.
+- `HAVE_BROKEN_SEM_GETVALUE 1`: configure's cross-compiling default; musl's `sem_getvalue`
+  works. Read only by `_multiprocessing`, not built (`n/a`).
+- `host_prefix=/` and `host_exec_prefix=/` (the Makefile's; configure's Emscripten case, where
+  the files are at `/`), compiled into `Modules/getpath.o` as `PREFIX` and `EXEC_PREFIX`. Dolly's
+  python lives in `/usr`: getpath finds it by its landmarks from `/usr/bin/python`, and falls
+  back to `/lib/python3.14` only where that search fails (a `python` run from the build tree
+  before the install did, `py-python-start-2.log`). configure keeps a `host_prefix` it is given;
+  outside Emscripten it takes `${prefix}`.
+- `HAVE_UUID_UUID_H 1`: Emscripten's sysroot has `<uuid/uuid.h>`, Dolly's libc not. `_uuid` is
+  `missing`, not built.
+- Functions in Dolly's libc (`libc/interface.txt`) that configure found missing and
+  `config.site-dolly` does not state: `copy_file_range`, `futimes`, `lutimes`, `getgrouplist`,
+  `initgroups`, `getspent`, `getspnam`, `getrandom`, `pthread_getname_np`,
+  `pthread_setname_np`, `sched_setaffinity`, `sched_setparam`, `sched_setscheduler`,
+  `sched_get_priority_max`, `sched_rr_get_interval`, `sem_open`, `sem_timedwait`,
+  `sem_getvalue`, `sem_unlink`, `sigrelse`, `tzname`. CPython takes its fallbacks (no
+  `os.getrandom`, no `os.sched_*`, no POSIX semaphores, its locks on mutex and condition).
+
+Not done: the python image itself (it needs the libc built in Dolly: `npm run build:runtime`
+puts `libc/prepare.sh`'s tree in `dolly.data`, which the image build ID covers, and
+system-build compiles it); CPython's modules that need libffi, SQLite, bzip2 or xz; the deep
+`repr` with the RecursionError it should give (see above).
