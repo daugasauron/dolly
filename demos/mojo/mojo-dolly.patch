@@ -62,19 +62,6 @@ index 1c05811..74c60c7 100644
    // Parse arguments.
    State state = subcommandState;
    RunOptTable optionsTable;
-diff --git a/Support/include/Support/ML/TensorShape.h b/Support/include/Support/ML/TensorShape.h
-index 0a6bc9b..d482adf 100644
---- a/Support/include/Support/ML/TensorShape.h
-+++ b/Support/include/Support/ML/TensorShape.h
-@@ -385,7 +385,7 @@ public:
-                            TensorRankStyle style = kStaticallyRanked) {
-     assign(storage, dims, style);
-   }
--#ifdef __APPLE__
-+#if defined(__APPLE__) || defined(__wasm__)
-   /*implicit*/ TensorShape(ArrayRef<size_t> dims,
-                            TensorRankStyle style = kStaticallyRanked) {
-     assign(storage, dims, style);
 diff --git a/Support/include/Support/PlatformUtils.h b/Support/include/Support/PlatformUtils.h
 index bdef0d8..90704a7 100644
 --- a/Support/include/Support/PlatformUtils.h
