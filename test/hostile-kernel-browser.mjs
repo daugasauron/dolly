@@ -31,8 +31,10 @@ const surfaces = [
     .filter(Boolean).map(group => `exports:${group}`),
   "imports",
   // Well-formed requests to the providers that take one (the fixture's records).
-  ...["http", "html", "download", "nena"].filter(name => types.imports[`dolly_${name}_dispatch`]).map(name => `records:${name}`),
-  ...(types.exports.dolly_packages_mailbox_address ? ["records:packages"] : []),
+  ...["http", "html", "download", "nena", "microphone"].filter(name => types.imports[`dolly_${name}_dispatch`])
+    .map(name => `records:${name}`),
+  ...["packages", "clipboard", "upload", "session"].filter(name => types.exports[`dolly_${name}_mailbox_address`])
+    .map(name => `records:${name}`),
 ];
 
 // The runtime Worker's code (the bundle the site's routes run, and worker-image.mjs, which the
@@ -76,21 +78,23 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
     // A session of default with every module nena gives, its ledger begun once it is up.
     async function session(policy) {
       let recorded;
-      const downloads = [], refusals = [];
+      const downloads = [], pickers = [], refusals = [];
       const { page, submit } = await open({ policy, async setup(page) {
         await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
         page.on("download", download => downloads.push(download.suggestedFilename()));
+        page.on("filechooser", chooser => pickers.push(chooser.isMultiple()));
         // The policy's refusals of the records' requests, one console warning each.
         page.on("console", message => { if (message.text().includes("/records/")) refusals.push(message.text()); });
         recorded = await record(page);
       } });
       assert.equal(await submit("for module in $(nena | awk '$2 == \"available\" { print $1 }'); do nena enable ${module%@*} || true; done"), 0);
       startLedger(devtools);
-      return { page, recorded, downloads, refusals, title: await page.title(), url: page.url() };
+      return { page, recorded, downloads, pickers, refusals, title: await page.title(), url: page.url() };
     }
-    async function close(label, { page, recorded, downloads, title, url }, allowed) {
+    async function close(label, { page, recorded, downloads, pickers, title, url }, allowed) {
       await checkLedger(label, page, origin, recorded, { allowed, devtools });
       assert.deepEqual(downloads, [], `${label}: no download without the user's click`);
+      assert.deepEqual(pickers, [], `${label}: no file picker without the user's click`);
       assert.equal(page.url(), url, `${label}: the page stayed where it was`);
       assert.equal(await page.title(), title, label);
       const [status] = await state(page);
