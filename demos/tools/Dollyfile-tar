@@ -6,12 +6,13 @@ REQUIRES HOST runtime@0
 # builds its commands from. It writes archives and reads links, which the
 # tar of the core package does not, and it takes that one's place: /bin
 # comes first on PATH. Its -z, -j and -J start gzip, bzip2 or xz from PATH,
-# by posix_spawn instead of fork (sbase-tar-spawn.patch), and tar waits for it:
-# the three come with it.
-FROM /demos/tools/Dollyfile-tools-build 294eb9e5470be017b05349a1d5b02f1117489c4b0362bd60a72ed3ba7084b891
-INSTALL /Dollyfile-gzip 4f33af5a1e5c899c68a4bfaaf0a1f8e821ed5f1e34317acc32a8560051badead
-INSTALL /demos/tools/Dollyfile-bzip2 e026280a528ecca9d1537b8a8f7351906bbe9b27840fb813d0f56e2da37d88b8
-INSTALL /demos/tools/Dollyfile-xz 2063a5524309e9a68c62a577849d4db4312f80925523d0d1781ef6ad0ccf6491
+# which come with it. Its fork children (comp and decomp in tar.c) only move
+# a pipe onto 0 or 1, close, exec the tool or _exit: vfork children, and
+# -Dfork=vfork makes them so. As upstream's, tar does not wait for the tool.
+FROM /demos/tools/Dollyfile-tools-build 6a7fae158c7b525c988e9d4b3b07df0e12b7e02c1a2f7f269ef4224b1bb7ef72
+INSTALL /Dollyfile-gzip f6dbdecee8c755935e3c571b73eb3b7d3c93e7f9497711faabd236ded948d5a0
+INSTALL /demos/tools/Dollyfile-bzip2 e0a435cdbc7eb960bf70efaed22061c9eb5e1200f699224d4c3bcb25b9cb9e30
+INSTALL /demos/tools/Dollyfile-xz 209323f7aeffad0649a15e9f8a923020b23fb43791c81fa474a5e9b5b58bf9d2
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -27,11 +28,9 @@ REQUIRES TOOL   test
 REQUIRES TOOL   text-page
 
 SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3dbb74583fccb48f3333253eb /tmp/sbase.tar
-SOURCE /dist/static/tools/sbase-tar-spawn.patch 3c7c19e521a33229eb18435f81af7f47160a03c97f61e3e6c508b41648487463 /tmp/sbase-tar-spawn.patch
 SLOP tar -xf /tmp/sbase.tar -C /
-SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-spawn.patch
 # sbase ends an archive after its last member; readers expect the two blocks of zeros.
-SOURCE /dist/static/tools/sbase-tar-end-blocks.patch a329ab254ddf4cb8179d1c432d7ed868b521cc42273bedd00e58caa2f9bed52c /tmp/sbase-tar-end-blocks.patch
+SOURCE /dist/static/tools/sbase-tar-end-blocks.patch d5c1739a448a2046e7f10fa3dcd18b6fd07d174aa66ee0ba593c2869d1f56aae /tmp/sbase-tar-end-blocks.patch
 SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-end-blocks.patch
 
 FILE /tmp/sbase/dolly.mk
@@ -40,7 +39,7 @@ FILE /tmp/sbase/dolly.mk
     >mv tar /bin/tar
     .RECIPEPREFIX :=
     include Makefile
-SLOP make -C /tmp/sbase -f dolly.mk CFLAGS=-O2 ARFLAGS=rc RANLIB=:
+SLOP make -C /tmp/sbase -f dolly.mk 'CFLAGS=-O2 -Dfork=vfork' ARFLAGS=rc RANLIB=:
 # Its page takes the place of the core's.
 SLOP text-page /tmp/sbase/tar.1
 

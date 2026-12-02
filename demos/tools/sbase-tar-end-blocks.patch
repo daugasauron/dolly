@@ -1,6 +1,6 @@
 --- a/tar.c
 +++ b/tar.c
-@@ -635,6 +635,8 @@
+@@ -634,6 +634,8 @@
  			eprintf("chdir %s:", dir);
  		for (; *argv; argc--, argv++)
  			recurse(AT_FDCWD, *argv, NULL, &r);
