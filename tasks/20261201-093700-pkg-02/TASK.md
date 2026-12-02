@@ -52,3 +52,49 @@ here. That goes for all packages not only these examples." Every package holds i
 a build image that needs one installs it instead of building it and handing out slices. Covers
 the 12 demo views and the 9 core views of the list above, and the upstreams built more than once
 (`20261201-093700-pkg-03`).
+
+## Plan, 2 December 2026, 09:06 JST
+
+Read from the recipes as they are (main `d8cac5e85`); nothing built yet. One rule throughout: a
+package's recipe builds its upstream from the pinned source (or installs its pure-Python wheel,
+which is that upstream's build), keeps its own files, and `INSTALL`s what it needs; a build image
+that needs a package installs it. Order by what each touches, cheapest first; each lands in the
+catalog round it is ready for, since every image it touches rebuilds.
+
+1. **Python's data libraries** (`demos/python`, touches nothing of the seed). Today
+   `python-data-build` builds 19 upstreams into `/opt/python-data/NAME` roots and five view
+   packages `COPY` them. After: one package per upstream, its recipe `FROM` the system toolchain
+   with `python` (and `meson`, `freetype`, `libjpeg-turbo`, `pkgconf` where it builds C), its
+   source row and one `pip install --no-build-isolation --no-index` into `/`, its
+   `site-packages` folders kept:
+   - the PEP 517 build tools, each its own package, installed by the builds that use them:
+     `meson-python`, `cython`, `pyproject-metadata`, `packaging`, `pybind11`, `setuptools`,
+     `setuptools-scm`, `cppy`, `versioneer`;
+   - built from source: `numpy`, `pandas`, `kiwisolver`, `contourpy` (its `werror` and
+     build-directory settings move with it), `pillow` (its `LDFLAGS` and the libjpeg-turbo and
+     Brotli licences), `matplotlib` (system FreeType, static, Qhull from Meson's package cache,
+     the four licences), `markupsafe`;
+   - wheels: `tzdata`, `python-dateutil`, `pyparsing`, `cycler`, `fonttools`, `seaborn`,
+     `jinja2`, `et-xmlfile`, `openpyxl`, `tabulate`.
+   `pandas` keeps today's contents by `INSTALL`ing `jinja2`, `openpyxl` and `tabulate`;
+   `matplotlib` likewise its seven. `python-data-build` and its `FOLDER /opt/python-data` go;
+   its final check (`import numpy, pandas, seaborn, matplotlib.pyplot`, a saved plot) moves to
+   `demos/python/test/`. Consumers (`data-pi`, `python-data`, and each other) keep their rows.
+   Blender keeps building its own NumPy: it is another binary (linked with
+   `--dolly-cast-emulation` for Blender's Python), which is pkg-03's question, not a view.
+2. **The games** (`slopyard-game` and the three `*-game` packages): each game's recipe becomes
+   its package, the application `INSTALL`s it.
+3. **`rust` and `cargo`** (`demos/rust`): `rust` is the recipe that builds rustc and its
+   standard library (today `rust-build`'s first part), `cargo` builds Cargo with `rust`
+   installed; `ladybird`, `spidermonkey`, `donna`, `rust-tools` keep their rows. Long builds
+   (four rustc): in a round of their own or with arch-06-01, which changes Rust's libc patch.
+4. **`llvm`**: after arch-06's seed switch (it touches `llvm-build`, which the pre-round builds
+   now). `llvm` becomes the recipe that builds LLVM, Clang and LLD; `llvm-cc` installs it to link
+   the seed compiler, and `llvm-build` goes.
+5. **The core's nine** (`cc`, `core`, `dollyfile`, `make`, `libdolly-threads`, `posix`,
+   `ninja`, `zig`, `display`): after arch-06 step 11, which rewrites `system-build`;
+   `docs/dollyfile.md`'s "kept from the toolchain that builds them" changes with them.
+
+Checks for each: `demos/packages.test.mjs`, the demo's own tests, and for the Python split, a
+comparison of each package's files with today's slice (names and sizes), so that nothing is lost
+or gained by accident.
