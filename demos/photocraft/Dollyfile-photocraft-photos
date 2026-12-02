@@ -12,13 +12,13 @@ REQUIRES HOST clipboard@0
 
 # PhotoCraft on the page with Hokusai's Great Wave open; quitting it leaves a shell where
 # photocraft opens pictures again and photocraft-cli works on them without a window.
-INSTALL /Dollyfile-core a4beea84c1f4aca5ae5408b4c29dd63393024bdf54cff9fad4ddb1be0e79417f
-INSTALL /Dollyfile-posix 28ab8d51183ff840657ae0a667f13b104bdd4a927eadd30e6a28116ae2a3bd83
-INSTALL /Dollyfile-display a8b6264a6745646de96056592fc48d8e25d2a32858f201add6f648b40da2c830
-INSTALL /demos/photocraft/Dollyfile-photocraft e13e55a2a9a61397472b0fb6ec8807af6e71586427951ed55f702ed0be984f5b
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /demos/photocraft/Dollyfile-photocraft 6e96c641e66bd8c63f5539b3837fa79cda3694bb25cf47c95368fcc7c9a913d3
 # PhotoCraft's own dialogs use upload@0 and download@0; the shell it leaves, where
 # photocraft-cli works on pictures without a window, has download and upload (transfer).
-INSTALL /Dollyfile-transfer de889b4912c605c9add986a196f0a5183b64b0ce60e31834326419a3b5894f1d
+INSTALL /Dollyfile-transfer f9022599b50e90d81b580f04d7e7578d9c6a863ea5cc6cd1aa6b46dc99930a87
 REQUIRES TOOL photocraft
 SLOP mkdir -p /home/dolly/Pictures && cp /usr/share/photocraft/pictures/great-wave.jpg /home/dolly/Pictures/
 FILE /home/dolly/Pictures/great-wave.jpg

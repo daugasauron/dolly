@@ -87,3 +87,24 @@ nothing. `help`, `docs/slop.md` say so; Slop's suite has the case against Bash, 
 a step. Left for configuring inside Dolly: the build triplet (`--build=wasm64-unknown-none`, or
 Dolly in `config.guess` and `config.sub`) per recipe, and comparing a tree configured inside
 with the host's.
+
+## State, 2 December 2026, 22:40 JST: configuring inside, after Dolly's own libc (round 2)
+
+Round 1 (arch-06) showed what configuring in the Emscripten container costs now that programs
+link Dolly's own libc: OCaml's configure found Emscripten's `<xlocale.h>` (stated away,
+`da2f226d1`), and CPython's `pyconfig.h` says several functions Dolly's libc has are missing
+(`getrandom`, `sem_timedwait`, `copy_file_range`, the list in arch-06's 22:05 section) and
+assumes aligned access (stated, `0ae4e55f4`). Seven recipes configure outside: zsh, Emacs,
+Emacs with GTK, OCaml, CPython, libffi and the core's make. The owner (2 December): improve every
+recipe the new libc benefits.
+
+Plan, for round 2 (built against round 1's images, which give the sessions a dist of the new
+libc):
+1. The build triplet once, in the core, as distributions do it: GNU config's `config.guess` and
+   `config.sub` at a pinned commit with a small patch naming Dolly (`uname -s` Dolly, `-m` wasm64:
+   `wasm64-unknown-dolly`, the compiler's own triple), installed as `/usr/share/misc/config.*`;
+   a recipe copies them over its tarball's before `./configure`. No recipe claims Linux,
+   Emscripten or `none`.
+2. Each of the seven recipes configures inside, with only the answers that state policy (what
+   never succeeds in Dolly) kept in its site file; its tree compared against today's outside
+   configuration, and the differences checked.

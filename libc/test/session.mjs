@@ -54,12 +54,16 @@ try {
   check("unpack", await submit("rm -rf /root/libc && mkdir -p /root/libc/old /root/libc/out && cd /root/libc && " +
     "gzip -dc /tmp/libc.tar.gz | tar -xf -"));
   for (const name of names) {
+    // Today's libc (v0.1.9's) has no vfork: that case is the new libc's alone,
+    // and its children that exit without exec need a kernel with SPAWN_EXITED.
+    const sides = name === "vfork" ? ["new"] : ["new", "old"];
     const oldFlags = name === "sockets" ? `${flags(name)} -I sockets sockets/client.c` : flags(name);
-    const compiled = await submit(`cd /root/libc && cc ${oldFlags} -o old/${name} cases/${name}.c > out/${name}.cc 2>&1` +
-      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`));
-    check(`${name}, today's libc: cc`, compiled);
+    const compiled = sides.includes("old") ? await submit(`cd /root/libc && cc ${oldFlags} -o old/${name} ` +
+      `cases/${name}.c > out/${name}.cc 2>&1` +
+      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`)) : 0;
+    if (sides.includes("old")) check(`${name}, today's libc: cc`, compiled);
     if (compiled !== 0) for (const line of await lines(`/root/libc/out/${name}.cc`)) console.log(`  ${line}`);
-    for (const libc of ["new", "old"]) {
+    for (const libc of sides) {
       const status = await submit(`cd /root/libc && timeout 20 ./${libc}/${name} > out/${libc}-${name} 2>&1`);
       check(`${name}, ${libc === "new" ? "new libc" : "today's libc"}`, status);
       if (status !== 0) for (const line of await lines(`/root/libc/out/${libc}-${name}`)) console.log(`  ${line}`);

@@ -8,9 +8,9 @@ REQUIRES HOST threads@0
 # an http:// or https:// remote: the one part of Git that links libcurl, here
 # Dolly's over the page's HTTP broker. A session that clones over HTTPS
 # installs it beside git. Its objects are Git's, built again here.
-FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
-USE /Dollyfile-zlib 4900b72e864f79cff4d57ea7470df95abee3f516cca48271b5307e37e76afff9
-USE /Dollyfile-curl 54534fade3ca0d7c12c6f2e8272207c05fe0154edb49e8c62a24456e04f52090
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+USE /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
+USE /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER curl

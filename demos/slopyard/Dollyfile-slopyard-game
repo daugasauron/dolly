@@ -11,11 +11,11 @@ REQUIRES HOST threads@0
 
 # Slopyard compiled with the lua5.5 package and Slopyard's Box3D, and the sources
 # it reads when it runs: the game the slopyard application opens.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk 8101d38854ab71f9762884ec7fe41807d1fd737e0273103fd7324a706da8a9f3
-USE /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
-USE /demos/javascript/Dollyfile-janis 017b1fac18a20cf770297bc85dde04724253eebe6307500d03d7cc58d46302ad
-USE /demos/slopyard/Dollyfile-lua5.5 3655186252325b49490c41af18f09031326b0c0ac0ef9179eb69559d86224e98
-USE /demos/slopyard/Dollyfile-slopyard-box3d 4d598c79dc20be7f7a753905cfcf82561a8cea328b221f8351f40e4d025fdd06
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 389f89031e0e99cb67255f64473d1add86ca8ccc14c0fbdb86947f256cadc465
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+USE /demos/javascript/Dollyfile-janis da3726dfd775bbdc1f945e719740d6c3456ae8b70a8648d94658ad37502966f2
+USE /demos/slopyard/Dollyfile-lua5.5 1f3586fde6da3a1ab2b12b467005d30bf51527530444e8786c5de6332bfc7947
+USE /demos/slopyard/Dollyfile-slopyard-box3d 3001167118696d2fc4244186ca102bf2f0b5e375b7a4df744ff8bd428b722aff
 REQUIRES TOOL cc
 REQUIRES TOOL tar
 REQUIRES TOOL cp

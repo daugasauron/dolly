@@ -4,11 +4,13 @@ REQUIRES HOST runtime@0
 
 # Neatvi, a small vi and ex, from the files of upstream's tagged archive,
 # unchanged, by the rules of its Makefile. It draws with escape sequences of
-# its own and reads no terminal database. Its ! commands and language servers
-# start by fork, which fails here, and it says so. It is Git's editor, so it
-# is built where Git is, without the tools Git comes with: ex is vi -e.
-FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
-USE /Dollyfile-gzip 4f33af5a1e5c899c68a4bfaaf0a1f8e821ed5f1e34317acc32a8560051badead
+# its own and reads no terminal database. Its ! commands, filters and language
+# servers start by fork, whose children (cmd.c, lsp.c) only move pipes onto
+# 0 to 2, close, exec or exit: vfork children, and -Dfork=vfork makes them so
+# in those two files. It is Git's editor, so it is built where Git is, without
+# the tools Git comes with: ex is vi -e.
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+USE /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cat
@@ -32,8 +34,9 @@ FILE /tmp/vi.mk
     NAMES := vi ex lbuf mot sbuf ren dir syn reg led uc term rset rstr regex cmd tag conf lsp json
     $(BIN)/vi: $(addprefix $S/,$(addsuffix .o,$(NAMES)))
     >cc $^ -o $@
+    $S/cmd.o $S/lsp.o: CPPFLAGS := -Dfork=vfork
     $S/%.o: $S/%.c $S/vi.h $S/conf.h $S/kmap.h
-    >cc -O2 -c $< -o $@
+    >cc -O2 $(CPPFLAGS) -c $< -o $@
 SLOP make -j4 -f /tmp/vi.mk
 FILE /usr/bin/ex
     #!/bin/slop
@@ -60,8 +63,8 @@ FILE /usr/share/man/cat1/vi.1
       :wq writes and leaves; :q! leaves without writing.
     
     It draws with escape sequences of its own and needs no terminal database.
-    What starts another program (:!, a filter through a command, a language
-    server) needs fork, which Dolly does not have: it fails and says so.
+    :! commands and filters through a command run in /bin/sh -c, as upstream
+    runs them; a language server is started as upstream starts it.
     Upstream's README lists the commands and options: /usr/share/doc/vi/README.
 SLOP cp /usr/share/man/cat1/vi.1 /usr/share/man/cat1/ex.1
 FILE /usr/share/man/cat1/ex.1

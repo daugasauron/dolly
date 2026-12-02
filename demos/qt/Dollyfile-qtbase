@@ -15,12 +15,12 @@ REQUIRES HOST threads@0
 # dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
 # Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
 # of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
-FROM /demos/gtk/Dollyfile-gtk-build 8034a60f5b1a4b2c6ca234d08b723297f8e1435f4b70d1adb82517d03ae49d9d
-INSTALL /demos/x11/Dollyfile-xcb-util ee2af556e045bfd3722d021bf54f812a56b2c28a83d36d877de0ef39a0d8e7bc
-INSTALL /demos/x11/Dollyfile-libxkbcommon 74a461ab629ad5b880fce8ae16b96836519944bdfdd81cf674d0334765c5db65
-INSTALL /Dollyfile-libdolly-display 3e75c0db50ef6edb80ba52dbad7bb75b4c269cdec9e1ce4df02746f74e538b05
-INSTALL /Dollyfile-libdolly-input e7dfb5a0cda9c359f7e8712cc83bbb5fdf51632325efba37234bccb3de32440d
-INSTALL /Dollyfile-libdolly-clipboard 0fc02ca18d8bb446aa76c94f0aa2a0ce2f1aaede49d7082bd94cf0cb959086c1
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+INSTALL /demos/x11/Dollyfile-xcb-util feb7e0a4fb0ef2d731ffa94d5137f1740019d1780680612a03eece6927af9e5d
+INSTALL /demos/x11/Dollyfile-libxkbcommon 2135bd17a27a69bd0526ba91075b4c71a9f2845f0a71b005ab12b1f788787df4
+INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+INSTALL /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cmake

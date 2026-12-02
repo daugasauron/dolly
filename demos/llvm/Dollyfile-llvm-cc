@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 6b90fb7cc73778cb9813dab7184f44a217d0d4db9f4e541603e4d3d34e57488b
-COPY /demos/llvm/Dollyfile-llvm-build 2d49400b119516d85419da0b67d53ecd2ed72495fe31f06631f6da9cc85f90c9 /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /demos/llvm/Dollyfile-llvm-tablegen d31d467f9a3f6f84adf0d73cde331dc025228e4ae799d6e2c453c29c6ffa883c
+COPY /demos/llvm/Dollyfile-llvm-build 2d4aff8c5f1f71c0cc92e34890511cc7c5d908a4859405caaab60bdb5ffc55f2 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -39,7 +39,7 @@ SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 SOURCE /dist/static/llvm/compiler.cpp dbe179c39c4b4e05349a564ade19824235f16c35c7915c70bde24f5635728688 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
-SOURCE /dist/static/llvm/dolly-process-abi-digest.h cf7a584634c1310446d9f988d1c321be90159ca68fb3e1fd505b83a59e21fe85 /tmp/dolly-compiler/dolly-process-abi-digest.h
+SOURCE /dist/static/llvm/dolly-process-abi-digest.h bf3799147a7216488ee892ba2fff2bab9ee18e1dec1a2584febf75feb25322ce /tmp/dolly-compiler/dolly-process-abi-digest.h
 SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h a680157985ef34465efdfce079749799bb3cc7e1c119867c34730d8669bc669e /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
 # The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
 SOURCE /dist/static/llvm/bootstrap.c 6f057a897ff2c1eea603dad26a08801743f2da824388df2e66b44492e2efc55a /tmp/dolly-compiler/bootstrap.c

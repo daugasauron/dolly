@@ -17,15 +17,17 @@ _Noreturn void __dolly_exit(int status, int signal_number)
 	__builtin_trap();
 }
 
+/* A vfork child's exit resumes its parent. */
 long __dolly_sys_exit_group(long status)
 {
+	if (__dolly_vfork_child) __dolly_vfork_exit(status);
 	__dolly_exit(status, 0);
 }
 
 /* A process without threads@0 is its one thread. */
 long __dolly_sys_exit(long status)
 {
-	__dolly_exit(status, 0);
+	return __dolly_sys_exit_group(status);
 }
 
 /* -1 and 0 wait for any child; -PID for the group of one that PID is, as

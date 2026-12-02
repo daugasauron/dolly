@@ -61,6 +61,12 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 
 - No `fork`. `posix_spawn` and `execve` work; a spawn inherits descriptors
   without `FD_CLOEXEC` and replays its file actions.
+- `vfork` runs its child in the parent until it execs or exits
+  ([`vfork.c`](../libc/musl/src/process/dolly/vfork.c)): its exec is a spawn
+  from the descriptors, directory and signal state it left, which are the
+  parent's again afterwards; its exit is a child that has ended
+  (`SPAWN_EXITED`). In the child `getpid` is the parent's, and `abort` or a
+  crash ends the parent; with threads, or inside a child, `vfork` fails.
 - Each process is its own group and session. No job control.
 - `make -j`, Ninja and `xargs -P` run children in parallel Workers; only the
   kernel's dispatch is serial.

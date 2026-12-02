@@ -7,8 +7,8 @@
 #include <stdio.h>
 #include <termios.h>
 #include <unistd.h>
-#include <dolly/process.h>
 #include <dolly/pty.h>
+#include "../../dolly/dolly.h"
 
 int openpty(int *master, int *slave, char *name, const struct termios *mode, const struct winsize *size)
 {
@@ -19,6 +19,8 @@ int openpty(int *master, int *slave, char *name, const struct termios *mode, con
 		errno = result < 0 ? -result : EIO;
 		return -1;
 	}
+	__dolly_made(opened.master);
+	__dolly_made(opened.slave);
 	if (mode && tcsetattr(opened.slave, TCSANOW, mode)) {
 		const int error = errno;
 		close(opened.master);

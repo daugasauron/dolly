@@ -13,14 +13,14 @@ REQUIRES HOST threads@0
 # libraries the engine links, with the engine the xonotic-engine package built.
 # make -f /usr/src/dolly/xonotic/Makefile qc compiles the game logic into
 # /tmp/xonotic/build/qc; without a target it compiles the engine.
-FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 aebb2e4fa777b3ea479750741027a62c9e31fe508fb66c92ad60c84a96db001d
-INSTALL /demos/xonotic/Dollyfile-libvorbis e63eded100e2e2a8f7e4fae27e17ef7c4b109555748901daa5ab16332629ad35
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo b85e62b7091f47cf2e0c623e17a6f524194e92b3d51dc25b0012c4714816a16d
-INSTALL /demos/tools/Dollyfile-freetype 70086be32c719227845b5e79b341028f58a4ddc014c2e3fbb53f7b1d2e0caf25
-INSTALL /demos/xonotic/Dollyfile-gmqcc 9b73b64276a67c9d848d97d26c6a4f4860eeed5af2ef1d005274059b0d072256
-INSTALL /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
-INSTALL /demos/xonotic/Dollyfile-xonotic-engine 7dadb617d61bb1005113f7163eb00df5f4191da83f8fae0f7b94080158f45928
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
+INSTALL /demos/xonotic/Dollyfile-libvorbis 4d3998999308f25bd6334665a960c7643c794685070a11f7a6ef2da569424f78
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
+INSTALL /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+INSTALL /demos/xonotic/Dollyfile-gmqcc d0eb151d0cecc82659ede6d761911ca5c2fee477669cc05f45e4f73feca2fd09
+INSTALL /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+INSTALL /demos/xonotic/Dollyfile-xonotic-engine d7376fceb17e11cb3af2c1cadac5a54c0cd3f998929ddddaf8e7e9c43d0db2c2
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11

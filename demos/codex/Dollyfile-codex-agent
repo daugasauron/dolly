@@ -7,10 +7,10 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-INSTALL /Dollyfile-core a4beea84c1f4aca5ae5408b4c29dd63393024bdf54cff9fad4ddb1be0e79417f
-INSTALL /Dollyfile-posix 28ab8d51183ff840657ae0a667f13b104bdd4a927eadd30e6a28116ae2a3bd83
-INSTALL /Dollyfile-display a8b6264a6745646de96056592fc48d8e25d2a32858f201add6f648b40da2c830
-INSTALL /demos/codex/Dollyfile-codex f1d3c18ef5c0c7ebab3343d91c05fc6eba2e997a7b9a77fac962f890b750101b
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /demos/codex/Dollyfile-codex 51bb93f785b964d0fd9ff2c6fa2fb98ab4e8b62fa077c8ba7f1b39ca1e60b1c0
 REQUIRES TOOL codex
 REQUIRES TOOL sh
 

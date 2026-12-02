@@ -23,6 +23,8 @@ __ctype_toupper_loc
 __cxa_atexit
 __cxa_finalize
 __daylight
+__dolly_vfork
+__dolly_vfork_enter
 __duplocale
 __environ
 __errno_location

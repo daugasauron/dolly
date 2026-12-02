@@ -270,7 +270,7 @@ long __dolly_sys_openat(long directory, long path, long flags, long mode)
 	                                         (const char *)path, &response, sizeof(response));
 	if (result < 0) return result;
 	if (result != sizeof(response) || response.reserved) return -EIO;
-	const int descriptor = response.descriptor;
+	const int descriptor = __dolly_made(response.descriptor);
 	if (flags & O_NONBLOCK) {
 		const long error = __dolly_set_status_flags(descriptor, O_NONBLOCK);
 		if (error) {
@@ -283,6 +283,13 @@ long __dolly_sys_openat(long directory, long path, long flags, long mode)
 
 long __dolly_sys_close(long descriptor)
 {
+	if (__dolly_vfork_child) {
+		/* The parent's descriptor is kept; closing it is the parent's
+		 * process closing one, which must leave its locks. */
+		const long error = __dolly_vfork_keep(descriptor);
+		if (error) return error;
+		__dolly_keep_locks(descriptor);
+	}
 	const dolly_process_fd_request request = {(uint32_t)descriptor, 0};
 	return dolly_process_call(DOLLY_PROCESS_FD_CLOSE, &request, sizeof(request), NULL, 0);
 }

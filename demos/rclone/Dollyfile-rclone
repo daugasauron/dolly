@@ -5,7 +5,7 @@ REQUIRES HOST http@0
 
 # rclone, built by go-build's toolchain from its release, the modules it
 # vendors, the Dolly patch and a main with the local and WebDAV backends.
-FROM /demos/go/Dollyfile-go-build 21e6502323234e96a9837b32ff317272cb72ba30fc09eb7ec47fb8ecc4bb5546
+FROM /demos/go/Dollyfile-go-build 632910f93d0f00f4f66f837f8fb04356f3bc5222178a843a136828ae0e257aab
 REQUIRES TOOL go
 SOURCE /dist/static/rclone/rclone.tar edc7653d9c63d14a09df8438e751ab4b46e61174f353ccfc252bad16d3737b44 /tmp/rclone.tar
 SLOP tar -xf /tmp/rclone.tar -C /

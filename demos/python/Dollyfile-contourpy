@@ -6,11 +6,11 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # contourpy, Matplotlib's contours, from its PyPI source release, built by meson-python.
-FROM /Dollyfile-system e7ab5c3366cebb829e725d50cd78e60b5bfde470e48d26942e158bd14d46d70a
-INSTALL /demos/python/Dollyfile-python d2accd93498389752de78b3193a524a0913af1d6d3dd8e8f5d4dca9835ec9e82
-INSTALL /demos/python/Dollyfile-numpy 50739a7d607c83d544e50a77bcf18ae98951798b8d34a3702975ddb4be34d88f
-USE /demos/python/Dollyfile-meson-python cd2d15215fe858d9ca8f351d2e83c34c390dfb6a60dd738cf139114f18b01ffd
-USE /demos/python/Dollyfile-pybind11 415237079f8e53239b424217f977e63866896a3f82f3117b57729a8cbe7eb617
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /demos/python/Dollyfile-numpy 25164f7ddcac74f90bcca60d42b281787de58b1401902f3607b6bdc76d05d933
+USE /demos/python/Dollyfile-meson-python 0fe4f4f3f4002b26681cb9d0c69cfe419cf711cd73e3401312591aa410290808
+USE /demos/python/Dollyfile-pybind11 37ff1a0d1459260d3e168158938d32b073d1c716dac7ae5a056f5d19af8b61b6
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja
