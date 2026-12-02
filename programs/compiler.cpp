@@ -1104,8 +1104,10 @@ bool link_process_executable(const std::string &output,
   if (pthread && !read_symbols(process_library("pthread.exports"), exports)) return false;
   if (export_dynamic && !read_symbols(process_library("rdynamic.exports"), exports)) return false;
   for (const std::string &symbol : exports) arguments.push_back("--export=" + symbol);
-  // A process that hosts modules owns the one libc and C++ runtime of its
-  // address space, and exports them whole, even when it is C (CPython is).
+  // A process that hosts modules owns the one libc, C++ runtime and runtime@0
+  // client of its address space, and exports them whole, even when it is C
+  // (CPython is): a module's calls into them are its imports
+  // (link_process_shared_object).
   const std::vector<std::string> cxx_runtime = {
       process_library("libc++.a"), process_library("libc++abi.a"), process_library("libunwind.a")};
   std::vector<std::string> provided;
@@ -1114,6 +1116,7 @@ bool link_process_executable(const std::string &output,
     for (const std::string &archive : cxx_runtime) {
       if (!archive_symbols(archive, provided)) return false;
     }
+    if (!archive_symbols(process_library("libdolly-runtime.a"), provided)) return false;
   }
   for (const std::string &symbol : provided) arguments.push_back("--export-if-defined=" + symbol);
   // crt1.o first, as Clang links it: the function whose address it takes
