@@ -37,7 +37,8 @@ container=(podman run --rm --userns=keep-id -v "${tree}:/tmp/ocaml" -v "${tempor
   PATH="/dolly-bin:/emsdk:/emsdk/upstream/emscripten:/emsdk/node/24.19.0_64bit/bin:/usr/bin:/bin")
 # Where Dolly and Emscripten's libc differ, the result is stated: Dolly's
 # libc spawns with posix_spawnp, which Unix.create_process then uses instead
-# of fork and exec, and has no gethostbyname_r or gethostbyaddr_r. Dolly's
+# of fork and exec, and has no gethostbyname_r or gethostbyaddr_r, nor
+# <xlocale.h> (newlocale and strtod_l are in <locale.h> and <stdlib.h>). Dolly's
 # threads are linked with -pthread. Dolly has no strip. Bytecode only: there
 # is no native code generator for WebAssembly. No shared stub libraries:
 # upstream's configure makes them only for the systems it lists.
@@ -45,7 +46,7 @@ container=(podman run --rm --userns=keep-id -v "${tree}:/tmp/ocaml" -v "${tempor
 # limit of whatever runs this, and write it into the tree: the value it finds
 # under Linux's default 8 MB stack, so every tree prepares the same archive.
 "${container[@]}" ac_cv_func_posix_spawnp=yes lt_cv_sys_max_cmd_len=1572864 \
-  ac_cv_func_which_gethostbyname_r=no ac_cv_func_which_gethostbyaddr_r=no \
+  ac_cv_func_which_gethostbyname_r=no ac_cv_func_which_gethostbyaddr_r=no ac_cv_header_xlocale_h=no \
   ./configure \
     --host=wasm64-unknown-emscripten --build=x86_64-pc-linux-gnu --prefix=/usr \
     --mandir=/usr/share/man --disable-native-compiler --disable-shared --disable-suffixing \
