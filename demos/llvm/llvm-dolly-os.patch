@@ -26,12 +26,12 @@ diff --git a/clang/lib/Basic/Targets/OSTargets.h b/clang/lib/Basic/Targets/OSTar
 index fb5c17ce..1233fddb 100644
 --- a/clang/lib/Basic/Targets/OSTargets.h
 +++ b/clang/lib/Basic/Targets/OSTargets.h
-@@ -1053,6 +1053,22 @@ public:
+@@ -1053,6 +1053,33 @@ public:
    }
  };
  
 +// Dolly target: a POSIX-like userspace in a WebAssembly sandbox, with its own
-+// libc (musl's), and the WebAssembly target's own layouts.
++// libc (musl's), the WebAssembly target's own layouts and musl's C types.
 +template <typename Target>
 +class LLVM_LIBRARY_VISIBILITY DollyTargetInfo
 +    : public WebAssemblyOSTargetInfo<Target> {
@@ -43,12 +43,49 @@ index fb5c17ce..1233fddb 100644
 +  }
 +
 +public:
-+  using WebAssemblyOSTargetInfo<Target>::WebAssemblyOSTargetInfo;
++  DollyTargetInfo(const llvm::Triple &Triple, const TargetOptions &Opts)
++      : WebAssemblyOSTargetInfo<Target>(Triple, Opts) {
++    // musl's C types for its generic layouts, as on LP64 Linux: int64_t and
++    // intmax_t are long where long has 64 bits, wint_t is unsigned, and
++    // sig_atomic_t is an int.
++    if (this->LongWidth == 64) {
++      this->Int64Type = TargetInfo::SignedLong;
++      this->IntMaxType = TargetInfo::SignedLong;
++    }
++    this->WIntType = TargetInfo::UnsignedInt;
++    this->SigAtomicType = TargetInfo::SignedInt;
++  }
 +};
 +
  // OHOS target
  template <typename Target>
  class LLVM_LIBRARY_VISIBILITY OHOSTargetInfo : public OSTargetInfo<Target> {
+diff --git a/clang/lib/Basic/Targets/WebAssembly.h b/clang/lib/Basic/Targets/WebAssembly.h
+--- a/clang/lib/Basic/Targets/WebAssembly.h
++++ b/clang/lib/Basic/Targets/WebAssembly.h
+@@ -144,15 +144,17 @@
+   bool hasInt128Type() const final { return true; }
+ 
+   IntType getIntTypeByWidth(unsigned BitWidth, bool IsSigned) const final {
+-    // WebAssembly prefers long long for explicitly 64-bit integers.
+-    return BitWidth == 64 ? (IsSigned ? SignedLongLong : UnsignedLongLong)
+-                          : TargetInfo::getIntTypeByWidth(BitWidth, IsSigned);
++    // WebAssembly prefers its int64_t's type (long long, but long on Dolly)
++    // for explicitly 64-bit integers.
++    return BitWidth == 64
++               ? (IsSigned ? Int64Type : getCorrespondingUnsignedType(Int64Type))
++               : TargetInfo::getIntTypeByWidth(BitWidth, IsSigned);
+   }
+ 
+   IntType getLeastIntTypeByWidth(unsigned BitWidth, bool IsSigned) const final {
+-    // WebAssembly uses long long for int_least64_t and int_fast64_t.
++    // WebAssembly uses its int64_t's type for int_least64_t and int_fast64_t.
+     return BitWidth == 64
+-               ? (IsSigned ? SignedLongLong : UnsignedLongLong)
++               ? (IsSigned ? Int64Type : getCorrespondingUnsignedType(Int64Type))
+                : TargetInfo::getLeastIntTypeByWidth(BitWidth, IsSigned);
+   }
+ 
 diff --git a/llvm/include/llvm/TargetParser/Triple.h b/llvm/include/llvm/TargetParser/Triple.h
 index 18634a8b..d8c0ca74 100644
 --- a/llvm/include/llvm/TargetParser/Triple.h
