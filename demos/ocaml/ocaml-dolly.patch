@@ -37,20 +37,6 @@
  #define Max_domains_def 128
  #else
  #define Max_domains_def 16
---- a/otherlibs/unix/gethost.c
-+++ b/otherlibs/unix/gethost.c
-@@ -98,7 +98,10 @@
- #if HAS_IPV6
-   }
- #endif
--#if !defined(HAS_GETHOSTBYADDR_R)
-+#if defined(__dolly__)
-+  /* Dolly's libc has no gethostbyaddr: no name service answers. */
-+  hp = NULL;
-+#elif !defined(HAS_GETHOSTBYADDR_R)
- #ifdef _WIN32
-   caml_enter_blocking_section();
- #endif
 --- a/runtime/unix.c
 +++ b/runtime/unix.c
 @@ -468,7 +468,9 @@
