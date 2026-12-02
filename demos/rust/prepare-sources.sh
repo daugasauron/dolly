@@ -3,7 +3,6 @@ if has_image rust-sdk; then
   node scripts/seed-archive.mjs stage DOLLY_RUST_SEED "${static_dir}/rust/rust-seed.tar.gz"
   copy_static demos/rust/rustc.sh rust/rustc.sh
   copy_static demos/rust/rust-linker.c rust/rust-linker.c
-  copy_static demos/rust/toolchain/dlopen.c rust/dlopen.c
   copy_static demos/rust/toolchain/futex.c rust/futex.c
 fi
 if has_image rust-llvm; then
