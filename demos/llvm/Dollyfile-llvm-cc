@@ -43,7 +43,7 @@ SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a9
 SOURCE /dist/static/llvm/dolly-process-abi-digest.h cf7a584634c1310446d9f988d1c321be90159ca68fb3e1fd505b83a59e21fe85 /tmp/dolly-compiler/dolly-process-abi-digest.h
 SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h a680157985ef34465efdfce079749799bb3cc7e1c119867c34730d8669bc669e /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
 # The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
-SOURCE /dist/static/llvm/bootstrap.c 7a619c1742001503c7b8cf1237bae51057ff2427aa0ea4c3a2eaf7365fa1adc0 /tmp/dolly-compiler/bootstrap.c
+SOURCE /dist/static/llvm/bootstrap.c 6f057a897ff2c1eea603dad26a08801743f2da824388df2e66b44492e2efc55a /tmp/dolly-compiler/bootstrap.c
 
 # Compiles the driver and links ./compiler without its names: the seed's
 # compiler (docs/sources.md). ROOT holds lib/*.a and the generated headers by
