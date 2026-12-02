@@ -804,7 +804,8 @@ bool run_clang(const std::string &source, const std::string &language,
   // kernel) through the functions abi/dolly-kernel-plugin-0.wat lists, and
   // compiles against the headers programs do: the two libcs lay out alike
   // what those take (streams, buffers, descriptors, iovecs) but fstat's
-  // struct stat, which a plugin's C does not call.
+  // struct stat, which a plugin's C does not call and Ghostty's Zig calls
+  // only for kitty graphics' file media, which the terminal leaves off.
   if (options.kernel_plugin) {
     arguments.insert(arguments.end(), {"-D", "__assert_fail=dolly_assert_fail"});
   }

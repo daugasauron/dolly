@@ -174,7 +174,27 @@
          try mutexLock(&t.mutex);
 --- a/lib/std/Thread.zig
 +++ b/lib/std/Thread.zig
-@@ -765,7 +765,8 @@
+@@ -694,9 +694,6 @@
+             .linux => {
+                 return LinuxThreadImpl.getCpuCount();
+             },
+-            .emscripten => {
+-                return @as(usize, @intCast(std.os.emscripten.emscripten_num_logical_cores()));
+-            },
+             .openbsd => {
+                 var count: c_int = undefined;
+                 var count_size: usize = @sizeOf(c_int);
+@@ -707,7 +704,8 @@
+                 };
+                 return @as(usize, @intCast(count));
+             },
+-            .illumos, .serenity => {
++            // Dolly's libc has no emscripten_num_logical_cores; it answers sysconf.
++            .illumos, .serenity, .emscripten => {
+                 // The "proper" way to get the cpu count would be to query
+                 // /dev/kstat via ioctls, and traverse a linked list for each
+                 // cpu. (illumos)
+@@ -765,7 +763,8 @@
          // Use the same set of parameters used by the libc-less impl.
          const stack_size = @max(config.stack_size, 16 * 1024);
          assert(c.pthread_attr_setstacksize(&attr, stack_size) == .SUCCESS);
@@ -184,7 +204,7 @@
  
          var handle: c.pthread_t = undefined;
          switch (c.pthread_create(
-@@ -1747,7 +1748,8 @@
+@@ -1747,7 +1746,8 @@
          // TODO: Windows vectored exception handlers always run on the main stack, but we could use
          // some target-specific inline assembly to swap the stack pointer.
          .windows => return,
@@ -205,18 +225,19 @@
      // https://github.com/SerenityOS/serenity/blob/c87557e9c1865fa1a6440de34ff6ce6fc858a2b7/Kernel/API/POSIX/sys/limits.h#L22
      .serenity => 64,
      else => {},
-@@ -2700,6 +2700,10 @@
+@@ -2700,6 +2700,11 @@
      .linux => enum(c_int) {
          PAGESIZE = 30,
      },
 +    // musl's numbers.
 +    .emscripten => enum(c_int) {
 +        PAGESIZE = 30,
++        NPROCESSORS_ONLN = 84,
 +    },
      .netbsd => enum(c_int) {
          PAGESIZE = 28,
      },
-@@ -3476,7 +3480,8 @@
+@@ -3476,7 +3481,8 @@
      else => void,
  };
  pub const T = switch (native_os) {
@@ -226,6 +247,28 @@
      .driverkit, .ios, .maccatalyst, .macos, .tvos, .visionos, .watchos => struct {
          pub const IOCGWINSZ = ior(0x40000000, 't', 104, @sizeOf(winsize));
  
+@@ -8213,8 +8219,9 @@
+     .fuchsia => extern struct {
+         data: [40]u8 align(@alignOf(usize)) = @splat(0),
+     },
++    // musl's: 24 bytes with a 32-bit long, 40 with a 64-bit one.
+     .emscripten => extern struct {
+-        data: [24]u8 align(4) = @splat(0),
++        data: [if (@sizeOf(c_long) == 8) 40 else 24]u8 align(@alignOf(c_long)) = @splat(0),
+     },
+     // https://github.com/SerenityOS/serenity/blob/b98f537f117b341788023ab82e0c11ca9ae29a57/Kernel/API/POSIX/sys/types.h#L68-L73
+     .serenity => extern struct {
+@@ -8326,8 +8333,9 @@
+     .fuchsia => extern struct {
+         size: [56]u8 align(@alignOf(usize)) = @splat(0),
+     },
++    // musl's: 32 bytes with a 32-bit long, 56 with a 64-bit one.
+     .emscripten => extern struct {
+-        size: [32]u8 align(4) = @splat(0),
++        size: [if (@sizeOf(c_long) == 8) 56 else 32]u8 align(@alignOf(c_long)) = @splat(0),
+     },
+     // https://github.com/SerenityOS/serenity/blob/b98f537f117b341788023ab82e0c11ca9ae29a57/Kernel/API/POSIX/sys/types.h#L86
+     .serenity => extern struct {
 --- a/lib/std/heap.zig
 +++ b/lib/std/heap.zig
 @@ -340,6 +340,10 @@
@@ -241,42 +284,137 @@
      .vtable = &WasmAllocator.vtable,
 --- a/lib/std/os/emscripten.zig
 +++ b/lib/std/os/emscripten.zig
-@@ -479,7 +479,9 @@
+@@ -178,9 +178,10 @@
+     pub const GETOWN = 9;
+     pub const SETSIG = 10;
+     pub const GETSIG = 11;
+-    pub const GETLK = 12;
+-    pub const SETLK = 13;
+-    pub const SETLKW = 14;
++    // 12 to 14 are the 32-bit numbers; with a 64-bit long musl has 5 to 7.
++    pub const GETLK = if (@sizeOf(c_long) == 8) 5 else 12;
++    pub const SETLK = if (@sizeOf(c_long) == 8) 6 else 13;
++    pub const SETLKW = if (@sizeOf(c_long) == 8) 7 else 14;
+     pub const SETOWN_EX = 15;
+     pub const GETOWN_EX = 16;
+     pub const GETOWNER_UIDS = 17;
+@@ -382,7 +383,8 @@
+ 
+ pub const timeval = extern struct {
+     sec: i64,
+-    usec: i32,
++    // Dolly's libc is musl with its generic 64-bit types: suseconds_t is long.
++    usec: c_long,
+ };
+ 
+ pub const S = struct {
+@@ -479,7 +481,8 @@
      restorer: ?*const fn () callconv(.c) void = null,
  };
  
 -pub const sigset_t = [1024 / 32]u32;
-+// Emscripten's libc has 65 signals in two longs, not musl's 128 bytes
-+// (bits/alltypes.h).
-+pub const sigset_t = [2]c_ulong;
++// musl's sigset_t: 128 bytes of unsigned long (bits/alltypes.h).
++pub const sigset_t = [128 / @sizeOf(c_ulong)]c_ulong;
  pub fn sigemptyset() sigset_t {
      return @splat(0);
  }
-@@ -712,7 +714,9 @@
+@@ -711,6 +714,8 @@
+ pub const socklen_t = c.socklen_t;
  pub const sockaddr = c.sockaddr;
  
++// The types of Dolly's libc: musl's generic 64-bit ones, not Emscripten's
++// (libc/musl/arch/dolly/bits/alltypes.h.in).
  pub const blksize_t = i32;
--pub const nlink_t = u32;
-+// Emscripten defines nlink_t as unsigned _Reg, which follows pointer width.
-+// Keeping this u32 shifts every struct stat field after st_nlink on wasm64.
-+pub const nlink_t = usize;
+ pub const nlink_t = u32;
  // https://github.com/emscripten-core/emscripten/blob/946ab574ae39401b51e75cd5257d894ae732ab54/system/lib/libc/musl/arch/emscripten/bits/alltypes.h#L140
- pub const time_t = c_longlong;
+@@ -718,14 +723,14 @@
  pub const mode_t = u32;
-@@ -737,7 +741,9 @@
- pub const msghdr = std.c.msghdr;
- pub const msghdr_const = std.c.msghdr;
+ pub const off_t = i64;
+ pub const ino_t = u64;
+-pub const dev_t = u32;
+-pub const blkcnt_t = i32;
++pub const dev_t = u64;
++pub const blkcnt_t = i64;
  
--pub const nfds_t = usize;
-+// Emscripten defines nfds_t as unsigned int under MEMORY64. Using usize here
-+// produces a wasm64 function type that does not match libc's poll().
-+pub const nfds_t = u32;
- pub const pollfd = extern struct {
-     fd: fd_t,
-     events: i16,
+ pub const pid_t = i32;
+ pub const fd_t = c.fd_t;
+ pub const uid_t = u32;
+ pub const gid_t = u32;
+-pub const clock_t = i32;
++pub const clock_t = c_long;
+ 
+ pub const dl_phdr_info = extern struct {
+     addr: usize,
+@@ -777,20 +782,24 @@
+     domainname: [64:0]u8,
+ };
+ 
++// musl's generic struct stat (arch/generic/bits/stat.h).
+ pub const Stat = extern struct {
+     dev: dev_t,
++    ino: ino_t,
+     mode: mode_t,
+     nlink: nlink_t,
+     uid: uid_t,
+     gid: gid_t,
+     rdev: dev_t,
++    __pad: u64,
+     size: off_t,
+     blksize: blksize_t,
++    __pad2: c_int,
+     blocks: blkcnt_t,
+     atim: timespec,
+     mtim: timespec,
+     ctim: timespec,
+-    ino: ino_t,
++    __unused: [2]c_uint,
+ 
+     pub fn atime(self: @This()) timespec {
+         return self.atim;
 --- a/lib/zig.h
 +++ b/lib/zig.h
-@@ -5926,7 +5926,7 @@
+@@ -291,6 +291,15 @@
+ #define zig_alignOf(Type) (sizeof(struct { char c; Type t; }) - sizeof(Type))
+ #endif
+ 
++#if defined(zig_wasm) && defined(__dolly__)
++/* Zig's target is Emscripten's, whose long double is aligned to 8; Dolly's C
++ * ABI is WebAssembly's, which aligns it to 16. zig_f128 below is aligned as
++ * Zig lays it out, and Zig's check of long double is answered with Zig's 8:
++ * a struct that holds a C long double fails its own check. */
++#undef zig_alignOf
++#define zig_alignOf(Type) _Generic((Type *)0, long double *: 8, default: _Alignof(Type))
++#endif
++
+ #if zig_has_attribute(aligned) || defined(zig_tinyc)
+ #define zig_align_fn(alignment) __attribute__((aligned(alignment)))
+ #elif defined(zig_msvc)
+@@ -524,7 +533,11 @@
+ #define zig_breakpoint() zig_breakpoint_unavailable
+ #endif
+ 
+-#if zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
++#if defined(zig_wasm) && defined(__dolly__)
++/* WebAssembly has no return address to read: LLVM implements the builtin
++ * for Emscripten alone, as a call into its runtime. */
++#define zig_return_address() 0
++#elif zig_has_builtin(return_address) || defined(zig_gcc) || defined(zig_tinyc)
+ #define zig_return_address() __builtin_extract_return_addr(__builtin_return_address(0))
+ #elif defined(zig_msvc)
+ #define zig_return_address() _ReturnAddress()
+@@ -5865,7 +5878,11 @@
+ typedef double zig_f128;
+ #define zig_make_f128(fp, repr) fp
+ #elif LDBL_MANT_DIG == 113
++#if defined(zig_wasm) && defined(__dolly__)
++typedef long double zig_f128 zig_under_align(8);
++#else
+ typedef long double zig_f128;
++#endif
+ #define zig_make_f128(fp, repr) fp##l
+ #elif FLT128_MANT_DIG == 113
+ typedef _Float128 zig_f128;
+@@ -5926,7 +5943,7 @@
  
  #if __AVR__
  typedef signed char zig_FloatCompareResult;

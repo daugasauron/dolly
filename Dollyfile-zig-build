@@ -29,7 +29,6 @@ SLOP CWD /tmp/wamr/core cc \
   -std=gnu99 \
   -fno-strict-aliasing \
   -w \
-  -D_PLATFORM_WASI_TYPES_H \
   -DBH_PLATFORM_DOLLY \
   -DBH_MALLOC=wasm_runtime_malloc \
   -DBH_FREE=wasm_runtime_free \

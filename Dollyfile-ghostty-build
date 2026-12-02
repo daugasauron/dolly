@@ -49,8 +49,7 @@ FILE /tmp/ghostty/generator.zig
     pub const main = @import("generate").main;
 
 # Zig emits Ghostty VT and compiler_rt as C; cc compiles them. zig.h passes
-# usize as uint64_t *, and @returnAddress would import an Emscripten helper.
-# The Unicode tables are generated first, as Ghostty's build does
+# usize as uint64_t *. The Unicode tables are generated first, as Ghostty's build does
 # (src/build/UnicodeTables.zig, uucode's build.zig): uucode's generator reads
 # the UCD and writes its tables, over which Ghostty's two print theirs.
 FILE /tmp/ghostty/Makefile
@@ -74,7 +73,7 @@ FILE /tmp/ghostty/Makefile
     >  --dep types.zig $(UUCODE_CONFIG) \
     >  --dep config.zig --dep storage.zig --dep build_config -Mtables=/tmp/ghostty/uucode-tables.zig -femit-bin=$@
     $(GENERATORS): %: %.c /tmp/ghostty/compiler_rt.o
-    >cc $(CFLAGS) '-D__builtin_return_address(level)=0' -o $@ $^
+    >cc $(CFLAGS) -o $@ $^
     /tmp/ghostty/uucode-tables.zig: /tmp/ghostty/uucode-generate
     >cd /usr/src/uucode && $< $@
     /tmp/ghostty/unicode-props.zig /tmp/ghostty/unicode-symbols.zig: /tmp/ghostty/unicode-%.zig: /tmp/ghostty/%-generate
@@ -129,7 +128,7 @@ FILE /tmp/ghostty/Makefile
     /tmp/ghostty/compiler_rt.c:
     >zig build-obj $(ZIGFLAGS) --name compiler_rt -Mroot=/usr/lib/zig/compiler_rt.zig -femit-bin=$@
     /tmp/ghostty/ghostty-vt.o: /tmp/ghostty/ghostty-vt.c
-    >cc -c $(CFLAGS) '-D__builtin_return_address(level)=0' -o $@ $<
+    >cc -c $(CFLAGS) -o $@ $<
     /tmp/ghostty/compiler_rt.o: /tmp/ghostty/compiler_rt.c
     >cc -c $(CFLAGS) -o $@ $<
     # Wuffs as Ghostty's pkg/wuffs/build.zig builds it, for kitty graphics;

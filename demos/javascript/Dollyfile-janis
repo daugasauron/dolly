@@ -47,7 +47,7 @@ FILE /tmp/janis/runner.mk
     DIRECTORIES := shared/platform/include shared/utils shared/mem-alloc shared/mem-alloc/ems iwasm/include iwasm/common iwasm/interpreter
     vpath %.c /tmp/janis /tmp/wamr $(addprefix $(WAMR)/,$(DIRECTORIES))
     WAMRFLAGS := -O2 -std=gnu11 -fno-strict-aliasing -w -I /tmp/wamr $(addprefix -I $(WAMR)/,$(DIRECTORIES))
-    WAMRFLAGS += -D_PLATFORM_WASI_TYPES_H -DBH_MALLOC=wasm_runtime_malloc -DBH_FREE=wasm_runtime_free
+    WAMRFLAGS += -DBH_MALLOC=wasm_runtime_malloc -DBH_FREE=wasm_runtime_free
     WAMRFLAGS += -DWASM_ENABLE_INTERP=1 -DWASM_ENABLE_FAST_INTERP=1 -DWASM_ENABLE_LABELS_AS_VALUES=0
     WAMRFLAGS += -DWASM_DISABLE_HW_BOUND_CHECK=1 -DWASM_DISABLE_STACK_HW_BOUND_CHECK=1
     WAMRFLAGS += -DWASM_DISABLE_WRITE_GS_BASE=1 -DWASM_DISABLE_WAKEUP_BLOCKING_OP=1 -DWASM_ENABLE_SHRUNK_MEMORY=0
