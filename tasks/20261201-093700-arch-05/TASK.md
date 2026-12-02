@@ -92,9 +92,10 @@ Measured:
   pinned seed compiler, whose v0.1.9 archive has no bootstrap; `npm run build:runtime` was not
   run): 254,838 bytes before, 254,885 after (+47). Every kernel already compiled both modules'
   kernel sources (the build compiles every manifest's), so only the dispatch changed.
-- libc, `libc/build-host.sh`: `libc.a` 1,571,196 bytes before, 1,578,138 after (+6,942);
-  `libc.abi` changes (14 more system calls in `syscalls.def`). A program that calls none of them
-  links nothing more.
+- libc, `libc/build-host.sh`: `libc.a` 1,571,196 bytes at `15db97131`, 1,578,134 at
+  `a8a0dca48` (+6,938; that commit's message says 1,578,138, measured before `c5ba4fa71`);
+  `libc.abi` changes (14 more system calls in `syscalls.def`). A program that calls none of
+  them links nothing more.
 - Seed: `dist/dolly.data` 112,665,914 bytes before (the image-inputs digest `5f166225…` of
   that build is the 13:40 one's, which covers the seed's bytes), 112,679,475 after (+13,561):
   the libc source's `sockets.c` grows from 379 to 10,787 bytes, `openpty.c` is 1,162, and
@@ -107,8 +108,8 @@ Checked:
   `llvm-tablegen`, whose kernel serves both contracts: all pass in Chromium
   (`arch05-fixtures-2.log`) and Firefox (`arch05-fixtures-firefox-1.log`).
 - libuv's probe from the cmake demo (stdio pipes as socket pairs, two-way and named pipes,
-  children), built by the native driver without `-ldolly-sockets`, passes in v0.1.9
-  (`arch05-libuv-probe-3.log`).
+  children), built by the native driver without `-ldolly-sockets`, passes in v0.1.9 in
+  Chromium and Firefox (`arch05-libuv-probe-3.log`, `arch05-libuv-probe-firefox-1.log`).
 - tmux 3.8 with its port, libevent and libterminfo, built as their recipes build them (their
   Makefiles' paths moved under a scratch root, `nbperf` and `tic` run on the host) by the
   native driver, linked with `-levent_core -lterminfo` alone, records no module and passes the
@@ -116,8 +117,9 @@ Checked:
   a pane on a pseudo-terminal, a command typed into it, the server's end
   (`arch05-tmux-2.log`, `arch05-tmux-firefox-1.log`).
 - `libc/test/session.mjs`: 64 of 64, the sockets case without a client on the new side and with
-  v0.1.9's client (from the tag) on today's (`arch05-session-2.log`); the same 64 with the new
-  side linked by the native driver (`arch05-session-native-1.log`).
+  v0.1.9's client (from the tag) on today's (`arch05-session-2.log`), and in Firefox
+  (`arch05-session-firefox-1.log`); the same 64 in Chromium with the new side linked by the
+  native driver (`arch05-session-native-1.log`).
 - libc-test: 98 of 146 and 198 of 199, every one of the 345 programs with the status of
   arch-06's `seed-libc-test-1.txt` (`arch05-libc-test-1.txt`).
 - `test:source` 460 of 479, every failure a stale pin; with the pins updated in the working
