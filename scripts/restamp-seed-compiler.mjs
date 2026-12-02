@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The seed's compiler for a new process contract, for the round that brings
-// it: the pinned compiler with the old contract's digest replaced by the new
+// it: the pinned compiler and bootstrap with the old contract's digest replaced by the new
 // one in the two places it carries it, its own dolly.process stamp and the
 // copy it writes into what it links. Its libc stays the old contract's, so
 // this is right only while the new contract keeps every operation and layout
@@ -31,21 +31,24 @@ const digest = contractDigest(contract);
 const staging = await mkdtemp(join(project, "build/.seed-compiler-"));
 try {
   await run("tar", ["-xf", join(project, ".cache", `dolly-seed-compiler-${pinned}.tar`), "-C", staging]);
-  const compiler = join(staging, "usr/libexec/dolly/process-bin/compiler");
-  const bytes = new Uint8Array(await readFile(compiler));
-  const stamps = parseWasmInterface(bytes, compiler).customSectionData.filter(section => section.name === "dolly.process");
-  if (stamps.length !== 1) throw new Error(`the seed compiler has ${stamps.length} dolly.process stamps`);
-  const old = Buffer.from(stamps[0].data);
-  if (old.equals(digest)) {
-    console.log("dolly: the seed's compiler is already for this process contract");
-    process.exit(0);
+  // The compiler holds the digest twice, the bootstrap beside it once (its stamp).
+  for (const [name, count] of [["compiler", 2], ["bootstrap", 1]]) {
+    const path = join(staging, "usr/libexec/dolly/process-bin", name);
+    const bytes = new Uint8Array(await readFile(path));
+    const stamps = parseWasmInterface(bytes, path).customSectionData.filter(section => section.name === "dolly.process");
+    if (stamps.length !== 1) throw new Error(`the seed's ${name} has ${stamps.length} dolly.process stamps`);
+    const old = Buffer.from(stamps[0].data);
+    if (old.equals(digest)) {
+      console.log(`dolly: the seed's ${name} is already for this process contract`);
+      process.exit(0);
+    }
+    const places = [];
+    for (let at = Buffer.from(bytes).indexOf(old); at >= 0; at = Buffer.from(bytes).indexOf(old, at + 1)) places.push(at);
+    if (places.length !== count) throw new Error(`the seed's ${name} holds its contract digest ${places.length} times, not ${count}`);
+    for (const at of places) bytes.set(digest, at);
+    validateProcessInterface(contract, parseWasmInterface(bytes, path), hex(digest));
+    await writeFile(path, bytes);
   }
-  const places = [];
-  for (let at = Buffer.from(bytes).indexOf(old); at >= 0; at = Buffer.from(bytes).indexOf(old, at + 1)) places.push(at);
-  if (places.length !== 2) throw new Error(`the seed compiler holds its contract digest ${places.length} times, not twice`);
-  for (const at of places) bytes.set(digest, at);
-  validateProcessInterface(contract, parseWasmInterface(bytes, compiler), hex(digest));
-  await writeFile(compiler, bytes);
   const archive = join(staging, "seed-compiler.tar");
   await run("node", [join(project, "scripts/build-source-tar.mjs"), archive, join(staging, "usr"), "/usr"]);
   const sha256 = createHash("sha256").update(await readFile(archive)).digest("hex");
