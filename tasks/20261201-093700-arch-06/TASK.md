@@ -524,7 +524,7 @@ commit with the first seed's scripts, and today's recipes):
   outside" about the libc is already out of date.
 - Disk: the design names several GB for `rust-llvm` on the host; `/home` had 23 GB free today.
 
-## State, 2-3 December 2026, 17:40 JST: R2, the Rust seed
+## State, 2-3 December 2026, 17:55 JST: R2, the Rust seed
 
 On `feature/rust-seed`, from `integrate/seed-1` at `7252e59d0`. Logs
 `work/libc-evidence/impl/r2-*`; scratch `work/libc-seed-scratch/r2/`; the build's trees in
@@ -538,7 +538,9 @@ itself). `rustc-real` (146 MB, rustc and rustdoc) and `cargo` (32 MB) carry the 
 `d5a7182f…` and satisfy the process contract (two imports); `seed-archive.mjs stage` takes the
 archive (`r2-check-archive.log`).
 
-`demos/rust/build-rust-toolchain.sh` makes it, in about 25 minutes, with these steps:
+`demos/rust/build-rust-toolchain.sh` makes it: run whole from the steps' first outputs
+(`HOST_LLVM` set, sources prepared), it took 17 minutes beside the round and gave the same
+archive byte for byte as the steps run one by one before (`r2-full.log`). Its steps:
 
 - `toolchain/native-cc.sh` (`ff6aa8ada`): Dolly's `cc` for the host, `programs/compiler.cpp`
   against step 12's host LLVM (`HOST_LLVM`; the script builds that LLVM when it is unset, a path
@@ -586,4 +588,20 @@ Measured with the seed:
   through the seed's rustc and library.
 
 Not run: rust-build; the round's `cc` linking against the seed's library; the stamp check of
-the round's dso@0; a Cargo build that links (v0.1.9 has no `cc` of the new libc).
+the round's dso@0; a Cargo build that links (v0.1.9 has no `cc` of the new libc). The trees
+the steps leave (`seed`, `native`, `rust-llvm`) are removed; the prepared sources stay.
+
+For round 1's Rust half: `.cache/dolly-rust-seed-a0b7b998….tar.gz` must be in the round tree's
+`.cache` (a link to the root's), or staging fetches the pinned URL, which no release carries;
+staging rust-sdk changes `Dollyfile-rust-sdk`'s `SOURCE` row to the archive's SHA-256, which
+`update-recipe-pins.mjs --sources` writes. The session checks above can run on the round's
+runtime once an image with `upload@0`, `dso@0` and `threads@0` is built (in the first half:
+`python-data`), with `LIBC_ORIGIN` and `LIBC_ROUTE` naming it, for example
+`node work/libc-seed-scratch/r2/session.mjs work/libc-seed-scratch/r2/rustc.tar.gz 'cp twice.so twice.wasm && env RUSTC_BOOTSTRAP=1 ./rustc-real --sysroot sdk --target sdk/wasm64-emscripten-probe.json -Z unstable-options --edition 2024 --crate-type lib --extern twice=twice.wasm -Z unpretty=expanded uses-twice.rs'`:
+that one passes the round's dso@0 stamp check.
+
+Seen on the way, not for this task: `build.list` compiles mimalloc's `options.c`, which names
+`__DATE__` and `__TIME__`; on the host the driver took them from the clock until
+`SOURCE_DATE_EPOCH` was set. If Dolly's build clock is the real one, each round's libc, and
+every threaded program, differs by the time it was built (`96d9d2827` fixed this for the
+Emscripten seed). Not checked in Dolly.
