@@ -602,6 +602,8 @@ that one passes the round's dso@0 stamp check.
 
 Seen on the way, not for this task: `build.list` compiles mimalloc's `options.c`, which names
 `__DATE__` and `__TIME__`; on the host the driver took them from the clock until
-`SOURCE_DATE_EPOCH` was set. If Dolly's build clock is the real one, each round's libc, and
-every threaded program, differs by the time it was built (`96d9d2827` fixed this for the
-Emscripten seed). Not checked in Dolly.
+`SOURCE_DATE_EPOCH` was set. In Dolly too: the `libmimalloc.a` in round 1's
+`dolly-system-build-system.snapshot` (`work/night-1201/dist`, read 17:55) holds `Dec  2 2026`
+and `08:12:15` (`r2/snapshot-strings.mjs`), so each build of the libc, and every threaded
+program, differs by the time it was built; `96d9d2827` fixed this for the Emscripten seed by
+setting `SOURCE_DATE_EPOCH`, which the bootstrap does not.
