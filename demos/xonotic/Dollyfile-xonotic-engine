@@ -44,7 +44,18 @@ SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 SLOP SOURCE_DATE_EPOCH=1687230584 make -f /usr/src/dolly/xonotic/Makefile
 SLOP rm -rf /tmp/xonotic
 EXPORTS TOOL xonotic-dedicated
+FILE /usr/share/man/cat1/xonotic-dedicated.1
+    xonotic-dedicated -xonotic -basedir DIR [+COMMAND ARGUMENT...]
+    Xonotic's dedicated server, DarkPlaces without graphics or sound: plays the
+    game in DIR/data with its bots and clients (+exec serverbench.cfg runs its
+    benchmark match). Logs and settings are in ~/.xonotic/data.
 EXPORTS TOOL xonotic-sdl
+FILE /usr/share/man/cat1/xonotic-sdl.1
+    xonotic-sdl -xonotic -basedir DIR [+COMMAND ARGUMENT...]
+    Xonotic's client, DarkPlaces over SDL: the game in DIR/data, in a window of
+    the X server DISPLAY names or on the page. It draws through WebGPU (gpu@0),
+    or with +vid_soft 1 the engine's software rasterizer. xonotic starts it with
+    the release's content.
 # Xonotic's COPYING, GPL-2 and GPL-3, the MIT notices of qcsrc/lib/warpzone and
 # qcsrc/lib/csqcmodel (compiled into the game logic), and the licences of the
 # libraries linked into the client.
