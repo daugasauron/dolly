@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # libadwaita package: Ghostty's own build.zig (ghostty-dolly.patch; its
 # packages fetched on the host, prepare-ghostty.sh).
 FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
-USE /demos/zig/Dollyfile-zig-llvm c89d80a49289eb860cac6312a1079f94a3d7d3e62ca15366dcfb1477a42a37af
+USE /demos/zig/Dollyfile-zig-llvm 315a0b9f3c363b67ba2460ab7ea2d6f1353effd86e0f46c024b0f57fdbd2de0c
 USE /demos/ghostty-gtk/Dollyfile-libadwaita 89de8c10771fdf4ba4e184782413424ebb1a5e2ba6e5e2749c6ff7b96b1752a5
 # What GTK reads as it starts (its settings schemas, fontconfig's
 # configuration, hicolor's index), with the licences of GTK's libraries.
