@@ -3,7 +3,7 @@ PACKAGE fd
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 5cb7cad6a02e0e301374763c11fd6321f454983949f4bffdedd4cd372380d75e
+FROM /demos/rust/Dollyfile-rust-build 1998201e461402a7724817dfa16d05b4a59bd402cfe5ca2ad8a688ee9df651cd
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar

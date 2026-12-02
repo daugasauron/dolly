@@ -11,7 +11,7 @@ REQUIRES HOST runtime@0
 # documents name as often (Arial, Times New Roman, Courier New); upstream's own
 # files also make these fonts every program's sans-serif, serif and monospace,
 # which here stays the image's font, so they are not installed.
-FROM /demos/gtk/Dollyfile-gtk-build b20ef71b5681e50bb924bc03e53d45e6b5e06f2e19317f6baa89ad8fd7fd393a
+FROM /demos/gtk/Dollyfile-gtk-build 8c7542f87fa94a1b27833ac87d476438f7c437bcd3ee73c19a5c5d0de83020f4
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL mkdir

@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # (en_US.UTF-8 here) is one Xlib supports, and it opens an input method.
 # The files are made as libX11's Makefile makes them: the C preprocessor
 # and sed over each .pre file.
-FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
+FROM /demos/x11/Dollyfile-x11-build 3074e03c7f7c84f728c6b67760a16cbffbd998a6bd5b6c275ae45889221dc427
 REQUIRES TOOL cat
 REQUIRES TOOL cc
 REQUIRES TOOL cp

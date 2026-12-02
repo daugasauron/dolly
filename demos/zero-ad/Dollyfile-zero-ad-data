@@ -6,10 +6,10 @@ REQUIRES HOST runtime@0
 # Wildfire Games' archive with Dolly's Python, XZ and Naga: the Petra AI patch,
 # the SPIR-V shaders translated to WGSL, the content in archives below the
 # site's 25 MiB file limit, and the scripts and maps of a game without graphics.
-FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
-USE /demos/python/Dollyfile-python 3d69a03f8c45c764ac6a0c34cd0cb645ad7be16ee7088023e456fd868dee4eab
-USE /demos/tools/Dollyfile-xz d1d675a4974e3bfb7150e692c58899e7ac17e128468f11adb227df25614a2182
-USE /demos/rust/Dollyfile-naga 230db1e1b2a05cbf050cf90821ae1168e83f17573ec219a435442956297d5b17
+FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
+USE /demos/python/Dollyfile-python 1e66663c69c3eac0cae75b4c31f9a1073d8af3546602c1172971a9e9e0ac636d
+USE /demos/tools/Dollyfile-xz fb4af6329f6c248cccf42c96882101592cff22c6df6150110ba98e0ab53fb21f
+USE /demos/rust/Dollyfile-naga d80485edaa72b0be2cf2ba213734408a8fc993af1733b27d7fcb2d81d55b5dc2
 REQUIRES TOOL python3
 REQUIRES TOOL xz
 REQUIRES TOOL naga

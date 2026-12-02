@@ -6,9 +6,9 @@ REQUIRES HOST packages@0
 # amy and the recipe engine it runs (the dollyfile package): what a session needs
 # to install packages. amy reads the package index of an image directory, by
 # default the one the page loads its images from.
-FROM /Dollyfile-system-build 4afd5c191f3e14c2b2e23a3822377c15e051048fb96f6e60defa579aae3af546
-INSTALL /Dollyfile-dollyfile b6389c7f258e3409ef06ef9aa828fef982921adb6cf9b53eabc6fece544a0308
-USE /Dollyfile-libdolly-packages 77635e7ef36c6f24bf5c7a7529ea428016923b621c34304600463627ef627291
+FROM /Dollyfile-system-build 0e46e21a1d9e0fd06f661a3907c4e40f17fa87943c548d93bf7f076156a932fa
+INSTALL /Dollyfile-dollyfile 0cbe82a1690bd5a215a6d33818e8952ac33f2650ed388b4a86ac31d3df99cc44
+USE /Dollyfile-libdolly-packages 4b333eb20f167156743a12429ae7650b7422dc29f315bfae6a7350f19c612021
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL rm

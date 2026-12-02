@@ -8,8 +8,8 @@ REQUIRES HOST threads@0
 
 # The base of CMake builds: the system's tools, libuv and the cmake package,
 # which holds CMake's own build.
-FROM /Dollyfile-system-tools 77c458cb69d4c4447b8ecf23f091c01432b2291060d4d4423fdb1b57facb6e8e
-INSTALL /demos/cmake/Dollyfile-libuv 9ebe16e6347e4ca40eb45e474cfe9b28aeb43b6378a917efaca102293a446fac
-INSTALL /demos/cmake/Dollyfile-cmake ad06198bac5d57542631e6f8ab4684929d7d7046378d9c1a849f61647ce8bc32
+FROM /Dollyfile-system-tools 7c021c7bad4ba1beef95474d26fa94e176f8d47f3eee9135a005156d9dba8fa2
+INSTALL /demos/cmake/Dollyfile-libuv ad8f50c250dd139e5188d28616219499b653f14bb9a26538b0a361c8b1de6c6f
+INSTALL /demos/cmake/Dollyfile-cmake 8515e9128397e4befee69e230549578985c94894d1562f6d3095d44031892220
 
 ENTRY /bin/foreground -i /bin/slop
