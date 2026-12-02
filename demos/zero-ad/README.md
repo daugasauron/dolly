@@ -55,7 +55,8 @@ as its two halves; the recipe joins them and checks the release's digest.
 ## How it works
 
 - Target patches: [`engine.patch`](engine.patch),
-  [`spidermonkey.patch`](toolchain/spidermonkey.patch) (no JIT, serial tasks) and
+  [`spidermonkey.patch`](toolchain/spidermonkey.patch) (no JIT, serial tasks, and
+  on Dolly's libc no `size_t` overload beside `uint64_t`'s, the same type) and
   [`data.patch`](toolchain/data.patch) (deterministic Petra AI restore).
 - Graphics use the upstream backend over `gpu@0` with shaders translated to WGSL.
   Sound uses OpenAL Soft ([`openal-dolly.patch`](openal-dolly.patch), serial
