@@ -51,7 +51,9 @@ for libffi.
   as the build's default library asks, static here, where upstream always
   builds it shared (every package exports static libraries), and has GTK's
   build take the `dolly` backend as it takes its own: an option, a line of
-  `gdkconfig.h` and the name in GDK's list.
+  `gdkconfig.h` and the name in GDK's list. CSS `round()` computes each mode
+  with its own function (`ceil`, `floor`, `trunc`) rather than by setting the
+  rounding direction, which WebAssembly does not have.
 - gdk-pixbuf loads a picture's format from a module, and a static program
   loads none: PNG, JPEG and XPM are built in, and
   [`gdk-pixbuf-dolly.patch`](gdk-pixbuf-dolly.patch) takes an SVG loader

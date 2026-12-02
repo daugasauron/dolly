@@ -85,3 +85,47 @@
    c_args: gtk_cargs + common_cflags,
    include_directories: [confinc, gdkinc, gskinc, gtkinc],
    dependencies: gtk_deps + [libgtk_css_dep, libgtk_svg_dep, libgdk_dep, libgsk_dep],
+--- a/gtk/gtkcssnumbervalue.c
++++ b/gtk/gtkcssnumbervalue.c
+@@ -1849,10 +1849,6 @@
+ static double
+ _round (guint mode, double a, double b)
+ {
+-  int old_mode;
+-  int modes[] = { FE_TONEAREST, FE_UPWARD, FE_DOWNWARD, FE_TOWARDZERO };
+-  double result;
+-
+   if (b == 0)
+     return NAN;
+ 
+@@ -1880,14 +1876,23 @@
+         }
+     }
+ 
+-  old_mode = fegetround ();
+-  fesetround (modes[mode]);
+-
+-  result = nearbyint (a/b) * b;
+-
+-  fesetround (old_mode);
++  /* Each mode by its own function: WebAssembly rounds only to nearest, and
++     Dolly's <fenv.h> defines no other rounding direction. */
++  switch (mode)
++    {
++    case ROUND_UP:
++      return ceil (a/b) * b;
++    case ROUND_DOWN:
++      return floor (a/b) * b;
++    case ROUND_TO_ZERO:
++      return trunc (a/b) * b;
++    case ROUND_NEAREST:
++      break;
++    default:
++      g_assert_not_reached ();
++    }
+ 
+-  return result;
++  return nearbyint (a/b) * b;
+ }
+ 
+ static double
