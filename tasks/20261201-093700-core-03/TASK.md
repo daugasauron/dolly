@@ -1,6 +1,6 @@
 # The supervisor's memory and module policy is where demo-found defects and regressions cluster
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: audit,core,memory
 
@@ -54,3 +54,17 @@ maximal processes does to a tab in a 6 GB slot, as `spawn-budget` plans for fan-
 ## State, 1 December 2026
 
 The integrator's to do: check the process budget's exemption for a chain of waiting processes against "assume total compromise" (it belongs with arch-03's perimeter work), and state the per-browser limits as the browser host's in docs/process-model.md. Not started.
+
+## Closed, 2 December 2026
+
+- The chain exemption weakens nothing under "assume total compromise": the budget (4 GiB) cannot
+  bound a guest's memory, since one process may grow to 8 GiB, its link-time maximum, past it
+  alone. A compromised guest can exhaust its own tab with one process, as any page can with Wasm
+  memory; the browser bounds the tab (its renderer or content process), and nothing of the host's
+  is reached. The budget paces builds (fan-out under `make -j`), which is what the exemption
+  serves. `docs/process-model.md` says so beside its limits.
+- The per-browser limits are stated as the browser host's own (`docs/process-model.md`, "Limits":
+  "the supervisor's are this browser host's own; another host (Donna) sets its own"), since the
+  documentation rewrite of 1 December.
+- Tracking the supervisor's constants and regressions per release joins growth-01's per-release
+  record of rounds; the process-memory browser tests stay the gate.
