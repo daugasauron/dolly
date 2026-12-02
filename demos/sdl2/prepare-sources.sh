@@ -11,7 +11,7 @@ if has_image sdl2 || has_image sdl2-x11; then
     "${sdl2_inputs[@]}" \
     "${sdl2_dir}/LICENSE.txt" /usr/share/licenses/SDL2/LICENSE.txt
 fi
-if has_image imgui || has_image imgui-x11 || has_image amy-gui || has_image system-monitor; then
+if has_image imgui || has_image imgui-x11 || has_image cimgui; then
   imgui_archive="$(bash scripts/fetch-pinned-archive.sh imgui)"
   imgui_dir="build/generated/imgui-$(source config/source-pins.sh && echo "${DOLLY_IMGUI_VERSION}")"
   if [[ ! -d "${imgui_dir}" ]]; then mkdir -p build/generated && tar -xzf "${imgui_archive}" -C build/generated; fi

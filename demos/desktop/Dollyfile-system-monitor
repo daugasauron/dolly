@@ -9,48 +9,35 @@ REQUIRES HOST sockets@0
 
 # The System Monitor, in Zig and Dear ImGui (system-monitor/system-monitor.zig):
 # where Dolly's memory goes, as the kernel's /proc/memory and /proc/processes
-# tell it, read once a second. Built as amy-gui is (Dollyfile-amy-gui): ImGui,
-# cimgui and the SDL2 and SDL_Renderer backends compiled by c++ over sdl2-x11,
-# and zig build linking the program on them.
+# tell it, read once a second. Built as amy-gui is (Dollyfile-amy-gui): zig
+# build links the program on the cimgui package.
 FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
 USE /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
+USE /demos/desktop/Dollyfile-cimgui 1986a495c98c4aa0d8fd875dbd2ea91ca1f8eac66281b6995561ac2e6b64ebd0
 USE /demos/zig/Dollyfile-zig-llvm 140317c66a0a2606f6c84a2ccc2ee7ec1c9cf10a70c5bbe5aa07f4835c5cc2d5
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cp
-REQUIRES TOOL gzip
-REQUIRES TOOL ln
 REQUIRES TOOL mkdir
-REQUIRES TOOL rm
-REQUIRES TOOL tar
 REQUIRES TOOL zig
 
-SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
-SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
 SOURCE /dist/static/desktop/system-monitor/system-monitor.zig d0e0093b0ec02b01a08577f916b2f20d4f748722e34136d72c3c5a1df2fabfe5 /tmp/system-monitor/system-monitor.zig
 SOURCE /dist/static/desktop/system-monitor/system-monitor.h 032cbcacf5988380a7aff426dbad5e1ed939f1bc6c4083ff0fce9c5d242fced0 /tmp/system-monitor/system-monitor.h
 SOURCE /dist/static/desktop/system-monitor/system-monitor-io.c 22f1abe4da1c0645e29b5da3b93386417c475a082d6af489f1e412147c174921 /tmp/system-monitor/system-monitor-io.c
 SOURCE /dist/static/desktop/system-monitor/build.zig a88bc23ede8ea2d21e411fcd7143d792a1e34cdafa1cd9d126c47175116dd0fe /tmp/system-monitor/build.zig
-SLOP tar -xf /tmp/imgui.tar -C /
-SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
-SLOP CWD /tmp/cimgui-1.92.9b rm -rf imgui && ln -s /tmp/imgui/source imgui
-SLOP CWD /tmp/cimgui-1.92.9b for unit in cimgui imgui/imgui imgui/imgui_draw imgui/imgui_tables imgui/imgui_widgets imgui/imgui_demo \
-  imgui/backends/imgui_impl_sdl2 imgui/backends/imgui_impl_sdlrenderer2; do \
-  c++ -O2 -fno-exceptions -fno-rtti '-DIMGUI_IMPL_API=extern "C"' -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1 -DIMGUI_DISABLE_DEMO_WINDOWS \
-    -I. -Iimgui -I/usr/include/sdl2-x11/SDL2 -c $unit.cpp -o /tmp/system-monitor/${unit##*/}.o || exit 1; done
-SLOP cc -O2 -I/tmp/cimgui-1.92.9b -I/usr/include/sdl2-x11/SDL2 -c /tmp/system-monitor/system-monitor-io.c -o /tmp/system-monitor/system-monitor-io.o
-SLOP CWD /tmp/system-monitor ar rcs libcimgui.a *.o
+SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/system-monitor/system-monitor-io.c -o /tmp/system-monitor/system-monitor-io.o
+# The program's own C beside cimgui, in the one archive zig build links.
+SLOP CWD /tmp/system-monitor cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a system-monitor-io.o
 FILE /tmp/system-monitor/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
     exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
 SLOP CWD /tmp/system-monitor PATH=/tmp/system-monitor/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
-  -Dcimgui=/tmp/system-monitor/libcimgui.a -Dinclude=/tmp/cimgui-1.92.9b:/usr/include/sdl2-x11/SDL2 --summary none
+  -Dcimgui=/tmp/system-monitor/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/system-monitor/zig-out/bin/system-monitor.wasm /usr/bin/system-monitor
 SLOP mkdir -p /usr/share/licenses/system-monitor
-SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/system-monitor/imgui-LICENSE.txt
-SLOP cp /tmp/cimgui-1.92.9b/LICENSE /usr/share/licenses/system-monitor/cimgui-LICENSE
+SLOP cp /usr/share/licenses/cimgui/imgui-LICENSE.txt /usr/share/licenses/cimgui/cimgui-LICENSE /usr/share/licenses/system-monitor/
 SLOP cp /usr/share/licenses/sdl2-x11/LICENSE.txt /usr/share/licenses/system-monitor/SDL2-LICENSE.txt
 EXPORTS TOOL system-monitor
 FOLDER /usr/share/licenses/system-monitor
@@ -151,4 +138,3 @@ FILE /usr/share/man/cat1/system-monitor.1
     memory, or a threaded program's heap, since its Wasm memory takes its
     maximum as it starts. Neither shrinks; the kernel's figure is what its
     malloc has handed out, as df counts it.
-SLOP rm -rf /tmp/system-monitor /tmp/imgui /usr/share/licenses/imgui /tmp/imgui.tar /tmp/cimgui-1.92.9b /tmp/cimgui.tar.gz

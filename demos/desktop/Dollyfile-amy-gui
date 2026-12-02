@@ -12,26 +12,20 @@ REQUIRES HOST sockets@0
 # amy and starts the applications a package brought, from their desktop
 # entries. For a session that has amy: a window of the X server DISPLAY
 # names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
-# through cimgui, upstream's C binding at the tag of the imgui package's
-# version; ImGui, cimgui and the SDL2 and SDL_Renderer backends are compiled
-# by c++ over the sdl2-x11 package, and zig build links the program on them.
+# through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
+# SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
 FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
 USE /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
+USE /demos/desktop/Dollyfile-cimgui 1986a495c98c4aa0d8fd875dbd2ea91ca1f8eac66281b6995561ac2e6b64ebd0
 USE /demos/zig/Dollyfile-zig-llvm 140317c66a0a2606f6c84a2ccc2ee7ec1c9cf10a70c5bbe5aa07f4835c5cc2d5
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cp
-REQUIRES TOOL gzip
-REQUIRES TOOL ln
 REQUIRES TOOL mkdir
-REQUIRES TOOL rm
 REQUIRES TOOL sed
-REQUIRES TOOL tar
 REQUIRES TOOL zig
 
-SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
-SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
 SOURCE /dist/static/desktop/amy-gui/amy-gui.zig 212bf64b24d28e9f7d1bc0d9f4e4dcf1c5c178b467f371c2c18a9a4c6d309ef4 /tmp/amy-gui/amy-gui.zig
 SOURCE /dist/static/desktop/amy-gui/amy-gui.h dff389003f8cd0fad1ce1729d798a6682e72d8ad53678e7f70d879a79c9fab18 /tmp/amy-gui/amy-gui.h
 SOURCE /dist/static/desktop/amy-gui/amy-gui-io.c 2a9a37ef0dab6f1ac0a8c89ff640038ec742281be187cb76651a1676e418279f /tmp/amy-gui/amy-gui-io.c
@@ -39,18 +33,9 @@ SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca81
 SOURCE /dist/static/desktop/amy-gui/nanosvg.h e34fd5d084be106cea972d19ce5d27fd96d17ba89f8d06bdceee058420c8b2b0 /tmp/amy-gui/nanosvg.h
 SOURCE /dist/static/desktop/amy-gui/nanosvgrast.h 79a9c5f4db19debf9f3a648a1589e96d92854f245a5cb4f3d823f263785234d8 /tmp/amy-gui/nanosvgrast.h
 SOURCE /dist/static/desktop/amy-gui/build.zig 5febd8cb0f007b917f42f7d9d9b0fb697ca9a9acfce2ca6b350e3645cae7a356 /tmp/amy-gui/build.zig
-SLOP tar -xf /tmp/imgui.tar -C /
-SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
-# cimgui includes ./imgui, its submodule: the imgui package's source.
-SLOP CWD /tmp/cimgui-1.92.9b rm -rf imgui && ln -s /tmp/imgui/source imgui
-# The backends' functions get C linkage, as cimgui's own build gives them;
-# cimgui binds the demo window, whose code is left out.
-SLOP CWD /tmp/cimgui-1.92.9b for unit in cimgui imgui/imgui imgui/imgui_draw imgui/imgui_tables imgui/imgui_widgets imgui/imgui_demo \
-  imgui/backends/imgui_impl_sdl2 imgui/backends/imgui_impl_sdlrenderer2; do \
-  c++ -O2 -fno-exceptions -fno-rtti '-DIMGUI_IMPL_API=extern "C"' -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1 -DIMGUI_DISABLE_DEMO_WINDOWS \
-    -I. -Iimgui -I/usr/include/sdl2-x11/SDL2 -c $unit.cpp -o /tmp/amy-gui/${unit##*/}.o || exit 1; done
-SLOP cc -O2 -I/tmp/cimgui-1.92.9b -I/usr/include/sdl2-x11/SDL2 -c /tmp/amy-gui/amy-gui-io.c -o /tmp/amy-gui/amy-gui-io.o
-SLOP CWD /tmp/amy-gui ar rcs libcimgui.a *.o
+SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/amy-gui/amy-gui-io.c -o /tmp/amy-gui/amy-gui-io.o
+# The program's own C beside cimgui, in the one archive zig build links.
+SLOP CWD /tmp/amy-gui cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a amy-gui-io.o
 # Zig hands its link to cc: this one links the program as C++ (ImGui's
 # runtime) with SDL2's X11 build and the X libraries under it.
 FILE /tmp/amy-gui/bin/cc
@@ -58,12 +43,11 @@ FILE /tmp/amy-gui/bin/cc
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
     exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
 SLOP CWD /tmp/amy-gui PATH=/tmp/amy-gui/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
-  -Dcimgui=/tmp/amy-gui/libcimgui.a -Dinclude=/tmp/cimgui-1.92.9b:/usr/include/sdl2-x11/SDL2 --summary none
+  -Dcimgui=/tmp/amy-gui/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/amy-gui/zig-out/bin/amy-gui.wasm /usr/bin/amy-gui
 
 SLOP mkdir -p /usr/share/licenses/amy-gui
-SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/amy-gui/imgui-LICENSE.txt
-SLOP cp /tmp/cimgui-1.92.9b/LICENSE /usr/share/licenses/amy-gui/cimgui-LICENSE
+SLOP cp /usr/share/licenses/cimgui/imgui-LICENSE.txt /usr/share/licenses/cimgui/cimgui-LICENSE /usr/share/licenses/amy-gui/
 SLOP sed -n "/^ \* Copyright/,/^ \*\//p" /tmp/amy-gui/nanosvg.h > /usr/share/licenses/amy-gui/nanosvg-LICENSE
 SLOP cp /usr/share/licenses/sdl2-x11/LICENSE.txt /usr/share/licenses/amy-gui/SDL2-LICENSE.txt
 EXPORTS TOOL amy-gui
@@ -147,4 +131,3 @@ FILE /usr/share/man/cat1/amy-gui.1
     It runs `amy list`, `amy install NAME` and `amy remove NAME`, shows what
     they print, and reads the desktop entries (/usr/share/applications)
     among the files /etc/dolly/files/NAME records for a package.
-SLOP rm -rf /tmp/amy-gui /tmp/imgui /usr/share/licenses/imgui /tmp/imgui.tar /tmp/cimgui-1.92.9b /tmp/cimgui.tar.gz

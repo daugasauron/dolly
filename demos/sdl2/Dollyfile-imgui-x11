@@ -9,9 +9,10 @@ REQUIRES HOST sockets@0
 
 # Dear ImGui's SDL2 example as an X client, over the sdl2-x11 package: SDL2
 # with upstream's X11 video driver in place of Dolly's, so it draws on the
-# server DISPLAY names. ImGui and the example are the imgui package's
-# sources, unchanged.
+# server DISPLAY names. ImGui's core is the imgui package's; the backends and
+# the example, its sources unchanged, are compiled here over sdl2-x11.
 FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
+USE /demos/sdl2/Dollyfile-imgui 92c61ed55d278f495de6312c548d24a1c6b726cca1498206967b3074631cde63
 USE /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
@@ -24,10 +25,9 @@ REQUIRES TOOL tar
 SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
 SLOP tar -xf /tmp/imgui.tar -C /
 SLOP mkdir -p /usr/lib/imgui-x11
-SLOP CWD /tmp/imgui/source c++ -O2 -I. -Ibackends -I/usr/include/sdl2-x11/SDL2 \
-  imgui.cpp imgui_draw.cpp imgui_tables.cpp imgui_widgets.cpp imgui_demo.cpp \
+SLOP CWD /tmp/imgui/source c++ -O2 -I/usr/include/imgui -I/usr/include/sdl2-x11/SDL2 \
   backends/imgui_impl_sdl2.cpp backends/imgui_impl_sdlrenderer2.cpp examples/example_sdl2_sdlrenderer2/main.cpp \
-  -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm \
+  -limgui -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm \
   -o /usr/lib/imgui-x11/imgui-x11
 FILE /usr/lib/imgui-x11/imgui-x11
 # Upstream's example asks for an accelerated renderer; SDL's software one is

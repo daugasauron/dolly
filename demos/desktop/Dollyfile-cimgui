@@ -1,0 +1,40 @@
+DOLLY 8
+PACKAGE cimgui
+REQUIRES HOST runtime@0
+
+# Dear ImGui and cimgui, its C binding at the tag of the imgui package's version,
+# with the SDL2 and SDL_Renderer backends over the sdl2-x11 package, for a C or
+# Zig program (amy-gui, system-monitor): libcimgui.a and cimgui.h. Built as
+# cimgui's own build makes it: the backends' functions with C linkage, no
+# exceptions or RTTI, ImGui's obsolete functions and its demo windows left out.
+# A C++ program takes the imgui package instead.
+FROM /demos/x11/Dollyfile-x11-build 5ec388588dca9e3e79d33a0809dacb906955a6eb79034302db71ca76e95dc29d
+USE /demos/sdl2/Dollyfile-sdl2-x11 6e120f109c041e7de8abb88edc3db4e7461c28d297baf332ae774dd35bc81557
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL ln
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/imgui/source.tar b2e714273ba9e28e383dcfcde11630181c5aff0dbd196c4efe4d99b0b71186f2 /tmp/imgui.tar
+SOURCE /dist/static/desktop/cimgui-1.92.9b.tar.gz 40dce520cbe0859b25cc92a4406e1117f0f49e106e13119084b9cb767330a88b /tmp/cimgui.tar.gz
+SLOP tar -xf /tmp/imgui.tar -C /
+SLOP CWD /tmp gzip -dc cimgui.tar.gz | tar -xf -
+# cimgui includes ./imgui, its submodule: the imgui package's source.
+SLOP CWD /tmp/cimgui-1.92.9b rm -rf imgui && ln -s /tmp/imgui/source imgui
+SLOP mkdir -p /tmp/cimgui/objects
+SLOP CWD /tmp/cimgui-1.92.9b for unit in cimgui imgui/imgui imgui/imgui_draw imgui/imgui_tables imgui/imgui_widgets imgui/imgui_demo \
+  imgui/backends/imgui_impl_sdl2 imgui/backends/imgui_impl_sdlrenderer2; do \
+  c++ -O2 -fno-exceptions -fno-rtti '-DIMGUI_IMPL_API=extern "C"' -DIMGUI_DISABLE_OBSOLETE_FUNCTIONS=1 -DIMGUI_DISABLE_DEMO_WINDOWS \
+    -I. -Iimgui -I/usr/include/sdl2-x11/SDL2 -c $unit.cpp -o /tmp/cimgui/objects/${unit##*/}.o || exit 1; done
+SLOP CWD /tmp/cimgui/objects ar rcs /usr/lib/libcimgui.a *.o
+SLOP mkdir -p /usr/include/cimgui /usr/share/licenses/cimgui
+SLOP cp /tmp/cimgui-1.92.9b/cimgui.h /usr/include/cimgui/
+SLOP cp /usr/share/licenses/imgui/LICENSE.txt /usr/share/licenses/cimgui/imgui-LICENSE.txt
+SLOP cp /tmp/cimgui-1.92.9b/LICENSE /usr/share/licenses/cimgui/cimgui-LICENSE
+EXPORTS LIB cimgui /usr/lib/libcimgui.a
+EXPORTS HEADER cimgui /usr/include/cimgui
+FOLDER /usr/share/licenses/cimgui

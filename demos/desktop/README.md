@@ -14,6 +14,7 @@ home directory.
 - `icewm`: IceWM, the window manager, with its taskbar, menus and tools.
 - `libxft`: libXft: text drawn with FreeType through X's Render extension.
 - `amy-gui`: a window over amy that lists, installs, removes and opens packages.
+- `cimgui`: Dear ImGui, its C binding and SDL2 backends, for amy-gui and system-monitor.
 - `amy-categories`: amy-gui's categories on the desktop, a tile and icon per program.
 - `system-monitor`: where the memory goes: the programs as a map of the budget, the kernel.
 - `fullscreen-bar`: the note and top-edge bar that lead out of fullscreen on the desktop.
@@ -98,7 +99,7 @@ same greys, with a small yellow moon.
 - [`amy-gui/amy-gui.zig`](amy-gui/amy-gui.zig) runs `amy list`, `amy install
   NAME` and `amy remove NAME`, shows what they print and keeps no state of its
   own. It calls Dear ImGui through cimgui, upstream's C binding, at the tag of
-  the `imgui` package's version; [`Dollyfile-amy-gui`](Dollyfile-amy-gui)
+  the `imgui` package's version: [`Dollyfile-cimgui`](Dollyfile-cimgui)
   compiles ImGui, cimgui and the SDL2 backends with `c++` over `sdl2-x11`, and
   `zig build` (the `zig-llvm` package) links the program on them.
   [`amy-gui/amy-gui-io.c`](amy-gui/amy-gui-io.c) sets two fields of a structure
