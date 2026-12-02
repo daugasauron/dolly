@@ -397,3 +397,14 @@ On `feature/libc-seed` after `21bca0e8b` (the pre-round) and `c54d8795c` (the li
   every image on the new seed, the core browser suite, the reproducibility of two checkouts.
   Zig's programs (core `zig`, `zig-build`, `ghostty-build`) target `wasm64-emscripten` with
   today's layouts and will meet the new libc in round 1 (step 12, task `arch-06-02`).
+
+## State, 2 December 2026: step 12's design, and the owner on the Rust seed
+
+Fable's design for Zig's and Rust's layouts on Dolly's libc is `work/libc-evidence/STEP12.md`:
+seven blockers of round 1 measured (Z1-Z5 for Zig, in the core; R1, R2 for Rust), each but R2
+with a fix measured on the host and in v0.1.9 sessions. R2, the Rust seed of the old libc, which
+nothing inside the sandbox can replace before round 1: the owner (2 December) agreed to the
+recommendation, a Rust seed cross-built once on the host with Dolly's own `cc` (as the first seed
+was), recorded as a one-round bootstrap exception in `docs/sources.md` and `demos/rust/README.md`;
+round 1 in two parts: tonight the core, C, C++ and Zig on the new libc, then the Rust half on the
+cross-built seed.
