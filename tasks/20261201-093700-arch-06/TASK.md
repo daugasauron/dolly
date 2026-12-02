@@ -719,3 +719,98 @@ Not done: the python image itself (it needs the libc built in Dolly: `npm run bu
 puts `libc/prepare.sh`'s tree in `dolly.data`, which the image build ID covers, and
 system-build compiles it); CPython's modules that need libffi, SQLite, bzip2 or xz; the deep
 `repr` with the RecursionError it should give (see above).
+
+## State, 2-3 December 2026, 23:45 JST: vfork
+
+On `feature/vfork` from `sweep/libc-recipes` (`333b54872`), in `work/capture`; the design is
+Fable's, `work/libc-evidence/VFORK.md`. Logs `work/libc-evidence/impl/vfork-*`; scratch (the
+session runner, the scratch image's recipe, the payload) `work/libc-seed-scratch/vfork/impl/`.
+
+Done, each committed after its check:
+
+- `88ee0ad5d`: `vfork()` as VFORK.md sections 1 to 3: `<unistd.h>`'s macro over `setjmp`
+  (`libc/setjmp.patch`, its second hunk), `src/process/dolly/vfork.c`, the hooks in `src/dolly/`
+  and `openpty.c`, the signal shadow in `gate.c`; `DOLLY_PROCESS_SPAWN_EXITED` (72) in
+  `include/dolly/process.h` and `kernel/process-kernel.c` (`spawn_exited_packet`), no change in
+  `page/` but the generated constants; `docs/process-model.md`; `libc/interface.txt` gains
+  `__dolly_vfork` and `__dolly_vfork_enter`. `fork()` stays ENOSYS, and so do a vfork in the
+  child, in a process with more than one thread, and the function `vfork` (an address taken).
+  Where the code departs from VFORK.md, for what implementing found:
+  - `exit()` in the child is `_exit()` (`src/exit/dolly/exit.c`, musl's with one line): musl's
+    `exit` takes a lock holding the thread's id, which the parent's own `exit` would later find
+    held by itself and trap on (neatvi and dte `exit` after a failed exec); the atexit
+    functions, destructors and stdio buffers are the parent's.
+  - A wait with a mask in the child (`ppoll`, `pselect`, `sigsuspend`) sets the shadow's mask:
+    those restore through `__dolly_signal_mask`, which in the child is the shadow's, and would
+    have left the parent's real mask at the wait's.
+  - `FIOCLEX`/`FIONCLEX` go through `fcntl(F_SETFD)`: one hook. `dup2` onto a copy libc keeps
+    is EBUSY, as the design's table says. A descriptor the child makes is noted before an
+    error path of `openat` or `pipe2` closes it.
+- `4b5ea2067`: the recipes, each fork child read: sbase's `tar` (`-Dfork=vfork`, upstream's
+  `tar.c`; `sbase-tar-spawn.patch` gone; as upstream, tar no longer waits for its filter),
+  neatvi (`cmd.c`, `lsp.c`), dte (`fork-exec.c`; its `LINES` and `COLUMNS` land in the
+  editor's environment). Not QuickJS: `js_os_exec`'s child sets the local `file`, which the
+  parent frees after the child. Toybox's package (grep and sed, no program started) and Emacs
+  (its pty path needs `HAVE_PTYS`, off in the port) are unchanged.
+- `cc8f2b7b9`: every recipe repinned (`process.h` is system-build's SOURCE).
+- `4ba2b5d53`: `tasks/20261202-232116-setjmp-cxx-destructor`, the C++ finding, measured again.
+- The next commit: this section, and the operation's raw check in the lifecycle fixture.
+
+Evidence:
+
+- `libc/build-host.sh`: the port with `-Werror`, the interface (`vfork-libc-1.log`, `-2`).
+- v0.1.9's session on 9045, `node libc/test/session.mjs vfork threads` (`vfork-session-1.log`):
+  every exec path of `vfork.c` passes; the children that exit without exec fail, that kernel
+  having no `SPAWN_EXITED`; `threads.c`'s refusal passes on both libcs, and every other check
+  of the run passes.
+- This tree's runtime and a scratch image (`demos/vfork-scratch/`, not committed:
+  system-build with `console@0` and `threads@0`; `display@0` needs the Ghostty library, whose
+  closure is the Zig build), driven through `console@0` (`run2.mjs`): built there by the
+  seed's `cc` against the libc its bootstrap built, `vfork.c` passes every check at `-O2` and
+  `-O0` (the exits without exec, `waitpid(-1)`, `waitid`, SIGCHLD once, an ignored SIGCHLD
+  leaving no child, EAGAIN at the process limit among them), and so do `processes`,
+  `signals`, `descriptors`, `files`, `directories`, `identity`, `stdio`, `refusals`
+  (`vfork-session-6.log`). The recipes' programs, built there with their recipes' flags, in
+  Chrome and Firefox (`vfork-session-7.log`, `-8`): `tar -czf`, `-tzf`, `-xzf` through a
+  filter on PATH, and a filter that is not there (the child says so and `_exit`s; tar ends by
+  SIGPIPE, as upstream); neatvi's `r !echo`, a `%!` filter, and `r !` before `/bin/sh` exists
+  (the child's `exit(1)`, then the editor leaves with 0); dte's `pipe-from` of `echo` and of a
+  program that is not there.
+- Autoconf's own `AC_FUNC_FORK` program, as make-4.4.1's pinned `configure` writes it (its
+  default includes, `-g -O2`), built and run in that session: exit 0, configure's "checking
+  for working vfork... yes" (`vfork-session-11.log`).
+- `test/fixtures/process-lifecycle.c` checks the operation raw, where the kernel's others are
+  checked (an exit signal its status does not carry is EINVAL; an ended child is waited for
+  with its status). There, as `console@0` starts it, the fixture stops earlier, at its
+  `dolly_spawn` (EPERM to a program outside the shell's tree); the same lines alone pass
+  (`vfork-session-13.log`). The fixture's own run is `test/process-browser.mjs`'s, on the
+  round's `system`.
+- Toybox's own vfork path (`XVFORK()`, `xpopen_setup`), as far as checked: upstream 0.8.15's
+  `xargs`, `find`, `time` and `timeout`, its headers generated as `prepare-toybox.sh` does with
+  those four added to the configuration, built in that session (a check, not a recipe change;
+  `vfork-session-9.log`, Chrome). `xargs`, `xargs -n1`, `find -exec ... ;` and `+` and `time`
+  run their programs. For a program that is not there the child sets `toys.exitval` to 127 in
+  memory the parent shares, so `find` exits 127, as on a NOMMU system. `timeout` starts its
+  program and then traps when SIGCHLD arrives: its handler takes two arguments and is
+  installed with `SA_SIGINFO`, which the gate calls with three (a WebAssembly signature
+  mismatch in toybox's C, not vfork's); it would then read the child's status from the
+  `siginfo`, which the gate does not fill (VFORK.md section 4).
+
+The runtime was built with the seed's compiler restamped for the new contract into scratch
+(`restamp.mjs`, `build-runtime.sh`: `scripts/build.sh` with the seed's path replaced), since
+`scripts/restamp-seed-compiler.mjs` writes `.cache` and the pin; nothing of that is
+committed. The round does it as `docs/sources.md` says, rebuilds the Rust seed (`process.h`),
+and every image. Until a release has `SPAWN_EXITED`, `node libc/test/session.mjs` on its
+default route reports the vfork case failed (its exits without exec).
+
+Not done, or not emulated (VFORK.md): `raise` in the child pends for the parent; a parent's
+descriptor that had `DOLLY_PROCESS_FD_KEEP_LOCKS` comes back without it; the child's
+`getpid` is the parent's. Seen on the way, not changed: sbase's `libutil/human.c` warns that
+`%ju` wants `unsigned long long` for a `uintmax_t` that is `unsigned long`: clang's
+`intmax_t` for the target and musl's differ in spelling (both 64 bits).
+
+The idea, not tonight: toybox's `xargs`, `find`, `time` and `timeout` start programs by
+`XVFORK()` (NOMMU), which now works unchanged (above); they could replace the core's own
+`programs/commands/xargs.c`, `find.c`, `time.c` and `timeout.c` (1,181 lines) once their
+options are compared. Toybox's source and its generated headers would then be the core's,
+which never depends on `demos/`: the move is the core's, not the toybox demo's.
