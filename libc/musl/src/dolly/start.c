@@ -28,10 +28,13 @@ static int call_main(int argc, char **argv, char **envp)
 	return program_main();
 }
 
+/* Through the gate: a signal sent to the process before it read its
+ * arguments (SIGWINCH from a terminal's resize, to every process holding the
+ * terminal) fails the call with EINTR until the process has taken it. */
 static uint64_t strings_size(uint32_t operation, uint32_t *count)
 {
 	dolly_process_vector_sizes sizes = {0};
-	if (__dolly_process_raw(operation, NULL, 0, &sizes, sizeof(sizes)) != sizeof(sizes)) a_crash();
+	if (dolly_process_call(operation, NULL, 0, &sizes, sizeof(sizes)) != sizeof(sizes)) a_crash();
 	*count = sizes.count;
 	return sizes.bytes;
 }
@@ -39,7 +42,7 @@ static uint64_t strings_size(uint32_t operation, uint32_t *count)
 /* COUNT strings into SLOT, then a null pointer; returns the slot after it. */
 static char **strings(uint32_t operation, char *bytes, uint64_t size, uint32_t count, char **slot)
 {
-	if (__dolly_process_raw(operation, NULL, 0, bytes, size) != (int64_t)size) a_crash();
+	if (dolly_process_call(operation, NULL, 0, bytes, size) != (int64_t)size) a_crash();
 	for (uint32_t index = 0; index < count; ++index, bytes += strlen(bytes) + 1) *slot++ = bytes;
 	*slot++ = NULL;
 	return slot;
