@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # port over the process contract), the compiler's builtins and the seed's host
 # clients. Its headers are /usr/include.
 SOURCE /include/dolly/runtime.h   d57f5242814e516035781cc4fb23c6c5d6c8c6b1b89eafc7447f566fe0b7ad21 /usr/include/dolly/runtime.h
-SOURCE /include/dolly/process.h   48ee65d4ed5513e197d8cc6e9e7b2265fc510084931d3620290ccbc7075dfba6 /usr/include/dolly/process.h
+SOURCE /include/dolly/process.h   6c25fdc934a67679e6e69cf749953ffebc2913fe4aba4a32e90862bf9020b797 /usr/include/dolly/process.h
 SOURCE /include/dolly/host.h 9737f9b15bd65f5732e16bd942fe593132c7c886c3076dfda89a529a23fee08a /usr/include/dolly/host.h
 SOURCE /include/dolly/host-abi.h 3f2d26426bb088d61a0cc18b6c464697e98c83d8d34ffaf1d063768e619eb766 /usr/include/dolly/host-abi.h
 

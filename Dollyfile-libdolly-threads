@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # The threads@0 module's header, for a program that calls the thread interface
 # itself. Its client is what cc -pthread links with mimalloc, which the
 # seed's bootstrap builds (libc/prepare.sh), as libc's pthreads over it are.
-FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
+FROM /Dollyfile-system-build 3dabc96d3091b423c0a2ff213debe8d9799f34b872aa64bebf30c62066f4335b
 REQUIRES HEADER libc
 
 SOURCE /host/threads/threads.h ec223fbc34ff65f173f4b15e338cb25bf34d8bf01b699418f4598d7fc4626394 /usr/include/dolly/threads.h

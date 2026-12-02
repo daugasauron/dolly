@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # its ggml, for programs the cc package links (speech-to-text, voice). Threads
 # and SIMD are what let the model keep up with speech. The archives are in a
 # directory of their own, beside llama.cpp's ggml in /usr/lib/dolly-llm.
-FROM /demos/cmake/Dollyfile-cmake-build a0569ff55012be6f8c3d6baade5fbe2c7a6c131e59e43919a847bcb0e12062bb
+FROM /demos/cmake/Dollyfile-cmake-build 76f2d0639a3a29b1e984a7c88bd99bbb08946f6d9fd9862ed6f84f86770fde14
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL cmake

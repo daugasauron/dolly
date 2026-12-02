@@ -12,12 +12,12 @@ REQUIRES HOST clipboard@0
 
 # Godot's editor on the page at once, on a copy of Lantern Drift's project in the home
 # directory; quitting it leaves a shell.
-INSTALL /Dollyfile-core a4beea84c1f4aca5ae5408b4c29dd63393024bdf54cff9fad4ddb1be0e79417f
-INSTALL /Dollyfile-posix 28ab8d51183ff840657ae0a667f13b104bdd4a927eadd30e6a28116ae2a3bd83
-INSTALL /Dollyfile-display a8b6264a6745646de96056592fc48d8e25d2a32858f201add6f648b40da2c830
-INSTALL /demos/godot/Dollyfile-lantern-drift 4f801da5eae287d5e7f364a131b3090df146422c8d69ca485e8b99e29a13ebf2
-INSTALL /demos/godot/Dollyfile-godot-editor 44a779a5527cd1360bd6bb756b39ebab8837cfebd3a32801ce68c0b6488bd5e5
-COPY /demos/godot/Dollyfile-lantern-drift 4f801da5eae287d5e7f364a131b3090df146422c8d69ca485e8b99e29a13ebf2 /usr/share/lantern-drift/project /home/dolly/lantern-drift
+INSTALL /Dollyfile-core bf1317ab4573b73823ee727025e872eda48757a0b3560deaeff23837701ff479
+INSTALL /Dollyfile-posix a7b2d7c9fbafa0a8e0aa3d4b14d129b60f97da6884f1a61dc66c0b7251827cac
+INSTALL /Dollyfile-display 797e8b16b68a07120317ad5c390358fe7c20424f44605dc4e4a8177395dc1c65
+INSTALL /demos/godot/Dollyfile-lantern-drift 4f3a8d1f5f8c5417f5a456654f275085195d3fdca7676371f6c29f24872213fd
+INSTALL /demos/godot/Dollyfile-godot-editor 6ddacb7ec84df31d945b6f5910a18212dc3827fe868f43b865a1f7d49ee0ac1e
+COPY /demos/godot/Dollyfile-lantern-drift 4f3a8d1f5f8c5417f5a456654f275085195d3fdca7676371f6c29f24872213fd /usr/share/lantern-drift/project /home/dolly/lantern-drift
 REQUIRES TOOL godot-editor
 REQUIRES TOOL lantern-drift
 

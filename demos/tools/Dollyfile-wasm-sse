@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # path (Box3D, DarkPlaces). Clang's own x86 headers of the same names come
 # first unless a unit names -I/usr/include/wasm-sse; the unit needs Wasm SIMD
 # (-msimd128) and __SSE__ and __SSE2__ defined.
-FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7a91b950f48223
+FROM /Dollyfile-system-build 3dabc96d3091b423c0a2ff213debe8d9799f34b872aa64bebf30c62066f4335b
 REQUIRES HEADER libc
 SOURCE /dist/static/wasm-sse/xmmintrin.h 9d3ebd5ec58e07bc97a788cd0ef21559adcbbc5f11bb779eb1864f45f8d167b9 /usr/include/wasm-sse/xmmintrin.h
 SOURCE /dist/static/wasm-sse/emmintrin.h ca357b61aa173bd5e617bc0b149c0165b57d21210787eeff5367175dfe63c947 /usr/include/wasm-sse/emmintrin.h

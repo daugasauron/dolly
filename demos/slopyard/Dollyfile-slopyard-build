@@ -13,11 +13,11 @@ REQUIRES HOST threads@0
 
 # Where Slopyard's tests compile: the game and its sources, the lua5.5 package and
 # Slopyard's Box3D, on gamedev-sdk.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk 8101d38854ab71f9762884ec7fe41807d1fd737e0273103fd7324a706da8a9f3
-INSTALL /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
-INSTALL /demos/javascript/Dollyfile-janis 017b1fac18a20cf770297bc85dde04724253eebe6307500d03d7cc58d46302ad
-INSTALL /demos/slopyard/Dollyfile-lua5.5 3655186252325b49490c41af18f09031326b0c0ac0ef9179eb69559d86224e98
-INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 4d598c79dc20be7f7a753905cfcf82561a8cea328b221f8351f40e4d025fdd06
-INSTALL /demos/slopyard/Dollyfile-slopyard-game 28438cd3e3dc7f23057005b63bd8d5a90d1340497de33bb502f2164d27fbc1c0
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 6237302fa60ba3113d945c2e7ba9361356f27d88ee68b929da12f90edfc105b3
+INSTALL /Dollyfile-libdolly-gpu 8175934e3a5e2cb74e269cdb8dd38b710a12ae22be889f289822286b60fffcff
+INSTALL /demos/javascript/Dollyfile-janis 5432e726f7b8a65bfddce404562ee00ed6b7cf2f124d53ab9259fee05ff2d976
+INSTALL /demos/slopyard/Dollyfile-lua5.5 b008f3f1cab8508d3a8e4471d8d4a63032ed455b3d38cc8fbcce852027bba157
+INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 0aa0213e44b514b21987884b5acc131bdb9643909b4a9e1c8307e61989f026d5
+INSTALL /demos/slopyard/Dollyfile-slopyard-game 4be23fe74b7a23b319411d31749b39b36483db6aa6f3ea4fb85a2e2f5913e6b8
 
 ENTRY /bin/foreground -i /bin/slop

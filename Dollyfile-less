@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # less over GNU termcap, both from upstream's release archives, unchanged.
 # The terminal's entry is /etc/termcap, which the display package holds. less
 # is used under its own licence; termcap makes the program a GPL one.
-FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
-USE /Dollyfile-mandoc 93dc3bbcddc205ea5380c88bb07070bd071fb8fceade96a72a159ea59670a763
+FROM /Dollyfile-system-tools a387efe047eda2a42273605c54aaea1f0983c2e9982ef62d49f296701869d8e2
+USE /Dollyfile-mandoc 23cde7abe7c132a7e3e1707e035e96ab6c66ead1de9e4c8faa13d4b95158cf78
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc

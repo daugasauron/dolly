@@ -4,9 +4,9 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 
-FROM /Dollyfile-zig-build 9495f9d366b2aadaa9d9c0ce50d9c1b705e3bcede39a6dd7e78007e9e0deff58
-INSTALL /Dollyfile-libdolly-display 3e75c0db50ef6edb80ba52dbad7bb75b4c269cdec9e1ce4df02746f74e538b05
-INSTALL /Dollyfile-libdolly-input e7dfb5a0cda9c359f7e8712cc83bbb5fdf51632325efba37234bccb3de32440d
+FROM /Dollyfile-zig-build 9cfab67e4e23e959c7b5240e0eaca6033d3c5389801b72c9f8186d5fe653b8d6
+INSTALL /Dollyfile-libdolly-display c38f2fc477e055404fdbdaeffda55695391624c2e03b0c97f8225ee74166278b
+INSTALL /Dollyfile-libdolly-input 00458af0c4e8c77ccaeaf38f1c468d90db3392892aa0420fa6a8219ce9f2bfeb
 
 REQUIRES HEADER libc
 REQUIRES HEADER display

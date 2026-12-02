@@ -15,11 +15,11 @@ REQUIRES HOST threads@0
 # Blender and Voxel Flyover on one filesystem: Blender's window opens on the
 # script that makes the flyover's flyer, with the flyer it made; Run Script
 # makes it anew and writes the file the flyover reads when it starts.
-INSTALL /Dollyfile-core a4beea84c1f4aca5ae5408b4c29dd63393024bdf54cff9fad4ddb1be0e79417f
-INSTALL /Dollyfile-posix 28ab8d51183ff840657ae0a667f13b104bdd4a927eadd30e6a28116ae2a3bd83
-INSTALL /Dollyfile-display a8b6264a6745646de96056592fc48d8e25d2a32858f201add6f648b40da2c830
-INSTALL /demos/blender/Dollyfile-blender 27facaba61f397761cae219753a001f63e98091294b11f2f57224fb61c43b5b5
-INSTALL /demos/godot/Dollyfile-voxel-flyover 31d0ba2b8fb29f39535a96575136785175159c26d1b0c19ba02295bafb2cc35c
+INSTALL /Dollyfile-core bf1317ab4573b73823ee727025e872eda48757a0b3560deaeff23837701ff479
+INSTALL /Dollyfile-posix a7b2d7c9fbafa0a8e0aa3d4b14d129b60f97da6884f1a61dc66c0b7251827cac
+INSTALL /Dollyfile-display 797e8b16b68a07120317ad5c390358fe7c20424f44605dc4e4a8177395dc1c65
+INSTALL /demos/blender/Dollyfile-blender e594fe5986393430c90d9036ced063c846434aabb8535275d6a41f713c588ffd
+INSTALL /demos/godot/Dollyfile-voxel-flyover 1f8bb15d518a4a13fe98a284891f2911311e826038635ba226733ab58f0f837d
 REQUIRES TOOL blender
 REQUIRES TOOL voxel-flyover
 
