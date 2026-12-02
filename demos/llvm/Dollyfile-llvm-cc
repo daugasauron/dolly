@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /demos/llvm/Dollyfile-llvm-tablegen d31d467f9a3f6f84adf0d73cde331dc025228e4ae799d6e2c453c29c6ffa883c
-COPY /demos/llvm/Dollyfile-llvm-build 449f418909f44837672ec90f5f5372592e2d92845bf49042577bd1a4fab53326 /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /demos/llvm/Dollyfile-llvm-tablegen 65276f95d20fe5eb8807a094fb3a85d11483e1a5c1713656d591d690d52a89af
+COPY /demos/llvm/Dollyfile-llvm-build e0a56bf0ddab2770c77314cc0dd4f028e95ba9ee79eb1aefbf8f1c0cf9e15a61 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -28,7 +28,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
 # LLVM's source headers again; llvm-build kept the configured and generated ones.
-SOURCE /dist/static/llvm/llvm-project.tar.gz 033390c4520e51f261eb7572f0a1b4a1592121a1c8c1fc0c3db4845b079a8882 /tmp/llvm-project.tar.gz
+SOURCE /dist/static/llvm/llvm-project.tar.gz 0cc182c94b54ea4390ee90d7fe0a4b7b1f4a07c0a2ca1e0962ac6c86334e83c2 /tmp/llvm-project.tar.gz
 SLOP slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
 # With llvm-build's Dolly OS, so the driver sees the headers its archives were compiled with.

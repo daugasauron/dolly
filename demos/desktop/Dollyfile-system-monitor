@@ -13,7 +13,7 @@ REQUIRES HOST audio@0
 FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
 USE /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
 USE /demos/desktop/Dollyfile-cimgui 1bd2591447771c2a00e9d945eea9062313e4bb36b3551490ef90fd3891c96388
-USE /demos/zig/Dollyfile-zig-llvm c89d80a49289eb860cac6312a1079f94a3d7d3e62ca15366dcfb1477a42a37af
+USE /demos/zig/Dollyfile-zig-llvm 315a0b9f3c363b67ba2460ab7ea2d6f1353effd86e0f46c024b0f57fdbd2de0c
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc

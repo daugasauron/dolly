@@ -24,7 +24,7 @@ REQUIRES TOOL time
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/llvm22/llvm-project.tar.gz d2b6b682f06a79130bd7a2de9a88f45a80a81abb44b37bad57f018c0d2c8f9ed /tmp/llvm-project.tar.gz
+SOURCE /dist/static/llvm22/llvm-project.tar.gz 4aa1576eddf4254c0a2907a6d45ec7e7c08b2e9c0eac3ee745df95ef95f24deb /tmp/llvm-project.tar.gz
 SLOP time slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
 # LLVM runs config.guess even when LLVM_HOST_TRIPLE is given; it knows no Dolly host.
