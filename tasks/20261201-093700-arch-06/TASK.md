@@ -378,6 +378,14 @@ On `feature/libc-seed` after `21bca0e8b` (the pre-round) and `c54d8795c` (the li
   loaded by a kernel. When step 12 moves Zig's `.emscripten` layouts to the new libc's, the
   plugin's Zig half would call the kernel's `fstat` with the new `struct stat`: the plugin's Zig
   needs the kernel's layouts, not the programs'.
+- Also checked: a second `build:runtime` at 13:40, after a change to `prepare.sh`, gave the same
+  runtime and image-input digests (`seed-build-runtime-2.log`), one checkout only. With the native
+  driver, 93 of the 105 C sources of `test/fixtures/` and `programs/commands/` compile and link
+  (the packaged clients installed as their packages install them); the other 12 need headers or
+  libraries a package or the kernel tree holds (curl, zlib, `fs-record.h`) or are modules. The
+  bootstrap's code run natively (its paths moved under the root) built the libc and linked the
+  engine. `core` keeps `/etc/passwd` and `/etc/group` (`d24b91dea`): an image of packages holds
+  only what they declare.
 - Not checked without images: the bootstrap and the driver running inside Dolly (the list's 1,457
   runs serially took 24 s natively; in Dolly unmeasured), `system-build`'s C++ make in Dolly,
   every image on the new seed, the core browser suite, the reproducibility of two checkouts.
