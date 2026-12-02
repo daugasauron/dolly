@@ -523,3 +523,67 @@ commit with the first seed's scripts, and today's recipes):
   exception goes in `docs/sources.md` and `demos/rust/README.md`, whose "built with the kernel,
   outside" about the libc is already out of date.
 - Disk: the design names several GB for `rust-llvm` on the host; `/home` had 23 GB free today.
+
+## State, 2-3 December 2026, 17:40 JST: R2, the Rust seed
+
+On `feature/rust-seed`, from `integrate/seed-1` at `7252e59d0`. Logs
+`work/libc-evidence/impl/r2-*`; scratch `work/libc-seed-scratch/r2/`; the build's trees in
+`work/capture/build/rustc-port/`.
+
+The seed: `DOLLY_RUST_SEED` `a0b7b998…` (`ac68450a4`), in the root `.cache` (`work/capture/.cache`
+links it). It has the last seed's file list (rustc-real, 25 libraries, `target.json`, the
+target, licences, `src/libc`, `/usr/bin/cargo`); the one difference among the named files is the
+target's `panic-strategy`, `abort` as the first seed's (rust-build builds its unwinding library
+itself). `rustc-real` (146 MB, rustc and rustdoc) and `cargo` (32 MB) carry the libc's stamp
+`d5a7182f…` and satisfy the process contract (two imports); `seed-archive.mjs stage` takes the
+archive (`r2-check-archive.log`).
+
+`demos/rust/build-rust-toolchain.sh` makes it, in about 25 minutes, with these steps:
+
+- `toolchain/native-cc.sh` (`ff6aa8ada`): Dolly's `cc` for the host, `programs/compiler.cpp`
+  against step 12's host LLVM (`HOST_LLVM`; the script builds that LLVM when it is unset, a path
+  not run), its root's libc from `build.list` and the C++ runtimes from `Dollyfile-system-build`'s
+  FILE blocks. Its `libc.a`, `libc++.a`, `libunwind.a`, builtins, `crt1.o`, `threads.o` and dso
+  client are byte for byte step 12's `arch05/root` (`r2-native-cc.log`); `libc++abi.a` differs
+  by a source path (`cxa_demangle.cpp`'s), `libmimalloc.a` by `__TIME__`: the libc's mimalloc
+  names the time it was compiled at, so the script sets `SOURCE_DATE_EPOCH=0`.
+- `toolchain/prepare.sh`, `prepare-rustc-sources.py`, `prepare-rust-sources.py cargo`, as for
+  the images (`r2-prepare.log`, `r2-rustc-sources.log`, `r2-cargo-sources.log`).
+- `toolchain/build-sdk.sh` (`c05188ed9`, `f46f50d50`): the target, `rust-linker.c` for the host
+  (`toolchain/host-spawn.c` runs the native driver), std, panic_abort, proc_macro and test with
+  rust-build's Cargo configuration (`r2-sdk.log`). Of the 1,094 names the libraries leave
+  undefined, only the allocator shim's five and the linker's five are defined nowhere among
+  them, the futex object and the sysroot (`r2-std-undefined.log`).
+- `toolchain/build-llvm.sh` (`41467434e`): `rust-llvm.tar.gz` with `llvm-host-triple.patch`,
+  `Dollyfile-rust-llvm`'s `Dolly.cmake` and components, by the native driver (CMake's system
+  `Dolly`; Make, since with Ninja LLVM adds colour options the driver refuses); tablegen and
+  `llvm-config` for the host. 64 libraries in about 10 minutes, 143 MB; `llvm-config` lists each
+  library of rustc_llvm's components (`r2-llvm.log`).
+- `toolchain/build.sh` (`f46f50d50`): `rustc-main` as rust-build's `compiler.slop` (1 min 44 s),
+  then rust-build's driver of rustc and rustdoc (21 s), which here also searches the host's
+  procedural macros of rustc's crates (`r2-rustc.log`).
+- `toolchain/build-cargo.sh` (`ac68450a4`): Cargo from the cargo image's sources, libgit2 and
+  SQLite by their crates with the native driver, zlib and libcurl as their recipes build them
+  from staging's sources (1 min 12 s, `r2-cargo.log`).
+- `toolchain/package.sh`: licences, `src/libc`, `pin-seed.mjs DIRECTORY` (`r2-package.log`).
+
+Measured with the seed:
+
+- The host's Rust built against its library step 12's `hello` and library and rust-build's
+  check macro as a procedural-macro library (`r2-tests-build.log`, `r2/build-tests.sh`); each
+  carries the stamp, the programs the contract's two imports, the libraries no Emscripten
+  import. In a v0.1.9 `rust-tools` session (`r2-session-tests.log`) `hello` prints step 12's lines
+  up to its panic, which aborts (status 134), and C hosts linked as rustc is load the library
+  (`five 5`, `missing -1`) and the macro (its `__rustc_proc_macro_decls_…__` found).
+- The seed's `rustc-real` in the same session (`r2-session-rustc*.log`): `--version --verbose`
+  (LLVM 22.1.8), `rustdoc --version` by its link name, and a `no_std` library using the macro
+  (`twice::twice!(21)`) compiled to an rlib, `-Z unpretty=expanded` showing `(21) + (21)`: the
+  macro loaded into the seed's rustc through dso@0 and ran. v0.1.9's dso@0 compares no libc
+  stamps; the round's does, and both files have the same.
+- The seed's `cargo` there (`r2-session-cargo.log`, the archive unpacked with `rustc.sh` as
+  rust-sdk installs it): `--version --verbose` (`cargo 1.98.1 (797e8a9bc 2026-08-05)`, libgit2
+  vendored, libcurl Dolly Fetch), `cargo new --lib`, and `cargo check --offline` of that crate
+  through the seed's rustc and library.
+
+Not run: rust-build; the round's `cc` linking against the seed's library; the stamp check of
+the round's dso@0; a Cargo build that links (v0.1.9 has no `cc` of the new libc).
