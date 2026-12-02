@@ -9,10 +9,10 @@ REQUIRES HOST runtime@0
 # which come with it. Its fork children (comp and decomp in tar.c) only move
 # a pipe onto 0 or 1, close, exec the tool or _exit: vfork children, and
 # -Dfork=vfork makes them so. As upstream's, tar does not wait for the tool.
-FROM /demos/tools/Dollyfile-tools-build 6a7fae158c7b525c988e9d4b3b07df0e12b7e02c1a2f7f269ef4224b1bb7ef72
-INSTALL /Dollyfile-gzip f6dbdecee8c755935e3c571b73eb3b7d3c93e7f9497711faabd236ded948d5a0
-INSTALL /demos/tools/Dollyfile-bzip2 e0a435cdbc7eb960bf70efaed22061c9eb5e1200f699224d4c3bcb25b9cb9e30
-INSTALL /demos/tools/Dollyfile-xz 209323f7aeffad0649a15e9f8a923020b23fb43791c81fa474a5e9b5b58bf9d2
+FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
+INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
+INSTALL /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
+INSTALL /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

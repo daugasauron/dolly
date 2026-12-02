@@ -5,12 +5,12 @@ REQUIRES HOST http@0
 
 # Go's GOROOT for dolly/wasm64: the seed, the go package's commands as the
 # previous round built them, and the sources the go package builds again.
-FROM /Dollyfile-system-build 3dabc96d3091b423c0a2ff213debe8d9799f34b872aa64bebf30c62066f4335b
-INSTALL /Dollyfile-gzip f6dbdecee8c755935e3c571b73eb3b7d3c93e7f9497711faabd236ded948d5a0
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
-SOURCE /dist/static/go/go-source.tar.gz 1fc3a57cd4b7e45aff091da4f7cfcb308a3f77584fbc270d6147ded6d671be9d /tmp/go-source.tar.gz
-SOURCE /dist/static/go/go-seed.tar.gz 8f5b0f3b9e52ea9540a55428d41cc015faf8eae9cae2e92713456e6b5fe808f2 /tmp/go-seed.tar.gz
+SOURCE /dist/static/go/go-source.tar.gz f9f89cfed6770ef8271d54a4648e599a25bfbd9ac62acd72db24c7cb9ede268e /tmp/go-source.tar.gz
+SOURCE /dist/static/go/go-seed.tar.gz 0d2b84a4aac179fc657d2f26454263511dc24bee404f309244fbcff416ff9e8f /tmp/go-seed.tar.gz
 SLOP gzip -dc /tmp/go-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/go-seed.tar.gz | tar -xf - -C /
 SLOP rm /tmp/go-source.tar.gz /tmp/go-seed.tar.gz

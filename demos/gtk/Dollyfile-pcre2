@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # Makefile below from its generic configuration, as projects that vendor it
 # do: Unicode properties, no JIT (a Dolly program generates no code). GLib's
 # regular expressions are PCRE2's.
-FROM /demos/tools/Dollyfile-tools-build 6a7fae158c7b525c988e9d4b3b07df0e12b7e02c1a2f7f269ef4224b1bb7ef72
+FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

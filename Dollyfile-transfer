@@ -6,9 +6,9 @@ REQUIRES HOST upload@0
 
 # The page's file exchange: download offers a file of the session to the
 # browser, upload takes one the user chooses.
-FROM /Dollyfile-system-build 3dabc96d3091b423c0a2ff213debe8d9799f34b872aa64bebf30c62066f4335b
-USE /Dollyfile-libdolly-download 143bc84a5cd8c9c394f95b7e2b6437f5bd28501147e54b2f61233b3d56078b99
-USE /Dollyfile-libdolly-upload ca84bea849cd2679cde7878e4a1d676e15db55af529cdaac59885b4dabd475e1
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+USE /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
+USE /Dollyfile-libdolly-upload 7054c2156c1451c3b49f3c42226820bba08bbd5349789dd30d28e130b9e5bc11
 REQUIRES HEADER libc
 REQUIRES HEADER download
 REQUIRES HEADER upload

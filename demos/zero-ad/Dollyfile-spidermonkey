@@ -7,12 +7,12 @@ REQUIRES HOST runtime@0
 # CPython, Cargo, cbindgen and c++, from 0 A.D.'s pinned tarball and patches.
 # The tools serve the build and are not installed with it; a program links
 # -ljs_static -ljsrust -lz.
-FROM /Dollyfile-system-tools a387efe047eda2a42273605c54aaea1f0983c2e9982ef62d49f296701869d8e2
-INSTALL /Dollyfile-zlib 30cb6802e241edfb6019a1d754be780f6ca2a5add508a11bea683819be804d08
-USE /demos/python/Dollyfile-python 85f4ae32b306ccf755d4a6a75e8feb7444786b34b0f793149415325a326edfb4
-USE /demos/rust/Dollyfile-cargo f03f3505bee3c951a39ac0d44e20fbbcd22316a7cd8548b3c9680e77d9bdafc7
-USE /demos/rust/Dollyfile-cbindgen 27d93a2f84349c5a10e8aa1090e59cf80b80e857fa3f0e5d3fccbe6e08672621
-USE /demos/tools/Dollyfile-pkgconf 93c597253911a4b82ea23a4b2b2b74b07de2e212766038eeeea0eddee296af65
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
+USE /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/rust/Dollyfile-cargo ce49a47d97cc2aeb1521ef92afec59426b4dfcd1da45140c30034f0d2d3ce41b
+USE /demos/rust/Dollyfile-cbindgen 1137eac4b7eb1df5604f67bfdd84123b00ebaacc420080b90b07ef207ddde00e
+USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
 REQUIRES HEADER zlib
 REQUIRES LIB z
 REQUIRES TOOL cc
@@ -33,7 +33,7 @@ REQUIRES TOOL sh
 REQUIRES TOOL rm
 
 # The pinned tree without its test suites, 0 A.D.'s patches and Dolly's.
-SOURCE /dist/static/spidermonkey/source.tar.gz 5ce7dbde086665dcbec37584707cefb82792aa13a4b10726d5e6824d8b33647e /tmp/mozjs.tar.gz
+SOURCE /dist/static/spidermonkey/source.tar.gz f78a259159988b590a347eedf95149e24cff67c9353a9acbd97a6b3a8189c1aa /tmp/mozjs.tar.gz
 SLOP gzip -dc /tmp/mozjs.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/mozjs/mozjs-128.13.0 sh ../patches/patch.sh
 SLOP patch -p1 -d /tmp/mozjs/mozjs-128.13.0 -i /tmp/mozjs/spidermonkey.patch

@@ -11,9 +11,9 @@ REQUIRES HOST runtime@0
 # call's signature. Not built: FreeType (and so libfontenc) and the font
 # server client, which needs TCP. Its headers include X.Org's protocol headers,
 # which come with it in the x11-libs package.
-FROM /demos/cmake/Dollyfile-cmake-build 76f2d0639a3a29b1e984a7c88bd99bbb08946f6d9fd9862ed6f84f86770fde14
-INSTALL /demos/x11/Dollyfile-x11-libs 5623e0bafcaf6ea78f52b4a137ccc34f7bdf11507d281eb2cb49fef52508bf26
-INSTALL /Dollyfile-zlib 30cb6802e241edfb6019a1d754be780f6ca2a5add508a11bea683819be804d08
+FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
+INSTALL /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
+INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
 REQUIRES HEADER libc
 REQUIRES HEADER zlib
 REQUIRES TOOL ar

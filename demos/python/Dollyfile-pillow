@@ -8,13 +8,13 @@ REQUIRES HOST threads@0
 # Pillow from its PyPI source release, built by setuptools (its setup.py imports
 # pybind11), with libjpeg-turbo and FreeType (and the libpng, Brotli and zlib
 # FreeType reads with), linked statically.
-FROM /Dollyfile-system d9561a7826c7bf2f903e0cbf7f12bd126615a6a93952e469e0bb6cfa6037ea40
-INSTALL /demos/python/Dollyfile-python 85f4ae32b306ccf755d4a6a75e8feb7444786b34b0f793149415325a326edfb4
-USE /demos/python/Dollyfile-pybind11 d78dc133f7957c280120732738d39934183f5f5028bf7ee8e53c0ea931876e30
-USE /demos/python/Dollyfile-setuptools daf4928fc83d23baa20e5ef4db17f8703a12e8959c033eb83dc483b037af8740
-USE /demos/tools/Dollyfile-freetype 375e73b6cda8ae601b253ba1b05f183680eec83ae9571a1eb54f6a899b198ffa
-USE /demos/tools/Dollyfile-libjpeg-turbo a9806b262d82eeafee2ffa130aa1c3f2290a8a60cdf7ab7b5b1b8d684831df8d
-USE /demos/tools/Dollyfile-pkgconf 93c597253911a4b82ea23a4b2b2b74b07de2e212766038eeeea0eddee296af65
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/python/Dollyfile-pybind11 37ff1a0d1459260d3e168158938d32b073d1c716dac7ae5a056f5d19af8b61b6
+USE /demos/python/Dollyfile-setuptools 132698dfd7d99aacffdd7165c515fc38e817c909a03caa51212c904f39b994c4
+USE /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+USE /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
+USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
 REQUIRES HEADER freetype2
 REQUIRES HEADER jpeglib
 REQUIRES HEADER zlib

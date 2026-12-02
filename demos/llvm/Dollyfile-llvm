@@ -8,8 +8,8 @@ REQUIRES HOST dso@0
 # every library, the headers and llvm-config, as llvm-build installed them
 # under /usr/lib/llvm. The package keeps only the exports below. Programs that
 # build against LLVM compile with cc and c++.
-FROM /demos/llvm/Dollyfile-llvm-build c50a3eeb29ed12c2162606a5c8521edfe45876f0cd3847edefbacd16cd41e331
-INSTALL /Dollyfile-cc 1b23fbd96d503c4cd9de118969622bc605bec5d531f8908224639368d0932af5
+FROM /demos/llvm/Dollyfile-llvm-build 2d4aff8c5f1f71c0cc92e34890511cc7c5d908a4859405caaab60bdb5ffc55f2
+INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
 SLOP slop -c 'for tool in llvm-ar llvm-ranlib llvm-nm llvm-objdump llvm-readobj llvm-readelf llvm-objcopy llvm-strip \
   llvm-size llvm-strings llvm-symbolizer llvm-addr2line llvm-dwarfdump llvm-cxxfilt llvm-mc llvm-as llvm-dis llvm-link \
   opt llc llvm-config; do ln -s ../lib/llvm/bin/$tool /usr/bin/$tool; done'

@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # pystring, Python's string methods for C++ (OpenColorIO's), from upstream's
 # release archive, unchanged: one source file, whose Makefile is libtool's,
 # compiled into a static library for programs the cc package builds.
-FROM /demos/cmake/Dollyfile-cmake-build 76f2d0639a3a29b1e984a7c88bd99bbb08946f6d9fd9862ed6f84f86770fde14
+FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL ar

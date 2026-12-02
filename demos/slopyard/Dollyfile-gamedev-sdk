@@ -9,11 +9,11 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST upload@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system d9561a7826c7bf2f903e0cbf7f12bd126615a6a93952e469e0bb6cfa6037ea40
-INSTALL /demos/slopyard/Dollyfile-raylib e92e784a28b52269ec67ac88816eb95243078bbb1c2c15780347d04e75b1fde0
-INSTALL /demos/slopyard/Dollyfile-box3d 3ec78126cf7eff698c39c8ca05083eebffc84fcff744c10cf2f273dc0a60b41e
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/slopyard/Dollyfile-raylib a2e551c37978d77b4ffa42066b1091f3472bdd4afc15b34d5e00e13066ffd7c0
+INSTALL /demos/slopyard/Dollyfile-box3d 8d30f5106d36d8842fe760d79499e888edba0d0009507b3337ef0443ba491cc7
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 884d3525a128a8df9da8060afff4eba284f525de862d59627f4dcbafc712a12e
+INSTALL /Dollyfile-transfer f9022599b50e90d81b580f04d7e7578d9c6a863ea5cc6cd1aa6b46dc99930a87
 REQUIRES TOOL   tar
 
 # raylib and Box3D are the packages'. Box3D's sources stay here for Slopyard,
