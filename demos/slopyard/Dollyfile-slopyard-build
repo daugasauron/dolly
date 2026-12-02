@@ -17,7 +17,7 @@ FROM /demos/slopyard/Dollyfile-gamedev-sdk 8101d38854ab71f9762884ec7fe41807d1fd7
 INSTALL /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
 INSTALL /demos/javascript/Dollyfile-janis 017b1fac18a20cf770297bc85dde04724253eebe6307500d03d7cc58d46302ad
 INSTALL /demos/slopyard/Dollyfile-lua5.5 3655186252325b49490c41af18f09031326b0c0ac0ef9179eb69559d86224e98
-INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 9b96c3ce98b0739c7de139b8b7bb77cd85af0b0bbeb070bbce2b8957281f62e7
-INSTALL /demos/slopyard/Dollyfile-slopyard-game 7d37216040cd91800dd11c6632edadacbda32695cb26a5c812b97f5679306215
+INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 4d598c79dc20be7f7a753905cfcf82561a8cea328b221f8351f40e4d025fdd06
+INSTALL /demos/slopyard/Dollyfile-slopyard-game 28438cd3e3dc7f23057005b63bd8d5a90d1340497de33bb502f2164d27fbc1c0
 
 ENTRY /bin/foreground -i /bin/slop

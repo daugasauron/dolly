@@ -19,7 +19,7 @@ INSTALL /Dollyfile-amy f8a834dee3d81b521fb28294c9fb6db6b8f3a489ef41a5566206cf607
 INSTALL /demos/javascript/Dollyfile-janis-install 99d188053ec8a1a83171b4a3012920ad24d0e642813f85b46e18d028eec6aced
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 358f5b602f8ba0eec370e15927cca1a866ca05477ec268eb39b782cec24fdc88
 INSTALL /demos/closed-source-agent/Dollyfile-anykey 308147d16078ddd78918bcfa7e94eac462cb8cd024c9b16fb81cbc1e1123d35d
-INSTALL /demos/rust/Dollyfile-ripgrep 04f653f5adcbd914aa88144436ff34cbd04dd245df42011d8510c0649ff994be
+INSTALL /demos/rust/Dollyfile-ripgrep df5c63b875d7d77ae5232486250fd888359f112ab1dc757fcf0524d028631eb1
 # download and upload, which move files in and out of the agent's workspace (transfer).
 INSTALL /Dollyfile-transfer de889b4912c605c9add986a196f0a5183b64b0ce60e31834326419a3b5894f1d
 REQUIRES TOOL foreground

@@ -12,16 +12,16 @@ REQUIRES HOST touch@0
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
 FROM /Dollyfile-system-tools 893ae0698fa9037e1ab22db3381b3589003607086f279d4eb8507a198d3a3dde
-USE /demos/sdl2/Dollyfile-sdl2-x11 d575311f43c3c4d94867a6e1d9eb1bbdffdfe1a3890c894248f27c9eaf6220f9
+USE /demos/sdl2/Dollyfile-sdl2-x11 aebb2e4fa777b3ea479750741027a62c9e31fe508fb66c92ad60c84a96db001d
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
 USE /demos/xonotic/Dollyfile-libvorbis e63eded100e2e2a8f7e4fae27e17ef7c4b109555748901daa5ab16332629ad35
 USE /demos/tools/Dollyfile-libjpeg-turbo b85e62b7091f47cf2e0c623e17a6f524194e92b3d51dc25b0012c4714816a16d
 USE /demos/tools/Dollyfile-freetype 70086be32c719227845b5e79b341028f58a4ddc014c2e3fbb53f7b1d2e0caf25
-USE /demos/tools/Dollyfile-wasm-sse 0000000000000000000000000000000000000000000000000000000000000000
+USE /demos/tools/Dollyfile-wasm-sse ab972356fef73dd660d11e498f3f8e2ecf235ead85fcbfceeed0dad37e724233
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 1bc9e76cf9c1d494166c1e5a95dab6fc5aa507854ade9cd4a88b5aab6b8dd2a9
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders f5a9386db4af4b878381782a3fafa03e806c4e09f1a5684863e43929515482c5
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11
@@ -38,7 +38,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
-SOURCE /dist/static/xonotic/source.tar.gz 819543c67356fb05236d27148a2ec56d0ba1088716e9c1ed6077ec15af466d4c /tmp/xonotic/source.tar.gz
+SOURCE /dist/static/xonotic/source.tar.gz f1c23afcac927c700651b9e33eabbc6aab1b6187cfe5c60e7c7033e7409bec77 /tmp/xonotic/source.tar.gz
 SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 # __DATE__ and __TIME__ are the newest file time of Xonotic 0.8.6's source release, for reproducible builds.
 SLOP SOURCE_DATE_EPOCH=1687230584 make -f /usr/src/dolly/xonotic/Makefile

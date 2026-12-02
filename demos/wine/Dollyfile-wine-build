@@ -27,7 +27,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL sort
 REQUIRES TOOL tar
 
-SOURCE /dist/static/wine/source.tar.gz f6a56c0d4d6831913e5dcc8adac0915cb3b3750e1a2b4e82e7fb35bb4da4a7e6 /tmp/wine-source.tar.gz
+SOURCE /dist/static/wine/source.tar.gz 0e5520b066f99ad54500d3df97a997d63edeec080b91309ad22ca82a7a52b426 /tmp/wine-source.tar.gz
 SLOP gzip -dc /tmp/wine-source.tar.gz | tar -xf - -C /
 # TinyCC's win64 binaries, unmodified: x86-64 code for x86emu, which builds the Start menu's x86-64 sample with them.
 SOURCE /dist/static/wine/tinycc.tar.gz 20709ea054c77d290a1837699bd8993dfbe84f97b5900002057a50dfd002fe4a /tmp/tinycc.tar.gz

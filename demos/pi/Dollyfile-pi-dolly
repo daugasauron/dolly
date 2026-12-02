@@ -14,7 +14,7 @@ REQUIRES HOST upload@0
 # settings and the theme; with Pi, and the platform's documents that the
 # prompt and the skill name. pi-key starts Pi with an API key it reads without
 # showing it: Pi's own /login shows a key as it is typed.
-INSTALL /demos/pi/Dollyfile-pi 6be230896a0182996e4e2e6b99621f96674b62fc300e94aefc92328a03e83261
+INSTALL /demos/pi/Dollyfile-pi 3e8f94a1ed533719cada93dd4dfbbc24bc46a19a78e69aa4847cb1ffa129630f
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 358f5b602f8ba0eec370e15927cca1a866ca05477ec268eb39b782cec24fdc88
 INSTALL /Dollyfile-html 55fa1f13dffd72e6a981d7a48afa310ff7d2a95d07a4081382f47f0f61949a79
 INSTALL /Dollyfile-transfer de889b4912c605c9add986a196f0a5183b64b0ce60e31834326419a3b5894f1d

@@ -7,7 +7,7 @@ REQUIRES HOST threads@0
 
 # tabulate, text tables (pandas' to_markdown), from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build 294eb9e5470be017b05349a1d5b02f1117489c4b0362bd60a72ed3ba7084b891
-INSTALL /demos/python/Dollyfile-python 818b197e9b1a8d8c52905f67a716e867c139fc755f319ebbd0508bdce603f8b6
+INSTALL /demos/python/Dollyfile-python d2accd93498389752de78b3193a524a0913af1d6d3dd8e8f5d4dca9835ec9e82
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/tabulate-0.10.0-py3-none-any.whl f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3 /tmp/tabulate-0.10.0-py3-none-any.whl

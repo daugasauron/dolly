@@ -9,9 +9,9 @@ REQUIRES HOST threads@0
 # the GL functions when it is called. Its pkg-config file requires x11 and
 # egl, so it brings the x11-libs and mesa packages.
 FROM /demos/tools/Dollyfile-tools-build 294eb9e5470be017b05349a1d5b02f1117489c4b0362bd60a72ed3ba7084b891
-INSTALL /demos/x11/Dollyfile-x11-libs 8d8b43781daf388f78aff64db085f97c60e54f9061e5cce7eee6e318bbe1cb2d
-INSTALL /demos/ghostty-gtk/Dollyfile-mesa 53f82af7946eff9d379e0124b4ed5f3d08e84093129c2431373b0867bc1855e2
-USE /demos/tools/Dollyfile-meson 8bc04fbdab5c3392e5b8159c94af8f8e6c27d6267b9ed1052527566f4b8ff798
+INSTALL /demos/x11/Dollyfile-x11-libs 5c2765929bade22ed829c2469a6522b0d3b27d18d16d0affd1636258cb06b04e
+INSTALL /demos/ghostty-gtk/Dollyfile-mesa 8d6ab10c5afea72450e8986168ba023bdebacb44428973c78d3c7a6e9aa14b89
+USE /demos/tools/Dollyfile-meson e57e501dc44ce3df4b4d749f22c98c07a2282d27f4d7dc5e7398fc07fa18390d
 USE /demos/tools/Dollyfile-pkgconf e2cc5c0714b7cc6c1ebf604738ba9b182aa70a99292bf538ff15da05e4921c24
 USE /demos/tools/Dollyfile-xz 2063a5524309e9a68c62a577849d4db4312f80925523d0d1781ef6ad0ccf6491
 USE /demos/tools/Dollyfile-tar f73e2d0bc47dfde027db96bdcd88e40b0da91258e8f1248e6126e5f5f2593784

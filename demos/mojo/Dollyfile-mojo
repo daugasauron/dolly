@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # builds with Bazel, the standard library and the package gpu it precompiles,
 # and what a program links against: mojo build NAME.mojo makes a Dolly
 # executable.
-FROM /demos/mojo/Dollyfile-mojo-llvm b611448cd73ac3f9e155a98ef8fecfa9d30381bfd25a19610946dea681f6bd6a
+FROM /demos/mojo/Dollyfile-mojo-llvm 128cade0f609997f1e36e4d39532bc81e39e8ab734850fa70b818c94e26bbab1
 # mojo build links what it compiles with the C toolchain.
 INSTALL /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
 INSTALL /Dollyfile-cc a67d0917c1dfc5b2546775d6ce79823bbb8d7cfb642659a047fe08b53c5af5f3

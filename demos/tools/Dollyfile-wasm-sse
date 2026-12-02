@@ -11,7 +11,7 @@ FROM /Dollyfile-system-build ca423609ab808f0bf493f7376642c069240575b8418f7967bd7
 REQUIRES HEADER libc
 SOURCE /dist/static/wasm-sse/xmmintrin.h 9d3ebd5ec58e07bc97a788cd0ef21559adcbbc5f11bb779eb1864f45f8d167b9 /usr/include/wasm-sse/xmmintrin.h
 SOURCE /dist/static/wasm-sse/emmintrin.h ca357b61aa173bd5e617bc0b149c0165b57d21210787eeff5367175dfe63c947 /usr/include/wasm-sse/emmintrin.h
-SOURCE /dist/static/wasm-sse/LICENSE 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/licenses/wasm-sse/LICENSE
+SOURCE /dist/static/wasm-sse/LICENSE 620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86 /usr/share/licenses/wasm-sse/LICENSE
 
 EXPORTS HEADER wasm-sse /usr/include/wasm-sse
 FILE /usr/share/licenses/wasm-sse/LICENSE

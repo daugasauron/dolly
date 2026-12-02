@@ -22,7 +22,7 @@ INSTALL /Dollyfile-libdolly-audio 3ee6b52b53fc9403cf9187d1b72bd699106b80a28a173b
 INSTALL /Dollyfile-libdolly-touch 69e69dc9e800c2cc8895d38ffd499498a0b979f7b31667f564115bbb5cd33c20
 INSTALL /Dollyfile-libdolly-display 3e75c0db50ef6edb80ba52dbad7bb75b4c269cdec9e1ce4df02746f74e538b05
 INSTALL /Dollyfile-libdolly-input e7dfb5a0cda9c359f7e8712cc83bbb5fdf51632325efba37234bccb3de32440d
-INSTALL /demos/x11/Dollyfile-x11-libs 8d8b43781daf388f78aff64db085f97c60e54f9061e5cce7eee6e318bbe1cb2d
+INSTALL /demos/x11/Dollyfile-x11-libs 5c2765929bade22ed829c2469a6522b0d3b27d18d16d0affd1636258cb06b04e
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

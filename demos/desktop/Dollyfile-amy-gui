@@ -13,10 +13,10 @@ REQUIRES HOST audio@0
 # names, or the page itself without one (sdl2-x11's two drivers). Zig calls ImGui
 # through cimgui, upstream's C binding (the cimgui package, with the SDL2 and
 # SDL_Renderer backends over sdl2-x11), and zig build links the program on it.
-FROM /demos/x11/Dollyfile-x11-build 9cf757afaf138774b80eb2e33a075fac63044e4160cd07c365d2bb12c255fff7
-USE /demos/sdl2/Dollyfile-sdl2-x11 d575311f43c3c4d94867a6e1d9eb1bbdffdfe1a3890c894248f27c9eaf6220f9
-USE /demos/desktop/Dollyfile-cimgui 65cdbddac4c91aed85073fbdd1a15687d72a14d1c18158dd7dc03e2e883f66a7
-USE /demos/zig/Dollyfile-zig-llvm d26f1b1f0f1299ac795e2a2cc586e8a7ce6c9a9ab7bb044310323178b57efd98
+FROM /demos/x11/Dollyfile-x11-build e1eab9ad64a9ddca112c74bf06136f31273fd9b4b10b669efd8980ced27e0448
+USE /demos/sdl2/Dollyfile-sdl2-x11 aebb2e4fa777b3ea479750741027a62c9e31fe508fb66c92ad60c84a96db001d
+USE /demos/desktop/Dollyfile-cimgui 7a647a23cdb55d58cc185b540af50d9cced673e63a4846ace623900a8fc6a38f
+USE /demos/zig/Dollyfile-zig-llvm 7eb850fb8d370e8cb93e84fe515dc4261f89c7396fd31cd1062a3d7bf25ccd43
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
