@@ -1,8 +1,15 @@
 # cc -flto: a project that asks for LTO builds unchanged
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: toolchain,compiler,python,seed
+
+## Closed, 2 December 2026 (core-02)
+
+The driver's `-flto` modes are in every seed since 0.1.8. `test/cases/cpp.json`'s case (a unit
+compiled with `-flto` is bitcode; an archive of it links with an ordinary object; the program
+runs) passed in Chromium and Firefox in the core browser suite of 2 December
+(`test/cpp-browser.mjs`, on `system`).
 
 ## State (2026-11-18, the compiler batch)
 

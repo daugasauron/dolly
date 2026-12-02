@@ -1,11 +1,22 @@
 # SOURCE through the build inputs: the engine fetches nothing
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: host-modules,audit,dollyfile,seed
 
 From the module audit (`tasks/20261104-135806-module-audit`, R4, section 4 item 1). A seed change:
 worth doing when the seed is next rebuilt for another reason, not alone.
+
+## Closed, 2 December 2026 (core-02): the done-when on main
+
+- A build reads every `SOURCE` from the inputs its Worker hands it, a site file by the catalog's
+  size and an external URL through the page's policy (State of 2026-11-17, unchanged since; in
+  the 0.1.8 and 0.1.9 catalogs, both released).
+- `system-build`, `zig-build`, `zig-llvm-build` and `ghostty-build` declare no `http@0`.
+  `go-sdk` does since `3a3697936` (17 November): the `go` command fetches modules, which is
+  modules-r3's rule for a toolchain that declares it.
+- A corrupt `SOURCE` part fails the build at its row: `test/boundary-browser.mjs`, which passed in
+  Chromium and Firefox in the core browser suite of 2 December.
 
 ## State (2026-11-17, ws/modules)
 

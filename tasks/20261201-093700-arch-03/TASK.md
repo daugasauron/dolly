@@ -298,3 +298,26 @@ policy (`programs/commands/amy.c`, a seed input); `docs/browser-boundary.md` (wh
 packages edge, the rules for the guest's requests, sinks and builds, the perimeter test),
 `docs/packages.md` (`amy server` needs `http@0`) and `docs/embedding.md` (no `http@0`, no request);
 `Dollyfile-dolly-docs` repinned and the 12 recipes that install it after it.
+
+## State, 2 December 2026, 14:34 JST: step 6, second stage (well-formed records)
+
+`test/fixtures/hostile-kernel.mjs` now also sends each provider that takes a request a well-formed
+hostile one, in its contract's layout, from memory the kernel's own `malloc` gives: `records:http`
+(dispatches of listener URLs, a URL with credentials, scheme-relative, site paths with `..`,
+`javascript:`, `data:`, `file:`, with forged Cookie, Referer, Origin, Authorization and Host lines),
+`records:html` (OPEN of a document in which every element that could load or run something names
+a listener: img, srcset, script, javascript: link, form action, iframe, stylesheet, @import, CSS
+url(), meta refresh, base, svg image, object, embed, video, input image, table background; then
+ANSWER and CLOSE), `records:download` (hostile names: traversal, markup, RTL override, dotfiles,
+device names, 300 bytes; markup content; CLOSE and ABORT) and `records:packages` (index and
+snapshot requests for a listener's directory, scheme-relative, `javascript:` and traversal names;
+the fixture consumes and cancels as the kernel does, so the provider takes the next). The test now
+also requires no download without the user's click, and that the policy judged the HTTP and the
+packages records (its refusals in the console name them).
+
+Passes in Chromium and Firefox (41 attacks each, about 3 minutes): every record surface left the
+session running; the ledger held after each; the policy refused the HTTP records (one judged per
+2 s: admission takes one at a time and the fixture does not acknowledge the slots) and the package
+directories (4). Not covered yet: well-formed GPU packets, session transfers, uploads, the
+clipboard, the microphone and nena's switches; the process Workers' view of the kernel; the build
+Worker's kernel under attack.

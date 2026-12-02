@@ -46,8 +46,7 @@ export function worker({ get, runtimeBase }) {
       return workers.size < workerLimit;
     },
     // The page makes it, as a process's (runtime.mjs pageWorkers): Firefox 159's new
-    // Worker() here waited for good while the Workers it had made for threads ended
-    // (tasks/20261117-122407-godot-firefox-start).
+    // Worker() here waited for good while the Workers it had made for threads ended.
     create(pid, url, name) {
       if (!provider.available()) return null;
       const worker = get("runtime").pageWorker(url, { type: "module", name });

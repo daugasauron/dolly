@@ -49,7 +49,7 @@ function present(scope, completed) {
   if (scope.shows.length === 1) void show(scope);
 }
 // Firefox 159 on NVIDIA's driver loses the device presenting a canvas whose width is not a multiple
-// of 32 pixels (tasks/20261117-083224-ffgpu-resize): the canvas takes the next such width.
+// of 32 pixels: the canvas takes the next such width.
 const canvasWidth = width => Math.ceil(width / 32) * 32;
 // The texture a surface scope draws a frame into: one of its own, charged to the quota. The
 // canvas's texture expires at the canvas's next animation frame, which a frame may span (a batch

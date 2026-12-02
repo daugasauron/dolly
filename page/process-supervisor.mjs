@@ -87,7 +87,7 @@ function compileHeld(bytes, pageWorker) {
 // The key of a program's module: SHA-256 of the SHA-256s of its 4 MiB pieces,
 // each copied into one small buffer that Web Crypto reads. Chromium keeps a
 // buffer Web Crypto has seen until the thread's next collection, even once
-// transferred (task 20261125-040503): the program's own copy never goes to it.
+// transferred: the program's own copy never goes to it.
 const digestPieceBytes = 4 * 1024 * 1024;
 async function moduleDigest(bytes) {
   const piece = new Uint8Array(Math.min(digestPieceBytes, bytes.byteLength)), digests = [];

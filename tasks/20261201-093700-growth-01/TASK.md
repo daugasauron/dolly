@@ -73,3 +73,21 @@ their triggers and times; run a libc conformance suite inside Dolly to find gaps
 and fix them in batches; take the compiler's fixed point out of development rounds (once at
 release), after checking that a compiler differing only in its libc compiles the same output;
 bring a measured proposal on whether an image's identity needs the seed at all.
+
+## State, 2 December 2026: the identity proposal covers the modules' contracts too
+
+From `modules-modular` (closed today): a module with a process-side contract (now `dso@0`,
+`stack@0`, `threads@0`; arch-05 moves `sockets@0` and `pty@0` into `runtime@0`) is an input of
+every image's identity, declared or not (`scripts/write-build-id.mjs`), so adding, dropping or
+changing one rebuilds the catalog. The identity proposal says whether an image's identity should
+cover only the contracts of the modules it declares.
+
+## State, 2 December 2026: the compilers' fixed point is the release round's
+
+Step 3 done: between releases a round runs `round.sh seed images`, then `round.sh lint suites`;
+the `compiler` stage, whose changed seeds cost 0.1.9 a second full round five times, runs at the
+release (`docs/development.md`). The condition the owner agreed to holds in every round's build:
+`llvm-cc` compiles its sample with the seed's compiler and with its own and requires the same
+bytes (in the round-1 form of arch-06 too), and `rust-build`'s second generation must rebuild the
+installed standard library byte for byte. The seed of 3 December (arch-06's round 1, compiler
+`cea9107d…` from the pre-round) stays the seed until 0.1.10's release round.

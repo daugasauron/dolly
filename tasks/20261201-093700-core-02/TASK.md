@@ -49,3 +49,12 @@ module, in a scratch tree) and close with the evidence, or rewrite its State to 
 ## State, 1 December 2026
 
 The integrator's to do (told the owner, 1 December): run the done-when of each of the seven tasks on main and close each with its evidence, or rewrite its State to what is left. modules-modular's drop test ran on 1 December (its State); the identity half is decided (arch-05). Not started; tonight is arch-06.
+
+## State, 2 December 2026: five closed, two wait for their measurement
+
+Closed with the evidence of today's main and this morning's core browser suite (Chromium and
+Firefox): `modules-modular` (its process-contract coupling moved to growth-01's identity
+proposal), `modules-r3`, `modules-r4` (`go-sdk`'s `http@0` is r3's rule since `3a3697936`),
+`modules-r5`, `cc-flto`. Open, each with what is left in its State: `resident-stacks` (Ladybird's
+tab memory with 1 and 3 tabs, before and after) and `nonblocking-eintr` (Emacs started 15 times
+with the package manager open, in both browsers). This task closes when those two do.

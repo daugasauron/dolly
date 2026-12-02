@@ -444,7 +444,7 @@ export function castThunkTargets(bytes, parsed) {
 // An instance makes an object for every function it exports when it is made:
 // in Chrome 50 MiB for the 234,338 of a program linked -rdynamic, of the 4 GiB
 // heap a tab's Workers share; in a table they cost 8 MiB, each entry made when
-// first read (measured in Chrome 138, task 20261117-220855). BYTES with every
+// first read (measured in Chrome 138). BYTES with every
 // function export but those KEEP names moved into a table exported as
 // DOLLY_EXPORT_TABLE, and the entry of each moved one; null when none moves.
 export const DOLLY_EXPORT_TABLE = "__dolly_exports";
