@@ -1,8 +1,19 @@
 # The base holds the toolchain, not conveniences
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: host-modules,audit,images
+
+## Closed, 2 December 2026 (core-02): the done-when on main
+
+- `Dollyfile-system` declares runtime, display, input, snapshot and threads, and no more.
+- The toolchains that declare `http@0` hold a program that fetches (curl, git-http, cargo, pip,
+  go), which the lint requires them to declare (`site/dollyfile-graph.mjs`: a recipe declares the
+  modules of what it installs).
+- The catalog built in the 0.1.8 and 0.1.9 rounds, both released.
+- `git clone` over HTTP where `git-http` is installed: `test/fixtures/git-transport.mjs`
+  (`test/network-browser.mjs`), which passed in Chromium and Firefox in the core browser suite of
+  2 December (integration of `82d095263`).
 
 ## State (2026-11-17, ws/modules)
 

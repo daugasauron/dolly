@@ -1,10 +1,18 @@
 # amy's package service off the broker, http@0 switchable
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 340
 - TAGS: host-modules,audit,amy,http
 
 From the module audit (`tasks/20261104-135806-module-audit`, R5, section 4 item 3).
+
+## Closed, 2 December 2026 (core-02): the done-when on main
+
+- The owner decided (4 November): `http@0` only where a program fetches. `default` declares no
+  `http@0`; `amy` declares `runtime@0` and `packages@0` alone.
+- `amy install` works in an image without `http@0`, nena enabling it for `curl`:
+  `test/amy-browser.mjs` passed in Chromium and Firefox on 2 December (with arch-03's D1: another
+  directory is read only while `http@0` is enabled).
 
 ## State (2026-11-17, ws/modules)
 

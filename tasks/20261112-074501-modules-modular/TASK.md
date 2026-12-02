@@ -1,6 +1,6 @@
 # Host modules that are modules: the core names none of them, a module plugs in by generic hooks
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: host-modules,architecture,core,kernel,audit,0.1.6
 
@@ -9,6 +9,20 @@ modular is extremely important, this is top priority to fix, if the contract has
 fine, but it definitely seems the current implementation is broken from an architecture point of
 view." Earlier: 2026-10-01 "If the core is slop it will be impossible to extend it"; 2026-11-04 "I
 feel like the modularity of the host modules have been lost somewhere along the way".
+
+## Closed, 2 December 2026 (core-02): the done-when on main
+
+- The core's code names no module outside its generic tables: the audit's grep at v0.1.9
+  (1 December, `work/audit-1201/REPORT.md`) over the supervisor, the process Worker, the kernel,
+  the browser entry and `host/modules.mjs`.
+- The drop test (1 December, below): `console` and `touch` taken out of `host/manifests.mjs` build a
+  runtime that boots images without them, the source and core browser suites passing in Chromium
+  and Firefox. `pty` and `threads` taken out build too, but their process-side contracts are inputs
+  of every image's identity (`scripts/write-build-id.mjs`), so every image goes stale. That
+  coupling is no longer this task's: arch-05 moves `sockets@0` and `pty@0` into `runtime@0`, and
+  growth-01's identity proposal now covers which modules' contracts an image's identity needs.
+- `host/README.md` gives the kinds a module's manifest declares (`process`, `mailbox`, `kernel`,
+  client), `docs/browser-boundary.md` each module's authority.
 
 ## State, 1 December 2026: the drop test, run
 
