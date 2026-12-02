@@ -74,3 +74,23 @@ vfork was found (VFORK.md section 4); C++ callers of setjmp in the catalog were 
 
 The program above prints one destructor run for one jump at `-O0` and `-O2`, built by the seed's
 `c++`, and a case of `libc/test/cases/` (C++) checks it.
+
+## Cause, 3 December 2026, 00:38 JST
+
+LLVM does this on purpose. `WebAssemblyLowerEmscriptenEHSjLj.cpp` (at the compiler's commit,
+the comment above `__cxa_end_catch`): with Wasm EH and Wasm SjLj, "make all catchswitch and
+cleanuppad that unwind to caller unwind to catch.dispatch.longjmp instead", and every longjmpable
+call becomes an invoke that unwinds to that dispatch. A call already inside a cleanup's scope
+keeps the cleanup as its unwind destination (`handleLongjmpableCallsForWasmSjLj`, the walk from
+`FromPad`), so the `__c_longjmp` exception enters the frame's own cleanup (a Wasm `catch_all`,
+which cannot tell it from a C++ exception), runs `guard`'s destructor and only then reaches the
+setjmp dispatch, which resumes after `setjmp`.
+
+Where a fix goes: in a function that calls `setjmp`, an invoke whose unwind destination is a
+cleanup of that function unwinds first to a catchswitch that catches only `__c_longjmp`, whose
+handler tests the jump's environment against this function's setjmp table (as
+catch.dispatch.longjmp does) and dispatches when it matches; a jump for another frame rethrows
+into the original cleanup, which then runs as now (destroying objects between the longjmp and a
+setjmp in an outer frame is what the C++ standard leaves undefined anyway). A change to
+`llvm-dolly-os.patch` with a test that compiles the program above; it takes effect with a
+compiler stage.
