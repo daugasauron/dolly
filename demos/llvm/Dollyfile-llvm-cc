@@ -61,20 +61,79 @@ SLOP CWD /tmp/dolly-compiler time slop -e /usr/lib/llvm-build/link-compiler.slop
 # The resource headers generated here are the seed's.
 SLOP diff -r /usr/lib/llvm-build/lib/clang/24/include /usr/lib/clang/24/include
 
-# The seed's compiler targets Emscripten's triple and links today's libc; this
-# one targets Dolly's and links Dolly's libc, which this image, built on the
-# seed's, has not (arch-06's pre-round). It is checked for its target's macros
-# and a unit that includes nothing; its comparison with the seed's compiler and
-# its links come back with the seed it becomes.
+FILE /tmp/dolly-compiler/check.c
+    #include <math.h>
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <string.h>
+    int main(int argc, char **argv) {
+      char *copy = strdup(argv[0]);
+      FILE *file = fopen("/tmp/dolly-compiler/check.txt", "w");
+      fprintf(file, "%.6f %zu\n", sqrt(2.0), strlen(copy) ? (size_t)42 : 0);
+      fclose(file);
+      free(copy);
+      return argc != 1;
+    }
+FILE /tmp/dolly-compiler/check.cpp
+    #include <iostream>
+    #include <map>
+    #include <stdexcept>
+    #include <string>
+    #include <vector>
+    struct Shape { virtual ~Shape() = default; virtual int sides() const = 0; };
+    struct Square : Shape { int sides() const override { return 4; } };
+    int main() {
+      std::map<std::string, std::vector<int>> table;
+      table["a"] = {1, 2, 3};
+      Square square;
+      const Shape &shape = square;
+      int total = shape.sides();
+      for (int value : table["a"]) total += value;
+      try { throw std::runtime_error("thrown"); }
+      catch (const std::exception &error) { std::cout << "CXX-OK " << total << " " << error.what() << "\n"; }
+      return total != 10;
+    }
+# The new compiler against the seed's: the same arguments must compile the
+# same bytes. Linking is the driver's, and a round that changes the driver
+# links differently by design, so the two programs are linked by the new
+# compiler alone and run; that it links the same bytes again is the round's
+# fixed point (llvm-cc built by this compiler, docs/sources.md).
 FILE /tmp/dolly-compiler/check.slop
     # usage, in the driver's directory: slop -e check.slop
-    mkdir out
-    printf 'long double third(long double x) { return x / 3; }\n' > out/unit.c
-    ./compiler --dolly-toolchain-mode=c -dM -E out/unit.c > out/macros
+    llvm=/tmp/llvm-project
+    root=/usr/lib/llvm-build
+    unit="-D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -include endian.h -DCLANG_BUILD_STATIC -fPIC -fvisibility-inlines-hidden -w -ffunction-sections -fdata-sections -fno-common -O3 -DNDEBUG -std=c++17 -fno-exceptions -funwind-tables -fno-rtti -I$root/include -I$llvm/llvm/include"
+    clang="$unit -I$llvm/clang/include -I$root/tools/clang/include"
+    mkdir out seed
+    ./compiler --dolly-toolchain-mode=c -dM -E check.c > out/macros
     grep -qx '#define __dolly__ 1' out/macros
     grep -qx '#define __unix__ 1' out/macros
     if grep -q EMSCRIPTEN out/macros; then exit 1; fi
-    ./compiler --dolly-toolchain-mode=c -O2 -nostdinc -c out/unit.c -o out/unit.o
+    same() {
+      mode=$1
+      shift
+      /usr/libexec/dolly/process-bin/compiler --dolly-toolchain-mode=$mode "$@" -o out/unit
+      mv out/unit seed/unit
+      ./compiler --dolly-toolchain-mode=$mode "$@" -o out/unit
+      cmp out/unit seed/unit
+    }
+    same c -c check.c
+    ./compiler --dolly-toolchain-mode=c out/unit -o check-c
+    ./check-c
+    grep -q '^1.414214 42$' check.txt
+    same c++ -c check.cpp
+    ./compiler --dolly-toolchain-mode=c++ out/unit -o check-cpp
+    ./check-cpp | grep -q '^CXX-OK 10 thrown$'
+    same c -O0 -g -c check.c
+    same c -O2 -DNDEBUG -c compiler-main.c
+    same c++ -O2 -DNDEBUG -std=gnu++17 -fno-exceptions -fno-rtti -include endian.h -DCLANG_BUILD_STATIC -I. -I$llvm/llvm/include -I$root/include -I$llvm/clang/include -I$root/tools/clang/include -I$llvm/lld/include -I$root/tools/lld/include -c compiler.cpp
+    same c -std=gnu17 -fPIC -w -O3 -DNDEBUG -I$root/include -I$llvm/llvm/include -c $llvm/llvm/lib/Support/regcomp.c
+    same c++ $unit -I$llvm/libc -c $llvm/llvm/lib/Support/APFloat.cpp
+    same c++ $unit -c $llvm/llvm/lib/Demangle/ItaniumDemangle.cpp
+    same c++ $unit -c $llvm/llvm/lib/Transforms/Vectorize/SLPVectorizer.cpp
+    same c++ $clang -I$llvm/clang/lib/Driver -c $llvm/clang/lib/Driver/ToolChains/MSP430.cpp
+    same c++ $clang -I$llvm/clang/lib/Sema -c $llvm/clang/lib/Sema/SemaARM.cpp
+    same c++ $clang -I$llvm/clang/lib/Sema -c $llvm/clang/lib/Sema/SemaExpr.cpp
 SLOP CWD /tmp/dolly-compiler time slop -e check.slop
 
 # The bootstrap, by this image's cc: the seed holds it with the compiler
@@ -83,5 +142,7 @@ SLOP CWD /tmp/dolly-compiler cc -O2 bootstrap.c -o /usr/libexec/dolly/process-bi
 EXPORTS FILE bootstrap /usr/libexec/dolly/process-bin/bootstrap
 SLOP cp /tmp/dolly-compiler/compiler /usr/libexec/dolly/process-bin/compiler
 EXPORTS FILE compiler /usr/libexec/dolly/process-bin/compiler
+# cc, c++ and ar now run the compiler built here.
+SLOP CWD /tmp/dolly-compiler slop -c 'c++ check.cpp -o check && ./check && ar rcs check.a compiler.o && cc --version'
 
 ENTRY /bin/foreground -i /bin/slop
