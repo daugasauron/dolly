@@ -43,9 +43,10 @@ cp -- "${runtimes}/compiler-rt/LICENSE.TXT" "${tree}/compiler-rt/"
 # whose clients the seed holds rather than a package, as libdolly-NAME.a, and
 # threads@0's, which cc -pthread links as threads.o.
 cp -- "${project_dir}"/build/include/dolly/*.h "${tree}/dolly-include/dolly/"
+packaged="$(cd "${project_dir}" && node scripts/host-modules.mjs packaged)"
 clients=()
 while read -r module source; do
-  if ! node "${project_dir}/scripts/host-modules.mjs" packaged | grep -qx "${module}"; then clients+=("${module}:${source}"); fi
+  if ! grep -qx "${module}" <<< "${packaged}"; then clients+=("${module}:${source}"); fi
 done < <(cd "${project_dir}" && node scripts/host-modules.mjs client)
 for client in "${clients[@]}" threads:host/threads/client.c; do
   mkdir -p -- "${tree}/clients/${client%%:*}"
