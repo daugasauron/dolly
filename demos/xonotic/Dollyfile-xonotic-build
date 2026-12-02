@@ -20,7 +20,7 @@ INSTALL /demos/tools/Dollyfile-libjpeg-turbo b85e62b7091f47cf2e0c623e17a6f524194
 INSTALL /demos/tools/Dollyfile-freetype 70086be32c719227845b5e79b341028f58a4ddc014c2e3fbb53f7b1d2e0caf25
 INSTALL /demos/xonotic/Dollyfile-gmqcc 9b73b64276a67c9d848d97d26c6a4f4860eeed5af2ef1d005274059b0d072256
 INSTALL /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
-INSTALL /demos/xonotic/Dollyfile-xonotic-engine b0804cd655a96ba156a8a445ef4081b995099bc26f8281e15e08cf2a73c4465d
+INSTALL /demos/xonotic/Dollyfile-xonotic-engine 7566964fc31a17dd2badef855d606ba704273dc790d6fcacdd66ec01d1568eeb
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11
@@ -36,7 +36,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
-SOURCE /dist/static/xonotic/source.tar.gz 4cda43cfd8030a263de80b799e34e21092d24f7a645a1a64a4fcbb44450c53ce /tmp/xonotic/source.tar.gz
+SOURCE /dist/static/xonotic/source.tar.gz 819543c67356fb05236d27148a2ec56d0ba1088716e9c1ed6077ec15af466d4c /tmp/xonotic/source.tar.gz
 SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 SLOP rm -rf /tmp/xonotic
 EXPORTS FOLDER xonotic-source /usr/src/xonotic

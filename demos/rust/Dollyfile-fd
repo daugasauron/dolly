@@ -3,7 +3,7 @@ PACKAGE fd
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 507c30aafdc5798a9a6f5fbbdde4cdacc1c692b2840eb2a7d63a1e16a789e04b
+FROM /demos/rust/Dollyfile-rust-build 5174eb9fd97b5d729e1a01fdc6ba8291765c1366fbef31a6706e45d8b9b7e24b
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
@@ -13,7 +13,7 @@ REQUIRES TOOL rm
 
 # The archive holds upstream source and its locked crates, checksum-verified,
 # laid out as Cargo's directory source.
-SOURCE /dist/static/rust/fd.tar.gz bf92e34fb20ebc57385cd4619ac3d93c9ba1573377c15cd66afc7a28737ea4ed /tmp/fd.tar.gz
+SOURCE /dist/static/rust/fd.tar.gz 57b1cda6d264048bf288f64b8b9576c1bbee0725c8381d188521a9f922d0b28d /tmp/fd.tar.gz
 SLOP gzip -dc /tmp/fd.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/fd/source cargo build -j 4 --offline --bin fd --target-dir /tmp/fd/build
 SLOP cp /tmp/fd/build/debug/fd /usr/bin/fd

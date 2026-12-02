@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 # Codex compiled by Cargo from its pinned sources, offline, with the launcher
 # that seeds CODEX_HOME and the search tools Codex runs. The lock file is kept
 # as the build's record.
-FROM /demos/rust/Dollyfile-rust-build 507c30aafdc5798a9a6f5fbbdde4cdacc1c692b2840eb2a7d63a1e16a789e04b
-USE /demos/rust/Dollyfile-protox 4c9ec12582cc28fcbc469a6150c58d19fa56139fa2c62bcf3475f22e07d7b981
-INSTALL /demos/rust/Dollyfile-ripgrep e1d13ff59ab0d19d57223d6f4dda36822712720258224111e6595fb13ecb5052
-INSTALL /demos/rust/Dollyfile-fd 62aae2017f0dace10edb82a8a336b70b6673130e660a8c030856b0cf9b519826
+FROM /demos/rust/Dollyfile-rust-build 5174eb9fd97b5d729e1a01fdc6ba8291765c1366fbef31a6706e45d8b9b7e24b
+USE /demos/rust/Dollyfile-protox a51dd6d8320052e6fc2c71d11e72a13ac7ebad0c94eb19acfe7468e8b5bb5ccb
+INSTALL /demos/rust/Dollyfile-ripgrep 04f653f5adcbd914aa88144436ff34cbd04dd245df42011d8510c0649ff994be
+INSTALL /demos/rust/Dollyfile-fd b701c6a24edaf3c48230c118803e74bcc7c713d938e969c0e9754c30d83f03fe
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES TOOL cargo
@@ -25,10 +25,10 @@ REQUIRES TOOL rm
 REQUIRES TOOL protox
 
 SOURCE /dist/static/codex/sources-00.part 1ca442e0a777d38e9458a840670fe1b482071f494b03b307756a749f14f6f5e2 /tmp/codex-sources-00.part
-SOURCE /dist/static/codex/sources-01.part 86721a663ddb3409987e522bb487be1879780728b4ebeccbd70af25e9fd615be /tmp/codex-sources-01.part
-SOURCE /dist/static/codex/sources-02.part 3b6373dd7e568e85c565b7daf4eb45615801d71f7cd9b05149aff9e26f37cccc /tmp/codex-sources-02.part
-SOURCE /dist/static/codex/sources-03.part b1f035f769d9bdd7b85364172576b6b29ab05f647ac963ae8d5588407202a622 /tmp/codex-sources-03.part
-SOURCE /dist/static/codex/sources-04.part bf45e60d9c9fb89a7bbe43a57545fe800fcb413ebcc4220ab96c96bb7035172e /tmp/codex-sources-04.part
+SOURCE /dist/static/codex/sources-01.part 4fc033ffae56dfb4a500eafb71c0082e651a0c0c5d5013d5d69bf271e13e4dc5 /tmp/codex-sources-01.part
+SOURCE /dist/static/codex/sources-02.part c486953c1e12c851033ce653679c06f8406de3374b9a7fd8b40d18b3a09ad685 /tmp/codex-sources-02.part
+SOURCE /dist/static/codex/sources-03.part 1c205da66aed80277964d0c177122e5eb1d00605d135583e9c4ace3eaebc009f /tmp/codex-sources-03.part
+SOURCE /dist/static/codex/sources-04.part b8ae4d1ac934bed7d48eb4a8568d1b526facd76fd152ca2895cf3f01d780814f /tmp/codex-sources-04.part
 SOURCE /dist/static/codex/no-js.c 5b2a995a8f36f4917f40f39af9806be9d4646d90850585fbc8bd904ff18c45fd /tmp/codex-no-js.c
 SLOP cat /tmp/codex-sources-00.part /tmp/codex-sources-01.part /tmp/codex-sources-02.part /tmp/codex-sources-03.part /tmp/codex-sources-04.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/codex-sources-00.part /tmp/codex-sources-01.part /tmp/codex-sources-02.part /tmp/codex-sources-03.part /tmp/codex-sources-04.part

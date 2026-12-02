@@ -15,8 +15,8 @@ REQUIRES HOST clipboard@0
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
 FROM /demos/ladybird/Dollyfile-ladybird-deps d3c3b3b1e40914d3acef164deba583a1d1d8755c78445eaef44c649798e20bad
-USE /demos/rust/Dollyfile-rust 762f76c192478883aff84f71929992f61ef0677909c593f7ca16ef47190b1fc8
-USE /demos/rust/Dollyfile-cargo 32db4c8603ce326ba4d35383b9bba1263841b3b9d22ff9b25af5f240d9c53d3e
+USE /demos/rust/Dollyfile-rust 07797ea1315302f9afbd139f4c828be01be1636f3d961a1eceb58f9bb4494d8c
+USE /demos/rust/Dollyfile-cargo e08487806ce997d4cfa938dc6ae9cce9fb7ccd7ded7bc8b475fecc3a100ea77f
 USE /demos/tools/Dollyfile-binaryen 24614b89affe658c8cb5620d06a6fd2c488a17eb59ccc5689ee32be83ccd6dca
 USE /demos/qt/Dollyfile-qtbase 324d7c45f16dfae787c3fbd74c37f1222656adbd10280560c957363b12c62366
 
@@ -36,8 +36,8 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL wasm-opt
 
-SOURCE /dist/static/ladybird/source.tar.gz 52e4b049b9b2eca0d5c0ccc5f4d18838a0f73d49f797c8fc78a185c8232b4447 /tmp/ladybird-source.tar.gz
-SOURCE /dist/static/ladybird/vendor.tar.gz 0a244f8c3bc1c22c5492cc434315137cb8747455032891d258eee95bbc2466a8 /tmp/ladybird-vendor.tar.gz
+SOURCE /dist/static/ladybird/source.tar.gz c8611cf55ff7df9485b4cc203b5b3c6bb3cc6abb402483d823b16f285ba803d1 /tmp/ladybird-source.tar.gz
+SOURCE /dist/static/ladybird/vendor.tar.gz a08d8d39c3d46b8a28ed09495c057eafc9fb8fbfaabe5466d409329f9a6196d3 /tmp/ladybird-vendor.tar.gz
 SLOP gzip -dc /tmp/ladybird-source.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-vendor.tar.gz | tar -xf - -C /
 SLOP rm /tmp/ladybird-source.tar.gz /tmp/ladybird-vendor.tar.gz

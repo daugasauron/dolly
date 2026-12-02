@@ -27,7 +27,7 @@ INSTALL /Dollyfile-libdolly-upload 148c2a2383746e926e50158ee0ba06f0a2894957bf3aa
 INSTALL /Dollyfile-libdolly-threads 39ca42728707290fffdd9847338e6762adf53561e258e1977d9206f2d94b23c8
 INSTALL /Dollyfile-git 6e10bf9c070aacbb7f58f86180fbfd0c815746b93da43d50b8f69c8c875ead24
 INSTALL /Dollyfile-curl 54534fade3ca0d7c12c6f2e8272207c05fe0154edb49e8c62a24456e04f52090
-INSTALL /demos/pi/Dollyfile-pi-dolly bb033d66b6220aec1a58ed03b9c4a54fc0d634cf3c6eac8fb05e5d26f282e4e3
+INSTALL /demos/pi/Dollyfile-pi-dolly 5e6fb8ce38ecb786c13de7f058b31a5625be2096ce52055368876bb3bdfd5d10
 INSTALL /Dollyfile-amy f8a834dee3d81b521fb28294c9fb6db6b8f3a489ef41a5566206cf607a70a731
 # nena enables the host modules a package needs beyond these.
 INSTALL /Dollyfile-nena 72bb44a418b567d73aaa5665ca6c34c72655492f48e5ca0054dad289dca32d5c
@@ -40,7 +40,7 @@ REQUIRES TOOL sha256sum
 REQUIRES TOOL sed
 # dollyfile-build starts disposable image builds through the page.
 
-SOURCE /dist/static/studio/studio.tar 5e7e8c2d3f142d6e32d9a6df3bec3ec67f0882ce3836a3819da433487f56927b /tmp/dollyfile-studio/source.tar
+SOURCE /dist/static/studio/studio.tar 8e162615ce0c73a5b3c30d06332329e2338be72f66bf75464c3572605c6985f6 /tmp/dollyfile-studio/source.tar
 SLOP tar -xf /tmp/dollyfile-studio/source.tar -C /
 SLOP slop -e /usr/share/dollyfile-studio/install.slop
 SLOP dollyfile-lint /usr/share/dollyfile-studio/examples/Dollyfile-hello

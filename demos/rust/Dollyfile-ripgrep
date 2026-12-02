@@ -3,7 +3,7 @@ PACKAGE ripgrep
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 507c30aafdc5798a9a6f5fbbdde4cdacc1c692b2840eb2a7d63a1e16a789e04b
+FROM /demos/rust/Dollyfile-rust-build 5174eb9fd97b5d729e1a01fdc6ba8291765c1366fbef31a6706e45d8b9b7e24b
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
@@ -13,7 +13,7 @@ REQUIRES TOOL rm
 
 # The archive holds upstream source and its locked crates, checksum-verified,
 # laid out as Cargo's directory source.
-SOURCE /dist/static/rust/ripgrep.tar.gz e2dd0bae2d64f17b6c18e62df6e36656dc55f3a798d73addfb9cf547b4545287 /tmp/ripgrep.tar.gz
+SOURCE /dist/static/rust/ripgrep.tar.gz bcf714a0a4d105cbb3a8d30ac5b66c88b41d70fdae5169706bf77732beeb426a /tmp/ripgrep.tar.gz
 SLOP gzip -dc /tmp/ripgrep.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/ripgrep/source cargo build -j 4 --offline --bin rg --target-dir /tmp/ripgrep/build
 SLOP cp /tmp/ripgrep/build/debug/rg /usr/bin/rg

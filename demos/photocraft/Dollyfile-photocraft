@@ -19,7 +19,7 @@ REQUIRES HOST clipboard@0
 # dialogs, on the same platforms. Where DISPLAY names an X server (the desktop's) the app and zenity
 # are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
 # are the page's clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 507c30aafdc5798a9a6f5fbbdde4cdacc1c692b2840eb2a7d63a1e16a789e04b
+FROM /demos/rust/Dollyfile-rust-build 5174eb9fd97b5d729e1a01fdc6ba8291765c1366fbef31a6706e45d8b9b7e24b
 USE /Dollyfile-libdolly-gpu 9c56b167579ac266a019096143a1c09f8afc698a59d2f3a16eabe7b05a301a76
 USE /Dollyfile-libdolly-clipboard 0fc02ca18d8bb446aa76c94f0aa2a0ce2f1aaede49d7082bd94cf0cb959086c1
 USE /demos/x11/Dollyfile-x11-window 61223932205fdcd5a0e7a12bebd695469f0a926383733111c024368360f03826
@@ -38,10 +38,10 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 303b6cc501df8621cb07cdddd9dbb67d18d03c7945bdba1ea651fa32709269c9 /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part 4e542d171cd62471e62e2dd6c247a37fe1d72003432818642be3f87b08f7a718 /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part c6baaded67ea62e8ea1605995dcd9f01eaed9275581d2819dba769b4489711e5 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part fdcfe71da6d07322a4b2992754ffccabd483f8cef9b151076b4a036ca0ff8052 /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part 98a19d6bf23149037f38335502b1e6843d29df639be9632571a45b6704f3bb35 /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part bd2445e0b46efe9fec6618e3326c895410508deaad591b6b3c849c76bfe767f1 /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part d49e33c436d8111bc60fa56c800106326030bd4985c903e3899c711bd965d9b6 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part 5f0ec47b1d4c727807facbb7553d8b5f23b5d47a7d8ef7014fb522563e2e416c /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

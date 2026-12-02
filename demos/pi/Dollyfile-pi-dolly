@@ -14,7 +14,7 @@ REQUIRES HOST upload@0
 # settings and the theme; with Pi, and the platform's documents that the
 # prompt and the skill name. pi-key starts Pi with an API key it reads without
 # showing it: Pi's own /login shows a key as it is typed.
-INSTALL /demos/pi/Dollyfile-pi 26d21a42c72e03a9efa0a9aa5ed2cd32c9c4b73f97fd60de80ffe06b10a5a8de
+INSTALL /demos/pi/Dollyfile-pi 6be230896a0182996e4e2e6b99621f96674b62fc300e94aefc92328a03e83261
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 358f5b602f8ba0eec370e15927cca1a866ca05477ec268eb39b782cec24fdc88
 INSTALL /Dollyfile-html 55fa1f13dffd72e6a981d7a48afa310ff7d2a95d07a4081382f47f0f61949a79
 INSTALL /Dollyfile-transfer de889b4912c605c9add986a196f0a5183b64b0ce60e31834326419a3b5894f1d
@@ -25,7 +25,7 @@ SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68
 SOURCE /dist/static/default/pi/SYSTEM.md                         221510816cac0309bdb1c1326a1d39956327ff0e3b281383fb557a0d155bd5b7 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json
 SOURCE /dist/static/default/pi/dolly-theme.json                  ed4737d4339c7458fa46c6f351c8a619e762189c051206aef1a8840e1f288297 /home/dolly/.pi/agent/themes/dolly.json
-SOURCE /dist/static/default/pi/dolly-skill.md                    60144685c9fe1d5989e72e668fdd0fb64ced0a03d5eaf3f9669eb185f2800945 /home/dolly/.pi/agent/skills/dolly/SKILL.md
+SOURCE /dist/static/default/pi/dolly-skill.md                    441beead4e7144f68bc1d00287177214d0f5775088e123b5c99da15c2701df89 /home/dolly/.pi/agent/skills/dolly/SKILL.md
 
 FILE /home/dolly/.pi/agent/extensions/dolly-tools.js
 FILE /home/dolly/.pi/agent/extensions/ask-user.js
