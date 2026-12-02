@@ -56,8 +56,9 @@ if has_image llvm22-tablegen; then
   for project in llvm clang lld; do copy_static "${llvm22_dir}/${project}/LICENSE.TXT" "llvm22/licenses/${project}"; done
 fi
 if has_image llvm-cc; then
-  # The seed's driver and the contract digests npm run build:runtime generates.
+  # The seed's driver and bootstrap, and the contract digests npm run build:runtime generates.
   copy_static programs/compiler.cpp llvm/compiler.cpp
+  copy_static programs/bootstrap.c llvm/bootstrap.c
   copy_static programs/compiler-main.c llvm/compiler-main.c
   copy_static programs/commands/toolchain.h llvm/toolchain.h
   copy_static build/generated/dolly-process-abi-digest.h llvm/dolly-process-abi-digest.h

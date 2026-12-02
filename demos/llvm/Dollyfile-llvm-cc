@@ -23,6 +23,7 @@ REQUIRES TOOL cmp
 REQUIRES TOOL diff
 REQUIRES TOOL grep
 REQUIRES TOOL cp
+REQUIRES TOOL patch
 REQUIRES TOOL mv
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
@@ -31,6 +32,9 @@ REQUIRES TOOL rm
 SOURCE /dist/static/llvm/llvm-project.tar.gz 033390c4520e51f261eb7572f0a1b4a1592121a1c8c1fc0c3db4845b079a8882 /tmp/llvm-project.tar.gz
 SLOP slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
+# With llvm-build's Dolly OS, so the driver sees the headers its archives were compiled with.
+SOURCE /dist/static/llvm/llvm-dolly-os.patch 66f1b9eea5294244954edae4d623587f235be3611e01910b8cb42d1b541d4cf7 /tmp/llvm-dolly-os.patch
+SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.
 SOURCE /dist/static/llvm/compiler.cpp 7f909c18fb557997ce42b52f51da88afe3b5fb78dcafcc838b3c8fdb26018b05 /tmp/dolly-compiler/compiler.cpp
@@ -38,6 +42,8 @@ SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f4065
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
 SOURCE /dist/static/llvm/dolly-process-abi-digest.h cf7a584634c1310446d9f988d1c321be90159ca68fb3e1fd505b83a59e21fe85 /tmp/dolly-compiler/dolly-process-abi-digest.h
 SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h a680157985ef34465efdfce079749799bb3cc7e1c119867c34730d8669bc669e /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
+# The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
+SOURCE /dist/static/llvm/bootstrap.c 6f057a897ff2c1eea603dad26a08801743f2da824388df2e66b44492e2efc55a /tmp/dolly-compiler/bootstrap.c
 
 # Compiles the driver and links ./compiler without its names: the seed's
 # compiler (docs/sources.md). ROOT holds lib/*.a and the generated headers by
@@ -55,80 +61,27 @@ SLOP CWD /tmp/dolly-compiler time slop -e /usr/lib/llvm-build/link-compiler.slop
 # The resource headers generated here are the seed's.
 SLOP diff -r /usr/lib/llvm-build/lib/clang/24/include /usr/lib/clang/24/include
 
-FILE /tmp/dolly-compiler/check.c
-    #include <math.h>
-    #include <stdio.h>
-    #include <stdlib.h>
-    #include <string.h>
-    int main(int argc, char **argv) {
-      char *copy = strdup(argv[0]);
-      FILE *file = fopen("/tmp/dolly-compiler/check.txt", "w");
-      fprintf(file, "%.6f %zu\n", sqrt(2.0), strlen(copy) ? (size_t)42 : 0);
-      fclose(file);
-      free(copy);
-      return argc != 1;
-    }
-FILE /tmp/dolly-compiler/check.cpp
-    #include <iostream>
-    #include <map>
-    #include <stdexcept>
-    #include <string>
-    #include <vector>
-    struct Shape { virtual ~Shape() = default; virtual int sides() const = 0; };
-    struct Square : Shape { int sides() const override { return 4; } };
-    int main() {
-      std::map<std::string, std::vector<int>> table;
-      table["a"] = {1, 2, 3};
-      Square square;
-      const Shape &shape = square;
-      int total = shape.sides();
-      for (int value : table["a"]) total += value;
-      try { throw std::runtime_error("thrown"); }
-      catch (const std::exception &error) { std::cout << "CXX-OK " << total << " " << error.what() << "\n"; }
-      return total != 10;
-    }
-# The new compiler against the seed's: the same arguments must compile the
-# same bytes. Linking is the driver's, and a round that changes the driver
-# links differently by design, so the two programs are linked by the new
-# compiler alone and run; that it links the same bytes again is the round's
-# fixed point (llvm-cc built by this compiler, docs/sources.md).
+# The seed's compiler targets Emscripten's triple and links today's libc; this
+# one targets Dolly's and links Dolly's libc, which this image, built on the
+# seed's, has not (arch-06's pre-round). It is checked for its target's macros
+# and a unit that includes nothing; its comparison with the seed's compiler and
+# its links come back with the seed it becomes.
 FILE /tmp/dolly-compiler/check.slop
     # usage, in the driver's directory: slop -e check.slop
-    llvm=/tmp/llvm-project
-    root=/usr/lib/llvm-build
-    unit="-D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -include endian.h -DCLANG_BUILD_STATIC -fPIC -fvisibility-inlines-hidden -w -ffunction-sections -fdata-sections -fno-common -O3 -DNDEBUG -std=c++17 -fno-exceptions -funwind-tables -fno-rtti -I$root/include -I$llvm/llvm/include"
-    clang="$unit -I$llvm/clang/include -I$root/tools/clang/include"
-    mkdir out seed
-    same() {
-      mode=$1
-      shift
-      /usr/libexec/dolly/process-bin/compiler --dolly-toolchain-mode=$mode "$@" -o out/unit
-      mv out/unit seed/unit
-      ./compiler --dolly-toolchain-mode=$mode "$@" -o out/unit
-      cmp out/unit seed/unit
-    }
-    same c -c check.c
-    ./compiler --dolly-toolchain-mode=c out/unit -o check-c
-    ./check-c
-    grep -q '^1.414214 42$' check.txt
-    same c++ -c check.cpp
-    ./compiler --dolly-toolchain-mode=c++ out/unit -o check-cpp
-    ./check-cpp | grep -q '^CXX-OK 10 thrown$'
-    same c -O0 -g -c check.c
-    same c -O2 -DNDEBUG -c compiler-main.c
-    same c++ -O2 -DNDEBUG -std=gnu++17 -fno-exceptions -fno-rtti -include endian.h -DCLANG_BUILD_STATIC -I. -I$llvm/llvm/include -I$root/include -I$llvm/clang/include -I$root/tools/clang/include -I$llvm/lld/include -I$root/tools/lld/include -c compiler.cpp
-    same c -std=gnu17 -fPIC -w -O3 -DNDEBUG -I$root/include -I$llvm/llvm/include -c $llvm/llvm/lib/Support/regcomp.c
-    same c++ $unit -I$llvm/libc -c $llvm/llvm/lib/Support/APFloat.cpp
-    same c++ $unit -c $llvm/llvm/lib/Demangle/ItaniumDemangle.cpp
-    same c++ $unit -c $llvm/llvm/lib/Transforms/Vectorize/SLPVectorizer.cpp
-    same c++ $clang -I$llvm/clang/lib/Driver -c $llvm/clang/lib/Driver/ToolChains/MSP430.cpp
-    same c++ $clang -I$llvm/clang/lib/Sema -c $llvm/clang/lib/Sema/SemaARM.cpp
-    same c++ $clang -I$llvm/clang/lib/Sema -c $llvm/clang/lib/Sema/SemaExpr.cpp
+    mkdir out
+    printf 'long double third(long double x) { return x / 3; }\n' > out/unit.c
+    ./compiler --dolly-toolchain-mode=c -dM -E out/unit.c > out/macros
+    grep -qx '#define __dolly__ 1' out/macros
+    grep -qx '#define __unix__ 1' out/macros
+    if grep -q EMSCRIPTEN out/macros; then exit 1; fi
+    ./compiler --dolly-toolchain-mode=c -O2 -nostdinc -c out/unit.c -o out/unit.o
 SLOP CWD /tmp/dolly-compiler time slop -e check.slop
 
+# The bootstrap, by this image's cc: the seed holds it with the compiler
+# (pin-seed-compiler.mjs), and it builds the seed's C runtime first.
+SLOP CWD /tmp/dolly-compiler cc -O2 bootstrap.c -o /usr/libexec/dolly/process-bin/bootstrap
+EXPORTS FILE bootstrap /usr/libexec/dolly/process-bin/bootstrap
 SLOP cp /tmp/dolly-compiler/compiler /usr/libexec/dolly/process-bin/compiler
 EXPORTS FILE compiler /usr/libexec/dolly/process-bin/compiler
-# cc, c++ and ar now run the compiler built here.
-SLOP CWD /tmp/dolly-compiler slop -c 'c++ check.cpp -o check && ./check && ar rcs check.a compiler.o && cc --version'
 
 ENTRY /bin/foreground -i /bin/slop
