@@ -288,3 +288,13 @@ checks a record's frame first never parses a hostile body (the HTTP request reco
 listener's URL, a GPU packet, a session transfer); a second stage writes well-formed hostile
 records from each module's WAT layout. The process Workers' view of the kernel (dso, stack, the
 gate) is not wrapped. The build Worker's kernel is wrapped but not attacked.
+
+## State, 2 December 2026, 08:27 JST: what waits for the next round, on branch `round/arch-03`
+
+One commit on `round/arch-03` (from `integrate/2026-12-02`), for the next seed round, untested
+until then: `dolly_bootstrap_finish` leaves `abi/dolly-image-0.wat` and `kernel/dolly.c`, and
+`test/dolly.artifacts.mjs` loses its exception; amy's EACCES message names `http@0` beside the
+policy (`programs/commands/amy.c`, a seed input); `docs/browser-boundary.md` (what crosses, the
+packages edge, the rules for the guest's requests, sinks and builds, the perimeter test),
+`docs/packages.md` (`amy server` needs `http@0`) and `docs/embedding.md` (no `http@0`, no request);
+`Dollyfile-dolly-docs` repinned and the 12 recipes that install it after it.

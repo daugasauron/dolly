@@ -331,10 +331,6 @@ int dolly_bootstrap_snapshot(uintptr_t size) {
   return dolly_snapshot_prune() != 0;
 }
 
-int dolly_bootstrap_finish(void) {
-  return dolly_snapshot_prune() != 0;
-}
-
 // Once the filesystem is final: after the image is restored and a saved
 // session has replayed its files, so an installed environment survives a reload.
 // The image's first process starts in /workspace, which holds what its recipe put there.
@@ -355,7 +351,7 @@ int dolly_bootstrap_snapshot_end(void) {
     fprintf(stderr, "dolly: invalid streamed system snapshot: %s\n", strerror(errno));
     return 1;
   }
-  return dolly_bootstrap_finish();
+  return dolly_snapshot_prune() != 0;
 }
 
 static int valid_environment_name_bytes(const unsigned char *name,

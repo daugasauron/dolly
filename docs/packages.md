@@ -32,7 +32,7 @@ sequenceDiagram
 | `amy install NAME` | It and the packages it installs |
 | `amy remove NAME` | A package the session installed |
 | `amy applications` | Packages with a window of their own |
-| `amy server [URL]` | Where packages come from: the page's image directory unless named |
+| `amy server [URL]` | Where packages come from: the page's image directory unless named; another needs `http@0` (`nena enable http`) |
 
 | Part | Code |
 | --- | --- |
