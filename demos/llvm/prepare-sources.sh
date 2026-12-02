@@ -22,7 +22,8 @@ stage_llvm() {
   stage_tree lld test
   stage_tree cmake
   stage_tree third-party benchmark unittest
-  for path in libc/shared libc/src/__support libc/hdr libc/include libc/LICENSE.TXT; do
+  # LLD's Mach-O port includes libunwind's <mach-o/compact_unwind_encoding.h> from the tree.
+  for path in libc/shared libc/src/__support libc/hdr libc/include libc/LICENSE.TXT libunwind/include; do
     llvm_inputs+=("${llvm_dir}/${path}" "/tmp/llvm-project/${path}")
   done
   node scripts/build-source-tar.mjs "${output}" "${llvm_inputs[@]}"
