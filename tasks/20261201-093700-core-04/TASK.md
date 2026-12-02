@@ -54,7 +54,7 @@ The integrator's to do: sort the 102 assertions into "discriminates a behaviour"
 
 The 102 assertions, one by one (`sort.tsv` beside this file): 100 tell one outcome from another,
 which is what a test must do when JavaScript errors carry no code: a refusal's reason among the
-several the same call can give (68 `throws`/`rejects`), the failure that ended a page or a
+several the same call can give (75 `throws`, `rejects` and fixture rejections), the failure that ended a page or a
 process, a guest program's own result line, the number or the module a notice names. Two were
 wording alone: `test/npm-browser.mjs` matched the text of two of `docs/npm.md`'s commands before
 running them; running them is the test, and the two matches are deleted. AGENTS.md's rule stands
