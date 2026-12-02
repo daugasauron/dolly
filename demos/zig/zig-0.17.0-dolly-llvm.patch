@@ -258,3 +258,16 @@
      return switch (target.cpu.arch) {
          // Emscripten currently implements `emscripten_return_address()` by calling
          // out into JavaScript and parsing a stack trace, which introduces significant
+--- a/src/libs/libcxx.zig
++++ b/src/libs/libcxx.zig
+@@ -501,7 +501,9 @@
+     const target = comp.getTarget();
+     const optimize_mode = comp.compilerRtOptMode();
+ 
+-    const abi_version: u2 = if (target.os.tag == .emscripten) 2 else 1;
++    // Emscripten's target links the system's C++ runtime (Compilation.zig), Dolly's libc++,
++    // whose ABI is version 1, not Emscripten's 2.
++    const abi_version: u2 = 1;
+     try cflags.append(try std.fmt.allocPrint(arena, "-D_LIBCPP_ABI_VERSION={d}", .{
+         abi_version,
+     }));
