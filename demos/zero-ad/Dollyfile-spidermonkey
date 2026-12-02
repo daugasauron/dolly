@@ -68,6 +68,10 @@ FILE /tmp/mozjs/build.slop
     # copytree dereferences them (Dolly's cp has no -L).
     python -c 'import shutil; shutil.copytree("dist/include", "/opt/mozjs/include", symlinks=False)'
     cp js/src/build/libjs_static.a wasm64-emscripten-probe/release/libjsrust.a /opt/mozjs/lib/
+    # A Rust static library is an archive rustc writes without linking, so it lacks the
+    # futex names the rustc linker adapter adds to what it links (toolchain/futex.c), which
+    # std's waits call: the archive carries them for the C++ programs that link it.
+    ar rs /opt/mozjs/lib/libjsrust.a /opt/rust-sdk/lib/dolly-rust-futex.o
     ls -l /opt/mozjs/lib
     cp ../LICENSE /usr/share/licenses/spidermonkey/LICENSE
     cp ../nsprpub/LICENSE /usr/share/licenses/spidermonkey/MPL-2.0
