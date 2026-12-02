@@ -5,8 +5,8 @@ REQUIRES HOST threads@0
 
 # OpenImageIO, which reads, writes and processes the images of film and
 # graphics, from upstream's release archive with openimageio-dolly.patch
-# (Dolly beside Emscripten in its lists of systems, WebAssembly's int64_t, and
-# ustring's plain path for this libc++), built by its CMake project over the
+# (Dolly beside Emscripten in its lists of systems, and ustring's plain path
+# for this libc++), built by its CMake project over the
 # OpenEXR, libtiff, libjpeg-turbo, libpng, pugixml, {fmt} and OpenColorIO
 # packages: its libraries and its programs (oiiotool, iinfo, iconvert, idiff, igrep, maketx,
 # testtex) with -pthread, on threads@0. No TBB, FreeType, video, camera raw,
@@ -38,7 +38,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL test
 
 SOURCE /dist/static/openimageio/source.tar.gz 998905e686d2bbda1d020d525621a9b99a55466f447d02f08cc3b5abc4ff546b /tmp/openimageio.tar.gz
-SOURCE /dist/static/openimageio/openimageio-dolly.patch 381fafeeb5a5e9dd9125b748f55247ac1b30a8a9f870cb274c9b114e3bec7994 /tmp/openimageio-dolly.patch
+SOURCE /dist/static/openimageio/openimageio-dolly.patch a9929441bdeb8c63cdf535e41d74405a63be0434cb409cbf0e1828b3784bef85 /tmp/openimageio-dolly.patch
 SLOP gzip -dc /tmp/openimageio.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/openimageio -i /tmp/openimageio-dolly.patch
 SLOP cmake -S /tmp/openimageio -B /tmp/openimageio-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
