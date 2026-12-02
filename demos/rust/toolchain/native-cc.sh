@@ -21,7 +21,8 @@ llvm="${HOST_LLVM:-${native}/llvm}"
 if [[ ! -x "${llvm}/build/bin/clang" ]]; then
   checkout="$(bash scripts/fetch-pinned-checkout.sh llvm)"
   rm -rf "${llvm}" && mkdir -p "${llvm}/src"
-  cp -r "${checkout}"/{llvm,clang,lld,cmake,third-party} "${llvm}/src/"
+  # lld's Mach-O port includes a libunwind header.
+  cp -r "${checkout}"/{llvm,clang,lld,cmake,third-party,libunwind} "${llvm}/src/"
   patch -d "${llvm}/src" -p1 --quiet < demos/llvm/llvm-dolly-os.patch
   cmake -G Ninja -S "${llvm}/src/llvm" -B "${llvm}/build" -DCMAKE_BUILD_TYPE=Release \
     -DLLVM_ENABLE_PROJECTS='clang;lld' -DLLVM_TARGETS_TO_BUILD=WebAssembly -DLLVM_ENABLE_ASSERTIONS=ON \
