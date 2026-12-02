@@ -27,6 +27,9 @@ vendor(project / "demos/rust/config/rustdoc.lock", stage / "vendor", archives)
 for crate in sorted((library / "vendor").iterdir()):
     if not (stage / "vendor" / crate.name).exists():
         shutil.copytree(crate, stage / "vendor" / crate.name)
+# rustix's Emscripten branch casts dev_t to Emscripten's 32 bits; Dolly's libc has musl's 64.
+subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-d", str(stage / "vendor/rustix-1.1.2"),
+                "-i", str(project / "demos/rust/config/patches/rustix.patch")], check=True)
 # The compiler's identity, as the seed's build states it, ends the [env] table.
 identity = subprocess.run(
     ["bash", "-c", 'source "$0"; for name in ${!CFG_*} RUSTC_INSTALL_BINDIR; do printf \'%s = "%s"\\n\' "$name" "${!name}"; done',
