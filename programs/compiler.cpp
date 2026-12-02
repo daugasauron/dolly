@@ -71,8 +71,12 @@ constexpr const char *kBuiltins = "/usr/lib/dolly/process/libclang_rt.builtins.a
 constexpr const char *kLibcAbi = "/usr/lib/dolly/process/libc.abi";
 // The libc's public names (libc/interface.txt), which a host of modules exports.
 constexpr const char *kLibcSymbols = "/usr/lib/dolly/process/libc.symbols";
+// The process contract (abi/dolly-process-0.wat), whose memory import holds the
+// largest memory a program may declare: what a link asks for.
+constexpr const char *kProcessContract =
+    "/usr/lib/dolly/process/dolly-process-0.wasm";
 constexpr uint64_t kProcessInitialMemoryPages = 256;
-constexpr uint64_t kProcessMaximumMemoryPages = 131072;
+constexpr uint64_t kWasmPageBytes = 65536;
 
 enum class DebugInfoKind {
   None,
@@ -1064,11 +1068,21 @@ std::string process_library(const char *name) {
   return std::string(kProcessSysroot) + "/" + name;
 }
 
+uint64_t process_maximum_memory_pages();
+
+// wasm-ld's option for the contract's maximum; empty, after a message, without it.
+std::string maximum_memory_option() {
+  const uint64_t pages = process_maximum_memory_pages();
+  return pages == 0 ? "" : "--max-memory=" + std::to_string(pages * kWasmPageBytes);
+}
+
 bool link_process_executable(const std::string &output,
                              const std::vector<std::string> &inputs,
                              bool needs_cxx_runtime,
                              bool export_dynamic,
                              bool strip_debug, bool pthread) {
+  const std::string maximum_memory = maximum_memory_option();
+  if (maximum_memory.empty()) return false;
   std::vector<std::string> arguments = {
       "wasm-ld",
       "-o", output,
@@ -1083,7 +1097,7 @@ bool link_process_executable(const std::string &output,
       // language runtimes routinely place buffers larger than WASI's tiny
       // historical 64 KiB default on the stack.
       "-z", "stack-size=8388608",
-      "--max-memory=8589934592",
+      maximum_memory,
       // At least 16 MiB, which a DSO's memory import expects, and room for
       // the program's data: an 8 MiB heap above its data and stack.
       "--initial-heap=8388608",
@@ -1181,6 +1195,8 @@ bool emulate_casts(const std::string &path) {
 bool link_process_shared_object(const std::string &output,
                                 const std::vector<std::string> &inputs,
                                 bool strip_debug) {
+  const std::string maximum_memory = maximum_memory_option();
+  if (maximum_memory.empty()) return false;
   std::vector<std::string> arguments = {
       "wasm-ld",
       "-o", output,
@@ -1204,7 +1220,7 @@ bool link_process_shared_object(const std::string &output,
       "--export-if-defined=__tls_size",
       "--export-if-defined=__tls_align",
       "--stack-first",
-      "--max-memory=8589934592",
+      maximum_memory,
       "--extra-features=extended-const",
       "-L" + std::string(kProcessSysroot),
       "-L/usr/lib",
@@ -1476,22 +1492,43 @@ void encode_u64_le(uint64_t value, unsigned char output[8]) {
   }
 }
 
+// MODULE's memory import, the one the process contract names.
+const llvm::wasm::WasmImport *memory_import(const LoadedWasm &module) {
+  for (const llvm::wasm::WasmImport &entry : module.object->imports()) {
+    if (entry.Module == "env" && entry.Field == "memory" &&
+        entry.Kind == llvm::wasm::WASM_EXTERNAL_MEMORY) return &entry;
+  }
+  return nullptr;
+}
+
 bool process_memory_requirements(const LoadedWasm &executable,
                                  unsigned char output[16]) {
-  for (const llvm::wasm::WasmImport &entry : executable.object->imports()) {
-    if (entry.Module == "env" && entry.Field == "memory" &&
-        entry.Kind == llvm::wasm::WASM_EXTERNAL_MEMORY) {
-      encode_u64_le(entry.Memory.Minimum, output);
-      encode_u64_le(entry.Memory.Maximum, output + 8);
-      return true;
-    }
+  const llvm::wasm::WasmImport *memory = memory_import(executable);
+  if (memory == nullptr) return false;
+  encode_u64_le(memory->Memory.Minimum, output);
+  encode_u64_le(memory->Memory.Maximum, output + 8);
+  return true;
+}
+
+// The seed of the round that brought this installs no contract yet: that
+// round's ceiling was 131072 pages.
+uint64_t process_maximum_memory_pages() {
+  if (!llvm::sys::fs::exists(kProcessContract)) return 131072;
+  LoadedWasm contract;
+  if (!load_wasm(kProcessContract, contract)) return 0;
+  const llvm::wasm::WasmImport *memory = memory_import(contract);
+  if (memory == nullptr) {
+    std::fprintf(stderr, "dolly-cc: %s imports no memory\n", kProcessContract);
+    return 0;
   }
-  return false;
+  return memory->Memory.Maximum;
 }
 
 bool validate_process_executable(const std::string &path) {
   LoadedWasm executable;
   if (!load_wasm(path, executable)) return false;
+  const uint64_t maximum_pages = process_maximum_memory_pages();
+  if (maximum_pages == 0) return false;
 
   for (const llvm::object::SectionRef &section : executable.object->sections()) {
     const llvm::object::WasmSection &wasm =
@@ -1516,7 +1553,7 @@ bool validate_process_executable(const std::string &path) {
           llvm::wasm::WASM_LIMITS_FLAG_IS_64;
       if ((entry.Memory.Flags & required_flags) != required_flags ||
           entry.Memory.Minimum < 1 ||
-          entry.Memory.Maximum > kProcessMaximumMemoryPages ||
+          entry.Memory.Maximum > maximum_pages ||
           entry.Memory.Minimum > entry.Memory.Maximum) {
         std::fprintf(stderr,
                      "dolly-cc: process executable %s has incompatible memory64 limits\n",
@@ -1590,6 +1627,8 @@ bool validate_process_executable(const std::string &path) {
 bool validate_process_shared_object(const std::string &path) {
   LoadedWasm module;
   if (!load_wasm(path, module)) return false;
+  const uint64_t maximum_pages = process_maximum_memory_pages();
+  if (maximum_pages == 0) return false;
   auto first_section = module.object->section_begin();
   if (first_section == module.object->section_end()) return false;
   llvm::Expected<llvm::StringRef> first_name = first_section->getName();
@@ -1618,7 +1657,7 @@ bool validate_process_shared_object(const std::string &path) {
           llvm::wasm::WASM_LIMITS_FLAG_IS_64;
       if (found_memory || (entry.Memory.Flags & required_flags) != required_flags ||
           entry.Memory.Minimum > kProcessInitialMemoryPages ||
-          entry.Memory.Maximum < kProcessMaximumMemoryPages) {
+          entry.Memory.Maximum < maximum_pages) {
         std::fprintf(stderr,
                      "dolly-cc: process shared object %s has incompatible memory64\n",
                      path.c_str());
