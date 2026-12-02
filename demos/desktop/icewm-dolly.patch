@@ -311,3 +311,30 @@
  
  /// TODO #warning "cleanup the constrainSize code, there is some duplication"
              posHeight -= frame->titleYN();
+--- a/src/base.h
++++ b/src/base.h
+@@ -36,10 +36,10 @@
+     return (a < b ? b < c ? c : b : a < c ? c : a);
+ }
+ 
+-template <class T>
+-inline void swap(T& a, T& b) {
+-    T t(a); a = b; b = t;
+-}
++// The standard's swap: a template of its own here is a second candidate wherever
++// argument-dependent lookup finds this namespace, libc++'s own swaps among them.
++#include <utility>
++using std::swap;
+ 
+ template <class T>
+ inline T clamp(T value, T minimum, T maximum) {
+--- a/src/icesh.cc
++++ b/src/icesh.cc
+@@ -29,6 +29,7 @@
+ #include <sys/stat.h>
+ #include <vector>
+ #include <algorithm>
++#include <iterator>
+ 
+ #include <X11/Xlib.h>
+ #include <X11/Xatom.h>
