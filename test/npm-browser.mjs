@@ -199,8 +199,6 @@ try {
   const npmGuide = await readFile(resolve(projectDir, "docs/npm.md"), "utf8");
   const guideBlocks = [...npmGuide.matchAll(/```sh\n([\s\S]*?)```/g)].map(([, text]) => text.replace(/\\\n/g, " ").trim().split("\n"));
   const [[piInit, piInstall, scaffold, buildCommand, serveCommand], [addCommand]] = guideBlocks;
-  assert.match(serveCommand, /^python3 -m http\.server -d my-pi /);
-  assert.match(addCommand, /^npx dolly-build add my-pi jq sqlite$/);
   const piApp = join(work, "pi-app");
   await mkdir(piApp);
   await npm(piApp, piInit);

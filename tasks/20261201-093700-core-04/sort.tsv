@@ -1,0 +1,103 @@
+location	verdict	what it tells apart
+test/boundary-browser.mjs:95	keep	which failure ended the page
+test/cloudflare-pages.test.mjs:33	keep	which refusal
+test/cloudflare-pages.test.mjs:34	keep	which refusal
+test/cloudflare-pages.test.mjs:57	keep	which refusal
+test/cloudflare-pages.test.mjs:58	keep	which refusal
+test/cloudflare-pages.test.mjs:59	keep	which refusal
+test/cloudflare-pages.test.mjs:60	keep	which refusal
+test/cloudflare-pages.test.mjs:61	keep	which refusal
+test/cloudflare-pages.test.mjs:67	keep	which refusal
+test/cloudflare-pages.test.mjs:68	keep	which refusal
+test/cloudflare-pages.test.mjs:71	keep	which refusal
+test/cloudflare-pages.test.mjs:131	keep	the generated file names its version
+test/cloudflare-pages.test.mjs:192	keep	which refusal
+test/cloudflare-pages.test.mjs:196	keep	which refusal
+test/cloudflare-pages.test.mjs:197	keep	which refusal
+test/cloudflare-pages.test.mjs:199	keep	which refusal
+test/cloudflare-pages.test.mjs:207	keep	which refusal
+test/cloudflare-pages.test.mjs:208	keep	which refusal
+test/cloudflare-pages.test.mjs:217	keep	which refusal
+test/display-transport.test.mjs:17	keep	which refusal
+test/display-transport.test.mjs:42	keep	which refusal
+test/display-transport.test.mjs:53	keep	which refusal
+test/dolly.artifacts.mjs:448	keep	which refusal
+test/dolly.artifacts.mjs:451	keep	which refusal
+test/dolly.artifacts.mjs:452	keep	which refusal
+test/dollyfile-graph.test.mjs:62	keep	which refusal
+test/dollyfile-graph.test.mjs:78	keep	which refusal
+test/dollyfile-graph.test.mjs:79	keep	which refusal
+test/dollyfile-graph.test.mjs:80	keep	which refusal
+test/dollyfile-graph.test.mjs:111	keep	which refusal
+test/dollyfile-graph.test.mjs:149	keep	which refusal
+test/dollyfile-graph.test.mjs:217	keep	which refusal
+test/dollyfile-graph.test.mjs:264	keep	which refusal
+test/dollyfile-graph.test.mjs:265	keep	which refusal
+test/dollyfile-graph.test.mjs:266	keep	which refusal
+test/gpu-explicit-browser.mjs:33	keep	the program's result
+test/gpu-render-browser.mjs:41	keep	the program's result
+test/gpu-render-browser.mjs:48	keep	the program's result
+test/host-modules.test.mjs:57	keep	which refusal
+test/host-modules.test.mjs:85	keep	which refusal
+test/host-modules.test.mjs:86	keep	which refusal
+test/host-modules.test.mjs:87	keep	which refusal
+test/host-modules.test.mjs:89	keep	which refusal
+test/http-refusals-browser.mjs:30	keep	the count of refusals not shown
+test/image-build-service.test.mjs:26	keep	which refusal
+test/image-build-service.test.mjs:106	keep	which ending the service gave
+test/image-build-service.test.mjs:114	keep	which ending the service gave
+test/image-build-service.test.mjs:130	keep	which ending the service gave
+test/nena-browser.mjs:171	keep	the page tells the user which module the session enabled
+test/nena-browser.mjs:244	keep	which module the refusal names
+test/npm-browser.mjs:199	delete	wording: deleted (the command runs below)
+test/npm-browser.mjs:200	delete	wording: deleted (the command runs below)
+test/npm-browser.mjs:208	keep	which refusal, and that it lists the packages
+test/npm-browser.mjs:447	keep	which failure ended the page
+test/npm-browser.mjs:451	keep	which failure ended the page
+test/npm-browser.mjs:547	keep	which plan the build made
+test/packaged-snapshot.test.mjs:56	keep	which refusal
+test/packaged-snapshot.test.mjs:63	keep	which refusal
+test/pinned-checkout.test.mjs:37	keep	which refusal
+test/pinned-checkout.test.mjs:40	keep	which refusal
+test/pinned-checkout.test.mjs:43	keep	which refusal
+test/pinned-checkout.test.mjs:46	keep	which refusal
+test/process-abi.test.mjs:76	keep	which refusal
+test/process-abi.test.mjs:168	keep	which refusal
+test/session-file.test.mjs:88	keep	which refusal
+test/session-file.test.mjs:97	keep	which refusal
+test/session-file.test.mjs:137	keep	which refusal
+test/session-save-browser.mjs:94	keep	that the save failed, as the page shows it
+test/session-transport.test.mjs:81	keep	which refusal
+test/session-transport.test.mjs:109	keep	which refusal
+test/session-transport.test.mjs:118	keep	which refusal
+test/session-transport.test.mjs:134	keep	which refusal
+test/session-transport.test.mjs:140	keep	which refusal
+test/site-release.test.mjs:43	keep	which refusal
+test/site-release.test.mjs:46	keep	which refusal
+test/site-release.test.mjs:49	keep	which refusal
+test/site-release.test.mjs:51	keep	which refusal
+test/site-release.test.mjs:53	keep	which refusal
+test/site-release.test.mjs:114	keep	the served page loads the bundle
+test/site-release.test.mjs:149	keep	which refusal
+test/slop.test.mjs:53	keep	no sanitizer report
+test/snapshot-packs.test.mjs:203	keep	which refusal
+test/source-verification.test.mjs:85	keep	which refusal
+test/source-verification.test.mjs:134	keep	which refusal
+test/source-verification.test.mjs:173	keep	the file kept the change
+test/stack-browser.mjs:96	keep	which failure ended the process
+test/stack-browser.mjs:106	keep	which refusal
+test/static-asset.test.mjs:48	keep	which refusal
+test/system-snapshot-format.test.mjs:30	keep	which refusal
+test/system-snapshot-format.test.mjs:31	keep	which refusal
+test/system-snapshot-format.test.mjs:32	keep	which refusal
+test/system-snapshot-format.test.mjs:41	keep	which refusal
+test/system-snapshot-format.test.mjs:104	keep	which refusal
+test/system-snapshot-format.test.mjs:105	keep	which refusal
+test/thread-workers-browser.mjs:33	keep	the program's result
+test/touch-browser.mjs:126	keep	the program's result
+test/upstreams.test.mjs:30	keep	which refusal
+test/verified-fetch.test.mjs:46	keep	which refusal
+test/verified-fetch.test.mjs:58	keep	which refusal
+test/fixtures/browser-boundary.mjs:41	keep	which refusal
+test/fixtures/browser-boundary.mjs:43	keep	which refusal
+test/fixtures/browser-boundary.mjs:213	keep	which refusal
