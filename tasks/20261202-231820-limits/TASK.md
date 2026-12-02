@@ -17,12 +17,27 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
 
 ## State (2026-12-03, branch `feature/limits` from `round/seed-1` `fbb5f7aaa`)
 
-- Done: the inventory and the design below, with their measurements; the compiler driver's
-  change (`e7aa79b99`, `programs/compiler.cpp` alone), checked with the driver built natively.
-- Left, in this order: stage A (16 GiB memories), stage B (gpu@0's sizes from the device),
-  the larger model shown on the existing images with B, stage C (files over 2 GiB in and out:
-  packages, uploads, downloads, `SOURCE` rows), stage D (the tables), Donna, docs and tests.
-  Nothing but the driver is built yet.
+- Done and committed: the inventory and design; the driver (`e7aa79b99`, alone in round 1);
+  stage A (`86c2f6c52`: 262144 pages in every contract, the runtime, the kernel's build, the
+  session bound, `getrlimit`, Go's linker; the seed installs the process contract);
+  stage B (`738630d73`, `6eb7beccf`, `390175fb2`: gpu@0's sizes from the device, its contract
+  text, docs and tests); Donna's branch `feature/limits` in `work/limits-scratch/donna`
+  (`5d8063f` gpu@0, `ce1f466` the memory maximum).
+- Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, loads and answers in Chrome, Firefox and
+  on Donna (below). The supervisor's budget did not stop a spawn beside it.
+- Verified for A: the runtime builds at 16 GiB (the seed compiler's stamp check skipped, since
+  restamping is the round's), the driver natively at 262144 pages, the source suite but the
+  docs package's pin. Not verified: anything in a browser, which needs images of the new
+  contract, so `fs-growth` at 16 GiB, a threaded program taking 16 GiB in a sandboxed Chrome
+  and Donna's engine tests wait for round 2.
+- Verified for B on round 1's images with a hardware adapter: gpu-render, gpu-explicit,
+  pointer and thread-workers in Chrome and Firefox; Donna's 13 GPU tests.
+- Left: stage C (sizes past 2 GiB in `packages@0`, `upload@0`, `download@0`, images and
+  `SOURCE`), stage D (tables as allocations, the executable's and library's bound, the Worker
+  count measured), and the 4B Q4_K_M or Q8_0 as one package once C holds.
+- For the round: restamp the seed compiler (the process contract's digest changed); repin
+  `compiler.cpp`, `demos/go/go-1.27.3-dolly.patch`, `webgpu.cpp` and the docs
+  package, whose sources changed.
 
 ## Measured (2026-12-03)
 
@@ -59,14 +74,44 @@ first and more than twice the second. WebGPU reports no memory size: the device'
 allocation is the only report there is, and `host/gpu/worker.mjs` already turns it into
 `ENOMEM` at the scope's next WAIT (`validated`).
 
-The models (`demos/local-llm/README.md`, not measured again yet): the largest that runs is
-Qwen3.5-4B Q3_K_S, 2.11 GB, 3.2 GB of GPU memory with f16 and 3.8 GB with f32. There is no
-CPU path: `dolly-llama` asks for every layer on the GPU and one thread. The next, Qwen3.5-4B
-Q4_K_M (3.01 GB, in `.cache`), is stopped three times before it runs: an image holds 2 GiB, so
-it is no package (`tasks/20261013-143039-qwen-4b-out`); `upload` takes 1 GiB; and gpu@0's 4 GiB
-does not hold it with f32 (recorded in `tasks/20261005-215557-local-models`; Chrome on this
-machine has no `shader-f16`, Firefox has). A file fetched with `curl` under a page policy is the one way in
-that has no size limit today.
+### The models (`work/limits-scratch/model/`: `run.mjs`, `budget.mjs`, `donna.mjs` and their logs)
+
+Round 1's `system`, `llama` and `curl` images as a page-built image with http@0, the file
+fetched by `curl` from the test's own server, one question to `dolly-llama FILE 16384` (Pi's
+context size). "Old" is `round/seed-1`'s GPU Worker, "new" is stage B's. GPU memory is
+`nvidia-smi`'s peak less its value before; the card is shared with what ran before, so it is
+an upper figure. There is no CPU path: `dolly-llama` asks for every layer on the GPU and one
+thread.
+
+| Model (Qwen3.5-4B) | Chrome, f32, old | Chrome, f32, new | Firefox 159, f16, old | Firefox, f16, new |
+| --- | --- | --- | --- | --- |
+| Q3_K_S, 2.11 GB, context 4096 | answers; 2.8 GiB | | | |
+| Q4_K_M, 3.01 GB, context 4096 | answers | | | |
+| Q4_K_M, context 16,384 | refused: "GPU allocation quota", status 134 | answers; 4.4 GiB | answers | answers |
+| Q8_0, 4.48 GB, context 16,384 | refused at its ninth buffer, status 134 | answers, 52 tokens/s; 5.9 GiB | refused the same | answers, 24 tokens/s; 8.6 GiB |
+
+- The largest that ran before is therefore Q4_K_M at a small context, or at Pi's context
+  with f16; in Chrome without `shader-f16` (this machine's) the 4 GiB stopped it at Pi's
+  context. What stopped the next was the 4 GiB alone. With the device's sizes Q8_0 answers:
+  "The three primary colours of light are red, green, and blue; the sky appears blue because
+  molecules in the atmosphere scatter shorter wavelengths of sunlight ... more effectively
+  than longer wavelengths."
+- Q8_0 is `unsloth/Qwen3.5-4B-GGUF` at the commit the 4B package already pins
+  (`e87f1764…`), SHA-256 `10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1`,
+  fetched with `scripts/fetch-verified-file.sh` into `work/limits-scratch/models/`. The same
+  commit's BF16 is 8.42 GB: larger than the kernel's 8 GiB, so it is the model that needs
+  stage A's images, and it is not fetched.
+- On Donna (`work/limits-scratch/donna`, `5d8063f`; round 1's `pi-local`, wgpu on Vulkan, f16)
+  Q8_0 answers at 15 tokens/s. Two things unrelated to limits stood in the way and are fixed on
+  that branch: Donna took OPEN's old 8-byte body, and reported `subgroups`, whose `enable`
+  line Naga does not parse.
+- No way in but `curl` holds these files today: a package holds 2 GiB
+  (`tasks/20261013-143039-qwen-4b-out`) and `upload` 1 GiB. That is stage C.
+- The supervisor's 4 GiB budget did not stop a spawn: with the engine holding Q4_K_M the
+  engine's process counts 1.54 GiB, with Q8_0 2.12 GiB (`/proc/memory`; the weights are on the
+  GPU), and the shell's next spawn started at once (25.1 s after a 25 s sleep). By those two
+  points an engine would count 4 GiB at a file of about 9 GB, which no card here holds. The
+  budget stays as it is.
 
 ## Design
 
