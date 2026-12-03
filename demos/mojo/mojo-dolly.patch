@@ -24,25 +24,37 @@ index 6ca608b..63f98b7 100644
    /// WorkQueue per NUMA node and wraps them in a DelegateThreadPoolWorkQueue.
    bool numaPartitioned = false;
 diff --git a/AsyncRT/lib/Support/Semaphore.cpp b/AsyncRT/lib/Support/Semaphore.cpp
-index 02b2237..23ef1d1 100644
 --- a/AsyncRT/lib/Support/Semaphore.cpp
 +++ b/AsyncRT/lib/Support/Semaphore.cpp
-@@ -108,6 +108,15 @@ bool Semaphore::Impl::wait() {
- }
+@@ -20,6 +20,7 @@
+ #else
+ #include <cassert>
+ #include <cerrno>
++#include <ctime>
+ #include <semaphore.h>
+ #endif
  
- bool Semaphore::Impl::wait(int64_t timeoutNS) {
-+#if defined(__dolly__)
-+  // The libc of a Dolly process without threads has no sem_timedwait: what
-+  // cannot be taken now is tried once more when the time is over.
-+  if (sem_trywait(&sema) == 0)
-+    return false;
-+  struct timespec timeout = {timeoutNS / 1000000000, timeoutNS % 1000000000};
-+  nanosleep(&timeout, nullptr);
-+  return sem_trywait(&sema) != 0;
-+#endif
-   // Get the current time - the timeout on sem_timedwait is an absolute timeout
-   // since the epoch.
-   struct timespec ts;
+diff --git a/Support/include/Support/Log.h b/Support/include/Support/Log.h
+--- a/Support/include/Support/Log.h
++++ b/Support/include/Support/Log.h
+@@ -68,6 +68,7 @@
+ #include <thread>
+ #include <tuple>
+ #include <utility>
++#include <vector>
+ 
+ namespace M {
+ class Config; // avoids including "Configuration.h"
+@@ -217,7 +218,8 @@
+   // Mojo FFI mirrors Timestamp as Int64. If this fires, the platform's
+   // system_clock uses a different rep type and the Mojo bindings need
+   // revisiting.
+-  static_assert(std::is_same_v<Timestamp::clock::duration::rep, int64_t>);
++  static_assert(std::is_signed_v<Timestamp::clock::duration::rep> &&
++                sizeof(Timestamp::clock::duration::rep) == sizeof(int64_t));
+   // Four key-value pairs, since a pair occupies two arg slots.
+   Timestamp timestamp;
+   std::string_view fmtString;
 diff --git a/Mojo/tools/mojo/Run/mojo-run.cpp b/Mojo/tools/mojo/Run/mojo-run.cpp
 index 1c05811..74c60c7 100644
 --- a/Mojo/tools/mojo/Run/mojo-run.cpp
