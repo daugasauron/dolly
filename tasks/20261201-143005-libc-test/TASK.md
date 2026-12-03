@@ -113,3 +113,18 @@ Gaps in the libc or its contract:
   `fmaf` cases half an ulp off.
 
 Closes when round 3's demo suite passes `libc-test-browser.mjs` against this list.
+
+## State, 4 December 2026, 01:55 JST: the runner runs from upstream's directory
+
+The runner ran each program from a bare scratch directory, where `tls_align_dlopen` and
+`tls_init_dlopen` found no object: they open `src/functional/...`. It now runs them as upstream
+does, from a directory where `src` names the build tree (`c648a89be`, round 4): 608 of 690 pass
+(`tls_align_dlopen` both ways), 62 fail, 8 time out, 2 cannot run, 10 do not build, measured in
+`capture` on round 3's inputs. `tls_init_dlopen` runs now and reads its thread-local pointer as
+null: dso@0 left the loading thread on the copy of a library's thread-locals its start function
+set up, unrelocated. That, a reopened library and `dlopen(NULL)`'s scope are fixed on
+`fix/dso-a` (the loader's JavaScript, no image), for after round 4.
+
+Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGIN` run path. The
+client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
+the system's directories, and nothing reads a run path.
