@@ -114,11 +114,7 @@ def stage(name, adapt, *inputs, files=()):
                     shutil.rmtree(path) if path.is_dir() else path.unlink()
             (directory / "src").mkdir()
             (directory / "src/lib.rs").touch()
-    # cc 1.6 runs the compiler in an environment of its own, and a program whose PATH changed
-    # Rust's std starts only by its path: searching PATH would take a fork, which Dolly does not
-    # have. The image's compiler and archiver, named by their paths in place of the image's names.
-    cargo_config(app, f"{root}/vendor", '[env]\nCC = { value = "/bin/cc", force = true }\n'
-                 'AR = { value = "/bin/ar", force = true }\n')
+    cargo_config(app, f"{root}/vendor")
 
     mappings = [(app, f"{root}/{name}"), (git, f"{root}/git"), (staging / "vendor", f"{root}/vendor"),
                 tuple(crate_licences(archives, staging, f"/usr/share/licenses/{name}/crates"))]
