@@ -12,18 +12,18 @@ REQUIRES HOST threads@0
 # archive, built by upstream's Meson; with the xkbcomp it runs for its keymap
 # and the keyboard descriptions xkbcomp reads; over the libmd (its SHA-1) and
 # libxfont2 packages.
-FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
-USE /demos/tools/Dollyfile-meson d9f9d334ffd4b410377613f4ae113a6554189121f225642d0d72700a20c69458
+FROM /demos/x11/Dollyfile-x11-build ca3950afeb9db1263f76ff4e770642e185acb09fc8feb9daa7def356546fe835
+USE /demos/tools/Dollyfile-meson ac7a6937cf3cd9925b571e552bb602d6b3ec615394c64db319b74d345ad15444
 USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
 USE /demos/sdl2/Dollyfile-sdl2 1ae8a93efa83c72c027d8f81ffe654012f825374e30eacee4c2ce385a7c32898
-USE /demos/x11/Dollyfile-pixman fe8aed0a75a07126737a0571a9684c6cacbb3e27b570e1b50ffd34bfde479578
-USE /demos/x11/Dollyfile-libxkbfile 212c6585dc2c40e7b18a2c9b536a5cf445d8060ca740f68b23baef7e430e424f
+USE /demos/x11/Dollyfile-pixman bfccd321fb8b3fe63e096f52a9579df90430efced1fa40a1472c098b8c07e7d2
+USE /demos/x11/Dollyfile-libxkbfile 4863d15da5a7adc728593eaf83e57aae16d21933720f3dac5a12283d820d3b8e
 USE /demos/x11/Dollyfile-libmd 158791d877e2804b9c3583a702c96b445042348a99a4bb15290e3618ff350e0e
-USE /demos/x11/Dollyfile-libxfont2 d469b474e7bbc90ce2a3e52c13a84d8e104223970778687128aaae558780030f
+USE /demos/x11/Dollyfile-libxfont2 3a1fe09af837b7b5b7df8f3e33db68d9a163c26514bd017d64f5c29cac5ae563
 USE /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
 USE /demos/tools/Dollyfile-yacc dc13bdb2f0a97fee92e70d29fa310af668ccf3f109443a97b1952f59a95700a5
-INSTALL /demos/x11/Dollyfile-xkbcomp 3b73dee4c56d6bc48ecb54aa84f27831b18550b275fd1eb4387596a3d96663de
-INSTALL /demos/x11/Dollyfile-xkeyboard-config 40a8581fd9289facf20c15a56b0af9b1d7cedf2abc742ee61606f1a0a7c8ca96
+INSTALL /demos/x11/Dollyfile-xkbcomp 43cc9ee07abc0acb56bcc8bd11d034a3adc4cc5086e1545deace612cc5490bd4
+INSTALL /demos/x11/Dollyfile-xkeyboard-config 536b5edab018cbd87afa48c4fb809f8542f41865872ad041fd69db2fd891ab7f
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2
 REQUIRES LIB z

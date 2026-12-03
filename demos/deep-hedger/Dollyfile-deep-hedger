@@ -14,7 +14,7 @@ INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6
 INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
 INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
 INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
-INSTALL /demos/deep-hedger/Dollyfile-deep-hedger-build a4e0dcbfd457e09e83a564d3f863ce025d40e86e59445e1d2cace65c2c370011
+INSTALL /demos/deep-hedger/Dollyfile-deep-hedger-build 5677ac8d27129dd3a0c961197100ccb5999b96fd16585d903d4a9799816b02ad
 # What the model's picks did on AAPL's history, for dh-gui's Picks tab.
 SOURCE /dist/static/deep-hedger/backtest.tsv 65da962ac41dd6c8a021a1f063392ca0dbd014d9279b2624d3f82e4f856ae6c6 /usr/share/deep-hedger/backtest.tsv
 FOLDER /usr/share/deep-hedger

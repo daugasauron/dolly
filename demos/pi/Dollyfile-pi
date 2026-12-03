@@ -12,8 +12,8 @@ REQUIRES HOST threads@0
 # Node's require of ES modules and runs the undici it bundles.
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
 INSTALL /demos/javascript/Dollyfile-janis-install 52897496953a1f168d532499dc5ee88e43a906366ad9757516af556f45ca1261
-INSTALL /demos/rust/Dollyfile-ripgrep 9e042fdad139c2e6e588a6f0eb21bd769f924a5da4bef901dc2b4e6f2f5e35b7
-INSTALL /demos/rust/Dollyfile-fd 51973c02d8d47031be5a97a80313be2057a04ea2b685b601802e8e311e7ddb85
+INSTALL /demos/rust/Dollyfile-ripgrep 9b8b37e09f2393b7e415c522c227a0708638cb3e0a0cc3d110b5f369c2f85eda
+INSTALL /demos/rust/Dollyfile-fd 3ec6fd4c72867067c9fc5f24cbf5c355fa19680c24ff7a29b97a1af07bd5c08b
 REQUIRES HEADER quickjs-runner
 REQUIRES LIB    dolly-js
 REQUIRES LIB    quickjs

@@ -35,7 +35,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 3d731cda9b8ac2206dfbae23ba62b027bb669c2c3e442ea4d360761b2002ce87
+INSTALL /demos/python/Dollyfile-libffi d2fb6bcbec990a5c3d9de61328aab4f5abb4bf7966716665c53915ca5e6f6713
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE

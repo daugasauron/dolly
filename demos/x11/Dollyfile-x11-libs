@@ -10,7 +10,7 @@ REQUIRES HOST runtime@0
 # pkg-config files of both. xcb and ICE reach the X server through the libc's
 # local sockets.
 FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
-USE /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/python/Dollyfile-python b901f3e4312c171b1b5867fd0cdd4aedde56f3b7f99026adbbbc8f2978bc25d6
 USE /demos/tools/Dollyfile-tar 924cc1f0fa9602065b379bfba908d73f7346ea124ad5eff024d191ced3f03a33
 
 REQUIRES HEADER libc

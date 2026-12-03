@@ -23,12 +23,12 @@ REQUIRES HOST threads@0
 # directory of its own, where no other package writes; evince, Dolly's part,
 # names that directory to GLib and runs upstream's program
 # (/usr/libexec/evince).
-FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
-USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
-USE /demos/gtk/Dollyfile-libhandy 948946779ef5d7b6a2e9bc63d26b88c38d0ca079a3b0943b02bdae0665152316
-USE /demos/gtk-apps/Dollyfile-poppler 124b18595237d3f7a6c26e605ca017a5bbea12b8c45b60ee8c15e19e0d903077
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 1a5e05643a6803ba8abb8ad8c13deb1998885ac38b59f759bc77c5c96d50b757
-INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
+FROM /demos/gtk/Dollyfile-gtk-build e9c1d92c59aebf503a64fdab861dbe7f5da212e4fe22c126b8d4663a83c304ae
+USE /demos/gtk/Dollyfile-gtk3 50e07267067c9f6d33d3ecaf1a5775e53863d83ac3f5bfd5f120e402cf5936f0
+USE /demos/gtk/Dollyfile-libhandy 373d3453d0d215ed9ee628f69a47ae12925bc0aaaaab57b07a93b8798f7fdbd1
+USE /demos/gtk-apps/Dollyfile-poppler 8874c72987c2ceec62f3bc0f9c4f3fe500b08eac4cb34598e55c42268c80753a
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 890379e7239794d9f00c0d0a8546b55b03b867153c34dcb04bd5874519f4b7c1
+INSTALL /demos/gtk/Dollyfile-gtk-runtime f628a7895d2f318636666cb8129863cb23c6b7489739742f329ae807817a881f
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL meson

@@ -7,7 +7,7 @@ REQUIRES HOST threads@0
 
 # et_xmlfile, openpyxl's XML writer, from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
-INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /demos/python/Dollyfile-python b901f3e4312c171b1b5867fd0cdd4aedde56f3b7f99026adbbbc8f2978bc25d6
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/et_xmlfile-2.0.0-py3-none-any.whl 7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa /tmp/et_xmlfile-2.0.0-py3-none-any.whl

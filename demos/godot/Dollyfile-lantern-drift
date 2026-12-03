@@ -15,8 +15,8 @@ REQUIRES HOST clipboard@0
 # (demos/godot/lantern-drift) is imported and exported here by Godot's editor, and lantern-drift
 # plays the pack with godot, which installs with it. The project installs too, for the editor.
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-INSTALL /demos/godot/Dollyfile-godot 47f036a86fe881158dd1c70403ac433a1b6148e8d32d4a921066cdd353f32125
-USE /demos/godot/Dollyfile-godot-editor 98fe69e79efffa414e03f175c7b06a969e12eaaf21d17c784eb4fd94089fc207
+INSTALL /demos/godot/Dollyfile-godot 9acfe395586d843dccd3f586162955daa30e0243f302ce09dc43c7f399399e9e
+USE /demos/godot/Dollyfile-godot-editor 651861f2738a7a647558937104528a7df034185fcfae59f7cbdf361034404b6b
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor
