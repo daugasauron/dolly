@@ -1,0 +1,116 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -52,7 +52,7 @@
+ [dependencies.find-msvc-tools]
+ version = "0.1.14"
+ 
+-[dependencies.jobserver]
++[target.'cfg(not(target_os = "emscripten"))'.dependencies.jobserver]
+ version = "0.1.32"
+ optional = true
+ default-features = false
+--- a/src/command_helpers.rs
++++ b/src/command_helpers.rs
+@@ -165,9 +165,9 @@
+ pub(crate) struct StderrForwarder {
+     inner: Option<(ChildStderr, Vec<u8>)>,
+     cargo_output: CargoOutput,
+-    #[cfg(feature = "parallel")]
++    #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+     is_non_blocking: bool,
+-    #[cfg(feature = "parallel")]
++    #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+     bytes_available_failed: bool,
+     /// number of bytes buffered in inner
+     bytes_buffered: usize,
+@@ -184,9 +184,9 @@
+                 .map(|stderr| (stderr, Vec::with_capacity(MIN_BUFFER_CAPACITY))),
+             cargo_output: cargo_output.clone(),
+             bytes_buffered: 0,
+-            #[cfg(feature = "parallel")]
++            #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+             is_non_blocking: false,
+-            #[cfg(feature = "parallel")]
++            #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+             bytes_available_failed: false,
+         }
+     }
+@@ -197,9 +197,9 @@
+             loop {
+                 // For non-blocking we check to see if there is data available, so we should try to
+                 // read at least that much. For blocking, always read at least the minimum amount.
+-                #[cfg(not(feature = "parallel"))]
++                #[cfg(any(not(feature = "parallel"), target_os = "emscripten"))]
+                 let to_reserve = MIN_BUFFER_CAPACITY;
+-                #[cfg(feature = "parallel")]
++                #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+                 let to_reserve = if self.is_non_blocking && !self.bytes_available_failed {
+                     match crate::parallel::stderr::bytes_available(stderr) {
+                         #[cfg(windows)]
+@@ -287,7 +287,7 @@
+         }
+     }
+ 
+-    #[cfg(feature = "parallel")]
++    #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+     pub(crate) fn set_non_blocking(&mut self) -> Result<(), Error> {
+         assert!(!self.is_non_blocking);
+ 
+@@ -300,12 +300,12 @@
+         Ok(())
+     }
+ 
+-    #[cfg(feature = "parallel")]
++    #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+     pub(crate) fn forward_all(&mut self, cmd: &Command) {
+         while !self.forward_available(cmd) {}
+     }
+ 
+-    #[cfg(not(feature = "parallel"))]
++    #[cfg(any(not(feature = "parallel"), target_os = "emscripten"))]
+     fn forward_all(&mut self, cmd: &Command) {
+         let forward_result = self.forward_available(cmd);
+         assert!(forward_result, "Should have consumed all data");
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -260,7 +260,7 @@
+ 
+ use shlex::Shlex;
+ 
+-#[cfg(feature = "parallel")]
++#[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+ mod parallel;
+ 
+ mod target;
+@@ -488,7 +488,7 @@
+     UnknownTarget,
+     /// Invalid rustc flag.
+     InvalidFlag,
+-    #[cfg(feature = "parallel")]
++    #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+     /// jobserver helpthread failure
+     JobserverHelpThreadError,
+     /// `cc` has been disabled by an environment variable.
+@@ -2167,7 +2167,7 @@
+         // them out once.
+         let compiler = self.try_get_compiler()?;
+ 
+-        #[cfg(feature = "parallel")]
++        #[cfg(all(feature = "parallel", not(target_os = "emscripten")))]
+         if objs.len() > 1 {
+             return parallel::run_commands_in_parallel(
+                 &self.cargo_output,
+@@ -3307,6 +3307,13 @@
+         // (`None` -> haven't probed yet)
+         let mut deterministic_ar: Option<bool> = None;
+ 
++        // Dolly's ar is LLVM's: one run makes the archive and its index.
++        if cfg!(target_os = "emscripten") {
++            let objs: Vec<&Path> = objs.chain(self.objects.iter().map(core::ops::Deref::deref)).collect();
++            let mut ar = self.try_get_archiver()?;
++            return run(ar.arg("rcs").arg(dst).args(&objs), &self.cargo_output);
++        }
++
+         let mut objs = objs
+             .chain(self.objects.iter().map(core::ops::Deref::deref))
+             .peekable();

@@ -10,6 +10,7 @@ README. Demos may use each other; the core never uses a demo.
 - [cmake](cmake/README.md): CMake and libuv, a base for C/C++ ports.
 - [blender](blender/README.md): Blender 5.3 headless, built inside Dolly by its own CMake: `blender -b` with its Python and Cycles on the CPU, as a package.
 - [codex](codex/README.md): the Codex CLI built from Rust source inside Dolly.
+- [craft](craft/README.md): what ArtCraft's apps, PhotoCraft and GridCraft, share: Dolly's platforms in winit and wgpu, zenity, and the staging of their sources.
 - [deep-hedger](deep-hedger/README.md): an option-pricing model fitted to a live option chain in Mojo kernels on WebGPU, behind an ImGui program; its theory.
 - [desktop](desktop/README.md): a desktop on the X server that looks like Dolly's terminal: IceWM, Ghostty, dmenu and amy-gui, a window over `amy` in Zig and Dear ImGui.
 - [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on the desktop, as a package.
@@ -20,6 +21,7 @@ README. Demos may use each other; the core never uses a demo.
 - [ghostty-gtk](ghostty-gtk/README.md): Ghostty's GTK application on Dolly's X server: its window, its OpenGL renderer on Mesa and a shell.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`, and games on them: Airtime, Voxel Flyover, Truck Town, Lantern Drift and Dodge the Creeps.
+- [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [gtk](gtk/README.md): the libraries GTK is built on, GLib and PCRE2, as packages; GObject programs pass through Binaryen's cast emulation.
 - [javascript](javascript/README.md): QuickJS-ng, Janis and TypeScript, each a package.
 - [lean](lean/README.md): Lean 4.35, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.

@@ -1,0 +1,3 @@
+[
+{"name": "GridCraft", "use": "gridcraft and gridcraft-cli, with craft-libs, vectorcraft and its forks of egui and winit (demos/gridcraft)", "licence": "MIT OR Apache-2.0", "repository": "https://github.com/storytold/gridcraft", "sources": ["dist/static/gridcraft/sources-*"]}
+]

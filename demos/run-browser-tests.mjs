@@ -36,6 +36,7 @@ const display = new Map([
   ["godot/test/godot-flyover-browser.mjs", both],
   ["godot/test/godot-flyover-touch-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
+  ["gridcraft/test/gridcraft-gpu-browser.mjs", both],
   ["local-llm/test/local-llm-browser.mjs", both],
   ["mojo/test/mojo-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", both],
