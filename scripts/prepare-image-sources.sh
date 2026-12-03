@@ -165,6 +165,13 @@ fi
 if has_image vi; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
 fi
+if has_image gnu-config; then
+  mkdir "${staging}/gnu-config"
+  cp -- "$(bash scripts/fetch-pinned-checkout.sh gnu-config)"/config.{guess,sub} "${staging}/gnu-config/"
+  patch --silent --fuzz=0 -d "${staging}/gnu-config" -p1 < config/gnu-config-dolly.patch
+  copy_static "${staging}/gnu-config/config.guess" default/gnu-config/config.guess
+  copy_static "${staging}/gnu-config/config.sub" default/gnu-config/config.sub
+fi
 if has_image curl; then
   node scripts/build-source-tar.mjs "${static_dir}/default/curl-headers.tar" \
     "${curl_dir}/include/curl" /usr/include/curl \

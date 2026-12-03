@@ -1,0 +1,22 @@
+--- a/config.guess
++++ b/config.guess
+@@ -1608,6 +1608,9 @@
+     *:[Ii]ronclad:*:*)
+ 	GUESS=$UNAME_MACHINE-unknown-ironclad-$LIBC
+ 	;;
++    *:Dolly:*:*)
++	GUESS=$UNAME_MACHINE-unknown-dolly
++	;;
+ esac
+ 
+ # Do we have a guess based on uname results?
+--- a/config.sub
++++ b/config.sub
+@@ -2002,6 +2002,7 @@
+ 	| dgux* \
+ 	| dicos* \
+ 	| dnix* \
++	| dolly* \
+ 	| domain* \
+ 	| dragonfly* \
+ 	| drops* \

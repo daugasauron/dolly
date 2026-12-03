@@ -50,6 +50,7 @@ wine
 speech-to-text-mic
 ninja
 make
+gnu-config
 zig
 transfer
 session-recover

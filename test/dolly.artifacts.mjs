@@ -288,6 +288,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["ghostty-build", "/usr/bin/zig"],
     ["git", "/usr/bin/git"],
     ["git-http", "/usr/libexec/dolly/git-remote-http"],
+    ["gnu-config", "/usr/share/misc/config.guess"],
     ["gzip", "/bin/gzip"],
     ["html", "/usr/bin/html"],
     ["less", "/usr/bin/less"],
