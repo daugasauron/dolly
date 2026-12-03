@@ -88,23 +88,112 @@ a step. Left for configuring inside Dolly: the build triplet (`--build=wasm64-un
 Dolly in `config.guess` and `config.sub`) per recipe, and comparing a tree configured inside
 with the host's.
 
-## State, 2 December 2026, 22:40 JST: configuring inside, after Dolly's own libc (round 2)
+## State, 3 December 2026, 18:30 JST: six of the seven configure inside Dolly; make waits on the bootstrap order
 
-Round 1 (arch-06) showed what configuring in the Emscripten container costs now that programs
-link Dolly's own libc: OCaml's configure found Emscripten's `<xlocale.h>` (stated away,
-`da2f226d1`), and CPython's `pyconfig.h` says several functions Dolly's libc has are missing
-(`getrandom`, `sem_timedwait`, `copy_file_range`, the list in arch-06's 22:05 section) and
-assumes aligned access (stated, `0ae4e55f4`). Seven recipes configure outside: zsh, Emacs,
-Emacs with GTK, OCaml, CPython, libffi and the core's make. The owner (2 December): improve every
-recipe the new libc benefits.
+The plan of 2 December, 22:40 JST (round 1 had shown what the Emscripten container's answers
+cost on Dolly's own libc; the owner: improve every recipe the new libc benefits): the triplet
+once in the core, then each recipe configuring inside with only the answers that state policy.
+Branch `feature/configure-inside` (`work/pkg04`, from main `c4217000b`), for round 2.
 
-Plan, for round 2 (built against round 1's images, which give the sessions a dist of the new
-libc):
-1. The build triplet once, in the core, as distributions do it: GNU config's `config.guess` and
-   `config.sub` at a pinned commit with a small patch naming Dolly (`uname -s` Dolly, `-m` wasm64:
-   `wasm64-unknown-dolly`, the compiler's own triple), installed as `/usr/share/misc/config.*`;
-   a recipe copies them over its tarball's before `./configure`. No recipe claims Linux,
-   Emscripten or `none`.
-2. Each of the seven recipes configures inside, with only the answers that state policy (what
-   never succeeds in Dolly) kept in its site file; its tree compared against today's outside
-   configuration, and the differences checked.
+**The triplet** (`d6bbb0699`): GNU config at `428664896cf9` (`config/source-pins.sh`,
+`config/upstreams.json`) with `config/gnu-config-dolly.patch`, two hunks: `config.guess` maps
+`uname -s` Dolly to `MACHINE-unknown-dolly`, `config.sub` accepts `dolly`. They are a package of
+the core, `gnu-config` (`Dollyfile-gnu-config`, `/usr/share/misc/config.{guess,sub}`), whose rows
+check `config.guess` and `config.sub` against `cc -dumpmachine`; a recipe takes it with `USE`
+(for its build alone) and copies the two over its tarball's. Not in `system`: most images never
+read them, and adding it there repins every image built `FROM` it; a session gets them with
+`amy install gnu-config`.
+
+**How it was checked.** No image was built: the round builds them. Each recipe's new rows ran
+by hand (its `SOURCE` and `SLOP` rows turned into one script) in a Donna session (round 1's
+`donna`) of round 1's `default` with the packages the recipe has (`amy install cc gzip git tar
+curl`, and libterminfo and binaryen for zsh; sqlite, bzip2, xz, zlib and libffi for CPython)
+and gnu-config's files in `/usr/share/misc`; Emacs with GTK in a session of `gtk-build`, with the
+files of round 1's gtk3, libxml2, librsvg2.40 and emacs packages, then of the emacs package
+these rows built. The engine's environment was matched where a check reads it (`EXPORTS ENV`,
+stdin not a terminal). Each configured tree was compared with round 1's outside one
+(`work/night-1201/dist/static`). Times are Donna's, native, not a browser's, on a machine other
+work loaded. Logs and the downloaded trees: `work/pkg04-scratch/`.
+
+| Recipe | configure | the recipe's build | its checks | stated answers |
+| --- | --- | --- | --- | --- |
+| zsh (`4d7b1a826`) | 11 s, 16 s | upstream's `make -C Src -j4`, 19 s, 35 s | pass | `wait3`, `prctl`, `setupterm` |
+| libffi (`3f24d4ee9`) | 2 s | its six sources | pass | none |
+| OCaml (`de0312534`) | 7 s | world 67 s, bootstrap 126 s (fixpoint) | pass | `getauxval`, `prctl` |
+| Emacs (`09782ea4b`) | 18 s | 2511 s, of which the Lisp 2198 s (the machine was loaded) | pass, `31.1 dolly` | threads, `FIONREAD`, `tputs`, `fchmodat` |
+| Emacs with GTK (`09782ea4b`) | 29 s, 22 s | C and dump, 32 s, 27 s | `(31.1 t t t)`, over round 1's emacs package and over the one this branch built | Emacs's four |
+| CPython (`d21df0c16`) | 24 s | 128 s | all, pip too | `config.site-dolly` (below) |
+
+What each host step keeps is what `docs/sources.md` now says the host does: fetch, verify,
+patch (the prepare scripts of the six are gone; libffi's source is upstream's tarball as it is,
+and Emacs with GTK reads the emacs package's).
+
+**What the trees differ in**, inside against outside, and why:
+- zsh's `config.h`, 26 lines. Run tests that a cross build guesses: `GETCWD_CALLS_MALLOC`,
+  `PRINTF_HAS_LLD`, `REALPATH_ACCEPTS_NULL`, `TGETENT_ACCEPTS_NULL`, `HAVE_STRCOLL`,
+  `LONG_IS_64_BIT`, `RLIM_T_IS_UNSIGNED` (not long long). Fixed for Dolly: `HAVE_LINK` and
+  `HAVE_FIFOS` off (Dolly has neither; outside both were on, so history locking used `link`),
+  `PATH_DEV_FD` (`/proc/self/fd` outside) and `PATH_WTMP_FILE` gone, `OSTYPE` `dolly`. Found in
+  libc or libterminfo: the utmpx calls, `getxattr`, `initgroups`, `ospeed`, `sighold`,
+  `sigrelse`, `sigqueue`, `tiget*`. Upstream's `--with-term-lib=terminfo` replaces seven cache
+  answers, and zsh's own Makefiles build the 13 modules the recipe's makefile listed.
+- libffi's `fficonfig.h`, one line: `HAVE_HIDDEN_VISIBILITY_ATTRIBUTE` is off, its check runs
+  `cc -S`, which Dolly's `cc` refuses. `ffi.h` and `ffitarget.h` are the same bytes.
+- OCaml: `m.h` the same; `s.h` gains `pthread_setname_np`, `initgroups`, `shmat` and
+  `pthread_getaffinity_np` (libc's); `SHELL` is `/bin/slop` (the container's `/bin/bash` before).
+  Of the four outside answers none is needed: `posix_spawnp` and the missing `<xlocale.h>` are
+  found, strip is missing here too, libtool measures 262144 bytes of command line.
+- Emacs's `config.h`, 36 lines, and gnulib: outside, 20 gnulib replacements (`faccessat`,
+  `fcntl`, `fdopendir`, `fstatat`, `getdelim`, `getline`, `lstat`, `malloc`, `mktime`,
+  `pselect`, `readlink`, `readlinkat`, `realloc`, `realpath`, `timegm` ... the cross build's
+  pessimism); inside 6 (`free`, `futimens`, `nanosleep`, `pipe2`, `symlink`, `utimensat`), each a
+  run test that failed on Dolly. Found: `sysinfo` (so `memory-info`), `copy_file_range`,
+  `renameat2`, `sched_getaffinity`, `futimes`, `lutimes`, `malloc(0)` non-null; `find -delete`
+  is `-exec rm -f {} +`, as Dolly's `find` has no `-delete`; the configuration name is
+  `wasm64-unknown-dolly` (`emacs-dolly.patch` matches it), so `/usr/libexec/emacs/31.1/`'s
+  directory is renamed. Outside answers gone: `getrandom`, `malloc_trim`, `sysinfo`, the tools.
+- Emacs with GTK: the same, and the X checks run on gtk-build's libraries instead of
+  `emacs-gtk-pkg-config` and empty archives: XRender, XRandR, Xinerama, Xfixes, Xcomposite,
+  XShape, XSync, XCB, session management and XIM's functions are found (outside, none);
+  `PKG_CONFIG='pkg-config --static'` gives the link the static libraries' own.
+- CPython's `pyconfig.h`, 33 lines: libc's `getrandom`, POSIX semaphores (`sem_timedwait`),
+  `copy_file_range`, `futimes`, `lutimes`, `sched_*`, `getgrouplist`, `initgroups`,
+  `getspent`, `pthread_[gs]etname_np`, `sigrelse`, a working `tzset`, computed gotos;
+  `max_align_t`'s alignment 16, Dolly's; no `uuid/uuid.h` (Emscripten's sysroot had it). The
+  Makefile builds grp, pwd, syslog, resource and `_hmac` too; `host_prefix` is `/usr`. Platform
+  names come from upstream's inputs instead of seds: `MACHDEP=dolly` preset (uname gives
+  `dolly0`), `dolly_0_wasm64` in `Misc/platform_triplet.c` (a patch hunk), `LDSHARED`,
+  `LDCXXSHARED`, `LINKFORSHARED` preset. `config.site-dolly` keeps its policy answers, drops what
+  a cross build could not run, and adds the float word order (configure greps the program for a
+  double's bytes; sbase `grep` matches nothing past a NUL), libutil's `openpty`/`forkpty` (musl's
+  empty libutil made the `-lutil` check find libc's) and `n/a` for `_posixsubprocess`,
+  `_posixshmem`, `_multiprocessing` and the three `_interp*` modules.
+
+**Make, stopped.** Its configure runs inside (7 s; upstream's `make` builds it in 6 s) and
+`lib/*.h` are the same bytes; `config.h` differs in 10 lines: `getrlimit`, `setrlimit`,
+`eaccess`, `gettimeofday`, `strcoll` found; `HAVE_WORKING_FORK` off; `MAKE_HOST`
+`wasm64-unknown-dolly`; `MAKE_CXX` `c++`, where round 1's make has `CXX =
+/emsdk/upstream/emscripten/em++` built in (`make -p`: a default C++ rule runs a program Dolly
+has not); `mkfifo` (ENOSYS) and `ttyname` (always ENOENT) stay stated. What stops it is not
+Dolly: system-build compiles make before any tool a configure runs (`sed`, `grep`, `awk`,
+`expr`, `tr`), which system-tools builds with make (sbase's Makefile, awk's). Measured: with a
+`PATH` of core's commands, sbase's `TOOLS` of `Dollyfile-system-tools`, awk, `chmod` and the
+compiler alone, and `GREP`, `EGREP`, `FGREP` and `SED` named (else Autoconf's check of them runs
+`diff`, which is git's), configure completes and writes the same `config.h`. So the integrator
+decides between (a) system-build compiling sbase's tools, awk and `chmod` with `cc` rows before
+make, then configuring make inside (with `config.guess` and `config.sub` its own `SOURCE` rows:
+gnu-config is built `FROM` system-tools, whose `sed` and `uname` its checks run), and (b)
+system-tools rebuilding make, configured inside, over the bootstrap one, which stays
+configured outside. Until then `prepare-make.sh` stays, and `docs/sources.md` names it (and
+OpenSSL's Perl `Configure` for Ladybird).
+
+**Left, and not confirmed:**
+- The recipes as the engine runs them: round 2 builds them (`USE gnu-config` included).
+- Emacs with GTK in a window: only `--batch` ran; the X extensions it now finds are not tried.
+- For the core (none blocks a recipe): libc keeps `prctl` and `getauxval` public without
+  `<sys/prctl.h>` and `<sys/auxv.h>`, so every configure finds them and the compile fails
+  (zsh, OCaml state them); `cc` refuses `-S` and `-print-search-dirs`; sbase `grep` stops a
+  line at NUL; gnulib finds `futimens(AT_FDCWD, NULL)` not failing with `EBADF` and the ctime
+  older than the atime it set, and `nanosleep` "mishandles large arguments";
+  `cc -s --dolly-cast-emulation` fails in wasm-opt (zsh's configure adds `-s` unless `LDFLAGS`
+  is set).
