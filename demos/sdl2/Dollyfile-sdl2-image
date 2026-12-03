@@ -15,8 +15,8 @@ REQUIRES HOST touch@0
 # IMG_SaveJPG write. SDL2IMAGE_VENDORED: nothing vendored is built with these
 # options, and the CMake package then does not look for a libjpeg and libpng
 # the library does not link.
-FROM /demos/cmake/Dollyfile-cmake-build 03d640355e1a4ceed8742dc46efe506a6ff6151f1fb6d1e0213acaebc03763dc
-INSTALL /demos/sdl2/Dollyfile-sdl2 3a9f9413857a979801e998b6bd4639b2d4c2b93cc4891b9e7eb6d5871dde4b34
+FROM /demos/cmake/Dollyfile-cmake-build 775b9127b9954c3b5a67cd02cba5a08f94416ee7aade4fbad1de70817dcc0734
+INSTALL /demos/sdl2/Dollyfile-sdl2 3ac75805bee64aa5cd263ece69211c0350e489ccec1725b32791dd36d2e05565
 REQUIRES HEADER libc
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2

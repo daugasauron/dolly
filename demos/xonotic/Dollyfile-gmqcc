@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # gmqcc, the QuakeC compiler Xonotic's game logic is written for, from the
 # source of the pinned Xonotic release, compiled as upstream's Makefile does.
-FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
 REQUIRES TOOL c++
 REQUIRES TOOL tar
 

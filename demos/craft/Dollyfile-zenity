@@ -10,13 +10,13 @@ REQUIRES HOST threads@0
 # desktop portal: an egui program on Dolly's platforms in winit and wgpu, compiled by Cargo,
 # offline, in GridCraft's workspace, whose egui it takes. Where DISPLAY names an X server (the
 # desktop's) its window is one of that server's (x11-window, over Xlib).
-FROM /demos/rust/Dollyfile-rust-build bd99920ebd9367a36555f5b2cfd90746545b953430a4258886e2078e0efe7029
-USE /Dollyfile-libdolly-gpu a8f5018910093d572b14b5e908da7b3b0a9099fbf7ec3a33aa016c395da8a60e
-USE /demos/x11/Dollyfile-x11-window 89273a03e0fae293342c45282c6597ba935c46d8b17c90ff00ac6769ac0ae160
+FROM /demos/rust/Dollyfile-rust-build e81998037c766dd8383e9d1c077d5192fbe721e7c45d9d24d589061c77e6d75f
+USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
+USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs 629383edc89eef5818f4bdcae768df7f1fcb16b01352eab0f3fd8ec1e5d0ca99
-USE /Dollyfile-libdolly-display 667e8464584cc8ead28a6e16a0bd8f5e15fc613eb74add2a966e1c1dd00075c8
-USE /Dollyfile-libdolly-input cb2928545b286d07fbda4576bbeeb2c68c99e51f80036c00a580258c08cbf3d7
+USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
+USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -26,9 +26,9 @@ REQUIRES TOOL mv
 REQUIRES TOOL rm
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 1ec7eece2c7ad43feda61a4b3cf59af3dd25e2fc9224f38fa88584c18b121c90 /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part f0e9981135582f8b8365f31fb8dafbf4b9182459a7a9fb31d4f7c31e53c3c0e5 /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part d2f66af5f78dc381ee650de63c54c93f722d988b6c89e8c15961dae545240fbb /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part 3bff21e2950f147f9b229ba5eefa1f45ea0e490777739377821165933ed0b217 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part ac5ff0e36e226275c13fb1d92035626063b84a5cc200f9222d9756721d134fdf /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part 002806e72ae27e9ebe96b7736e21cadc9a54d3ffe22840d930cac571f86296ad /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 SLOP CWD /tmp/gridcraft-sources/gridcraft cargo build -j 2 --offline -p zenity --target-dir /tmp/zenity-build

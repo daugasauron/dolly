@@ -5,7 +5,7 @@ REQUIRES HOST runtime@0
 # libuv's sources from upstream's release with Dolly's port (libuv/, see
 # README.md), built by libuv-dolly.mk: CMake and Neovim are built on it, and
 # programs the cc package builds link it.
-FROM /Dollyfile-system-tools a35e27c4a96347aeaeaa45ee075c1733ec9ac0fff3ceef4520464c3fe81115b0
+FROM /Dollyfile-system-tools 93570eee135d1e8e2102126e2a9b39aac1d0a0bb5f48662c8e601ae59a0de864
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar

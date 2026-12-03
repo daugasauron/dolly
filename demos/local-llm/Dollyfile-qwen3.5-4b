@@ -3,7 +3,7 @@ PACKAGE qwen3.5-4b
 REQUIRES HOST runtime@0
 
 # Qwen3.5-4B Q4_K_M, the exact upstream GGUF, its description and its license.
-FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
 
 SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.gguf 13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983 /usr/share/dolly/llm/qwen3.5-4b.gguf
 SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.json d03a65292fba1a520e0d5cd80953ec6858965ce19ae6db04edca51df5d13cf95 /usr/share/dolly/llm/qwen3.5-4b.json

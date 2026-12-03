@@ -27,9 +27,9 @@ REQUIRES HOST threads@0
 # declare what Geany calls under -std=c11 (kill).
 # The C and C++ compile and build commands name cc and c++, the compilers
 # here, where upstream's name gcc and g++.
-FROM /demos/gtk/Dollyfile-gtk-build aac69c981cf1f223b80c13faf987e782cee2a22e72424d0409cbe6ddad146c0c
-USE /demos/gtk/Dollyfile-gtk3 af651aafdafa9e38e2fd8bf01d623f20930d781f601b333ed123e44b736fdf78
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 0f8165ae4ffc58e4347e8a6c8ef96b46139389dd696f04c2144896212747edb0
+FROM /demos/gtk/Dollyfile-gtk-build c9905cca1d618e23431501f197485335ccd140a0e70b0469b829b2d132ddb02a
+USE /demos/gtk/Dollyfile-gtk3 192e5138230373af4591eb7e142b831fd70410b14adaf46260004fb68ce1df6e
+INSTALL /demos/gtk/Dollyfile-gtk-runtime ae1521d390ba8d58b66baca9e5022141a93ceff0af53df0151d3d434bc454271
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL meson

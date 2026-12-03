@@ -8,10 +8,10 @@ REQUIRES HOST runtime@0
 # the core protocol's alone), and the xcb-util libraries: util, image, keysyms, renderutil, the
 # ICCCM's and cursor. Static libraries with their headers and pkg-config files. Slop does not
 # run their configure scripts; config.h says what they would find.
-FROM /demos/x11/Dollyfile-x11-build 4b8ccb20179a33c67d2b2303f3e9d771307e6a146e86a9ebd3028a58f221f188
-INSTALL /demos/x11/Dollyfile-x11-libs 629383edc89eef5818f4bdcae768df7f1fcb16b01352eab0f3fd8ec1e5d0ca99
-USE /demos/tools/Dollyfile-xz f46af4d6fd386b89700f60f37d118150755cdbaef828c6e0ec0d7b80ae4cd1d3
-USE /demos/tools/Dollyfile-tar d25df5aff5c403c541901a632cd9e0dbb7dd15c4abd37506b32f53c0c7a8c0a6
+FROM /demos/x11/Dollyfile-x11-build 989e5354a9a68cfcb0b16510ccd00b1153dda54d71d9c29b84f9ddb6331dbb50
+INSTALL /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /demos/tools/Dollyfile-xz 0000d1d606b975b0a98794e0871580400e0b22fd1688ebe7a074d7f59efec491
+USE /demos/tools/Dollyfile-tar 9911716de6bcb35fdc0a28642dae4abfe0aae871fb5fa58021859e9141331a5b
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp

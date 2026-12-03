@@ -18,17 +18,17 @@ REQUIRES HOST clipboard@0
 # to agents over MCP. Where DISPLAY names an X server (the desktop's) the app is a window of it
 # (x11-window, over Xlib), its frames read back from gpu@0; copy and paste are the page's
 # clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build bd99920ebd9367a36555f5b2cfd90746545b953430a4258886e2078e0efe7029
-USE /Dollyfile-libdolly-gpu a8f5018910093d572b14b5e908da7b3b0a9099fbf7ec3a33aa016c395da8a60e
-USE /Dollyfile-libdolly-clipboard bc509da93b534fc80203deaebaacae749bb90b951d869379777870584f37ad1b
-USE /demos/x11/Dollyfile-x11-window 89273a03e0fae293342c45282c6597ba935c46d8b17c90ff00ac6769ac0ae160
+FROM /demos/rust/Dollyfile-rust-build e81998037c766dd8383e9d1c077d5192fbe721e7c45d9d24d589061c77e6d75f
+USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
+USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
+USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs 629383edc89eef5818f4bdcae768df7f1fcb16b01352eab0f3fd8ec1e5d0ca99
-USE /Dollyfile-libdolly-display 667e8464584cc8ead28a6e16a0bd8f5e15fc613eb74add2a966e1c1dd00075c8
-USE /Dollyfile-libdolly-input cb2928545b286d07fbda4576bbeeb2c68c99e51f80036c00a580258c08cbf3d7
-USE /Dollyfile-libdolly-upload 108a0be3b68def328f3f4b755aa518865eea138c8657bf87685d55b01c634384
-USE /Dollyfile-libdolly-download 4b2d83107db401d60904b8dc4ea72def35150c13353ee12f12808e4500cf9195
-INSTALL /demos/craft/Dollyfile-zenity 206bae65bd100eac96c929238f74fa868578172d79e70a4ec31daa8cbe7aee9e
+USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
+USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
+USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
+USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
+INSTALL /demos/craft/Dollyfile-zenity 503a6425fe33dc80f4ca07d4e2bcb8090f6967ed784050c6c2785b1c1b734751
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -38,10 +38,10 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 260be2828d2ebaac6cd715896127a261add28631aef4b9ae7beea7f2ec72f40a /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part e1cb84bf60bcf4e3550ba9183ea851f015a7527606510eccb9cb41fc89a561cb /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part def521ff0ae1c086c6c2fc142a8bc9ce227c3e2f79c854bc51010f12bfe4127d /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 420a4fec8a7169107578ac64637318b49b8ccfc2b369e604f54e1520a7f96a69 /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part a1511df48f3ff89b7cf517e6ce96c70143d34a7781b6b2ced579e7c1b5b5537f /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part 7ccfdeb6f0b042bcde0f03315d8572e65683e3e4d33c912c2959941ffc02d27e /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part 558db57a9783d1f5ccc1b89e4c4244763a6c09640347c26dadec23deee542c73 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part d7c6ecbc3fb205356fdce1aa7b086b206d4c163bed1afa11085609f0cdbf77b0 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

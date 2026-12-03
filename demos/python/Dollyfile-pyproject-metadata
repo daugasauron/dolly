@@ -6,9 +6,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # pyproject-metadata, meson-python's metadata, from the wheel PyPI publishes.
-FROM /demos/tools/Dollyfile-tools-build 84fb15005ce59c2e2cc84c0877f1309ef57e5e4ba6886c71630c7519376df907
-INSTALL /demos/python/Dollyfile-python a20c6561558ebf57b74fede042cade7f2aec8301787a908e7218067265ae8649
-INSTALL /demos/python/Dollyfile-packaging 526c7ed14159a4650b188520468618e1f1bc501b172154a881bb6dc7eeab9048
+FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
+INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
+INSTALL /demos/python/Dollyfile-packaging 0805b21ae9008f4251667beeffab3068ef89aad44571095ec1e5434cbb495177
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/pyproject_metadata-0.12.1-py3-none-any.whl f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427 /tmp/pyproject_metadata-0.12.1-py3-none-any.whl

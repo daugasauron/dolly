@@ -11,10 +11,10 @@ REQUIRES HOST runtime@0
 # -Dfork=vfork makes them so. tar waits for the compressor it writes through
 # (sbase-tar-wait.patch): upstream's exits first, and a command after it may
 # read the archive before xz has written it.
-FROM /demos/tools/Dollyfile-tools-build 84fb15005ce59c2e2cc84c0877f1309ef57e5e4ba6886c71630c7519376df907
-INSTALL /Dollyfile-gzip 05eacbc533302a1b010e14963a4bda98c8f449fe379b4ea3f3f033bdcaf44d5e
-INSTALL /demos/tools/Dollyfile-bzip2 aa5b06dffaec4db0700d0d2c0458e172afd5128d07196ddd55836c8729ff1853
-INSTALL /demos/tools/Dollyfile-xz f46af4d6fd386b89700f60f37d118150755cdbaef828c6e0ec0d7b80ae4cd1d3
+FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
+INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
+INSTALL /demos/tools/Dollyfile-bzip2 028bcf8aebd67451f214a62f353c4053b1bd796f084c0f41ddd29bb464e71432
+INSTALL /demos/tools/Dollyfile-xz 0000d1d606b975b0a98794e0871580400e0b22fd1688ebe7a074d7f59efec491
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -29,7 +29,7 @@ REQUIRES TOOL   readlink
 REQUIRES TOOL   test
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3dbb74583fccb48f3333253eb /tmp/sbase.tar
+SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
 SLOP tar -xf /tmp/sbase.tar -C /
 # sbase ends an archive after its last member; readers expect the two blocks of zeros.
 SOURCE /dist/static/tools/sbase-tar-end-blocks.patch d5c1739a448a2046e7f10fa3dcd18b6fd07d174aa66ee0ba593c2869d1f56aae /tmp/sbase-tar-end-blocks.patch

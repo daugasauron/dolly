@@ -279,7 +279,7 @@ REQUIRES TOOL   ar
 REQUIRES TOOL   cc
 REQUIRES TOOL   mv
 REQUIRES TOOL   rm
-SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3dbb74583fccb48f3333253eb /tmp/sbase.tar
+SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
 SLOP tar \
   -xf /tmp/sbase.tar \
   -C /
@@ -390,7 +390,7 @@ REQUIRES TOOL   grep
 REQUIRES TOOL   sed
 REQUIRES TOOL   sh
 REQUIRES TOOL   uname
-SOURCE /dist/static/default/make-4.4.1.tar 243b31e6a2d662ae9713910b8b2e326aecf7edfb9d16c5f736292055de8d3f37 /tmp/make-4.4.1.tar
+SOURCE /dist/static/default/make-4.4.1.tar 5ea301f01bb6396423ab39cb9dcc112b6b1392d26d2e88143987f3feaeab80e0 /tmp/make-4.4.1.tar
 SLOP tar \
   -xf /tmp/make-4.4.1.tar \
   -C /
