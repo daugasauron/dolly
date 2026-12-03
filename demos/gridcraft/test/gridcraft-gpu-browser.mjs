@@ -7,7 +7,7 @@
 // Usage: [DOLLY_BROWSER=firefox] node demos/gridcraft/test/gridcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox } from "../../../test/browser.mjs";
+import { launchInstalledFirefox, shownColor } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -16,8 +16,10 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 for (const name of browsers) {
   assert.ok(["chromium", "firefox"].includes(name));
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "gridcraft-sales");
+  // Firefox hands WebGPU's frames to its compositor without reading them back, which a display
+  // without a GPU, as Xvfb is, does not show: read back, its screenshots have them too.
   const browser = name === "firefox"
-    ? await launchInstalledFirefox()
+    ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false })
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
@@ -33,6 +35,10 @@ for (const name of browsers) {
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
     await sleep(5000);
+    // The page shows its frames: an empty cell of the sheet is white, Sales' header dark blue.
+    assert.deepEqual((await shownColor(page, 1200, 650)).map(value => value > 240), [true, true, true], "an empty cell is white");
+    const [red, green, blue] = await shownColor(page, 120, 286);
+    assert.ok(blue > 80 && red < 60 && green < 100, `the table's header is dark blue, not ${[red, green, blue]}`);
     // North's first quarter, 48,200, becomes 50,000: its total, =SUM(C5:F5), was 217,420. Go To
     // (F5) takes a cell's name; typing replaces its value and Enter keeps it. The click is on an
     // empty part of the sheet, which gives the window the keys; egui takes a frame's events
@@ -52,7 +58,7 @@ for (const name of browsers) {
     await enter("C5", "50000");
     await enter("B19", "=G5*2");
     await sleep(2000);
-    if (name === "chromium") await page.screenshot({ path: "build/gridcraft-sales-chromium.png" });
+    await page.screenshot({ path: `build/gridcraft-sales-${name}.png` });
     const frames = await page.evaluate(() => __dolly.gpu.stats.frames);
     await page.keyboard.press("Control+s");
     await sleep(5000);

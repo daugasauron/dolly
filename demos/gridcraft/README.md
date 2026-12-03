@@ -18,8 +18,9 @@ the package in 40 minutes in the image build (beside a round's builds); the imag
 `gridcraft-cli` computes a sheet. The update check finds no network, as Dolly gives programs none.
 
 On the desktop, GridCraft is a tile in amy's Office category, whose install opens its window in
-IceWM's frame (the [category test](../desktop/test/desktop-category-apps-browser.mjs)'s steps, in
-Chrome given the GPU, 2026-12-03; that suite's headless Chrome has no WebGPU).
+IceWM's frame ([test](../desktop/test/desktop-category-apps-browser.mjs), in Chrome on the GPU).
+The shell `gridcraft-sales` leaves has `upload` and `download`, for workbooks from and to the
+computer.
 
 ## Images
 
