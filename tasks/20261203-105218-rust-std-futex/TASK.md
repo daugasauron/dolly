@@ -21,14 +21,16 @@ it is a new Rust seed: built inside Dolly by rust-build in round 2's compiler st
 
 Two steps, as the seed's own std builds rust-sdk's programs:
 
-1. Done (0955b13a5, for round 1's compiler stage): `std.patch` gives std for this target a
-   `futex_call` over the libc's `syscall(SYS_futex, …)`; rust-build in the compiler stage builds
-   the seed round 2 pins with it. Checked on the host build of std (`build-sdk.sh`'s way, 10 s)
+1. Built and checked (0955b13a5, branch `feature/rust-std-futex`, for round 2): `std.patch` gives
+   std for this target a `futex_call` over the libc's `syscall(SYS_futex, …)`. `std.patch` keys
+   rust-build's source (`prepare.inputs`), so it rebuilds rust-build and every Rust image: it
+   waits for round 2's full rebuild, whose compiler stage then pins a seed with it (reverted from
+   round 1's branch). Checked on the host build of std (`build-sdk.sh`'s way, 10 s)
    and on Donna on round 1's `default`: a C program linking a Rust static library of it, without
    the object, runs four threads contending for a Mutex (80000), a Condvar's 200 ms wait that
    times out, and `notify_all` waking a waiter, as the same library on today's std with the
    object does (scratch: `stdfutex/` in the session's scratchpad).
-2. Round 2, once its seed is pinned: remove `toolchain/futex.c`, its rows in rust-sdk,
+2. After round 2's compiler stage pins that seed: remove `toolchain/futex.c`, its rows in rust-sdk,
    `build-sdk.sh`, `prepare-sources.sh` and `pin-seed.mjs`, the adapter's object
    (`rust-linker.c`), SpiderMonkey's `ar rs` and Ladybird's two linker flags, and the README line.
 
