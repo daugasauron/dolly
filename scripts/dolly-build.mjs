@@ -14,10 +14,10 @@
 // amy-index.txt, index.mjs). It runs in the directory whose node_modules/@daugasauron/
 // holds the runtime, the image and package directories and the host module packages
 // (pnpm links there what it keeps elsewhere); the runtime runs only in the browser.
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
@@ -28,6 +28,7 @@ import { amyIndex, catalogJson, catalogRecord, heldPackages, indexDescriptions, 
 import { npmPackageName } from "./npm-names.mjs";
 import { buildImageInPage, savePageSnapshot } from "./page-image-build.mjs";
 import { isolationHeaders, mimeTypes } from "./serve.mjs";
+import { readLargeFile } from "./sha256.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
@@ -371,9 +372,12 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
     for (const [prefix, root] of roots.toReversed().filter(([prefix]) => path.startsWith(prefix))) {
       const file = resolve(root, path.slice(prefix.length));
       if (!file.startsWith(root + sep)) break;
-      const body = await readFile(file).catch(() => null);
-      if (body) return response.writeHead(200, { ...isolationHeaders,
-        "content-type": mimeTypes.get(extname(file)) ?? "application/octet-stream" }).end(body);
+      const found = await stat(file).catch(() => null);
+      if (found?.isFile()) {
+        response.writeHead(200, { ...isolationHeaders, "content-length": found.size,
+          "content-type": mimeTypes.get(extname(file)) ?? "application/octet-stream" });
+        return void createReadStream(file).pipe(response);
+      }
     }
     response.writeHead(404).end();
   });
@@ -406,7 +410,7 @@ async function buildImage(directory, { filename, source, image, parsed, holders,
 
   // Checked and described as the catalog's images are, by the runtime it runs on.
   const runtime = join(scope, "dolly/dist");
-  const snapshotPath = join(directory, `dist/dolly-${image}-system.snapshot`), snapshot = await readFile(snapshotPath);
+  const snapshotPath = join(directory, `dist/dolly-${image}-system.snapshot`), snapshot = await readLargeFile(snapshotPath);
   const decoded = decodeSystemSnapshot(snapshot);
   const entry = verifySnapshotIdentity({ image, source, parsed }, graph, decoded,
     await readWasmInterface(join(runtime, "dolly-process-0.wasm")),

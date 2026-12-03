@@ -8,14 +8,13 @@ import { PARTS_MANIFEST_START, STATIC_PART_BYTES, staticMaxParts } from "../page
 import { link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { promisify } from "node:util";
-import { brotliCompress, constants } from "node:zlib";
+import { Readable } from "node:stream";
+import { constants, createBrotliCompress } from "node:zlib";
 import { compareVersions, releaseVersion, robotsText, versionName } from "./release-layout.mjs";
 import { fileManifest, releaseFiles, safePath } from "./site-release.mjs";
 import { sha256 } from "./sha256.mjs";
 import { siteContentSecurityPolicy } from "./serve.mjs";
 
-const compress = promisify(brotliCompress);
 
 export async function refuseExisting(output) {
   try {
@@ -46,6 +45,23 @@ export function refuseChange(name, published, exported) {
 // 100 rules of 2,000-character lines in _headers.
 const fileLimit = 25 * 1024 * 1024;
 
+// BYTES as Brotli where that is at most LIMIT bytes, else null. The bytes go in a piece at a
+// time, and it gives up once the output passes LIMIT: a model's weights do within their
+// first megabytes, and Node compresses no 2 GiB in one call.
+async function brotliWithin(bytes, limit) {
+  const piece = 4 * 1024 * 1024;
+  const pieces = function* () { for (let at = 0; at < bytes.length; at += piece) yield bytes.subarray(at, at + piece); };
+  const stream = Readable.from(pieces()).pipe(createBrotliCompress({ params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }));
+  const encoded = [];
+  let size = 0;
+  for await (const chunk of stream) {
+    size += chunk.length;
+    if (size > limit) return null;
+    encoded.push(chunk);
+  }
+  return Buffer.concat(encoded);
+}
+
 export async function pagesAsset(bytes, path) {
   if (bytes.subarray(0, PARTS_MANIFEST_START.length).toString("latin1") === PARTS_MANIFEST_START) {
     throw new Error(`a page would read this file as a parts manifest: ${path}`);
@@ -56,8 +72,8 @@ export async function pagesAsset(bytes, path) {
     throw new Error(`oversized browser asset requires a new delivery check: ${path}`);
   }
   if (!snapshot) {
-    const encoded = await compress(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } });
-    if (encoded.length <= fileLimit) return { bytes: encoded, compressed: true };
+    const encoded = await brotliWithin(bytes, fileLimit);
+    if (encoded) return { bytes: encoded, compressed: true };
   }
   const parts = [];
   for (let offset = 0; offset < bytes.length; offset += STATIC_PART_BYTES) parts.push(bytes.subarray(offset, offset + STATIC_PART_BYTES));
