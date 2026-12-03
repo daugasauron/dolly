@@ -4,7 +4,7 @@
 0 plain functional/clock_gettime.exe
 0 plain functional/crypt.exe
 0 plain functional/dirname.exe
-126 plain functional/dlopen.exe
+1 plain functional/dlopen.exe
 0 plain functional/env.exe
 0 plain functional/fcntl.exe
 0 plain functional/fdopen.exe
@@ -271,7 +271,7 @@ nobuild plain functional/tls_align.exe
 0 plain math/y1f.exe
 0 plain math/yn.exe
 0 plain math/ynf.exe
-nobuild plain musl/pleval.exe
+0 plain musl/pleval.exe
 nobuild plain regression/daemon-failure.exe
 0 plain regression/dn_expand-empty.exe
 0 plain regression/dn_expand-ptr-0.exe
@@ -338,7 +338,7 @@ nobuild plain regression/daemon-failure.exe
 1 plain regression/statvfs.exe
 0 plain regression/strverscmp.exe
 0 plain regression/syscall-sign-extend.exe
-1 plain regression/tls_get_new-dtv.exe
+124 plain regression/tls_get_new-dtv.exe
 0 plain regression/uselocale-0.exe
 0 plain regression/wcsncpy-read-overflow.exe
 0 plain regression/wcsstr-false-negative.exe
@@ -349,7 +349,7 @@ nobuild plain api/main.exe
 0 pthread functional/clock_gettime.exe
 0 pthread functional/crypt.exe
 0 pthread functional/dirname.exe
-126 pthread functional/dlopen.exe
+1 pthread functional/dlopen.exe
 0 pthread functional/env.exe
 1 pthread functional/fcntl.exe
 0 pthread functional/fdopen.exe
@@ -616,7 +616,7 @@ nobuild pthread functional/tls_align.exe
 0 pthread math/y1f.exe
 0 pthread math/yn.exe
 0 pthread math/ynf.exe
-nobuild pthread musl/pleval.exe
+0 pthread musl/pleval.exe
 nobuild pthread regression/daemon-failure.exe
 0 pthread regression/dn_expand-empty.exe
 0 pthread regression/dn_expand-ptr-0.exe
