@@ -17,7 +17,7 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
 
 ## State (2026-12-03, branch `feature/limits` from `round/seed-1` `fbb5f7aaa`)
 
-- Done and committed, all four stages: the driver (`e7aa79b99`); A, 262144 pages
+- Done and committed, all four stages and what followed them: the driver (`e7aa79b99`); A, 262144 pages
   (`86c2f6c52`); B, gpu@0 from the device (`738630d73`, `6eb7beccf`, `390175fb2`); C, sizes
   past 2 GiB (`3021edb20`); D, tables as allocations (`328cb71a5`). The driver, B and the
   task went into round 1; A, C and D wait for round 2. Donna's branch `feature/limits`
@@ -32,18 +32,21 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
   download of 1.1 GB, in Chrome and Firefox; with a hardware adapter gpu-render, gpu-explicit
   and thread-workers in both. Not built here, so not run: every other demo, pointer, pi-local
   with the new package.
-- Left for the round: the whole catalog; the agent task with the Q4_K_M package
-  (the README's row says "not run again"); booting an image that bundles a pack over 2 GiB
-  (the boot path hashes a pack in one buffer with WebCrypto; an installed package does not go
-  that way); the release's export of a static file over 2 GiB (`export-cloudflare-pages.mjs`
-  tries Brotli on the whole file first) and `dolly-build.mjs`, which reads whole files.
+- Left for the round: the whole catalog; pi-local and the agent task with the Q4_K_M package
+  (the README's row says "not run again"): pi-local's closure holds `rust-llvm` and
+  `rust-build` (for `fd` and `ripgrep`), hours of building this tree could not hold beside the
+  round. `dolly-build.mjs` now streams what it serves and reads its snapshot in pieces, not
+  run: its test (`test/npm-browser.mjs`) needs the whole catalog.
 - For the round:
-  - Two contracts changed, so two passes: `scripts/restamp-seed-compiler.mjs` replaces the
-    process contract's digest in the seed compiler, not the kernel-plugin contract's, which
-    A changed too (its memory). A plugin the restamped compiler links (the terminal's
-    `libdisplay.so`) carries the old stamp and the page refuses it until `llvm-cc` is built
-    again. Here the test compiler had that digest replaced by hand
-    (`work/limits-scratch/restamp-plugin.mjs`: the compiler holds it once).
+  - One restamp, no second pass (`4651ba43b`): A changed the kernel-plugin contract too (its
+    memory), whose digest the compiler stamps into a plugin. `npm run build:runtime` now
+    stops at a seed compiler that carries another kernel-plugin digest as it does at another
+    process stamp, and `scripts/restamp-seed-compiler.mjs` replaces both. It reads the
+    compiler's kernel-plugin digest from `build/generated/`, which the stopped build leaves
+    as the build before wrote it: run it in the tree that built round 1, after the first
+    `build:runtime` stops, before anything else writes there. Run here that way (round 1's
+    seed compiler and digests, this branch's contracts): one restamp gave the archive the two
+    steps by hand had given, and the build passed.
   - Pins to renew: `compiler.cpp`, Go's patch, `webgpu.cpp`, `dollyfile.c`, `help.c`, the
     transfer and dso clients, the four model recipes' sources (each model is one `.gguf`
     in `dist/static/llm/ID/`; the staged `.part` files can go) and the docs package.
@@ -162,6 +165,15 @@ thread.
 - The release check (`scripts/site-release.mjs`) read each pack whole: on the 2.95 GB pack,
   reading it in pieces, `gunzipSync` and the chunked hash take 1.0, 8.5 and 1.2 s in Node 22
   (`measure/node-large.mjs`).
+- Whole buffers over 2 GiB (`49bd986c8`): WebCrypto digests one buffer, and Chrome 156 and
+  Firefox 155 refuse one of 2 GiB (both took 1.99 GiB; `measure/webcrypto-large.mjs`), so an
+  image bundling a pack of that size could not boot. The boot path hashes such a pack as it
+  arrives (the page's SHA-256 runs at 0.2 GiB a second in V8, WebCrypto at 1.3, which smaller
+  packs keep). `model/boot-pack.mjs` reads qwen3.5-4b's three packs as a boot does, in a page
+  without a kernel: all checked in 20 s (Chrome) and 24 s (Firefox); with the module as it
+  was, the digest's `RangeError` and `TypeError`. The release export's asset step on the
+  3.01 GB file (`measure/export-large.mjs`): 3.0 s, Brotli given up early, 144 parts, the
+  manifest's hash the file's.
 - Donna against this tree's contracts: `cargo check` with gpu, 36 unit tests, `tests/abi.rs`
   and `tests/engine.rs` pass. Its tests that need images were not run.
 
