@@ -150,3 +150,5 @@ bytes however often opened, `dlopen(NULL)` as the global scope, and a program fu
 entry from `dlsym`, `main` among them. `dlopen` and `tls_init_dlopen` pass both ways, measured
 alone in `capture`: 612 of 690. `dolly-dso-0.wat` still says the loading thread uses its start
 function's copy; its bytes are dso@0's digest, so that line changes with the next contract change.
+With it, Python's browser test (CPython's extension modules, ctypes' `CDLL(None)`) passes in
+Chromium and Firefox on Python's closure built in `capture`.
