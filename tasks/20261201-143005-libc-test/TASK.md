@@ -82,6 +82,8 @@ Dolly's answers:
 - No `fork` (ENOSYS): `fflush-exit`, `pthread_exit-dtor`, `fcntl` with `-pthread` (its child);
   `daemon-failure` does not build (`daemon` is left out: its child goes on as the program).
 - Threads only with `-pthread`: 11 tests fail only without it, where starting a thread is ENOTSUP.
+  `sem_init` cannot run there (126): it joins the threads `pthread_create` refused, whose handles
+  it never set, and the join's read is out of bounds (`work/libc-evidence/libc-test/NEW-LIBC.md`).
 - No AF_INET in the sandbox: `socket`.
 - No load-time link against a shared object, only dlopen: `tls_align` does not build.
 - No inode limit, reported as zero files (as btrfs): `statvfs`.
