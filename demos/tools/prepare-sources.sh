@@ -180,7 +180,8 @@ if has_image toybox; then
     "${tool_dir}/generated/tags.h" /tmp/toybox/generated/tags.h \
     "${tool_dir}/LICENSE" /usr/share/licenses/toybox/LICENSE
 fi
-# sbase's tar ends an archive with its two blocks of zeros.
+# sbase's tar ends an archive with its two blocks of zeros and waits for its compressor.
 if has_image tar; then
   copy_static demos/tools/sbase-tar-end-blocks.patch tools/sbase-tar-end-blocks.patch
+  copy_static demos/tools/sbase-tar-wait.patch tools/sbase-tar-wait.patch
 fi
