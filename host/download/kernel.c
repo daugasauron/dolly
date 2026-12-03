@@ -43,8 +43,7 @@ static int download_open(int pid, const char *path) {
   if (file < 0) return -errno;
   struct stat metadata;
   int status = fstat(file, &metadata) != 0 ? -errno
-      : !S_ISREG(metadata.st_mode) ? -EINVAL
-      : (uint64_t)metadata.st_size > DOLLY_DOWNLOAD_MAX_SIZE ? -EFBIG : 0;
+      : !S_ISREG(metadata.st_mode) ? -EINVAL : 0;
   char *copy = status == 0 ? strdup(path) : NULL;
   if (status == 0 && copy == NULL) status = -ENOMEM;
   if (status == 0) {

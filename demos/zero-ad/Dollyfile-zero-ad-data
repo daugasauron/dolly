@@ -20,7 +20,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL cat
 REQUIRES TOOL rm
 
-# The release archive in two halves, as one SOURCE holds at most 1 GiB:
+# The release archive in two halves, each freed once read (below):
 # joined, they are the archive whose digest config/source-pins.sh pins.
 SOURCE /dist/static/zero-ad-data/0ad-unix-data.tar.xz.1 114469c71f00fe27827d5b8ca96211a6b0ab115507c13a07efc022a3a9f2d9de /tmp/0ad/data.tar.xz.1
 SOURCE /dist/static/zero-ad-data/0ad-unix-data.tar.xz.2 e52b10890c95af42fcad151821d53e403d8a2766d498b60c2cdda6323078a7ec /tmp/0ad/data.tar.xz.2

@@ -113,8 +113,7 @@ void *dolly_dlopen(const char *path, int flags) {
     descriptor = open(path, O_RDONLY);
     struct stat metadata;
     if (descriptor < 0 || fstat(descriptor, &metadata) != 0 ||
-        !S_ISREG(metadata.st_mode) || metadata.st_size <= 0 ||
-        (uint64_t)metadata.st_size > DOLLY_DSO_LIMIT) {
+        !S_ISREG(metadata.st_mode) || metadata.st_size <= 0) {
       const int error = descriptor < 0 ? errno : ENOEXEC;
       if (descriptor >= 0) close(descriptor);
       set_dso_error(NULL, error);

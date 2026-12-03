@@ -397,20 +397,6 @@ static void inheritance(void) {
   CHECK(ended(keeper) == 0 && close(other) == 0);
 }
 
-#ifdef __dolly__
-/* The kernel holds 1024 locks; a request that needs one more changes nothing. */
-static void limit(void) {
-  int fd = open(path, O_RDWR), count = 1;
-  CHECK(fd >= 0 && record(fd, F_SETLK, F_WRLCK, 100000, 3) == 0);
-  while (record(fd, F_SETLK, F_WRLCK, 2 * count, 1) == 0) ++count;
-  CHECK(errno == ENOLCK && count == 1024);
-  CHECK(record(fd, F_SETLK, F_UNLCK, 100001, 1) == -1 && errno == ENOLCK);
-  CHECK(flock(fd, LOCK_SH | LOCK_NB) == -1 && errno == ENOLCK);
-  CHECK(record(fd, F_SETLK, F_UNLCK, 100000, 3) == 0 && flock(fd, LOCK_SH | LOCK_NB) == 0);
-  CHECK(close(fd) == 0);
-}
-#endif
-
 int main(int argc, char **argv) {
   program = argv[0];
   if (argc > 1) {
@@ -434,9 +420,6 @@ int main(int argc, char **argv) {
     rotate(*kind, 0, 100);
   }
   inheritance();
-#ifdef __dolly__
-  limit();
-#endif
   CHECK(unlink(path) == 0);
   puts("PROCESS-LOCKS-OK");
   return 0;

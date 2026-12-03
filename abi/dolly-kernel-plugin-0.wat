@@ -3,7 +3,7 @@
   ;; kernel address space. Ordinary commands never compile against this ABI;
   ;; they use dolly-process-0 and a private memory. Version 0 is intentionally
   ;; the exact surface required by the source-built Ghostty display driver.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (import "env" "__indirect_function_table" (table i64 1 funcref))
   (import "env" "__stack_pointer" (global (mut i64)))
   (import "env" "__memory_base" (global i64))

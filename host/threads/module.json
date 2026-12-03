@@ -2,7 +2,7 @@
   "name": "threads",
   "version": 0,
   "build": true,
-  "gives": "threads, a Worker each: 128 in the page",
+  "gives": "threads, a Worker each: 384 in the page",
   "dependencies": ["runtime@0"],
   "phase": "kernel",
   "imports": [],

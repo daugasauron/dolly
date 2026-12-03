@@ -3,7 +3,7 @@
   ;; /proc and /run, requested through a separate shared-memory mailbox. The browser may compress and persist the
   ;; bytes, but never receives path-level filesystem operations. This adds no
   ;; callable browser import and therefore no escape capability.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; Eleven atomic little-endian u32 words in a 64-byte header (snapshot.h
   ;; mirrors them): the page writes request_sequence, the session's name being

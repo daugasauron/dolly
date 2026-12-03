@@ -2,24 +2,12 @@ DOLLY 8
 PACKAGE lfm2.5
 REQUIRES HOST runtime@0
 
-# LFM2.5-2.6B Q4_K_M, the exact upstream GGUF assembled from parts SOURCE accepts, its description and its license.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-REQUIRES TOOL cat
-REQUIRES TOOL cut
-REQUIRES TOOL mkdir
-REQUIRES TOOL rm
-REQUIRES TOOL sha256sum
-REQUIRES TOOL test
+# LFM2.5-2.6B Q4_K_M, the exact upstream GGUF, its description and its license.
+FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
 
-SOURCE /dist/static/llm/lfm2.5/0.part 7b727f9ff9483298a0331ff62680fd3a7289388ab657ecd271cb73022731b464 /tmp/llm/0.part
-SOURCE /dist/static/llm/lfm2.5/1.part 2f6641fc9bb6e2d1002aa73d6538713163dac70fb0fba56cc691c907fa172bb5 /tmp/llm/1.part
+SOURCE /dist/static/llm/lfm2.5/lfm2.5.gguf 02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed /usr/share/dolly/llm/lfm2.5.gguf
 SOURCE /dist/static/llm/lfm2.5/lfm2.5.json cd4e62c05c0a6b38274849f14bf80101f46e0c19e4327f7d9c6bc3590c132e08 /usr/share/dolly/llm/lfm2.5.json
 SOURCE /dist/static/llm/lfm2.5/LICENSE 30adf9d6478191fb87f2424f63ba0728598335aaf99cd2848ef17e8e545fe94b /usr/share/licenses/lfm2.5/LICENSE
-SLOP mkdir -p /usr/share/dolly/llm
-SLOP cat /tmp/llm/0.part /tmp/llm/1.part > /usr/share/dolly/llm/lfm2.5.gguf
-# The parts go before the capture, which copies the image twice.
-SLOP rm /tmp/llm/0.part /tmp/llm/1.part
-SLOP test "$(sha256sum /usr/share/dolly/llm/lfm2.5.gguf | cut -d ' ' -f 1)" = 02a8b7e17487d326e46d68ce0ba24211e1b80a14c4cd0597fa73c1cd697f52ed
 EXPORTS FILE lfm2.5 /usr/share/dolly/llm/lfm2.5.gguf
 FILE /usr/share/dolly/llm/lfm2.5.json
 FOLDER /usr/share/licenses/lfm2.5

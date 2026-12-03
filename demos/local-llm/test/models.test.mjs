@@ -11,7 +11,6 @@ test("every model description is installed by the packages it names", () => {
     const id = name.slice(0, -5), model = JSON.parse(read(`models/${name}`));
     assert.ok(existsSync(new URL(model.source.license, demo)), `${id}: no license ${model.source.license}`);
     const recipes = model.packages.map(image => read(`Dollyfile-${image}`)).join("\n");
-    // The weights arrive as parts joined by the recipe.
     for (const file of [...Object.keys(model.files), name]) {
       assert.match(recipes, new RegExp(` /usr/share/dolly/llm/${file.replaceAll(".", "\\.")}$`, "m"), `${id}: no recipe writes ${file}`);
     }

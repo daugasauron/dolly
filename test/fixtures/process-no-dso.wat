@@ -1,5 +1,5 @@
 (module
-  (import "env" "memory" (memory i64 1 131072 shared))
+  (import "env" "memory" (memory i64 1 262144 shared))
   (import "dolly_process_0" "call"
     (func $call (param i32 i64 i64 i64 i64) (result i64)))
   (func (export "_start")

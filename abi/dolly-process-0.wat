@@ -12,7 +12,7 @@
   ;; this import and in the dolly.process.memory custom section. The contract
   ;; fixes the memory kind and global ceiling without forcing tiny commands
   ;; and large runtimes to reserve the same initial allocation.
-  (import "env" "memory" (memory i64 1 131072 shared))
+  (import "env" "memory" (memory i64 1 262144 shared))
 
   ;; A packet contains no pointers: all embedded locations are byte offsets
   ;; within the request or response. The operation number and packet layouts

@@ -10,8 +10,8 @@
 /* Host mailbox layout; dolly-packages-0.wat owns its version and semantics. */
 typedef struct {
   _Atomic uint32_t request, cancelled, completed, chunk, consumed;
-  _Atomic uint32_t length, error, eof, enabled, size, kind, directory_length;
-  unsigned char reserved[16];
+  _Atomic uint32_t length, error, eof, enabled, size, kind, directory_length, size_high;
+  unsigned char reserved[12];
   char directory[DOLLY_PACKAGES_DIRECTORY_CAPACITY];
   char pin[DOLLY_PACKAGES_PIN_BYTES];
   unsigned char data[DOLLY_PACKAGES_CHUNK_CAPACITY];

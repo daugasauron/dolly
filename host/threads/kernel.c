@@ -9,8 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { DOLLY_THREADS_PER_PROCESS = 64 };
-
 typedef struct {
   int tid, waiter, waiting_on, retired;
   uint64_t result;
@@ -19,7 +17,8 @@ typedef struct {
 
 typedef struct dolly_thread_table {
   int pid, signal_tid;
-  dolly_thread threads[DOLLY_THREADS_PER_PROCESS];
+  dolly_thread *threads; /* Grown as the process spawns: capacity entries, a free one has tid 0. */
+  size_t capacity;
   struct dolly_thread_table *next;
 } dolly_thread_table;
 
@@ -34,19 +33,25 @@ static dolly_thread_table *table_for(int pid) {
 
 static dolly_thread *find_thread(dolly_thread_table *table, int tid) {
   if (table == NULL || tid <= 0) return NULL;
-  for (size_t i = 0; i < DOLLY_THREADS_PER_PROCESS; ++i)
+  for (size_t i = 0; i < table->capacity; ++i)
     if (table->threads[i].tid == tid) return &table->threads[i];
   return NULL;
 }
 
 static int allocate_thread(dolly_thread_table *table) {
   if (next_tid > INT32_MAX) return -EAGAIN;
-  for (size_t i = 0; i < DOLLY_THREADS_PER_PROCESS; ++i) {
-    if (table->threads[i].tid) continue;
-    table->threads[i].tid = (int)next_tid++;
-    return table->threads[i].tid;
+  size_t free_index = 0;
+  while (free_index < table->capacity && table->threads[free_index].tid) ++free_index;
+  if (free_index == table->capacity) {
+    const size_t capacity = table->capacity + 16;
+    dolly_thread *grown = realloc(table->threads, capacity * sizeof(*grown));
+    if (grown == NULL) return -EAGAIN;
+    memset(grown + table->capacity, 0, 16 * sizeof(*grown));
+    table->threads = grown;
+    table->capacity = capacity;
   }
-  return -EAGAIN;
+  table->threads[free_index].tid = (int)next_tid++;
+  return table->threads[free_index].tid;
 }
 
 /* A different call abandons an interrupted wait, including signal polling. */
@@ -62,7 +67,7 @@ int dolly_threads_attach(int pid) {
   dolly_thread_table *table = calloc(1, sizeof(*table));
   if (table == NULL) return -ENOMEM;
   const int tid = allocate_thread(table);
-  if (tid < 0) { free(table); return tid; }
+  if (tid < 0) { free(table->threads); free(table); return tid; }
   table->pid = pid;
   table->signal_tid = tid;
   table->next = tables;
@@ -87,7 +92,7 @@ int dolly_threads_retired(int pid, int tid, uint64_t result) {
   thread->retired = 1;
   dolly_kernel_thread_released(pid, tid);
   int receiver = 0;
-  for (size_t i = 0; i < DOLLY_THREADS_PER_PROCESS; ++i) {
+  for (size_t i = 0; i < table->capacity; ++i) {
     dolly_thread *other = &table->threads[i];
     if (other->waiter == tid) other->waiter = 0;
     if (other->tid && !other->retired && (!receiver || other->tid < receiver))
@@ -169,6 +174,7 @@ static void threads_release(int pid, int tid) {
     if ((*link)->pid != pid) continue;
     dolly_thread_table *table = *link;
     *link = table->next;
+    free(table->threads);
     free(table);
     return;
   }

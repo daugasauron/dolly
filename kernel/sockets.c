@@ -14,7 +14,6 @@
 #include <unistd.h>
 
 enum {
-  DOLLY_SOCKET_LIMIT = 512,        /* Sockets in the kernel, in any state. */
   DOLLY_SOCKET_BACKLOG = 16,       /* Connections one listener holds unaccepted. */
   DOLLY_SOCKET_BUFFER = 64 * 1024, /* Unread bytes one connected socket holds. */
   DOLLY_SOCKET_UNCONNECTED = 0,
@@ -36,20 +35,26 @@ typedef struct dolly_socket {
   struct dolly_socket *pending[DOLLY_SOCKET_BACKLOG];
 } dolly_socket;
 
-static dolly_socket *sockets[DOLLY_SOCKET_LIMIT];
+static dolly_socket **sockets; /* Every socket, in any state: socket_slots entries, a free one NULL. */
+static size_t socket_slots;
 static const dolly_kernel_socket_kind socket_kind;
 
 static int socket_new(dolly_socket **created) {
-  for (size_t index = 0; index < DOLLY_SOCKET_LIMIT; ++index) {
-    if (sockets[index] != NULL) continue;
-    dolly_socket *socket = calloc(1, sizeof(*socket));
-    if (socket == NULL) return -ENOMEM;
-    socket->shared.kind = &socket_kind;
-    socket->node = -1;
-    *created = sockets[index] = socket;
-    return 0;
+  size_t free_slot = 0;
+  while (free_slot < socket_slots && sockets[free_slot] != NULL) ++free_slot;
+  if (free_slot == socket_slots) {
+    dolly_socket **grown = realloc(sockets, (socket_slots + 64) * sizeof(*grown));
+    if (grown == NULL) return -ENOMEM;
+    memset(grown + socket_slots, 0, 64 * sizeof(*grown));
+    sockets = grown;
+    socket_slots += 64;
   }
-  return -ENFILE;
+  dolly_socket *socket = calloc(1, sizeof(*socket));
+  if (socket == NULL) return -ENOMEM;
+  socket->shared.kind = &socket_kind;
+  socket->node = -1;
+  *created = sockets[free_slot] = socket;
+  return 0;
 }
 
 /* Connects two unconnected sockets. */
@@ -77,7 +82,7 @@ static void socket_close(dolly_kernel_socket *closing) {
   for (uint32_t index = 0; index < socket->pending_count; ++index) {
     socket_close(&socket->pending[index]->shared);
   }
-  for (size_t index = 0; index < DOLLY_SOCKET_LIMIT; ++index) {
+  for (size_t index = 0; index < socket_slots; ++index) {
     if (sockets[index] == socket) sockets[index] = NULL;
   }
   if (socket->node >= 0) close(socket->node);
@@ -211,7 +216,7 @@ static int socket_connect(dolly_socket *socket, int directory, const char *path)
   struct stat file;
   if (fstatat(directory, path, &file, 0) != 0) return -errno;
   dolly_socket *listener = NULL;
-  for (size_t index = 0; index < DOLLY_SOCKET_LIMIT && listener == NULL; ++index) {
+  for (size_t index = 0; index < socket_slots && listener == NULL; ++index) {
     if (sockets[index] != NULL && sockets[index]->state == DOLLY_SOCKET_LISTENING &&
         sockets[index]->inode == file.st_ino) listener = sockets[index];
   }

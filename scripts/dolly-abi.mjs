@@ -189,6 +189,16 @@ export async function validateProcess(contractPath, processPaths) {
   }
 }
 
+// A compiler carries the digest of each contract it stamps into what it links: FILE holds
+// CONTRACT's, or the compiler was built for another contract.
+export async function validateCarriedDigest(contractPath, path) {
+  const digest = Buffer.from(contractDigest(await readWasmInterface(contractPath)));
+  if (!(await readFile(path)).includes(digest)) {
+    throw new Error(`${path} does not carry the digest of ${contractPath}`);
+  }
+  console.log(`dolly-abi: ${path} carries the digest of ${contractPath}`);
+}
+
 async function stampModules(contractPath, modulePaths) {
   const contract = await readWasmInterface(contractPath);
   const digest = contractDigest(contract);
@@ -356,6 +366,7 @@ function usage() {
   dolly-abi.mjs stamp CONTRACT.wasm MODULE.wasm...
   dolly-abi.mjs stamp-process CONTRACT.wasm PROCESS.wasm...
   dolly-abi.mjs validate-process CONTRACT.wasm PROCESS.wasm...
+  dolly-abi.mjs validate-carried-digest CONTRACT.wasm COMPILER
   dolly-abi.mjs validate-runtime CONTRACT.wasm RUNTIME.wasm
   dolly-abi.mjs validate-browser CONTRACT.wasm RUNTIME.wasm
   dolly-abi.mjs emit-digest-header CONTRACT.wasm OUTPUT.h [SYMBOL]
@@ -378,6 +389,8 @@ async function main() {
       await stampProcesses(args[0], args.slice(1));
     } else if (command === "validate-process" && args.length >= 2) {
       await validateProcess(args[0], args.slice(1));
+    } else if (command === "validate-carried-digest" && args.length === 2) {
+      await validateCarriedDigest(args[0], args[1]);
     } else if (command === "validate-runtime" && args.length === 2) {
       await validateRuntime(args[0], args[1]);
     } else if (command === "emit-emscripten-exports" && args.length >= 3) {

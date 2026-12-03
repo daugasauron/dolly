@@ -1,9 +1,9 @@
 import { DOLLY_ERRNO as errno } from "./abi.mjs";
-import { DOLLY_UPLOAD_CHUNK_CAPACITY as chunkCapacity, DOLLY_UPLOAD_MAX_SIZE, DOLLY_UPLOAD_HEADER_SIZE as headerSize,
+import { DOLLY_UPLOAD_CHUNK_CAPACITY as chunkCapacity, DOLLY_UPLOAD_HEADER_SIZE as headerSize,
   DOLLY_UPLOAD_WORD_REQUEST as REQUEST, DOLLY_UPLOAD_WORD_CANCELLED as CANCELLED, DOLLY_UPLOAD_WORD_COMPLETED as COMPLETED,
   DOLLY_UPLOAD_WORD_CHUNK as CHUNK, DOLLY_UPLOAD_WORD_CONSUMED as CONSUMED, DOLLY_UPLOAD_WORD_LENGTH as LENGTH,
   DOLLY_UPLOAD_WORD_ERROR as ERROR, DOLLY_UPLOAD_WORD_EOF as EOF, DOLLY_UPLOAD_WORD_ENABLED as ENABLED,
-  DOLLY_UPLOAD_WORD_SIZE as SIZE } from "./abi.mjs";
+  DOLLY_UPLOAD_WORD_SIZE as SIZE, DOLLY_UPLOAD_WORD_SIZE_HIGH as SIZE_HIGH } from "./abi.mjs";
 
 // After the user cancels, requests are refused briefly so the page stays usable.
 export const UPLOAD_CANCEL_QUIET_MILLISECONDS = 2000;
@@ -51,7 +51,8 @@ export class UploadTransport {
       Atomics.store(words, LENGTH, bytes.length);
       Atomics.store(words, ERROR, error);
       Atomics.store(words, EOF, eof ? 1 : 0);
-      Atomics.store(words, SIZE, size);
+      Atomics.store(words, SIZE, size % 2 ** 32);
+      Atomics.store(words, SIZE_HIGH, Math.floor(size / 2 ** 32));
       Atomics.add(words, CHUNK, 1);
     };
     // The user's Cancel, in the picker or during the transfer.
@@ -67,7 +68,7 @@ export class UploadTransport {
       }
       const file = await this.chooseFile(controller);
       if (!file) await cancel();
-      else if (!(file instanceof Blob) || file.size > DOLLY_UPLOAD_MAX_SIZE) {
+      else if (!(file instanceof Blob) || !Number.isSafeInteger(file.size)) {
         await publish(new Uint8Array(), true, errno.EFBIG);
       } else {
         // One reused staging buffer: reading allocates nothing per chunk. The
@@ -128,7 +129,7 @@ export function chooseUploadFile(mount, controller) {
         max-width: calc(100vw - 2rem); font: inherit; } #file-upload::backdrop { background: #0008; }
       #file-upload input, #file-upload button { font: inherit; }`);
     dialog.innerHTML = `<form method="dialog"><p>Upload one file into Dolly</p>
-      <p>Up to ${DOLLY_UPLOAD_MAX_SIZE / 1073741824} GiB. Only the file you choose enters the sandbox.</p>
+      <p>Only the file you choose enters the sandbox.</p>
       <input type="file" aria-label="Choose file to upload"><progress hidden></progress>
       <output></output><button>Cancel</button></form>`;
     const cancel = event => { event?.preventDefault(); controller.abort(); };

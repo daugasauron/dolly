@@ -1,5 +1,5 @@
 (module
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (import "env" "dolly_microphone_dispatch" (func (param i64 i64) (result i32)))
   (func (export "dolly_microphone_mailbox_address") (result i64) i64.const 0)
   (global (export "DOLLY_MICROPHONE_VERSION") i32 (i32.const 0))

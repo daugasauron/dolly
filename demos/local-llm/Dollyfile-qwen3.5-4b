@@ -2,24 +2,12 @@ DOLLY 8
 PACKAGE qwen3.5-4b
 REQUIRES HOST runtime@0
 
-# Qwen3.5-4B Q3_K_S, the exact upstream GGUF assembled from parts SOURCE accepts, its description and its license.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-REQUIRES TOOL cat
-REQUIRES TOOL cut
-REQUIRES TOOL mkdir
-REQUIRES TOOL rm
-REQUIRES TOOL sha256sum
-REQUIRES TOOL test
+# Qwen3.5-4B Q4_K_M, the exact upstream GGUF, its description and its license.
+FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
 
-SOURCE /dist/static/llm/qwen3.5-4b/0.part a5bbcdb28f28d3fc2ede3831fc513c4e7596a90ede8c57798c0f081790941ebd /tmp/llm/0.part
-SOURCE /dist/static/llm/qwen3.5-4b/1.part d909705e34691eabd7048e94f714533ea8a359644e7223542ff6771ba678d41d /tmp/llm/1.part
-SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.json 8bb239ecf525e98f01bd637c8dd5bfc2ca4d5cdbfaa05c11b64115c26f548748 /usr/share/dolly/llm/qwen3.5-4b.json
+SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.gguf 13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983 /usr/share/dolly/llm/qwen3.5-4b.gguf
+SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.json 470291a17b2f8c580ba526421ae0dad0c85747a8890cdb199d18d2e8712e3035 /usr/share/dolly/llm/qwen3.5-4b.json
 SOURCE /dist/static/llm/qwen3.5-4b/LICENSE bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a /usr/share/licenses/qwen3.5-4b/LICENSE
-SLOP mkdir -p /usr/share/dolly/llm
-SLOP cat /tmp/llm/0.part /tmp/llm/1.part > /usr/share/dolly/llm/qwen3.5-4b.gguf
-# The parts go before the capture, which copies the image twice.
-SLOP rm /tmp/llm/0.part /tmp/llm/1.part
-SLOP test "$(sha256sum /usr/share/dolly/llm/qwen3.5-4b.gguf | cut -d ' ' -f 1)" = 7e2dd96b6141226b62fa88c775db06e0e9ff0aa84130805d7091a768868a3353
 EXPORTS FILE qwen3.5-4b /usr/share/dolly/llm/qwen3.5-4b.gguf
 FILE /usr/share/dolly/llm/qwen3.5-4b.json
 FOLDER /usr/share/licenses/qwen3.5-4b

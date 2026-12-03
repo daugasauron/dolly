@@ -1510,10 +1510,8 @@ bool process_memory_requirements(const LoadedWasm &executable,
   return true;
 }
 
-// The seed of the round that brought this installs no contract yet: that
-// round's ceiling was 131072 pages.
+// The contract's maximum, in pages; 0, after a message, without it.
 uint64_t process_maximum_memory_pages() {
-  if (!llvm::sys::fs::exists(kProcessContract)) return 131072;
   LoadedWasm contract;
   if (!load_wasm(kProcessContract, contract)) return 0;
   const llvm::wasm::WasmImport *memory = memory_import(contract);

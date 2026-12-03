@@ -172,7 +172,7 @@
     },
     {
       "why": "the compiler rejects memory above the process ceiling",
-      "script": "cc memory.c -Wl,--initial-memory=33554432,--max-memory=17179869184 -o memory",
+      "script": "cc memory.c -Wl,--initial-memory=33554432,--max-memory=34359738368 -o memory",
       "fails": true
     },
     {

@@ -13,7 +13,7 @@ import { imageInputsMatch } from "../page/image-inputs.mjs";
 import { contractDigest, digestModuleSource, validateBrowserImports } from "./dolly-abi.mjs";
 import { createDollyfileGraphLoader, recipeRecords } from "./dollyfile-graph.mjs";
 import { discoverImageDefinitions, imageRegistryJson, inspectStaticSources, selectImageDefinitions } from "./image-definitions.mjs";
-import { sha256 } from "./sha256.mjs";
+import { readLargeFile, sha256 } from "./sha256.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 import { readWasmInterface } from "./wasm-interface.mjs";
@@ -106,7 +106,7 @@ async function verifySite(site) {
     }
     const parts = [];
     for (const pack of validateSnapshotPacks(metadata)) {
-      const compressed = await readFile(resolve(site, `dist/packs/${pack.sha256}.snapshot.gz`));
+      const compressed = await readLargeFile(resolve(site, `dist/packs/${pack.sha256}.snapshot.gz`));
       if (compressed.length !== pack.encodedByteLength) throw new Error(`${image}: pack size mismatch`);
       const part = gunzipSync(compressed, { maxOutputLength: pack.byteLength });
       if (part.length !== pack.byteLength || sha256(part) !== pack.sha256) throw new Error(`${image}: pack digest mismatch`);
@@ -182,7 +182,7 @@ export async function* releaseFiles(site) {
   const manifest = await readFile(resolve(site, "release/files.sha256"));
   if (sha256(manifest) !== digest) throw new Error("release changed before export");
   for (const row of manifest.toString().trimEnd().split("\n")) {
-    const bytes = await readFile(resolve(site, row.slice(66)));
+    const bytes = await readLargeFile(resolve(site, row.slice(66)));
     if (sha256(bytes) !== row.slice(0, 64)) throw new Error(`release changed during export: ${row.slice(66)}`);
     yield [row.slice(66), bytes];
   }

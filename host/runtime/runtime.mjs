@@ -155,7 +155,7 @@ function pageWorkers(send) {
 }
 
 export function worker({ send, runtimeBase, abi, service }) {
-  const memory = new WebAssembly.Memory({ initial: 1024n, maximum: 131072n, shared: true, address: "i64" });
+  const memory = new WebAssembly.Memory({ initial: 1024n, maximum: 262144n, shared: true, address: "i64" });
   // The kernel's memory grows in a Worker of its own (grower.mjs) while this
   // one waits. Chrome counts a shared memory as external memory of the isolate
   // that grows it; past twice its heap limit it then collects between every

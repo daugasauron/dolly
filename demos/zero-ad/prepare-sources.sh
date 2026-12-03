@@ -17,7 +17,7 @@ fi
 if has_image zero-ad-data; then
   data_archive="$(source config/source-pins.sh && bash scripts/fetch-verified-file.sh "${DOLLY_0AD_DATA_URL}" \
     "${DOLLY_0AD_DATA_SHA256}" ".cache/0ad/0ad-${DOLLY_0AD_VERSION}-unix-data.tar.xz")"
-  # One SOURCE holds at most 1 GiB: the release archive travels in two halves.
+  # The release archive travels in two halves, which the recipe frees one at a time.
   data_halves="${static_dir}/zero-ad-data/0ad-unix-data.tar.xz"
   if [[ ! -f "${data_halves}.1" || ! -f "${data_halves}.2" ||
         $(( $(stat -c %s "${data_halves}.1") + $(stat -c %s "${data_halves}.2") )) != "$(stat -c %s "${data_archive}")" ]]; then

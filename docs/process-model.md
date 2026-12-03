@@ -40,21 +40,19 @@ sequenceDiagram
 
 | | Limit | Where |
 | --- | --- | --- |
-| Processes | 56 | kernel |
-| Descriptors a process | 1024 | kernel |
-| Pipes, each 64 KiB | 512 | kernel |
-| Local sockets | 512 | [`kernel/sockets.c`](../kernel/sockets.c) |
+| Processes | 56: Chrome holds 62 shared memories in a page | kernel |
+| Descriptors a process | 1024, the libc's `FD_SETSIZE` | kernel |
 | Pseudo-terminals | 32 | [`abi/dolly-pty-0.wat`](../abi/dolly-pty-0.wat) |
-| Threads a process | 64 | [`host/threads/kernel.c`](../host/threads/kernel.c) |
-| Thread Workers in the page | 128 | [`host/threads/threads.mjs`](../host/threads/threads.mjs) |
-| Memory a process | 8 GiB | link time |
-| Executable file | 512 MiB | kernel |
+| Thread Workers in the page | 384: Firefox starts 512 Workers for an origin | [`host/threads/threads.mjs`](../host/threads/threads.mjs) |
+| Memory a process | 16 GiB, the browsers' maximum | link time |
 | A call's packet | 1 MiB | `process.h` |
 | Memory of all processes | 4 GiB, then a spawn with a live child waits | supervisor |
 
-The kernel's limits are the contract; the supervisor's are this browser
+Pipes (64 KiB each), local sockets, file locks and a process's threads are
+allocated as they are asked for, and an executable is as large as the engine
+compiles. The kernel's limits are the contract; the supervisor's are this browser
 host's own; another host (Donna) sets its own. The memory budget paces builds
-and is no security limit: one process may grow to 8 GiB, and a compromised
+and is no security limit: one process may grow to 16 GiB, and a compromised
 guest can exhaust its own tab as any page can, which the browser bounds.
 
 ## Spawn, exec, wait

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 
@@ -9,6 +8,7 @@ import { catalogJson, catalogRecord } from "./image-directory.mjs";
 import { recipeFiles } from "./recipe-files.mjs";
 import { publishedHostFiles, publishedDocument } from "./host-modules.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
+import { sha256File } from "./sha256.mjs";
 
 // `filename` is the recipe's checkout path, which is also its published path.
 export async function discoverImageDefinitions(projectDir) {
@@ -102,9 +102,9 @@ export async function inspectStaticSources(projectDir, definitions) {
       }
       if (previous) continue;
       const diskPath = resolve(projectDir, path.slice(1));
-      const [bytes, metadata] = await Promise.all([readFile(diskPath), stat(diskPath)]);
+      const metadata = await stat(diskPath);
       if (!metadata.isFile()) throw new Error(`${diskPath}: static source is not a file`);
-      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      const sha256 = await sha256File(diskPath);
       if (sha256 !== source.sha256) {
         throw new Error(
           `${record.location}:${source.line}: ${source.location} has SHA256 ${sha256}, ` +
@@ -114,7 +114,7 @@ export async function inspectStaticSources(projectDir, definitions) {
       sources.set(path, Object.freeze({
         path,
         sha256,
-        byteLength: bytes.length,
+        byteLength: metadata.size,
       }));
     }
   }

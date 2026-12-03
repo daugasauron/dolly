@@ -159,7 +159,7 @@ const sinks = {
 // interpolates nothing but these constants. (DOMParser parses html@0's guest
 // markup into a document without a browsing context, which copies an allowlist.)
 const markupArgument = /\.(?:inner|outer)HTML\s*\+?=\s*|\.srcdoc\s*=\s*|\.setAttribute\(\s*["']srcdoc["']\s*,\s*|\.insertAdjacentHTML\(\s*["']\w+["']\s*,\s*|\b(?:document\.writeln?|\.createContextualFragment|\.setHTMLUnsafe)\(\s*/g;
-const markupConstants = ["DOLLY_UPLOAD_MAX_SIZE / 1073741824"];
+const markupConstants = [];
 const literal = /^(["'])(?:\\.|(?!\1)[^\\\n])*\1|^`(?:\\.|[^\\`])*`/;
 
 function markup(text, start) {
