@@ -284,7 +284,7 @@ SLOP tar \
   -xf /tmp/sbase.tar \
   -C /
 # sbase's make as its Makefile builds it (scripts/make): it runs a rule's command in a
-# child that only execs, so vfork serves for fork.
+# child that only execs, so vfork serves for fork; its shell is Slop, as /bin/sh is not yet.
 SLOP CWD /tmp/sbase cc -O2 -D_DEFAULT_SOURCE -D_NETBSD_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
   -D_FILE_OFFSET_BITS=64 -Dfork=vfork make/*.c -o /tmp/sbase-make
 SLOP mkdir -p /usr/share/man/man1
@@ -294,7 +294,7 @@ FILE /tmp/sbase/dolly-tools
     printenv readlink rmdir sed seq sha256sum sort split
     strings tail tee tr true tsort uname unexpand uniq wc which
 SLOP CWD /tmp/sbase tools="$(cat dolly-tools)" && \
-  /tmp/sbase-make CC=cc CFLAGS=-O2 ARFLAGS=rc RANLIB=: $tools && mv $tools /bin && \
+  /tmp/sbase-make SHELL=/bin/slop CC=cc CFLAGS=-O2 ARFLAGS=rc RANLIB=: $tools && mv $tools /bin && \
   for tool in $tools; do mv $tool.1 /usr/share/man/man1 || exit 1; done
 
 EXPORTS TOOL basename
