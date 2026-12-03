@@ -2,8 +2,8 @@ DOLLY 8
 PACKAGE gzip
 REQUIRES HOST runtime@0
 
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
-USE /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
+FROM /Dollyfile-system-build 74cac3f8adfe2c2a01cf1aefee500eaa55455a39c9fd7647ecf25c1a60e64e0b
+USE /Dollyfile-zlib 054b8621a0c4b019f506080a5fe83dbc261ae98bf4d792198d89d5d3fb83ba63
 
 REQUIRES HEADER libc
 REQUIRES HEADER zlib

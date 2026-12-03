@@ -11,10 +11,10 @@ REQUIRES HOST runtime@0
 # -Dfork=vfork makes them so. tar waits for the compressor it writes through
 # (sbase-tar-wait.patch): upstream's exits first, and a command after it may
 # read the archive before xz has written it.
-FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
-INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
-INSTALL /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
-INSTALL /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
+FROM /demos/tools/Dollyfile-tools-build 84fb15005ce59c2e2cc84c0877f1309ef57e5e4ba6886c71630c7519376df907
+INSTALL /Dollyfile-gzip 05eacbc533302a1b010e14963a4bda98c8f449fe379b4ea3f3f033bdcaf44d5e
+INSTALL /demos/tools/Dollyfile-bzip2 aa5b06dffaec4db0700d0d2c0458e172afd5128d07196ddd55836c8729ff1853
+INSTALL /demos/tools/Dollyfile-xz f46af4d6fd386b89700f60f37d118150755cdbaef828c6e0ec0d7b80ae4cd1d3
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

@@ -9,8 +9,8 @@ REQUIRES HOST runtime@0
 # 0 to 2, close, exec or exit: vfork children, and -Dfork=vfork makes them so
 # in those two files. It is Git's editor, so it is built where Git is, without
 # the tools Git comes with: ex is vi -e.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
-USE /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
+FROM /Dollyfile-system-build 74cac3f8adfe2c2a01cf1aefee500eaa55455a39c9fd7647ecf25c1a60e64e0b
+USE /Dollyfile-gzip 05eacbc533302a1b010e14963a4bda98c8f449fe379b4ea3f3f033bdcaf44d5e
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cat

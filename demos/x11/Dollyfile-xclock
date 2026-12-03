@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # xclock from X.Org's release archive, unchanged: the Athena clock, drawn
 # with the core protocol (no Xft), and its resource files.
-FROM /demos/x11/Dollyfile-x11-build 13a349fe73529a4ef5f76392413aa7841df68498c02136c9af9979a99f73d3d1
+FROM /demos/x11/Dollyfile-x11-build 4b8ccb20179a33c67d2b2303f3e9d771307e6a146e86a9ebd3028a58f221f188
 
 SOURCE /dist/static/x11/xclock-1.2.1.tar.gz b44845fae9857861a144a1be7418a8f18e745e05a7697804682d247027168460 /tmp/xclock.tar.gz
 SLOP CWD /tmp gzip -dc xclock.tar.gz | tar -xf -

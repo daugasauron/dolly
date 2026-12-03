@@ -6,14 +6,14 @@ REQUIRES HOST runtime@0
 # programs the cc package builds: cc links every client archive in
 # /usr/lib/dolly/process, and a program records download@0 only when it calls
 # the client.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+FROM /Dollyfile-system-build 74cac3f8adfe2c2a01cf1aefee500eaa55455a39c9fd7647ecf25c1a60e64e0b
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /host/download/download.h 666bca4fba5da7bf1e998c6486f56dce24cdbc82f1126f9be59067eb03b03bfa /usr/include/dolly/download.h
-SOURCE /host/download/download-abi.h 6252f84477c990f9df2ffc5905c0717a94c9f4e557fccccbbf593ac02198dbc2 /usr/include/dolly/download-abi.h
+SOURCE /host/download/download.h 29a3a60d992d51622882e9ad909da1150fe54cf89f02fcd486a0e09095e41d61 /usr/include/dolly/download.h
+SOURCE /host/download/download-abi.h e9dacf12a4dfb066fd425c0d4424f431c8abf4cc05ece18cae5d6bb1f6fcd726 /usr/include/dolly/download-abi.h
 SOURCE /host/download/client.c 420b5ae0b6d2108a5e991cdf156f8b9781f1260cf5a748f38336066a7343a16e /tmp/libdolly-download/client.c
 SLOP cc -O1 -c /tmp/libdolly-download/client.c -o /tmp/libdolly-download/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-download.a /tmp/libdolly-download/client.o

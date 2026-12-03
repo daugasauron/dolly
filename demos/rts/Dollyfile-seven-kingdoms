@@ -11,13 +11,13 @@ REQUIRES HOST threads@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
-FROM /demos/pi/Dollyfile-pi-runtime 4489ec6bf325a6a276b8334bb59d9c98360fe5d478eb65acb0ba8198675d6e96
-USE /demos/sdl2/Dollyfile-sdl2 1ae8a93efa83c72c027d8f81ffe654012f825374e30eacee4c2ce385a7c32898
-COPY /demos/rts/Dollyfile-rts-build 443533d3913e6e495a8558d6ee8a6a61bb88aee493f956cbba1cff2e57bdeb26 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 443533d3913e6e495a8558d6ee8a6a61bb88aee493f956cbba1cff2e57bdeb26 /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 443533d3913e6e495a8558d6ee8a6a61bb88aee493f956cbba1cff2e57bdeb26 /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 443533d3913e6e495a8558d6ee8a6a61bb88aee493f956cbba1cff2e57bdeb26 /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 443533d3913e6e495a8558d6ee8a6a61bb88aee493f956cbba1cff2e57bdeb26 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+FROM /demos/pi/Dollyfile-pi-runtime aa0d40c1bbe250d840686afcddf7d426dc409f1c03d299e15b6c3db82348ec1b
+USE /demos/sdl2/Dollyfile-sdl2 3a9f9413857a979801e998b6bd4639b2d4c2b93cc4891b9e7eb6d5871dde4b34
+COPY /demos/rts/Dollyfile-rts-build b29a018068c1e9eac6f6179bee8a84626f02e90ffd3004c49d0c12eb0d5561d3 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build b29a018068c1e9eac6f6179bee8a84626f02e90ffd3004c49d0c12eb0d5561d3 /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build b29a018068c1e9eac6f6179bee8a84626f02e90ffd3004c49d0c12eb0d5561d3 /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build b29a018068c1e9eac6f6179bee8a84626f02e90ffd3004c49d0c12eb0d5561d3 /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build b29a018068c1e9eac6f6179bee8a84626f02e90ffd3004c49d0c12eb0d5561d3 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner

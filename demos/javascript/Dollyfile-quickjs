@@ -13,8 +13,8 @@ REQUIRES HOST threads@0
 # (js_thread_create in cutils.h). os.exec fails because nothing here forks.
 # Its fork child is no vfork child: it sets a local that the parent frees after
 # the child (file, in js_os_exec), which a vfork child would hand the parent.
-FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
-USE /demos/tools/Dollyfile-binaryen 2731705ce4835769aac777b0ed756999a1977bccb9dbbd91b49a0de47c7bc13a
+FROM /Dollyfile-system-tools a35e27c4a96347aeaeaa45ee075c1733ec9ac0fff3ceef4520464c3fe81115b0
+USE /demos/tools/Dollyfile-binaryen 7d9c1c2ee046cb4dd61c3b4fb99856d3ac42502e21d5f8390fa22fcc52fe01f1
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

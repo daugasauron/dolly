@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # Build-only: the libraries of Clang, LLD and the WebAssembly backend that the
 # seed compiler links, compiled inside Dolly by its own c++, then the rest of
 # LLVM in the same tree for the llvm package.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 9241b5ace97385bdfd8a46bfd8c1e99a730bcbf3b8b7992617c5d28dd3929aa8
+FROM /demos/llvm/Dollyfile-llvm-tablegen 92b469cd1c98645852cc7e8baccfe771af3703ef589db476cd85c9065c45d5c3
 REQUIRES TOOL llvm-tblgen
 REQUIRES TOOL clang-tblgen
 REQUIRES TOOL cmake
@@ -35,7 +35,7 @@ SOURCE /dist/static/llvm/llvm-host-triple.patch ec739fd5932c1040d07344a8511bae4d
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-host-triple.patch
 # Dolly as an OS of the target triple, wasm64-unknown-dolly (arch-06): its macros, the
 # WebAssembly C ABI's layouts, and the thread-local model loaded libraries with threads need.
-SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
+SOURCE /dist/static/llvm/llvm-dolly-os.patch 1679c78507410677ac62f79df8e3d4ee5206a9e32b1c97c2a8d8efd934735279 /tmp/llvm-dolly-os.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 
 # Configured as llvm-tablegen is, and further:

@@ -14,9 +14,9 @@ REQUIRES HOST clipboard@0
 # Forward+ renderer on gpu@0 as a foundry at night over a sea of molten metal. Its project
 # (demos/godot/airtime) is imported and exported here by Godot's editor, and airtime-godot plays
 # the pack with godot, which installs with it. The project installs too, for the editor.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-INSTALL /demos/godot/Dollyfile-godot 07f704d301c187259a48fa05787ffb51244267e81e704e79fb1f7361dedd85e7
-USE /demos/godot/Dollyfile-godot-editor 66bc184f348c421ffeaceb40084bc3dc88db13ab04551801e45a827ec1a254b2
+FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
+INSTALL /demos/godot/Dollyfile-godot d4712102e981b0159afb48cddf4b4240f93845b2898aa7e88dcfe68693fa9d5c
+USE /demos/godot/Dollyfile-godot-editor 5f0dcc826db727d42c2b86bd9c23aefa6f4d956cbdf79b42fae3f88f5025cb90
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
 
 SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.gguf 13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983 /usr/share/dolly/llm/qwen3.5-4b.gguf
-SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.json 470291a17b2f8c580ba526421ae0dad0c85747a8890cdb199d18d2e8712e3035 /usr/share/dolly/llm/qwen3.5-4b.json
+SOURCE /dist/static/llm/qwen3.5-4b/qwen3.5-4b.json d03a65292fba1a520e0d5cd80953ec6858965ce19ae6db04edca51df5d13cf95 /usr/share/dolly/llm/qwen3.5-4b.json
 SOURCE /dist/static/llm/qwen3.5-4b/LICENSE bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a /usr/share/licenses/qwen3.5-4b/LICENSE
 EXPORTS FILE qwen3.5-4b /usr/share/dolly/llm/qwen3.5-4b.gguf
 FILE /usr/share/dolly/llm/qwen3.5-4b.json

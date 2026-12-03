@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # FreeType from upstream's release archive, unchanged, built by its CMake
 # project, for programs the cc package builds, with the libpng, zlib and
 # Brotli it reads fonts with (Brotli's decoder for WOFF2).
-FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
-INSTALL /demos/tools/Dollyfile-libpng 3978d6cebf6a45fdad537b82853939212bee7263258cbaa9b77c58211d669c15
-INSTALL /demos/tools/Dollyfile-brotli 8b3a817726a487a28e866e54183ec42cfd8d96d48df725701b2874410eb24371
+FROM /demos/cmake/Dollyfile-cmake-build 03d640355e1a4ceed8742dc46efe506a6ff6151f1fb6d1e0213acaebc03763dc
+INSTALL /demos/tools/Dollyfile-libpng cdf17f34e8dbb139b94825414d71b07bb4bef69162dd5855b6853f886c09a515
+INSTALL /demos/tools/Dollyfile-brotli 9d8d6ef0480e4a6d0bad8bb0b1172f0a62f33161de38cb2d5dabc75f8ed0b7ff
 REQUIRES HEADER libc
 REQUIRES HEADER brotli
 REQUIRES HEADER png

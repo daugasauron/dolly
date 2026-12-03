@@ -10,9 +10,9 @@ REQUIRES HOST threads@0
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
-INSTALL /demos/javascript/Dollyfile-quickjs 53c56067d79dbf97a4ea593ca060d84ef3ed248660f5e48d16a3e7f7ebe050a1
-INSTALL /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
+FROM /Dollyfile-system-tools a35e27c4a96347aeaeaa45ee075c1733ec9ac0fff3ceef4520464c3fe81115b0
+INSTALL /demos/javascript/Dollyfile-quickjs 7220049f6a0ec13237d6032b3b1c3290b54790076c023e982f379fe4f925eb6f
+INSTALL /Dollyfile-libdolly-download 4b2d83107db401d60904b8dc4ea72def35150c13353ee12f12808e4500cf9195
 
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
@@ -25,7 +25,7 @@ REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/runtimes/quickjs-main.c   b334301aa336df661e6b6eeb3e40accc94fb8603e7d390f425f3f5d949b3cfc9 /tmp/janis/quickjs-main.c
+SOURCE /dist/static/default/runtimes/quickjs-main.c   0046c3c84b55632bbab926fd77a21d47540059b0891fcde4e23e879741d83c3a /tmp/janis/quickjs-main.c
 SOURCE /dist/static/default/runtimes/quickjs-runner.h cb2ae27cc02ed3d90b43eeb924f474b01fa8d7598f1e5989b0de3fcd12c2a97f /usr/include/dolly/quickjs-runner.h
 SOURCE /dist/static/default/runtimes/dolly-node.js    5c14dffd4b28f43ee1223b591131b8db40e98ee43129f62946331ad972bc86eb /usr/lib/dolly/node.js
 SOURCE /dist/static/default/runtimes/janis.js         57b9fe78dea4b423cbd9df951c8f1e412e60bbd2c6d0875b7026567b1e19cadf /usr/lib/janis/runtime.js
