@@ -971,3 +971,23 @@ among them (`llvm`, `rust`'s three, `zig-llvm`), and `studio`, `cmake` and `neov
 session never installed `gnu-config`, which its recipe uses since configure runs inside
 (`614425e0d`, a test change that waits for round 4). Round 3 started at 00:04
 (`dolly-round-seed3a`, `round/seed-3` at `c698ecba8`).
+
+## State, 4 December 2026, 06:17 JST: after the fixed point, three branches
+
+Round 3 has built 329 of 332 images without a failure; round 4 starts by itself when its
+compiler stage and suites end (`start-round4.sh`: `fix/round3-a`, `fix/round4-a` and GridCraft's
+closed task, tests and tasks only). GridCraft passes its browser tests on round 3's images (task
+`gridcraft`).
+
+For after round 4, each verified in `capture` on round 3's inputs, in this order:
+- `fix/dso-a`: the loader's JavaScript, no image (task `libc-test`: thread-locals in the loading
+  thread, a reopened library, `dlopen(NULL)`'s scope and `main`).
+- `fix/libc-gaps-a`: priority-inheritance mutexes in the libc's futex, and dso@0's contract
+  comment (its digest changes, so every program that links the client rebuilds).
+- `fix/dlopen-search`: libc's `dlopen` searches a name without a slash as musl's dynamic linker
+  does, and `cc` keeps `-rpath` in a program (task `libc-test`).
+
+The libc halves need a round (round 5); the driver's `-rpath` reaches images in the round after
+it, since a round builds with the compiler the previous one pinned. Round 5 changes the compiler,
+so round 6 is the fixed point again, and it checks the run path (`fix/round6-a`: `dso-browser.mjs`
+and `tls_get_new-dtv` with threads).
