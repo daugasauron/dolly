@@ -852,3 +852,16 @@ compiler, Blender's diagnostics, Janis's flush; `pkg-04` (configure inside) when
 A pre-flight in `work/capture` at round 2's commit: `build:runtime` stopped at the seed's stamp,
 one `restamp-seed-compiler.mjs` gave seed 86a98b5a for the new process and kernel-plugin
 contracts, and the runtime built; `default` and `system` build on it (result below).
+
+## State, 3 December 2026, 16:45 JST: round 2, images pass 1
+
+Round 2 (`round/seed-2` in `work/night-1201`, `round-seed2.sh`) runs on the seeds round 1
+built. It stopped twice before its images: the Go and Rust seeds carry the contract stamp too
+(`c65f6d291` restamps them; a contract change needs all three), and `sbase-tar-wait.patch` had no
+upstream entry. Pass 1 packaged 142 images without a failure but `blender-deps`: with configure
+inside Dolly CPython builds `_hmac` (Emscripten's configure left it out), whose HACL archive the
+`python` package did not keep, so a program that embeds Python no longer links. The fix
+(`8ba75c670` on `fix/round3-a`) changes `python`, on which 160 images build, so it goes in
+round 3, which rebuilds them anyway; round 2 continues without Blender's closure
+(`ROUND_EXCLUDE=blender-deps`), and its demo suite's Python embedding check fails for the same
+reason. oneTBB's futex calls (`c33305de5`, task `blender-startup`) go in round 2.

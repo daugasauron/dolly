@@ -26,3 +26,14 @@ Rust's, Zig's and Mojo's LLVMs lower their own variadic calls and would keep the
 
 Done when either the backend pads and zeroes (with a case that passes 0 for a pointer last), or the
 class is judged rare enough and each program's case is fixed where found.
+
+## A second case, 3 December 2026: `syscall` itself
+
+oneTBB calls `syscall(SYS_futex, futex, FUTEX_WAIT_PRIVATE, comparand, nullptr, nullptr, 0)` with
+`int` arguments; musl's `syscall` reads six `long`s, so the operation it sees is the operation
+and the comparand together, and every wait with a nonzero comparand failed with ENOSYS (task
+`blender-startup`: Blender's NumPy import hung on oneTBB's spinning workers). oneTBB is patched
+(`onetbb-futex-long.patch`). For `syscall` the class has a fix where it is declared: musl's own
+internal `__syscall` macros cast each argument to `long` (`__scc`); a `syscall(...)` macro of the
+same form in Dolly's `<unistd.h>` would make every caller's arguments longs. It means carrying
+`<unistd.h>` (upstream's is used as is) and comes with a C runtime change, so with a full rebuild.
