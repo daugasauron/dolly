@@ -155,6 +155,7 @@ await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures
   await run("mkdir lib && cp weak.so lib/libsearched.so && cc -O1 -rdynamic search.c -o search");
   await run("cd / && LD_LIBRARY_PATH=/none:/tmp/dso/lib /tmp/dso/search libsearched.so");
   assert.equal(await submit("cd /tmp/dso/lib && /tmp/dso/search libsearched.so"), 1, "dlopen searched the working directory");
+  await run("cd /tmp/dso && cc -O1 -rdynamic -Wl,-rpath,'$ORIGIN/lib' search.c -o searched && cd / && /tmp/dso/searched libsearched.so");
   await run("cd /tmp/dso");
   // A process that an exception no frame catches ends says so, in a host with its type and what().
   await run("c++ -O1 -pthread -rdynamic uncaught.cpp -o uncaught && c++ -O1 uncaught.cpp -o uncaught-plain");
