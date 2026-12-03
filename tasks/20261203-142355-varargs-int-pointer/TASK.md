@@ -37,3 +37,29 @@ and the comparand together, and every wait with a nonzero comparand failed with 
 internal `__syscall` macros cast each argument to `long` (`__scc`); a `syscall(...)` macro of the
 same form in Dolly's `<unistd.h>` would make every caller's arguments longs. It means carrying
 `<unistd.h>` (upstream's is used as is) and comes with a C runtime change, so with a full rebuild.
+
+## Measured, 3 December 2026, 18:05 JST: the catalog's `syscall` callers; the macro decided
+
+Three read-only sweeps of round 2's 279 source archives (`dist/static`, streamed through `tar
+--to-command`; the scripts and lists in the session's scratchpad, `syscall-*.sh`, `syscall-*.txt`):
+- 543 lines call `syscall(SYS_…)` or `syscall(__NR_…)`. Nearly all sit behind `__linux__`
+  (libc++'s atomic waits, Mesa's and OCaml's futexes, abseil, highway, Qt, boost.fiber, Wine,
+  libuv, jemalloc) or behind a `HAVE_` the libc's own function answers first (expat and
+  libsodium take `getrandom`, glib casts its futex arguments to `gsize`). Compiled on Dolly with
+  ints: oneTBB's futex (patched), and glog's raw `write` in Blender (one int before a pointer).
+- The port truncates a lone int as Linux does (its functions take `int` descriptors and flags),
+  so an int padded before an eight-byte argument or last reads right. Two ints side by side do
+  not: the second is read from the next slot (oneTBB's `op` and `comparand`).
+- 2 declarations of `syscall` outside the toolchains' libcs: OpenBLAS's `common_linux.h`
+  (only under `OS_LINUX`) and Qt's inotify fallback (only under `QT_LINUXBASE`); neither is
+  compiled for Dolly. No member function or macro of that name but LLVM's libc's, which already
+  defines `syscall(...)` as a macro (`llvm-libc-macros/linux/unistd-macros.h`): pad to six
+  arguments, cast each to `long`, call a function that is not variadic.
+
+Decision: round 3 gives Dolly's `<unistd.h>` that macro, llvm-libc's form, over a libc function
+`__dolly_syscall(long, long, long, long, long, long, long)`; the variadic `syscall` stays for a
+caller that takes its address. Every caller's arguments are then longs, whatever their types,
+and oneTBB's patch goes (upstream unchanged). The case: a C program and a C++ one (`::syscall`)
+passing two ints side by side (futex wait with a value that does not match: `EAGAIN`, not
+`ENOSYS`). The variadic layout itself (a literal `0` read as a pointer, SQLite's case) is not
+changed: that changes generated code, so not before the fixed point (task `arch-06`, round 3).
