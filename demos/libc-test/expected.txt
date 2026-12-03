@@ -61,9 +61,9 @@ nobuild plain functional/ipc_sem.exe
 0 plain functional/tgmath.exe
 0 plain functional/time.exe
 nobuild plain functional/tls_align.exe
-1 plain functional/tls_align_dlopen.exe
+0 plain functional/tls_align_dlopen.exe
 1 plain functional/tls_init.exe
-126 plain functional/tls_init_dlopen.exe
+1 plain functional/tls_init_dlopen.exe
 1 plain functional/tls_local_exec.exe
 0 plain functional/udiv.exe
 0 plain functional/ungetc.exe
@@ -406,9 +406,9 @@ nobuild pthread functional/ipc_sem.exe
 0 pthread functional/tgmath.exe
 0 pthread functional/time.exe
 nobuild pthread functional/tls_align.exe
-1 pthread functional/tls_align_dlopen.exe
+0 pthread functional/tls_align_dlopen.exe
 0 pthread functional/tls_init.exe
-126 pthread functional/tls_init_dlopen.exe
+1 pthread functional/tls_init_dlopen.exe
 0 pthread functional/tls_local_exec.exe
 0 pthread functional/udiv.exe
 0 pthread functional/ungetc.exe

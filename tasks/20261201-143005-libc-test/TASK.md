@@ -113,3 +113,34 @@ Gaps in the libc or its contract:
   `fmaf` cases half an ulp off.
 
 Closes when round 3's demo suite passes `libc-test-browser.mjs` against this list.
+
+## State, 4 December 2026, 01:55 JST: the runner runs from upstream's directory
+
+The runner ran each program from a bare scratch directory, where `tls_align_dlopen` and
+`tls_init_dlopen` found no object: they open `src/functional/...`. It now runs them as upstream
+does, from a directory where `src` names the build tree (`c648a89be`, round 4): 608 of 690 pass
+(`tls_align_dlopen` both ways), 62 fail, 8 time out, 2 cannot run, 10 do not build, measured in
+`capture` on round 3's inputs. `tls_init_dlopen` runs now and reads its thread-local pointer as
+null: dso@0 left the loading thread on the copy of a library's thread-locals its start function
+set up, unrelocated. That, a reopened library and `dlopen(NULL)`'s scope are fixed on
+`fix/dso-a` (the loader's JavaScript, no image), for after round 4.
+
+Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGIN` run path. The
+client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
+the system's directories, and nothing reads a run path.
+
+Read further: `fmaf`'s cases are musl's own (upstream 1.2.6's `fmaf.c` compiled natively gives the
+same results: its halfway check assumes a normal float, and these round to subnormals).
+`sigaltstack` stays Dolly's answer: the libc runs a handler on the stack the program is on, and
+the stack overflow an alternate stack is for is a trap in WebAssembly, never a signal. SysV IPC's
+two answers follow `omit.txt`'s rule (what either earlier libc defined stays): Emscripten's had
+`shmget`, neither had `msgget` or `semget`. `setrlimit` (limits a child inherits) and
+`pthread_kill` with `pthread_cancel` (a signal to one thread) need the process contract, whose
+shape is the owner's. Priority-inheritance mutexes: `fix/libc-gaps-a`.
+
+Read again, three of the gaps above are not: `<unistd.h>`'s `_PC_TIMESTAMP_RESOLUTION` and
+`_SC_XOPEN_UUCP` are musl's own (1.2.6 defines neither); `sem_open` needs `/dev/shm`, which
+Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTSUP), and named
+semaphores are for memory shared between processes, which Dolly has not (Dolly's answer);
+`munmap` of part of a mapping is EINVAL by design (`mmap.c`: a mapping is an allocator block,
+and WebAssembly cannot revoke part of its memory).
