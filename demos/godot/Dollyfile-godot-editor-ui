@@ -15,9 +15,9 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
 INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
 INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
-INSTALL /demos/godot/Dollyfile-lantern-drift 83493e1494b324e80fcbf886f329f2c167c78dbf42e604b7cbd75289b9fd7f16
-INSTALL /demos/godot/Dollyfile-godot-editor 651861f2738a7a647558937104528a7df034185fcfae59f7cbdf361034404b6b
-COPY /demos/godot/Dollyfile-lantern-drift 83493e1494b324e80fcbf886f329f2c167c78dbf42e604b7cbd75289b9fd7f16 /usr/share/lantern-drift/project /home/dolly/lantern-drift
+INSTALL /demos/godot/Dollyfile-lantern-drift e1ed138920c2152df29a2ccd7fc39bc697bc54fc86016f8b893f3d66f5832d00
+INSTALL /demos/godot/Dollyfile-godot-editor fa9cab0ccd789657d984c02a5ff8af01521fce0b0cb4e424e0773ccfb7bed15d
+COPY /demos/godot/Dollyfile-lantern-drift e1ed138920c2152df29a2ccd7fc39bc697bc54fc86016f8b893f3d66f5832d00 /usr/share/lantern-drift/project /home/dolly/lantern-drift
 REQUIRES TOOL godot-editor
 REQUIRES TOOL lantern-drift
 

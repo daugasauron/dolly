@@ -9,9 +9,9 @@ REQUIRES HOST threads@0
 # pybind11), with libjpeg-turbo and FreeType (and the libpng, Brotli and zlib
 # FreeType reads with), linked statically.
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-INSTALL /demos/python/Dollyfile-python b901f3e4312c171b1b5867fd0cdd4aedde56f3b7f99026adbbbc8f2978bc25d6
-USE /demos/python/Dollyfile-pybind11 f7275391948154f60123f9271d41783a8ab2ed64cc05faac70d6a92628b71988
-USE /demos/python/Dollyfile-setuptools 01cf9673fc4d6ffdd70b56b41bc133c694c6b1b9a1b39b0f5e20a4fecd5849a9
+INSTALL /demos/python/Dollyfile-python d689ba2fa425339fe9b002ca6cba03eba15395fad1f492328d31869b9a1f35da
+USE /demos/python/Dollyfile-pybind11 90873c17bd54e39bdd2a0920ddce3b5b873905a82ef4eb04ee37bc99304f7bde
+USE /demos/python/Dollyfile-setuptools b2de96cd19a385a63ac79f229abbbb5246a7a6d9a34f183f3cc1033ae4c6355b
 USE /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
 USE /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
 USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401

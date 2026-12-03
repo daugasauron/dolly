@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 
 # setuptools-scm, the versions of Matplotlib and kiwisolver, from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
-INSTALL /demos/python/Dollyfile-python b901f3e4312c171b1b5867fd0cdd4aedde56f3b7f99026adbbbc8f2978bc25d6
-INSTALL /demos/python/Dollyfile-packaging aeb1df53ab7c07b69224d43141293f9c97c07c00fc46aa42d91ff94b2b367db0
-INSTALL /demos/python/Dollyfile-setuptools 01cf9673fc4d6ffdd70b56b41bc133c694c6b1b9a1b39b0f5e20a4fecd5849a9
+INSTALL /demos/python/Dollyfile-python d689ba2fa425339fe9b002ca6cba03eba15395fad1f492328d31869b9a1f35da
+INSTALL /demos/python/Dollyfile-packaging dade1b9f9db415c2f23e0c0a7d90dc325de2a8ac6f6e04b8bb009488cc02eb0a
+INSTALL /demos/python/Dollyfile-setuptools b2de96cd19a385a63ac79f229abbbb5246a7a6d9a34f183f3cc1033ae4c6355b
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/setuptools_scm-9.2.2-py3-none-any.whl 30e8f84d2ab1ba7cb0e653429b179395d0c33775d54807fc5f1dd6671801aef7 /tmp/setuptools_scm-9.2.2-py3-none-any.whl

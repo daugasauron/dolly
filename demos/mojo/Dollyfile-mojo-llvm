@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # Mojo's precompiled packages are compressed.
 FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python b901f3e4312c171b1b5867fd0cdd4aedde56f3b7f99026adbbbc8f2978bc25d6
+INSTALL /demos/python/Dollyfile-python d689ba2fa425339fe9b002ca6cba03eba15395fad1f492328d31869b9a1f35da
 INSTALL /demos/tools/Dollyfile-zstd 22cff5b0fc5d5d8f592319546eaba0e27b2841d59a252662bc4a90b0ce0fa8eb
 REQUIRES TOOL cmake
 REQUIRES TOOL make
