@@ -20,3 +20,26 @@ Emacs and CPython inside Dolly on round 1's images (details and logs: that task'
    `LDFLAGS` is set.
 
 Done when each is fixed or recorded as Dolly's answer, with a case that holds it.
+
+## State, 3 December 2026, 19:00 JST: five fixed for round 3, one Dolly's answer, one kernel half open
+
+On `fix/round3-a`, each checked before its commit (the commits say how):
+1. `prctl` and `getauxval` left the public interface with their headers (`14c7a4640`); the
+   thread-name functions answer ENOSYS without `prctl`; zsh's and OCaml's answers went.
+2. `cc -S` writes assembly text (libffi's `.hidden` check), `-print-search-dirs` is accepted
+   (`4ae1d38eb`; cases in `test/cases/cpp.json`).
+3. sbase `grep` stays a text tool, as POSIX has it: it matches `strstr`/`regexec` on a line,
+   musl's `regexec` has no `REG_STARTEND`, and the one configure check that greps a binary
+   (CPython's float word order) keeps its answer in `config.site-dolly`, which is so
+   (WebAssembly is little-endian). Dolly's answer; nothing changes.
+4. `futimens(AT_FDCWD, NULL)` fails with EBADF (`60f1089a6`, case `gnulib-checks.c`). The
+   change time: the kernel's WasmFS sets the access and modification times and leaves the change
+   time (`__syscall_utimensat`), where Linux sets it to now. Open, kernel-side
+   (`kernel/file-blocks.cpp` reaches WasmFS's files): a kernel change, no round needed.
+5. `nanosleep`: an interrupted sleep near `time_t`'s maximum left 18446744050 s (its deadline
+   cut at 2^64 ns); it now leaves the request less the time slept (`60f1089a6`; gnulib's check
+   passes in Chromium).
+6. `cc -s` with `--dolly-cast-emulation`: `--strip-all` dropped `target_features`, so
+   `wasm-opt` rejected the program's atomics, memory64 and bulk memory; under cast emulation
+   `wasm-opt` strips after its pass (`4ae1d38eb`; `cast-emulation-browser.mjs` runs a stripped
+   host); zsh's `LDFLAGS=` workaround went.
