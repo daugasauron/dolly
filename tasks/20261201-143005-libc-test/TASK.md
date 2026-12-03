@@ -67,3 +67,49 @@ Chromium and in Firefox (identical): 603 pass (297 plain, 306 with threads) agai
 against 88, 14 do not build against 29. Thirty pass that failed or did not build before, among
 them `flockfile-list`, `pthread-robust-detach`, `search_hsearch`, `ipc_shm`'s build and the
 mutex tests' builds; none that passed fails. `expected.txt` is this list (round 2).
+
+## State, 3 December 2026, 22:59 JST: round 3's libc, every failure by cause
+
+On round 3's inputs (`capture`'s pre-flight of `round/seed-2` with `fix/round3-a`, Chromium):
+606 of 690 pass, 62 fail, 8 time out, 4 cannot run, 10 do not build (`expected.txt`,
+`33ffa3a5a`). Against round 1's 603: `syscall-sign-extend` with `-pthread` (the `syscall()`
+macro) and `pleval` both ways pass; `wordexp` builds now that the libc has it. The recipe now
+builds what upstream's Makefile has but no program's rule names (the objects the dlopen tests
+load), links those four tests with `-rdynamic`, and keeps three things clang 24 refuses in the
+tests' own code as warnings. Each failure's own words were read in a session.
+
+Dolly's answers:
+- No `fork` (ENOSYS): `fflush-exit`, `pthread_exit-dtor`, `fcntl` with `-pthread` (its child);
+  `daemon-failure` does not build (`daemon` is left out: its child goes on as the program).
+- Threads only with `-pthread`: 11 tests fail only without it, where starting a thread is ENOTSUP.
+- No AF_INET in the sandbox: `socket`.
+- No load-time link against a shared object, only dlopen: `tls_align` does not build.
+- No inode limit, reported as zero files (as btrfs): `statvfs`.
+
+musl's own (upstream 1.2.6's code does the same):
+- `wordexp`: WRDE_NOCMD refuses braces outside quotes, WRDE_UNDEF is ignored, and `$1`/`$2`
+  are its own arguments to the shell.
+- `strptime`: `%s` parses without effect, `%z` takes four digits.
+
+Gaps in the libc or its contract:
+- `pthread_cancel` and `pthread_kill` are ENOTSUP: `pthread_cancel`, `-points`,
+  `pthread_cancel-sem_wait`, `pthread_cond_wait-cancel_ignored`, `raise-race`.
+- Priority-inheritance mutexes are ENOSYS: `pthread_mutex_pi`, `pthread_robust`.
+- SysV IPC: `shmget` is ENOSYS (`ipc_shm`), while `msgget` and `semget` are not in the libc at
+  all, so `ipc_msg` and `ipc_sem` do not build. One of the two answers is wrong.
+- `setrlimit` refuses every change, lowering a limit too (EPERM): `sscanf_long`, `malloc-oom`,
+  `pthread_atfork-errno-clobber`, `pthread_create-oom`, `setenv-oom`, `rlimit-open-files`.
+- `sigaltstack` is ENOSYS.
+- `sem_open` fails with ENOENT (with `-pthread` the test times out).
+- `munmap` of part of a mapping fails with EINVAL (`malloc-brk-fail`).
+- dso@0: `dlsym` finds no `main` in the program, and a reopened object's symbols read 0
+  (`dlopen`); `tls_align_dlopen`'s dlopen fails; `tls_init_dlopen` finds no object;
+  `tls_get_new-dtv` opens its object by bare name, which is found from its own directory but
+  not from the run's.
+- `api/main`: `<aio.h>` is missing, and `<unistd.h>` lacks `_PC_TIMESTAMP_RESOLUTION` and
+  `_SC_XOPEN_UUCP` (`stddef.c`'s type inside `offsetof` is the test's own).
+- Not read further: regex back-references (`regexec-backref`, `regex-backref-oob`, as in
+  Emscripten's libc), two hexadecimal `strtold` inputs past binary128's precision, and two
+  `fmaf` cases half an ulp off.
+
+Closes when round 3's demo suite passes `libc-test-browser.mjs` against this list.

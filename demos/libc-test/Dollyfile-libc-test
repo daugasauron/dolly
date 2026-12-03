@@ -9,10 +9,12 @@ REQUIRES HOST dso@0
 # musl's libc-test, unchanged upstream, built by its own Makefile with the
 # system image's cc, twice: as written, and with -pthread (a program gets
 # threads only when built with it). Upstream's flags without -frounding-math,
-# which cc refuses, and -g; RANLIB is true, as cc's ar writes the index. Two
-# things clang 24 refuses in the tests' own code stay warnings (the API checks'
-# declarations without a prototype, pleval's chained comparison); programs link
-# with -rdynamic, which dlopen needs here, beside the objects they load.
+# which cc refuses, and -g; RANLIB is true, as cc's ar writes the index.
+# Three things clang 24 refuses in the tests' own code stay warnings (the API
+# checks' declarations without a prototype and switches on a constant, pleval's
+# chained comparison). The four that call dlopen link with -rdynamic, which it
+# needs here (on every program it grew the image sevenfold), and the objects they
+# load (LIBS, which no program's rule names) are built and installed beside them.
 # Nothing runs here: libc-test runs each program under timeout(1) in a session.
 FROM /Dollyfile-system 594d2ba9d0bc0b297398253b5100b14a2bc29fb60075b48e55a1a0f03529a448
 
@@ -39,11 +41,14 @@ FILE /tmp/libc-test-build
       test "$variant" = pthread && flags=-pthread
       sed -e '/glibc/,$d' -e 's/ -frounding-math//' -e 's/^CFLAGS += -g$//' -e 's/^LDFLAGS += -g$//' \
         config.mak.def > config.mak
-      printf 'RANLIB = true\nCFLAGS += %s -Wno-strict-prototypes -Wno-error=parentheses\nLDFLAGS += %s -rdynamic\n' \
+      printf 'RANLIB = true\nCFLAGS += %s -Wno-strict-prototypes -Wno-switch-bool -Wno-error=parentheses\nLDFLAGS += %s\n' \
         "$flags" "$flags" >> config.mak
+      printf '%s: LDFLAGS += -rdynamic\n' '$(B)/functional/dlopen.exe $(B)/functional/tls_align_dlopen.exe' \
+        '$(B)/functional/tls_init_dlopen.exe $(B)/regression/tls_get_new-dtv.exe' >> config.mak
       build=/tmp/libc-test-$variant
       programs=$(make B=$build debug | sed -n 's/^BINS //p' | tr ' ' '\n' | grep -v -- '-static\.exe$')
-      make -k B=$build $programs > /usr/lib/libc-test/$variant.log 2>&1 || true
+      objects=$(make B=$build debug | sed -n 's/^LIBS //p' | tr ' ' '\n' | grep '[.]so$')
+      make -k B=$build $programs $objects > /usr/lib/libc-test/$variant.log 2>&1 || true
       for program in $programs; do echo "${program#$build/}"; done > /usr/lib/libc-test/$variant.list
       cd $build
       for program in $(find . -name '*.exe' -o -name '*.so'); do
