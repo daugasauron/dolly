@@ -19,7 +19,7 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
 
 - Done and committed, all four stages: the driver (`e7aa79b99`); A, 262144 pages
   (`86c2f6c52`); B, gpu@0 from the device (`738630d73`, `6eb7beccf`, `390175fb2`); C, sizes
-  past 2 GiB (`3021edb20`); D, tables as allocations (this commit). The driver, B and the
+  past 2 GiB (`3021edb20`); D, tables as allocations (`328cb71a5`). The driver, B and the
   task went into round 1; A, C and D wait for round 2. Donna's branch `feature/limits`
   (`work/limits-scratch/donna`) follows each: `5d8063f`, `ce1f466`, `7e3a711`.
 - Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, answers in Chrome, Firefox and on Donna;
