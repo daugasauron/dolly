@@ -682,7 +682,7 @@ nobuild pthread regression/daemon-failure.exe
 0 pthread regression/sscanf-eof.exe
 1 pthread regression/statvfs.exe
 0 pthread regression/strverscmp.exe
-1 pthread regression/syscall-sign-extend.exe
+0 pthread regression/syscall-sign-extend.exe
 126 pthread regression/tls_get_new-dtv.exe
 0 pthread regression/uselocale-0.exe
 0 pthread regression/wcsncpy-read-overflow.exe
