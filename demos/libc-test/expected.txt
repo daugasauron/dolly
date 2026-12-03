@@ -4,7 +4,7 @@
 0 plain functional/clock_gettime.exe
 0 plain functional/crypt.exe
 0 plain functional/dirname.exe
-1 plain functional/dlopen.exe
+0 plain functional/dlopen.exe
 0 plain functional/env.exe
 0 plain functional/fcntl.exe
 0 plain functional/fdopen.exe
@@ -63,7 +63,7 @@ nobuild plain functional/ipc_sem.exe
 nobuild plain functional/tls_align.exe
 0 plain functional/tls_align_dlopen.exe
 1 plain functional/tls_init.exe
-1 plain functional/tls_init_dlopen.exe
+0 plain functional/tls_init_dlopen.exe
 1 plain functional/tls_local_exec.exe
 0 plain functional/udiv.exe
 0 plain functional/ungetc.exe
@@ -349,7 +349,7 @@ nobuild plain api/main.exe
 0 pthread functional/clock_gettime.exe
 0 pthread functional/crypt.exe
 0 pthread functional/dirname.exe
-1 pthread functional/dlopen.exe
+0 pthread functional/dlopen.exe
 0 pthread functional/env.exe
 1 pthread functional/fcntl.exe
 0 pthread functional/fdopen.exe
@@ -408,7 +408,7 @@ nobuild pthread functional/ipc_sem.exe
 nobuild pthread functional/tls_align.exe
 0 pthread functional/tls_align_dlopen.exe
 0 pthread functional/tls_init.exe
-1 pthread functional/tls_init_dlopen.exe
+0 pthread functional/tls_init_dlopen.exe
 0 pthread functional/tls_local_exec.exe
 0 pthread functional/udiv.exe
 0 pthread functional/ungetc.exe

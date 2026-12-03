@@ -144,3 +144,9 @@ Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTS
 semaphores are for memory shared between processes, which Dolly has not (Dolly's answer);
 `munmap` of part of a mapping is EINVAL by design (`mmap.c`: a mapping is an allocator block,
 and WebAssembly cannot revoke part of its memory).
+
+`fix/dso-a`, its two loader commits: the loading thread's thread-locals, one library for its
+bytes however often opened, `dlopen(NULL)` as the global scope, and a program function's own table
+entry from `dlsym`, `main` among them. `dlopen` and `tls_init_dlopen` pass both ways, measured
+alone in `capture`: 612 of 690. `dolly-dso-0.wat` still says the loading thread uses its start
+function's copy; its bytes are dso@0's digest, so that line changes with the next contract change.
