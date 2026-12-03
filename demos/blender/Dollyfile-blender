@@ -88,7 +88,9 @@ SLOP cmake --install /tmp/blender/build
 
 # Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
 # Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.
-SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0
+# On Dolly's own libc the check has not started (task blender-startup): when it fails, how far
+# Blender gets, with its own log on stderr, which is not buffered.
+SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0 || { timeout 120 blender --version; timeout 300 blender -b --log '*' --log-level trace --python-expr 'print("started")' 2>&1 | tail -200; false; }
 SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
 FILE /tmp/blender/render.py
     import bpy

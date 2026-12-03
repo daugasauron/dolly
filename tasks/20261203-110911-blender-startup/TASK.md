@@ -28,4 +28,8 @@ CLOG to stderr, which is unbuffered, so their output survives the bound; run it 
 (the build takes about five hours), or build Blender once in a scratch tree and probe it in a
 session (a Chrome trace with V8's sampling, as the CPython spin was found).
 
+Round 2 (`round/seed-2`): when the check fails, the recipe runs `blender --version` and a start
+with `--log '*' --log-level trace` (Blender 5.3's flags), each bounded, their output in the build
+log: no line at all places the stop before Blender parses its arguments.
+
 Done when `blender -b` runs the recipe's check and the Cycles render in round 2.
