@@ -59,3 +59,11 @@ dynamic-loading tests run), `libc-test` to run them, and `expected.txt`, today's
 (281 and 292 pass), identical in Chromium and Firefox. `demos/libc-test/test/libc-test-browser.mjs`
 diffs a session's output with the list (passes in both browsers, about 205 s each). A libc change
 updates the list with it. Left: merge to main with arch-06's first step.
+
+## State, 3 December 2026: Dolly's own libc (arch-06 round 1)
+
+The same 690 tests on round 1's images (Dolly's own libc), the list read off a session in
+Chromium and in Firefox (identical): 603 pass (297 plain, 306 with threads) against 573, 73 fail
+against 88, 14 do not build against 29. Thirty pass that failed or did not build before, among
+them `flockfile-list`, `pthread-robust-detach`, `search_hsearch`, `ipc_shm`'s build and the
+mutex tests' builds; none that passed fails. `expected.txt` is this list (round 2).
