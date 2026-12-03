@@ -41,10 +41,11 @@ SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/zsh/
 # What configure would find and zsh cannot use: a child's CPU times, which
 # Dolly reports as zero (`time` prints the elapsed time alone); setupterm, which
 # libterminfo has but zsh declares through a <term.h> it includes only beside
-# a <curses.h>, which Dolly has none of.
+# a <curses.h>, which Dolly has none of. LDFLAGS set keeps configure's -s off
+# the link: Binaryen rejects a stripped program's cast emulation.
 SLOP CWD /tmp/zsh ac_cv_func_wait3=no ac_cv_func_setupterm=no \
   ./configure --prefix=/usr --disable-dynamic --disable-gdbm --disable-pcre --disable-cap \
-  --enable-etcdir=/etc --with-term-lib=terminfo CC=cc CPPFLAGS=-D_GNU_SOURCE CFLAGS=-O2
+  --enable-etcdir=/etc --with-term-lib=terminfo CC=cc CPPFLAGS=-D_GNU_SOURCE CFLAGS=-O2 LDFLAGS=
 SLOP make -C /tmp/zsh/Src -j4 LDFLAGS=--dolly-cast-emulation
 SLOP cp /tmp/zsh/Src/zsh /usr/bin/zsh
 
