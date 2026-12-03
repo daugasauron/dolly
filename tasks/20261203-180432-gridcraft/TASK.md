@@ -23,9 +23,10 @@ tile pass their browser tests on round 3's images (owner, 3 December): left is t
   app. The archive leaves out the crates' test snapshots (`.snap`, paths too long for ustar), as
   Codex's and Ladybird's do; PhotoCraft's parts changed with it.
 - cc 1.6 starts the compiler with an environment of its own, so Rust's std (no posix_spawn for a
-  program found on a changed PATH) forked and failed with ENOSYS (52) in ring's build script. The
-  craft apps' Cargo configuration names the compiler and archiver by path (`CC`, `AR`, forced over
-  the image's names); the std fix is tasks/20261203-181600-std-spawn-path.
+  program found on a changed PATH) forked and failed with ENOSYS (52) in ring's build script.
+  Dolly's std now searches the command's own PATH and posix_spawns what it finds (dddb9fc06,
+  tasks/20261203-181600-std-spawn-path), so the craft apps' Cargo configuration names no compiler
+  of its own (branch `port/gridcraft-std`, which goes with that fix).
 - zenity is a package of its own (`demos/craft/Dollyfile-zenity`), compiled in GridCraft's
   workspace, which `photocraft` and `gridcraft` install: before, PhotoCraft's package carried
   `/usr/bin/zenity`, and a second package with it would have taken it away from the first on

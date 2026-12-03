@@ -4,6 +4,12 @@
 - PRIORITY: 180
 - TAGS: rust,bug
 
+## State (2026-12-03)
+
+Fixed in std.patch by dddb9fc06 (`fix/round3-a`, round 3). `port/gridcraft-std` drops the craft
+apps' `CC`/`AR` setting, for round 3 with it. Left: GridCraft's build (ring through cc 1.6) passing
+on round 3's rust-build without the setting.
+
 Found porting GridCraft (tasks/20261203-180432-gridcraft): its ring 0.17's build script, through
 cc 1.6.0, failed in Dolly with `command "cc" "-E" ... failed to start: Function not implemented
 (os error 52)`. cc 1.6 starts the compiler in an environment of its own (`BuildEnv::apply`:
