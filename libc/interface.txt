@@ -579,7 +579,6 @@ get_nprocs
 get_nprocs_conf
 get_phys_pages
 getaddrinfo
-getauxval
 getc
 getc_unlocked
 getchar
@@ -996,7 +995,6 @@ pow10l
 powf
 powl
 ppoll
-prctl
 pread
 preadv
 printf

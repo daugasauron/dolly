@@ -30,12 +30,10 @@ REQUIRES TOOL   text-page
 SOURCE /dist/static/ocaml/ocaml.tar.gz d573bb0955d5ca0c04b9cdf62ec67ce471d62615b7299726e5224faa1c2a8357 /tmp/ocaml.tar.gz
 SLOP gzip -dc /tmp/ocaml.tar.gz | tar -xf - -C /
 SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/ocaml/build-aux/
-# Libc's getauxval and prctl, which configure finds, have no header (<sys/auxv.h>,
-# <sys/prctl.h>): libc keeps them for sysconf and pthread_setname_np alone.
 # Threads link with -pthread. Bytecode only: there is no native code
 # generator for WebAssembly. No shared stub libraries: upstream's configure
 # makes them only for the systems it lists.
-SLOP CWD /tmp/ocaml ac_cv_func_getauxval=no ac_cv_func_prctl=no ./configure --prefix=/usr \
+SLOP CWD /tmp/ocaml ./configure --prefix=/usr \
   --mandir=/usr/share/man --disable-native-compiler --disable-shared --disable-suffixing \
   --disable-debug-runtime --disable-instrumented-runtime --disable-installing-source-artifacts \
   --disable-ocamldoc --disable-ocamltest --disable-debugger --disable-stdlib-manpages LDFLAGS=-pthread
