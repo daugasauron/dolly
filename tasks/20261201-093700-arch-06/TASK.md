@@ -915,3 +915,29 @@ Round 4: the catalog on round 3's seeds with no input changed. Done when its com
 seeds are the bytes round 3's compiler stage pinned, which is also arch-06's "the compiler
 reproduces itself". Order: round 2 finishes its suites and compiler stage; round 3's items are
 built in `capture` meanwhile; round 3; round 4.
+
+## State, 3 December 2026, 19:24 JST: round 3's items, and its pre-flight
+
+On `fix/round3-a` (the driver's tests on `fix/round4-a`):
+- 1 (Python's HMAC archive, Blender's diagnostics): done.
+- 3 make configured inside: `system-build` builds sbase's commands with sbase's Makefile and the
+  POSIX make sbase carries (under `-Dfork=vfork`, its shell Slop), awk, `chmod` and `sh`, then
+  runs make's `configure` and `build.sh` (`f5758b9fe`, `74dc836e4`, `2c522f93b`).
+- 4 the `syscall` macro, oneTBB's patch gone; 5 the core gaps (task `configure-core-gaps`); 6 the
+  setjmp case (`test/cases/cpp.json`, from round 3's compiler).
+- 7 vfork: `wordexp` is back in the libc, its shell started by vfork (`f9f2d42f9`); IceWM's two
+  children start by vfork and it takes libc's `wordexp` (patch 340 lines to 174, `f8d13e222`).
+  Geany (GLib's spawn), Lean and the X server keep their `posix_spawn`: each process has threads,
+  and the libc refuses vfork beside another thread.
+- The driver's `-S`, `-print-search-dirs` and `-s` after cast emulation (`4ae1d38eb`) reach
+  images in round 4: the seed carries the compiler the previous round built, the C runtime
+  from the tree (`scripts/build.sh`). They do not change generated code.
+- Open: 2 (Rust's futex shim, after round 2's compiler stage), 8 (`seed-runtime-once`).
+
+Pre-flight in `work/capture` on a scratch merge of `round/seed-2` with `fix/round3-a` at
+`f3e74eb19` (`preflight3.sh`): `build:runtime`, then `system-build`'s chain to `default` and
+`system`, 31 images, built in 33 minutes (exit 0) after one fix (sbase's make's shell, which
+`/bin/sh` is not yet). In Chromium on that `system`: `toolchain.json`'s steps pass (`syscall-ints`
+in C and C++, `gnulib-checks`) but the three that compile `cpp-check.cpp`, which needs the
+`libdolly-upload` headers the core test installs (not in that catalog); `cpp-browser.mjs` passes.
+`wordexp` and IceWM's children were checked there too (their commits).
