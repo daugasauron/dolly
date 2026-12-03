@@ -311,6 +311,93 @@ on main): the standard ABI (option A), the Dolly OS patch, `omit.txt`, Rust and 
   lost `regression/sem_close-unmap` (97), which is how today's threaded libc was found to have
   them.
 
+## State, 2 December 2026, 13:25 JST: steps 10 and 11 on `feature/libc-seed`
+
+- **The pre-round builds `llvm-cc` at `21bca0e8b`** (the driver, the bootstrap, the pre-round
+  form of `Dollyfile-llvm-cc`, `pin-seed-compiler.mjs` archiving the bootstrap beside the
+  compiler). Its recipe pins of changed sources (`compiler.cpp`, `bootstrap.c`, llvm-build's
+  `COPY` pin, which `8d9e63cec` left stale: 7 `test:source` failures, all that one message) are
+  for `update-recipe-pins.mjs`. In the pre-round the new compiler is only checked for its macros
+  and a unit with no headers: it cannot be compared with the seed's (another triple) and cannot
+  link (that image has no Dolly libc). At that commit `build.sh` is still today's, and a runtime
+  built there holds the new bootstrap, linked by emcc as today's (measured: it satisfies the
+  contract); with no `/usr/src/libc` in that seed it goes on to the engine (`21bca0e8b` over
+  `0004b68b3`, which would have stopped every root build). From round 1 it requires the source
+  (`247e0df56`).
+- `c54d8795c`: the seed's C runtime as source and one list (`libc/prepare.sh`'s `build.list`),
+  which the bootstrap runs in Dolly and `libc/build-host.sh` on the host.
+- Verified without images, the driver built natively against the patched host LLVM (paths moved
+  under a scratch root, `work/libc-seed-scratch/native/`): the list builds libc, builtins and
+  clients (1,457 runs); the session cases built by it, 64 of 64 beside v0.1.9
+  (`seed-session-native-4.log`); libc++, libc++abi and libunwind from the pin's tree with
+  `libc/libcxx-dolly.patch`: `cpp-check`, `threads-cpp`, `dso-cpp-check`, `dso-threads`, a
+  module's typed catches (`seed-cxx-native-1.log`); the host tools' build, 64 of 64
+  (`seed-session-host-1.log`).
+- Found: a link that puts the program before `crt1.o` gives its first address-taken function
+  table index 1, which is `SIG_IGN`: a signal handler there is ignored (the session's signal and
+  alarm cases failed so). `cc` now links `crt1.o` first, as Clang does. musl's `stdio_impl.h` asks
+  for protected visibility under `__PIC__`: the libc is compiled `-fno-pic`, as musl builds
+  `libc.a`. libc++'s filesystem calls `copy_file_range` on musl, which `omit.txt` had left out:
+  kept (ENOSYS, on which libc++ copies another way). Dolly's `cc` assembles no `.S`: the two
+  port files are module assembly in C.
+
+## State, 2 December 2026, 13:35 JST: the seed switch written, checked as far as no image
+
+On `feature/libc-seed` after `21bca0e8b` (the pre-round) and `c54d8795c` (the list):
+
+- `64c5c6e68`: `scripts/build.sh` compiles no `process/` and takes no Emscripten archive or
+  header for programs; the seed is the compiler, the bootstrap, Clang's resource headers, the
+  libc's installed headers and the modules' at `/usr/include`, the C runtime's source at
+  `/usr/src/libc` and `libc.abi`, `libc.symbols` and the modules' exports in
+  `/usr/lib/dolly/process`. `Dollyfile-system-build` writes `/etc/passwd`
+  (`dolly::0:0::/home/dolly:/bin/slop`, today's synthesized user) and an empty `/etc/group`
+  (today: no groups), builds libc++, libc++abi and libunwind from the LLVM pin's tree as measured
+  on the host, and keeps musl's, compiler-rt's and mimalloc's notices instead of Emscripten's.
+  Deleted: `process/`, `host/threads/{seed.sh,pthreads.c,pthreads-start.S}`,
+  `scripts/prepare-process-sysroot.sh`, `scripts/prepare-compiler-rt.sh`,
+  `config/process-libc-provider.symbols`, `config/libc-setjmp-dolly.patch`, the manifests'
+  `seed` and `ccSysroot`. Docs: `docs/sources.md` (a section on the seed), AGENTS.md's interface
+  layers and bootstrapping direction, architecture, process model, licences, `host/README.md`.
+- `e061721e7`: `llvm-cc`'s round-1 form (the comparisons and links back, the macro check kept).
+- `d6f1bb16f`: `process-signals.c` and `dso-library.c` state the new libc's answers (measured on
+  1 December).
+- `7207046c3`: `restamp-seed-compiler.mjs` restamps the bootstrap too.
+- Checked: `npm run build:runtime` with a local seed archive (the pinned compiler and a bootstrap
+  linked by the native driver, not committed, the pin restored after): the seed builds, 4,077
+  files, 113 MB (`seed-build-runtime-1.log`; this tree's `dist/dolly.data` and `dolly.wasm` are
+  that build's). `test:artifacts` 24 of 28 (`seed-test-artifacts-1.log`): the seed's tests pass
+  (only the two executables, no archive or object, the headers the libc's and the modules',
+  each seed module's client in `build.list`); three fail on the stale recipe pin and one reads
+  `dist/`'s old `system-build` snapshot, which has no `libc.a` until the round. `test:source`
+  460 of 479 (`seed-test-source-3.log`): every failure a stale recipe or document pin.
+- The kernel plugin: its C (`programs/ghostty/display.c`) calls the kernel's libc only through
+  `FILE` streams; `fstat`, `readv` and the other calls of the contract are Zig's code, with Zig's
+  own Emscripten layouts, which match the kernel's libc. So it compiles against the headers
+  programs do, with no contract change: the native driver links `display.c` in kernel-plugin
+  mode with v0.1.9's `libghostty-vt.a` and the new builtins, and its contract check passes. Not
+  loaded by a kernel. When step 12 moves Zig's `.emscripten` layouts to the new libc's, the
+  plugin's Zig half would call the kernel's `fstat` with the new `struct stat`: the plugin's Zig
+  needs the kernel's layouts, not the programs'.
+- Also checked: a second `build:runtime` at 13:40, after a change to `prepare.sh`, gave the same
+  runtime and image-input digests (`seed-build-runtime-2.log`), one checkout only. With the native
+  driver, 93 of the 105 C sources of `test/fixtures/` and `programs/commands/` compile and link
+  (the packaged clients installed as their packages install them); the other 12 need headers or
+  libraries a package or the kernel tree holds (curl, zlib, `fs-record.h`) or are modules. The
+  bootstrap's code run natively (its paths moved under the root) built the libc and linked the
+  engine. `core` keeps `/etc/passwd` and `/etc/group` (`d24b91dea`): an image of packages holds
+  only what they declare.
+- libc-test on the libc `build-host.sh` built from the list (Dolly's triple, static code,
+  `copy_file_range` kept, the `iprintf` family gone): 98 of 146 and 198 of 199, every program
+  the status of last night's final run but the four `omit.txt` stopped building this morning
+  (`seed-libc-test-1.txt`). The session cases built by the native driver pass in Firefox too, 64
+  of 64 (`seed-session-native-firefox-1.log`), and so do the five C++ programs
+  (`seed-cxx-native-firefox-1.log`).
+- Not checked without images: the bootstrap and the driver running inside Dolly (the list's 1,457
+  runs serially took 24 s natively; in Dolly unmeasured), `system-build`'s C++ make in Dolly,
+  every image on the new seed, the core browser suite, the reproducibility of two checkouts.
+  Zig's programs (core `zig`, `zig-build`, `ghostty-build`) target `wasm64-emscripten` with
+  today's layouts and will meet the new libc in round 1 (step 12, task `arch-06-02`).
+
 ## State, 2 December 2026: step 12's design, and the owner on the Rust seed
 
 Fable's design for Zig's and Rust's layouts on Dolly's libc is `work/libc-evidence/STEP12.md`:
@@ -321,3 +408,410 @@ recommendation, a Rust seed cross-built once on the host with Dolly's own `cc` (
 was), recorded as a one-round bootstrap exception in `docs/sources.md` and `demos/rust/README.md`;
 round 1 in two parts: tonight the core, C, C++ and Zig on the new libc, then the Rust half on the
 cross-built seed.
+
+## State, 2 December 2026, 16:43 JST: step 12, layouts
+
+On `feature/libc-layouts`, from `integrate/seed-1` at `38f6c9f64`: STEP12.md's sections 2.1 to
+2.4 and 2.7 (`work/libc-evidence/STEP12.md`), the `iprintf` item its section 4 left open, and two
+things the checks found. Logs `work/libc-evidence/impl/step12-*`; scratch
+`work/libc-seed-scratch/step12impl/`. Every check used the committed files: patches applied to
+the pristine sources with `--fuzz=0`, recipe lines read out of the committed Dollyfiles.
+
+- `79967bdbd` Zig (Z1-Z5): the design's `config/zig-0.17.0-dolly-native.patch`;
+  `-D_PLATFORM_WASI_TYPES_H` out of `zig-build`, `zig-llvm-build` and `janis`; Ghostty's two
+  return-address defines out; `compiler.cpp`'s plugin comment. Checked: Zig's declarations
+  against the libc leave the design's residue and no `Stat`, `Sigaction`, `sigset_t`, `timeval`
+  or `*_t` line (`step12-zig-probe.log`); upstream's stage 1 (wasm2c, native) emits `zig2.c` and
+  `compiler_rt.c` with the design's SHA-256s and the recipe's three `cc` lines by the native
+  driver build the design's `zig` byte for byte, and the same through the release Zig
+  (`step12-zig-build.log`); that `zig`, which the design did not run, compiles `layouts.zig` and
+  `compiler_rt.zig` in a v0.1.9 session to the host Zig's C, numbers aside
+  (`step12-session-zig.log`, `step12-zig-host-emit.txt`); `zig-build`'s WAMR line builds the
+  design's `zig1` (`step12-zig1-recipe-line.log`; with the macro, 67 errors), `zig-llvm-build`'s
+  builds from its staged `wamr.tar`, and all 28 of janis's interpreter units compile with its
+  `WAMRFLAGS` (27 fail with the macro, `step12-janis-*.log`); the plugin, from the recipe's
+  Makefile without the defines, is the design's `libdisplay.so` byte for byte, 23 imports, the
+  file v0.1.9's kernel ran with kitty graphics (`step12-ghostty-build.log`); uucode's generator
+  is the design's, and Ghostty's other two, built as the Makefile builds them, write the native
+  generators' files byte for byte in a v0.1.9 session (`step12-session-ghostty-tables-2.log`);
+  `f128.zig` fails only the `c_longdouble` structure's assertion, by design
+  (`step12-zig-f128.log`); a Zig and a C program print the same layouts in a v0.1.9 session
+  (`step12-session-layouts.log`).
+- `93bf92e25` Rust (R1): the design's `libc` patches; `toolchain/futex.c`, compiled by
+  `rust-sdk` and added by `rust-linker.c` to every link; the two futex names and `__trap` out of
+  the host's export list. Checked: both patches apply to the crates.io archives; the probe fails
+  only `cpu_set_t`'s alignment and no function type, for 0.2.186 and 0.2.185
+  (`step12-rust-probe.log`); the committed `rust-linker.c`, built for the host with a
+  `dolly_spawn` that runs the native driver (`step12impl/rust/shim/`), links a program, a library
+  linked as a procedural macro and a C host linked as `rustc` is (`step12-rust-build-2.log`), and
+  in v0.1.9 sessions the program prints the design's lines and the host loads the library through
+  dso@0 (`step12-session-rust-*.log`); the adapter compiles for Dolly by `rust-sdk`'s line.
+  The host's `rustc` passes `--target=` to its linker only because the host's linker flavour
+  differs from the target's (`rustc_codegen_ssa` `back/link.rs:3813`); `rustc` in Dolly does not.
+- `8e6a4286e` rustix, found by compiling every staged crate whose Emscripten code names a type
+  the patch changes, with std from source on the new `libc` patch (`step12-crates-check-*.log`):
+  rustix's `major` and `minor` cast `dev_t` to Emscripten's 32 bits and fail to compile on the
+  64-bit one, in the five versions the catalog locks (Cargo, fd, protox, rustc, Codex,
+  PhotoCraft); nix 0.30.1 and 0.31.3, socket2 0.6.4 and filetime compile; on the old patch all
+  compile. `config/patches/rustix.patch` (two lines) applies to all five and each compiles with
+  it; each project's staging applies it (staging protox and fd checked, `step12-stage-rust-1.log`).
+- `72b1b38bf` the adapter's `--wrap=dl*` and `toolchain/dlopen.c` go: Dolly's libc's `dlopen`
+  family is dso@0's client. A C host linked by the adapter without them, and one by the native
+  driver, load the Rust library in a v0.1.9 session (`step12-session-rust-host2.log`,
+  `-nowrap.log`).
+- `78aa22edc` Mojo: `_c_stat` is musl's 128-byte `struct stat`; the patch applies to the pinned
+  modular. Not compiled (no Mojo on the host).
+- `bbeb3be56` Zig with LLVM, the `iprintf` item: LLVM gives Emscripten's triple the rewrite of
+  `printf`, `fprintf` and `sprintf` to the `iprintf` and `__small_printf` families and lowers a
+  return address to `emscripten_return_address`; Dolly's libc has neither. Fixed in the demo's
+  Zig patch, not the libc (its `emscripten-triple.c` went at step 10 by design, and its public
+  names are the owner's list) nor the recipes (they cannot reach the C Ghostty's `build.zig`
+  compiles): `codegen/llvm.zig` gives every function on the target `no-builtin-printf`,
+  `-fprintf`, `-sprintf`; `Compilation.zig` passes Clang the three `-fno-builtin-` flags;
+  `target.zig` makes `@returnAddress()` 0 there, as in Zig's release builds. Measured with the
+  host Zig 0.17.0's LLVM 22 (`step12-llvm-names.log`): all six names from Zig code in every
+  release mode and from C, the call in Debug; none with the flags, nor from Zig's IR with the
+  attributes. The compiler with the hunks passes the host Zig's analysis for its target, and a
+  planted error in each hunk fails it (`step12-zig-llvm-check.log`). Not built: Zig with LLVM.
+- `test:source`: 461 of 480 at `72b1b38bf`; all 19 failures are stale pins
+  (`Dollyfile-ghostty-build`'s, 18, and `Dollyfile-dolly-docs:8`), for `update-recipe-pins.mjs`
+  (`step12-test-source-2.log`).
+
+Written, not checked, round 1's: `zig.tar`'s and the recipes' pins; Dolly's `cc` compiling
+`zig2.c` inside Dolly; `ghostty-build` with Zig inside Dolly and the core browser suite on its
+plugin; janis, zig-llvm, amy-gui, system-monitor and ghostty-gtk built; Mojo's `_c_stat`
+compiled; part two: `rust-sdk`'s lines and the adapter inside Dolly, `rustc` loading a
+procedural macro, and the crates no check here reached (only those whose Emscripten code names
+a changed type were compiled; Codex's nix and socket2 need its own edits to compile at all).
+
+Notes for R2, the Rust seed cross-built on the host (not started; read from `6a610431`, the last
+commit with the first seed's scripts, and today's recipes):
+
+- The order stays `build-rust-toolchain.sh`'s: `toolchain/prepare.sh` (in the tree today), the
+  target JSON with `panic-strategy` `abort` for the seed, `build-llvm.sh`, `build.sh`
+  (`cargo rustc -p rustc-main --features llvm -- -Zno-link --emit=obj -Ccodegen-units=1`),
+  `build-sdk.sh` (std, panic_abort and proc_macro from source, `-C relocation-model=pic -C
+  embed-bitcode=yes`, no debug assertions), `package.py`, `build-cargo.sh`, `link.sh`; with
+  `env.sh`'s compiler identity, which today's `env.sh` still has.
+- Where the scripts name Emscripten, and what takes its place: `cc.sh` and `cxx.sh` (emcc and em++
+  in the container, `-m64 -fPIC -matomics -mbulk-memory`, C++ with `-fwasm-exceptions
+  -sSUPPORT_LONGJMP=wasm -sWASM_LEGACY_EXCEPTIONS=0`) become the native driver
+  (`work/libc-seed-scratch/arch05/compiler --dolly-toolchain-mode=c`, and `c++`) with `-fPIC`,
+  the target's flags being its defaults; `ar.sh` the host LLVM's `llvm-ar`; `build-llvm.sh`'s
+  `emcmake` (threads off) CMake with the native driver and `rust-llvm`'s own `Dolly.cmake`
+  (threads on, `-pthread -fPIC`, the same host and target triples), with the native
+  `llvm-tblgen` and `llvm-config-host` as before; `link.sh`'s `wasm-ld` over the process
+  sysroot, the container's C++ runtime, `--wrap=dl*` (gone, `72b1b38bf`) and `dolly-abi.mjs
+  stamp-process` one link through the adapter, as `rust-build` links `rustc` inside Dolly
+  (`cargo rustc ... -C link-arg=-rdynamic -C link-arg=-Wl,--initial-memory=33554432`,
+  `Dollyfile-rust-build:53`). `rust-linker.c` built for the host with a `dolly_spawn` that runs
+  the native driver is `work/libc-seed-scratch/step12impl/rust/sdk/bin/dolly-rust-link` (source
+  `shim/`): it linked today's program, library and C host, the driver adding the new libc,
+  libc++, the dso client and the stamp. The host's `rustc` gives its linker
+  `--target=wasm64-unknown-emscripten`, which the shim drops.
+- Cargo: `build-cargo.sh` made one relocatable object (`wasm-ld -r`) for the archive; the seed
+  now carries `/usr/bin/cargo` linked (`pin-seed.mjs`), so it is linked on the host too, libgit2
+  and SQLite by Cargo's build scripts (`CC_wasm64_emscripten_probe` the native driver,
+  `CRATE_CC_NO_DEFAULTS=1`), zlib and libcurl for Dolly, which have no host build today,
+  compiled by the native driver from their pins.
+- The crates: `toolchain/prepare.sh` patches `libc` (both versions) and `jobserver` in
+  `build/rustc-port`; the compiler's `rustix` 1.1.2 needs `config/patches/rustix.patch` there
+  too (`prepare-rustc-sources.py` applies it for `rust-build`), and Cargo's 1.1.4 as
+  `prepare-rust-sources.py` does.
+- The archive: `pin-seed.mjs`'s layout (`/opt/rust-sdk` less what `rust-sdk` makes, and
+  `/usr/bin/cargo`), pinned by `scripts/seed-archive.mjs` as `DOLLY_RUST_SEED`. The bootstrap
+  exception goes in `docs/sources.md` and `demos/rust/README.md`, whose "built with the kernel,
+  outside" about the libc is already out of date.
+- Disk: the design names several GB for `rust-llvm` on the host; `/home` had 23 GB free today.
+
+## State, 2-3 December 2026, 17:55 JST: R2, the Rust seed
+
+On `feature/rust-seed`, from `integrate/seed-1` at `7252e59d0`. Logs
+`work/libc-evidence/impl/r2-*`; scratch `work/libc-seed-scratch/r2/`; the build's trees in
+`work/capture/build/rustc-port/`.
+
+The seed: `DOLLY_RUST_SEED` `a0b7b998…` (`ac68450a4`), in the root `.cache` (`work/capture/.cache`
+links it). It has the last seed's file list (rustc-real, 25 libraries, `target.json`, the
+target, licences, `src/libc`, `/usr/bin/cargo`); the one difference among the named files is the
+target's `panic-strategy`, `abort` as the first seed's (rust-build builds its unwinding library
+itself). `rustc-real` (146 MB, rustc and rustdoc) and `cargo` (32 MB) carry the libc's stamp
+`d5a7182f…` and satisfy the process contract (two imports); `seed-archive.mjs stage` takes the
+archive (`r2-check-archive.log`).
+
+`demos/rust/build-rust-toolchain.sh` makes it: run whole from the steps' first outputs
+(`HOST_LLVM` set, sources prepared), it took 17 minutes beside the round and gave the same
+archive byte for byte as the steps run one by one before (`r2-full.log`). Its steps:
+
+- `toolchain/native-cc.sh` (`ff6aa8ada`): Dolly's `cc` for the host, `programs/compiler.cpp`
+  against step 12's host LLVM (`HOST_LLVM`; the script builds that LLVM when it is unset, a path
+  not run), its root's libc from `build.list` and the C++ runtimes from `Dollyfile-system-build`'s
+  FILE blocks. Its `libc.a`, `libc++.a`, `libunwind.a`, builtins, `crt1.o`, `threads.o` and dso
+  client are byte for byte step 12's `arch05/root` (`r2-native-cc.log`); `libc++abi.a` differs
+  by a source path (`cxa_demangle.cpp`'s), `libmimalloc.a` by `__TIME__`: the libc's mimalloc
+  names the time it was compiled at, so the script sets `SOURCE_DATE_EPOCH=0`.
+- `toolchain/prepare.sh`, `prepare-rustc-sources.py`, `prepare-rust-sources.py cargo`, as for
+  the images (`r2-prepare.log`, `r2-rustc-sources.log`, `r2-cargo-sources.log`).
+- `toolchain/build-sdk.sh` (`c05188ed9`, `f46f50d50`): the target, `rust-linker.c` for the host
+  (`toolchain/host-spawn.c` runs the native driver), std, panic_abort, proc_macro and test with
+  rust-build's Cargo configuration (`r2-sdk.log`). Of the 1,094 names the libraries leave
+  undefined, only the allocator shim's five and the linker's five are defined nowhere among
+  them, the futex object and the sysroot (`r2-std-undefined.log`).
+- `toolchain/build-llvm.sh` (`41467434e`): `rust-llvm.tar.gz` with `llvm-host-triple.patch`,
+  `Dollyfile-rust-llvm`'s `Dolly.cmake` and components, by the native driver (CMake's system
+  `Dolly`; Make, since with Ninja LLVM adds colour options the driver refuses); tablegen and
+  `llvm-config` for the host. 64 libraries in about 10 minutes, 143 MB; `llvm-config` lists each
+  library of rustc_llvm's components (`r2-llvm.log`).
+- `toolchain/build.sh` (`f46f50d50`): `rustc-main` as rust-build's `compiler.slop` (1 min 44 s),
+  then rust-build's driver of rustc and rustdoc (21 s), which here also searches the host's
+  procedural macros of rustc's crates (`r2-rustc.log`).
+- `toolchain/build-cargo.sh` (`ac68450a4`): Cargo from the cargo image's sources, libgit2 and
+  SQLite by their crates with the native driver, zlib and libcurl as their recipes build them
+  from staging's sources (1 min 12 s, `r2-cargo.log`).
+- `toolchain/package.sh`: licences, `src/libc`, `pin-seed.mjs DIRECTORY` (`r2-package.log`).
+
+Measured with the seed:
+
+- The host's Rust built against its library step 12's `hello` and library and rust-build's
+  check macro as a procedural-macro library (`r2-tests-build.log`, `r2/build-tests.sh`); each
+  carries the stamp, the programs the contract's two imports, the libraries no Emscripten
+  import. In a v0.1.9 `rust-tools` session (`r2-session-tests.log`) `hello` prints step 12's lines
+  up to its panic, which aborts (status 134), and C hosts linked as rustc is load the library
+  (`five 5`, `missing -1`) and the macro (its `__rustc_proc_macro_decls_…__` found).
+- The seed's `rustc-real` in the same session (`r2-session-rustc*.log`): `--version --verbose`
+  (LLVM 22.1.8), `rustdoc --version` by its link name, and a `no_std` library using the macro
+  (`twice::twice!(21)`) compiled to an rlib, `-Z unpretty=expanded` showing `(21) + (21)`: the
+  macro loaded into the seed's rustc through dso@0 and ran. v0.1.9's dso@0 compares no libc
+  stamps; the round's does, and both files have the same.
+- The seed's `cargo` there (`r2-session-cargo.log`, the archive unpacked with `rustc.sh` as
+  rust-sdk installs it): `--version --verbose` (`cargo 1.98.1 (797e8a9bc 2026-08-05)`, libgit2
+  vendored, libcurl Dolly Fetch), `cargo new --lib`, and `cargo check --offline` of that crate
+  through the seed's rustc and library.
+
+Not run: rust-build; the round's `cc` linking against the seed's library; the stamp check of
+the round's dso@0; a Cargo build that links (v0.1.9 has no `cc` of the new libc). The trees
+the steps leave (`seed`, `native`, `rust-llvm`) are removed; the prepared sources stay.
+
+For round 1's Rust half: `.cache/dolly-rust-seed-a0b7b998….tar.gz` must be in the round tree's
+`.cache` (a link to the root's), or staging fetches the pinned URL, which no release carries;
+staging rust-sdk changes `Dollyfile-rust-sdk`'s `SOURCE` row to the archive's SHA-256, which
+`update-recipe-pins.mjs --sources` writes. The session checks above can run on the round's
+runtime once an image with `upload@0`, `dso@0` and `threads@0` is built (in the first half:
+`python-data`), with `LIBC_ORIGIN` and `LIBC_ROUTE` naming it, for example
+`node work/libc-seed-scratch/r2/session.mjs work/libc-seed-scratch/r2/rustc.tar.gz 'cp twice.so twice.wasm && env RUSTC_BOOTSTRAP=1 ./rustc-real --sysroot sdk --target sdk/wasm64-emscripten-probe.json -Z unstable-options --edition 2024 --crate-type lib --extern twice=twice.wasm -Z unpretty=expanded uses-twice.rs'`:
+that one passes the round's dso@0 stamp check.
+
+Seen on the way, not for this task: `build.list` compiles mimalloc's `options.c`, which names
+`__DATE__` and `__TIME__`; on the host the driver took them from the clock until
+`SOURCE_DATE_EPOCH` was set. In Dolly too: the `libmimalloc.a` in round 1's
+`dolly-system-build-system.snapshot` (`work/night-1201/dist`, read 17:55) holds `Dec  2 2026`
+and `08:12:15` (`r2/snapshot-strings.mjs`), so each build of the libc, and every threaded
+program, differs by the time it was built; `96d9d2827` fixed this for the Emscripten seed by
+setting `SOURCE_DATE_EPOCH`, which the bootstrap does not.
+
+## State, 2-3 December 2026, 22:05 JST: round 1, CPython's spin
+
+On `fix/python-spin`, from `round/seed-1` at `2f839d2d0`. Logs `work/libc-evidence/impl/py-*`;
+scratch `work/libc-seed-scratch/py/`. Sessions ran on round 1's runtime and images
+(`work/night-1201/dist`, read through links in `py/serve/`, served by `py/serve.mjs` on 9081):
+`cmake-build` (cc, make, threads@0, http@0) and `libc-test` (cc, make, threads@0, dso@0);
+`py/run.mjs` drives them.
+
+The cause: musl's `pthread_getattr_np` on the main thread. musl finds the main thread's stack by
+growing a page mapping below it with `mremap` until the call fails with other than `ENOMEM`;
+Dolly's `mremap` always fails with `ENOMEM` (`src/dolly/mmap.c`: a mapping neither moves nor
+grows), so the loop does not end. CPython 3.14 calls it as it starts: `Python/ceval.c`,
+`hardware_stack_limits`, under `HAVE_PTHREAD_GETATTR_NP` and `!defined(__linux__)`. On v0.1.9
+the call was Emscripten's libc's, which returned (the same step took about a second).
+
+Evidence:
+
+- A program calling `pthread_getattr_np(pthread_self())` on a created thread and then on the
+  main thread, built by the round's `cc -pthread`: the thread's returns at once; the main
+  thread's had not returned after 5 s, when a watchdog thread ended the program
+  (`py-getattr-1.log`, `py-getattr-2.log`).
+- CPython built in a `cmake-build` session as the python recipe builds it (`py/build-python.sh`,
+  `py/cpython.mjs`, `py-cpython-2.log`): the recipe's `-O0` outliers, then its `make` with the
+  same variables, `-j4`, from the round's `cpython.tar.gz` with the recipe's Dolly sources, less
+  `_ctypes`, `_sqlite3`, `_bz2` and `_lzma` (taken out of `MODOBJS`, `LOCALMODLIBS` and
+  `Modules/config.c`: the image has no libffi, SQLite, bzip2 or xz). `./Programs/_freeze_module
+  getpath ./Modules/getpath.py ...` on the round's libc ran until `timeout 40` ended it (124).
+  A Chrome trace with V8's sampling profiler over those 40 s (`py-freeze-profile.txt`): of the
+  program's Worker's 251,013 samples, 48.8 % in `pthread_getattr_np`, 48.7 % in `__mremap` and
+  2.5 % in `_Py_InitializeRecursionLimits` (where `hardware_stack_limits` is inlined), under
+  `_PyThreadState_Attach`, `_PyEval_InitGIL`, `init_interp_create_gil`, `pyinit_config`,
+  `Py_InitializeFromConfig`, `main`.
+
+The fix (`91f3a444e`): `libc/musl/src/thread/dolly/pthread_getattr_np.c` replaces musl's. A
+created thread's stack is the one `pthread_create` gave it, as before; the main thread's runs
+from the linker's `__stack_low` to `__stack_high` (8 MiB, cc's `-z stack-size`). Checked by
+compiling the port's file with the native compiler (`arch05/compiler`, the port's flags with
+`-Wall -Werror`) and linking it ahead of the round's `libc.a` (`LIBS`); musl's `make -n` over
+the port compiles it in place of `src/thread/pthread_getattr_np.c`, so `prepare.sh`'s
+`build.list` takes it:
+
+- the test program reports stack `0x11a50` + 8,388,608 holding main's frame (`py-getattr-2.log`);
+- `libc/test/cases/threads.c`, which now checks that the reported stack holds the caller's frame
+  on the main thread and on each worker, hangs without the fix (`timeout`'s 124) and passes with
+  it (`py-threads-case-1.log`);
+- `_freeze_module` relinked with it froze `getpath` at once (46,422 bytes of `getpath.h`), and
+  the recipe's `make ... python` then ran every freeze of the build, made `libpython3.14.a` and
+  linked `python` (`py-cpython-2.log`); `python` did not run there: linked `-rdynamic`, it
+  records dso@0, which `cmake-build` does not give;
+- in `libc-test` (`py/python-start.mjs`, `py-python-start-*.log`), which has no http@0, the same
+  build without `_dolly_http` (which records it), installed as the recipe installs it
+  (`/usr/lib/python3.14`, `/usr/bin/python`): `python --version` prints `Python 3.14.7`; the
+  interpreter initializes and stops in `site` at `import _dolly_http`, the module left out
+  (`-3.log`); with `-S`: `sys.platform` `dolly`, a thread started and joined, `os.listdir`, and
+  the recipe's `python -m sysconfig --generate-posix-vars` writes
+  `_sysconfigdata__dolly_dolly_0_wasm64.py` (`-4.log`).
+
+Found on the way, fixed (`2dd4f3236`): sessions of round 1's images often end at once, "Dolly
+process 100 failed: unreachable" in `strings_size` (22 of the 33 page loads in the `py-*` logs;
+`run.mjs` loads the page again until the shell is up). `src/dolly/start.c` read the argument and
+environment sizes and strings with the raw import; the kernel fails each call of a running
+process with EINTR while a signal is pending, until the process takes it through the gate
+(`dolly_process_call`, INTERRUPT_POLL); a terminal's resize sends SIGWINCH to every process
+holding the terminal, and the session's first process holds it from its start. `start.c` now
+calls through the gate. A parent that sends SIGWINCH to its child from `posix_spawn` until
+`waitpid` reaps it lost 100 of 100 children with the round's `start.o` and none with the fixed
+one linked ahead (`py-startsignal-3.log`). That the sessions' signal is the resize's SIGWINCH is
+inferred from the kernel (`dolly_pty_resize` raises it to every holder of the terminal, and
+`strings_size` fails only on a call that does not return its size), not observed. Browser tests
+that open sessions of this libc's images would fail the same way.
+
+Seen in both builds, v0.1.9's `python-data-build` on 9045 and the session's
+(`py-v019-python.log`, `py-python-start-4.log`), so not this libc's: `repr` of a list nested
+200,000 deep ends the process with the browser's "Maximum call stack size exceeded" instead of a
+RecursionError (CPython's C recursion limit counts the 8 MiB stack in memory; the browser's own
+stack is smaller), and `time.thread_time()` raises `OSError` EINVAL (`timemodule.c` reads
+`CLOCK_THREAD_CPUTIME_ID`, which `src/dolly/time.c` refuses).
+
+Configure's answers in `pyconfig.h` (the round's `dist/static/python/cpython.tar.gz`) that are
+not Dolly's libc's. None causes the spin; none is changed here, since checking a change needs
+`prepare-cpython.sh`, which runs git in `.cache`:
+
+- `HAVE_ALIGNED_REQUIRED 1`: configure's default when cross compiling (its run test cannot
+  run); WebAssembly loads unaligned words. It makes `Include/pyhash.h` hash `str` and `bytes`
+  with FNV instead of SipHash-1-3 (`sys.hash_info.algorithm` is `fnv` in both builds above).
+  `ac_cv_aligned_required=no` would state it.
+- `ALIGNOF_MAX_ALIGN_T 8`: Dolly's is 16 (long double's alignment; `py/sizes.c`'s static
+  assertions compile with the native compiler, as do pyconfig's other sizes). Read only by
+  `_testlimitedcapi`, which is not built.
+- `HAVE_BROKEN_SEM_GETVALUE 1`: configure's cross-compiling default; musl's `sem_getvalue`
+  works. Read only by `_multiprocessing`, not built (`n/a`).
+- `host_prefix=/` and `host_exec_prefix=/` (the Makefile's; configure's Emscripten case, where
+  the files are at `/`), compiled into `Modules/getpath.o` as `PREFIX` and `EXEC_PREFIX`. Dolly's
+  python lives in `/usr`: getpath finds it by its landmarks from `/usr/bin/python`, and falls
+  back to `/lib/python3.14` only where that search fails (a `python` run from the build tree
+  before the install did, `py-python-start-2.log`). configure keeps a `host_prefix` it is given;
+  outside Emscripten it takes `${prefix}`.
+- `HAVE_UUID_UUID_H 1`: Emscripten's sysroot has `<uuid/uuid.h>`, Dolly's libc not. `_uuid` is
+  `missing`, not built.
+- Functions in Dolly's libc (`libc/interface.txt`) that configure found missing and
+  `config.site-dolly` does not state: `copy_file_range`, `futimes`, `lutimes`, `getgrouplist`,
+  `initgroups`, `getspent`, `getspnam`, `getrandom`, `pthread_getname_np`,
+  `pthread_setname_np`, `sched_setaffinity`, `sched_setparam`, `sched_setscheduler`,
+  `sched_get_priority_max`, `sched_rr_get_interval`, `sem_open`, `sem_timedwait`,
+  `sem_getvalue`, `sem_unlink`, `sigrelse`, `tzname`. CPython takes its fallbacks (no
+  `os.getrandom`, no `os.sched_*`, no POSIX semaphores, its locks on mutex and condition).
+
+Not done: the python image itself (it needs the libc built in Dolly: `npm run build:runtime`
+puts `libc/prepare.sh`'s tree in `dolly.data`, which the image build ID covers, and
+system-build compiles it); CPython's modules that need libffi, SQLite, bzip2 or xz; the deep
+`repr` with the RecursionError it should give (see above).
+
+## State, 2-3 December 2026, 23:45 JST: vfork
+
+On `feature/vfork` from `sweep/libc-recipes` (`333b54872`), in `work/capture`; the design is
+Fable's, `work/libc-evidence/VFORK.md`. Logs `work/libc-evidence/impl/vfork-*`; scratch (the
+session runner, the scratch image's recipe, the payload) `work/libc-seed-scratch/vfork/impl/`.
+
+Done, each committed after its check:
+
+- `88ee0ad5d`: `vfork()` as VFORK.md sections 1 to 3: `<unistd.h>`'s macro over `setjmp`
+  (`libc/setjmp.patch`, its second hunk), `src/process/dolly/vfork.c`, the hooks in `src/dolly/`
+  and `openpty.c`, the signal shadow in `gate.c`; `DOLLY_PROCESS_SPAWN_EXITED` (72) in
+  `include/dolly/process.h` and `kernel/process-kernel.c` (`spawn_exited_packet`), no change in
+  `page/` but the generated constants; `docs/process-model.md`; `libc/interface.txt` gains
+  `__dolly_vfork` and `__dolly_vfork_enter`. `fork()` stays ENOSYS, and so do a vfork in the
+  child, in a process with more than one thread, and the function `vfork` (an address taken).
+  Where the code departs from VFORK.md, for what implementing found:
+  - `exit()` in the child is `_exit()` (`src/exit/dolly/exit.c`, musl's with one line): musl's
+    `exit` takes a lock holding the thread's id, which the parent's own `exit` would later find
+    held by itself and trap on (neatvi and dte `exit` after a failed exec); the atexit
+    functions, destructors and stdio buffers are the parent's.
+  - A wait with a mask in the child (`ppoll`, `pselect`, `sigsuspend`) sets the shadow's mask:
+    those restore through `__dolly_signal_mask`, which in the child is the shadow's, and would
+    have left the parent's real mask at the wait's.
+  - `FIOCLEX`/`FIONCLEX` go through `fcntl(F_SETFD)`: one hook. `dup2` onto a copy libc keeps
+    is EBUSY, as the design's table says. A descriptor the child makes is noted before an
+    error path of `openat` or `pipe2` closes it.
+- `4b5ea2067`: the recipes, each fork child read: sbase's `tar` (`-Dfork=vfork`, upstream's
+  `tar.c`; `sbase-tar-spawn.patch` gone; as upstream, tar no longer waits for its filter),
+  neatvi (`cmd.c`, `lsp.c`), dte (`fork-exec.c`; its `LINES` and `COLUMNS` land in the
+  editor's environment). Not QuickJS: `js_os_exec`'s child sets the local `file`, which the
+  parent frees after the child. Toybox's package (grep and sed, no program started) and Emacs
+  (its pty path needs `HAVE_PTYS`, off in the port) are unchanged.
+- `cc8f2b7b9`: every recipe repinned (`process.h` is system-build's SOURCE).
+- `4ba2b5d53`: `tasks/20261202-232116-setjmp-cxx-destructor`, the C++ finding, measured again.
+- `ce66491dc`: this section, and the operation's raw check in the lifecycle fixture.
+
+Evidence:
+
+- `libc/build-host.sh`: the port with `-Werror`, the interface (`vfork-libc-1.log` to `-3`).
+- v0.1.9's session on 9045, `node libc/test/session.mjs` with every case
+  (`vfork-session-12.log`; `-1` for vfork and threads alone): every case passes on both libcs,
+  `threads.c`'s refusal among them, and so do the process checks after them; `vfork.c`'s exec
+  paths pass and its 13 checks of children that exit without exec fail, that kernel having no
+  `SPAWN_EXITED`.
+- This tree's runtime and a scratch image (its recipe in `impl/scratch-demo/`, never
+  committed: system-build with `console@0` and `threads@0`; `display@0` needs the Ghostty
+  library, whose closure is the Zig build), driven through `console@0` (`run2.mjs`): built by the
+  seed's `cc` against the libc its bootstrap built, `vfork.c` passes every check at `-O2` and
+  `-O0` (the exits without exec, `waitpid(-1)`, `waitid`, SIGCHLD once, an ignored SIGCHLD
+  leaving no child, EAGAIN at the process limit among them), and so do `processes`,
+  `signals`, `descriptors`, `files`, `directories`, `identity`, `stdio`, `refusals`
+  (`vfork-session-6.log`). The recipes' programs, built there with their recipes' flags, in
+  Chrome and Firefox (`vfork-session-7.log`, `-8`): `tar -czf`, `-tzf`, `-xzf` through a
+  filter on PATH, and a filter that is not there (the child says so and `_exit`s; tar ends by
+  SIGPIPE, as upstream); neatvi's `r !echo`, a `%!` filter, and `r !` before `/bin/sh` exists
+  (the child's `exit(1)`, then the editor leaves with 0); dte's `pipe-from` of `echo` and of a
+  program that is not there.
+- Autoconf's own `AC_FUNC_FORK` program, as make-4.4.1's pinned `configure` writes it (its
+  default includes, `-g -O2`), built and run in that session: exit 0, configure's "checking
+  for working vfork... yes" (`vfork-session-11.log`).
+- `test/fixtures/process-lifecycle.c` checks the operation raw, where the kernel's others are
+  checked (an exit signal its status does not carry is EINVAL; an ended child is waited for
+  with its status). There, as `console@0` starts it, the fixture stops earlier, at its
+  `dolly_spawn` (EPERM to a program outside the shell's tree); the same lines alone pass
+  (`vfork-session-13.log`). The fixture's own run is `test/process-browser.mjs`'s, on the
+  round's `system`.
+- Toybox's own vfork path (`XVFORK()`, `xpopen_setup`), as far as checked: upstream 0.8.15's
+  `xargs`, `find`, `time` and `timeout`, its headers generated as `prepare-toybox.sh` does with
+  those four added to the configuration, built in that session (a check, not a recipe change;
+  `vfork-session-9.log`, Chrome). `xargs`, `xargs -n1`, `find -exec ... ;` and `+` and `time`
+  run their programs. For a program that is not there the child sets `toys.exitval` to 127 in
+  memory the parent shares, so `find` exits 127, as on a NOMMU system. `timeout` starts its
+  program and then traps when SIGCHLD arrives: its handler takes two arguments and is
+  installed with `SA_SIGINFO`, which the gate calls with three (a WebAssembly signature
+  mismatch in toybox's C, not vfork's); it would then read the child's status from the
+  `siginfo`, which the gate does not fill (VFORK.md section 4).
+
+The runtime was built with the seed's compiler restamped for the new contract into scratch
+(`restamp.mjs`, `build-runtime.sh`: `scripts/build.sh` with the seed's path replaced), since
+`scripts/restamp-seed-compiler.mjs` writes `.cache` and the pin; nothing of that is
+committed. The round does it as `docs/sources.md` says, rebuilds the Rust seed (`process.h`),
+and every image. Until a release has `SPAWN_EXITED`, `node libc/test/session.mjs` on its
+default route reports the vfork case failed (its exits without exec).
+
+Not done, or not emulated (VFORK.md): `raise` in the child pends for the parent; a parent's
+descriptor that had `DOLLY_PROCESS_FD_KEEP_LOCKS` comes back without it; the child's
+`getpid` is the parent's. Seen on the way, not changed: sbase's `libutil/human.c` warns that
+`%ju` wants `unsigned long long` for a `uintmax_t` that is `unsigned long`: clang's
+`intmax_t` for the target and musl's differ in spelling (both 64 bits).
+
+The idea, not tonight: toybox's `xargs`, `find`, `time` and `timeout` start programs by
+`XVFORK()` (NOMMU), which now works unchanged (above); they could replace the core's own
+`programs/commands/xargs.c`, `find.c`, `time.c` and `timeout.c` (1,181 lines) once their
+options are compared. Toybox's source and its generated headers would then be the core's,
+which never depends on `demos/`: the move is the core's, not the toybox demo's.

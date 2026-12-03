@@ -7,17 +7,16 @@ REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST gpu@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 
 # The 0 A.D. engine (pyrogenesis), built by the Makefiles premake generates from
 # upstream's scripts, with Dolly's c++, and the licences of the libraries it links.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 8bf44b9aac8a82e23f8cf2b250a16b8e63ec0045c40ee31cb809264b7b604773
-USE /demos/zero-ad/Dollyfile-premake 8c718c94dad12fed984cd5357817d7ee2564df2c18e0005dc59be263847b41e3
-USE /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-USE /Dollyfile-libdolly-audio 494c106b0cc48755fe477b41761f094d048f2d87db325457326fa10cc0bc74d8
-USE /Dollyfile-libdolly-touch 80ba0966c985fd3bfb62134e41b1725335005420c77a72c3206286aa713adb9f
-USE /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-USE /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 4011251905939ba4386bd4f5aa9ab51b1ef8ace01278abbd94070df3df46cea3
+USE /demos/zero-ad/Dollyfile-premake af86ec3a96e1b611ae2663c2588961a80395f1e079ddd0489bfe5c72a54e61c9
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+USE /Dollyfile-libdolly-audio 7c920f99230f1aea1d46dca12401e08b7b3bf3458c1de434dda9d8b84f1f3010
+USE /Dollyfile-libdolly-touch bc2504caf3e367b256e093f2c7f14980ddf671079d47c40c3cccbd0e0747877f
+USE /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+USE /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL ar
@@ -39,7 +38,7 @@ FILE /tmp/zad-pkgconfig/sdl2.pc
     Name: sdl2
     Description: SDL with its X11 driver beside Dolly's (sdl2-x11)
     Version: 2.32.10
-    Libs: -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+    Libs: -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
     Cflags: -I/usr/include/sdl2-x11 -I/usr/include/sdl2-x11/SDL2
 SLOP CWD /tmp/0ad/build/premake CC=cc CXX=c++ PKG_CONFIG_PATH=/tmp/zad-pkgconfig \
   premake5 --os=emscripten --minimal-flags --strip-binaries --with-system-mozjs \

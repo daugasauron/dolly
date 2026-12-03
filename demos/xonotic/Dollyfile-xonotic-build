@@ -7,21 +7,20 @@ REQUIRES HOST audio@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 # Where Xonotic is rebuilt in a session: the release's source under
 # /usr/src/xonotic and Dolly's port under /usr/src/dolly/xonotic, gmqcc and the
 # libraries the engine links, with the engine the xonotic-engine package built.
 # make -f /usr/src/dolly/xonotic/Makefile qc compiles the game logic into
 # /tmp/xonotic/build/qc; without a target it compiles the engine.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 efe15eada44ea9abcbe9d5f56db278e12c94752ab7c7d4f78986747de156acb1
-INSTALL /demos/xonotic/Dollyfile-libvorbis c92c516efc7466be7605777a99a484eb55b3e5f343d8b227a5dfd8a1e130fda0
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo b1400d67b0c1578fe30de73de44f6365aae654d08e3ca24d41c1e1460ad02655
-INSTALL /demos/tools/Dollyfile-freetype 6f3dab777f89617c572907b34e7cf05711b6c63071fae59c7be000475e7cd53b
-INSTALL /demos/xonotic/Dollyfile-gmqcc 19cd350f75d173701a7973f7a3cfa431e11b5d0e99794ac28987fd6c0cbf28e7
-INSTALL /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-INSTALL /demos/xonotic/Dollyfile-xonotic-engine c98c9a571c72d9721a2170acf7d26646b4085c38040b80b43a2de0eb457caa58
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
+INSTALL /demos/xonotic/Dollyfile-libvorbis 4d3998999308f25bd6334665a960c7643c794685070a11f7a6ef2da569424f78
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
+INSTALL /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+INSTALL /demos/xonotic/Dollyfile-gmqcc d0eb151d0cecc82659ede6d761911ca5c2fee477669cc05f45e4f73feca2fd09
+INSTALL /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+INSTALL /demos/xonotic/Dollyfile-xonotic-engine a262b2b324b460c468370be745f537552de2651147fa437d3da1c771697863f2
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11
@@ -37,7 +36,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
-SOURCE /dist/static/xonotic/source.tar.gz 4cda43cfd8030a263de80b799e34e21092d24f7a645a1a64a4fcbb44450c53ce /tmp/xonotic/source.tar.gz
+SOURCE /dist/static/xonotic/source.tar.gz f1c23afcac927c700651b9e33eabbc6aab1b6187cfe5c60e7c7033e7409bec77 /tmp/xonotic/source.tar.gz
 SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 SLOP rm -rf /tmp/xonotic
 EXPORTS FOLDER xonotic-source /usr/src/xonotic

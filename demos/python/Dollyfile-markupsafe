@@ -3,14 +3,13 @@ PACKAGE markupsafe
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # MarkupSafe, Jinja's escaping, from its PyPI source release, built by setuptools with its C
 # speedups.
-FROM /Dollyfile-system fc244f49a4371705d281d02dea973308cc30188535cc4ce7a24484d349c0a348
-INSTALL /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-USE /demos/python/Dollyfile-setuptools 26afbe29521b84d14654c45de0beb097e714d7de91add88bd6d9c03949eb0a93
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/python/Dollyfile-setuptools 132698dfd7d99aacffdd7165c515fc38e817c909a03caa51212c904f39b994c4
 REQUIRES TOOL cc
 REQUIRES TOOL pip
 

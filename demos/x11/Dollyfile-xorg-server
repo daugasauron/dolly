@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Xsdl, the X server on Dolly's display: X.Org's kdrive in an SDL window
@@ -13,18 +12,18 @@ REQUIRES HOST threads@0
 # archive, built by upstream's Meson; with the xkbcomp it runs for its keymap
 # and the keyboard descriptions xkbcomp reads; over the libmd (its SHA-1) and
 # libxfont2 packages.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
-USE /demos/tools/Dollyfile-meson e7c644b7e8635d2e857a98cccf4c84c1c12f5e5d00c2f5670c8e29a7155df3b1
-USE /demos/tools/Dollyfile-pkgconf 2a94c2df0f4bb9b32247fa9b01ebfa9e0580243432364decda2e4900a6fb9f29
-USE /demos/sdl2/Dollyfile-sdl2 e1b2ebd28d4ede6416841dabffe80a995a82431a62f63782d2ee5d496782abb3
-USE /demos/x11/Dollyfile-pixman 9a257665b5a6a0d7bef05a881e1ffada2c99b2d4e5c3414f3c4863d2615a33da
-USE /demos/x11/Dollyfile-libxkbfile b2745e7760caf80d44edc08ae7d0644a5a57421d6a1d10cbd510a30b51f7414f
-USE /demos/x11/Dollyfile-libmd 6e3cc39a357e0c41a6440d0a40a1b4f55c2d3fd71418aaa7cbff75477accfaee
-USE /demos/x11/Dollyfile-libxfont2 7d64dbd35266b35052835e2f2b3bcfa8873fda97245b50dde743dcb76ae396fd
-USE /Dollyfile-zlib 1956c8feb557b5cb393ea81c638f3a49cbfbc81c05e235b6bee8b57e02f71fb7
-USE /demos/tools/Dollyfile-yacc f6727ccb64cbdb1d90c7920ed50d12921a71411b27b88a03a0896f39004a879a
-INSTALL /demos/x11/Dollyfile-xkbcomp 120e1cec59d857dad251fbe664463368f935a2eec5bd9d1438603bd4a3f22b22
-INSTALL /demos/x11/Dollyfile-xkeyboard-config 48859ad5483d8657b535cc11d2b2788cc436f7984967577e1fe0dee64f6b1279
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
+USE /demos/tools/Dollyfile-meson d9f9d334ffd4b410377613f4ae113a6554189121f225642d0d72700a20c69458
+USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
+USE /demos/sdl2/Dollyfile-sdl2 1ae8a93efa83c72c027d8f81ffe654012f825374e30eacee4c2ce385a7c32898
+USE /demos/x11/Dollyfile-pixman fe8aed0a75a07126737a0571a9684c6cacbb3e27b570e1b50ffd34bfde479578
+USE /demos/x11/Dollyfile-libxkbfile 212c6585dc2c40e7b18a2c9b536a5cf445d8060ca740f68b23baef7e430e424f
+USE /demos/x11/Dollyfile-libmd 158791d877e2804b9c3583a702c96b445042348a99a4bb15290e3618ff350e0e
+USE /demos/x11/Dollyfile-libxfont2 d469b474e7bbc90ce2a3e52c13a84d8e104223970778687128aaae558780030f
+USE /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
+USE /demos/tools/Dollyfile-yacc dc13bdb2f0a97fee92e70d29fa310af668ccf3f109443a97b1952f59a95700a5
+INSTALL /demos/x11/Dollyfile-xkbcomp 3b73dee4c56d6bc48ecb54aa84f27831b18550b275fd1eb4387596a3d96663de
+INSTALL /demos/x11/Dollyfile-xkeyboard-config 40a8581fd9289facf20c15a56b0af9b1d7cedf2abc742ee61606f1a0a7c8ca96
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2
 REQUIRES LIB z
@@ -44,8 +43,6 @@ SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.25 -i /tmp/xorg/xorg-server-dolly.p
 # The server: Xsdl alone, without a GPU, TCP, shared memory or Xorg's
 # hardware. epoll_create1 is a stub in libc, which Meson's function check
 # would find: __stub_ names it so, as glibc does.
-# Its sockets are sockets@0's, which it asks for when it links: set after
-# setup, which would link its linker probe with them.
 # It has threads for its input: input@0's read is a call that waits, not a
 # descriptor the server could wait on with its clients', so Xsdl reads it in
 # a thread and queues events under Xorg's input lock (-Dinput_thread=true),
@@ -59,7 +56,7 @@ SLOP meson setup /tmp/xorg/build/server /tmp/xorg/xorg-server-21.1.25 --prefix=/
   -Dlinux_apm=false -Dlinux_acpi=false -Dpciaccess=false -Dint10=false -Dvgahw=false -Ddga=false \
   -Dxv=false -Dxvmc=false -Ddocs=false -Ddevel-docs=false -Dsha1=libmd -Dlibunwind=false \
   -Ddefault_font_path=built-ins -Dxkb_output_dir=/tmp
-SLOP meson configure '-Dc_link_args=-pthread -ldolly-sockets' /tmp/xorg/build/server
+SLOP meson configure '-Dc_link_args=-pthread' /tmp/xorg/build/server
 SLOP meson compile -C /tmp/xorg/build/server && meson install --no-rebuild -C /tmp/xorg/build/server
 SLOP text-page /usr/share/man/man1/Xserver.1
 SLOP mkdir -p /usr/share/licenses/xorg-server

@@ -7,24 +7,23 @@ REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 # Build-only: the libraries the 0 A.D. engine links, installed from their
 # packages (ENet with Dolly's transport among them), SDL with its X11 driver
 # beside Dolly's (sdl2-x11); pkgconf for its premake scripts.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-INSTALL /Dollyfile-curl ff5b95015c08c7dc85153e3798e115e7bf80195c71d3d338b92872da5e9b542f
-INSTALL /demos/zero-ad/Dollyfile-openal 6af97b184af10d566393eeed4f9b9105dd81cceb1c78d939337ae421ca78b138
-INSTALL /demos/tools/Dollyfile-pkgconf 2a94c2df0f4bb9b32247fa9b01ebfa9e0580243432364decda2e4900a6fb9f29
-INSTALL /demos/tools/Dollyfile-freetype 6f3dab777f89617c572907b34e7cf05711b6c63071fae59c7be000475e7cd53b
-INSTALL /demos/xonotic/Dollyfile-libvorbis c92c516efc7466be7605777a99a484eb55b3e5f343d8b227a5dfd8a1e130fda0
-INSTALL /demos/tools/Dollyfile-fmt be81037eecee17f7ae67218852dc523a43d3a0008646870ce7c0872753b30cdb
-INSTALL /demos/zero-ad/Dollyfile-enet 91b3bfad3a5582fae557bfe1fb7fd3f32c4d6bda1eb47b21ec9739342c5ef447
-INSTALL /demos/zero-ad/Dollyfile-libxml2 a20e8f853630542a04f8c7ca09bd06146b75587ca4898e88d1b2967a6318b868
-INSTALL /demos/zero-ad/Dollyfile-libsodium be98929138bac220c1acb2acdd9f456141eeb7d7bf49269038d05126ec34b6e0
-INSTALL /demos/zero-ad/Dollyfile-boost-headers da731e7ffa2dd410fa67459422e1b1749ce3bb6a623ab820e3385cdf2be6d1d7
-INSTALL /demos/zero-ad/Dollyfile-icu 430ba1467bb804405bdfdf54bedb156cf026ba5d73b1a02f0d07d729e55bb294
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 efe15eada44ea9abcbe9d5f56db278e12c94752ab7c7d4f78986747de156acb1
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /demos/zero-ad/Dollyfile-openal 72bbeea48ba17954af6c5ce7ea5580b2a49a7fd08355f34c76c92eeccde5d638
+INSTALL /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
+INSTALL /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+INSTALL /demos/xonotic/Dollyfile-libvorbis 4d3998999308f25bd6334665a960c7643c794685070a11f7a6ef2da569424f78
+INSTALL /demos/tools/Dollyfile-fmt ab395369fbcad5054b3edf914ec6d2661b0f03977841488909780874ca7a48b0
+INSTALL /demos/zero-ad/Dollyfile-enet 429b5b7b97643770211110ff62ab74d54274277bcba31d2072b8516c0fbfa884
+INSTALL /demos/zero-ad/Dollyfile-libxml2 8ff9ae0928c4af2863aeb9031b3fa2023c3a0ffd4d205b6c8c76b8299845eff3
+INSTALL /demos/zero-ad/Dollyfile-libsodium 0f88f4b32434aee9a37fbda454a9761711e83db3607f0ac9d39724419ca07e33
+INSTALL /demos/zero-ad/Dollyfile-boost-headers cad1350c13a419778e79e9fb3e500a81905718342d76e3831e2a01098abd5260
+INSTALL /demos/zero-ad/Dollyfile-icu 9238733ca0a505f63da790fcd699c56be870863d0bdc7a9c346ef0ef2a133035
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -51,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey c51da245275682105351f02a0536887374aaa65c77b51736da712aeb2106eaa0
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 849c07e9675e92c0a548a14743f9e55a506edfe6c444a83f059a797ec500c7d9
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

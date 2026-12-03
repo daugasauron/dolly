@@ -16,7 +16,8 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 ## What the sites distribute
 
 - **Runtime**: `dist/dolly.wasm` and the seed `dist/dolly.data`: Dolly, Emscripten
-  and musl, LLVM's compiler, compiler-rt and headers, the Ghostty kernel plugin,
+  (the kernel) and the sources of musl, mimalloc, dlmalloc and compiler-rt, LLVM's
+  compiler and headers, the Ghostty kernel plugin,
   and the Iosevka font.
 - **Images**: snapshots of programs compiled in Dolly from pinned sources, plus
   the Rust and Go seeds, which Dolly's previous round built, and files built
@@ -66,8 +67,8 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 
 ## Combined binaries
 
-- C and C++ programs link musl and Emscripten libc (MIT), compiler-rt and
-  libc++ (Apache-2.0 WITH LLVM-exception) and Dolly's process library (MIT).
+- C and C++ programs link musl with Dolly's port and mimalloc (MIT), dlmalloc (CC0), compiler-rt and
+  libc++ (Apache-2.0 WITH LLVM-exception) and Dolly's host clients (MIT).
   All are compatible with GPL-2.0-only Git: the LLVM exception waives the
   sections that conflict with GPLv2.
 - Git (GPL-2.0-only) links curl's API over Dolly's fetch-backed libcurl and
@@ -260,7 +261,7 @@ statement for the Xonotic name and logo.
 
 ## Fixed gaps
 
-musl's and Emscripten's notices (kept by `system-build`), WAMR's licence in its
+musl's, mimalloc's and compiler-rt's notices (kept by `system-build`), WAMR's licence in its
 source archive, every vendored crate's licence files under
 `/usr/share/licenses/PROGRAM/crates/` for rg, fd, protox and codex (123 of
 Codex's crates ship none; their `Cargo.toml` names the licence), and CPython's change

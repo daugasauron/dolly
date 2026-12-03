@@ -6,7 +6,7 @@
 // new one and back, Ctrl+C ending a program of the new one with 130, abort,
 // and test/'s thread programs on the new libc.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fetchContract, inContainer, openSession, project } from "./dolly-session.mjs";
 
@@ -19,21 +19,23 @@ rmSync(staging, { recursive: true, force: true });
 mkdirSync(resolve(staging, "new"), { recursive: true });
 cpSync(cases, resolve(staging, "cases"), { recursive: true });
 cpSync(resolve(project, "libc/test/abort.c"), resolve(staging, "abort.c"));
-// The image declares sockets@0 but installs no libdolly-sockets: today's cc
-// takes its client from source.
-cpSync(resolve(project, "host/sockets/client.c"), resolve(staging, "sockets/client.c"));
-for (const header of ["sockets.h", "sockets-abi.h"])
-  cpSync(resolve(project, "build/include/dolly", header), resolve(staging, "sockets/dolly", header));
+// Today's libc has no socket calls of its own: the release's image declares
+// sockets@0 but installs no libdolly-sockets, so today's cc takes that
+// module's client and headers from the release's source.
+mkdirSync(resolve(staging, "sockets/dolly"), { recursive: true });
+for (const file of ["client.c", "dolly/sockets.h", "dolly/sockets-abi.h"])
+  writeFileSync(resolve(staging, "sockets", file),
+    execFileSync("git", ["show", `v0.1.9:host/sockets/${basename(file)}`], { cwd: project }));
 
 await fetchContract();
 const built = [...names.map(name => [name, `libc/test/cases/${name}.c`]),
   ["copy", "libc/test/copy.c"], ["abort", "libc/test/abort.c"], ["target-identity", "test/fixtures/target-identity.c"],
   ...["threads-pthread", "threads-quota", "threads-grown"].map(name => [name, `test/fixtures/${name}.c`]),
   ["threads-churn", "test/fixtures/thread-churn.c"], ["serial", "test/fixtures/process-serial-threads.c"]];
-// A case named for threads is built with -pthread, both ways; sockets with
-// sockets@0's client; a modules* case with -rdynamic, and with -shared -DMODULE
-// as the module it loads, NAME.so.
-const flags = name => ["-O2", name.includes("threads") && "-pthread", name === "sockets" && "-ldolly-sockets",
+// A case named for threads is built with -pthread, both ways; a modules* case
+// with -rdynamic, and with -shared -DMODULE as the module it loads, NAME.so;
+// sockets, by today's cc, with sockets@0's client.
+const flags = name => ["-O2", name.includes("threads") && "-pthread",
   name.startsWith("modules") && "-rdynamic"].filter(Boolean).join(" ");
 const module = (name, directory) => name.startsWith("modules") ? `-O2 -shared -DMODULE -o ${directory}/${name}.so` : "";
 inContainer([...built.map(([name, source]) => `libc/test/cc.sh ${flags(name)} -o build/libc-test-cases/new/${name} ${source}`),
@@ -52,12 +54,16 @@ try {
   check("unpack", await submit("rm -rf /root/libc && mkdir -p /root/libc/old /root/libc/out && cd /root/libc && " +
     "gzip -dc /tmp/libc.tar.gz | tar -xf -"));
   for (const name of names) {
-    const oldFlags = flags(name).replace("-ldolly-sockets", "-I sockets sockets/client.c");
-    const compiled = await submit(`cd /root/libc && cc ${oldFlags} -o old/${name} cases/${name}.c > out/${name}.cc 2>&1` +
-      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`));
-    check(`${name}, today's libc: cc`, compiled);
+    // Today's libc (v0.1.9's) has no vfork: that case is the new libc's alone,
+    // and its children that exit without exec need a kernel with SPAWN_EXITED.
+    const sides = name === "vfork" ? ["new"] : ["new", "old"];
+    const oldFlags = name === "sockets" ? `${flags(name)} -I sockets sockets/client.c` : flags(name);
+    const compiled = sides.includes("old") ? await submit(`cd /root/libc && cc ${oldFlags} -o old/${name} ` +
+      `cases/${name}.c > out/${name}.cc 2>&1` +
+      (module(name) && ` && cc ${module(name, "old")} cases/${name}.c >> out/${name}.cc 2>&1`)) : 0;
+    if (sides.includes("old")) check(`${name}, today's libc: cc`, compiled);
     if (compiled !== 0) for (const line of await lines(`/root/libc/out/${name}.cc`)) console.log(`  ${line}`);
-    for (const libc of ["new", "old"]) {
+    for (const libc of sides) {
       const status = await submit(`cd /root/libc && timeout 20 ./${libc}/${name} > out/${libc}-${name} 2>&1`);
       check(`${name}, ${libc === "new" ? "new libc" : "today's libc"}`, status);
       if (status !== 0) for (const line of await lines(`/root/libc/out/${libc}-${name}`)) console.log(`  ${line}`);

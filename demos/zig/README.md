@@ -16,7 +16,11 @@ for itself (`zig build`'s maker among them) read `ZIG_LIBC`, which names the
 libc's directories, as `zig build-exe` does; and lets Zig 0.17's maker compile
 for a host that is single-threaded (Zig's default on WebAssembly) and has no
 file watcher, as Dolly is: upstream's maker calls its servers and watcher where
-such a host has none. Zig 0.17 links libc for Emscripten by itself.
+such a host has none. LLVM gives Emscripten's triple names only Emscripten's libc
+has, and the patch keeps Zig's code and the C it compiles from them: `printf`,
+`fprintf` and `sprintf` are not rewritten to the `iprintf` and `__small_printf`
+families, and `@returnAddress()` is 0, as in release builds, not a call to
+`emscripten_return_address`. Zig 0.17 links libc for Emscripten by itself.
 
 Zig builds for `wasm64-emscripten`, where C sees `__dolly__`: an exception kept by
 choice, as for Rust ([Rust](../rust/README.md#limits)). Zig's standard library has no

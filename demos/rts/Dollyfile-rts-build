@@ -5,11 +5,10 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 efe15eada44ea9abcbe9d5f56db278e12c94752ab7c7d4f78986747de156acb1
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2-x11
 REQUIRES HEADER zlib
@@ -23,7 +22,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
 
-SOURCE /dist/static/rts/seven-kingdoms.tar.gz 0e1c7f3ac8edf0ec509a1b6b1bce9235377ad547ed894a1202ce2ea43c4741ee /tmp/seven-kingdoms/source.tar.gz
+SOURCE /dist/static/rts/seven-kingdoms.tar.gz a40eed69240eb465c9deb1b7fe226af5345358a224f169ad221a7c6fe84ca317 /tmp/seven-kingdoms/source.tar.gz
 SLOP gzip -dc /tmp/seven-kingdoms/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/rts/Makefile
 

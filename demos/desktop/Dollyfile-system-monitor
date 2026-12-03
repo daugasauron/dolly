@@ -5,16 +5,15 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST audio@0
-REQUIRES HOST sockets@0
 
 # The System Monitor, in Zig and Dear ImGui (system-monitor/system-monitor.zig):
 # where Dolly's memory goes, as the kernel's /proc/memory and /proc/processes
 # tell it, read once a second. Built as amy-gui is (Dollyfile-amy-gui): zig
 # build links the program on the cimgui package.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
-USE /demos/sdl2/Dollyfile-sdl2-x11 efe15eada44ea9abcbe9d5f56db278e12c94752ab7c7d4f78986747de156acb1
-USE /demos/desktop/Dollyfile-cimgui a73e5950198090525d375ca0ba559a8416726ec9c6b59df3760dbf677b761a95
-USE /demos/zig/Dollyfile-zig-llvm b6a42273f3e5d748f971c0928475c33d95980f2063fdb71edad5768e79e09b3b
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
+USE /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
+USE /demos/desktop/Dollyfile-cimgui 1bd2591447771c2a00e9d945eea9062313e4bb36b3551490ef90fd3891c96388
+USE /demos/zig/Dollyfile-zig-llvm d73bd366d34486ac06820defe17ae4b5d7299f63cc9c8d0d422758643f25fe69
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc
@@ -32,7 +31,7 @@ SLOP CWD /tmp/system-monitor cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcim
 FILE /tmp/system-monitor/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 SLOP CWD /tmp/system-monitor PATH=/tmp/system-monitor/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
   -Dcimgui=/tmp/system-monitor/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/system-monitor/zig-out/bin/system-monitor.wasm /usr/bin/system-monitor

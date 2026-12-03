@@ -29,6 +29,7 @@
 #include <llvm/ADT/STLExtras.h>
 #include <llvm/ADT/SmallString.h>
 #include <llvm/ADT/SmallVector.h>
+#include <llvm/ADT/StringExtras.h>
 #include <llvm/BinaryFormat/Wasm.h>
 #include <llvm/Object/Archive.h>
 #include <llvm/Object/ArchiveWriter.h>
@@ -56,13 +57,26 @@ LLD_HAS_DRIVER(wasm)
 
 namespace {
 
+constexpr const char *kTriple = "wasm64-unknown-dolly";
 constexpr const char *kKernelContractPath =
     "/usr/lib/dolly/dolly-kernel-plugin-0.wasm";
+// What a link takes, built inside Dolly from source: Dolly's libc, the
+// compiler's builtins and the host modules' clients by the bootstrap, the C++
+// runtime by system-build (docs/sources.md).
 constexpr const char *kProcessSysroot = "/usr/lib/dolly/process";
-constexpr const char *kProcessDynamicProviderSymbols =
-    "/usr/lib/dolly/process/dynamic-provider.symbols";
+constexpr const char *kBuiltins = "/usr/lib/dolly/process/libclang_rt.builtins.a";
+// The libc's ABI (DOLLY_LIBC_ABI, the SHA-256 of its layouts, system calls and
+// target), which a program and a module carry as dolly.libc: dso@0 loads a
+// module into a program only when the two are the same.
+constexpr const char *kLibcAbi = "/usr/lib/dolly/process/libc.abi";
+// The libc's public names (libc/interface.txt), which a host of modules exports.
+constexpr const char *kLibcSymbols = "/usr/lib/dolly/process/libc.symbols";
+// The process contract (abi/dolly-process-0.wat), whose memory import holds the
+// largest memory a program may declare: what a link asks for.
+constexpr const char *kProcessContract =
+    "/usr/lib/dolly/process/dolly-process-0.wasm";
 constexpr uint64_t kProcessInitialMemoryPages = 256;
-constexpr uint64_t kProcessMaximumMemoryPages = 131072;
+constexpr uint64_t kWasmPageBytes = 65536;
 
 enum class DebugInfoKind {
   None,
@@ -75,13 +89,13 @@ enum class DebugInfoKind {
 struct FloatingPoint {
   bool honor_infinities = true, honor_nans = true, approximate_functions = false,
        associative = false, reciprocal = false, signed_zeros = true, trapping = false,
-       basic_complex_range = false;
+       basic_complex_range = false, rounding = false;
   std::string contract, exception_behavior;
   void fast(bool on) {
     honor_infinities = honor_nans = signed_zeros = !on;
     approximate_functions = associative = reciprocal = basic_complex_range = on;
     contract = on ? "fast" : "";
-    if (on) trapping = false, exception_behavior.clear();
+    if (on) trapping = rounding = false, exception_behavior.clear();
   }
 };
 
@@ -107,6 +121,8 @@ struct DriverOptions {
   bool unsigned_char = false;
   bool pthread = false;
   bool cast_emulation = false;
+  bool no_standard_includes = false;
+  bool no_standard_cxx_includes = false;
   int stack_protector = 0;
   std::string lto;
   FloatingPoint floating_point;
@@ -304,10 +320,10 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
       print_help(argv[0], driver_mode);
       return 1;
     } else if (argument == "--version") {
-      std::puts("dolly toolchain: Clang/LLD 24, wasm64-unknown-dolly");
+      std::printf("dolly toolchain: Clang/LLD 24, %s\n", kTriple);
       return 1;
     } else if (argument == "-dumpmachine") {
-      std::puts("wasm64-unknown-dolly");
+      std::puts(kTriple);
       return 1;
     } else if (argument == "--print-search-dirs") {
       options.print_search_dirs = true;
@@ -493,8 +509,22 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
     } else if (argument == "-nostdlib++") {
       // The link names its own C++ runtime; libc and the unwinder stay.
       options.no_standard_cxx_runtime = true;
-    } else if (argument == "-funwind-tables") {
+    } else if (argument == "-funwind-tables" || argument == "-fno-unwind-tables" ||
+               argument == "-fasynchronous-unwind-tables" ||
+               argument == "-fno-asynchronous-unwind-tables") {
       // WebAssembly has no unwind tables: C++ exceptions use Wasm EH.
+    } else if (argument == "-fexcess-precision=standard" || argument == "-fexcess-precision=fast") {
+      // As Clang's driver for every target but x86: WebAssembly evaluates
+      // each floating-point type at its own precision.
+    } else if (argument == "-ffreestanding") {
+      options.frontend_options.push_back(argument);
+    } else if (argument == "-frounding-math" || argument == "-fno-rounding-math") {
+      options.floating_point.rounding = argument == "-frounding-math";
+    } else if (argument == "-nostdinc") {
+      // No system header directory: musl's build names its own.
+      options.no_standard_includes = true;
+    } else if (argument == "-nostdinc++") {
+      options.no_standard_cxx_includes = true;
     } else if (argument == "-ffunction-sections" || argument == "-fdata-sections") {
       options.frontend_options.push_back(argument);
     } else if (argument == "-Xclang") {
@@ -620,6 +650,14 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
   return 0;
 }
 
+std::string error_text(llvm::Error error) {
+  std::string text;
+  llvm::raw_string_ostream stream(text);
+  llvm::logAllUnhandledErrors(std::move(error), stream);
+  stream.flush();
+  return text;
+}
+
 std::vector<const char *> argument_pointers(
     const std::vector<std::string> &arguments) {
   std::vector<const char *> pointers;
@@ -655,6 +693,7 @@ void render_floating_point(const FloatingPoint &fp, std::vector<std::string> &ar
   if (fp.associative && !fp.signed_zeros && !fp.trapping) arguments.push_back("-mreassociate");
   if (fp.reciprocal) arguments.push_back("-freciprocal-math");
   if (!fp.contract.empty()) arguments.push_back("-ffp-contract=" + fp.contract);
+  if (fp.rounding) arguments.push_back("-frounding-math");
   if (!fp.exception_behavior.empty()) arguments.push_back("-ffp-exception-behavior=" + fp.exception_behavior);
   if (finite && fp.associative && fp.approximate_functions && fp.reciprocal && !fp.signed_zeros &&
       !fp.trapping) {
@@ -711,14 +750,9 @@ bool run_clang(const std::string &source, const std::string &language,
                const DriverOptions &options) {
   initialize_targets();
 
-  std::vector<std::string> arguments = {
-      // LLVM has no Dolly OS. This triple selects the code-generation ABI of
-      // the bootstrap libc archives (data layout, long double alignment, TLS);
-      // it is not the platform's name. Programs see __dolly__ and no
-      // Emscripten macro, and the sysroot headers test __dolly__.
-      "-triple", "wasm64-unknown-emscripten",
-      "-U", "__EMSCRIPTEN__", "-U", "__EMSCRIPTEN_PTHREADS__", "-D", "__dolly__=1",
-  };
+  // Dolly is an OS of LLVM's triple (demos/llvm/llvm-dolly-os.patch): __dolly__
+  // and __unix__, the WebAssembly C ABI's layouts.
+  std::vector<std::string> arguments = {"-triple", kTriple};
   if (options.preprocess_only) {
     arguments.push_back("-E");
     if (options.dump_macros) arguments.push_back("-dM");
@@ -769,35 +803,29 @@ bool run_clang(const std::string &source, const std::string &language,
     arguments.insert(arguments.end(), {"-source-date-epoch", epoch});
   }
   // A kernel plugin is the sole resident dynamic object: its assertions reach
-  // the kernel's own reporter (dolly_assert_fail, kernel/dolly.c), not a process
-  // runtime's __assert_fail; ordinary output targets the private process
-  // runtime and its process-local dynamic namespace.
+  // the kernel's own reporter (dolly_assert_fail, kernel/dolly.c), not a
+  // process's __assert_fail. It calls the kernel's libc (Emscripten's, in the
+  // kernel) through the functions abi/dolly-kernel-plugin-0.wat lists, and
+  // compiles against the headers programs do: the two libcs lay out alike
+  // what those take (streams, buffers, descriptors, iovecs) but fstat's
+  // struct stat, which a plugin's C does not call and Ghostty's Zig calls
+  // only for kitty graphics' file media, which the terminal leaves off.
   if (options.kernel_plugin) {
+    arguments.insert(arguments.end(), {"-D", "__assert_fail=dolly_assert_fail"});
+  }
+  // The search Clang's driver gives the target, and cc1 none of its own:
+  // libc++'s headers for C++, Clang's, then the libc's.
+  arguments.insert(arguments.end(), {"-isysroot", "/", "-nostdsysteminc", "-nobuiltininc"});
+  if (!options.no_standard_includes) {
+    if (language == "c++" && !options.no_standard_cxx_includes) {
+      arguments.insert(arguments.end(), {"-internal-isystem", "/usr/include/c++/v1"});
+    }
     arguments.insert(arguments.end(), {
-      "-D", "__assert_fail=dolly_assert_fail",
-    });
-  } else {
-    // Emscripten's standalone libc carries non-functional dl* stubs. Keep
-    // upstream source unchanged while selecting Dolly's process-local dynamic
-    // namespace at the target compiler boundary.
-    arguments.insert(arguments.end(), {
-      "-D", "dlopen=dolly_dlopen",
-      "-D", "dlsym=dolly_dlsym",
-      "-D", "dlerror=dolly_dlerror",
-      "-D", "dlclose=dolly_dlclose",
+        "-internal-isystem", "/usr/lib/clang/24/include",
+        "-internal-isystem", "/usr/include",
     });
   }
   arguments.insert(arguments.end(), {
-      "-isysroot", "/",
-      // Match the pinned Emscripten C++ driver's target include order. libc++
-      // deliberately interposes wrappers such as stddef.h before Clang's
-      // resource headers and obtains xlocale.h from Emscripten's compat tree.
-      "-internal-isystem", "/usr/include/fakesdl",
-      "-internal-isystem", "/usr/include/compat",
-      "-internal-isystem", "/usr/include/c++/v1",
-      "-internal-isystem", "/usr/lib/clang/24/include",
-      "-internal-isystem", "/usr/include/wasm64-emscripten",
-      "-internal-isystem", "/usr/include",
       options.kernel_plugin ? "-fvisibility=hidden" : "-fvisibility=default",
       "-fgnuc-version=4.2.1",
       "-vectorize-loops",
@@ -980,17 +1008,13 @@ bool link_side_module(const std::string &output,
 }
 
 // Every host module's client archive in the process sysroot. The linker pulls
-// only referenced members, so a program records only the modules it uses. A
-// client that defines names of libc's (sockets@0's socket calls, pty@0's
-// openpty) is installed in /usr/lib instead, linked only when a program asks
-// (-ldolly-sockets): that argument comes before these archives, and the
-// linker takes a name from the first archive that has it.
+// only referenced members, so a program records only the modules it uses.
 std::vector<std::string> host_client_libraries() {
   std::vector<std::string> libraries;
   DIR *directory = opendir(kProcessSysroot);
   while (dirent *entry = directory == nullptr ? nullptr : readdir(directory)) {
     const std::string name = entry->d_name;
-    if (name.size() > 11 && name.rfind("libdolly-", 0) == 0 && name != "libdolly-process.a" &&
+    if (name.size() > 11 && name.rfind("libdolly-", 0) == 0 &&
         name.compare(name.size() - 2, 2, ".a") == 0) {
       libraries.push_back("-l" + name.substr(3, name.size() - 5));
     }
@@ -1000,8 +1024,9 @@ std::vector<std::string> host_client_libraries() {
   return libraries;
 }
 
-// The symbols (or names) a file of the process sysroot lists, one a line
-// (scripts/prepare-process-sysroot.sh); a file that lists none is an error.
+// The symbols a file of the process sysroot lists, one a line (libc.symbols,
+// and the host modules' exports, scripts/build.sh); a file that lists none is
+// an error.
 bool read_symbols(const std::string &path, std::vector<std::string> &symbols) {
   auto buffer = llvm::MemoryBuffer::getFile(path, false, false);
   if (!buffer) {
@@ -1023,17 +1048,41 @@ bool read_symbols(const std::string &path, std::vector<std::string> &symbols) {
   return true;
 }
 
+// The names an archive's symbol table lists, or none when it is not there yet
+// (system-build links C programs before it builds the C++ runtime).
+bool archive_symbols(const std::string &path, std::vector<std::string> &symbols) {
+  auto buffer = llvm::MemoryBuffer::getFile(path, false, false);
+  if (!buffer) return buffer.getError() == std::errc::no_such_file_or_directory;
+  auto archive = llvm::object::Archive::create(buffer.get()->getMemBufferRef());
+  if (!archive) {
+    std::fprintf(stderr, "dolly-cc: %s: %s\n", path.c_str(), error_text(archive.takeError()).c_str());
+    return false;
+  }
+  for (const llvm::object::Archive::Symbol &symbol : (*archive)->symbols()) {
+    symbols.push_back(symbol.getName().str());
+  }
+  return true;
+}
+
+std::string process_library(const char *name) {
+  return std::string(kProcessSysroot) + "/" + name;
+}
+
+uint64_t process_maximum_memory_pages();
+
+// wasm-ld's option for the contract's maximum; empty, after a message, without it.
+std::string maximum_memory_option() {
+  const uint64_t pages = process_maximum_memory_pages();
+  return pages == 0 ? "" : "--max-memory=" + std::to_string(pages * kWasmPageBytes);
+}
+
 bool link_process_executable(const std::string &output,
                              const std::vector<std::string> &inputs,
                              bool needs_cxx_runtime,
                              bool export_dynamic,
                              bool strip_debug, bool pthread) {
-  // -pthread links the part of the process sysroot a module's seed gives it
-  // (its manifest's ccSysroot), which pthread.sysroot names.
-  std::string sysroot = kProcessSysroot;
-  std::vector<std::string> part;
-  if (pthread && !read_symbols(sysroot + "/pthread.sysroot", part)) return false;
-  if (pthread) sysroot += "/" + part.front();
+  const std::string maximum_memory = maximum_memory_option();
+  if (maximum_memory.empty()) return false;
   std::vector<std::string> arguments = {
       "wasm-ld",
       "-o", output,
@@ -1041,7 +1090,6 @@ bool link_process_executable(const std::string &output,
       "--threads=1",
       "--import-memory",
       "--shared-memory",
-      "--export=__trap",
       "--export=__stack_pointer",
       "--export-table",
       "--growable-table",
@@ -1049,7 +1097,7 @@ bool link_process_executable(const std::string &output,
       // language runtimes routinely place buffers larger than WASI's tiny
       // historical 64 KiB default on the stack.
       "-z", "stack-size=8388608",
-      "--max-memory=8589934592",
+      maximum_memory,
       // At least 16 MiB, which a DSO's memory import expects, and room for
       // the program's data: an 8 MiB heap above its data and stack.
       "--initial-heap=8388608",
@@ -1067,47 +1115,45 @@ bool link_process_executable(const std::string &output,
   // allocator, which selects its client from libdolly-dso.a (without it dlopen
   // is libc's refusal).
   std::vector<std::string> exports;
-  if (pthread && !read_symbols(std::string(kProcessSysroot) + "/pthread.exports", exports)) return false;
-  if (export_dynamic && !read_symbols(std::string(kProcessSysroot) + "/rdynamic.exports", exports)) return false;
+  if (pthread && !read_symbols(process_library("pthread.exports"), exports)) return false;
+  if (export_dynamic && !read_symbols(process_library("rdynamic.exports"), exports)) return false;
   for (const std::string &symbol : exports) arguments.push_back("--export=" + symbol);
-  // A host of loadable modules exports the runtime its modules share.
+  // A process that hosts modules owns the one libc, C++ runtime and runtime@0
+  // client of its address space, and exports them whole, even when it is C
+  // (CPython is): a module's calls into them are its imports
+  // (link_process_shared_object).
+  const std::vector<std::string> cxx_runtime = {
+      process_library("libc++.a"), process_library("libc++abi.a"), process_library("libunwind.a")};
   std::vector<std::string> provided;
-  if (export_dynamic && !read_symbols(kProcessDynamicProviderSymbols, provided)) return false;
+  if (export_dynamic) {
+    if (!read_symbols(kLibcSymbols, provided)) return false;
+    for (const std::string &archive : cxx_runtime) {
+      if (!archive_symbols(archive, provided)) return false;
+    }
+    if (!archive_symbols(process_library("libdolly-runtime.a"), provided)) return false;
+  }
   for (const std::string &symbol : provided) arguments.push_back("--export-if-defined=" + symbol);
+  // crt1.o first, as Clang links it: the function whose address it takes
+  // (__main_void) is the table's first entry, 1, so that no signal handler
+  // is SIG_IGN's 1.
+  arguments.push_back(process_library("crt1.o"));
   arguments.insert(arguments.end(), inputs.begin(), inputs.end());
-  arguments.insert(arguments.end(), {
-      sysroot + "/libdolly-process.a",
-      sysroot + "/crt1.o",
-      "-L" + sysroot,
-      "-L" + std::string(kProcessSysroot),
-  });
+  arguments.push_back("-L" + std::string(kProcessSysroot));
   const std::vector<std::string> clients = host_client_libraries();
   arguments.insert(arguments.end(), clients.begin(), clients.end());
-  if (pthread) arguments.insert(arguments.end(), {
-      "-lstandalonewasm-mt-memgrow", "-lstubs", "-lc-mt",
-      "-lmimalloc-mt", "-lclang_rt.builtins-wasmsjlj-mt",
-  });
-  else arguments.insert(arguments.end(), {
-      "-lstandalonewasm-ww-memgrow",
-      "-lstubs",
-      "-lc-ww",
-      "-ldlmalloc-ww",
-      "-lclang_rt.builtins-wasmsjlj-ww",
-  });
+  // A threaded program: threads@0's client, and mimalloc's malloc ahead of
+  // libc's (a heap per thread, where dlmalloc locks one).
+  if (pthread) {
+    arguments.insert(arguments.end(), {process_library("threads.o"), process_library("libmimalloc.a")});
+  }
+  arguments.push_back(process_library("libc.a"));
   if (needs_cxx_runtime || export_dynamic) {
-    // A process which hosts DSOs owns one C++ runtime for the complete
-    // address space. The provider symbol manifest above makes every public
-    // archive definition an explicit export root even when the executable
-    // itself is C (CPython is).
-    // Emscripten's -mt and -ww builds of these two and of the unwinder are
-    // the same bytes: one set, built by the root recipe, serves threaded links.
-    arguments.insert(arguments.end(), {"-lc++-ww-wasmexcept", "-lc++abi-ww-wasmexcept"});
+    arguments.insert(arguments.end(), cxx_runtime.begin(), cxx_runtime.end() - 1);
   }
-  // The root recipe builds the unwinder too. The C programs it links before
-  // that unwind nothing: libc's one reference to it is dead in them.
-  if (llvm::sys::fs::exists(std::string(kProcessSysroot) + "/libunwind-ww-wasmexcept.a")) {
-    arguments.push_back("-lunwind-ww-wasmexcept");
-  }
+  // system-build builds the unwinder too. The C programs it links before that
+  // unwind nothing.
+  if (llvm::sys::fs::exists(cxx_runtime.back())) arguments.push_back(cxx_runtime.back());
+  arguments.push_back(kBuiltins);
   arguments.insert(arguments.end(), {
       "-mwasm64",
       "-mllvm", "-combiner-global-alias-analysis=false",
@@ -1149,6 +1195,8 @@ bool emulate_casts(const std::string &path) {
 bool link_process_shared_object(const std::string &output,
                                 const std::vector<std::string> &inputs,
                                 bool strip_debug) {
+  const std::string maximum_memory = maximum_memory_option();
+  if (maximum_memory.empty()) return false;
   std::vector<std::string> arguments = {
       "wasm-ld",
       "-o", output,
@@ -1172,7 +1220,7 @@ bool link_process_shared_object(const std::string &output,
       "--export-if-defined=__tls_size",
       "--export-if-defined=__tls_align",
       "--stack-first",
-      "--max-memory=8589934592",
+      maximum_memory,
       "--extra-features=extended-const",
       "-L" + std::string(kProcessSysroot),
       "-L/usr/lib",
@@ -1183,7 +1231,7 @@ bool link_process_shared_object(const std::string &output,
   // libc++abi, the allocator, and Dolly runtime symbols deliberately remain
   // dynamic imports resolved from the owning -rdynamic process.  There must
   // be exactly one instance of their mutable runtime state per process.
-  arguments.push_back("-lclang_rt.builtins-wasmsjlj-ww");
+  arguments.push_back(kBuiltins);
   arguments.insert(arguments.end(), {
       "-mwasm64",
       "-mllvm", "-combiner-global-alias-analysis=false",
@@ -1197,14 +1245,6 @@ bool link_process_shared_object(const std::string &output,
   const lld::Result result =
       lld::lldMain(pointers, llvm::outs(), llvm::errs(), {driver});
   return result.retCode == 0 && result.canRunAgain;
-}
-
-std::string error_text(llvm::Error error) {
-  std::string text;
-  llvm::raw_string_ostream stream(text);
-  llvm::logAllUnhandledErrors(std::move(error), stream);
-  stream.flush();
-  return text;
 }
 
 bool load_wasm(const std::string &path, LoadedWasm &loaded) {
@@ -1452,22 +1492,43 @@ void encode_u64_le(uint64_t value, unsigned char output[8]) {
   }
 }
 
+// MODULE's memory import, the one the process contract names.
+const llvm::wasm::WasmImport *memory_import(const LoadedWasm &module) {
+  for (const llvm::wasm::WasmImport &entry : module.object->imports()) {
+    if (entry.Module == "env" && entry.Field == "memory" &&
+        entry.Kind == llvm::wasm::WASM_EXTERNAL_MEMORY) return &entry;
+  }
+  return nullptr;
+}
+
 bool process_memory_requirements(const LoadedWasm &executable,
                                  unsigned char output[16]) {
-  for (const llvm::wasm::WasmImport &entry : executable.object->imports()) {
-    if (entry.Module == "env" && entry.Field == "memory" &&
-        entry.Kind == llvm::wasm::WASM_EXTERNAL_MEMORY) {
-      encode_u64_le(entry.Memory.Minimum, output);
-      encode_u64_le(entry.Memory.Maximum, output + 8);
-      return true;
-    }
+  const llvm::wasm::WasmImport *memory = memory_import(executable);
+  if (memory == nullptr) return false;
+  encode_u64_le(memory->Memory.Minimum, output);
+  encode_u64_le(memory->Memory.Maximum, output + 8);
+  return true;
+}
+
+// The seed of the round that brought this installs no contract yet: that
+// round's ceiling was 131072 pages.
+uint64_t process_maximum_memory_pages() {
+  if (!llvm::sys::fs::exists(kProcessContract)) return 131072;
+  LoadedWasm contract;
+  if (!load_wasm(kProcessContract, contract)) return 0;
+  const llvm::wasm::WasmImport *memory = memory_import(contract);
+  if (memory == nullptr) {
+    std::fprintf(stderr, "dolly-cc: %s imports no memory\n", kProcessContract);
+    return 0;
   }
-  return false;
+  return memory->Memory.Maximum;
 }
 
 bool validate_process_executable(const std::string &path) {
   LoadedWasm executable;
   if (!load_wasm(path, executable)) return false;
+  const uint64_t maximum_pages = process_maximum_memory_pages();
+  if (maximum_pages == 0) return false;
 
   for (const llvm::object::SectionRef &section : executable.object->sections()) {
     const llvm::object::WasmSection &wasm =
@@ -1492,7 +1553,7 @@ bool validate_process_executable(const std::string &path) {
           llvm::wasm::WASM_LIMITS_FLAG_IS_64;
       if ((entry.Memory.Flags & required_flags) != required_flags ||
           entry.Memory.Minimum < 1 ||
-          entry.Memory.Maximum > kProcessMaximumMemoryPages ||
+          entry.Memory.Maximum > maximum_pages ||
           entry.Memory.Minimum > entry.Memory.Maximum) {
         std::fprintf(stderr,
                      "dolly-cc: process executable %s has incompatible memory64 limits\n",
@@ -1566,6 +1627,8 @@ bool validate_process_executable(const std::string &path) {
 bool validate_process_shared_object(const std::string &path) {
   LoadedWasm module;
   if (!load_wasm(path, module)) return false;
+  const uint64_t maximum_pages = process_maximum_memory_pages();
+  if (maximum_pages == 0) return false;
   auto first_section = module.object->section_begin();
   if (first_section == module.object->section_end()) return false;
   llvm::Expected<llvm::StringRef> first_name = first_section->getName();
@@ -1594,7 +1657,7 @@ bool validate_process_shared_object(const std::string &path) {
           llvm::wasm::WASM_LIMITS_FLAG_IS_64;
       if (found_memory || (entry.Memory.Flags & required_flags) != required_flags ||
           entry.Memory.Minimum > kProcessInitialMemoryPages ||
-          entry.Memory.Maximum < kProcessMaximumMemoryPages) {
+          entry.Memory.Maximum < maximum_pages) {
         std::fprintf(stderr,
                      "dolly-cc: process shared object %s has incompatible memory64\n",
                      path.c_str());
@@ -1691,6 +1754,19 @@ bool append_custom_section(const std::string &path, const char *name,
   return ok;
 }
 
+// A program and a module carry the libc's ABI as dolly.libc: the digest
+// libc.abi holds in hex.
+bool stamp_libc_abi(const std::string &output) {
+  auto text = llvm::MemoryBuffer::getFile(kLibcAbi, false, false);
+  std::string digest;
+  if (!text || !llvm::tryGetFromHex(text.get()->getBuffer().trim(), digest) || digest.size() != 32) {
+    std::fprintf(stderr, "dolly-cc: %s holds no SHA-256\n", kLibcAbi);
+    return false;
+  }
+  return append_custom_section(output, "dolly.libc",
+                               reinterpret_cast<const unsigned char *>(digest.data()), digest.size());
+}
+
 bool stamp_process_executable(const std::string &output) {
   static_assert(sizeof(DOLLY_PROCESS_ABI_DIGEST) == 32);
   LoadedWasm executable;
@@ -1702,14 +1778,16 @@ bool stamp_process_executable(const std::string &output) {
                                sizeof(DOLLY_PROCESS_ABI_DIGEST)) &&
          append_custom_section(output, "dolly.process.memory",
                                memory_requirements,
-                               sizeof(memory_requirements));
+                               sizeof(memory_requirements)) &&
+         stamp_libc_abi(output);
 }
 
 bool stamp_process_shared_object(const std::string &output) {
   static_assert(sizeof(DOLLY_PROCESS_ABI_DIGEST) == 32);
   return append_custom_section(output, "dolly.process.dso",
                                DOLLY_PROCESS_ABI_DIGEST,
-                               sizeof(DOLLY_PROCESS_ABI_DIGEST));
+                               sizeof(DOLLY_PROCESS_ABI_DIGEST)) &&
+         stamp_libc_abi(output);
 }
 
 bool stamp_kernel_plugin(const std::string &output) {
@@ -1863,7 +1941,7 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   // multiplication do not become kernel-plugin imports; processes get them
   // from their link profile.
   if (options.kernel_plugin) {
-    link_inputs.push_back("/usr/lib/libclang_rt.builtins.a");
+    link_inputs.push_back(kBuiltins);
   }
 
   const StagedLink staged(temporary_path(output, options.inputs.size() + 1, ""), output);

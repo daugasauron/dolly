@@ -2,7 +2,6 @@ DOLLY 8
 PACKAGE gtksourceview4
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # GtkSourceView 4, the source code widget of GTK 3 editors (Mousepad), from
@@ -11,9 +10,9 @@ REQUIRES HOST threads@0
 # program that links it carries. Upstream always builds the library shared:
 # the build is told to build the default library, static here. Only the
 # library is compiled; its tests would each link GTK.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/gtk/Dollyfile-gtk3 c2eca737e585745600081561bfedd48fa0231445db4b33259e53eda6f76600cc
-USE /demos/zero-ad/Dollyfile-libxml2 a20e8f853630542a04f8c7ca09bd06146b75587ca4898e88d1b2967a6318b868
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
+USE /demos/zero-ad/Dollyfile-libxml2 8ff9ae0928c4af2863aeb9031b3fa2023c3a0ffd4d205b6c8c76b8299845eff3
 REQUIRES TOOL cp
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir

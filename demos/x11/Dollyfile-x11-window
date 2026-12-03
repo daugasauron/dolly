@@ -1,18 +1,17 @@
 DOLLY 8
 PACKAGE x11-window
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # A program's window on the X server, for a platform that draws on the page
 # through display@0 and input@0: frames of pixels go in, and keys, the pointer,
 # the wheel and focus come out as input@0's records, keys named as a browser
 # names them. Godot and PhotoCraft draw their X windows through it. A static
-# library over Xlib: a program links it with -lX11 -lxcb -lXau -ldolly-sockets,
+# library over Xlib: a program links it with -lX11 -lxcb -lXau,
 # which come with it, as do the input header its own includes.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
-INSTALL /demos/x11/Dollyfile-x11-libs 0ca97b7a649d26bddc5e8e5389cd2df6710b15ff84bd4375db1fe6a64e44a8c7
-USE /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-INSTALL /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
+INSTALL /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
+USE /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

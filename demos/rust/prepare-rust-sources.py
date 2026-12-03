@@ -50,8 +50,11 @@ libc = [lock_sdk_libc(lock)] if 'name = "libc"' in lock.read_text() else []  # N
 archives = vendor(lock, stage / "vendor", stage / "archives")
 adapted = {
     "fd": [("nix-0.31.3", "config/patches/nix-hostname.patch"),
-           ("jiff-0.2.29", "config/patches/jiff-timezone.patch")],
+           ("jiff-0.2.29", "config/patches/jiff-timezone.patch"),
+           ("rustix-1.1.4", "config/patches/rustix.patch")],
+    "protox": [("rustix-1.0.7", "config/patches/rustix.patch")],
     "cargo": [("socket2-0.6.4", "config/patches/socket2.patch"),
+              ("rustix-1.1.4", "config/patches/rustix.patch"),
               ("zlib-rs-0.6.4", "config/patches/zlib-rs.patch"),
               ("is_executable-1.0.6", "config/patches/is_executable.patch"),
               ("git2-curl-0.22.0", "config/patches/git2-curl.patch"),

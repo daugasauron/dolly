@@ -5,20 +5,24 @@ REQUIRES HOST threads@0
 
 # oneTBB, Intel's Threading Building Blocks: parallel algorithms, flow graphs
 # and concurrent containers over a pool of threads, from upstream's release
-# archive, unchanged, built by its CMake project, for programs the cc package
-# builds with -pthread, on threads@0: the tbb library without hwloc and
-# without its allocator.
-FROM /demos/cmake/Dollyfile-cmake-build f9799fa922ff9bc9cc57ebb0a7aeafc04aa5b037a960059f82a2eee7014da280
+# archive with onetbb-algorithm.patch (concurrent_queue.h includes the
+# <algorithm> it uses, which libc++ 24 no longer brings in), built by its CMake
+# project, for programs the cc package builds with -pthread, on threads@0: the
+# tbb library without hwloc and without its allocator.
+FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip
 REQUIRES TOOL make
+REQUIRES TOOL patch
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
 SOURCE /dist/static/onetbb/source.tar.gz 84e89d1c131052a5950736f53b6e3c84d8aae83aaaa65647f7681b8461e98a1f /tmp/onetbb.tar.gz
+SOURCE /dist/static/onetbb/onetbb-algorithm.patch 029bab2b6b7bc1fdf68b8075bfb12c76e5c24fbb86868edd7495a5e59008ae82 /tmp/onetbb-algorithm.patch
 SLOP gzip -dc /tmp/onetbb.tar.gz | tar -xf - -C /
+SLOP patch -p1 -d /tmp/onetbb -i /tmp/onetbb-algorithm.patch
 SLOP cmake -S /tmp/onetbb -B /tmp/onetbb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread -DTBB_TEST=OFF -DTBBMALLOC_BUILD=OFF -DTBB_STRICT=OFF \
@@ -32,4 +36,4 @@ EXPORTS HEADER oneapi    /usr/include/oneapi
 EXPORTS FOLDER tbb-cmake /usr/lib/cmake/TBB
 FILE /usr/lib/pkgconfig/tbb.pc
 FOLDER /usr/share/licenses/onetbb
-SLOP rm -rf /tmp/onetbb /tmp/onetbb-build /tmp/onetbb.tar.gz
+SLOP rm -rf /tmp/onetbb /tmp/onetbb-build /tmp/onetbb.tar.gz /tmp/onetbb-algorithm.patch

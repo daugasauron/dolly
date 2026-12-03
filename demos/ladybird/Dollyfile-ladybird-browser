@@ -7,7 +7,6 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST dso@0
 REQUIRES HOST threads@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST clipboard@0
 
 # Ladybird's window on the page at once, its home page slopshare.dev; quitting it leaves a shell.
@@ -15,10 +14,10 @@ REQUIRES HOST clipboard@0
 # where its settings dialog writes it): what a tab opens with when no address is given. Its
 # bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
-INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
-INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
-INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
-INSTALL /demos/ladybird/Dollyfile-ladybird 2098b3ef74357b4dd37729038f5523ab0c3b176eef5c4733057ba282e034807b
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /demos/ladybird/Dollyfile-ladybird d80425485291fafce6948440a7196484e47ffc11c6ef70b779f78e1470c6b48d
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json

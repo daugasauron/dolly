@@ -6,22 +6,22 @@ REQUIRES HOST gpu@0
 REQUIRES HOST audio@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
-REQUIRES HOST sockets@0
 
 # Xonotic 0.8.6's engine, DarkPlaces, from the release's source with Dolly's port
 # (Makefile, dpgpurast.c, dpshaders.c, simd-unit.c): the SDL client, which draws
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-USE /demos/sdl2/Dollyfile-sdl2-x11 efe15eada44ea9abcbe9d5f56db278e12c94752ab7c7d4f78986747de156acb1
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+USE /demos/sdl2/Dollyfile-sdl2-x11 925fc62957deb06471be3194ca76b4819758e768744d0a02f1fc68f9366a55a6
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
-USE /demos/xonotic/Dollyfile-libvorbis c92c516efc7466be7605777a99a484eb55b3e5f343d8b227a5dfd8a1e130fda0
-USE /demos/tools/Dollyfile-libjpeg-turbo b1400d67b0c1578fe30de73de44f6365aae654d08e3ca24d41c1e1460ad02655
-USE /demos/tools/Dollyfile-freetype 6f3dab777f89617c572907b34e7cf05711b6c63071fae59c7be000475e7cd53b
+USE /demos/xonotic/Dollyfile-libvorbis 4d3998999308f25bd6334665a960c7643c794685070a11f7a6ef2da569424f78
+USE /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
+USE /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+USE /demos/tools/Dollyfile-wasm-sse aaa9005a04e94510a1fa9dc1a69dec22f2d6a910d30ba87d92cb1c4d570ea088
 # The gpu@0 client the render path draws with, and its shaders.
-USE /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 98fac027af963563aeea41d7442c10ddcc0b5fcc303eb7d43d4f62f983054bb0
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 06b4e850b818440f0138532b35c47b715e921bb41b53d27e557dc0bd6a3d298f
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11
@@ -38,7 +38,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL tar
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
-SOURCE /dist/static/xonotic/source.tar.gz 4cda43cfd8030a263de80b799e34e21092d24f7a645a1a64a4fcbb44450c53ce /tmp/xonotic/source.tar.gz
+SOURCE /dist/static/xonotic/source.tar.gz f1c23afcac927c700651b9e33eabbc6aab1b6187cfe5c60e7c7033e7409bec77 /tmp/xonotic/source.tar.gz
 SLOP gzip -dc /tmp/xonotic/source.tar.gz | tar -xf - -C /
 # __DATE__ and __TIME__ are the newest file time of Xonotic 0.8.6's source release, for reproducible builds.
 SLOP SOURCE_DATE_EPOCH=1687230584 make -f /usr/src/dolly/xonotic/Makefile
@@ -64,7 +64,8 @@ SLOP cp -R /usr/share/licenses/sdl2-x11 /usr/share/licenses/libXcursor \
   /usr/share/licenses/libXrender /usr/share/licenses/libXext /usr/share/licenses/libX11 \
   /usr/share/licenses/libxcb /usr/share/licenses/libXau /usr/share/licenses/libjpeg-turbo \
   /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/libpng \
-  /usr/share/licenses/libogg /usr/share/licenses/libvorbis /usr/share/licenses/xonotic/
+  /usr/share/licenses/libogg /usr/share/licenses/libvorbis /usr/share/licenses/wasm-sse \
+  /usr/share/licenses/xonotic/
 FILE /usr/share/licenses/xonotic/NOTICE
     Notices for Xonotic's engine, beside Xonotic's COPYING, GPL-2 and GPL-3.
     

@@ -20,7 +20,7 @@ npm install @daugasauron/dolly @daugasauron/dolly-image-default \
 Devices beyond those `default` declares, for a page that gives nena (below):
 
 ```sh
-npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-pty
+npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daugasauron/dolly-host-touch
 ```
 
 ## A page
@@ -46,7 +46,8 @@ npm install @daugasauron/dolly-host-gpu @daugasauron/dolly-host-microphone @daug
 | `session` | A saved session to open ([sessions](sessions.md)) |
 
 The page chooses the modules and the policy before anything of the image runs
-([`page/browser.mjs`](../page/browser.mjs)). `boot()` resolves to a handle:
+([`page/browser.mjs`](../page/browser.mjs)). The guest's requests need
+`http@0`: a page whose `modules` leave it out makes none for the guest. `boot()` resolves to a handle:
 `hostModules`, `visibleTerminalText()`, `waitForInteractiveTerminal(pattern)`,
 `submit(command)`, and what modules add (`openConsole()` of `console@0`).
 

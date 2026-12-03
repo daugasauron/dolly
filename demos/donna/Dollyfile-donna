@@ -6,17 +6,16 @@ REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Donna, the host of Dolly's interface on wasmtime, as a program inside Dolly: Cargo compiles it
 # from its sources and vendored crates, offline, and links GTK 4 from gtk-build. donna run IMAGE
 # opens a nested Dolly session in a GTK window on the X server DISPLAY names (the desktop's); its
 # images are amy's server's unless --images names another.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
 # What GTK reads as it starts, fontconfig's configuration among it, and the licences of its libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
-USE /demos/rust/Dollyfile-cargo 5dee3a7fc48cdf0011959d5bcf2aedfda8d3a0da69a0dc3b8fdb8fbfa8496b2b
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
+USE /demos/rust/Dollyfile-cargo ce49a47d97cc2aeb1521ef92afec59426b4dfcd1da45140c30034f0d2d3ce41b
 REQUIRES TOOL cargo
 REQUIRES TOOL pkg-config
 REQUIRES TOOL wasm-opt
@@ -24,7 +23,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL cp
 
-SOURCE /dist/static/donna/donna.tar.gz 6bbf3273c4a9f42b8fbf9265d1d8c5bb23e35444df3a5137c54e086b7487f1de /tmp/donna.tar.gz
+SOURCE /dist/static/donna/donna.tar.gz ac1a993c4c9ff3895d657e05c6eb68bf4ae8e03ef62dfb62ab3ef49501b997f4 /tmp/donna.tar.gz
 SLOP CWD /tmp gzip -dc donna.tar.gz | tar -xf -
 # rustc's type checker recurses deeper on wasmtime-environ than a Chrome Worker's stack holds: for
 # this build its executable asks for the larger stack, as cc's does (docs/browser-stack.md).

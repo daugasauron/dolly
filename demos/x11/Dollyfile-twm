@@ -1,16 +1,15 @@
 DOLLY 8
 PACKAGE twm
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # twm, the Tab Window Manager, from X.Org's release archive, unchanged: its
 # parser and default configuration come generated in the archive.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
 
 SOURCE /dist/static/x11/twm-1.0.13.1.tar.gz e16bdbc82ac57c096d606a90e63c42c73a4a8a6a8a04d97b7dad199f919c8471 /tmp/twm.tar.gz
 SLOP CWD /tmp gzip -dc twm.tar.gz | tar -xf -
 SLOP CWD /tmp/twm-1.0.13.1/src cc -O2 -DHAVE_MKSTEMP -DAPP_VERSION='"1.0.13.1"' -DDATADIR='"/usr/share"' \
-  *.c -o /usr/bin/twm -lXmu -lXt -lSM -lICE -lXext -lX11 -lxcb -lXau -ldolly-sockets
+  *.c -o /usr/bin/twm -lXmu -lXt -lSM -lICE -lXext -lX11 -lxcb -lXau
 SLOP mkdir -p /usr/share/X11/twm /usr/share/licenses/twm
 SLOP cp /tmp/twm-1.0.13.1/src/system.twmrc /usr/share/X11/twm/
 SLOP cp /tmp/twm-1.0.13.1/COPYING /usr/share/licenses/twm/

@@ -3,16 +3,15 @@ PACKAGE meson
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Meson from the wheel PyPI publishes, installed by pip. Python runs it, meson
 # setup starts the C compiler and meson compile starts Ninja, so those three
 # packages come with it; the host modules are the ones Python declares.
-FROM /demos/tools/Dollyfile-tools-build 971bc3e109c215abcb64751a78195dc3cd6d3be63bdc77245dd6ce4d055c6f40
-INSTALL /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-INSTALL /Dollyfile-cc ea640c5387b33469a4d1d1d456f0d68863e6c87999073b1b43df07b872a323bf
-INSTALL /Dollyfile-ninja 10aabbfa5c0d7d13416ec5447840c92d72a808fd5534f8f3196ee65b41f92bc0
+FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
+INSTALL /Dollyfile-ninja 1a4e59b4d0a3486146517836ce3f40c0437c8b7f74079b385a55ce02927e3c6d
 
 REQUIRES TOOL cc
 REQUIRES TOOL cp

@@ -116,8 +116,10 @@ long __dolly_sys_readv(long descriptor, long vectors, long count)
 	return result;
 }
 
-/* Gathers VECTORS into packets until all is written, a write is short, or one
- * fails after some bytes went (which returns those). A write to a pipe nobody
+/* Gathers VECTORS into packets until all is written or one fails after some
+ * bytes went (which returns those). The kernel takes what fits: a blocking
+ * pipe or terminal then waits for room, so a write returns its whole count as
+ * POSIX has it, and a nonblocking one fails EAGAIN. A write to a pipe nobody
  * reads raises SIGPIPE, as on Linux. */
 static long write_vectors(int descriptor, const struct iovec *vector, long count)
 {
@@ -141,7 +143,7 @@ static long write_vectors(int descriptor, const struct iovec *vector, long count
 		if (result < 0) return completed ? (long)completed : result;
 		if (result != sizeof(response) || response.size > size) return -EIO;
 		completed += response.size;
-		if (response.size < size || size == 0) break;
+		if (response.size == 0) break;
 		size_t written = response.size;
 		while (count > 0 && written >= vector[0].iov_len - offset) {
 			written -= vector[0].iov_len - offset;
@@ -268,7 +270,7 @@ long __dolly_sys_openat(long directory, long path, long flags, long mode)
 	                                         (const char *)path, &response, sizeof(response));
 	if (result < 0) return result;
 	if (result != sizeof(response) || response.reserved) return -EIO;
-	const int descriptor = response.descriptor;
+	const int descriptor = __dolly_made(response.descriptor);
 	if (flags & O_NONBLOCK) {
 		const long error = __dolly_set_status_flags(descriptor, O_NONBLOCK);
 		if (error) {
@@ -281,6 +283,13 @@ long __dolly_sys_openat(long directory, long path, long flags, long mode)
 
 long __dolly_sys_close(long descriptor)
 {
+	if (__dolly_vfork_child) {
+		/* The parent's descriptor is kept; closing it is the parent's
+		 * process closing one, which must leave its locks. */
+		const long error = __dolly_vfork_keep(descriptor);
+		if (error) return error;
+		__dolly_keep_locks(descriptor);
+	}
 	const dolly_process_fd_request request = {(uint32_t)descriptor, 0};
 	return dolly_process_call(DOLLY_PROCESS_FD_CLOSE, &request, sizeof(request), NULL, 0);
 }

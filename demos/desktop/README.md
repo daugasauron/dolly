@@ -95,7 +95,8 @@ same greys, with a small yellow moon.
   images by libpng, libjpeg-turbo and libXpm.
   [`icewm-dolly.patch`](icewm-dolly.patch) starts programs and menu generators
   with `posix_spawn`, since Dolly has no `fork`, and splits a command into
-  words in the program, since libc has no `wordexp`.
+  words in the program, since libc has no `wordexp`. It takes the standard's
+  `swap` in place of its own template, which libc++'s swaps would also find.
 - [`amy-gui/amy-gui.zig`](amy-gui/amy-gui.zig) runs `amy list`, `amy install
   NAME` and `amy remove NAME`, shows what they print and keeps no state of its
   own. It calls Dear ImGui through cimgui, upstream's C binding, at the tag of

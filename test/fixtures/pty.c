@@ -81,8 +81,8 @@ static void unedited(int slave) {
   CHECK(tcsetattr(slave, TCSANOW, &mode) == 0);
 }
 
-/* One process holding both ends: bytes cross, the slave is a terminal and the
- * master is not, and termios on either end is the pair's mode and size. */
+/* One process holding both ends: bytes cross, both are terminals to isatty,
+ * as on Linux, and termios on either end is the pair's mode and size. */
 static int pair(void) {
   int ends[2];
   struct stat status;
@@ -90,7 +90,7 @@ static int pair(void) {
   struct termios mode;
   char byte;
   CHECK(pty_open(DOLLY_PTY_CLOEXEC | DOLLY_PTY_NONBLOCK, ends) == 0);
-  CHECK(!isatty(ends[0]) && isatty(ends[1]));
+  CHECK(isatty(ends[0]) && isatty(ends[1]));
   CHECK(fstat(ends[0], &status) == 0 && S_ISCHR(status.st_mode));
   CHECK(fstat(ends[1], &status) == 0 && S_ISCHR(status.st_mode));
   CHECK(ioctl(ends[1], TIOCGWINSZ, &size) == 0 && size.ws_row == 24 && size.ws_col == 80);
@@ -341,7 +341,7 @@ static int spared(void) {
   return 0;
 }
 
-/* What the libc gives a program that asked: openpty, a master's size through
+/* What the libc gives a program: openpty, a master's size through
  * ioctl, the one name a terminal has, and waitpid asked for stopped children
  * too. */
 static int libc(void) {
@@ -364,13 +364,6 @@ static int libc(void) {
   expect(master, "ready\r\n");
   CHECK(write(master, "q", 1) == 1);
   CHECK(waitpid(child, &status, WUNTRACED) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
-  return 0;
-}
-
-/* Without the client openpty is the libc's own, which finds no /dev/ptmx. */
-static int unlinked(void) {
-  int master, slave;
-  CHECK(openpty(&master, &slave, NULL, NULL, NULL) == -1 && errno == ENOENT);
   return 0;
 }
 
@@ -444,7 +437,6 @@ int main(int argc, char **argv) {
   if (strcmp(mode, "program") == 0) return program();
   if (strcmp(mode, "terminal") == 0) return terminal();
   if (strcmp(mode, "libc") == 0) return libc();
-  if (strcmp(mode, "unlinked") == 0) return unlinked();
   if (strcmp(mode, "flow") == 0) return flow();
   if (strcmp(mode, "flood") == 0) return flood();
   if (strcmp(mode, "spared") == 0) return spared();

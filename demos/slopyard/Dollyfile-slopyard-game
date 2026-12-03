@@ -11,11 +11,11 @@ REQUIRES HOST threads@0
 
 # Slopyard compiled with the lua5.5 package and Slopyard's Box3D, and the sources
 # it reads when it runs: the game the slopyard application opens.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk 3b974587e1b50244f91531dd419ced23f818293456bfc09815ded61d12bd95c7
-USE /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-USE /demos/javascript/Dollyfile-janis ddfb91c9a50a10e42ea05df93639b8651059dd1d58e2ea751c34b319585ef5d8
-USE /demos/slopyard/Dollyfile-lua5.5 486def9d2161e8d16328bc1767dae4365e45cc7ce722c51f1317ff848449c7bf
-USE /demos/slopyard/Dollyfile-slopyard-box3d 239140cf4dd06d5909db1ac90b70304cbc63a15617374480ce83e526606fc675
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 389f89031e0e99cb67255f64473d1add86ca8ccc14c0fbdb86947f256cadc465
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+USE /demos/javascript/Dollyfile-janis da3726dfd775bbdc1f945e719740d6c3456ae8b70a8648d94658ad37502966f2
+USE /demos/slopyard/Dollyfile-lua5.5 1f3586fde6da3a1ab2b12b467005d30bf51527530444e8786c5de6332bfc7947
+USE /demos/slopyard/Dollyfile-slopyard-box3d e30db953b7009fb1e8058bfc13c30b3ac6407774630fdbc6a921723c1542c683
 REQUIRES TOOL cc
 REQUIRES TOOL tar
 REQUIRES TOOL cp
@@ -33,7 +33,7 @@ REQUIRES HEADER gpu
 REQUIRES HEADER quickjs
 REQUIRES HEADER quickjs-runner
 
-SOURCE /dist/static/slopyard/source.tar 2df9107d64587a5f208778c52cf03167348b2e4950d658af0b69860cf07a8e09 /tmp/slopyard.tar
+SOURCE /dist/static/slopyard/source.tar 35a1b305543bbb68e621f3d778843e2a77994cdcc3f98a1f0f50b1fe14605cca /tmp/slopyard.tar
 SLOP tar -xf /tmp/slopyard.tar -C / && rm /tmp/slopyard.tar
 SLOP cc -std=c17 -O2 -pthread -I/usr/include/lua5.5 /usr/src/dolly/slopyard/main.c /usr/src/dolly/slopyard/data.c /usr/src/dolly/slopyard/pi.c /usr/src/dolly/slopyard/character.c /usr/src/dolly/slopyard/render.c /usr/src/dolly/slopyard/world.c /usr/src/dolly/slopyard/terrain.c /usr/src/dolly/slopyard/magnet.c -ldolly-gpu -llua5.5 -ldolly-js -lquickjs -ldolly-raylib -lraylib -lslopyard-box3d -lm -o /usr/bin/slopyard
 SLOP /usr/bin/slopyard --check

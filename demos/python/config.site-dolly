@@ -2,7 +2,9 @@
 # process libc answers otherwise, its answer: a function that never succeeds
 # in Dolly is absent, so CPython takes its fallback (docs/process-model.md).
 
-# Cross builds cannot run these checks.
+# Cross builds cannot run these checks. WebAssembly loads and stores need no
+# alignment, so strings hash with SipHash-1-3 rather than FNV.
+ac_cv_aligned_required=no
 ac_cv_buggy_getaddrinfo=no
 ac_cv_file__dev_ptmx=no
 ac_cv_file__dev_ptc=no
@@ -55,8 +57,7 @@ ac_cv_func_mremap=no
 ac_cv_func_epoll_create=no
 ac_cv_func_epoll_create1=no
 
-# A terminal has no name of its own. Pseudo-terminals need -ldolly-pty, which
-# python does not link.
+# A terminal has no name of its own. Pseudo-terminals are left out of Python.
 ac_cv_func_ttyname_r=no
 ac_cv_func_openpty=no
 ac_cv_func_forkpty=no
@@ -70,5 +71,5 @@ ac_cv_func_ptsname_r=no
 # <utmp.h>, which it includes only beside a pseudo-terminal function.
 ac_cv_func_getlogin_r=no
 
-# Local stream sockets only (sockets@0).
+# Local stream sockets only.
 ac_cv_header_netpacket_packet_h=no

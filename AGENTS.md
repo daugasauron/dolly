@@ -97,9 +97,12 @@ Keep these layers distinct:
 4. Agent-facing behavior emerges from ordinary commands and files rather than
    a large agent-specific host API.
 
-The process contract sits below libc. Its current Emscripten musl adapter is a
-bootstrap implementation, not the stable interface. The resident Ghostty plugin
-has a separate internal contract; programs must not compile against kernel libc.
+The process contract sits below libc. Dolly's libc is upstream musl with a port
+(`libc/`) whose system calls are the contract's operations: its table
+(`syscalls.def`), what it leaves out (`omit.txt`) and its public names
+(`interface.txt`) are its interface, checked by its build. The resident Ghostty
+plugin has a separate internal contract; programs must not compile against
+kernel libc.
 
 # Runtime model
 
@@ -158,11 +161,13 @@ Prefer simple serial semantics over multiprocessing or performance machinery.
 
 # Bootstrapping direction
 
-An external toolchain builds the kernel and the seed's libc; the seed's compiler
-is the one the previous seed built inside Dolly (`docs/sources.md`). Its recipes
-stay in `demos/llvm`, since building LLVM takes CMake and Python, which are
-demos: the one bootstrap exception to a core that never depends on `demos/`.
-The core reads only the compiler's pin. That in-sandbox C/C++ compiler builds
+An external toolchain builds the kernel alone; the seed's compiler and
+bootstrap are the ones the previous seed built inside Dolly, and the seed
+carries the C runtime as source, which the bootstrap compiles first
+(`docs/sources.md`). The compiler's recipes stay in `demos/llvm`, since
+building LLVM takes CMake and Python, which are demos: the one bootstrap
+exception to a core that never depends on `demos/`. The core reads only the
+compiler's pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit). That in-sandbox C/C++ compiler builds
 ordinary programs into the shared filesystem. Keep bootstrap exceptions explicit
 in `docs/sources.md` or the owning demo's README.
 

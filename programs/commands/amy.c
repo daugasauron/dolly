@@ -72,7 +72,8 @@ static char *read_file(const char *path, size_t *size);
 static int channel(uint32_t kind, const char *directory, const char *pin, const char *path, const char *subject) {
   const int status = dolly_packages_fetch(kind, directory, pin, path);
   if (status == -ENOSYS) fputs("amy: the package service is unavailable: the image must declare REQUIRES HOST packages@0\n", stderr);
-  else if (status == -EACCES) fprintf(stderr, "amy: %s: this page's HTTP policy does not admit it\n", subject);
+  else if (status == -EACCES) fprintf(stderr, "amy: %s: http@0 is not enabled (nena enable http), or this page's HTTP "
+                                      "policy does not admit it\n", subject);
   else if (status == -ENOENT && pin != NULL) fprintf(stderr, "amy: %s publishes no package with that recipe pin\n", directory);
   else if (status == -EDQUOT) fprintf(stderr, "amy: %s: this page has handed over all the package snapshots a page load "
                                       "gives: save the session (Ctrl+Shift+S) and reload the page to install more\n", subject);

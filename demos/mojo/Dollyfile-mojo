@@ -6,15 +6,15 @@ REQUIRES HOST runtime@0
 # builds with Bazel, the standard library and the package gpu it precompiles,
 # and what a program links against: mojo build NAME.mojo makes a Dolly
 # executable.
-FROM /demos/mojo/Dollyfile-mojo-llvm cf58d08905a991285878e1d729c612da74a4421deddaca6946878fbfb0df395f
+FROM /demos/mojo/Dollyfile-mojo-llvm f0d17333997d5dd553065c8cd3a11a4671f1966a5bd12bf5af0e2f328cace55a
 # mojo build links what it compiles with the C toolchain.
-INSTALL /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-INSTALL /Dollyfile-cc ea640c5387b33469a4d1d1d456f0d68863e6c87999073b1b43df07b872a323bf
+INSTALL /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
 # {fmt}, which the compiler's log formats with, xxHash and OpenTelemetry's
 # headers; mojo-llvm brings Zstandard's package.
-USE /demos/tools/Dollyfile-fmt be81037eecee17f7ae67218852dc523a43d3a0008646870ce7c0872753b30cdb
-USE /demos/mojo/Dollyfile-xxhash 1a036b034608c5cf2e6b472258b09875c78d21b81fbfb777039a76c1510ceb4e
-USE /demos/mojo/Dollyfile-opentelemetry-cpp 67b7e6d4dc5e53f0ce40dfdf371d679dd87415f076a087fb06b7e1950d79814f
+USE /demos/tools/Dollyfile-fmt ab395369fbcad5054b3edf914ec6d2661b0f03977841488909780874ca7a48b0
+USE /demos/mojo/Dollyfile-xxhash 60710ea3951de48c7857c8928b0add397e5cead7d7a8731e59da6fbc46e47dd5
+USE /demos/mojo/Dollyfile-opentelemetry-cpp ec1415f7aba14d2ac8042df87c2183d211d18d8266da9a8ef2eb55665da4a0de
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
 REQUIRES TOOL cmake
@@ -33,7 +33,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL sha256sum
 REQUIRES TOOL cut
 
-SOURCE /dist/static/mojo/mojo.tar.gz 1ea25ace732e78db2f48d1110f233f33067e068875762719c7117ea3f10d9ae4 /tmp/mojo.tar.gz
+SOURCE /dist/static/mojo/mojo.tar.gz 6449d478025f49a9b121935654fe8653c9a7f70597500467568665e6a59f7a09 /tmp/mojo.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo.tar.gz | tar -xf - -C /'
 # Where the sources name Linux, macOS and Windows, and Dolly is none of them.
 SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/mojo-dolly.patch

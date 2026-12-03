@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Geany 2.1, a programmer's editor with a symbol list, projects and build
@@ -21,14 +20,16 @@ REQUIRES HOST threads@0
 # - a build command runs: GLib starts a program by posix_spawn only if it is
 #   to change no directory and close no descriptor, and Dolly has no fork, so
 #   a shell changes to the file's directory and the command inherits Geany's
-#   descriptors.
+#   descriptors;
+# - Lexilla's OptionSet.h includes the <cstdlib> its atoi is in, which libc++ 24
+#   no longer brings in.
 # _GNU_SOURCE, which upstream's build defines where it finds glibc, has musl
 # declare what Geany calls under -std=c11 (kill).
 # The C and C++ compile and build commands name cc and c++, the compilers
 # here, where upstream's name gcc and g++.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/gtk/Dollyfile-gtk3 c2eca737e585745600081561bfedd48fa0231445db4b33259e53eda6f76600cc
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL meson
@@ -39,7 +40,7 @@ REQUIRES TOOL sort
 REQUIRES TOOL tar
 
 SOURCE /dist/static/gtk-apps/geany-2.1.0.tar.gz 95a9bfa1c176684fb6ccd528ba9c948f0c2d777d2370bb0e9c3502ea575ceb3d /tmp/geany.tar.gz
-SOURCE /dist/static/gtk-apps/geany-dolly.patch 0cbc1f5635f3b6abad9dedfed97c7b99920950360c8502bb8e8d3f8f3c201c68 /tmp/geany-dolly.patch
+SOURCE /dist/static/gtk-apps/geany-dolly.patch d858fab5975c4b5bb1ed88aa227cb9e3ca70bdb25838f230ff68bbadd6f836ee /tmp/geany-dolly.patch
 SLOP gzip -dc /tmp/geany.tar.gz | tar -xf - -C /tmp
 SLOP patch -p1 -d /tmp/geany-2.1.0 -i /tmp/geany-dolly.patch
 SLOP CWD /tmp/geany-2.1.0 sed -n 's/^.*handler="\([^"]*\)".*$/ITEM(\1)/p' data/geany.glade | sort -u > src/signallist.i

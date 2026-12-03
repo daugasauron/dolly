@@ -1,0 +1,22 @@
+--- a/src/backend/libc/fs/makedev.rs
++++ b/src/backend/libc/fs/makedev.rs
+@@ -100,8 +100,8 @@
+ #[cfg(target_os = "emscripten")]
+ #[inline]
+ pub(crate) fn major(dev: Dev) -> u32 {
+-    // Emscripten's `major` has a 32-bit argument value.
+-    unsafe { c::major(dev as u32) }
++    // Dolly's libc, which Emscripten's target links, has musl's 64-bit dev_t.
++    unsafe { c::major(dev) }
+ }
+ 
+ #[cfg(not(any(
+@@ -139,6 +139,6 @@
+ #[cfg(target_os = "emscripten")]
+ #[inline]
+ pub(crate) fn minor(dev: Dev) -> u32 {
+-    // Emscripten's `minor` has a 32-bit argument value.
+-    unsafe { c::minor(dev as u32) }
++    // Dolly's libc, which Emscripten's target links, has musl's 64-bit dev_t.
++    unsafe { c::minor(dev) }
+ }

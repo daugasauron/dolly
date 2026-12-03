@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # PCManFM, LXDE's file manager, with its library libfm and menu-cache's client
@@ -20,16 +19,16 @@ REQUIRES HOST threads@0
 # library says it cannot connect, and "Open with" lists no applications but
 # takes a command.
 # pcmanfm-dolly.patch: PCManFM gives up where SO_REUSEADDR cannot be set on
-# the local socket of its one instance, an option sockets@0 has not and a
+# the local socket of its one instance, an option Dolly's sockets have not and a
 # local socket does not need, and it marks its tool bar for a super user,
 # which user 0 is not here. libfm-dolly.patch: libfm starts a file's application with a function to
 # run in the child between fork and exec and has GLib close the child's other
 # descriptors there, and Dolly has no fork; without the two GLib starts the
 # program by posix_spawn (its own descriptors are closed on exec).
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/gtk/Dollyfile-gtk3 c2eca737e585745600081561bfedd48fa0231445db4b33259e53eda6f76600cc
-USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy ed8881a560156fe59b6e830a6059e71b567ba7babdd74629ab216c212b249ea9
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
+USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 5718d1a5fceafd7834a841699551fb77ea9e111f64726bb7faa5e7f8bca5a22b
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL glib-genmarshal

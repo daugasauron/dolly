@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # GNU Emacs 31.1 in a GTK 3 window on X, drawing with cairo and shaping with
@@ -14,10 +13,10 @@ REQUIRES HOST threads@0
 # copied beside the sources here, so that this build compiles C and dumps.
 # demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
 # outside, as the emacs package's is; Dolly compiles every object.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/gtk/Dollyfile-gtk3 c2eca737e585745600081561bfedd48fa0231445db4b33259e53eda6f76600cc
-INSTALL /demos/emacs/Dollyfile-emacs 6000b9b99606987ddbd6fc5169da4dfd3300bef14fa9fa3a26289ac7952b1664
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
+INSTALL /demos/emacs/Dollyfile-emacs 61ddf9e72c6fac8e7bdf4531a9aed956f053615094d57c694664f7708ab467da
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat
@@ -35,7 +34,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL touch
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz c8a83b008deea46272233439c4f892b3929bbdcf4db898b64358b8575d786084 /tmp/emacs-gtk.tar.gz
+SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz d45439e39b250a4ed44de7f55f483abd6cf15b35cfcc162d7a4e3856902f5860 /tmp/emacs-gtk.tar.gz
 SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
 
 # The deeper stack, as the emacs package asks for it (docs/browser-stack.md).

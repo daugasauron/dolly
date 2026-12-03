@@ -68,6 +68,9 @@ crate, libc_patch = lock_sdk_libc(source / "Cargo.lock")
 vendored = stage / "tmp/ladybird/vendor"
 vendor(source / "Cargo.lock", vendored, stage / "crates")
 run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(project / "demos/rust" / libc_patch), cwd=vendored / crate)
+# rustix casts dev_t to Emscripten's 32 bits; Dolly's libc has musl's 64 (as for fd and cargo).
+for rustix in sorted(vendored.glob("rustix-1.*")):
+    run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(project / "demos/rust/config/patches/rustix.patch"), cwd=rustix)
 cargo_config(source, "/tmp/ladybird/vendor")
 pack("source.tar.gz", source)
 # The crates' test snapshots, which nothing builds, have names longer than a tar header holds.

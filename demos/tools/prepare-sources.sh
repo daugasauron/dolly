@@ -111,6 +111,22 @@ fi
 if has_image openimageio; then
   copy_static demos/tools/openimageio-dolly.patch openimageio/openimageio-dolly.patch
 fi
+if has_image onetbb; then
+  copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
+fi
+if has_image wasm-sse; then
+  # Emscripten's SSE and SSE2 headers at the Emscripten pin, read from the checkout's objects
+  # (its sparse work tree omits them).
+  emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
+  mkdir "${staging}/wasm-sse"
+  wasm_sse_headers=(xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h nmmintrin.h immintrin.h)
+  git -C "${emscripten_checkout}" archive HEAD LICENSE "${wasm_sse_headers[@]/#/system/include/compat/}" |
+    tar -x -C "${staging}/wasm-sse"
+  for header in "${wasm_sse_headers[@]}"; do
+    copy_static "${staging}/wasm-sse/system/include/compat/${header}" "wasm-sse/${header}"
+  done
+  copy_static "${staging}/wasm-sse/LICENSE" wasm-sse/LICENSE
+fi
 if has_image pkgconf; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh pkgconf)"
   node scripts/build-source-tar.mjs "${static_dir}/pkgconf/source.tar" \
@@ -164,9 +180,7 @@ if has_image toybox; then
     "${tool_dir}/generated/tags.h" /tmp/toybox/generated/tags.h \
     "${tool_dir}/LICENSE" /usr/share/licenses/toybox/LICENSE
 fi
-# sbase's tar starts its compressor with posix_spawn instead of fork, and ends
-# an archive with its two blocks of zeros.
+# sbase's tar ends an archive with its two blocks of zeros.
 if has_image tar; then
-  copy_static demos/tools/sbase-tar-spawn.patch tools/sbase-tar-spawn.patch
   copy_static demos/tools/sbase-tar-end-blocks.patch tools/sbase-tar-end-blocks.patch
 fi

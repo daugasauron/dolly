@@ -3,7 +3,7 @@ PACKAGE naga
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 463f1e3bf2feec77361f3bcc33faf23823db40ab44ee0ed35035cd7a7a16b0de
+FROM /demos/rust/Dollyfile-rust-build 9fddd9d5532aabf22ec4480f2f5d2019abd7743253a5bd82d0bfc6ce6201db4e
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar

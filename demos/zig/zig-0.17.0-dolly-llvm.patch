@@ -126,6 +126,32 @@
                  comp.queued_jobs.libcxx = true;
                  comp.queued_jobs.libcxxabi = true;
              }
+@@ -6751,6 +6753,9 @@
+         }
+ 
+         try argv.append(if (mod.no_builtin) "-fno-builtin" else "-fbuiltin");
++        // As the LLVM backend's attributes for this target (codegen/llvm.zig):
++        // Dolly's libc has no iprintf, __small_printf or their kin.
++        if (target.os.tag == .emscripten) try argv.appendSlice(&.{ "-fno-builtin-printf", "-fno-builtin-fprintf", "-fno-builtin-sprintf" });
+ 
+         try argv.append(if (comp.function_sections) "-ffunction-sections" else "-fno-function-sections");
+         try argv.append(if (comp.data_sections) "-fdata-sections" else "-fno-data-sections");
+--- a/src/codegen/llvm.zig
++++ b/src/codegen/llvm.zig
+@@ -2203,6 +2203,13 @@
+             try attributes.addFnAttr(.optsize, &o.builder);
+         }
+         const target = &owner_mod.resolved_target.result;
++        if (target.os.tag == .emscripten) {
++            // Dolly's libc has neither iprintf nor __small_printf and their kin,
++            // to which LLVM rewrites these three for Emscripten's triple alone.
++            for ([_][]const u8{ "no-builtin-printf", "no-builtin-fprintf", "no-builtin-sprintf" }) |kind| {
++                try attributes.addFnAttr(.{ .string = .{ .kind = try o.builder.string(kind), .value = .empty } }, &o.builder);
++            }
++        }
+         if (target.cpu.model.llvm_name) |s| {
+             try attributes.addFnAttr(.{ .string = .{
+                 .kind = try o.builder.string("target-cpu"),
 --- a/src/link/Lld.zig
 +++ b/src/link/Lld.zig
 @@ -1440,6 +1440,9 @@
@@ -220,3 +246,28 @@
          }) catch |err| switch (err) {
              error.CreateFail => fatal("failed to create compilation: {f}", .{create_diag}),
              else => fatal("failed to create compilation: {t}", .{err}),
+--- a/src/target.zig
++++ b/src/target.zig
+@@ -372,6 +372,9 @@
+ /// Returns true if `@returnAddress()` is supported by the target and has a
+ /// reasonably performant implementation for the requested optimization mode.
+ pub fn supportsReturnAddress(target: *const std.Target, optimize: std.lang.Optimize) bool {
++    // Dolly's libc has no emscripten_return_address, which is how LLVM reads a
++    // return address on WebAssembly: 0, as in Zig's release builds.
++    if (target.os.tag == .emscripten) return false;
+     return switch (target.cpu.arch) {
+         // Emscripten currently implements `emscripten_return_address()` by calling
+         // out into JavaScript and parsing a stack trace, which introduces significant
+--- a/src/libs/libcxx.zig
++++ b/src/libs/libcxx.zig
+@@ -501,7 +501,9 @@
+     const target = comp.getTarget();
+     const optimize_mode = comp.compilerRtOptMode();
+ 
+-    const abi_version: u2 = if (target.os.tag == .emscripten) 2 else 1;
++    // Emscripten's target links the system's C++ runtime (Compilation.zig), Dolly's libc++,
++    // whose ABI is version 1, not Emscripten's 2.
++    const abi_version: u2 = 1;
+     try cflags.append(try std.fmt.allocPrint(arena, "-D_LIBCPP_ABI_VERSION={d}", .{
+         abi_version,
+     }));

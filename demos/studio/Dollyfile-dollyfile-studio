@@ -14,24 +14,24 @@ REQUIRES HOST nena@0
 REQUIRES HOST dso@0
 REQUIRES HOST build@0
 
-INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
-INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
-INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
-INSTALL /Dollyfile-cc ea640c5387b33469a4d1d1d456f0d68863e6c87999073b1b43df07b872a323bf
-INSTALL /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-INSTALL /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
-INSTALL /Dollyfile-libdolly-download 34e82e2953606c28909644add40ea2bf70144fea7a872d77b49d393d47b41279
-INSTALL /Dollyfile-libdolly-upload c2a8f6d7459d65962772956c540b720603cacc1ad28451639f16226f9bc2ce50
-INSTALL /Dollyfile-libdolly-threads 4196358b0deef34b6437f3c8c14a9c85101c9405205e20b7319ed391feac0336
-INSTALL /Dollyfile-git 47b8860c2148582a0357464627c2fc78f3a48f1f5bd381beada2f0563ccaacbc
-INSTALL /Dollyfile-curl ff5b95015c08c7dc85153e3798e115e7bf80195c71d3d338b92872da5e9b542f
-INSTALL /demos/pi/Dollyfile-pi-dolly bad3bcb189051d1cb85d4a12dc3ca03ff0eb7ba5fe584fe05e2f403676a92e18
-INSTALL /Dollyfile-amy dd289849486f7d0cf5d8da3ef99029085e614bb91151435fd12fdf8576b2db9c
+INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
+INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+INSTALL /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
+INSTALL /Dollyfile-libdolly-upload 7054c2156c1451c3b49f3c42226820bba08bbd5349789dd30d28e130b9e5bc11
+INSTALL /Dollyfile-libdolly-threads 23e6a14c7972beb343d98d2a29e7d9aab5e44db2785b04ebc7e082fa3f203ed0
+INSTALL /Dollyfile-git 56e672a834e7e81aa5193fd6284feaddb7d16f6d1edfbe7297ef7acb5f13a795
+INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /demos/pi/Dollyfile-pi-dolly 72adddd8a274ce595d1eec0ef96bbfd410d3324151aa7499f5ffb1bb0985f4c2
+INSTALL /Dollyfile-amy 4e7e30aa113366a616f3502f429623cbe8484f0f32695dc8be26db24f292bb36
 # nena enables the host modules a package needs beyond these.
-INSTALL /Dollyfile-nena 05a072f4495555480d97a819c831b51e7a0df06772b92a6b593df4db582b0815
-INSTALL /demos/neovim/Dollyfile-nvim 5a76e3057fb04a1b63ea874c6e13862ead669743af1fe26e19003dba6e08dfa6
+INSTALL /Dollyfile-nena 6815bac353dc9783937da2c34e88cb715835377cc5309b92b83684e0e2567047
+INSTALL /demos/neovim/Dollyfile-nvim 61031be826b2af25d6e0f9710f6e2f082214ca52f755c393591283ee9569a75b
 REQUIRES TOOL pi
 REQUIRES TOOL nvim
 REQUIRES TOOL janis
@@ -40,7 +40,7 @@ REQUIRES TOOL sha256sum
 REQUIRES TOOL sed
 # dollyfile-build starts disposable image builds through the page.
 
-SOURCE /dist/static/studio/studio.tar 5e7e8c2d3f142d6e32d9a6df3bec3ec67f0882ce3836a3819da433487f56927b /tmp/dollyfile-studio/source.tar
+SOURCE /dist/static/studio/studio.tar a5bbc0bf5d9cec64f692a1029f619dd626527374e4ee1ada499a8767d71ec765 /tmp/dollyfile-studio/source.tar
 SLOP tar -xf /tmp/dollyfile-studio/source.tar -C /
 SLOP slop -e /usr/share/dollyfile-studio/install.slop
 SLOP dollyfile-lint /usr/share/dollyfile-studio/examples/Dollyfile-hello

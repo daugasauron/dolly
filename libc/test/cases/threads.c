@@ -1,8 +1,9 @@
-/* Threads (built with -pthread both ways, as every threads* case): mutexes,
- * barriers, once, thread-specific data and its destructors, semaphores,
+/* Threads (built with -pthread both ways, as every threads* case): each
+ * thread's stack, mutexes, barriers, once, thread-specific data and its destructors, semaphores,
  * thread-local storage and errno, detached threads in number, C11 threads, a
  * signal and SIGCHLD reaching the main thread inside pthread_join, a robust
- * mutex its owner left, and a thread woken by a pipe at once. The signal is
+ * mutex its owner left, a thread woken by a pipe at once, and vfork refused
+ * while another thread runs. The signal is
  * the kernel's (dolly_kill), which a waiting thread takes. After
  * test/fixtures/threads-pthread.c. */
 #define _GNU_SOURCE
@@ -34,6 +35,19 @@ static int count, initialized, main_tid, shared_fd, ping[2], pong[2];
 static _Thread_local int local = 17;
 static volatile sig_atomic_t caught_tid, child_signals;
 
+/* The stack pthread_getattr_np reports holds the caller's frame, the main
+ * thread's too (CPython sizes its C recursion limit by it). */
+static int on_own_stack(void)
+{
+	pthread_attr_t attributes;
+	void *stack;
+	size_t size;
+	char here;
+	if (pthread_getattr_np(pthread_self(), &attributes) || pthread_attr_getstack(&attributes, &stack, &size)) return 0;
+	pthread_attr_destroy(&attributes);
+	return &here >= (char *)stack && &here < (char *)stack + size;
+}
+
 static void initialize(void) { ++initialized; }
 static void destroy(void *value) { if (value == (void *)29) atomic_fetch_add(&destroyed, 1); }
 static void caught(int number) { caught_tid = gettid(); }
@@ -43,7 +57,7 @@ static int c11(void *argument) { return (int)(long)argument; }
 static void *work(void *argument)
 {
 	const long id = (long)argument;
-	CHECK(local == 17 && gettid() != main_tid);
+	CHECK(local == 17 && gettid() != main_tid && on_own_stack());
 	local = id;
 	CHECK(pthread_once(&once, initialize) == 0 && pthread_setspecific(key, (void *)29) == 0);
 	unsigned char *mapped = mmap(NULL, 65536, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -115,6 +129,7 @@ static void *echo(void *unused)
 int main(void)
 {
 	main_tid = gettid();
+	CHECK(on_own_stack());
 	CHECK(sched_yield() == 0 && sysconf(_SC_NPROCESSORS_ONLN) > 1);
 	char path[] = "/tmp/threads-XXXXXX";
 	shared_fd = mkstemp(path);
@@ -163,6 +178,8 @@ int main(void)
 	CHECK(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
 
 	CHECK(pipe(ping) == 0 && pipe(pong) == 0 && pthread_create(&helper, NULL, echo, NULL) == 0);
+	/* A vfork child would rewrite the descriptors the other threads use. */
+	CHECK(vfork() == -1 && errno == ENOSYS);
 	struct timespec started, finished;
 	clock_gettime(CLOCK_MONOTONIC, &started);
 	for (unsigned char byte = 100; byte; --byte) {

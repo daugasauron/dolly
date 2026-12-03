@@ -59,7 +59,6 @@ pub(crate) mod ffi {
     #[link(name = "X11")]
     #[link(name = "xcb")]
     #[link(name = "Xau")]
-    #[link(name = "dolly-sockets")]
     extern "C" {
         pub fn x11_window_present(
             window: *mut core::ffi::c_void,

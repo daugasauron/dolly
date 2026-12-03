@@ -1,14 +1,13 @@
 DOLLY 8
 PACKAGE xdotool
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # xdotool from its release archive, unchanged: it moves and clicks the pointer, types and presses
 # keys through the X server's XTEST extension, and finds, raises, moves and closes windows. libXtst,
 # X.Org's client of XTEST, which x11-libs does not hold, is compiled into it from its own release.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
-USE /demos/x11/Dollyfile-libxkbcommon dafd32257df7d151eaeb66a9476cf83e6c5f1f71798a864853b370df8c7c683d
-USE /demos/tools/Dollyfile-xz 84ad551a812fc4c2151b204bb7eb7f71229e33d16940ba80eae2bf550a79ef3e
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
+USE /demos/x11/Dollyfile-libxkbcommon 2135bd17a27a69bd0526ba91075b4c71a9f2845f0a71b005ab12b1f788787df4
+USE /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
@@ -20,7 +19,7 @@ SOURCE /dist/static/x11/libXtst-1.2.5.tar.xz b50d4c25b97009a744706c1039c598f4d8e
 SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
 SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
 SLOP CWD /tmp/xdotool-3.20211022.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.5/include xdo.c xdo_search.c xdotool.c cmd_*.c \
-  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -ldolly-sockets -lm
+  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -lm
 SLOP mkdir -p /usr/share/licenses/xdotool /usr/share/licenses/libXtst
 SLOP cp /tmp/xdotool-3.20211022.1/COPYRIGHT /usr/share/licenses/xdotool/
 SLOP cp /tmp/libXtst-1.2.5/COPYING /usr/share/licenses/libXtst/

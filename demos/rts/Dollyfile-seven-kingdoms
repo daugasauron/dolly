@@ -8,17 +8,16 @@ REQUIRES HOST touch@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 
 # Seven Kingdoms as rts-build compiled it, and its arena: rts-arena runs matches
 # between agents, rts-viewer shows one.
-FROM /demos/pi/Dollyfile-pi-runtime 8c31dd39ae546e68f476d4acd777bd493ce859ec7657f4daf3aae3a965d6d7c7
-USE /demos/sdl2/Dollyfile-sdl2 e1b2ebd28d4ede6416841dabffe80a995a82431a62f63782d2ee5d496782abb3
-COPY /demos/rts/Dollyfile-rts-build 32908d8138b50300ba2bb684979e9fc85981ed82779bf11221f532c64ce03106 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 32908d8138b50300ba2bb684979e9fc85981ed82779bf11221f532c64ce03106 /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 32908d8138b50300ba2bb684979e9fc85981ed82779bf11221f532c64ce03106 /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 32908d8138b50300ba2bb684979e9fc85981ed82779bf11221f532c64ce03106 /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 32908d8138b50300ba2bb684979e9fc85981ed82779bf11221f532c64ce03106 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+FROM /demos/pi/Dollyfile-pi-runtime 1c66633ce081f2228eb51e7b801757e91542213890c9b30d6f2ac827bc012af9
+USE /demos/sdl2/Dollyfile-sdl2 1ae8a93efa83c72c027d8f81ffe654012f825374e30eacee4c2ce385a7c32898
+COPY /demos/rts/Dollyfile-rts-build 0176773cbefdaa3cfd67285c8740f6636248610ff69060e94be4789561e93259 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build 0176773cbefdaa3cfd67285c8740f6636248610ff69060e94be4789561e93259 /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build 0176773cbefdaa3cfd67285c8740f6636248610ff69060e94be4789561e93259 /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build 0176773cbefdaa3cfd67285c8740f6636248610ff69060e94be4789561e93259 /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build 0176773cbefdaa3cfd67285c8740f6636248610ff69060e94be4789561e93259 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner

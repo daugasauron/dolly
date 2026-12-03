@@ -2,18 +2,16 @@ DOLLY 8
 PACKAGE voice
 REQUIRES HOST runtime@0
 REQUIRES HOST microphone@0
-REQUIRES HOST pty@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
 
 # voice, linked against the transcribe package, with the model it reads:
 # buttons and speech in the place of a keyboard, for a terminal program.
-FROM /Dollyfile-system fc244f49a4371705d281d02dea973308cc30188535cc4ce7a24484d349c0a348
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe 6c8266e3e9270feadd18d089df3e6f19b8a6e12ff481218ea4a150bf5074ae2e
-USE /Dollyfile-libdolly-microphone 44c30a674ede1bb349ee46929a58f100e7d97eeaea9cb8d2c1454a80b230d4cc
-USE /Dollyfile-libdolly-touch 80ba0966c985fd3bfb62134e41b1725335005420c77a72c3206286aa713adb9f
-USE /Dollyfile-libdolly-pty d629a23c76840c6cfc5f1c13de7f0ac40ec78851e4d77065758f75a86d4bb763
+USE /demos/speech/Dollyfile-transcribe ff88f194dfcbaf83ef339366d2ae338bdf30f0374cebf26468b88834ffb215ab
+USE /Dollyfile-libdolly-microphone 3d3973cce78cfc7b11afe45cf9d778826d60e8d8bb5033425eceecadf0c732f7
+USE /Dollyfile-libdolly-touch bc2504caf3e367b256e093f2c7f14980ddf671079d47c40c3cccbd0e0747877f
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL tar
@@ -23,7 +21,7 @@ SOURCE /dist/static/speech/programs.tar 8055dd388ad56c7462112366154bd22838a8593e
 SLOP tar -xf /tmp/speech/programs.tar -C /
 SLOP cc -pthread -msimd128 -O2 -Wall -Werror -c /tmp/speech/voice.c -o /tmp/speech/voice.o
 SLOP c++ -pthread -msimd128 -O2 /tmp/speech/voice.o /usr/lib/transcribe/libtranscribe.a \
-  /usr/lib/transcribe/libggml.a /usr/lib/transcribe/libggml-cpu.a /usr/lib/transcribe/libggml-base.a -ldolly-pty -lm -o /usr/bin/voice
+  /usr/lib/transcribe/libggml.a /usr/lib/transcribe/libggml-cpu.a /usr/lib/transcribe/libggml-base.a -lm -o /usr/bin/voice
 
 EXPORTS TOOL   voice
 EXPORTS FOLDER transcribe-licenses /usr/share/licenses/transcribe.cpp
@@ -41,7 +39,7 @@ FILE /usr/share/man/cat1/voice.1
     :page NAME shows another page.
     PROGRAM runs on a pseudo-terminal; the keyboard and a paste still reach it,
     and PROGRAM may ask voice for the same, a line each, on the pipe
-    VOICE_CONTROL_FD names: page NAME, type TEXT. It needs touch@0,
-    pty@0 and microphone@0; the
+    VOICE_CONTROL_FD names: page NAME, type TEXT. It needs touch@0
+    and microphone@0; the
     microphone is open only while it listens, and nothing that is said leaves
     the page.

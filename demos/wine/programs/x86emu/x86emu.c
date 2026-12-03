@@ -301,7 +301,7 @@ static BOOL find_export( HMODULE module, const char *name, struct import *import
 
 /* The variable arguments of a printf-like or scanf-like call, laid out as this compiler's va_list wants
  * them: a guest passes every one in an 8-byte slot, here an int takes four bytes. The format says which. */
-static void convert_varargs( const struct import *import, const void *format, const uint64_t *slots, char *out )
+static void convert_varargs( const struct import *import, const void *format, const unsigned long long *slots, char *out )
 {
     unsigned int i = 0, used = 0, step = import->wide ? 2 : 1;
     const char *p = format;

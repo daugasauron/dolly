@@ -4,7 +4,6 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Qt 6's qtbase from upstream's release, built by its own CMake inside Dolly as static
@@ -16,12 +15,12 @@ REQUIRES HOST threads@0
 # dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
 # Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
 # of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-INSTALL /demos/x11/Dollyfile-xcb-util 6cca427c7294e6d3a5999c047556c2cf05decfbe27a555b7c4b158aa1a4af6e9
-INSTALL /demos/x11/Dollyfile-libxkbcommon dafd32257df7d151eaeb66a9476cf83e6c5f1f71798a864853b370df8c7c683d
-INSTALL /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-INSTALL /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
-INSTALL /Dollyfile-libdolly-clipboard a66872054f1ba0bf20b2383ca5a9586ea13509356ca2dc8ec93eb3ebad76e3d1
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+INSTALL /demos/x11/Dollyfile-xcb-util feb7e0a4fb0ef2d731ffa94d5137f1740019d1780680612a03eece6927af9e5d
+INSTALL /demos/x11/Dollyfile-libxkbcommon 2135bd17a27a69bd0526ba91075b4c71a9f2845f0a71b005ab12b1f788787df4
+INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+INSTALL /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cmake
@@ -44,7 +43,7 @@ SLOP patch -p1 -d /tmp/qt/qtbase-everywhere-src-6.12.1 -i /tmp/qt/qtbase-dolly.p
 
 # A native build: CMake's own platform is Dolly, so Qt builds and runs its moc, rcc and uic.
 # Qt looks for X's libraries on the systems it lists (Qt finds every package, as when it lists
-# features); a static xcb takes Xau and sockets@0's client, which its configure test links.
+# features); a static xcb takes Xau, which its configure test links.
 # Precompiled headers are Clang's, which cc does not take. Threads are -pthread's, as in Dolly's
 # other CMake builds: CMake finds pthread's names in the unthreaded libc and adds no flag. Left
 # out: the modules Ladybird does not use (Network, Sql, D-Bus, Xml, PrintSupport, Concurrent,
@@ -59,7 +58,7 @@ SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DC
   -DINSTALL_TRANSLATIONSDIR=share/qt6/translations -DINSTALL_DESCRIPTIONSDIR=share/qt6/modules \
   -DINSTALL_QMLDIR=lib/qt6/qml -DINSTALL_EXAMPLESDIR=share/qt6/examples \
   -DBUILD_WITH_PCH=OFF -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_BUILD_BENCHMARKS=OFF \
-  -DQT_GENERATE_SBOM=OFF -DQT_FIND_ALL_PACKAGES_ALWAYS=ON "-DCMAKE_EXE_LINKER_FLAGS=-lXau -ldolly-sockets" \
+  -DQT_GENERATE_SBOM=OFF -DQT_FIND_ALL_PACKAGES_ALWAYS=ON "-DCMAKE_EXE_LINKER_FLAGS=-lXau" \
   "-DQT_QPA_PLATFORMS=dolly;xcb" \
   -DFEATURE_sql=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF -DFEATURE_testlib=OFF -DFEATURE_concurrent=OFF \
   -DFEATURE_xml=OFF -DFEATURE_printsupport=OFF -DINPUT_opengl=no -DFEATURE_vulkan=OFF -DFEATURE_glib=OFF \

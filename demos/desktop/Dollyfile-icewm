@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE icewm
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # IceWM from its release tag: the window manager with its taskbar, menus and
@@ -18,8 +17,8 @@ REQUIRES HOST threads@0
 # does not make that the size it leaves fullscreen at. _NET_SUPPORTED lists
 # _NET_WM_FRAME_DRAWN, which Xsdl sends once a frame is shown, so GTK draws its
 # next frame after it.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/desktop/Dollyfile-libxft 3a44e5e2937b87c343b1185f34f72867559a0f0e988b63ce15a9dfe17b078b98
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/desktop/Dollyfile-libxft 13d0a1cdc28ca225b245c1c09c480cd4195d2b3a8428a3a5851e979f4df1588e
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp
@@ -33,7 +32,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
-SOURCE /dist/static/desktop/icewm-dolly.patch 26c9f7d8f2c042814bcce00a8d594426e8b6e6c92971c1a8a244d295b3a6cb65 /tmp/icewm-dolly.patch
+SOURCE /dist/static/desktop/icewm-dolly.patch 26006072d18697b7555e4daaa9dfddcf763e4c88543414bac2b495bb38296657 /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
 SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
 

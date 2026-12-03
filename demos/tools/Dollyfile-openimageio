@@ -5,20 +5,20 @@ REQUIRES HOST threads@0
 
 # OpenImageIO, which reads, writes and processes the images of film and
 # graphics, from upstream's release archive with openimageio-dolly.patch
-# (Dolly beside Emscripten in its lists of systems, WebAssembly's int64_t, and
-# ustring's plain path for this libc++), built by its CMake project over the
+# (Dolly beside Emscripten in its lists of systems, and ustring's plain path
+# for this libc++), built by its CMake project over the
 # OpenEXR, libtiff, libjpeg-turbo, libpng, pugixml, {fmt} and OpenColorIO
 # packages: its libraries and its programs (oiiotool, iinfo, iconvert, idiff, igrep, maketx,
 # testtex) with -pthread, on threads@0. No TBB, FreeType, video, camera raw,
 # HEIF, WebP, GIF, JPEG 2000 or OpenGL.
-FROM /demos/cmake/Dollyfile-cmake-build f9799fa922ff9bc9cc57ebb0a7aeafc04aa5b037a960059f82a2eee7014da280
-INSTALL /demos/tools/Dollyfile-openexr 1a2ee3ec0f49fa1bae0991bad2401a0a323b3bc3c98447c23a42fc716d1caa13
-INSTALL /demos/tools/Dollyfile-libtiff a788ab66aa126894d14974f284b96fea77d9ad5d7c00dbadf486cefb4870f25b
-INSTALL /demos/tools/Dollyfile-libpng a04ae4a07e82ea2c910ab93b9218c1092390c472cf8bfa328f1e301f3f715d23
-INSTALL /demos/tools/Dollyfile-pugixml 846f5550acc05568e19dfa0bda22cc075b337d0daaa810a5c364e0f290d94e80
-INSTALL /demos/tools/Dollyfile-fmt be81037eecee17f7ae67218852dc523a43d3a0008646870ce7c0872753b30cdb
-INSTALL /demos/tools/Dollyfile-opencolorio 73380127a7bb808ca1d72db573dee9d7922377d819803090a6768514c8f4c30f
-USE /demos/tools/Dollyfile-robin-map f70e575fc41fd205f6e9cca66fbe948653d654893b39c1664fc0f62b7e98e20e
+FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
+INSTALL /demos/tools/Dollyfile-openexr 74987b99d81d7560229a6db427321eef63432213ac167df18a2a0953fed64bbb
+INSTALL /demos/tools/Dollyfile-libtiff 6399c08dd64da7779a03c6b428b28c38287955a9d28890ff174e1d010faea508
+INSTALL /demos/tools/Dollyfile-libpng 3978d6cebf6a45fdad537b82853939212bee7263258cbaa9b77c58211d669c15
+INSTALL /demos/tools/Dollyfile-pugixml 17083ebeaa907d3d5d9fd46e6c5994c6965f82b592bdd9235be9e8c55b460696
+INSTALL /demos/tools/Dollyfile-fmt ab395369fbcad5054b3edf914ec6d2661b0f03977841488909780874ca7a48b0
+INSTALL /demos/tools/Dollyfile-opencolorio 258d00fbdb4bb55afc8d3feb1536b5792310e5be5195c89428073a6ad7736e91
+USE /demos/tools/Dollyfile-robin-map 68d64e2a1c271afcc3a0a05f6de9988f8136210ed37fa2cb5c8ae7a1f78ca7f0
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER tsl
@@ -38,7 +38,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL test
 
 SOURCE /dist/static/openimageio/source.tar.gz 998905e686d2bbda1d020d525621a9b99a55466f447d02f08cc3b5abc4ff546b /tmp/openimageio.tar.gz
-SOURCE /dist/static/openimageio/openimageio-dolly.patch 381fafeeb5a5e9dd9125b748f55247ac1b30a8a9f870cb274c9b114e3bec7994 /tmp/openimageio-dolly.patch
+SOURCE /dist/static/openimageio/openimageio-dolly.patch a9929441bdeb8c63cdf535e41d74405a63be0434cb409cbf0e1828b3784bef85 /tmp/openimageio-dolly.patch
 SLOP gzip -dc /tmp/openimageio.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/openimageio -i /tmp/openimageio-dolly.patch
 SLOP cmake -S /tmp/openimageio -B /tmp/openimageio-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \

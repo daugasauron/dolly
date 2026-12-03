@@ -71,3 +71,27 @@ hidden int __dolly_threads_ending(void);
 hidden _Noreturn void __dolly_await_end(void);
 hidden void __dolly_threads_end(void);
 hidden uint64_t __dolly_thread_main(uint32_t tid, uint64_t argument);
+
+/* vfork (src/process/dolly/vfork.c): set while its child runs in this
+ * process. The hooks are weak: a program that never calls vfork links none of
+ * them, and its flag stays clear. */
+extern hidden int __dolly_vfork_child;
+/* Before the child closes DESCRIPTOR, duplicates onto it or changes its flag:
+ * keeps the parent's. -EBADF for a descriptor libc keeps for the parent. */
+weak hidden long __dolly_vfork_keep(long descriptor);
+/* After the child made DESCRIPTOR: the parent had none there. */
+weak hidden void __dolly_vfork_made(long descriptor);
+/* Before the child changes the working directory: remembers the parent's. */
+weak hidden long __dolly_vfork_directory(void);
+/* The child's exec, a spawn: on success the parent resumes. */
+weak hidden long __dolly_vfork_exec(const char *path, char *const argv[], char *const envp[]);
+/* The child's exit without exec: the parent resumes. */
+weak hidden _Noreturn void __dolly_vfork_exit(int status);
+/* gate.c: the child's signal state begins (1), or the parent's is back (0). */
+hidden void __dolly_vfork_signals(int begin);
+
+static inline long __dolly_made(long descriptor)
+{
+	if (__dolly_vfork_child && descriptor >= 0) __dolly_vfork_made(descriptor);
+	return descriptor;
+}

@@ -5,6 +5,8 @@
 
 #include <dolly/process.h>
 #include <dolly/runtime.h>
+#include <dolly/pty.h>
+#include <dolly/sockets.h>
 
 #include <errno.h>
 #include <dirent.h>
@@ -2694,6 +2696,31 @@ static int64_t exit_packet(dolly_kernel_process *process, uintptr_t request_size
   return 0;
 }
 
+/* A child that has ended already, as a vfork child that exits without exec
+ * leaves it. It never is pending, so the host never hears of it; its parent
+ * is told as dolly_process_worker_retired tells one. */
+static int64_t spawn_exited_packet(dolly_kernel_process *parent, uintptr_t request_size,
+                                   uintptr_t response_capacity) {
+  if (request_size != sizeof(dolly_process_exit_request) ||
+      response_capacity < sizeof(dolly_process_spawn_response)) return -EINVAL;
+  dolly_process_exit_request request;
+  memcpy(&request, process_mailbox, sizeof(request));
+  if (request.status > 255 || !supported_signal(request.signal_number) ||
+      (request.signal_number != 0 && request.status != 128 + request.signal_number)) return -EINVAL;
+  dolly_kernel_process *child = allocate_process();
+  if (child == NULL) return -EAGAIN;
+  child->parent_pid = parent->pid;
+  child->status = (int)request.status;
+  child->exit_signal = (int)request.signal_number;
+  child->state = DOLLY_KERNEL_PROCESS_EXITED;
+  child->worker_retired = 1;
+  const dolly_process_spawn_response response = {(uint32_t)child->pid, 0};
+  const uint32_t child_signal = 1u << DOLLY_PROCESS_SIGCHLD;
+  if (parent->ignored_signals & child_signal) dispose_process(child);
+  else parent->pending_signals |= child_signal;
+  return respond(&response, sizeof(response));
+}
+
 static int64_t process_dispatch(int pid, int tid, int takes_signals, uint32_t operation,
                                uintptr_t mailbox, uintptr_t request_size,
                                uintptr_t response_capacity) {
@@ -2823,7 +2850,14 @@ static int64_t process_dispatch(int pid, int tid, int takes_signals, uint32_t op
       return random_packet(request_size, response_capacity);
     case DOLLY_PROCESS_EXIT:
       return exit_packet(process, request_size);
+    case DOLLY_PROCESS_SPAWN_EXITED:
+      return spawn_exited_packet(process, request_size, response_capacity);
+    case DOLLY_PTY_OPEN:
+      return dolly_kernel_pty_open(pid, process_mailbox, request_size, response_capacity);
     default:
+      if (operation >= DOLLY_SOCKET_CREATE && operation <= DOLLY_SOCKET_NAME) {
+        return dolly_kernel_sockets_call(pid, operation, process_mailbox, request_size, response_capacity);
+      }
       return -ENOSYS;
   }
 }

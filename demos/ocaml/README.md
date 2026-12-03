@@ -42,8 +42,8 @@ of the compiler is built on the host.
   runtime, as without shared libraries anywhere, and the bytecode follows
   it. A WebAssembly module ends at its last section, so the bytecode is
   appended as a custom section.
-- `Unix.gethostbyaddr` raises `Not_found`: Dolly's libc has no
-  `gethostbyaddr`.
+- `Unix.gethostbyaddr` raises `Not_found`: no name service answers in
+  Dolly.
 
 The runtime is linked with `-pthread`: `Domain.spawn` and `Thread.create`
 run on Dolly's threads (`threads@0`). Dolly accounts no CPU time, so

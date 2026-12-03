@@ -53,7 +53,8 @@ await browserTest("composed with the engine", {}, async ({ open, server }) => {
 // The engine fetches nothing: the page hands it each SOURCE row's file, the
 // directory's own by its catalog size and a URL's under the page's HTTP policy,
 // and the engine checks the pin, a wrong one failing at its row.
-await browserTest("composed with sources", {}, async ({ open, server }) => {
+// Three builds from the seed alone, each compiling the C runtime first (about 45 s).
+await browserTest("composed with sources", { timeout: 300_000 }, async ({ open, server }) => {
   // What the test server answers at /fixture/http.txt.
   const fixture = Buffer.from("FETCHED-THROUGH-BROWSER\n");
   const pin = createHash("sha256").update(fixture).digest("hex");

@@ -5,21 +5,18 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
-REQUIRES HOST pty@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Ghostty's GTK application from its release tarball, which carries its
 # compiled interface files, built by Zig in Dolly over gtk-build and the
 # libadwaita package: Ghostty's own build.zig (ghostty-dolly.patch; its
 # packages fetched on the host, prepare-ghostty.sh).
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/zig/Dollyfile-zig-llvm b6a42273f3e5d748f971c0928475c33d95980f2063fdb71edad5768e79e09b3b
-USE /demos/ghostty-gtk/Dollyfile-libadwaita e68197915a211ca213e2f9c8677301468682e57065ac7f15f2a94c471a50dafa
-USE /Dollyfile-libdolly-pty d629a23c76840c6cfc5f1c13de7f0ac40ec78851e4d77065758f75a86d4bb763
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/zig/Dollyfile-zig-llvm d73bd366d34486ac06820defe17ae4b5d7299f63cc9c8d0d422758643f25fe69
+USE /demos/ghostty-gtk/Dollyfile-libadwaita 89de8c10771fdf4ba4e184782413424ebb1a5e2ba6e5e2749c6ff7b96b1752a5
 # What GTK reads as it starts (its settings schemas, fontconfig's
 # configuration, hicolor's index), with the licences of GTK's libraries.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime f570f70d225d4b16723130a977358ab8d44770c3697356af23af48330411f393
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
 
 REQUIRES TOOL   c++
 REQUIRES TOOL   cc
@@ -48,7 +45,7 @@ FILE /tmp/ghostty-cc/cc.c
     extern char **environ;
     static const char *const ghostty[] = {"--dolly-cast-emulation", "-Wl,--initial-memory=268435456",
       "-Wl,--export=adw_get_resource", "-Wl,--export=adw_stylesheet_get_resource", "-L/usr/lib",
-      "-lgallium_dri", "-lXext", "-lX11", "-lxcb", "-lXau", "-lz", "-ldolly-sockets", "-lm"};
+      "-lgallium_dri", "-lXext", "-lX11", "-lxcb", "-lXau", "-lz", "-lm"};
     int main(int argc, char **argv) {
       int link = 1, program = 0;
       for (int i = 1; i < argc; i++) {
@@ -70,10 +67,10 @@ FILE /tmp/ghostty-cc/cc.c
       return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     }
 SLOP cc -O1 /tmp/ghostty-cc/cc.c -o /tmp/ghostty-cc/cc
-# Ghostty's build finds libdolly-sockets and libdolly-pty under a prefix's lib.
+# Zig looks for the libraries Ghostty links under a prefix's lib.
 SLOP mkdir -p /tmp/ghostty-prefix && ln -s /usr/lib /tmp/ghostty-prefix/lib
 
-SOURCE /dist/static/ghostty-gtk/ghostty.tar.gz 62f53cd7ad5a6460501d985c0a73f4a75df2eb3ac365f002c050340842a4a52f /tmp/ghostty.tar.gz
+SOURCE /dist/static/ghostty-gtk/ghostty.tar.gz 483aaa555ccbf522ec136c883eaacc8587eb57ef34543da2f552d86c4e50b65a /tmp/ghostty.tar.gz
 SLOP gzip -dc /tmp/ghostty.tar.gz | tar -xf - -C /
 # Ghostty's threads share the program's memory, so its code needs wasm's
 # atomics, which Zig's baseline for Emscripten lacks: the CPU Dolly's cc

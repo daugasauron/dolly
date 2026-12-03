@@ -1,7 +1,6 @@
 DOLLY 8
 PACKAGE libxfont2
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libXfont2, the font library of X servers, from X.Org's release archive,
 # unchanged, for servers the cc package builds (the xorg-server package): its
@@ -12,9 +11,9 @@ REQUIRES HOST sockets@0
 # call's signature. Not built: FreeType (and so libfontenc) and the font
 # server client, which needs TCP. Its headers include X.Org's protocol headers,
 # which come with it in the x11-libs package.
-FROM /demos/cmake/Dollyfile-cmake-build f9799fa922ff9bc9cc57ebb0a7aeafc04aa5b037a960059f82a2eee7014da280
-INSTALL /demos/x11/Dollyfile-x11-libs 0ca97b7a649d26bddc5e8e5389cd2df6710b15ff84bd4375db1fe6a64e44a8c7
-INSTALL /Dollyfile-zlib 1956c8feb557b5cb393ea81c638f3a49cbfbc81c05e235b6bee8b57e02f71fb7
+FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
+INSTALL /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
+INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
 REQUIRES HEADER libc
 REQUIRES HEADER zlib
 REQUIRES TOOL ar

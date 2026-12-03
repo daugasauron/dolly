@@ -1,24 +1,20 @@
 --- a/src/unix/linux_like/emscripten/mod.rs
 +++ b/src/unix/linux_like/emscripten/mod.rs
-@@ -9,24 +9,24 @@
- pub type mqd_t = c_int;
- pub type msgqnum_t = c_ulong;
- pub type msglen_t = c_ulong;
--pub type nfds_t = c_ulong;
-+pub type nfds_t = c_uint;
- pub type nl_item = c_int;
- pub type idtype_t = c_uint;
- pub type loff_t = i64;
- pub type pthread_key_t = c_uint;
+@@ -1,7 +1,7 @@
+ use crate::prelude::*;
  
--pub type clock_t = c_long;
-+pub type clock_t = c_int;
- pub type time_t = i64;
--pub type suseconds_t = c_long;
-+pub type suseconds_t = c_int;
+ pub type wchar_t = i32;
+-pub type dev_t = u32;
++pub type dev_t = u64;
+ pub type socklen_t = u32;
+ pub type pthread_t = c_ulong;
+ pub type mode_t = u32;
+@@ -20,11 +20,11 @@
+ pub type suseconds_t = c_long;
  pub type ino_t = u64;
  pub type off_t = i64;
- pub type blkcnt_t = i32;
+-pub type blkcnt_t = i32;
++pub type blkcnt_t = i64;
  
 -pub type blksize_t = c_long;
 -pub type fsblkcnt_t = u32;
@@ -27,11 +23,8 @@
 +pub type fsblkcnt_t = u64;
 +pub type fsfilcnt_t = u64;
  pub type rlim_t = u64;
--pub type nlink_t = u32;
-+pub type nlink_t = c_ulong;
+ pub type nlink_t = u32;
  
- pub type ino64_t = crate::ino_t;
- pub type off64_t = off_t;
 @@ -45,6 +45,23 @@
  }
  
@@ -69,25 +62,72 @@
  
      pub struct pthread_attr_t {
 -        __size: [u32; 11],
-+        __size: [usize; 11],
++        __size: [u64; 7],
      }
  
      pub struct sigset_t {
 -        __val: [c_ulong; 32],
-+        __val: [c_ulong; 2],
++        __val: [c_ulong; 128 / core::mem::size_of::<c_ulong>()],
      }
  
      pub struct msghdr {
-@@ -212,7 +230,7 @@
+@@ -200,35 +218,39 @@
+         pub msg_namelen: crate::socklen_t,
+         pub msg_iov: *mut crate::iovec,
+         pub msg_iovlen: c_int,
++        #[cfg(target_pointer_width = "64")]
++        __pad1: Padding<c_int>,
+         pub msg_control: *mut c_void,
+         pub msg_controllen: crate::socklen_t,
++        #[cfg(target_pointer_width = "64")]
++        __pad2: Padding<c_int>,
+         pub msg_flags: c_int,
+     }
+ 
+     pub struct cmsghdr {
+         pub cmsg_len: crate::socklen_t,
++        #[cfg(target_pointer_width = "64")]
++        __pad1: Padding<c_int>,
+         pub cmsg_level: c_int,
+         pub cmsg_type: c_int,
      }
  
      pub struct sem_t {
 -        __val: [c_int; 4],
 +        __val: [c_int; core::mem::size_of::<c_long>()],
      }
++    // Dolly's libc: musl's generic struct stat (arch/generic/bits/stat.h).
      pub struct stat {
          pub st_dev: crate::dev_t,
-@@ -304,12 +322,14 @@
+-        #[cfg(emscripten_old_stat_abi)]
+-        __st_dev_padding: Padding<c_int>,
+-        #[cfg(emscripten_old_stat_abi)]
+-        __st_ino_truncated: c_long,
++        pub st_ino: crate::ino_t,
+         pub st_mode: mode_t,
+         pub st_nlink: crate::nlink_t,
+         pub st_uid: crate::uid_t,
+         pub st_gid: crate::gid_t,
+         pub st_rdev: crate::dev_t,
+-        #[cfg(emscripten_old_stat_abi)]
+-        __st_rdev_padding: Padding<c_int>,
++        __pad: Padding<c_ulonglong>,
+         pub st_size: off_t,
+         pub st_blksize: crate::blksize_t,
++        __pad2: Padding<c_int>,
+         pub st_blocks: crate::blkcnt_t,
+         pub st_atime: crate::time_t,
+         pub st_atime_nsec: c_long,
+@@ -236,7 +258,7 @@
+         pub st_mtime_nsec: c_long,
+         pub st_ctime: crate::time_t,
+         pub st_ctime_nsec: c_long,
+-        pub st_ino: crate::ino_t,
++        __unused: Padding<[c_uint; 2]>,
+     }
+ 
+     pub struct stack_t {
+@@ -304,12 +326,14 @@
          pub ha: [c_uchar; crate::MAX_ADDR_LEN],
      }
  
@@ -104,7 +144,19 @@
      pub struct pthread_rwlock_t {
          size: [u8; crate::__SIZEOF_PTHREAD_RWLOCK_T],
      }
-@@ -646,6 +666,9 @@
+@@ -370,9 +394,9 @@
+ }
+ 
+ s_no_extra_traits! {
+-    #[repr(align(8))]
++    #[repr(align(16))]
+     pub struct max_align_t {
+-        priv_: [f64; 3],
++        priv_: [f64; 4],
+     }
+ }
+ 
+@@ -646,6 +670,9 @@
  pub const F_LOCK: c_int = 1;
  pub const F_TEST: c_int = 3;
  pub const F_TLOCK: c_int = 2;
@@ -114,7 +166,14 @@
  pub const F_ULOCK: c_int = 0;
  
  pub const ST_RDONLY: c_ulong = 1;
-@@ -1064,8 +1087,8 @@
+@@ -1058,14 +1085,14 @@
+ pub const B4000000: crate::speed_t = 0o010017;
+ 
+ pub const SO_BINDTODEVICE: c_int = 25;
+-pub const SO_TIMESTAMP: c_int = 63;
++pub const SO_TIMESTAMP: c_int = if cfg!(target_pointer_width = "64") { 29 } else { 63 };
+ pub const SO_MARK: c_int = 36;
+ pub const SO_RXQ_OVFL: c_int = 40;
  pub const SO_PEEK_OFF: c_int = 42;
  pub const SO_BUSY_POLL: c_int = 46;
  
@@ -125,7 +184,18 @@
  
  pub const O_DIRECT: c_int = 0x4000;
  pub const O_DIRECTORY: c_int = 0x10000;
-@@ -1172,10 +1195,19 @@
+@@ -1133,8 +1160,8 @@
+ pub const SO_REUSEPORT: c_int = 15;
+ pub const SO_RCVLOWAT: c_int = 18;
+ pub const SO_SNDLOWAT: c_int = 19;
+-pub const SO_RCVTIMEO: c_int = 66;
+-pub const SO_SNDTIMEO: c_int = 67;
++pub const SO_RCVTIMEO: c_int = if cfg!(target_pointer_width = "64") { 20 } else { 66 };
++pub const SO_SNDTIMEO: c_int = if cfg!(target_pointer_width = "64") { 21 } else { 67 };
+ pub const SO_ACCEPTCONN: c_int = 30;
+ 
+ pub const IPV6_RTHDR_LOOSE: c_int = 0;
+@@ -1172,10 +1199,19 @@
  
  pub const MAP_HUGETLB: c_int = 0x040000;
  
@@ -145,7 +215,7 @@
  pub const F_SETOWN: c_int = 8;
  pub const F_OFD_GETLK: c_int = 36;
  pub const F_OFD_SETLK: c_int = 37;
-@@ -1328,7 +1360,26 @@
+@@ -1328,7 +1364,26 @@
      }
  }
  

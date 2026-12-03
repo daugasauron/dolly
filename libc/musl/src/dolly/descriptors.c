@@ -23,7 +23,7 @@ static long duplicate(long descriptor, uint32_t target, uint32_t flags)
 	if (result != sizeof(response) || response.reserved || response.descriptor > INT_MAX ||
 	    (!(flags & DOLLY_PROCESS_FD_DUP_MINIMUM) && target != UINT32_MAX && response.descriptor != target) ||
 	    ((flags & DOLLY_PROCESS_FD_DUP_MINIMUM) && response.descriptor < target)) return -EIO;
-	return response.descriptor;
+	return __dolly_made(response.descriptor);
 }
 
 long __dolly_sys_dup(long descriptor)
@@ -31,10 +31,25 @@ long __dolly_sys_dup(long descriptor)
 	return duplicate(descriptor, UINT32_MAX, 0);
 }
 
+/* A vfork child's duplicate onto TARGET replaces the parent's descriptor
+ * there: kept first, and the source checked before, so that a failed call
+ * leaves TARGET as it was. */
+static long keep_target(long descriptor, long target)
+{
+	const long open = __dolly_sys_fcntl(descriptor, F_GETFD, 0);
+	if (open < 0) return open;
+	const long error = __dolly_vfork_keep(target);
+	if (error) return error == -EBADF ? -EBUSY : error;
+	__dolly_keep_locks(target);
+	return 0;
+}
+
 long __dolly_sys_dup3(long descriptor, long target, long flags)
 {
 	if (target < 0) return -EBADF;
 	if (descriptor == target || (flags & ~O_CLOEXEC)) return -EINVAL;
+	const long error = __dolly_vfork_child ? keep_target(descriptor, target) : 0;
+	if (error) return error;
 	return duplicate(descriptor, target, flags & O_CLOEXEC ? DOLLY_PROCESS_FD_DUP_CLOEXEC : 0);
 }
 
@@ -95,6 +110,8 @@ long __dolly_sys_pipe2(long descriptors, long flags)
 	if (result < 0) return result;
 	if (result != sizeof(response) || response.read_descriptor > INT_MAX || response.write_descriptor > INT_MAX ||
 	    response.read_descriptor == response.write_descriptor) return -EIO;
+	__dolly_made(response.read_descriptor);
+	__dolly_made(response.write_descriptor);
 	if (flags & O_NONBLOCK) {
 		long error = __dolly_set_status_flags(response.read_descriptor, O_NONBLOCK);
 		if (!error) error = __dolly_set_status_flags(response.write_descriptor, O_NONBLOCK);
@@ -172,10 +189,13 @@ long __dolly_sys_fcntl(long descriptor, long command, long argument)
 		if (flags & ~(DOLLY_PROCESS_FD_CLOEXEC | DOLLY_PROCESS_FD_KEEP_LOCKS)) return -EIO;
 		return flags & DOLLY_PROCESS_FD_CLOEXEC ? FD_CLOEXEC : 0;
 	}
-	case F_SETFD:
+	case F_SETFD: {
 		if ((int)argument & ~FD_CLOEXEC) return -EINVAL;
+		const long error = __dolly_vfork_child ? __dolly_vfork_keep(descriptor) : 0;
+		if (error) return error;
 		return flags_set(DOLLY_PROCESS_FD_SET_DESCRIPTOR_FLAGS, descriptor,
 		                 (int)argument & FD_CLOEXEC ? DOLLY_PROCESS_FD_CLOEXEC : 0);
+	}
 	case F_GETFL:
 		return status_flags(descriptor);
 	case F_SETFL:

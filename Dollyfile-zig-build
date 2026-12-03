@@ -2,7 +2,7 @@ DOLLY 8
 TOOLCHAIN zig-build
 REQUIRES HOST runtime@0
 
-FROM /Dollyfile-system-build 8d6c9ceaaacda72d75aade1577f6bbbbe56c4b46ce1edae59b9d0be11a5c9699
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
 
 # Zig from its source archive with only Dolly's cc, following upstream
 # bootstrap.c with two substitutions. WAMR runs the zig1.wasm seed instead of
@@ -13,7 +13,7 @@ REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/zig.tar  4cec52ed75d44c9fcbf52f9c61594c7be1f7ae5dd48b1c74d8c64fb773c670d8 /tmp/zig.tar
+SOURCE /dist/static/default/zig.tar  dbafe8b46f362d0c068d9abd3f938ba2d64379cc8dee9a8ef230d31c06265be7 /tmp/zig.tar
 SOURCE /dist/static/default/wamr.tar 67cc77157c69108f786b75a3760ab4e9d008ddd7e1c250f408c3904f5f59413d /tmp/wamr.tar
 SLOP tar \
   -xf /tmp/zig.tar \
@@ -29,7 +29,6 @@ SLOP CWD /tmp/wamr/core cc \
   -std=gnu99 \
   -fno-strict-aliasing \
   -w \
-  -D_PLATFORM_WASI_TYPES_H \
   -DBH_PLATFORM_DOLLY \
   -DBH_MALLOC=wasm_runtime_malloc \
   -DBH_FREE=wasm_runtime_free \

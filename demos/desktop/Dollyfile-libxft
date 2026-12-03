@@ -1,13 +1,12 @@
 DOLLY 8
 PACKAGE libxft
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # libXft from X.Org's release archive, unchanged: text drawn in the program
 # with FreeType, chosen by fontconfig and composited by the Render extension,
 # for X programs the gtk-build toolchain builds (the server has two fonts of
 # its own). A static library with its header and pkg-config file.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL cp

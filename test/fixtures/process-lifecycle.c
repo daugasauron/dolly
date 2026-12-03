@@ -348,6 +348,13 @@ int main(int argc, char **argv) {
   const int timed = child(argv[0], "exit130");
   CHECK(wait4(timed, &status, 0, &child_usage) == timed && WEXITSTATUS(status) == 130 &&
         child_usage.ru_utime.tv_sec == 0 && child_usage.ru_stime.tv_usec == 0);
+  // A child that ended before it ran a program, as vfork's that exits without exec.
+  const dolly_process_exit_request ended = {3, 0}, killed = {3, SIGTERM};
+  dolly_process_spawn_response spawned = {0};
+  CHECK(dolly_process_call(DOLLY_PROCESS_SPAWN_EXITED, &killed, sizeof(killed), &spawned, sizeof(spawned)) == -EINVAL);
+  CHECK(dolly_process_call(DOLLY_PROCESS_SPAWN_EXITED, &ended, sizeof(ended), &spawned, sizeof(spawned)) ==
+        sizeof(spawned) && spawned.pid > 0);
+  CHECK(waitpid((pid_t)spawned.pid, &status, 0) == (pid_t)spawned.pid && WIFEXITED(status) && WEXITSTATUS(status) == 3);
   status = system("exit 3");
   CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 3);
   const int aborted = child(argv[0], "abort"), handled = child(argv[0], "abort-exits"),

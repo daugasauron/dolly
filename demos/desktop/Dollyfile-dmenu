@@ -1,14 +1,13 @@
 DOLLY 8
 PACKAGE dmenu
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # dmenu from suckless.org's release archive, unchanged: a menu of the lines
 # it reads, narrowed as one types, which prints the line chosen. Its colours
 # and font are options, so its config.h is upstream's default.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-USE /demos/desktop/Dollyfile-libxft 3a44e5e2937b87c343b1185f34f72867559a0f0e988b63ce15a9dfe17b078b98
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+USE /demos/desktop/Dollyfile-libxft 13d0a1cdc28ca225b245c1c09c480cd4195d2b3a8428a3a5851e979f4df1588e
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip

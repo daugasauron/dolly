@@ -4,9 +4,9 @@ REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
 
-FROM /Dollyfile-zig-build 5bd44798e138b4c36ffdb0f303bbc510853f25f1c4c801b8ba08c39f6b4d3d3e
-INSTALL /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-INSTALL /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
+FROM /Dollyfile-zig-build a6186ef589fd21f503846a4c39f89a8099085dfd4f0f2f6eaaacb7413de96c16
+INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
 
 REQUIRES HEADER libc
 REQUIRES HEADER display
@@ -49,8 +49,7 @@ FILE /tmp/ghostty/generator.zig
     pub const main = @import("generate").main;
 
 # Zig emits Ghostty VT and compiler_rt as C; cc compiles them. zig.h passes
-# usize as uint64_t *, and @returnAddress would import an Emscripten helper.
-# The Unicode tables are generated first, as Ghostty's build does
+# usize as uint64_t *. The Unicode tables are generated first, as Ghostty's build does
 # (src/build/UnicodeTables.zig, uucode's build.zig): uucode's generator reads
 # the UCD and writes its tables, over which Ghostty's two print theirs.
 FILE /tmp/ghostty/Makefile
@@ -74,7 +73,7 @@ FILE /tmp/ghostty/Makefile
     >  --dep types.zig $(UUCODE_CONFIG) \
     >  --dep config.zig --dep storage.zig --dep build_config -Mtables=/tmp/ghostty/uucode-tables.zig -femit-bin=$@
     $(GENERATORS): %: %.c /tmp/ghostty/compiler_rt.o
-    >cc $(CFLAGS) '-D__builtin_return_address(level)=0' -o $@ $^
+    >cc $(CFLAGS) -o $@ $^
     /tmp/ghostty/uucode-tables.zig: /tmp/ghostty/uucode-generate
     >cd /usr/src/uucode && $< $@
     /tmp/ghostty/unicode-props.zig /tmp/ghostty/unicode-symbols.zig: /tmp/ghostty/unicode-%.zig: /tmp/ghostty/%-generate
@@ -129,7 +128,7 @@ FILE /tmp/ghostty/Makefile
     /tmp/ghostty/compiler_rt.c:
     >zig build-obj $(ZIGFLAGS) --name compiler_rt -Mroot=/usr/lib/zig/compiler_rt.zig -femit-bin=$@
     /tmp/ghostty/ghostty-vt.o: /tmp/ghostty/ghostty-vt.c
-    >cc -c $(CFLAGS) '-D__builtin_return_address(level)=0' -o $@ $<
+    >cc -c $(CFLAGS) -o $@ $<
     /tmp/ghostty/compiler_rt.o: /tmp/ghostty/compiler_rt.c
     >cc -c $(CFLAGS) -o $@ $<
     # Wuffs as Ghostty's pkg/wuffs/build.zig builds it, for kitty graphics;

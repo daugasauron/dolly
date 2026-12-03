@@ -122,3 +122,14 @@ diff --git a/src/spawn.c b/src/spawn.c
  
  	if (!spawned)
  	{
+--- a/scintilla/lexilla/lexlib/OptionSet.h
++++ b/scintilla/lexilla/lexlib/OptionSet.h
+@@ -10,6 +10,8 @@
+ #ifndef OPTIONSET_H
+ #define OPTIONSET_H
+ 
++#include <cstdlib> // atoi
++
+ namespace Lexilla {
+ 
+ template <typename T>

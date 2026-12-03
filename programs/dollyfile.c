@@ -1868,12 +1868,16 @@ static int check_host_section(Engine *engine, FILE *stream, uint32_t size, const
   return 0;
 }
 
-// Walks the sections of a retained Wasm module; other files are skipped.
+// Walks the sections of a retained Wasm module; other files are skipped, and so
+// is a relocatable object (a linking section): the program that links it
+// records the modules it uses, and is checked.
 static int check_executable_hosts(Engine *engine, const char *path) {
   FILE *stream = fopen(path, "rb");
   if (stream == NULL) return -errno;
   unsigned char header[8];
-  int result = 0;
+  int result = 0, relocatable = 0;
+  long host = -1;
+  uint32_t host_size = 0;
   if (fread(header, 1, sizeof(header), stream) == sizeof(header) && memcmp(header, "\0asm\1\0\0\0", 8) == 0) {
     for (;;) {
       const int id = fgetc(stream);
@@ -1886,14 +1890,21 @@ static int check_executable_hosts(Engine *engine, const char *path) {
         uint32_t name_length;
         if ((result = read_leb_u32(stream, &name_length)) != 0) break;
         char name[11];
+        if (name_length == 7 && fread(name, 1, 7, stream) == 7 && memcmp(name, "linking", 7) == 0) {
+          relocatable = 1;
+          break;
+        }
         if (name_length == 10 && fread(name, 1, 10, stream) == 10 && memcmp(name, "dolly.host", 10) == 0) {
           const long consumed = ftell(stream) - start;
           if (consumed < 0 || (uint32_t)consumed > size) { result = -EINVAL; break; }
-          result = check_host_section(engine, stream, size - (uint32_t)consumed, path);
-          if (result != 0) break;
+          host = ftell(stream);
+          host_size = size - (uint32_t)consumed;
         }
       }
       if (fseek(stream, start + (long)size, SEEK_SET) != 0) { result = -errno; break; }
+    }
+    if (result == 0 && !relocatable && host >= 0) {
+      result = fseek(stream, host, SEEK_SET) != 0 ? -errno : check_host_section(engine, stream, host_size, path);
     }
   }
   fclose(stream);

@@ -25,7 +25,7 @@ sequenceDiagram
 | Process table, spawn, wait, exec, signals | [`kernel/process-kernel.c`](../kernel/process-kernel.c) |
 | Workers, compiled-module cache, memory budget | [`page/process-supervisor.mjs`](../page/process-supervisor.mjs) |
 | A process's side: memory, gate, packets | [`page/process-worker.mjs`](../page/process-worker.mjs) |
-| libc's calls as process operations | [`process/libc-adapter.c`](../process/libc-adapter.c), [`process/runtime-adapter.c`](../process/runtime-adapter.c), [`process/signal.c`](../process/signal.c) |
+| libc's system calls as process operations | [`libc/musl/src/dolly/`](../libc/musl/src/dolly/gate.c), the table [`syscalls.def`](../libc/musl/arch/dolly/syscalls.def) |
 | The contract: operations, packets, errors | [`include/dolly/process.h`](../include/dolly/process.h), [`abi/dolly-process-0.wat`](../abi/dolly-process-0.wat) |
 
 ## An executable
@@ -43,7 +43,8 @@ sequenceDiagram
 | Processes | 56 | kernel |
 | Descriptors a process | 1024 | kernel |
 | Pipes, each 64 KiB | 512 | kernel |
-| Local sockets | 512 | [`host/sockets/kernel.c`](../host/sockets/kernel.c) |
+| Local sockets | 512 | [`kernel/sockets.c`](../kernel/sockets.c) |
+| Pseudo-terminals | 32 | [`abi/dolly-pty-0.wat`](../abi/dolly-pty-0.wat) |
 | Threads a process | 64 | [`host/threads/kernel.c`](../host/threads/kernel.c) |
 | Thread Workers in the page | 128 | [`host/threads/threads.mjs`](../host/threads/threads.mjs) |
 | Memory a process | 8 GiB | link time |
@@ -60,6 +61,12 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 
 - No `fork`. `posix_spawn` and `execve` work; a spawn inherits descriptors
   without `FD_CLOEXEC` and replays its file actions.
+- `vfork` runs its child in the parent until it execs or exits
+  ([`vfork.c`](../libc/musl/src/process/dolly/vfork.c)): its exec is a spawn
+  from the descriptors, directory and signal state it left, which are the
+  parent's again afterwards; its exit is a child that has ended
+  (`SPAWN_EXITED`). In the child `getpid` is the parent's, and `abort` or a
+  crash ends the parent; with threads, or inside a child, `vfork` fails.
 - Each process is its own group and session. No job control.
 - `make -j`, Ninja and `xargs -P` run children in parallel Workers; only the
   kernel's dispatch is serial.
@@ -68,7 +75,7 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 
 - `SIGHUP INT QUIT ABRT KILL USR1 USR2 PIPE ALRM TERM CHLD WINCH`.
 - Delivered at the next system call, which returns `EINTR`; libc runs the
-  handler ([`process/signal.c`](../process/signal.c)).
+  handler ([`libc/musl/src/dolly/gate.c`](../libc/musl/src/dolly/gate.c)).
 - A handler still running 500 ms later ends the process.
 
 ## Files and the terminal
@@ -77,7 +84,7 @@ guest can exhaust its own tab as any page can, which the browser bounds.
 - The terminal is a pseudo-terminal the kernel holds ([`kernel/pty.c`](../kernel/pty.c));
   it starts as `stty sane` leaves it. Ctrl+C is `SIGINT` to the foreground.
 - `mmap` makes copies; `MAP_SHARED` writes back on `msync` and `munmap`
-  ([`process/mmap.c`](../process/mmap.c)).
+  ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
 - `/proc/processes` and `/proc/memory` list the processes and their memory.
 
 ## Unsupported

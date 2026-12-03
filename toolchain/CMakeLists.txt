@@ -1,13 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(dolly-runtime LANGUAGES C CXX)
 
-if(NOT DOLLY_PROCESS_SYSROOT_DIR OR
-   NOT EXISTS "${DOLLY_PROCESS_SYSROOT_DIR}/SHA256SUMS" OR
-   NOT EXISTS "${DOLLY_PROCESS_SYSROOT_DIR}/libdolly-process.a")
-  message(FATAL_ERROR
-    "DOLLY_PROCESS_SYSROOT_DIR must name the prepared process target sysroot")
-endif()
-
 if(NOT DOLLY_KERNEL_SOURCES)
   message(FATAL_ERROR "DOLLY_KERNEL_SOURCES must list the host modules' kernel sources")
 endif()
@@ -67,18 +60,20 @@ target_link_options(dolly PRIVATE
 )
 
 # Only a root rebuild restores the seed: images already contain their
-# compiler and tools.
+# compiler and tools. The seed holds no binary but those two: its bootstrap
+# compiles the C runtime from its source (libc/prepare.sh) first.
 add_custom_target(dolly-seed
   COMMAND bash /src/scripts/prepare-kernel-seed.sh
-    /src/build/generated/libclang_rt.dolly.a@/usr/lib/libclang_rt.builtins.a
     /src/build/seed-compiler/usr/lib/clang@/usr/lib/clang
+    /src/build/libc-source/sysroot/usr/include@/usr/include
     /src/build/seed-include/dolly@/usr/include/dolly
+    /src/build/libc-source@/usr/src/libc
+    /src/build/process-seed@/usr/lib/dolly/process
     /src/programs/dollyfile.c@/usr/src/dolly/dollyfile.c
     /src/programs/sha256.h@/usr/src/dolly/sha256.h
     /src/kernel/fs-record.h@/usr/src/dolly/fs-record.h
     /src/build/dolly-kernel-plugin-0.wasm@/usr/lib/dolly/dolly-kernel-plugin-0.wasm
-    ${DOLLY_PROCESS_SYSROOT_DIR}@/usr/lib/dolly/process
-    /src/build/process-bin/bootstrap@/usr/libexec/dolly/process-bin/bootstrap
+    /src/build/seed-compiler/usr/libexec/dolly/process-bin/bootstrap@/usr/libexec/dolly/process-bin/bootstrap
     /src/build/seed-compiler/usr/libexec/dolly/process-bin/compiler@/usr/libexec/dolly/process-bin/compiler
   VERBATIM
 )

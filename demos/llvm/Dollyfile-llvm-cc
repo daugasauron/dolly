@@ -5,15 +5,14 @@ REQUIRES HOST display@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST input@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Clang and LLD linked inside Dolly from llvm-build's archives, checked against
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /demos/llvm/Dollyfile-llvm-tablegen d7e518d2b4a35405d4c379fcc9a56d1c9305e9228ea7620f174bfd8abd7f8f6d
-COPY /demos/llvm/Dollyfile-llvm-build b9dd12d7d393e10cdf4105e33fd381b9541c7c73fedbe482a70300e4958fcb0f /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /demos/llvm/Dollyfile-llvm-tablegen 65276f95d20fe5eb8807a094fb3a85d11483e1a5c1713656d591d690d52a89af
+COPY /demos/llvm/Dollyfile-llvm-build e0a56bf0ddab2770c77314cc0dd4f028e95ba9ee79eb1aefbf8f1c0cf9e15a61 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -23,21 +22,27 @@ REQUIRES TOOL cmp
 REQUIRES TOOL diff
 REQUIRES TOOL grep
 REQUIRES TOOL cp
+REQUIRES TOOL patch
 REQUIRES TOOL mv
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
 # LLVM's source headers again; llvm-build kept the configured and generated ones.
-SOURCE /dist/static/llvm/llvm-project.tar.gz 033390c4520e51f261eb7572f0a1b4a1592121a1c8c1fc0c3db4845b079a8882 /tmp/llvm-project.tar.gz
+SOURCE /dist/static/llvm/llvm-project.tar.gz 0cc182c94b54ea4390ee90d7fe0a4b7b1f4a07c0a2ca1e0962ac6c86334e83c2 /tmp/llvm-project.tar.gz
 SLOP slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
+# With llvm-build's Dolly OS, so the driver sees the headers its archives were compiled with.
+SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
+SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.
-SOURCE /dist/static/llvm/compiler.cpp 7f909c18fb557997ce42b52f51da88afe3b5fb78dcafcc838b3c8fdb26018b05 /tmp/dolly-compiler/compiler.cpp
+SOURCE /dist/static/llvm/compiler.cpp 6dbd5d6fb821f50415d5412b8d4738550b68ad9040656031de6103819c7e0356 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
-SOURCE /dist/static/llvm/dolly-process-abi-digest.h cf7a584634c1310446d9f988d1c321be90159ca68fb3e1fd505b83a59e21fe85 /tmp/dolly-compiler/dolly-process-abi-digest.h
+SOURCE /dist/static/llvm/dolly-process-abi-digest.h bf3799147a7216488ee892ba2fff2bab9ee18e1dec1a2584febf75feb25322ce /tmp/dolly-compiler/dolly-process-abi-digest.h
 SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h a680157985ef34465efdfce079749799bb3cc7e1c119867c34730d8669bc669e /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
+# The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
+SOURCE /dist/static/llvm/bootstrap.c 6f057a897ff2c1eea603dad26a08801743f2da824388df2e66b44492e2efc55a /tmp/dolly-compiler/bootstrap.c
 
 # Compiles the driver and links ./compiler without its names: the seed's
 # compiler (docs/sources.md). ROOT holds lib/*.a and the generated headers by
@@ -99,6 +104,10 @@ FILE /tmp/dolly-compiler/check.slop
     unit="-D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -include endian.h -DCLANG_BUILD_STATIC -fPIC -fvisibility-inlines-hidden -w -ffunction-sections -fdata-sections -fno-common -O3 -DNDEBUG -std=c++17 -fno-exceptions -funwind-tables -fno-rtti -I$root/include -I$llvm/llvm/include"
     clang="$unit -I$llvm/clang/include -I$root/tools/clang/include"
     mkdir out seed
+    ./compiler --dolly-toolchain-mode=c -dM -E check.c > out/macros
+    grep -qx '#define __dolly__ 1' out/macros
+    grep -qx '#define __unix__ 1' out/macros
+    if grep -q EMSCRIPTEN out/macros; then exit 1; fi
     same() {
       mode=$1
       shift
@@ -126,6 +135,10 @@ FILE /tmp/dolly-compiler/check.slop
     same c++ $clang -I$llvm/clang/lib/Sema -c $llvm/clang/lib/Sema/SemaExpr.cpp
 SLOP CWD /tmp/dolly-compiler time slop -e check.slop
 
+# The bootstrap, by this image's cc: the seed holds it with the compiler
+# (pin-seed-compiler.mjs), and it builds the seed's C runtime first.
+SLOP CWD /tmp/dolly-compiler cc -O2 bootstrap.c -o /usr/libexec/dolly/process-bin/bootstrap
+EXPORTS FILE bootstrap /usr/libexec/dolly/process-bin/bootstrap
 SLOP cp /tmp/dolly-compiler/compiler /usr/libexec/dolly/process-bin/compiler
 EXPORTS FILE compiler /usr/libexec/dolly/process-bin/compiler
 # cc, c++ and ar now run the compiler built here.

@@ -289,6 +289,16 @@ listener's URL, a GPU packet, a session transfer); a second stage writes well-fo
 records from each module's WAT layout. The process Workers' view of the kernel (dso, stack, the
 gate) is not wrapped. The build Worker's kernel is wrapped but not attacked.
 
+## State, 2 December 2026, 08:27 JST: what waits for the next round, on branch `round/arch-03`
+
+One commit on `round/arch-03` (from `integrate/2026-12-02`), for the next seed round, untested
+until then: `dolly_bootstrap_finish` leaves `abi/dolly-image-0.wat` and `kernel/dolly.c`, and
+`test/dolly.artifacts.mjs` loses its exception; amy's EACCES message names `http@0` beside the
+policy (`programs/commands/amy.c`, a seed input); `docs/browser-boundary.md` (what crosses, the
+packages edge, the rules for the guest's requests, sinks and builds, the perimeter test),
+`docs/packages.md` (`amy server` needs `http@0`) and `docs/embedding.md` (no `http@0`, no request);
+`Dollyfile-dolly-docs` repinned and the 12 recipes that install it after it.
+
 ## State, 2 December 2026, 14:34 JST: step 6, second stage (well-formed records)
 
 `test/fixtures/hostile-kernel.mjs` now also sends each provider that takes a request a well-formed
@@ -321,3 +331,21 @@ each provider took to the page; the test requires nena's to be some. Chromium an
 (about 3 minutes each): HTTP 20 taken (1 refused by the policy, the rest refused by the broker's
 own checks: schemes, credentials, methods), HTML 12, download 11, nena 8, packages 20 (2 refused);
 every record surface left the session running, and the ledger held.
+
+## State, 3 December 2026, 00:43 JST: step 6, the microphone, clipboard, upload and session records
+
+`test/fixtures/hostile-kernel.mjs` gains four well-formed record surfaces, each in its module's
+contract (the WAT's layout), and a helper for leased devices' packets that nena's record now
+uses too: `records:microphone` (an OPEN, the browser's own prompt deciding, then READ, STATUS
+and CLOSE with forged scopes and sequences, frame counts past MAX_FRAMES and body lengths the
+packet does not have), `records:clipboard` (a copy as the kernel makes one: text naming the
+listeners, LENGTH sometimes past the capacity, COPY advanced), `records:upload` (requests,
+cancellations, acknowledgements of chunks never published) and `records:session` (chunks of a
+save the page did not ask for, lengths past the transfer capacity, total sizes past any quota,
+hostile bytes in the transfer range, ends of requests). The test also requires that no file
+picker opens without the user's click, as it requires of downloads.
+
+Written and parsed, not yet run: it needs a runtime and the `default` image of this round's
+libc (night-1201 once round 1's images are built). Still to write: GPU packets (its BATCH
+encoding, quotas of buffers and textures); the process Workers' view of the kernel; the build
+Worker's kernel.

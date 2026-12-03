@@ -11,22 +11,21 @@ REQUIRES HOST http@0
 REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # default's packages and seaborn, which installs Python, NumPy, pandas and
 # Matplotlib with what they import: a session imports NumPy, pandas,
 # Matplotlib and seaborn at once, with nothing to build or fetch.
-INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
-INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
-INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
-INSTALL /Dollyfile-curl ff5b95015c08c7dc85153e3798e115e7bf80195c71d3d338b92872da5e9b542f
-INSTALL /Dollyfile-amy dd289849486f7d0cf5d8da3ef99029085e614bb91151435fd12fdf8576b2db9c
-INSTALL /Dollyfile-nena 05a072f4495555480d97a819c831b51e7a0df06772b92a6b593df4db582b0815
-INSTALL /Dollyfile-transfer 9a45a60ae3828fdadefada7d96c49af32f4fa95be374f61fa5bd42879e6a95fc
-INSTALL /Dollyfile-html eff0750b28930a930b48bc06afc79d5c7533cb1e0bc3721966387e26b47436d9
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /Dollyfile-amy 4e7e30aa113366a616f3502f429623cbe8484f0f32695dc8be26db24f292bb36
+INSTALL /Dollyfile-nena 6815bac353dc9783937da2c34e88cb715835377cc5309b92b83684e0e2567047
+INSTALL /Dollyfile-transfer f9022599b50e90d81b580f04d7e7578d9c6a863ea5cc6cd1aa6b46dc99930a87
+INSTALL /Dollyfile-html 34f8c33a0ae1a463f7f0d12de7b062e9c8d8c9e5f49f0f027337107e241b2f54
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /demos/python/Dollyfile-seaborn 7de189bea7fd0d844e5741d7b439cd3ba61780129d405696ad42cffb3a3d1105
+INSTALL /demos/python/Dollyfile-seaborn 0af42ebf33f59e7da80ed17571811350decfac388d29910af779a57103372dad
 REQUIRES TOOL python
 
 # The font list Matplotlib writes on its first import, which takes 6 s, kept

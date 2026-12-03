@@ -5,7 +5,14 @@ then do only what the trusted providers below allow. This is the review map:
 change it with any import, mailbox or module.
 
 Trusted: the browser, the page's and Workers' JavaScript, the host modules.
-Outside the model: engine bugs, XSS, a host that rewrites the HTML.
+Outside the model: engine bugs, XSS, a host that rewrites the HTML, and a
+build, which runs a recipe its user chose (`dolly-build`'s steps reach what
+the building machine reaches).
+
+What crosses: the imports of `abi/dolly-browser-0.wat`, the kernel exports the
+Workers call and the mailboxes they read (each module's WAT; both exact in
+[`test/dolly.artifacts.mjs`](../test/dolly.artifacts.mjs)), and the messages
+the Workers post to the page. Every value in them is the attacker's.
 
 ```mermaid
 flowchart TB
@@ -14,6 +21,7 @@ flowchart TB
   G --> MB["mailboxes: display, input, touch,<br/>clipboard, upload, snapshot, packages"]
   G --> PW["in the process's own Worker: dso, stack"]
   IMP --> POL["the page's HTTP policy"] --> F(("fetch"))
+  MB -- "packages: another directory, with http@0" --> POL
   MB --> U["a user's click, key or paste"]
   IMP --> PR["the browser's own prompt (microphone)"]
 ```
@@ -30,7 +38,7 @@ to this table.
 
 | Module | Channel | Authority |
 | --- | --- | --- |
-| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only |
+| `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
 | `download@0` | `dolly_download_dispatch` | One file at a time into a Blob, 1 GiB; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
@@ -40,16 +48,15 @@ to this table.
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
 | `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only under the user's activation, only by the foreground; read nothing |
-| `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 8 scopes, 65,536 objects each, 4 GiB, one canvas; nothing without an adapter |
+| `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 8 scopes, one canvas, bytes counted and bounded by the device; nothing without an adapter |
 | `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s; no capture |
 | `microphone@0` | `dolly_microphone_dispatch` | Mono PCM of the default input, only through the browser's prompt; no device list |
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
 | `threads@0` | supervisor | A Worker per thread, 128 in the page |
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
-| `sockets@0`, `pty@0` | kernel memory | Between processes only: 512 sockets, 32 pseudo-terminals. No network |
 | `console@0` | kernel exports | Standard streams of a root process the page starts |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
-| `packages@0` | mailbox | An image directory's index and verified package snapshots, 2 GiB each; another directory only where the HTTP policy admits each file |
+| `packages@0` | mailbox | An image directory's index and verified package snapshots, 2 GiB each; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
 
 ## Rules
 
@@ -67,7 +74,15 @@ to this table.
 - Denied requests never reach `fetch`; credentials are removed unless a rule
   names them; explicit rules refuse redirects; `*.dolly.invalid` never reaches
   `fetch`.
+- A request the guest shapes exists only while `http@0` is enabled. Three
+  callers ask the policy: the broker, `packages@0` for another directory, a
+  build's `SOURCE` rows (a guest names those only through `build@0`).
 - Fixed loaders only: no guest-chosen URL, path or JavaScript is ever loaded.
+  Guest text reaches the page as text, pixels or `html@0`'s allowlisted
+  elements; [`test/browser-apis.test.mjs`](../test/browser-apis.test.mjs)
+  counts the sinks that parse markup or load code.
+- A build runs in a Worker of its own with the build's modules; the image it
+  built runs with the modules its recipe declares.
 - Handles, leases and IDs are never reused; a stale one reaches nothing.
 - Process failure and forced termination keep the kernel and the shell.
 
@@ -96,3 +111,6 @@ node --test test/http-broker.test.mjs test/http-policy.test.mjs test/host-module
 
 A new import, mailbox, module or local service is an authority change: review
 it here and prove the denial in a real browser.
+[`test/perimeter-browser.mjs`](../test/perimeter-browser.mjs) runs a hostile
+guest in five page setups and records every request and every write to a
+sink.

@@ -297,7 +297,7 @@ int main(int argc, char **argv) {
   CHECK(sigaction(SIGKILL, NULL, &action) == 0 && action.sa_handler == SIG_DFL);
   action.sa_flags = SA_NOCLDWAIT;
   CHECK(sigaction(SIGTERM, &action, NULL) == -1 && errno == ENOTSUP);
-  CHECK(sigtimedwait(&mask, NULL, NULL) == -1 && errno == ENOTSUP);
+  CHECK(sigtimedwait(&mask, NULL, &(struct timespec){0}) == -1 && errno == EAGAIN);
   int32_t number = SIGINT, waiting_signal;
   CHECK(dolly_process_call(DOLLY_PROCESS_SIGNAL_ACKNOWLEDGE, &number, sizeof(number),
       &waiting_signal, sizeof(waiting_signal)) == -EINVAL);

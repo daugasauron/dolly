@@ -105,7 +105,7 @@ test("every host module says what it gives within nena's record", () => {
 // runtime's files.
 test("each host module's manifest names the files of its directory, whose JavaScript imports only them and the runtime's", async () => {
   const root = new URL("../", import.meta.url), checkout = url => url.href.slice(root.href.length);
-  const paths = ["host", "processWorker", "seed", "fixtures", "contracts", "process", "headers", "kernel", "client", "tools", "files"];
+  const paths = ["host", "processWorker", "fixtures", "contracts", "process", "headers", "kernel", "client", "tools", "files"];
   const runtime = new RegExp(`^(?:page|host${hostManifests.filter(({ provides }) => provides === "kernel")
     .map(({ name }) => `|host/${name}`).join("")})/[^/]+\\.mjs$`);
   const specifiers = [/\bfrom\s+"(\.{1,2}\/[^"]+)"/g, /\bimport\s+"(\.{1,2}\/[^"]+)"/g,

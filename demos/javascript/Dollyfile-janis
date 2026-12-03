@@ -10,9 +10,9 @@ REQUIRES HOST threads@0
 # is a library too: a program that is one script (tsc, pi, a game's agent)
 # links -ldolly-js -lquickjs and reads the two scripts kept here when it starts.
 # WebAssembly modules run in WAMR's fast interpreter, compiled into the runner.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-INSTALL /demos/javascript/Dollyfile-quickjs 5ad3167a07ee4383b0cf2dc44b7e7f71c014384d4356dca7e816ed7d800ed890
-INSTALL /Dollyfile-libdolly-download 34e82e2953606c28909644add40ea2bf70144fea7a872d77b49d393d47b41279
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /demos/javascript/Dollyfile-quickjs 53c56067d79dbf97a4ea593ca060d84ef3ed248660f5e48d16a3e7f7ebe050a1
+INSTALL /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
 
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
@@ -47,7 +47,7 @@ FILE /tmp/janis/runner.mk
     DIRECTORIES := shared/platform/include shared/utils shared/mem-alloc shared/mem-alloc/ems iwasm/include iwasm/common iwasm/interpreter
     vpath %.c /tmp/janis /tmp/wamr $(addprefix $(WAMR)/,$(DIRECTORIES))
     WAMRFLAGS := -O2 -std=gnu11 -fno-strict-aliasing -w -I /tmp/wamr $(addprefix -I $(WAMR)/,$(DIRECTORIES))
-    WAMRFLAGS += -D_PLATFORM_WASI_TYPES_H -DBH_MALLOC=wasm_runtime_malloc -DBH_FREE=wasm_runtime_free
+    WAMRFLAGS += -DBH_MALLOC=wasm_runtime_malloc -DBH_FREE=wasm_runtime_free
     WAMRFLAGS += -DWASM_ENABLE_INTERP=1 -DWASM_ENABLE_FAST_INTERP=1 -DWASM_ENABLE_LABELS_AS_VALUES=0
     WAMRFLAGS += -DWASM_DISABLE_HW_BOUND_CHECK=1 -DWASM_DISABLE_STACK_HW_BOUND_CHECK=1
     WAMRFLAGS += -DWASM_DISABLE_WRITE_GS_BASE=1 -DWASM_DISABLE_WAKEUP_BLOCKING_OP=1 -DWASM_ENABLE_SHRUNK_MEMORY=0

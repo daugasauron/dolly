@@ -6,7 +6,6 @@ REQUIRES HOST input@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST http@0
 REQUIRES HOST dso@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # GTK 4 and the libraries under it, each from its upstream release by its own
@@ -20,24 +19,24 @@ REQUIRES HOST threads@0
 # program that draws with OpenGL itself (Ghostty). Static libraries in
 # /usr/lib, as a GTK program links them; GLib's pkg-config file has cc
 # cast-emulate every GObject program, those these builds run among them.
-FROM /demos/x11/Dollyfile-x11-build 933cc35c81fe2f910214115088969743e56bf42f00c37fa9d67771c2a8d840a3
-INSTALL /demos/tools/Dollyfile-meson e7c644b7e8635d2e857a98cccf4c84c1c12f5e5d00c2f5670c8e29a7155df3b1
-INSTALL /demos/tools/Dollyfile-pkgconf 2a94c2df0f4bb9b32247fa9b01ebfa9e0580243432364decda2e4900a6fb9f29
-INSTALL /demos/tools/Dollyfile-gperf 5c036c3559dd64269ab83b79a82aad1efb31d926f37adea75271f180a7544b2e
-INSTALL /demos/tools/Dollyfile-libpng a04ae4a07e82ea2c910ab93b9218c1092390c472cf8bfa328f1e301f3f715d23
-INSTALL /demos/tools/Dollyfile-freetype 6f3dab777f89617c572907b34e7cf05711b6c63071fae59c7be000475e7cd53b
-INSTALL /demos/tools/Dollyfile-expat 7202e607695d053261157c16609c785fd162c2f0351a7da6fcc1d3a00f2fa665
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo b1400d67b0c1578fe30de73de44f6365aae654d08e3ca24d41c1e1460ad02655
-INSTALL /demos/tools/Dollyfile-libtiff a788ab66aa126894d14974f284b96fea77d9ad5d7c00dbadf486cefb4870f25b
-INSTALL /demos/x11/Dollyfile-pixman 9a257665b5a6a0d7bef05a881e1ffada2c99b2d4e5c3414f3c4863d2615a33da
-INSTALL /demos/ghostty-gtk/Dollyfile-mesa 9708084cf57375f199d9902d68623e90198c6cfe42b9b6ed157e3a416b203fa9
-INSTALL /demos/gtk/Dollyfile-libepoxy a549c7f5ce05912b32e1cf8acd6ed619de972486ac83fce82160d1772be2526c
-INSTALL /demos/tools/Dollyfile-tar c73557f715e70ddae6f76946e4b656ff33cfd19c4959c85e696dc38ba180c434
-INSTALL /demos/tools/Dollyfile-binaryen 30d76e676dd23739afca996f6f0393a1e98974cc821238322c6ee5bb0f8402b5
-INSTALL /demos/gtk/Dollyfile-glib ea22f1f6260ea2dc2196bcd49a0863b6e519a5eedf9f70e1918d0d76fc2d3fac
-INSTALL /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-INSTALL /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
-INSTALL /Dollyfile-libdolly-clipboard a66872054f1ba0bf20b2383ca5a9586ea13509356ca2dc8ec93eb3ebad76e3d1
+FROM /demos/x11/Dollyfile-x11-build b6efbaae8cc9946545e790c94b880e7f518f0d3340130f7eb93b98995aab27c7
+INSTALL /demos/tools/Dollyfile-meson d9f9d334ffd4b410377613f4ae113a6554189121f225642d0d72700a20c69458
+INSTALL /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
+INSTALL /demos/tools/Dollyfile-gperf 8d22e3dfed6b7e032c2bc8e9c395041f42e3a8ee8c0345064536cc441170b038
+INSTALL /demos/tools/Dollyfile-libpng 3978d6cebf6a45fdad537b82853939212bee7263258cbaa9b77c58211d669c15
+INSTALL /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
+INSTALL /demos/tools/Dollyfile-expat 3b6d590ceec55fa7b26abd7a621bd319b20fbfbc7e8c7400d0c4498b25762b8e
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
+INSTALL /demos/tools/Dollyfile-libtiff 6399c08dd64da7779a03c6b428b28c38287955a9d28890ff174e1d010faea508
+INSTALL /demos/x11/Dollyfile-pixman fe8aed0a75a07126737a0571a9684c6cacbb3e27b570e1b50ffd34bfde479578
+INSTALL /demos/ghostty-gtk/Dollyfile-mesa b27ac25c5d820d9c337ce4a8c6ef3f205586fd738207a035af7fc398d88ce2c3
+INSTALL /demos/gtk/Dollyfile-libepoxy f443ecb11c2fcf703ebde5477db23bf9696510eb72a190a82622ecbdd2902db9
+INSTALL /demos/tools/Dollyfile-tar 924cc1f0fa9602065b379bfba908d73f7346ea124ad5eff024d191ced3f03a33
+INSTALL /demos/tools/Dollyfile-binaryen 2731705ce4835769aac777b0ed756999a1977bccb9dbbd91b49a0de47c7bc13a
+INSTALL /demos/gtk/Dollyfile-glib ea8a2160cbc1c7054bf2fa37ff46088cab148f5c0861a44f834923509aa00625
+INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+INSTALL /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
 
 REQUIRES HEADER glib
 REQUIRES HEADER zlib
@@ -72,7 +71,7 @@ SOURCE /dist/static/gtk/gdk-pixbuf-dolly.patch 21b128d55e0670e5e0cc9f09ce20b7293
 SOURCE /dist/static/gtk/pango-1.58.2.tar.xz 342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a /tmp/gtk/pango.tar.xz
 SOURCE /dist/static/gtk/gtk-4.24.1.tar.xz e98abe720e16129c8c0f50761dee0a2e9ae2478055e31018f6cf977fcf6513e9 /tmp/gtk/gtk.tar.xz
 SOURCE /dist/static/gtk/gtk-4-dolly-backend.tar 8d7c4d1275029676b1bae3e0d9fab6b91097af1d345ae4c830b133dc6f27234d /tmp/gtk/dolly-backend.tar
-SOURCE /dist/static/gtk/gtk-dolly.patch fb08844b09f6344a265f5267384707eb39b9133fe758feaa7460f4b6f87fd91c /tmp/gtk/gtk-dolly.patch
+SOURCE /dist/static/gtk/gtk-dolly.patch ac9fa0855b3803c89e127bbc39e2a4cd600bf18fce3526eeb090e418effa7d99 /tmp/gtk/gtk-dolly.patch
 SLOP CWD /tmp/gtk for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
 SLOP tar -xf /tmp/gtk/dolly-backend.tar -C /
 SLOP patch -p1 -d /tmp/gtk/fontconfig-2.18.3 -i /tmp/gtk/fontconfig-dolly.patch

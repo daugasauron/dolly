@@ -82,10 +82,13 @@ libc = lock_sdk_libc(lock_path)
 archives = vendor(lock_path, stage / "vendor", stage / "archives")
 apply(stage / "vendor" / libc[0], project / "demos/rust" / libc[1])
 # Dolly's target in crates that do not know it yet, as Codex's are patched
-# (demos/rust/config/patches), for the versions this lock names; ring's applies as it is.
+# (demos/rust/config/patches), for the versions this lock names; ring's applies as it is, and
+# rustix's to both of its versions.
 for patch in [*sorted((config / "patches").glob("*.patch")), project / "demos/rust/config/patches/ring.patch"]:
     directory, = (stage / "vendor").glob(f"{patch.stem}-[0-9]*")
     apply(directory, patch)
+for version in ["0.38.44", "1.1.5"]:
+    apply(stage / "vendor" / f"rustix-{version}", project / "demos/rust/config/patches/rustix.patch")
 # Dolly's platforms in winit and wgpu, as Godot's is in Godot: display@0 and input@0 for a window,
 # gpu@0 for the browser's WebGPU, and the window handle that names one to the other.
 shutil.copytree(platform / "winit", winit / "src/platform_impl/dolly", ignore=shutil.ignore_patterns("*.patch"))

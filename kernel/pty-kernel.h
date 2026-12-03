@@ -1,11 +1,10 @@
 /* Pseudo-terminals, kernel/pty.c: the boot terminal (kernel/dolly.c), console@0's
- * terminal consoles and pty@0's openpty. Kernel-private. */
+ * terminal consoles and the libc's openpty (abi/dolly-pty-0.wat): at most
+ * DOLLY_PTY_LIMIT numbered pairs. Kernel-private. */
 #pragma once
 #include "process-kernel.h"
 
-/* At most this many numbered pairs (/dev/pts/N, for display), as pty@0's
- * contract gives DOLLY_PTY_LIMIT; unread bytes each direction holds. */
-enum { DOLLY_KERNEL_PTY_LIMIT = 32, DOLLY_KERNEL_PTY_INPUT_BYTES = 4096, DOLLY_KERNEL_PTY_OUTPUT_BYTES = 65536 };
+#include <dolly/pty.h>
 
 typedef struct dolly_pty dolly_pty;
 /* What holds a master in the kernel, in place of a process (the boot

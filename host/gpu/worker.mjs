@@ -38,7 +38,10 @@ const vertexFormats = [null, "float32", "float32x2", "float32x3", "float32x4", "
   "uint8x2", "sint8x2", "unorm8x2", "snorm8x2", "sint16x2", "sint16x4", "snorm16x2", "snorm16x4", "uint32", "uint32x2", "uint32x3",
   "uint32x4", "sint32", "sint32x2", "sint32x3", "sint32x4", "unorm10-10-10-2"];
 const vertexBytes = [0, 4, 8, 12, 16, 4, 4, 4, 4, 4, 8, 4, 8, 4, 8, 2, 2, 2, 2, 4, 8, 4, 8, 4, 8, 12, 16, 4, 8, 12, 16, 4];
-const maxBytes = 4 * 1024 ** 3, bufferCeiling = 1024 ** 3, maxObjects = 65536;
+// What a scope allocates is counted (usedBytes) and bounded by the device: a buffer by its
+// maxBufferSize, the total by its out-of-memory answer, which fails the scope's next WAIT with
+// ENOMEM (validated). WebGPU reports no memory size, so the replies' total is the largest count.
+const largestCount = Number.MAX_SAFE_INTEGER;
 // A surface shows one presented frame per animation frame, as a display does, and a frame
 // retires once shown and finished by the GPU. Chrome's canvas also waits for its compositor;
 // Firefox's does not, so without this its programs draw unpaced.
@@ -59,7 +62,6 @@ const canvasWidth = width => Math.ceil(width / 32) * 32;
 function surfaceTexture(scope, width, height) {
   if (scope.own?.width !== width || scope.own?.height !== height) {
     dropOwn(scope);
-    ensure(width * height * 4 <= maxBytes - usedBytes, "Texture allocation quota", E.ENOMEM);
     scope.own = device.createTexture({ size: [width, height], format,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
     usedBytes += width * height * 4;
@@ -78,7 +80,6 @@ function keepFrame({ scope, device, encoder }, texture) {
   let frame = scope.kept.length === 2 ? scope.kept.reduce((a, b) => a.sequence < b.sequence ? a : b) : null;
   if (frame?.mapping) return null;
   if (!frame) {
-    ensure(size <= maxBytes - usedBytes, "Frame allocation quota", E.ENOMEM);
     frame = { buffer: device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }), size,
       mapped: null, mapping: null, sequence: 0 };
     usedBytes += size;
@@ -168,8 +169,7 @@ const computePassRecords = new Set([A.DOLLY_GPU_SET_PIPELINE, A.DOLLY_GPU_SET_BI
 const requestBytes = new Map([[A.DOLLY_GPU_OPEN, 48], [A.DOLLY_GPU_WAIT, 32], [A.DOLLY_GPU_READ, 56],
   [A.DOLLY_GPU_CLOSE, 32], [A.DOLLY_GPU_INFO, 32], [A.DOLLY_GPU_CAPABILITIES, 32], [A.DOLLY_GPU_LIMITS, 32],
   [A.DOLLY_GPU_SHOW, 40]]);
-// The device features and limits LIMITS reports, in its order; the GPU Worker asks the adapter
-// for each limit, bounded by the scope quotas above where they are lower.
+// The device features and limits LIMITS reports, in its order: the adapter's own.
 const reportedFeatures = ["depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "timestamp-query",
   "indirect-first-instance", "shader-f16", "rg11b10ufloat-renderable", "float32-filterable", "float32-blendable",
   "subgroups", "texture-component-swizzle", "texture-formats-tier1", "texture-formats-tier2"];
@@ -184,9 +184,7 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxComputeWorkgroupSizeY", "maxComputeWorkgroupSizeZ", "maxComputeWorkgroupsPerDimension",
   "maxStorageBuffersInVertexStage", "maxStorageBuffersInFragmentStage", "maxStorageTexturesInVertexStage",
   "maxStorageTexturesInFragmentStage"];
-const limitCeilings = { maxBufferSize: bufferCeiling, maxStorageBufferBindingSize: bufferCeiling,
-  maxComputeWorkgroupStorageSize: 65536 };
-let maxBuffer = bufferCeiling, capabilities, limits;
+let maxBuffer = 0, capabilities, limits;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 let heap, memory, mailbox, control, canvas, context, device, format, pageFrames;
 let queueProgress = { queued: 0, completed: 0 };
@@ -207,8 +205,8 @@ function capabilityBytes(adapter, created) {
     A.DOLLY_GPU_FEATURE_VERTEX_F16 | A.DOLLY_GPU_FEATURE_EXPLICIT |
     (has("texture-compression-bc") ? A.DOLLY_GPU_FEATURE_TEXTURE_BC : 0) |
     (format === "bgra8unorm" ? A.DOLLY_GPU_FEATURE_SURFACE_BGRA : 0), true);
-  v.setUint32(4, maxObjects, true);
-  [maxBuffer, maxBytes, l.maxStorageBufferBindingSize].forEach((n, i) => v.setBigUint64(8 + i * 8, BigInt(n), true));
+  v.setUint32(4, 0xffffffff, true);
+  [maxBuffer, largestCount, l.maxStorageBufferBindingSize].forEach((n, i) => v.setBigUint64(8 + i * 8, BigInt(n), true));
   [l.minUniformBufferOffsetAlignment, l.minStorageBufferOffsetAlignment, l.maxComputeWorkgroupStorageSize,
     l.maxComputeInvocationsPerWorkgroup, l.maxComputeWorkgroupSizeX, l.maxComputeWorkgroupSizeY,
     l.maxComputeWorkgroupSizeZ, l.maxComputeWorkgroupsPerDimension, A.DOLLY_GPU_MAX_BINDINGS,
@@ -237,7 +235,7 @@ async function getDevice() {
     const requiredFeatures = reportedFeatures.filter(name => adapter.features.has(name));
     const requiredLimits = {};
     for (const name of reportedLimits) if (adapter.limits[name] !== undefined)
-      requiredLimits[name] = Math.min(adapter.limits[name], limitCeilings[name] ?? Infinity);
+      requiredLimits[name] = adapter.limits[name];
     const created = await adapter.requestDevice({ requiredFeatures, requiredLimits });
     format = navigator.gpu.getPreferredCanvasFormat();
     maxBuffer = created.limits.maxBufferSize;
@@ -325,7 +323,7 @@ function object(scope, id, kind) {
   return result;
 }
 function insert(scope, id, kind, value, size = 0) {
-  ensure(id > scope.high && id <= 0xffffffff && scope.objects.size + scope.retired.size < maxObjects,
+  ensure(id > scope.high && id <= 0xffffffff,
     "Invalid or exhausted GPU object IDs", E.ENOSPC);
   scope.high = id;
   scope.objects.set(id, { kind, value, size, mapped: null });
@@ -465,7 +463,7 @@ operation(A.DOLLY_GPU_CREATE_BUFFER, { bytes: 32, creates: true,
     return { id: integer(w, 8), size: integer(w, 16), usage };
   },
   run({ scope, device }, { id, size, usage }) {
-    ensure(size > 0 && size <= maxBuffer && size <= maxBytes - usedBytes, "GPU allocation quota", E.ENOMEM);
+    ensure(size > 0 && size <= maxBuffer, "GPU buffer size", E.ENOMEM);
     insert(scope, id, "buffer", device.createBuffer({ size, usage }), size);
     usedBytes += size;
   } });
@@ -783,7 +781,6 @@ operation(A.DOLLY_GPU_CREATE_TEXTURE, { bytes: 48, creates: true,
     }
     if (compressedFormat(type)) ensure(device.features.has("texture-compression-bc"), "BC texture compression unavailable", E.ENOSYS);
     if (type === 45) ensure(device.features.has("depth32float-stencil8"), "depth32float-stencil8 unavailable", E.ENOSYS);
-    ensure(size <= bufferCeiling && size <= maxBytes - usedBytes, "Texture allocation quota", E.ENOMEM);
     const value = device.createTexture({ size: { width, height, depthOrArrayLayers: layers }, mipLevelCount: mips,
       dimension: ["2d", "1d", "2d", "3d"][dimension], sampleCount: samples, format: textureFormats[type], usage,
       viewFormats: viewFormat ? [textureFormats[viewFormat]] : [] });
@@ -1241,7 +1238,6 @@ operation(A.DOLLY_GPU_CREATE_QUERY_SET, { bytes: 24, creates: true,
   },
   run({ scope, device }, { id, count }) {
     ensure(device.features.has("timestamp-query"), "Timestamp queries are unavailable", E.ENOTSUP);
-    ensure(count * 8 <= maxBytes - usedBytes, "Query set allocation quota", E.ENOMEM);
     insert(scope, id, "query-set", device.createQuerySet({ type: "timestamp", count }), count * 8);
     usedBytes += count * 8;
   } });
@@ -1533,7 +1529,7 @@ async function runBatch(scope, records, flags) {
       if (batch.renderPass) ensure((batch.viewPass ? viewPassRecords : renderPassRecords).has(op), "Command is invalid inside a render pass");
       if (batch.explicitCompute) ensure(computePassRecords.has(op), "Command is invalid inside a compute pass");
       if (definition.creates) {
-        ensure(record.id > scope.high && record.id <= 0xffffffff && scope.objects.size + scope.retired.size < maxObjects,
+        ensure(record.id > scope.high && record.id <= 0xffffffff,
           "GPU object quota", E.ENOSPC);
       }
       // Most runs are synchronous; awaiting only the others keeps a batch from yielding between them.
@@ -1623,7 +1619,7 @@ function info(scope) {
   v.setUint32(0, scope.timers ? 1 : 0, true);
   v.setUint32(4, A.DOLLY_GPU_MAX_BINDINGS, true);
   v.setBigUint64(8, BigInt(maxBuffer), true);
-  v.setBigUint64(16, BigInt(maxBytes), true);
+  v.setBigUint64(16, BigInt(largestCount), true);
   v.setFloat64(24, scope.gpuMs, true);
   v.setFloat64(32, scope.gpuTotalMs, true);
   v.setBigUint64(40, BigInt(scope.gpuSamples), true);

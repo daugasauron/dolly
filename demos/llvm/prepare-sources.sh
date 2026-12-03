@@ -22,7 +22,8 @@ stage_llvm() {
   stage_tree lld test
   stage_tree cmake
   stage_tree third-party benchmark unittest
-  for path in libc/shared libc/src/__support libc/hdr libc/include libc/LICENSE.TXT; do
+  # LLD's Mach-O port includes libunwind's <mach-o/compact_unwind_encoding.h> from the tree.
+  for path in libc/shared libc/src/__support libc/hdr libc/include libc/LICENSE.TXT libunwind/include; do
     llvm_inputs+=("${llvm_dir}/${path}" "/tmp/llvm-project/${path}")
   done
   node scripts/build-source-tar.mjs "${output}" "${llvm_inputs[@]}"
@@ -43,6 +44,7 @@ if has_image llvm-tablegen; then
   bash scripts/verify-git-source.sh "${llvm_dir}" "${llvm_commit}" "${project_dir}/demos/llvm/lld-dolly.patch"
   stage_llvm "${llvm_dir}" "${static_dir}/llvm/llvm-project.tar.gz"
   copy_static demos/llvm/llvm-host-triple.patch llvm/llvm-host-triple.patch
+  copy_static demos/llvm/llvm-dolly-os.patch llvm/llvm-dolly-os.patch
 fi
 if has_image llvm22-tablegen; then
   llvm22_archive="$(bash scripts/fetch-pinned-archive.sh llvm22)"
@@ -55,8 +57,9 @@ if has_image llvm22-tablegen; then
   for project in llvm clang lld; do copy_static "${llvm22_dir}/${project}/LICENSE.TXT" "llvm22/licenses/${project}"; done
 fi
 if has_image llvm-cc; then
-  # The seed's driver and the contract digests npm run build:runtime generates.
+  # The seed's driver and bootstrap, and the contract digests npm run build:runtime generates.
   copy_static programs/compiler.cpp llvm/compiler.cpp
+  copy_static programs/bootstrap.c llvm/bootstrap.c
   copy_static programs/compiler-main.c llvm/compiler-main.c
   copy_static programs/commands/toolchain.h llvm/toolchain.h
   copy_static build/generated/dolly-process-abi-digest.h llvm/dolly-process-abi-digest.h
@@ -64,25 +67,4 @@ if has_image llvm-cc; then
 fi
 if has_image llvm; then
   copy_static "${project_dir}/.cache/llvm-project/llvm/LICENSE.TXT" llvm/licenses/llvm
-fi
-if has_image llvm-runtimes; then
-  # The runtime sources at the Emscripten pin, read from the checkout's objects
-  # (its sparse work tree omits compiler-rt), with their __EMSCRIPTEN__ tests
-  # renamed as the installed libc++ headers' are (scripts/prepare-image-sources.sh).
-  emscripten_checkout="$("${project_dir}/scripts/fetch-pinned-checkout.sh" emscripten)"
-  mkdir "${staging}/llvm-runtimes"
-  git -C "${emscripten_checkout}" archive HEAD \
-    system/lib/libcxx/src system/lib/libcxxabi system/lib/libunwind system/lib/llvm-libc \
-    system/lib/compiler-rt system/lib/libc/emscripten_internal.h |
-    tar -x -C "${staging}/llvm-runtimes"
-  # The sanitizers are not built.
-  rm -r "${staging}"/llvm-runtimes/system/lib/compiler-rt/{include/sanitizer,lib/{asan,interception,lsan,sanitizer_common,ubsan,ubsan_minimal}}
-  # The sysroot's Emscripten headers, which the runtimes' threading and
-  # internal calls are declared in, where Emscripten's own build reads them.
-  mkdir -p "${staging}/llvm-runtimes/cache/sysroot/include"
-  cp -r -- "${project_dir}/.cache/emscripten/sysroot/include/emscripten" "${staging}/llvm-runtimes/cache/sysroot/include/"
-  grep -rlZw __EMSCRIPTEN__ "${staging}/llvm-runtimes" | xargs -0 sed -i 's/\b__EMSCRIPTEN__\b/__dolly__/g'
-  node scripts/build-source-tar.mjs "${static_dir}/llvm/runtimes.tar" "${staging}/llvm-runtimes" /tmp/llvm-runtimes \
-    "${staging}/llvm-runtimes/system/lib/libunwind/LICENSE.TXT" /usr/share/licenses/libunwind/LICENSE \
-    "${staging}/llvm-runtimes/system/lib/compiler-rt/LICENSE.TXT" /usr/share/licenses/compiler-rt/LICENSE
 fi

@@ -19,6 +19,7 @@ long __dolly_sys_execve(long path, long arguments, long environment)
 	if (!program || !argv) return -EFAULT;
 	if (!program[0]) return -ENOENT;
 	if (!argv[0]) return -EINVAL;
+	if (__dolly_vfork_child) return __dolly_vfork_exec(program, argv, envp);
 	char absolute[PATH_MAX];
 	if (program[0] != '/') {
 		char directory[PATH_MAX];

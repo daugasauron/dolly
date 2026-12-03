@@ -3,22 +3,21 @@ PACKAGE pandas
 REQUIRES HOST runtime@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # pandas from its PyPI source release, built by meson-python, and what it reads and writes besides
 # CSV: HTML through Jinja's templates, Excel with openpyxl, Markdown with tabulate.
-FROM /Dollyfile-system fc244f49a4371705d281d02dea973308cc30188535cc4ce7a24484d349c0a348
-INSTALL /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-INSTALL /demos/python/Dollyfile-numpy d78e9e626fcf7e47e17edde299d10b27c63f6ed0abf8b399b7c231e4c352cae2
-INSTALL /demos/python/Dollyfile-python-dateutil d75861db4d36655dc1037ad015223c251cb1a335a3582fde118a05cd204bc2ea
-INSTALL /demos/python/Dollyfile-python-tzdata 5e4b5166948d8d6a79421b4f719464af940055adcc49e753dddd7418d17fd8ba
-INSTALL /demos/python/Dollyfile-jinja2 60779e039df004ea4c6653afb9ef7bf735c8c9fc512eff246f24ebd90b6fd6a0
-INSTALL /demos/python/Dollyfile-openpyxl be1922d89758d78ce48119430a387cded8ffdff3fdf3c5e34cfaff3c9f9a0558
-INSTALL /demos/python/Dollyfile-tabulate ee5ec0a2d948644526f8fa3159f789f9b31b91f9d59082a90b933411c6306fd0
-USE /demos/python/Dollyfile-meson-python 7a17f0e93a651c49f749bbeef9e15f5dff323b5e07e2c42dd91a36d82de62f46
-USE /demos/python/Dollyfile-cython ebee3549fdf937fd50725d307e0bbc68964bd88d827f349a8e74df1cfeec0af7
-USE /demos/python/Dollyfile-versioneer 304b272101ee123d6c6cca97a21266bf7d8ac108528d6b33eeba2b2814325e25
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /demos/python/Dollyfile-numpy 25164f7ddcac74f90bcca60d42b281787de58b1401902f3607b6bdc76d05d933
+INSTALL /demos/python/Dollyfile-python-dateutil 4c8de9ea7d4a072963f8b0a4d4efc0ef878b2fad67dc60f1a58c87c7b811e1a1
+INSTALL /demos/python/Dollyfile-python-tzdata 2b8e73878bae50ab73df9cf573c49f4a90425432a3347c58bac7b0c01826f9c5
+INSTALL /demos/python/Dollyfile-jinja2 e75173ff38a7780b829e3fb07fdafa91302b222e19c21ccd0b621e2b7ec1e679
+INSTALL /demos/python/Dollyfile-openpyxl b81cc19d11b9a54e5d2395304a7c7697ada84f76d6db131706a71fed18f28c8b
+INSTALL /demos/python/Dollyfile-tabulate db534f91a67e6bd00d03b096e311c430cb910e04f458de5e43b01605225b93e2
+USE /demos/python/Dollyfile-meson-python 0fe4f4f3f4002b26681cb9d0c69cfe419cf711cd73e3401312591aa410290808
+USE /demos/python/Dollyfile-cython 2eeda36d05d2fc57456ef74819bf39f4c48b11c71563410211c043c753636b12
+USE /demos/python/Dollyfile-versioneer dd27c95b7efd77da83f470309969129584955899b4622d279d1048ae0a4542ab
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja

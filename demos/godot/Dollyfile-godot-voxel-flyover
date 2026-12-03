@@ -8,14 +8,13 @@ REQUIRES HOST snapshot@0
 REQUIRES HOST audio@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 REQUIRES HOST clipboard@0
 
 # Voxel Flyover on the page: the flight starts at once; Q quits to a shell.
-INSTALL /Dollyfile-core de739f4ab0a349a21ab32a42e8cdeec557b50b6d5b01dcbded6cce033efb89e5
-INSTALL /Dollyfile-posix f70f06896ea5e541e0a1e8e30da8c1985b5c8a5913bd45e108191a296f473344
-INSTALL /Dollyfile-display 2496cb53cf93440c2650fb7ed9e3280d1b3aadff705f7ef4b7fa4db300ce50a4
-INSTALL /demos/godot/Dollyfile-voxel-flyover 56a6b410ecea09fdad365c3bcd01388506594c617c561601c164d99e4e304cbb
+INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
+INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
+INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /demos/godot/Dollyfile-voxel-flyover 5979422a9f954f039ebf4f871adbea9e2b36a5f5d993b46baf6e30a00e7438eb
 REQUIRES TOOL voxel-flyover
 
 FILE /etc/dolly/init.slop

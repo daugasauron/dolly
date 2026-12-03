@@ -6,7 +6,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 REQUIRES HOST threads@0
-REQUIRES HOST sockets@0
 REQUIRES HOST gpu@0
 REQUIRES HOST clipboard@0
 
@@ -19,20 +18,19 @@ REQUIRES HOST clipboard@0
 # browser grants WebGPU, and its Compatibility renderer on Mesa's OpenGL (EGL
 # and softpipe, the mesa package's, linked in) where it does not, with its
 # sound on audio@0. It plays on the page or runs a project with --headless.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-USE /demos/ghostty-gtk/Dollyfile-mesa 9708084cf57375f199d9902d68623e90198c6cfe42b9b6ed157e3a416b203fa9
-USE /demos/x11/Dollyfile-x11-libs 0ca97b7a649d26bddc5e8e5389cd2df6710b15ff84bd4375db1fe6a64e44a8c7
-USE /demos/tools/Dollyfile-scons 11563c43c6836f329a3aa0571fca7cb8f4469eb756f287e1a6b74d2b5843cf7e
-USE /Dollyfile-mandoc 0a8257ab64938b529b96a1742112369cc9ceb94ff8372e0c805794aad7fc5d34
-USE /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-USE /Dollyfile-libdolly-sockets dcdfbd0a7cc07a8738d38101ab3130e60c3ffc786bf08fed51963307bae203df
-USE /demos/godot/Dollyfile-spirv-wgsl 07c87070b303a6f77e22c3b53c3356511b3a285b8b80fa639ba4fb66b7e26955
-USE /Dollyfile-libdolly-audio 494c106b0cc48755fe477b41761f094d048f2d87db325457326fa10cc0bc74d8
-USE /Dollyfile-libdolly-clipboard a66872054f1ba0bf20b2383ca5a9586ea13509356ca2dc8ec93eb3ebad76e3d1
-USE /demos/x11/Dollyfile-x11-window 3e43f5a9158b4f53337770acd4ea9e1908aec9b34b3db4ef272f7829b9f9e074
-USE /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-USE /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
-USE /Dollyfile-libdolly-touch 80ba0966c985fd3bfb62134e41b1725335005420c77a72c3206286aa713adb9f
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+USE /demos/ghostty-gtk/Dollyfile-mesa b27ac25c5d820d9c337ce4a8c6ef3f205586fd738207a035af7fc398d88ce2c3
+USE /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
+USE /demos/tools/Dollyfile-scons 838f5f05f7510999f7a0382f5690dd50808e00bcc7e5ff8108b522556260f38d
+USE /Dollyfile-mandoc 9f2438304c4b64caf6b2aa07915727642e703bbc69f2b8ad76a3b4b344893c9a
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+USE /demos/godot/Dollyfile-spirv-wgsl f600e88a9c95cfd5ae16e2d65f1427c7e82d336978ef90f3319e831b47849468
+USE /Dollyfile-libdolly-audio 7c920f99230f1aea1d46dca12401e08b7b3bf3458c1de434dda9d8b84f1f3010
+USE /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
+USE /demos/x11/Dollyfile-x11-window d91f7d27812a801c9cf87e9ccc29617a0b914b2c44dc6460e76c4fbff67496ba
+USE /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+USE /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+USE /Dollyfile-libdolly-touch bc2504caf3e367b256e093f2c7f14980ddf671079d47c40c3cccbd0e0747877f
 
 REQUIRES TOOL cp
 REQUIRES TOOL grep
@@ -44,7 +42,7 @@ REQUIRES TOOL scons
 REQUIRES TOOL tar
 REQUIRES TOOL text-page
 
-SOURCE /dist/static/godot/source.tar.gz a339ae6ba163066a6bfdcd9bdf5c0d6245cd7fbeefd202776b614f8737b95d6d /tmp/godot-source.tar.gz
+SOURCE /dist/static/godot/source.tar.gz e7a180e6f34751c82c128017d0db6aac5e347b7ade46b5cc628e220359925939 /tmp/godot-source.tar.gz
 SLOP gzip -dc /tmp/godot-source.tar.gz | tar -xf - -C /
 # Godot's modern renderers take only the drivers main.cpp names; glslang builds beside them;
 # Forward+ starts SDFGI only on a device with image atomics, which its voxelization takes.

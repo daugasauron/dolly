@@ -3,7 +3,7 @@ PACKAGE protox
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 463f1e3bf2feec77361f3bcc33faf23823db40ab44ee0ed35035cd7a7a16b0de
+FROM /demos/rust/Dollyfile-rust-build 9fddd9d5532aabf22ec4480f2f5d2019abd7743253a5bd82d0bfc6ce6201db4e
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
@@ -14,7 +14,7 @@ REQUIRES TOOL test
 
 # The archive holds upstream source and its locked crates, checksum-verified,
 # laid out as Cargo's directory source.
-SOURCE /dist/static/rust/protox.tar.gz 8c38b6965d16c0d551455819220ae943987ad690a5b065affeced030f3e0c7fe /tmp/protox.tar.gz
+SOURCE /dist/static/rust/protox.tar.gz d800507c60749d38bf2c201b6fe46aa73959f8f9b6e0dfabd7a8f6f1994b7825 /tmp/protox.tar.gz
 SLOP gzip -dc /tmp/protox.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/protox/source cargo build -j 4 --offline --bin protox --features bin --target-dir /tmp/protox/build
 SLOP cp /tmp/protox/build/debug/protox /usr/bin/protox

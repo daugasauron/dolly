@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Makes the compiler the llvm-cc image linked the seed's: that compiler and
-// Clang's resource headers as llvm-build generated them, at the seed's paths in
+// Makes the compiler the llvm-cc image linked the seed's: that compiler, the
+// bootstrap llvm-cc built beside it (programs/bootstrap.c), and Clang's resource
+// headers as llvm-build generated them, at the seed's paths in
 // .cache/dolly-seed-compiler-SHA256.tar, pinned in config/source-pins.sh with the
 // asset URL of the GitHub release being developed, which carries it. Run it after
 // building llvm-cc: a digest it leaves unchanged is the fixed point, a compiler
@@ -14,10 +15,11 @@ import { decodeSystemSnapshot } from "../../scripts/system-snapshot-format.mjs";
 import { DOLLY_VERSION } from "../../page/version.mjs";
 
 const project = resolve(import.meta.dirname, "../..");
-const compiler = "/usr/libexec/dolly/process-bin/compiler", resources = "/usr/lib/llvm-build/lib/clang/";
+const compiler = "/usr/libexec/dolly/process-bin/compiler", bootstrap = "/usr/libexec/dolly/process-bin/bootstrap";
+const resources = "/usr/lib/llvm-build/lib/clang/";
 const { files } = decodeSystemSnapshot(await readFile(join(project, "dist/dolly-llvm-cc-system.snapshot")));
-if (!files.has(compiler)) throw new Error(`llvm-cc holds no ${compiler}`);
-const seedFiles = [[compiler, compiler], ...[...files.keys()].filter(path => path.startsWith(resources))
+for (const path of [compiler, bootstrap]) if (!files.has(path)) throw new Error(`llvm-cc holds no ${path}`);
+const seedFiles = [[compiler, compiler], [bootstrap, bootstrap], ...[...files.keys()].filter(path => path.startsWith(resources))
   .map(path => [path, `/usr/lib/clang/${path.slice(resources.length)}`])];
 
 const staging = await mkdtemp(join(project, "build/.seed-compiler-"));

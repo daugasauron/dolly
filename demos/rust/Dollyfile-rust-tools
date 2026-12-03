@@ -7,16 +7,14 @@ REQUIRES HOST download@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST snapshot@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
-FROM /Dollyfile-system fc244f49a4371705d281d02dea973308cc30188535cc4ce7a24484d349c0a348
-INSTALL /Dollyfile-libdolly-sockets dcdfbd0a7cc07a8738d38101ab3130e60c3ffc786bf08fed51963307bae203df
-INSTALL /demos/rust/Dollyfile-cargo 5dee3a7fc48cdf0011959d5bcf2aedfda8d3a0da69a0dc3b8fdb8fbfa8496b2b
+FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+INSTALL /demos/rust/Dollyfile-cargo ce49a47d97cc2aeb1521ef92afec59426b4dfcd1da45140c30034f0d2d3ce41b
 # Cargo fetches a Git dependency with git, whose HTTP helpers are git-http's.
-INSTALL /Dollyfile-git-http fe546c98b60d507581af63be1eb7c4b5974ae7f55dbfe651dd6faaffba88e522
+INSTALL /Dollyfile-git-http 69dc39813e4d876436d5c7e112b1405fecf803e0a815391fae49cde9f5507033
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 9a45a60ae3828fdadefada7d96c49af32f4fa95be374f61fa5bd42879e6a95fc
+INSTALL /Dollyfile-transfer f9022599b50e90d81b580f04d7e7578d9c6a863ea5cc6cd1aa6b46dc99930a87
 
 ENTRY /bin/foreground -i /bin/slop

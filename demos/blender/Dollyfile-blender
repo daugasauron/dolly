@@ -7,7 +7,6 @@ REQUIRES HOST gpu@0
 REQUIRES HOST clipboard@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Blender 5.3.0 from upstream's release archive, built by its own CMake
@@ -32,16 +31,15 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 564ff9e61b414353013ef36f6b48f746284722e9934bcccd1a53e9e130430ee3
-INSTALL /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-USE /demos/godot/Dollyfile-spirv-wgsl 07c87070b303a6f77e22c3b53c3356511b3a285b8b80fa639ba4fb66b7e26955
-USE /Dollyfile-libdolly-gpu 56743ba1d14e0b2a078c191ba2c16e6e8607cb22fe815f1dfc9a2ae3527324eb
-USE /Dollyfile-libdolly-display 5ce01b3a15e1a720ad90b97bb0a9240dfa16025073063f3da06de8981e7025f3
-USE /Dollyfile-libdolly-input f06c944021d9bbace7d9917dbedda55ff22f938dcd302eaaf915d89cbe50d9d4
-USE /Dollyfile-libdolly-clipboard a66872054f1ba0bf20b2383ca5a9586ea13509356ca2dc8ec93eb3ebad76e3d1
-USE /demos/x11/Dollyfile-x11-libs 0ca97b7a649d26bddc5e8e5389cd2df6710b15ff84bd4375db1fe6a64e44a8c7
-USE /demos/x11/Dollyfile-x11-window 3e43f5a9158b4f53337770acd4ea9e1908aec9b34b3db4ef272f7829b9f9e074
-USE /Dollyfile-libdolly-sockets dcdfbd0a7cc07a8738d38101ab3130e60c3ffc786bf08fed51963307bae203df
+FROM /demos/blender/Dollyfile-blender-deps 93a44ee0611064012b761094f22048b34c551643e9fc7e53b139c4f61f0e8a26
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/godot/Dollyfile-spirv-wgsl f600e88a9c95cfd5ae16e2d65f1427c7e82d336978ef90f3319e831b47849468
+USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
+USE /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
+USE /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
+USE /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
+USE /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
+USE /demos/x11/Dollyfile-x11-window d91f7d27812a801c9cf87e9ccc29617a0b914b2c44dc6460e76c4fbff67496ba
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -54,7 +52,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson e7c644b7e8635d2e857a98cccf4c84c1c12f5e5d00c2f5670c8e29a7155df3b1
+USE /demos/tools/Dollyfile-meson d9f9d334ffd4b410377613f4ae113a6554189121f225642d0d72700a20c69458
 SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.4.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.1-py3-none-any.whl
@@ -67,7 +65,7 @@ SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
 SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
-SOURCE /dist/static/blender/blender.tar.gz 907ca27b03b310474f8fe890a7940e57b3e601ada6f676efb34f1d6a3dc053ab /tmp/blender.tar.gz
+SOURCE /dist/static/blender/blender.tar.gz 9dd6bbc893b959b80b10ab8c2776b6e71a92ef5f9687c03b1cc0b0ae6ae3fc24 /tmp/blender.tar.gz
 SLOP gzip -dc /tmp/blender.tar.gz | tar -xf - -C /
 SLOP rm /tmp/blender.tar.gz
 SLOP CWD /tmp/blender/source patch -p1 -i /tmp/blender/blender-dolly.patch
@@ -77,7 +75,7 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   "-DPYTHON_LINKFLAGS=-rdynamic --dolly-cast-emulation -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3" \
-  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon -lx11-window -lX11 -lxcb -lXau -ldolly-sockets" \
+  "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon -lx11-window -lX11 -lxcb -lXau" \
   -DWITH_HEADLESS=OFF -DWITH_GHOST_DOLLY=ON -DWITH_GHOST_WAYLAND=OFF -DWITH_GHOST_X11=OFF -DWITH_GHOST_SDL=OFF \
   -DWITH_OPENGL_BACKEND=OFF -DWITH_VULKAN_BACKEND=OFF -DWITH_WEBGPU_BACKEND=ON \
   -DWITH_INPUT_NDOF=OFF -DWITH_INPUT_IME=OFF -DWITH_XR_OPENXR=OFF \
@@ -88,9 +86,10 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
 SLOP time make -C /tmp/blender/build -j4
 SLOP cmake --install /tmp/blender/build
 
-# Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG.
-SLOP CWD /tmp test "$(blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' | grep check)" = \
-  "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
+# Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
+# Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.
+SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0
+SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
 FILE /tmp/blender/render.py
     import bpy
     scene = bpy.context.scene
@@ -99,7 +98,7 @@ FILE /tmp/blender/render.py
     scene.render.resolution_percentage = 10
     scene.render.filepath = "/tmp/blender/render.png"
     bpy.ops.render.render(write_still=True)
-SLOP CWD /tmp time blender -b --python /tmp/blender/render.py
+SLOP CWD /tmp time timeout 3600 blender -b --python /tmp/blender/render.py
 SLOP test -s /tmp/blender/render.png
 
 EXPORTS TOOL blender

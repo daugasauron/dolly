@@ -13,9 +13,9 @@
  * Dolly cc. Executables link threaded, so std::thread works under threads@0.
  * Unsupported Emscripten modes remain errors. */
 int main(int argc, char **argv) {
-  char self[PATH_MAX], *host_library;
+  char self[PATH_MAX], *futex_object;
   if (!realpath(argv[0], self)) { perror(argv[0]); return 1; }
-  if (asprintf(&host_library, "%s/../lib/dolly-rust-host.a", dirname(self)) < 0) return 1;
+  if (asprintf(&futex_object, "%s/../lib/dolly-rust-futex.o", dirname(self)) < 0) return 1;
   char directory[] = "/tmp/dolly-rust-link.XXXXXX";
   if (!mkdtemp(directory)) { perror("mkdtemp"); return 1; }
   size_t capacity = (size_t)argc + 4;
@@ -33,9 +33,9 @@ int main(int argc, char **argv) {
   if (shared) args[count++] = "-Wl,--no-export-dynamic";
   else args[count++] = "-pthread";
   if (host && !shared) {
-    /* A program that loads Rust libraries, as rustc loads procedural macros.
-     * Rust binds the dl* names themselves, and std inside a loaded library
-     * imports these from its host. A library imports nothing else of the
+    /* A program that loads Rust libraries, as rustc loads procedural macros:
+     * std inside a loaded library imports these from its host (dlopen is the
+     * libc's, over dso@0's client). A library imports nothing else of the
      * program's own (a procedural macro talks to rustc through its bridge's
      * pointers), so of those the program exports none: cc -rdynamic still
      * exports the runtime it shares, libc and the allocator. rustc's 254,215
@@ -44,12 +44,12 @@ int main(int argc, char **argv) {
      * other threads (__dolly_dso_threads): without it a threaded host loads
      * nothing. */
     args[count++] = "-Wl,--no-export-dynamic";
-    args[count++] = "-Wl,--wrap=dlopen,--wrap=dlsym,--wrap=dlerror,--wrap=dlclose";
-    args[count++] = "-Wl,--export=emscripten_futex_wait,--export=emscripten_futex_wake,--export=posix_spawnp,"
-                    "--export=fork,--export=_exit,--export=setgroups,--export=chroot,--export=__trap,"
+    args[count++] = "-Wl,--export=posix_spawnp,--export=fork,--export=_exit,--export=setgroups,--export=chroot,"
                     "--export=__dolly_dso_threads";
-    args[count++] = host_library;
   }
+  /* std's two futex names (toolchain/futex.c), in every program and library:
+   * a library needs syscall from its host, which links it for its own copy. */
+  args[count++] = futex_object;
   for (int i = 1; i < argc; i++) {
     char *arg = argv[i];
     if (!strcmp(arg, "-s")) {

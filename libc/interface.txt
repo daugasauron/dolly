@@ -23,6 +23,8 @@ __ctype_toupper_loc
 __cxa_atexit
 __cxa_finalize
 __daylight
+__dolly_vfork
+__dolly_vfork_enter
 __duplocale
 __environ
 __errno_location
@@ -119,9 +121,6 @@ __signbit
 __signbitf
 __signbitl
 __signgam
-__small_fprintf
-__small_printf
-__small_sprintf
 __stack_chk_fail
 __stack_chk_guard
 __stdio_exit
@@ -311,6 +310,7 @@ conj
 conjf
 conjl
 connect
+copy_file_range
 copysign
 copysignf
 copysignl
@@ -497,7 +497,6 @@ fileno
 fileno_unlocked
 finite
 finitef
-fiprintf
 flistxattr
 flock
 flockfile
@@ -726,7 +725,6 @@ initgroups
 initstate
 insque
 ioctl
-iprintf
 isalnum
 isalnum_l
 isalpha
@@ -1308,7 +1306,6 @@ sinh
 sinhf
 sinhl
 sinl
-siprintf
 sleep
 snprintf
 sockatmark

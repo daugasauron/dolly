@@ -9,7 +9,7 @@ OBJECTS := $(patsubst $(SOURCE)/src/%.c,$(BUILD)/%.o,$(SOURCES)) \
 CFLAGS := -O2 -D_BSD_SOURCE -D_POSIX_C_SOURCE=200809L -fno-strict-aliasing -I$(SOURCE)/src \
           -I/usr/include/sdl2-x11 -I/usr/include/sdl2-x11/SDL2 -include $(PORT)/config.h
 # SDL with both drivers: an X window where DISPLAY names a server, the page otherwise.
-SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
 
 /usr/lib/classicube/classicube: $(OBJECTS)
 	mkdir -p $(@D)

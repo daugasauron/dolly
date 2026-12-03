@@ -76,7 +76,7 @@ for directory in (stage / "vendor").iterdir():
         (directory / "src").mkdir()
         (directory / "src/lib.rs").touch()
 for name, version in [("tokio", "1.52.3"), ("socket2", "0.6.3"), ("mio", "1.2.0"), ("zlib-rs", "0.5.5"), ("zlib-rs", "0.6.3"), ("cc", "1.2.55"),
-                      ("ring", "0.17.14"), ("reqwest", "0.12.28"),
+                      ("ring", "0.17.14"), ("reqwest", "0.12.28"), ("rustix", "0.38.44"), ("rustix", "1.1.4"),
                       ("nix", "0.28.0"), ("nix", "0.30.1"), ("serial2", "0.2.33")]:
     directory = stage / "vendor" / f"{name}-{version}"
     if name == "nix":

@@ -5,13 +5,12 @@ REQUIRES HOST display@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST input@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # Build-only: the libraries of Clang, LLD and the WebAssembly backend that the
 # seed compiler links, compiled inside Dolly by its own c++, then the rest of
 # LLVM in the same tree for the llvm package.
-FROM /demos/llvm/Dollyfile-llvm-tablegen d7e518d2b4a35405d4c379fcc9a56d1c9305e9228ea7620f174bfd8abd7f8f6d
+FROM /demos/llvm/Dollyfile-llvm-tablegen 65276f95d20fe5eb8807a094fb3a85d11483e1a5c1713656d591d690d52a89af
 REQUIRES TOOL llvm-tblgen
 REQUIRES TOOL clang-tblgen
 REQUIRES TOOL cmake
@@ -29,11 +28,15 @@ REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 
-SOURCE /dist/static/llvm/llvm-project.tar.gz 033390c4520e51f261eb7572f0a1b4a1592121a1c8c1fc0c3db4845b079a8882 /tmp/llvm-project.tar.gz
+SOURCE /dist/static/llvm/llvm-project.tar.gz 0cc182c94b54ea4390ee90d7fe0a4b7b1f4a07c0a2ca1e0962ac6c86334e83c2 /tmp/llvm-project.tar.gz
 SLOP time slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
 SOURCE /dist/static/llvm/llvm-host-triple.patch ec739fd5932c1040d07344a8511bae4da4157ff2bcafa348f06a555b71a10981 /tmp/llvm-host-triple.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-host-triple.patch
+# Dolly as an OS of the target triple, wasm64-unknown-dolly (arch-06): its macros, the
+# WebAssembly C ABI's layouts, and the thread-local model loaded libraries with threads need.
+SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
+SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 
 # Configured as llvm-tablegen is, and further:
 # - A snapshot keeps no file times, so its Make tree cannot continue here: the

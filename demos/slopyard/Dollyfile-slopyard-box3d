@@ -4,8 +4,10 @@ REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
 # Box3D from gamedev-sdk's sources as Slopyard links it: its SIMD paths
-# (box3d-simd.c) and pthreads, built by box3d.mk, with Box3D's licence.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk 3b974587e1b50244f91531dd419ced23f818293456bfc09815ded61d12bd95c7
+# (box3d-simd.c, SSE2 through wasm-sse) and pthreads, built by box3d.mk, with
+# Box3D's licence.
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 389f89031e0e99cb67255f64473d1add86ca8ccc14c0fbdb86947f256cadc465
+USE /demos/tools/Dollyfile-wasm-sse aaa9005a04e94510a1fa9dc1a69dec22f2d6a910d30ba87d92cb1c4d570ea088
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make
@@ -13,10 +15,11 @@ REQUIRES TOOL tar
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL rm
-SOURCE /dist/static/slopyard/box3d.tar bd6a5dfd4a7a1ea81b1a9e603a5263fdde30876b24c1b038b3951b0859a8abdf /tmp/slopyard-box3d.tar
+SOURCE /dist/static/slopyard/box3d.tar cdb1fb28146d2c39473adc987f9420008c139e322f0cb219bdf71442dd1e88e1 /tmp/slopyard-box3d.tar
 SLOP tar -xf /tmp/slopyard-box3d.tar -C / && rm /tmp/slopyard-box3d.tar
 SLOP make -f /usr/src/dolly/slopyard/box3d.mk
 SLOP rm -rf /tmp/slopyard-box3d
 EXPORTS LIB slopyard-box3d /usr/lib/libslopyard-box3d.a
 SLOP mkdir -p /usr/share/licenses/slopyard-box3d && cp /usr/share/licenses/box3d/LICENSE /usr/share/licenses/slopyard-box3d/
+SLOP cp -R /usr/share/licenses/wasm-sse /usr/share/licenses/slopyard-box3d/
 FOLDER /usr/share/licenses/slopyard-box3d

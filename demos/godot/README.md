@@ -641,7 +641,7 @@ What the platform decides ([process model](../../docs/process-model.md)):
   a desktop: while it has the page they clear `ISIG` on their terminal, so the
   interrupt key is theirs ([process model](../../docs/process-model.md)), and
   their Quit ends them. A game keeps Ctrl+C as the terminal's interrupt.
-- Sockets: Godot links Dolly's local stream sockets (`sockets@0`). The editor's
+- Sockets: Godot uses the libc's local stream sockets. The editor's
   debugger listens at `/tmp/godot-debugger-PID.sock` (the patch: upstream's default
   is TCP, which has no network here), and a game the editor runs connects there:
   its output, errors and breakpoints reach the editor.

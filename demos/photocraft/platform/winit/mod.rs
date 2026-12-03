@@ -124,7 +124,7 @@ impl VideoModeHandle {
 
 /// `<dolly/display.h>` and `<dolly/input.h>`; `cc` links their clients into every program. And
 /// `<x11-window.h>` (demos/x11), a window on the X server DISPLAY names whose records are input@0's,
-/// over Xlib and sockets@0's client.
+/// over Xlib and the libc's local sockets.
 mod ffi {
     use std::os::raw::{c_char, c_int, c_void};
 
@@ -239,7 +239,6 @@ mod ffi {
     #[link(name = "X11")]
     #[link(name = "xcb")]
     #[link(name = "Xau")]
-    #[link(name = "dolly-sockets")]
     extern "C" {
         pub fn x11_window_display() -> *const c_char;
         pub fn x11_window_open(title: *const c_char, width: u32, height: u32) -> *mut c_void;

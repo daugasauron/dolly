@@ -13,7 +13,7 @@
  	String uri = EditorDebuggerNode::get_singleton()->get_server_uri();
  	if (uri.is_empty()) {
 +#ifdef DOLLY_ENABLED
-+		// Dolly's sockets are local, by path (sockets@0): a game the editor runs
++		// Dolly's sockets are local, by path: a game the editor runs
 +		// reaches its debugger at a path of this editor's own.
 +		uri = vformat("unix:///tmp/godot-debugger-%d.sock", OS::get_singleton()->get_process_id());
 +#else
@@ -105,3 +105,13 @@
  	bool needs_reset = sdfgi.is_valid() ? sdfgi->version != gi.sdfgi_current_version : false;
  
  	if (!needs_sdfgi || needs_reset) {
+--- a/thirdparty/xatlas/xatlas.cpp
++++ b/thirdparty/xatlas/xatlas.cpp
+@@ -51,6 +51,7 @@
+ #define __STDC_LIMIT_MACROS
+ #include <stdint.h>
+ #include <stdio.h>
++#include <stdlib.h> // realloc, qsort
+ #include <string.h>
+ 
+ #ifndef XA_DEBUG

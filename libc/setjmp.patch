@@ -23,6 +23,27 @@
 -_Noreturn void longjmp (jmp_buf, int);
 +/* Dolly: a jump may leave a signal handler, which libc tells the kernel. */
 +_Noreturn void longjmp (jmp_buf, int) __asm__("dolly_longjmp");
- 
+
  #define setjmp setjmp
- 
+
+--- a/include/unistd.h
++++ b/include/unistd.h
+@@ -478,6 +478,18 @@
+ #define _CS_POSIX_V7_THREADS_CFLAGS	1150
+ #define _CS_POSIX_V7_THREADS_LDFLAGS	1151
+
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++/* Dolly: vfork returns twice, which only a call spelled setjmp does, in the
++   function that makes it: the child runs on, and its exec or exit resumes
++   the parent there (src/process/dolly/vfork.c). Last, so that the
++   declarations of vfork and fork above stay ones, under -Dfork=vfork too. */
++struct __jmp_buf_tag;
++int setjmp (struct __jmp_buf_tag *) __attribute__((__returns_twice__));
++struct __jmp_buf_tag *__dolly_vfork_enter (void);
++pid_t __dolly_vfork (int);
++#define vfork() __dolly_vfork(setjmp(__dolly_vfork_enter()))
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif

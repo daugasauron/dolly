@@ -86,12 +86,16 @@ long __dolly_sys_unlinkat(long directory, long path, long flags)
 
 long __dolly_sys_chdir(long path)
 {
+	const long error = __dolly_vfork_child ? __dolly_vfork_directory() : 0;
+	if (error) return error;
 	return path_operation(DOLLY_PROCESS_PATH_SET_CURRENT_DIRECTORY, AT_FDCWD, 0, path);
 }
 
 long __dolly_sys_fchdir(long descriptor)
 {
 	if (descriptor < 0) return -EBADF;
+	const long error = __dolly_vfork_child ? __dolly_vfork_directory() : 0;
+	if (error) return error;
 	return path_operation(DOLLY_PROCESS_PATH_SET_CURRENT_DIRECTORY, descriptor, 0, (long)".");
 }
 

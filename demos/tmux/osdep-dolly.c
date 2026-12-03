@@ -252,7 +252,7 @@ osdep_job(int flags, int *master, char *tty, struct winsize *ws, int out,
  * fork and daemon for the server, as proc_fork_and_daemon: the client starts
  * this program again as `tmux -D`, with the socket and configuration it was
  * given, on one end of a pair, and keeps the other. Returns the client's end.
- * sockets@0 passes no descriptor and a slave has no name, so the server
+ * Dolly's sockets pass no descriptor and a slave has no name, so the server
  * stands on the client's terminal, the one it opens as /dev/tty.
  */
 int

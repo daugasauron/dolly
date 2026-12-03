@@ -7,12 +7,12 @@ REQUIRES HOST runtime@0
 # CPython, Cargo, cbindgen and c++, from 0 A.D.'s pinned tarball and patches.
 # The tools serve the build and are not installed with it; a program links
 # -ljs_static -ljsrust -lz.
-FROM /Dollyfile-system-tools bec74480e9a989566791011138e966125a87e8d9734618d449768c6d23a54bc8
-INSTALL /Dollyfile-zlib 1956c8feb557b5cb393ea81c638f3a49cbfbc81c05e235b6bee8b57e02f71fb7
-USE /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-USE /demos/rust/Dollyfile-cargo 5dee3a7fc48cdf0011959d5bcf2aedfda8d3a0da69a0dc3b8fdb8fbfa8496b2b
-USE /demos/rust/Dollyfile-cbindgen bc91b828497c8af9ff6e0a8d72348a756a7998b227e47e610851cc893da18c28
-USE /demos/tools/Dollyfile-pkgconf 2a94c2df0f4bb9b32247fa9b01ebfa9e0580243432364decda2e4900a6fb9f29
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
+USE /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/rust/Dollyfile-cargo ce49a47d97cc2aeb1521ef92afec59426b4dfcd1da45140c30034f0d2d3ce41b
+USE /demos/rust/Dollyfile-cbindgen 1137eac4b7eb1df5604f67bfdd84123b00ebaacc420080b90b07ef207ddde00e
+USE /demos/tools/Dollyfile-pkgconf 659a42e949e25374c62faca285e1b3a1e7bdc5247a2973b620d7514854c03401
 REQUIRES HEADER zlib
 REQUIRES LIB z
 REQUIRES TOOL cc
@@ -33,7 +33,7 @@ REQUIRES TOOL sh
 REQUIRES TOOL rm
 
 # The pinned tree without its test suites, 0 A.D.'s patches and Dolly's.
-SOURCE /dist/static/spidermonkey/source.tar.gz 5ce7dbde086665dcbec37584707cefb82792aa13a4b10726d5e6824d8b33647e /tmp/mozjs.tar.gz
+SOURCE /dist/static/spidermonkey/source.tar.gz f78a259159988b590a347eedf95149e24cff67c9353a9acbd97a6b3a8189c1aa /tmp/mozjs.tar.gz
 SLOP gzip -dc /tmp/mozjs.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/mozjs/mozjs-128.13.0 sh ../patches/patch.sh
 SLOP patch -p1 -d /tmp/mozjs/mozjs-128.13.0 -i /tmp/mozjs/spidermonkey.patch
@@ -68,6 +68,10 @@ FILE /tmp/mozjs/build.slop
     # copytree dereferences them (Dolly's cp has no -L).
     python -c 'import shutil; shutil.copytree("dist/include", "/opt/mozjs/include", symlinks=False)'
     cp js/src/build/libjs_static.a wasm64-emscripten-probe/release/libjsrust.a /opt/mozjs/lib/
+    # A Rust static library is an archive rustc writes without linking, so it lacks the
+    # futex names the rustc linker adapter adds to what it links (toolchain/futex.c), which
+    # std's waits call: the archive carries them for the C++ programs that link it.
+    ar rs /opt/mozjs/lib/libjsrust.a /opt/rust-sdk/lib/dolly-rust-futex.o
     ls -l /opt/mozjs/lib
     cp ../LICENSE /usr/share/licenses/spidermonkey/LICENSE
     cp ../nsprpub/LICENSE /usr/share/licenses/spidermonkey/MPL-2.0

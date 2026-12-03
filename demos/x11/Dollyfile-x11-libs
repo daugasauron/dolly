@@ -1,19 +1,17 @@
 DOLLY 8
 PACKAGE x11-libs
 REQUIRES HOST runtime@0
-REQUIRES HOST sockets@0
 
 # The X Window System's client libraries from X.Org's release archives,
 # unchanged, for what a session or another package compiles: the protocol
 # headers, xtrans, libXau and libxcb (whose protocol code xcb-proto's Python
 # generator writes), libX11, the extension libraries and the Athena toolkit's
 # stack. Static libraries with their headers, X.Org's protocol headers and the
-# pkg-config files of both. xcb and ICE reach the X server through sockets@0's
-# client, which comes with them.
-FROM /demos/tools/Dollyfile-tools-build 971bc3e109c215abcb64751a78195dc3cd6d3be63bdc77245dd6ce4d055c6f40
-USE /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-USE /demos/tools/Dollyfile-tar c73557f715e70ddae6f76946e4b656ff33cfd19c4959c85e696dc38ba180c434
-INSTALL /Dollyfile-libdolly-sockets dcdfbd0a7cc07a8738d38101ab3130e60c3ffc786bf08fed51963307bae203df
+# pkg-config files of both. xcb and ICE reach the X server through the libc's
+# local sockets.
+FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
+USE /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+USE /demos/tools/Dollyfile-tar 924cc1f0fa9602065b379bfba908d73f7346ea124ad5eff024d191ced3f03a33
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar
@@ -62,7 +60,7 @@ FILE /tmp/x11/libs.mk
     
     # Slop does not run the configure scripts, so these say what they would
     # find here: libc's pthread functions, which serve Xlib's locks without
-    # threads, as XTHREADS. Not claimed: TCP (sockets@0 is local, and xtrans's
+    # threads, as XTHREADS. Not claimed: TCP (the libc's sockets are local, and xtrans's
     # TCP code needs gethostbyaddr, which libc lacks), shared memory,
     # descriptor passing (xcb sends none) and loadable modules.
     # malloc(0) is taken to return NULL, configure's answer when it cannot run
@@ -270,24 +268,23 @@ FILE /tmp/x11/libs.mk
     /usr/lib/libXaw.a: /usr/lib/libXaw7.a
     >cp $< $@
     
-    # pkg-config files as the configure scripts write them, with what a static
-    # link needs: xcb and ICE take their sockets from sockets@0's client.
-    # $(call pc,NAME,LIBRARY,VERSION,REQUIRES,LIBS)
+    # pkg-config files as the configure scripts write them.
+    # $(call pc,NAME,LIBRARY,VERSION,REQUIRES)
     define pc
     /usr/lib/pkgconfig/$(1).pc: /usr/lib/lib$(2).a
     >mkdir -p $$(@D)
     >printf '%s\n' 'prefix=/usr' 'Name: $(1)' 'Description: $(1)' 'Version: $(3)' 'Requires: $(4)' \
-       'Libs: -L/usr/lib -l$(2) $(5)' 'Cflags: -I/usr/include' > $$@
+       'Libs: -L/usr/lib -l$(2)' 'Cflags: -I/usr/include' > $$@
     endef
     $(eval $(call pc,xau,Xau,1.0.12,xproto))
-    $(eval $(call pc,xcb,xcb,1.17.0,xau,-ldolly-sockets))
+    $(eval $(call pc,xcb,xcb,1.17.0,xau))
     $(eval $(call pc,x11,X11,1.8.13,xproto kbproto xcb))
     $(eval $(call pc,x11-xcb,X11-xcb,1.8.13,x11 xcb))
     $(eval $(call pc,xext,Xext,1.3.7,x11 xextproto))
     $(eval $(call pc,xrender,Xrender,0.9.12,x11 renderproto))
     $(eval $(call pc,xfixes,Xfixes,6.0.2,x11 fixesproto))
     $(eval $(call pc,xi,Xi,1.8.3,xext xfixes inputproto))
-    $(eval $(call pc,ice,ICE,1.1.2,xproto,-ldolly-sockets))
+    $(eval $(call pc,ice,ICE,1.1.2,xproto))
     $(eval $(call pc,sm,SM,1.2.6,ice))
     $(eval $(call pc,xt,Xt,1.3.1,sm x11))
     $(eval $(call pc,xmu,Xmu,1.3.1,xt xext x11))

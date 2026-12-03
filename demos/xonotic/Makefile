@@ -43,7 +43,7 @@ CLIENT_CFLAGS := $(CFLAGS) -DCONFIG_MENU -DCONFIG_CD -DSSE_PRESENT -DSSE2_PRESEN
   -DLINK_TO_LIBJPEG -DDP_FREETYPE_STATIC -I/usr/include/freetype2 -DLINK_TO_LIBVORBIS
 SIMD_UNITS := dpsoftrast mod_skeletal_animatevertices_sse
 # SDL with its X11 driver beside Dolly's: the game is an X window on the desktop, else on the page.
-SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -ldolly-sockets
+SDL := -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
 
 all: /usr/bin/xonotic-dedicated /usr/bin/xonotic-sdl
 
@@ -62,7 +62,7 @@ $(BUILD)/engine/%.o: $(ENGINE)/%.c
 
 $(patsubst %,$(BUILD)/client/%.o,$(SIMD_UNITS)): $(BUILD)/client/%.o: $(ENGINE)/%.c $(PORT)/simd-unit.c
 	mkdir -p $(@D)
-	$(CC) $(CLIENT_CFLAGS) -D__SSE__ -D__SSE2__ -DDOLLY_XONOTIC_TRANSLATION_UNIT='"$<"' -c $(PORT)/simd-unit.c -o $@
+	$(CC) $(CLIENT_CFLAGS) -D__SSE__ -D__SSE2__ -I/usr/include/wasm-sse -DDOLLY_XONOTIC_TRANSLATION_UNIT='"$<"' -c $(PORT)/simd-unit.c -o $@
 
 $(BUILD)/client/dpsoftrast.o: CLIENT_CFLAGS += $(foreach call,$(DPSOFTRAST_CALLS),-DDPSOFTRAST_$(call)=dpsoft_$(call))
 

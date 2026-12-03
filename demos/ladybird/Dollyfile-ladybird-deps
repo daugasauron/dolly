@@ -5,7 +5,6 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST dso@0
 REQUIRES HOST http@0
-REQUIRES HOST sockets@0
 REQUIRES HOST threads@0
 
 # A build stage: GTK 4 and the libraries under it (gtk-build), with the libraries Ladybird's
@@ -15,18 +14,19 @@ REQUIRES HOST threads@0
 # libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
 # joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
 # by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
-FROM /demos/gtk/Dollyfile-gtk-build 22052f686fd398c3f334a62e5b65aaa0d7461aaee9a01b07075de70ded6f1288
-INSTALL /demos/python/Dollyfile-python 8b8c9205efee29631d8958f1ebf71aa6c3c996174181ba3d25951417e91802a7
-INSTALL /demos/cmake/Dollyfile-cmake 889d56be58359aa15397b906193a66719b9c738dec625c4675d39c16ee859e57
-INSTALL /demos/chromium/Dollyfile-gn 7ee877a4542183bc3e8a3f51d8b26c3ea7cc64567ad8583904589fb97971b8c2
-INSTALL /demos/tools/Dollyfile-brotli 5d4eaaca98301984dbc3c5b91d3959fad4d284b303c49fbdf567669b7865bb77
-INSTALL /demos/tools/Dollyfile-fmt be81037eecee17f7ae67218852dc523a43d3a0008646870ce7c0872753b30cdb
-INSTALL /demos/tmux/Dollyfile-libterminfo efd09d52b65da5e8cac79efe7193d6717050107c85cb8f99f7a406693fcf7fa4
-INSTALL /demos/tools/Dollyfile-sqlite c2475454959141d2ce3051f23cc5291a1892ea3a4a56c0ef1b88ec43f811d5df
-INSTALL /demos/zero-ad/Dollyfile-libxml2 a20e8f853630542a04f8c7ca09bd06146b75587ca4898e88d1b2967a6318b868
-INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 7629a9a6d1b2948e9298d74de15160c952d182a84f9e38025b20f27ea6b81f37
-INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita e68197915a211ca213e2f9c8677301468682e57065ac7f15f2a94c471a50dafa
-INSTALL /Dollyfile-curl ff5b95015c08c7dc85153e3798e115e7bf80195c71d3d338b92872da5e9b542f
+FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
+INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /demos/cmake/Dollyfile-cmake cba403e495464076276a68ae30996737039c163b804082671ff3019955e1498c
+INSTALL /demos/chromium/Dollyfile-gn 2eec06c505fb8ae15b1b9c4a0d65dd6df39c5feb3fb635f8c49a6cd21ac89d28
+INSTALL /demos/tools/Dollyfile-brotli 8b3a817726a487a28e866e54183ec42cfd8d96d48df725701b2874410eb24371
+INSTALL /demos/tools/Dollyfile-fmt ab395369fbcad5054b3edf914ec6d2661b0f03977841488909780874ca7a48b0
+INSTALL /demos/tmux/Dollyfile-libterminfo 0635b51e73aa4515432d7d5d0f7b29016292c2f9bda309a6b3a761eb73054a84
+INSTALL /demos/tools/Dollyfile-sqlite 483a687464efb0d340ebccf2e52cb7a4f13e22d959766c17eb408f8b414b435f
+INSTALL /demos/zero-ad/Dollyfile-libxml2 8ff9ae0928c4af2863aeb9031b3fa2023c3a0ffd4d205b6c8c76b8299845eff3
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 16feaa1847691ff24dc99f69021c4cb5b64a8ad359075fd6ef7a1d807e211523
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 89de8c10771fdf4ba4e184782413424ebb1a5e2ba6e5e2749c6ff7b96b1752a5
+INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /demos/tools/Dollyfile-wasm-sse aaa9005a04e94510a1fa9dc1a69dec22f2d6a910d30ba87d92cb1c4d570ea088
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++
@@ -44,8 +44,8 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 
 SOURCE /dist/static/ladybird/deps.tar.gz f1e966bf429485520539b62d69e90e4e859b55c3499d7ea2cca91cf32924467d /tmp/ladybird-deps.tar.gz
-SOURCE /dist/static/ladybird/browser-deps.tar.gz 7123325150802a708fc3114ea2531c4101431e8ac9d5cbba66b7de2229526c5c /tmp/ladybird-browser-deps.tar.gz
-SOURCE /dist/static/ladybird/skia.tar.gz dc3d0a066ce105332f54b7486dfe90ca534179e356f61fa8b0ba33eebe779051 /tmp/skia.tar.gz
+SOURCE /dist/static/ladybird/browser-deps.tar.gz 2bc8bc827400518d5b5799a0dd783b843bacfe48ac322d8e679efcc63cfa36ba /tmp/ladybird-browser-deps.tar.gz
+SOURCE /dist/static/ladybird/skia.tar.gz 8df01c5aa3ec7dfdb994d61b1f907f4bd4809cb7780de5ce027fa2f1a99481e1 /tmp/skia.tar.gz
 SLOP gzip -dc /tmp/ladybird-deps.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/ladybird-browser-deps.tar.gz | tar -xf - -C /
 SLOP gzip -dc /tmp/skia.tar.gz | tar -xf - -C /

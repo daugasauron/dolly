@@ -21,8 +21,10 @@ REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
 # Box3D from gamedev-sdk's sources as Slopyard links it: its SIMD paths
-# (box3d-simd.c) and pthreads, built by box3d.mk, with Box3D's licence.
+# (box3d-simd.c, SSE2 through wasm-sse) and pthreads, built by box3d.mk, with
+# Box3D's licence.
 FROM ${await pin("demos/slopyard/Dollyfile-gamedev-sdk")}
+USE ${await pin("demos/tools/Dollyfile-wasm-sse")}
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make
@@ -36,6 +38,7 @@ SLOP make -f /usr/src/dolly/slopyard/box3d.mk
 SLOP rm -rf /tmp/slopyard-box3d
 EXPORTS LIB slopyard-box3d /usr/lib/libslopyard-box3d.a
 SLOP mkdir -p /usr/share/licenses/slopyard-box3d && cp /usr/share/licenses/box3d/LICENSE /usr/share/licenses/slopyard-box3d/
+SLOP cp -R /usr/share/licenses/wasm-sse /usr/share/licenses/slopyard-box3d/
 FOLDER /usr/share/licenses/slopyard-box3d
 `);
 await writeFile(resolve(root,"demos/slopyard/Dollyfile-slopyard-game"),`DOLLY 8

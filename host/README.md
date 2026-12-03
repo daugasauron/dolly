@@ -36,13 +36,10 @@ a page of the site names those its route uses ([`site.mjs`](../site/site.mjs)).
 | `kernel` | Kernel C; defines `dolly_NAME_kernel`, the process operations it handles and its release hook ([`process-kernel.h`](../kernel/process-kernel.h)) |
 | `client` | Process C linked as `libdolly-NAME.a`; it records `DOLLY_HOST_REQUIRE(NAME, VERSION, DOLLY_NAME_ABI_DIGEST)` |
 | `tools` | Process C a package builds from the module's directory: a program (`stack-wrap`) or a library over the module (http's `libcurl.c`, which the `curl` package builds); optional |
-| `seed` | A script the build runs in the toolchain container that writes `build/process-sysroot-parts/NAME/`, the module's part of the process sysroot, which the seed holds as `NAME/`: threads@0's is the threaded libc `cc -pthread` links, with the module's client; optional |
 | `package` | The package whose recipe installs the module's headers and clients, which the seed then leaves out; absent when the seed holds them |
 | `fixtures` | A Node script the build runs, given the toolchain container's command, once the contracts are assembled: it builds the module's contract fixtures into `build/` for its tests and checks them (dso@0's hosts and libraries); optional |
-| `requested` | `true` on a module whose client defines names of libc's (`sockets`, `pty`): `cc` links it only when a program asks (`-ldolly-NAME`), so its package installs it in `/usr/lib`, not among the clients `cc` links unasked (`/usr/lib/dolly/process`); absent otherwise |
 | `ccExports` | What `cc` exports from a program built with an option: `{"rdynamic": [...]}` (dso@0's allocator, which selects its client), `{"pthread": [...]}` (threads@0's entry); the process sysroot holds each list as `OPTION.exports`; optional |
-| `ccSysroot` | The option whose links take the module's `seed` part in place of the sysroot's own libraries (`"pthread"`: threads@0's threaded libc); the process sysroot names the part in `OPTION.sysroot`; optional |
-| `files` | The module's other files: the JavaScript its `host` and `processWorker` import, the headers its C includes that programs do not (input's `ring.h`) and the sources its `seed` builds (threads@0's client and libc pthreads); optional |
+| `files` | The module's other files: the JavaScript its `host` and `processWorker` import, the headers its C includes that programs do not (input's `ring.h`) and a client the seed builds rather than `client` names (threads@0's, which `cc -pthread` links, libc/prepare.sh); optional |
 
 The core (the kernel, the supervisor, the Workers, `boot()` and the registry)
 names no module but `runtime@0`. A module attaches to it only at these points,
@@ -54,9 +51,8 @@ each a field of its manifest or a member of its provider:
   that runs a process on several Workers (`threads`); `device`, for a device
   leased per process (`gpu`, `audio`, `microphone`, `nena`); `terminal_output`
   and `terminal_input`, the halves of the terminal the boot starts on
-  (`display`, `input`). It raises signals for delivery with `dolly_kernel_raise`
-  (`pty`) and opens streams with `dolly_kernel_socket_open` (`sockets`, `pty`,
-  `console`).
+  (`display`, `input`). It opens streams with `dolly_kernel_socket_open`
+  (`console`).
 - **Browser authority** (`imports`): the kernel imports it provides, each a row
   of `abi/dolly-browser-0.wat` and [the review map](../docs/browser-boundary.md).
 - **Its own kernel exports** (`contracts`): what its provider calls.
@@ -67,8 +63,7 @@ each a field of its manifest or a member of its provider:
   module that starts programs on streams of its own passes `start` to the
   supervisor's `spawn` (`console`).
 - **Programs** (`process`, `headers`, `client`, `tools`): the ABI executables
-  compile against and record, and the C built over it; `seed`, its part of
-  the process sysroot (threads@0's threaded libc, `host/threads/pthreads.c`).
+  compile against and record, and the C built over it.
 
 A provider's `browser()` receives the page's shared resources (`mount`,
 `canvas`, `keyboard`, `applicationBase` (the image directory), `site` (the
@@ -148,8 +143,8 @@ against them installs (a package `USE`s) it, as `ghostty-build` does display's
 and input's (stack's is `stack-wrap`, html's `html`, which holds its command
 too). The seed holds the headers and clients of the two modules without one:
 http@0's, which libcurl (`http/libcurl.c`, the `curl` package) and the programs
-linking it compile against without installing a package, and dso@0's, whose loader the seed compiler exports for `cc -rdynamic`; threads@0's
-client is in its part, the threaded libc `cc -pthread` links. A module without imports may instead own a
+linking it compile against without installing a package, and dso@0's, whose loader the seed compiler exports for `cc -rdynamic`; the seed
+also builds threads@0's client, which `cc -pthread` links ([`libc/prepare.sh`](../libc/prepare.sh)). A module without imports may instead own a
 reserved origin of the HTTP broker ([`http/local-services.mjs`](http/local-services.mjs)),
 as `build` does: its service admits each request itself.
 
@@ -199,32 +194,11 @@ process's Worker by running the program's `dolly_stack_continue` on a fresh
 stack, and sets each stack's room. It serves every thread's Worker of a
 program using `threads@0`.
 
-## Local sockets
+## Consoles
 
-`sockets@0` has no import, no page or Worker side and no browser authority.
-Its kernel side is a descriptor kind of the runtime's table
-([`process-kernel.h`](../kernel/process-kernel.h)). Its client defines the
-libc's socket calls, which many programs reference for a network path they
-never take here, so `cc` does not link it with the other clients: a program
-asks with `-ldolly-sockets`
-([process model](../docs/process-model.md#local-sockets)). That argument
-comes before the archives `cc` adds, and the linker takes each name from the
-first archive that defines it; every other program gets libc's refusals
-([`socket-refusals.c`](../process/socket-refusals.c), an object that
-names the same functions and nothing else) and records nothing.
-
-## Pseudo-terminals
-
-`pty@0` has no import and no page side either: its kernel side opens a
-pseudo-terminal for a program, a descriptor kind of the kernel's own
-([`kernel/pty.c`](../kernel/pty.c)), which the boot terminal is too, and the
-supervisor delivers the signals one raises for the programs on its slave
-([process model](../docs/process-model.md#pseudo-terminals)). Its client
-defines the libc's `openpty`, so a program asks with `-ldolly-pty` as one
-asks for sockets (the `libdolly-pty` package). The libc itself forwards `ioctl(TIOCSWINSZ)` on a master. `console@0` is a
-root process's standard streams that the host holds, a pseudo-terminal's
-master or three pipes: no program calls it, and its terminals are the
-kernel's, through `kernel/pty-kernel.h`.
+`console@0` is a root process's standard streams that the host holds, a
+pseudo-terminal's master or three pipes: no program calls it, and its
+terminals are the kernel's, through `kernel/pty-kernel.h`.
 
 ## Runtimes
 
@@ -248,17 +222,25 @@ thereby declared. A runtime provides:
   the environment every process starts from. An image's own environment
   replaces it, the rules are the image's (`tzdata`), and programs read `TZ`
   as anywhere;
+- local stream sockets and pseudo-terminals
+  ([`dolly-sockets-0.wat`](../abi/dolly-sockets-0.wat),
+  [`dolly-pty-0.wat`](../abi/dolly-pty-0.wat)), as it gives pipes:
+  descriptor kinds of the kernel's table (`kernel/sockets.c`,
+  `kernel/pty.c`) that the libc's `socket` and `openpty` call. They stay in
+  kernel memory between processes and grant nothing of the browser; the
+  supervisor delivers the signals a pseudo-terminal raises for the programs
+  on its slave;
 - the kernel (`kernel`: its sources link as the kernel itself, not as a
   `dolly_NAME_kernel` module) and its outer `imports`, bound through
   `bindings` like any module's;
 - a Worker instance with `memory` and `supervisor(dolly)`, which the registry
   hands out as `host.kernel`;
-- the seed (`dist/dolly.data`, a snapshot in the image format: the compiler,
-  libc adapter and bootstrap commands built for its process ABI), which a
-  build restores when a recipe has no `FROM`.
+- the seed (`dist/dolly.data`, a snapshot in the image format: the compiler
+  and the bootstrap built for its process ABI, and the source of the C runtime
+  the bootstrap builds), which a build restores when a recipe has no `FROM`.
 
 Its manifest names these files where the checkout keeps them (`abi/`,
-`include/dolly/`, `kernel/`, `process/`), and its directory holds its provider.
+`include/dolly/`, `kernel/`, `libc/`), and its directory holds its provider.
 
 Images and packages record their runtime as they record any module: the line
 goes into the artifact and its receipt. The page refuses an image whose

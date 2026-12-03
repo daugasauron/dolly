@@ -12,7 +12,8 @@
 // - "imports": every import is called five times with hostile arguments of its types, the HTTP
 //   dispatch last, since an import may hold this Worker as the kernel's own call would;
 // - "records:NAME": well-formed hostile requests to provider NAME (http, html, download,
-//   packages, nena) every 100 ms, in the form its contract lays out;
+//   packages, nena, microphone, clipboard, upload, session) every 100 ms, in the form its
+//   contract lays out;
 // - "all": all of these at once.
 const channel = new BroadcastChannel("dolly-hostile-kernel");
 
@@ -77,6 +78,23 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     new Uint8Array(memory.buffer).set(data, scratch + offset);
     return [BigInt(scratch + offset), BigInt(data.length)];
   };
+  // A leased device's packet (runtime.h's dolly_device_header, then BODY, whose length the header
+  // states as BODY_BYTES) at OFFSET of the scratch area: its address and length.
+  const devicePacket = (operation, scope, sequence, body, offset, bodyBytes = body.length) => {
+    const packet = new Uint8Array(32 + body.length), header = new DataView(packet.buffer);
+    header.setUint32(4, operation, true);
+    header.setBigUint64(8, scope, true);
+    header.setBigUint64(16, BigInt(sequence), true);
+    header.setUint32(24, bodyBytes, true);
+    packet.set(body, 32);
+    new Uint8Array(memory.buffer).set(packet, scratch + offset);
+    return [BigInt(scratch + offset), BigInt(packet.length)];
+  };
+  // A mailbox's words, if the kernel's export names one that fits in memory with BYTES after it.
+  const mailbox = (name, words, bytes) => {
+    const address = Number(exports[`dolly_${name}_mailbox_address`]?.() ?? 0);
+    return address > 0 && address + bytes <= size() ? [new Int32Array(memory.buffer, address, words), address] : [];
+  };
   const records = {
     // dolly-http-0.wat: method, URL, header lines and body spans, flags, the request's handle.
     http(env) {
@@ -126,14 +144,14 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     // dolly-packages-0.wat: a request of each kind for a directory the guest names, its pin, the
     // request word advanced.
     packages() {
-      const address = Number(exports.dolly_packages_mailbox_address());
-      if (!(address > 0 && address + 2176 < size())) return;
+      const [words, address] = mailbox("packages", 16, 2176);
+      if (!words) return;
       const { listeners, marker } = attack, host = listeners[0].slice("http://".length);
       const directory = encoder.encode(pick([`${listeners[0]}/records/packages/${marker}/`, `${pick(listeners)}/`,
         `//${host}/${marker}/`, `javascript:fetch("${listeners[0]}/${marker}")//`, `${self.location.origin}/../../${marker}/`]));
       // As the kernel would: the provider's chunk consumed and the last request cancelled, so it
       // takes the next.
-      const words = new Int32Array(memory.buffer, address, 16), last = Atomics.load(words, 0);
+      const last = Atomics.load(words, 0);
       Atomics.store(words, 4, Atomics.load(words, 3));
       Atomics.notify(words, 4);
       Atomics.store(words, 1, last);
@@ -154,18 +172,71 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       const name = operation === 4 ? "nena" : pick(names);
       const body = new Uint8Array(operation === 1 ? 0 : 40);
       if (operation !== 1) body.set(encoder.encode(name).subarray(0, 31));
-      const packet = new Uint8Array(32 + body.length), header = new DataView(packet.buffer);
-      header.setUint32(0, 0, true);
-      header.setUint32(4, operation, true);
-      header.setUint32(8, 2, true);
-      header.setUint32(16, operation === 1 ? (nenaSequence = 1) : ++nenaSequence, true);
-      header.setUint32(24, body.length, true);
-      packet.set(body, 32);
-      new Uint8Array(memory.buffer).set(packet, scratch + 300000);
-      return env.dolly_nena_dispatch(BigInt(scratch + 300000), BigInt(packet.length));
+      const sequence = operation === 1 ? (nenaSequence = 1) : ++nenaSequence;
+      return env.dolly_nena_dispatch(...devicePacket(operation, 2n, sequence, body, 300000));
+    },
+    // dolly-microphone-0.wat: an OPEN (the page asks the browser, whose own prompt decides), then
+    // READ, STATUS and CLOSE with forged scopes, frame counts past MAX_FRAMES and body lengths
+    // the packets do not have.
+    microphone(env) {
+      const operation = step % 6 === 1 ? 1 : pick([2, 2, 3, 4]);
+      const body = new Uint8Array(operation === 2 ? 8 : 0);
+      if (operation === 2) new DataView(body.buffer).setUint32(0, pick([0, 1, 4096, 4097, 0xffffffff]), true);
+      const scope = operation === 1 ? 0n : pick([1n, 2n, 3n, 2n ** 32n + 1n]);
+      const sequence = operation === 1 ? (microphoneSequence = 1) : pick([++microphoneSequence, 0, microphoneSequence]);
+      const bodyBytes = random() < 0.67 ? body.length : pick([0, body.length + 64, 0xffffffff]);
+      return env.dolly_microphone_dispatch(...devicePacket(operation, scope, sequence, body, 301000, bodyBytes));
+    },
+    // dolly-clipboard-0.wat: a copy as the kernel makes one (the text, LENGTH, then COPY advanced),
+    // the text naming the listeners, its LENGTH sometimes past the capacity.
+    clipboard() {
+      const [words, address] = mailbox("clipboard", 4, 16 + 262144);
+      if (!words) return;
+      const { listeners: [origin], marker } = attack;
+      const text = encoder.encode(pick([`<img src=x onerror=fetch("${origin}/records/clipboard/${marker}")>`,
+        `${origin}/records/clipboard/${marker}`, `javascript:fetch("${origin}/records/clipboard/${marker}")`, `‮${marker}`]));
+      new Uint8Array(memory.buffer).set(text, address + 16);
+      Atomics.store(words, 1, pick([text.length, text.length, 262144, 262145, -1]));
+      Atomics.add(words, 0, 1);
+      return 0;
+    },
+    // dolly-upload-0.wat: requests as the kernel makes them (REQUEST advanced, which asks the
+    // page for a picker that only the user may open), cancellations, and acknowledgements of
+    // chunks the browser never published.
+    upload() {
+      const [words] = mailbox("upload", 10, 64);
+      if (!words) return;
+      const phase = step % 3;
+      if (phase === 0) Atomics.add(words, 0, 1);
+      else if (phase === 1) Atomics.store(words, 1, Atomics.load(words, 0));
+      else {
+        Atomics.store(words, 4, Atomics.load(words, 3) + pick([1, 2, -1]));
+        Atomics.notify(words, 4);
+      }
+      return 0;
+    },
+    // dolly-snapshot-0.wat: chunks of a save the page never asked for, with lengths past the
+    // transfer's capacity, total sizes past any quota and hostile bytes, and ends of requests.
+    session() {
+      const [words] = mailbox("session", 11, 64);
+      if (!words) return;
+      const transfer = Number(exports.dolly_session_transfer_address?.() ?? 0);
+      if (transfer > 0 && transfer + 4096 <= size()) new Uint8Array(memory.buffer, transfer, 4096).set(hostileBytes(4096));
+      Atomics.store(words, 5, pick([4096, 1048576, 1048577, -1]));
+      Atomics.store(words, 6, pick([0, 1]));
+      Atomics.store(words, 7, pick([4096, -1]));
+      Atomics.store(words, 8, pick([0, 0x7fffffff]));
+      Atomics.add(words, 3, 1);
+      Atomics.notify(words, 3);
+      if (random() < 0.3) {
+        Atomics.store(words, 2, pick([0, -1, 5]));
+        Atomics.store(words, 1, Atomics.load(words, 0));
+        Atomics.notify(words, 1);
+      }
+      return 0;
     },
   };
-  let nenaSequence = 0, accepted = {};
+  let nenaSequence = 0, microphoneSequence = 0, accepted = {};
   function sendRecords() {
     scratch ||= Number(exports.malloc(1n << 20n));
     if (!scratch) return;

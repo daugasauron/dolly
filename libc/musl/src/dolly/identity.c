@@ -127,10 +127,10 @@ long __dolly_sys_setpgid(long pid, long group)
 	return (pid == 0 || pid == self) && (group == 0 || group == self) ? 0 : -EPERM;
 }
 
-/* It leads its group already. */
+/* It leads its group already. A vfork child's program will lead its own. */
 long __dolly_sys_setsid(void)
 {
-	return -EPERM;
+	return __dolly_vfork_child ? __dolly_sys_getpid() : -EPERM;
 }
 
 /* No permission bits: the mask is kept for programs that read it back. */

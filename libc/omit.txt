@@ -62,8 +62,8 @@ src/linux/unshare.c
 src/linux/sethostname.c
 src/linux/vhangup.c
 
-# Linux file and memory calls Dolly does not implement.
-src/linux/copy_file_range.c
+# Linux file and memory calls Dolly does not implement. copy_file_range.c stays: libc++ calls it
+# on musl and copies another way on its ENOSYS.
 src/linux/membarrier.c
 src/linux/memfd_create.c
 src/linux/mlock2.c

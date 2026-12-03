@@ -6,14 +6,14 @@ REQUIRES HOST runtime@0
 # LLVM, zig1 (upstream's zig1.wasm, run by WAMR as in zig-build) with
 # upstream's stage1/config.zig.in, and cc's objects of it. zig-llvm links
 # them with LLVM.
-FROM /Dollyfile-system-build 8d6c9ceaaacda72d75aade1577f6bbbbe56c4b46ce1edae59b9d0be11a5c9699
+FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   tar
 REQUIRES TOOL   cp
 REQUIRES TOOL   rm
 
-SOURCE /dist/static/zig-llvm/zig.tar 6196a5c65f4c4a07972bdcf9b9a308c490103bcde7c847fa6c6aed0258fbeb25 /tmp/zig.tar
+SOURCE /dist/static/zig-llvm/zig.tar fcffed5cf0ac06cc060c0329e91e3b393455d52eb214982a7919994e241ba5d5 /tmp/zig.tar
 SOURCE /dist/static/zig-llvm/wamr.tar 21bc6522455302dd610a76320d088b374b2f3f2ce6870612606f6086fd682294 /tmp/wamr.tar
 SLOP tar -xf /tmp/zig.tar -C /
 SLOP tar -xf /tmp/wamr.tar -C /
@@ -25,7 +25,6 @@ SLOP CWD /tmp/wamr/core cc \
   -std=gnu99 \
   -fno-strict-aliasing \
   -w \
-  -D_PLATFORM_WASI_TYPES_H \
   -DBH_PLATFORM_DOLLY \
   -DBUILD_TARGET_X86_64 \
   -DBH_MALLOC=wasm_runtime_malloc \

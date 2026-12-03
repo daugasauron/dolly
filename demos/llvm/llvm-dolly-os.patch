@@ -1,0 +1,144 @@
+diff --git a/clang/lib/Basic/Targets.cpp b/clang/lib/Basic/Targets.cpp
+index 8c01cfca..78fd199c 100644
+--- a/clang/lib/Basic/Targets.cpp
++++ b/clang/lib/Basic/Targets.cpp
+@@ -749,6 +749,9 @@ std::unique_ptr<TargetInfo> AllocateTarget(const llvm::Triple &Triple,
+     case llvm::Triple::Emscripten:
+       return std::make_unique<EmscriptenTargetInfo<WebAssembly32TargetInfo>>(
+           Triple, Opts);
++    case llvm::Triple::Dolly:
++      return std::make_unique<DollyTargetInfo<WebAssembly32TargetInfo>>(
++          Triple, Opts);
+ 
+       case llvm::Triple::Linux:
+         return std::make_unique<WALITargetInfo<WebAssembly32TargetInfo>>(Triple,
+@@ -778,6 +781,9 @@ std::unique_ptr<TargetInfo> AllocateTarget(const llvm::Triple &Triple,
+     case llvm::Triple::Emscripten:
+       return std::make_unique<EmscriptenTargetInfo<WebAssembly64TargetInfo>>(
+           Triple, Opts);
++    case llvm::Triple::Dolly:
++      return std::make_unique<DollyTargetInfo<WebAssembly64TargetInfo>>(
++          Triple, Opts);
+       case llvm::Triple::UnknownOS:
+       return std::make_unique<WebAssemblyOSTargetInfo<WebAssembly64TargetInfo>>(
+           Triple, Opts);
+diff --git a/clang/lib/Basic/Targets/OSTargets.h b/clang/lib/Basic/Targets/OSTargets.h
+index fb5c17ce..1233fddb 100644
+--- a/clang/lib/Basic/Targets/OSTargets.h
++++ b/clang/lib/Basic/Targets/OSTargets.h
+@@ -1053,6 +1053,33 @@ public:
+   }
+ };
+ 
++// Dolly target: a POSIX-like userspace in a WebAssembly sandbox, with its own
++// libc (musl's), the WebAssembly target's own layouts and musl's C types.
++template <typename Target>
++class LLVM_LIBRARY_VISIBILITY DollyTargetInfo
++    : public WebAssemblyOSTargetInfo<Target> {
++  void getOSDefines(const LangOptions &Opts, const llvm::Triple &Triple,
++                    MacroBuilder &Builder) const final {
++    WebAssemblyOSTargetInfo<Target>::getOSDefines(Opts, Triple, Builder);
++    DefineStd(Builder, "unix", Opts);
++    Builder.defineMacro("__dolly__");
++  }
++
++public:
++  DollyTargetInfo(const llvm::Triple &Triple, const TargetOptions &Opts)
++      : WebAssemblyOSTargetInfo<Target>(Triple, Opts) {
++    // musl's C types for its generic layouts, as on LP64 Linux: int64_t and
++    // intmax_t are long where long has 64 bits, wint_t is unsigned, and
++    // sig_atomic_t is an int.
++    if (this->LongWidth == 64) {
++      this->Int64Type = TargetInfo::SignedLong;
++      this->IntMaxType = TargetInfo::SignedLong;
++    }
++    this->WIntType = TargetInfo::UnsignedInt;
++    this->SigAtomicType = TargetInfo::SignedInt;
++  }
++};
++
+ // OHOS target
+ template <typename Target>
+ class LLVM_LIBRARY_VISIBILITY OHOSTargetInfo : public OSTargetInfo<Target> {
+diff --git a/clang/lib/Basic/Targets/WebAssembly.h b/clang/lib/Basic/Targets/WebAssembly.h
+--- a/clang/lib/Basic/Targets/WebAssembly.h
++++ b/clang/lib/Basic/Targets/WebAssembly.h
+@@ -144,15 +144,17 @@
+   bool hasInt128Type() const final { return true; }
+ 
+   IntType getIntTypeByWidth(unsigned BitWidth, bool IsSigned) const final {
+-    // WebAssembly prefers long long for explicitly 64-bit integers.
+-    return BitWidth == 64 ? (IsSigned ? SignedLongLong : UnsignedLongLong)
+-                          : TargetInfo::getIntTypeByWidth(BitWidth, IsSigned);
++    // WebAssembly prefers its int64_t's type (long long, but long on Dolly)
++    // for explicitly 64-bit integers.
++    return BitWidth == 64
++               ? (IsSigned ? Int64Type : getCorrespondingUnsignedType(Int64Type))
++               : TargetInfo::getIntTypeByWidth(BitWidth, IsSigned);
+   }
+ 
+   IntType getLeastIntTypeByWidth(unsigned BitWidth, bool IsSigned) const final {
+-    // WebAssembly uses long long for int_least64_t and int_fast64_t.
++    // WebAssembly uses its int64_t's type for int_least64_t and int_fast64_t.
+     return BitWidth == 64
+-               ? (IsSigned ? SignedLongLong : UnsignedLongLong)
++               ? (IsSigned ? Int64Type : getCorrespondingUnsignedType(Int64Type))
+                : TargetInfo::getLeastIntTypeByWidth(BitWidth, IsSigned);
+   }
+ 
+diff --git a/llvm/include/llvm/TargetParser/Triple.h b/llvm/include/llvm/TargetParser/Triple.h
+index 18634a8b..d8c0ca74 100644
+--- a/llvm/include/llvm/TargetParser/Triple.h
++++ b/llvm/include/llvm/TargetParser/Triple.h
+@@ -348,7 +348,8 @@ public:
+     Firmware,
+     QURT,
+     H2,
+-    LastOSType = H2
++    Dolly,
++    LastOSType = Dolly
+   };
+   enum EnvironmentType {
+     UnknownEnvironment,
+@@ -842,6 +843,9 @@ public:
+   /// Tests whether the OS is Emscripten.
+   bool isOSEmscripten() const { return getOS() == Triple::Emscripten; }
+ 
++  /// Tests whether the OS is Dolly.
++  bool isOSDolly() const { return getOS() == Triple::Dolly; }
++
+   /// Tests whether the OS uses glibc.
+   bool isOSGlibc() const {
+     return (getOS() == Triple::Linux || getOS() == Triple::KFreeBSD ||
+diff --git a/llvm/include/llvm/TargetParser/TripleName.def b/llvm/include/llvm/TargetParser/TripleName.def
+index 95026bd3..5673805d 100644
+--- a/llvm/include/llvm/TargetParser/TripleName.def
++++ b/llvm/include/llvm/TargetParser/TripleName.def
+@@ -87,6 +87,7 @@ TRIPLE_OS(ChipStar, "chipstar", "Generic")
+ TRIPLE_OS(Firmware, "firmware", "Generic")
+ TRIPLE_OS(QURT, "qurt", "Generic")
+ TRIPLE_OS(H2, "h2", "Generic")
++TRIPLE_OS(Dolly, "dolly", "Generic")
+ 
+ #undef TRIPLE_OS
+ #undef TRIPLE_OS_ALIAS
+diff --git a/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp b/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
+index bd8c9169..b9781597 100644
+--- a/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
++++ b/llvm/lib/Target/WebAssembly/WebAssemblyISelLowering.cpp
+@@ -2072,10 +2072,11 @@ WebAssemblyTargetLowering::LowerGlobalTLSAddress(SDValue Op,
+ 
+   const GlobalValue *GV = GA->getGlobal();
+ 
+-  // Currently only Emscripten supports dynamic linking with threads. Therefore,
+-  // on other targets, if we have thread-local storage, only the local-exec
+-  // model is possible.
+-  auto model = Subtarget->getTargetTriple().isOSEmscripten()
++  // Currently only Emscripten and Dolly support dynamic linking with threads.
++  // Therefore, on other targets, if we have thread-local storage, only the
++  // local-exec model is possible.
++  const Triple &TT = Subtarget->getTargetTriple();
++  auto model = TT.isOSEmscripten() || TT.isOSDolly()
+                    ? GV->getThreadLocalMode()
+                    : GlobalValue::LocalExecTLSModel;
+ 
