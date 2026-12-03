@@ -28,10 +28,6 @@ SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
 SOURCE /dist/static/rust/rust-linker.c bc8e482c17a4d7c3abcaebb0005e929ed93ca291c0035f6d1a0c49d1b13c5b6b /tmp/rust-linker.c
 SLOP cc -O1 /tmp/rust-linker.c -o /opt/rust-sdk/bin/dolly-rust-link
-# What the adapter adds to every link: std's two futex names over the libc's futex.
-SOURCE /dist/static/rust/futex.c 433acdd354a06227c40dc82dbd2d837e1030ffed931464999b3babfd29186dd8 /tmp/rust-host/futex.c
-SLOP CWD /tmp/rust-host cc -O2 -fPIC -c futex.c -o /opt/rust-sdk/lib/dolly-rust-futex.o
-SLOP rm -rf /tmp/rust-host
 SLOP mkdir -p /usr/share/licenses/rust
 SLOP cp -R /opt/rust-sdk/licenses/. /usr/share/licenses/rust
 SLOP rm /tmp/rust-seed.tar.gz /tmp/rust-linker.c

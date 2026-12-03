@@ -23,11 +23,6 @@ SOURCE /dist/static/onetbb/source.tar.gz 84e89d1c131052a5950736f53b6e3c84d8aae83
 SOURCE /dist/static/onetbb/onetbb-algorithm.patch 029bab2b6b7bc1fdf68b8075bfb12c76e5c24fbb86868edd7495a5e59008ae82 /tmp/onetbb-algorithm.patch
 SLOP gzip -dc /tmp/onetbb.tar.gz | tar -xf - -C /
 SLOP patch -p1 -d /tmp/onetbb -i /tmp/onetbb-algorithm.patch
-# oneTBB waits on the futex system call with int arguments, which syscall reads as longs: on
-# wasm64 the operation arrived as garbage, every wait failed at once and its threads spun (and
-# held a dlopen that waits for them: Blender's import of NumPy).
-SOURCE /dist/static/onetbb/onetbb-futex-long.patch 4dd28cd7bf5932052cd2e68fa0ae56f51563e3bc02d5285553acabaf4c7acd8a /tmp/onetbb-futex-long.patch
-SLOP patch -p1 -d /tmp/onetbb -i /tmp/onetbb-futex-long.patch
 SLOP cmake -S /tmp/onetbb -B /tmp/onetbb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread -DTBB_TEST=OFF -DTBBMALLOC_BUILD=OFF -DTBB_STRICT=OFF \

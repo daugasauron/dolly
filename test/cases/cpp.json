@@ -13,7 +13,8 @@
     "constructor-main.c": "int count; int main(void) { return count != 42; }\n"
   },
   "fixtures": {
-    "cpp-sdk.cpp": "test/fixtures/cpp-sdk.cpp"
+    "cpp-sdk.cpp": "test/fixtures/cpp-sdk.cpp",
+    "setjmp-objects.cpp": "test/fixtures/setjmp-objects.cpp"
   },
   "steps": [
     {
@@ -197,6 +198,11 @@
     {
       "why": "Only an executable that asks is entered on the larger stack. 5,000 calls that each hold eight values fit on that stack and on Firefox's (7,100 do), and not on a Chrome Worker's own (3,700 do): an ordinary program is entered directly.",
       "script": "printf '%s\\n' '#include <stdlib.h>' '#ifdef LARGE_STACK' '__asm__(\".section .custom_section.dolly.process.stack,\\\"\\\",@\\n.byte 1\\n\");' '#endif' 'static volatile long cell[8];' 'static long dive(long depth);' 'static long (*volatile next)(long) = dive;' 'static long dive(long depth) {' '  long a = cell[0], b = cell[1], c = cell[2], d = cell[3], e = cell[4], f = cell[5], g = cell[6], h = cell[7];' '  return depth ? next(depth - 1) + a + b + c + d + e + f + g + h : 0; }' 'int main(int argc, char **argv) { return (int)dive(atol(argv[argc - 1])); }' > deep.c && cc -O1 deep.c -o deep && cc -O1 -DLARGE_STACK deep.c -o deep-large && ./deep 1000 && ./deep-large 5000",
+      "status": 0
+    },
+    {
+      "why": "Objects alive across setjmp and longjmp are destroyed once each, at -O0 and -O2 (the compiler's setjmp lowering).",
+      "script": "c++ -O0 setjmp-objects.cpp -o setjmp-O0 && ./setjmp-O0 && c++ -O2 setjmp-objects.cpp -o setjmp-O2 && ./setjmp-O2",
       "status": 0
     },
     {

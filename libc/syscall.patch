@@ -1,0 +1,30 @@
+--- a/include/unistd.h
++++ b/include/unistd.h
+@@ -178,6 +178,17 @@
+ char *getusershell(void);
+ int acct(const char *);
+ long syscall(long, ...);
++/* Dolly: a variadic argument takes its own size, so an int passed to syscall
++   is four bytes where it reads a long, and two ints side by side are read as
++   one. Every argument is passed as a long instead, as LLVM's libc does
++   (llvm-libc-macros/linux/unistd-macros.h); the function stays for a caller
++   that takes its address. */
++#if __STDC_VERSION__ >= 199901L || __cplusplus >= 201103L
++long __dolly_syscall(long, long, long, long, long, long, long);
++#define __dolly_syscall_longs(n, a, b, c, d, e, f, ...) __dolly_syscall((long)(n), \
++	(long)(a), (long)(b), (long)(c), (long)(d), (long)(e), (long)(f))
++#define syscall(...) __dolly_syscall_longs(__VA_ARGS__, 0, 0, 0, 0, 0, 0, 0)
++#endif
+ int execvpe(const char *, char *const [], char *const []);
+ int issetugid(void);
+ int getentropy(void *, size_t);
+--- a/src/internal/syscall.h
++++ b/src/internal/syscall.h
+@@ -42,6 +42,7 @@
+ #define __SYSCALL_DISP(b,...) __SYSCALL_CONCAT(b,__SYSCALL_NARGS(__VA_ARGS__))(__VA_ARGS__)
+ 
+ #define __syscall(...) __SYSCALL_DISP(__syscall,__VA_ARGS__)
++#undef syscall
+ #define syscall(...) __syscall_ret(__syscall(__VA_ARGS__))
+ 
+ #define socketcall(nm,a,b,c,d,e,f) __syscall_ret(__socketcall(nm,a,b,c,d,e,f))

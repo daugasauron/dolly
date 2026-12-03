@@ -11,6 +11,11 @@
     { "script": "amy install rust", "status": 0 },
     { "script": "printf 'fn main() { println!(\"{}\", 6 * 7); }\\n' > /tmp/amy.rs && rustc /tmp/amy.rs -o /tmp/amy && test \"$(/tmp/amy)\" = 42", "status": 0 },
     {
+      "why": "A program by name in a PATH of the command's own: std searches it and starts what it finds with posix_spawn, as there is no fork (cc's crate starts the compiler so).",
+      "script": "printf 'use std::process::Command;\\nfn main() {\\n  let cleared = Command::new(\"true\").env_clear().env(\"PATH\", \"/nowhere:/bin\").status().unwrap().success();\\n  let unset = Command::new(\"true\").env_remove(\"PATH\").status().unwrap().success();\\n  std::process::exit(if cleared && unset { 0 } else { 1 });\\n}\\n' > /tmp/spawn.rs && rustc /tmp/spawn.rs -o /tmp/spawn && /tmp/spawn",
+      "status": 0
+    },
+    {
       "fresh": true,
       "why": "Cargo runs a crate, its compiler and cc brought with it.",
       "script": "! command -v cargo",

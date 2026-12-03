@@ -415,6 +415,13 @@ extern "C" uintptr_t dolly_fs_block(int descriptor, uintptr_t index) {
 
 extern "C" uint64_t dolly_kernel_file_bytes(void) { return fileBytes; }
 
+// Setting a file's times changes its status, so its change time is now, as on Linux:
+// WasmFS's utimensat leaves it.
+extern "C" void dolly_fs_status_changed(int directory, const char *path, int flags) {
+  auto parsed = path::getFileAt(directory, path, flags | AT_EMPTY_PATH);
+  if (!parsed.getError()) parsed.getFile()->locked().updateCTime();
+}
+
 extern "C" int dolly_fs_input_file(const char *path, uint32_t input, uint64_t size) {
   auto parsed = path::parseParent(path);
   if (long error = parsed.getError()) return error;

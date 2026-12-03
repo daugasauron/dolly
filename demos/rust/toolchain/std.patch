@@ -44,7 +44,61 @@
          target_os = "freebsd",
          target_os = "illumos",
          all(target_os = "linux", target_env = "gnu"),
-@@ -444,6 +445,7 @@
+@@ -441,9 +442,61 @@
+         Ok(None)
+     }
+ 
++    // Dolly has no fork: with a PATH of the command's own, which posix_spawnp would not
++    // search, the program is looked for in that PATH here and posix_spawn starts it, as
++    // execvp would in a forked child (musl's default PATH where it has none).
++    #[cfg(target_os = "emscripten")]
++    unsafe extern "C" fn spawn_in_path(
++        pid: *mut libc::pid_t,
++        file: *const libc::c_char,
++        file_actions: *const libc::posix_spawn_file_actions_t,
++        attrp: *const libc::posix_spawnattr_t,
++        argv: *const *mut libc::c_char,
++        envp: *const *mut libc::c_char,
++    ) -> libc::c_int {
++        use crate::ffi::CStr;
++        unsafe extern "C" {
++            fn posix_spawn(
++                pid: *mut libc::pid_t,
++                path: *const libc::c_char,
++                file_actions: *const libc::posix_spawn_file_actions_t,
++                attrp: *const libc::posix_spawnattr_t,
++                argv: *const *mut libc::c_char,
++                envp: *const *mut libc::c_char,
++            ) -> libc::c_int;
++        }
++        let mut search: &[u8] = b"/usr/local/bin:/bin:/usr/bin";
++        let mut entry = envp;
++        while unsafe { !(*entry).is_null() } {
++            let variable = unsafe { CStr::from_ptr(*entry) }.to_bytes();
++            if let Some(value) = variable.strip_prefix(b"PATH=") {
++                search = value;
++                break;
++            }
++            entry = unsafe { entry.add(1) };
++        }
++        let name = unsafe { CStr::from_ptr(file) }.to_bytes();
++        let mut error = libc::ENOENT;
++        for directory in search.split(|&byte| byte == b':') {
++            let mut path = Vec::with_capacity(directory.len() + name.len() + 2);
++            path.extend_from_slice(if directory.is_empty() { b"." } else { directory });
++            path.push(b'/');
++            path.extend_from_slice(name);
++            path.push(0);
++            let result = unsafe { posix_spawn(pid, path.as_ptr().cast(), file_actions, attrp, argv, envp) };
++            match result {
++                libc::EACCES => error = libc::EACCES,
++                libc::ENOENT | libc::ENOTDIR => {}
++                _ => return result,
++            }
++        }
++        error
++    }
++
      // Only support platforms for which posix_spawn() can return ENOENT
      // directly.
      #[cfg(any(
@@ -52,7 +106,16 @@
          target_os = "freebsd",
          target_os = "illumos",
          all(target_os = "linux", target_env = "gnu"),
-@@ -603,7 +605,7 @@
+@@ -466,7 +519,7 @@
+ 
+         if self.get_gid().is_some()
+             || self.get_uid().is_some()
+-            || (self.env_saw_path() && !self.program_is_path())
++            || (cfg!(not(target_os = "emscripten")) && self.env_saw_path() && !self.program_is_path())
+             || !self.get_closures().is_empty()
+             || self.get_groups().is_some()
+             || self.get_chroot().is_some()
+@@ -603,7 +656,7 @@
          /// Some platforms can set a new working directory for a spawned process in the
          /// `posix_spawn` path. This function looks up the function pointer for adding
          /// such an action to a `posix_spawn_file_actions_t` struct.
@@ -61,7 +124,7 @@
          fn get_posix_spawn_addchdir() -> Option<PosixSpawnAddChdirFn> {
              use crate::sys::weak::weak;
  
-@@ -639,7 +641,7 @@
+@@ -639,7 +692,7 @@
          /// of the symbol at compile time or know about it upfront.
          ///
          /// Cygwin doesn't support weak symbol, so just link it.
@@ -70,6 +133,22 @@
          fn get_posix_spawn_addchdir() -> Option<PosixSpawnAddChdirFn> {
              // Our minimum required musl supports this function, so we can just use it.
              Some(libc::posix_spawn_file_actions_addchdir_np)
+@@ -770,8 +823,14 @@
+             let _env_lock = sys::env::env_read_lock();
+             let envp = envp.map(|c| c.as_ptr()).unwrap_or_else(|| *sys::env::environ() as *const _);
+ 
+-            #[cfg(not(any(target_os = "nto", target_os = "qnx")))]
++            #[cfg(not(any(target_os = "nto", target_os = "qnx", target_os = "emscripten")))]
+             let spawn_fn = libc::posix_spawnp;
++            #[cfg(target_os = "emscripten")]
++            let spawn_fn = if self.env_saw_path() && !self.program_is_path() {
++                Self::spawn_in_path
++            } else {
++                libc::posix_spawnp
++            };
+             #[cfg(any(target_os = "nto", target_os = "qnx"))]
+             let spawn_fn = retrying_libc_posix_spawnp;
+ 
 --- a/library/std/src/sys/pal/unix/futex.rs
 +++ b/library/std/src/sys/pal/unix/futex.rs
 @@ -225,35 +225,47 @@

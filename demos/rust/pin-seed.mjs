@@ -14,7 +14,7 @@ const project = resolve(import.meta.dirname, "../..");
 const snapshot = async image => decodeSystemSnapshot(await readFile(join(project, `dist/dolly-${image}-system.snapshot`))).files;
 
 async function built() {
-  const sdkOwn = new Set(["/opt/rust-sdk/bin/rustc", "/opt/rust-sdk/bin/dolly-rust-link", "/opt/rust-sdk/lib/dolly-rust-futex.o"]);
+  const sdkOwn = new Set(["/opt/rust-sdk/bin/rustc", "/opt/rust-sdk/bin/dolly-rust-link"]);
   const files = new Map([...await snapshot("rust-build")].filter(([path]) => path.startsWith("/opt/rust-sdk/") && !sdkOwn.has(path)));
   files.set("/usr/bin/cargo", (await snapshot("cargo")).get("/usr/bin/cargo"));
   return files;

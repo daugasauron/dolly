@@ -74,7 +74,7 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
-  "-DPYTHON_LINKFLAGS=-rdynamic --dolly-cast-emulation -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3" \
+  "-DPYTHON_LINKFLAGS=-rdynamic --dolly-cast-emulation -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_HMAC -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3" \
   "-DCMAKE_EXE_LINKER_FLAGS=-lbrotlidec -lbrotlicommon -lx11-window -lX11 -lxcb -lXau" \
   -DWITH_HEADLESS=OFF -DWITH_GHOST_DOLLY=ON -DWITH_GHOST_WAYLAND=OFF -DWITH_GHOST_X11=OFF -DWITH_GHOST_SDL=OFF \
   -DWITH_OPENGL_BACKEND=OFF -DWITH_VULKAN_BACKEND=OFF -DWITH_WEBGPU_BACKEND=ON \
@@ -88,9 +88,7 @@ SLOP cmake --install /tmp/blender/build
 
 # Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
 # Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.
-# On Dolly's own libc the check has not started (task blender-startup): when it fails, how far
-# Blender gets, with its own log on stderr, which is not buffered.
-SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0 || { timeout 120 blender --version; timeout 300 blender -b --log '*' --log-level trace --python-expr 'print("started")' 2>&1 | tail -200; false; }
+SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0
 SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
 FILE /tmp/blender/render.py
     import bpy

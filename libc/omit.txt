@@ -11,7 +11,7 @@ include/aio.h
 src/aio/aio.c
 src/aio/aio_suspend.c
 src/aio/lio_listio.c
-# getauxval.c stays: sysconf reads __getauxval.
+# __getauxval stays, which sysconf reads; getauxval goes (src/misc/dolly/getauxval.c).
 include/sys/auxv.h
 include/sys/cachectl.h
 include/sys/eventfd.h
@@ -29,8 +29,9 @@ include/sys/klog.h
 src/linux/klogctl.c
 include/sys/personality.h
 src/linux/personality.c
-# prctl.c stays: pthread_setname_np and pthread_getname_np call it.
+# A thread has no name (src/thread/dolly/pthread_setname_np.c).
 include/sys/prctl.h
+src/linux/prctl.c
 include/sys/ptrace.h
 src/linux/ptrace.c
 include/sys/quota.h
@@ -108,8 +109,7 @@ src/time/timer_getoverrun.c
 src/time/timer_gettime.c
 src/time/timer_settime.c
 
-# fork underneath: Dolly starts processes with posix_spawn.
-src/misc/wordexp.c
+# fork underneath, and a child that goes on as the program: vfork cannot serve.
 src/legacy/daemon.c
 
 # ELF program headers: Dolly's executables and libraries are WebAssembly (dso@0).

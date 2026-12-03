@@ -6,88 +6,11 @@ REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system-build 74cac3f8adfe2c2a01cf1aefee500eaa55455a39c9fd7647ecf25c1a60e64e0b
-# Unchanged upstream sbase commands, built by sbase's own Makefile.
 REQUIRES HEADER libc
-REQUIRES TOOL   ar
 REQUIRES TOOL   cc
 REQUIRES TOOL   make
-REQUIRES TOOL   mv
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
-
-SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3dbb74583fccb48f3333253eb /tmp/sbase.tar
-SLOP tar \
-  -xf /tmp/sbase.tar \
-  -C /
-
-FILE /tmp/sbase/dolly.mk
-    TOOLS = basename cksum cmp comm cut date dd dirname expand expr false fold \
-            grep head join kill ln md5sum mktemp nl od paste pathchk \
-            printenv readlink rmdir sed seq sha256sum sort split \
-            strings tail tee tr true \
-            tsort uname unexpand uniq wc which
-    .RECIPEPREFIX := >
-    dolly-bin: $(TOOLS)
-    >mv $(TOOLS) /bin
-    >mv $(TOOLS:=.1) /usr/share/man/man1
-    .RECIPEPREFIX :=
-    include Makefile
-SLOP make \
-  -C /tmp/sbase \
-  -f dolly.mk \
-  CFLAGS=-O2 \
-  ARFLAGS=rc \
-  RANLIB=:
-
-EXPORTS TOOL basename
-EXPORTS TOOL cksum
-EXPORTS TOOL cmp
-EXPORTS TOOL comm
-EXPORTS TOOL cut
-EXPORTS TOOL date
-EXPORTS TOOL dd
-EXPORTS TOOL dirname
-EXPORTS TOOL expand
-EXPORTS TOOL expr
-EXPORTS TOOL false
-EXPORTS TOOL fold
-EXPORTS TOOL grep
-EXPORTS TOOL head
-EXPORTS TOOL join
-EXPORTS TOOL kill
-EXPORTS TOOL ln
-EXPORTS TOOL md5sum
-EXPORTS TOOL mktemp
-EXPORTS TOOL nl
-EXPORTS TOOL od
-EXPORTS TOOL paste
-EXPORTS TOOL pathchk
-EXPORTS TOOL printenv
-EXPORTS TOOL readlink
-EXPORTS TOOL rmdir
-EXPORTS TOOL sed
-EXPORTS TOOL seq
-EXPORTS TOOL sha256sum
-EXPORTS TOOL sort
-EXPORTS TOOL split
-EXPORTS TOOL strings
-EXPORTS TOOL tail
-EXPORTS TOOL tee
-EXPORTS TOOL tr
-EXPORTS TOOL true
-EXPORTS TOOL tsort
-EXPORTS TOOL uname
-EXPORTS TOOL unexpand
-EXPORTS TOOL uniq
-EXPORTS TOOL wc
-EXPORTS TOOL which
-
-FILE /usr/share/licenses/sbase/LICENSE
-
-SLOP rm \
-  -rf \
-  /tmp/sbase \
-  /tmp/sbase.tar
 # Samurai, a compact Ninja-compatible executor, unchanged: its jobs start
 # through posix_spawn.
 REQUIRES HEADER runtime
@@ -115,36 +38,6 @@ SLOP rm \
 INSTALL /Dollyfile-zlib 054b8621a0c4b019f506080a5fe83dbc261ae98bf4d792198d89d5d3fb83ba63
 INSTALL /Dollyfile-gzip 05eacbc533302a1b010e14963a4bda98c8f449fe379b4ea3f3f033bdcaf44d5e
 INSTALL /Dollyfile-git e53ddc617093c6c46d93e51e61d2829d728c82ced17a6ae77ff0976939f364a7
-SOURCE /dist/static/default/awk.tar f28cae177fa60793a70066d10667e8d06775d979f2262be1c48f8eb941090015 /tmp/awk.tar
-SLOP tar \
-  -xf /tmp/awk.tar \
-  -C /
-
-FILE /tmp/awk/Makefile
-    .RECIPEPREFIX := >
-    SOURCES := /usr/src/awk/awkgram.tab.c /usr/src/awk/b.c /usr/src/awk/main.c /usr/src/awk/parse.c /usr/src/awk/proctab.c /usr/src/awk/tran.c /usr/src/awk/lib.c /usr/src/awk/run.c /usr/src/awk/lex.c
-    all: /bin/awk
-    /usr/libexec/dolly/awk-maketab: /usr/src/awk/maketab.c
-    >cc -std=gnu99 -I /usr/src/awk -DNDEBUG $< -o $@
-    /usr/src/awk/proctab.c: /usr/libexec/dolly/awk-maketab /usr/src/awk/awkgram.tab.h
-    >/usr/libexec/dolly/awk-maketab /usr/src/awk/awkgram.tab.h > $@
-    /bin/awk: $(SOURCES)
-    >cc -std=gnu99 -fno-builtin -I /usr/src/awk -D_DEFAULT_SOURCE -DNDEBUG $^ -o $@
-SLOP CWD /usr/src/awk make \
-  -f /tmp/awk/Makefile
-
-EXPORTS TOOL awk
-FILE /usr/share/licenses/awk/LICENSE
-
-SLOP awk \
-  --version
-
-SLOP rm \
-  -rf \
-  /tmp/awk \
-  /tmp/awk.tar \
-  /usr/libexec/dolly/awk-maketab \
-  /usr/src/awk
 # Dolly's own commands beside sbase's, from programs/commands.
 SOURCE /dist/static/default/commands/run-program.h e73415ba149e8dcb9944313c36d8d2319202d699c810e02a26d5a94caa8f3a9f /tmp/agent-tools/run-program.h
 SOURCE /dist/static/default/commands/path.h        48c3a1e853aa273106234c8cdbbcae7d54c2f68f477373e0712d5e4748a9b788 /tmp/agent-tools/path.h
@@ -161,11 +54,10 @@ SOURCE /dist/static/default/commands/realpath.c    6ec82439ecf3ab1d21a40293ab7e5
 SOURCE /dist/static/default/commands/hostname.c    14a20a493c8559d8b28f221a6edd9b6f89f893f3e3067093b44d7235b4ae060f /tmp/agent-tools/hostname.c
 SOURCE /dist/static/default/commands/tty.c         c51c9598e8245d5f651ade70995f2b03fb936c42a0e99c4c81c83749c5714c7e /tmp/agent-tools/tty.c
 SOURCE /dist/static/default/commands/nproc.c       462121be10de74053f49d96a96ea9fdf37c9b11d0ca5cbcf3bc786468b675c8e /tmp/agent-tools/nproc.c
-SOURCE /dist/static/default/commands/chmod.c       8bfc5062cded52f8e6bd2998a8f0e3b921f618e7496627294cf32868c0a4f615 /tmp/agent-tools/chmod.c
 
 FILE /tmp/agent-tools/Makefile
     .RECIPEPREFIX := >
-    NAMES := install du rev command xargs find env time timeout realpath hostname tty nproc chmod
+    NAMES := install du rev command xargs find env time timeout realpath hostname tty nproc
     TOOLS := $(addprefix /bin/,$(NAMES))
     all: $(TOOLS) $(NAMES:%=/usr/share/man/cat1/%.1)
     /bin/%: /tmp/agent-tools/%.c /tmp/agent-tools/run-program.h /tmp/agent-tools/path.h
@@ -188,19 +80,13 @@ EXPORTS TOOL realpath
 EXPORTS TOOL hostname
 EXPORTS TOOL tty
 EXPORTS TOOL nproc
-EXPORTS TOOL chmod
 
 SLOP rm \
   -rf \
   /tmp/agent-tools
-# Conventional pathname for upstream scripts; the implementation is Slop.
-REQUIRES TOOL ln
-SLOP ln -s slop /bin/sh
-EXPORTS TOOL sh
 # And env's, which upstream scripts name in #!/usr/bin/env: an image's files are executable.
 SLOP ln -s /bin/env /usr/bin/env
 FILE /usr/bin/env
-SLOP cp /usr/share/man/cat1/slop.1 /usr/share/man/cat1/sh.1
 FOLDER /usr/share/man
 INSTALL /Dollyfile-display 2b6c1c33b7ed04cba39999f2ce0b665daac45c918b901007d94b26211991bcf5
 
