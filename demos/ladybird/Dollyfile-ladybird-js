@@ -41,9 +41,13 @@ SLOP make -C /tmp/ladybird/deps -f deps.mk -j4
 
 # Cargo finds its configuration (the vendored crates) from its working directory, the build's.
 SLOP mkdir -p /tmp/ladybird/.cargo && cp /tmp/ladybird/source/.cargo/config.toml /tmp/ladybird/.cargo/config.toml
+# libjs_rust is a Rust static library, an archive rustc writes without linking, so it lacks the
+# futex names its std calls, which the rustc linker adapter adds to what it links
+# (demos/rust/toolchain/futex.c): the executables take that object.
 SLOP cmake -S /tmp/ladybird/source -B /tmp/ladybird/build -G Ninja \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++
+  -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \
+  -DCMAKE_EXE_LINKER_FLAGS=/opt/rust-sdk/lib/dolly-rust-futex.o
 SLOP CARGO_NET_OFFLINE=true ninja -C /tmp/ladybird/build -j4 js
 # LibGC scans the stack for pointers, and a WebAssembly function keeps its locals out of memory:
 # Binaryen stores those live across a call on the stack first (README.md), then optimizes.
