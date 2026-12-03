@@ -48,9 +48,9 @@ all content in archives below 24 MiB. `zero-ad-game` installs the engine and the
 content; other pins live in `config/source-pins.sh`. The image is about 2 GB.
 
 The data archive is the one input made outside Dolly: Wildfire Games builds
-it, its SPIR-V shaders compiled from the GLSL sources it also holds. One
-`SOURCE` holds at most 1 GiB, so image preparation stages the 1.4 GB archive
-as its two halves; the recipe joins them and checks the release's digest.
+it, its SPIR-V shaders compiled from the GLSL sources it also holds. Image
+preparation stages the 1.4 GB archive as its two halves, which the recipe
+frees one at a time as it unpacks them; joined, they have the release's digest.
 
 ## How it works
 
