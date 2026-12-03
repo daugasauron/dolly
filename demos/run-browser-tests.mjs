@@ -27,6 +27,7 @@ const display = new Map([
   ["deep-hedger/test/deep-hedger-browser.mjs", both],
   ["desktop/test/desktop-airtime-browser.mjs", both],
   ["desktop/test/desktop-blender-browser.mjs", both],
+  ["desktop/test/desktop-category-apps-browser.mjs", "a GPU window in Chrome"],
   ["desktop/test/desktop-donna-browser.mjs", both],
   ["desktop/test/desktop-donna-wine-browser.mjs", both],
   ["desktop/test/desktop-games-browser.mjs", both],
@@ -36,6 +37,7 @@ const display = new Map([
   ["godot/test/godot-flyover-browser.mjs", both],
   ["godot/test/godot-flyover-touch-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
+  ["gridcraft/test/gridcraft-gpu-browser.mjs", both],
   ["local-llm/test/local-llm-browser.mjs", both],
   ["mojo/test/mojo-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", both],
@@ -46,7 +48,7 @@ const display = new Map([
   ["zero-ad/test/0ad-menu-browser.mjs", "a GPU window"],
 ]);
 // Display tests that also run here, on their software path alone.
-const withoutDisplayToo = ["xonotic/test/xonotic-browser.mjs"];
+const withoutDisplayToo = ["desktop/test/desktop-category-apps-browser.mjs", "xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
   ["zero-ad/test/0ad-large-match-browser.mjs", "a GPU window for thirty minutes: it is run on demand"],
 ]);

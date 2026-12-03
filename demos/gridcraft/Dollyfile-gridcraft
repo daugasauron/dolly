@@ -1,0 +1,69 @@
+DOLLY 8
+PACKAGE gridcraft
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+
+# GridCraft, the spreadsheet, and its command line, compiled by Cargo from the pinned sources,
+# offline. The app draws on the page through Dolly's platforms in winit (display@0, input@0) and
+# wgpu (gpu@0), PhotoCraft's (demos/craft); its file dialogs are the zenity package's, and copy
+# and paste are the page's clipboard (clipboard@0).
+# Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
+# over Xlib). The command line reads, converts, evaluates and scripts workbooks without a window.
+FROM /demos/rust/Dollyfile-rust-build bd99920ebd9367a36555f5b2cfd90746545b953430a4258886e2078e0efe7029
+USE /Dollyfile-libdolly-gpu a8f5018910093d572b14b5e908da7b3b0a9099fbf7ec3a33aa016c395da8a60e
+USE /Dollyfile-libdolly-clipboard bc509da93b534fc80203deaebaacae749bb90b951d869379777870584f37ad1b
+USE /demos/x11/Dollyfile-x11-window 89273a03e0fae293342c45282c6597ba935c46d8b17c90ff00ac6769ac0ae160
+# The X client libraries x11-window links, for the link alone; the binary keeps their licences.
+USE /demos/x11/Dollyfile-x11-libs 629383edc89eef5818f4bdcae768df7f1fcb16b01352eab0f3fd8ec1e5d0ca99
+USE /Dollyfile-libdolly-display 667e8464584cc8ead28a6e16a0bd8f5e15fc613eb74add2a966e1c1dd00075c8
+USE /Dollyfile-libdolly-input cb2928545b286d07fbda4576bbeeb2c68c99e51f80036c00a580258c08cbf3d7
+INSTALL /demos/craft/Dollyfile-zenity 206bae65bd100eac96c929238f74fa868578172d79e70a4ec31daa8cbe7aee9e
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL cp
+REQUIRES TOOL rm
+REQUIRES TOOL test
+
+SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
+SOURCE /dist/static/gridcraft/sources-01.part 1ec7eece2c7ad43feda61a4b3cf59af3dd25e2fc9224f38fa88584c18b121c90 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part f0e9981135582f8b8365f31fb8dafbf4b9182459a7a9fb31d4f7c31e53c3c0e5 /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part d2f66af5f78dc381ee650de63c54c93f722d988b6c89e8c15961dae545240fbb /tmp/gridcraft-sources-03.part
+SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
+SLOP CWD /tmp/gridcraft-sources/gridcraft cargo build -j 2 --offline -p gridcraft -p gridcraft-cli --target-dir /tmp/gridcraft-build
+SLOP mkdir -p /usr/share/licenses/gridcraft /usr/share/dolly/builds /usr/share/man/cat1
+SLOP mv /tmp/gridcraft-build/debug/gridcraft /tmp/gridcraft-build/debug/gridcraft-cli /usr/bin
+SLOP gridcraft-cli --help > /usr/share/man/cat1/gridcraft-cli.1
+SLOP cp /tmp/gridcraft-sources/gridcraft/Cargo.lock /usr/share/dolly/builds/gridcraft.lock
+SLOP CWD /tmp/gridcraft-sources/gridcraft cp LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md /usr/share/licenses/gridcraft
+SLOP rm -rf /tmp/gridcraft-sources /tmp/gridcraft-build
+# The engine computes a sheet: Sales' first total, the sum of its first row of quarters.
+SLOP gridcraft-cli run --sample sales --out /tmp/gridcraft-check.xlsx --quiet
+SLOP test "$(gridcraft-cli eval '=G5' --in /tmp/gridcraft-check.xlsx)" = 217420
+SLOP rm /tmp/gridcraft-check.xlsx
+EXPORTS TOOL gridcraft
+EXPORTS TOOL gridcraft-cli
+FILE /usr/bin/gridcraft
+FILE /usr/bin/gridcraft-cli
+FILE /usr/share/man/cat1/gridcraft.1
+    gridcraft: GridCraft, the spreadsheet, in a window: on the page, or on the X
+    server DISPLAY names.
+    
+      gridcraft [FILE...]          open each workbook (xlsx, xls, ods, csv, json)
+      gridcraft --sample NAME      a sample workbook: budget, sales or grades
+    
+    gridcraft-cli works on workbooks without a window.
+FILE /usr/share/man/cat1/gridcraft-cli.1
+FILE /usr/share/dolly/builds/gridcraft.lock
+FOLDER /usr/share/licenses/gridcraft
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau

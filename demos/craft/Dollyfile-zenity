@@ -1,0 +1,51 @@
+DOLLY 8
+PACKAGE zenity
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+
+# The dialogs PhotoCraft and GridCraft ask for by running zenity, as rfd does on Linux without a
+# desktop portal: an egui program on Dolly's platforms in winit and wgpu, compiled by Cargo,
+# offline, in GridCraft's workspace, whose egui it takes. Where DISPLAY names an X server (the
+# desktop's) its window is one of that server's (x11-window, over Xlib).
+FROM /demos/rust/Dollyfile-rust-build bd99920ebd9367a36555f5b2cfd90746545b953430a4258886e2078e0efe7029
+USE /Dollyfile-libdolly-gpu a8f5018910093d572b14b5e908da7b3b0a9099fbf7ec3a33aa016c395da8a60e
+USE /demos/x11/Dollyfile-x11-window 89273a03e0fae293342c45282c6597ba935c46d8b17c90ff00ac6769ac0ae160
+# The X client libraries x11-window links, for the link alone; the binary keeps their licences.
+USE /demos/x11/Dollyfile-x11-libs 629383edc89eef5818f4bdcae768df7f1fcb16b01352eab0f3fd8ec1e5d0ca99
+USE /Dollyfile-libdolly-display 667e8464584cc8ead28a6e16a0bd8f5e15fc613eb74add2a966e1c1dd00075c8
+USE /Dollyfile-libdolly-input cb2928545b286d07fbda4576bbeeb2c68c99e51f80036c00a580258c08cbf3d7
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL rm
+
+SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
+SOURCE /dist/static/gridcraft/sources-01.part 1ec7eece2c7ad43feda61a4b3cf59af3dd25e2fc9224f38fa88584c18b121c90 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part f0e9981135582f8b8365f31fb8dafbf4b9182459a7a9fb31d4f7c31e53c3c0e5 /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part d2f66af5f78dc381ee650de63c54c93f722d988b6c89e8c15961dae545240fbb /tmp/gridcraft-sources-03.part
+SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
+SLOP CWD /tmp/gridcraft-sources/gridcraft cargo build -j 2 --offline -p zenity --target-dir /tmp/zenity-build
+SLOP mv /tmp/zenity-build/debug/zenity /usr/bin
+# The licences of the crates it was compiled with, which are GridCraft's.
+SLOP mkdir -p /usr/share/licenses/zenity && mv /usr/share/licenses/gridcraft/crates /usr/share/licenses/zenity
+SLOP rm -rf /tmp/gridcraft-sources /tmp/zenity-build /usr/share/licenses/gridcraft
+EXPORTS TOOL zenity
+FILE /usr/bin/zenity
+FILE /usr/share/man/cat1/zenity.1
+    zenity: the dialogs a program asks for by running zenity, as rfd does, drawn on the
+    page with egui: --file-selection [--save] [--directory] [--multiple]
+    [--filename PATH] [--file-filter 'NAME | *.EXT ...'], and --info, --warning,
+    --error or --question with --title, --text and the button labels. It takes the
+    page from the program that runs it and gives it back when it exits; it prints the
+    chosen paths, | between them, and exits 0 for OK and 1 for Cancel.
+FOLDER /usr/share/licenses/zenity
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau

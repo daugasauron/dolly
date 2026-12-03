@@ -44,7 +44,9 @@ export async function snapshotShown(page) {
 // Whether the browser's screenshots show what gpu@0 draws on the page (its box over the display
 // in true fullscreen): the installed Firefox here draws a WebGPU canvas black, in a screenshot and
 // drawn into a 2D canvas alike (measured on 27 November), so a test there judges those frames by
-// the box being shown and gpu@0's count of them.
+// the box being shown and gpu@0's count of them. It hands WebGPU's frames to its compositor
+// without reading them back, which on Xvfb, a display without a GPU, shows none; with
+// dom.webgpu.allow-present-without-readback false they show (3 December, Firefox 159).
 export const seesGpuBox = name => name !== "firefox";
 export const gpuBoxShown = page => page.evaluate(() => !document.querySelector("#gpu-display").parentElement.hidden);
 // How many pixels of the box are within the tolerance of the colour.

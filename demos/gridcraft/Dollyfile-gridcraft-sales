@@ -1,0 +1,31 @@
+DOLLY 8
+APPLICATION gridcraft-sales
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+
+# GridCraft on the page with its Quarterly Sales Dashboard open, a workbook in ~/Documents;
+# quitting it leaves a shell where gridcraft opens workbooks again and gridcraft-cli reads them.
+INSTALL /Dollyfile-core 614d983038cc922221dbc67f6c53b0ad94556a4878d1a88ba50c29c4c957d898
+INSTALL /Dollyfile-posix 6a4f7dec09d0577bd182ebdc517227642f7f6bca331277fd9fd828f180632bc6
+INSTALL /Dollyfile-display 2b6c1c33b7ed04cba39999f2ce0b665daac45c918b901007d94b26211991bcf5
+INSTALL /demos/gridcraft/Dollyfile-gridcraft a76c2ed170dc9ba2cbeff80964189514234860bad8d90c2f950baa2e41d06ce5
+# The shell it leaves takes workbooks from the computer and gives them back (transfer:
+# upload, download).
+INSTALL /Dollyfile-transfer 203b5c587aa1cd4258b8351a416ab64c7d3d94fc437157ec4f124f98c2906960
+REQUIRES TOOL gridcraft-cli
+SLOP mkdir -p /home/dolly/Documents && gridcraft-cli run --sample sales --out /home/dolly/Documents/sales.xlsx --quiet
+FILE /home/dolly/Documents/sales.xlsx
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/gridcraft /home/dolly/Documents/sales.xlsx
+    printf '\nGridCraft has quit. gridcraft opens it again, gridcraft-cli --help says what it does without a window,\nupload brings a workbook from your computer and download sends one back.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
