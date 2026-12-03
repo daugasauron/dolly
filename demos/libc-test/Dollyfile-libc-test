@@ -11,8 +11,9 @@ REQUIRES HOST dso@0
 # threads only when built with it). Upstream's flags without -frounding-math,
 # which cc refuses, and -g; RANLIB is true, as cc's ar writes the index. Two
 # things clang 24 refuses in the tests' own code stay warnings (the API checks'
-# declarations without a prototype, pleval's chained comparison); programs link
-# with -rdynamic, which dlopen needs here, beside the objects they load.
+# declarations without a prototype, pleval's chained comparison). The four that
+# call dlopen link with -rdynamic, which it needs here (on every program it grew
+# the image sevenfold), and the objects they load are installed beside them.
 # Nothing runs here: libc-test runs each program under timeout(1) in a session.
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
 
@@ -39,8 +40,10 @@ FILE /tmp/libc-test-build
       test "$variant" = pthread && flags=-pthread
       sed -e '/glibc/,$d' -e 's/ -frounding-math//' -e 's/^CFLAGS += -g$//' -e 's/^LDFLAGS += -g$//' \
         config.mak.def > config.mak
-      printf 'RANLIB = true\nCFLAGS += %s -Wno-strict-prototypes -Wno-error=parentheses\nLDFLAGS += %s -rdynamic\n' \
+      printf 'RANLIB = true\nCFLAGS += %s -Wno-strict-prototypes -Wno-error=parentheses\nLDFLAGS += %s\n' \
         "$flags" "$flags" >> config.mak
+      printf '%s: LDFLAGS += -rdynamic\n' '$(B)/functional/dlopen.exe $(B)/functional/tls_align_dlopen.exe' \
+        '$(B)/functional/tls_init_dlopen.exe $(B)/regression/tls_get_new-dtv.exe' >> config.mak
       build=/tmp/libc-test-$variant
       programs=$(make B=$build debug | sed -n 's/^BINS //p' | tr ' ' '\n' | grep -v -- '-static\.exe$')
       make -k B=$build $programs > /usr/lib/libc-test/$variant.log 2>&1 || true
