@@ -972,9 +972,13 @@ session never installed `gnu-config`, which its recipe uses since configure runs
 (`614425e0d`, a test change that waits for round 4). Round 3 started at 00:04
 (`dolly-round-seed3a`, `round/seed-3` at `c698ecba8`).
 
-## State, 4 December 2026, 06:17 JST: after the fixed point, three branches
+## State, 4 December 2026, 06:17 JST: after the fixed point, four branches
 
-Round 3 has built 329 of 332 images without a failure; round 4 starts by itself when its
+Round 3's first pass (`dolly-round-seed3a`, to 06:19) built 331 of 332 images: zsh's link failed
+in `wasm-opt --fpcast-emu`, since 4ae1d38eb dropped zsh's `LDFLAGS=` with the driver fix it waits
+for, and round 3 builds with round 2's compiler. `fix/round3-b` (`7f96b203d`) restores it for
+rounds 3 and 4, merged (`54bd300f6`) and restarted as `dolly-round-seed3b` at 06:22; its removal
+waits on `fix/zsh-strip` for after the fixed point. Round 4 starts by itself when round 3's
 compiler stage and suites end (`start-round4.sh`: `fix/round3-a`, `fix/round4-a` and GridCraft's
 closed task, tests and tasks only). GridCraft passes its browser tests on round 3's images (task
 `gridcraft`).
@@ -986,6 +990,7 @@ For after round 4, each verified in `capture` on round 3's inputs, in this order
   comment (its digest changes, so every program that links the client rebuilds).
 - `fix/dlopen-search`: libc's `dlopen` searches a name without a slash as musl's dynamic linker
   does, and `cc` keeps `-rpath` in a program (task `libc-test`).
+- `fix/zsh-strip`: zsh's recipe without its `LDFLAGS=` workaround.
 
 The libc halves need a round (round 5); the driver's `-rpath` reaches images in the round after
 it, since a round builds with the compiler the previous one pinned. Round 5 changes the compiler,
