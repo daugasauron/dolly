@@ -71,7 +71,7 @@ nobuild plain functional/tls_align.exe
 0 plain functional/vfork.exe
 0 plain functional/wcsstr.exe
 0 plain functional/wcstol.exe
-nobuild plain functional/wordexp.exe
+1 plain functional/wordexp.exe
 0 plain math/acos.exe
 0 plain math/acosf.exe
 0 plain math/acosh.exe
@@ -416,7 +416,7 @@ nobuild pthread functional/tls_align.exe
 0 pthread functional/vfork.exe
 0 pthread functional/wcsstr.exe
 0 pthread functional/wcstol.exe
-nobuild pthread functional/wordexp.exe
+1 pthread functional/wordexp.exe
 0 pthread math/acos.exe
 0 pthread math/acosf.exe
 0 pthread math/acosh.exe
