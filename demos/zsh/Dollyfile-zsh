@@ -3,27 +3,30 @@ PACKAGE zsh
 REQUIRES HOST runtime@0
 
 # zsh from upstream's release, ported to spawn: Dolly has no fork
-# (README.md, zsh-dolly.patch). It is configured outside, as Emacs is
-# (prepare-zsh.sh); Dolly compiles every object and links in the modules
-# zsh links statically, through Binaryen's cast emulation: zsh calls its
+# (README.md, zsh-dolly.patch). Its configure and Makefiles build it here,
+# the modules linked in, through Binaryen's cast emulation: zsh calls its
 # hooks, builtins and callbacks through pointers of a common type.
 FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
+USE /Dollyfile-gnu-config f9cccf3989880d8a18582271977dd6689490ecb6e81b8ded91207ef191ab27dc
 USE /demos/tmux/Dollyfile-libterminfo 0635b51e73aa4515432d7d5d0f7b29016292c2f9bda309a6b3a761eb73054a84
 USE /demos/tools/Dollyfile-binaryen 2731705ce4835769aac777b0ed756999a1977bccb9dbbd91b49a0de47c7bc13a
 
 REQUIRES HEADER libc
 REQUIRES HEADER termcap
 REQUIRES LIB    terminfo
+REQUIRES TOOL   awk
 REQUIRES TOOL   cat
 REQUIRES TOOL   cc
 REQUIRES TOOL   cmp
 REQUIRES TOOL   cp
+REQUIRES TOOL   grep
 REQUIRES TOOL   gzip
 REQUIRES TOOL   head
 REQUIRES TOOL   ls
 REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   printenv
+REQUIRES TOOL   sed
 REQUIRES TOOL   sleep
 REQUIRES TOOL   sort
 REQUIRES TOOL   tail
@@ -32,31 +35,20 @@ REQUIRES TOOL   text-page
 REQUIRES TOOL   tr
 REQUIRES TOOL   wasm-opt
 
-SOURCE /dist/static/zsh/zsh.tar.gz 1e03835f23390df4f26923a0f60e94e611d3d659fa97711d8b37a526f856f01d /tmp/zsh.tar.gz
+SOURCE /dist/static/zsh/zsh.tar.gz 4fb65ae136289f7dfe0d02b7f5bfc58e58aba8d085f248349879e081c5e11028 /tmp/zsh.tar.gz
 SLOP gzip -dc /tmp/zsh.tar.gz | tar -xf - -C /
-
-FILE /tmp/zsh.mk
-    .RECIPEPREFIX := >
-    .DELETE_ON_ERROR:
-    MAKEFLAGS += -r
-    S := /tmp/zsh/Src
-    # zsh's objects and the modules configure links in (Src/Makemod and the
-    # modules' Makefiles), compiled as its COMPILE rule does, with the GNU
-    # extensions zsh turns on for Linux and musl (setresuid, setresgid).
-    MAIN := main builtin compat cond context exec glob hashtable hashnameddir hist init input \
-      jobs lex linklist loop math mem module options params parse pattern prompt signals \
-      signames sort string subst text utils openssh_bsd_setres_id
-    MODULES := Builtins/rlimits Builtins/sched Modules/datetime Modules/langinfo \
-      Modules/parameter Modules/termcap Modules/zutil Zle/compctl Zle/complete Zle/compcore \
-      Zle/compmatch Zle/compresult Zle/complist Zle/computil Zle/zleparameter \
-      $(addprefix Zle/,zle_bindings zle_hist zle_keymap zle_main zle_misc zle_move zle_params \
-        zle_refresh zle_thingy zle_tricky zle_utils zle_vi zle_word textobjects)
-    all: /usr/bin/zsh
-    $(S)/%.o: $(S)/%.c
-    >cc -c -I$(dir $<) -I$(S) -I$(S)/Zle -DHAVE_CONFIG_H -D_GNU_SOURCE -O2 -o $@ $<
-    /usr/bin/zsh: $(addprefix $(S)/,$(addsuffix .o,$(MAIN) $(MODULES)))
-    >cc --dolly-cast-emulation $^ -lterminfo -lm -o $@
-SLOP make -j4 -f /tmp/zsh.mk
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/zsh/
+# What configure would find and zsh cannot use: a child's CPU times, which
+# Dolly reports as zero (`time` prints the elapsed time alone); prctl, whose
+# <sys/prctl.h> libc leaves out (it fails, ENOSYS); setupterm, which
+# libterminfo has but zsh declares through a <term.h> it includes only beside
+# a <curses.h>, which Dolly has none of. LDFLAGS set keeps configure's -s off
+# the link: Binaryen rejects a stripped program's cast emulation.
+SLOP CWD /tmp/zsh ac_cv_func_wait3=no ac_cv_func_prctl=no ac_cv_search_prctl=no ac_cv_func_setupterm=no \
+  ./configure --prefix=/usr --disable-dynamic --disable-gdbm --disable-pcre --disable-cap \
+  --enable-etcdir=/etc --with-term-lib=terminfo CC=cc CPPFLAGS=-D_GNU_SOURCE CFLAGS=-O2 LDFLAGS=
+SLOP make -C /tmp/zsh/Src -j4 LDFLAGS=--dolly-cast-emulation
+SLOP cp /tmp/zsh/Src/zsh /usr/bin/zsh
 
 # What a fork did, by spawn: programs, pipelines through builtins and
 # programs, command substitution, a function in a pipeline, a subshell that

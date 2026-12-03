@@ -43,12 +43,10 @@ package).
 
 ## Building
 
-[`prepare-zsh.sh`](prepare-zsh.sh) configures the release and generates
-zsh's headers outside Dolly, in the pinned Emscripten container, as Emacs is
-configured (a bootstrap exception): zsh's build runs awk and sh scripts
-between its compiles. Where Dolly and Emscripten's libc differ, the script
-states the result. Dolly compiles every object
-([`Dollyfile-zsh`](Dollyfile-zsh)) and checks what a fork did, by spawn.
+The release, patched, is configured and built in Dolly by its own `configure`
+and Makefiles ([`Dollyfile-zsh`](Dollyfile-zsh)), with the `gnu-config`
+package's `config.guess` and `config.sub`; the recipe states the few answers
+zsh cannot use, and checks what a fork did, by spawn.
 
 What zsh needed from Dolly's core: `sigsuspend` and `waitpid` with
 `WCONTINUED` in libc, and the `ICRNL` and `INLCR` its line editor sets on its
