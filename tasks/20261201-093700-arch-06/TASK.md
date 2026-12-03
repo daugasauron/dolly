@@ -964,3 +964,10 @@ no build had used: `build:runtime` without a restamp, `default`, `system` and `l
 libc-test equal to `expected.txt`. Round 3 starts when round 2's demo suite ends (its LLVM,
 Rust, Zig and OCaml tests check round 3's seeds), `ROUND_EXCLUDE=donna`, four builds at once.
 Round 4 (`round-seed4.sh`) refuses a restamp and logs whether its seeds are round 3's bytes.
+
+Round 2's demo suite ended at 00:04 (4 December): 77 of 81 pass, the seeds round 3 builds from
+among them (`llvm`, `rust`'s three, `zig-llvm`), and `studio`, `cmake` and `neovim` with Lua's
+`-rdynamic`. It fails Python's embedding, Blender and Donna (above) and OCaml's fixpoint, whose
+session never installed `gnu-config`, which its recipe uses since configure runs inside
+(`614425e0d`, a test change that waits for round 4). Round 3 started at 00:04
+(`dolly-round-seed3a`, `round/seed-3` at `c698ecba8`).
