@@ -1,12 +1,7 @@
 # Sourced by scripts/prepare-image-sources.sh.
 if has_image libffi; then
-  libffi_dir="$(demos/python/prepare-libffi.sh)"
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libffi)" python/libffi-3.5.2.tar.gz
   copy_static demos/python/libffi-dolly.c python/runtimes/libffi-dolly.c
-  node scripts/build-source-tar.mjs "${static_dir}/python/libffi.tar" \
-    "${libffi_dir}" /usr/src/libffi \
-    "${libffi_dir}/include/ffi.h" /usr/include/ffi.h \
-    "${libffi_dir}/include/ffitarget.h" /usr/include/ffitarget.h \
-    "${libffi_dir}/LICENSE" /usr/share/licenses/libffi/LICENSE
 fi
 if has_image python; then
   cpython_dir="$(demos/python/prepare-cpython.sh)"
