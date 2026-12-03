@@ -1,6 +1,6 @@
 # C++: a longjmp back into a frame that called setjmp destroys that frame's objects, which are destroyed again when it returns
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: bug,toolchain,libc,arch-06
 
@@ -114,3 +114,9 @@ of its own destroys its two objects once each.
 
 The seed's compiler is round 1's until round 2's compiler stage pins llvm-cc built with this, so
 the `libc/test/cases/` C++ case goes in with round 3, when the session's `c++` has the change.
+
+## Closed (2026-12-04, 08:04)
+
+The case (`test/cases/cpp.json`, `setjmp-objects.cpp` at -O0 and -O2, 8102378f1) ran in round 3's
+browser suite on the compiler round 2 built with the fix: `test/cpp-browser.mjs` passed in
+Chromium and Firefox (`work/night-1201/build/round-seed3-browser.log`).
