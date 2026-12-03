@@ -44,14 +44,10 @@ SLOP rm /tmp/ladybird-source.tar.gz /tmp/ladybird-vendor.tar.gz
 
 # Cargo finds its configuration (the vendored crates) from its working directory, the build's.
 SLOP mkdir -p /tmp/ladybird/.cargo && cp /tmp/ladybird/source/.cargo/config.toml /tmp/ladybird/.cargo/config.toml
-# libjs_rust is a Rust static library, an archive rustc writes without linking, so it lacks the
-# futex names its std calls, which the rustc linker adapter adds to what it links
-# (demos/rust/toolchain/futex.c): the executables take that object.
 SLOP PKG_CONFIG_PATH=/opt/ladybird/lib/pkgconfig cmake -S /tmp/ladybird/source -B /tmp/ladybird/build -G Ninja \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_FLAGS_RELEASE=-O2 -DCMAKE_CXX_FLAGS_RELEASE=-O2 -DCMAKE_C_COMPILER=cc -DCMAKE_CXX_COMPILER=c++ \
-  -DENABLE_GUI_TARGETS=ON -DLADYBIRD_PREFIX=/opt/ladybird -DENABLE_NETWORK_DOWNLOADS=OFF -DLADYBIRD_CACHE_DIR=/opt/ladybird/share \
-  -DCMAKE_EXE_LINKER_FLAGS=/opt/rust-sdk/lib/dolly-rust-futex.o
+  -DENABLE_GUI_TARGETS=ON -DLADYBIRD_PREFIX=/opt/ladybird -DENABLE_NETWORK_DOWNLOADS=OFF -DLADYBIRD_CACHE_DIR=/opt/ladybird/share
 # The link takes in every archive at once: link-lean.py deletes the objects they hold first.
 SLOP CARGO_NET_OFFLINE=true python3 /tmp/ladybird/source/link-lean.py /tmp/ladybird/build UI/Qt/Ladybird -j4
 SLOP mkdir -p /usr/share/Lagom /usr/share/licenses/ladybird
