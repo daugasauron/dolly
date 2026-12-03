@@ -1773,7 +1773,30 @@ bool stamp_libc_abi(const std::string &output) {
                                reinterpret_cast<const unsigned char *>(digest.data()), digest.size());
 }
 
-bool stamp_process_executable(const std::string &output) {
+// The directories of the link's -rpath options (-Wl,-rpath,DIR or -rpath=DIR),
+// joined by colons as DT_RUNPATH. wasm-ld writes them in a shared object's
+// dylink.0 only, so a program keeps them as dolly.runpath, which the libc's
+// dlopen searches.
+std::string run_path(const DriverOptions &options) {
+  std::string directories;
+  const auto &linker = options.linker_options;
+  for (size_t index = 0; index < linker.size(); ++index) {
+    const std::string &text = linker[index].text;
+    std::string directory;
+    if ((text == "-rpath" || text == "--rpath") && index + 1 < linker.size()) {
+      directory = linker[++index].text;
+    } else if (starts_with(text, "-rpath=") || starts_with(text, "--rpath=")) {
+      directory = text.substr(text.find('=') + 1);
+    } else {
+      continue;
+    }
+    if (!directories.empty()) directories += ':';
+    directories += directory;
+  }
+  return directories;
+}
+
+bool stamp_process_executable(const std::string &output, const std::string &run_directories) {
   static_assert(sizeof(DOLLY_PROCESS_ABI_DIGEST) == 32);
   LoadedWasm executable;
   if (!load_wasm(output, executable)) return false;
@@ -1785,7 +1808,11 @@ bool stamp_process_executable(const std::string &output) {
          append_custom_section(output, "dolly.process.memory",
                                memory_requirements,
                                sizeof(memory_requirements)) &&
-         stamp_libc_abi(output);
+         stamp_libc_abi(output) &&
+         (run_directories.empty() ||
+          append_custom_section(output, "dolly.runpath",
+                                reinterpret_cast<const unsigned char *>(run_directories.data()),
+                                run_directories.size()));
 }
 
 bool stamp_process_shared_object(const std::string &output) {
@@ -1984,7 +2011,7 @@ int compile_and_link(const DriverOptions &options, int default_language) {
   const bool stamped = valid && (options.kernel_plugin
       ? stamp_kernel_plugin(linked)
       : (options.shared_library ? stamp_process_shared_object(linked)
-                                : stamp_process_executable(linked)));
+                                : stamp_process_executable(linked, run_path(options))));
   return stamped && publish_file(linked, output) ? 0 : 1;
 }
 
