@@ -7,7 +7,7 @@ REQUIRES HOST threads@0
 # Zig 0.17 with its LLVM backend: zig-llvm-build's objects linked, as
 # upstream's CMake build links zig2, with Zig's C++ glue (zigcpp) and LLVM,
 # Clang and LLD 22, which the build uses and installers do not get.
-FROM /demos/zig/Dollyfile-zig-llvm-build d2dda651759208208c9a408766e3e76040a3539a220d9b36939bf2d34d921358
+FROM /demos/zig/Dollyfile-zig-llvm-build 22e4d993a44ee72d43a37a5b71cf7951a9a06693160176bddeb519b09b1b597d
 USE /demos/llvm/Dollyfile-llvm22 b85ed2532f470fbca91ec97960dfcdaebe422df4dceece7c295bb4e2c6ba474f
 # Zig links a program for this target with cc (zig-0.17.0-dolly-llvm.patch).
 INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544

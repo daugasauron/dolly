@@ -36,7 +36,7 @@ SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.
-SOURCE /dist/static/llvm/compiler.cpp dbe179c39c4b4e05349a564ade19824235f16c35c7915c70bde24f5635728688 /tmp/dolly-compiler/compiler.cpp
+SOURCE /dist/static/llvm/compiler.cpp 6dbd5d6fb821f50415d5412b8d4738550b68ad9040656031de6103819c7e0356 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
 SOURCE /dist/static/llvm/dolly-process-abi-digest.h bf3799147a7216488ee892ba2fff2bab9ee18e1dec1a2584febf75feb25322ce /tmp/dolly-compiler/dolly-process-abi-digest.h

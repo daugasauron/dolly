@@ -18,7 +18,7 @@ INSTALL /demos/pi/Dollyfile-pi 3b4433c1e3d912933b2e447b99ef0fcfe3c368145d3686a0d
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv e7226a1f46e3903a34477c95275884b741043f65bdeb0a38400681c35078ccb3
 INSTALL /Dollyfile-html 34f8c33a0ae1a463f7f0d12de7b062e9c8d8c9e5f49f0f027337107e241b2f54
 INSTALL /Dollyfile-transfer f9022599b50e90d81b580f04d7e7578d9c6a863ea5cc6cd1aa6b46dc99930a87
-INSTALL /Dollyfile-dolly-docs 361a38f71453d56a8c4e887a96edfc16faa2c75c684c9011fcc36671b1103a0c
+INSTALL /Dollyfile-dolly-docs 6c9eb1432e1954ba214fa3314b0804b396b2854fbb75b4b433fc1e9b02c3d945
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    85d7444e373e5f2f01d2ea086ff28b8908dc663892b55e53d98f8ca39f259b77 /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js
