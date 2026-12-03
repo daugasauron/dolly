@@ -129,6 +129,15 @@ Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGI
 client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
 the system's directories, and nothing reads a run path.
 
+Read further: `fmaf`'s cases are musl's own (upstream 1.2.6's `fmaf.c` compiled natively gives the
+same results: its halfway check assumes a normal float, and these round to subnormals).
+`sigaltstack` stays Dolly's answer: the libc runs a handler on the stack the program is on, and
+the stack overflow an alternate stack is for is a trap in WebAssembly, never a signal. SysV IPC's
+two answers follow `omit.txt`'s rule (what either earlier libc defined stays): Emscripten's had
+`shmget`, neither had `msgget` or `semget`. `setrlimit` (limits a child inherits) and
+`pthread_kill` with `pthread_cancel` (a signal to one thread) need the process contract, whose
+shape is the owner's. Priority-inheritance mutexes: `fix/libc-gaps-a`.
+
 Read again, three of the gaps above are not: `<unistd.h>`'s `_PC_TIMESTAMP_RESOLUTION` and
 `_SC_XOPEN_UUCP` are musl's own (1.2.6 defines neither); `sem_open` needs `/dev/shm`, which
 Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTSUP), and named
