@@ -23,10 +23,12 @@ REQUIRES LIB    z
 REQUIRES TOOL   ar
 REQUIRES TOOL   cc
 REQUIRES TOOL   cp
+REQUIRES TOOL   grep
 REQUIRES TOOL   gzip
 REQUIRES TOOL   make
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   mv
+REQUIRES TOOL   rm
 REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 REQUIRES TOOL   test
@@ -34,6 +36,12 @@ REQUIRES TOOL   text-page
 
 SOURCE /dist/static/tools/sqlite-autoconf-3540000.tar.gz 134ec0802dda5795816e25d25872d20b312cb3973438c49b30bc40b7705ea9ed /tmp/sqlite.tar.gz
 SLOP gzip -dc /tmp/sqlite.tar.gz | tar -xf - -C /tmp
+# The shell's one-line on/off calls of sqlite3_db_config pass a literal 0 for its int*: a
+# 4-byte int where the function reads an 8-byte pointer on wasm64, whose other half is what
+# the stack held (an existing database's open trapped on it). Each becomes (int*)0, as the
+# shell's other calls write it.
+SLOP CWD /tmp/sqlite-autoconf-3540000 sed 's/\(sqlite3_db_config(.*\), *0);$/\1, (int*)0);/' shell.c > shell.cast.c && mv shell.cast.c shell.c
+SLOP ! grep -q 'sqlite3_db_config(.*, *0);$' /tmp/sqlite-autoconf-3540000/shell.c
 SOURCE /dist/static/tools/linenoise-2.0.tar.gz 97ad7d4041e11d7fa395819fd773c1892dea89e5292342378a8345692ce89c29 /tmp/linenoise.tar.gz
 SLOP gzip -dc /tmp/linenoise.tar.gz | tar -xf - -C /tmp && mv /tmp/linenoise-2.0 /tmp/linenoise
 
@@ -68,6 +76,7 @@ SLOP sed -n 2,10p /tmp/sqlite-autoconf-3540000/sqlite3.h > /usr/share/licenses/s
 SLOP mkdir -p /usr/share/licenses/linenoise && cp /tmp/linenoise/LICENSE /usr/share/licenses/linenoise/LICENSE
 
 SLOP test "$(sqlite3 :memory: "select sqlite_version(), json_extract(json_array(6, 7), '\$[1]'), sqrt(16)")" = '3.54.0|7|4.0'
+SLOP sqlite3 /tmp/check.db 'create table t(n)' && test "$(sqlite3 /tmp/check.db 'select count(*) from t')" = 0 && rm /tmp/check.db
 
 EXPORTS TOOL   sqlite3
 EXPORTS LIB    sqlite3    /usr/lib/libsqlite3.a
