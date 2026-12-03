@@ -10,8 +10,8 @@ DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libun
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-seed-compiler-95f059eb4cfdd1655bf49daff3b7b1dae8ab74068f772ed1dc8970dc85ec8e40.tar'
-DOLLY_SEED_COMPILER_SHA256=95f059eb4cfdd1655bf49daff3b7b1dae8ab74068f772ed1dc8970dc85ec8e40
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-seed-compiler-86a98b5ab6b1f5567ea8d219cd3744dd031bb154f5223c6a3c26b1aece9cee0e.tar'
+DOLLY_SEED_COMPILER_SHA256=86a98b5ab6b1f5567ea8d219cd3744dd031bb154f5223c6a3c26b1aece9cee0e
 # The compiler's runtimes at its LLVM commit (demos/llvm's DOLLY_LLVM_COMMIT), which
 # the seed compiles in Dolly: compiler-rt's builtins (libc/prepare.sh), libc++,
 # libc++abi and libunwind (Dollyfile-system-build), and the parts of LLVM's libc
