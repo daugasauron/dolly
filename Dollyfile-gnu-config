@@ -1,0 +1,24 @@
+DOLLY 8
+PACKAGE gnu-config
+REQUIRES HOST runtime@0
+
+# GNU config's config.guess and config.sub, which name the system an Autoconf
+# configure runs on, with Dolly named: wasm64-unknown-dolly, the compiler's own
+# triple (config/gnu-config-dolly.patch). A tarball carries older copies that
+# know no Dolly; a recipe that configures one uses this package and copies
+# these over them, as distributions do.
+FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
+
+REQUIRES TOOL cc
+REQUIRES TOOL sed
+REQUIRES TOOL sh
+REQUIRES TOOL test
+REQUIRES TOOL uname
+
+SOURCE /dist/static/default/gnu-config/config.guess fb9d6ac377f06633e72223aef39f25909afecf7789e29a631d540b334b9ec8b2 /usr/share/misc/config.guess
+SOURCE /dist/static/default/gnu-config/config.sub 83473d03af8e93c2cf4f7395ca67d063ffdca91946009b85ff46b8e4cb4f4f26 /usr/share/misc/config.sub
+SLOP test "$(/usr/share/misc/config.guess)" = "$(cc -dumpmachine)"
+SLOP test "$(/usr/share/misc/config.sub "$(cc -dumpmachine)")" = "$(cc -dumpmachine)"
+
+FILE /usr/share/misc/config.guess
+FILE /usr/share/misc/config.sub

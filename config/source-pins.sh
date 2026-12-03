@@ -65,6 +65,11 @@ DOLLY_MAKE_VERSION=4.4.1
 DOLLY_MAKE_URL='https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz'
 DOLLY_MAKE_SHA256=dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
 
+# GNU config's config.guess and config.sub, with Dolly named (gnu-config-dolly.patch):
+# a recipe copies them over its tarball's before ./configure.
+DOLLY_GNU_CONFIG_COMMIT=428664896cf9e92d264976a960c76660938dffce
+DOLLY_GNU_CONFIG_URL='https://git.savannah.gnu.org/git/config.git'
+
 # The newest less that GNU termcap serves: from 701 on less asks for a
 # capability before tgetent when its output is not a terminal, which termcap
 # 1.3.1 does not survive.

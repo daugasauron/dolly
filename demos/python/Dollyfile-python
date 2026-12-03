@@ -6,6 +6,7 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+USE /Dollyfile-gnu-config 2e6932814af469dc2673b3076027030973dfbd711392170a390356c00d9e6ad7
 USE /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
 USE /demos/tools/Dollyfile-sqlite 483a687464efb0d340ebccf2e52cb7a4f13e22d959766c17eb408f8b414b435f
 USE /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
@@ -35,7 +36,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi 3d731cda9b8ac2206dfbae23ba62b027bb669c2c3e442ea4d360761b2002ce87
+INSTALL /demos/python/Dollyfile-libffi 0d8e965f4e71730a2269a67924a8758b99e930bf37f9e5528adca4d024e7e7e8
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE
@@ -50,10 +51,10 @@ REQUIRES TOOL   gzip
 # timestamped bytecode caches from that build in the immutable image.
 EXPORTS ENV PYTHONDONTWRITEBYTECODE 1
 
-# The target is configured outside the browser, but every target object and
-# executable is compiled here. Dolly-owned adapters remain independent pinned
-# inputs instead of being hidden inside the upstream archive.
-SOURCE /dist/static/python/cpython.tar.gz a40602d371b3efd05d0f2490a3a6ab3a5f60dec313238af9e029a7103142e672 /tmp/cpython.tar.gz
+# The patched source is configured and compiled here. Dolly-owned adapters
+# remain independent pinned inputs instead of being hidden inside the
+# upstream archive.
+SOURCE /dist/static/python/cpython.tar.gz e120d7d247511280ba0771de539b24834e46b04b274177dfda6661d42b158b4e /tmp/cpython.tar.gz
 
 SLOP gzip -dc /tmp/cpython.tar.gz | tar -xf - -C /
 
@@ -64,6 +65,15 @@ SOURCE /dist/static/python/runtimes/cpython-http.c 13610f3322a4d09aa558e5d31523a
 SOURCE /dist/static/python/runtimes/cpython-transport.py 4567a855ff8459f6671c770dd69d93c84870bef3acd272f11ca28a394c9be92d /usr/src/python/Lib/_dolly_transport.py
 SOURCE /dist/static/python/runtimes/cpython-process.c         354dd7a01f1d16276d8478fdcb41bcb07da3078d6860ba52b423e059a32dd389 /usr/src/python/Modules/dolly_process.c
 SOURCE /dist/static/python/runtimes/cpython-subprocess.py     cabc2b4eb15e61332c2b63454724c3b390c5f2a2f0effa2889861e123835b785 /usr/src/python/Lib/_dolly_subprocess.py
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /usr/src/python/
+# What configure cannot learn or must not take (config.site-dolly). sys.platform
+# is "dolly", not uname's "dolly0"; shared objects link with cc and c++, and
+# python exports what an extension calls.
+SOURCE /dist/static/python/runtimes/config.site-dolly 320f9232bc1af64201b6ba64771f8f6de49a663e57ce5c1b2eec4ec0a34502f8 /tmp/config.site-dolly
+SLOP CWD /usr/src/python CONFIG_SITE=/tmp/config.site-dolly MACHDEP=dolly LDSHARED='cc -shared' \
+  LDCXXSHARED='c++ -shared' LINKFORSHARED=-rdynamic ./configure --prefix=/usr --without-pymalloc \
+  --without-mimalloc --disable-shared --disable-ipv6 --disable-test-modules --with-ensurepip=no \
+  --with-suffix= CFLAGS=-O2
 
 # The embedded LLVM optimizer spends minutes on a small measured set of
 # translation units. Compile only those outliers at -O0 and let upstream Make
@@ -331,7 +341,8 @@ FILE /usr/share/licenses/cpython/DOLLY-CHANGES
     Dolly's changes to CPython: cpython-dolly.patch ports posixmodule, getpath,
     faulthandler, subprocess, site, platform, sysconfig, uuid, ctypes.util and
     the pager to sys.platform "dolly", where processes use Dolly's spawn and
-    wait and there is no fork. Built-in modules added by Dolly carry HTTP through the
+    wait and there is no fork; it names the platform triplet dolly_0_wasm64 and
+    reports no isolated interpreters. Built-in modules added by Dolly carry HTTP through the
     browser's broker (_dolly_http, _dolly_transport), fail name resolution
     and ssl explicitly, and run libffi over process-local calls. The patched source is
     published beside this image as dist/static/python/cpython.tar.gz.

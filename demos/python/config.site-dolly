@@ -1,22 +1,17 @@
-# CPython's configure probes the Emscripten container's libc. Where Dolly's
-# process libc answers otherwise, its answer: a function that never succeeds
-# in Dolly is absent, so CPython takes its fallback (docs/process-model.md).
+# CPython's configure runs in Dolly and finds Dolly's libc. Its answer is
+# stated where a function that never succeeds in Dolly would be taken, so
+# that CPython takes its fallback (docs/process-model.md), or where its check
+# cannot see what is so.
 
-# Cross builds cannot run these checks. WebAssembly loads and stores need no
-# alignment, so strings hash with SipHash-1-3 rather than FNV.
-ac_cv_aligned_required=no
-ac_cv_buggy_getaddrinfo=no
-ac_cv_file__dev_ptmx=no
-ac_cv_file__dev_ptc=no
+# WebAssembly is little-endian. configure greps the linked test program for a
+# double's bytes, and Dolly's grep reads text: no line matches past a NUL.
+ax_cv_c_float_words_bigendian=no
 
 # The embedded compiler accepts __uint128_t but cannot yet link compiler-rt's
 # multiplication and division helpers with their Wasm signatures: libmpdec
 # then takes its portable CONFIG_64 arithmetic instead of emitting broken
 # __multi3/__udivti3 imports.
 ac_cv_type___uint128_t=no
-
-# Dolly's own, which Emscripten's libc lacks.
-ac_cv_func_posix_spawnp=yes
 
 # The one user holds no privilege to change its root, its groups or the clock,
 # which is the browser's.
@@ -34,6 +29,16 @@ ac_cv_func_setsid=no
 ac_cv_func_tcsetpgrp=no
 ac_cv_func_prlimit=no
 ac_cv_func_getloadavg=no
+# So no _posixsubprocess (subprocess spawns through _dolly_subprocess), no
+# memory shared between processes and no named semaphores for
+# multiprocessing, and no isolated interpreter can be created ("sub-interpreter
+# creation failed", measured with the _interpreters modules built in).
+py_cv_module__posixsubprocess=n/a
+py_cv_module__posixshmem=n/a
+py_cv_module__multiprocessing=n/a
+py_cv_module__interpreters=n/a
+py_cv_module__interpqueues=n/a
+py_cv_module__interpchannels=n/a
 
 # Handlers run on the stack of the call they interrupt, and no signal goes to
 # one thread, which has no CPU clock either. sigwait, sigwaitinfo and
@@ -57,10 +62,13 @@ ac_cv_func_mremap=no
 ac_cv_func_epoll_create=no
 ac_cv_func_epoll_create1=no
 
-# A terminal has no name of its own. Pseudo-terminals are left out of Python.
+# A terminal has no name of its own. Pseudo-terminals are left out of Python:
+# openpty and forkpty are looked for in libutil too, which musl keeps empty.
 ac_cv_func_ttyname_r=no
 ac_cv_func_openpty=no
+ac_cv_lib_util_openpty=no
 ac_cv_func_forkpty=no
+ac_cv_lib_util_forkpty=no
 ac_cv_search_login_tty=no
 ac_cv_func_posix_openpt=no
 ac_cv_func_grantpt=no

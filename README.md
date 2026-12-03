@@ -92,6 +92,7 @@ recipes build on, or a `PACKAGE` recipes and sessions install
 - `ninja`: `ninja` (Samurai), which Meson and CMake's Ninja generator build with.
 - `mandoc`: `mandoc`, which formats man and mdoc pages as text, and `text-page`.
 - `make`: GNU `make` alone, for rules that compile nothing; `cc` brings it too.
+- `gnu-config`: `config.guess` and `config.sub` that know Dolly, for a `./configure`.
 - `zig`: `zig` with its standard library; it emits C that the `cc` package compiles.
 - `transfer`: `download` and `upload`, the page's file exchange.
 - `clip`: `clip`, which copies its standard input to the page's clipboard.

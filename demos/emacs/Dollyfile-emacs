@@ -2,9 +2,10 @@ DOLLY 8
 PACKAGE emacs
 REQUIRES HOST runtime@0
 
-# GNU Emacs 31.1 for the terminal. demos/emacs/prepare-emacs.sh patches and
-# configures the release outside; Dolly compiles every object and dumps it.
+# GNU Emacs 31.1 for the terminal, from the release with emacs-dolly.patch:
+# its configure and Makefiles build it here, and it is dumped.
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+USE /Dollyfile-gnu-config 2e6932814af469dc2673b3076027030973dfbd711392170a390356c00d9e6ad7
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   ar
@@ -20,8 +21,24 @@ REQUIRES TOOL   cp
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   rm
 
-SOURCE /dist/static/emacs/emacs.tar.gz 56a662b94601b2fd99b9fd9b41d660dba81d472dd99a999e58a0e5f90ecae355 /tmp/emacs.tar.gz
+SOURCE /dist/static/emacs/emacs.tar.gz 7b344563a35663ac1151d0050a80e913b290ae55e29e680875c9cf99a7425dac /tmp/emacs.tar.gz
 SLOP gzip -dc /tmp/emacs.tar.gz | tar -xf - -C /
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/emacs/build-aux/
+# What configure would find and Dolly does not give: POSIX threads to a
+# program run without threads@0, a terminal's FIONREAD, and a stored mode,
+# which gnulib's test of fchmodat sets and reads back. tputs is Emacs's own
+# termcap's (emacs-dolly.patch). -O0 keeps C locals in linear memory, where
+# Emacs's conservative collector scans the stack: Wasm locals are invisible
+# to it, and an -O2 temacs crashes collecting garbage during loadup. Without
+# build details the dump holds no build time or host name, so each build of
+# it gives the same bytes.
+SLOP CWD /tmp/emacs emacs_cv_pthread_lib=no emacs_cv_usable_FIONREAD=no gl_cv_func_fchmodat_works=yes \
+  emacs_cv_tputs_lib='none required' ./configure --prefix=/usr \
+  --disable-autodepend --disable-build-details --without-all --without-x --without-ns \
+  --with-dumping=pdumper --without-native-compilation --without-modules \
+  --without-threads --without-compress-install --without-pop \
+  --without-libsystemd --without-dbus --without-selinux --without-gpm \
+  --with-sound=no --without-file-notification --disable-acl CFLAGS=-O0
 
 # Built at -O0, Emacs needs more stack at its first prompt than a Worker gives
 # a fresh Chromium's baseline code: it asks for the deeper one (docs/browser-stack.md).
@@ -57,13 +74,13 @@ SLOP make -C /tmp/emacs/src -j4
 # Install as upstream's make install lays it out, which needs tar -c, and
 # compress what it compresses: the Lisp sources whose bytecode is installed,
 # the public suffix list and the info pages. Emacs reads them through gzip.
-SLOP mkdir -p /usr/libexec/emacs/31.1/wasm64-unknown-emscripten /usr/share/emacs/31.1 \
+SLOP mkdir -p /usr/libexec/emacs/31.1/wasm64-unknown-dolly /usr/share/emacs/31.1 \
   /usr/share/emacs/site-lisp /usr/share/licenses/emacs
 SLOP cp /tmp/emacs/src/emacs /usr/bin/emacs
 SLOP cp /tmp/emacs/lib-src/etags /usr/bin/etags
-SLOP cp /tmp/emacs/lib-src/hexl /usr/libexec/emacs/31.1/wasm64-unknown-emscripten/hexl
+SLOP cp /tmp/emacs/lib-src/hexl /usr/libexec/emacs/31.1/wasm64-unknown-dolly/hexl
 SLOP cp /tmp/emacs/src/emacs.pdmp \
-  "/usr/libexec/emacs/31.1/wasm64-unknown-emscripten/emacs-$(/tmp/emacs/src/emacs --fingerprint).pdmp"
+  "/usr/libexec/emacs/31.1/wasm64-unknown-dolly/emacs-$(/tmp/emacs/src/emacs --fingerprint).pdmp"
 SLOP cp -R /tmp/emacs/lisp /usr/share/emacs/31.1/lisp
 SLOP cp -R /tmp/emacs/etc /usr/share/emacs/31.1/etc
 SLOP cp -R /tmp/emacs/info /usr/share/info

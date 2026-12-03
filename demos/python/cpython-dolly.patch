@@ -118,3 +118,25 @@
          PyMem_Free((void *)path);
      }
      return Py_XNewRef(r);
+--- a/Misc/platform_triplet.c
++++ b/Misc/platform_triplet.c
+@@ -282,6 +282,8 @@
+ PLATFORM_TRIPLET=wasm64-emscripten
+ #  elif defined(__wasi__)
+ PLATFORM_TRIPLET=wasm64-wasi
++#  elif defined(__dolly__)
++PLATFORM_TRIPLET=dolly_0_wasm64
+ #  else
+ #    error unknown wasm64 platform
+ #  endif
+--- a/Python/sysmodule.c
++++ b/Python/sysmodule.c
+@@ -3688,7 +3688,7 @@
+ #endif
+ 
+     // PEP-734
+-#if defined(__wasi__) || defined(__EMSCRIPTEN__)
++#if defined(__wasi__) || defined(__dolly__)
+     // It is not enabled on WASM builds just yet
+     value = Py_False;
+ #else

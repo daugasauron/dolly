@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # builds the rustc kept. Every Rust program in the catalog is built by this
 # image's toolchain.
 FROM /demos/rust/Dollyfile-rust-sdk 9fd1f2447147cd248ff68d4a148a9a3341ad69733971f9a96d05107ddebb03a2
-COPY /demos/rust/Dollyfile-rust-llvm 57ffa70915bdf4702e9badb0b58b695b42cfb2731ac3484b39c9f8f5d95b8423 /opt/rust-llvm /opt/rust-llvm
+COPY /demos/rust/Dollyfile-rust-llvm d143a45c98359afebaf92b5a6e1f0e730c51a19f1a48a6d432271a73334654cf /opt/rust-llvm /opt/rust-llvm
 # patch, for the compiler's patch below.
 INSTALL /Dollyfile-git 56e672a834e7e81aa5193fd6284feaddb7d16f6d1edfbe7297ef7acb5f13a795
 # cmp, for the check that the second generation rebuilds the same library.
