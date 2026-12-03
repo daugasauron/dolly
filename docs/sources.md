@@ -24,8 +24,12 @@ flowchart TD
 | The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit) |
 | Rust's seed, for the first round on Dolly's own libc | The pinned Rust 1.98.1 on the host, with Dolly's `cc` built natively in Emscripten's place ([`build-rust-toolchain.sh`](../demos/rust/build-rust-toolchain.sh)); its `rustc` and `cargo` hold a libc and an LLVM compiled on the host | `DOLLY_RUST_SEED`, which that round's `rust-build` replaces with a seed built in Dolly |
 
-Host preparation may configure and patch pinned trees, never compile what an
-image claims to build.
+Host preparation may patch pinned trees, never compile what an image claims to
+build. A recipe runs an Autoconf `configure` itself, over the `gnu-config`
+package's `config.guess` and `config.sub`. Two configures of what an image
+builds stay on the host: GNU Make's, since system-build compiles make before
+the tools a configure runs ([`prepare-make.sh`](../scripts/prepare-make.sh)),
+and OpenSSL's Perl `Configure` for Ladybird.
 
 ## The seed compiler
 
