@@ -29,8 +29,9 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
 - Verified in browsers on images built here with A, C and D (default's closure, `system`,
   the workbench's packages, `llama`, `qwen3.5-4b`; a restamped seed compiler): sockets, process (its
   locks), threads and its refusal, upload, fs-growth at 16 GiB, and an upload of 4.7 GB and a
-  download of 1.1 GB, in Chrome and Firefox. Not built here, so not run: every other demo, pi-local
-  with the new package, the GPU tests on the new contracts (they ran on round 1's).
+  download of 1.1 GB, in Chrome and Firefox; with a hardware adapter gpu-render, gpu-explicit
+  and thread-workers in both. Not built here, so not run: every other demo, pointer, pi-local
+  with the new package.
 - Left for the round: the whole catalog; the agent task with the Q4_K_M package
   (the README's row says "not run again"); booting an image that bundles a pack over 2 GiB
   (the boot path hashes a pack in one buffer with WebCrypto; an installed package does not go
