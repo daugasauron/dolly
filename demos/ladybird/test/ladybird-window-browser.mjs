@@ -119,7 +119,8 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   const site = await until(page, [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]], ([background, heading]) => background > 0.5 && heading > 0.0005,
     "slopshare.dev", 240_000);
   assert.ok(site.bar < 80, `the header bar is not dark: its row's mean brightness is ${site.bar}`);
-  assert.ok(fetched.includes("200 https://slopshare.dev/v0.1.8/site/icon.svg"), fetched.join("\n"));
+  // The site redirects to its released version's directory, whichever it is.
+  assert.ok(fetched.some(line => /^200 https:\/\/slopshare\.dev\/v[0-9.]+\/site\/icon\.svg$/.test(line)), fetched.join("\n"));
   assert.ok(!fetched.some(line => line.startsWith("404 https://slopshare.dev/site/")), fetched.join("\n"));
 
   // Sites that send CORS headers, each address typed into the bar: the document fetched, and its text
