@@ -941,3 +941,26 @@ Pre-flight in `work/capture` on a scratch merge of `round/seed-2` with `fix/roun
 in C and C++, `gnulib-checks`) but the three that compile `cpp-check.cpp`, which needs the
 `libdolly-upload` headers the core test installs (not in that catalog); `cpp-browser.mjs` passes.
 `wordexp` and IceWM's children were checked there too (their commits).
+
+## State, 3 December 2026, 23:19 JST: round 2 done but its last suite; round 3 ready
+
+Round 2 (`round/seed-2`, `work/night-1201`): pass 1 (`dolly-round-seed2c`, 14:50 to 21:56) built
+324 of 330 images; Blender's closure (`blender-deps`, Python's HMAC archive, fixed in round 3)
+and `donna` (task `donna-unbounded-sizes`, not a focus) failed. `fix/round2-a` merged
+(`b7970e518`), the restart without those two closures (`dolly-round-seed2d`) kept every image,
+and its compiler stage pinned round 3's seeds (`1aa489929`: compiler c0b82483, Rust 51d96625,
+Go 79635968). Lint and `test:source` pass. `test:artifacts` failed on a snapshot past 2 GiB
+(the test read it whole), CPython's prepared configuration (moot since configure runs inside),
+and the six images left out; the browser suite on `gnu-config`'s coverage and the composed
+dependency's 120 s in Firefox. Each test is fixed on `fix/round3-a`. The demo suite passes what
+round 1's failed (Lua's `-rdynamic` reached Neovim, CMake and the studio's closure; Janis's
+flush), and fails only Python's embedding (HMAC), Blender and Donna, at 52 of 81.
+
+Round 3 (`round/seed-3` = `round/seed-2` + `fix/round3-a` + `port/gridcraft` +
+`port/gridcraft-std`): the ctime fix in the kernel, libc-test's recipe (606 of 690, task
+`libc-test`), the tests above. Pre-flight in `capture` at `953ecbffe` on round 2's seeds, which
+no build had used: `build:runtime` without a restamp, `default`, `system` and `libc-test` built
+(15 min), `toolchain.json`'s steps pass but `cpp-check`'s three (headers outside that catalog),
+libc-test equal to `expected.txt`. Round 3 starts when round 2's demo suite ends (its LLVM,
+Rust, Zig and OCaml tests check round 3's seeds), `ROUND_EXCLUDE=donna`, four builds at once.
+Round 4 (`round-seed4.sh`) refuses a restamp and logs whether its seeds are round 3's bytes.
