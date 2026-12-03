@@ -33,3 +33,28 @@ with `--log '*' --log-level trace` (Blender 5.3's flags), each bounded, their ou
 log: no line at all places the stop before Blender parses its arguments.
 
 Done when `blender -b` runs the recipe's check and the Cycles render in round 2.
+
+## Cause, 3 December 2026, 15:40 JST
+
+Found on round 2's seed in `work/capture` (Blender built there without the rows that run it,
+then sessions of `system` with the package composed in, Chromium):
+- `blender --version` and `blender -b` with `bpy.data.objects` work (1 s, 6 s); `import numpy`
+  in Blender's Python never returns. Blender is the one host of libraries here with threads that
+  loads NumPy's extension modules with `dlopen`.
+- A Chrome trace with V8's sampler (started once Blender runs; the frames named by Blender's
+  exports, it links `-rdynamic`): the main thread is in `dolly_dlopen` → dso@0's
+  `openDsoForThreads` → `awaitApplied`, which returns once every other thread has placed the
+  library or waits in the host; three oneTBB workers spin in a loop that calls `syscall` and never
+  enters the host; OpenEXR's threads wait in the host's futex wait (they do not hold it).
+- oneTBB uses the futex system call when `SYS_futex` exists (`src/tbb/semaphore.h`):
+  `syscall(SYS_futex, futex, FUTEX_WAIT_PRIVATE, comparand, nullptr, nullptr, 0)`, with `int`
+  arguments that the libc's `syscall` reads as `long`s. On wasm64 a variadic `int` takes four
+  bytes, so the operation read is the operation and the comparand together: with comparand 2 the
+  call fails with ENOSYS (with longs, EAGAIN, as it should), every wait fails at once, and the
+  workers spin. Measured in a session with a two-line C program.
+- Reproduced without Blender: an `-rdynamic` program whose three threads spin on a yield that
+  stays in the process hangs in `dlopen`; one whose spin enters the host loads at once.
+
+Fix (`fix/round2-a`): `demos/tools/onetbb-futex-long.patch` passes the futex call's arguments as
+`long`. The class (an `int` passed where a variadic callee reads a `long` or a pointer) is task
+`varargs-int-pointer`. Blender and its closure build again on oneTBB with it.
