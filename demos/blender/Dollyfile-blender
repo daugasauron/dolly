@@ -86,9 +86,10 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
 SLOP time make -C /tmp/blender/build -j4
 SLOP cmake --install /tmp/blender/build
 
-# Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG.
-SLOP CWD /tmp test "$(blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' | grep check)" = \
-  "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
+# Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
+# Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.
+SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0
+SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
 FILE /tmp/blender/render.py
     import bpy
     scene = bpy.context.scene
@@ -97,7 +98,7 @@ FILE /tmp/blender/render.py
     scene.render.resolution_percentage = 10
     scene.render.filepath = "/tmp/blender/render.png"
     bpy.ops.render.render(write_still=True)
-SLOP CWD /tmp time blender -b --python /tmp/blender/render.py
+SLOP CWD /tmp time timeout 3600 blender -b --python /tmp/blender/render.py
 SLOP test -s /tmp/blender/render.png
 
 EXPORTS TOOL blender
