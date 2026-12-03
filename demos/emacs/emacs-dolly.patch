@@ -4,8 +4,8 @@
      opsys=nacl
    ;;
  
-+  ## Dolly: wasm64 processes over an Emscripten-derived libc
-+  wasm64-*-emscripten* )
++  ## Dolly: wasm64 processes, which gnu-config names wasm64-unknown-dolly
++  wasm64-*-dolly* )
 +    opsys=dolly
 +  ;;
 +
@@ -45,8 +45,8 @@
      opsys=nacl
    ;;
  
-+  ## Dolly: wasm64 processes over an Emscripten-derived libc
-+  wasm64-*-emscripten* )
++  ## Dolly: wasm64 processes, which gnu-config names wasm64-unknown-dolly
++  wasm64-*-dolly* )
 +    opsys=dolly
 +  ;;
 +

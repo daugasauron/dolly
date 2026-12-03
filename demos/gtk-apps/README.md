@@ -66,14 +66,9 @@ file in Mousepad and a picture in GPicView.
 - [`Dollyfile-emacs-gtk`](Dollyfile-emacs-gtk): Emacs for GTK 3 with cairo and
   HarfBuzz, the program and its dump alone: it installs the
   [`emacs`](../emacs/README.md) package and builds on that package's
-  bytecode, so its build compiles C and dumps.
-  [`prepare-emacs-gtk.sh`](prepare-emacs-gtk.sh) runs the release's
-  `configure` in the pinned Emscripten container, as the emacs demo's does
-  ([bootstrap exceptions](../../docs/sources.md#bootstrap-exceptions)); every
-  object is compiled in Dolly. The container has no GTK or X:
-  [`emacs-gtk-pkg-config`](emacs-gtk-pkg-config) states what pkg-config
-  prints in `gtk-build` with `gtk3`, the named libraries are empty archives
-  there, and the script states the few results that need the real ones.
+  bytecode, so its build compiles C and dumps. The release's `configure` runs
+  on that package's source in `gtk-build` with `gtk3`, whose pkg-config names
+  each static library a program links.
 - [`Dollyfile-poppler`](Dollyfile-poppler): Poppler by its CMake, with two
   one-line changes made by `sed`: `-pthread` where its CMake gives clang
   `-fno-check-new` (Dolly's `c++` does not take the flag, and the CMake drops
