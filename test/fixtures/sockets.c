@@ -336,13 +336,12 @@ static void backlog(const char *path) {
   puts("SOCKETS-BACKLOG-OK");
 }
 
-/* The kernel holds 512 sockets: one process can take them all, and however
- * it ends, the next run finds 256 pairs again. */
+/* Sockets are bounded by a process's descriptors alone: it can take them all, and however
+ * it ends, the next run takes as many again. */
 static void quota(const char *ending) {
   int ends[2], pairs = 0;
   while (socketpair(AF_UNIX, SOCK_STREAM, 0, ends) == 0) ++pairs;
-  CHECK(errno == ENFILE && pairs == 256);
-  CHECK(socket(AF_UNIX, SOCK_STREAM, 0) == -1 && errno == ENFILE);
+  CHECK(errno == EMFILE && pairs > 256);
   puts("SOCKETS-QUOTA-OK");
   fflush(stdout);
   if (strcmp(ending, "trap") == 0) __builtin_trap();

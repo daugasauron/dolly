@@ -28,12 +28,9 @@ enum {
   DOLLY_KERNEL_PROCESS_PENDING = 1,
   DOLLY_KERNEL_PROCESS_RUNNING = 2,
   DOLLY_KERNEL_PROCESS_EXITED = 3,
-  DOLLY_KERNEL_EXECUTABLE_LIMIT = 512 * 1024 * 1024,
-  DOLLY_KERNEL_PIPE_LIMIT = 512,
   DOLLY_KERNEL_PIPE_CAPACITY = 64 * 1024,
   DOLLY_KERNEL_SHEBANG_LIMIT = 4096,
   DOLLY_KERNEL_SHEBANG_DEPTH = 4,
-  DOLLY_KERNEL_LOCK_LIMIT = 1024,
 };
 
 static const uint64_t DOLLY_KERNEL_SPAWN_DEADLINE_LIMIT =
@@ -135,7 +132,6 @@ _Alignas(64) static unsigned char supervisor_mailbox[DOLLY_PROCESS_PACKET_LIMIT]
 static unsigned char *process_mailbox = supervisor_mailbox;
 static dolly_kernel_process process_table[DOLLY_KERNEL_PROCESS_LIMIT];
 static int next_process_pid = 100;
-static uint32_t live_pipe_count;
 /* A pipe's or socket's bytes or ends changed or a lock went, so a deferred call
  * may now complete. */
 static int wakeup_pending;
@@ -178,8 +174,8 @@ typedef struct {
 
 /* One past the last byte a lock can cover; a lock that ends here has no end. */
 static const uint64_t DOLLY_KERNEL_LOCK_END = (uint64_t)INT64_MAX + 1;
-static dolly_kernel_lock lock_table[DOLLY_KERNEL_LOCK_LIMIT];
-static size_t lock_count;
+static dolly_kernel_lock *lock_table; /* lock_capacity entries, grown by lock_reserve. */
+static size_t lock_count, lock_capacity;
 static uint64_t last_description;
 
 extern char **environ;
@@ -324,7 +320,6 @@ static void pipe_close(dolly_kernel_socket *end) {
   wakeup_pending = 1;
   if (pipe->ends[0].descriptors != 0 || pipe->ends[1].descriptors != 0) return;
   free(pipe);
-  if (live_pipe_count != 0) --live_pipe_count;
 }
 
 /* Empty with writers, a read waits; with none, it is the end of the file. */
@@ -385,10 +380,8 @@ static const dolly_kernel_socket_kind pipe_writer = {
     DOLLY_PROCESS_FILE_FIFO, DOLLY_PROCESS_FD_STATUS_WRITE, pipe_close, pipe_receive, pipe_send, pipe_poll, NULL};
 
 int dolly_kernel_pipe_open(dolly_kernel_socket *ends[2]) {
-  if (live_pipe_count >= DOLLY_KERNEL_PIPE_LIMIT) return -ENFILE;
   dolly_kernel_pipe *pipe = calloc(1, sizeof(*pipe));
   if (pipe == NULL) return -ENOMEM;
-  ++live_pipe_count;
   pipe->ends[0] = (dolly_kernel_socket){&pipe_reader, 1, 0};
   pipe->ends[1] = (dolly_kernel_socket){&pipe_writer, 1, 0};
   ends[0] = &pipe->ends[0];
@@ -580,7 +573,7 @@ static int open_image(dolly_kernel_program *program) {
   if (fstat(descriptor, &metadata) != 0) return -errno;
   /* POSIX: EACCES for a file that is not regular, as a directory. */
   if (!S_ISREG(metadata.st_mode)) return -EACCES;
-  if (metadata.st_size < 8 || metadata.st_size > DOLLY_KERNEL_EXECUTABLE_LIMIT) return -ENOEXEC;
+  if (metadata.st_size < 8) return -ENOEXEC;
   const size_t head = metadata.st_size < DOLLY_KERNEL_SHEBANG_LIMIT
       ? (size_t)metadata.st_size : DOLLY_KERNEL_SHEBANG_LIMIT;
   program->image = malloc(head);
@@ -1838,8 +1831,13 @@ static int64_t fd_lock_packet(dolly_kernel_process *process, uintptr_t request_s
     return (request.flags & DOLLY_PROCESS_LOCK_WAIT) != 0
         ? DOLLY_PROCESS_DISPATCH_DEFERRED : -EAGAIN;
   }
-  if ((int)lock_count + retype_lock_range(&wanted, request.type, 0) > DOLLY_KERNEL_LOCK_LIMIT) {
-    return -ENOLCK;
+  const int added = retype_lock_range(&wanted, request.type, 0);
+  if (added > 0 && lock_count + (size_t)added > lock_capacity) {
+    const size_t capacity = lock_count + (size_t)added + 64;
+    dolly_kernel_lock *grown = realloc(lock_table, capacity * sizeof(*grown));
+    if (grown == NULL) return -ENOLCK;
+    lock_table = grown;
+    lock_capacity = capacity;
   }
   retype_lock_range(&wanted, request.type, 1);
   return 0;
@@ -2964,7 +2962,6 @@ int64_t dolly_process_image_size(int pid) {
   if (program == NULL || program->image_descriptor < 0) return -EINVAL;
   struct stat metadata;
   if (fstat(program->image_descriptor, &metadata) != 0) return -errno;
-  if (metadata.st_size > DOLLY_KERNEL_EXECUTABLE_LIMIT) return -EFBIG;
   return metadata.st_size;
 }
 

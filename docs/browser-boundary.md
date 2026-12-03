@@ -52,7 +52,7 @@ to this table.
 | `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s; no capture |
 | `microphone@0` | `dolly_microphone_dispatch` | Mono PCM of the default input, only through the browser's prompt; no device list |
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
-| `threads@0` | supervisor | A Worker per thread, 128 in the page |
+| `threads@0` | supervisor | A Worker per thread, 384 in the page |
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
 | `console@0` | kernel exports | Standard streams of a root process the page starts |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |

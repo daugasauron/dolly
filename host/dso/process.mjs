@@ -9,7 +9,7 @@ import { DOLLY_ERRNO } from "./abi.mjs";
 import { DOLLY_EXPORT_TABLE, findExport, parseWasmInterface, Reader } from "../../page/wasm-interface.mjs";
 import { executableHostRequirements, checkHostAbi } from "../requirements.mjs";
 import { libcStamp } from "../../page/process-abi.mjs";
-import { DOLLY_DSO_CLOSE, DOLLY_DSO_ERROR_CAPACITY, DOLLY_DSO_GLOBAL, DOLLY_DSO_LIMIT, DOLLY_DSO_OPEN,
+import { DOLLY_DSO_CLOSE, DOLLY_DSO_ERROR_CAPACITY, DOLLY_DSO_GLOBAL, DOLLY_DSO_OPEN,
   DOLLY_DSO_SYMBOL, DOLLY_DSO_THREADS_SIZE, DOLLY_DSO_WAIT, DOLLY_FFI_CALL, DOLLY_FFI_CLOSURE_FREE,
   DOLLY_FFI_CLOSURE_PREP } from "./abi.mjs";
 import { castThunk, createProcessFfi } from "./ffi.mjs";
@@ -76,7 +76,7 @@ function dylinkRequirements(module) {
     }
   }
   if (!requirements) throw new TypeError("shared object lacks dylink memory metadata");
-  if (requirements.memorySize > BigInt(DOLLY_DSO_LIMIT) ||
+  if (requirements.memorySize > BigInt(Number.MAX_SAFE_INTEGER) ||
       requirements.memoryAlignment > 31n ||
       requirements.tableSize > 0xffffffffn ||
       requirements.tableAlignment > 31n) {
@@ -500,7 +500,7 @@ function processDsoCall(operation, request, response) {
       const reserved = view.getUint32(4, true);
       const size = view.getBigUint64(8, true);
       if ((flags & ~DOLLY_DSO_GLOBAL) !== 0 || reserved !== 0 ||
-          size !== BigInt(request.size - 16) || size > BigInt(DOLLY_DSO_LIMIT)) {
+          size !== BigInt(request.size - 16)) {
         throw new TypeError("invalid DSO_OPEN packet");
       }
       const bytes = new Uint8Array(configuration.memory.buffer, request.address + 16, Number(size));

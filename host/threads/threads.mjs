@@ -3,9 +3,11 @@ import { DOLLY_THREAD_EXIT, DOLLY_THREAD_SPAWN } from "./abi.mjs";
 export { DOLLY_THREADS_ABI_DIGEST as digest } from "./abi.mjs";
 
 // The Workers threads may hold: this host's trusted limit, the page's, independent
-// of the kernel's table (64 a process) or guest claims; the manifest's `gives` says
-// it. Retired threads retain their join result in Wasm, not a Worker or host slot.
-const workerLimit = 128;
+// of guest claims; the manifest's `gives` says it. Firefox starts 512 Workers for an
+// origin and leaves the next one waiting, unanswered (Chrome started 2048 and was not
+// asked for more): 384 leaves 128 for the processes' own and the page's. Retired
+// threads retain their join result in Wasm, not a Worker or host slot.
+const workerLimit = 384;
 // The export every thread but a process's first starts at.
 const entry = "dolly_thread_start";
 
