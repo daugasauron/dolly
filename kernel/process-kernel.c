@@ -1468,6 +1468,13 @@ static int decode_timestamps(const dolly_process_timestamp *access,
   return result == 0 ? decode_timestamp(modification, &times[1]) : result;
 }
 
+/* Times set (utimensat, futimens) change the file's status unless both were omitted. */
+static void times_set(int directory, const char *path, int flags, const struct timespec times[2]) {
+  if (times[0].tv_nsec != UTIME_OMIT || times[1].tv_nsec != UTIME_OMIT) {
+    dolly_fs_status_changed(directory, path, flags);
+  }
+}
+
 static int open_flags(uint32_t flags) {
   const uint32_t known = DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_WRITE |
       DOLLY_PROCESS_OPEN_CREATE | DOLLY_PROCESS_OPEN_EXCLUSIVE |
@@ -2106,6 +2113,7 @@ static int64_t fd_set_times_packet(dolly_kernel_process *process, uintptr_t requ
   int result = decode_timestamps(
       &request.access, &request.modification, times);
   if (result == 0 && futimens(descriptor, times) != 0) result = -errno;
+  if (result == 0) times_set(descriptor, "", 0, times);
   return result;
 }
 
@@ -2512,10 +2520,9 @@ static int64_t path_set_times_packet(dolly_kernel_process *process, uintptr_t re
   struct timespec times[2];
   if (result == 0) result = decode_timestamps(
       &request.access, &request.modification, times);
-  if (result == 0 && utimensat(
-      directory, path, times,
-      (request.flags & DOLLY_PROCESS_PATH_NOFOLLOW) != 0
-          ? AT_SYMLINK_NOFOLLOW : 0) != 0) result = -errno;
+  const int flags = (request.flags & DOLLY_PROCESS_PATH_NOFOLLOW) != 0 ? AT_SYMLINK_NOFOLLOW : 0;
+  if (result == 0 && utimensat(directory, path, times, flags) != 0) result = -errno;
+  if (result == 0) times_set(directory, path, flags, times);
   free(path);
   return result;
 }
