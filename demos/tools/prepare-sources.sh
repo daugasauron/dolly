@@ -113,7 +113,6 @@ if has_image openimageio; then
 fi
 if has_image onetbb; then
   copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
-  copy_static demos/tools/onetbb-futex-long.patch onetbb/onetbb-futex-long.patch
 fi
 if has_image wasm-sse; then
   # Emscripten's SSE and SSE2 headers at the Emscripten pin, read from the checkout's objects
