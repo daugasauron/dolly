@@ -122,6 +122,13 @@ for program in compiler bootstrap; do
     exit 1
   fi
 done
+# The compiler stamps a kernel plugin with the digest of the contract it was built for.
+if ! node scripts/dolly-abi.mjs validate-carried-digest build/dolly-kernel-plugin-0.wasm \
+  build/seed-compiler/usr/libexec/dolly/process-bin/compiler; then
+  echo "dolly: the seed's compiler is for another kernel-plugin contract; for one that only adds," \
+    "node scripts/restamp-seed-compiler.mjs (docs/sources.md)" >&2
+  exit 1
+fi
 node scripts/dolly-abi.mjs emit-digest-module \
   build/dolly-process-0.wasm \
   dist/dolly-process-abi.mjs \
