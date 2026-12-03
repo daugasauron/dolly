@@ -4,7 +4,7 @@
 // OUTPUT/ID/: the description, the license and the pinned upstream GGUF.
 import {execFile} from 'node:child_process';
 import {readdirSync,readFileSync} from 'node:fs';
-import {copyFile,mkdir,rename,stat} from 'node:fs/promises';
+import {copyFile,link,mkdir,realpath,rename,rm,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {promisify} from 'node:util';
 
@@ -19,9 +19,12 @@ for(const name of readdirSync(models)) {
   const directory=resolve(output,id),[[file,size]]=Object.entries(model.files),staged=resolve(directory,file);
   if((await stat(cached)).size!==size)throw Error(`${id}: the weights are not the ${size} bytes its description names`);
   await mkdir(directory,{recursive:true});
-  // Copying gigabytes is the slow part: weights staged at their size stay, and the build checks their hash.
+  // Weights staged at their size stay, and the build checks their hash. They are the cached
+  // file itself, linked, where one filesystem holds both: a model is on disk once.
   if((await stat(staged).catch(()=>null))?.size!==size) {
-    await copyFile(cached,staged+'.tmp');await rename(staged+'.tmp',staged);
+    await rm(staged+'.tmp',{force:true});
+    await link(await realpath(cached),staged+'.tmp').catch(()=>copyFile(cached,staged+'.tmp'));
+    await rename(staged+'.tmp',staged);
   }
   await copyFile(resolve(models,name),resolve(directory,name));
   await copyFile(resolve(root,'demos/local-llm',model.source.license),resolve(directory,'LICENSE'));
