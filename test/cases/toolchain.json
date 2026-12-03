@@ -166,7 +166,7 @@
       "status": 0
     },
     {
-      "why": "gnulib's configure keeps the libc's nanosleep (a sleep near time_t's maximum, interrupted, leaves nearly all of it) and futimens (AT_FDCWD is no descriptor).",
+      "why": "gnulib's configure keeps the libc's nanosleep (a sleep near time_t's maximum, interrupted, leaves nearly all of it) and futimens (AT_FDCWD is no descriptor), and its utimens tests see setting times change a file's status.",
       "script": "./gnulib-checks",
       "status": 0
     },
