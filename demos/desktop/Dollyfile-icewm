@@ -9,7 +9,9 @@ REQUIRES HOST threads@0
 # /usr/share/applications. Text by the libxft package; images by libpng,
 # libjpeg-turbo and libXpm. A Makefile states what upstream's CMake project
 # would find. icewm-dolly.patch: programs and menu generators start by
-# vfork, Dolly having no fork, as their children only set up and exec;
+# vfork, Dolly having no fork, as their children only set up and exec (a
+# program's unblocks SIGHUP in a set of its own: IceWM's signalMask, which a
+# vfork child would write, keeps SIGCHLD, by which IceWM reaps its children);
 # icewmbg --fork says there is no daemon;
 # the clock is copied to its window when its text changes, not every second
 # (each copy is a frame of the display, sent whole to the page). A fullscreen
