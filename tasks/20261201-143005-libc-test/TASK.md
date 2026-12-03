@@ -128,3 +128,10 @@ set up, unrelocated. That, a reopened library and `dlopen(NULL)`'s scope are fix
 Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGIN` run path. The
 client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
 the system's directories, and nothing reads a run path.
+
+Read again, three of the gaps above are not: `<unistd.h>`'s `_PC_TIMESTAMP_RESOLUTION` and
+`_SC_XOPEN_UUCP` are musl's own (1.2.6 defines neither); `sem_open` needs `/dev/shm`, which
+Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTSUP), and named
+semaphores are for memory shared between processes, which Dolly has not (Dolly's answer);
+`munmap` of part of a mapping is EINVAL by design (`mmap.c`: a mapping is an allocator block,
+and WebAssembly cannot revoke part of its memory).
