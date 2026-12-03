@@ -62,15 +62,17 @@ FOLDER /usr/lib/libc-test
 
 FILE /usr/bin/libc-test
     #!/bin/sh
-    # Runs every libc-test program built here under timeout(1), in a scratch
-    # directory, and prints "STATUS VARIANT PROGRAM": its exit status, 124 when
-    # it ran out of time, or nobuild when it did not build (VARIANT.log in
-    # /usr/lib/libc-test says why). Run one program alone to read its output.
-    cd "$(mktemp -d)" || exit 1
+    # Runs every libc-test program built here under timeout(1) as upstream
+    # does, from a scratch directory where src names its build tree (two
+    # programs open their objects by such paths), and prints "STATUS VARIANT
+    # PROGRAM": its exit status, 124 when it ran out of time, or nobuild when
+    # it did not build (VARIANT.log in /usr/lib/libc-test says why). Run one
+    # program the same way, alone, to read its output.
     for variant in plain pthread; do
+      cd "$(mktemp -d)" && ln -s /usr/lib/libc-test/$variant src || exit 1
       for program in $(cat /usr/lib/libc-test/$variant.list); do
-        if test -f /usr/lib/libc-test/$variant/$program; then
-          timeout 20 /usr/lib/libc-test/$variant/$program > /dev/null 2>&1
+        if test -f src/$program; then
+          timeout 20 src/$program > /dev/null 2>&1
           echo "$? $variant $program"
         else
           echo "nobuild $variant $program"
