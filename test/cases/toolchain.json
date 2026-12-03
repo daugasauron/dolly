@@ -20,7 +20,8 @@
     "self-exe-check.c": "test/fixtures/self-exe-check.c",
     "target-identity.c": "test/fixtures/target-identity.c",
     "syscall-ints.c": "test/fixtures/syscall-ints.c",
-    "gnulib-checks.c": "test/fixtures/gnulib-checks.c"
+    "gnulib-checks.c": "test/fixtures/gnulib-checks.c",
+    "wordexp-check.c": "test/fixtures/wordexp-check.c"
   },
   "steps": [
     {
@@ -167,6 +168,11 @@
     {
       "why": "gnulib's configure keeps the libc's nanosleep (a sleep near time_t's maximum, interrupted, leaves nearly all of it) and futimens (AT_FDCWD is no descriptor).",
       "script": "./gnulib-checks",
+      "status": 0
+    },
+    {
+      "why": "wordexp runs the shell, started by vfork: quotes, a variable and an escaped blank; WRDE_NOCMD refuses a command.",
+      "script": "./wordexp-check",
       "status": 0
     },
     {

@@ -109,8 +109,7 @@ src/time/timer_getoverrun.c
 src/time/timer_gettime.c
 src/time/timer_settime.c
 
-# fork underneath: Dolly starts processes with posix_spawn.
-src/misc/wordexp.c
+# fork underneath, and a child that goes on as the program: vfork cannot serve.
 src/legacy/daemon.c
 
 # ELF program headers: Dolly's executables and libraries are WebAssembly (dso@0).

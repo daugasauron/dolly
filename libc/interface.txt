@@ -1563,6 +1563,8 @@ wmemcmp
 wmemcpy
 wmemmove
 wmemset
+wordexp
+wordfree
 wprintf
 write
 writev
