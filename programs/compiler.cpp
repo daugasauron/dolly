@@ -101,6 +101,7 @@ struct FloatingPoint {
 
 struct DriverOptions {
   bool compile_only = false;
+  bool assembly = false;
   bool preprocess_only = false;
   bool dump_macros = false;
   bool linker_version = false;
@@ -121,6 +122,7 @@ struct DriverOptions {
   bool unsigned_char = false;
   bool pthread = false;
   bool cast_emulation = false;
+  bool strip_all = false;
   bool no_standard_includes = false;
   bool no_standard_cxx_includes = false;
   int stack_protector = 0;
@@ -261,6 +263,7 @@ void print_help(const char *program, int driver_mode) {
   std::printf(
       "usage: %s [OPTIONS] INPUT...\n"
       "  -c                 compile one source file without linking\n"
+      "  -S                 compile one source file to WebAssembly assembly text\n"
       "  -E                 preprocess one source file without compiling\n"
       "  -dM                print macro definitions in -E mode\n"
       "  -P                 omit line markers from preprocessor output\n"
@@ -325,10 +328,14 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
     } else if (argument == "-dumpmachine") {
       std::puts(kTriple);
       return 1;
-    } else if (argument == "--print-search-dirs") {
+    } else if (argument == "--print-search-dirs" || argument == "-print-search-dirs") {
       options.print_search_dirs = true;
     } else if (argument == "-c") {
       options.compile_only = true;
+    } else if (argument == "-S") {
+      // Read, not assembled: there is no WebAssembly assembler (libffi greps
+      // it for .hidden).
+      options.compile_only = options.assembly = true;
     } else if (argument == "-E") {
       options.preprocess_only = true;
     } else if (argument == "-dM") {
@@ -555,8 +562,8 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
     } else if (argument == "-g0") {
       options.debug_info = DebugInfoKind::None;
     } else if (argument == "-s") {
-      // As Clang's driver passes it: the linker leaves out the name section too.
-      options.linker_option("--strip-all");
+      // As Clang's driver passes it, --strip-all: the name section goes too.
+      options.strip_all = true;
     } else if (starts_with(argument, "-Wp,")) {
       // As GCC and Clang: each comma-separated ARG goes to the preprocessor,
       // cc1 here. Zig asks `cc -E -Wp,-v` for the libc's include directories.
@@ -759,7 +766,7 @@ bool run_clang(const std::string &source, const std::string &language,
   } else if (!options.lto.empty()) {
     arguments.insert(arguments.end(), {"-emit-llvm-bc", "-flto=" + options.lto, "-flto-unit"});
   } else {
-    arguments.push_back("-emit-obj");
+    arguments.push_back(options.assembly ? "-S" : "-emit-obj");
   }
   if (!options.preprocess_only) {
     arguments.insert(arguments.end(), {
@@ -1173,12 +1180,13 @@ bool link_process_executable(const std::string &output,
 // one signature, 32 i64 parameters (GTK makes a call of 17), and every table
 // entry through a thunk of it, so a call through a pointer cast to a function
 // type of other parameters works.
-bool emulate_casts(const std::string &path) {
+bool emulate_casts(const std::string &path, bool strip_all) {
   const std::string emulated = path + ".emulated";
-  const char *arguments[] = {"wasm-opt", "--fpcast-emu", "--pass-arg=max-func-params@32", path.c_str(),
-                             "-o", emulated.c_str(), nullptr};
+  std::vector<const char *> arguments = {"wasm-opt", "--fpcast-emu", "--pass-arg=max-func-params@32"};
+  if (strip_all) arguments.insert(arguments.end(), {"--strip-debug", "--strip-producers", "--strip-target-features"});
+  arguments.insert(arguments.end(), {path.c_str(), "-o", emulated.c_str(), nullptr});
   pid_t pid = 0;
-  if (const int error = posix_spawnp(&pid, "wasm-opt", nullptr, nullptr, const_cast<char *const *>(arguments), environ)) {
+  if (const int error = posix_spawnp(&pid, "wasm-opt", nullptr, nullptr, const_cast<char *const *>(arguments.data()), environ)) {
     std::fprintf(stderr, "dolly-cc: --dolly-cast-emulation runs wasm-opt, of the binaryen package: %s\n",
                  std::strerror(error));
     return false;
@@ -1870,7 +1878,7 @@ int compile_only(const DriverOptions &options, int default_language) {
   }
   // Like Clang, the default object lands in the working directory.
   const std::string output = options.output.empty()
-                                 ? input_stem(options.inputs[0]) + ".o"
+                                 ? input_stem(options.inputs[0]) + (options.assembly ? ".s" : ".o")
                                  : options.output;
   const std::string staged = temporary_path(output, 0, ".o");
   std::remove(staged.c_str());
@@ -1933,6 +1941,10 @@ int compile_and_link(const DriverOptions &options, int default_language) {
     link_inputs.push_back(object);
   }
   place_linker_options(options.inputs.size());
+  // Cast emulation reads the program's features from the target_features
+  // section, which --strip-all drops: wasm-opt strips after it instead.
+  const bool emulated = options.cast_emulation && !options.kernel_plugin;
+  if (options.strip_all && !emulated) link_inputs.push_back("--strip-all");
 
   // Compiler-generated helpers are part of the target runtime, not Dolly's
   // platform substrate. A plugin links them so operations such as 128-bit
@@ -1961,8 +1973,7 @@ int compile_and_link(const DriverOptions &options, int default_language) {
     return 1;
   }
   cleanup(temporary_objects);
-  if (options.cast_emulation && !options.kernel_plugin &&
-      !emulate_casts(linked)) {
+  if (emulated && !emulate_casts(linked, options.strip_all)) {
     return 1;
   }
   const bool valid = options.kernel_plugin
