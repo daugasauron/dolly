@@ -34,8 +34,11 @@ On `fix/round3-a`, each checked before its commit (the commits say how):
    (WebAssembly is little-endian). Dolly's answer; nothing changes.
 4. `futimens(AT_FDCWD, NULL)` fails with EBADF (`60f1089a6`, case `gnulib-checks.c`). The
    change time: the kernel's WasmFS sets the access and modification times and leaves the change
-   time (`__syscall_utimensat`), where Linux sets it to now. Open, kernel-side
-   (`kernel/file-blocks.cpp` reaches WasmFS's files): a kernel change, no round needed.
+   time (`__syscall_utimensat`), where Linux sets it to now. The kernel's two times operations
+   now mark the file changed unless both times are omitted (`d94dfc726`, a kernel change, no
+   round needed). `gnulib-checks.c` checks futimens, utimensat and both omitted: on round 3's
+   pre-flight images in `capture` it exited 8 (the futimens change time) on the old kernel and
+   passes on the new one, in Chromium; Linux passes the same checks.
 5. `nanosleep`: an interrupted sleep near `time_t`'s maximum left 18446744050 s (its deadline
    cut at 2^64 ns); it now leaves the request less the time slept (`60f1089a6`; gnulib's check
    passes in Chromium).
