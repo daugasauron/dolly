@@ -11,8 +11,9 @@ import { checkedImageArtifact, describeImageArtifact, saveImageArtifact, sha256 
 import { imageInputs } from "../page/image-inputs.mjs";
 import { imageFileName, inspectDollyfile, MAX_DOLLYFILE_BYTES, recipeFileName, recipeRows } from "./dollyfile-view.mjs";
 import { checkedCustomArtifact } from "./custom-image.mjs";
-import { boundedAssetBlob, siteFile, siteReference, sitePath, decodeStaticAsset } from "../page/static-asset.mjs";
+import { boundedAssetBlob, boundedAssetBody, siteFile, siteReference, sitePath, decodeStaticAsset } from "../page/static-asset.mjs";
 import { checkedMemoryRange, kernelArtifact, runImage } from "../page/worker-image.mjs";
+import { seedRuntimeFiles } from "./seed-runtime.mjs";
 
 const encoder = new TextEncoder();
 const PIECE = 8 * 1024 * 1024;
@@ -40,6 +41,17 @@ async function catalogRecipe(definition) {
   if (await sha256(bytes) !== definition.sha256) throw new Error(`${definition.dollyfile} does not match its pin`);
   const text = new TextDecoder().decode(bytes);
   return { text, recipe: inspectDollyfile(text, definition.dollyfile) };
+}
+
+// The engine and the C runtime the seed's bootstrap would compile, built once for this seed
+// (seed-runtime.mjs): their files, or null, said, when the site has none for it.
+async function builtSeedRuntime(stage) {
+  const url = kernelArtifact("dolly-seed-runtime.data");
+  const response = await decodeStaticAsset(await fetch(url), url, {}, snapshotSizeLimit);
+  const files = response.status === 404 ? null
+    : seedRuntimeFiles(await boundedAssetBody(response, snapshotSizeLimit), DOLLY_IMAGE_BUILD_ID);
+  if (!files) stage("no built C runtime for this seed: the bootstrap compiles it");
+  return files;
 }
 
 // An external URL, fetched by the page under its HTTP policy (page/network.mjs
@@ -164,7 +176,7 @@ await runImage(async (config, host) => {
   const engine = engineReference ? artifacts.get(engineReference.sha256) : null;
   if (engineReference && !engine) throw new Error("dollyfile package artifact was not provided");
   const builder = base ?? engine, builderReference = baseReference ?? engineReference;
-  let seed = null, sources;
+  let seed = null, seedRuntime = null, sources;
   return {
     name: image,
     async prepare({ files, stage }) {
@@ -174,6 +186,7 @@ await runImage(async (config, host) => {
         // Static hosts may serve the seed as verified parts.
         const url = kernelArtifact("dolly.data");
         seed = await (await decodeStaticAsset(await fetch(url), url, {}, snapshotSizeLimit)).blob();
+        seedRuntime = await builtSeedRuntime(stage);
       }
       prepareRecipe(files, rows, custom ? undefined : root.text);
       // The engine reads each input from its Blob as it restores it: the kernel
@@ -201,11 +214,15 @@ await runImage(async (config, host) => {
       } else {
         status = kernel.dolly_process_bootstrap_prepare(BigInt(await stageSnapshot(kernel, memory, seed)));
         seed = null;
+        // The state the bootstrap reaches before it runs the engine, without running it.
+        if (status === 0) for (const [path, data] of seedRuntime ?? []) files.write(path, data);
       }
+      const command = builder || seedRuntime ? ["/bin/dollyfile", locator] : ["/usr/libexec/dolly/process-bin/bootstrap"];
+      seedRuntime = null;
       let supervisor;
       if (status === 0) {
         supervisor = await host.kernel.supervisor(kernel);
-        status = (await supervisor.spawn(builder ? ["/bin/dollyfile", locator] : ["/usr/libexec/dolly/process-bin/bootstrap"])).status;
+        status = (await supervisor.spawn(command)).status;
       }
       for (const artifact of artifacts.values()) files.remove(`/etc/dolly/artifacts/${artifact.recipeSha256}.snapshot`);
       for (const digest of sources.keys()) files.remove(`/etc/dolly/sources/${digest}`);

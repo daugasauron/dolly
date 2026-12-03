@@ -61,6 +61,11 @@ Then it compiles the recipe engine and runs the first recipe,
 [`Dollyfile-system-build`](../Dollyfile-system-build), which builds libc++,
 libc++abi and libunwind of the same commit. The libc is a function of the
 compiler's pin and the source: there is no libc binary to pin.
+`npm run image` runs the bootstrap once a seed and keeps what it adds, the
+engine and `/usr/lib/dolly/process`, in `dist/dolly-seed-runtime.data`
+([`scripts/build-seed-runtime.mjs`](../scripts/build-seed-runtime.mjs)), keyed by
+the image build ID. A root build lays it over the seed and starts the engine; it
+runs the bootstrap only on a site that has none for its seed.
 [`libc/build-host.sh`](../libc/build-host.sh) runs the same list with the
 container's clang for the libc's tests; nothing it builds is shipped.
 
