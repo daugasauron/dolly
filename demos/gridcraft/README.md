@@ -17,7 +17,9 @@ reads the values it saved and finds each the one its formula computes
 the package in 40 minutes in the image build (beside a round's builds); the image build checks that
 `gridcraft-cli` computes a sheet. The update check finds no network, as Dolly gives programs none.
 
-On the desktop, GridCraft is a tile in amy's Office category.
+On the desktop, GridCraft is a tile in amy's Office category, whose install opens its window in
+IceWM's frame (the [category test](../desktop/test/desktop-category-apps-browser.mjs)'s steps, in
+Chrome given the GPU, 2026-12-03; that suite's headless Chrome has no WebGPU).
 
 ## Images
 

@@ -37,8 +37,12 @@ Done on branch `port/gridcraft` (worktree `work/gridcraft`, from `round/seed-2`)
   Listed in `config/domain-pages-images.txt`; `demos/gridcraft/test/gridcraft-gpu-browser.mjs` in
   `demos/run-browser-tests.mjs`'s GPU-window list.
 - Desktop: `gridcraft | GridCraft | !gridcraft` first in amy's Office category, its icon
-  (`ai.storyteller.gridcraft.png`, 128 px) from the pinned archive, its upstream row; the
-  amy-categories package built with it.
+  (`ai.storyteller.gridcraft.png`, 128 px) from the pinned archive, its upstream row. On the
+  desktop image (built on round 2's images), its tile's install opened GridCraft's window in
+  IceWM's frame 6.4 s after the press, fullscreen and back, and Ctrl+Alt+W closed it:
+  `desktop-category-apps-browser.mjs gridcraft` with Chrome on the GPU (`webgpu: "window"`), as
+  its suite's headless Chrome has no WebGPU, which GridCraft's renderer needs, as PhotoCraft's
+  does. So the suite does not list it.
 
 Measured (2026-12-03, Chrome and the installed Firefox on the NVIDIA GPU, Xvfb, while round 2
 built beside it): the page shows GridCraft 2.1 s (Chrome) and 2.8 s (Firefox) after it loads.
@@ -51,8 +55,5 @@ zenity 7.3 min (17 MB snapshot), gridcraft 41.8 min of which Cargo 40.3 (91 MB),
 
 Left open:
 
-- GridCraft on the desktop has not been opened from its tile: the desktop image needs every
-  image of round 2 (Ladybird was still building), and its category test runs without WebGPU,
-  which GridCraft's renderer needs, as PhotoCraft's does.
 - Firefox's screenshots of the WebGPU canvas are black under Playwright here (PhotoCraft's too);
   the Firefox evidence is the test's values.
