@@ -28,5 +28,11 @@ so one build of it per seed is enough. Where it could live, to decide:
 - the page's cache of completed images, keyed by the seed's digest (helps a session's second
   build and the tests, not the round, whose builds each start a browser).
 
+First step, `round/seed-2`: the bootstrap (`programs/bootstrap.c`) runs as many compiler runs
+at once as the libc reports processors (4), an archive after every run before it. Measured on
+Donna on round 1's `default` with `build/libc-source` at `/usr/src/libc`: the 1456 runs took
+32.5 s one at a time and 12.4 s four at once, `libc.a` the same size. The bootstrap is the
+seed's (llvm-cc builds it), so it takes effect with the seed round 2's compiler stage pins.
+
 Done when a root build restores the C runtime rather than compiling it, round 2's image log shows
 "the C runtime" once a seed (or never), and the two tests' deadlines are 120 s again.
