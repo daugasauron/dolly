@@ -24,16 +24,18 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
   (`work/limits-scratch/donna`) follows each: `5d8063f`, `ce1f466`, `7e3a711`.
 - Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, answers in Chrome, Firefox and on Donna;
   and Qwen3.5-4B Q4_K_M (3.01 GB) is one package of one file that `amy install qwen3.5-4b`
-  installs in Chrome and Firefox with the upstream hash (below).
+  installs in Chrome and Firefox with the upstream hash and `dolly-llama` answers from, on
+  images built here with all four stages (below).
 - Verified in browsers on images built here with A, C and D (default's closure, `system`,
-  the workbench's packages, `qwen3.5-4b`; a restamped seed compiler): sockets, process (its
+  the workbench's packages, `llama`, `qwen3.5-4b`; a restamped seed compiler): sockets, process (its
   locks), threads and its refusal, upload, fs-growth at 16 GiB, and an upload of 4.7 GB and a
-  download of 1.1 GB, in Chrome and Firefox. Not built here, so not run: every demo, pi-local
+  download of 1.1 GB, in Chrome and Firefox. Not built here, so not run: every other demo, pi-local
   with the new package, the GPU tests on the new contracts (they ran on round 1's).
-- Left for the round: the whole catalog; the model's task and rate with the Q4_K_M package
+- Left for the round: the whole catalog; the agent task with the Q4_K_M package
   (the README's row says "not run again"); booting an image that bundles a pack over 2 GiB
   (the boot path hashes a pack in one buffer with WebCrypto; an installed package does not go
-  that way).
+  that way); the release's export of a static file over 2 GiB (`export-cloudflare-pages.mjs`
+  tries Brotli on the whole file first) and `dolly-build.mjs`, which reads whole files.
 - For the round:
   - Two contracts changed, so two passes: `scripts/restamp-seed-compiler.mjs` replaces the
     process contract's digest in the seed compiler, not the kernel-plugin contract's, which
@@ -150,6 +152,15 @@ thread.
   (`EMFILE`, more than 256 pairs); `threads-quota.c` holds 384 threads over five processes,
   is refused the next and gets one back after a join; `fs-growth` refuses 17,000 MiB, fills
   over 12 GiB and appends again, 26 s in Chrome.
+- End to end on this tree's contracts (`model/package.mjs`; `system` with `llama`, `curl` and
+  `amy` built here, the RTX 5070): `amy install qwen3.5-4b` (80 s in Chrome, 91 s in Firefox
+  159), then `dolly-llama /usr/share/dolly/llm/qwen3.5-4b.gguf 16384` answers: Chrome with f32
+  at 48 tokens/s in 4.7 GB of the card, Chrome with f16
+  (`--enable-dawn-features=vulkan_enable_f16_on_nvidia`) at 43 in 4.0 GB, Firefox with f16 at
+  27. The kernel holds 3.3 GB of its 16 GiB with the model installed.
+- The release check (`scripts/site-release.mjs`) read each pack whole: on the 2.95 GB pack,
+  reading it in pieces, `gunzipSync` and the chunked hash take 1.0, 8.5 and 1.2 s in Node 22
+  (`measure/node-large.mjs`).
 - Donna against this tree's contracts: `cargo check` with gpu, 36 unit tests, `tests/abi.rs`
   and `tests/engine.rs` pass. Its tests that need images were not run.
 

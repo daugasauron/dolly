@@ -28,7 +28,7 @@ any provider's models, and reasoning on or off. Build with
 | --- | --- | ---: | ---: | ---: | ---: |
 | Qwen3.5-2B | `qwen3.5-2b` (bundled) | 1.40 GB | 2.1 / 2.3 GB | 8 of 8 / 4 of 4 | 63 / 5 |
 | MiniCPM5-2B (2.6B parameters) | `minicpm5-2b` | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
-| Qwen3.5-4B | `qwen3.5-4b` | 3.01 GB | 3.9 / 4.6 GB | not run again | not run again |
+| Qwen3.5-4B | `qwen3.5-4b` | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
 | LFM2.5-2.6B | `lfm2.5` | 1.67 GB | 2.3 / 3.4 GB | 1 of 4 / 0 of 1 | 70 / 5 |
 
 Q4_K_M weights unless named, 16,384 tokens of context, thinking off, on an
@@ -38,9 +38,9 @@ write a C program, compile it, run it and report its output
 ([measurements](../../tasks/20261005-215557-local-models/TASK.md), and for the
 4B and LFM2.5 [these](../../tasks/20261023-160001-local-models/TASK.md)). The
 4B, measured there with 3-bit weights (Q3_K_S, 33 tokens/s), completes more of
-the longer tasks than the 2B at less than half its speed; its GPU memory here
-is of the Q4_K_M package, f16 as recorded in October and f32 measured with
-[the limits gone](../../tasks/20261202-231820-limits/TASK.md).
+the longer tasks than the 2B at less than half its speed; its row here is the
+Q4_K_M package, installed with `amy` and asked one question
+([measurements](../../tasks/20261202-231820-limits/TASK.md)).
 LFM2.5 always reasons before it answers, whatever `/thinking` says; it is under
 the LFM Open License v1.0, whose text the package installs: commercial use is
 licensed below 10 million US dollars of annual revenue.

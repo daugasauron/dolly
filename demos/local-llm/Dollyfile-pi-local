@@ -13,27 +13,27 @@ REQUIRES HOST packages@0
 REQUIRES HOST nena@0
 REQUIRES HOST gpu@0
 
-INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6d4a4dc3e
-INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
-INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /Dollyfile-core 614d983038cc922221dbc67f6c53b0ad94556a4878d1a88ba50c29c4c957d898
+INSTALL /Dollyfile-posix 6a4f7dec09d0577bd182ebdc517227642f7f6bca331277fd9fd828f180632bc6
+INSTALL /Dollyfile-display 2b6c1c33b7ed04cba39999f2ce0b665daac45c918b901007d94b26211991bcf5
 # The tools Pi's dolly skill teaches: cc and make with the host modules' client
 # libraries, Git, curl.
-INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
-INSTALL /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
-INSTALL /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
-INSTALL /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
-INSTALL /Dollyfile-libdolly-upload 7054c2156c1451c3b49f3c42226820bba08bbd5349789dd30d28e130b9e5bc11
-INSTALL /Dollyfile-libdolly-threads 23e6a14c7972beb343d98d2a29e7d9aab5e44db2785b04ebc7e082fa3f203ed0
-INSTALL /Dollyfile-git 56e672a834e7e81aa5193fd6284feaddb7d16f6d1edfbe7297ef7acb5f13a795
-INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
-INSTALL /Dollyfile-amy 4e7e30aa113366a616f3502f429623cbe8484f0f32695dc8be26db24f292bb36
+INSTALL /Dollyfile-cc 7e1dc3566b80de829da2fd370d83001345fbc9e1a0c3759469c2ca1ed785b0fa
+INSTALL /Dollyfile-libdolly-display 667e8464584cc8ead28a6e16a0bd8f5e15fc613eb74add2a966e1c1dd00075c8
+INSTALL /Dollyfile-libdolly-input cb2928545b286d07fbda4576bbeeb2c68c99e51f80036c00a580258c08cbf3d7
+INSTALL /Dollyfile-libdolly-download 4b2d83107db401d60904b8dc4ea72def35150c13353ee12f12808e4500cf9195
+INSTALL /Dollyfile-libdolly-upload 108a0be3b68def328f3f4b755aa518865eea138c8657bf87685d55b01c634384
+INSTALL /Dollyfile-libdolly-threads aff934a35a19d455147cd8ba50eb2712c16e5324e007373b971db276156e8884
+INSTALL /Dollyfile-git e53ddc617093c6c46d93e51e61d2829d728c82ced17a6ae77ff0976939f364a7
+INSTALL /Dollyfile-curl 92b494f5e345672de7203f5186aae757a956abae41204cdb38a243333b9c0ff6
+INSTALL /Dollyfile-amy 2fd899f31a389b30a43b5483692e53dddd326c94026643e3118212af53c029f5
 # nena enables the host modules a package needs beyond these.
-INSTALL /Dollyfile-nena 6815bac353dc9783937da2c34e88cb715835377cc5309b92b83684e0e2567047
+INSTALL /Dollyfile-nena 2b6824466901847abd0e52fcf330a5eec813e633fb9fc6163504e54825fcbdb4
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
 # with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 818682f506ee3319d1dda16216e115aeb32393a761ad2675a394ad5d7877334e
-INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 1054540ee73c16716610b15f384e8d47c14818ab1dd688b84cac2b0c2a8d6c51
+INSTALL /demos/local-llm/Dollyfile-pi-llm 759e4cc1b08ca6e66c8820bf3c425b6fb568921c8ef62bf0a2bcc3c5f8a8d0e7
+INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b a95f934c4dad7c1f015b70d87d43c9e8d81d9cf05901b1c6a69e19eaae9d60be
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}
 
