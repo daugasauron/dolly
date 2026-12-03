@@ -70,3 +70,67 @@
          fn get_posix_spawn_addchdir() -> Option<PosixSpawnAddChdirFn> {
              // Our minimum required musl supports this function, so we can just use it.
              Some(libc::posix_spawn_file_actions_addchdir_np)
+--- a/library/std/src/sys/pal/unix/futex.rs
++++ b/library/std/src/sys/pal/unix/futex.rs
+@@ -225,35 +225,47 @@
+     unsafe { libc::umtx_wakeup(futex as *const Atomic<u32> as *const i32, i32::MAX) };
+ }
+ 
++// Dolly: the libc's futex system call, whose FUTEX_WAIT takes a relative timeout. Its
++// syscall() reads six longs, and on WebAssembly each variadic argument must be one or a pointer.
+ #[cfg(target_os = "emscripten")]
+ unsafe extern "C" {
+-    fn emscripten_futex_wake(addr: *const Atomic<u32>, count: libc::c_int) -> libc::c_int;
+-    fn emscripten_futex_wait(
+-        addr: *const Atomic<u32>,
+-        val: libc::c_uint,
+-        max_wait_ms: libc::c_double,
+-    ) -> libc::c_int;
++    fn syscall(number: libc::c_long, ...) -> libc::c_long;
+ }
+ 
+ #[cfg(target_os = "emscripten")]
+-pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>) -> bool {
++fn futex_call(
++    futex: &Atomic<u32>,
++    operation: libc::c_long,
++    value: libc::c_long,
++    timeout: *const libc::timespec,
++) -> libc::c_long {
++    const SYS_FUTEX: libc::c_long = 98;
++    const FUTEX_PRIVATE_FLAG: libc::c_long = 128;
++    let zero: libc::c_long = 0;
+     unsafe {
+-        emscripten_futex_wait(
+-            futex,
+-            expected,
+-            timeout.map_or(f64::INFINITY, |d| d.as_secs_f64() * 1000.0),
+-        ) != -libc::ETIMEDOUT
++        syscall(SYS_FUTEX, futex as *const Atomic<u32>, operation | FUTEX_PRIVATE_FLAG, value, timeout, zero, zero)
+     }
+ }
+ 
+ #[cfg(target_os = "emscripten")]
++pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>) -> bool {
++    // A timeout too long for a timespec is none.
++    let timespec = timeout.and_then(|d| {
++        Some(libc::timespec { tv_sec: d.as_secs().try_into().ok()?, tv_nsec: d.subsec_nanos() as _ })
++    });
++    let timeout = timespec.as_ref().map_or(crate::ptr::null(), |t| t as *const libc::timespec);
++    let r = futex_call(futex, 0, expected as libc::c_long, timeout);
++    !(r < 0 && crate::sys::io::errno() == libc::ETIMEDOUT)
++}
++
++#[cfg(target_os = "emscripten")]
+ pub fn futex_wake(futex: &Atomic<u32>) -> bool {
+-    unsafe { emscripten_futex_wake(futex, 1) > 0 }
++    futex_call(futex, 1, 1, crate::ptr::null()) > 0
+ }
+ 
+ #[cfg(target_os = "emscripten")]
+ pub fn futex_wake_all(futex: &Atomic<u32>) {
+-    unsafe { emscripten_futex_wake(futex, i32::MAX) };
++    futex_call(futex, 1, i32::MAX as libc::c_long, crate::ptr::null());
+ }
+ 
+ #[cfg(target_os = "fuchsia")]

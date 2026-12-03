@@ -150,7 +150,7 @@
       "status": 0
     },
     {
-      "script": "printf '#include <pty.h>\\n#include <errno.h>\\nint main(void) { int master, slave; return openpty(&master, &slave, 0, 0, 0) != -1 || errno != ENOENT; }\\n' > pty.c",
+      "script": "printf '#include <pty.h>\\nint main(void) { int master, slave; return openpty(&master, &slave, 0, 0, 0) != 0; }\\n' > pty.c",
       "status": 0
     },
     {
