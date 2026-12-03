@@ -298,6 +298,7 @@ const elsewhere = {
   "libdolly-threads": "system installs it",
   "libdolly-nena": "nena's build uses it",
   "libdolly-packages": "amy's build uses it",
+  "gnu-config": "the recipes that run a configure use it (python, zsh)",
   html: "html-browser.mjs",
 };
 const used = new Set([...preinstalled, ...[programCases, toolCases].flatMap(({ steps }) => steps.flatMap(({ script }) => installs(script))),

@@ -69,8 +69,9 @@ await browserTest("composed with sources", { timeout: 300_000 }, async ({ open, 
     /SHA256 mismatch[\s\S]*Dollyfile[^\n]*:\d+: SOURCE failed/);
 });
 
-// A package's recorded dependency (test/cases/zig-package.json).
-await browserTest("composed dependency", {}, async ({ server, open }) => {
+// A package's recorded dependency (test/cases/zig-package.json), built from the seed alone, so
+// the C runtime first: 100 s in Chromium and past 120 in Firefox during round 2's suite.
+await browserTest("composed dependency", { timeout: 300_000 }, async ({ server, open }) => {
   const session = await open(await composed(zigCases.hosts, zigCases.packages));
   await runSteps(session.submit, zigCases);
 });
