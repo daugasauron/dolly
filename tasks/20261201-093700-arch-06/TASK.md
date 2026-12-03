@@ -815,3 +815,40 @@ The idea, not tonight: toybox's `xargs`, `find`, `time` and `timeout` start prog
 `programs/commands/xargs.c`, `find.c`, `time.c` and `timeout.c` (1,181 lines) once their
 options are compared. Toybox's source and its generated headers would then be the core's,
 which never depends on `demos/`: the move is the core's, not the toybox demo's.
+
+## State, 3 December 2026, 13:00 JST: round 1 done and on main; round 2 prepared
+
+Round 1 (`round/seed-1` in `work/night-1201`, merged into `main` as `c4217000b`): the whole
+catalog on Dolly's own libc, built by the host-built seed (527eadfd, Rust 7f251486), but for two
+closures. Lua's (`lua`, `nvim`, `dollyfile-studio`) needs `cc -rdynamic` to export
+`libdolly-runtime.a` (68da682d7), which reaches images only with the next seed; CMake's libuv
+`dso` check fails on the same. Blender's (`blender` and three flyovers) does not start
+(task `blender-startup`). Lint, `test:source` and the browser suite pass in Chrome and Firefox,
+but `npm` (it builds Lua) and the catalog check (the seven left out). The demo suite fails
+Lua's, Neovim's, Blender's and CMake's `dso` for those reasons, and Janis's kill test, fixed for
+round 2 (`console.log` now flushes: musl buffers a pipe whole).
+
+What round 1 needed, by class (each fixed where it arises, the commits on `fix/round1-a` and
+`fix/round1-b`):
+- libc++ 24 no longer includes what upstream sources leaned on (`<algorithm>`, `<ctime>`,
+  `<vector>`, `<cstdlib>`, `<charconv>`, `<iterator>`): oneTBB, GTK's CSS, Godot's xatlas,
+  Blender, IceWM, Geany, Mojo, the deep hedger.
+- `int64_t` is `long`, as musl's generic 64-bit ABI has it; the compiler's C types follow
+  (`llvm-dolly-os.patch`), and OpenImageIO's and Mojo's hunks for Emscripten's spelling went.
+- Emscripten-era answers: OCaml's `xlocale.h`, CPython's `ac_cv_aligned_required`, toybox's
+  `syscall`, x86emu's slot type; the configure-outside class is `pkg-04`.
+- Rust static libraries carry std's Emscripten futex names: SpiderMonkey and Ladybird link the
+  shim; std itself waits through the libc for round 2 (task `rust-std-futex`).
+- x86 SIMD headers for Box3D, Xonotic and Ladybird's Skia: the `wasm-sse` package.
+- The libc: `pthread_getattr_np` of the main thread, and the crt's arguments through the gate.
+- Tests: `openpty` succeeds everywhere, `cc` stamps `dolly.libc`, builds from the seed alone
+  compile the C runtime first (deadlines; task `seed-runtime-once`), the npm list.
+
+The compiler stage pinned the seeds round 1 built inside Dolly (`699eb52d7`): the compiler
+95f059eb (llvm-cc), Rust 7129612f (rust-build), Go 08acfea7. Round 2, `round/seed-2` from
+`main`: `feature/limits` (16 GiB memories, sizes past 4 GiB, one restamp), Rust's std over the
+libc's futex, the bootstrap's runtime four compiles at once, the setjmp destructor fix in the
+compiler, Blender's diagnostics, Janis's flush; `pkg-04` (configure inside) when its agent is done.
+A pre-flight in `work/capture` at round 2's commit: `build:runtime` stopped at the seed's stamp,
+one `restamp-seed-compiler.mjs` gave seed 86a98b5a for the new process and kernel-plugin
+contracts, and the runtime built; `default` and `system` build on it (result below).
