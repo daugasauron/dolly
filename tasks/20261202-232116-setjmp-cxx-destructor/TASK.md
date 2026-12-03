@@ -94,3 +94,23 @@ into the original cleanup, which then runs as now (destroying objects between th
 setjmp in an outer frame is what the C++ standard leaves undefined anyway). A change to
 `llvm-dolly-os.patch` with a test that compiles the program above; it takes effect with a
 compiler stage.
+
+## Fixed in the compiler, 3 December 2026, 13:00 JST (`round/seed-2`)
+
+`llvm-dolly-os.patch` changes the pass as above: in a function that calls `setjmp`, each invoke
+that unwinds to a pad of the function's top level (a cleanup or a catchswitch) unwinds first to a
+catchswitch that takes only `__c_longjmp` and tests it with `__wasm_setjmp_test`; the function's
+own jump resumes after its setjmp, another frame's is thrown again into the pad, and a C++
+exception goes to the pad as before (the pad's values come through the new block's phis).
+
+Checked with the host Clang built with it (`work/libc-impl-scratch/llvm-host`, the pass's file the
+same as the pinned source's), objects linked by round 1's `c++` on Donna, `-O0` and `-O2`
+(sources and runner in the session's scratchpad, `sjlj/`): the program above prints one
+destructor run for one jump (two before); a jump through a frame without a setjmp destroys its
+object once, as before; a C++ exception through a frame that calls setjmp destroys its object
+once and is caught by the caller; `catch (...)` in such a frame catches a C++ exception and no
+longer takes a jump to the frame's own setjmp; another frame's jump through a frame with a setjmp
+of its own destroys its two objects once each.
+
+The seed's compiler is round 1's until round 2's compiler stage pins llvm-cc built with this, so
+the `libc/test/cases/` C++ case goes in with round 3, when the session's `c++` has the change.
