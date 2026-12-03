@@ -165,7 +165,8 @@ fi
 if has_image vi; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
 fi
-if has_image gnu-config; then
+# The gnu-config package's, and system-build's for make's configure.
+if has_image gnu-config || has_image system-build; then
   mkdir "${staging}/gnu-config"
   cp -- "$(bash scripts/fetch-pinned-checkout.sh gnu-config)"/config.{guess,sub} "${staging}/gnu-config/"
   patch --silent --fuzz=0 -d "${staging}/gnu-config" -p1 < config/gnu-config-dolly.patch
