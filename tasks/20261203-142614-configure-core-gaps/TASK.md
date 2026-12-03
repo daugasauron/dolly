@@ -21,7 +21,7 @@ Emacs and CPython inside Dolly on round 1's images (details and logs: that task'
 
 Done when each is fixed or recorded as Dolly's answer, with a case that holds it.
 
-## State, 3 December 2026, 19:00 JST: five fixed for round 3, one Dolly's answer, one kernel half open
+## State, 3 December 2026, 18:25 JST: five fixed for round 3, one Dolly's answer, one kernel half open
 
 On `fix/round3-a`, each checked before its commit (the commits say how):
 1. `prctl` and `getauxval` left the public interface with their headers (`14c7a4640`); the
