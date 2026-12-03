@@ -1,7 +1,7 @@
 // A program linked with cc's --dolly-cast-emulation (binaryen's wasm-opt) loads
 // a library linked so, and each calls the other's functions through pointers
 // of other types, and a libffi closure the host makes; a library linked without
-// it is refused (dso@0, docs/process-model.md).
+// it is refused (dso@0, docs/process-model.md). Stripped (-s) too.
 // Usage: node demos/tools/test/cast-emulation-browser.mjs
 import { browsers } from "../../browsers.mjs";
 import { demoTest, writeCommand } from "../../browser.mjs";
@@ -54,5 +54,7 @@ for (const browser of browsers) {
     await run(writeCommand("host.c", host));
     await run("cc -O1 -shared --dolly-cast-emulation library.c -o library.so && cc -O1 -shared library.c -o plain.so");
     await run("cc -O1 -rdynamic --dolly-cast-emulation host.c -o host -lffi && ./host /tmp/cast/library.so /tmp/cast/plain.so");
+    // -s strips after the emulation, which reads the program's target features (zsh's configure adds it).
+    await run("cc -O1 -s -rdynamic --dolly-cast-emulation host.c -o stripped -lffi && ./stripped /tmp/cast/library.so /tmp/cast/plain.so");
   });
 }
