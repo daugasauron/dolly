@@ -33,7 +33,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL sha256sum
 REQUIRES TOOL cut
 
-SOURCE /dist/static/mojo/mojo.tar.gz cf0efc259890149d1b814f7aa12625164c190cd0c435301e6edae8e5f441284d /tmp/mojo.tar.gz
+SOURCE /dist/static/mojo/mojo.tar.gz 6449d478025f49a9b121935654fe8653c9a7f70597500467568665e6a59f7a09 /tmp/mojo.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo.tar.gz | tar -xf - -C /'
 # Where the sources name Linux, macOS and Windows, and Dolly is none of them.
 SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/mojo-dolly.patch
