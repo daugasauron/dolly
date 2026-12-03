@@ -42,6 +42,8 @@ SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # - A snapshot keeps no file times, so its Make tree cannot continue here: the
 #   TableGen tools it kept run again, as the seed's native ones do.
 # - The staged tree has no .git; the seed's revision is given.
+# - The host and the default target are Dolly's triple: a clang run without --target
+#   compiles for Dolly, as cc does.
 # - Clang's headers define CLANG_ABI for ELF, Mach-O, Windows and Emscripten;
 #   CLANG_BUILD_STATIC is their configuration for archives only.
 # - LLVM's warning set includes -Wimplicit-fallthrough, whose visitor recurses
@@ -56,8 +58,8 @@ FILE /usr/lib/llvm-build/Dolly.cmake
     set(LLVM_ENABLE_WARNINGS OFF CACHE BOOL "")
     set(LLVM_ENABLE_PROJECTS "clang;lld" CACHE STRING "")
     set(LLVM_TARGETS_TO_BUILD WebAssembly CACHE STRING "")
-    set(LLVM_HOST_TRIPLE wasm64-unknown-emscripten CACHE STRING "")
-    set(LLVM_DEFAULT_TARGET_TRIPLE wasm64-unknown-emscripten CACHE STRING "")
+    set(LLVM_HOST_TRIPLE wasm64-unknown-dolly CACHE STRING "")
+    set(LLVM_DEFAULT_TARGET_TRIPLE wasm64-unknown-dolly CACHE STRING "")
     set(LLVM_TABLEGEN /usr/bin/llvm-tblgen CACHE STRING "")
     set(CLANG_TABLEGEN /usr/bin/clang-tblgen CACHE STRING "")
     set(LLVM_FORCE_VC_REVISION 4bfd08c2d769736841ae4f5705d76fa6daa39027 CACHE STRING "")

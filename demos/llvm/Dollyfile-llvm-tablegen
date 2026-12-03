@@ -46,8 +46,8 @@ SLOP time cmake -S /tmp/llvm-project/llvm -B /tmp/llvm-build \
   -DCMAKE_RULE_MESSAGES=OFF \
   -DLLVM_ENABLE_PROJECTS='clang;lld' \
   -DLLVM_TARGETS_TO_BUILD=WebAssembly \
-  -DLLVM_HOST_TRIPLE=wasm64-unknown-emscripten \
-  -DLLVM_DEFAULT_TARGET_TRIPLE=wasm64-unknown-emscripten \
+  -DLLVM_HOST_TRIPLE=wasm64-unknown-dolly \
+  -DLLVM_DEFAULT_TARGET_TRIPLE=wasm64-unknown-dolly \
   -DLLVM_ENABLE_THREADS=OFF \
   -DLLVM_INCLUDE_TESTS=OFF \
   -DLLVM_INCLUDE_EXAMPLES=OFF \
