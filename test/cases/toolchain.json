@@ -18,7 +18,8 @@
     "slop-interrupt.c": "test/fixtures/slop-interrupt.c",
     "terminal-check.c": "test/fixtures/terminal-check.c",
     "self-exe-check.c": "test/fixtures/self-exe-check.c",
-    "target-identity.c": "test/fixtures/target-identity.c"
+    "target-identity.c": "test/fixtures/target-identity.c",
+    "syscall-ints.c": "test/fixtures/syscall-ints.c"
   },
   "steps": [
     {
@@ -155,6 +156,11 @@
     },
     {
       "script": "cc -O0 pty.c -lutil -o pty && ./pty",
+      "status": 0
+    },
+    {
+      "why": "syscall's int arguments side by side reach it as longs (oneTBB's futex wait), in C and in C++.",
+      "script": "cc -pthread -O0 syscall-ints.c -o syscall-ints && ./syscall-ints && cp syscall-ints.c syscall-ints.cpp && c++ -pthread -O0 syscall-ints.cpp -o syscall-ints-cpp && ./syscall-ints-cpp",
       "status": 0
     },
     {
