@@ -404,13 +404,14 @@ export function ownTableEntries(bytes, parsed) {
   let segments = [], bodies, begins = new Uint32Array(), ends = begins;
   while (!reader.done) {
     const id = reader.u8(), section = reader.subreader(reader.u32(), `section ${id}`);
-    if (id === 9) segments = readVector(section, item => {
-      const flags = item.u32(), opcode = flags === 0 ? item.u8() : 0;
-      if (flags !== 0 || (opcode !== 0x41 && opcode !== 0x42)) return null;
-      const offset = BigInt(item.signed(opcode === 0x41 ? 32 : 64));
-      if (item.u8() !== 0x0b) return null;
-      return { offset, functions: readVector(item, entry => entry.u32()) };
-    });
+    // Reading stops at a segment of another form, which it cannot step over.
+    if (id === 9) for (let count = section.u32(); count > 0; --count) {
+      const flags = section.u32(), opcode = flags === 0 ? section.u8() : 0;
+      if (flags !== 0 || (opcode !== 0x41 && opcode !== 0x42)) break;
+      const offset = BigInt(section.signed(opcode === 0x41 ? 32 : 64));
+      if (section.u8() !== 0x0b) break;
+      segments.push({ offset, functions: readVector(section, entry => entry.u32()) });
+    }
     if (id === 10 && emulated) {
       bodies = section.bytes;
       begins = new Uint32Array(section.u32());
@@ -437,7 +438,7 @@ export function ownTableEntries(bytes, parsed) {
     return undefined;
   };
   const entries = new Map();
-  for (const { offset, functions } of segments.filter(Boolean)) functions.forEach((entry, position) => {
+  for (const { offset, functions } of segments) functions.forEach((entry, position) => {
     const function_ = emulated ? called(entry) : entry;
     if (function_ !== undefined && !entries.has(function_)) entries.set(function_, offset + BigInt(position));
   });
