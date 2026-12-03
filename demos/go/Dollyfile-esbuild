@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # esbuild, built by go-build's toolchain from its release and the module it
 # vendors.
-FROM /demos/go/Dollyfile-go-build 15d9cf7cf1208ac0517892089d170839e09f8220ffa84abe31e0d717d4637629
+FROM /demos/go/Dollyfile-go-build 2520c21e04303ba3d86e95a3aa73e5ff8795d9c7c8dead4dac468876115acd7d
 REQUIRES TOOL go
 SOURCE /dist/static/go/esbuild.tar fd6632585faaac4195cd5ba9ac53f50c71c5714087c9e93ad427955854f97591 /tmp/esbuild.tar
 SLOP tar -xf /tmp/esbuild.tar -C /
