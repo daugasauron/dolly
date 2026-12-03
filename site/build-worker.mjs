@@ -54,8 +54,8 @@ self.addEventListener("message", ({ data }) => {
 });
 const pageFetch = url => new Promise((resolve, reject) => {
   pageFetches.set(++pageFetchCount, { resolve, reject });
-  // At most what the engine takes of a SOURCE (dollyfile.c, MAX_SOURCE_BYTES).
-  self.postMessage({ type: "network-fetch", url, limit: 2 ** 30, id: pageFetchCount });
+  // At most what an image holds.
+  self.postMessage({ type: "network-fetch", url, limit: snapshotSizeLimit, id: pageFetchCount });
 });
 
 // The file a SOURCE row names, as the engine reads it (/etc/dolly/sources/SHA256,

@@ -17,11 +17,11 @@
   (import "env" "memory" (memory i64 1024 262144 shared))
   (func (export "dolly_packages_mailbox_address") (result i64) i64.const 0)
 
-  ;; Twelve atomic little-endian u32 words (packages.h mirrors them; kernel.c
+  ;; Thirteen atomic little-endian u32 words (packages.h mirrors them; kernel.c
   ;; checks the offsets): request, cancelled and completed sequences, chunk and
   ;; consumed sequences, chunk length, positive errno, EOF, provider enabled
-  ;; (1 while the page answers), the whole size, the request's kind and its
-  ;; directory's length; then the directory, the pin and one chunk.
+  ;; (1 while the page answers), the whole size's low 32 bits, the request's kind, its
+  ;; directory's length and the size's high 32 bits; then the directory, the pin and one chunk.
   (global (export "DOLLY_PACKAGES_HEADER_SIZE") i32 (i32.const 64))
   (global (export "DOLLY_PACKAGES_WORD_REQUEST") i32 (i32.const 0))
   (global (export "DOLLY_PACKAGES_WORD_CANCELLED") i32 (i32.const 1))
@@ -35,13 +35,13 @@
   (global (export "DOLLY_PACKAGES_WORD_SIZE") i32 (i32.const 9))
   (global (export "DOLLY_PACKAGES_WORD_KIND") i32 (i32.const 10))
   (global (export "DOLLY_PACKAGES_WORD_DIRECTORY_LENGTH") i32 (i32.const 11))
+  (global (export "DOLLY_PACKAGES_WORD_SIZE_HIGH") i32 (i32.const 12))
   (global (export "DOLLY_PACKAGES_DIRECTORY_OFFSET") i32 (i32.const 64))
   (global (export "DOLLY_PACKAGES_DIRECTORY_CAPACITY") i32 (i32.const 2048))
   (global (export "DOLLY_PACKAGES_PIN_OFFSET") i32 (i32.const 2112))
   (global (export "DOLLY_PACKAGES_PIN_BYTES") i32 (i32.const 64))
   (global (export "DOLLY_PACKAGES_CHUNK_OFFSET") i32 (i32.const 2176))
   (global (export "DOLLY_PACKAGES_CHUNK_CAPACITY") i32 (i32.const 1048576))
-  (global (export "DOLLY_PACKAGES_MAX_SIZE") i32 (i32.const 2147483647))
   (global (export "DOLLY_PACKAGES_KIND_DIRECTORY") i32 (i32.const 1))
   (global (export "DOLLY_PACKAGES_KIND_INDEX") i32 (i32.const 2))
   (global (export "DOLLY_PACKAGES_KIND_SNAPSHOT") i32 (i32.const 3))

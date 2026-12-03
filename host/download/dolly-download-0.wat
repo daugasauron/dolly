@@ -7,7 +7,7 @@
   ;; (operation, span address, span byte length) -> 0 or -errno; one stream at
   ;; a time. OPEN's span is the UTF-8 basename; EBUSY while a stream is open or
   ;; 4 offers wait for a click. WRITE appends 1 to CHUNK_CAPACITY bytes, copied
-  ;; out of Wasm memory before it returns; EFBIG past MAX_SIZE in total. CLOSE
+  ;; out of Wasm memory before it returns. CLOSE
   ;; offers the complete file and ABORT discards it; both take an empty span
   ;; and end the stream.
   (import "env" "dolly_download_dispatch"
@@ -17,10 +17,9 @@
   (global (export "DOLLY_DOWNLOAD_CLOSE") i32 (i32.const 3))
   (global (export "DOLLY_DOWNLOAD_ABORT") i32 (i32.const 4))
   (global (export "DOLLY_DOWNLOAD_CHUNK_CAPACITY") i32 (i32.const 1048576))
-  (global (export "DOLLY_DOWNLOAD_MAX_SIZE") i32 (i32.const 1073741824))
 
-  ;; Process operation: a dolly_process_path_request naming a regular file of
-  ;; at most MAX_SIZE bytes; no response. The kernel streams one chunk per
+  ;; Process operation: a dolly_process_path_request naming a regular file;
+  ;; no response. The kernel streams one chunk per
   ;; scheduling turn and returns once the browser offers the file. Other
   ;; downloads wait; process exit aborts the stream.
   (global (export "DOLLY_DOWNLOAD_FILE") i32 (i32.const 51))

@@ -40,9 +40,9 @@ to this table.
 | --- | --- | --- |
 | `runtime@0` | memory, clocks, entropy, boot text, build inputs | Grow kernel memory to its maximum; the clocks; the browser's time-zone name (`TZ`, 64 bytes); 64 KiB of entropy a call; process Workers, made by the page from `blob:` URLs only. Local sockets and pseudo-terminals stay in kernel memory, between processes only (512 sockets, 32 pseudo-terminals), and grant nothing of the browser: no network |
 | `http@0` | `dolly_http_dispatch`, 16 slots | The one network edge, under the page's policy ([network](http.md)) |
-| `download@0` | `dolly_download_dispatch` | One file at a time into a Blob, 1 GiB; saved only on the user's click; 4 waiting |
+| `download@0` | `dolly_download_dispatch` | One file at a time into a Blob; saved only on the user's click; 4 waiting |
 | `html@0` | `dolly_html_dispatch` | One document of 1 MiB in a sandboxed, scriptless popup the page rebuilds from an allowlist of elements; returns the submitted form's fields, 64 KiB |
-| `upload@0` | mailbox | A file the user picks, 1 GiB, no name or path |
+| `upload@0` | mailbox | A file the user picks, no name or path |
 | `snapshot@0` | mailbox | Save and restore the filesystem (16 GiB) on the user's action |
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C |
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas |
@@ -56,7 +56,7 @@ to this table.
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
 | `console@0` | kernel exports | Standard streams of a root process the page starts |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
-| `packages@0` | mailbox | An image directory's index and verified package snapshots, 2 GiB each; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
+| `packages@0` | mailbox | An image directory's index and verified package snapshots; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
 
 ## Rules
 

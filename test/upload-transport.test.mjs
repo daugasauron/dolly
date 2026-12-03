@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { UploadTransport, UPLOAD_CANCEL_QUIET_MILLISECONDS } from "../host/upload/transport.mjs";
-import { DOLLY_UPLOAD_CHUNK_CAPACITY as capacity, DOLLY_UPLOAD_MAX_SIZE } from "../host/upload/abi.mjs";
+import { DOLLY_UPLOAD_CHUNK_CAPACITY as capacity } from "../host/upload/abi.mjs";
 import { DOLLY_ERRNO as errno } from "../page/process-constants.mjs";
 
 const pause = () => new Promise(resolve => setTimeout(resolve, 5));
@@ -31,7 +31,7 @@ async function consume(transport) {
     if (!eof) continue;
     const bytes = Buffer.concat(chunks);
     // The kernel accepts EOF only at the size announced with every chunk.
-    if (!error) assert.equal(Atomics.load(words, 9), bytes.length);
+    if (!error) assert.equal((Atomics.load(words, 9) >>> 0) + 2 ** 32 * Atomics.load(words, 10), bytes.length);
     return { bytes, error };
   }
 }
@@ -69,7 +69,7 @@ test("user selection transfers binary chunks with backpressure and empty files",
 test("picker cancellation, size bounds and read failures reach Wasm as errno", async () => {
   for (const [choose, error] of [
     [() => null, errno.ECANCELED],
-    [() => ({ size: DOLLY_UPLOAD_MAX_SIZE + 1, __proto__: Blob.prototype }), errno.EFBIG],
+    [() => ({ size: 2 ** 53, __proto__: Blob.prototype }), errno.EFBIG],
     [() => { throw new Error("PC path must not leak in errors"); }, errno.EIO],
   ]) {
     const { transport, words } = fixture(choose);

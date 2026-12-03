@@ -19,8 +19,8 @@
   (global (export "DOLLY_SNAPSHOT_RECORD_SYMLINK") i32 (i32.const 3))
   (global (export "DOLLY_SNAPSHOT_RECORD_DELETED") i32 (i32.const 4))
   (global (export "DOLLY_SNAPSHOT_MAX_PATHS") i32 (i32.const 100000))
-  ;; 2 GiB, in MiB: an i32 holds no 2^31.
-  (global (export "DOLLY_SNAPSHOT_MAX_MEBIBYTES") i32 (i32.const 2048))
+  ;; The kernel's memory, which restores it, in MiB.
+  (global (export "DOLLY_SNAPSHOT_MAX_MEBIBYTES") i32 (i32.const 16384))
   (global (export "DOLLY_SNAPSHOT_PATH_MIN_BYTES") i32 (i32.const 2))
   (global (export "DOLLY_SNAPSHOT_PATH_MAX_BYTES") i32 (i32.const 4095))
   (global (export "DOLLY_SNAPSHOT_SYMLINK_MIN_BYTES") i32 (i32.const 1))

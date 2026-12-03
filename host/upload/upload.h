@@ -10,8 +10,8 @@
 /* Host mailbox layout; dolly-upload-0.wat owns its version and semantics. */
 typedef struct {
   _Atomic uint32_t request, cancelled, completed, chunk, consumed;
-  _Atomic uint32_t length, error, eof, enabled, size;
-  unsigned char reserved[24];
+  _Atomic uint32_t length, error, eof, enabled, size, size_high;
+  unsigned char reserved[20];
   unsigned char data[DOLLY_UPLOAD_CHUNK_CAPACITY];
 } dolly_upload_mailbox;
 

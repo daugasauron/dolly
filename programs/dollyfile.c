@@ -20,7 +20,7 @@
 
 enum {
   MAX_RECIPE_BYTES = 128 * 1024,
-  MAX_SOURCE_BYTES = 1024 * 1024 * 1024,
+  MAX_LIST_BYTES = 1024 * 1024 * 1024,
 };
 
 
@@ -154,7 +154,6 @@ static size_t append_buffer(const void *bytes, size_t length, void *context) {
 
 static size_t write_download(const void *bytes, size_t length, void *context) {
   Download *download = context;
-  if (length > MAX_SOURCE_BYTES - download->length) return 0;
   const unsigned char *cursor = bytes;
   size_t remaining = length;
   while (remaining != 0) {
@@ -902,7 +901,7 @@ static int take_text(const unsigned char **cursor, const unsigned char *end,
 // The artifact carries exact completed exports and source provenance. Importing
 // it never replays a recipe or recaptures a directory from a later filesystem.
 static int write_artifact_receipt(Engine *engine) {
-  Buffer receipt = {.limit = MAX_SOURCE_BYTES};
+  Buffer receipt = {.limit = MAX_LIST_BYTES};
   int result = append_buffer("DOLLYART", 8, &receipt) == 8 &&
                append_u32(&receipt, 5) == 4 &&
                append_u32(&receipt, (uint32_t)engine->recipe_count) == 4 ? 0 : -EFBIG;
@@ -1244,7 +1243,7 @@ static int load_artifact(Engine *engine, const char *locator, const char *expect
 // `amy files NAME` prints.
 static int record_files(Engine *engine, const char *locator, const Artifact *artifact,
                         const dolly_fs_record *restored, const uint32_t *indices, size_t count) {
-  Buffer list = {.limit = MAX_SOURCE_BYTES};
+  Buffer list = {.limit = MAX_LIST_BYTES};
   int result = 0;
   for (size_t index = 0; result == 0 && index < count; ++index) {
     const char *path = restored[index].path;
@@ -2135,7 +2134,7 @@ static int install_live(Engine *engine, const char *locator, const char *expecte
   Scope exports = {0}, visible = {0}, own = {0};
   engine->live = 1;
   // The image's own receipt names its recipes and host modules.
-  Buffer receipt = {.limit = MAX_SOURCE_BYTES};
+  Buffer receipt = {.limit = MAX_LIST_BYTES};
   int result = read_file_buffer("/etc/dolly/artifact", &receipt);
   if (result == 0) result = read_artifact_receipt(engine, receipt.data, receipt.length, NULL, NULL, NULL, NULL, 0);
   free(receipt.data);

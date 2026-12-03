@@ -22,7 +22,7 @@ flowchart LR
 
 | Command | |
 | --- | --- |
-| `upload PATH` | The browser's file picker; up to 1 GiB into a new file |
+| `upload PATH` | The browser's file picker; into a new file |
 | `download FILE` | Offers the file; nothing is saved until you click Save |
 
 | Part | Code |
