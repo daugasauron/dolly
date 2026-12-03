@@ -385,8 +385,8 @@ function keep(bytes) {
   return copy;
 }
 
-// A library's size and two 32-bit hashes of its bytes, FNV-1a's and a
-// multiply-shift's: the hashes in one 64-bit value, which a record carries.
+// Two 32-bit hashes of a library's bytes, FNV-1a's and a multiply-shift's, in
+// one 64-bit value, which a record carries; bytesKey adds the size.
 function bytesHash(bytes) {
   let fnv = 0x811c9dc5, mixed = 0x9747b28c;
   for (let index = 0; index < bytes.length; ++index) {
@@ -399,43 +399,46 @@ function bytesHash(bytes) {
 
 const bytesKey = (size, hash) => `${size} ${hash}`;
 
-// dlopen: a library loaded already is the one it gives, which RTLD_GLOBAL
-// makes global if it was not; each thread's Worker is told (threads.mjs).
+// dlopen: a library loaded already, found by its bytes, is the one it gives.
+// In a host using threads@0 the lookup and the load are one change, made after
+// the other threads' (threads.mjs), so two threads opening one library load it once.
 function openDso(bytes, flags) {
-  const hash = bytesHash(bytes);
-  const loaded = loadedByBytes.get(bytesKey(bytes.length, hash));
-  if (!loaded) {
-    return threadRecords ? openDsoForThreads(bytes, flags, hash)
-      : construct(instantiateDso(bytes, flags, { key: bytesKey(bytes.length, hash) }));
+  const hash = bytesHash(bytes), key = bytesKey(bytes.length, hash);
+  if (!threadRecords) {
+    const loaded = loadedByBytes.get(key);
+    return loaded ? reopened(loaded, flags) : construct(instantiateDso(bytes, flags, { key }));
   }
-  ++loaded.references;
-  if ((flags & DOLLY_DSO_GLOBAL) !== 0 && !globalDsos.includes(loaded)) {
-    if (!threadRecords) globalDsos.push(loaded);
-    else threadRecords.change(publish => {
-      globalDsos.push(loaded);
-      publish({ kind: DOLLY_DSO_OPEN, word: MADE_GLOBAL, values: [loaded.handle, 0n, 0n, 0n, 0n] }, true);
-    });
+  return threadRecords.change(publish => {
+    const loaded = loadedByBytes.get(key);
+    return loaded ? reopened(loaded, flags, publish) : placeForThreads(bytes, flags, hash, publish);
+  });
+}
+
+// RTLD_GLOBAL makes a library opened again global if it was not, in every thread.
+function reopened(dso, flags, publish) {
+  ++dso.references;
+  if ((flags & DOLLY_DSO_GLOBAL) !== 0 && !globalDsos.includes(dso)) {
+    globalDsos.push(dso);
+    publish?.({ kind: DOLLY_DSO_OPEN, word: MADE_GLOBAL, values: [dso.handle, 0n, 0n, 0n, 0n] }, true);
   }
-  return loaded.handle;
+  return dso.handle;
 }
 
 // The first placement in a host using threads@0: the others place it before
 // the loading thread runs its constructors.
-function openDsoForThreads(bytes, flags, hash) {
-  return threadRecords.change(publish => {
-    const placement = { keep, key: bytesKey(bytes.length, hash) };
-    const record = word => ({ kind: DOLLY_DSO_OPEN, word,
-      values: [placement.bytes, BigInt(bytes.length), placement.memoryBase, placement.tableBase, hash] });
-    let dso;
-    try {
-      dso = instantiateDso(bytes, flags, placement);
-    } catch (error) {
-      if (placement.tableBase !== undefined) publish(record(flags | LOAD_FAILED));
-      throw error;
-    }
-    publish(record(flags), true);
-    return construct(dso);
-  });
+function placeForThreads(bytes, flags, hash, publish) {
+  const placement = { keep, key: bytesKey(bytes.length, hash) };
+  const record = word => ({ kind: DOLLY_DSO_OPEN, word,
+    values: [placement.bytes, BigInt(bytes.length), placement.memoryBase, placement.tableBase, hash] });
+  let dso;
+  try {
+    dso = instantiateDso(bytes, flags, placement);
+  } catch (error) {
+    if (placement.tableBase !== undefined) publish(record(flags | LOAD_FAILED));
+    throw error;
+  }
+  publish(record(flags), true);
+  return construct(dso);
 }
 
 // RTLD_DEFAULT (0) and dlopen(NULL)'s handle (1) look in the global scope: the
