@@ -55,6 +55,17 @@ int main(int argc, char **argv) {
   if (data == NULL || symbol == NULL || data != data_address() || *data != 41) return 70;
   *data = 42;
   if (*data_address() != 42) return 71;
+  // The thread that loaded the library reads its thread-local address relocated.
+  symbol = dolly_dlsym(handle, "dolly_process_dso_thread_name");
+  const char *(*thread_name)(void);
+  memcpy(&thread_name, &symbol, sizeof(thread_name));
+  if (symbol == NULL || strcmp(thread_name(), "dolly-process-dso") != 0) return 73;
+  // Opened again it is the same library, and RTLD_GLOBAL adds its symbols to the
+  // global scope, which dlopen(NULL) gives.
+  void *global = dolly_dlopen(NULL, RTLD_NOW);
+  if (global == NULL || dolly_dlsym(global, "dolly_process_dso_data") != NULL) return 74;
+  if (dolly_dlopen(argv[1], RTLD_NOW | RTLD_GLOBAL) != handle) return 75;
+  if (dolly_dlsym(global, "dolly_process_dso_data") != data || *data != 42) return 76;
   if (dolly_dlclose(handle) != 0) return 63;
   return write(STDOUT_FILENO, "PROCESS-DSO-OK\n", 15) == 15 ? 0 : 64;
 }
