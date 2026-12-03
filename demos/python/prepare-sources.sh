@@ -4,30 +4,27 @@ if has_image libffi; then
   copy_static demos/python/libffi-dolly.c python/runtimes/libffi-dolly.c
 fi
 if has_image python; then
-  cpython_dir="$(demos/python/prepare-cpython.sh)"
   for source in \
     cpython-platform.c cpython-extension-check.c \
     cpython-socket-stubs.c \
     cpython-process.c cpython-http.c cpython-subprocess.py \
-    cpython-transport.py; do
+    cpython-transport.py config.site-dolly; do
     copy_static "demos/python/${source}" "python/runtimes/${source}"
   done
+  # The pinned commit with cpython-dolly.patch and the built-in modules
+  # Setup.local adds; Dollyfile-python configures and builds it. Its
+  # documentation, other systems' build files and mypy's links are left out.
+  mkdir "${staging}/cpython"
+  git -C "$(scripts/fetch-pinned-checkout.sh cpython)" archive --format=tar HEAD |
+    tar -xf - -C "${staging}/cpython" --exclude=Doc --exclude=PC --exclude=PCbuild --exclude=Mac \
+      --exclude=iOS --exclude=Android --exclude=Apple --exclude=Misc/mypy
+  cp demos/python/cpython-Setup.local "${staging}/cpython/Modules/Setup.local"
+  cp demos/python/cpython-process.c "${staging}/cpython/Modules/dolly_process.c"
+  cp demos/python/cpython-http.c "${staging}/cpython/Modules/dolly_http.c"
+  patch --batch --silent --fuzz=0 --no-backup-if-mismatch -d "${staging}/cpython" -p1 < demos/python/cpython-dolly.patch
   node scripts/build-source-tar.mjs "${static_dir}/python/cpython.tar.gz" \
-    "${cpython_dir}/Include" /usr/src/python/Include \
-    "${cpython_dir}/Parser" /usr/src/python/Parser \
-    "${cpython_dir}/Objects" /usr/src/python/Objects \
-    "${cpython_dir}/Python" /usr/src/python/Python \
-    "${cpython_dir}/Modules" /usr/src/python/Modules \
-    "${cpython_dir}/Programs" /usr/src/python/Programs \
-    "${cpython_dir}/Tools/freeze" /usr/src/python/Tools/freeze \
-    "${cpython_dir}/Lib" /usr/src/python/Lib \
-    "${cpython_dir}/Makefile" /usr/src/python/Makefile \
-    "${cpython_dir}/Makefile.pre" /usr/src/python/Makefile.pre \
-    "${cpython_dir}/Makefile.pre.in" /usr/src/python/Makefile.pre.in \
-    "${cpython_dir}/pyconfig.h" /usr/src/python/pyconfig.h \
-    "${cpython_dir}/config.status" /usr/src/python/config.status \
-    "${cpython_dir}/configure" /usr/src/python/configure \
-    "${cpython_dir}/LICENSE" /usr/share/licenses/cpython/LICENSE
+    "${staging}/cpython" /usr/src/python \
+    "${staging}/cpython/LICENSE" /usr/share/licenses/cpython/LICENSE
 fi
 # The openblas package's: upstream's release archive and the two lines its
 # build needs.
