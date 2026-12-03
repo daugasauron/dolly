@@ -1,7 +1,7 @@
 import { DOLLY_PROCESS_ABI_DIGEST } from "./generated.mjs";
 import { DOLLY_ERRNO } from "./process-constants.mjs";
 import { callFields, callFieldsOffset, controlBytes, controlWord } from "./process-control.mjs";
-import { castThunkTargets, exportFunctionsByTable, exportIndex, parseWasmInterface } from "./wasm-interface.mjs";
+import { exportFunctionsByTable, exportIndex, ownTableEntries, parseWasmInterface } from "./wasm-interface.mjs";
 import { libcStamp, validateProcessInterface } from "./process-abi.mjs";
 import { executableHostRequirements, checkHostAbi } from "../host/requirements.mjs";
 import {
@@ -494,7 +494,7 @@ export class DollyProcessSupervisor {
       // The runtime calls _start and Dolly's own exports (dolly_thread_start,
       // __dolly_dso_allocate) by name; dso@0 finds the others in the table.
       const byTable = exportFunctionsByTable(bytes, parsed, { has: name => name === "_start" || /^(__)?dolly_/.test(name) });
-      const thunks = parsed.castEmulationParameters ? castThunkTargets(bytes, parsed) : undefined;
+      const entries = ownTableEntries(bytes, parsed);
       if (byTable) {
         // The copy is compiled (compileHeld takes it): the bytes read go now,
         // not at this Worker's next collection, which Firefox makes seconds later.
@@ -502,7 +502,7 @@ export class DollyProcessSupervisor {
         bytes = byTable.bytes;
       }
       module = bytes.byteLength >= heldModuleBytes ? await compileHeld(bytes, this.pageWorker) : await WebAssembly.compile(bytes);
-      processInterface = { imports: parsed.imports, exports: exportIndex(parsed.exports, byTable?.slots, thunks),
+      processInterface = { imports: parsed.imports, exports: exportIndex(parsed.exports, byTable?.slots, entries),
         castEmulationParameters: parsed.castEmulationParameters, libc };
       prepared = true;
     } finally {

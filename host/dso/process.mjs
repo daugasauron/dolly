@@ -101,14 +101,15 @@ function setTable(index, value) {
   processTable.set(index, value);
 }
 
-// A function's table index: in a cast-emulated program, its thunk's, the
-// program's own where it has one, so that a pointer to it is one wherever taken.
-function functionIndex({ type, value, thunk = -1 }) {
+// A function's table index: the program's own entry where it has one (in a
+// cast-emulated program, its thunk's), so that a pointer to it is one wherever
+// taken.
+function functionIndex({ type, value, entry = -1 }) {
   const previous = functionIndices.get(value);
   if (previous !== undefined) return previous;
-  if (thunk >= 0) {
-    functionIndices.set(value, BigInt(thunk));
-    return BigInt(thunk);
+  if (entry >= 0) {
+    functionIndices.set(value, BigInt(entry));
+    return BigInt(entry);
   }
   const index = growTable(1n);
   const parameters = configuration.processInterface.castEmulationParameters;
@@ -139,7 +140,7 @@ function processExports(index, values) {
     get(name) {
       if (!symbols.has(name)) {
         const found = findExport(index, name);
-        symbols.set(name, found && { type: found.type, thunk: found.thunk,
+        symbols.set(name, found && { type: found.type, entry: found.entry,
           value: found.slot < 0 ? values[name] : values[DOLLY_EXPORT_TABLE].get(found.slot) });
       }
       return symbols.get(name);
@@ -438,9 +439,12 @@ function openDsoForThreads(bytes, flags, hash) {
 }
 
 // RTLD_DEFAULT (0) and dlopen(NULL)'s handle (1) look in the global scope: the
-// program, then the libraries opened RTLD_GLOBAL.
+// program, then the libraries opened RTLD_GLOBAL. A program's main is
+// __main_argc_argv in WebAssembly, or __main_void without parameters.
 function lookupSymbol(handle, name) {
-  return handle > 1n ? loadedDsos.get(handle)?.symbols.get(name) : globalSymbol(name);
+  if (handle > 1n) return loadedDsos.get(handle)?.symbols.get(name);
+  if (name === "main") return globalSymbol("__main_argc_argv") ?? globalSymbol("__main_void");
+  return globalSymbol(name);
 }
 
 // A function's table index, which in a host using threads@0 every thread's

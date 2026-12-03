@@ -66,6 +66,8 @@ int main(int argc, char **argv) {
   if (global == NULL || dolly_dlsym(global, "dolly_process_dso_data") != NULL) return 74;
   if (dolly_dlopen(argv[1], RTLD_NOW | RTLD_GLOBAL) != handle) return 75;
   if (dolly_dlsym(global, "dolly_process_dso_data") != data || *data != 42) return 76;
+  // A function of the program has one address, the one it takes itself.
+  if (dolly_dlsym(global, "main") != (void *)main) return 77;
   if (dolly_dlclose(handle) != 0) return 63;
   return write(STDOUT_FILENO, "PROCESS-DSO-OK\n", 15) == 15 ? 0 : 64;
 }
