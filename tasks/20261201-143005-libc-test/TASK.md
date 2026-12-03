@@ -144,3 +144,7 @@ Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTS
 semaphores are for memory shared between processes, which Dolly has not (Dolly's answer);
 `munmap` of part of a mapping is EINVAL by design (`mmap.c`: a mapping is an allocator block,
 and WebAssembly cannot revoke part of its memory).
+
+`fix/libc-gaps-a`: priority-inheritance futexes in the libc (`futex.c`), so `pthread_mutex_pi`
+and `pthread_robust` pass with threads: 610 of 690 with the runner above, measured in `capture`
+on round 3's inputs (`build:runtime`, `default`, `system`, `libc-test`), no other result changed.

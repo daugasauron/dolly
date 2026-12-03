@@ -2,7 +2,8 @@
  * thread's stack, mutexes, barriers, once, thread-specific data and its destructors, semaphores,
  * thread-local storage and errno, detached threads in number, C11 threads, a
  * signal and SIGCHLD reaching the main thread inside pthread_join, a robust
- * mutex its owner left, a thread woken by a pipe at once, and vfork refused
+ * mutex its owner left, with priority inheritance too, a priority-inheritance
+ * mutex a thread waits for, a thread woken by a pipe at once, and vfork refused
  * while another thread runs. The signal is
  * the kernel's (dolly_kill), which a waiting thread takes. After
  * test/fixtures/threads-pthread.c. */
@@ -25,7 +26,7 @@
 #include "check.h"
 
 extern char **environ;
-static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER, robust;
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER, robust, inherited;
 static pthread_barrier_t barrier;
 static pthread_once_t once = PTHREAD_ONCE_INIT;
 static pthread_key_t key;
@@ -117,6 +118,11 @@ static void *leave_locked(void *unused)
 	return NULL;
 }
 
+static void *take_inherited(void *unused)
+{
+	return pthread_mutex_lock(&inherited) == 0 && pthread_mutex_unlock(&inherited) == 0 ? (void *)1 : NULL;
+}
+
 /* Echoes bytes until a zero, waiting in poll like an async runtime's driver. */
 static void *echo(void *unused)
 {
@@ -169,13 +175,24 @@ int main(void)
 	CHECK(pthread_create(&helper, NULL, spawn_child, NULL) == 0);
 	CHECK(pthread_join(helper, &joined) == 0 && joined);
 
-	pthread_mutexattr_t mutex_attributes;
-	CHECK(pthread_mutexattr_init(&mutex_attributes) == 0);
-	CHECK(pthread_mutexattr_setrobust(&mutex_attributes, PTHREAD_MUTEX_ROBUST) == 0);
-	CHECK(pthread_mutex_init(&robust, &mutex_attributes) == 0);
-	CHECK(pthread_create(&helper, NULL, leave_locked, NULL) == 0 && pthread_join(helper, NULL) == 0);
-	CHECK(pthread_mutex_lock(&robust) == EOWNERDEAD && pthread_mutex_consistent(&robust) == 0);
-	CHECK(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
+	for (int protocol = PTHREAD_PRIO_NONE; protocol <= PTHREAD_PRIO_INHERIT; ++protocol) {
+		pthread_mutexattr_t mutex_attributes;
+		CHECK(pthread_mutexattr_init(&mutex_attributes) == 0);
+		CHECK(pthread_mutexattr_setrobust(&mutex_attributes, PTHREAD_MUTEX_ROBUST) == 0);
+		CHECK(pthread_mutexattr_setprotocol(&mutex_attributes, protocol) == 0);
+		CHECK(pthread_mutex_init(&robust, &mutex_attributes) == 0);
+		CHECK(pthread_create(&helper, NULL, leave_locked, NULL) == 0 && pthread_join(helper, NULL) == 0);
+		CHECK(pthread_mutex_lock(&robust) == EOWNERDEAD && pthread_mutex_consistent(&robust) == 0);
+		CHECK(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
+	}
+	pthread_mutexattr_t inheriting;
+	CHECK(pthread_mutexattr_init(&inheriting) == 0);
+	CHECK(pthread_mutexattr_setprotocol(&inheriting, PTHREAD_PRIO_INHERIT) == 0);
+	CHECK(pthread_mutex_init(&inherited, &inheriting) == 0 && pthread_mutex_lock(&inherited) == 0);
+	CHECK(pthread_create(&helper, NULL, take_inherited, NULL) == 0);
+	usleep(20000);
+	CHECK(pthread_mutex_trylock(&inherited) == EBUSY);
+	CHECK(pthread_mutex_unlock(&inherited) == 0 && pthread_join(helper, &joined) == 0 && joined);
 
 	CHECK(pipe(ping) == 0 && pipe(pong) == 0 && pthread_create(&helper, NULL, echo, NULL) == 0);
 	/* A vfork child would rewrite the descriptors the other threads use. */

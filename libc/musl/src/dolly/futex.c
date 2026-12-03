@@ -2,7 +2,13 @@
  * memory: musl's mutexes, conditions, semaphores and once run on it. A
  * FUTEX_REQUEUE wakes one waiter and moves none, which POSIX allows as a
  * spurious wake. A host of libraries waits through dso@0's loader, which
- * places in the thread's Worker what the other threads loaded. */
+ * places in the thread's Worker what the other threads loaded.
+ *
+ * A priority-inheritance mutex's word is Linux's: its owner's thread id,
+ * FUTEX_WAITERS while another thread may wait, FUTEX_OWNER_DIED once a robust
+ * owner ended (musl's pthread_exit marks it). Every thread has the one
+ * priority there is, so no owner can need another's: the lock is a plain one,
+ * which an unlock leaves free for whichever waiter takes it first. */
 #include <errno.h>
 #include <limits.h>
 #include <string.h>
@@ -37,6 +43,46 @@ static long wait(volatile int *address, int value, const struct timespec *timeou
 	return result == 0 ? 0 : result == 1 ? -EAGAIN : -ETIMEDOUT;
 }
 
+#define FUTEX_WAITERS 0x80000000
+#define FUTEX_OWNER_DIED 0x40000000
+#define FUTEX_TID_MASK 0x3fffffff
+
+/* FUTEX_LOCK_PI until AT, a CLOCK_REALTIME time, or FUTEX_TRYLOCK_PI: the
+ * mutex is the caller's when no thread owns it, marked still if its owner died. */
+static long lock_pi(volatile int *address, const struct timespec *at, int trying)
+{
+	const int self = __pthread_self()->tid;
+	if (at && (at->tv_nsec < 0 || at->tv_nsec >= 1000000000)) return -EINVAL;
+	for (;;) {
+		const int word = *address, owner = word & FUTEX_TID_MASK;
+		if (!owner) {
+			if (a_cas(address, word, self | (word & (FUTEX_OWNER_DIED | FUTEX_WAITERS))) == word) return 0;
+			continue;
+		}
+		if (owner == self) return -EDEADLK;
+		if (trying) return -EAGAIN;
+		const int waiting = word | FUTEX_WAITERS;
+		if (word != waiting && a_cas(address, word, waiting) != word) continue;
+		struct timespec left;
+		if (at) {
+			__clock_gettime(CLOCK_REALTIME, &left);
+			left.tv_sec = at->tv_sec - left.tv_sec;
+			left.tv_nsec = at->tv_nsec - left.tv_nsec;
+			if (left.tv_nsec < 0) left.tv_nsec += 1000000000, --left.tv_sec;
+			if (left.tv_sec < 0) return -ETIMEDOUT;
+		}
+		if (wait(address, waiting, at ? &left : NULL) == -ETIMEDOUT) return -ETIMEDOUT;
+	}
+}
+
+static long unlock_pi(volatile int *address)
+{
+	if ((*address & FUTEX_TID_MASK) != __pthread_self()->tid) return -EPERM;
+	a_store(address, 0);
+	__builtin_wasm_memory_atomic_notify((int *)address, -1);
+	return 0;
+}
+
 long __dolly_sys_futex(long address, long operation, long value, long timeout, long address2, long value3)
 {
 	if (!address || address % 4) return -EINVAL;
@@ -47,6 +93,12 @@ long __dolly_sys_futex(long address, long operation, long value, long timeout, l
 		return __builtin_wasm_memory_atomic_notify((int *)address, value < 0 ? -1 : value);
 	case FUTEX_REQUEUE:
 		return __builtin_wasm_memory_atomic_notify((int *)address, 1);
+	case FUTEX_LOCK_PI:
+		return lock_pi((volatile int *)address, (const struct timespec *)timeout, 0);
+	case FUTEX_TRYLOCK_PI:
+		return lock_pi((volatile int *)address, NULL, 1);
+	case FUTEX_UNLOCK_PI:
+		return unlock_pi((volatile int *)address);
 	default:
 		return -ENOSYS;
 	}
