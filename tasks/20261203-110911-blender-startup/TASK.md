@@ -58,3 +58,13 @@ then sessions of `system` with the package composed in, Chromium):
 Fix (`fix/round2-a`): `demos/tools/onetbb-futex-long.patch` passes the futex call's arguments as
 `long`. The class (an `int` passed where a variadic callee reads a `long` or a pointer) is task
 `varargs-int-pointer`. Blender and its closure build again on oneTBB with it.
+
+## Verified, 3 December 2026, 16:46 JST
+
+In `work/capture` (`dcbda58cb` with the oneTBB patch), oneTBB, `blender-deps` and Blender rebuilt
+(72 min), the recipe's check and render rows run in a `system` + `blender` session in Chromium:
+`blender -b` with `import bpy, sys, numpy` prints `check 5.3.0 dolly 2.5.4 ['Camera', 'Cube',
+'Light']` in 6.3 s (it never returned before), `import numpy` alone takes 1.8 s, and the Cycles
+render (4 samples, 10 %) saves `render.png` in 1.4 s. Round 2 leaves Blender's closure out: its
+`python` no longer links into a program that embeds it (task `arch-06`). Round 3 builds Blender on a
+`python` that keeps `libHacl_HMAC.a` (`fix/round3-a`); close this task when its rows pass there.
