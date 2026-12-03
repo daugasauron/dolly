@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # /usr/share/classicube, where they are, from wherever it starts. A window of the
 # X server DISPLAY names, or the page without one.
 FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
-USE /demos/sdl2/Dollyfile-sdl2-x11 9e520e74da60647825867a16b6ffb820f12b81ec2eafc4c5c5aeb24f56ebf9dc
+USE /demos/sdl2/Dollyfile-sdl2-x11 14357481059cf04cb2b9af4aaa638fed403128772089cfd71c3ffb573baf706b
 REQUIRES HEADER sdl2-x11
 REQUIRES LIB SDL2-x11
 REQUIRES TOOL cc

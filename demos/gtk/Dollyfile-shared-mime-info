@@ -12,7 +12,7 @@ REQUIRES HOST threads@0
 # with GNU gettext's msgfmt, which Dolly has not: the description is used as
 # written, in English. The program calls GLib's callbacks through casts, as
 # GObject programs do: cc passes it through Binaryen's cast emulation.
-FROM /demos/gtk/Dollyfile-gtk-build 23c6e98700686153bcccf2252699c5bdfc6d951fae54d8b3b60a56685dd7a779
+FROM /demos/gtk/Dollyfile-gtk-build 88df8981c473c5eb9e959e60420fc672e8ffbe7e2eb0d8c822e8c0eb21bf6886
 USE /demos/zero-ad/Dollyfile-libxml2 8ff9ae0928c4af2863aeb9031b3fa2023c3a0ffd4d205b6c8c76b8299845eff3
 REQUIRES TOOL c++
 REQUIRES TOOL cp

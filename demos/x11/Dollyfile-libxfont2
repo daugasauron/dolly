@@ -12,7 +12,7 @@ REQUIRES HOST runtime@0
 # server client, which needs TCP. Its headers include X.Org's protocol headers,
 # which come with it in the x11-libs package.
 FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
-INSTALL /demos/x11/Dollyfile-x11-libs 09941b93d73175608f26c9b325b8730629d7a2e62585947e1f8e98050e6f0b38
+INSTALL /demos/x11/Dollyfile-x11-libs 0c913e740463ca4a7aabbdcedac6bec8372155fee8ee77d69dd94ebabd2f91d9
 INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
 REQUIRES HEADER libc
 REQUIRES HEADER zlib

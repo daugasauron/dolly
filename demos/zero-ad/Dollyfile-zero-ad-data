@@ -7,9 +7,9 @@ REQUIRES HOST runtime@0
 # the SPIR-V shaders translated to WGSL, the content in archives below the
 # site's 25 MiB file limit, and the scripts and maps of a game without graphics.
 FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
-USE /demos/python/Dollyfile-python d689ba2fa425339fe9b002ca6cba03eba15395fad1f492328d31869b9a1f35da
+USE /demos/python/Dollyfile-python 4eef924c902ed8238e0a6ab984fcaed24bf7c359a69b3bac3d470a84ee27f197
 USE /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
-USE /demos/rust/Dollyfile-naga 469ffffda8f69f81eb7be320a52c649ca68d8296539d3d7c84645d8a038e1d06
+USE /demos/rust/Dollyfile-naga 1bb0737507f0ad00631a76929dc3300aa0b2334362418e5656ac03b2f9448db0
 REQUIRES TOOL python3
 REQUIRES TOOL xz
 REQUIRES TOOL naga

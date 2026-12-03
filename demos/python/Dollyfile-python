@@ -6,7 +6,7 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-USE /Dollyfile-gnu-config f9cccf3989880d8a18582271977dd6689490ecb6e81b8ded91207ef191ab27dc
+USE /Dollyfile-gnu-config 2e6932814af469dc2673b3076027030973dfbd711392170a390356c00d9e6ad7
 USE /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
 USE /demos/tools/Dollyfile-sqlite 483a687464efb0d340ebccf2e52cb7a4f13e22d959766c17eb408f8b414b435f
 USE /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
@@ -36,7 +36,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi d2fb6bcbec990a5c3d9de61328aab4f5abb4bf7966716665c53915ca5e6f6713
+INSTALL /demos/python/Dollyfile-libffi 0d8e965f4e71730a2269a67924a8758b99e930bf37f9e5528adca4d024e7e7e8
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE

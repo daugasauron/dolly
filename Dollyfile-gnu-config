@@ -10,8 +10,10 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system-tools 5a297c78f1b220c222d7b4aee474933c79327ad1ca3d1206427516874a0693b1
 
 REQUIRES TOOL cc
+REQUIRES TOOL sed
 REQUIRES TOOL sh
 REQUIRES TOOL test
+REQUIRES TOOL uname
 
 SOURCE /dist/static/default/gnu-config/config.guess fb9d6ac377f06633e72223aef39f25909afecf7789e29a631d540b334b9ec8b2 /usr/share/misc/config.guess
 SOURCE /dist/static/default/gnu-config/config.sub 83473d03af8e93c2cf4f7395ca67d063ffdca91946009b85ff46b8e4cb4f4f26 /usr/share/misc/config.sub

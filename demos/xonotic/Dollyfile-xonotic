@@ -12,7 +12,7 @@ INSTALL /Dollyfile-core de73173cf6c28665cb06cb8e3d1e058cb12991584e94d95c7cc5b5c6
 INSTALL /Dollyfile-posix 7e077a933d9dde93a68993872286daa636e66e4fd009b700ab3e8275917bd8a2
 INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
 # The game, which a desktop session installs as well.
-INSTALL /demos/xonotic/Dollyfile-xonotic-game 13f64b4fcffa7335ae8b8fe4a13d9fd6b885ac27a3b2572654e1379e74b4e118
+INSTALL /demos/xonotic/Dollyfile-xonotic-game 814eeee7641adb18583b85a0a4a991724c8aa93f1b807379dbff0b038daaab0f
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/xonotic
