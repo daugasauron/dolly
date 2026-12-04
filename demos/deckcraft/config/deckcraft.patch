@@ -1,0 +1,60 @@
+--- a/apps/deckcraft/Cargo.toml
++++ b/apps/deckcraft/Cargo.toml
+@@ -16,7 +16,7 @@
+ deckcraft-media = { workspace = true }
+ # `clipboard` is the OS clipboard (Ctrl+C/X/V with other apps). Without it egui simulates one inside
+ # the app; the egui 0.37 migration (#1350) dropped it from this list.
+-eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "links", "wayland", "x11"] }
++eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11"] }
+ egui = { workspace = true }
+ serde_json = { workspace = true }
+ log = { workspace = true }
+@@ -34,6 +34,11 @@
+ image = { workspace = true }
+ cpal = "0.16"
+ 
++# Links open in a browser, which Dolly gives its programs none of: on its target webbrowser would
++# call the page's JavaScript.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++eframe = { workspace = true, features = ["links"] }
++
+ [target.'cfg(windows)'.dependencies]
+ # An explicit AppUserModelID for DeckCraft Nightly, so its taskbar group and toasts are not stable's.
+ winsafe = { version = "0.0.29", features = ["user", "shell"] }
+--- a/apps/deckcraft/src/main.rs
++++ b/apps/deckcraft/src/main.rs
+@@ -22,7 +22,7 @@
+ mod build_channel;
+ mod build_flavor;
+ mod control_server;
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+ mod display;
+ #[cfg(any(target_os = "windows", test))]
+ mod graphics;
+@@ -361,7 +361,8 @@
+     if let Some(icon) = app_icon() {
+         options.viewport = options.viewport.with_icon(icon);
+     }
+-    #[cfg(all(unix, not(target_os = "macos")))]
++    // Dolly's winit chooses the display itself: the page, or the X server DISPLAY names.
++    #[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+     let x11 = match display::choose_from_env() {
+         display::Choice::X11 => true,
+         display::Choice::Default => false,
+@@ -373,13 +374,13 @@
+         }
+     };
+     // `Default` lets winit choose, and winit takes Wayland whenever `WAYLAND_DISPLAY` is set.
+-    #[cfg(not(all(unix, not(target_os = "macos"))))]
++    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "emscripten")))))]
+     let x11 = false;
+     #[cfg(all(unix, not(target_os = "macos")))]
+     let native_wayland = !x11 && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|w| !w.is_empty());
+     #[cfg(not(all(unix, not(target_os = "macos"))))]
+     let native_wayland = false;
+-    #[cfg(all(unix, not(target_os = "macos")))]
++    #[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+     if x11 {
+         options.event_loop_builder = Some(Box::new(|b| {
+             use winit::platform::x11::EventLoopBuilderExtX11;
