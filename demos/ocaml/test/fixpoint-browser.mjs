@@ -1,8 +1,8 @@
-// Upstream's fixpoint in a session: in default with the cc, gzip and curl
-// packages, the ones Dollyfile-ocaml uses (gnu-config) and the host modules it
-// declares (nena enables them, as a person would), its rows run again up to its
-// make bootstrap, which fails unless the compiler that boot/ocamlc built
-// reproduces itself.
+// Upstream's fixpoint in a session: in default with the cc, gzip, curl and git
+// packages (configure's sed check runs git's diff), the ones Dollyfile-ocaml uses
+// (gnu-config) and the host modules it declares (nena enables them, as a person
+// would), its rows run again up to its make bootstrap, which fails unless the
+// compiler that boot/ocamlc built reproduces itself.
 // Usage: [DOLLY_BROWSER=firefox] node demos/ocaml/test/fixpoint-browser.mjs
 import { readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
@@ -20,7 +20,7 @@ const steps = rows.slice(0, rows.findIndex(row => row.args.includes(" make -j4 b
 for (const browser of browsers) {
   await demoTest("ocaml fixpoint", { image: "default", timeout: 1_800_000, browser }, async ({ server, open }) => {
     const { run } = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/dist/static/ocaml/", methods: ["GET"] }] } });
-    await run(`nena enable ${modules.join(" ")} && ${["cc", "gzip", "curl", ...used].map(name => `amy install ${name}`).join(" && ")}`);
+    await run(`nena enable ${modules.join(" ")} && ${["cc", "gzip", "curl", "git", ...used].map(name => `amy install ${name}`).join(" && ")}`);
     for (const { directive, args } of steps) {
       if (directive === "SOURCE") {
         const [source, , path] = args.split(" ");
