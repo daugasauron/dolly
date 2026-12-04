@@ -20,7 +20,7 @@ INSTALL /demos/tools/Dollyfile-libjpeg-turbo c0d7bdde2e7df2ef86cb4f06cb927912794
 INSTALL /demos/tools/Dollyfile-freetype 42ab40034bb5329964c4e668dbf62820d79ebe9f130eca537a02ae7bc5720876
 INSTALL /demos/xonotic/Dollyfile-gmqcc db0d99ce4bc6cd05f49dbe6b349e713146479e9ffc01c06df17fa93318a3be29
 INSTALL /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
-INSTALL /demos/xonotic/Dollyfile-xonotic-engine c882029162100e0731d8be0fb29a8e66c4033e018f7c4963a4f2b6f801fb6296
+INSTALL /demos/xonotic/Dollyfile-xonotic-engine 0755b67da5fb53c937fc5fccd3c8254dd39d1844ce152c528086ddf0956bc8d3
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11

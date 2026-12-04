@@ -18,7 +18,7 @@ REQUIRES HOST clipboard@0
 # to agents over MCP. Where DISPLAY names an X server (the desktop's) the app is a window of it
 # (x11-window, over Xlib), its frames read back from gpu@0; copy and paste are the page's
 # clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 38f56ee6eb21954230984951ba3c4f8a3a487c34212ab8aa5859c970a3cdb015
+FROM /demos/rust/Dollyfile-rust-build 781c4621b7c1fd71fa3779eda2f659f66dcb49b6afeff33e0a86cc5397b4a41d
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
 USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
@@ -28,7 +28,7 @@ USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
 USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
 USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
-INSTALL /demos/craft/Dollyfile-zenity 8bdc846c66c2cfb50582cb0e52b3d7f815840decc0ad88d7afae8c97539ae41b
+INSTALL /demos/craft/Dollyfile-zenity 3db510679a0c34826a5a01839f9f8b2f7ec3b48ff8deda4271a3cec6f1ff37bf
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

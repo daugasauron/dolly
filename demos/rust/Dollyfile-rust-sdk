@@ -20,17 +20,23 @@ REQUIRES TOOL gzip
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL mkdir
+REQUIRES TOOL printf
 
 # The seed: rustc and its standard library as the previous round's rust-build
 # built them, and its Cargo. The linker adapter is compiled inside Dolly.
 SOURCE /dist/static/rust/rust-seed.tar.gz 2e20d4dcb7ee155a20f1d12c0f19bea4dfe576674a1589a1741fb96e4f95612c /tmp/rust-seed.tar.gz
 SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
-SOURCE /dist/static/rust/rust-linker.c 01f77eafa5271991945ea56be923bd91831ef764f716b3c1580a2bc157d77280 /tmp/rust-linker.c
+SOURCE /dist/static/rust/rust-linker.c 9b25d07452048e312e25a1f07c4ff71839b51d18a773a21eb3c7e645871a9821 /tmp/rust-linker.c
 SLOP cc -O1 /tmp/rust-linker.c -o /opt/rust-sdk/bin/dolly-rust-link
+# rustc hands the linker a response file (@FILE) when its arguments pass the libc's
+# _SC_ARG_MAX: one link through one, with an escaped space and an Emscripten flag.
+SLOP printf 'int main(void) { return 0; }\n' > '/tmp/link check.c' && cc -c '/tmp/link check.c' -o '/tmp/link check.o' && \
+  printf '%s\n' '/tmp/link\ check.o' -o /tmp/link-check -fwasm-exceptions > /tmp/link-check.args && \
+  /opt/rust-sdk/bin/dolly-rust-link @/tmp/link-check.args && /tmp/link-check
 SLOP mkdir -p /usr/share/licenses/rust
 SLOP cp -R /opt/rust-sdk/licenses/. /usr/share/licenses/rust
-SLOP rm /tmp/rust-seed.tar.gz /tmp/rust-linker.c
+SLOP rm /tmp/rust-seed.tar.gz /tmp/rust-linker.c '/tmp/link check.c' '/tmp/link check.o' /tmp/link-check.args /tmp/link-check
 
 EXPORTS ENV PATH /bin:/usr/bin:/opt/rust-sdk/bin
 EXPORTS TOOL rustc
