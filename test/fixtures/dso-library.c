@@ -24,6 +24,10 @@ static const struct {
     .transform = increment,
 };
 
+/* A thread-local whose first value is an address, which the loader relocates. */
+static _Thread_local const char *thread_name = library_name;
+const char *dolly_process_dso_thread_name(void) { return thread_name; }
+
 int dolly_process_dso_answer(int value) {
   assert(value >= 0);
   assert(time(NULL) > 0);

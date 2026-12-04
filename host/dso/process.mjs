@@ -20,6 +20,8 @@ const DSO_RESPONSE_SIZE = 16 + DOLLY_DSO_ERROR_CAPACITY;
 // In a library's record (threads.mjs): another thread failed to load it after
 // it had changed that thread's table, and so does this one.
 const LOAD_FAILED = 0x80000000;
+// A record of a library loaded already, which a dlopen made global.
+const MADE_GLOBAL = 0x40000000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -32,6 +34,9 @@ let dsoHostValidated = false;
 let nextDsoHandle = 2n;
 const loadedDsos = new Map();
 const globalDsos = [];
+// The libraries loaded, by their bytes (bytesKey): dlopen gives one again, as
+// POSIX does for the same file, which dso@0 has as its bytes.
+const loadedByBytes = new Map();
 const functionIndices = new WeakMap();
 // In a host using threads@0: what this Worker placed for the others.
 let threadRecords;
@@ -96,14 +101,15 @@ function setTable(index, value) {
   processTable.set(index, value);
 }
 
-// A function's table index: in a cast-emulated program, its thunk's, the
-// program's own where it has one, so that a pointer to it is one wherever taken.
-function functionIndex({ type, value, thunk = -1 }) {
+// A function's table index: the program's own entry where it has one (in a
+// cast-emulated program, its thunk's), so that a pointer to it is one wherever
+// taken.
+function functionIndex({ type, value, entry = -1 }) {
   const previous = functionIndices.get(value);
   if (previous !== undefined) return previous;
-  if (thunk >= 0) {
-    functionIndices.set(value, BigInt(thunk));
-    return BigInt(thunk);
+  if (entry >= 0) {
+    functionIndices.set(value, BigInt(entry));
+    return BigInt(entry);
   }
   const index = growTable(1n);
   const parameters = configuration.processInterface.castEmulationParameters;
@@ -134,7 +140,7 @@ function processExports(index, values) {
     get(name) {
       if (!symbols.has(name)) {
         const found = findExport(index, name);
-        symbols.set(name, found && { type: found.type, thunk: found.thunk,
+        symbols.set(name, found && { type: found.type, entry: found.entry,
           value: found.slot < 0 ? values[name] : values[DOLLY_EXPORT_TABLE].get(found.slot) });
       }
       return symbols.get(name);
@@ -183,18 +189,20 @@ function aligned(value, power) {
   return (value + alignment - 1n) & -alignment;
 }
 
-// A library's thread-locals in a thread other than the one that loaded it.
+// A library's thread-locals in this thread: a block of their own, which
+// __wasm_init_tls fills and relocates, in every thread, the loading one too.
 function initializeThreadLocals(exports) {
-  if (exports.__tls_size.value === 0n) return;
+  if (!exports.__wasm_init_tls || exports.__tls_size.value === 0n) return;
   const block = instance.exports.__dolly_dso_allocate(exports.__tls_size.value, exports.__tls_align.value);
   if (!block) throw new RangeError("process could not reserve a shared object's thread-locals");
   exports.__wasm_init_tls(block);
 }
 
-// placement: the memory and table bases at which another thread's Worker
-// placed the library, or {} to place it first, which they are written into
-// before anything changes, with the bytes kept for the others (keep).
-function instantiateDso(bytes, flags, placement = {}) {
+// placement: the library's key (bytesKey), and the memory and table bases at
+// which another thread's Worker placed it, or none to place it first, which
+// they are written into before anything changes, with the bytes kept for the
+// others (keep).
+function instantiateDso(bytes, flags, placement) {
   const first = placement.tableBase === undefined;
   // Parse and instantiate the same private copy, not a live shared-memory view.
   bytes = bytes.slice();
@@ -349,11 +357,12 @@ function instantiateDso(bytes, flags, placement = {}) {
   // Emscripten convenience hook. The data is shared: the first placement
   // relocates it, and its constructors run once.
   const applyDataRelocations = dsoInstance.exports.__wasm_apply_data_relocs;
-  if (!first) initializeThreadLocals(dsoInstance.exports);
-  else if (applyDataRelocations !== undefined) applyDataRelocations();
+  if (first && applyDataRelocations !== undefined) applyDataRelocations();
+  initializeThreadLocals(dsoInstance.exports);
   const handle = nextDsoHandle++;
   const record = { handle, module, instance: dsoInstance, symbols: dsoSymbols, flags, references: 1 };
   loadedDsos.set(handle, record);
+  loadedByBytes.set(placement.key, record);
   if ((flags & DOLLY_DSO_GLOBAL) !== 0) globalDsos.push(record);
   return record;
 }
@@ -376,29 +385,69 @@ function keep(bytes) {
   return copy;
 }
 
-// The first placement in a host using threads@0: the others place it before
-// the loading thread runs its constructors.
-function openDsoForThreads(bytes, flags) {
+// Two 32-bit hashes of a library's bytes, FNV-1a's and a multiply-shift's, in
+// one 64-bit value, which a record carries; bytesKey adds the size.
+function bytesHash(bytes) {
+  let fnv = 0x811c9dc5, mixed = 0x9747b28c;
+  for (let index = 0; index < bytes.length; ++index) {
+    fnv = Math.imul(fnv ^ bytes[index], 0x01000193);
+    mixed = Math.imul(mixed ^ bytes[index], 0x5bd1e995);
+    mixed ^= mixed >>> 15;
+  }
+  return BigInt(fnv >>> 0) << 32n | BigInt(mixed >>> 0);
+}
+
+const bytesKey = (size, hash) => `${size} ${hash}`;
+
+// dlopen: a library loaded already, found by its bytes, is the one it gives.
+// In a host using threads@0 the lookup and the load are one change, made after
+// the other threads' (threads.mjs), so two threads opening one library load it once.
+function openDso(bytes, flags) {
+  const hash = bytesHash(bytes), key = bytesKey(bytes.length, hash);
+  if (!threadRecords) {
+    const loaded = loadedByBytes.get(key);
+    return loaded ? reopened(loaded, flags) : construct(instantiateDso(bytes, flags, { key }));
+  }
   return threadRecords.change(publish => {
-    const placement = { keep };
-    const record = word => ({ kind: DOLLY_DSO_OPEN, word,
-      values: [placement.bytes, BigInt(bytes.length), placement.memoryBase, placement.tableBase, 0n] });
-    let dso;
-    try {
-      dso = instantiateDso(bytes, flags, placement);
-    } catch (error) {
-      if (placement.tableBase !== undefined) publish(record(flags | LOAD_FAILED));
-      throw error;
-    }
-    publish(record(flags), true);
-    return construct(dso);
+    const loaded = loadedByBytes.get(key);
+    return loaded ? reopened(loaded, flags, publish) : placeForThreads(bytes, flags, hash, publish);
   });
 }
 
+// RTLD_GLOBAL makes a library opened again global if it was not, in every thread.
+function reopened(dso, flags, publish) {
+  ++dso.references;
+  if ((flags & DOLLY_DSO_GLOBAL) !== 0 && !globalDsos.includes(dso)) {
+    globalDsos.push(dso);
+    publish?.({ kind: DOLLY_DSO_OPEN, word: MADE_GLOBAL, values: [dso.handle, 0n, 0n, 0n, 0n] }, true);
+  }
+  return dso.handle;
+}
+
+// The first placement in a host using threads@0: the others place it before
+// the loading thread runs its constructors.
+function placeForThreads(bytes, flags, hash, publish) {
+  const placement = { keep, key: bytesKey(bytes.length, hash) };
+  const record = word => ({ kind: DOLLY_DSO_OPEN, word,
+    values: [placement.bytes, BigInt(bytes.length), placement.memoryBase, placement.tableBase, hash] });
+  let dso;
+  try {
+    dso = instantiateDso(bytes, flags, placement);
+  } catch (error) {
+    if (placement.tableBase !== undefined) publish(record(flags | LOAD_FAILED));
+    throw error;
+  }
+  publish(record(flags), true);
+  return construct(dso);
+}
+
+// RTLD_DEFAULT (0) and dlopen(NULL)'s handle (1) look in the global scope: the
+// program, then the libraries opened RTLD_GLOBAL. A program's main is
+// __main_argc_argv in WebAssembly, or __main_void without parameters.
 function lookupSymbol(handle, name) {
-  if (handle === 0n) return globalSymbol(name);
-  if (handle === 1n) return processSymbols.get(name);
-  return loadedDsos.get(handle)?.symbols.get(name);
+  if (handle > 1n) return loadedDsos.get(handle)?.symbols.get(name);
+  if (name === "main") return globalSymbol("__main_argc_argv") ?? globalSymbol("__main_void");
+  return globalSymbol(name);
 }
 
 // A function's table index, which in a host using threads@0 every thread's
@@ -429,10 +478,14 @@ function freedLater(records, index, closure) {
 
 function applyRecord(records, index) {
   const { kind, word, values } = records[index];
-  if (kind === DOLLY_DSO_OPEN) {
-    const [bytes, size, memoryBase, tableBase] = values;
+  if (kind === DOLLY_DSO_OPEN && (word & MADE_GLOBAL) !== 0) {
+    const dso = loadedDsos.get(values[0]);
+    if (!dso) throw divergence();
+    globalDsos.push(dso);
+  } else if (kind === DOLLY_DSO_OPEN) {
+    const [bytes, size, memoryBase, tableBase, hash] = values;
     try {
-      instantiateDso(memoryBytes(bytes, size), word & ~LOAD_FAILED, { memoryBase, tableBase });
+      instantiateDso(memoryBytes(bytes, size), word & ~LOAD_FAILED, { memoryBase, tableBase, key: bytesKey(size, hash) });
     } catch (error) {
       if (word & LOAD_FAILED) return;
       throw error;
@@ -504,8 +557,7 @@ function processDsoCall(operation, request, response) {
         throw new TypeError("invalid DSO_OPEN packet");
       }
       const bytes = new Uint8Array(configuration.memory.buffer, request.address + 16, Number(size));
-      const handle = size === 0n ? 1n
-        : threadRecords ? openDsoForThreads(bytes, flags) : construct(instantiateDso(bytes, flags));
+      const handle = size === 0n ? 1n : openDso(bytes, flags);
       return writeDsoResponse(response, handle);
     }
     if (operation === DOLLY_DSO_SYMBOL) {

@@ -354,16 +354,16 @@ export function parseWasmInterface(input, label = "WebAssembly binary") {
 // among the distinct types. As objects, each Worker held a copy of them all,
 // and dso@0 a map of them, in the 4 GiB heap all of a tab's Workers share:
 // lean's 234,338 exports cost each of its Workers 67 MiB of it so. SLOTS gives
-// the exports moved into a table (exportFunctionsByTable) their entries, THUNKS
-// a cast-emulated program's functions their thunks' (castThunkTargets).
-export function exportIndex(exports, slots = new Map(), thunks = new Map()) {
+// the exports moved into a table (exportFunctionsByTable) their entries, ENTRIES
+// functions their own in table 0 (ownTableEntries).
+export function exportIndex(exports, slots = new Map(), entries = new Map()) {
   const sorted = [...exports].sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
   const encoded = sorted.map(({ name }) => encoder.encode(name));
   const names = new Uint8Array(new SharedArrayBuffer(encoded.reduce((size, name) => size + name.length, 0)));
   const offsets = new Uint32Array(new SharedArrayBuffer(4 * (sorted.length + 1)));
   const typeIndices = new Uint32Array(new SharedArrayBuffer(4 * sorted.length));
   const tableSlots = new Int32Array(new SharedArrayBuffer(4 * sorted.length));
-  const thunkSlots = new Int32Array(new SharedArrayBuffer(4 * sorted.length));
+  const entrySlots = new Int32Array(new SharedArrayBuffer(4 * sorted.length));
   // Exports of one function type share its object; each global has its own.
   const types = [], byObject = new Map(), byText = new Map();
   sorted.forEach(({ name, type, function: function_ }, index) => {
@@ -376,41 +376,43 @@ export function exportIndex(exports, slots = new Map(), thunks = new Map()) {
     }
     typeIndices[index] = byObject.get(type);
     tableSlots[index] = slots.get(name) ?? -1;
-    thunkSlots[index] = Number(thunks.get(function_) ?? -1);
+    entrySlots[index] = Number(entries.get(function_) ?? -1);
   });
-  return { names, offsets, typeIndices, tableSlots, thunkSlots, types };
+  return { names, offsets, typeIndices, tableSlots, entrySlots, types };
 }
 
 // Export NAME in INDEX (exportIndex): its type, its entry in the table of moved
-// exports and its thunk's in table 0, each or -1; undefined when there is none.
-export function findExport({ names, offsets, typeIndices, tableSlots, thunkSlots, types }, name) {
+// exports and its own in table 0, each or -1; undefined when there is none.
+export function findExport({ names, offsets, typeIndices, tableSlots, entrySlots, types }, name) {
   for (let low = 0, high = typeIndices.length; low < high;) {
     const middle = (low + high) >>> 1, found = decoder.decode(names.slice(offsets[middle], offsets[middle + 1]));
-    if (found === name) return { type: types[typeIndices[middle]], slot: tableSlots[middle], thunk: thunkSlots[middle] };
+    if (found === name) return { type: types[typeIndices[middle]], slot: tableSlots[middle], entry: entrySlots[middle] };
     if (found < name) low = middle + 1; else high = middle;
   }
   return undefined;
 }
 
-// In a cast-emulated program (castEmulationParameters), the function each
-// thunk Binaryen put in the table calls: function index -> table index, for
-// the entries of segments that fill table 0 from a constant offset. A thunk
-// converts its parameters (local.get, i32.wrap_i64, f32 and f64.reinterpret)
-// and calls its function.
-export function castThunkTargets(bytes, parsed) {
+// Each function's own entry in table 0, from the segments that fill it from a
+// constant offset: function index -> table index. In a cast-emulated program
+// (castEmulationParameters) the table holds the thunks Binaryen put there, each
+// converting its parameters (local.get, i32.wrap_i64, f32 and f64.reinterpret)
+// and calling its function, which gets the thunk's entry.
+export function ownTableEntries(bytes, parsed) {
+  const emulated = parsed.castEmulationParameters;
   const reader = new Reader(bytes);
   reader.take(8);
   let segments = [], bodies, begins = new Uint32Array(), ends = begins;
   while (!reader.done) {
     const id = reader.u8(), section = reader.subreader(reader.u32(), `section ${id}`);
-    if (id === 9) segments = readVector(section, item => {
-      const flags = item.u32(), opcode = flags === 0 ? item.u8() : 0;
-      if (flags !== 0 || (opcode !== 0x41 && opcode !== 0x42)) return null;
-      const offset = BigInt(item.signed(opcode === 0x41 ? 32 : 64));
-      if (item.u8() !== 0x0b) return null;
-      return { offset, functions: readVector(item, entry => entry.u32()) };
-    });
-    if (id === 10) {
+    // Reading stops at a segment of another form, which it cannot step over.
+    if (id === 9) for (let count = section.u32(); count > 0; --count) {
+      const flags = section.u32(), opcode = flags === 0 ? section.u8() : 0;
+      if (flags !== 0 || (opcode !== 0x41 && opcode !== 0x42)) break;
+      const offset = BigInt(section.signed(opcode === 0x41 ? 32 : 64));
+      if (section.u8() !== 0x0b) break;
+      segments.push({ offset, functions: readVector(section, entry => entry.u32()) });
+    }
+    if (id === 10 && emulated) {
       bodies = section.bytes;
       begins = new Uint32Array(section.u32());
       ends = new Uint32Array(begins.length);
@@ -423,22 +425,24 @@ export function castThunkTargets(bytes, parsed) {
     }
   }
   const imported = parsed.imports.filter(entry => entry.type.kind === "func").length;
-  const targets = new Map();
-  for (const { offset, functions } of segments.filter(Boolean)) functions.forEach((thunk, position) => {
+  const called = thunk => {
     const index = thunk - imported;
-    if (index < 0 || index >= begins.length) return;
+    if (index < 0 || index >= begins.length) return undefined;
     const code = new Reader(bodies.subarray(begins[index], ends[index]));
-    if (code.u32() !== 0) return;
+    if (code.u32() !== 0) return undefined;
     for (let opcode = code.u8(); !code.done; opcode = code.u8()) {
       if (opcode === 0x20) code.u32();
-      else if (opcode === 0x10) {
-        const target = code.u32();
-        if (!targets.has(target)) targets.set(target, offset + BigInt(position));
-        return;
-      } else if (opcode !== 0xa7 && opcode !== 0xbe && opcode !== 0xbf) return;
+      else if (opcode === 0x10) return code.u32();
+      else if (opcode !== 0xa7 && opcode !== 0xbe && opcode !== 0xbf) return undefined;
     }
+    return undefined;
+  };
+  const entries = new Map();
+  for (const { offset, functions } of segments) functions.forEach((entry, position) => {
+    const function_ = emulated ? called(entry) : entry;
+    if (function_ !== undefined && !entries.has(function_)) entries.set(function_, offset + BigInt(position));
   });
-  return targets;
+  return entries;
 }
 
 // An instance makes an object for every function it exports when it is made:
