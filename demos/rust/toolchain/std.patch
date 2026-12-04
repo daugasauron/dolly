@@ -213,3 +213,45 @@
  }
  
  #[cfg(target_os = "fuchsia")]
+--- a/library/std/src/sys/fs/unix.rs
++++ b/library/std/src/sys/fs/unix.rs
+@@ -1475,6 +1475,7 @@
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
++                target_os = "emscripten",
+                 target_os = "illumos",
+                 target_os = "aix",
+                 target_os = "android",
+@@ -1499,6 +1500,7 @@
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
++                target_os = "emscripten",
+                 target_os = "illumos",
+                 target_os = "aix",
+                 target_os = "android",
+@@ -1523,6 +1525,7 @@
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
++                target_os = "emscripten",
+                 target_os = "illumos",
+                 target_os = "aix",
+                 target_os = "android",
+@@ -1558,6 +1561,7 @@
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
++                target_os = "emscripten",
+                 target_os = "illumos",
+                 target_os = "aix",
+                 target_os = "android",
+@@ -1593,6 +1597,7 @@
+                 target_os = "netbsd",
+                 target_os = "openbsd",
+                 target_os = "cygwin",
++                target_os = "emscripten",
+                 target_os = "illumos",
+                 target_os = "aix",
+                 target_os = "android",

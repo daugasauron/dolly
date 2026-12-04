@@ -1,0 +1,23 @@
+# Rust std locks files: File::lock and try_lock reach flock
+
+- STATUS: OPEN
+- PRIORITY: 100
+- TAGS: rust,libc
+
+Found by the WordCraft port (4 December): `File::try_lock` fails, so WordCraft turns its local
+recovery off and says so in its status bar.
+
+Cause: std's `lock`, `lock_shared`, `try_lock`, `try_lock_shared` and `unlock`
+(`library/std/src/sys/fs/unix.rs`) call `flock` only on the OSes they list, and return
+`Unsupported` for the rest. Dolly's Rust target is `emscripten`. The kernel's `flock` is real (locks
+of an open file description, checked by `test/fixtures/process-locks.c`), and the libc crate declares
+`flock` and `LOCK_*` for the target.
+
+Fix: `demos/rust/toolchain/std.patch` adds `emscripten` to the five lists (branch fix/std-flock,
+round 5). The `rust` image builds std, and the compiler stage pins it as the next seed, so programs
+built from rust-sdk get it a round later.
+
+Done when, in round 6:
+- a Rust program in rust-sdk holds `try_lock` on a file, a second open of it gets `WouldBlock`,
+  and after `unlock` the second `lock` succeeds (a step in the Rust browser test);
+- WordCraft's status bar no longer reports local recovery off.
