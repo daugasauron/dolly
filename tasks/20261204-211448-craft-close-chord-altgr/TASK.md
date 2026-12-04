@@ -1,0 +1,22 @@
+# The craft apps' close chord on the page takes AltGr+W on Windows layouts that type with it
+
+- STATUS: OPEN
+- PRIORITY: 120
+- TAGS: input,craft,owner
+
+Found by the Fable review of round 5 (4 December 2026), read from the code, not run.
+
+On the page, which has no window manager, WordCraft, GridCraft, PhotoCraft and zenity close their
+window on Ctrl+Alt+W, as IceWM's chord does on the desktop (`demos/craft/platform/winit/event_loop.rs`,
+`closes_window`: the physical key `KeyW` with exactly Ctrl and Alt held). `host/input/input.mjs`
+builds the record's modifiers from `ctrlKey` and `altKey`, and browsers on Windows report AltGr as
+both. On layouts where AltGr+W types a character (`|` on Czech, Hungarian, Croatian and Slovenian
+keyboards) that keystroke closes the app instead of typing.
+
+The record names the key as a KeyboardEvent does, so the chord could also require the key to be
+`w`, but that drops the chord on layouts whose W key is another letter (Ctrl+Alt+W on a Russian
+layout reports `ц`). The exact answer is AltGraph as a modifier of its own in input@0's records
+(`getModifierState("AltGraph")`), which changes the contract: the owner's decision.
+
+Done when AltGr+W types its character in the craft apps on the page and Ctrl+Alt+W still closes
+them, with a case in the craft apps' input test.
