@@ -57,9 +57,11 @@ change, and PhotoCraft's, which round 5 rebuilds.
     on a focused page never got one, though `Window::has_focus` said true. The window now opens
     with `Focused(true)`. GridCraft's cells and text boxes read egui's memory, so its typing
     worked without it.
-- Dolly gap, the main agent's: `File::try_lock` (flock) fails with an I/O error, so WordCraft's
-  local recovery is off (its status bar says "recovery copy is in use or cannot be locked") and
-  its preferences save without their lock.
+- `File::try_lock` fails, so WordCraft's local recovery is off (its status bar says "recovery
+  copy is in use or cannot be locked") and its preferences save without their lock: Rust's std
+  calls flock only on the systems it lists, not Emscripten's, though Dolly's kernel has it
+  (tasks/20261204-082249-std-flock, `fix/std-flock`; programs get it with round 5's Rust seed,
+  so recovery turns on in round 6). WordCraft needs no change for it.
 - Images: `wordcraft` (163 MB; package: `wordcraft`, `wordcraft-cli`; it installs `zenity`; its
   build checks that `wordcraft-cli` writes the sample document and reads its title back; Cargo
   13 to 28 minutes beside round 4) and `wordcraft-handbook` (194 MB, 35 to 57 s; application:

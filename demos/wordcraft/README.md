@@ -12,9 +12,10 @@ Open Studio Handbook, 1.5 to 2.2 s after it loads, and an offer of the sample's 
 which Escape closes. Text typed into the document, copied to the browser's clipboard and pasted
 from it, is in the file Ctrl+S saves, which the shell's `wordcraft-cli` reads once Ctrl+Alt+W has
 closed the window ([test](test/wordcraft-gpu-browser.mjs)). A hyperlink opens nothing, as Dolly
-gives programs no browser; the update check finds no network; and local recovery is off, as the
-file lock it takes fails on Dolly. Cargo compiles the package in 15 to 28 minutes in the image
-build, which checks that `wordcraft-cli` writes the sample and reads its title back.
+gives programs no browser; the update check finds no network; and local recovery is off, as
+Rust's std on Dolly does not lock files yet (task std-flock). Cargo compiles the package in 13 to
+28 minutes in the image build, which checks that `wordcraft-cli` writes the sample and reads its
+title back.
 
 On the desktop, WordCraft is a tile in amy's Office category, after GridCraft, whose install
 opens its window in IceWM's frame ([test](../desktop/test/desktop-category-apps-browser.mjs), in
