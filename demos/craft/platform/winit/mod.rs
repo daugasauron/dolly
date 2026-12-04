@@ -140,6 +140,7 @@ mod ffi {
     pub const EVENT_X11_SIZE: u32 = 64;
     pub const EVENT_X11_CLOSE: u32 = 65;
     pub const KEY_ACTION_RELEASE: u32 = 0;
+    pub const KEY_ACTION_PRESS: u32 = 1;
     pub const KEY_ACTION_REPEAT: u32 = 2;
     pub const POINTER_ACTION_PRESS: u32 = 1;
     pub const POINTER_ACTION_DRAG: u32 = 2;

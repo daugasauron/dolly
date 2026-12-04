@@ -16,8 +16,7 @@ takes when given, the interface is English only.
 ## Images
 
 - `wordcraft`: WordCraft, the word processor, and `wordcraft-cli`; it installs `zenity`.
-- `wordcraft-handbook`: WordCraft with its sample document, The Open Studio Handbook, open from
-  `~/Documents`; quitting leaves a shell with `upload` and `download`.
+- `wordcraft-handbook`: WordCraft with its sample document open; quitting leaves a shell.
 
 ## Sources
 
