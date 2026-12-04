@@ -84,7 +84,7 @@ compiler against `rust-llvm`'s libraries and keeps the second:
   `rustc` takes one token for each processor Dolly reports
   ([`toolchain/rust.patch`](toolchain/rust.patch)): threads@0 bounds a session's
   threads. [`rust-linker.c`](rust-linker.c) exports what std in a loaded
-  library imports from its host. std waits through the libc's futex
+  library imports from its host. std waits through the libc's futex and locks files with `flock`
   ([`toolchain/std.patch`](toolchain/std.patch)).
 
 ## Sources for a Cargo build
