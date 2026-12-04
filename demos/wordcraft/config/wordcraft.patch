@@ -1,0 +1,43 @@
+--- a/apps/wordcraft/Cargo.toml
++++ b/apps/wordcraft/Cargo.toml
+@@ -57,6 +57,10 @@
+ # The desktop's animation setting on Linux and the BSDs, read from the XDG settings portal over
+ # D-Bus. Already in the build through AccessKit, at this version; this adds only its blocking API.
+ zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
++
++# Not in Dolly, whose clipboard is the page's (arboard) and whose winit chooses the display itself:
++# clipboard.rs leaves the readers out there, and main.rs the display server's choice.
++[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))'.dependencies]
+ # Wayland's clipboard through the data-control protocol (#687, #833): the RTF and other picture
+ # types that arboard doesn't read, and the formats offered. Already in the build through arboard's
+ # `wayland-data-control` feature, at this version.
+--- a/apps/wordcraft/src/main.rs
++++ b/apps/wordcraft/src/main.rs
+@@ -298,7 +298,7 @@
+ /// recommended by the packages, so when `x11_libraries` reports some missing (it's asked only when
+ /// X11 would be forced) the app stays on Wayland: forced X11 without them failed to start, and
+ /// winit panicked without libxkbcommon-x11.
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+ fn uses_x11(
+     setting: wordcraft_ui_egui::DisplayServer,
+     env: impl Fn(&str) -> Option<std::ffi::OsString>,
+@@ -334,7 +334,7 @@
+ 
+ /// `Err` naming the libraries winit's X11 backend opens at startup that can't be loaded: libX11,
+ /// libXcursor, libX11-xcb (which brings in libxcb), libXi, and libxkbcommon-x11 for the keyboard.
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+ fn x11_libraries() -> Result<(), String> {
+     use x11_dl::{xcursor::Xcursor, xinput2::XInput2, xlib::Xlib, xlib_xcb::Xlib_xcb};
+     let mut missing: Vec<String> = [Xlib::open().err(), Xcursor::open().err(), Xlib_xcb::open().err(), XInput2::open().err()]
+@@ -676,7 +676,8 @@
+     if let Some(window) = restored {
+         options.viewport = window.apply(options.viewport);
+     }
+-    #[cfg(all(unix, not(target_os = "macos")))]
++    // Dolly's winit chooses the display itself: the page, or the X server DISPLAY names.
++    #[cfg(all(unix, not(any(target_os = "macos", target_os = "emscripten"))))]
+     {
+         let (x11, why) = uses_x11(saved.as_ref().map(|ui| ui.display_server).unwrap_or_default(), |name| std::env::var_os(name), x11_libraries);
+         log::info!("{why}");
