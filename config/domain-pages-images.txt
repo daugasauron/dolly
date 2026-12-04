@@ -30,6 +30,7 @@ truck-town
 dodge-the-creeps
 photocraft-photos
 gridcraft-sales
+wordcraft-handbook
 ladybird-browser
 cmake
 sdl2

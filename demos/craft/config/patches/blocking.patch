@@ -1,0 +1,84 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -98,7 +98,7 @@
+ use std::thread;
+ use std::time::Duration;
+ 
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+ use std::env;
+ 
+ use async_channel::{bounded, Receiver};
+@@ -115,7 +115,7 @@
+ pub use async_task::Task;
+ 
+ /// Default value for max threads that Executor can grow to
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+ const DEFAULT_MAX_THREADS: NonZeroUsize = {
+     if let Some(size) = NonZeroUsize::new(500) {
+         size
+@@ -125,15 +125,15 @@
+ };
+ 
+ /// Minimum value for max threads config
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+ const MIN_MAX_THREADS: usize = 1;
+ 
+ /// Maximum value for max threads config
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+ const MAX_MAX_THREADS: usize = 10000;
+ 
+ /// Env variable that allows to override default value for max threads.
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+ const MAX_THREADS_ENV: &str = "BLOCKING_MAX_THREADS";
+ 
+ /// Set the maximum number of threads used by the backing thread pool.
+@@ -207,7 +207,7 @@
+ }
+ 
+ impl Executor {
+-    #[cfg(not(target_family = "wasm"))]
++    #[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+     fn max_threads() -> NonZeroUsize {
+         match env::var(MAX_THREADS_ENV) {
+             Ok(v) => v
+@@ -219,7 +219,7 @@
+         }
+     }
+ 
+-    #[cfg(target_family = "wasm")]
++    #[cfg(all(target_family = "wasm", not(target_os = "emscripten")))]
+     fn max_threads() -> NonZeroUsize {
+         NonZeroUsize::new(1).unwrap()
+     }
+@@ -227,7 +227,7 @@
+     /// Get a reference to the global executor.
+     #[inline]
+     fn get() -> &'static Self {
+-        #[cfg(not(target_family = "wasm"))]
++        #[cfg(not(all(target_family = "wasm", not(target_os = "emscripten"))))]
+         {
+             static EXECUTOR: Executor = Executor {
+                 inner: Mutex::new(Inner {
+@@ -242,7 +242,7 @@
+             &EXECUTOR
+         }
+ 
+-        #[cfg(target_family = "wasm")]
++        #[cfg(all(target_family = "wasm", not(target_os = "emscripten")))]
+         panic!("cannot spawn a blocking task on WASM")
+     }
+ 
+@@ -1033,7 +1033,7 @@
+     }
+ }
+ 
+-#[cfg(all(test, not(target_family = "wasm")))]
++#[cfg(all(test, not(all(target_family = "wasm", not(target_os = "emscripten")))))]
+ mod tests {
+     use super::*;
+ 

@@ -232,6 +232,11 @@ impl<T: 'static> EventLoop<T> {
                 self.input = Input::default();
                 let event = event::WindowEvent::Resized((*shared.size.lock().unwrap()).into());
                 event_handler(event::Event::WindowEvent { window_id: RootWindowId(window_id), event }, target);
+                // A window opens with the keyboard, as `has_focus` says: input@0 reports the
+                // page's focus only when it changes, and egui gives its widgets keys only in a
+                // focused window.
+                let event = event::WindowEvent::Focused(true);
+                event_handler(event::Event::WindowEvent { window_id: RootWindowId(window_id), event }, target);
             }
         }
 
@@ -249,6 +254,13 @@ impl<T: 'static> EventLoop<T> {
                     },
                     ffi::EVENT_X11_CLOSE => {
                         send(event::Event::WindowEvent { window_id, event: event::WindowEvent::CloseRequested });
+                    },
+                    // The page has no window manager: the window takes the desktop's close chord,
+                    // IceWM's Ctrl+Alt+W, as its close button.
+                    ffi::EVENT_KEY if leases.x11 == 0 && closes_window(record) => {
+                        if record.action == ffi::KEY_ACTION_PRESS {
+                            send(event::Event::WindowEvent { window_id, event: event::WindowEvent::CloseRequested });
+                        }
                     },
                     _ => self.input.translate(window_id, record, &mut send),
                 }
@@ -299,6 +311,12 @@ fn modifiers_state(modifiers: u32) -> ModifiersState {
     state.set(ModifiersState::ALT, modifiers & ffi::MOD_ALT != 0);
     state.set(ModifiersState::SUPER, modifiers & ffi::MOD_META != 0);
     state
+}
+
+/// Ctrl+Alt+W, with no other modifier: its press, repeats and release.
+fn closes_window(record: &ffi::InputEvent) -> bool {
+    let held = record.modifiers & (ffi::MOD_SHIFT | ffi::MOD_CONTROL | ffi::MOD_ALT | ffi::MOD_META);
+    record.code() == "KeyW" && held == ffi::MOD_CONTROL | ffi::MOD_ALT
 }
 
 fn key_location(code: &str) -> KeyLocation {
