@@ -13,6 +13,7 @@
 
 typedef int (*unary)(int);
 static const char *path;
+static void *library;
 static unary twice, *operations;
 static int (*count_call)(void), (*caught)(int), (*closure)(int, int);
 static atomic_int ready;
@@ -57,12 +58,14 @@ static void *spinner(void *unused) {
   return check(unused);
 }
 
+// Another thread's dlopen gives the library loaded already, and RTLD_GLOBAL
+// makes it global in every thread.
 static void *loader(void *unused) {
   (void)unused;
-  void *again = dlopen(path, RTLD_NOW);
+  void *again = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
   unary twice_again = again ? (unary)dlsym(again, "twice") : NULL;
   int (*constructions)(void) = again ? (int (*)(void))dlsym(again, "constructions") : NULL;
-  return (void *)(intptr_t)(twice_again && twice_again(4) == 8 && constructions() == 1);
+  return (void *)(intptr_t)(again == library && twice_again && twice_again(4) == 8 && constructions() == 1);
 }
 
 static int joined(pthread_t thread) {
@@ -84,7 +87,7 @@ int main(int argc, char **argv) {
     if (pthread_create(&running[index], NULL, entries[index], NULL)) return 65;
   }
   usleep(100000);
-  void *library = dlopen(path, RTLD_NOW);
+  library = dlopen(path, RTLD_NOW);
   if (!library) {
     fprintf(stderr, "dlopen: %s\n", dlerror());
     return 66;
@@ -112,6 +115,7 @@ int main(int argc, char **argv) {
   for (int index = 0; index < 3; ++index) failures += !joined(running[index]) << (index + 1);
   failures += !started(check) << 4;
   failures += !started(loader) << 5;
+  failures += (dlsym(dlopen(NULL, RTLD_NOW), "constructions") != (void *)constructions) << 6;
   if (!failures) puts("DSO-THREADS-OK");
   return failures;
 }

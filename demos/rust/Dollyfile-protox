@@ -3,7 +3,7 @@ PACKAGE protox
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build e81998037c766dd8383e9d1c077d5192fbe721e7c45d9d24d589061c77e6d75f
+FROM /demos/rust/Dollyfile-rust-build 449e60cb7e6c88715eb4df588e6d76155f7b440e080d4b160a95994e7aed1372
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar

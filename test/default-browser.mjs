@@ -53,8 +53,7 @@ await browserTest("composed with the engine", {}, async ({ open, server }) => {
 // The engine fetches nothing: the page hands it each SOURCE row's file, the
 // directory's own by its catalog size and a URL's under the page's HTTP policy,
 // and the engine checks the pin, a wrong one failing at its row.
-// Three builds from the seed alone, each compiling the C runtime first (about 45 s).
-await browserTest("composed with sources", { timeout: 300_000 }, async ({ open, server }) => {
+await browserTest("composed with sources", {}, async ({ open, server }) => {
   // What the test server answers at /fixture/http.txt.
   const fixture = Buffer.from("FETCHED-THROUGH-BROWSER\n");
   const pin = createHash("sha256").update(fixture).digest("hex");
@@ -69,9 +68,8 @@ await browserTest("composed with sources", { timeout: 300_000 }, async ({ open, 
     /SHA256 mismatch[\s\S]*Dollyfile[^\n]*:\d+: SOURCE failed/);
 });
 
-// A package's recorded dependency (test/cases/zig-package.json), built from the seed alone, so
-// the C runtime first: 100 s in Chromium and past 120 in Firefox during round 2's suite.
-await browserTest("composed dependency", { timeout: 300_000 }, async ({ server, open }) => {
+// A package's recorded dependency (test/cases/zig-package.json).
+await browserTest("composed dependency", {}, async ({ server, open }) => {
   const session = await open(await composed(zigCases.hosts, zigCases.packages));
   await runSteps(session.submit, zigCases);
 });

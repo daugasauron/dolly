@@ -15,6 +15,7 @@ import {
 import {
   formatWasmType,
   readWasmInterface,
+  Reader,
   sameWasmType,
 } from "../scripts/wasm-interface.mjs";
 import {
@@ -128,8 +129,50 @@ test("the production seed contains only bootstrap and compiler executables, not 
   }
 });
 
+test("the seed's built C runtime is this seed's: the engine and what its build.list makes", async () => {
+  const { decodeSnapshotRecords } = await import("../page/snapshot-records.mjs");
+  const { seedRuntimeFiles } = await import("../site/seed-runtime.mjs");
+  const { DOLLY_IMAGE_BUILD_ID } = await import(artifact("dolly-image-build-id.mjs"));
+  const seed = decodeSnapshotRecords(await readFile(artifact("dolly.data")));
+  const files = seedRuntimeFiles(await readFile(artifact("dolly-seed-runtime.data")), DOLLY_IMAGE_BUILD_ID);
+  assert.ok(files, "dist/dolly-seed-runtime.data is another seed's");
+  const list = Buffer.from(seed.get("/usr/src/libc/build.list").data).toString();
+  const outputs = [...list.matchAll(/(?:\s-o|=ar rcs) (\/usr\/lib\/dolly\/process\/\S+)/g)].map(([, path]) => path);
+  assert.deepEqual([...files.keys()].sort(), ["/bin/dollyfile", ...outputs].sort());
+  assert.deepEqual([...files.keys()].filter(path => seed.has(path)), []);
+});
+
+// The names a wasm object defines for programs: its linking section's symbols that are
+// defined and neither local nor hidden, those llvm-objdump -t lists as g or w.
+function publicNames(object) {
+  const reader = new Reader(object.subarray(8));
+  while (!reader.done) {
+    const id = reader.u8(), section = reader.subreader(reader.u32());
+    if (id !== 0 || section.string() !== "linking") continue;
+    section.u32(); // its version
+    while (!section.done) {
+      const type = section.u8(), payload = section.subreader(section.u32());
+      if (type !== 8) continue; // WASM_SYMBOL_TABLE
+      const names = [];
+      for (let count = payload.u32(); count > 0; --count) {
+        const kind = payload.u8(), flags = payload.u32(), defined = !(flags & 0x10);
+        let name;
+        if (kind === 1) { // data: its name, then where a definition lies
+          name = payload.string();
+          if (defined) { payload.u32(); payload.unsigned(64); payload.unsigned(64); }
+        } else if (kind === 3) payload.u32(); // a section
+        else { payload.u32(); if (defined || flags & 0x40) name = payload.string(); }
+        if (defined && name !== undefined && !(flags & 0x6)) names.push(name);
+      }
+      return names;
+    }
+  }
+  return [];
+}
+
 // An -rdynamic host exports the libc's public names (libc.symbols, from
 // libc/interface.txt) and the C++ runtime's, which cc reads from the archives.
+// libc.a defines for programs exactly the names interface.txt lists.
 test("the C runtime the bootstrap built and the C++ runtime system-build built define what hosts export", async () => {
   const { decodeSnapshotRecords } = await import("../page/snapshot-records.mjs");
   const files = decodeSnapshotRecords(await readFile(artifact("dolly-system-build-system.snapshot")));
@@ -141,10 +184,17 @@ test("the C runtime the bootstrap built and the C++ runtime system-build built d
     const index = archive.subarray(68, 68 + Number(archive.toString("latin1", 56, 66)));
     return index.subarray(4 + 4 * index.readUInt32BE(0)).toString().split("\0").filter(Boolean);
   };
-  const libc = new Set(defined("libc.a"));
   const listed = Buffer.from(files.get(sdk + "libc.symbols").data).toString().split("\n").filter(Boolean);
   assert.deepEqual(listed, (await readFile(new URL("../libc/interface.txt", import.meta.url), "utf8")).split("\n").filter(Boolean));
-  assert.deepEqual(listed.filter(symbol => !libc.has(symbol)), []);
+  // A GNU archive's members, each a 60-byte header (its size at 48) and its bytes, padded to even.
+  const archive = Buffer.from(files.get(sdk + "libc.a").data), libc = new Set();
+  for (let offset = 8; offset < archive.length;) {
+    const size = Number(archive.toString("latin1", offset + 48, offset + 58));
+    const member = archive.subarray(offset + 60, offset + 60 + size);
+    if (member.toString("latin1", 0, 4) === "\0asm") for (const name of publicNames(member)) libc.add(name);
+    offset += 60 + size + (size & 1);
+  }
+  assert.deepEqual([...libc].sort(), listed);
   assert.ok(["libc++.a", "libc++abi.a", "libunwind.a"].flatMap(defined).length > 3000);
 });
 

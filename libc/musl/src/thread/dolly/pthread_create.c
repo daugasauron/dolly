@@ -143,7 +143,9 @@ int __pthread_create(pthread_t *restrict result, const pthread_attr_t *restrict 
 	if (attributes && !c11) attribute = *attributes;
 	else attribute._a_stacksize = __default_stacksize;
 	if (attribute._a_sched || attribute._a_policy || attribute._a_prio) return ENOTSUP;
-	if (attribute._a_stacksize < PTHREAD_STACK_MIN || attribute._a_stacksize > 256 * 1024 * 1024) return EINVAL;
+	/* pthread_attr_setstacksize and _setstack bound a size as musl does; an attribute
+	 * object never set up reaches here with none. */
+	if (attribute._a_stacksize < PTHREAD_STACK_MIN) return EINVAL;
 	/* Linear memory has no page protection. */
 	if (attribute._a_guardsize) return ENOTSUP;
 	if (attribute._a_stackaddr && (attribute._a_stackaddr % 16 || attribute._a_stackaddr < attribute._a_stacksize))

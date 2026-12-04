@@ -10,7 +10,7 @@ SOURCE /docs/kernel.md 3d32a4491ddef8420566503260182b4dc188f6b04fe8af1dcb984bbe5
 SOURCE /docs/process-model.md 60393a09e7cadcb4be5b64b85445f4776faf3bcc74e4d402813b7bfeed92cc60 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md 8310e8fdc376c616861e9bbc88307ae296ecc2f6ac8c14829c15d87fc1df49ea /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md 85beb641c6bd7abf00bc76170bd57bdd385938a76fb92fcd5797bc6dbb53b2c0 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md 190edf0e8b9bb2690e925df57c3bff1c65a9e8eb1bc3d53f0c9c3f707c15d7ce /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md 31da8b95335935a0fb2f6f2f87034bc93fd95b529a0551e9cbe73c787732bf4d /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 1670541cbe3df4012307d2ea58f44e66072e5ad14e123637b3c9fda100ce5539 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md a217411de199aff06dce58b8bfd41f1ee22e39c1e3c749f454886f1cbc99077a /usr/share/doc/dolly/docs/gpu.md
@@ -26,7 +26,7 @@ SOURCE /abi/dolly-browser-0.wat 63fa41ef84bd1f47469d4a0a5b76c27f57f64fb84b1504ef
 SOURCE /host/http/dolly-http-0.wat d50e1d28e593a80e72fcb59eb38718f60d3b6a4ef25ae776dc95288bab62cee4 /usr/share/doc/dolly/host/http/dolly-http-0.wat
 SOURCE /host/gpu/dolly-gpu-0.wat 8f5fafb69a72354bca052ca3718fe41ca2c36b42dc0c1248b016c60cef531c0f /usr/share/doc/dolly/host/gpu/dolly-gpu-0.wat
 SOURCE /abi/dolly-process-gate-0.wat 60080aa6cdadd061684202fb7fccca3e21f6c6087dcd1165afe74ed955bf1c5f /usr/share/doc/dolly/abi/dolly-process-gate-0.wat
-SOURCE /host/dso/dolly-dso-0.wat 1616bc6887a86428243fd7a06b9edce39d03ee78e6f07df35c6be38d84f2611e /usr/share/doc/dolly/host/dso/dolly-dso-0.wat
+SOURCE /host/dso/dolly-dso-0.wat 98e7444737826b2eba219869d06ef033f20ef618746e23f6973b29f4b3fa481c /usr/share/doc/dolly/host/dso/dolly-dso-0.wat
 SOURCE /host/threads/dolly-threads-0.wat b900fd7380154710aad9bfe76cd4ee69a73de31a7265b5cb81f1008e1e19d003 /usr/share/doc/dolly/host/threads/dolly-threads-0.wat
 SOURCE /host/threads/dolly-threads-supervisor-0.wat af90e6b1e934c3762b915e2b075cbff3b2f74d7164e61c2a6b07dccd9f1c2504 /usr/share/doc/dolly/host/threads/dolly-threads-supervisor-0.wat
 SOURCE /host/stack/dolly-stack-0.wat 60e29cb49bedc7e2b891c2837343939cab882a4ca32d03672f9e362cfcd8c1b3 /usr/share/doc/dolly/host/stack/dolly-stack-0.wat

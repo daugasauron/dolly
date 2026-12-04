@@ -27,15 +27,25 @@
      }
 --- a/src/yapp.cc
 +++ b/src/yapp.cc
-@@ -408,7 +408,7 @@
+@@ -408,11 +408,14 @@
      flushXEvents();
  
      int cpid = -1;
 -    if (path && (cpid = fork()) == 0) {
 +    if (path && (cpid = vfork()) == 0) {
          resetSignals();
-         sigemptyset(&signalMask);
-         sigaddset(&signalMask, SIGHUP);
+-        sigemptyset(&signalMask);
+-        sigaddset(&signalMask, SIGHUP);
+-        sigprocmask(SIG_UNBLOCK, &signalMask, nullptr);
++        // A set of its own: a vfork child writes the parent's memory, whose
++        // signalMask its main loop unblocks, SIGCHLD among them.
++        sigset_t hangup;
++        sigemptyset(&hangup);
++        sigaddset(&hangup, SIGHUP);
++        sigprocmask(SIG_UNBLOCK, &hangup, nullptr);
+ 
+         /* perhaps the right thing to to:
+          create ptys .. and show console window when an application
 --- a/src/aclock.cc
 +++ b/src/aclock.cc
 @@ -272,8 +272,9 @@

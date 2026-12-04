@@ -37,16 +37,10 @@ in Podman by `build-rust-toolchain.sh` (in commit `6a610431`). The 0.1.7
 images it built gave the first seed built in Dolly; a bootstrap from nothing
 starts there.
 
-When Dolly's own libc replaced Emscripten's, no Rust inside Dolly could build
-the next seed: the seed's standard library had the old libc's layouts, and its
-rustc, a program of that libc, refuses procedural macros linked against the new
-one. So the seed of that round is cross-built on the host once more, a
-[bootstrap exception](../../docs/sources.md#bootstrap-exceptions):
-[`build-rust-toolchain.sh`](build-rust-toolchain.sh) compiles the same sources
-with the pinned Rust for the host, with Dolly's `cc` built natively
-([`toolchain/native-cc.sh`](toolchain/native-cc.sh)) where Emscripten was. Its
-library aborts on a panic, as the first seed's did. That round's `rust-build`
-gives the next seed, built in Dolly.
+When Dolly's own libc replaced Emscripten's, a rustc of the old libc refused
+procedural macros linked against the new one, so the seed of that one round was
+cross-built on the host again, with Dolly's `cc` built natively (in commit
+`c4217000b`); that round's `rust-build` gave the next seed, built in Dolly.
 
 ## Built inside Dolly
 
@@ -90,7 +84,7 @@ compiler against `rust-llvm`'s libraries and keeps the second:
   `rustc` takes one token for each processor Dolly reports
   ([`toolchain/rust.patch`](toolchain/rust.patch)): threads@0 bounds a session's
   threads. [`rust-linker.c`](rust-linker.c) exports what std in a loaded
-  library imports from its host. std waits through the libc's futex
+  library imports from its host. std waits through the libc's futex and locks files with `flock`
   ([`toolchain/std.patch`](toolchain/std.patch)).
 
 ## Sources for a Cargo build

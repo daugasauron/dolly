@@ -206,7 +206,12 @@
       "status": 0
     },
     {
-      "script": "cc --print-search-dirs | grep -q '^libraries: =/usr/lib:/usr/lib/dolly/process$'",
+      "script": "cc --print-search-dirs | grep -q '^libraries: =/usr/lib:/usr/lib/dolly/process$' && cc -print-search-dirs | grep -q '^programs: =/usr/bin$'",
+      "status": 0
+    },
+    {
+      "why": "Assembly text, which libffi's configure greps for .hidden; there is no assembler to read it back.",
+      "script": "printf '%s\\n' '__attribute__((visibility(\"hidden\"))) int hidden_one(void) { return 1; }' > hidden.c && cc -S hidden.c && grep -q '\\.hidden.*hidden_one' hidden.s && cc -S hidden.c -o named.s && test -s named.s",
       "status": 0
     },
     {

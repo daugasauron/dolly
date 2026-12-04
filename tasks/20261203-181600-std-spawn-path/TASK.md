@@ -6,9 +6,10 @@
 
 ## State (2026-12-03)
 
-Fixed in std.patch by dddb9fc06 (`fix/round3-a`, round 3). `port/gridcraft-std` drops the craft
-apps' `CC`/`AR` setting, for round 3 with it. Left: GridCraft's build (ring through cc 1.6) passing
-on round 3's rust-build without the setting.
+Fixed in std.patch by dddb9fc06 (`fix/round3-a`, round 3). Round 3 (`round/seed-3` 9c1a6b7dd)
+built GridCraft without the craft apps' `CC`/`AR` setting (`port/gridcraft-std`): ring's build
+script, through cc 1.6, passed (`work/night-1201/build/round-seed3-images-1.log`, 4 December).
+Left: the rust package's case for it (`demos/rust/test/amy-cases.json`) in round 3's suite.
 
 Found porting GridCraft (tasks/20261203-180432-gridcraft): its ring 0.17's build script, through
 cc 1.6.0, failed in Dolly with `command "cc" "-E" ... failed to start: Function not implemented

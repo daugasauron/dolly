@@ -57,8 +57,7 @@ async function largeSharedBuffersInHeap(page) {
   return sizes;
 }
 
-// Two builds from the seed alone, each compiling the C runtime first (about 45 s).
-await browserTest("boundary", { image: "system", server: { handle }, timeout: 300_000 }, async ({ name, server, open }) => {
+await browserTest("boundary", { image: "system", server: { handle } }, async ({ name, server, open }) => {
   const { page, submit } = await open({ ...await workbench(), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   // Outer imports equal the contract, plugin ABI rejections, policy before
   // Fetch, deadlines, quotas, typed errors, literal metadata and redirects.

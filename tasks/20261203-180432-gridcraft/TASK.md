@@ -1,6 +1,6 @@
 # GridCraft built from source, as a demo image and an app on the desktop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: port,demo,gpu,rust
 
@@ -10,9 +10,9 @@ tile in the desktop's amy app list, as PhotoCraft is.
 
 ## State (2026-12-03, 22:41)
 
-Branches `port/gridcraft` and `port/gridcraft-std` (worktree `work/gridcraft`, edits in
-`work/gridcraft-edit`), from `round/seed-2`; not merged. Done when GridCraft's image and its amy
-tile pass their browser tests on round 3's images (owner, 3 December): left is that run.
+Branches `port/gridcraft` and `port/gridcraft-std` (worktree `work/gridcraft`), from
+`round/seed-2`, merged into `round/seed-3`. Done when GridCraft's image and its amy tile pass
+their browser tests on round 3's images (owner, 3 December): see Closed.
 
 - GridCraft 0.20.0 (`fc9fd456`) builds in Dolly unchanged: its stack is PhotoCraft's (egui 0.37 on
   wgpu 30.0.1, ArtCraft's winit fork at the same revision, raw-window-handle, rfd, arboard), so
@@ -78,4 +78,21 @@ Verified (Xvfb :151, NVIDIA GPU, Chrome and the installed Firefox):
 - Builds beside the round's: zenity 5 to 7 min (17 MB snapshot), gridcraft 22 to 42 min (91 MB),
   gridcraft-sales 1.5 min (122 MB), photocraft 40 min (204 MB).
 
-Left: the same tests on round 3's images (the coordinator hands them over).
+## Closed (2026-12-04, 05:40)
+
+On round 3's images (`round/seed-3` 9c1a6b7dd, packaged in `work/night-1201`, snapshots and packs
+hardlinked into `work/gridcraft` at that commit; Xvfb :151, NVIDIA GPU):
+
+- gridcraft (91 MB, 32 min) built with no compiler named by path: ring's build script, through
+  cc 1.6, passed on round 3's rust-build, and the build's check (`gridcraft-cli` computes 217420)
+  passed; zenity (17 MB, 7.5 min), photocraft (204 MB), gridcraft-sales (122 MB), desktop and
+  amy-categories packaged.
+- `demos/gridcraft/test/gridcraft-gpu-browser.mjs` passed in Chrome (shown 2.2 s after loading)
+  and the installed Firefox (3.3 s): edits, copy and paste, formulas, the saved workbook's values
+  read back and checked, the page's pixels.
+- `demos/desktop/test/desktop-category-apps-browser.mjs` on the display: PhotoCraft (8.5 s from
+  the press) and GridCraft (4.7 s) opened from their tiles, fullscreen and back, and closed with
+  Ctrl+Alt+W, in Chrome; in Firefox it skips (77), as designed. Its tiles are placed from
+  `dist/dolly-images.json`, so a tree that serves some of the catalog's packages registers just
+  those (`generate-routes.mjs` for the images served): amy-gui lists only the packages it can
+  install, and with the whole catalog registered the first run's click missed PhotoCraft's tile.

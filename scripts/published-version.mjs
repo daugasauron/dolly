@@ -196,7 +196,7 @@ async function bootVersions(site, names, browsers) {
         // The rules keep a crawler out of this version's bulk and off none of its pages.
         if (blocked) {
           const bulk = sources.map(({ path }) => path).filter(path => path.startsWith("/dist/"));
-          for (const path of ["/dist/dolly.wasm", "/dist/dolly.data", "/dist/packs/", ...bulk]) {
+          for (const path of ["/dist/dolly.wasm", "/dist/dolly.data", "/dist/dolly-seed-runtime.data", "/dist/packs/", ...bulk]) {
             assert.ok(blocked(version.pathname + path.slice(1)), `${name}: robots.txt leaves ${path} to crawlers`);
           }
           await page.goto(version.href);

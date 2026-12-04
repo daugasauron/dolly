@@ -1,6 +1,6 @@
 # Rust's std on Dolly waits through the libc's futex itself, so no Rust artifact needs a shim
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: arch-06,rust,libc,round-2
 
@@ -45,3 +45,10 @@ builds); SpiderMonkey's archive and Ladybird's two executables take no object. R
 every Rust image on the Rust seed round 2's compiler stage pins, whose std waits through the
 libc's `syscall(SYS_futex, …)` (`a69d027c5` in round 2). Done when round 3's Rust images,
 SpiderMonkey and Ladybird build and their tests pass.
+
+## Closed (2026-12-04, 08:04)
+
+Round 3 built every Rust image without the futex shim on round 2's Rust seed (rust-build 421 MB,
+SpiderMonkey, Ladybird 222 MB, GridCraft among them; `round-seed3a-images-1.log`), and its demo
+suite passed `rust-browser.mjs`, Rust's `amy-browser.mjs`, Ladybird's five tests and JavaScript's
+three in Chromium and Firefox (`round-seed3-demos.log`).
