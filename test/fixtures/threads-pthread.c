@@ -72,6 +72,18 @@ static void *busy(void *unused) {
   for (;;) atomic_signal_fence(memory_order_seq_cst);
 }
 
+/* The stack pthread_getattr_np reports holds the caller's frame, the main thread's too (CPython
+   sizes its C recursion limit by it). */
+static int on_own_stack(void) {
+  pthread_attr_t attributes;
+  void *stack;
+  size_t size;
+  char here;
+  if (pthread_getattr_np(pthread_self(), &attributes) || pthread_attr_getstack(&attributes, &stack, &size)) return 0;
+  pthread_attr_destroy(&attributes);
+  return &here >= (char *)stack && &here < (char *)stack + size;
+}
+
 static void initialize(void) { ++initialized; }
 static void destroy(void *value) { assert(value == (void *)29); atomic_fetch_add(&destroyed, 1); }
 static void *detached(void *argument) {
@@ -94,7 +106,7 @@ static void *work(void *argument) {
   assert(local == 17);
   local = (int)id;
   errno = (int)id + 100;
-  assert(gettid() != main_tid && getpid() == main_pid);
+  assert(gettid() != main_tid && getpid() == main_pid && on_own_stack());
   assert(pthread_once(&once, initialize) == 0);
   assert(pthread_setspecific(key, (void *)29) == 0);
   unsigned char *mapped = mmap(NULL, 65536, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -170,7 +182,7 @@ int main(int argc, char **argv) {
     pthread_join(children[0], NULL);
     abort();
   }
-  assert(sysconf(_SC_NPROCESSORS_ONLN) > 1);
+  assert(sysconf(_SC_NPROCESSORS_ONLN) > 1 && on_own_stack());
   shared_fd = open("/tmp/thread-shared-fd", O_CREAT | O_TRUNC | O_RDWR, 0600);
   assert(shared_fd >= 0);
   pthread_t workers[4];
@@ -228,6 +240,9 @@ int main(int argc, char **argv) {
   /* A pipe write wakes the thread blocked on it at once, not at a scheduler tick. */
   assert(pipe(ping) == 0 && pipe(pong) == 0);
   assert(pthread_create(&sender, NULL, echo, NULL) == 0);
+  /* A vfork child would rewrite the descriptors the other threads use. */
+  errno = 0;
+  assert(vfork() == -1 && errno == ENOSYS);
   struct timespec started, finished;
   assert(clock_gettime(CLOCK_MONOTONIC, &started) == 0);
   for (unsigned char byte = 100; byte; --byte) {

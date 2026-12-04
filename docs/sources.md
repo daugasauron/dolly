@@ -22,7 +22,6 @@ flowchart TD
 | Awk's grammar | Bison 3.8.2 on the host ([`scripts/generate-awk.sh`](../scripts/generate-awk.sh)) | `awkgram.tab.c`, which `system-build` compiles |
 | Ghostty's build graph | The host's Zig ran it once | [`programs/ghostty/generated/`](../programs/ghostty/generated/README.md), which `ghostty-build` compiles |
 | The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit) |
-| Rust's seed, for the first round on Dolly's own libc | The pinned Rust 1.98.1 on the host, with Dolly's `cc` built natively in Emscripten's place ([`build-rust-toolchain.sh`](../demos/rust/build-rust-toolchain.sh)); its `rustc` and `cargo` hold a libc and an LLVM compiled on the host | `DOLLY_RUST_SEED`, which that round's `rust-build` replaces with a seed built in Dolly |
 
 Host preparation may patch pinned trees, never compile what an image claims to
 build. A recipe runs an Autoconf `configure` itself, over the `gnu-config`
@@ -66,8 +65,6 @@ engine and `/usr/lib/dolly/process`, in `dist/dolly-seed-runtime.data`
 ([`scripts/build-seed-runtime.mjs`](../scripts/build-seed-runtime.mjs)), keyed by
 the image build ID. A root build lays it over the seed and starts the engine; it
 runs the bootstrap only on a site that has none for its seed.
-[`libc/build-host.sh`](../libc/build-host.sh) runs the same list with the
-container's clang for the libc's tests; nothing it builds is shipped.
 
 ## Pins and identity
 
