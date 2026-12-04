@@ -1,6 +1,6 @@
 /* The ABI Dolly's libc headers state, checked at compile time against the
- * process contract (test/cases/libc.json compiles it with -fsyntax-only; the
- * error numbers scripts/build.sh checks). */
+ * process contract (test/cases/libc.json compiles it; scripts/build.sh checks
+ * the error numbers). */
 #include <dolly/process.h>
 #include <pthread.h>
 #include <signal.h>

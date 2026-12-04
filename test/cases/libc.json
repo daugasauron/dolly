@@ -13,7 +13,7 @@
   "steps": [
     {
       "why": "The libc's headers state the contract's signal numbers and musl's generic layouts.",
-      "script": "cc -fsyntax-only abi.c",
+      "script": "cc -c abi.c -o abi.o",
       "status": 0
     },
     {

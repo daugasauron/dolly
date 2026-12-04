@@ -101,9 +101,8 @@ The process contract sits below libc. Dolly's libc is upstream musl with a port
 (`libc/`) whose system calls are the contract's operations: its table
 (`syscalls.def`), what it leaves out (`omit.txt`) and its public names
 (`interface.txt`) are its interface, which `test/dolly.artifacts.mjs` checks
-against the `libc.a` the bootstrap builds. The resident Ghostty
-plugin has a separate internal contract; programs must not compile against
-kernel libc.
+against the `libc.a` the bootstrap builds. The resident Ghostty plugin has a
+separate internal contract; programs must not compile against kernel libc.
 
 # Runtime model
 
