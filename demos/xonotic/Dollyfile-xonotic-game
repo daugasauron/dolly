@@ -10,7 +10,7 @@ REQUIRES HOST touch@0
 # Xonotic for the xonotic image and for a session to install: the engine, the
 # release's content, the player's starting settings and a desktop entry. A window
 # of the X server DISPLAY names, or the page without one.
-INSTALL /demos/xonotic/Dollyfile-xonotic-engine 21c7b4a4804c64f9cacdd2deb0b71e438d6d4bc421b8b59511106a11b927fa54
+INSTALL /demos/xonotic/Dollyfile-xonotic-engine c882029162100e0731d8be0fb29a8e66c4033e018f7c4963a4f2b6f801fb6296
 INSTALL /demos/xonotic/Dollyfile-xonotic-data 48e32aff08e188df471bbd222c003906c1b1afc9fcf9e3f2494b49c4b591cf2d
 # The player's starting settings: the low effects preset, measured at 31 fps
 # against 13 for the normal preset in the software rasterizer. The engine
