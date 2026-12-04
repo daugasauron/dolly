@@ -1,6 +1,25 @@
 --- a/apps/wordcraft/Cargo.toml
 +++ b/apps/wordcraft/Cargo.toml
-@@ -57,6 +57,10 @@
+@@ -19,7 +19,7 @@
+ wordcraft-ui-egui = { workspace = true }
+ # The control key file's location (shared with the MCP bridge).
+ wordcraft-control-key = { workspace = true }
+-eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11", "links"] }
++eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard", "wayland", "x11"] }
+ egui = { workspace = true }
+ serde_json = { workspace = true }
+ serde = { workspace = true }
+@@ -52,11 +52,20 @@
+ # inside the AppKit run loop (see `schedule_macos_terminate`).
+ dispatch2 = "0.3"
+ 
++# Links open in a browser, which Dolly gives its programs none of: on its target webbrowser would
++# call the page's JavaScript.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++eframe = { workspace = true, features = ["links"] }
++
+ [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+ winit = { version = "0.30", default-features = false, features = ["x11"] }
  # The desktop's animation setting on Linux and the BSDs, read from the XDG settings portal over
  # D-Bus. Already in the build through AccessKit, at this version; this adds only its blocking API.
  zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }

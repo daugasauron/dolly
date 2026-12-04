@@ -10,10 +10,11 @@ dialogs are the `zenity` package's, and copy and paste the page's clipboard (`cl
 WordCraft's own clipboard code leaves its Wayland and X11 readers out on Emscripten targets, which
 Dolly's is; [`wordcraft.patch`](config/wordcraft.patch) leaves out the crates they read with there
 too, and its choice between X11 and Wayland at start, since Dolly's winit chooses the page or the X
-server `DISPLAY` names itself. Without the craft-i18n and craft-fonts checkouts, which its build
-takes when given, the interface is English only. Its link's arguments, 252 KB, exceed the libc's
-`ARG_MAX`, so rustc passes them in a response file, which Dolly's Rust linker adapter does not
-read: [`link-response.c`](link-response.c) reads it for the adapter.
+server `DISPLAY` names itself. It leaves out eframe's links there as well: their webbrowser crate
+would call the page's JavaScript to open a link, and Dolly gives its programs no browser. Without
+the craft-i18n and craft-fonts checkouts, which its build takes when given, the interface is
+English only. On the page Ctrl+Alt+W closes WordCraft's window, as IceWM's chord does on the
+desktop.
 
 ## Images
 
