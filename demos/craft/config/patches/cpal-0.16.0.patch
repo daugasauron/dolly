@@ -1,0 +1,150 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -134,16 +134,16 @@
+ [target.'cfg(target_os = "android")'.dependencies.num-traits]
+ version = "0.2"
+ 
+-[target.'cfg(target_os = "emscripten")'.dependencies.js-sys]
++[target.'cfg(all(target_os = "emscripten", target_arch = "wasm32"))'.dependencies.js-sys]
+ version = "0.3.35"
+ 
+-[target.'cfg(target_os = "emscripten")'.dependencies.wasm-bindgen]
++[target.'cfg(all(target_os = "emscripten", target_arch = "wasm32"))'.dependencies.wasm-bindgen]
+ version = "0.2.89"
+ 
+-[target.'cfg(target_os = "emscripten")'.dependencies.wasm-bindgen-futures]
++[target.'cfg(all(target_os = "emscripten", target_arch = "wasm32"))'.dependencies.wasm-bindgen-futures]
+ version = "0.4.33"
+ 
+-[target.'cfg(target_os = "emscripten")'.dependencies.web-sys]
++[target.'cfg(all(target_os = "emscripten", target_arch = "wasm32"))'.dependencies.web-sys]
+ version = "0.3.35"
+ features = [
+     "AudioContext",
+--- a/src/host/mod.rs
++++ b/src/host/mod.rs
+@@ -11,7 +11,7 @@
+ pub(crate) mod asio;
+ #[cfg(any(target_os = "macos", target_os = "ios"))]
+ pub(crate) mod coreaudio;
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ pub(crate) mod emscripten;
+ #[cfg(all(
+     any(
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -156,12 +156,12 @@
+ #![recursion_limit = "2048"]
+ 
+ // Extern crate declarations with `#[macro_use]` must unfortunately be at crate root.
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ #[macro_use]
+ extern crate wasm_bindgen;
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ extern crate js_sys;
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ extern crate web_sys;
+ 
+ pub use error::*;
+@@ -173,7 +173,7 @@
+ use std::convert::TryInto;
+ use std::ops::{Div, Mul};
+ use std::time::Duration;
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ use wasm_bindgen::prelude::*;
+ 
+ mod error;
+@@ -192,7 +192,7 @@
+ pub type ChannelCount = u16;
+ 
+ /// The number of samples processed per second for a single channel of audio.
+-#[cfg_attr(target_os = "emscripten", wasm_bindgen)]
++#[cfg_attr(all(target_os = "emscripten", target_arch = "wasm32"), wasm_bindgen)]
+ #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+ pub struct SampleRate(pub u32);
+ 
+@@ -236,12 +236,12 @@
+     Fixed(FrameCount),
+ }
+ 
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ impl wasm_bindgen::describe::WasmDescribe for BufferSize {
+     fn describe() {}
+ }
+ 
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ impl wasm_bindgen::convert::IntoWasmAbi for BufferSize {
+     type Abi = <Option<FrameCount> as wasm_bindgen::convert::IntoWasmAbi>::Abi;
+ 
+@@ -257,7 +257,7 @@
+ /// The set of parameters used to describe how to open a stream.
+ ///
+ /// The sample format is omitted in favour of using a sample type.
+-#[cfg_attr(target_os = "emscripten", wasm_bindgen)]
++#[cfg_attr(all(target_os = "emscripten", target_arch = "wasm32"), wasm_bindgen)]
+ #[derive(Clone, Debug, Eq, PartialEq)]
+ pub struct StreamConfig {
+     pub channels: ChannelCount,
+@@ -307,7 +307,7 @@
+ ///
+ /// Raw input stream callbacks receive `&Data`, while raw output stream callbacks expect `&mut
+ /// Data`.
+-#[cfg_attr(target_os = "emscripten", wasm_bindgen)]
++#[cfg_attr(all(target_os = "emscripten", target_arch = "wasm32"), wasm_bindgen)]
+ #[derive(Debug)]
+ pub struct Data {
+     data: *mut (),
+@@ -368,7 +368,7 @@
+ }
+ 
+ /// Information relevant to a single call to the user's output stream data callback.
+-#[cfg_attr(target_os = "emscripten", wasm_bindgen)]
++#[cfg_attr(all(target_os = "emscripten", target_arch = "wasm32"), wasm_bindgen)]
+ #[derive(Debug, Clone, PartialEq, Eq)]
+ pub struct OutputCallbackInfo {
+     timestamp: OutputStreamTimestamp,
+--- a/src/platform/mod.rs
++++ b/src/platform/mod.rs
+@@ -637,7 +637,7 @@
+     }
+ }
+ 
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ mod platform_impl {
+     pub use crate::host::emscripten::{
+         Device as EmscriptenDevice, Devices as EmscriptenDevices, Host as EmscriptenHost,
+@@ -723,7 +723,7 @@
+     target_os = "netbsd",
+     target_os = "macos",
+     target_os = "ios",
+-    target_os = "emscripten",
++    all(target_os = "emscripten", target_arch = "wasm32"),
+     target_os = "android",
+     all(target_arch = "wasm32", feature = "wasm-bindgen"),
+ )))]
+--- a/src/samples_formats.rs
++++ b/src/samples_formats.rs
+@@ -1,5 +1,5 @@
+ use std::{fmt::Display, mem};
+-#[cfg(target_os = "emscripten")]
++#[cfg(all(target_os = "emscripten", target_arch = "wasm32"))]
+ use wasm_bindgen::prelude::*;
+ 
+ pub use dasp_sample::{FromSample, Sample, I24, I48, U24, U48};
+@@ -19,7 +19,7 @@
+ ///
+ /// [`is_float`]: SampleFormat::is_float
+ /// [`supported_input_configs`]: crate::Device::supported_input_configs
+-#[cfg_attr(target_os = "emscripten", wasm_bindgen)]
++#[cfg_attr(all(target_os = "emscripten", target_arch = "wasm32"), wasm_bindgen)]
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+ #[non_exhaustive]
+ pub enum SampleFormat {

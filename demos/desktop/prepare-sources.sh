@@ -81,7 +81,7 @@ ICONS
   copy_static demos/godot/voxel-flyover/icon.svg desktop/icons/voxel-flyover.svg
   copy_static demos/godot/airtime/icon.svg desktop/icons/airtime-godot.svg
   # The ArtCraft apps', from their pinned archives (demos/NAME/config/sources.json).
-  for name in photocraft gridcraft wordcraft; do
+  for name in photocraft gridcraft wordcraft deckcraft; do
     read -r url sha < <(python3 -I -c 'import json, sys; pin = json.load(open(f"demos/{sys.argv[1]}/config/sources.json"))[sys.argv[1]]; print(pin["url"], pin["sha256"])' "${name}")
     tar -xzOf "$(bash scripts/fetch-verified-file.sh "${url}" "${sha}" ".cache/rust-sources/${sha}")" --wildcards \
       "*/assets/app-icon/hicolor/128x128/apps/ai.storyteller.${name}.png" > "${staging}/icons/${name}.png"

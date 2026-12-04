@@ -1,0 +1,31 @@
+DOLLY 8
+APPLICATION deckcraft-aurora
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+
+# DeckCraft on the page with its sample, Northern Lights, a presentation in ~/Documents;
+# quitting it leaves a shell where deckcraft opens presentations again and deckcraft-cli reads them.
+INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
+INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
+INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
+INSTALL /demos/deckcraft/Dollyfile-deckcraft 05399c7056fb25dbc6338fe37ccf2c67a4ba351e53ba32c9c2dff356087367b4
+# The shell it leaves takes presentations from the computer and gives them back (transfer:
+# upload, download).
+INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
+REQUIRES TOOL deckcraft-cli
+SLOP mkdir -p /home/dolly/Documents && deckcraft-cli run --sample --save /home/dolly/Documents/aurora.pptx
+FILE /home/dolly/Documents/aurora.pptx
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/deckcraft /home/dolly/Documents/aurora.pptx
+    printf '\nDeckCraft has quit. deckcraft opens it again, deckcraft-cli help says what it does without a window,\nupload brings a presentation from your computer and download sends one back.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
