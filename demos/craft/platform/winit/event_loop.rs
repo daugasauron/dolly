@@ -232,6 +232,11 @@ impl<T: 'static> EventLoop<T> {
                 self.input = Input::default();
                 let event = event::WindowEvent::Resized((*shared.size.lock().unwrap()).into());
                 event_handler(event::Event::WindowEvent { window_id: RootWindowId(window_id), event }, target);
+                // A window opens with the keyboard, as `has_focus` says: input@0 reports the
+                // page's focus only when it changes, and egui gives its widgets keys only in a
+                // focused window.
+                let event = event::WindowEvent::Focused(true);
+                event_handler(event::Event::WindowEvent { window_id: RootWindowId(window_id), event }, target);
             }
         }
 
