@@ -236,7 +236,9 @@ _Noreturn void __pthread_exit(void *result)
 		pthread_mutex_t *mutex = (void *)((char *)head - offsetof(pthread_mutex_t, _m_next));
 		self->robust_list.head = *head;
 		a_swap(&mutex->_m_lock, 0x40000000);
-		__wake(&mutex->_m_lock, 1, (mutex->_m_type & 128) ^ 128);
+		/* A priority-inheritance mutex marks its waiters in this word, which the swap cleared:
+		 * all wake, one takes it and the others mark themselves again. */
+		__wake(&mutex->_m_lock, mutex->_m_type & 8 ? -1 : 1, (mutex->_m_type & 128) ^ 128);
 	}
 	__do_orphaned_stdio_locks();
 	self->next->prev = self->prev;
