@@ -1,0 +1,31 @@
+DOLLY 8
+APPLICATION wordcraft-handbook
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+
+# WordCraft on the page with its sample, The Open Studio Handbook, a document in ~/Documents;
+# quitting it leaves a shell where wordcraft opens documents again and wordcraft-cli reads them.
+INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
+INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
+INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
+INSTALL /demos/wordcraft/Dollyfile-wordcraft 3f979fcf40a8deff67219ed1bb90f96d7828e79b3ec9f676a5f3cc1fb440178f
+# The shell it leaves takes documents from the computer and gives them back (transfer:
+# upload, download).
+INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
+REQUIRES TOOL wordcraft-cli
+SLOP mkdir -p /home/dolly/Documents && wordcraft-cli run --template sample --save /home/dolly/Documents/handbook.docx
+FILE /home/dolly/Documents/handbook.docx
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/wordcraft /home/dolly/Documents/handbook.docx
+    printf '\nWordCraft has quit. wordcraft opens it again, wordcraft-cli --help says what it does without a window,\nupload brings a document from your computer and download sends one back.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

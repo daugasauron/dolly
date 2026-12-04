@@ -1,0 +1,3 @@
+[
+{"name": "WordCraft", "use": "wordcraft and wordcraft-cli, with craft-libs and its forks of egui and winit (demos/wordcraft)", "licence": "MIT OR Apache-2.0", "repository": "https://github.com/storytold/wordcraft", "sources": ["dist/static/wordcraft/sources-*"]}
+]

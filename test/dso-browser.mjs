@@ -46,6 +46,10 @@ int main(void) {
   return present == 0 || present() != 37;
 }
 `,
+  // dlopen of the name it is given, which a name without a slash is searched for.
+  "search.c": `#include <dlfcn.h>
+int main(int argc, char **argv) { return argc != 2 || !dlopen(argv[1], RTLD_NOW); }
+`,
   // A throw no frame catches, in the main thread or another.
   "uncaught.cpp": `#include <stdexcept>
 #include <thread>
@@ -149,6 +153,12 @@ await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures
   // A library's own records are checked before it is entered, and packets are bounded.
   await run("cc -O1 -shared denied.c -o denied.so && cc -O1 -rdynamic host.c -o host && ./host && test ! -e /tmp/dso/entered");
   await run("cc -O1 -shared weak.c -o weak.so && cc -O1 -rdynamic weak-host.c -o weak-host && ./weak-host");
+  // A name without a slash is searched for as musl's dynamic linker searches, never in the
+  // working directory.
+  await run("mkdir lib && cp weak.so lib/libsearched.so && cc -O1 -rdynamic search.c -o search");
+  await run("cd / && LD_LIBRARY_PATH=/none:/tmp/dso/lib /tmp/dso/search libsearched.so");
+  assert.equal(await submit("cd /tmp/dso/lib && /tmp/dso/search libsearched.so"), 1, "dlopen searched the working directory");
+  await run("cd /tmp/dso");
   // A process that an exception no frame catches ends says so, in a host with its type and what().
   await run("c++ -O1 -pthread -rdynamic uncaught.cpp -o uncaught && c++ -O1 uncaught.cpp -o uncaught-plain");
   const uncaught = "an exception the program threw and none of its frames caught";

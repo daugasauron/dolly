@@ -369,8 +369,8 @@ nobuild pthread functional/ipc_sem.exe
 124 pthread functional/pthread_cancel.exe
 0 pthread functional/pthread_cond.exe
 0 pthread functional/pthread_mutex.exe
-1 pthread functional/pthread_mutex_pi.exe
-1 pthread functional/pthread_robust.exe
+0 pthread functional/pthread_mutex_pi.exe
+0 pthread functional/pthread_robust.exe
 0 pthread functional/pthread_tsd.exe
 0 pthread functional/qsort.exe
 0 pthread functional/random.exe

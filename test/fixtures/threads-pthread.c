@@ -31,7 +31,7 @@ static atomic_int destroyed;
 static int count, initialized;
 static int main_tid, main_pid;
 static int shared_fd;
-static pthread_mutex_t robust;
+static pthread_mutex_t robust, inherited;
 static atomic_int busy_ready;
 static _Thread_local int local = 17;
 static volatile sig_atomic_t caught_tid;
@@ -66,6 +66,10 @@ static void *echo(void *unused) {
   return NULL;
 }
 static void *leave_locked(void *unused) { (void)unused; assert(pthread_mutex_lock(&robust) == 0); return NULL; }
+static void *take_inherited(void *unused) {
+  (void)unused;
+  return pthread_mutex_lock(&inherited) == 0 && pthread_mutex_unlock(&inherited) == 0 ? (void *)1 : NULL;
+}
 static void *busy(void *unused) {
   (void)unused;
   atomic_fetch_add(&busy_ready, 1);
@@ -166,6 +170,15 @@ static unsigned long long memory_reaching(unsigned long long least) {
   return 0;
 }
 
+// A frame larger than the 256 MiB the libc once capped a thread's stack at.
+static void *deep_stack(void *unused) {
+  (void)unused;
+  volatile char frame[384 << 20];
+  frame[0] = 1;
+  frame[sizeof frame - 1] = 2;
+  return (void *)(uintptr_t)(frame[0] + frame[sizeof frame - 1]);
+}
+
 int main(int argc, char **argv) {
   main_tid = gettid(); main_pid = getpid();
   assert(sched_yield() == 0);
@@ -213,6 +226,12 @@ int main(int argc, char **argv) {
   }
   assert((uintptr_t)sbrk(0) - before < 64 * 1024 * 1024);
   assert(pthread_attr_destroy(&attr) == 0 && sem_destroy(&done) == 0);
+  // A stack as large as memory allows, with no cap of the libc's own.
+  pthread_t deep;
+  void *deep_result;
+  assert(pthread_attr_init(&attr) == 0 && pthread_attr_setstacksize(&attr, (size_t)512 << 20) == 0);
+  assert(pthread_create(&deep, &attr, deep_stack, NULL) == 0 && pthread_attr_destroy(&attr) == 0);
+  assert(pthread_join(deep, &deep_result) == 0 && deep_result == (void *)3);
   thrd_t thread;
   int result;
   assert(thrd_create(&thread, c11, (void *)123) == thrd_success);
@@ -229,14 +248,27 @@ int main(int argc, char **argv) {
   assert(sigaction(SIGCHLD, &on_child, NULL) == 0);
   assert(pthread_create(&sender, NULL, spawn_child, NULL) == 0);
   assert(pthread_join(sender, &joined) == 0 && joined);
-  pthread_mutexattr_t mutex_attr;
-  assert(pthread_mutexattr_init(&mutex_attr) == 0);
-  assert(pthread_mutexattr_setrobust(&mutex_attr, PTHREAD_MUTEX_ROBUST) == 0);
-  assert(pthread_mutex_init(&robust, &mutex_attr) == 0);
-  assert(pthread_create(&sender, NULL, leave_locked, NULL) == 0 && pthread_join(sender, NULL) == 0);
-  assert(pthread_mutex_lock(&robust) == EOWNERDEAD && pthread_mutex_consistent(&robust) == 0);
-  assert(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
-  assert(pthread_mutexattr_destroy(&mutex_attr) == 0);
+  /* A robust mutex its owner left, without and with priority inheritance. */
+  for (int protocol = PTHREAD_PRIO_NONE; protocol <= PTHREAD_PRIO_INHERIT; ++protocol) {
+    pthread_mutexattr_t mutex_attr;
+    assert(pthread_mutexattr_init(&mutex_attr) == 0);
+    assert(pthread_mutexattr_setrobust(&mutex_attr, PTHREAD_MUTEX_ROBUST) == 0);
+    assert(pthread_mutexattr_setprotocol(&mutex_attr, protocol) == 0);
+    assert(pthread_mutex_init(&robust, &mutex_attr) == 0);
+    assert(pthread_create(&sender, NULL, leave_locked, NULL) == 0 && pthread_join(sender, NULL) == 0);
+    assert(pthread_mutex_lock(&robust) == EOWNERDEAD && pthread_mutex_consistent(&robust) == 0);
+    assert(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
+    assert(pthread_mutexattr_destroy(&mutex_attr) == 0);
+  }
+  /* A priority-inheritance mutex another thread waits for. */
+  pthread_mutexattr_t inheriting;
+  assert(pthread_mutexattr_init(&inheriting) == 0);
+  assert(pthread_mutexattr_setprotocol(&inheriting, PTHREAD_PRIO_INHERIT) == 0);
+  assert(pthread_mutex_init(&inherited, &inheriting) == 0 && pthread_mutex_lock(&inherited) == 0);
+  assert(pthread_create(&sender, NULL, take_inherited, NULL) == 0);
+  usleep(20000);
+  assert(pthread_mutex_trylock(&inherited) == EBUSY);
+  assert(pthread_mutex_unlock(&inherited) == 0 && pthread_join(sender, &joined) == 0 && joined);
   /* A pipe write wakes the thread blocked on it at once, not at a scheduler tick. */
   assert(pipe(ping) == 0 && pipe(pong) == 0);
   assert(pthread_create(&sender, NULL, echo, NULL) == 0);

@@ -24,9 +24,9 @@
   ;; Optional library initialization hooks, called only after link checks.
   (func (export "__wasm_apply_data_relocs"))
   (func (export "__wasm_call_ctors"))
-  ;; The thread that loads a library uses the copy of its thread-locals its
-  ;; start function initialised; in a host using threads@0 every other thread
-  ;; gets __tls_size bytes aligned to __tls_align, which __wasm_init_tls fills.
+  ;; Every thread, the one that loads a library too, gets __tls_size bytes
+  ;; aligned to __tls_align for its thread-locals, which __wasm_init_tls fills
+  ;; and relocates.
   (func (export "__wasm_init_tls") (param i64))
   (global (export "__tls_size") i64 (i64.const 0))
   (global (export "__tls_align") i64 (i64.const 0))

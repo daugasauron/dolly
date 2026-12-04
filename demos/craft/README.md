@@ -38,6 +38,11 @@ sources for an offline Cargo build in Dolly.
   arboard holds it for the process (`arboard.patch`), so egui's Ctrl+C and Ctrl+X reach the
   browser's clipboard and its Ctrl+V reads what the user pasted. `open` uses a Unix desktop's
   openers, which Dolly does not have (`open-*.patch`).
+- `blocking` runs its tasks on threads of its own, as Dolly has them (`blocking.patch`): its
+  WASM case, which assumes none, panicked, and the panic aborts the app, in zbus's D-Bus
+  connection, which WordCraft opens at start to follow the desktop's animation setting.
+- On the page, which has no window manager, Ctrl+Alt+W asks the window to close, as IceWM's
+  chord does on the desktop.
 
 ## Sources
 

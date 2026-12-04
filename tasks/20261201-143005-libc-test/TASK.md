@@ -128,8 +128,26 @@ set up, unrelocated. That, a reopened library and `dlopen(NULL)`'s scope are fix
 `fix/dso-a` (the loader's JavaScript, no image), for after round 4.
 
 Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGIN` run path. The
-client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
-the system's directories, and nothing reads a run path.
+client opened such a name from the working directory, where musl searches `LD_LIBRARY_PATH`, the
+program's run path and the system's directories. On `fix/dlopen-search` libc's `dlopen` searches
+as musl's dynamic linker does (`ldso/dynlink.c`'s order, `/etc/ld-musl-dolly.path`, `$ORIGIN`),
+never the working directory, and `cc` keeps a program's `-rpath` as its custom section
+`dolly.runpath` (wasm-ld writes a run path into a shared object's `dylink.0` only), which the libc
+reads through `/proc/self/exe`. Measured in `capture` on round 3's inputs with that libc
+(`build:runtime`, `default`, `system`, `libc-test`): `tls_get_new-dtv` with threads loads its
+object from the run's directory once its program carries the section (appended by hand, as `cc`
+will write it), and so through `LD_LIBRARY_PATH`, the path file and `/usr/lib`; an absent object
+fails, and one only in the working directory is not found. `dso-browser.mjs`'s new checks pass in
+Chromium and Firefox, and libc-test is 610 of 690, unchanged. The driver's half reaches images a
+round after the libc's (a round builds with the compiler the previous one pinned); `fix/round6-a`
+then checks the run path and `tls_get_new-dtv`.
+
+Read further, two more are musl's own. Regex back-references: upstream 1.2.6's `src/regex`
+compiled natively fails `regexec-backref` and `regex-backref-oob` with the same matches as Dolly.
+`strtold`'s two binary128 inputs: `hexfloat` keeps 29 hexadecimal digits and stands for any
+further nonzero ones by half the last kept digit's unit, which is a tie when the leading digit is
+1 (29 digits are then 113 bits), so both round to `0x1.1111111111111111111111111112p+0`, the
+result Dolly prints.
 
 Read further: `fmaf`'s cases are musl's own (upstream 1.2.6's `fmaf.c` compiled natively gives the
 same results: its halfway check assumes a normal float, and these round to subnormals).
@@ -150,7 +168,11 @@ and WebAssembly cannot revoke part of its memory).
 `fix/dso-a`, its two loader commits: the loading thread's thread-locals, one library for its
 bytes however often opened, `dlopen(NULL)` as the global scope, and a program function's own table
 entry from `dlsym`, `main` among them. `dlopen` and `tls_init_dlopen` pass both ways, measured
-alone in `capture`: 612 of 690. `dolly-dso-0.wat` still says the loading thread uses its start
-function's copy; its bytes are dso@0's digest, so that line changes with the next contract change.
-With it, Python's browser test (CPython's extension modules, ctypes' `CDLL(None)`) passes in
-Chromium and Firefox on Python's closure built in `capture`.
+alone in `capture`: 612 of 690. With it, Python's browser test (CPython's extension modules,
+ctypes' `CDLL(None)`) passes in Chromium and Firefox on Python's closure built in `capture`.
+
+`fix/libc-gaps-a`: priority-inheritance futexes in the libc (`futex.c`), so `pthread_mutex_pi`
+and `pthread_robust` pass with threads: 610 of 690 with the runner above, measured in `capture`
+on round 3's inputs (`build:runtime`, `default`, `system`, `libc-test`), no other result changed.
+Its second commit brings `dolly-dso-0.wat`'s comment in line with `fix/dso-a`'s loader. The two
+together, in round 5: 614 of 690 expected.
