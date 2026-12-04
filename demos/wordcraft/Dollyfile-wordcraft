@@ -31,19 +31,24 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
+REQUIRES TOOL cc
 
 SOURCE /dist/static/wordcraft/sources-00.part 284e17c0218e8f52ae9b4ac1cefab293cb5461431a04aa2775dde51d859543b4 /tmp/wordcraft-sources-00.part
 SOURCE /dist/static/wordcraft/sources-01.part d6eddbe6cac2686d6f05e198f61ed4a3e380cf6b8bf02946b3f08705db096566 /tmp/wordcraft-sources-01.part
 SOURCE /dist/static/wordcraft/sources-02.part cdcee74e0b8e27da5702c37688896bf672e3ee562cdab7af38aabbc625abd25f /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
-SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
+# The app's link passes rustc's response file to the linker, which dolly-rust-link does not read:
+# link-response.c reads it for dolly-rust-link.
+SOURCE /dist/static/wordcraft/link-response.c 7de41a2064d2e532f4f8d104e30e60139152501e7e29a4ba507570a0e5268a1e /tmp/wordcraft-link-response.c
+SLOP cc -O1 /tmp/wordcraft-link-response.c -o /tmp/wordcraft-link
+SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build --config 'target.wasm64-emscripten-probe.linker="/tmp/wordcraft-link"'
 SLOP mkdir -p /usr/share/licenses/wordcraft /usr/share/dolly/builds /usr/share/man/cat1
 SLOP mv /tmp/wordcraft-build/debug/wordcraft /tmp/wordcraft-build/debug/wordcraft-cli /usr/bin
 SLOP wordcraft-cli --help > /usr/share/man/cat1/wordcraft-cli.1
 SLOP cp /tmp/wordcraft-sources/wordcraft/Cargo.lock /usr/share/dolly/builds/wordcraft.lock
 SLOP CWD /tmp/wordcraft-sources/wordcraft cp LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md /usr/share/licenses/wordcraft
-SLOP rm -rf /tmp/wordcraft-sources /tmp/wordcraft-build
+SLOP rm -rf /tmp/wordcraft-sources /tmp/wordcraft-build /tmp/wordcraft-link /tmp/wordcraft-link-response.c
 # The engine lays out and writes a document: the sample, saved as Word and read back as text.
 SLOP wordcraft-cli run --template sample --save /tmp/wordcraft-check.docx
 SLOP wordcraft-cli text /tmp/wordcraft-check.docx | grep -q '^The Open Studio Handbook$'
