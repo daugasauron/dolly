@@ -1,6 +1,6 @@
 # WordCraft built from source, as a demo image and an app on the desktop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: port,demo,gpu,rust
 
@@ -8,12 +8,11 @@ WordCraft (https://github.com/storytold/wordcraft, ArtCraft's word processor in 
 headless CLI) as a demo image built inside Dolly from its pinned source, and as a tile in the
 desktop's amy app list, as GridCraft is (tasks/20261203-180432-gridcraft).
 
-## State (2026-12-04, 17:22)
+## What was done
 
 Branch `port/wordcraft` (worktree `work/wordcraft`), from `round/seed-3` as its images were built
 (54bd300f6). Done when WordCraft's image and its amy tile pass their browser tests on round 3's
-images: they do (below); left is GridCraft's test once more on its rebuild with the last platform
-change, and PhotoCraft's, which round 5 rebuilds.
+images (see Closed).
 
 - WordCraft 0.19.1 (`5d658dc0`, its latest release tag) is GridCraft's and PhotoCraft's stack:
   egui 0.37 on wgpu 30.0.1, ArtCraft's egui fork at PhotoCraft's revision and its winit fork at
@@ -75,18 +74,20 @@ change, and PhotoCraft's, which round 5 rebuilds.
   ghostty-build `a84b0b0b…` in 206 s, rust-llvm `516d22b9…` in 2539 s), so the rest of the
   closure was reused.
 
-Verified (Xvfb :152, NVIDIA GPU, Chrome and the installed Firefox), on cf8bf5f39's images:
+## Closed (2026-12-04, 17:37)
+
+On round 3's images with this branch's changes (images of cf8bf5f39 in `work/wordcraft/dist`;
+Xvfb :152, NVIDIA GPU, Chrome and the installed Firefox):
 
 - `demos/wordcraft/test/wordcraft-gpu-browser.mjs` passed in Chrome (shown 1.5 s after loading,
   193 frames) and Firefox (2.2 s, 207 frames): Escape closes the missing-fonts offer, a paragraph
   typed at the end, copied to the browser's clipboard, the browser's text pasted after it, Ctrl+S,
   Ctrl+Alt+W to the shell, and `wordcraft-cli text` finds the title and both paragraphs in the
   saved file; the page's white.
-- `demos/desktop/test/desktop-category-apps-browser.mjs wordcraft` on the display: WordCraft
-  opened from its tile (5.5 s from the press), fullscreen and back, closed with Ctrl+Alt+W, in
-  Chrome (Firefox skips it, 77, as designed).
-- GridCraft on the build with the chord and blocking's patch (before the focus change): its test
-  passed in Chrome (2.9 s) and Firefox (2.5 s), and its tile test in Chrome (5.7 s).
-
-Left: GridCraft's test and tile test on its rebuild with the focused window (building), and
-PhotoCraft's test after round 5 rebuilds it.
+- `demos/desktop/test/desktop-category-apps-browser.mjs gridcraft wordcraft` on the display:
+  GridCraft and WordCraft opened from their tiles (3.8 s each from the press), fullscreen and
+  back, closed with Ctrl+Alt+W, in Chrome (Firefox skips it, 77, as designed).
+- GridCraft, rebuilt with the three craft changes: `gridcraft-gpu-browser.mjs` passed in Chrome
+  (1.3 s) and Firefox (1.9 s).
+- PhotoCraft is not rebuilt here; round 5 rebuilds it with these changes, and its test runs
+  there.
