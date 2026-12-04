@@ -4,7 +4,8 @@
 // when each window is there and gone, and the next starts only then. The terminal programs open in
 // Ghostty. Ladybird and the games have tests of their own (desktop-fullscreen-browser.mjs,
 // desktop-games-browser.mjs), Pi too (desktop-packages-browser.mjs). Prints each one's seconds from
-// the press to its window.
+// the press to its window. With DISPLAY, Chrome runs in a window with the GPU's adapter and checks
+// the applications that draw through gpu@0 instead, which headless Chrome cannot give WebGPU.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-category-apps-browser.mjs [PACKAGE...]
 import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
@@ -15,9 +16,15 @@ const accent = [0xf2, 0xd4, 0x5c], normalText = [0x77, 0x73, 0x6c];
 // The taskbar's program names and clock, in the accent while it shows: a fullscreen window's menu
 // may be in the accent where the names were (galculator's), not also where the clock was.
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
+const gpu = Boolean(process.env.DISPLAY);
+if (gpu && browsers[0] === "firefox") {
+  console.log("skipped: needs Chrome on the GPU, which the headless Firefox here is not");
+  process.exit(77);
+}
 // Checked, each with the windows it opens: mtPaint's settings toolbar is a window of its own.
-const checked = new Map([["netsurf", 1], ["nvim", 1], ["emacs-gtk", 1], ["mousepad", 1], ["geany", 1], ["tmux", 1],
-  ["python", 1], ["ocaml", 1], ["mtpaint", 2], ["gpicview", 1], ["evince", 1], ["galculator", 1], ["pcmanfm", 1]]);
+const checked = gpu ? new Map([["photocraft", 1], ["gridcraft", 1]])
+  : new Map([["netsurf", 1], ["nvim", 1], ["emacs-gtk", 1], ["mousepad", 1], ["geany", 1], ["tmux", 1],
+    ["python", 1], ["ocaml", 1], ["mtpaint", 2], ["gpicview", 1], ["evince", 1], ["galculator", 1], ["pcmanfm", 1]]);
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : [...checked.keys()];
 
 // The category view as amy-gui lays it out (demos/desktop/amy-gui/amy-gui.zig, categoryView): a
@@ -105,7 +112,8 @@ async function scroll(page, end) {
   await delay(1000);
 }
 
-for (const browser of browsers) await demoTest("desktop category apps", { image: "desktop", timeout: 3_600_000, browser }, async ({ open }) => {
+for (const browser of browsers) await demoTest("desktop category apps", { image: "desktop", timeout: 3_600_000, browser,
+  webgpu: gpu && "window" }, async ({ open }) => {
   await mkdir(evidence, { recursive: true });
   const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 } });
   shown = page;

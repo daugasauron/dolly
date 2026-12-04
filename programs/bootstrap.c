@@ -56,26 +56,87 @@ static int make_parents(char *path) {
   return 0;
 }
 
-// One line of the list: the compiler's arguments, its mode first.
-static int run_list_line(char *line) {
-  char *argv[4096] = {(char *)compiler_path};
+// One line of the list as the compiler's arguments, its mode first, in TEXT,
+// with the directory of its output made; 1 for a line without arguments, -1 on
+// an error, after a message.
+static int list_arguments(char *text, char **argv, int capacity) {
   int argc = 1;
-  for (char *word = strtok(line, " \t\n"); word != NULL; word = strtok(NULL, " \t\n")) {
-    if (argc == (int)(sizeof(argv) / sizeof(*argv)) - 1) return 64;
+  argv[0] = (char *)compiler_path;
+  for (char *word = strtok(text, " \t\n"); word != NULL; word = strtok(NULL, " \t\n")) {
+    if (argc == capacity - 1) {
+      fprintf(stderr, "dolly-bootstrap: too many arguments\n");
+      return -1;
+    }
     argv[argc++] = word;
   }
   argv[argc] = NULL;
   for (int index = 1; index + 1 < argc; ++index) {
     if (strcmp(argv[index], "-o") == 0 && make_parents(argv[index + 1]) != 0) {
       fprintf(stderr, "dolly-bootstrap: %s: %s\n", argv[index + 1], strerror(errno));
-      return 1;
+      return -1;
     }
   }
-  return argc == 1 ? 0 : run_compiler(argv);
+  return argc;
+}
+
+// A compiler run of the list in progress: its process, its line, its starts.
+typedef struct {
+  pid_t pid;
+  char *line;
+  int starts;
+} Run;
+
+// Starts RUN's line, again if a start failed, as run_compiler tries a compiler
+// that could not start three times; 0 when the line runs nothing, else its status.
+static int start_run(Run *run) {
+  char *text = strdup(run->line);
+  char *argv[4096];
+  const int argc = text == NULL ? -1 : list_arguments(text, argv, (int)(sizeof(argv) / sizeof(*argv)));
+  int status = argc < 0 ? 1 : 0;
+  run->pid = 0;
+  while (argc > 1 && run->pid == 0 && run->starts < 3) {
+    ++run->starts;
+    const int error = posix_spawn(&run->pid, compiler_path, NULL, NULL, argv, environ);
+    if (error != 0) {
+      fprintf(stderr, "dolly-bootstrap: %s: spawn failed: %s\n", compiler_path, strerror(error));
+      run->pid = 0;
+      status = 126;
+    } else {
+      status = 0;
+    }
+  }
+  free(text);
+  return status;
+}
+
+// Waits for one of the RUNNING runs to end, starting it again if its compiler
+// could not start; 0, or the status it failed with, after a message.
+static int finish_run(Run *runs, size_t *running) {
+  int wait_status;
+  pid_t pid;
+  do pid = waitpid(-1, &wait_status, 0);
+  while (pid < 0 && errno == EINTR);
+  size_t index = 0;
+  while (index < *running && runs[index].pid != pid) ++index;
+  if (pid < 0 || index == *running) {
+    fprintf(stderr, "dolly-bootstrap: wait failed: %s\n", strerror(pid < 0 ? errno : ECHILD));
+    return 126;
+  }
+  int status = WIFEXITED(wait_status) ? WEXITSTATUS(wait_status) : 128 + WTERMSIG(wait_status);
+  if (status == 126 && runs[index].starts < 3) {
+    status = start_run(&runs[index]);
+    if (status == 0 && runs[index].pid != 0) return 0;
+  }
+  if (status != 0) fprintf(stderr, "dolly-bootstrap: status %d: %s", status, runs[index].line);
+  free(runs[index].line);
+  runs[index] = runs[--*running];
+  return status;
 }
 
 // Dolly's libc, the compiler's builtins and the seed's host clients, compiled
-// by the seed's compiler into /usr/lib/dolly/process before any program links.
+// by the seed's compiler into /usr/lib/dolly/process before any program links:
+// as many compiler runs at once as the libc reports processors, an archive
+// after every run before it.
 static int build_runtime(void) {
   char previous[PATH_MAX];
   if (getcwd(previous, sizeof(previous)) == NULL || chdir(runtime_source) != 0) {
@@ -89,21 +150,40 @@ static int build_runtime(void) {
   }
   printf("dolly: building the C runtime from %s/%s\n", runtime_source, runtime_list);
   fflush(stdout);
+  const long processors = sysconf(_SC_NPROCESSORS_ONLN);
+  const size_t jobs = processors > 0 ? (size_t)processors : 1;
+  Run *runs = calloc(jobs, sizeof(*runs));
   char *line = NULL;
-  size_t capacity = 0;
-  int status = 0;
-  unsigned runs = 0;
+  size_t capacity = 0, running = 0;
+  int status = runs == NULL ? 1 : 0;
+  unsigned count = 0;
   while (status == 0 && getline(&line, &capacity, list) > 0) {
     if (line[0] == '#') continue;
-    char *text = strdup(line);
-    status = text == NULL ? 1 : run_list_line(text);
-    free(text);
-    if (status != 0) fprintf(stderr, "dolly-bootstrap: status %d: %s", status, line);
-    ++runs;
+    ++count;
+    const int archive = strncmp(line, "--dolly-toolchain-mode=ar ", 26) == 0;
+    while (status == 0 && running != 0 && (archive || running == jobs)) status = finish_run(runs, &running);
+    if (status != 0) break;
+    Run *run = &runs[running];
+    *run = (Run){.line = strdup(line)};
+    status = run->line == NULL ? 1 : start_run(run);
+    if (status != 0) {
+      fprintf(stderr, "dolly-bootstrap: status %d: %s", status, line);
+      free(run->line);
+    } else if (run->pid == 0) {
+      free(run->line);
+    } else {
+      ++running;
+      while (archive && status == 0 && running != 0) status = finish_run(runs, &running);
+    }
   }
+  while (running != 0) {
+    const int finished = finish_run(runs, &running);
+    if (status == 0) status = finished;
+  }
+  free(runs);
   free(line);
   fclose(list);
-  if (status == 0) printf("dolly: the C runtime: %u compiler runs\n", runs);
+  if (status == 0) printf("dolly: the C runtime: %u compiler runs, %zu at once\n", count, jobs);
   if (chdir(previous) != 0) return 1;
   return status;
 }

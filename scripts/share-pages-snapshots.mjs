@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash, randomUUID } from "node:crypto";
-import { sha256 as digest } from "./sha256.mjs";
+import { readLargeFile, sha256 as digest } from "./sha256.mjs";
 import { createWriteStream } from "node:fs";
 import { link, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -63,7 +63,9 @@ async function* indexedData(record) {
   if (hash.digest("hex") !== record.key) throw new Error(`${record.source.name}: packed record mismatch: ${record.path}`);
 }
 
-async function* decodedData(record) { yield record.data; }
+async function* decodedData(record) {
+  for (let at = 0; at < record.data.length; at += CHUNK_BYTES) yield record.data.subarray(at, at + CHUNK_BYTES);
+}
 
 // Encodes like encodeSnapshotRecords, as chunks of at least CHUNK_BYTES.
 async function* snapshotChunks(records, readData) {
@@ -126,7 +128,7 @@ export async function ensureSnapshotPacks(directory, metadata) {
     }));
     if (present.every(Boolean)) return metadata;
   }
-  const bytes = await readFile(resolve(directory, `dolly-${metadata.image}-system.snapshot`));
+  const bytes = await readLargeFile(resolve(directory, `dolly-${metadata.image}-system.snapshot`));
   if (bytes.length !== metadata.byteLength || digest(bytes) !== metadata.sha256) throw new Error("snapshot mismatch");
   await mkdir(resolve(directory, "packs"), { recursive: true });
   const packs = [];

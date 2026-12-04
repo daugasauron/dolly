@@ -13,7 +13,7 @@ import {
 } from "./image-definitions.mjs";
 import { createDollyfileGraphLoader, recipeRecords } from "./dollyfile-graph.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
-import { sha256 as digest } from "./sha256.mjs";
+import { readLargeFile, sha256 as digest } from "./sha256.mjs";
 import { verifySnapshotIdentity } from "./snapshot-identity.mjs";
 import { readWasmInterface } from "./wasm-interface.mjs";
 import { DOLLY_PROCESS_ABI_DIGEST } from "../dist/dolly-process-abi.mjs";
@@ -160,7 +160,7 @@ async function inspectSnapshot(image, inputs) {
     const reuse = { action: "reuse", reason: `${metadata.sha256.slice(0, 16)}…`, metadata };
     const key = await verifiedKey(image, metadata);
     if (verified.get(image) === key) return reuse;
-    const snapshot = await readFile(resolve(projectDir, `dist/dolly-${image}-system.snapshot`));
+    const snapshot = await readLargeFile(resolve(projectDir, `dist/dolly-${image}-system.snapshot`));
     if (metadata.byteLength !== snapshot.length) return stale("snapshot size mismatch");
     if (metadata.sha256 !== digest(snapshot)) return stale("snapshot digest mismatch");
     const parsed = decodeSystemSnapshot(snapshot), entry = verifyImage(image, parsed);
@@ -191,7 +191,7 @@ async function buildImage(image, inputs, builder) {
     await runSnapshotBuild(image, temporarySnapshotPath, builder);
     const observedInputs = JSON.parse(await readFile(`${temporarySnapshotPath}.inputs.json`, "utf8"));
     if (!imageInputsMatch(observedInputs, inputs)) throw new Error(`${image}: build used different image inputs`);
-    const snapshot = await readFile(temporarySnapshotPath);
+    const snapshot = await readLargeFile(temporarySnapshotPath);
     const parsed = decodeSystemSnapshot(snapshot);
     const metadata = snapshotMetadata(image, graphs.get(image), inputs, snapshot, parsed, verifyImage(image, parsed),
       { buildId: DOLLY_BUILD_ID, imageBuildId: DOLLY_IMAGE_BUILD_ID });

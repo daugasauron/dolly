@@ -1,6 +1,6 @@
 import { DOLLY_ERRNO as E } from "./abi.mjs";
 import { DOLLY_DOWNLOAD_OPEN, DOLLY_DOWNLOAD_WRITE, DOLLY_DOWNLOAD_CLOSE, DOLLY_DOWNLOAD_ABORT,
-  DOLLY_DOWNLOAD_CHUNK_CAPACITY, DOLLY_DOWNLOAD_MAX_SIZE } from "./abi.mjs";
+  DOLLY_DOWNLOAD_CHUNK_CAPACITY } from "./abi.mjs";
 export { DOLLY_DOWNLOAD_ABI_DIGEST as digest } from "./abi.mjs";
 
 // Offers awaiting the user's Save/Dismiss click, the open stream included; more fail with EBUSY.
@@ -71,7 +71,7 @@ export function browser({ keyboard, indicators }) {
         preparing = null;
       },
       download({ name, file }) {
-        if (!validName(name) || !(file instanceof Blob) || file.size > DOLLY_DOWNLOAD_MAX_SIZE) {
+        if (!validName(name) || !(file instanceof Blob)) {
           throw new Error("Dolly supplied an invalid download request");
         }
         const item = preparing ?? document.createElement("li");
@@ -132,7 +132,6 @@ export function worker({ send, get, configuration }) {
     if (!stream) return -E.EBADF;
     if (operation === DOLLY_DOWNLOAD_WRITE) {
       if (size < 1 || size > DOLLY_DOWNLOAD_CHUNK_CAPACITY) return -E.EINVAL;
-      if (size > DOLLY_DOWNLOAD_MAX_SIZE - stream.size) return -E.EFBIG;
       staging.set(span);
       stream.parts.push(new Blob([staging.subarray(0, size)]));
       stream.size += size;

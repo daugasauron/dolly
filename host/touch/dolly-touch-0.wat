@@ -3,7 +3,7 @@
   ;; callable host import: the page copies the Pointer Events of pointerType
   ;; "touch" on the canvas into bounded records; what fingers mean (a tap, a
   ;; drag, two fingers moving apart) is decided in Wasm.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; The mailbox starts with four atomic little-endian u32 words (touch.h
   ;; mirrors them; kernel.c checks the offsets), then 512 fixed 32-byte records

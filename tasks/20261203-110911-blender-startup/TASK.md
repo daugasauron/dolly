@@ -28,4 +28,39 @@ CLOG to stderr, which is unbuffered, so their output survives the bound; run it 
 (the build takes about five hours), or build Blender once in a scratch tree and probe it in a
 session (a Chrome trace with V8's sampling, as the CPython spin was found).
 
-Done when `blender -b` runs the recipe's check and the Cycles render in round 2.
+Done when `blender -b` runs the recipe's check and the Cycles render in a round (round 3).
+
+## Cause, 3 December 2026, 15:40 JST
+
+Found on round 2's seed in `work/capture` (Blender built there without the rows that run it,
+then sessions of `system` with the package composed in, Chromium):
+- `blender --version` and `blender -b` with `bpy.data.objects` work (1 s, 6 s); `import numpy`
+  in Blender's Python never returns. Blender is the one host of libraries here with threads that
+  loads NumPy's extension modules with `dlopen`.
+- A Chrome trace with V8's sampler (started once Blender runs; the frames named by Blender's
+  exports, it links `-rdynamic`): the main thread is in `dolly_dlopen` → dso@0's
+  `openDsoForThreads` → `awaitApplied`, which returns once every other thread has placed the
+  library or waits in the host; three oneTBB workers spin in a loop that calls `syscall` and never
+  enters the host; OpenEXR's threads wait in the host's futex wait (they do not hold it).
+- oneTBB uses the futex system call when `SYS_futex` exists (`src/tbb/semaphore.h`):
+  `syscall(SYS_futex, futex, FUTEX_WAIT_PRIVATE, comparand, nullptr, nullptr, 0)`, with `int`
+  arguments that the libc's `syscall` reads as `long`s. On wasm64 a variadic `int` takes four
+  bytes, so the operation read is the operation and the comparand together: with comparand 2 the
+  call fails with ENOSYS (with longs, EAGAIN, as it should), every wait fails at once, and the
+  workers spin. Measured in a session with a two-line C program.
+- Reproduced without Blender: an `-rdynamic` program whose three threads spin on a yield that
+  stays in the process hangs in `dlopen`; one whose spin enters the host loads at once.
+
+Fix (`fix/round2-a`): `demos/tools/onetbb-futex-long.patch` passes the futex call's arguments as
+`long`. The class (an `int` passed where a variadic callee reads a `long` or a pointer) is task
+`varargs-int-pointer`. Blender and its closure build again on oneTBB with it.
+
+## Verified, 3 December 2026, 16:46 JST
+
+In `work/capture` (`dcbda58cb` with the oneTBB patch), oneTBB, `blender-deps` and Blender rebuilt
+(72 min), the recipe's check and render rows run in a `system` + `blender` session in Chromium:
+`blender -b` with `import bpy, sys, numpy` prints `check 5.3.0 dolly 2.5.4 ['Camera', 'Cube',
+'Light']` in 6.3 s (it never returned before), `import numpy` alone takes 1.8 s, and the Cycles
+render (4 samples, 10 %) saves `render.png` in 1.4 s. Round 2 leaves Blender's closure out: its
+`python` no longer links into a program that embeds it (task `arch-06`). Round 3 builds Blender on a
+`python` that keeps `libHacl_HMAC.a` (`fix/round3-a`); close this task when its rows pass there.

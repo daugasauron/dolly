@@ -20,7 +20,7 @@ await browserTest("fs-growth", { image: growthCases.image, server: { fixtures: g
   const run = async command => assert.equal(await submit(command), 0, command);
   const timed = async command => { const started = performance.now(); await run(command); return performance.now() - started; };
   const before = await timed("./fs-growth append timed 1024 && rm timed");
-  assert.equal(await submit("./fs-growth size huge 9000"), DOLLY_ERRNO.ENOSPC);
+  assert.equal(await submit("./fs-growth size huge 17000"), DOLLY_ERRNO.ENOSPC);
   const after = await timed("rm huge && ./fs-growth append timed 1024 && rm timed");
   assert.ok(after < 4 * before + 500, `a 1 GiB append took ${before.toFixed(0)} ms, and ${after.toFixed(0)} ms after a refused growth`);
   await runSteps(submit, { ...growthCases, steps: growthCases.steps.slice(3) });

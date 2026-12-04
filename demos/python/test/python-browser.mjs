@@ -152,7 +152,7 @@ for (const browser of browsers) {
       "'int status = PyRun_SimpleString(\"import sqlite3, hashlib, pyexpat, bz2, lzma, zlib; print(6 * 7)\");' " +
       "'Py_Finalize(); return status != 0; }' > /tmp/embed.c");
     await run("cc -pthread /tmp/embed.c -I/usr/include/python3.14 -o /tmp/embed -lpython3.14 -lffi -llzma -lbz2 -lsqlite3 -lcurl " +
-      "-L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 " +
+      "-L/usr/lib/python3.14/embed -lpyexpat -lHacl_HMAC -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 " +
       "-lz -lm && test \"$(/tmp/embed)\" = 42");
   });
 }

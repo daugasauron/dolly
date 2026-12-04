@@ -18,7 +18,10 @@
     "slop-interrupt.c": "test/fixtures/slop-interrupt.c",
     "terminal-check.c": "test/fixtures/terminal-check.c",
     "self-exe-check.c": "test/fixtures/self-exe-check.c",
-    "target-identity.c": "test/fixtures/target-identity.c"
+    "target-identity.c": "test/fixtures/target-identity.c",
+    "syscall-ints.c": "test/fixtures/syscall-ints.c",
+    "gnulib-checks.c": "test/fixtures/gnulib-checks.c",
+    "wordexp-check.c": "test/fixtures/wordexp-check.c"
   },
   "steps": [
     {
@@ -158,6 +161,21 @@
       "status": 0
     },
     {
+      "why": "syscall's int arguments side by side reach it as longs (oneTBB's futex wait), in C and in C++.",
+      "script": "cc -pthread -O0 syscall-ints.c -o syscall-ints && ./syscall-ints && cp syscall-ints.c syscall-ints.cpp && c++ -pthread -O0 syscall-ints.cpp -o syscall-ints-cpp && ./syscall-ints-cpp",
+      "status": 0
+    },
+    {
+      "why": "gnulib's configure keeps the libc's nanosleep (a sleep near time_t's maximum, interrupted, leaves nearly all of it) and futimens (AT_FDCWD is no descriptor), and its utimens tests see setting times change a file's status.",
+      "script": "./gnulib-checks",
+      "status": 0
+    },
+    {
+      "why": "wordexp runs the shell, started by vfork: quotes, a variable and an escaped blank; WRDE_NOCMD refuses a command.",
+      "script": "./wordexp-check",
+      "status": 0
+    },
+    {
       "script": "printf 'static volatile unsigned char data[20 * 1024 * 1024] = {1};\\nint main(void) { data[sizeof(data)-1]=42; return data[0]!=1 || data[sizeof(data)-1]!=42; }\\n' > memory.c",
       "status": 0
     },
@@ -172,7 +190,7 @@
     },
     {
       "why": "the compiler rejects memory above the process ceiling",
-      "script": "cc memory.c -Wl,--initial-memory=33554432,--max-memory=17179869184 -o memory",
+      "script": "cc memory.c -Wl,--initial-memory=33554432,--max-memory=34359738368 -o memory",
       "fails": true
     },
     {

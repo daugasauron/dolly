@@ -6,9 +6,9 @@ REQUIRES HOST upload@0
 
 # The page's file exchange: download offers a file of the session to the
 # browser, upload takes one the user chooses.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
-USE /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
-USE /Dollyfile-libdolly-upload 7054c2156c1451c3b49f3c42226820bba08bbd5349789dd30d28e130b9e5bc11
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
+USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
+USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
 REQUIRES HEADER libc
 REQUIRES HEADER download
 REQUIRES HEADER upload
@@ -53,8 +53,7 @@ FILE /tmp/upload/upload.c
     #include <string.h>
     int main(int argc, char **argv) {
       if (argc != 2 || strcmp(argv[1], "--help") == 0) {
-        fprintf(argc == 2 ? stdout : stderr, "usage: upload DESTINATION\nChoose a file in the browser (up to %u MiB). Existing files are never replaced.\n",
-                DOLLY_UPLOAD_MAX_SIZE >> 20);
+        fputs("usage: upload DESTINATION\nChoose a file in the browser. Existing files are never replaced.\n", argc == 2 ? stdout : stderr);
         return argc == 2 ? 0 : 2;
       }
       puts("upload: choose a file in the browser, or cancel");

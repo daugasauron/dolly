@@ -7,10 +7,10 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
-INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
-INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
-INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
+INSTALL /Dollyfile-zlib d4091e788b5c6878c8ef575e79a00ace8cf2f891ae733f85cbfbd60c37f1a2c1
+INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
 REQUIRES LIB z
 REQUIRES LIB curl
 REQUIRES TOOL cc
@@ -23,15 +23,11 @@ REQUIRES TOOL mkdir
 
 # The seed: rustc and its standard library as the previous round's rust-build
 # built them, and its Cargo. The linker adapter is compiled inside Dolly.
-SOURCE /dist/static/rust/rust-seed.tar.gz 7f25148617fed1167751ff99a3ca220d94b9ef9c22b65e841fda264fc0cd94e4 /tmp/rust-seed.tar.gz
+SOURCE /dist/static/rust/rust-seed.tar.gz 2e20d4dcb7ee155a20f1d12c0f19bea4dfe576674a1589a1741fb96e4f95612c /tmp/rust-seed.tar.gz
 SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
-SOURCE /dist/static/rust/rust-linker.c bc8e482c17a4d7c3abcaebb0005e929ed93ca291c0035f6d1a0c49d1b13c5b6b /tmp/rust-linker.c
+SOURCE /dist/static/rust/rust-linker.c 01f77eafa5271991945ea56be923bd91831ef764f716b3c1580a2bc157d77280 /tmp/rust-linker.c
 SLOP cc -O1 /tmp/rust-linker.c -o /opt/rust-sdk/bin/dolly-rust-link
-# What the adapter adds to every link: std's two futex names over the libc's futex.
-SOURCE /dist/static/rust/futex.c 433acdd354a06227c40dc82dbd2d837e1030ffed931464999b3babfd29186dd8 /tmp/rust-host/futex.c
-SLOP CWD /tmp/rust-host cc -O2 -fPIC -c futex.c -o /opt/rust-sdk/lib/dolly-rust-futex.o
-SLOP rm -rf /tmp/rust-host
 SLOP mkdir -p /usr/share/licenses/rust
 SLOP cp -R /opt/rust-sdk/licenses/. /usr/share/licenses/rust
 SLOP rm /tmp/rust-seed.tar.gz /tmp/rust-linker.c
@@ -50,6 +46,6 @@ EXPORTS FOLDER rust-sdk /opt/rust-sdk
 EXPORTS FOLDER rust-licenses /usr/share/licenses/rust
 SLOP rustc --version --verbose
 SLOP cargo --version
-INSTALL /Dollyfile-display f1f144bec5b54408048ec82305d93120cbedf897b79eddadd3df6e526c83afcd
+INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
 
 ENTRY /bin/foreground -i /bin/slop

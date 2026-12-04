@@ -266,20 +266,26 @@ function streamOf(bytes) {
   }, { highWaterMark: 0 });
 }
 
+// WebCrypto's SHA-256 is native (1.3 GiB a second against 0.2 here) and takes one buffer:
+// Chrome 156 and Firefox 155 digested 1.99 GiB and refused 2 GiB.
+const WEBCRYPTO_BYTES = 2 ** 31 - 2 ** 24;
+
 // Each part's bytes go to `write` as they arrive and are checked against the
-// pack's digest (WebCrypto's SHA-256, which is native) before `endPart` and
-// before another part is read; a mismatch ends the restore.
+// pack's digest before `endPart` and before another part is read; a mismatch
+// ends the restore. A pack WebCrypto takes is kept for it; a larger one is
+// hashed as it arrives and not kept.
 export async function streamPackagedSystemSnapshot(metadata, write, endPart, signal) {
   for await (const part of packagedSnapshotParts(metadata, signal)) {
-    const bytes = new Uint8Array(part.byteLength);
+    const bytes = part.byteLength <= WEBCRYPTO_BYTES ? new Uint8Array(part.byteLength) : null;
+    const hash = bytes ? null : new Sha256();
     let size = 0;
     for await (const chunk of chunksOf(gunzip(part.body), signal)) {
       if (chunk.length > part.byteLength - size) throw new Error("snapshot exceeds declared size");
-      bytes.set(chunk, size);
+      if (bytes) bytes.set(chunk, size); else hash.update(chunk);
       await write(chunk);
       size += chunk.length;
     }
-    if (size !== part.byteLength || hex(await crypto.subtle.digest("SHA-256", bytes)) !== part.sha256) {
+    if (size !== part.byteLength || (bytes ? hex(await crypto.subtle.digest("SHA-256", bytes)) : hash.hex()) !== part.sha256) {
       throw new Error("snapshot integrity mismatch");
     }
     await endPart();

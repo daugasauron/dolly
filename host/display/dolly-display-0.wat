@@ -2,7 +2,7 @@
   ;; Browser-facing display contract: the frames the page shows and the
   ;; surface it shows them on. Once the source-built driver is resident, the
   ;; kernel sends raw terminal output to it.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; Boot-only, host-initiated display installation. Wasm reads DOLLY_DISPLAY_LIBRARY from
   ;; its own filesystem and exposes bytes; the browser instantiates those

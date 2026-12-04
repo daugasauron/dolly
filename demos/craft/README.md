@@ -1,0 +1,48 @@
+# ArtCraft's apps
+
+[PhotoCraft](../photocraft/README.md) and [GridCraft](../gridcraft/README.md), ArtCraft's image
+editor and spreadsheet, share one stack: egui on wgpu and winit, from ArtCraft's forks, and its
+craft-libs. Here are what Dolly adds to it for both, and the staging that prepares either app's
+sources for an offline Cargo build in Dolly.
+
+## Images
+
+- `zenity`: the file and message dialogs PhotoCraft and GridCraft run, as rfd does.
+
+## Platforms
+
+- winit ([`platform/winit`](platform/winit), selected by `winit.patch`): one window, the page's
+  canvas, through the `display@0` and `input@0` leases. Records name keys as a browser's
+  KeyboardEvent does, so the web platform's key tables read them; composed and pasted text is
+  committed as an input method's. A thread of the window's own waits for each record, so the
+  loop waits on one condition for records, other threads' events and its deadline. While the
+  window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). Where
+  `DISPLAY` names an X server (the `desktop` image), the window is one of its windows instead, through
+  [`x11-window`](../x11/README.md), whose records are `input@0`'s: the window manager moves,
+  resizes and closes it.
+- wgpu ([`platform/wgpu`](platform/wgpu), installed in its `backend/dolly` by `wgpu.patch`): the
+  browser's WebGPU through `gpu@0`'s explicit records, which keep WebGPU's object model as wgpu's
+  API does, as a custom backend that `Instance::new` takes for `BROWSER_WEBGPU`. Creations and queue
+  writes go to the scope's packet as they are made; a command buffer's records, and the objects
+  they name, wait until it is submitted, and SUBMIT presents the surface it drew on. Shaders are
+  WGSL; there are no automatic pipeline layouts, mapped writes are writes from a copy on unmap, and
+  WebGPU's validation errors arrive with the next WAIT (`docs/gpu.md`). An X window's surface
+  is a texture of its own: at each present it is copied to a buffer, read back and put in the
+  window.
+- raw-window-handle names the window between them (`raw-window-handle.patch`).
+- rfd's dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
+  (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
+  from the program that runs it and gives it back when it exits. It is a package of its own, which
+  both apps install, compiled in GridCraft's workspace (7 minutes in the image build).
+- Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/display.md)):
+  arboard holds it for the process (`arboard.patch`), so egui's Ctrl+C and Ctrl+X reach the
+  browser's clipboard and its Ctrl+V reads what the user pasted. `open` uses a Unix desktop's
+  openers, which Dolly does not have (`open-*.patch`).
+
+## Sources
+
+[`craft_sources.py`](craft_sources.py) stages an app's archive, the git dependencies its lock
+names (the app's `config/sources.json`), each referenced as a path in its checkout, and every crate
+vendored, with Dolly's target patched into the crates that lack it
+([`config/patches`](config/patches): `CRATE-VERSION.patch` for that version, else `CRATE.patch`;
+ring's and rustix's are the [Rust demo's](../rust/README.md)).

@@ -154,7 +154,7 @@ long __dolly_sys_uname(long information)
 long __dolly_sys_prlimit64(long pid, long resource, long new_limit, long old_limit)
 {
 	const rlim_t limit = resource == RLIMIT_NOFILE ? 1024 : resource == RLIMIT_NPROC ? 56
-		: resource == RLIMIT_AS || resource == RLIMIT_DATA ? (rlim_t)8 << 30
+		: resource == RLIMIT_AS || resource == RLIMIT_DATA ? (rlim_t)16 << 30
 		: resource == RLIMIT_STACK ? (rlim_t)8 << 20 : RLIM_INFINITY;
 	const struct rlimit *wanted = (const struct rlimit *)new_limit;
 	if (wanted && (wanted->rlim_cur != limit || wanted->rlim_max != limit)) return -EPERM;

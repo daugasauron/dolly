@@ -36,3 +36,12 @@ Two steps, as the seed's own std builds rust-sdk's programs:
 
 Done when no recipe or the adapter adds a futex object, a C program links a Rust static library
 that waits (a std Mutex under contention) and runs, and round 2's Rust images build.
+
+## Step 2, 3 December 2026, 19:26 JST: the shim goes, for round 3
+
+On `fix/round3-a`: `toolchain/futex.c` and its object are gone from rust-sdk, `build-sdk.sh`,
+`prepare-sources.sh` and `pin-seed.mjs`; the linker adapter adds nothing (`rust-linker.c`, which
+builds); SpiderMonkey's archive and Ladybird's two executables take no object. Round 3 builds
+every Rust image on the Rust seed round 2's compiler stage pins, whose std waits through the
+libc's `syscall(SYS_futex, …)` (`a69d027c5` in round 2). Done when round 3's Rust images,
+SpiderMonkey and Ladybird build and their tests pass.

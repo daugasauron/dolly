@@ -2,24 +2,12 @@ DOLLY 8
 PACKAGE minicpm5-2b
 REQUIRES HOST runtime@0
 
-# MiniCPM5-2B Q4_K_M, the exact upstream GGUF assembled from parts SOURCE accepts, its description and its license.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-REQUIRES TOOL cat
-REQUIRES TOOL cut
-REQUIRES TOOL mkdir
-REQUIRES TOOL rm
-REQUIRES TOOL sha256sum
-REQUIRES TOOL test
+# MiniCPM5-2B Q4_K_M, the exact upstream GGUF, its description and its license.
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
 
-SOURCE /dist/static/llm/minicpm5-2b/0.part 6ee2aeab86dc9edef05f3b57e14b3f6bc1ebeb604469159a74c1e5fef2cf4abb /tmp/llm/0.part
-SOURCE /dist/static/llm/minicpm5-2b/1.part f831d74c66f8265b8881083611202850b653ffcb1d1e7a55f2ca3bb21e15e327 /tmp/llm/1.part
+SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.gguf ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd /usr/share/dolly/llm/minicpm5-2b.gguf
 SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.json 4edc42681f472168d8c90fafd2bd6368e911189e1852c89d671881c6bb8f893e /usr/share/dolly/llm/minicpm5-2b.json
 SOURCE /dist/static/llm/minicpm5-2b/LICENSE 202d02b14796563546e1a1d1e761410fa9e399bf7e1b85d8b43c972658341202 /usr/share/licenses/minicpm5-2b/LICENSE
-SLOP mkdir -p /usr/share/dolly/llm
-SLOP cat /tmp/llm/0.part /tmp/llm/1.part > /usr/share/dolly/llm/minicpm5-2b.gguf
-# The parts go before the capture, which copies the image twice.
-SLOP rm /tmp/llm/0.part /tmp/llm/1.part
-SLOP test "$(sha256sum /usr/share/dolly/llm/minicpm5-2b.gguf | cut -d ' ' -f 1)" = ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd
 EXPORTS FILE minicpm5-2b /usr/share/dolly/llm/minicpm5-2b.gguf
 FILE /usr/share/dolly/llm/minicpm5-2b.json
 FOLDER /usr/share/licenses/minicpm5-2b

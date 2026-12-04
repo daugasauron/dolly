@@ -19,11 +19,10 @@ bytecode run by `ocamlrun`: a program `ocamlc` links starts with
 
 ## Building
 
-[`prepare-ocaml.sh`](prepare-ocaml.sh) configures the release outside Dolly,
-in the pinned Emscripten container (a bootstrap exception), as zsh's is:
+The release, patched, is configured in Dolly by its own `configure`, with the
+`gnu-config` package's `config.guess` and `config.sub`:
 `--disable-native-compiler`, and `--disable-shared`: upstream's configure
-makes shared libraries only for the systems it lists. Where Dolly and
-Emscripten's libc differ, the script states the result. Dolly compiles the
+makes shared libraries only for the systems it lists. Dolly compiles the
 runtime, and the release's `boot/ocamlc` builds the standard library, the
 compiler and the tools ([`Dollyfile-ocaml`](Dollyfile-ocaml)). Then
 upstream's `make bootstrap` rebuilds the compiler with itself twice and

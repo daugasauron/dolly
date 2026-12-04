@@ -43,8 +43,8 @@ for demo_sources in "${project_dir}"/demos/*/prepare-sources.sh; do
   source "${demo_sources}"
 done
 
-has_image system-tools && sbase_dir="$("${project_dir}/scripts/fetch-pinned-checkout.sh" sbase)"
-if has_image system-tools; then
+has_image system-build && sbase_dir="$("${project_dir}/scripts/fetch-pinned-checkout.sh" sbase)"
+if has_image system-build; then
   awk_dir="$("${project_dir}/scripts/fetch-pinned-checkout.sh" awk)"
   awk_generated_dir="$("${project_dir}/scripts/generate-awk.sh")"
 fi
@@ -165,17 +165,25 @@ fi
 if has_image vi; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
 fi
+# The gnu-config package's, and system-build's for make's configure.
+if has_image gnu-config || has_image system-build; then
+  mkdir "${staging}/gnu-config"
+  cp -- "$(bash scripts/fetch-pinned-checkout.sh gnu-config)"/config.{guess,sub} "${staging}/gnu-config/"
+  patch --silent --fuzz=0 -d "${staging}/gnu-config" -p1 < config/gnu-config-dolly.patch
+  copy_static "${staging}/gnu-config/config.guess" default/gnu-config/config.guess
+  copy_static "${staging}/gnu-config/config.sub" default/gnu-config/config.sub
+fi
 if has_image curl; then
   node scripts/build-source-tar.mjs "${static_dir}/default/curl-headers.tar" \
     "${curl_dir}/include/curl" /usr/include/curl \
     "${curl_dir}/COPYING" /usr/share/licenses/curl/COPYING
 fi
-if has_image system-tools; then
+if has_image system-build; then
   # sbase's od takes the size in -t x1 for a type of its own and prints its
   # usage (od.c at the pin, and upstream on 2026-10-27).
   patch --silent --fuzz=0 -o "${staging}/od.c" "${sbase_dir}/od.c" < config/sbase-od.patch
   sbase_inputs=()
-  for path in "${sbase_dir}"/*.[ch1] "${sbase_dir}"/{Makefile,config.mk,libutf,libutil}; do
+  for path in "${sbase_dir}"/*.[ch1] "${sbase_dir}"/{Makefile,config.mk,libutf,libutil,make}; do
     file="${path}"
     [[ "${path##*/}" == od.c ]] && file="${staging}/od.c"
     sbase_inputs+=("${file}" "/tmp/sbase/${path##*/}")
@@ -183,7 +191,7 @@ if has_image system-tools; then
   node scripts/build-source-tar.mjs "${static_dir}/default/sbase.tar" "${sbase_inputs[@]}" \
     "${sbase_dir}/LICENSE" /usr/share/licenses/sbase/LICENSE
 fi
-if has_image system-tools; then
+if has_image system-build; then
 node scripts/build-source-tar.mjs "${static_dir}/default/awk.tar" \
   "${awk_dir}/awk.h" /usr/src/awk/awk.h \
   "${awk_dir}/awkgram.y" /usr/src/awk/awkgram.y \

@@ -8,11 +8,13 @@ REQUIRES HOST runtime@0
 # comes first on PATH. Its -z, -j and -J start gzip, bzip2 or xz from PATH,
 # which come with it. Its fork children (comp and decomp in tar.c) only move
 # a pipe onto 0 or 1, close, exec the tool or _exit: vfork children, and
-# -Dfork=vfork makes them so. As upstream's, tar does not wait for the tool.
-FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
-INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
-INSTALL /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
-INSTALL /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
+# -Dfork=vfork makes them so. tar waits for the compressor it writes through
+# (sbase-tar-wait.patch): upstream's exits first, and a command after it may
+# read the archive before xz has written it.
+FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
+INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
+INSTALL /demos/tools/Dollyfile-bzip2 028bcf8aebd67451f214a62f353c4053b1bd796f084c0f41ddd29bb464e71432
+INSTALL /demos/tools/Dollyfile-xz 0000d1d606b975b0a98794e0871580400e0b22fd1688ebe7a074d7f59efec491
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -27,11 +29,13 @@ REQUIRES TOOL   readlink
 REQUIRES TOOL   test
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/default/sbase.tar 23daa7bd6d5169ba5ad4a9801fe039ba28b103e3dbb74583fccb48f3333253eb /tmp/sbase.tar
+SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
 SLOP tar -xf /tmp/sbase.tar -C /
 # sbase ends an archive after its last member; readers expect the two blocks of zeros.
 SOURCE /dist/static/tools/sbase-tar-end-blocks.patch d5c1739a448a2046e7f10fa3dcd18b6fd07d174aa66ee0ba593c2869d1f56aae /tmp/sbase-tar-end-blocks.patch
 SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-end-blocks.patch
+SOURCE /dist/static/tools/sbase-tar-wait.patch 2dd66d9ee61ebd16c1c4bf007d8ac76ba152765864c97414254615ac82b83019 /tmp/sbase-tar-wait.patch
+SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-wait.patch
 
 FILE /tmp/sbase/dolly.mk
     .RECIPEPREFIX := >

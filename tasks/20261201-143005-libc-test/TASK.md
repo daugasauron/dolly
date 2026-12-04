@@ -59,3 +59,88 @@ dynamic-loading tests run), `libc-test` to run them, and `expected.txt`, today's
 (281 and 292 pass), identical in Chromium and Firefox. `demos/libc-test/test/libc-test-browser.mjs`
 diffs a session's output with the list (passes in both browsers, about 205 s each). A libc change
 updates the list with it. Left: merge to main with arch-06's first step.
+
+## State, 3 December 2026: Dolly's own libc (arch-06 round 1)
+
+The same 690 tests on round 1's images (Dolly's own libc), the list read off a session in
+Chromium and in Firefox (identical): 603 pass (297 plain, 306 with threads) against 573, 73 fail
+against 88, 14 do not build against 29. Thirty pass that failed or did not build before, among
+them `flockfile-list`, `pthread-robust-detach`, `search_hsearch`, `ipc_shm`'s build and the
+mutex tests' builds; none that passed fails. `expected.txt` is this list (round 2).
+
+## State, 3 December 2026, 22:59 JST: round 3's libc, every failure by cause
+
+On round 3's inputs (`capture`'s pre-flight of `round/seed-2` with `fix/round3-a`, Chromium):
+606 of 690 pass, 62 fail, 8 time out, 4 cannot run, 10 do not build (`expected.txt`,
+`33ffa3a5a`). Against round 1's 603: `syscall-sign-extend` with `-pthread` (the `syscall()`
+macro) and `pleval` both ways pass; `wordexp` builds now that the libc has it. The recipe now
+builds what upstream's Makefile has but no program's rule names (the objects the dlopen tests
+load), links those four tests with `-rdynamic`, and keeps three things clang 24 refuses in the
+tests' own code as warnings. Each failure's own words were read in a session.
+
+Dolly's answers:
+- No `fork` (ENOSYS): `fflush-exit`, `pthread_exit-dtor`, `fcntl` with `-pthread` (its child);
+  `daemon-failure` does not build (`daemon` is left out: its child goes on as the program).
+- Threads only with `-pthread`: 11 tests fail only without it, where starting a thread is ENOTSUP.
+- No AF_INET in the sandbox: `socket`.
+- No load-time link against a shared object, only dlopen: `tls_align` does not build.
+- No inode limit, reported as zero files (as btrfs): `statvfs`.
+
+musl's own (upstream 1.2.6's code does the same):
+- `wordexp`: WRDE_NOCMD refuses braces outside quotes, WRDE_UNDEF is ignored, and `$1`/`$2`
+  are its own arguments to the shell.
+- `strptime`: `%s` parses without effect, `%z` takes four digits.
+
+Gaps in the libc or its contract:
+- `pthread_cancel` and `pthread_kill` are ENOTSUP: `pthread_cancel`, `-points`,
+  `pthread_cancel-sem_wait`, `pthread_cond_wait-cancel_ignored`, `raise-race`.
+- Priority-inheritance mutexes are ENOSYS: `pthread_mutex_pi`, `pthread_robust`.
+- SysV IPC: `shmget` is ENOSYS (`ipc_shm`), while `msgget` and `semget` are not in the libc at
+  all, so `ipc_msg` and `ipc_sem` do not build. One of the two answers is wrong.
+- `setrlimit` refuses every change, lowering a limit too (EPERM): `sscanf_long`, `malloc-oom`,
+  `pthread_atfork-errno-clobber`, `pthread_create-oom`, `setenv-oom`, `rlimit-open-files`.
+- `sigaltstack` is ENOSYS.
+- `sem_open` fails with ENOENT (with `-pthread` the test times out).
+- `munmap` of part of a mapping fails with EINVAL (`malloc-brk-fail`).
+- dso@0: `dlsym` finds no `main` in the program, and a reopened object's symbols read 0
+  (`dlopen`); `tls_align_dlopen`'s dlopen fails; `tls_init_dlopen` finds no object;
+  `tls_get_new-dtv` opens its object by bare name, which is found from its own directory but
+  not from the run's.
+- `api/main`: `<aio.h>` is missing, and `<unistd.h>` lacks `_PC_TIMESTAMP_RESOLUTION` and
+  `_SC_XOPEN_UUCP` (`stddef.c`'s type inside `offsetof` is the test's own).
+- Not read further: regex back-references (`regexec-backref`, `regex-backref-oob`, as in
+  Emscripten's libc), two hexadecimal `strtold` inputs past binary128's precision, and two
+  `fmaf` cases half an ulp off.
+
+Closes when round 3's demo suite passes `libc-test-browser.mjs` against this list.
+
+## State, 4 December 2026, 01:55 JST: the runner runs from upstream's directory
+
+The runner ran each program from a bare scratch directory, where `tls_align_dlopen` and
+`tls_init_dlopen` found no object: they open `src/functional/...`. It now runs them as upstream
+does, from a directory where `src` names the build tree (`c648a89be`, round 4): 608 of 690 pass
+(`tls_align_dlopen` both ways), 62 fail, 8 time out, 2 cannot run, 10 do not build, measured in
+`capture` on round 3's inputs. `tls_init_dlopen` runs now and reads its thread-local pointer as
+null: dso@0 left the loading thread on the copy of a library's thread-locals its start function
+set up, unrelocated. That, a reopened library and `dlopen(NULL)`'s scope are fixed on
+`fix/dso-a` (the loader's JavaScript, no image), for after round 4.
+
+Left in dso@0: `tls_get_new-dtv` opens its object by a bare name with an `$ORIGIN` run path. The
+client opens such a name from the working directory, where musl searches `LD_LIBRARY_PATH` and
+the system's directories, and nothing reads a run path.
+
+Read further: `fmaf`'s cases are musl's own (upstream 1.2.6's `fmaf.c` compiled natively gives the
+same results: its halfway check assumes a normal float, and these round to subnormals).
+`sigaltstack` stays Dolly's answer: the libc runs a handler on the stack the program is on, and
+the stack overflow an alternate stack is for is a trap in WebAssembly, never a signal. SysV IPC's
+two answers follow `omit.txt`'s rule (what either earlier libc defined stays): Emscripten's had
+`shmget`, neither had `msgget` or `semget`. `setrlimit` (limits a child inherits) and
+`pthread_kill` with `pthread_cancel` (a signal to one thread) need the process contract, whose
+shape is the owner's. Priority-inheritance mutexes: `fix/libc-gaps-a`.
+
+Read again, three of the gaps above are not: `<unistd.h>`'s `_PC_TIMESTAMP_RESOLUTION` and
+`_SC_XOPEN_UUCP` are musl's own (1.2.6 defines neither); `sem_open` needs `/dev/shm`, which
+Dolly's read-only `/dev` lacks, and `link`, which its file system refuses (ENOTSUP), and named
+semaphores are for memory shared between processes, which Dolly has not (Dolly's answer);
+`munmap` of part of a mapping is EINVAL by design (`mmap.c`: a mapping is an allocator block,
+and WebAssembly cannot revoke part of its memory).

@@ -1,7 +1,7 @@
 (module
   ;; Optional process-local dynamic-link profile, not an executable or a
   ;; browser import surface. Actual library symbols are typed by their Wasm.
-  (import "env" "memory" (memory i64 0 131072 shared))
+  (import "env" "memory" (memory i64 0 262144 shared))
   (import "env" "__indirect_function_table" (table $table i64 0 funcref))
   (import "env" "__stack_pointer" (global $stack (mut i64)))
   (import "env" "__memory_base" (global i64))
@@ -50,7 +50,6 @@
   ;; waiting, as a thread does before its entry.
   (global (export "DOLLY_DSO_WAIT") i32 (i32.const 115))
   (global (export "DOLLY_DSO_GLOBAL") i32 (i32.const 1))
-  (global (export "DOLLY_DSO_LIMIT") i32 (i32.const 536870912))
   (global (export "DOLLY_DSO_ERROR_CAPACITY") i32 (i32.const 240))
   (global (export "DOLLY_DSO_THREADS_SIZE") i32 (i32.const 272))
   ;; Calls and callbacks whose signature is known only at run time, in libffi's

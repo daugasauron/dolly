@@ -142,3 +142,104 @@ index bd8c9169..b9781597 100644
                     ? GV->getThreadLocalMode()
                     : GlobalValue::LocalExecTLSModel;
  
+diff --git a/llvm/lib/Target/WebAssembly/WebAssemblyLowerEmscriptenEHSjLj.cpp b/llvm/lib/Target/WebAssembly/WebAssemblyLowerEmscriptenEHSjLj.cpp
+index ba82482c..92f3d03c 100644
+--- a/llvm/lib/Target/WebAssembly/WebAssemblyLowerEmscriptenEHSjLj.cpp
++++ b/llvm/lib/Target/WebAssembly/WebAssemblyLowerEmscriptenEHSjLj.cpp
+@@ -1719,6 +1719,9 @@ void WebAssemblyLowerEmscriptenEHSjLjImpl::handleLongjmpableCallsForWasmSjLj(
+   PHINode *LabelPHI = IRB.CreatePHI(IRB.getInt32Ty(), 2, "label.phi");
+   LabelPHI->addIncoming(Label, EndBB);
+   LabelPHI->addIncoming(IRB.getInt32(-1), Entry);
++  PHINode *ValPHI = IRB.CreatePHI(IRB.getInt32Ty(), 2, "val.phi");
++  ValPHI->addIncoming(Val, EndBB);
++  ValPHI->addIncoming(PoisonValue::get(IRB.getInt32Ty()), Entry);
+   SwitchInst *SI = IRB.CreateSwitch(LabelPHI, OrigEntry, SetjmpRetPHIs.size());
+   // -1 means no longjmp happened, continue normally (will hit the default
+   // switch case). 0 means a longjmp that is not ours to handle, needs a
+@@ -1726,7 +1729,85 @@ void WebAssemblyLowerEmscriptenEHSjLjImpl::handleLongjmpableCallsForWasmSjLj(
+   // 0).
+   for (unsigned I = 0; I < SetjmpRetPHIs.size(); I++) {
+     SI->addCase(IRB.getInt32(I + 1), SetjmpRetPHIs[I]->getParent());
+-    SetjmpRetPHIs[I]->addIncoming(Val, SetjmpDispatchBB);
++    SetjmpRetPHIs[I]->addIncoming(ValPHI, SetjmpDispatchBB);
++  }
++
++  // Dolly: a longjmp to one of this function's setjmps is the function's own
++  // before it is any of its cleanups'. Each invoke that unwinds to a pad of the
++  // function's top level unwinds first to a catchswitch that takes only
++  // longjmps and tests them as catch.dispatch.longjmp does: this function's
++  // resumes after its setjmp, any other is thrown again into the pad, and a C++
++  // exception goes to the pad as before. Otherwise the pad's cleanup destroys
++  // objects still in scope after the setjmp, which destroys them again.
++  SmallMapVector<BasicBlock *, SmallVector<InvokeInst *, 4>, 4> PadInvokes;
++  for (BasicBlock &BB : F) {
++    auto *II = dyn_cast<InvokeInst>(BB.getTerminator());
++    if (!II || II->getOperandBundle(LLVMContext::OB_funclet))
++      continue;
++    Instruction *Pad = &*II->getUnwindDest()->getFirstNonPHIIt();
++    Value *ParentPad = nullptr;
++    if (auto *CPI = dyn_cast<CleanupPadInst>(Pad))
++      ParentPad = CPI->getParentPad();
++    else if (auto *CSI = dyn_cast<CatchSwitchInst>(Pad))
++      ParentPad = CSI->getParentPad();
++    if (ParentPad && isa<ConstantTokenNone>(ParentPad))
++      PadInvokes[II->getUnwindDest()].push_back(II);
++  }
++  for (auto &[PadBB, Invokes] : PadInvokes) {
++    BasicBlock *FirstBB =
++        BasicBlock::Create(C, "catch.dispatch.longjmp.first", &F, PadBB);
++    BasicBlock *FirstCatchBB =
++        BasicBlock::Create(C, "catch.longjmp.first", &F, PadBB);
++    BasicBlock *OthersBB = BasicBlock::Create(C, "longjmp.others", &F, PadBB);
++    BasicBlock *OthersEndBB =
++        BasicBlock::Create(C, "longjmp.others.end", &F, PadBB);
++    BasicBlock *OursBB = BasicBlock::Create(C, "longjmp.ours", &F, PadBB);
++    // The pad's values from the invokes now come through the catchswitch.
++    IRB.SetInsertPoint(FirstBB);
++    for (PHINode &P : PadBB->phis()) {
++      PHINode *Moved = IRB.CreatePHI(P.getType(), Invokes.size(), P.getName());
++      for (InvokeInst *II : Invokes) {
++        Moved->addIncoming(P.getIncomingValueForBlock(II->getParent()),
++                           II->getParent());
++        P.removeIncomingValue(II->getParent(), false);
++      }
++      P.addIncoming(Moved, FirstBB);
++      P.addIncoming(Moved, OthersBB);
++    }
++    CatchSwitchInst *FirstSwitch =
++        IRB.CreateCatchSwitch(ConstantTokenNone::get(C), PadBB, 1);
++    FirstSwitch->addHandler(FirstCatchBB);
++    IRB.SetInsertPoint(FirstCatchBB);
++    CatchPadInst *FirstPad = IRB.CreateCatchPad(FirstSwitch, {});
++    Instruction *FirstArgs = IRB.CreateCall(
++        CatchF, {IRB.getInt32(WebAssembly::C_LONGJMP)}, "thrown.first");
++    Value *FirstEnv = IRB.CreateLoad(
++        IRB.getPtrTy(),
++        IRB.CreateConstGEP2_32(LongjmpArgsTy, FirstArgs, 0, 0, "env_gep.first"),
++        "env.first");
++    Value *FirstVal = IRB.CreateLoad(
++        IRB.getInt32Ty(),
++        IRB.CreateConstGEP2_32(LongjmpArgsTy, FirstArgs, 0, 1, "val_gep.first"),
++        "val.first");
++    Value *FirstLabel = IRB.CreateCall(
++        WasmSetjmpTestF,
++        {IRB.CreateBitCast(FirstEnv, getAddrPtrType(&M), "env.p.first"),
++         FunctionInvocationId},
++        OperandBundleDef("funclet", FirstPad), "label.first");
++    IRB.CreateCondBr(IRB.CreateICmpEQ(FirstLabel, IRB.getInt32(0)), OthersBB,
++                     OursBB);
++    IRB.SetInsertPoint(OthersBB);
++    IRB.CreateInvoke(WasmLongjmpF->getFunctionType(), WasmLongjmpF,
++                     OthersEndBB, PadBB, {FirstEnv, FirstVal},
++                     OperandBundleDef("funclet", FirstPad));
++    IRB.SetInsertPoint(OthersEndBB);
++    IRB.CreateUnreachable();
++    IRB.SetInsertPoint(OursBB);
++    IRB.CreateCatchRet(FirstPad, SetjmpDispatchBB);
++    LabelPHI->addIncoming(FirstLabel, OursBB);
++    ValPHI->addIncoming(FirstVal, OursBB);
++    for (InvokeInst *II : Invokes)
++      II->setUnwindDest(FirstBB);
+   }
+ 
+   // Convert all longjmpable call instructions to invokes that unwind to the

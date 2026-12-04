@@ -6,14 +6,14 @@ REQUIRES HOST runtime@0
 # packages), for amy and programs the cc package builds: cc links every client
 # archive in /usr/lib/dolly/process, and a program records packages@0 only when
 # it calls the client.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /host/packages/packages.h a31afbe3a08b563fc956e667a66afe84904ad89774242e3b3189d1748e487e29 /usr/include/dolly/packages.h
-SOURCE /host/packages/packages-abi.h ca08602701a80bc8c497cc56215a270df3b954e3880acdd96ba3c54c4f510d4b /usr/include/dolly/packages-abi.h
+SOURCE /host/packages/packages.h cb87f4aaf6473ee3b2a113565319d361ef29d0ee29ff46229a1cf0cacd80e75d /usr/include/dolly/packages.h
+SOURCE /host/packages/packages-abi.h f251b38bec21cb15f7219832ba512ee70b56bd722e78be1545aa9226a5d49c82 /usr/include/dolly/packages-abi.h
 SOURCE /host/packages/client.c dea55c801f36a942429b82390290246cf3cd81d92cc15da184ea7fff8423d90d /tmp/libdolly-packages/client.c
 SLOP cc -O1 -c /tmp/libdolly-packages/client.c -o /tmp/libdolly-packages/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-packages.a /tmp/libdolly-packages/client.o

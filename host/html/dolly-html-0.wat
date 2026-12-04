@@ -7,7 +7,7 @@
   ;; opaque origin that loads nothing and runs no script but the page's own:
   ;; no URL of the document is fetched or navigated to, and nothing of the page
   ;; or the network is reachable from it.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   ;; (operation, span address, span byte length) -> 0, a length or -errno; one
   ;; popup at a time. OPEN's span is the document: 1 to DOCUMENT_MAX bytes
   ;; (EINVAL otherwise) of UTF-8 (EILSEQ otherwise); EBUSY while a popup is

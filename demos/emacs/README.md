@@ -11,12 +11,9 @@ and other process commands run Slop through `posix_spawn` over pipes.
 
 ## Key files
 
-- [`prepare-emacs.sh`](prepare-emacs.sh): applies the patch and runs the
-  release's `configure` in the pinned Emscripten container, which has Dolly's
-  libc headers; every object is compiled by Dolly
-  ([bootstrap exceptions](../../docs/sources.md#bootstrap-exceptions)).
 - [`emacs-dolly.patch`](emacs-dolly.patch): names the `dolly` system type
-  (`wasm64-unknown-emscripten`) and builds Emacs's own termcap without PTYs
+  (`wasm64-unknown-dolly`, as the `gnu-config` package's `config.guess` says)
+  and builds Emacs's own termcap without PTYs
   (Emacs calls terminfo's `tparm` as variadic, which libterminfo's is not).
   Under `DOLLY` it skips what Dolly lacks: the versioned hard link, a spawn
   session and `FIONREAD`. `C-g` is the terminal's interrupt key, as Emacs
@@ -25,7 +22,8 @@ and other process commands run Slop through `posix_spawn` over pipes.
   quit after two bytes and lost the rest. Its loadup leaves the dump's
   collection time and buffer display times out, and configure the build
   details, so that each build dumps the same bytes.
-- [`Dollyfile-emacs`](Dollyfile-emacs): builds at `-O0` with the deeper stack
+- [`Dollyfile-emacs`](Dollyfile-emacs): runs the release's `configure`, stating
+  the few answers Dolly does not give, and builds at `-O0` with the deeper stack
   (`dolly.process.stack`), compiles the release's Lisp sources by upstream's
   bootstrap (most of the build's time) in batches, each file seeing only the
   bytecode of the batches before its own, so that each build gives the same

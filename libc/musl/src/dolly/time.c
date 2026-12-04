@@ -111,10 +111,21 @@ long __dolly_deadline(const struct timespec *timeout, uint64_t *deadline)
 	return 0;
 }
 
+/* What is left of a relative sleep of ASKED after SLEPT nanoseconds, from
+ * the request itself: its deadline is cut at 2^64 nanoseconds. */
+static struct timespec left_of(const struct timespec *asked, uint64_t slept)
+{
+	time_t seconds = asked->tv_sec - (time_t)(slept / 1000000000u);
+	long nanoseconds = asked->tv_nsec - (long)(slept % 1000000000u);
+	if (nanoseconds < 0) nanoseconds += 1000000000L, --seconds;
+	return seconds < 0 ? (struct timespec){0, 0} : (struct timespec){seconds, nanoseconds};
+}
+
 /* A relative sleep is measured on the monotonic clock, which nothing sets. */
 long __dolly_sys_clock_nanosleep(long clock, long flags, long request, long remaining)
 {
 	if ((clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC) || (flags & ~TIMER_ABSTIME)) return -EINVAL;
+	const uint64_t started = __dolly_monotonic_now();
 	uint64_t deadline;
 	long result = flags & TIMER_ABSTIME ? nanoseconds_of((const struct timespec *)request, &deadline)
 	                                    : __dolly_deadline((const struct timespec *)request, &deadline);
@@ -122,10 +133,8 @@ long __dolly_sys_clock_nanosleep(long clock, long flags, long request, long rema
 	const uint32_t kernel = flags & TIMER_ABSTIME ? kernel_clock(clock) : DOLLY_PROCESS_CLOCK_MONOTONIC;
 	const dolly_process_clock_sleep_request packet = {kernel, 0, deadline};
 	result = dolly_process_call(DOLLY_PROCESS_CLOCK_SLEEP, &packet, sizeof(packet), NULL, 0);
-	if (result == -EINTR && remaining && !(flags & TIMER_ABSTIME)) {
-		const uint64_t now = __dolly_monotonic_now(), left = now < deadline ? deadline - now : 0;
-		*(struct timespec *)remaining = (struct timespec){left / 1000000000u, left % 1000000000u};
-	}
+	if (result == -EINTR && remaining && !(flags & TIMER_ABSTIME))
+		*(struct timespec *)remaining = left_of((const struct timespec *)request, __dolly_monotonic_now() - started);
 	return result < 0 ? result : result == 0 ? 0 : -EIO;
 }
 

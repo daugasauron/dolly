@@ -815,3 +815,184 @@ The idea, not tonight: toybox's `xargs`, `find`, `time` and `timeout` start prog
 `programs/commands/xargs.c`, `find.c`, `time.c` and `timeout.c` (1,181 lines) once their
 options are compared. Toybox's source and its generated headers would then be the core's,
 which never depends on `demos/`: the move is the core's, not the toybox demo's.
+
+## State, 3 December 2026, 13:00 JST: round 1 done and on main; round 2 prepared
+
+Round 1 (`round/seed-1` in `work/night-1201`, merged into `main` as `c4217000b`): the whole
+catalog on Dolly's own libc, built by the host-built seed (527eadfd, Rust 7f251486), but for two
+closures. Lua's (`lua`, `nvim`, `dollyfile-studio`) needs `cc -rdynamic` to export
+`libdolly-runtime.a` (68da682d7), which reaches images only with the next seed; CMake's libuv
+`dso` check fails on the same. Blender's (`blender` and three flyovers) does not start
+(task `blender-startup`). Lint, `test:source` and the browser suite pass in Chrome and Firefox,
+but `npm` (it builds Lua) and the catalog check (the seven left out). The demo suite fails
+Lua's, Neovim's, Blender's and CMake's `dso` for those reasons, and Janis's kill test, fixed for
+round 2 (`console.log` now flushes: musl buffers a pipe whole).
+
+What round 1 needed, by class (each fixed where it arises, the commits on `fix/round1-a` and
+`fix/round1-b`):
+- libc++ 24 no longer includes what upstream sources leaned on (`<algorithm>`, `<ctime>`,
+  `<vector>`, `<cstdlib>`, `<charconv>`, `<iterator>`): oneTBB, GTK's CSS, Godot's xatlas,
+  Blender, IceWM, Geany, Mojo, the deep hedger.
+- `int64_t` is `long`, as musl's generic 64-bit ABI has it; the compiler's C types follow
+  (`llvm-dolly-os.patch`), and OpenImageIO's and Mojo's hunks for Emscripten's spelling went.
+- Emscripten-era answers: OCaml's `xlocale.h`, CPython's `ac_cv_aligned_required`, toybox's
+  `syscall`, x86emu's slot type; the configure-outside class is `pkg-04`.
+- Rust static libraries carry std's Emscripten futex names: SpiderMonkey and Ladybird link the
+  shim; std itself waits through the libc for round 2 (task `rust-std-futex`).
+- x86 SIMD headers for Box3D, Xonotic and Ladybird's Skia: the `wasm-sse` package.
+- The libc: `pthread_getattr_np` of the main thread, and the crt's arguments through the gate.
+- Tests: `openpty` succeeds everywhere, `cc` stamps `dolly.libc`, builds from the seed alone
+  compile the C runtime first (deadlines; task `seed-runtime-once`), the npm list.
+
+The compiler stage pinned the seeds round 1 built inside Dolly (`699eb52d7`): the compiler
+95f059eb (llvm-cc), Rust 7129612f (rust-build), Go 08acfea7. Round 2, `round/seed-2` from
+`main`: `feature/limits` (16 GiB memories, sizes past 4 GiB, one restamp), Rust's std over the
+libc's futex, the bootstrap's runtime four compiles at once, the setjmp destructor fix in the
+compiler, Blender's diagnostics, Janis's flush; `pkg-04` (configure inside) when its agent is done.
+A pre-flight in `work/capture` at round 2's commit: `build:runtime` stopped at the seed's stamp,
+one `restamp-seed-compiler.mjs` gave seed 86a98b5a for the new process and kernel-plugin
+contracts, and the runtime built; `default` and `system` build on it (result below).
+
+## State, 3 December 2026, 16:45 JST: round 2, images pass 1
+
+Round 2 (`round/seed-2` in `work/night-1201`, `round-seed2.sh`) runs on the seeds round 1
+built. It stopped twice before its images: the Go and Rust seeds carry the contract stamp too
+(`c65f6d291` restamps them; a contract change needs all three), and `sbase-tar-wait.patch` had no
+upstream entry. Pass 1 packaged 142 images without a failure but `blender-deps`: with configure
+inside Dolly CPython builds `_hmac` (Emscripten's configure left it out), whose HACL archive the
+`python` package did not keep, so a program that embeds Python no longer links. The fix
+(`2e43ca467` on `fix/round3-a`) changes `python`, on which 160 images build, so it goes in
+round 3, which rebuilds them anyway; round 2 continues without Blender's closure
+(`ROUND_EXCLUDE=blender-deps`), and its demo suite's Python embedding check fails for the same
+reason. oneTBB's futex calls (`c33305de5`, task `blender-startup`) go in round 2.
+
+## Plan, 3 December 2026, 18:10 JST: round 3 changes the seed's inputs for the last time
+
+From the review of 3 December (`work/review-arch-06-2026-12-03.md`): every round so far changed
+what the seed is built from, so none could show the fixed point. Round 3 takes everything that
+needs a full rebuild anyway; round 4 changes nothing, and its seeds must be round 3's bytes. For
+that, round 3 must not change the code the compiler generates: then the compiler round 2 built
+and the one round 3 builds, both from round 3's sources, compile the same bytes. A change to
+generated code (the variadic layout below) costs a further round, so it waits.
+
+Rule for round 3: nothing goes in that the engine has not built. Each item's closure is built in
+`work/capture` first (as Blender's was on 3 December); a change to the libc or the compiler is
+built there as round 2's pre-flight was (`build:runtime`, then `default` and `system`, then the
+closures of the recipes it touches).
+
+In round 3 (`fix/round3-a` and the items' branches):
+1. `python` keeps `libHacl_HMAC.a` (`2e43ca467`); Blender's closure back in the round, its
+   diagnostic branch gone (`704dd9c4a`). Task `blender-startup` closes on its rows.
+2. Rust's std waits through the libc only: the futex object and its rows go (task
+   `rust-std-futex` step 2), on the Rust seed round 2's compiler stage pins.
+3. make configured inside Dolly (`pkg-04`, option (a)): `system-build` compiles sbase's tools,
+   awk and `chmod` with `cc` rows before make; `prepare-make.sh` goes.
+4. `<unistd.h>`'s `syscall(...)` macro, llvm-libc's form (task `varargs-int-pointer`, measured
+   18:05); oneTBB's patch goes.
+5. What configuring inside found in the core (task `configure-core-gaps`):
+   - `prctl` and `getauxval` leave the public interface (the libc keeps its own uses:
+     `sysconf`'s `__getauxval`, the thread names' `prctl` call), as their headers already did, so a
+     configure finds neither; zsh's and OCaml's stated answers go.
+   - `cc -S` and `cc -print-search-dirs` (libffi's visibility check).
+   - sbase `grep` matches past a NUL; CPython's float-word answer goes.
+   - `futimens(AT_FDCWD, NULL)` fails with `EBADF`; setting times leaves the change time current.
+   - `nanosleep`'s large arguments (gnulib's case first, to see which).
+   - `cc -s` with `--dolly-cast-emulation`.
+   Each with a case in `libc/test/cases/` or the toolchain's.
+6. The setjmp destructor case in `libc/test/cases/` (the fix is in round 2's compiler).
+7. vfork where a recipe's patch rewrites `fork` as `posix_spawn` and the child only sets up and
+   execs: IceWM (20 lines, two places), Geany, Lean, the X server's `popen`; each kept only if
+   the shorter patch passes its checks in `capture`.
+8. The C runtime once a seed (task `seed-runtime-once`), if its design leaves the image inputs as
+   they are (then it need not wait for a round); otherwise in round 3.
+
+Not before the fixed point: `pkg-02` steps 3 to 5 (they change the seed's inputs again); an
+eight-byte slot for every variadic argument (it changes generated code, and Rust's, Zig's and
+Mojo's LLVMs lower their own calls; SQLite's cast stays meanwhile); Rust and Zig naming
+Emscripten (`arch-06-01`, `-02`, owner decision 4).
+
+Round 4: the catalog on round 3's seeds with no input changed. Done when its compiler stage's
+seeds are the bytes round 3's compiler stage pinned, which is also arch-06's "the compiler
+reproduces itself". Order: round 2 finishes its suites and compiler stage; round 3's items are
+built in `capture` meanwhile; round 3; round 4.
+
+## State, 3 December 2026, 19:24 JST: round 3's items, and its pre-flight
+
+On `fix/round3-a` (the driver's tests on `fix/round4-a`):
+- 1 (Python's HMAC archive, Blender's diagnostics): done.
+- 3 make configured inside: `system-build` builds sbase's commands with sbase's Makefile and the
+  POSIX make sbase carries (under `-Dfork=vfork`, its shell Slop), awk, `chmod` and `sh`, then
+  runs make's `configure` and `build.sh` (`f5758b9fe`, `74dc836e4`, `2c522f93b`).
+- 4 the `syscall` macro, oneTBB's patch gone; 5 the core gaps (task `configure-core-gaps`); 6 the
+  setjmp case (`test/cases/cpp.json`, from round 3's compiler).
+- 7 vfork: `wordexp` is back in the libc, its shell started by vfork (`f9f2d42f9`); IceWM's two
+  children start by vfork and it takes libc's `wordexp` (patch 340 lines to 174, `f8d13e222`).
+  Geany (GLib's spawn), Lean and the X server keep their `posix_spawn`: each process has threads,
+  and the libc refuses vfork beside another thread.
+- The driver's `-S`, `-print-search-dirs` and `-s` after cast emulation (`4ae1d38eb`) reach
+  images in round 4: the seed carries the compiler the previous round built, the C runtime
+  from the tree (`scripts/build.sh`). They do not change generated code.
+- Open: 2 (Rust's futex shim, after round 2's compiler stage), 8 (`seed-runtime-once`).
+
+Pre-flight in `work/capture` on a scratch merge of `round/seed-2` with `fix/round3-a` at
+`f3e74eb19` (`preflight3.sh`): `build:runtime`, then `system-build`'s chain to `default` and
+`system`, 31 images, built in 33 minutes (exit 0) after one fix (sbase's make's shell, which
+`/bin/sh` is not yet). In Chromium on that `system`: `toolchain.json`'s steps pass (`syscall-ints`
+in C and C++, `gnulib-checks`) but the three that compile `cpp-check.cpp`, which needs the
+`libdolly-upload` headers the core test installs (not in that catalog); `cpp-browser.mjs` passes.
+`wordexp` and IceWM's children were checked there too (their commits).
+
+## State, 3 December 2026, 23:19 JST: round 2 done but its last suite; round 3 ready
+
+Round 2 (`round/seed-2`, `work/night-1201`): pass 1 (`dolly-round-seed2c`, 14:50 to 21:56) built
+324 of 330 images; Blender's closure (`blender-deps`, Python's HMAC archive, fixed in round 3)
+and `donna` (task `donna-unbounded-sizes`, not a focus) failed. `fix/round2-a` merged
+(`b7970e518`), the restart without those two closures (`dolly-round-seed2d`) kept every image,
+and its compiler stage pinned round 3's seeds (`1aa489929`: compiler c0b82483, Rust 51d96625,
+Go 79635968). Lint and `test:source` pass. `test:artifacts` failed on a snapshot past 2 GiB
+(the test read it whole), CPython's prepared configuration (moot since configure runs inside),
+and the six images left out; the browser suite on `gnu-config`'s coverage and the composed
+dependency's 120 s in Firefox. Each test is fixed on `fix/round3-a`. The demo suite passes what
+round 1's failed (Lua's `-rdynamic` reached Neovim, CMake and the studio's closure; Janis's
+flush), and fails only Python's embedding (HMAC), Blender and Donna, at 52 of 81.
+
+Round 3 (`round/seed-3` = `round/seed-2` + `fix/round3-a` + `port/gridcraft` +
+`port/gridcraft-std`): the ctime fix in the kernel, libc-test's recipe (606 of 690, task
+`libc-test`), the tests above. Pre-flight in `capture` at `953ecbffe` on round 2's seeds, which
+no build had used: `build:runtime` without a restamp, `default`, `system` and `libc-test` built
+(15 min), `toolchain.json`'s steps pass but `cpp-check`'s three (headers outside that catalog),
+libc-test equal to `expected.txt`. Round 3 starts when round 2's demo suite ends (its LLVM,
+Rust, Zig and OCaml tests check round 3's seeds), `ROUND_EXCLUDE=donna`, four builds at once.
+Round 4 (`round-seed4.sh`) refuses a restamp and logs whether its seeds are round 3's bytes.
+
+Round 2's demo suite ended at 00:04 (4 December): 77 of 81 pass, the seeds round 3 builds from
+among them (`llvm`, `rust`'s three, `zig-llvm`), and `studio`, `cmake` and `neovim` with Lua's
+`-rdynamic`. It fails Python's embedding, Blender and Donna (above) and OCaml's fixpoint, whose
+session never installed `gnu-config`, which its recipe uses since configure runs inside
+(`614425e0d`, a test change that waits for round 4). Round 3 started at 00:04
+(`dolly-round-seed3a`, `round/seed-3` at `c698ecba8`).
+
+## State, 4 December 2026, 06:17 JST: after the fixed point, four branches
+
+Round 3's first pass (`dolly-round-seed3a`, to 06:19) built 331 of 332 images: zsh's link failed
+in `wasm-opt --fpcast-emu`, since 4ae1d38eb dropped zsh's `LDFLAGS=` with the driver fix it waits
+for, and round 3 builds with round 2's compiler. `fix/round3-b` (`7f96b203d`) restores it for
+rounds 3 and 4, merged (`54bd300f6`) and restarted as `dolly-round-seed3b` at 06:22; its removal
+waits on `fix/zsh-strip` for after the fixed point. Round 4 starts by itself when round 3's
+compiler stage and suites end (`start-round4.sh`: `fix/round3-a`, `fix/round4-a` and GridCraft's
+closed task, tests and tasks only). GridCraft passes its browser tests on round 3's images (task
+`gridcraft`).
+
+For after round 4, each verified in `capture` on round 3's inputs, in this order:
+- `fix/dso-a`: the loader's JavaScript, no image (task `libc-test`: thread-locals in the loading
+  thread, a reopened library, `dlopen(NULL)`'s scope and `main`).
+- `fix/libc-gaps-a`: priority-inheritance mutexes in the libc's futex, and dso@0's contract
+  comment (its digest changes, so every program that links the client rebuilds).
+- `fix/dlopen-search`: libc's `dlopen` searches a name without a slash as musl's dynamic linker
+  does, and `cc` keeps `-rpath` in a program (task `libc-test`).
+- `fix/zsh-strip`: zsh's recipe without its `LDFLAGS=` workaround.
+
+The libc halves need a round (round 5); the driver's `-rpath` reaches images in the round after
+it, since a round builds with the compiler the previous one pinned. Round 5 changes the compiler,
+so round 6 is the fixed point again, and it checks the run path (`fix/round6-a`: `dso-browser.mjs`
+and `tls_get_new-dtv` with threads).

@@ -2,7 +2,6 @@
 #include <dolly/runtime.h>
 #include <ctype.h>
 #include <errno.h>
-#include <libgen.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,9 +12,6 @@
  * Dolly cc. Executables link threaded, so std::thread works under threads@0.
  * Unsupported Emscripten modes remain errors. */
 int main(int argc, char **argv) {
-  char self[PATH_MAX], *futex_object;
-  if (!realpath(argv[0], self)) { perror(argv[0]); return 1; }
-  if (asprintf(&futex_object, "%s/../lib/dolly-rust-futex.o", dirname(self)) < 0) return 1;
   char directory[] = "/tmp/dolly-rust-link.XXXXXX";
   if (!mkdtemp(directory)) { perror("mkdtemp"); return 1; }
   size_t capacity = (size_t)argc + 4;
@@ -47,9 +43,6 @@ int main(int argc, char **argv) {
     args[count++] = "-Wl,--export=posix_spawnp,--export=fork,--export=_exit,--export=setgroups,--export=chroot,"
                     "--export=__dolly_dso_threads";
   }
-  /* std's two futex names (toolchain/futex.c), in every program and library:
-   * a library needs syscall from its host, which links it for its own copy. */
-  args[count++] = futex_object;
   for (int i = 1; i < argc; i++) {
     char *arg = argv[i];
     if (!strcmp(arg, "-s")) {

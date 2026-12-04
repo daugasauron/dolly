@@ -6,6 +6,7 @@ import { inspectDollyfile } from "../site/dollyfile-view.mjs";
 import { recipeFiles } from "./recipe-files.mjs";
 import { publishedHostFiles, publishedDocument } from "./host-modules.mjs";
 import { sitePath } from "../page/static-asset.mjs";
+import { sha256File } from "./sha256.mjs";
 import { discoverImageDefinitions, selectImageDefinitions } from "./image-definitions.mjs";
 
 // Writes the pins. SOURCES selects the images whose source pins are refreshed
@@ -54,8 +55,7 @@ export async function updateRecipePins(projectDir, sources) {
       if (!path.startsWith("/dist/static/") && !publishedHostFiles.has(path) && !publishedDocument(path)) {
         throw new Error(`${location}: ${source.location} is outside trusted build inputs`);
       }
-      const bytes = await readFile(resolve(projectDir, path.slice(1)));
-      replace(source, createHash("sha256").update(bytes).digest("hex"));
+      replace(source, await sha256File(resolve(projectDir, path.slice(1))));
     }
     for (const reference of recipe.artifacts) {
       replace(reference, await pin(reference.location));

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The seed's target, its linker and its standard library. The target is Dolly's with panics
 # aborting, as the first seed's: rust-build builds the unwinding library for its own. The linker
-# is rust-linker.c with its futex object, built as rust-sdk builds them but for the host. The
+# is rust-linker.c, built as rust-sdk builds it but for the host. The
 # library is std, panic_abort, proc_macro and test (rustdoc links it) from source against the
 # toolchain's libc patch, with the profile rust-build compiles them with
 # (prepare-rustc-sources.py).
@@ -11,7 +11,6 @@ mkdir -p "${port_dir}/spec" "${port_dir}/linker/bin" "${port_dir}/linker/lib"
 sed 's/"panic-strategy": "unwind"/"panic-strategy": "abort"/' demos/rust/toolchain/wasm64-emscripten-probe.json \
   > "${port_dir}/spec/wasm64-emscripten-probe.json"
 grep -q '"panic-strategy": "abort"' "${port_dir}/spec/wasm64-emscripten-probe.json"
-"${native}/bin/cc" -O2 -fPIC -c demos/rust/toolchain/futex.c -o "${port_dir}/linker/lib/dolly-rust-futex.o"
 gcc -O1 -Iinclude -DDOLLY_HOST_CC="\"${native}/compiler\"" demos/rust/rust-linker.c demos/rust/toolchain/host-spawn.c \
   -o "${port_dir}/linker/bin/dolly-rust-link"
 

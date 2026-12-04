@@ -11,12 +11,13 @@ REQUIRES HOST threads@0
 # HarfBuzz: the program and its dump, over the gtk3 package. Its Lisp is the
 # emacs package's, which it installs: the bytecode that package compiled is
 # copied beside the sources here, so that this build compiles C and dumps.
-# demos/gtk-apps/prepare-emacs-gtk.sh patches and configures the release
-# outside, as the emacs package's is; Dolly compiles every object.
-FROM /demos/gtk/Dollyfile-gtk-build 8ad4067f9c5db179521a870178eda4f183ae7ef0afcb76aa85320cc629ebe999
-USE /demos/gtk/Dollyfile-gtk3 46f9d13e98298ea7bd69ce95879c6ee37454f03805e64082190ba579547410d3
-INSTALL /demos/emacs/Dollyfile-emacs 61ddf9e72c6fac8e7bdf4531a9aed956f053615094d57c694664f7708ab467da
-INSTALL /demos/gtk/Dollyfile-gtk-runtime a5fda1de81d08ce0b7a583c15dba6339059c04ed6d761d2959ff96fbfbe83b23
+# The source is the emacs package's, which its configure configures here for
+# GTK, with the libraries of gtk-build and gtk3.
+FROM /demos/gtk/Dollyfile-gtk-build c9905cca1d618e23431501f197485335ccd140a0e70b0469b829b2d132ddb02a
+USE /Dollyfile-gnu-config 74d7fcbff74c79e608df6af26e1c507211287e94e21a5523463dd62184f54ec2
+USE /demos/gtk/Dollyfile-gtk3 192e5138230373af4591eb7e142b831fd70410b14adaf46260004fb68ce1df6e
+INSTALL /demos/emacs/Dollyfile-emacs 2914cada5f38c0fc89c2e9d69f0907efc33659dcf0771c3f569aa3eccf9670e1
+INSTALL /demos/gtk/Dollyfile-gtk-runtime ae1521d390ba8d58b66baca9e5022141a93ceff0af53df0151d3d434bc454271
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat
@@ -27,6 +28,8 @@ REQUIRES TOOL grep
 REQUIRES TOOL gzip
 REQUIRES TOOL make
 REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL pkg-config
 REQUIRES TOOL rm
 REQUIRES TOOL sed
 REQUIRES TOOL sh
@@ -34,16 +37,32 @@ REQUIRES TOOL tar
 REQUIRES TOOL touch
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/gtk-apps/emacs-gtk.tar.gz d45439e39b250a4ed44de7f55f483abd6cf15b35cfcc162d7a4e3856902f5860 /tmp/emacs-gtk.tar.gz
-SLOP gzip -dc /tmp/emacs-gtk.tar.gz | tar -xf - -C /
+SOURCE /dist/static/emacs/emacs.tar.gz 7b344563a35663ac1151d0050a80e913b290ae55e29e680875c9cf99a7425dac /tmp/emacs.tar.gz
+SLOP gzip -dc /tmp/emacs.tar.gz | tar -xf - -C /
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/emacs/build-aux/
+# pkg-config names the libraries of each static one it links. The answers the
+# emacs package states, and -O0: for its reasons, and POSIX threads off as
+# there, though this program has threads@0 (as built before; not tried with).
+SLOP CWD /tmp/emacs PKG_CONFIG='pkg-config --static' emacs_cv_pthread_lib=no emacs_cv_usable_FIONREAD=no \
+  gl_cv_func_fchmodat_works=yes emacs_cv_tputs_lib='none required' ./configure --prefix=/usr \
+  --disable-autodepend --disable-build-details --without-all \
+  --with-x --with-x-toolkit=gtk3 --with-cairo --with-harfbuzz --with-png --with-toolkit-scroll-bars \
+  --without-xim --without-xdbe --without-xinput2 --without-ns \
+  --with-dumping=pdumper --without-native-compilation --without-modules \
+  --without-threads --without-compress-install --without-pop \
+  --without-libsystemd --without-dbus --without-selinux --without-gpm \
+  --with-sound=no --without-file-notification --disable-acl CFLAGS=-O0
 
 # The deeper stack, as the emacs package asks for it (docs/browser-stack.md).
 FILE /tmp/emacs-stack.c
     __asm__(".section .custom_section.dolly.process.stack,\"\",@\n.byte 1\n");
 SLOP cat /tmp/emacs-stack.c >> /tmp/emacs/src/emacs.c
 
-# The emacs package's Lisp and data where upstream's Makefile looks for them:
-# the sources uncompressed, the bytecode newer than they are.
+# The emacs package's Lisp and data where upstream's Makefile looks for them,
+# in place of the release's Lisp (configure's Makefile stays): the sources
+# uncompressed, the bytecode newer than they are.
+SLOP mv /tmp/emacs/lisp/Makefile /tmp/emacs-lisp.mk && rm -rf /tmp/emacs/lisp && mkdir /tmp/emacs/lisp && \
+  mv /tmp/emacs-lisp.mk /tmp/emacs/lisp/Makefile
 SLOP mkdir -p /tmp/emacs/lisp /tmp/emacs/etc && cp -R /usr/share/emacs/31.1/lisp/. /tmp/emacs/lisp/ && \
   cp -R /usr/share/emacs/31.1/etc/. /tmp/emacs/etc/
 SLOP find /tmp/emacs/lisp -name '*.el.gz' | xargs gzip -d
@@ -53,8 +72,7 @@ SLOP find /tmp/emacs/lisp -name '*.elc' | xargs touch
 SLOP rm -f /tmp/emacs/lisp/international/charprop.el /tmp/emacs/lisp/international/emoji-labels.el
 
 SLOP make -C /tmp/emacs/lib -j4
-# LDFLAGS names the directory of configure's empty libraries: not here.
-SLOP make -C /tmp/emacs/lib-src -j4 LDFLAGS= make-docfile make-fingerprint
+SLOP make -C /tmp/emacs/lib-src -j4 make-docfile make-fingerprint
 SLOP make -C /tmp/emacs/src -j4 LDFLAGS=-rdynamic
 # Emacs looks for its dump beside the program, under the program's name.
 SLOP cp /tmp/emacs/src/emacs /usr/bin/emacs-gtk && cp /tmp/emacs/src/emacs.pdmp /usr/bin/emacs-gtk.pdmp

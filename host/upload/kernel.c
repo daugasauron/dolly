@@ -26,6 +26,7 @@ _Static_assert(
     offsetof(dolly_upload_mailbox, eof) == 4 * DOLLY_UPLOAD_WORD_EOF &&
     offsetof(dolly_upload_mailbox, enabled) == 4 * DOLLY_UPLOAD_WORD_ENABLED &&
     offsetof(dolly_upload_mailbox, size) == 4 * DOLLY_UPLOAD_WORD_SIZE &&
+    offsetof(dolly_upload_mailbox, size_high) == 4 * DOLLY_UPLOAD_WORD_SIZE_HIGH &&
     offsetof(dolly_upload_mailbox, data) == DOLLY_UPLOAD_HEADER_SIZE,
     "upload mailbox layout differs from dolly-upload-0.wat");
 _Alignas(64) static dolly_upload_mailbox mailbox;
@@ -87,9 +88,9 @@ static int64_t upload_file(int pid, const char *path) {
   if (dolly_kernel_change_waits(descriptor)) return DOLLY_PROCESS_DISPATCH_DEFERRED;
   const uint32_t length = atomic_load(&mailbox.length);
   const uint32_t eof = atomic_load(&mailbox.eof);
-  const uint32_t size = atomic_load(&mailbox.size);
+  const uint64_t size = atomic_load(&mailbox.size) | (uint64_t)atomic_load(&mailbox.size_high) << 32;
   int status = -(int)atomic_load(&mailbox.error);
-  if (length > sizeof(mailbox.data) || size > DOLLY_UPLOAD_MAX_SIZE || length > size - received ||
+  if (length > sizeof(mailbox.data) || received > size || length > size - received ||
       eof > 1 || (!eof && length == 0) || (eof && status == 0 && received + length != size)) status = -EIO;
   // One allocation of the final size instead of repeated growth.
   if (status == 0 && received == 0 && ftruncate(descriptor, size) != 0) status = -errno;

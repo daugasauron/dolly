@@ -1,0 +1,42 @@
+--- a/tar.c
++++ b/tar.c
+@@ -2,6 +2,7 @@
+ #include <sys/stat.h>
+ #include <sys/time.h>
+ #include <sys/types.h>
++#include <sys/wait.h>
+ #ifndef major
+ #include <sys/sysmacros.h>
+ #endif
+@@ -96,6 +97,8 @@
+ 	return NULL;
+ }
+ 
++static pid_t compressor;
++
+ static int
+ comp(int fd, const char *tool, const char *flags)
+ {
+@@ -104,7 +107,7 @@
+ 	if (pipe(fds) < 0)
+ 		eprintf("pipe:");
+ 
+-	switch (fork()) {
++	switch ((compressor = fork())) {
+ 	case -1:
+ 		eprintf("fork:");
+ 	case 0:
+@@ -636,6 +639,13 @@
+ 			recurse(AT_FDCWD, *argv, NULL, &r);
+ 		/* An archive ends with two blocks of zeros (POSIX ustar). */
+ 		ewrite(tarfd, (char[2 * BLKSIZ]){ 0 }, 2 * BLKSIZ);
++		/* The archive is whole when its compressor has read the end and exited. */
++		if (compressor > 0) {
++			int status;
++			close(tarfd);
++			if (waitpid(compressor, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status))
++				eprintf("%s failed\n", filtertool);
++		}
+ 		break;
+ 	case 't':
+ 	case 'x':

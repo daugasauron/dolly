@@ -146,9 +146,10 @@ async function processMemory() {
   // checks a copy, fill or atomic access of a shared memory against each
   // thread's own record of its size, which another thread's growth updates
   // late. Where the browser will not commit that maximum (Chrome's sandbox
-  // limits a renderer's data, Linux's heuristic its commit), half of it is
-  // asked, down to the initial size, and the program's malloc meets ENOMEM at
-  // what was given.
+  // commits a renderer under 32 GiB of grown memories in all: one of 16 GiB,
+  // three of 8; Linux's heuristic limits its commit), half of it is asked,
+  // down to the initial size, and the program's malloc meets ENOMEM at what
+  // was given.
   for (let maximum = configuration.memory.maximum; ; maximum = maximum / 2n > initial ? maximum / 2n : initial) {
     const memory = await reservedMemory(initial, maximum);
     if (!configuration.threaded) return memory;

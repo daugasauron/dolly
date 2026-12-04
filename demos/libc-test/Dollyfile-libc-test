@@ -10,8 +10,13 @@ REQUIRES HOST dso@0
 # system image's cc, twice: as written, and with -pthread (a program gets
 # threads only when built with it). Upstream's flags without -frounding-math,
 # which cc refuses, and -g; RANLIB is true, as cc's ar writes the index.
+# Three things clang 24 refuses in the tests' own code stay warnings (the API
+# checks' declarations without a prototype and switches on a constant, pleval's
+# chained comparison). The four that call dlopen link with -rdynamic, which it
+# needs here (on every program it grew the image sevenfold), and the objects they
+# load (LIBS, which no program's rule names) are built and installed beside them.
 # Nothing runs here: libc-test runs each program under timeout(1) in a session.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
 
 REQUIRES TOOL cc
 REQUIRES TOOL cp
@@ -36,13 +41,17 @@ FILE /tmp/libc-test-build
       test "$variant" = pthread && flags=-pthread
       sed -e '/glibc/,$d' -e 's/ -frounding-math//' -e 's/^CFLAGS += -g$//' -e 's/^LDFLAGS += -g$//' \
         config.mak.def > config.mak
-      printf 'RANLIB = true\nCFLAGS += %s\nLDFLAGS += %s\n' "$flags" "$flags" >> config.mak
+      printf 'RANLIB = true\nCFLAGS += %s -Wno-strict-prototypes -Wno-switch-bool -Wno-error=parentheses\nLDFLAGS += %s\n' \
+        "$flags" "$flags" >> config.mak
+      printf '%s: LDFLAGS += -rdynamic\n' '$(B)/functional/dlopen.exe $(B)/functional/tls_align_dlopen.exe' \
+        '$(B)/functional/tls_init_dlopen.exe $(B)/regression/tls_get_new-dtv.exe' >> config.mak
       build=/tmp/libc-test-$variant
       programs=$(make B=$build debug | sed -n 's/^BINS //p' | tr ' ' '\n' | grep -v -- '-static\.exe$')
-      make -k B=$build $programs > /usr/lib/libc-test/$variant.log 2>&1 || true
+      objects=$(make B=$build debug | sed -n 's/^LIBS //p' | tr ' ' '\n' | grep '[.]so$')
+      make -k B=$build $programs $objects > /usr/lib/libc-test/$variant.log 2>&1 || true
       for program in $programs; do echo "${program#$build/}"; done > /usr/lib/libc-test/$variant.list
       cd $build
-      for program in $(find . -name '*.exe'); do
+      for program in $(find . -name '*.exe' -o -name '*.so'); do
         mkdir -p "/usr/lib/libc-test/$variant/${program%/*}"
         cp "$program" "/usr/lib/libc-test/$variant/$program"
       done
@@ -53,15 +62,17 @@ FOLDER /usr/lib/libc-test
 
 FILE /usr/bin/libc-test
     #!/bin/sh
-    # Runs every libc-test program built here under timeout(1), in a scratch
-    # directory, and prints "STATUS VARIANT PROGRAM": its exit status, 124 when
-    # it ran out of time, or nobuild when it did not build (VARIANT.log in
-    # /usr/lib/libc-test says why). Run one program alone to read its output.
-    cd "$(mktemp -d)" || exit 1
+    # Runs every libc-test program built here under timeout(1) as upstream
+    # does, from a scratch directory where src names its build tree (two
+    # programs open their objects by such paths), and prints "STATUS VARIANT
+    # PROGRAM": its exit status, 124 when it ran out of time, or nobuild when
+    # it did not build (VARIANT.log in /usr/lib/libc-test says why). Run one
+    # program the same way, alone, to read its output.
     for variant in plain pthread; do
+      cd "$(mktemp -d)" && ln -s /usr/lib/libc-test/$variant src || exit 1
       for program in $(cat /usr/lib/libc-test/$variant.list); do
-        if test -f /usr/lib/libc-test/$variant/$program; then
-          timeout 20 /usr/lib/libc-test/$variant/$program > /dev/null 2>&1
+        if test -f src/$program; then
+          timeout 20 src/$program > /dev/null 2>&1
           echo "$? $variant $program"
         else
           echo "nobuild $variant $program"

@@ -2,7 +2,7 @@
   ;; Browser-facing streaming HTTP schema. The browser may fetch, but response
   ;; bytes and synchronization pass through a fixed slot pool in shared Wasm
   ;; memory. No filesystem or command state is delegated to JavaScript.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
   (import "env" "dolly_http_dispatch"
     (func $dolly_http_dispatch
       (param i64 i64 i64 i64 i64 i64 i64 i64 i32 i32) (result i32)))

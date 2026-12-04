@@ -4,7 +4,7 @@ import { hostFiles } from "../scripts/host-modules.mjs";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile, stat } from "node:fs/promises";
 import test from "node:test";
 
 import {
@@ -22,6 +22,7 @@ import {
   inspectStaticSources,
 } from "../scripts/image-definitions.mjs";
 import { loadDollyfileGraph, recipeRecords } from "../scripts/dollyfile-graph.mjs";
+import { sha256File } from "../scripts/sha256.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 
 const artifact = (name) => new URL(`../dist/${name}`, import.meta.url);
@@ -40,7 +41,7 @@ test("the resident kernel plugin contract is exact, wasm64, and has no command e
     (entry) => entry.module === "env" && entry.name === "__indirect_function_table",
   );
 
-  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=131072,shared)");
+  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=262144,shared)");
   assert.equal(formatWasmType(table.type), "table64(min=1,max=*):funcref");
   assert.deepEqual(contract.exports, []);
   assert.equal(contract.imports.some((item) => item.name === "dolly_toolchain_main"), false);
@@ -60,7 +61,7 @@ test("dolly-process-0 is a minimal private-memory executable contract", async ()
     contract.imports.map((entry) => `${entry.module}.${entry.name}`),
     ["env.memory", "dolly_process_0.call"],
   );
-  assert.equal(formatWasmType(contract.imports[0].type), "memory64(min=1,max=131072,shared)");
+  assert.equal(formatWasmType(contract.imports[0].type), "memory64(min=1,max=262144,shared)");
   assert.equal(
     formatWasmType(contract.imports[1].type),
     "func(i32,i64,i64,i64,i64)->(i64)",
@@ -97,10 +98,10 @@ test("the production seed contains only bootstrap and compiler executables, not 
     const built = new URL(`../build/seed-compiler/usr/libexec/dolly/process-bin/${name}`, import.meta.url);
     assert.deepEqual(Buffer.from(files.get(prefix + name).data), await readFile(built));
   }
-  // No other binary, no archive or object: the bootstrap compiles the C
+  // No other binary but the two contracts, no archive or object: the bootstrap compiles the C
   // runtime from its source. The headers are the libc's and the modules'.
   assert.deepEqual([...files.keys()].filter(path => /\.(a|o|so|wasm)$/.test(path)),
-    ["/usr/lib/dolly/dolly-kernel-plugin-0.wasm"]);
+    ["/usr/lib/dolly/dolly-kernel-plugin-0.wasm", "/usr/lib/dolly/process/dolly-process-0.wasm"]);
   const build = path => new URL(`../build/${path}`, import.meta.url);
   for (const path of [...files.keys()].filter(path => path.startsWith("/usr/include/"))) {
     const header = path.slice("/usr/include/".length);
@@ -288,6 +289,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
     ["ghostty-build", "/usr/bin/zig"],
     ["git", "/usr/bin/git"],
     ["git-http", "/usr/libexec/dolly/git-remote-http"],
+    ["gnu-config", "/usr/share/misc/config.guess"],
     ["gzip", "/bin/gzip"],
     ["html", "/usr/bin/html"],
     ["less", "/usr/bin/less"],
@@ -324,7 +326,7 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
   assert.deepEqual([...corePrograms.keys()].sort(), definitions
     .filter(definition => !definition.filename.startsWith("demos/")).map(definition => definition.image).sort());
   for (const image of images.map(({ image }) => image)) {
-    const snapshot = await readFile(artifact(`dolly-${image}-system.snapshot`));
+    const snapshot = artifact(`dolly-${image}-system.snapshot`);
     const metadata = await json(`dolly-${image}-system-snapshot.json`);
     const graph = await loadDollyfileGraph(
       projectDir,
@@ -361,15 +363,16 @@ test("system snapshots are sealed to their visible recipe chain", async () => {
       /\/process-bin\/(?!compiler$|bootstrap$)/.test(path)), false, `${image} must not retain bootstrap probes`);
     for (const recipe of recipes) assert.ok(metadata.manifest.includes(recipe.retainedPath));
     assert.equal(metadata.manifest.some((path) => path.startsWith("/workspace")), false);
-    assert.equal(metadata.byteLength, snapshot.byteLength);
-    assert.equal(metadata.sha256, createHash("sha256").update(snapshot).digest("hex"));
+    // A model's package is past 2 GiB, which readFile refuses: its bytes are hashed as a stream.
+    assert.equal(metadata.byteLength, (await stat(snapshot)).size);
+    assert.equal(metadata.sha256, await sha256File(snapshot));
     for (const path of (graph.root.entry ?? []).filter(argument => argument.startsWith("/"))) {
       assert.ok(metadata.manifest.includes(path), `${image}: ENTRY names ${path}`);
     }
     assert.deepEqual(metadata.entry, graph.root.entry);
     if (image === "default") {
       graph.exporters.set("ENV:PATH", { exported: { type: "ENV", name: "PATH", details: ["advisory-only"] } });
-      const parsed = decodeSystemSnapshot(snapshot);
+      const parsed = decodeSystemSnapshot(await readFile(snapshot));
       const verify = value => verifySnapshotIdentity(definitions.find(item => item.image === image), graph,
         value, processContract, DOLLY_PROCESS_ABI_DIGEST);
       assert.deepEqual(verify(parsed), metadata.entry,
@@ -450,7 +453,7 @@ test("the kernel module owns its wasm64 WasmFS memory and table", async () => {
     (entry) => entry.module === "env" && entry.name === "memory",
   );
   const table = runtime.exports.find((entry) => entry.name === "__indirect_function_table");
-  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=131072,shared)");
+  assert.equal(formatWasmType(memory.type), "memory64(min=1024,max=262144,shared)");
   assert.match(formatWasmType(table.type), /^table64\(min=/);
 });
 

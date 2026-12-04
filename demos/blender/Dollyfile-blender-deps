@@ -19,32 +19,32 @@ REQUIRES HOST threads@0
 #   takes libjpeg's boolean as an integer, which it is there), libtiff, expat,
 #   {fmt}, and Python with libpython and what a program that embeds it links.
 # - binaryen is for Blender's link (Dollyfile-blender).
-FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
-INSTALL /Dollyfile-zlib b7b3b43e743a36b2f2f64de6d88c27116996d0710f74391109df3e0f9d7ab0db
-INSTALL /Dollyfile-gzip 4f823971ef0cf96c81c54dac41abcc0de271bae2ddc93f2e8a3cfe29b7860f1c
-INSTALL /demos/tools/Dollyfile-libpng 3978d6cebf6a45fdad537b82853939212bee7263258cbaa9b77c58211d669c15
-INSTALL /demos/tools/Dollyfile-freetype 66d73cf082a06ee31fdeb4eab56b39c122404d81a7ae12d7d02f70b33ba2f5fc
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo 069b64691e5e8d72d9da66fda94737c9d92c62fd38e07542e9448b0cc511c355
-INSTALL /demos/tools/Dollyfile-libtiff 6399c08dd64da7779a03c6b428b28c38287955a9d28890ff174e1d010faea508
-INSTALL /demos/tools/Dollyfile-expat 3b6d590ceec55fa7b26abd7a621bd319b20fbfbc7e8c7400d0c4498b25762b8e
-INSTALL /demos/tools/Dollyfile-fmt ab395369fbcad5054b3edf914ec6d2661b0f03977841488909780874ca7a48b0
-INSTALL /demos/tools/Dollyfile-zstd 22cff5b0fc5d5d8f592319546eaba0e27b2841d59a252662bc4a90b0ce0fa8eb
-INSTALL /demos/tools/Dollyfile-xz dfc6941769d952f854cc6f923923986a531f9ee5da5f214ad96fb7d056082819
-INSTALL /demos/tools/Dollyfile-bzip2 b709ab1e664b3bc72ade30a8dd02929416189823d188ae310a7b05afaf557b46
-INSTALL /demos/tools/Dollyfile-sqlite 483a687464efb0d340ebccf2e52cb7a4f13e22d959766c17eb408f8b414b435f
-INSTALL /demos/tools/Dollyfile-binaryen 2731705ce4835769aac777b0ed756999a1977bccb9dbbd91b49a0de47c7bc13a
-INSTALL /demos/tools/Dollyfile-imath 8ee01e2eeddd1e0bf9399e976e0f53be949502162d1de533a6e28efb5c750389
-INSTALL /demos/tools/Dollyfile-openexr 74987b99d81d7560229a6db427321eef63432213ac167df18a2a0953fed64bbb
-INSTALL /demos/tools/Dollyfile-opencolorio 258d00fbdb4bb55afc8d3feb1536b5792310e5be5195c89428073a6ad7736e91
-INSTALL /demos/tools/Dollyfile-openimageio d38faf78aaab28d0579b4a9dc0fec808efa2aa5edf3cce81ba16ce9518d9c81b
-INSTALL /demos/tools/Dollyfile-robin-map 68d64e2a1c271afcc3a0a05f6de9988f8136210ed37fa2cb5c8ae7a1f78ca7f0
-INSTALL /demos/tools/Dollyfile-onetbb 13dbdea09669206059fb33893aac9150070bd4727ccfd836a5c7243c91d2b8b7
-INSTALL /demos/tools/Dollyfile-eigen f8d21da4976c8fc1a07a621edfa4983af762217da8f77b7cb98750f5c18eb4f6
-INSTALL /demos/gtk/Dollyfile-libepoxy f443ecb11c2fcf703ebde5477db23bf9696510eb72a190a82622ecbdd2902db9
-INSTALL /demos/tools/Dollyfile-glslang 68a08a00c54374a4de8df481148ef808007872bb2ee3a87ba95bbb3403f749a2
-INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+FROM /demos/cmake/Dollyfile-cmake-build 775b9127b9954c3b5a67cd02cba5a08f94416ee7aade4fbad1de70817dcc0734
+INSTALL /Dollyfile-zlib d4091e788b5c6878c8ef575e79a00ace8cf2f891ae733f85cbfbd60c37f1a2c1
+INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
+INSTALL /demos/tools/Dollyfile-libpng 5e7dfbef898ca98153893bd754ac1475fb4629481ec91322140b73801a53b188
+INSTALL /demos/tools/Dollyfile-freetype 42ab40034bb5329964c4e668dbf62820d79ebe9f130eca537a02ae7bc5720876
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo c0d7bdde2e7df2ef86cb4f06cb927912794bc27d7ecad06893cea4b62eeb7e64
+INSTALL /demos/tools/Dollyfile-libtiff 3a3460187ecde139285e03f44e38af6e8c1ad89842d9d7b92e9523220b23a6bf
+INSTALL /demos/tools/Dollyfile-expat 5785026993acff565851dd388ce48ba198dddc340c6fa0d26e425cfa46386b7e
+INSTALL /demos/tools/Dollyfile-fmt ff5736888277723dc2bb4ea903277ed5b7b7c8e55cb2f0148675901ce788a875
+INSTALL /demos/tools/Dollyfile-zstd aa36b79c69d9d4a2ab65862b0771467e0b9414982e4e2a83fb871e06e784cc48
+INSTALL /demos/tools/Dollyfile-xz 0000d1d606b975b0a98794e0871580400e0b22fd1688ebe7a074d7f59efec491
+INSTALL /demos/tools/Dollyfile-bzip2 028bcf8aebd67451f214a62f353c4053b1bd796f084c0f41ddd29bb464e71432
+INSTALL /demos/tools/Dollyfile-sqlite 4ef5d4b4d4299491ca75a9bf1fc593723bb24cf71765e56d80d7657bff18ee3b
+INSTALL /demos/tools/Dollyfile-binaryen 3ad02e7c653f2a93f5ccf5c90edd998d5724fb56f9d678ac8b59b6f4fb6440f3
+INSTALL /demos/tools/Dollyfile-imath 0cc26cccac839e8b178eebe33ddf6b054510cf943e9bcc760c6b02638afe2354
+INSTALL /demos/tools/Dollyfile-openexr 6ba89bea15b54868248002b1c23ecfc70a3a8e9375d63d1e05832ddc19a40163
+INSTALL /demos/tools/Dollyfile-opencolorio 4113af87f92a11c0e7802f6fede5714ecceece1fdc96e81317df7dfae53ca1c3
+INSTALL /demos/tools/Dollyfile-openimageio 87075375165bf437793642ae294ab14e46145045859580541d130d83a865f71c
+INSTALL /demos/tools/Dollyfile-robin-map 5190de4a1fc0729f4f6ca354946a010db7da6aa65e9c628be4d3a8e37d7585c5
+INSTALL /demos/tools/Dollyfile-onetbb 41e9c27cc7725bc206cb9375fa55ce3444ecaf7a4d7a27b2adeae27ac1af86e9
+INSTALL /demos/tools/Dollyfile-eigen 5cdbde0e5569c379d23915b7517e6eec903e35a8c7864e81a03af9ecaa109b64
+INSTALL /demos/gtk/Dollyfile-libepoxy 606dd08bac8075eb978cce7f24ba1de7a357607e95d9fb1b776812a6a2217f98
+INSTALL /demos/tools/Dollyfile-glslang b8c7bcda09262bd41f7cde159eedd7a7f783937cb22b471edc025ba61eb04ae9
+INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
 # What the python package links and does not bring: libpython's modules need them.
-INSTALL /Dollyfile-curl c11b31dc32852c7c73f2bb3cfcf17ec05dd783db14fcdb8400ad664cc46e82f2
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -88,8 +88,8 @@ FILE /tmp/embed.c
       return status != 0;
     }
 SLOP cc -pthread /tmp/embed.c -I/usr/include/python3.14 -o /tmp/embed -lpython3.14 --dolly-cast-emulation \
-  -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_Hash_BLAKE2 \
-  -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 -lexpat -lz -lm
+  -lffi -llzma -lbz2 -lsqlite3 -lcurl -L/usr/lib/python3.14/embed -lpyexpat -lHacl_HMAC \
+  -lHacl_Hash_BLAKE2 -lHacl_Hash_MD5 -lHacl_Hash_SHA1 -lHacl_Hash_SHA2 -lHacl_Hash_SHA3 -lexpat -lz -lm
 SLOP /tmp/embed
 
 ENTRY /bin/foreground -i /bin/slop

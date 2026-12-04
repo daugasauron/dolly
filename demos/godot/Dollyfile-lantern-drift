@@ -14,9 +14,9 @@ REQUIRES HOST clipboard@0
 # volumetric fog, glow, SSAO and particles, its sound made in code. Its project
 # (demos/godot/lantern-drift) is imported and exported here by Godot's editor, and lantern-drift
 # plays the pack with godot, which installs with it. The project installs too, for the editor.
-FROM /Dollyfile-system a361d1f888111765858a54da80a39b2dca84371a8942012c6023a20464a709b1
-INSTALL /demos/godot/Dollyfile-godot 47f036a86fe881158dd1c70403ac433a1b6148e8d32d4a921066cdd353f32125
-USE /demos/godot/Dollyfile-godot-editor 98fe69e79efffa414e03f175c7b06a969e12eaaf21d17c784eb4fd94089fc207
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
+INSTALL /demos/godot/Dollyfile-godot 66bd64b53a78596c8a91d1dacaad5085248d6613bb877189751bf5d30bbbf9b8
+USE /demos/godot/Dollyfile-godot-editor a4a04e6394377dd0a1be1426c048a4e6018b94740484667612d412ec0838c9bc
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

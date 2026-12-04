@@ -90,7 +90,7 @@ SOURCE /dist/static/default/commands/path.h 48c3a1e853aa273106234c8cdbbcae7d54c2
 SOURCE /dist/static/default/commands/mkdir.c 0713179c0b44c92e30d2fd22c87a930ca23f5417b1b3392b3997547648617ad6 /tmp/core-tools/mkdir.c
 SOURCE /dist/static/default/commands/rm.c 2adb95ed560a55f22b91eda217fdbfc4108bd14ebe71b143ef706869d88a1997 /tmp/core-tools/rm.c
 SOURCE /dist/static/default/commands/foreground.c e926c3c87764e44064744fc1d3cba008c46666ed7a06d351824ce67792bcdd76 /tmp/core-tools/foreground.c
-SOURCE /dist/static/default/commands/help.c 0c8509261911f86e6f4d7f34055a2b8ba27e6277429c1bb05a45caafc127bf41 /tmp/core-tools/help.c
+SOURCE /dist/static/default/commands/help.c 589a275743ab112d38eff15b337808edcfd6e8e8f6cc002222ea897de914dc9f /tmp/core-tools/help.c
 SOURCE /dist/static/default/commands/man.c cd13cdece7706188e083a1754187cb19b7627e9cb8d2b294ba21cd2f88ff39d8 /tmp/core-tools/man.c
 SOURCE /dist/static/default/commands/pwd.c 61b2840bfba274f511c3777f5b800bcdfff1947bef13b771c5d9a98eb5d03d3d /tmp/core-tools/pwd.c
 SOURCE /dist/static/default/commands/cat.c 43eabd1e83f6c56cd5b5a7d8e5f9621e214c35e9407dea6bbce34120cb9da723 /tmp/core-tools/cat.c
@@ -272,25 +272,138 @@ SLOP rm \
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/make-4.4.1.tar                     243b31e6a2d662ae9713910b8b2e326aecf7edfb9d16c5f736292055de8d3f37 /tmp/make-4.4.1.tar
+# What a configure runs comes before make, which is configured here as upstream has
+# it (pkg-04): sbase's commands, built by sbase's Makefile and the POSIX make sbase
+# carries, awk, chmod, and sh.
+REQUIRES TOOL   ar
+REQUIRES TOOL   cc
+REQUIRES TOOL   mv
+REQUIRES TOOL   rm
+SOURCE /dist/static/default/sbase.tar 4506a8b03e7303dd56b6326d1c9d1da549676a56caf83d96d0178c6425ed5095 /tmp/sbase.tar
+SLOP tar \
+  -xf /tmp/sbase.tar \
+  -C /
+# sbase's make as its Makefile builds it (scripts/make): it runs a rule's command in a
+# child that only execs, so vfork serves for fork; its shell is Slop, as /bin/sh is not yet.
+SLOP CWD /tmp/sbase cc -O2 -D_DEFAULT_SOURCE -D_NETBSD_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
+  -D_FILE_OFFSET_BITS=64 -Dfork=vfork make/*.c -o /tmp/sbase-make
+SLOP mkdir -p /usr/share/man/man1
+FILE /tmp/sbase/dolly-tools
+    basename cksum cmp comm cut date dd dirname expand expr false fold
+    grep head join kill ln md5sum mktemp nl od paste pathchk
+    printenv readlink rmdir sed seq sha256sum sort split
+    strings tail tee tr true tsort uname unexpand uniq wc which
+SLOP CWD /tmp/sbase tools="$(cat dolly-tools)" && \
+  /tmp/sbase-make SHELL=/bin/slop CC=cc CFLAGS=-O2 ARFLAGS=rc RANLIB=: $tools && mv $tools /bin && \
+  for tool in $tools; do mv $tool.1 /usr/share/man/man1 || exit 1; done
+
+EXPORTS TOOL basename
+EXPORTS TOOL cksum
+EXPORTS TOOL cmp
+EXPORTS TOOL comm
+EXPORTS TOOL cut
+EXPORTS TOOL date
+EXPORTS TOOL dd
+EXPORTS TOOL dirname
+EXPORTS TOOL expand
+EXPORTS TOOL expr
+EXPORTS TOOL false
+EXPORTS TOOL fold
+EXPORTS TOOL grep
+EXPORTS TOOL head
+EXPORTS TOOL join
+EXPORTS TOOL kill
+EXPORTS TOOL ln
+EXPORTS TOOL md5sum
+EXPORTS TOOL mktemp
+EXPORTS TOOL nl
+EXPORTS TOOL od
+EXPORTS TOOL paste
+EXPORTS TOOL pathchk
+EXPORTS TOOL printenv
+EXPORTS TOOL readlink
+EXPORTS TOOL rmdir
+EXPORTS TOOL sed
+EXPORTS TOOL seq
+EXPORTS TOOL sha256sum
+EXPORTS TOOL sort
+EXPORTS TOOL split
+EXPORTS TOOL strings
+EXPORTS TOOL tail
+EXPORTS TOOL tee
+EXPORTS TOOL tr
+EXPORTS TOOL true
+EXPORTS TOOL tsort
+EXPORTS TOOL uname
+EXPORTS TOOL unexpand
+EXPORTS TOOL uniq
+EXPORTS TOOL wc
+EXPORTS TOOL which
+
+FILE /usr/share/licenses/sbase/LICENSE
+
+SLOP rm \
+  -rf \
+  /tmp/sbase /tmp/sbase-make \
+  /tmp/sbase.tar
+# Conventional pathname for upstream scripts; the implementation is Slop.
+REQUIRES TOOL ln
+SLOP ln -s slop /bin/sh
+EXPORTS TOOL sh
+SLOP cp /usr/share/man/cat1/slop.1 /usr/share/man/cat1/sh.1
+
+# The One True Awk, as its makefile builds it: maketab writes the table of its
+# grammar's operators.
+SOURCE /dist/static/default/awk.tar f28cae177fa60793a70066d10667e8d06775d979f2262be1c48f8eb941090015 /tmp/awk.tar
+SLOP tar \
+  -xf /tmp/awk.tar \
+  -C /
+SLOP CWD /usr/src/awk cc -std=gnu99 -I /usr/src/awk -DNDEBUG maketab.c -o /tmp/awk-maketab
+SLOP CWD /usr/src/awk /tmp/awk-maketab awkgram.tab.h > proctab.c
+SLOP CWD /usr/src/awk cc -std=gnu99 -fno-builtin -I /usr/src/awk -D_DEFAULT_SOURCE -DNDEBUG \
+  awkgram.tab.c b.c main.c parse.c proctab.c tran.c lib.c run.c lex.c -o /bin/awk
+
+EXPORTS TOOL awk
+FILE /usr/share/licenses/awk/LICENSE
+
+SLOP awk \
+  --version
+
+SLOP rm \
+  -rf \
+  /tmp/awk.tar \
+  /tmp/awk-maketab \
+  /usr/src/awk
+# Dolly's chmod (programs/commands): Dolly has no permission bits, and config.status runs it.
+SOURCE /dist/static/default/commands/chmod.c 8bfc5062cded52f8e6bd2998a8f0e3b921f618e7496627294cf32868c0a4f615 /tmp/chmod.c
+SLOP cc -O2 /tmp/chmod.c -o /bin/chmod
+EXPORTS TOOL chmod
+SLOP chmod --help > /usr/share/man/cat1/chmod.1
+SLOP rm /tmp/chmod.c
+
+# GNU Make, configured here, and built by upstream's build.sh, which needs no make. mkfifo
+# fails (ENOSYS) and a terminal has no name, so make takes its fallbacks; Autoconf checks grep
+# and sed with diff, which is Git's, installed later.
+REQUIRES TOOL   awk
+REQUIRES TOOL   chmod
+REQUIRES TOOL   grep
+REQUIRES TOOL   sed
+REQUIRES TOOL   sh
+REQUIRES TOOL   uname
+SOURCE /dist/static/default/make-4.4.1.tar 5ea301f01bb6396423ab39cb9dcc112b6b1392d26d2e88143987f3feaeab80e0 /tmp/make-4.4.1.tar
 SLOP tar \
   -xf /tmp/make-4.4.1.tar \
   -C /
+SOURCE /dist/static/default/gnu-config/config.guess fb9d6ac377f06633e72223aef39f25909afecf7789e29a631d540b334b9ec8b2 /usr/src/make/build-aux/config.guess
+SOURCE /dist/static/default/gnu-config/config.sub 83473d03af8e93c2cf4f7395ca67d063ffdca91946009b85ff46b8e4cb4f4f26 /usr/src/make/build-aux/config.sub
+SLOP CWD /usr/src/make GREP=grep EGREP='grep -E' FGREP='grep -F' SED=sed ac_cv_func_mkfifo=no \
+  ac_cv_func_ttyname=no ./configure --prefix=/usr --disable-dependency-tracking --disable-load \
+  --disable-nls --without-guile CFLAGS=-O2
+SLOP CWD /usr/src/make ./build.sh
 SLOP mkdir \
   -p \
   /usr/bin
-# The sources of upstream's build (dolly-sources.txt) in one cc.
-SLOP CWD /usr/src/make cc \
-  -O1 \
-  -std=gnu11 \
-  -DHAVE_CONFIG_H \
-  -I /usr/src/make \
-  -I /usr/src/make/src \
-  -I /usr/src/make/lib \
-  '-DLIBDIR="/usr/lib"' \
-  '-DLOCALEDIR="/usr/share/locale"' \
-  $(cat dolly-sources.txt) \
-  -o /usr/bin/make
+SLOP mv /usr/src/make/make /usr/bin/make
 
 EXPORTS TOOL make
 

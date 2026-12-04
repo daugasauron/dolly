@@ -17,27 +17,47 @@ and a model larger than today's largest loads and answers in Chrome, Firefox and
 
 ## State (2026-12-03, branch `feature/limits` from `round/seed-1` `fbb5f7aaa`)
 
-- Done and committed: the inventory and design; the driver (`e7aa79b99`, alone in round 1);
-  stage A (`86c2f6c52`: 262144 pages in every contract, the runtime, the kernel's build, the
-  session bound, `getrlimit`, Go's linker; the seed installs the process contract);
-  stage B (`738630d73`, `6eb7beccf`, `390175fb2`: gpu@0's sizes from the device, its contract
-  text, docs and tests); Donna's branch `feature/limits` in `work/limits-scratch/donna`
-  (`5d8063f` gpu@0, `ce1f466` the memory maximum).
-- Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, loads and answers in Chrome, Firefox and
-  on Donna (below). The supervisor's budget did not stop a spawn beside it.
-- Verified for A: the runtime builds at 16 GiB (the seed compiler's stamp check skipped, since
-  restamping is the round's), the driver natively at 262144 pages, the source suite but the
-  docs package's pin. Not verified: anything in a browser, which needs images of the new
-  contract, so `fs-growth` at 16 GiB, a threaded program taking 16 GiB in a sandboxed Chrome
-  and Donna's engine tests wait for round 2.
-- Verified for B on round 1's images with a hardware adapter: gpu-render, gpu-explicit,
-  pointer and thread-workers in Chrome and Firefox; Donna's 13 GPU tests.
-- Left: stage C (sizes past 2 GiB in `packages@0`, `upload@0`, `download@0`, images and
-  `SOURCE`), stage D (tables as allocations, the executable's and library's bound, the Worker
-  count measured), and the 4B Q4_K_M or Q8_0 as one package once C holds.
-- For the round: restamp the seed compiler (the process contract's digest changed); repin
-  `compiler.cpp`, `demos/go/go-1.27.3-dolly.patch`, `webgpu.cpp` and the docs
-  package, whose sources changed.
+- Done and committed, all four stages and what followed them: the driver (`e7aa79b99`); A, 262144 pages
+  (`86c2f6c52`); B, gpu@0 from the device (`738630d73`, `6eb7beccf`, `390175fb2`); C, sizes
+  past 2 GiB (`3021edb20`); D, tables as allocations (`328cb71a5`). The driver, B and the
+  task went into round 1; A, C and D wait for round 2. Donna's branch `feature/limits`
+  (`work/limits-scratch/donna`) follows each: `5d8063f`, `ce1f466`, `7e3a711`.
+- Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, answers in Chrome, Firefox and on Donna;
+  and Qwen3.5-4B Q4_K_M (3.01 GB) is one package of one file that `amy install qwen3.5-4b`
+  installs in Chrome and Firefox with the upstream hash and `dolly-llama` answers from, on
+  images built here with all four stages (below).
+- Verified in browsers on images built here with A, C and D (default's closure, `system`,
+  the workbench's packages, `llama`, `qwen3.5-4b`; a restamped seed compiler): sockets, process (its
+  locks), threads and its refusal, upload, fs-growth at 16 GiB, and an upload of 4.7 GB and a
+  download of 1.1 GB, in Chrome and Firefox; with a hardware adapter gpu-render, gpu-explicit
+  and thread-workers in both. Not built here, so not run: every other demo, pointer, pi-local
+  with the new package.
+- Left for the round: the whole catalog; pi-local and the agent task with the Q4_K_M package
+  (the README's row says "not run again"): pi-local's closure holds `rust-llvm` and
+  `rust-build` (for `fd` and `ripgrep`), hours of building this tree could not hold beside the
+  round. `dolly-build.mjs` now streams what it serves and reads its snapshot in pieces, not
+  run: its test (`test/npm-browser.mjs`) needs the whole catalog.
+- For the round:
+  - One restamp, no second pass (`4651ba43b`): A changed the kernel-plugin contract too (its
+    memory), whose digest the compiler stamps into a plugin. `npm run build:runtime` now
+    stops at a seed compiler that carries another kernel-plugin digest as it does at another
+    process stamp, and `scripts/restamp-seed-compiler.mjs` replaces both. It reads the
+    compiler's kernel-plugin digest from `build/generated/`, which the stopped build leaves
+    as the build before wrote it: run it in the tree that built round 1, after the first
+    `build:runtime` stops, before anything else writes there. Run here that way (round 1's
+    seed compiler and digests, this branch's contracts): one restamp gave the archive the two
+    steps by hand had given, and the build passed.
+  - Pins to renew: `compiler.cpp`, Go's patch, `webgpu.cpp`, `dollyfile.c`, `help.c`, the
+    transfer and dso clients, the four model recipes' sources (each model is one `.gguf`
+    in `dist/static/llm/ID/`; the staged `.part` files can go) and the docs package.
+  - `test/process-browser.mjs` fails on `round/seed-1` itself where it appends a second
+    `dolly.libc` section to a program `cc` already stamps ("more than one dolly.libc
+    section"); nothing of this branch. Skipped by hand to reach the lock checks.
+  - A threaded program takes its maximum as it starts, now 16 GiB. Chrome with its sandbox
+    on commits under 32 GiB of grown memories to a page: one of 16 GiB, three of 8, seven of
+    4 (`measure/sandbox-grow.mjs`). So beside one threaded program a second gets 8 GiB and a
+    third 4, where three got 8 each before; the tests run without the sandbox and do not
+    see it. The Worker's halving is unchanged.
 
 ## Measured (2026-12-03)
 
@@ -113,6 +133,50 @@ thread.
   points an engine would count 4 GiB at a file of about 9 GB, which no card here holds. The
   budget stays as it is.
 
+### Stages C and D (`work/limits-scratch/`: `images-c*.log`, `model/amy.mjs`, `model/upload.mjs`, `tests-d*.log`)
+
+- The kernel and the page already moved an image a piece at a time; what read whole files was
+  the build's Node side. `readFile` refuses 2 GiB and more and a hash takes less than that in
+  one call: the first build of the package stopped in `update-recipe-pins.mjs`, the second in
+  `build-system-snapshot.mjs`, the third where a pack's record went to gzip in one piece. All
+  three now go in pieces (`scripts/sha256.mjs`).
+- The package, one `SOURCE` row of 3,013,027,808 bytes: built in the page in 106 s, kernel
+  memory 5.9 GiB at capture, 6.6 GB at the peak of Node and Chrome together; its snapshot is
+  3,013,193,526 bytes and its one large pack 2.95 GB compressed.
+- `amy install qwen3.5-4b` in an image of `core`, `posix` and `amy`: status 0, one file of
+  3,013,027,808 bytes whose SHA-256 is the upstream's (`13c16f42…`), the kernel at 3.05 GB of
+  its 17,179,869,184; 158 s in Chrome and 181 s in Firefox from opening the page.
+- An upload of 4,719,592,000 bytes (over 2^32, so both size words): status 0 in 73 s
+  (Chrome) and 74 s (Firefox), size and hash the same in the session. A download of
+  1,153,433,607 bytes: offered and saved whole in both.
+- Workers a page starts and holds (`measure/workers.mjs`): Chrome 2048 in 2.4 s, where the
+  test stopped; Firefox 512, then the next 64 did not answer in 20 s (its limit for an
+  origin). The thread Workers' limit is 384, which leaves 128.
+- With the tables allocated: `sockets.c` takes socket pairs until its descriptors end
+  (`EMFILE`, more than 256 pairs); `threads-quota.c` holds 384 threads over five processes,
+  is refused the next and gets one back after a join; `fs-growth` refuses 17,000 MiB, fills
+  over 12 GiB and appends again, 26 s in Chrome.
+- End to end on this tree's contracts (`model/package.mjs`; `system` with `llama`, `curl` and
+  `amy` built here, the RTX 5070): `amy install qwen3.5-4b` (80 s in Chrome, 91 s in Firefox
+  159), then `dolly-llama /usr/share/dolly/llm/qwen3.5-4b.gguf 16384` answers: Chrome with f32
+  at 48 tokens/s in 4.7 GB of the card, Chrome with f16
+  (`--enable-dawn-features=vulkan_enable_f16_on_nvidia`) at 43 in 4.0 GB, Firefox with f16 at
+  27. The kernel holds 3.3 GB of its 16 GiB with the model installed.
+- The release check (`scripts/site-release.mjs`) read each pack whole: on the 2.95 GB pack,
+  reading it in pieces, `gunzipSync` and the chunked hash take 1.0, 8.5 and 1.2 s in Node 22
+  (`measure/node-large.mjs`).
+- Whole buffers over 2 GiB (`49bd986c8`): WebCrypto digests one buffer, and Chrome 156 and
+  Firefox 155 refuse one of 2 GiB (both took 1.99 GiB; `measure/webcrypto-large.mjs`), so an
+  image bundling a pack of that size could not boot. The boot path hashes such a pack as it
+  arrives (the page's SHA-256 runs at 0.2 GiB a second in V8, WebCrypto at 1.3, which smaller
+  packs keep). `model/boot-pack.mjs` reads qwen3.5-4b's three packs as a boot does, in a page
+  without a kernel: all checked in 20 s (Chrome) and 24 s (Firefox); with the module as it
+  was, the digest's `RangeError` and `TypeError`. The release export's asset step on the
+  3.01 GB file (`measure/export-large.mjs`): 3.0 s, Brotli given up early, 144 parts, the
+  manifest's hash the file's.
+- Donna against this tree's contracts: `cargo check` with gpu, 36 unit tests, `tests/abi.rs`
+  and `tests/engine.rs` pass. Its tests that need images were not run.
+
 ## Design
 
 1. **A memory's maximum is the hosts' maximum, 262144 pages.** A shared memory must declare
@@ -135,10 +199,9 @@ thread.
 4. **A size that crosses the page is a 64-bit number.** `packages@0`, `upload@0` and
    `download@0` hold a file's size in one 32-bit word, which is where 2 GiB - 1 and 1 GiB come
    from; an image's size is a count of MiB in an i32 for the same reason. With two words a
-   file is bounded by the filesystem (`ENOSPC`), and an image by the kernel's memory. This is
-   stage C and the largest change: an image over 2 GiB is captured, packed, published, fetched
-   and installed through code that has only met smaller ones, so it is measured step by step
-   before the number moves (below).
+   file is bounded by the filesystem (`ENOSPC`), and an image by the kernel's memory, which
+   restores it (16 GiB). The kernel and the page already moved images a piece at a time; the
+   build's Node side did not, and does now.
 5. **A table that answers with an errno is not a crash**, and is no obstacle to a model. The
    fixed arrays that nothing in the contract names (pipes, local sockets, file locks, threads
    a process) become allocations; the ones a contract or the libc names stay and say why.
@@ -167,7 +230,7 @@ with an errno; **N** nothing found. Stage: A to D as in the plan, or "stays".
 | Pipes; local sockets; file locks | 512; 512; 1024 | `kernel/process-kernel.c`, `kernel/sockets.c` | T | D: allocated as needed |
 | Pseudo-terminals | 32 | `include/dolly/pty-abi.h` | L: a console's id is its slot and generation | stays |
 | Threads a process | 64 | `host/threads/kernel.c` | T | D: allocated as needed |
-| Thread Workers in the page | 128 | `host/threads/threads.mjs` | N measured; no browser reports how many Workers it starts | D: measured first (how many each browser starts), then that number or none |
+| Thread Workers in the page | 128 | `host/threads/threads.mjs` | N measured; no browser reports how many Workers it starts | D: 384, measured: Firefox starts 512 for an origin |
 | A pipe's and a socket's buffer; a listener's backlog | 64 KiB; 16 | kernel | semantics, as Linux's pipe | stays |
 | `#!` line and nesting | 4096 bytes, 4 deep | kernel | as Linux (`ELOOP`) | stays |
 | A call's packet | 1 MiB | `include/dolly/process.h` | L: the libc reads and writes in pieces; it bounds a spawn's arguments and environment (`E2BIG`) | stays |
@@ -178,7 +241,7 @@ with an errno; **N** nothing found. Stage: A to D as in the plan, or "stays".
 
 | Limit | Value | Where | Protects | Proposal |
 | --- | --- | --- | --- | --- |
-| An image, a pack, a file in one | 2 GiB, 100,000 paths | `abi/dolly-image-0.wat` (`DOLLY_SNAPSHOT_MAX_MEBIBYTES`), `kernel/fs-record.h`, `page/snapshot-records.mjs`, `programs/dollyfile.c`, `amy` | H once (one buffer under 2 GiB); both browsers now make one of 8 GiB | C: 8 GiB, the buffer both browsers make, if the measurements hold; the count stays |
+| An image, a pack, a file in one | 2 GiB, 100,000 paths | `abi/dolly-image-0.wat` (`DOLLY_SNAPSHOT_MAX_MEBIBYTES`), `kernel/fs-record.h`, `page/snapshot-records.mjs`, `programs/dollyfile.c`, `amy` | H once (one buffer under 2 GiB); both browsers now make one of 8 GiB | C: 16 GiB, the kernel's memory, since nothing holds an image in one buffer; the count stays |
 | A package fetched | 2 GiB - 1 | `host/packages/packages-abi.h` | L: one 32-bit word | C: two words |
 | An upload; a download | 1 GiB each | `host/upload/`, `host/download/` | N; one 32-bit word allows 2 GiB - 1 | C: two words, bounded by the filesystem |
 | A `SOURCE` row | 1 GiB | `programs/dollyfile.c` (`MAX_SOURCE_BYTES`), Donna | N: the 2.11 GB model is two rows joined by `cat` because of it | C: the image's bound |

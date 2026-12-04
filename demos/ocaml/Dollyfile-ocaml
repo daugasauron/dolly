@@ -4,27 +4,39 @@ REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
 # OCaml 5.5 from upstream's release, as bytecode: OCaml has no native code
-# generator for WebAssembly. configure runs outside, in the pinned Emscripten
-# container (prepare-ocaml.sh), and the runtime is patched for Dolly
-# (ocaml-dolly.patch). Dolly compiles the runtime, and upstream's boot/ocamlc
-# builds the compiler, the libraries and the tools; then the compiler builds
-# itself until it reproduces itself. The runtime runs OCaml 5's domains on
-# Dolly's threads.
-FROM /demos/tools/Dollyfile-tools-build 347e260fa1ec9df17babfb910dff759c077376c2fe55396f9def4c359f3e126d
+# generator for WebAssembly. The runtime is patched for Dolly
+# (ocaml-dolly.patch); upstream's configure and Makefiles build it here: Dolly
+# compiles the runtime, and upstream's boot/ocamlc builds the compiler, the
+# libraries and the tools; then the compiler builds itself until it
+# reproduces itself. The runtime runs OCaml 5's domains on Dolly's threads.
+FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
+USE /Dollyfile-gnu-config 74d7fcbff74c79e608df6af26e1c507211287e94e21a5523463dd62184f54ec2
 # A program with C stubs (unix, str, threads) links its runtime with cc.
-INSTALL /Dollyfile-cc 4ae3aa580808573ec7957d0716723e3c3858e36d9e197b1bea48336553bf6544
+INSTALL /Dollyfile-cc 2842723c9437d62cb4e377c0f974925e9c7d152e00177ac2093fcfccf29b8db6
 
 REQUIRES HEADER libc
+REQUIRES TOOL   awk
 REQUIRES TOOL   cc
 REQUIRES TOOL   cmp
+REQUIRES TOOL   cp
+REQUIRES TOOL   grep
 REQUIRES TOOL   gzip
 REQUIRES TOOL   install
 REQUIRES TOOL   make
+REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/ocaml/ocaml.tar.gz 7b191ee39ddb088571568b3495d8b72ffb7c947c74d2d5ccc55026dc24944cbb /tmp/ocaml.tar.gz
+SOURCE /dist/static/ocaml/ocaml.tar.gz d573bb0955d5ca0c04b9cdf62ec67ce471d62615b7299726e5224faa1c2a8357 /tmp/ocaml.tar.gz
 SLOP gzip -dc /tmp/ocaml.tar.gz | tar -xf - -C /
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/ocaml/build-aux/
+# Threads link with -pthread. Bytecode only: there is no native code
+# generator for WebAssembly. No shared stub libraries: upstream's configure
+# makes them only for the systems it lists.
+SLOP CWD /tmp/ocaml ./configure --prefix=/usr \
+  --mandir=/usr/share/man --disable-native-compiler --disable-shared --disable-suffixing \
+  --disable-debug-runtime --disable-instrumented-runtime --disable-installing-source-artifacts \
+  --disable-ocamldoc --disable-ocamltest --disable-debugger --disable-stdlib-manpages LDFLAGS=-pthread
 SLOP CWD /tmp/ocaml make -j4 world
 # Upstream's fixpoint: the compiler that boot/ocamlc built compiles itself,
 # and that compiler again; make fails unless the last two compilers and

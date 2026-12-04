@@ -80,11 +80,13 @@ ICONS
   copy_static demos/godot/lantern-drift/icon.svg desktop/icons/lantern-drift.svg
   copy_static demos/godot/voxel-flyover/icon.svg desktop/icons/voxel-flyover.svg
   copy_static demos/godot/airtime/icon.svg desktop/icons/airtime-godot.svg
-  # PhotoCraft's, from its pinned archive (demos/photocraft/config/sources.json).
-  read -r url sha < <(python3 -I -c 'import json; pin = json.load(open("demos/photocraft/config/sources.json"))["photocraft"]; print(pin["url"], pin["sha256"])')
-  tar -xzOf "$(bash scripts/fetch-verified-file.sh "${url}" "${sha}" ".cache/rust-sources/${sha}")" --wildcards \
-    '*/assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png' > "${staging}/icons/photocraft.png"
-  copy_static "${staging}/icons/photocraft.png" desktop/icons/photocraft.png
+  # PhotoCraft's and GridCraft's, from their pinned archives (demos/NAME/config/sources.json).
+  for name in photocraft gridcraft; do
+    read -r url sha < <(python3 -I -c 'import json, sys; pin = json.load(open(f"demos/{sys.argv[1]}/config/sources.json"))[sys.argv[1]]; print(pin["url"], pin["sha256"])' "${name}")
+    tar -xzOf "$(bash scripts/fetch-verified-file.sh "${url}" "${sha}" ".cache/rust-sources/${sha}")" --wildcards \
+      "*/assets/app-icon/hicolor/128x128/apps/ai.storyteller.${name}.png" > "${staging}/icons/${name}.png"
+    copy_static "${staging}/icons/${name}.png" "desktop/icons/${name}.png"
+  done
   # Blender's, from the release's source archive, which demos/blender/prepare-build-sources.sh unpacks.
   (source demos/blender/source-pins.sh
   tar -xJOf "$(bash scripts/fetch-verified-file.sh "${DOLLY_BLENDER_URL}" "${DOLLY_BLENDER_SHA256}" \

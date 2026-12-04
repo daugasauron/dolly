@@ -44,6 +44,7 @@ SOURCE /dist/static/desktop/icons/truck-town.png 5e31797667e0ba188ccd26300ddc8d0
 SOURCE /dist/static/desktop/icons/dodge-the-creeps.png c900115c670bbcbd360459bdcb92002c67871f9dc037c2e7e4bb27fe5d376f41 /usr/share/amy-categories/icons/dodge-the-creeps.png
 SOURCE /dist/static/desktop/icons/airtime-godot.svg 0502c2b14708803145d3240ff8e0c04f8e5ce44556ce752bb78cf02921d0e1e1 /usr/share/amy-categories/icons/airtime-godot.svg
 SOURCE /dist/static/desktop/icons/photocraft.png bc03601d01b058a723f6c07b1af45281133148218ccd66de2c6c296ea706f56a /usr/share/amy-categories/icons/photocraft.png
+SOURCE /dist/static/desktop/icons/gridcraft.png 01ef35442b8d466b52068fda67ab740309321c8bc813b62b9207dfc4116208e7 /usr/share/amy-categories/icons/gridcraft.png
 SOURCE /dist/static/desktop/icons/blender.svg fd18ae29afd0743a6eee912fdfab71476f6da0f6699a16c1ecd7db7ea8a5de59 /usr/share/amy-categories/icons/blender.svg
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
@@ -82,6 +83,7 @@ FILE /usr/share/licenses/amy-categories/NOTICE
     dodge-the-creeps.png Dodge the Creeps, 2d/dodge_the_creeps/icon.png of godot-demo-projects; MIT
     airtime-godot.svg    Airtime: Foundry, Dolly's Godot game, its icon.svg; MIT
     photocraft.png       PhotoCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png; MIT OR Apache-2.0
+    gridcraft.png        GridCraft, assets/app-icon/hicolor/128x128/apps/ai.storyteller.gridcraft.png; MIT OR Apache-2.0
     blender.svg          Blender, release/freedesktop/icons/scalable/apps/blender.svg; GPL-2.0-or-later
     pcmanfm.png          PCManFM: Adwaita's legacy system-file-manager, as the desktop shows it; CC-BY-SA-3.0 OR LGPL-3.0-only
 FILE /usr/share/amy-categories/categories
@@ -123,6 +125,7 @@ FILE /usr/share/amy-categories/categories
     mtpaint | mtPaint
     gpicview | GPicView
     Office
+    gridcraft | GridCraft | !gridcraft
     evince | Evince
     galculator | Galculator
     System

@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # Build-only: the libraries of Clang, LLD and the WebAssembly backend that the
 # seed compiler links, compiled inside Dolly by its own c++, then the rest of
 # LLVM in the same tree for the llvm package.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 65276f95d20fe5eb8807a094fb3a85d11483e1a5c1713656d591d690d52a89af
+FROM /demos/llvm/Dollyfile-llvm-tablegen 14028e43733bfd62bd8f1cce35a2a426c7b78cd793fcb9c9aad02a310ccc44ac
 REQUIRES TOOL llvm-tblgen
 REQUIRES TOOL clang-tblgen
 REQUIRES TOOL cmake
@@ -35,13 +35,15 @@ SOURCE /dist/static/llvm/llvm-host-triple.patch ec739fd5932c1040d07344a8511bae4d
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-host-triple.patch
 # Dolly as an OS of the target triple, wasm64-unknown-dolly (arch-06): its macros, the
 # WebAssembly C ABI's layouts, and the thread-local model loaded libraries with threads need.
-SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
+SOURCE /dist/static/llvm/llvm-dolly-os.patch 1679c78507410677ac62f79df8e3d4ee5206a9e32b1c97c2a8d8efd934735279 /tmp/llvm-dolly-os.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 
 # Configured as llvm-tablegen is, and further:
 # - A snapshot keeps no file times, so its Make tree cannot continue here: the
 #   TableGen tools it kept run again, as the seed's native ones do.
 # - The staged tree has no .git; the seed's revision is given.
+# - The host and the default target are Dolly's triple: a clang run without --target
+#   compiles for Dolly, as cc does.
 # - Clang's headers define CLANG_ABI for ELF, Mach-O, Windows and Emscripten;
 #   CLANG_BUILD_STATIC is their configuration for archives only.
 # - LLVM's warning set includes -Wimplicit-fallthrough, whose visitor recurses
@@ -56,8 +58,8 @@ FILE /usr/lib/llvm-build/Dolly.cmake
     set(LLVM_ENABLE_WARNINGS OFF CACHE BOOL "")
     set(LLVM_ENABLE_PROJECTS "clang;lld" CACHE STRING "")
     set(LLVM_TARGETS_TO_BUILD WebAssembly CACHE STRING "")
-    set(LLVM_HOST_TRIPLE wasm64-unknown-emscripten CACHE STRING "")
-    set(LLVM_DEFAULT_TARGET_TRIPLE wasm64-unknown-emscripten CACHE STRING "")
+    set(LLVM_HOST_TRIPLE wasm64-unknown-dolly CACHE STRING "")
+    set(LLVM_DEFAULT_TARGET_TRIPLE wasm64-unknown-dolly CACHE STRING "")
     set(LLVM_TABLEGEN /usr/bin/llvm-tblgen CACHE STRING "")
     set(CLANG_TABLEGEN /usr/bin/clang-tblgen CACHE STRING "")
     set(LLVM_FORCE_VC_REVISION 4bfd08c2d769736841ae4f5705d76fa6daa39027 CACHE STRING "")

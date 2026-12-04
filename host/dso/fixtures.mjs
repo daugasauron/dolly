@@ -30,8 +30,8 @@ const cases = {
   "dso-wrong-stack": change(library, '(global (mut i64))', '(global (mut i32))'),
   "dso-wrong-table": change(library, '(table i64 0 funcref)', '(table 0 funcref)')
     .replace('(global.get $answer)))', '(i32.wrap_i64 (global.get $answer))))'),
-  "dso-wrong-memory": change(library, '131072 shared', '131072'),
-  "dso-small-memory": change(library, '131072 shared', '1 shared'),
+  "dso-wrong-memory": change(library, '262144 shared', '262144'),
+  "dso-small-memory": change(library, '262144 shared', '1 shared'),
   "dso-small-table": change(library, '(table i64 0 funcref)', '(table i64 0 0 funcref)'),
   "dso-wrong-base": change(library, '"__memory_base" (global i64)', '"__memory_base" (global (mut i64))'),
   "dso-wrong-tag": change(library, '(tag (param i64))', '(tag (param i32))'),

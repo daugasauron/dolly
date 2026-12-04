@@ -11,24 +11,24 @@ REQUIRES HOST clipboard@0
 
 # PhotoCraft, the image editor, and its command line, compiled by Cargo from the pinned sources,
 # offline. The app draws on the page through Dolly's platforms in winit (display@0, input@0) and
-# wgpu (gpu@0). File › Open takes a file the user picks in the browser (upload@0), its other
-# dialogs are the zenity command, and each file a save writes is offered to the browser too
-# (download@0). The command line converts and inspects images and PSD files, runs commands and
-# batches, renders on gpu@0 where the browser grants WebGPU, and serves its commands to agents
-# over MCP. zenity, built by a run of its own so that egui keeps PhotoCraft's features, is the
-# dialogs, on the same platforms. Where DISPLAY names an X server (the desktop's) the app and zenity
-# are windows of it (x11-window, over Xlib), their frames read back from gpu@0; copy and paste
-# are the page's clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build 9fddd9d5532aabf22ec4480f2f5d2019abd7743253a5bd82d0bfc6ce6201db4e
-USE /Dollyfile-libdolly-gpu ab968c8685830ce7c6e524a06cdd22410922d9123e0c81a06020ef0ae443b3e9
-USE /Dollyfile-libdolly-clipboard 1b4cfe80d24386f3a8930e6947ad5a6f838b2c6b08f20538cd30726489e6059c
-USE /demos/x11/Dollyfile-x11-window d91f7d27812a801c9cf87e9ccc29617a0b914b2c44dc6460e76c4fbff67496ba
+# wgpu (gpu@0) (demos/craft). File › Open takes a file the user picks in the browser (upload@0),
+# its other dialogs are the zenity package's, and each file a save writes is offered to the
+# browser too (download@0). The command line converts and inspects images and PSD files, runs
+# commands and batches, renders on gpu@0 where the browser grants WebGPU, and serves its commands
+# to agents over MCP. Where DISPLAY names an X server (the desktop's) the app is a window of it
+# (x11-window, over Xlib), its frames read back from gpu@0; copy and paste are the page's
+# clipboard (clipboard@0) on the page and there.
+FROM /demos/rust/Dollyfile-rust-build 38f56ee6eb21954230984951ba3c4f8a3a487c34212ab8aa5859c970a3cdb015
+USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
+USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
+USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs 32373f83ca1699a61ff6922ec006055a1d4b34d772720c7ca7788139e837c581
-USE /Dollyfile-libdolly-display c073e37389b18942f5b4000c8e75f7b4d447b48b976e16fe5f3e67c294495814
-USE /Dollyfile-libdolly-input 949ec233da14892875a662b6de089945830e38e8659630c2931671a4dfe774c5
-USE /Dollyfile-libdolly-upload 7054c2156c1451c3b49f3c42226820bba08bbd5349789dd30d28e130b9e5bc11
-USE /Dollyfile-libdolly-download 3ca2835a00330e398b0e3a0ea1152d7c76b9a4831e77644355d5d9be3a70b378
+USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
+USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
+USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
+USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
+INSTALL /demos/craft/Dollyfile-zenity 8bdc846c66c2cfb50582cb0e52b3d7f815840decc0ad88d7afae8c97539ae41b
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -38,16 +38,15 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 98a19d6bf23149037f38335502b1e6843d29df639be9632571a45b6704f3bb35 /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part bd2445e0b46efe9fec6618e3326c895410508deaad591b6b3c849c76bfe767f1 /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part d49e33c436d8111bc60fa56c800106326030bd4985c903e3899c711bd965d9b6 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 5f0ec47b1d4c727807facbb7553d8b5f23b5d47a7d8ef7014fb522563e2e416c /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part a1511df48f3ff89b7cf517e6ce96c70143d34a7781b6b2ced579e7c1b5b5537f /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part 7ccfdeb6f0b042bcde0f03315d8572e65683e3e4d33c912c2959941ffc02d27e /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part 558db57a9783d1f5ccc1b89e4c4244763a6c09640347c26dadec23deee542c73 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part d7c6ecbc3fb205356fdce1aa7b086b206d4c163bed1afa11085609f0cdbf77b0 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build
-SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p zenity --target-dir /tmp/photocraft-build
 SLOP mkdir -p /usr/share/licenses/photocraft /usr/share/dolly/builds
-SLOP mv /tmp/photocraft-build/debug/photocraft /tmp/photocraft-build/debug/photocraft-cli /tmp/photocraft-build/debug/zenity /usr/bin
+SLOP mv /tmp/photocraft-build/debug/photocraft /tmp/photocraft-build/debug/photocraft-cli /usr/bin
 SLOP mkdir -p /usr/share/man/cat1
 SLOP photocraft --help > /usr/share/man/cat1/photocraft.1
 SLOP photocraft-cli --help > /usr/share/man/cat1/photocraft-cli.1
@@ -59,19 +58,10 @@ SLOP /usr/bin/photocraft-cli --version
 SOURCE /dist/static/photocraft/great-wave.jpg 30c170260de393f51bd592adacc6f0714b60f157c09744e9c5b6d46e6a613718 /usr/share/photocraft/pictures/great-wave.jpg
 EXPORTS TOOL photocraft
 EXPORTS TOOL photocraft-cli
-EXPORTS TOOL zenity
 FILE /usr/bin/photocraft
 FILE /usr/bin/photocraft-cli
-FILE /usr/bin/zenity
 FILE /usr/share/man/cat1/photocraft.1
 FILE /usr/share/man/cat1/photocraft-cli.1
-FILE /usr/share/man/cat1/zenity.1
-    zenity: the dialogs a program asks for by running zenity, as rfd does, drawn on the
-    page with egui: --file-selection [--save] [--directory] [--multiple]
-    [--filename PATH] [--file-filter 'NAME | *.EXT ...'], and --info, --warning,
-    --error or --question with --title, --text and the button labels. It takes the
-    page from the program that runs it and gives it back when it exits; it prints the
-    chosen paths, | between them, and exits 0 for OK and 1 for Cancel.
 FILE /usr/share/dolly/builds/photocraft.lock
 FILE /usr/share/photocraft/pictures/great-wave.jpg
 FOLDER /usr/share/licenses/photocraft

@@ -10,8 +10,8 @@ DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libun
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).
-DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-seed-compiler-95f059eb4cfdd1655bf49daff3b7b1dae8ab74068f772ed1dc8970dc85ec8e40.tar'
-DOLLY_SEED_COMPILER_SHA256=95f059eb4cfdd1655bf49daff3b7b1dae8ab74068f772ed1dc8970dc85ec8e40
+DOLLY_SEED_COMPILER_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-seed-compiler-439e82784d22b7df1340dc87f13b52b4cf03fe5c2e481ab3709a21f33fc2d984.tar'
+DOLLY_SEED_COMPILER_SHA256=439e82784d22b7df1340dc87f13b52b4cf03fe5c2e481ab3709a21f33fc2d984
 # The compiler's runtimes at its LLVM commit (demos/llvm's DOLLY_LLVM_COMMIT), which
 # the seed compiles in Dolly: compiler-rt's builtins (libc/prepare.sh), libc++,
 # libc++abi and libunwind (Dollyfile-system-build), and the parts of LLVM's libc
@@ -64,6 +64,11 @@ DOLLY_GIT_URL='https://github.com/git/git.git'
 DOLLY_MAKE_VERSION=4.4.1
 DOLLY_MAKE_URL='https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz'
 DOLLY_MAKE_SHA256=dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+
+# GNU config's config.guess and config.sub, with Dolly named (gnu-config-dolly.patch):
+# a recipe copies them over its tarball's before ./configure.
+DOLLY_GNU_CONFIG_COMMIT=428664896cf9e92d264976a960c76660938dffce
+DOLLY_GNU_CONFIG_URL='https://git.savannah.gnu.org/git/config.git'
 
 # The newest less that GNU termcap serves: from 701 on less asks for a
 # capability before tgetent when its output is not a terminal, which termcap

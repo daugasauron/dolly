@@ -8,9 +8,9 @@ REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
 # Build-only: LLVM 24 configured by CMake inside Dolly, its TableGen tools and outputs.
-FROM /demos/cmake/Dollyfile-cmake-build c727842fc6d61c86d35d123071d1def51b14218d78d60cc8fcb2345a7565dc38
+FROM /demos/cmake/Dollyfile-cmake-build 775b9127b9954c3b5a67cd02cba5a08f94416ee7aade4fbad1de70817dcc0734
 # LLVM's CMake requires a Python 3 interpreter.
-INSTALL /demos/python/Dollyfile-python 7bf4c055877ffd92badc89e8ab319cb88310836c24cb8ba943b61d2884e80535
+INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
 # Configure the pinned LLVM 24 tree as llvm-build configures it for the seed's
 # compiler, then build and run its TableGen tools.
 REQUIRES TOOL cmake
@@ -46,8 +46,8 @@ SLOP time cmake -S /tmp/llvm-project/llvm -B /tmp/llvm-build \
   -DCMAKE_RULE_MESSAGES=OFF \
   -DLLVM_ENABLE_PROJECTS='clang;lld' \
   -DLLVM_TARGETS_TO_BUILD=WebAssembly \
-  -DLLVM_HOST_TRIPLE=wasm64-unknown-emscripten \
-  -DLLVM_DEFAULT_TARGET_TRIPLE=wasm64-unknown-emscripten \
+  -DLLVM_HOST_TRIPLE=wasm64-unknown-dolly \
+  -DLLVM_DEFAULT_TARGET_TRIPLE=wasm64-unknown-dolly \
   -DLLVM_ENABLE_THREADS=OFF \
   -DLLVM_INCLUDE_TESTS=OFF \
   -DLLVM_INCLUDE_EXAMPLES=OFF \

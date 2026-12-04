@@ -4,14 +4,14 @@ REQUIRES HOST runtime@0
 
 # session-recover copies the files a saved session holds under /home and
 # /workspace into a new directory.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
 
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/session-recovery/session-recover.c c401619a8a3642b8cf72221bff35fa906a3f33ddbb208f485dcea2028a284ee1 /tmp/session-recovery/session-recover.c
-SOURCE /dist/static/session-recovery/session-records.h 2a6049e03a3b92e0315915b93436f7d7cdacfd6e18cf80728ebd3f2530001597 /tmp/session-recovery/session-records.h
+SOURCE /dist/static/session-recovery/session-records.h c9fc7f1a2437cd9d99a3605ac463b5b8e4e8a22bd14e01adf4976571ae2e52d4 /tmp/session-recovery/session-records.h
 SOURCE /dist/static/session-recovery/fs-record.h 3dee050e2b45c34f9b840ecf995df0a10199df6cec8b2d1b8049d551e1da2e90 /tmp/session-recovery/fs-record.h
 
 SLOP cc -O1 -I/tmp/session-recovery /tmp/session-recovery/session-recover.c -o /usr/bin/session-recover

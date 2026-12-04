@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 # the seed compiler and installed in its place: this image's cc is built by Dolly.
 # The archives come by COPY, so the rest of LLVM that llvm-build installed for
 # the llvm package stays out of this image.
-FROM /demos/llvm/Dollyfile-llvm-tablegen 65276f95d20fe5eb8807a094fb3a85d11483e1a5c1713656d591d690d52a89af
-COPY /demos/llvm/Dollyfile-llvm-build e0a56bf0ddab2770c77314cc0dd4f028e95ba9ee79eb1aefbf8f1c0cf9e15a61 /usr/lib/llvm-build /usr/lib/llvm-build
+FROM /demos/llvm/Dollyfile-llvm-tablegen 14028e43733bfd62bd8f1cce35a2a426c7b78cd793fcb9c9aad02a310ccc44ac
+COPY /demos/llvm/Dollyfile-llvm-build 4022787198a488ead72fbff7dc717ebdd04cfd6259ce7e5117c5fcb09eef1934 /usr/lib/llvm-build /usr/lib/llvm-build
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL gzip
@@ -32,17 +32,17 @@ SOURCE /dist/static/llvm/llvm-project.tar.gz 0cc182c94b54ea4390ee90d7fe0a4b7b1f4
 SLOP slop -c 'gzip -dc /tmp/llvm-project.tar.gz | tar -xf - -C /'
 SLOP rm /tmp/llvm-project.tar.gz
 # With llvm-build's Dolly OS, so the driver sees the headers its archives were compiled with.
-SOURCE /dist/static/llvm/llvm-dolly-os.patch f3b46239e96ab28def02d45c900784816b4b2744cf8873e9b69f261da7424ae6 /tmp/llvm-dolly-os.patch
+SOURCE /dist/static/llvm/llvm-dolly-os.patch 1679c78507410677ac62f79df8e3d4ee5206a9e32b1c97c2a8d8efd934735279 /tmp/llvm-dolly-os.patch
 SLOP patch -p1 -d /tmp/llvm-project -i /tmp/llvm-dolly-os.patch
 # The driver the seed compiler is (programs/compiler.cpp), with the two contract
 # digests the runtime build generates.
-SOURCE /dist/static/llvm/compiler.cpp 6dbd5d6fb821f50415d5412b8d4738550b68ad9040656031de6103819c7e0356 /tmp/dolly-compiler/compiler.cpp
+SOURCE /dist/static/llvm/compiler.cpp 385c062f7eb9facd2dd6e63d8edf872f130b3b9e20a8be9f3dd22598d6bc2680 /tmp/dolly-compiler/compiler.cpp
 SOURCE /dist/static/llvm/compiler-main.c 45b15780c4df81b895c7dc7cf6135ba8c6f40659682e841d2ea95dc69268dd34 /tmp/dolly-compiler/compiler-main.c
 SOURCE /dist/static/llvm/toolchain.h e3e12fa1eabbf433c25bc3db0ef71256667f21669a93ee2dcb0ac20ce18f6fa5 /tmp/dolly-compiler/commands/toolchain.h
-SOURCE /dist/static/llvm/dolly-process-abi-digest.h bf3799147a7216488ee892ba2fff2bab9ee18e1dec1a2584febf75feb25322ce /tmp/dolly-compiler/dolly-process-abi-digest.h
-SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h a680157985ef34465efdfce079749799bb3cc7e1c119867c34730d8669bc669e /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
+SOURCE /dist/static/llvm/dolly-process-abi-digest.h 7c83dab86d74b8050b3ce8bd6ce7767cb3342481415ee01037e0d3ebee8b2a24 /tmp/dolly-compiler/dolly-process-abi-digest.h
+SOURCE /dist/static/llvm/dolly-kernel-plugin-abi-digest.h ec6c517a228414eecf9cc393e5ddc190a88e164984658f778a6a4bfbe79030fb /tmp/dolly-compiler/dolly-kernel-plugin-abi-digest.h
 # The seed's bootstrap (programs/bootstrap.c), which the seed carries beside its compiler.
-SOURCE /dist/static/llvm/bootstrap.c 6f057a897ff2c1eea603dad26a08801743f2da824388df2e66b44492e2efc55a /tmp/dolly-compiler/bootstrap.c
+SOURCE /dist/static/llvm/bootstrap.c 9888a9b5bf9b1a2f036122bbfe54ad971e7e78dad8438ba91a45a7aaf22875f5 /tmp/dolly-compiler/bootstrap.c
 
 # Compiles the driver and links ./compiler without its names: the seed's
 # compiler (docs/sources.md). ROOT holds lib/*.a and the generated headers by

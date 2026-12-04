@@ -2,7 +2,7 @@
   ;; Keyboard, pointer, wheel, focus, IME text and paste. No callable host
   ;; import: the page copies ordinary DOM event data into bounded records
   ;; without terminal encoding; what a record means is decided in Wasm.
-  (import "env" "memory" (memory i64 1024 131072 shared))
+  (import "env" "memory" (memory i64 1024 262144 shared))
 
   ;; The mailbox starts with seven atomic little-endian u32 words (input.h
   ;; mirrors them; kernel.c checks the offsets), then 256 fixed 128-byte

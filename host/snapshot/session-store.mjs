@@ -4,9 +4,9 @@ import { MAX_SNAPSHOT_BYTES } from "../../page/snapshot-records.mjs";
 import { DOLLY_VERSION } from "../../page/version.mjs";
 
 // The saves of this browser, in IndexedDB. A save is the whole filesystem but
-// /dev, /proc and /run (kernel.c), at most 8 GiB before and after compression.
+// /dev, /proc and /run (kernel.c), at most 16 GiB before and after compression.
 export const DOLLY_SESSION_FORMAT_VERSION = 4;
-export const DOLLY_SESSION_MAX_BYTES = 8 * 1024 * 1024 * 1024;
+export const DOLLY_SESSION_MAX_BYTES = 16 * 1024 * 1024 * 1024;
 export const DOLLY_SESSION_METADATA_MAX_BYTES = 1024 * 1024;
 
 // Saves belong to a version: every version's pages open their own database.

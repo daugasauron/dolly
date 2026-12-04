@@ -29,6 +29,7 @@ godot-editor-ui
 truck-town
 dodge-the-creeps
 photocraft-photos
+gridcraft-sales
 ladybird-browser
 cmake
 sdl2
@@ -50,6 +51,7 @@ wine
 speech-to-text-mic
 ninja
 make
+gnu-config
 zig
 transfer
 session-recover

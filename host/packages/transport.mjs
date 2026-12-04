@@ -72,7 +72,8 @@ export class PackagesTransport {
       Atomics.store(words, A.DOLLY_PACKAGES_WORD_LENGTH, bytes.length);
       Atomics.store(words, A.DOLLY_PACKAGES_WORD_ERROR, error);
       Atomics.store(words, A.DOLLY_PACKAGES_WORD_EOF, eof ? 1 : 0);
-      Atomics.store(words, A.DOLLY_PACKAGES_WORD_SIZE, size);
+      Atomics.store(words, A.DOLLY_PACKAGES_WORD_SIZE, size % 2 ** 32);
+      Atomics.store(words, A.DOLLY_PACKAGES_WORD_SIZE_HIGH, Math.floor(size / 2 ** 32));
       Atomics.add(words, A.DOLLY_PACKAGES_WORD_CHUNK, 1);
     };
     const whole = bytes => { size = bytes.length; return publish(bytes, true); };
@@ -111,7 +112,7 @@ export class PackagesTransport {
       }
       const found = await ask({ directory, sha256: decoder.decode(this.pin.slice()), judged });
       if (found.missing) return await refuse(errno.ENOENT);
-      if (!Number.isSafeInteger(found.size) || found.size <= 0 || found.size > A.DOLLY_PACKAGES_MAX_SIZE) return await refuse(errno.EFBIG);
+      if (!Number.isSafeInteger(found.size) || found.size <= 0) return await refuse(errno.EFBIG);
       // A package found counts against the quota; a miss does not.
       this.served += 1;
       size = found.size;

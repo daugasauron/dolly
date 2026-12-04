@@ -428,6 +428,9 @@ static JSValue write_arguments(JSContext *context, FILE *stream,
     JS_FreeCString(context, text);
   }
   fputc('\n', stream);
+  // Each line goes out at once, as Node's console writes it, also to a pipe,
+  // which the libc's stdio buffers whole.
+  fflush(stream);
   return JS_UNDEFINED;
 }
 

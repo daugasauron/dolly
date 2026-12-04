@@ -11,14 +11,14 @@ REQUIRES HOST upload@0
 # Pi with its provider for the models dolly-llama runs in the tab on gpu@0:
 # /local installs and switches models, and Pi's /model chooses among them. It
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
-INSTALL /demos/pi/Dollyfile-pi-dolly 72adddd8a274ce595d1eec0ef96bbfd410d3324151aa7499f5ffb1bb0985f4c2
-INSTALL /demos/local-llm/Dollyfile-llama edb7c1344a78ef31159c51bb89a079bdfae2360176e1490adc3737bf43dbcdc1
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
+INSTALL /demos/pi/Dollyfile-pi-dolly 88139b3b0316dbb214c69507fd9696d8b25cc21174531662d58dff194ceeb622
+INSTALL /demos/local-llm/Dollyfile-llama 3cbf27a6a686b46728149064d16662bb5c93c5491a5ed998d5f130c19015fe51
 
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 68b75b1b327c2c3000ef964e4a1f00ec7fb4536abae00baa7622d6734aaecce2 /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar eda8d84bd1283cf14e36205da317a3c7f48c3423125416c3780be46bdb730451 /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm

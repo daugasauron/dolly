@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The C runtime the seed compiles inside Dolly, as source, in build/libc-source:
 # the pinned musl release with the port (libc/musl/) laid over it and its
-# header hunks (libc/setjmp.patch: the calls that return twice), Doug Lea's
+# header hunks (libc/setjmp.patch: the calls that return twice; libc/syscall.patch:
+# syscall's arguments passed as longs), Doug Lea's
 # malloc beside the allocator that includes it, mimalloc's release for a
 # threaded link (libc/mimalloc/), compiler-rt's
 # builtins at the compiler's LLVM commit, and the clients of the host modules
@@ -30,6 +31,7 @@ rm -rf -- "${tree}" && mkdir -p -- "${tree}/mimalloc" "${tree}/lib" "${tree}/dol
 tar -xzf "${musl}" -C "${tree}" --strip-components=1
 cp -R -- "${project_dir}/libc/musl/." "${tree}/"
 patch -d "${tree}" -p1 --quiet --no-backup-if-mismatch < "${project_dir}/libc/setjmp.patch"
+patch -d "${tree}" -p1 --quiet --no-backup-if-mismatch < "${project_dir}/libc/syscall.patch"
 mkdir -p -- "${tree}/src/malloc/dlmalloc/upstream"
 cp -- "${dlmalloc}" "${tree}/src/malloc/dlmalloc/upstream/malloc.c"
 cp -- "${project_dir}/libc/config.mak" "${tree}/config.mak"

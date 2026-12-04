@@ -2,7 +2,7 @@ DOLLY 8
 PACKAGE zlib
 REQUIRES HOST runtime@0
 
-FROM /Dollyfile-system-build cdb7718b1b92aa167edaef166745af906a60985e8c6b392b0e5bde348c77dcf8
+FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

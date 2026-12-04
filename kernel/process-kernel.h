@@ -184,6 +184,9 @@ uint64_t dolly_fs_version(int descriptor);
 /* The address of block `index` of those bytes (DOLLY_FS_BLOCK_SIZE each, the
  * last short), or 0 past them or for no regular file. */
 uintptr_t dolly_fs_block(int descriptor, uintptr_t index);
+/* Marks the file PATH names from DIRECTORY (empty: DIRECTORY's own) changed now; FLAGS as
+ * utimensat's. */
+void dolly_fs_status_changed(int directory, const char *path, int flags);
 /* Makes PATH, whose parents exist, the build's input image INPUT of SIZE
  * bytes, which the Worker holds: 0 or a negative errno. */
 int dolly_fs_input_file(const char *path, uint32_t input, uint64_t size);

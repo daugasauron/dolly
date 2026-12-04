@@ -70,7 +70,7 @@ if ((shared)); then
   "${bin}/wasm-ld" -o "${output}" -Bdynamic --threads=1 --shared-memory --no-check-features \
     --export=__wasm_call_ctors --export-dynamic --unresolved-symbols=import-dynamic -shared -Bsymbolic \
     --export-if-defined=__wasm_init_tls --export-if-defined=__tls_size --export-if-defined=__tls_align \
-    --stack-first --max-memory=8589934592 --extra-features=extended-const --strip-debug -mwasm64 "${objects[@]}" \
+    --stack-first --max-memory=17179869184 --extra-features=extended-const --strip-debug -mwasm64 "${objects[@]}" \
     "${tree}/lib/libclang_rt.builtins.a"
   node "${project}/scripts/dolly-abi.mjs" emit-digest-header "${LIBC_CONTRACT}" "${scratch}/digest.h" > /dev/null
   section dolly.process.dso "$(grep -o '0x[0-9a-f]*' "${scratch}/digest.h" | sed 's/^0x//' | tr -d '\n')"
@@ -78,7 +78,7 @@ if ((shared)); then
   exit
 fi
 "${bin}/wasm-ld" -o "${output}" -Bstatic --import-memory --shared-memory --export=__stack_pointer \
-  --export-table --growable-table -z stack-size=8388608 --max-memory=8589934592 --initial-heap=8388608 \
+  --export-table --growable-table -z stack-size=8388608 --max-memory=17179869184 --initial-heap=8388608 \
   --no-stack-first --table-base=1 --global-base=1024 --extra-features=extended-const "${dynamic}" --strip-debug -mwasm64 \
   "${exports[@]}" \
   "${tree}/lib/crt1.o" "${objects[@]}" "${libraries[@]}" "${tree}"/lib/libdolly-*.a "${tree}/lib/libc.a" \

@@ -94,8 +94,7 @@ same greys, with a small yellow moon.
   Makefile that states what its CMake project would find: text by libXft,
   images by libpng, libjpeg-turbo and libXpm.
   [`icewm-dolly.patch`](icewm-dolly.patch) starts programs and menu generators
-  with `posix_spawn`, since Dolly has no `fork`, and splits a command into
-  words in the program, since libc has no `wordexp`. It takes the standard's
+  with `vfork`, since Dolly has no `fork`; their children only set up and exec. It takes the standard's
   `swap` in place of its own template, which libc++'s swaps would also find.
 - [`amy-gui/amy-gui.zig`](amy-gui/amy-gui.zig) runs `amy list`, `amy install
   NAME` and `amy remove NAME`, shows what they print and keeps no state of its
