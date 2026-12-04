@@ -34,7 +34,7 @@ REQUIRES TOOL grep
 
 SOURCE /dist/static/wordcraft/sources-00.part 284e17c0218e8f52ae9b4ac1cefab293cb5461431a04aa2775dde51d859543b4 /tmp/wordcraft-sources-00.part
 SOURCE /dist/static/wordcraft/sources-01.part d6eddbe6cac2686d6f05e198f61ed4a3e380cf6b8bf02946b3f08705db096566 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part cdcee74e0b8e27da5702c37688896bf672e3ee562cdab7af38aabbc625abd25f /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-02.part 4f4df62192610f27816f42631c5b5000fe965a8964a48f94feecd535ea362785 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
