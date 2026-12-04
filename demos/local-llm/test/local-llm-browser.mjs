@@ -38,7 +38,7 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
   // CSP denies external model servers without disabling the browser HTTP cache.
   const site=await startBrowserServer(root,image,{responseHeaders:{'content-security-policy':"connect-src 'self'"}});
   try {
-    for(const name of (process.env.DOLLY_LLM_BROWSERS??'chromium,firefox').split(',')) {
+    for(const name of browsers) {
       const browser=await (name==='chromium'
         ? chromium.launch({channel:'chrome',headless:false,args:['--no-sandbox','--ozone-platform=x11','--enable-unsafe-webgpu','--use-angle=vulkan','--enable-features=Vulkan']})
         : launchInstalledFirefox());
