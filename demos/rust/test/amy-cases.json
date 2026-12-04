@@ -16,6 +16,11 @@
       "status": 0
     },
     {
+      "why": "std locks files with flock: a second open of a locked file cannot take it until the first unlocks (WordCraft's local recovery locks its files so).",
+      "script": "printf 'use std::fs::{File, TryLockError};\\nfn main() {\\n  let first = File::create(\"/tmp/locked\").unwrap();\\n  first.try_lock().unwrap();\\n  let second = File::open(\"/tmp/locked\").unwrap();\\n  let blocked = matches!(second.try_lock(), Err(TryLockError::WouldBlock));\\n  first.unlock().unwrap();\\n  let taken = second.lock().is_ok();\\n  std::process::exit(if blocked && taken { 0 } else { 1 });\\n}\\n' > /tmp/lock.rs && rustc /tmp/lock.rs -o /tmp/lock && /tmp/lock",
+      "status": 0
+    },
+    {
       "fresh": true,
       "why": "Cargo runs a crate, its compiler and cc brought with it.",
       "script": "! command -v cargo",
