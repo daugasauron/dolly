@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity b6e4e4ff2e6d053f7f13f98bbcec50e177fa6fe753c9eef8b067fe6033d6dc9b
+INSTALL /demos/craft/Dollyfile-zenity ffe3fa728fb1f20aaafd422ec7349440bf2b10da742115d14ecb3b3c1924a961
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -32,9 +32,9 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/wordcraft/sources-00.part fd7f2d59c5f5e50d086e81a46ced273892716c12be90adaaba9b2afac85990f3 /tmp/wordcraft-sources-00.part
-SOURCE /dist/static/wordcraft/sources-01.part 3661d0be4d18d54b1d4812e164fda2fa04c7fc387dde0541b2c41abf920e3cc3 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 2fdb793a95d9f5431191cf92e59b4d0430f9afcaeedca9b3afa4fc2f27ff480d /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-00.part b7baf62aea0f0af72ea82a1bad44b3d43af0dedcd51e7fbbbfb08693ea086bdc /tmp/wordcraft-sources-00.part
+SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88950cb603fd34fe3a20cef3346d5639 /tmp/wordcraft-sources-01.part
+SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
