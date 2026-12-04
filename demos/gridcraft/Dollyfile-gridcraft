@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity ffe3fa728fb1f20aaafd422ec7349440bf2b10da742115d14ecb3b3c1924a961
+INSTALL /demos/craft/Dollyfile-zenity bce2963133e1fa44aecd0a7c5d6096668656c94d6411fc5351be2bcafe72cb95
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
