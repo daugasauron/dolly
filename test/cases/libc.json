@@ -1,0 +1,29 @@
+{
+  "image": "system",
+  "directory": "/tmp/dolly-libc-test",
+  "fixtures": {
+    "check.h": "test/fixtures/libc/check.h",
+    "abi.c": "test/fixtures/libc/abi.c",
+    "directories.c": "test/fixtures/libc/directories.c",
+    "files.c": "test/fixtures/libc/files.c",
+    "mappings.c": "test/fixtures/libc/mappings.c",
+    "memory.c": "test/fixtures/libc/memory.c",
+    "vfork.c": "test/fixtures/libc/vfork.c"
+  },
+  "steps": [
+    {
+      "why": "The libc's headers state the contract's signal numbers and musl's generic layouts.",
+      "script": "cc -c abi.c -o abi.o",
+      "status": 0
+    },
+    {
+      "script": "for name in directories files mappings memory vfork; do cc -O1 $name.c -o $name || exit 1; done",
+      "status": 0
+    },
+    { "script": "timeout 30 ./directories", "status": 0 },
+    { "script": "timeout 30 ./files", "status": 0 },
+    { "script": "timeout 30 ./mappings", "status": 0 },
+    { "script": "timeout 30 ./memory", "status": 0 },
+    { "script": "timeout 60 ./vfork", "status": 0 }
+  ]
+}

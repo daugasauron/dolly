@@ -6,7 +6,8 @@ import { browserTest, runSteps, workbench } from "./browser.mjs";
 import cppDso from "./cases/cpp-dso.json" with { type: "json" };
 
 const fixtures = Object.fromEntries(["dso-check.c", "dso-library.c", "dso-cpp-check.cpp", "dso-cpp-library.cpp",
-  "process-signals.c", "dso-threads.c", "dso-threads-library.cpp"].map(name => [name, `test/fixtures/${name}`]));
+  "process-signals.c", "dso-threads.c", "dso-threads-library.cpp", "libc/modules.c", "libc/check.h"]
+  .map(name => [name.replace("libc/", ""), `test/fixtures/${name}`]));
 const served = { ...fixtures, ...cppDso.fixtures };
 const sources = {
   // A library that records a module this image does not declare.
@@ -141,6 +142,8 @@ await browserTest("dso", { image: "system", timeout: 300_000, server: { fixtures
   await run("c++ -O0 -shared dso-cpp-library.cpp -o dso-cpp-library.so && c++ -O0 -rdynamic dso-cpp-check.cpp -o dso-cpp-check && ./dso-cpp-check /tmp/dso/dso-cpp-library.so");
   assert.equal(await submit("./dso-check /tmp/dso/dso-library.so 37"), 37,
     "a DSO exits only its owning process through the shared libc provider");
+  // A module and the program that loads it share one libc (test/fixtures/libc/modules.c).
+  await run("cc -O1 -shared -DMODULE modules.c -o modules.so && cc -O1 -rdynamic modules.c -o modules && ./modules");
   await runSteps(submit, cppDso);
   await run(`rm -rf ${cppDso.directory} && cd /tmp/dso`);
   // A library's own records are checked before it is entered, and packets are bounded.

@@ -10,12 +10,11 @@
 #
 # build.list holds every compiler run that builds them, one a line, run in this
 # directory: programs/bootstrap.c runs it in Dolly with the seed's compiler
-# (--dolly-toolchain-mode=MODE ARGUMENTS), libc/build-host.sh on the host with
-# the container's. musl's lines are its Makefile's own commands (make -n); what
-# they install goes to /usr/lib/dolly/process, cc's. sysroot/usr/include holds
-# the headers as installed, lib/libc.abi the libc's ABI and lib/libc.symbols its
-# public names. Host preparation of pinned trees; nothing is compiled here
-# (docs/sources.md).
+# (--dolly-toolchain-mode=MODE ARGUMENTS). musl's lines are its Makefile's own
+# commands (make -n); what they install goes to /usr/lib/dolly/process, cc's.
+# sysroot/usr/include holds the headers as installed, lib/libc.abi the libc's
+# ABI and lib/libc.symbols its public names. Host preparation of pinned trees;
+# nothing is compiled here (docs/sources.md).
 set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "${project_dir}/config/source-pins.sh"
