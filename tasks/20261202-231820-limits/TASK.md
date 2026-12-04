@@ -218,7 +218,7 @@ with an errno; **N** nothing found. Stage: A to D as in the plan, or "stays".
 | Limit | Value | Where | Protects | Proposal |
 | --- | --- | --- | --- | --- |
 | Kernel memory, so the whole filesystem | 8 GiB | `abi/dolly-browser-0.wat`, `-image-0`, `-kernel-plugin-0`, `-process-gate-0`, 14 modules' WATs, `host/runtime/runtime.mjs`, `toolchain/CMakeLists.txt` | H, at half the hosts' maximum | A: 16 GiB |
-| A process's memory | 8 GiB | `abi/dolly-process-0.wat`, `programs/compiler.cpp`, Go's linker (`demos/go/go-1.27.3-dolly.patch`), `libc/test/cc.sh` | H, at half | A: 16 GiB; `cc` reads the contract (done) |
+| A process's memory | 8 GiB | `abi/dolly-process-0.wat`, `programs/compiler.cpp`, Go's linker (`demos/go/go-1.27.3-dolly.patch`) | H, at half | A: 16 GiB; `cc` reads the contract (done) |
 | A session save | 8 GiB, 1,000,000 paths | `kernel/session-records.h`, `host/snapshot/session-store.mjs`, `site/session-file.mjs` | the size: the kernel's memory; the paths: N | A: 16 GiB; the count stays |
 | Processes | 56 | `kernel/process-kernel.c`, `page/process-supervisor.mjs`, the libc's `RLIMIT_NPROC` | H: Chrome holds 62 shared memories in a page, of any size | stays; the supervisor's comment said the 61st "of 8 GiB" was refused, which is the count: corrected in A |
 | Memory of all processes before a fanning spawn waits | 4 GiB | `page/process-supervisor.mjs` | N measured ("no heavy build tuned it", `tasks/20260930-100000-audit-53`); it paces `make -j` | stays until measured with a model: a parent whose large child lives (Pi and its engine) would wait forever at its next spawn if the engine counts over 4 GiB; a threaded program counts its initial size only. Measured in B |

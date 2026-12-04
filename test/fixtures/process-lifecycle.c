@@ -12,6 +12,7 @@
 #include <pthread.h>
 #include <pwd.h>
 #include <sys/mman.h>
+#include <sys/random.h>
 #include <sys/resource.h>
 #include <sys/times.h>
 #include <sys/wait.h>
@@ -517,6 +518,17 @@ int main(int argc, char **argv) {
   CHECK(getxattr("/", "user.dolly", NULL, 0) == -1 && errno == ENOTSUP);
   CHECK(fsetxattr(0, "user.dolly", "", 0, 0) == -1 && errno == ENOTSUP);
   CHECK(chroot("/") == -1 && errno == EPERM);
+  gid_t gid = 0;
+  CHECK(setgroups(1, &gid) == -1 && errno == EPERM && setdomainname("dolly", 5) == -1 && errno == EPERM);
+  const struct timespec epoch = {0, 0};
+  CHECK(clock_settime(CLOCK_REALTIME, &epoch) == -1);
+  // Memory is always resident; the mask is the process's own, as the kernel stores no modes.
+  CHECK(mlock(&gid, sizeof(gid)) == 0 && munlock(&gid, sizeof(gid)) == 0 && mlockall(MCL_CURRENT) == 0 &&
+        munlockall() == 0);
+  CHECK(umask(077) == 022 && umask(022) == 077);
+  unsigned char entropy[64] = {0}, zero[64] = {0};
+  CHECK(getrandom(entropy, sizeof(entropy), 0) == sizeof(entropy) && memcmp(entropy, zero, sizeof(entropy)) &&
+        getentropy(entropy, 32) == 0);
   // getdate reads the templates DATEMSK names, and there are none.
   CHECK(getdate("2026-10-23") == NULL && getdate_err == 1);
   // Thread attributes exist for a program that prepares them before

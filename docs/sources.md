@@ -61,8 +61,6 @@ Then it compiles the recipe engine and runs the first recipe,
 [`Dollyfile-system-build`](../Dollyfile-system-build), which builds libc++,
 libc++abi and libunwind of the same commit. The libc is a function of the
 compiler's pin and the source: there is no libc binary to pin.
-[`libc/build-host.sh`](../libc/build-host.sh) runs the same list with the
-container's clang for the libc's tests; nothing it builds is shipped.
 
 ## Pins and identity
 

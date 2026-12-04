@@ -17,7 +17,7 @@ test's JavaScript.
   builtins alone, `command`, `pipeline` and `exec` cases start programs.
 - The others (`shell.json`, `toolchain.json`, `process.json`, `cpp.json`,
   `cpp-dso.json`, `pty.json`, `man.json`, `default.json`, `cc-package.json`,
-  `zig-package.json`, `sockets.json`, `fs-growth.json`, `host-modules.json`, `touch.json`, `pager.json`,
+  `zig-package.json`, `sockets.json`, `libc.json`, `fs-growth.json`, `host-modules.json`, `touch.json`, `pager.json`,
   `amy-programs.json`, `amy-tools.json`, and each demo's `demos/DEMO/test/amy-cases.json`,
   its packages'): steps in order in one `directory`, made where it is absent, which first gets `files`
   (their text) and `fixtures` (each named by its path in this repository). Each step's `script` runs as
