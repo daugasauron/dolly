@@ -4,6 +4,45 @@
 - PRIORITY: 170
 - TAGS: arch-06,build,speed,round-2
 
+## State (4 December 2026, 09:15)
+
+Done on `feature/seed-runtime-once` (from `round/seed-4`), as designed in
+`work/design-seed-runtime-once-2026-12-04.md`, and verified on `work/capture` (a7a24c8f3, the
+seed of compiler 439e8278, under round 4's load in `work/night-1201`). Left: it lands on main after
+round 4 has passed (no seed input changes); the next round's `images` log should then show "the C
+runtime" once, in the new phase. The round's seed stage repins `Dollyfile-dolly-docs` for
+`docs/browser-boundary.md` (until then `platform-documents.test.mjs` fails on the branch). Donna
+keeps running the bootstrap until it reads the same file.
+
+## What was done
+
+`dist/dolly-seed-runtime.data` (`site/seed-runtime.mjs`) is a snapshot of FILE records:
+`/bin/dollyfile` and what the seed's `build.list` makes under `/usr/lib/dolly/process`, keyed by
+`DOLLY_IMAGE_BUILD_ID` in `/etc/dolly/seed-runtime`. `npm run image` builds it once a seed
+(`scripts/build-seed-runtime.mjs`, the phase "the seed's C runtime"): a root `PACKAGE` that
+exports `/usr/lib/dolly/process` and `/bin/dollyfile`, built from the seed alone with the file
+answered 404 (so the bootstrap), then again restoring the candidate; the two snapshots must be the
+same bytes. A root build's Worker (`site/build-worker.mjs`) writes the files over the restored seed
+and spawns the engine, as a FROM build does; a 404 or another seed's key stages "no built C runtime
+for this seed: the bootstrap compiles it" and runs the bootstrap, and any other shape fails the
+build. The design's one unverified assumption held: the engine accepts a root `PACKAGE` exporting a
+folder the seed partly fills and a file it did not write.
+
+Measured on capture, 4 December (Chromium unless said):
+
+- The artifact: 9 files, 2,189,443 bytes. The phase took 38.0 s: the bootstrap's build 36 s (the C
+  runtime 34.8 s, 1456 runs, 4 at once), the restoring build 0.6 s, the snapshots equal.
+- `npm run image` (34 images and zig): "dolly: the C runtime" once in its log, in the phase.
+- `system-build` built cold with the artifact (its metadata removed, `DOLLY_BUILD_IMAGES=system-build`):
+  snapshot `4d551f19364e9fb5…`, the same bytes as the bootstrap's build of 08:12, and the same
+  metadata file; its log has no bootstrap line. 121 s against 92.7 s at 08:12, under the round's load.
+- Tests, without the artifact (the bootstrap) and with it: `boundary` 85.2 s → 27.9 s (Firefox 36.9 s);
+  `composed with sources` 102.2 s → 6.0 s (Firefox 9.2 s); `composed dependency` 63.7 s → 22.7 s
+  (Firefox 39.1 s); `composed toolchain` 56.3 s → 16.7 s (Firefox 20.2 s). Every test of
+  `boundary-browser.mjs` and `default-browser.mjs` passes in both browsers at the 120 s default
+  (`default` with a `python` row added to capture's `amy-index.txt`, whose narrowed catalog lacks it).
+- `test/seed-runtime.test.mjs` and the new `dolly.artifacts.mjs` test pass.
+
 Since arch-06 the seed carries the C runtime as source (`docs/sources.md`, `libc/prepare.sh`'s
 `build.list`), and `programs/bootstrap.c` compiles it before a build that starts from the seed
 alone can compile `dollyfile.c`: "dolly: the C runtime: 1456 compiler runs".
