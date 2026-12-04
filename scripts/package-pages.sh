@@ -64,6 +64,7 @@ cp \
   "${project_dir}/dist/dolly-build-id.json" \
   "${project_dir}/dist/dolly-abi.json" \
   "${project_dir}/dist/dolly.data" \
+  "${project_dir}/dist/dolly-seed-runtime.data" \
   "${project_dir}/dist/dolly.wasm" \
   "${project_dir}/dist/dolly-process-abi.mjs" \
   "${project_dir}/dist/dolly-process-worker.mjs" \

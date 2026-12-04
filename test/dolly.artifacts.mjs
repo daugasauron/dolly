@@ -129,6 +129,19 @@ test("the production seed contains only bootstrap and compiler executables, not 
   }
 });
 
+test("the seed's built C runtime is this seed's: the engine and what its build.list makes", async () => {
+  const { decodeSnapshotRecords } = await import("../page/snapshot-records.mjs");
+  const { seedRuntimeFiles } = await import("../site/seed-runtime.mjs");
+  const { DOLLY_IMAGE_BUILD_ID } = await import(artifact("dolly-image-build-id.mjs"));
+  const seed = decodeSnapshotRecords(await readFile(artifact("dolly.data")));
+  const files = seedRuntimeFiles(await readFile(artifact("dolly-seed-runtime.data")), DOLLY_IMAGE_BUILD_ID);
+  assert.ok(files, "dist/dolly-seed-runtime.data is another seed's");
+  const list = Buffer.from(seed.get("/usr/src/libc/build.list").data).toString();
+  const outputs = [...list.matchAll(/(?:\s-o|=ar rcs) (\/usr\/lib\/dolly\/process\/\S+)/g)].map(([, path]) => path);
+  assert.deepEqual([...files.keys()].sort(), ["/bin/dollyfile", ...outputs].sort());
+  assert.deepEqual([...files.keys()].filter(path => seed.has(path)), []);
+});
+
 // The names a wasm object defines for programs: its linking section's symbols that are
 // defined and neither local nor hidden, those llvm-objdump -t lists as g or w.
 function publicNames(object) {

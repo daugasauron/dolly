@@ -36,10 +36,11 @@ self.addEventListener("message", function prepare(event) {
 });
 const { hostRegistry } = await registry;
 
-// The runtime's own files: the kernel and the contracts beside this module.
+// The runtime's own files: the kernel and the contracts beside this module, the seed and
+// what its bootstrap builds (site/seed-runtime.mjs).
 const runtimeBase = new URL("../", import.meta.url);
 export const kernelArtifact = path => {
-  if (path !== "dolly.wasm" && path !== "dolly.data") throw new Error("unknown fixed kernel artifact");
+  if (!["dolly.wasm", "dolly.data", "dolly-seed-runtime.data"].includes(path)) throw new Error("unknown fixed kernel artifact");
   return new URL(`dist/${path}`, runtimeBase).href;
 };
 

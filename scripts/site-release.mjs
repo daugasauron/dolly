@@ -20,6 +20,7 @@ import { readWasmInterface } from "./wasm-interface.mjs";
 import { verifyDocumentationLinks } from "./package-documentation.mjs";
 import { buildIdentities, buildIdModules } from "./write-build-id.mjs";
 import { offlineFiles } from "./offline-files.mjs";
+import { seedRuntimeFiles } from "../site/seed-runtime.mjs";
 
 export function safePath(path) {
   if (!path || /[\\\r\n\0]/.test(path) || path.split("/").some(part => !part || part === "." || part === "..")) {
@@ -75,6 +76,9 @@ async function verifySite(site) {
   }
   if (await distText("dolly-offline.json") !== await offlineFiles(site)) throw new Error("release dolly-offline.json mismatch");
   const imageBuildId = identity.imageBuildId;
+  if (!seedRuntimeFiles(await readFile(resolve(site, "dist/dolly-seed-runtime.data")), imageBuildId)) {
+    throw new Error("release dolly-seed-runtime.data is another seed's");
+  }
   const processContract = await readWasmInterface(resolve(site, "dist/dolly-process-0.wasm"));
   const processDigest = Buffer.from(contractDigest(processContract)).toString("hex");
   if (await distText("dolly-process-abi.mjs") !== digestModuleSource(processContract, "DOLLY_PROCESS_ABI_DIGEST")) {

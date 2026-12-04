@@ -49,6 +49,7 @@ if (option === "--plan") {
 await run("recipe pinning", process.execPath, ["scripts/update-recipe-pins.mjs"]);
 await run("source preparation and pinning", "bash", ["scripts/prepare-image-sources.sh"]);
 await run("source inspection and routes", process.execPath, ["scripts/generate-routes.mjs"]);
+await run("the seed's C runtime", process.execPath, ["scripts/build-seed-runtime.mjs"]);
 await run("snapshots", process.execPath, [option === "--reproducible"
   ? "scripts/verify-snapshot-reproducibility.mjs" : "scripts/build-system-snapshot.mjs"]);
 if (option === "--package") await run("packaging", "./scripts/package-pages.sh", []);
