@@ -1,6 +1,6 @@
 # Blender on Dolly's own libc does not start: `blender -b` prints nothing and keeps about three cores busy
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: arch-06,blender,libc,round-2
 
@@ -64,3 +64,11 @@ In `work/capture` (`dcbda58cb` with the oneTBB patch), oneTBB, `blender-deps` an
 render (4 samples, 10 %) saves `render.png` in 1.4 s. Round 2 leaves Blender's closure out: its
 `python` no longer links into a program that embeds it (task `arch-06`). Round 3 builds Blender on a
 `python` that keeps `libHacl_HMAC.a` (`fix/round3-a`); close this task when its rows pass there.
+
+## Closed (2026-12-04, 08:04)
+
+Round 3 (`round/seed-3`, `work/night-1201/build/round-seed3a-images-1.log`): Blender built in
+4123 s (239 MB snapshot); its check printed `check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']`
+and `blender -b --python /tmp/blender/render.py` wrote a non-empty `render.png` (the recipe's
+`test -s`). `demos/blender/test/blender-browser.mjs` passed in Chromium (17.5 s) and Firefox
+(19.1 s) in round 3's demo suite.

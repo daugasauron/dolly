@@ -971,3 +971,52 @@ among them (`llvm`, `rust`'s three, `zig-llvm`), and `studio`, `cmake` and `neov
 session never installed `gnu-config`, which its recipe uses since configure runs inside
 (`614425e0d`, a test change that waits for round 4). Round 3 started at 00:04
 (`dolly-round-seed3a`, `round/seed-3` at `c698ecba8`).
+
+## State, 4 December 2026, 06:17 JST: after the fixed point, four branches
+
+Round 3's first pass (`dolly-round-seed3a`, to 06:19) built 331 of 332 images: zsh's link failed
+in `wasm-opt --fpcast-emu`, since 4ae1d38eb dropped zsh's `LDFLAGS=` with the driver fix it waits
+for, and round 3 builds with round 2's compiler. `fix/round3-b` (`7f96b203d`) restores it for
+rounds 3 and 4, merged (`54bd300f6`) and restarted as `dolly-round-seed3b` at 06:22; its removal
+waits on `fix/zsh-strip` for after the fixed point. Round 4 starts by itself when round 3's
+compiler stage and suites end (`start-round4.sh`: `fix/round3-a`, `fix/round4-a` and GridCraft's
+closed task, tests and tasks only). GridCraft passes its browser tests on round 3's images (task
+`gridcraft`).
+
+For after round 4, each verified in `capture` on round 3's inputs, in this order:
+- `fix/dso-a`: the loader's JavaScript, no image (task `libc-test`: thread-locals in the loading
+  thread, a reopened library, `dlopen(NULL)`'s scope and `main`).
+- `fix/libc-gaps-a`: priority-inheritance mutexes in the libc's futex, and dso@0's contract
+  comment (its digest changes, so every program that links the client rebuilds).
+- `fix/dlopen-search`: libc's `dlopen` searches a name without a slash as musl's dynamic linker
+  does, and `cc` keeps `-rpath` in a program (task `libc-test`).
+- `fix/zsh-strip`: zsh's recipe without its `LDFLAGS=` workaround.
+
+The libc halves need a round (round 5); the driver's `-rpath` reaches images in the round after
+it, since a round builds with the compiler the previous one pinned. Round 5 changes the compiler,
+so round 6 is the fixed point again, and it checks the run path (`fix/round6-a`: `dso-browser.mjs`
+and `tls_get_new-dtv` with threads).
+
+## State, 4 December 2026, 08:25 JST: round 3's suites, round 4 started
+
+Round 3 (`round/seed-3`; images at `54bd300f6`, compiler stage `c5769e3c6`): 332 images (Donna
+left out); lint, `test:source` and the browser suite pass; `test:artifacts` fails only on Donna's
+absence; the demo suite passes 77 of 81 files (22 skipped: they need a GPU window). Its failures:
+- `desktop-browser.mjs`, both browsers: Ladybird started a second time from IceWM opened no
+  window. IceWM's patch (`f8d13e222`) made a program's start a vfork child, which still cleared
+  IceWM's static `signalMask`; under vfork that is IceWM's own memory, so its main loop kept
+  SIGCHLD blocked and reaped nothing. Ladybird's pid file then named a zombie, `kill(pid, 0)`
+  answered, and the second start handed its URL to it. The libc's vfork is right (the same C
+  reproduction behaves so on glibc). Fixed in IceWM's patch (`fix/ladybird-relaunch`, `6ee3cf2ea`),
+  a demo recipe outside every seed's closure, so round 4 takes it.
+- `desktop-fullscreen-browser.mjs`, Firefox only: it passed alone on round 3's images twice; the
+  note shows for 4 s from fullscreen's start, which a slow repaint under the suite's load misses.
+- Donna (left out) and OCaml's fixpoint (`614425e0d`, in round 4).
+
+Round 4 started at 08:22 (`dolly-round-seed4a`, `round/seed-4` `fe7f61d1e`: `fix/round3-a`,
+`fix/round4-a`, `port/gridcraft-std` and `fix/ladybird-relaunch` on round 3). The audit of this
+morning (`work/audit-musl-2026-12-04/REPORT.md`) set the day's order: round 4 (the fixed point),
+then `round/seed-4`, `fix/dso-a` (the loader's JavaScript) and `fix/tidy-a` (libc's interface
+checked both ways in every round; three finished tasks closed) on main; round 5 overnight from
+main with `fix/dlopen-search` (holding `fix/libc-gaps-a`), `fix/zsh-strip` and `fix/round5-a` (no
+thread stack cap of the libc's own); round 6, the fixed point again, on 5 December.
