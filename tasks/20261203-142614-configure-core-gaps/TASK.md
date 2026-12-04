@@ -1,8 +1,15 @@
 # What configuring inside Dolly found in the core: six gaps, none blocking a recipe
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: libc,toolchain,commands,arch-06
+
+Closed 4 December 2026: five fixed, one Dolly's answer (3), each held by a case that passed in
+round 4 on Dolly's libc, whose merge is on main (cd0c9a278) with all six commits below:
+`test/core-browser.mjs` (the toolchain cases, `gnulib-checks.c` among them) in the browser suite,
+all passed (`work/night-1201/build/round-seed4-browser.log`); `test/cpp-browser.mjs` (`cpp.json`)
+there too; `demos/tools/test/cast-emulation-browser.mjs` in the demo suite, Chromium and Firefox
+(`round-seed4-demos.log`).
 
 Found by `pkg-04` (3 December 2026), running Autoconf and gnulib checks of zsh, libffi, OCaml,
 Emacs and CPython inside Dolly on round 1's images (details and logs: that task's 13:40 section,
