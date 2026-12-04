@@ -170,6 +170,15 @@ static unsigned long long memory_reaching(unsigned long long least) {
   return 0;
 }
 
+// A frame larger than the 256 MiB the libc once capped a thread's stack at.
+static void *deep_stack(void *unused) {
+  (void)unused;
+  volatile char frame[384 << 20];
+  frame[0] = 1;
+  frame[sizeof frame - 1] = 2;
+  return (void *)(uintptr_t)(frame[0] + frame[sizeof frame - 1]);
+}
+
 int main(int argc, char **argv) {
   main_tid = gettid(); main_pid = getpid();
   assert(sched_yield() == 0);
@@ -217,6 +226,12 @@ int main(int argc, char **argv) {
   }
   assert((uintptr_t)sbrk(0) - before < 64 * 1024 * 1024);
   assert(pthread_attr_destroy(&attr) == 0 && sem_destroy(&done) == 0);
+  // A stack as large as memory allows, with no cap of the libc's own.
+  pthread_t deep;
+  void *deep_result;
+  assert(pthread_attr_init(&attr) == 0 && pthread_attr_setstacksize(&attr, (size_t)512 << 20) == 0);
+  assert(pthread_create(&deep, &attr, deep_stack, NULL) == 0 && pthread_attr_destroy(&attr) == 0);
+  assert(pthread_join(deep, &deep_result) == 0 && deep_result == (void *)3);
   thrd_t thread;
   int result;
   assert(thrd_create(&thread, c11, (void *)123) == thrd_success);
