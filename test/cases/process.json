@@ -85,7 +85,7 @@
       "status": 0
     },
     {
-      "why": "mprotect is the adapter's in a program that maps nothing and first reaches the system calls Emscripten's stubs answered (sync, getgroups).",
+      "why": "A program that maps nothing: sync returns, getgroups names one group (0), and mprotect of its own data is ENOTSUP, never a success.",
       "script": "printf '%s\\n' '#include <errno.h>' '#include <sys/mman.h>' '#include <unistd.h>' 'static char page[65536];' 'int main(void) { gid_t group; sync();' '  if (getgroups(0, NULL) != 1 || getgroups(1, &group) != 1 || group != 0) return 1;' '  return mprotect(page, sizeof page, PROT_READ) == -1 && errno == ENOTSUP ? 0 : 2; }' > protects.c && cc protects.c -o protects && ./protects",
       "status": 0
     },

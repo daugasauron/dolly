@@ -996,3 +996,54 @@ The libc halves need a round (round 5); the driver's `-rpath` reaches images in 
 it, since a round builds with the compiler the previous one pinned. Round 5 changes the compiler,
 so round 6 is the fixed point again, and it checks the run path (`fix/round6-a`: `dso-browser.mjs`
 and `tls_get_new-dtv` with threads).
+
+## State, 4 December 2026, 08:25 JST: round 3's suites, round 4 started
+
+Round 3 (`round/seed-3`; images at `54bd300f6`, compiler stage `c5769e3c6`): 332 images (Donna
+left out); lint, `test:source` and the browser suite pass; `test:artifacts` fails only on Donna's
+absence; the demo suite passes 77 of 81 files (22 skipped: they need a GPU window). Its failures:
+- `desktop-browser.mjs`, both browsers: Ladybird started a second time from IceWM opened no
+  window. IceWM's patch (`f8d13e222`) made a program's start a vfork child, which still cleared
+  IceWM's static `signalMask`; under vfork that is IceWM's own memory, so its main loop kept
+  SIGCHLD blocked and reaped nothing. Ladybird's pid file then named a zombie, `kill(pid, 0)`
+  answered, and the second start handed its URL to it. The libc's vfork is right (the same C
+  reproduction behaves so on glibc). Fixed in IceWM's patch (`fix/ladybird-relaunch`, `6ee3cf2ea`),
+  a demo recipe outside every seed's closure, so round 4 takes it.
+- `desktop-fullscreen-browser.mjs`, Firefox only: it passed alone on round 3's images twice; the
+  note shows for 4 s from fullscreen's start, which a slow repaint under the suite's load misses.
+- Donna (left out) and OCaml's fixpoint (`614425e0d`, in round 4).
+
+Round 4 started at 08:22 (`dolly-round-seed4a`, `round/seed-4` `fe7f61d1e`: `fix/round3-a`,
+`fix/round4-a`, `port/gridcraft-std` and `fix/ladybird-relaunch` on round 3). The audit of this
+morning (`work/audit-musl-2026-12-04/REPORT.md`) set the day's order: round 4 (the fixed point),
+then `round/seed-4`, `fix/dso-a` (the loader's JavaScript) and `fix/tidy-a` (libc's interface
+checked both ways in every round; three finished tasks closed) on main; round 5 overnight from
+main with `fix/dlopen-search` (holding `fix/libc-gaps-a`), `fix/zsh-strip` and `fix/round5-a` (no
+thread stack cap of the libc's own); round 6, the fixed point again, on 5 December.
+
+## State, 4 December 2026, 10:26 JST: round 4 restarted; what still starts a program without vfork
+
+Round 4 restarted at 09:22 as `dolly-round-seed4b`, from `1a14b9e47` (its seed stage's commit). At
+09:20 a deletion through `work/growth/dist`, a symlink to `night-1201/dist`, removed the round's
+whole `dist` (117 of its images). The image metadata and `build/verified-snapshots.json` went
+with it, so the restart reuses nothing it cannot read. `work/disk.sh` now refuses a tree whose
+`dist` or `build` resolves into another tree.
+
+The audit (item 3.21) asked which patches still start a program without the libc's vfork. Ten
+add `posix_spawn`. Each keeps it for a reason, and none waits on the libc:
+- Zig's and Rust's own process code: `config/zig-0.17.0-dolly-native.patch`,
+  `demos/ghostty-gtk/ghostty-dolly.patch` (Zig's `Command`), `demos/rust/toolchain/std.patch` and
+  the two `libc-0.2.*.patch`. vfork is `<unistd.h>`'s macro over `setjmp`, and taking the function's
+  address is refused, so only C and C++ can call it. Rust's std starts by `posix_spawn` upstream.
+- `demos/zsh/zsh-dolly.patch`: zsh's forked child runs shell code (`entersubsh`, redirections in
+  the shell's tables) that writes the shell's globals and heap. Under vfork those would be the
+  parent's own.
+- `demos/lean/lean-dolly.patch` and `demos/gtk-apps/geany-dolly.patch`: their processes have
+  threads, and the libc refuses vfork in a process with more than one thread. So does the X server.
+- `demos/python/cpython-dolly.patch`: subprocess runs through `_dolly_subprocess` (71 lines) and
+  `_dolly_process.spawn`, not `_posixsubprocess`. Upstream's vfork path (`VFORK_USABLE`, Linux only
+  upstream) would remove that adapter. However, a Python program with a thread could then start no
+  program, since vfork is refused and `fork` is ENOSYS. This needs a design first: vfork in a
+  threaded process, or `posix_spawn` as the fallback.
+- `demos/chromium/gn-dolly.patch`: on `port/chromium` only.
+Emacs and Mojo's stdlib name `posix_spawn` as their upstreams do.
