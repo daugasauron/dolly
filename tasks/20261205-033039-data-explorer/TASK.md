@@ -54,8 +54,8 @@ editor (`clipboard@0`, through `cyndi-io.c`), a click on a table's header (the k
 tested, 2 million rows both ways). Typing is a key a frame: about ten characters a second in
 headless Firefox, enough for a person. Found by the test, for a person typing as fast as Playwright:
 a control chord (Ctrl+End) reaches the program by way of the runtime and may come after the keys
-typed right behind it, and an Enter in the frame of the next keys may come after them; the test
-waits after a chord and types code a line at a time.
+typed right behind it, so the test waits after a chord. (An Enter that came after the next keys
+was cyndi's own event loop, below.)
 
 Decided while building, against the design:
 - Ctrl+. interrupts with `interrupt_main`, and a second press a second later sends SIGINT (the
@@ -91,6 +91,41 @@ The owner tried it (5 December, evening): "I like the concept but needs improvem
   but the transcript. The test wheels over the transcript and checks six frames of it are one.
 - "a searchable list of all pip packages (with version)": an installed button beside the pip line
   opens a list of every installed distribution and its version, with a filter (`list` request).
+
+Two bugs the video agent found recording on 9080 that night, fixed on `feat/cyndi` (`7ab478a96`,
+`526530a90`), measured in a session of 9080's cyndi-sales with the binary built in another tab
+(`build/cyndi/dev/`, headless Chrome and Firefox):
+- Typing corruption: the loop waited by taking the first event and pushing it back at the end of
+  SDL's queue, so a key pressed and released in one batch arrived released, then pressed, stayed
+  held and repeated (Enter put each letter on its own line; Ctrl could stick). The image's binary
+  garbled one of three fast-typed lines; the fix typed five of five exactly (Chrome).
+  `SDL_WaitEventTimeout(NULL, ...)` waits without taking it. amy-gui and the system monitor had
+  the same loop, fixed too. The test types a line in one go and checks it exactly; `typeLines`
+  goes.
+- The installed list was stale: pip runs in a thread, so a list asked for during an install was
+  answered with the one before it, and nothing asked again. Opened during `pip install calplot`
+  it showed no calplot after "Successfully installed"; now the end of an install asks again and
+  the open list shows calplot 0.1.7.5.
+
+The owner's second round (5 December, night), done on `feat/cyndi` (`526530a90`):
+- A rule (the comments' colour) above each `# %%` line and a faint band (the text's colour at 4%)
+  behind the cursor's cell.
+- Vim keys, off until the toolbar's vim button: normal, insert and ":" modes, the mode in the
+  status line and a block cursor; the motions, counts, `d c y`, `x`, `p P`, `u` and Ctrl-R, `.`
+  and `:w` README.md lists. A key normal mode takes is acted on in the field's next callback, and
+  no event is taken before then, so the keys after it go where its mode sends them. ImGui's undo
+  takes typed characters one at a time, so `u` undoes vim's own changes, a list of what each one
+  replaced. Escape no longer reaches the field, vim on or off: ImGui's field undid every edit
+  since it was clicked.
+- "the page in firefox is slightly too large": the document never overflowed (Chrome, Firefox,
+  headless and windowed); cyndi's own ImGui window did, by 7 pixels, its footer budget a few
+  pixels short, so the wheel moved the whole window. The footer now holds the status line exactly
+  and the window takes no wheel. The test checks the document fits and the toolbar stays still
+  under the wheel.
+- Files to the host: a download button lists the files in HOME and beside the file (the kernel's
+  `files` request), with a filter, and hands the chosen one to `download`, beside each table's
+  save csv and figure's save png. The empty transcript and the README say how files come in
+  (upload) and go out.
 
 ## Measurements, 5 December 2026
 
