@@ -31,5 +31,10 @@ size_t cyndi_editor_cursor(void);
 void cyndi_editor_move(size_t offset);
 void cyndi_editor_insert(size_t offset, const char *text);
 bool cyndi_input_queued(void);
+bool cyndi_vim_key(const SDL_Event *event);
+bool cyndi_vim_busy(void);
+void cyndi_vim_toggle(void);
+const char *cyndi_vim_mode(void);
+bool cyndi_vim_saving(void);
 
 extern char **environ;

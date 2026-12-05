@@ -4,7 +4,9 @@
 //   kernel over its pipes, with no window (kernel-check.py), pip refused among its checks; then
 //   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
-//   block, whose upload a cell reads, and whose figure saves as a PNG the browser downloads.
+//   block, whose upload a cell reads, whose figure saves as a PNG the browser downloads, whose
+//   editor takes keys typed as fast as they come, whose vim keys type and change a cell, and
+//   whose download offers the file.
 // - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; the
 //   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
 //   turns a page; pip installs humanize from PyPI, which imports in the same session, and SciPy,
@@ -18,7 +20,9 @@ import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote, 
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 const green = [0, 255, 0], blue = [0, 0, 255], firstColour = [0x1f, 0x77, 0xb4];
 // Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
-const toolbar = 19, firstLine = 55, uploadButton = 549, pipLine = 1000;
+const toolbar = 19, firstLine = 55, uploadButton = 549, downloadButton = 611, vimButton = 674, pipLine = 1000;
+// The first file download lists, under its filter.
+const firstFile = [671, 86];
 // The first table's next-page arrow, the transcript scrolled to its top, in cyndi-sales.
 const nextPage = [857, 103];
 
@@ -45,15 +49,17 @@ function find(colour) {
   }
   return box;
 }
-// The transcript's pixels as one number: the frame's right half.
-const transcript = page => page.evaluate(async () => {
+// Pixels of the frame as one number: its rows from top to bottom, from the fraction left across.
+const digest = (page, top, bottom, left) => page.evaluate(async ([top, bottom, left]) => {
   const { width, height, data } = await __dolly.frame();
   let value = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = width >> 1; x < width; x++) value = (value * 31 + data[(y * width + x) * 4] + 7 * data[(y * width + x) * 4 + 1]) >>> 0;
+  for (let y = top; y < Math.min(bottom, height); y++) {
+    for (let x = Math.floor(width * left); x < width; x++) value = (value * 31 + data[(y * width + x) * 4] + 7 * data[(y * width + x) * 4 + 1]) >>> 0;
   }
   return value;
-});
+}, [top, bottom, left]);
+const transcript = page => digest(page, 0, Infinity, 0.5);
+const toolbarRows = page => digest(page, 0, 40, 0);
 const seen = async (page, colour) => { await waitForDisplay(page, () => true); return page.evaluate(find, colour); };
 // Awaits more pixels of colour than least: by default a square's, 100 by 100 less its ticks.
 async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {}) {
@@ -109,12 +115,12 @@ async function chord(page, keys) {
   await delay(500);
 }
 
-// Code typed into the editor a line at a time: ImGui takes a key a frame, and an Enter typed in
-// the same frame as the next line's first keys may come after them.
-async function typeLines(page, text) {
-  for (const line of text.split("\n").slice(0, -1)) {
-    await page.keyboard.type(line);
-    await page.keyboard.press("Enter");
+// Code typed in bursts of twenty keys, each as fast as keys come (a key's press and release in one
+// batch of events), the program idle between them: a longer burst overflows the page's input ring
+// (256 records) before the program's next frame reads it, and the rest is dropped.
+async function type(page, text) {
+  for (let start = 0; start < text.length; start += 20) {
+    await page.keyboard.type(text.slice(start, start + 20));
     await delay(300);
   }
 }
@@ -189,6 +195,40 @@ for (const browser of browsers) {
     await click(page, 40, firstLine);
     await chord(page, "End");
     await until(page, "the upload, read");
+
+    // Typed in bursts: the text exactly (a key's release taken before its press held it down, and
+    // it repeated).
+    await chord(page, "l");
+    const phrase = "the quick brown fox jumps over 13 lazy dogs";
+    await type(page, `\n# %%\ntyped = "${phrase}"\n${square(`typed == "${phrase}" and open(__file__).read().count("${phrase}") == 3`)}\n`);
+    await until(page, "the text typed fast, exactly");
+
+    // Vim's keys: a cell typed in insert mode and changed in normal mode (cw, dw, x and its
+    // repeat; two copies of its line after yy, p, p, u, u and Ctrl-R), saved with :w.
+    await chord(page, "l");
+    await click(page, vimButton, toolbar);
+    await click(page, 40, firstLine);
+    await page.keyboard.type("Go# %%");
+    await page.keyboard.press("Escape");
+    await page.keyboard.type('ov = "one two three"  #xx');
+    await page.keyboard.press("Escape");
+    await page.keyboard.type("0wwwcw1");
+    await page.keyboard.press("Escape");
+    await page.keyboard.type("wdw$x.yyppuu");
+    await chord(page, "r");
+    await type(page, `o${square(`v == "1 three" and open(__file__).read().splitlines().count('v = "1 three"  #') == 2`)}`);
+    await page.keyboard.press("Escape");
+    await page.keyboard.type(":w");
+    await page.keyboard.press("Enter");
+    await until(page, "a cell vim's keys typed and changed");
+
+    // download: the file itself, picked from the files of HOME and its folder, as saved.
+    await click(page, downloadButton, toolbar);
+    await delay(1000);
+    await page.keyboard.type("check.py");
+    await delay(1000);
+    const file = await acceptDownload(page, () => click(page, ...firstFile));
+    assert.ok((await readFile(await file.path(), "utf8")).includes('v = "1 three"  #'));
   });
 
   await demoTest("cyndi-sales", { image: "cyndi-sales", browser, timeout: 1_500_000 }, async ({ server, open }) => {
@@ -199,6 +239,18 @@ for (const browser of browsers) {
     await click(page, 40, firstLine);
     await chord(page, "Shift+Enter");
     await shows(page, firstColour, "the monthly revenue", { least: 300 });
+
+    // The page fits its window, and the wheel over the toolbar leaves cyndi's window where it is
+    // (it scrolled a few pixels: its rows were a little taller than the window).
+    assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight &&
+      document.scrollingElement.scrollWidth <= innerWidth), "the page scrolls");
+    // Over the title, which no hover changes.
+    await page.mouse.move(...await framePoint(page, 20, toolbar));
+    await delay(1000);
+    const bar = await toolbarRows(page);
+    for (let step = 0; step < 5; step++) { await page.mouse.wheel(0, 300); await delay(80); }
+    await delay(1500);
+    assert.equal(await toolbarRows(page), bar, "the wheel moved cyndi's window");
 
     // The wheel over a table moves the transcript, and a still transcript is the same frame after
     // frame: a table's text flickered as it asked for rows it had, over and over.
@@ -229,7 +281,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await typeLines(page, `\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
+    await type(page, `\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
     await until(page, "humanize from PyPI, imported");
 
     // SciPy by the same line: amy's package, which pip then finds installed.
@@ -239,7 +291,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await typeLines(page, `\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
+    await type(page, `\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
       `__import__("numpy").allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and \
 abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5 and \
 "scipy" in ${block}`)}\n`);
