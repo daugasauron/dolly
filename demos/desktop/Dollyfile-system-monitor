@@ -21,7 +21,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 
-SOURCE /dist/static/desktop/system-monitor/system-monitor.zig d0e0093b0ec02b01a08577f916b2f20d4f748722e34136d72c3c5a1df2fabfe5 /tmp/system-monitor/system-monitor.zig
+SOURCE /dist/static/desktop/system-monitor/system-monitor.zig 5f6beffda2aa1b724cad208bd285805c06f9a039f6ae5f69054fab0bca4a1306 /tmp/system-monitor/system-monitor.zig
 SOURCE /dist/static/desktop/system-monitor/system-monitor.h 032cbcacf5988380a7aff426dbad5e1ed939f1bc6c4083ff0fce9c5d242fced0 /tmp/system-monitor/system-monitor.h
 SOURCE /dist/static/desktop/system-monitor/system-monitor-io.c 22f1abe4da1c0645e29b5da3b93386417c475a082d6af489f1e412147c174921 /tmp/system-monitor/system-monitor-io.c
 SOURCE /dist/static/desktop/system-monitor/build.zig a88bc23ede8ea2d21e411fcd7143d792a1e34cdafa1cd9d126c47175116dd0fe /tmp/system-monitor/build.zig
