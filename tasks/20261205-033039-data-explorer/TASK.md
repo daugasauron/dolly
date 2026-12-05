@@ -125,7 +125,8 @@ The owner's second round (5 December, night), done on `feat/cyndi` (`526530a90`)
 On round 7's images (`feat/cyndi` with round 7's images commit merged, cyndi, cyndi-sales,
 amy-gui, the system monitor and the desktop rebuilt), 6 December: `cyndi-browser.mjs` passes,
 the session in 208 s (Chrome) and 213 s (Firefox), cyndi-sales in 229 s and 210 s
-(`build/cyndi/test-r7.log` in `work/nina`). ImGui's undo
+(`build/cyndi/test-r7.log` in `work/nina`); `desktop-category-apps-browser.mjs cyndi` opens it
+from its tile in 9.7 s in both (`desktop-r7.log`). ImGui's undo
   takes typed characters one at a time, so `u` undoes vim's own changes, a list of what each one
   replaced. Escape no longer reaches the field, vim on or off: ImGui's field undid every edit
   since it was clicked.
