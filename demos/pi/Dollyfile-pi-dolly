@@ -14,11 +14,11 @@ REQUIRES HOST upload@0
 # settings and the theme; with Pi, and the platform's documents that the
 # prompt and the skill name. pi-key starts Pi with an API key it reads without
 # showing it: Pi's own /login shows a key as it is typed.
-INSTALL /demos/pi/Dollyfile-pi 4a966f286aeec4f333587859968551529feb535c302f16bcf2a57fd09de1451e
+INSTALL /demos/pi/Dollyfile-pi 9da9861f99ba6c84cd6fe50fc8f6bd12648c000e92d525f3710a1897c603ba2c
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 0b123cbc1f8c13b2ef73793d794793feb4632663f7b97aa86e0835f75f1eba71
 INSTALL /Dollyfile-html 9070ea55d23a6d373ba48073b6c6b98b6c3f9d8234a2f4c60137b0a25085c73a
 INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
-INSTALL /Dollyfile-dolly-docs 53f788fd89c1d71d2c3a163a1adc3305c0bdc152401f8a466fd91cc5e541f671
+INSTALL /Dollyfile-dolly-docs 7b91bdd23cd7ed2b93705b0bf59a11ca0fa2414636846936fa1617508432bf2d
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    85d7444e373e5f2f01d2ea086ff28b8908dc663892b55e53d98f8ca39f259b77 /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js

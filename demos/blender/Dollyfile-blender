@@ -39,7 +39,7 @@ USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de
 USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
 USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
-USE /demos/x11/Dollyfile-x11-window 05f644e9da89aa23ae874a4ba8a58e3df670548d6e1c1aa7fe2410e8eace6415
+USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch

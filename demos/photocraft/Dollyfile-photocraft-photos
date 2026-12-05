@@ -15,7 +15,7 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
 INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
 INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
-INSTALL /demos/photocraft/Dollyfile-photocraft 39137ed5a24e62a0f374f424f9f639d3c5e749be30407a025e682a6208d9df91
+INSTALL /demos/photocraft/Dollyfile-photocraft ce2097f6b54dcd517b5a4a0eac6a582a25231a07b21fa1333da33c9e0d605e23
 # PhotoCraft's own dialogs use upload@0 and download@0; the shell it leaves, where
 # photocraft-cli works on pictures without a window, has download and upload (transfer).
 INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015

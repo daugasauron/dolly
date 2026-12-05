@@ -18,7 +18,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/x11/x11-window.h f4647d08ba20eeffc8a1120f6a1625d941c5a82ae41f92716bc73ca6a2ee82fd /usr/include/x11-window.h
-SOURCE /dist/static/x11/x11-window.c 84d723b5444ff95c951762d2abd04a6b2d4c864ce4f121848afda217707b42f8 /tmp/x11-window/x11-window.c
+SOURCE /dist/static/x11/x11-window.c 14cf140e8540e3d7dbf279a187b072582bce8531bbb160f5339c662b51ebac65 /tmp/x11-window/x11-window.c
 SLOP cc -O2 -c /tmp/x11-window/x11-window.c -o /tmp/x11-window/x11-window.o
 SLOP ar rcs /usr/lib/libx11-window.a /tmp/x11-window/x11-window.o
 SLOP rm -rf /tmp/x11-window

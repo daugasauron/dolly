@@ -13,15 +13,15 @@ REQUIRES HOST clipboard@0
 # and paste are the page's clipboard (clipboard@0).
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line reads, converts, evaluates and scripts workbooks without a window.
-FROM /demos/rust/Dollyfile-rust-build c187b22458ba90e86c9cc825a1afe29d64b17658c17af242af25ff466a1776ff
+FROM /demos/rust/Dollyfile-rust-build 1394dd24662fa0ce7eed63fb1fdd118e46dbcde6fc1eec99ee9dca0f39901424
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 05f644e9da89aa23ae874a4ba8a58e3df670548d6e1c1aa7fe2410e8eace6415
+USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
 USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
-INSTALL /demos/craft/Dollyfile-zenity aa6d5aa327949fc7cbc38766c0cc018fbf9172a3939d8d1e235f3bc512ad50f8
+INSTALL /demos/craft/Dollyfile-zenity 9ffea875adc9c1590b795be7d792d5c06a30fc4e21ed7b5d8b2c7d869142ead5
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -35,7 +35,7 @@ REQUIRES TOOL test
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
 SOURCE /dist/static/gridcraft/sources-01.part 10dedc06549ddf4d509da6387b88bc25d80770e02e151cbfa87e7accf0f4e186 /tmp/gridcraft-sources-01.part
 SOURCE /dist/static/gridcraft/sources-02.part ce67fb96e68c101291a930973452f05ae0596e767639d6479c608712b75be3e9 /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part a00d7ee265c8e6781eec32f025e80e6ead439bb2106defa86a04926593d11951 /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-03.part b79a24706a240cd99d48493231aae13e025518e3d69abee030fce86a1a597a81 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
