@@ -14,7 +14,8 @@ const packages = { x: 761, y: 143 };
 export const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18];
 export const install = (row, place) => [packages.x + 74 + place * 148, packages.y + 175 + row * 156];
 
-const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0" };
+const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
+  ":": "Semicolon" };
 export async function type(page, characters) {
   for (const character of characters) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
