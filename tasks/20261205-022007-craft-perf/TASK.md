@@ -10,13 +10,15 @@ WordCraft and DeckCraft (PhotoCraft if time allows), in Chrome and the installed
 GPU, on the app's own page and on the X11 desktop. No patches to the apps' upstream sources: where
 upstream is slow, the evidence is recorded here.
 
-## State (2026-12-05, 11:25)
+## State (2026-12-05, 12:15)
 
 Branch `fix/craft-perf` (worktree `work/craftperf`, from round 5's images). Measured on the page
-and the desktop, profiled in Chrome; three changes made, one verified (the GPU device), two
-waiting for round 6's images to be built (`x11-window` and the release profile). Left: build
-GridCraft and WordCraft on round 6 with both, measure them (page and desktop, both browsers), and
-DeckCraft's threads (below).
+and the desktop, profiled in Chrome. Verified without new images: thread Workers kept for the
+process's next threads (DeckCraft's renders). Waiting for round 6's images to be built: the
+`x11-window` damage, the X frame's merged batch, the release profile for GridCraft and WordCraft
+(DeckCraft's recipe is on round 6: same change). Tried and reverted: the GPU device made at boot
+(Firefox stalls). Left: build on round 6, measure page and desktop in both browsers, DeckCraft
+with its threads kept.
 
 ## How it is measured
 
@@ -90,16 +92,32 @@ ms to the first frame; 90 characters typed 30 ms apart drew 32-43 frames in 3 s;
   vello_cpu's SIMD runs its scalar fallback (`fearless_simd::generated::fallback`).
 - Upstream work recomputed every frame, recorded and left: GridCraft derives its theme's colours
   (`craft_theme::derive::colors`, `Oklch::gamut_map`, `pow`) in each pass.
-- `clock_gettime` is a kernel call: one took 5.6 ms on GridCraft's main thread while the runtime
-  Worker was busy (under the machine's load).
+- A clock read is answered in the program's Worker, but enters the kernel once a millisecond (for
+  pending signals): one such on GridCraft's main thread waited 5.6 ms for the runtime Worker,
+  under the machine's load.
+- Idle, a page with GridCraft open spends about 3% of a core (410 ms of CPU in 10 s, Chrome): the
+  runtime Worker's animation frames (display@0's presenter while a program holds the display,
+  gpu@0's frame count while a surface is active) and the compositor's frames for them.
 
 ## Changes
 
-- `4c9393938` gpu@0: the device made while the page boots (page-side). GridCraft's first frame,
-  Chrome 2.18 s median -> 2.10 s; Firefox 3.74 s -> 3.26 s (five loads each).
-- `x11-window`: a frame sends the server only what changed (bands of changed rows, each as wide as
-  its changed columns; an unchanged frame sends nothing). Needs GridCraft's, WordCraft's,
-  DeckCraft's, PhotoCraft's, zenity's, Godot's and Blender's images rebuilt. A native check of the
-  bands against a fake server passed.
-- The release profile for GridCraft and WordCraft (upstream's, with `panic = "abort"`). Needs
-  their images rebuilt; its build time to be measured.
+- `dae778488` threads@0: a thread's Worker runs the process's next thread (page-side). The
+  supervisor keeps up to eight Workers a process whose threads ended; the next thread enters
+  `dolly_thread_start` on one, its program still instantiated. 3000 threads started and ended two
+  at a time (`test/thread-workers-browser.mjs` before its change): Chrome 20.0 s -> 1.2 s, Firefox
+  17.4 s -> 2.9 s.
+- `f8549e230` x11-window: a frame sends the server only what changed (bands of changed rows,
+  each as wide as its changed columns; an unchanged frame sends nothing). Needs GridCraft's,
+  WordCraft's, DeckCraft's, PhotoCraft's, zenity's, Godot's and Blender's images rebuilt. A
+  native check of the bands against a fake server passed.
+- `436d187e2` Craft platform: an X window's frame copied and mapped in one batch (one round trip
+  less a frame). Needs the apps rebuilt.
+- `e6f8b43dd` the release profile for GridCraft and WordCraft (upstream's, with
+  `panic = "abort"`). Needs their images rebuilt; its build time to be measured.
+- `f9e032c9f` `demos/craft/test/craft-latency.mjs`: the measurements above, printed.
+- Reverted (`3011c0824`): the GPU device made while the page boots. With the kept threads, it
+  took GridCraft's first frame in Chrome from 1.95 and 2.00 s to 1.80 and 1.73 s (old and new
+  page code alternated, medians of five loads), Firefox's within noise (3.3 s); but two of about 25
+  Firefox loads with the canvas configured at boot stopped for good at "loading precompiled
+  userspace snapshot", and a set of 20 with the canvas configured at the first surface failed
+  (not examined); none of 45 without it did.
