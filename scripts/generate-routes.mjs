@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Writes the generated pages at their served paths in SITE (default: this
-// checkout): the menu index.html (from menu.html), the licences page, a
-// terminal.html page per route, the Dollyfile views, the package index
-// amy-index.txt, and dist/'s registry and recipe rows. Any static file server
-// can then serve the checkout. usage: generate-routes.mjs [SITE]
+// checkout): the menu index.html (from menu.html), the licences page, the
+// changelog (from CHANGELOG.md), a terminal.html page per route, the Dollyfile
+// views, the package index amy-index.txt, and dist/'s registry and recipe rows.
+// Any static file server can then serve the checkout. usage: generate-routes.mjs [SITE]
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -22,6 +22,7 @@ import { bundleProcessWorker } from "./bundle-process-worker.mjs";
 import { hostManifests } from "../host/manifests.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
 import { renderLicencesPage, upstreamInventory } from "./upstreams.mjs";
+import { renderChangelogPage } from "./changelog.mjs";
 import { amyIndex } from "./image-directory.mjs";
 import { recipeRows } from "../site/dollyfile-view.mjs";
 
@@ -86,6 +87,9 @@ await writeFile(resolve(site, "index.html"),
 await mkdir(resolve(site, "licences"), { recursive: true });
 await writeFile(resolve(site, "licences/index.html"),
   renderLicencesPage(menu, await upstreamInventory(projectDir, definitions)));
+await mkdir(resolve(site, "changelog"), { recursive: true });
+await writeFile(resolve(site, "changelog/index.html"),
+  renderChangelogPage(menu, await readFile(resolve(projectDir, "CHANGELOG.md"), "utf8")));
 // A package's row ends with the desktop entries its recipe keeps (FILE
 // /usr/share/applications/NAME.desktop), after a tab: the applications it
 // brings, which amy applications lists. Most rows have none and no tab.

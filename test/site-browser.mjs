@@ -101,6 +101,14 @@ await browserTest("site", { server: { handle } }, async ({ browser, server }) =>
   inOrder(inventory.map(row => row.project), "the licences page");
   for (const { project, images } of inventory) inOrder(images, `what builds ${project}`);
 
+  // The menu links the changelog, which dates each release; the version being made may be undated.
+  await page.goto(`${origin}${prefix}/`);
+  await page.click('a[href="./changelog/"]');
+  await page.waitForURL("**/changelog/");
+  const releases = await page.$$eval("main h2", headings => headings.map(heading => [heading.id, heading.querySelector("time")?.dateTime]));
+  assert.ok(releases.length > 1, "the changelog lists no releases");
+  for (const [id, date] of releases) if (id !== `v${DOLLY_VERSION}`) assert.match(date ?? "", /^\d{4}-\d{2}-\d{2}$/, id);
+
   // llms.txt says how the site is used, in links relative to itself: each
   // names a page or a file this site serves.
   const about = await fetch(`${origin}${prefix}/llms.txt`);

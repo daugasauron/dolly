@@ -55,6 +55,11 @@ export const menuGroup = (heading, images) => [`<tr class="group"><th colspan="3
 const heading = group => /^<tr class="group"><th colspan="3">([^<]*)</.exec(group)[1];
 export const menuBody = groups => [...groups].sort((left, right) => alphabetical(heading(left), heading(right))).join("\n");
 
+// A page one directory below the menu, in its look: the menu with TITLE, its own MAIN element and
+// STYLE added to the menu's.
+export const menuPage = (menu, title, main, style) => menu.replace(/<title>[^<]*<\/title>/, `<title>${title} · Dolly</title>`)
+  .replace("</style>", () => `${style}\n    </style>`).replace(/<main>[\s\S]*<\/main>/, () => main).replaceAll('"./', '"../');
+
 // The pages scripts/generate-routes.mjs writes from terminal.html, at their
 // served paths. Each image is { image, openable }.
 export function pageRoutes(images, primaryImage) {
