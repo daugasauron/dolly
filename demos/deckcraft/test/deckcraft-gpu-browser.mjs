@@ -1,14 +1,15 @@
-// DeckCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). deckcraft-aurora opens DeckCraft's sample,
-// Northern Lights, saved as PowerPoint, and draws it without WebGPU errors. On the title slide a
-// paragraph typed after the subtitle is copied, by keys alone as a user copies: it pastes into a
-// field of the page beside Dolly and as the next paragraph; text copied in that field pastes as
-// the one after. Ctrl+S saves the presentation in place, and once Ctrl+Alt+W has closed the
-// window the shell's deckcraft-cli finds the paragraphs in the saved file's outline.
+// DeckCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on Vulkan,
+// or the installed Firefox (docs/gpu.md). deckcraft-aurora opens DeckCraft's sample, Northern
+// Lights, saved as PowerPoint, and draws it without WebGPU errors, in its dark theme from the first
+// frames. On the title slide a paragraph typed after the subtitle is copied, by keys alone as a
+// user copies: it pastes into a field of the page beside Dolly and as the next paragraph; text
+// copied in that field pastes as the one after. Ctrl+S saves the presentation in place, and once
+// Ctrl+Alt+W has closed the window the shell's deckcraft-cli finds the paragraphs in the saved
+// file's outline.
 // Usage: [DOLLY_BROWSER=firefox] node demos/deckcraft/test/deckcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor } from "../../../test/browser.mjs";
+import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -37,6 +38,13 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
+    // Its first frames are the dark theme's, as the system's appearance is Dolly's: the ribbon
+    // dark, not light, and the slide above its title white.
+    await sleep(500);
+    const ribbon = await shownShades(page, { x: 0, y: 0, width: 1600, height: 160 });
+    const slide = await shownShades(page, { x: 1000, y: 200, width: 400, height: 100 });
+    assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
+    assert.ok(slide.light > 0.9, `the slide is white: ${JSON.stringify(slide)}`);
     await sleep(5000);
     // The page shows its frames: the slide is white above the title slide's band, which is blue
     // to orange through purple.
@@ -84,7 +92,8 @@ for (const name of browsers) {
     await run(`test "$(grep -cF '${typed}' /tmp/aurora.txt)" = 2`);
     await run(`grep -qF '${pasted}' /tmp/aurora.txt`);
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`deckcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
+    console.log(`deckcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
+      `the first ribbon ${Math.round(ribbon.dark * 100)}% dark)`);
   } finally {
     clearTimeout(deadline);
     await browser.close();
