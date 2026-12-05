@@ -97,6 +97,16 @@ async function chord(page, keys) {
   await delay(500);
 }
 
+// Code typed into the editor a line at a time: ImGui takes a key a frame, and an Enter typed in
+// the same frame as the next line's first keys may come after them.
+async function typeLines(page, text) {
+  for (const line of text.split("\n").slice(0, -1)) {
+    await page.keyboard.type(line);
+    await page.keyboard.press("Enter");
+    await delay(300);
+  }
+}
+
 // Runs the cell under the cursor until it draws a green square: a package pip still installs
 // fails its import.
 async function until(page, what) {
@@ -184,7 +194,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await page.keyboard.type(`\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
+    await typeLines(page, `\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
     await until(page, "humanize from PyPI, imported");
 
     // SciPy by the same line: amy's package, which pip then finds installed.
@@ -194,7 +204,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await page.keyboard.type(`\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
+    await typeLines(page, `\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
       `__import__("numpy").allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and \
 abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5 and \
 "scipy" in ${block}`)}\n`);
