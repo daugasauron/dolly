@@ -289,11 +289,40 @@ static void show_frame(x11_window *window) {
   XFlush(window->display);
 }
 
+// Whether a row differs from the one the server has, and the columns [left, right) that do.
+// Compared eight bytes at a time: a frame is megabytes, and most of it unchanged.
+static int changed_columns(const unsigned char *row, const unsigned char *shown, uint32_t width, uint32_t *left,
+                           uint32_t *right) {
+  const size_t bytes = (size_t)width * 4;
+  size_t first = 0, last = bytes;
+  uint64_t a, b;
+  for (; first + 8 <= bytes; first += 8) {
+    memcpy(&a, row + first, 8);
+    memcpy(&b, shown + first, 8);
+    if (a != b) break;
+  }
+  while (first < bytes && row[first] == shown[first]) first++;
+  if (first == bytes) return 0;
+  for (; last >= first + 8; last -= 8) {
+    memcpy(&a, row + last - 8, 8);
+    memcpy(&b, shown + last - 8, 8);
+    if (a != b) break;
+  }
+  while (last > first && row[last - 1] == shown[last - 1]) last--;
+  *left = (uint32_t)(first / 4);
+  *right = (uint32_t)((last + 3) / 4);
+  return 1;
+}
+
+// Unchanged rows between two changed ones that are sent with them rather than ending a band.
+#define BAND_GAP 16
+
 int x11_window_present(x11_window *window, const void *pixels, uint32_t width, uint32_t height,
                        size_t stride, int rgba) {
   if (width == 0 || height == 0 || stride < (size_t)width * 4) return -EINVAL;
   XImage *frame = window->frame;
-  if (frame == NULL || (uint32_t)frame->width != width || (uint32_t)frame->height != height) {
+  const int fresh = frame == NULL || (uint32_t)frame->width != width || (uint32_t)frame->height != height;
+  if (fresh) {
     if (frame) XDestroyImage(frame);
     window->frame = NULL;
     char *data = malloc((size_t)width * height * 4);
@@ -310,21 +339,51 @@ int x11_window_present(x11_window *window, const void *pixels, uint32_t width, u
   // The server's pixels are words of its visual's masks, least significant byte first: red
   // first where red is the low byte (Dolly's Xsdl, on the page's RGBA surface), blue first else.
   const int same = rgba == (frame->red_mask == 0xff);
+  unsigned char *swapped = same ? NULL : malloc((size_t)width * 4);
+  if (!same && swapped == NULL) return -ENOMEM;
+  // Only what changed since the last frame goes to the server: bands of changed rows, each as
+  // wide as the columns changed in it. A new frame goes whole.
+  uint32_t top = 0, bottom = 0, left = width, right = 0;
+  int band = 0, sent = 0;
   for (uint32_t y = 0; y < height; y++) {
     const unsigned char *from = (const unsigned char *)pixels + y * stride;
     unsigned char *to = (unsigned char *)frame->data + (size_t)y * width * 4;
-    if (same) {
-      memcpy(to, from, (size_t)width * 4);
+    if (!same) {
+      for (uint32_t x = 0; x < width; x++) {
+        swapped[x * 4] = from[x * 4 + 2];
+        swapped[x * 4 + 1] = from[x * 4 + 1];
+        swapped[x * 4 + 2] = from[x * 4];
+        swapped[x * 4 + 3] = from[x * 4 + 3];
+      }
+      from = swapped;
+    }
+    uint32_t first = 0, last = width;
+    if (!fresh && !changed_columns(from, to, width, &first, &last)) {
+      if (band && y - bottom >= BAND_GAP) {
+        XPutImage(window->display, window->window, window->gc, frame, (int)left, (int)top, (int)left, (int)top,
+                  right - left, bottom - top);
+        band = 0;
+        sent = 1;
+      }
       continue;
     }
-    for (uint32_t x = 0; x < width; x++, from += 4, to += 4) {
-      to[0] = from[2];
-      to[1] = from[1];
-      to[2] = from[0];
-      to[3] = from[3];
+    memcpy(to + (size_t)first * 4, from + (size_t)first * 4, (size_t)(last - first) * 4);
+    if (!band) {
+      band = 1;
+      top = y;
+      left = first;
+      right = last;
     }
+    if (first < left) left = first;
+    if (last > right) right = last;
+    bottom = y + 1;
   }
-  show_frame(window);
+  free(swapped);
+  if (band) {
+    XPutImage(window->display, window->window, window->gc, frame, (int)left, (int)top, (int)left, (int)top,
+              right - left, bottom - top);
+  }
+  if (band || sent) XFlush(window->display);
   return 0;
 }
 
