@@ -127,9 +127,9 @@ configuration, as the snapshot module does for `/session/`.
 A module's operations and packets are its own: op numbers are globals in its WAT
 contract, packets are in its header; a device leased per process frames each
 in a `dolly_device_header` (`<dolly/runtime.h>`). `DOLLY_NAME_ABI_DIGEST` is
-the SHA-256 of what an executable compiles against: its process WAT, its other
-headers and the constants its contracts give `NAME-abi.h`, so any edit to them
-changes the identity its client stamps. The loader refuses an executable whose
+the SHA-256 of what an executable compiles against: its process WAT as
+assembled, its other headers and the constants its contracts give `NAME-abi.h`,
+so any edit to them but a WAT comment changes the identity its client stamps. The loader refuses an executable whose
 digest differs from the provider's, as it refuses a wrong `dolly.process` stamp
 ([`requirements.mjs`](requirements.mjs)).
 

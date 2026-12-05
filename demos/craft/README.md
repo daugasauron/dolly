@@ -17,7 +17,8 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   KeyboardEvent does, so the web platform's key tables read them; composed and pasted text is
   committed as an input method's. A thread of the window's own waits for each record, so the
   loop waits on one condition for records, other threads' events and its deadline. While the
-  window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). Where
+  window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). The system's
+  appearance it reports is dark, as Dolly's terminal is: an app that follows it opens dark. Where
   `DISPLAY` names an X server (the `desktop` image), the window is one of its windows instead, through
   [`x11-window`](../x11/README.md), whose records are `input@0`'s: the window manager moves,
   resizes and closes it.
@@ -29,7 +30,7 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   WGSL; there are no automatic pipeline layouts, mapped writes are writes from a copy on unmap, and
   WebGPU's validation errors arrive with the next WAIT (`docs/gpu.md`). An X window's surface
   is a texture of its own: at each present it is copied to a buffer, read back and put in the
-  window.
+  window, which sends the X server what changed.
 - raw-window-handle names the window between them (`raw-window-handle.patch`).
 - rfd's dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
   (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
@@ -37,7 +38,9 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   every app installs, compiled in GridCraft's workspace (7 minutes in the image build).
 - Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/display.md)):
   arboard holds it for the process (`arboard.patch`), so egui's Ctrl+C and Ctrl+X reach the
-  browser's clipboard and its Ctrl+V reads what the user pasted. `open` uses a Unix desktop's
+  browser's clipboard and its Ctrl+V reads what the user pasted. In an X window they are X's
+  CLIPBOARD selection, through `x11-window`, which the desktop's `x11-clipboard` joins with the
+  page's: between the apps, Ghostty and the browser alike. `open` uses a Unix desktop's
   openers, which Dolly does not have (`open-*.patch`).
 - `blocking` runs its tasks on threads of its own, as Dolly has them (`blocking.patch`): its
   WASM case, which assumes none, panicked, and the panic aborts the app, in zbus's D-Bus

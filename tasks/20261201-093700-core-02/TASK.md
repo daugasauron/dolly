@@ -1,8 +1,14 @@
 # Open tasks whose work is on main: modules-modular, modules-r3/r4/r5, cc-flto and two libc fixes await a closing check
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
 - TAGS: audit,cleanup
+
+## Closed, 5 December 2026
+
+Six of the seven tasks were closed on their done-when (State of 2 December). The seventh,
+`20261126-124000-resident-stacks`, stays open with what is left in its own State (the fixture and
+Ladybird's tab memory on Dolly's own libc); nothing else of this task is left.
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, battle tested: open core defects).
 

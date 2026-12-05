@@ -20,13 +20,13 @@ REQUIRES HOST download@0
 # seaborn's pandas, Matplotlib and NumPy; pip installs more into the one
 # site-packages, and Ninja builds the sdists that use Meson. upload and
 # download (transfer) bring files in and take exports out.
-FROM /demos/x11/Dollyfile-x11-build 989e5354a9a68cfcb0b16510ccd00b1153dda54d71d9c29b84f9ddb6331dbb50
-USE /demos/sdl2/Dollyfile-sdl2-x11 71f846a8b8005445513aac5320ae667f0a087f4fda2b8f08681d24a0cc1d8ebf
-USE /demos/desktop/Dollyfile-cimgui fa92b8b08367913e972cc9c27ca4e4a851e91c9f4d40629d38dca213d40f186e
-USE /demos/zig/Dollyfile-zig-llvm 7687875b30dafda9936f26a2c547abd7338d776b6bc7788b9c5c388be647c70c
+FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
+USE /demos/sdl2/Dollyfile-sdl2-x11 ebb630bcae15f1b01fb5ec4998258215f25fca89588349a34e8e3b6b5bfd03de
+USE /demos/desktop/Dollyfile-cimgui 2b983ad80c1bc78bdd085c1cebc1f44e925da5505de44c45f51272d40df1cf73
+USE /demos/zig/Dollyfile-zig-llvm 53ca7052ced683948824b3a69f510c41ae2d4a1bd2025caceda2e40d6c77d025
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-INSTALL /demos/python/Dollyfile-seaborn 0c778c21d01445285ca42ff4eea4f572151d867b04dd14cb54e9b37c311adcda
-INSTALL /Dollyfile-ninja 911162ffb94214bd7aab7ca3d86c9d07f25016e227e05b8d373aa82b197f7fc7
+INSTALL /demos/python/Dollyfile-seaborn 8e829c895f9c58cccbbee2ec512be00becedfd44fcfad44e33426d7bcf0e95eb
+INSTALL /Dollyfile-ninja 4da40b8b350f711964682941730791ab188d04bb57ff046692111c30fef834a2
 INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
 REQUIRES TOOL ar
 REQUIRES TOOL c++

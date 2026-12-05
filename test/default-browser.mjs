@@ -20,7 +20,10 @@ const check = ({ submit, text }) => async command => assert.equal(await submit(c
 
 // What the image holds is test/cases/default.json; its start-up text and modules are the page's.
 await browserTest("default", {}, async ({ server, open }) => {
+  server.requests.clear();
   const session = await open();
+  // The image starts from the record its page carries: no visitor of one image loads the catalog.
+  assert.equal(server.requests.has("/dist/dolly-images.json"), false, "the page loaded the catalog");
   const run = check(session);
   // The entry prints the text once; a shell started later prints nothing.
   const installs = [...welcome.matchAll(/amy install (\S+)/g)].map(([, name]) => name);

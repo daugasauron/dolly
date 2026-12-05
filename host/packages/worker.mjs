@@ -22,10 +22,11 @@ const admit = url => new Promise((resolve, reject) => {
 });
 
 // Another directory's file, read as the broker reads one for the guest:
-// admitted and counted by the page's policy, without credentials, its body
-// bounded by the rule's maxResponseBytes and each wait for it by its timeout.
+// admitted and counted by the page's policy, from the relay the policy names
+// for its origin, without credentials, its body bounded by the rule's
+// maxResponseBytes and each wait for it by its timeout.
 async function judgedFetch(url, init = {}) {
-  const { maxResponseBytes, timeoutMilliseconds } = await admit(url);
+  const { maxResponseBytes, timeoutMilliseconds, relay } = await admit(url);
   const controller = new AbortController();
   init.signal?.addEventListener("abort", () => controller.abort(init.signal.reason), { once: true });
   let timer, bytes = 0;
@@ -34,7 +35,7 @@ async function judgedFetch(url, init = {}) {
     timer = setTimeout(() => controller.abort(new Error(`${url} timed out`)), timeoutMilliseconds);
   };
   moved();
-  const response = await fetch(url, { ...init, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+  const response = await fetch(relay ?? url, { ...init, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
     signal: controller.signal });
   moved();
   const body = response.body?.pipeThrough(new TransformStream({

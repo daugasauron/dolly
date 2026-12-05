@@ -11,33 +11,20 @@ refuses a module whose sum reaches 1,000,000, a constant with no wasmtime settin
 `rustc-real` has 254,215 exports of its 328,403 functions and 2 imports: 1,194,067. Chrome and
 Firefox load it.
 
-## State (2026-11-18, the compiler batch)
+## State, 5 December 2026
 
-Changed, for the round to confirm: `rust-linker.c` links a host (`-rdynamic`, rustc-real and
-rustdoc's driver) with `-Wl,--no-export-dynamic`, so it exports only what `cc -rdynamic`
-exports explicitly (the runtime a library shares: libc, the allocator, the C++ runtime, from
-`dynamic-provider.symbols`, and `__dolly_dso_allocate`) and the names the linker already
-exported for std in a loaded library (`emscripten_futex_wait` and the others).
+Done, on main since `fix/compiler-batch` (merged for 0.1.8): `demos/rust/rust-linker.c` links a
+host (`-rdynamic`: `rustc-real`, rustdoc's driver) with `-Wl,--no-export-dynamic` (lines 91 and
+104), so it exports what `cc -rdynamic` exports explicitly (libc, the allocator, the C++ runtime
+of `dynamic-provider.symbols`, `__dolly_dso_allocate`) and the names std's loaded libraries
+import. Measured first (18 November, Chromium): a procedural-macro library Cargo built in Dolly
+imports 22 names, all from `env`, none of rustc's own functions. Round 5 built `rust-build` with
+it and passed `demos/rust/test/rust-browser.mjs` and `vendor-crates-browser.mjs` in Chromium and
+Firefox (`work/night-1201/build/round-seed5-demos.log`).
 
-Measured first (2026-11-18, Chromium, `rust-tools` of 0.1.8's integration): a procedural-macro
-library Cargo built in Dolly (a function-like and a derive macro, `twice-….wasm`; the crate
-built and ran its user, "built 42 Thing") imports 22 names, all from `env`: 15 that
-`dynamic-provider.symbols` lists, the 5 a loader provides (`memory`, `__indirect_function_table`,
-`__memory_base`, `__table_base`, `__stack_pointer`) and `emscripten_futex_wait` and
-`emscripten_futex_wake`, which `rust-linker.c` exports. None of rustc's own functions: a
-procedural macro reaches the compiler through its bridge's pointers. Probe:
-`build/agent/proc-macro-probe.mjs` of `work/compiler` (not committed). Not rebuilt here
-(`rust-build` is a heavy chain, the round's): the round confirms `rust-build`'s own procedural-macro
-check, `demos/rust/test/vendor-crates-browser.mjs` and `rust-browser.mjs` in both browsers, and
-Donna that wasmtime parses the new `rustc-real`.
-
-## State (2026-11-12)
-
-Not started. `demos/rust/Dollyfile-rust-build` links `rustc-real` with `-C link-arg=-rdynamic`,
-which exports every function: rustc is a `dso@0` host of procedural-macro libraries
-(`demos/rust/README.md`). A loaded library shares the host's memory, table and allocator and
-holds its own std, whose imports `rust-linker.c` provides, so it likely imports libc, the
-allocator and the loader's names, not the compiler's functions. Not measured.
+Left: wasmtime parsing the new `rustc-real`. Donna's `tests/cases.rs` still lists
+`rustc /tmp/amy.rs` as blocked by this task; run Donna's cases on a round's `rust` package and
+drop the entry (a listed step that passes fails that test). The new export count was not taken.
 
 ## Do
 

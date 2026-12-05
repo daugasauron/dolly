@@ -12,12 +12,12 @@ greys among them (`#77736c`, `#333`, `#191919`). Decided by the integrator: one 
 (the owner's rule, 2026-11-03: one renderer owns what belongs together). The greys become mixes of
 the background and the colour (`color-mix()`), so the defaults draw today's pixels.
 
-## State (2026-11-16, the audit)
+## State, 5 December 2026
 
-`fix/page-colours` (`bf6c49cb7`) is in v0.1.6 and v0.1.7. `test/theme-browser.mjs` passed in
-Chromium and Firefox on 0.1.7's full round (`work/round1113/build/round-1117-evidence/browser.log`).
-Two literals came in afterwards, on 2026-11-12 with `fix/batch`, and are left:
-- microphone@0's prompt, `host/microphone/microphone.mjs:35-36` (`9aaed3b15`): `background:#262626`,
+`fix/page-colours` (`bf6c49cb7`) is in main since v0.1.6, and `test/theme-browser.mjs` passed in
+Chromium and Firefox in round 5 (`work/night-1201/build/round-seed5-browser.log`). Left, two
+literals that came in on 12 November with `fix/batch`, both still in main:
+- microphone@0's prompt, `host/microphone/microphone.mjs:36` (`9aaed3b15`): `background:#262626`,
   `border:1px solid #e98773`, `color:#e8e3d7`, for `--dolly-ui-background`, `--dolly-ui-alert` and
   `--dolly-ui-color`;
 - html@0's notice, `host/html/html.mjs:146` (`dd1087119`): `color: #ff9b84`. It is inside the popup's

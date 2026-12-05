@@ -57,6 +57,10 @@ holds back fan-out spawns, so programs can be over it, but the note says "in the
 the sum is: over the budget it should say so. Donna's figure is its heap break; that it is near
 4 GiB fits the inner kernel's and Wine's memories Donna allocates, not yet measured.
 
-## State, 1 December 2026
+## State, 5 December 2026
 
-The System Monitor is in v0.1.9. Left: the note says "in the budget" whatever the sum (above).
+The done-when is met: the System Monitor is in v0.1.9 and on main (its ImGui now the `cimgui`
+package's, pkg-03), and round 5 passed `demos/desktop/test/system-monitor-browser.mjs` in Chromium
+and Firefox (`work/night-1201/build/round-seed5-demos.log`). Left, the defect seen on 29 November:
+`demos/desktop/system-monitor/system-monitor.zig:363` writes "{d} running, in the budget" whatever
+the programs' sum; over the budget it should say so.

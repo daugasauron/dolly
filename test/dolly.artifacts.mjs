@@ -75,6 +75,13 @@ test("dolly-process-0 is a minimal private-memory executable contract", async ()
   assert.equal(Buffer.from(layout[0].data).toString("hex"), expectedLayout);
 });
 
+test("dso@0's ABI digest is the SHA-256 of its assembled process contract and its header", async () => {
+  const { DOLLY_DSO_ABI_DIGEST } = await import("../host/dso/abi.mjs");
+  const digest = createHash("sha256").update(await readFile(artifact("dolly-dso-0.wasm")))
+    .update(await readFile(new URL("../host/dso/dso.h", import.meta.url))).digest("hex");
+  assert.equal(digest, DOLLY_DSO_ABI_DIGEST);
+});
+
 test("a statically linked process executable satisfies dolly-process-0", async () => {
   const executablePath = new URL("../build/seed-compiler/usr/libexec/dolly/process-bin/bootstrap", import.meta.url);
   await validateProcess(processContractPath, [executablePath]);

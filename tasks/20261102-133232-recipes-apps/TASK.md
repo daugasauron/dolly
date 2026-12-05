@@ -1,8 +1,16 @@
 # Audit: every application and game Dollyfile
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: audit,dollyfile
+
+## Closed, 5 December 2026
+
+What was left for the round is done: F12 (`f66240630`) is in main, and round 5 built zero-ad-deps,
+zero-ad-engine and zero-ad over it (`work/night-1201/build/round-seed5-images-1.log`) and passed
+`0ad-enet`, `0ad-openal`, `0ad-spidermonkey`, `0ad-engine`, `0ad-multiplayer` and the amy cases
+(`round-seed5-demos.log`). `0ad-graphics` and `0ad-menu` passed in main's GPU stage of 4 December
+(`d74b1249b`, `build/gpu-stage-demos.log`). The other findings were decided (State of 17 November).
 
 ## State (2026-11-17): F7 and F12 fixed; the rest decided
 

@@ -121,9 +121,12 @@ reads an X window with the code that reads the page; its relative pointer is
 the game's grab above, motion read while `_DOLLY_POINTER_CAPTURE` is 1 and
 the pointer warped back to the window's centre. Their frames are drawn
 on `gpu@0` into a texture, read back and put in the window with `XPutImage`,
-as the core protocol has no other way here (no GLX, DRI or MIT-SHM); twm
+only the rows and columns that changed since the last frame, as the core protocol has no other way here (no GLX, DRI or MIT-SHM); twm
 frames, moves and closes the windows (Delete asks the program to close).
-Copy and paste are `clipboard@0`'s while the program holds it.
+x11-window's clipboard is X's CLIPBOARD selection as text, which a thread of
+its own serves, so the Craft apps copy and paste as X programs do, and
+`x11-clipboard` makes it the page's; Godot's is still `clipboard@0`'s, which
+`x11-clipboard` holds on the desktop: its own there.
 
 ## Limits
 

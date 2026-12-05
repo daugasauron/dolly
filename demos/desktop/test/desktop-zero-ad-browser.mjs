@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames, install,
+import { accent, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames, install,
   gpuBoxShown, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 for (const name of browsers) await desktop(name, async page => {
@@ -20,7 +20,7 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(3000);
   await keep(page);
   const pressed = performance.now();
-  await click(page, install(1, 4));
+  await click(page, install(categoryRow("Games"), 4));
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 900,
     "0 A.D.'s menu did not open from its tile");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);

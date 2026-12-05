@@ -2,7 +2,21 @@
 
 - STATUS: OPEN
 - PRIORITY: 170
-- TAGS: arch-06,build,speed,round-2
+- TAGS: arch-06,build,speed,round-2,0.1.10
+
+## Review of round 5 (4 December 2026, 21:15)
+
+In round 5 (`feature/seed-runtime-once-b`). The Fable review of round 5 found two weak points:
+- `scripts/build-seed-runtime.mjs`'s proof compares two builds of a package that exports only
+  `/usr/lib/dolly/process` and `/bin/dollyfile`, the files just written back, so "restored, it
+  builds the same image" proves the round trip of those files, not that a restored root build
+  equals a bootstrapped one: the bootstrap also leaves about 1,450 objects under
+  `/usr/src/libc/obj/` (`libc/prepare.sh`) and uses process IDs. No recipe reads
+  `/usr/src/libc/obj` today. To do: compare a root recipe's image built both ways (`default`'s
+  first step), or leave the objects out of the bootstrap's state.
+- `site/build-worker.mjs`: only a 404 for `dolly-seed-runtime.data` leads to the bootstrap; a 403 or
+  a 200 HTML page fails the root build. Dolly's answer: a site made by `package-pages.sh` always
+  has the file, and a wrong answer for it fails explicitly rather than building differently.
 
 ## State (4 December 2026, 09:15)
 

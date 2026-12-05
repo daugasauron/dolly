@@ -99,7 +99,8 @@ async function switchesOthers(value) {
 
 // What boot() does, for the routes of the site too (site.mjs), which build and
 // restore images of their own and give the host modules the site's
-// `imageBuilder` (host/README.md). `route(registry)` selects what runs:
+// `imageBuilder` (host/README.md); an image's route gives its image's catalog
+// record (`record`, images.mjs). `route(registry)` selects what runs:
 // - image, label: the route's image ("custom" for none) and its boot log line;
 // - required, enabled: the host modules the image requires, and those the page
 //   enables (by default the required ones), which a build alone may set;
@@ -114,7 +115,7 @@ async function switchesOthers(value) {
 // - message(message): each message of the Worker;
 // - running(host, network): the context host modules' entryStarted is given
 //   beside `image`, and members of the page's handle.
-export async function run(mount, { images, modules, site, http, imageBuilder }, route) {
+export async function run(mount, { images, record, modules, site, http, imageBuilder }, route) {
   // Adopted once, which a page's style-src without 'unsafe-inline' allows.
   if (!document.adoptedStyleSheets.includes(pageStyle)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, pageStyle];
   const canvas = element("canvas", { id: "display", hidden: true }, { "aria-label": "Dolly sandbox framebuffer" });
@@ -184,7 +185,7 @@ export async function run(mount, { images, modules, site, http, imageBuilder }, 
   addEventListener("pagehide", () => { host?.dispose(); runtimeWorker?.terminate(); });
   try {
     document.documentElement.dataset.dollyStatus = "loading";
-    await loadImages(images);
+    await loadImages(images, undefined, record);
     if (!Array.isArray(modules) || !modules.length || !(site === undefined || typeof site === "string")) {
       throw new Error("invalid Dolly boot options");
     }
@@ -202,8 +203,12 @@ export async function run(mount, { images, modules, site, http, imageBuilder }, 
       const message = event.message || "the runtime Worker failed";
       if (rejectReady) rejectReady(new Error(message)); else fatal(message);
     });
-    runtimeWorker.postMessage({ type: "prepare", images: imageBase.href, modules: registry.urls,
-      hostModules: selected.enabled ?? selected.required });
+    // Prepared, it fetches the kernel too: a page that lacks a module the image requires fails
+    // before that download.
+    if (selected.required.every(value => registry.has(value))) {
+      runtimeWorker.postMessage({ type: "prepare", images: imageBase.href, record, modules: registry.urls,
+        hostModules: selected.enabled ?? selected.required });
+    }
     appendBootstrap(`DOLLY / ${image.toUpperCase()} / ${selected.label}\n\n`);
     const network = pageNetwork({ embedding: http, inherited: selected.inherited, declared: selected.declared, applicationBase: imageBase, mount, keyboard });
     serveNetworkFetches(network, runtimeWorker);
@@ -240,6 +245,7 @@ export async function run(mount, { images, modules, site, http, imageBuilder }, 
       type: "configure",
       image,
       images: imageBase.href,
+      record,
       modules: registry.urls,
       hostModules: host.enabled,
       hostConfiguration: host.configuration,

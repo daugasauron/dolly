@@ -1,8 +1,17 @@
 # Blender in Dolly, stage 2: Python complete and the blender package
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: blender,port,demo
+
+## Closed, 5 December 2026
+
+Round 5 built the catalog's `blender` package and passed `demos/blender/test/blender-browser.mjs`
+(the package in `default`: a script on the default scene, a `.blend` saved and loaded, a Cycles
+PNG, glTF with NumPy, every bundled add-on) in Chromium (17.7 s) and Firefox (19.2 s)
+(`work/night-1201/build/round-seed5-demos.log`). `demos/blender/README.md` says what works ("Use"),
+what is left out ("Limits": OSL, Embree, the denoiser, USD, translations ...) and the package's
+size (program 142 MB, data 90 MB, snapshot 238 MB).
 
 Owner (2026-11-17): "would it be possible to compile and run blender in dolly?" Research and the
 whole plan: `work/research/blender-2026-11-17.md`. Stage 1 (the headless build) is

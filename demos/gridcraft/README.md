@@ -14,7 +14,9 @@ cell changes its row's total and the sheet's, a formula typed into an empty cell
 saves the workbook, and once its window's close button has quit it the shell's `gridcraft-cli`
 reads the values it saved and finds each the one its formula computes
 ([test](test/gridcraft-gpu-browser.mjs)). Ctrl+Q is Quick Analysis, as in Excel. Cargo compiles
-the package in 40 minutes in the image build (beside a round's builds); the image build checks that
+the package with upstream's release profile (opt-level 3, thin LTO), one crate at a time, in 29
+minutes in the image build, at 7.7 GB (two at a time passed a build slot's 9 GB); the image build
+checks that
 `gridcraft-cli` computes a sheet. The update check finds no network, as Dolly gives programs none.
 
 On the desktop, GridCraft is a tile in amy's Office category, whose install opens its window in

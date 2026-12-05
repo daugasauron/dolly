@@ -14,10 +14,10 @@ REQUIRES HOST clipboard@0
 # where its settings dialog writes it): what a tab opens with when no address is given. Its
 # bookmarks bar holds sites that send CORS headers and load whole, slopshare.dev first, in place of
 # upstream's first bookmarks. The image keeps the page's HTTP policy.
-INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
-INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
-INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
-INSTALL /demos/ladybird/Dollyfile-ladybird f0d4ab81c2405f079b477fa488b54ed6095d23c8b8dfc9a97d61cb49a7b3dcf6
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
+INSTALL /demos/ladybird/Dollyfile-ladybird c8b24dcbc5d46ea635899e5146686f6b57f487f26af54dcda299c6cabcbc0229
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json
@@ -25,14 +25,14 @@ FILE /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
     {"version": 1, "items": [
       {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
-      {"type": "bookmark", "id": "danluu", "url": "https://danluu.com/", "title": "Dan Luu"},
       {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
-      {"type": "bookmark", "id": "lite-cnn", "url": "https://lite.cnn.com/", "title": "CNN Lite"},
-      {"type": "bookmark", "id": "karpathy", "url": "https://karpathy.github.io/", "title": "Andrej Karpathy"},
-      {"type": "bookmark", "id": "react", "url": "https://react.dev/", "title": "React"},
       {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
-      {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
-      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
+      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"},
+      {"type": "bookmark", "id": "html-standard", "url": "https://html.spec.whatwg.org/multipage/", "title": "HTML Standard"},
+      {"type": "bookmark", "id": "webassembly", "url": "https://webassembly.org/", "title": "WebAssembly"},
+      {"type": "bookmark", "id": "missing-semester", "url": "https://missing.csail.mit.edu/", "title": "Missing Semester"},
+      {"type": "bookmark", "id": "wttr", "url": "https://wttr.in/", "title": "Weather"},
+      {"type": "bookmark", "id": "evolution-of-trust", "url": "https://ncase.me/trust/", "title": "Evolution of Trust"}
     ]}
 
 FILE /etc/dolly/init.slop

@@ -2,5 +2,5 @@
 
 # The seed: rustc, its standard library and Cargo as the previous round built them
 # (demos/rust/pin-seed.mjs writes both lines).
-DOLLY_RUST_SEED_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-rust-seed-ca7b331571c350ee54f9def4da770de2c0b9d68c3019e4c00e0332db7dd7a139.tar.gz'
-DOLLY_RUST_SEED_SHA256=ca7b331571c350ee54f9def4da770de2c0b9d68c3019e4c00e0332db7dd7a139
+DOLLY_RUST_SEED_URL='https://github.com/daugasauron/dolly/releases/download/v0.1.10/dolly-rust-seed-d7f17eaa2f435f5e286fecd1b1f55572b23fc13ad8969dc822b50b3e2860170e.tar.gz'
+DOLLY_RUST_SEED_SHA256=d7f17eaa2f435f5e286fecd1b1f55572b23fc13ad8969dc822b50b3e2860170e

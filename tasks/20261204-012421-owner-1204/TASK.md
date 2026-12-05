@@ -37,6 +37,50 @@ Decided without the owner, as technical choices:
 - Decision 8, the 22 GPU-window demo tests, is a measurement: they run on round 4's `dist` on the
   evening of 4 December.
 
-## State, 4 December 2026
+## State, 5 December 2026
 
-Waiting for the owner.
+Item 8 is answered. The owner: keep `port/chromium` paused. The branch audit
+(`work/reconcile-1204/REPORT.md`) found `fix/streams` superseded (only WIP that main lacks) and the
+November branches in main, superseded or dropped. `audit/2026-12-01` holds only the 1 December
+audit's `REPORT.md`, whose tasks are on main and whose bytes are in `work/audit-1201-evidence`, so
+it stays as evidence and nothing merges.
+
+Items 1 to 7: the owner was given the recommendations on 5 December and wants to work through
+them. A Fable design of the batch (`work/round7-design/DESIGN.md`) found:
+- Item 1 needs no work: prlimit keeps answering EPERM.
+- Item 3 is done: main dropped gpu@0's 4 GiB cap in `478f8b60a` (3 December); rounds 5 and 6 have it.
+- Item 4, narrowed (implemented on `fix/round7-a` as `4799fcfbc`, decided 5 December):
+  - Only the named semaphores leave: `sem_open`, `sem_close`, `sem_unlink`, `sys/sem.h` and
+    `sys/msg.h`.
+  - `shmget`, `shmat`, `shmdt`, `shmctl`, `ftok`, `sys/shm.h` and `sys/ipc.h` stay, and fail with
+    ENOSYS as before.
+  - Why: a scan of every staged archive found two ports that call the shm functions
+    unconditionally and use MIT-SHM only when the X server offers it, which Dolly's does not.
+    These are cairo's Xlib surface (gtk-build, `-Dxlib=enabled`) and Qt's xcb backing store. No
+    configuration turns them off, so removing shm would mean source patches.
+  - libc-test's `sem_open` and `sem_close-unmap` become nobuild.
+  - The other ports are clean: ffmpeg, xonotic, wine, sdl2-mixer, SDL2 and SDL3, OpenSSL, mesa,
+    LLVM, python, WAMR and bullet.
+- Item 5: only the dso, stack and threads digests read WAT text. They are to hash the compiled
+  `build/NAME.wasm` instead, with headers staying exact bytes, as `abi/README.md` decided.
+  Implemented on `fix/round7-a` (`36cb219c3`, `ce00404de`). Round 7 restamps the Rust seed:
+  `rustc-real` (the threads and dso digests) and `cargo` (threads). The Go seed has only http@0,
+  so nothing changes there.
+- Items 4, 5 and the AltGr modifier (task craft-close-chord-altgr) are implemented on
+  `fix/round7-a` for round 7, with `fix/round6-b` (robust PI mutexes).
+- Item 2, decided by the owner on 5 December: not done. No port in the catalog needs `pthread_kill`
+  to another thread. The staged sources were checked:
+  - Rust's libc, nix and ndk-sys crates only declare or wrap it.
+  - jobserver (Cargo, cc) uses it to wake its helper at shutdown, and works without it.
+  - SpiderMonkey's JIT and profiler paths are unused in Dolly.
+  - Emacs forwards a signal to the main thread, which already takes them.
+  - CPython only exposes `signal.pthread_kill`.
+  - WAMR's tests pass without it.
+  - Only Python's configure checks for it.
+  The 5 libc-test programs test the function itself. Design B is kept, unmerged, on
+  `fix/pthread-kill` (`da319ed91`, task `20261205-023236-pthread-kill` there) in case a port needs
+  it. Two things it fixed in passing look like existing bugs, though neither has been seen
+  failing; they are fixed only if a test shows them:
+  - dso@0's hosts are never woken at the process's end;
+  - a stray EINTR can turn a non-blocking read into EINTR, which ends libxcb's connection.
+- Items 6 (Donna) and 7 (the order after round 6) are unchanged.

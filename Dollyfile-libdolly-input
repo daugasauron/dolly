@@ -13,7 +13,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /host/input/input.h 1ade3d58496a192fb6385de483ab341f9e093ba4d1b8f196dc53c2c0efeb991c /usr/include/dolly/input.h
-SOURCE /host/input/input-abi.h 1dde4a7087a3aebe9b57306f34d47c942fcd90dd9f2fbab1b977301cd78ae8fb /usr/include/dolly/input-abi.h
+SOURCE /host/input/input-abi.h 128d95a43bb58b5576beb66df5c0ac7ee5b5ab422be7ac461239c564242f75c7 /usr/include/dolly/input-abi.h
 SOURCE /host/input/client.c 384c287c684156febe5d144f7d072df437bdfd0ce0f0f435e531918f1cdc2651 /tmp/libdolly-input/client.c
 SLOP cc -O1 -c /tmp/libdolly-input/client.c -o /tmp/libdolly-input/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-input.a /tmp/libdolly-input/client.o

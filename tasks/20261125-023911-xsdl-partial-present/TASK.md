@@ -108,6 +108,12 @@ Firefox, with Ghostty's and amy-gui's numbers no worse.
 - **Tests:** in Chromium and Firefox, x11-browser (twm, with the colours), desktop-browser and the
   desktop's fullscreen test pass, at 14:30 to 14:37.
 
-## State, 1 December 2026
+## State, 5 December 2026
 
-The frame's end on the sync counter (`e1860cfa2`) is in v0.1.9. Left: the wheel notch in Ladybird on X measured as one frame.
+Done: the frame's end on the extended sync counter and Xsdl's own red-blue swap (`e1860cfa2`) are
+in v0.1.9 and main; round 5 passed `desktop-browser.mjs` and `desktop-fullscreen-browser.mjs` in
+Chromium and Firefox (`work/night-1201/build/round-seed5-demos.log`).
+Left: the done-when's measure, a wheel notch in Ladybird on X as one frame in both browsers, with
+Ghostty's and amy-gui's latencies no worse. It was 3 frames in Chrome on 26 November. Ladybird has
+since moved to its Qt front end, whose xcb platform was not checked for the extended counter
+GTK sets; the probe, `wheel-frames.mjs`, is the desktop agent's and not in git.

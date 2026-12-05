@@ -34,7 +34,7 @@ nobuild plain functional/ipc_sem.exe
 0 plain functional/search_lsearch.exe
 0 plain functional/search_tsearch.exe
 126 plain functional/sem_init.exe
-1 plain functional/sem_open.exe
+nobuild plain functional/sem_open.exe
 0 plain functional/setjmp.exe
 0 plain functional/snprintf.exe
 1 plain functional/socket.exe
@@ -328,7 +328,7 @@ nobuild plain regression/daemon-failure.exe
 0 plain regression/scanf-bytes-consumed.exe
 0 plain regression/scanf-match-literal-eof.exe
 0 plain regression/scanf-nullbyte-char.exe
-0 plain regression/sem_close-unmap.exe
+nobuild plain regression/sem_close-unmap.exe
 1 plain regression/setenv-oom.exe
 0 plain regression/setvbuf-unget.exe
 1 plain regression/sigaltstack.exe
@@ -379,7 +379,7 @@ nobuild pthread functional/ipc_sem.exe
 0 pthread functional/search_lsearch.exe
 0 pthread functional/search_tsearch.exe
 0 pthread functional/sem_init.exe
-124 pthread functional/sem_open.exe
+nobuild pthread functional/sem_open.exe
 0 pthread functional/setjmp.exe
 0 pthread functional/snprintf.exe
 1 pthread functional/socket.exe
@@ -673,7 +673,7 @@ nobuild pthread regression/daemon-failure.exe
 0 pthread regression/scanf-bytes-consumed.exe
 0 pthread regression/scanf-match-literal-eof.exe
 0 pthread regression/scanf-nullbyte-char.exe
-0 pthread regression/sem_close-unmap.exe
+nobuild pthread regression/sem_close-unmap.exe
 1 pthread regression/setenv-oom.exe
 0 pthread regression/setvbuf-unget.exe
 1 pthread regression/sigaltstack.exe

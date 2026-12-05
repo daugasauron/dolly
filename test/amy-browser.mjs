@@ -81,14 +81,18 @@ const check = ({ submit, text }) => async command => assert.equal(await submit(c
 // While set, the site answers with this index, as after a newer release.
 const site = { index: null };
 // Another image directory: the checkout's catalog, packs and index again under
-// /mirror/, which records what it served and what it served to a request with cookies.
-const mirror = { served: [], cookies: [] };
+// /mirror/, which records what it served and what it served to a request with cookies;
+// and through /relay/, a relay of http://relayed.invalid/ (which resolves nowhere), as a
+// page's policy maps an origin to one (page/http-policy.mjs).
+const mirror = { served: [], cookies: [], relayed: [] };
 async function handle(request, response, path, headers) {
-  const file = path.startsWith("/mirror/") ? path.slice("/mirror/".length) : null;
+  const relayed = path.startsWith("/relay/relayed.invalid/mirror/");
+  const file = path.startsWith("/mirror/") ? path.slice("/mirror/".length)
+    : relayed ? path.slice("/relay/relayed.invalid/mirror/".length) : null;
   if (file !== null && /^(?:amy-index\.txt|dist\/[\w.-]+(?:\/[\w.-]+)?)$/.test(file)) {
     const bytes = await readFile(new URL(`../${file}`, import.meta.url)).catch(() => null);
     if (bytes === null) return false;
-    mirror.served.push(file);
+    (relayed ? mirror.relayed : mirror.served).push(file);
     if (request.headers.cookie !== undefined) mirror.cookies.push(file);
     response.writeHead(200, { ...headers, "content-type": file.endsWith(".json") ? "application/json" : "application/octet-stream" }).end(bytes);
     return true;
@@ -267,6 +271,11 @@ await browserTest("amy another directory", { image: "default", server: { handle 
   const served = mirror.served.length;
   await check(declaring)(`amy server ${server.origin}/mirror/ && amy list > /dev/null && ! amy install less 2> /tmp/refused && grep -q "policy does not admit" /tmp/refused`);
   assert.deepEqual([...new Set(mirror.served.slice(served))], ["amy-index.txt"]);
+  // A directory whose origin the policy relays is read through the relay.
+  const relaying = await open({ policy: { rules: [{ origin: "http://relayed.invalid", pathPrefix: "/mirror/", methods: ["GET"] }] },
+    relays: [{ origin: "http://relayed.invalid", through: `${server.origin}/relay/` }] });
+  await check(relaying)("nena enable http && amy server http://relayed.invalid/mirror/ && amy install less && less --version > /dev/null");
+  assert.ok(["amy-index.txt", "dist/dolly-images.json"].every(file => mirror.relayed.includes(file)), mirror.relayed.join(" "));
 });
 
 // The core's packages in default sessions (test/cases/amy-*.json); a demo's are

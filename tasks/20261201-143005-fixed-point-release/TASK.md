@@ -1,8 +1,22 @@
 # The compiler's fixed point once per release, not in every development round
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: iteration,seed
+
+## Closed, 5 December 2026
+
+The outputs are identical, and the fixed point is the release round's:
+- `49c429507` (in main): `docs/development.md`, "A release": between releases a round is
+  `round.sh seed images`, then `round.sh lint suites`; the `compiler` stage runs at the release.
+- The measure is in every round's build: `demos/llvm/Dollyfile-llvm-cc`'s `same` compiles its C
+  and C++ samples with the seed's compiler and with the new one, linked with the round's libc, and
+  `cmp`s the objects. Round 5, whose libc changed after its seed (`9db961ef5`, `12814fc2e`,
+  `c61cf0fe6`) and whose compiler therefore differed from the seed's (`d02a63a24` repinned it),
+  passed it: `[llvm-cc] CXX-OK 10 thrown`, images pass 1 "exit 0, pins hold"
+  (`work/night-1201/build/round-seed5-images-1.log`, `round-seed5.log`).
+The musl rounds still run the compiler stage because they change the seed's libc itself; 0.1.10's
+release round is the fixed point (arch-06).
 
 Step 3 of `20261201-093700-growth-01` (approved by the owner, 1 December). `scripts/round.sh`'s
 `compiler` stage rebuilds the seed compilers (C, Rust, Go) inside Dolly and, when their bytes

@@ -1,8 +1,16 @@
 # WAMR on Dolly: a module's linear memory may start with stale bytes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: bug,javascript,zig,wamr
+
+## Closed, 5 December 2026
+
+`fix/wamr-zero` (`ea7fd927d`) is in main (merged in `623b22ed3`): `programs/zig/wamr-platform.c`'s
+`os_mmap` is `calloc` (line 116) and `os_mremap` zeroes the grown tail (line 141); Janis's recipe
+and Zig's (`Dollyfile-zig-build`, `demos/zig/Dollyfile-zig-llvm-build`) compile that file. Round 5
+built them and passed `demos/javascript/test/javascript-browser.mjs` in Chromium (45.0 s) and
+Firefox (49.5 s) (`work/night-1201/build/round-seed5-demos.log`).
 
 Dolly's WAMR platform (`programs/zig/wamr-platform.c`, Janis's WebAssembly and zig1's bootstrap)
 makes `os_mmap` `malloc` and `os_mremap` `realloc`. WAMR takes `os_mmap`'s bytes for a module's linear

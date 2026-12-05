@@ -1,8 +1,24 @@
 # Autoconf's configure never runs under Slop inside Dolly: seven builds are configured on the host in Podman
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: audit,slop,bootstrap
+
+## Closed, 5 December 2026
+
+Measured (2 December), decided by the owner (`umask` and `chmod` that store nothing) and done:
+the seven builds configure inside Dolly. `feature/configure-inside` is in main: zsh, libffi,
+OCaml, Emacs, Emacs with GTK and CPython run their own `configure` over `gnu-config` (their
+host prepare scripts are gone), and GNU Make is configured inside by `system-build` (`f5758b9fe`,
+option a; `scripts/prepare-make.sh` only fetches and patches). `docs/sources.md` names the one
+host configure left, OpenSSL's Perl `Configure` for Ladybird. Round 5 built every image on it and
+passed zsh, python, python-data, ocaml, ocaml's fixpoint and emacs in Chromium and Firefox, and
+opened `emacs-gtk` in a window and fullscreen from its desktop tile
+(`work/night-1201/build/round-seed5-demos.log`). Of the core findings, `cc -S`,
+`-print-search-dirs` and `-s` after cast emulation (`4ae1d38eb`), `prctl` and `getauxval` left out
+(`04da13df4`), `futimens(AT_FDCWD)` and an interrupted `nanosleep` (`60f1089a6`) are fixed. Not
+carried: sbase `grep` stops a line at a NUL (upstream's behaviour; CPython's `config.site-dolly`
+answers the check it breaks).
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, Unix philosophy and on track).
 

@@ -1,8 +1,16 @@
 # Module review: sockets@0, local stream sockets between processes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: modules,host-modules
+
+## Closed, 5 December 2026: no module to review
+
+`sockets@0` is no module since arch-05 (`a8a0dca48`, in main): `host/sockets/` is gone, its
+contract `abi/dolly-sockets-0.wat` and its kernel `kernel/sockets.c` are `runtime@0`'s, its client
+the libc's (`libc/musl/src/dolly/sockets.c`). Their review is `mod-runtime`'s, where this
+task's skim (512 sockets, now allocated as needed by `limits` stage D; 64 KiB a direction;
+107-byte paths; AF_UNIX only) moves.
 
 The owner (2026-12-01), on the audit's question about trusted code: "I want you to investigate and improve each module separately. Some modules should be more stable than others, if there's some weird one it doesn't matter much, GPU is mostly for show at this point, but runtime and display are very important."
 

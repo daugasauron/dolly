@@ -1,8 +1,20 @@
 # 0.1.9 took 22 pin rounds and 5 seed rounds while the core changed about 1,000 lines: what triggered each
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: audit,seed,iteration
+
+## Closed, 5 December 2026
+
+The four steps the owner agreed to on 1 December are done or have their own task:
+1. Rounds tracked with their times: `b0a363e6a` (task `round-times`, closed); each commit
+   `round.sh` makes carries "Round stage STAGE: N min" (round 5's `83518dadd`, `d02a63a24`), and
+   `docs/development.md` names the query.
+2. A libc conformance suite inside Dolly: `20261201-143005-libc-test` (open, round 6).
+3. The compilers' fixed point at the release: `49c429507`, `20261201-143005-fixed-point-release`
+   (closed today).
+4. Whether an image's identity needs the seed: `20261201-143005-identity-seed` (waits for the
+   owner).
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, convergence). Full rebuilds are
 intentional and are not the finding. The owner's stated long-term goal is the finding's measure:

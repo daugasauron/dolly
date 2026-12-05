@@ -4,6 +4,14 @@
 - PRIORITY: 160
 - TAGS: audit,performance,page
 
+## State, 5 December 2026
+
+Done on `fix/perf-core` (`2a2eb1cb8` on `83518dadd`), page code only: no image rebuild, no new
+file in `dist/`, the npm packager and `dolly-build` untouched. A cold start of `default` over
+HTTP/2 went from 12 dependent request rounds to 5 in both browsers, and from 911 KB of JSON to
+54 KB (measured below). Left: the merge, and the done-when's measurement on the public site once
+a release carries it.
+
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, performance). Measured on the served
 v0.1.9, headless, `work/audit-1201-evidence/perf/` (`boot.mjs`, `delay-proxy.mjs`,
 `boot-summary.txt`, `compressed-sizes.txt`). The closed startup audit of 2026-11-12 used the same
@@ -53,17 +61,72 @@ The same measurement against the public site over HTTP/2 with real round trips (
 measured an HTTP/1.1 proxy only), then with a per-image record: the bytes and rounds before the
 prompt.
 
-## State, 1 December 2026
+## What changed (5 December 2026)
 
-The integrator's to do: the page fetches its image's own record instead of the 781 KB catalog, and starts the kernel's download beside its modules; measure the request rounds and bytes before and after. Not started.
+The reading of 2 December held that a per-image record has to be the image's input closure. That
+is so for a build alone (`loadPackagedSnapshotMetadata`, `inputClosure`, `staticSources`); a start
+reads its own record and nothing else of the catalog (`loadImageMetadata` checks the metadata
+against it, the session identity is `image:sha256`). So:
 
-## State, 2 December 2026: what the change reaches
+- An image's own page (`IMAGE/index.html`, which `generate-routes` writes) carries the image's
+  catalog record on its main element (`data-image-record`); `site-release.mjs` checks each against
+  the registry. The page and the runtime Worker start the image from it and load no catalog.
+  What reads more still loads the whole catalog: a rebuild, a custom image, a saved session, the
+  sessions page, build@0's panel (`imageBuilder`), packages@0's Worker, an embedding's `boot()`.
+- The pack store no longer reads the catalog: it keeps the records of this runtime's images and
+  removes another runtime's. An image its directory drops keeps its packs until the runtime
+  changes; a published directory never changes.
+- The runtime Worker compiles the kernel as soon as the page prepares it, and the page prepares it
+  only when it has every module the image requires: a start that lacks one still fails before
+  the kernel's download (`test/host-modules-browser.mjs`).
+- runtime@0's Worker side asks for the process Worker's three files as it starts, not once the
+  image is restored.
+- An image's own page preloads its modules' providers, their static imports and the runtime
+  Worker's bundle beside the site's modules: the browser's cache answers the Worker's fetches of
+  the same files.
+- `test/default-browser.mjs` checks that `default`'s start fetches no catalog.
 
-Read for the change: the page uses the catalog for more than its record. `packaged-snapshot.mjs`
-resolves every artifact an image is built from through it (`inputClosure`, `referenced`), the
-session UI derives the identity from it, a rebuild needs `staticSources`, and packages@0's Worker
-needs the whole of another directory's. A per-image record is therefore the image's input closure
-(and its static sources), written wherever `dist/dolly-images.json` is: `scripts/build-image.mjs`,
-`package-pages.sh`, the npm packager and `dolly-build`, and checked by `site-release.mjs`'s
-verification. The kernel's early fetch is the page's alone. Not started: it is a packaging change,
-for after the seed round.
+In both browsers on this tree (round 5's images) the browser tests `default`, `host-modules`,
+`pack-store`, `site`, `embedding`, `csp`, `nena`, `session-save` and the studio demo's pass;
+`process` and `core` need `build/`'s WAT fixtures, which the tree lacks (`work/perf-1205/tests.log`).
+
+The 5 rounds left: the document; the preloads; the 21 module manifests `host/manifests.mjs`
+imports (a JSON module has no preload both browsers honour); the kernel, beside the image's
+metadata, the memory Worker and the process files; the packs.
+
+## Measured (5 December 2026)
+
+`work/perf-1205/`: `boot.mjs` (the audit's, against this tree), `h2-proxy.mjs` (HTTP/2 over TLS
+that holds every request D ms; files `immutable` and pages `no-store`, as the public site sends
+them; bandwidth unlimited), `matrix.sh` (Chrome 156 and Playwright's Firefox, headless, D = 0,
+50 and 200 ms, 7 runs of a fresh profile, each cold and then warm), `summarize.mjs` (medians; a
+round is the requests at 200 ms that start after a response of the round before arrived),
+`ab.sh` (the base's page code and the change's served back to back). `default` on round 5's
+images. A round was building beside it: load average 8-39 on 16 processors, which stretched some
+starts by seconds (below); the rounds and the bytes do not depend on it. Each figure is two
+medians, of two sets taken half an hour apart (`before`/`ab-before`, `afterb`/`ab-after`).
+
+| Cold start of `default` | Chrome, before | Chrome, after | Firefox, before | Firefox, after |
+| --- | --- | --- | --- | --- |
+| Request rounds before the prompt | 12 | 5 | 12 | 5 |
+| Packs start, 200 ms a request | 2.15-2.61 s | 0.95 s | 2.35-2.36 s | 1.16-1.40 s |
+| Prompt, 200 ms a request | 2.96-4.21 s | 1.45-1.48 s | 4.08-4.13 s | 2.59-2.66 s |
+| Packs start, 50 ms a request | 0.68-1.03 s | 0.38-0.56 s | 0.81-0.84 s | 0.57-0.74 s |
+| JSON | 911 KB, 43 files | 54 KB, 41 files | same | same |
+| The image's page | 1.8 KB | 7.6 KB | same | same |
+
+A warm start is one round before and after: the page itself (`no-store`). The page grew by the
+record (3.4 KB) and 37 more preloads; the JavaScript, Wasm and packs are the same bytes, fetched
+earlier. With the record and the early kernel and process files alone (`aftera`) the start took
+9 rounds.
+
+Other findings:
+
+- `default` is 6 packs (5.7 MiB) since round 5's packing: the 8 packs a start asks ahead no
+  longer add rounds to it.
+- Now and then a start stopped for 1 to 48 s between "loading precompiled userspace snapshot" and
+  the image's entry, in both browsers, cold and warm, before the change and after it. In a cold
+  start the wait lies before the first pack request, while the pack store opens origin-private
+  storage and takes its Web Lock (`page/pack-store.mjs`); this machine's disks were busy with
+  the round. It may be what `tasks/20261205-034353-firefox-boot-stall` (`fix/craft-perf`) sees
+  at that step.

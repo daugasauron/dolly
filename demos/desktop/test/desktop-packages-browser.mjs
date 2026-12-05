@@ -16,13 +16,13 @@ const piDim = [0x77, 0x73, 0x6c];
 const screen = [0, 30, 1600, 870], left = [0, 30, 755, 870];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16];
 // amy-gui's contents start here (~/.icewm/winoptions); its tabs (the chosen one in the accent), the
-// list's names, and the first tile's buttons in the first two categories: Pi's (Agents) and
-// ClassiCube's (Games), install, or open with remove beside it.
+// list's names, and the first tile's buttons in the first and third categories: Pi's (Agents) and
+// ClassiCube's (Games, below Pi extensions), install, or open with remove beside it; a row is 156 pixels.
 const packages = { x: 761, y: 143 };
 const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18], allTab = [packages.x + 181, packages.y + 22];
 const list = [packages.x + 10, packages.y + 110, 195, 480];
-const piInstall = [packages.x + 74, packages.y + 175], cubeInstall = [packages.x + 74, packages.y + 331];
-const cubeOpen = [packages.x + 39, packages.y + 331];
+const piInstall = [packages.x + 74, packages.y + 175], cubeInstall = [packages.x + 74, packages.y + 487];
+const cubeOpen = [packages.x + 39, packages.y + 487];
 // ClassiCube's errors, such as a texture it cannot open, are red.
 const errors = [0xff, 0x40, 0x40];
 // The screen kept before a window opens, and what differs from it now: how many pixels, and in

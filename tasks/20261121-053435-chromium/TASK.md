@@ -9,7 +9,11 @@ by the book". By the book: upstream's release at a pin, built inside Dolly by Do
 build tools, unchanged where upstream has a portable path, the smallest patch where it has none,
 capabilities reported truthfully, no new browser authority.
 
-## State (2026-11-25, 14:00): paused
+## State (2026-12-05): paused
+
+The owner, 5 December 2026, after the musl reconcile: "Ignore chromium, keep it paused." Its
+branch `port/chromium` is the only one left off main on purpose; it would need porting to the musl
+libc before it builds again.
 
 Paused on 25 November at 14:00 (owner: Ladybird is the main focus, and the 9 GB slot is
 needed for Ladybird, Qt and the round). The chain of stages, each an image keeping what it wrote
