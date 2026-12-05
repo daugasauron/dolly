@@ -13,8 +13,10 @@ const checked = result => {
 
 // What the page holds of a console's output before the Worker stops reading
 // it: a reader that does not read leaves the program waiting, not the page
-// growing.
+// growing. The Worker reads at most a window of each stream a service tick, so
+// a kernel that always has more cannot outrun the page's pause.
 const WINDOW_BYTES = 4 * 1024 * 1024;
+const readsPerTick = WINDOW_BYTES / DOLLY_CONSOLE_TRANSFER_BYTES;
 
 export function browser({ ask, send }) {
   // Each console's streams and status until all have ended.
@@ -79,17 +81,21 @@ export function worker({ send, get }) {
   // and those the page asked to pause until its reader catches up.
   const open = new Map(), paused = new Set();
   const transfer = () => new Uint8Array(get("runtime").memory.buffer, address, DOLLY_CONSOLE_TRANSFER_BYTES);
+  const restored = context => {
+    ({ kernel, supervisor } = context);
+    address = Number(kernel.dolly_console_transfer_address());
+  };
   return {
-    imageRestored(context) {
-      ({ kernel, supervisor } = context);
-      address = Number(kernel.dolly_console_transfer_address());
-    },
+    imageRestored: restored,
+    // Enabled after boot (nena@0): the kernel and the runtime's supervisor, as the image's restore gives them.
+    async start({ kernel: exports }) { restored({ kernel: exports, supervisor: await get("runtime").supervisor(exports) }); },
     service() {
       for (const [id, descriptors] of open) {
         for (const descriptor of [...descriptors]) {
           if (paused.has(`${id}:${descriptor}`)) continue;
           let count;
-          while ((count = Number(kernel.dolly_console_read(id, descriptor, BigInt(DOLLY_CONSOLE_TRANSFER_BYTES)))) > 0) {
+          for (let reads = 0; reads < readsPerTick &&
+            (count = Number(kernel.dolly_console_read(id, descriptor, BigInt(DOLLY_CONSOLE_TRANSFER_BYTES)))) > 0; reads += 1) {
             send({ type: "console-output", id, descriptor, bytes: transfer().slice(0, count) });
           }
           if (count !== 0) continue;
