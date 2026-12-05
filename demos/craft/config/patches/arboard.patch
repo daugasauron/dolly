@@ -1,16 +1,19 @@
 --- a/src/platform/dolly.rs
 +++ b/src/platform/dolly.rs
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,155 @@
 +//! Dolly: the page's clipboard, as text (clipboard@0). The program holds it from the first
 +//! `Clipboard` it opens; a copy is offered to the browser's clipboard while the user acts on the
 +//! page, and a paste the user makes into the page is read from it. Without the module, or beside
-+//! a program that holds it, there is no clipboard to open.
++//! a program that holds it, there is no clipboard to open. Where DISPLAY names an X server (the
++//! desktop), the program's window is an X window and its clipboard X's CLIPBOARD selection
++//! (x11-window's), which x11-clipboard joins with the page's.
 +
 +#[cfg(feature = "image-data")]
 +use crate::common::ImageData;
 +use crate::common::Error;
 +use std::{
 +	borrow::Cow,
++	ffi::c_char,
 +	path::{Path, PathBuf},
 +	sync::atomic::{AtomicU64, Ordering},
 +};
@@ -22,6 +25,13 @@
 +	fn dolly_clipboard_write(generation: u64, text: *const u8, length: usize) -> i32;
 +	fn dolly_clipboard_read(generation: u64, text: *mut u8, capacity: usize) -> i64;
 +}
++// <x11-window.h>, the library the window's platform links.
++#[link(name = "x11-window")]
++unsafe extern "C" {
++	fn x11_window_display() -> *const c_char;
++	fn x11_window_clipboard_write(text: *const u8, length: usize) -> i32;
++	fn x11_window_clipboard_read(text: *mut u8, capacity: usize) -> i64;
++}
 +
 +// The lease, taken once for the process.
 +static LEASE: AtomicU64 = AtomicU64::new(0);
@@ -31,11 +41,15 @@
 +}
 +
 +pub(crate) struct Clipboard {
++	// clipboard@0's lease, or zero for X's selection.
 +	lease: u64,
 +}
 +
 +impl Clipboard {
 +	pub(crate) fn new() -> Result<Clipboard, Error> {
++		if !unsafe { x11_window_display() }.is_null() {
++			return Ok(Clipboard { lease: 0 });
++		}
 +		let mut lease = LEASE.load(Ordering::Acquire);
 +		if lease == 0 {
 +			if unsafe { dolly_clipboard_acquire(&mut lease) } != 0 {
@@ -47,9 +61,20 @@
 +	}
 +
 +	fn write(&self, text: &str) -> Result<(), Error> {
-+		match unsafe { dolly_clipboard_write(self.lease, text.as_ptr(), text.len()) } {
++		let status = match self.lease {
++			0 => unsafe { x11_window_clipboard_write(text.as_ptr(), text.len()) },
++			lease => unsafe { dolly_clipboard_write(lease, text.as_ptr(), text.len()) },
++		};
++		match status {
 +			0 => Ok(()),
 +			error => Err(failure("took no copy", error.into())),
++		}
++	}
++
++	fn read(&self, text: &mut [u8]) -> i64 {
++		match self.lease {
++			0 => unsafe { x11_window_clipboard_read(text.as_mut_ptr(), text.len()) },
++			lease => unsafe { dolly_clipboard_read(lease, text.as_mut_ptr(), text.len()) },
 +		}
 +	}
 +}
@@ -65,7 +90,7 @@
 +
 +	pub(crate) fn text(self) -> Result<String, Error> {
 +		let mut text = vec![0u8; CAPACITY];
-+		let length = unsafe { dolly_clipboard_read(self.clipboard.lease, text.as_mut_ptr(), CAPACITY) };
++		let length = self.clipboard.read(&mut text);
 +		if length < 0 {
 +			return Err(failure("could not be read", length));
 +		}

@@ -34,9 +34,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL grep
 
 SOURCE /dist/static/deckcraft/sources-00.part 38f0cd2ee97eb98158e6ebf5aa22e810a4dc5c213172f90ffc8f2ef7f6359bac /tmp/deckcraft-sources-00.part
-SOURCE /dist/static/deckcraft/sources-01.part 67426c657a3a33a22e32457003ec1504e0cb399888acb303c30def326288331c /tmp/deckcraft-sources-01.part
-SOURCE /dist/static/deckcraft/sources-02.part c307beaa77f15fa12331f74a346b4cc8a2acdc7ae889683ccb55404263772236 /tmp/deckcraft-sources-02.part
-SOURCE /dist/static/deckcraft/sources-03.part ffe14d2ae29dae6d336a93cd5f273b2741df21f3a695ee71961136b0100147ea /tmp/deckcraft-sources-03.part
+SOURCE /dist/static/deckcraft/sources-01.part 0e33e97526b31ccc3d14126b2fd14677e1da2bbee684066ae0af99c432031a7d /tmp/deckcraft-sources-01.part
+SOURCE /dist/static/deckcraft/sources-02.part ba65fcc797a1842c8bde6d39963e432eb5433afbb82b1f5a2210fa92ac3fd72a /tmp/deckcraft-sources-02.part
+SOURCE /dist/static/deckcraft/sources-03.part 27ea3c8355fee430af4974b53e796eacaa901516fc90b35c0c0cfd6df879f58f /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
 SLOP CWD /tmp/deckcraft-sources/deckcraft cargo build -j 2 --offline -p deckcraft -p deckcraft-cli --target-dir /tmp/deckcraft-build

@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
+import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const width = 1600, height = 900;
@@ -114,10 +115,9 @@ const taskbarInk = async page => tasks[2] * tasks[3] - await near(page, tasks, g
 // The share of the browser's page in a colour.
 const pageShare = async (page, colour) => await near(page, browserPage, colour) / (browserPage[2] * browserPage[3]);
 
-// Firefox reads and writes its clipboard for a test under this preference.
 // The page's own HTTP policy, which lets Ladybird reach slopshare.dev and follow its redirect.
-for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 1_200_000, browser, server: { handle: serveSite },
-  launch: browser === "firefox" ? { "dom.events.testing.asyncClipboard": true } : undefined }, async ({ open, server }) => {
+for (const browser of browsers) await demoTest("desktop", { image: "desktop", timeout: 1_200_000, browser, server: { handle: serveSite } },
+  async ({ open, server }) => {
   await mkdir(evidence, { recursive: true });
   requests.length = 0;
   const started = performance.now(), responses = [];
@@ -222,10 +222,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await until(async () => await near(page, terminal, end) === 0, 10, () => "Shift+PageUp did not scroll Ghostty back");
   await page.keyboard.press("Shift+PageDown");
   await coloured(end);
-  // Ctrl+Shift+V and Shift+Insert paste the browser's clipboard; Ctrl+Insert copies a word a double click selects.
+  // Ctrl+Shift+V and Shift+Insert paste text copied beside Dolly; Ctrl+Insert copies a word a
+  // double click selects, which pastes there. Keys alone, as a user's: no clipboard permission.
   for (const chord of ["Control+Shift+KeyV", "Shift+Insert"]) {
     const done = colour();
-    await page.evaluate(command => navigator.clipboard.writeText(command), `clear; ${colouring(done)}`);
+    await copyBesideDolly(page, `clear; ${colouring(done)}`);
     await page.keyboard.press(chord);
     await delay(500);
     await page.keyboard.press("Enter");
@@ -234,9 +235,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await shell("echo copied");
   await doubleClick(page, [31, 65]);
   await delay(500);
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
   await page.keyboard.press("Control+Insert");
-  await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "copied"), 20,
-    async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after Ctrl+Insert in Ghostty`);
+  await until(() => page.evaluate(() => document.documentElement.dataset.clipboardCopy === "copied"), 20,
+    () => "Ghostty's Ctrl+Insert did not reach the browser's clipboard");
+  assert.equal(await pasteBesideDolly(page), "copied");
 
   // A second Ctrl+Alt+Enter: another Ghostty, whose own shell (it lacks the first's variable) colours cells.
   await shell("FIRST=1");
@@ -356,11 +359,11 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   // The search leaves galculator, the one row; its button installs it, and an
   // installed package's name is in the accent.
   await delay(3000);
-  await click(page, search);
-  await delay(1500);
   // The browser's clipboard is X's (x11-clipboard): the user's paste is the
   // field's Ctrl+V, and the text it asks the selection for is the browser's.
-  await page.evaluate(() => navigator.clipboard.writeText("galculator"));
+  await copyBesideDolly(page, "galculator");
+  await click(page, search);
+  await delay(1500);
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Control+v");
   await until(async () => await near(page, below, text, 30) === 0 && await near(page, first, text, 30) > 20, 60, () => "the search did not leave one package");
@@ -368,13 +371,15 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await until(async () => await near(page, first, accent, 30) > 20, 480, () => "amy-gui did not install galculator");
   const installed = performance.now();
   // And X's is the browser's: the field's text, selected and copied there.
-  await page.evaluate(() => navigator.clipboard.writeText("something else"));
+  await copyBesideDolly(page, "something else");
   await click(page, search);
   await delay(500);
   await page.keyboard.press("Control+a");
+  await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
   await page.keyboard.press("Control+c");
-  await until(() => page.evaluate(() => navigator.clipboard.readText()).then(text => text === "galculator"), 20,
-    async () => `the browser's clipboard holds ${await page.evaluate(() => navigator.clipboard.readText())} after a copy in amy-gui`);
+  await until(() => page.evaluate(() => document.documentElement.dataset.clipboardCopy === "copied"), 20,
+    () => "amy-gui's copy did not reach the browser's clipboard");
+  assert.equal(await pasteBesideDolly(page), "galculator");
   await page.screenshot({ path: `${evidence}${browser}-installed.png` });
 
   // The menu holds the application now: Ctrl+Alt+M, Applications (the sixth item: amy's letter is its

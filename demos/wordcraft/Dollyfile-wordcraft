@@ -32,9 +32,9 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/wordcraft/sources-00.part b7baf62aea0f0af72ea82a1bad44b3d43af0dedcd51e7fbbbfb08693ea086bdc /tmp/wordcraft-sources-00.part
-SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88950cb603fd34fe3a20cef3346d5639 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-00.part 27f217a2d89d992844f3247e59066136801ca0ec6c5bf7174269779d6093f2f5 /tmp/wordcraft-sources-00.part
+SOURCE /dist/static/wordcraft/sources-01.part 0f2a00fe67473b95524e31cc48a872fc9789d84aab177a672b1d98c7f1deb3ad /tmp/wordcraft-sources-01.part
+SOURCE /dist/static/wordcraft/sources-02.part a2ea277ee05ffaabe3e4a37e1472c0d7b291e4944cebf701495ab5b4948f6cbf /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
