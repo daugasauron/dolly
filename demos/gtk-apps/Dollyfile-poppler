@@ -10,12 +10,12 @@ REQUIRES HOST threads@0
 # the rest) and its libraries, with the GLib one a GTK document viewer links.
 # Without Boost (Splash's faster paths), OpenJPEG, LCMS, NSS, GPGME, curl, the
 # C++ and Qt wrappers or its tests.
-FROM /demos/gtk/Dollyfile-gtk-build 1ab4525552c66ed26b90994f26d60ee386d9d98cdf56d860a40c115a11123a76
+FROM /demos/gtk/Dollyfile-gtk-build 7710005039607fb9bfaa7875aeb3583586d809e4f3635765e3bfc056988c7b3c
 # It installs fontconfig's configuration (gtk-runtime) and the fonts of the
 # widths of PDF's base 14, in which it draws text whose font a document names
 # and does not hold.
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 072ba14f84d4d11bfc69610a9da6b227f3621d0ff77eabaa1d16bd5625663fe5
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 0ad3b86ad9a300afdd4f30425251993bb9d122b5ab645c88e11a67c99c82a1dc
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 6a32a2b9f888c56f08e76426e7943b09af33c55176505729b3b094fd1fbfee45
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 6da3d275c68fc6f22cb1485768c04b8adbe96733ef6ca1695b0d48207a7d2168
 REQUIRES TOOL c++
 REQUIRES TOOL cc
 REQUIRES TOOL cmake

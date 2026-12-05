@@ -7,8 +7,8 @@ REQUIRES HOST runtime@0
 # no fork, so xterm runs in its own slave mode (-S): xterm-pty, Dolly's part,
 # opens the pseudo-terminal, starts xterm on its master and the shell on its
 # slave. It is installed as xterm; upstream's program is /usr/libexec/xterm.
-FROM /demos/x11/Dollyfile-x11-build 05ede813d3768e747519de15775168ba5dab0f17cd135752dc8166e0b279f2bf
-USE /demos/tmux/Dollyfile-libterminfo f1aa7660380640fa76bc0396db50d551531a161749bb054d669b0e4cadd3de02
+FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
+USE /demos/tmux/Dollyfile-libterminfo 1f1f625bbec3847952a58ff923c85322eb8d440b905753465d7cd2e05df90b75
 
 REQUIRES HEADER term
 REQUIRES LIB terminfo

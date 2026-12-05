@@ -10,11 +10,11 @@ REQUIRES HOST http@0
 
 # The shell, its tools and the terminal, curl for the option chain, and the
 # deep hedger in front of them: its fit runs on WebGPU.
-INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
-INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
-INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
 INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
-INSTALL /demos/deep-hedger/Dollyfile-deep-hedger-build 47c6c9b6552962a4b6247887a6165487f0efaca6b60a1391b3d791c4d0a6ed7c
+INSTALL /demos/deep-hedger/Dollyfile-deep-hedger-build fa58ed67303e0ae6b19780de30acde4ff726a0e06932450dd6e1d1018d6a4c68
 # What the model's picks did on AAPL's history, for dh-gui's Picks tab.
 SOURCE /dist/static/deep-hedger/backtest.tsv 65da962ac41dd6c8a021a1f063392ca0dbd014d9279b2624d3f82e4f856ae6c6 /usr/share/deep-hedger/backtest.tsv
 FOLDER /usr/share/deep-hedger

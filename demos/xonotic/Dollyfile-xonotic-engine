@@ -11,17 +11,17 @@ REQUIRES HOST touch@0
 # (Makefile, dpgpurast.c, dpshaders.c, simd-unit.c): the SDL client, which draws
 # on gpu@0 with the shaders it installs or in its software rasterizer, and the
 # dedicated server.
-FROM /Dollyfile-system-tools 93570eee135d1e8e2102126e2a9b39aac1d0a0bb5f48662c8e601ae59a0de864
-USE /demos/sdl2/Dollyfile-sdl2-x11 f889431954a39e137c1ceedbe198c60ac5caf632f02cfb0785618dd76474a748
+FROM /Dollyfile-system-tools 63cab63af6c62ea1031fa1d41ce0f8260d5d6960cae82329bfdfd50473753b9a
+USE /demos/sdl2/Dollyfile-sdl2-x11 ebb630bcae15f1b01fb5ec4998258215f25fca89588349a34e8e3b6b5bfd03de
 # FreeType (with its libpng and Brotli) for the client's fonts, libjpeg-turbo
 # for its textures, Vorbis (with its Ogg) for its sounds.
-USE /demos/xonotic/Dollyfile-libvorbis 837e1de74c14386382460daf3b34a18875cc90b916ba537c027983df3d06008b
-USE /demos/tools/Dollyfile-libjpeg-turbo c0d7bdde2e7df2ef86cb4f06cb927912794bc27d7ecad06893cea4b62eeb7e64
-USE /demos/tools/Dollyfile-freetype 42ab40034bb5329964c4e668dbf62820d79ebe9f130eca537a02ae7bc5720876
+USE /demos/xonotic/Dollyfile-libvorbis 910e39b1c3c05aa1d8b86d1e5e2cc5874d7b4a6e901054cadc95859a6675aa7b
+USE /demos/tools/Dollyfile-libjpeg-turbo 0af9938490f766322defd111c306a18e0dd83b3626b943e68dc837affbf49e13
+USE /demos/tools/Dollyfile-freetype 294fe8b28f31a658e128437fcb64c9592f7715c8d0a0a9cb1c253f8e12162dae
 USE /demos/tools/Dollyfile-wasm-sse f00decd6ef0b7b6cf67e46329d5330f5259c4e43c76e8c2b04cbf5c126a305f8
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
-INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 40ef3ee18efc5f31fbbeff23e81141d27c740266e346121b691f05105e77a4bf
+INSTALL /demos/xonotic/Dollyfile-xonotic-shaders 90926a6cf597f7e58a4885d90501f53b83cd657045b44821f91018a1bba1aebf
 REQUIRES HEADER cpp
 REQUIRES HEADER gpu
 REQUIRES HEADER sdl2-x11
