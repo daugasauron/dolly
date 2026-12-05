@@ -58,6 +58,8 @@ async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {
   }
 }
 
+// The file's PEP 723 block, as the cell reads it: the text between its first two "# ///".
+const block = 'open(__file__).read().split("# ///")[1]';
 // A cell drawing the check's square: axes that fill a figure, which shows (one with no axes would not).
 const square = check => `import matplotlib.pyplot as plt
 plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#00ff00" if ${check} else "#0000ff")`;
@@ -68,7 +70,7 @@ while True: pass
 ${square("x == 41")}
 # %%
 import cyndiwheel
-${square(`cyndiwheel.VALUE == 7 and '"cyndiwheel"' in open(__file__).read()`)}
+${square(`cyndiwheel.VALUE == 7 and "cyndiwheel" in ${block}`)}
 # %%
 import pandas as pd
 ${square("pd.read_csv('uploaded.csv')['n'].sum() == 6")}
@@ -88,11 +90,18 @@ async function click(page, x, y) {
   await delay(100);
   await page.mouse.up();
 }
+// A control chord, which reaches the program by way of the runtime (it decides whether the chord
+// is the terminal's interrupt key): keys typed at once after it may come first.
+async function chord(page, keys) {
+  await page.keyboard.press(`Control+${keys}`);
+  await delay(500);
+}
+
 // Runs the cell under the cursor until it draws a green square: a package pip still installs
 // fails its import.
 async function until(page, what) {
   for (let tries = 0; tries < 30; tries++) {
-    await page.keyboard.press("Control+Enter");
+    await chord(page, "Enter");
     try { return await shows(page, green, what, { timeout: 10_000 }); } catch {}
   }
   throw new Error(`cyndi never showed ${what}`);
@@ -120,7 +129,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Shift+Enter");
     await page.keyboard.press("Shift+Enter");
     await delay(3000);
-    await page.keyboard.press("Control+.");
+    await chord(page, ".");
     await page.keyboard.press("Shift+Enter");
     const kept = await shows(page, green, "x kept through the interrupt");
     assert.equal((await seen(page, blue)).count, 0);
@@ -138,7 +147,7 @@ for (const browser of browsers) {
     }, png), [100, 100, 0, 255, 0]);
 
     // The pip line: a wheel of a fixture index, then its cell, which awaits the install.
-    await page.keyboard.press("Control+l");
+    await chord(page, "l");
     // The cursor stays in the fourth cell, which Ctrl+Enter runs wherever the keys go.
     await click(page, pipLine, toolbar);
     await page.keyboard.type("--no-index --find-links /tmp/wheels cyndiwheel");
@@ -146,9 +155,9 @@ for (const browser of browsers) {
     await until(page, "cyndiwheel, imported and in the file's block");
 
     // An upload, saved under the name the popup takes, which the next cell reads.
-    await page.keyboard.press("Control+l");
+    await chord(page, "l");
     await click(page, uploadButton, toolbar);
-    await page.keyboard.press("Control+a");
+    await chord(page, "a");
     await page.keyboard.type("uploaded.csv");
     await page.keyboard.press("Enter");
     const picker = page.locator("#file-upload[open]");
@@ -156,7 +165,7 @@ for (const browser of browsers) {
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.locator("input").click()]);
     await chooser.setFiles({ name: "counts.csv", mimeType: "text/csv", buffer: Buffer.from("n\n1\n2\n3\n") });
     await click(page, 40, firstLine);
-    await page.keyboard.press("Control+End");
+    await chord(page, "End");
     await until(page, "the upload, read");
   });
 
@@ -166,7 +175,7 @@ for (const browser of browsers) {
     await delay(3000);
     assert.equal((await seen(page, firstColour)).count, 0);
     await click(page, 40, firstLine);
-    await page.keyboard.press("Control+Shift+Enter");
+    await chord(page, "Shift+Enter");
     await shows(page, firstColour, "the monthly revenue", { least: 300 });
 
     // From PyPI, then a cell of its own at the file's end.
@@ -174,19 +183,21 @@ for (const browser of browsers) {
     await page.keyboard.type("humanize");
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
-    await page.keyboard.press("Control+End");
-    await page.keyboard.type(`\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567"`)}\n`);
+    await chord(page, "End");
+    await page.keyboard.type(`\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
     await until(page, "humanize from PyPI, imported");
 
     // SciPy by the same line: amy's package, which pip then finds installed.
-    await page.keyboard.press("Control+l");
+    await chord(page, "l");
     await click(page, pipLine, toolbar);
     await page.keyboard.type("scipy");
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
-    await page.keyboard.press("Control+End");
+    await chord(page, "End");
     await page.keyboard.type(`\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
-      "__import__('numpy').allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5")}\n`);
+      `__import__("numpy").allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and \
+abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5 and \
+"scipy" in ${block}`)}\n`);
     await until(page, "SciPy from amy: a solve, a root, a distribution");
 
     // Saved and reloaded: files and packages are there, the kernel's variables are not.
@@ -198,7 +209,7 @@ for (const browser of browsers) {
     await delay(3000);
     assert.equal((await seen(page, green)).count, 0);
     await click(page, 40, firstLine);
-    await page.keyboard.press("Control+Shift+Enter");
+    await chord(page, "Shift+Enter");
     await shows(page, green, "humanize and SciPy imported after the reload", { least: 16_000, timeout: 300_000 });
   });
 }

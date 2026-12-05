@@ -43,7 +43,7 @@ A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
 and closed; plt.show() shows them at once.
 """
-import ast, builtins, importlib, importlib.metadata, json, linecache, os, queue, re, shlex
+import ast, builtins, importlib, importlib.metadata, importlib.util, json, linecache, os, queue, re, shlex
 import subprocess, sys, threading, time, tomllib, traceback, types
 
 path = os.path.abspath(sys.argv[1])
