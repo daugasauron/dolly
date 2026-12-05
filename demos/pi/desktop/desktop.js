@@ -30,8 +30,11 @@ const at = ({ x, y }) => {
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("an action's x and y are screen pixels");
   return [String(Math.round(x)), String(Math.round(y))];
 };
-// One action as one xdotool command line.
-function command(action) {
+// One action as one xdotool command line. Text is typed at a person's pace, a key every 100 ms: an
+// app may take only the first of the keys that reach it in one frame. GridCraft starts a cell's
+// edit with that key and drops the others, so a value typed 15 ms a key lost keys on the desktop
+// (0.50 became 50, -0.812 became -812); a key every 100 ms lost none.
+export function command(action) {
   const button = buttons[action.button ?? "left"];
   switch (action.type) {
     case "move": return ["mousemove", ...at(action)];
@@ -42,7 +45,7 @@ function command(action) {
       return ["mousemove", ...at(path[0]), "mousedown", button,
         ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button];
     }
-    case "type": return ["type", "--delay", "15", "--", String(action.text ?? "")];
+    case "type": return ["type", "--delay", "100", "--", String(action.text ?? "")];
     case "key": return ["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)];
     case "scroll": return ["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
       action.direction === "up" ? "4" : action.direction === "left" ? "6" : action.direction === "right" ? "7" : "5"];
