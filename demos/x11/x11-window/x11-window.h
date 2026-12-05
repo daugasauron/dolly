@@ -58,7 +58,8 @@ void x11_window_screen_size(const x11_window *window, uint32_t *width, uint32_t 
 // thread of this library gives the X programs that ask until another takes
 // the selection. read copies at most capacity bytes of the selection's text
 // and returns its whole length, zero for none. A negative errno value
-// otherwise: ENOENT without an X server, ETIMEDOUT when the selection's owner
+// otherwise: ENOENT without an X server, EAGAIN without threads (a program
+// built with -pthread, on threads@0), ETIMEDOUT when the selection's owner
 // does not answer within two seconds.
 int x11_window_clipboard_write(const void *text, size_t length);
 int64_t x11_window_clipboard_read(void *text, size_t capacity);
