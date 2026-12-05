@@ -29,11 +29,9 @@ for (const scenario of ["same", "changed", "malformed", "failed"]) {
       } });
       if (scenario === "same") {
         assert.equal((await proof).size, 35);
-        assert.equal(calls.length, 3);
-        assert.equal(new Set(calls.map(call => call.output)).size, 3);
+        assert.equal(calls.length, 2);
+        assert.notEqual(calls[0].output, calls[1].output);
         assert.notEqual(calls[0].profile, calls[1].profile);
-        assert.equal(calls[0].profile, calls[2].profile);
-        assert.deepEqual(calls.map(call => call.state), ["cold", "cold", "warm"]);
       } else {
         await assert.rejects(proof, scenario === "changed" ? /cold-2 snapshot differs/ :
           scenario === "malformed" ? /snapshot header/ : /browser failed/);

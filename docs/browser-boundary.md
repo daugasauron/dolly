@@ -83,6 +83,10 @@ to this table.
   counts the sinks that parse markup or load code.
 - A build runs in a Worker of its own with the build's modules; the image it
   built runs with the modules its recipe declares.
+- Each image a build starts from is the one the directory publishes, checked by
+  its digest, wherever the site's image cache keeps it; one the directory does
+  not publish is built for that build alone. An image a build made runs only in
+  the tab that built it or one the user opens it in.
 - A root build writes the files of `dist/dolly-seed-runtime.data` over the seed
   only at `/bin/dollyfile` and under `/usr/lib/dolly/process/`, and only when
   its key is the page's own image build ID.

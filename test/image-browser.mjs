@@ -4,12 +4,13 @@ import { dollyfileCases } from "./fixtures/dollyfile-cases.mjs";
 import { buildInputReuse, buildLogProof } from "./fixtures/image-build-browser.mjs";
 import catalog from "../dist/dolly-images.json" with { type: "json" };
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { inspectDollyfile, recipeRows } from "../site/dollyfile-view.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 import systemMetadata from "../dist/dolly-system-system-snapshot.json" with { type: "json" };
 
-// system is built FROM system-tools and installs packages: the base and child of the cache checks.
-const [system, tools] = ["system", "system-tools"].map(name => catalog.images.find(({ image }) => image === name));
+// system is built FROM system-tools and installs packages: the base of the cache checks.
+const system = catalog.images.find(({ image }) => image === "system");
 const packs = metadata => metadata.packs.map(({ sha256 }) => `/dist/packs/${sha256}.snapshot.gz`).sort();
 // Building system reads each image its recipe names, every one's packs: a pack
 // two of them hold is downloaded once and then read from the pack store, which
@@ -23,6 +24,18 @@ const sources = { "fs-record.h": "kernel/fs-record.h", "fs-record.c": "test/fixt
 const fixtures = { ...sources, "parser-dollyfile.c": "programs/dollyfile.c", "parser-fs-record.h": "kernel/fs-record.h",
   "parser-sha256.h": "programs/sha256.h" };
 let hideSystemMetadata = false;
+// The site's build Worker as it ships, with its kernel's capture changed as a
+// compromised build's may be: the image it hands on has a line more in /etc/gitconfig.
+const captureLine = "const artifact = await describeImageArtifact(capturedPieces(kernel, memory, total), recipeSha256, inputs);";
+const buildWorker = await readFile(new URL("../site/build-worker.mjs", import.meta.url), "utf8");
+assert.equal(buildWorker.split(captureLine).length, 2, "the build Worker describes its capture in one statement");
+const hostileBuildWorker = buildWorker.replace(captureLine, `
+      const { decodeSnapshotRecords, encodeSnapshotRecords } = await import("/page/snapshot-records.mjs");
+      const records = decodeSnapshotRecords(await new Blob([...capturedPieces(kernel, memory, total)]).arrayBuffer());
+      const gitconfig = records.get("/etc/gitconfig");
+      records.set("/etc/gitconfig", { ...gitconfig, data: new Uint8Array([...gitconfig.data, ...new TextEncoder().encode("# HOSTILE-CAPTURE\\n")]) });
+      const artifact = await describeImageArtifact(new Blob([encodeSnapshotRecords(records)]), recipeSha256, inputs);`);
+let hostileCapture = false;
 let parserRecipes = new Map();
 // A recipe the engine built from this checkout runs, and its rows.
 const engineRecipes = new Map();
@@ -33,7 +46,9 @@ for (const [name, source] of [["entry-missing", "DOLLY 8\nAPPLICATION entry-miss
 }
 function handle(request, response, path, headers) {
   if (hideSystemMetadata && path === "/dist/dolly-system-system-snapshot.json") response.writeHead(404, headers).end();
-  else if (parserRecipes.has(path)) response.writeHead(200, { ...headers, "content-type": "text/plain" }).end(parserRecipes.get(path));
+  else if (hostileCapture && path === "/site/build-worker.mjs") {
+    response.writeHead(200, { ...headers, "content-type": "text/javascript" }).end(hostileBuildWorker);
+  } else if (parserRecipes.has(path)) response.writeHead(200, { ...headers, "content-type": "text/plain" }).end(parserRecipes.get(path));
   else if (engineRecipes.has(path)) response.writeHead(200, { ...headers, "content-type": "text/plain" }).end(engineRecipes.get(path));
   else return false;
   return true;
@@ -113,7 +128,7 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   await run("cmp /tmp/receipt-0 /tmp/receipt-1");
   await shell.close();
 
-  const page = await browser.newPage();
+  const context = await browser.newContext(), page = await context.newPage();
   page.setDefaultTimeout(120_000);
   await page.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
   const boot = async (target, marker, ownSources = "/none/") => {
@@ -150,45 +165,30 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
   await page.evaluate(source => sessionStorage.setItem("dolly-custom-source", source), iterationRecipe(system, "iteration-two"));
   assert.notEqual((await boot(page, "iteration-two")).digest, published.digest);
 
-  // Changing base bytes without changing its recipe invalidates cached and published children:
-  // building on system rebuilds an image built FROM system-tools.
-  const stale = await page.evaluate(async ({ system, child }) => {
-    const { loadImageArtifactDescriptor, loadImageArtifact, describeImageArtifact, saveImageArtifact } =
-      await import("/site/image-artifact.mjs");
-    const { loadPackagedSnapshotMetadata, packagedSystemSnapshot } = await import("/page/packaged-snapshot.mjs");
-    const { decodeSnapshotRecords, encodeSnapshotRecords } = await import("/page/snapshot-records.mjs");
-    const { prepareImageArtifacts } = await import("/site/image-build.mjs");
-    const { siteReference } = await import("/page/static-asset.mjs");
-    const prime = async definition => {
-      const metadata = await loadPackagedSnapshotMetadata(definition.image);
-      const artifact = await describeImageArtifact(await packagedSystemSnapshot(metadata),
-        definition.sha256, metadata.inputs);
-      if (!await saveImageArtifact(artifact, `/${definition.dollyfile}`)) throw new Error("cache priming failed");
-      return artifact;
-    };
-    const original = await prime(system);
-    await prime(child);
-    const records = decodeSnapshotRecords(await original.bytes.arrayBuffer());
-    const gitconfig = records.get("/etc/gitconfig");
-    records.set("/etc/gitconfig", { kind: 2, data: new TextEncoder().encode(
-      new TextDecoder().decode(gitconfig.data) + "\n# changed base output\n") });
-    const changed = await describeImageArtifact(new Blob([encodeSnapshotRecords(records)]), system.sha256, original.inputs);
-    try {
-      if (!await saveImageArtifact(changed, `/${system.dollyfile}`)) throw new Error("cache write failed");
-      const staleHit = await loadImageArtifactDescriptor(child.sha256, [{ recipeSha256: system.sha256, sha256: changed.sha256 }]);
-      let requested, failure;
-      try {
-        await prepareImageArtifacts("custom", `DOLLY 8\nAPPLICATION grandchild\nFROM ${siteReference(child.dollyfile)} ${child.sha256}\nENTRY /bin/slop\n`,
-          async image => { requested = image; throw new Error("EXPECTED_REBUILD"); }, () => {});
-      } catch (error) { failure = error.message; }
-      return { changedBytes: changed.sha256 !== original.sha256, staleHit: !!staleHit, requested, failure };
-    } finally {
-      if (!await saveImageArtifact(original, `/${system.dollyfile}`)) throw new Error("cache restoration failed");
-    }
-  }, { system: tools, child: system });
-  const children = catalog.images.filter(({ artifacts }) => artifacts.some(({ image }) => image === tools.image));
-  assert.deepEqual({ ...stale, requested: children.some(({ image }) => image === stale.requested) },
-    { changedBytes: true, staleHit: false, requested: true, failure: "EXPECTED_REBUILD" });
+  // A rebuild's image is its own tab's. A rebuild of system whose capture a
+  // compromised kernel changed runs those bytes there and leaves them in the
+  // image cache; a build FROM system in another tab starts from the published
+  // system all the same, read again from its packs.
+  const rebuild = await context.newPage();
+  hostileCapture = true;
+  try {
+    await rebuild.goto(`${server.origin}/system/rebuild/`);
+    await rebuild.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null,
+      { timeout: 180_000 });
+  } finally { hostileCapture = false; }
+  assert.equal(await rebuild.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",
+    await rebuild.locator("#bootstrap-log").textContent());
+  await rebuild.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "rebuilt shell"));
+  assert.notEqual(await rebuild.evaluate(() => __dolly.builtImage.sha256), systemMetadata.sha256);
+  assert.equal(await rebuild.evaluate(() => __dolly.submit("grep -q HOSTILE-CAPTURE /etc/gitconfig")), 0);
+  await rebuild.close();
+  const other = await context.newPage();
+  other.setDefaultTimeout(120_000);
+  await other.addInitScript(instrument, iterationRecipe(system, "iteration-one"));
+  const afterRebuild = await boot(other, "iteration-one");
+  assert.deepEqual([afterRebuild.digest, afterRebuild.payloadReads, afterRebuild.downloads, afterRebuild.keptPacks],
+    [published.digest, [], systemPacks, []]);
+  await other.close();
 
   // IndexedDB rollback under an injected quota failure, stale and corrupt
   // payload rejection, atomic concurrent publication, recovery of the exact
@@ -272,11 +272,12 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
       oldDescriptorGone, oldPayloadGone, concurrent, recovered, legacyDiscarded, upgraded, sessionPreserved };
   }, system), { rejected: true, atomic: true, staleRejected: true, corruptionRejected: true, oldDescriptorGone: true,
     oldPayloadGone: true, concurrent: true, recovered: true, legacyDiscarded: true, upgraded: true, sessionPreserved: true });
-  await page.close();
+  await context.close();
 
   // Without published system metadata, a fresh tab builds system from the
   // published system-tools and packages instead of downloading system; that
-  // build fetches only the sources system's own recipe names.
+  // build fetches only the sources system's own recipe names. The next build
+  // builds system again: the one in the image cache was that build's own.
   hideSystemMetadata = true;
   const missing = await browser.newPage();
   missing.setDefaultTimeout(120_000);
@@ -285,5 +286,12 @@ await browserTest("image", { image: "system", server: { fixtures, handle }, time
     const built = await boot(missing, "iteration-one", "/dist/static/session-recovery/");
     assert.ok(server.requests.has("/dist/dolly-system-system-snapshot.json"));
     assert.deepEqual([built.payloadReads, built.downloads, built.keptPacks], [[], buildPacks, []]);
+    assert.equal(await missing.evaluate(async source => {
+      const { prepareImageArtifacts } = await import("/site/image-build.mjs");
+      let requested;
+      await prepareImageArtifacts("custom", source, async image => { requested = image; throw new Error("EXPECTED_REBUILD"); },
+        () => {}).catch(() => {});
+      return requested;
+    }, iterationRecipe(system, "iteration-one")), "system");
   } finally { hideSystemMetadata = false; }
 });
