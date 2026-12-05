@@ -48,7 +48,7 @@ SOURCE /dist/static/desktop/icons/gridcraft.png 01ef35442b8d466b52068fda67ab7403
 SOURCE /dist/static/desktop/icons/wordcraft.png 96505c7153c1b8a7e0cf0f90353fae669f4ed9de5524ba50ba99af79003cff43 /usr/share/amy-categories/icons/wordcraft.png
 SOURCE /dist/static/desktop/icons/deckcraft.png 1bf98b43bb0b21cb038ce063e71b9922e7f48c10d5b99afd046aa6c30642ca69 /usr/share/amy-categories/icons/deckcraft.png
 SOURCE /dist/static/desktop/icons/blender.svg fd18ae29afd0743a6eee912fdfab71476f6da0f6699a16c1ecd7db7ea8a5de59 /usr/share/amy-categories/icons/blender.svg
-SOURCE /dist/static/cyndi/cyndi.svg 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/amy-categories/icons/cyndi.svg
+SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/amy-categories/icons/cyndi.svg
 FOLDER /usr/share/amy-categories/icons
 FILE /usr/share/licenses/amy-categories/NOTICE
     Each icon is its project's, unchanged unless said, under the project's licence:
