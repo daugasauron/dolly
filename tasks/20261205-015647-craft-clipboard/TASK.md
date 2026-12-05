@@ -1,24 +1,12 @@
 # Copy and paste in GridCraft, WordCraft and DeckCraft, on their pages and on the X11 desktop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 450
 - TAGS: clipboard,craft,x11,owner
 
 Owner (2026-12-05, "very importantly"): "for word/grid/deck craft - including in X11 - copy paste
 needs to work. This is high priority." Then (about 10:10): in GridCraft copy and paste work
 "inside Dolly", but the copy does not reach the system clipboard.
-
-## State (2026-12-05 11:42)
-
-The pages work in both browsers, measured the user's way. On the desktop nothing a Craft app
-copied left it and nothing came in; the fix is committed on `fix/clipboard` (`ac83fc980`,
-`6bcdab500`, and `abd5d979b` after a review: the images of x11-window and the Craft apps),
-its C part checked against Xvfb and, compiled in Dolly, against Xsdl, x11-clipboard and the
-page; arboard's part only type-checked. The X path has not run in a built app. Left, in this
-order once the tree is on round 6's images: rebuild x11-window and the Craft apps, run the
-desktop's clipboard test first (drafted: GridCraft, WordCraft, Ghostty and the browser, both
-ways) in both browsers and commit it, convert DeckCraft's page test (round 6's branch) to keys
-alone, then close.
 
 ## Reproduction
 
@@ -109,3 +97,24 @@ In Chrome and Firefox, without grants or testing preferences: on each Craft app'
 its X window on the desktop, a copy pastes beside Dolly, within the app, and text copied
 outside pastes in; on the desktop also between two Craft apps and between a Craft app and
 Ghostty; each by a browser test.
+
+## Closed (2026-12-05 14:50, `fix/clipboard` on round 6's images)
+
+Done when holds. x11-window, zenity, GridCraft, WordCraft, DeckCraft and their routes were
+built with the fix (`b628ecbe5` pins them; Godot's, Blender's and PhotoCraft's pins follow
+x11-window's and round 7 builds them). Without grants or testing preferences, in Chrome and
+Firefox:
+
+- `demos/desktop/test/desktop-clipboard-browser.mjs` (`a5d1bfcf8`) passed in both: in X
+  windows, GridCraft's range reached the browser and pasted within GridCraft, the browser's text
+  and a word Ghostty copied pasted into GridCraft, GridCraft's copy pasted into WordCraft, a line
+  WordCraft copied reached the browser, Ghostty's shell and GridCraft, and the browser's text
+  pasted into a DeckCraft slide, each read back by copying it again
+  (`build/clipboard-evidence/desktop-clipboard-{chromium,firefox}.log`).
+- The page tests by keys alone passed in both: `gridcraft-gpu-browser.mjs`,
+  `wordcraft-gpu-browser.mjs` and `deckcraft-gpu-browser.mjs` (`e5b919bc5`)
+  (`*-test-*-r6*.log`). WordCraft's first Firefox run timed out before its window showed
+  (no frame in 180 s, before any clipboard step) and passed when run again.
+
+Not done: Godot in an X window keeps a clipboard of its own on the desktop (it still asks for
+`clipboard@0`, which x11-clipboard holds); it can use x11-window's as the Craft apps do.
