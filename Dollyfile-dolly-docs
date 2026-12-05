@@ -42,7 +42,7 @@ SOURCE /abi/dolly-image-0.wat 56f72ba013d2609aa3b1d9fc946caf8a2b919c0a74e92a1a6d
 SOURCE /host/console/dolly-console-0.wat 890e356b7a84de95c592d87628926edb683dc839ebec51d154da5fe9fe3e745b /usr/share/doc/dolly/host/console/dolly-console-0.wat
 SOURCE /abi/dolly-timezone-0.wat 4f1b0efda85f2c164b2bee0d9fea2693b0cc8e7409e3e7a03d13234624262fa0 /usr/share/doc/dolly/abi/dolly-timezone-0.wat
 SOURCE /host/display/dolly-display-0.wat 8a871c3198666b7eecd587783e14c0abf03558240177f8f8e695e15f3058be0e /usr/share/doc/dolly/host/display/dolly-display-0.wat
-SOURCE /host/input/dolly-input-0.wat db161e856acfc3e4b6e57485c6af3c7fe3b419cba3b1ccf3f02500a0df298886 /usr/share/doc/dolly/host/input/dolly-input-0.wat
+SOURCE /host/input/dolly-input-0.wat 4da88d18c5ca9b7ff95dd6582d21ccdf36d5eb35a1f3fb1737ae333ab87a9b45 /usr/share/doc/dolly/host/input/dolly-input-0.wat
 SOURCE /host/touch/dolly-touch-0.wat 3be83d18a81583d58cdf44adbe58b0c4f534a863b7f2468f1abf6f3685efde75 /usr/share/doc/dolly/host/touch/dolly-touch-0.wat
 SOURCE /host/download/dolly-download-0.wat 2985f0da851adf19d9834dc75e481bd8b7daf235548b3bcbaecfa9b80954ca93 /usr/share/doc/dolly/host/download/dolly-download-0.wat
 SOURCE /host/upload/dolly-upload-0.wat d07b5d2bf90d573f43881e31de0a381a374cfe1e93300bbdee6262a855752f30 /usr/share/doc/dolly/host/upload/dolly-upload-0.wat

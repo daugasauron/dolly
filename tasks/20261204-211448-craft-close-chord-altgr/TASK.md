@@ -30,19 +30,22 @@ them, with a case in the craft apps' input test.
 ## State, 5 December 2026
 
 Implemented on `fix/round7-a` for round 7: `DOLLY_INPUT_MOD_ALTGRAPH` = 64 in
-`host/input/dolly-input-0.wat`, and `modifiers()` in `host/input/input.mjs` sets it, without
-Ctrl and Alt, when the event's `getModifierState("AltGraph")` holds. `DOLLY_INPUT_ABI_DIGEST` moves
-(8ae995a8 to 36f73a3f), so every program that links libdolly-input rebuilds; `input-abi.h` is in
-the seed's C runtime source (`libc/prepare.sh` copies every module header), so the image build ID
-moves too.
+`host/input/dolly-input-0.wat`. `modifiers()` in `host/input/input.mjs` sets it whenever the event's
+`getModifierState("AltGraph")` holds, and leaves out Ctrl and Alt only when AltGraph comes with both,
+as browsers on Windows report AltGr; otherwise Ctrl and Alt are as the event has them, so Option on
+macOS keeps Alt should Firefox report it as AltGraph too (as remembered of Gecko, not checked).
+`DOLLY_INPUT_ABI_DIGEST` moves (8ae995a8 to 36f73a3f), so every program that links libdolly-input
+rebuilds; `input-abi.h` is in the seed's C runtime source (`libc/prepare.sh` copies every module
+header), so the image build ID moves too.
 
 Measured in headless Chrome and Firefox (a page serving only `input.mjs` and `abi.mjs`): a keydown
 with `modifierAltGraph`, `ctrlKey` and `altKey` gives a record with modifiers 64, as does
-`modifierAltGraph` alone; Ctrl+Alt gives 6. `test/input-keys-browser.mjs` asserts this on the page;
-it cannot run on this tree's `dist`, whose images are for the seed before the change ("system
-inputs are stale"). `demos/wordcraft/test/wordcraft-gpu-browser.mjs` types AltGr+W after the pasted
-paragraph, checks the window stays open and reads `Pasted from the browser.|` from the saved file.
+`modifierAltGraph` alone; `modifierAltGraph` with `altKey` gives 68 (Alt and AltGraph); Ctrl+Alt
+gives 6. `test/input-keys-browser.mjs` asserts this on the page; it cannot run on this tree's
+`dist`, whose images are for the seed before the change ("system inputs are stale").
+`demos/wordcraft/test/wordcraft-gpu-browser.mjs` types AltGr+W after the pasted paragraph, checks the
+window stays open and reads `Pasted from the browser.|` from the saved file.
 
-Left: both tests on round 7's images (WordCraft's needs the GPU display). Not checked: whether
-Firefox on macOS reports Option as AltGraph too (as remembered of Gecko, not read here); if so,
-Option there no longer reads as Alt, and Ctrl+Option+W does not close.
+Left: both tests on round 7's images (WordCraft's needs the GPU display). If Firefox on macOS
+reports Option as AltGraph, Ctrl+Option+W there reads as Windows' AltGr does, AltGraph alone, and
+does not close a craft app.
