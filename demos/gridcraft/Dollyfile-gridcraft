@@ -39,8 +39,9 @@ SOURCE /dist/static/gridcraft/sources-03.part 9385b2e9b60700196b506f18b66c034b53
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
-# profile built the app's own crates at opt-level 1, a third of the time of each frame.
-SLOP CWD /tmp/gridcraft-sources/gridcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 2 --offline --release -p gridcraft -p gridcraft-cli --target-dir /tmp/gridcraft-build
+# profile built the app's own crates at opt-level 1, a third of the time of each frame. One crate
+# at a time: two passed the 9 GB a build slot gives (2026-12-05).
+SLOP CWD /tmp/gridcraft-sources/gridcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 1 --offline --release -p gridcraft -p gridcraft-cli --target-dir /tmp/gridcraft-build
 SLOP mkdir -p /usr/share/licenses/gridcraft /usr/share/dolly/builds /usr/share/man/cat1
 SLOP mv /tmp/gridcraft-build/release/gridcraft /tmp/gridcraft-build/release/gridcraft-cli /usr/bin
 SLOP gridcraft-cli --help > /usr/share/man/cat1/gridcraft-cli.1

@@ -38,8 +38,9 @@ SOURCE /dist/static/wordcraft/sources-02.part b68c8206ac00b2155698876e6821036050
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
-# profile built the app's own crates at opt-level 1, a third of the time of each frame.
-SLOP CWD /tmp/wordcraft-sources/wordcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 2 --offline --release -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
+# profile built the app's own crates at opt-level 1, a third of the time of each frame. One crate
+# at a time: two passed the 9 GB a build slot gives (2026-12-05).
+SLOP CWD /tmp/wordcraft-sources/wordcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 1 --offline --release -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
 SLOP mkdir -p /usr/share/licenses/wordcraft /usr/share/dolly/builds /usr/share/man/cat1
 SLOP mv /tmp/wordcraft-build/release/wordcraft /tmp/wordcraft-build/release/wordcraft-cli /usr/bin
 SLOP wordcraft-cli --help > /usr/share/man/cat1/wordcraft-cli.1
