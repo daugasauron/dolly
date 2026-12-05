@@ -249,17 +249,18 @@ await browserTest("amy another directory", { image: "default", server: { handle 
   // A rule for the directory's own URL admits none of its files: the index is refused.
   await run(`amy server ${server.origin}/exact/ && ! amy list 2> /tmp/refused && grep -q "policy does not admit" /tmp/refused`);
   assert.equal(requests("exact"), 0);
-  // One for all of them admits the package, read without the page's cookie.
+  // One for all of them admits the package, read without the page's cookie, and the
+  // directory's packs are no image of the page's store: its records are the same after.
+  const storeRecords = () => session.page.evaluate(async () => {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("dolly-packs");
+    const names = [];
+    for await (const name of (await root.getDirectoryHandle("images")).keys()) names.push(name);
+    return names.sort();
+  });
+  const recordsBefore = await storeRecords();
   await run(`amy server ${server.origin}/mirror/ && amy install less && less --version > /dev/null`);
   assert.deepEqual(mirror.cookies, []);
-  const records = await session.page.evaluate(async () => {
-    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("dolly-packs");
-    const directories = [];
-    for await (const handle of (await root.getDirectoryHandle("images")).values())
-      directories.push(JSON.parse(await (await handle.getFile()).text()).directory);
-    return directories;
-  });
-  assert.ok(records.every(directory => !directory.includes("/mirror/")), records.join(" "));
+  assert.deepEqual(await storeRecords(), recordsBefore);
   // Each file is a request of the page's quota: two hold no package.
   const counted = await open({ policy: { maxRequests: 2, rules } }), before = requests("mirror");
   assert.equal(await counted.submit(`nena enable http && amy server ${server.origin}/mirror/ && amy install less`), 1);
