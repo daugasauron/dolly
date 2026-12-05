@@ -17,7 +17,8 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   KeyboardEvent does, so the web platform's key tables read them; composed and pasted text is
   committed as an input method's. A thread of the window's own waits for each record, so the
   loop waits on one condition for records, other threads' events and its deadline. While the
-  window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). Where
+  window has the page its Ctrl+C is Copy, not the terminal's interrupt key (`ISIG` off). The system's
+  appearance it reports is dark, as Dolly's terminal is: an app that follows it opens dark. Where
   `DISPLAY` names an X server (the `desktop` image), the window is one of its windows instead, through
   [`x11-window`](../x11/README.md), whose records are `input@0`'s: the window manager moves,
   resizes and closes it.
