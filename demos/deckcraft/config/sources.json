@@ -1,0 +1,13 @@
+{
+  "deckcraft": {
+    "url": "https://codeload.github.com/storytold/deckcraft/tar.gz/99f845c691382f9d6e38d224cd19b617ac49096d",
+    "sha256": "91d55c88c8e955fd8860e02c505263c4ad436f874b4c6d28e7aa6c4b8781e9f6",
+    "directory": "deckcraft-99f845c691382f9d6e38d224cd19b617ac49096d"
+  },
+  "git": [
+    {"url": "https://codeload.github.com/storytold/craft-libs/tar.gz/8fa4db64a9bb943520259ea95331a303ba788f21", "revision": "8fa4db64a9bb943520259ea95331a303ba788f21", "sha256": "accc5b3f86a2e93b24e84d44b761fa5b0cb81afd165ee58ff61d181fe9f3840c"},
+    {"url": "https://codeload.github.com/storytold/egui/tar.gz/b9770908e0f304896f9658d239a7b29cf8af1564", "revision": "b9770908e0f304896f9658d239a7b29cf8af1564", "sha256": "b665261819bbef685b95843de8fc92894da796ec1d51f178f7f06afbeb62a685"},
+    {"url": "https://codeload.github.com/storytold/vectorcraft/tar.gz/6b3a6b8788ebcb420d69449199cbdf323888d27e", "revision": "6b3a6b8788ebcb420d69449199cbdf323888d27e", "sha256": "80d265a380c3d3d4be1c9e5cefc1c53fade5768e4d9fdd35517a8690b8877ff7"},
+    {"url": "https://codeload.github.com/storytold/winit/tar.gz/a517b3846ee8457d84ee4975110bfda6797c44dc", "revision": "a517b3846ee8457d84ee4975110bfda6797c44dc", "sha256": "7673a257afbad31cf5c2bb5fadd8a42a3437e26fdd46d025540f71b79303dc4f"}
+  ]
+}
