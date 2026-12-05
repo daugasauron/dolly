@@ -37,6 +37,12 @@ Decided without the owner, as technical choices:
 - Decision 8, the 22 GPU-window demo tests, is a measurement: they run on round 4's `dist` on the
   evening of 4 December.
 
-## State, 4 December 2026
+## State, 5 December 2026
 
-Waiting for the owner.
+Item 8 is answered. The owner: keep `port/chromium` paused. The branch audit
+(`work/reconcile-1204/REPORT.md`) found `fix/streams` superseded (only WIP that main lacks) and the
+November branches in main, superseded or dropped. `audit/2026-12-01` holds only the 1 December
+audit's `REPORT.md`, whose tasks are on main and whose bytes are in `work/audit-1201-evidence`, so
+it stays as evidence and nothing merges.
+
+Items 1 to 7: the owner wants to work through them, starting 5 December.
