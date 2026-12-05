@@ -28,3 +28,8 @@ Chrome, in about 50 loads in the same hours, never stopped.
 
 Reproduce on an idle machine and under a load made on purpose (`stress -c 16` at nice 10); find
 which Worker waits (Firefox's profiler, or the runtime Worker's own marks of each boot step).
+A lead: each load followed the previous one's page closing in the same browser, its Workers
+ending, and the runtime Worker still makes two Workers of its own at boot (`dolly-memory`,
+`host/runtime/runtime.mjs`; `dolly-gpu`, `host/gpu/bridge.mjs`), where Firefox 159's `new
+Worker()` in a Worker can wait for good while Workers end (tasks/20261117-122407-godot-firefox-start,
+which moved the threads' Workers to the page).

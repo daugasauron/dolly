@@ -53,7 +53,9 @@ measured beside), as all rAF-aligned input; the rest of the wheel's figure is th
 GridCraft maximized on the desktop (`desktop`, `amy install gridcraft`), Chrome: a click 45-48 ms
 to the first display frame, settled 610-650 ms; ArrowDown 43 ms, settled 500-610 ms (17-23 frames);
 a digit 38 ms, settled 280-720 ms; a wheel notch 54-74 ms, settled 640-750 ms; the pointer onto a
-cell 38-50 ms (9-17 frames).
+cell 38-50 ms (9-17 frames). Firefox: a click 24 ms, settled 330 ms; ArrowDown 37 ms, settled
+280-380 ms (14-18 frames); a digit 23 ms, settled 140-200 ms; a wheel notch 24 ms, settled 550 ms;
+the pointer onto a cell 33 ms (7-10 frames).
 
 WordCraft, `wordcraft-handbook` on the page, Chrome: first frame 2.5-2.6 s; a letter typed 31-33
 ms to the first frame (8-10 frames over 150 ms), space 30-32, Backspace 26-31, Enter 28-32,
