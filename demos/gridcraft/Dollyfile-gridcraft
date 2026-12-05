@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window ba301c0afe96337140a5c2643361f2a747126c7d85c9
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity 26ed0abb4cf4de622350e841d9fefe3bc4503bcb5eccfe4cf0218e549c638d99
+INSTALL /demos/craft/Dollyfile-zenity 1186d88278526323370de47784fba2791163b549a6108cda72338ee613b39095
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -33,9 +33,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL test
 
 SOURCE /dist/static/gridcraft/sources-00.part 5dc809ddb2227aaef41b3a3ffb929c923036527e29b6bd1ff138e96a7b935a89 /tmp/gridcraft-sources-00.part
-SOURCE /dist/static/gridcraft/sources-01.part 3d92a28c312e63301ccf768ee9d3293b069545ba6fa27dad4eea5cdddf29a6bc /tmp/gridcraft-sources-01.part
-SOURCE /dist/static/gridcraft/sources-02.part ae8e83b15104cc0bcd809bdfaef3b81f4e6a266ec2b8f5d91746e4095a53a3db /tmp/gridcraft-sources-02.part
-SOURCE /dist/static/gridcraft/sources-03.part 9d16cbc38be32a1fcdb89e7d4fed3288671bd0c992895a5561ffd011fc2caee4 /tmp/gridcraft-sources-03.part
+SOURCE /dist/static/gridcraft/sources-01.part 10dedc06549ddf4d509da6387b88bc25d80770e02e151cbfa87e7accf0f4e186 /tmp/gridcraft-sources-01.part
+SOURCE /dist/static/gridcraft/sources-02.part ce67fb96e68c101291a930973452f05ae0596e767639d6479c608712b75be3e9 /tmp/gridcraft-sources-02.part
+SOURCE /dist/static/gridcraft/sources-03.part a00d7ee265c8e6781eec32f025e80e6ead439bb2106defa86a04926593d11951 /tmp/gridcraft-sources-03.part
 SLOP cat /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/gridcraft-sources-00.part /tmp/gridcraft-sources-01.part /tmp/gridcraft-sources-02.part /tmp/gridcraft-sources-03.part
 SLOP CWD /tmp/gridcraft-sources/gridcraft cargo build -j 2 --offline -p gridcraft -p gridcraft-cli --target-dir /tmp/gridcraft-build
