@@ -8,15 +8,17 @@ Owner (2026-12-05, "very importantly"): "for word/grid/deck craft - including in
 needs to work. This is high priority." Then (about 10:10): in GridCraft copy and paste work
 "inside Dolly", but the copy does not reach the system clipboard.
 
-## State (2026-12-05 11:09)
+## State (2026-12-05 11:42)
 
 The pages work in both browsers, measured the user's way. On the desktop nothing a Craft app
 copied left it and nothing came in; the fix is committed on `fix/clipboard` (`ac83fc980`,
-`6bcdab500`: the images of x11-window and the Craft apps), its C part checked against Xvfb
-and, compiled in Dolly, against Xsdl, x11-clipboard and the page; arboard's part only
-type-checked. Left: rebuild on round 6's images, add and run the desktop's clipboard test
-(drafted: GridCraft, WordCraft, Ghostty and the browser, both ways) in both browsers, convert
-DeckCraft's page test (round 6's branch) to keys alone, then close.
+`6bcdab500`, and `abd5d979b` after a review: the images of x11-window and the Craft apps),
+its C part checked against Xvfb and, compiled in Dolly, against Xsdl, x11-clipboard and the
+page; arboard's part only type-checked. The X path has not run in a built app. Left, in this
+order once the tree is on round 6's images: rebuild x11-window and the Craft apps, run the
+desktop's clipboard test first (drafted: GridCraft, WordCraft, Ghostty and the browser, both
+ways) in both browsers and commit it, convert DeckCraft's page test (round 6's branch) to keys
+alone, then close.
 
 ## Reproduction
 
@@ -67,6 +69,13 @@ the same gap on the desktop (its own clipboard there); it is not a Craft app and
   server, as the winit platform opens its window there; `x11-clipboard` then joins it with the
   page's as it does Ghostty's. Checked natively against Xvfb with xclip: a write is read by
   xclip, an xclip copy is read, and a selection another client takes is read from it.
+- `abd5d979b` (same images), from a review: an error on the clipboard's connection (BadWindow
+  from a requestor gone before its answer) no longer reaches Xlib's default handler, which
+  ended the program (measured: the check program exited 1); an answer in parts (INCR) is read
+  (6 MiB from xclip, whole); each read names its own property among four, so a late answer is
+  not the next read's; XPending is the thread's last call before its wait and a caller wakes it
+  through a pipe, since sending may read events where poll() does not see them (in Dolly one
+  read of two timed out after the selection passed to x11-clipboard; none in three runs since).
 - `d7464f5c2` (no image): the tests copy and paste by keys alone. `test/browser.mjs`'s
   `copyBesideDolly` and `pasteBesideDolly` use a field of the page outside Dolly's element
   (native Ctrl+C and Ctrl+V, which need no permission, headless too). GridCraft's and
@@ -85,7 +94,12 @@ the same gap on the desktop (its own clipboard there); it is not a Craft app and
   `-pthread`, ran beside Xsdl and x11-clipboard: its write reached the page (`copied`) and a
   paste beside Dolly gave it; the page's paste (Ctrl+V) was read back through x11-clipboard
   (headless Chrome). Without `-pthread` the first call was EAGAIN (header says so,
-  `6bcdab500`).
+  `6bcdab500`). After `abd5d979b`: three runs, each read right.
+- Native checks against Xvfb after `abd5d979b`: a requestor that destroys its window before
+  the answer leaves the owner serving (exit 1 without the handler); a 6 MiB INCR answer whole
+  in nine runs alone and nine of ten beside another reader (the tenth ETIMEDOUT while xclip
+  served that reader). xclip -i forks, and `timeout` does not end the child: stray owners
+  from earlier runs gave one short read before they were stopped.
 - Reproduction screenshots: `build/clipboard-evidence/desktop-gridcraft-{chromium,firefox}*.png`
   (the log screenshot shows arboard's failure).
 
