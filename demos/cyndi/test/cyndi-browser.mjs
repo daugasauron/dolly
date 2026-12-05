@@ -115,6 +115,16 @@ async function chord(page, keys) {
   await delay(500);
 }
 
+// Code typed in bursts of twenty keys, each as fast as keys come (a key's press and release in one
+// batch of events), the program idle between them: a longer burst overflows the page's input ring
+// (256 records) before the program's next frame reads it, and the rest is dropped.
+async function type(page, text) {
+  for (let start = 0; start < text.length; start += 20) {
+    await page.keyboard.type(text.slice(start, start + 20));
+    await delay(300);
+  }
+}
+
 // Runs the cell under the cursor until it draws a green square: a package pip still installs
 // fails its import.
 async function until(page, what) {
@@ -186,15 +196,16 @@ for (const browser of browsers) {
     await chord(page, "End");
     await until(page, "the upload, read");
 
-    // Typed as fast as keys come, each press and its release in one batch of events: the text
-    // exactly (a key's release taken before its press held it down, and it repeated).
+    // Typed in bursts: the text exactly (a key's release taken before its press held it down, and
+    // it repeated).
     await chord(page, "l");
     const phrase = "the quick brown fox jumps over 13 lazy dogs";
-    await page.keyboard.type(`\n# %%\ntyped = "${phrase}"\n${square(`typed == "${phrase}" and open(__file__).read().count("${phrase}") == 3`)}\n`);
+    await type(page, `\n# %%\ntyped = "${phrase}"\n${square(`typed == "${phrase}" and open(__file__).read().count("${phrase}") == 3`)}\n`);
     await until(page, "the text typed fast, exactly");
 
     // Vim's keys: a cell typed in insert mode and changed in normal mode (cw, dw, x and its
     // repeat; two copies of its line after yy, p, p, u, u and Ctrl-R), saved with :w.
+    await chord(page, "l");
     await click(page, vimButton, toolbar);
     await click(page, 40, firstLine);
     await page.keyboard.type("Go# %%");
@@ -205,7 +216,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Escape");
     await page.keyboard.type("wdw$x.yyppuu");
     await chord(page, "r");
-    await page.keyboard.type(`o${square(`v == "1 three" and open(__file__).read().splitlines().count('v = "1 three"  #') == 2`)}`);
+    await type(page, `o${square(`v == "1 three" and open(__file__).read().splitlines().count('v = "1 three"  #') == 2`)}`);
     await page.keyboard.press("Escape");
     await page.keyboard.type(":w");
     await page.keyboard.press("Enter");
@@ -233,8 +244,10 @@ for (const browser of browsers) {
     // (it scrolled a few pixels: its rows were a little taller than the window).
     assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight &&
       document.scrollingElement.scrollWidth <= innerWidth), "the page scrolls");
+    // Over the title, which no hover changes.
+    await page.mouse.move(...await framePoint(page, 20, toolbar));
+    await delay(1000);
     const bar = await toolbarRows(page);
-    await page.mouse.move(...await framePoint(page, 300, toolbar));
     for (let step = 0; step < 5; step++) { await page.mouse.wheel(0, 300); await delay(80); }
     await delay(1500);
     assert.equal(await toolbarRows(page), bar, "the wheel moved cyndi's window");
@@ -268,7 +281,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await page.keyboard.type(`\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
+    await type(page, `\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567" and "humanize" in ${block}`)}\n`);
     await until(page, "humanize from PyPI, imported");
 
     // SciPy by the same line: amy's package, which pip then finds installed.
@@ -278,7 +291,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await click(page, 40, firstLine);
     await chord(page, "End");
-    await page.keyboard.type(`\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
+    await type(page, `\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
       `__import__("numpy").allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and \
 abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5 and \
 "scipy" in ${block}`)}\n`);

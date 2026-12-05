@@ -116,7 +116,16 @@ The owner's second round (5 December, night), done on `feat/cyndi` (`526530a90`)
   no event is taken before then, so the keys after it go where its mode sends them. Meanwhile
   `SDL_PumpEvents` moves them into SDL's queue: left in the page's input ring (256 records), a
   burst typed after `o` overflowed it and the rest was dropped, Escape and `:w` among them
-  (Chrome lost everything after 129 characters, both times). ImGui's undo
+  (Chrome lost everything after 129 characters, both times). The same ring bounds the test: a
+  cell of 200 characters typed in one go overflowed it in Chrome before cyndi's next frame (a
+  Ctrl+L lost with it, so the check passed on the last cell's square). The test types in bursts
+  of twenty keys, cyndi idle between them, which is also where the old loop reordered keys;
+  `typeLines` had hidden this.
+
+On round 7's images (`feat/cyndi` with round 7's images commit merged, cyndi, cyndi-sales,
+amy-gui, the system monitor and the desktop rebuilt), 6 December: `cyndi-browser.mjs` passes,
+the session in 208 s (Chrome) and 213 s (Firefox), cyndi-sales in 229 s and 210 s
+(`build/cyndi/test-r7.log` in `work/nina`). ImGui's undo
   takes typed characters one at a time, so `u` undoes vim's own changes, a list of what each one
   replaced. Escape no longer reaches the field, vim on or off: ImGui's field undid every edit
   since it was clicked.
