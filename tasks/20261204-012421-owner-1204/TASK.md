@@ -68,6 +68,19 @@ them. A Fable design of the batch (`work/round7-design/DESIGN.md`) found:
   so nothing changes there.
 - Items 4, 5 and the AltGr modifier (task craft-close-chord-altgr) are implemented on
   `fix/round7-a` for round 7, with `fix/round6-b` (robust PI mutexes).
-- Item 2 waits for the owner: `pthread_kill` as a threads@0 call that interrupts the target's wait
-  (design B), the signal staying in the libc. Round 8 at the earliest.
+- Item 2, decided by the owner on 5 December: not done. No port in the catalog needs `pthread_kill`
+  to another thread. The staged sources were checked:
+  - Rust's libc, nix and ndk-sys crates only declare or wrap it.
+  - jobserver (Cargo, cc) uses it to wake its helper at shutdown, and works without it.
+  - SpiderMonkey's JIT and profiler paths are unused in Dolly.
+  - Emacs forwards a signal to the main thread, which already takes them.
+  - CPython only exposes `signal.pthread_kill`.
+  - WAMR's tests pass without it.
+  - Only Python's configure checks for it.
+  The 5 libc-test programs test the function itself. Design B is kept, unmerged, on
+  `fix/pthread-kill` (`da319ed91`, task `20261205-023236-pthread-kill` there) in case a port needs
+  it. Two things it fixed in passing look like existing bugs, though neither has been seen
+  failing; they are fixed only if a test shows them:
+  - dso@0's hosts are never woken at the process's end;
+  - a stray EINTR can turn a non-blocking read into EINTR, which ends libxcb's connection.
 - Items 6 (Donna) and 7 (the order after round 6) are unchanged.
