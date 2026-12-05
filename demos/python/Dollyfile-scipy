@@ -1,0 +1,47 @@
+DOLLY 8
+PACKAGE scipy
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+
+# SciPy from its PyPI source release, built by meson-python as upstream builds
+# its wheels, on the openblas package's BLAS and LAPACK (linked into its
+# extensions), without Fortran (no scipy.odr), without Pythran, whose six
+# modules SciPy installs as the Python they are, and without its tests (17 MB).
+# scipy-dolly.patch: two declarations wasm-ld links to traps and a test
+# module's rounding directions (its head says why, proposed upstream).
+FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
+INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
+INSTALL /demos/python/Dollyfile-numpy e84624b352dc42e4d318d2867b9c14ee4d4b21430b290c9eb66a00903d0971aa
+USE /demos/python/Dollyfile-meson-python 17845e0224c67f69ecbe7133f727024bcea968eb631de245fcafdbc43d8ed77f
+USE /demos/python/Dollyfile-cython d1b5fca7cdeee67c7c3041b163d2f9270f94218566233a8a95bef459ddf5b903
+USE /demos/python/Dollyfile-pybind11 e2a5787e3e7193c54433526a8e791059ebe9f233b8acf6cdcdf7547bd87f7fad
+USE /demos/python/Dollyfile-openblas 234a4042de7dc1599fd86dd887cd8576165de92098e6559f8b5359f2fb3e558a
+USE /demos/tools/Dollyfile-pkgconf 2a6ab9a0a81717b1b040d9ca3ea301b50d4963f39c3e5f70b7b1020a2c08d181
+REQUIRES LIB openblas
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL meson
+REQUIRES TOOL mkdir
+REQUIRES TOOL ninja
+REQUIRES TOOL patch
+REQUIRES TOOL pip
+REQUIRES TOOL pkg-config
+REQUIRES TOOL tar
+
+SOURCE /dist/static/python-data/scipy-1.18.1.tar.gz 52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307 /tmp/scipy-1.18.1.tar.gz
+SOURCE /dist/static/python-data/scipy-dolly.patch 0284c9270ff5b6cd5cc37b9046ff705aaf0ea127e8efd6201e4f769d97153279 /tmp/scipy-dolly.patch
+SLOP gzip -dc /tmp/scipy-1.18.1.tar.gz | tar -xf - -C /tmp
+SLOP patch -p1 -d /tmp/scipy-1.18.1 -i /tmp/scipy-dolly.patch
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location \
+  --config-settings=setup-args=-D_without-fortran=true --config-settings=setup-args=-Duse-pythran=false \
+  --config-settings=setup-args=-Dblas=openblas --config-settings=setup-args=-Dlapack=openblas \
+  --config-settings=install-args=--tags=runtime,python-runtime,devel --config-settings=compile-args=-j8 /tmp/scipy-1.18.1
+# Its extensions link OpenBLAS, whose licence its wheel does not carry.
+SLOP mkdir -p /usr/share/licenses/scipy && cp -R /usr/share/licenses/openblas /usr/share/licenses/scipy/
+
+FOLDER /usr/lib/python3.14/site-packages/scipy
+FOLDER /usr/lib/python3.14/site-packages/scipy-1.18.1.dist-info
+FOLDER /usr/share/licenses/scipy

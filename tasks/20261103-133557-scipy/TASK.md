@@ -112,8 +112,8 @@ python-data's packs. What it took, in the order met:
    by the wrapper dropping `-pthread` from `-shared` links.
 3. `__small_fprintf` (`scipy.optimize._trlib`): LLVM's printf rewrite, which a `-rdynamic` host
    does not export. Fixed on `demo/pydata-seed`; emulated by `-fno-builtin`.
-4. Two SciPy declarations wasm-ld links to traps ([`scipy-dolly.patch`](scipy-dolly.patch), kept
-   here until SciPy has a recipe; proposed upstream, not filed): `_common_array_utils.hh`
+4. Two SciPy declarations wasm-ld links to traps ([`scipy-dolly.patch`](../../demos/python/scipy-dolly.patch), kept
+   now beside its recipe; proposed upstream, not filed): `_common_array_utils.hh`
    declares `?getrf` and `?getri` returning `CBLAS_INT`, while SciPy's other declarations and
    LAPACK make them subroutines (`scipy.linalg.inv` and `det` trapped); trlib passes `dlagtm` a
    hidden string length that no other SciPy call passes and OpenBLAS's C LAPACK does not take. The

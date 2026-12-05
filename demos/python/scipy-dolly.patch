@@ -1,5 +1,6 @@
 SciPy 1.18.1 on WebAssembly with OpenBLAS's C translation of LAPACK: two
-declarations wasm-ld links to traps, proposed upstream, not filed.
+declarations wasm-ld links to traps, and a test module's rounding directions,
+proposed upstream, not filed.
 
 - _common_array_utils.hh declares ?getrf and ?getri returning CBLAS_INT;
   they are LAPACK subroutines, which SciPy's other declarations (cython_lapack,
@@ -8,6 +9,11 @@ declarations wasm-ld links to traps, proposed upstream, not filed.
 - trlib passes dlagtm a hidden string length after LDB, gfortran's
   convention; no other SciPy call passes one, and a LAPACK built from C
   (OpenBLAS's C_LAPACK) takes none.
+- _round.h, which scipy.special's _test_internal includes, takes FE_UPWARD
+  and FE_DOWNWARD from <fenv.h> wherever there is one; C99 defines them only
+  where the rounding direction can be set, which WebAssembly's cannot. Its own
+  fallback for no <fenv.h> (-1, which fesetround refuses, so the tests skip)
+  serves then too.
 
 --- a/scipy/linalg/src/_common_array_utils.hh
 +++ b/scipy/linalg/src/_common_array_utils.hh
@@ -78,3 +84,19 @@ declarations wasm-ld links to traps, proposed upstream, not filed.
  }
  
  
+--- a/scipy/special/_round.h
++++ b/scipy/special/_round.h
+@@ -84,5 +84,13 @@
+ 
+ #endif
+ 
++/* C99 defines a rounding direction's macro only where it can be set. */
++#ifndef FE_UPWARD
++#define FE_UPWARD -1
++#endif
++#ifndef FE_DOWNWARD
++#define FE_DOWNWARD -1
++#endif
++
+ 
+ #endif /* _round.h */
