@@ -28,11 +28,26 @@ The name is `cyndi` (the owner, after Cyndi Lauper). The design is `work/data-ex
 - SciPy is installed on demand by the pip line (a `scipy` package);
 - `cyndi-sales` sits beside `python-data`.
 
-An Opus subagent implements it on `feat/cyndi` (tree `work/nina`). Done: step 1's measurements
-(below) and step 2, the kernel ([`demos/cyndi/kernel.py`](../../demos/cyndi/kernel.py)), whose
-check ([`demos/cyndi/test/kernel-check.py`](../../demos/cyndi/test/kernel-check.py)) passes over
-pipes, with no window, in python-data in Chrome and Firefox. Left: the app, the recipes, the
-browser tests, then the scipy package.
+An Opus subagent implements it on `feat/cyndi` (tree `work/nina`, round 6's images). Done, each
+built as an image: the kernel ([`kernel.py`](../../demos/cyndi/kernel.py)), the app in Zig on
+cimgui ([`cyndi.zig`](../../demos/cyndi/cyndi.zig), [`cyndi-io.c`](../../demos/cyndi/cyndi-io.c)),
+the `cyndi` package and the `cyndi-sales` application, a tile in amy-gui's Programming row, the
+README with the non-goals, and the `scipy` package that the pip line installs with amy
+([task](../20261103-133557-scipy/TASK.md)). The browser test
+([`cyndi-browser.mjs`](../../demos/cyndi/test/cyndi-browser.mjs)) covers v1 stories 1-5. Left: its
+runs in both browsers as recorded below, and the desktop story (6), which
+`demos/desktop/test/desktop-category-apps-browser.mjs` now includes.
+
+Decided while building, against the design:
+- Ctrl+. interrupts with `interrupt_main`, and a second press a second later sends SIGINT (the
+  measurements below).
+- Figures reach the app as RGBA files in /tmp, not through the pipe.
+- A table's cells are formatted by pandas' own formatter (`format_array`, internal), else `str`.
+- Exports (PNG, CSV) are written beside the file and offered with `download`; the upload asks for
+  the name to save under, since upload@0 gives none.
+- pip says only "no matching distribution" when the page's policy refuses its index: the kernel
+  then asks the index itself, and the broker's PermissionError gives the hint.
+- A quit button: on the page it is the way back to the shell.
 
 ## Measurements, 5 December 2026
 

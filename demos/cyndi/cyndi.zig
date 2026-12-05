@@ -263,6 +263,7 @@ const Block = struct {
     table: ?*Table = null,
 };
 var blocks: std.ArrayList(Block) = .empty;
+// Whether the transcript changed since the last frame.
 var grew = false;
 
 fn addBlock(block: Block) ?*Block {
@@ -437,6 +438,7 @@ fn runNext() void {
 const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved };
 
 fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8) void {
+    grew = true;
     switch (std.meta.stringToEnum(Message, kind) orelse return) {
         .out => appendTo(.out, number, payload),
         .err => appendTo(.err, number, payload),
@@ -472,7 +474,6 @@ fn finished(cell: u64, status: i64, milliseconds: i64) void {
     const block = findRun(.run, cell) orelse return;
     block.status = status;
     block.milliseconds = milliseconds;
-    grew = true;
     interrupted_at = 0;
     if (status != 0) dropQueue();
     runNext();
@@ -1066,7 +1067,9 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         readKernel();
         pollHelper();
         if (unsaved and now() - edited_at >= 1000) save();
-        if (busy or grew or c.cyndi_input_queued()) settle = @max(settle, 1);
+        if (busy or c.cyndi_input_queued()) settle = @max(settle, 1);
+        // What changed takes a frame to lay out and one to scroll to.
+        if (grew) settle = @max(settle, 3);
         if (settle == 0) continue;
         settle -= 1;
         c.ImGui_ImplSDLRenderer2_NewFrame();

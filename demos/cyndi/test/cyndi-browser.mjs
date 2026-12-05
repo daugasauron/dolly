@@ -50,8 +50,9 @@ async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {
     if (box.count > least) return box;
     if (Date.now() > deadline) {
       await mkdir(evidence, { recursive: true });
-      await page.screenshot({ path: `${evidence}cyndi-failed.png` });
-      throw new Error(`cyndi never showed ${what} (${evidence}cyndi-failed.png)`);
+      const shot = `${evidence}cyndi-failed-${page.context().browser().browserType().name()}.png`;
+      await page.screenshot({ path: shot });
+      throw new Error(`cyndi never showed ${what} (${shot}, ${box.count} pixels)`);
     }
     await delay(500);
   }
@@ -185,7 +186,7 @@ for (const browser of browsers) {
     await click(page, 40, firstLine);
     await page.keyboard.press("Control+End");
     await page.keyboard.type(`\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
-      "list(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8])) == [2, 3] and abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5")}\n`);
+      "__import__('numpy').allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3]) and abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5")}\n`);
     await until(page, "SciPy from amy: a solve, a root, a distribution");
 
     // Saved and reloaded: files and packages are there, the kernel's variables are not.
