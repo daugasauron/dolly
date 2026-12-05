@@ -170,6 +170,9 @@ export function worker({ send, runtimeBase, abi, service }) {
     grower.onerror = event => reject(new Error(event.message || "the memory Worker failed"));
   });
   grower.postMessage({ memory, control });
+  // Asked for now, the process Worker's files are here when the restored image starts its first program.
+  const processFiles = DollyProcessSupervisor.files(runtimeBase);
+  processFiles.catch(() => {});
   // The old size in pages, or -1: this thread sees the new size when it returns.
   const grow = pages => {
     values[0] = pages;
@@ -263,7 +266,7 @@ export function worker({ send, runtimeBase, abi, service }) {
       if (module) processModules.set(requirement, module); else processModules.delete(requirement);
     },
     async supervisor(kernel) {
-      return supervisor ??= await DollyProcessSupervisor.create(kernel, memory, runtimeBase, abi, service, threadProvider, processModules,
+      return supervisor ??= await DollyProcessSupervisor.create(kernel, memory, processFiles, abi, service, threadProvider, processModules,
         workers.create);
     },
     start({ kernel }) {

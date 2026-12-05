@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # lchmod. The sources are C of 1990, which -std=gnu89 compiles; they call
 # read, write and lseek without their header unless the system says it is
 # BSD 4.4 or System V, and a call through the wrong type traps in Wasm.
-FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
+FROM /demos/tools/Dollyfile-tools-build 211c020879132aee87ca73a54babd8721bb26cc27ff5470f3194219f678fd911
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc

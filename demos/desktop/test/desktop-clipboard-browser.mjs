@@ -1,0 +1,137 @@
+// Copy and paste on the desktop by keys alone, as a user's: no clipboard permission and no testing
+// preference. GridCraft, WordCraft and DeckCraft in X windows (x11-window's CLIPBOARD), Ghostty
+// beside them, and a field of the page beside Dolly for the browser's clipboard, which
+// x11-clipboard joins with X's. A range GridCraft copies pastes beside Dolly and within GridCraft;
+// text copied beside Dolly and a word Ghostty copies paste into GridCraft; GridCraft's copy pastes
+// into WordCraft, and a line WordCraft copies pastes beside Dolly, into Ghostty's shell and into
+// GridCraft; text copied beside Dolly pastes into a DeckCraft slide. A paste is read back by
+// copying it again.
+// Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-clipboard-browser.mjs
+import assert from "node:assert/strict";
+import { browsers } from "../../browsers.mjs";
+import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
+import { at, changed, click, desktop, ghostty, keep, near, sleep, type, until } from "./gpu-desktop.mjs";
+
+const range = "$48,200\t$51,340\n$39,150\t$37,980\n", line = "Alpha one";
+// Where IceWM puts the windows: Ghostty, the first, at the left, a strip of it left of the apps'
+// windows; the apps' sheet and page right of Ghostty; a window's taskbar button by its order.
+// WordCraft opens on its start page, whose first tile is a blank document.
+const ghosttyStrip = [30, 400], appArea = [1200, 760], taskbarButton = k => [520 + 312 * k + 150, 11];
+const blankDocument = [395, 225], documentPage = [800, 400];
+// DeckCraft's sample opens on its title slide, the subtitle under the title.
+const subtitle = [918, 540];
+
+for (const name of browsers) await desktop(name, async page => {
+  // The app's copy, arrived in the browser's clipboard: what a paste beside Dolly gives.
+  const copied = async chord => {
+    await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+    await page.keyboard.press(chord);
+    await until(page, name, () => page.evaluate(() => document.documentElement.dataset.clipboardCopy === "copied"), 20,
+      `${chord} did not reach the browser's clipboard`);
+    return pasteBesideDolly(page);
+  };
+  // GridCraft's Go To (F5): a cell or a range selected.
+  const select = async cell => {
+    await page.keyboard.press("F5");
+    await sleep(1500);
+    await type(page, cell);
+    await page.keyboard.press("Enter");
+    await sleep(1000);
+  };
+  const pasteInto = async cell => {
+    await select(cell);
+    await page.keyboard.press("Control+v");
+    await sleep(2000);
+  };
+  const opened = async (command, what) => {
+    await keep(page);
+    await type(page, `${command}\n`);
+    await until(page, name, async () => (await changed(page)).pixels > 500_000, 600, `${what}'s window`);
+    await sleep(5000);
+  };
+
+  await ghostty(page, name);
+  await opened("amy install gridcraft wordcraft deckcraft > /tmp/amy 2>&1; gridcraft --sample sales > /tmp/gridcraft 2>&1 &", "GridCraft");
+  await click(page, appArea);
+  await sleep(1000);
+  await select("C5:D6");
+  assert.equal(await copied("Control+c"), range, "GridCraft's copy beside Dolly");
+  await pasteInto("B26");
+  await copyBesideDolly(page, "7\t8\n9\t10\n");
+  await pasteInto("B22");
+  await select("B22:C23");
+  assert.equal(await copied("Control+c"), "7\t8\n9\t10\n", "text copied beside Dolly pasted into GridCraft");
+  await select("B26:C27");
+  assert.equal(await copied("Control+c"), range, "GridCraft's copy pasted into GridCraft");
+
+  // A word Ghostty copies (Ctrl+Insert) pastes into GridCraft.
+  await click(page, ghosttyStrip);
+  await sleep(1000);
+  await type(page, "clear; echo 4242\n");
+  await sleep(1500);
+  await page.mouse.move(...await at(page, 31, 65));
+  await sleep(400);
+  for (const pause of [70, 90, 70, 0]) { await (pause === 90 || pause === 0 ? page.mouse.up() : page.mouse.down()); await sleep(pause); }
+  await sleep(500);
+  assert.equal(await copied("Control+Insert"), "4242", "Ghostty's copy beside Dolly");
+  await click(page, appArea);
+  await sleep(1000);
+  await pasteInto("B30");
+  await select("B30");
+  assert.equal((await copied("Control+c")).trim(), "4242", "Ghostty's copy pasted into GridCraft");
+
+  // GridCraft's copy pastes into WordCraft, which Ghostty starts.
+  await select("C5:D6");
+  await copied("Control+c");
+  await click(page, ghosttyStrip);
+  await sleep(1000);
+  await opened("wordcraft > /tmp/wordcraft 2>&1 &", "WordCraft");
+  await click(page, blankDocument);
+  await sleep(3000);
+  await click(page, documentPage);
+  await sleep(1000);
+  await page.keyboard.press("Control+v");
+  await sleep(2000);
+  await page.keyboard.press("Control+a");
+  await sleep(500);
+  assert.ok((await copied("Control+c")).includes("$51,340"), "GridCraft's copy pasted into WordCraft");
+
+  // A line WordCraft copies pastes into Ghostty's shell, whose test of it colours cells, and into GridCraft.
+  await page.keyboard.press("Control+End");
+  await page.keyboard.press("Enter");
+  await type(page, line);
+  await sleep(1000);
+  await page.keyboard.press("Shift+Home");
+  await sleep(1000);
+  assert.equal(await copied("Control+c"), line, "WordCraft's copy beside Dolly");
+  await click(page, ghosttyStrip);
+  await sleep(1000);
+  await type(page, 'clear; test "');
+  await page.keyboard.press("Control+Shift+KeyV");
+  await sleep(500);
+  await type(page, `" = "${line}" && printf '\\033[48;2;1;200;15m    \\033[0m\\n'\n`);
+  await until(page, name, async () => await near(page, [8, 50, 780, 560], [1, 200, 15]) > 200, 30,
+    "WordCraft's copy pasted into Ghostty's shell");
+  await click(page, taskbarButton(1));
+  await sleep(1500);
+  await pasteInto("B32");
+  await select("B32");
+  assert.equal((await copied("Control+c")).trim(), line, "WordCraft's copy pasted into GridCraft");
+
+  // Text copied beside Dolly pastes as a paragraph of DeckCraft's subtitle, which copies it back.
+  await click(page, ghosttyStrip);
+  await sleep(1000);
+  await opened("deckcraft --sample > /tmp/deckcraft 2>&1 &", "DeckCraft");
+  await click(page, subtitle);
+  await sleep(1000);
+  await page.keyboard.press("Control+End");
+  await sleep(500);
+  await page.keyboard.press("Enter");
+  await copyBesideDolly(page, "Gamma from beside Dolly");
+  await page.keyboard.press("Control+v");
+  await sleep(2000);
+  await page.keyboard.press("Shift+Home");
+  await sleep(1000);
+  assert.equal(await copied("Control+c"), "Gamma from beside Dolly", "text copied beside Dolly pasted into DeckCraft");
+  console.log(`desktop clipboard: ${name} passed`);
+});

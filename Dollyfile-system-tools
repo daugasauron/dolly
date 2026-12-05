@@ -88,6 +88,6 @@ SLOP rm \
 SLOP ln -s /bin/env /usr/bin/env
 FILE /usr/bin/env
 FOLDER /usr/share/man
-INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
 
 ENTRY /bin/foreground -i /bin/slop

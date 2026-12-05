@@ -15,7 +15,8 @@ to the browser's clipboard and pasted from it, is in the file Ctrl+S saves, whic
 dialog. The sound of a slide's audio or video does not play: cpal, which DeckCraft plays it with,
 has its null host on Dolly, with no output device ([craft](../craft/README.md)). A hyperlink opens
 nothing, as Dolly gives programs no browser, and the update check finds no network. Cargo
-compiles the package in 26 minutes in the image build, which checks that `deckcraft-cli` saves
+compiles the package with upstream's release profile (opt-level 3, thin LTO) in 35 minutes in the
+image build, at 8.4 GB, which checks that `deckcraft-cli` saves
 the sample as PowerPoint and reads its title back.
 
 On the desktop, DeckCraft is a tile in amy's Office category, after WordCraft, whose install

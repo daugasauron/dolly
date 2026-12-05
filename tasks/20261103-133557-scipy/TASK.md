@@ -1,18 +1,31 @@
 # SciPy in python-data: an OpenBLAS package for wasm64, then SciPy without Fortran
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: python,packages
 
-## State (2026-11-16, the audit)
+## State (2026-12-05, feat/cyndi)
 
-Nothing blocks it now; it was not taken up again. The two branches it waited for are merged, and
-both are in v0.1.6 and v0.1.7: `demo/pydata-seed` (`22a4f78c4`, `cc --version` and the `__small_`
-exports) and `demo/python-threads` (`41dfc22ca`). The driver now refuses `-pthread` only for a kernel
-plugin (`programs/compiler.cpp:1684`), so a `-shared` module links with it. `demo/scipy` is merged
-too (its `openblas` package is in the catalog and the site). Left, as "-pthread with -shared" below
-says: SciPy's rows in `demos/python/Dollyfile-python-data-build`, `scipy-dolly.patch`, and the demo
-test's computation of linalg, optimize and stats. No recipe names SciPy yet.
+The owner chose (task [data-explorer](../20261205-033039-data-explorer/TASK.md), 5 December) that
+SciPy is a package installed when asked for, not part of python-data or cyndi: the done-when
+becomes the `scipy` package computing in a browser test. Done on `feat/cyndi`:
+[`demos/python/Dollyfile-scipy`](../../demos/python/Dollyfile-scipy), SciPy 1.18.1 from PyPI's
+sdist built by meson-python on the `openblas` package with `-j8`, without Fortran, Pythran or its
+tests (`install-args=--tags=runtime,python-runtime,devel`); 6 min 18 s as an image (round 6's
+seed), 735 files and 74.3 MB installed. [`scipy-dolly.patch`](../../demos/python/scipy-dolly.patch)
+moved beside it and gained a third change: `_round.h` took `FE_UPWARD` and `FE_DOWNWARD` from
+`<fenv.h>`, which musl for wasm does not define (C99 defines them only where the rounding
+direction can be set), and stopped the build at `scipy.special._test_internal`. cyndi's test
+installs it from cyndi's pip line (`amy install scipy`, then pip finds it installed) and computes
+`linalg.solve`, `optimize.brentq` and `stats.norm.cdf` in Chrome and Firefox. scikit-learn and
+statsmodels on it are untried.
+
+## Closed, 5 December 2026
+
+The `scipy` package (`24bd1c7a5` on `feat/cyndi`) installs from cyndi's pip line and computes a
+solve, a root and a distribution, and again after a save and a reload:
+`demos/cyndi/test/cyndi-browser.mjs` passed in Chrome and Firefox (`build/cyndi/test-6.log` in
+`work/nina`).
 
 ## Was (2026-11-04 05:25, branch `demo/scipy`)
 
@@ -112,8 +125,8 @@ python-data's packs. What it took, in the order met:
    by the wrapper dropping `-pthread` from `-shared` links.
 3. `__small_fprintf` (`scipy.optimize._trlib`): LLVM's printf rewrite, which a `-rdynamic` host
    does not export. Fixed on `demo/pydata-seed`; emulated by `-fno-builtin`.
-4. Two SciPy declarations wasm-ld links to traps ([`scipy-dolly.patch`](scipy-dolly.patch), kept
-   here until SciPy has a recipe; proposed upstream, not filed): `_common_array_utils.hh`
+4. Two SciPy declarations wasm-ld links to traps ([`scipy-dolly.patch`](../../demos/python/scipy-dolly.patch), kept
+   now beside its recipe; proposed upstream, not filed): `_common_array_utils.hh`
    declares `?getrf` and `?getri` returning `CBLAS_INT`, while SciPy's other declarations and
    LAPACK make them subroutines (`scipy.linalg.inv` and `det` trapped); trlib passes `dlagtm` a
    hidden string length that no other SciPy call passes and OpenBLAS's C LAPACK does not take. The

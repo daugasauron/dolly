@@ -540,9 +540,11 @@ impl ActiveEventLoop {
     #[inline]
     pub fn listen_device_events(&self, _allowed: DeviceEvents) {}
 
+    /// Dark, as Dolly's terminal's palette is: an app that follows the system's appearance opens
+    /// dark, eframe's among them, which reads this as it starts.
     #[inline]
     pub fn system_theme(&self) -> Option<Theme> {
-        None
+        Some(Theme::Dark)
     }
 
     #[cfg(feature = "rwh_06")]

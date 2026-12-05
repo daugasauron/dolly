@@ -9,7 +9,7 @@ FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d
 REQUIRES HEADER libc
 
 SOURCE /host/threads/threads.h ec223fbc34ff65f173f4b15e338cb25bf34d8bf01b699418f4598d7fc4626394 /usr/include/dolly/threads.h
-SOURCE /host/threads/threads-abi.h cda45054bc2ec6b021302cc1c840c3d3c18871e735998e9710a743aba4128173 /usr/include/dolly/threads-abi.h
+SOURCE /host/threads/threads-abi.h 8b043b48b15b62592d90d902cddda05fcfe4888c287d5bfa4cf1aaabf1196bd5 /usr/include/dolly/threads-abi.h
 
 EXPORTS HEADER threads     /usr/include/dolly/threads.h
 EXPORTS HEADER threads-abi /usr/include/dolly/threads-abi.h

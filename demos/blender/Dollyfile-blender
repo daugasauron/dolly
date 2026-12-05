@@ -31,15 +31,15 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 0c3b6994b74daa800d105f2db763bf4ac0a1cb085daaf2dd5c2e0f794efc8edd
-INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
-USE /demos/godot/Dollyfile-spirv-wgsl 56d6dfafc0f2e23d09e8f7efcf4308698deee8517eb3b704de9d0c016b00cf5a
+FROM /demos/blender/Dollyfile-blender-deps ef4d4018e8a1e6d452e1d32f15f4bac42867880ddd1d29062814554efa66cbf9
+INSTALL /demos/python/Dollyfile-python ad98c7d76d1f2cdeef50d3c4a0bc46ed28679d4826910cb725d0df0c779ff30b
+USE /demos/godot/Dollyfile-spirv-wgsl 79e0e0b6ecbca0113668c85931984e6e3d7d2e3e3e822929488dcc8a62806cb6
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
-USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
+USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
+USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL patch
@@ -52,7 +52,7 @@ REQUIRES TOOL mkdir
 # carry it: built as the numpy package's (demos/python) and linked with cc
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
-USE /demos/tools/Dollyfile-meson cf24c73092295a5ceaac598bc6818a42d90061939db9ac423a9d05af94320ee1
+USE /demos/tools/Dollyfile-meson 207fd8e3e6eb3430a55ebbc7203429c55579adcad3542cc0535d4a6e37971ca6
 SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.4.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
 SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.1-py3-none-any.whl

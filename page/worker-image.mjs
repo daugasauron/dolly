@@ -11,6 +11,17 @@ import { bootFiles } from "../host/runtime/boot-files.mjs";
 
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
+// The runtime's own files: the kernel and the contracts beside this module, the seed and
+// what its bootstrap builds (site/seed-runtime.mjs).
+const runtimeBase = new URL("../", import.meta.url);
+export const kernelArtifact = path => {
+  if (!["dolly.wasm", "dolly.data", "dolly-seed-runtime.data"].includes(path)) throw new Error("unknown fixed kernel artifact");
+  return new URL(`dist/${path}`, runtimeBase).href;
+};
+// The kernel's module, compiled once. Fixed deployment input, never a filename or URL supplied by Wasm.
+let kernelCompiling;
+const compiledKernel = () => kernelCompiling ??= WebAssembly.compileStreaming(fetch(kernelArtifact("dolly.wasm")));
+
 // Listen before the host registry loads its manifests: the page's configure
 // message may arrive while that import is still pending. The page starts this
 // Worker before its own host modules and configures it once they are up, which
@@ -22,27 +33,21 @@ const configured = new Promise(resolve => {
     resolve(event.data);
   });
 });
-// The page names its image directory and modules as it starts this Worker: their catalog,
-// manifests and providers load while the page starts its own, and configure finds them loaded.
+// The page names its image directory and modules as it starts this Worker: their catalog (or
+// the image's record), manifests and providers load and the kernel compiles while the page
+// starts its own, and configure finds them ready.
 const registry = import("../host/modules.mjs");
 self.addEventListener("message", function prepare(event) {
   if (event.data?.type !== "prepare") return;
   self.removeEventListener("message", prepare);
-  const { images, modules, hostModules } = event.data;
+  const { images, record, modules, hostModules } = event.data;
+  compiledKernel().catch(() => {});
   void (async () => {
-    await loadImages(images);
+    await loadImages(images, undefined, record);
     (await (await registry).hostRegistry(modules)).load(hostModules);
   })().catch(() => {});
 });
 const { hostRegistry } = await registry;
-
-// The runtime's own files: the kernel and the contracts beside this module, the seed and
-// what its bootstrap builds (site/seed-runtime.mjs).
-const runtimeBase = new URL("../", import.meta.url);
-export const kernelArtifact = path => {
-  if (!["dolly.wasm", "dolly.data", "dolly-seed-runtime.data"].includes(path)) throw new Error("unknown fixed kernel artifact");
-  return new URL(`dist/${path}`, runtimeBase).href;
-};
 
 export function checkedMemoryRange(memory, addressValue, sizeValue) {
   const address = Number(addressValue);
@@ -84,7 +89,7 @@ export async function runImage(image) {
     if (!Array.isArray(config.modules) || config.modules.length > 64 ||
         !config.modules.every(url => typeof url === "string")) throw new Error("invalid host module list");
     if (typeof config.images !== "string") throw new Error("invalid image directory");
-    await loadImages(config.images);
+    await loadImages(config.images, undefined, config.record);
     host = await (await hostRegistry(config.modules)).createHost("worker", config.hostModules, {
       send: (message, transfers = []) => self.postMessage(message, transfers),
       configuration: config.hostConfiguration,
@@ -95,8 +100,7 @@ export async function runImage(image) {
     stage("creating wasm64 userspace kernel...");
     const memory = host.kernel.memory;
     await host.kernel.growing;
-    // Fixed deployment input, never a filename or URL supplied by Wasm.
-    const kernelModule = await WebAssembly.compileStreaming(fetch(kernelArtifact("dolly.wasm")));
+    const kernelModule = await compiledKernel();
     const kernel = new WebAssembly.Instance(kernelModule, host.imports(kernelModule)).exports;
     kernel._initialize();
     const files = bootFiles(kernel, memory);

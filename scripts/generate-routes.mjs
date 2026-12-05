@@ -17,8 +17,10 @@ import {
 } from "./image-definitions.mjs";
 import { createDollyfileGraphLoader } from "./dollyfile-graph.mjs";
 import { renderDollyfilePage } from "./render-dollyfile-view.mjs";
-import { imageDescriptions, menuBody, menuGroup, opens, pageRoutes } from "./image-menu.mjs";
+import { imageDescriptions, menuBody, menuGroup, opens, pageRoutes, recordAttribute } from "./image-menu.mjs";
 import { bundleProcessWorker } from "./bundle-process-worker.mjs";
+import { hostManifests } from "../host/manifests.mjs";
+import { hostRequirement } from "../host/requirements.mjs";
 import { renderLicencesPage, upstreamInventory } from "./upstreams.mjs";
 import { amyIndex } from "./image-directory.mjs";
 import { recipeRows } from "../site/dollyfile-view.mjs";
@@ -42,8 +44,21 @@ async function moduleGraph(entry) {
   }
   return [...seen];
 }
-const preload = (await moduleGraph("site/site.mjs"))
-  .map(path => `<link rel="modulepreload" href="{{DOLLY_BASE}}${path}">`).join("\n    ");
+const preloads = paths => paths.map(path => `<link rel="modulepreload" href="{{DOLLY_BASE}}${path}">`).join("\n    ");
+const siteGraph = await moduleGraph("site/site.mjs");
+// An image's own page also loads the providers of the modules it declares and of their
+// dependencies, and starts the runtime Worker (page/browser.mjs), whose fetches of the same files
+// the browser's cache then answers.
+const providerGraphs = new Map(await Promise.all(hostManifests.map(async ({ name, host }) =>
+  [name, await moduleGraph(`host/${name}/${host}`)])));
+const runtimeWorkerGraph = await moduleGraph("dist/dolly-runtime-worker.mjs");
+function imagePreloads({ hostRequirements }) {
+  const names = new Set(hostRequirements.map(value => hostRequirement(value).name));
+  for (const name of names) {
+    for (const value of hostManifests.find(manifest => manifest.name === name)?.dependencies ?? []) names.add(hostRequirement(value).name);
+  }
+  return preloads([...new Set([...siteGraph, ...[...names].flatMap(name => providerGraphs.get(name) ?? []), ...runtimeWorkerGraph])]);
+}
 const definitions = await selectImageDefinitions(await discoverImageDefinitions(projectDir));
 const primaryImage = definitions.find(({ image }) => image === "default")?.image ??
   definitions[0].image;
@@ -57,7 +72,9 @@ const openable = new Set(definitions.filter(({ parsed }) => opens(parsed)).map((
 await Promise.all(definitions.filter(({ image }) => !openable.has(image))
   .map(({ image }) => rm(resolve(site, image, "index.html"), { force: true })));
 await mkdir(resolve(site, "dist"), { recursive: true });
-await writeFile(resolve(site, "dist/dolly-images.json"), await imageRegistryJson(projectDir, definitions, staticSources));
+const registry = await imageRegistryJson(projectDir, definitions, staticSources);
+await writeFile(resolve(site, "dist/dolly-images.json"), registry);
+const records = new Map(JSON.parse(registry).images.map(record => [record.image, record]));
 const descriptions = await imageDescriptions(projectDir, definitions);
 const described = definitions.map(({ image, parsed }) => ({ image, description: descriptions.get(image), parsed }));
 const groups = [["application", "Applications"], ["package", "Packages"], ["toolchain", "Toolchains"]]
@@ -87,13 +104,16 @@ await Promise.all(definitions.map(({ source, parsed }) => {
 const routes = pageRoutes(definitions.map(({ image }) => ({ image, openable: openable.has(image) })), primaryImage);
 for (const route of routes) {
   const output = resolve(site, route.path);
+  // An image's own page carries its record (page/images.mjs): it starts the image without the catalog.
+  const record = route.mode === "snapshot" && !route.loadSession && records.get(route.image);
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, template
-    .replaceAll("{{DOLLY_PRELOAD}}", preload)
+    .replaceAll("{{DOLLY_PRELOAD}}", record ? imagePreloads(record) : preloads(siteGraph))
     .replaceAll("{{DOLLY_BASE}}", "../".repeat(route.path.split("/").length - 1))
     .replaceAll("{{DOLLY_IMAGE}}", route.image)
     .replaceAll("{{DOLLY_MODE}}", route.mode)
-    .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false)));
+    .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false))
+    .replaceAll("{{DOLLY_IMAGE_RECORD}}", record ? recordAttribute(record) : ""));
 }
 
 const graphPages = graphs.map(({ definition, graph }) =>

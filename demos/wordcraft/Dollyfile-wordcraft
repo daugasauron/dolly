@@ -13,15 +13,15 @@ REQUIRES HOST clipboard@0
 # copy and paste are the page's clipboard (clipboard@0).
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line converts, reads, renders and scripts documents without a window.
-FROM /demos/rust/Dollyfile-rust-build cc2847a7061eba697ad476d014b295ad059c132efd22521bb80fafef15aed2a2
+FROM /demos/rust/Dollyfile-rust-build 1394dd24662fa0ce7eed63fb1fdd118e46dbcde6fc1eec99ee9dca0f39901424
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
-USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity 78fa84968e7d2d8d20e02a09b575d4349080ae459180d59153e38c6e4658d2c8
+USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
+INSTALL /demos/craft/Dollyfile-zenity 9ffea875adc9c1590b795be7d792d5c06a30fc4e21ed7b5d8b2c7d869142ead5
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -32,14 +32,17 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/wordcraft/sources-00.part b7baf62aea0f0af72ea82a1bad44b3d43af0dedcd51e7fbbbfb08693ea086bdc /tmp/wordcraft-sources-00.part
-SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88950cb603fd34fe3a20cef3346d5639 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-00.part bc6b795aeb8e44b69546a1c2666c0efb32131f819420916ce05d7aee773df01a /tmp/wordcraft-sources-00.part
+SOURCE /dist/static/wordcraft/sources-01.part bedf628f4aa8b43b7422aeee23cedb5bb2db9cd2c9759d43b532006ce7c9b0a6 /tmp/wordcraft-sources-01.part
+SOURCE /dist/static/wordcraft/sources-02.part 5d6e3124705e7806f9d7204a7e031d62b7611d565764753b4ac5a907e21a5b01 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
-SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
+# Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
+# profile built the app's own crates at opt-level 1, a third of the time of each frame. One crate
+# at a time: two passed the 9 GB a build slot gives (2026-12-05).
+SLOP CWD /tmp/wordcraft-sources/wordcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 1 --offline --release -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
 SLOP mkdir -p /usr/share/licenses/wordcraft /usr/share/dolly/builds /usr/share/man/cat1
-SLOP mv /tmp/wordcraft-build/debug/wordcraft /tmp/wordcraft-build/debug/wordcraft-cli /usr/bin
+SLOP mv /tmp/wordcraft-build/release/wordcraft /tmp/wordcraft-build/release/wordcraft-cli /usr/bin
 SLOP wordcraft-cli --help > /usr/share/man/cat1/wordcraft-cli.1
 SLOP cp /tmp/wordcraft-sources/wordcraft/Cargo.lock /usr/share/dolly/builds/wordcraft.lock
 SLOP CWD /tmp/wordcraft-sources/wordcraft cp LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md /usr/share/licenses/wordcraft

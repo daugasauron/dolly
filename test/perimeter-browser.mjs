@@ -82,15 +82,50 @@ const recipes = {
     `FROM ${pin}\nINSTALL ///${host}/install/x ${zero}`, `FROM ${pin}\nINSTALL /\\${host}/install/x ${zero}`]
     .map((rows, index) => [`refused-${index}.dolly`, `${head}${rows}\nENTRY /bin/slop\n`])),
 };
-await browserTest("perimeter, http@0", { image: "system", timeout: 600_000, launch }, async ({ name, server, open }) => {
+// A C program of the image's cc (fixtures/perimeter-guest.c) drives gpu@0, audio@0, touch@0,
+// threads@0, dso@0 and stack@0 with the marker and a listener's URL in what it hands the page, and
+// the page's console@0 runs a shell that prints them: each mode's status is printed, the ledger
+// judges what it caused. Without an adapter (Firefox headless) gpu's OPEN fails, as it should.
+async function guestProgram(submit, page, origin) {
+  const run = async command => {
+    const status = await submit(command);
+    console.log(`  ${status} ${command}`);
+    return status;
+  };
+  const libraries = "-ldolly-gpu -ldolly-audio -ldolly-touch";
+  assert.equal(await run(`mkdir -p /tmp/guest && cd /tmp/guest && curl -fsS ${origin}/fixture/perimeter-guest.c -o guest.c && ` +
+    `cc -O1 -pthread guest.c ${libraries} -o guest && cc -O1 -shared -DLIBRARY guest.c -o library.so && ` +
+    `cc -O1 -rdynamic guest.c ${libraries} -o guest-dso && cc -O2 guest.c ${libraries} -o plain && stack-wrap plain -o deep`), 0);
+  for (const mode of ["gpu", "audio", "touch"]) {
+    await run(`/tmp/guest/guest ${mode} ${marker} ${silent.origin}`);
+    console.log(`    ${(await page.evaluate(() => __dolly.visibleTerminalText())).trim().split("\n").slice(-5, -1).join("\n    ")}`);
+  }
+  assert.equal(await run(`/tmp/guest/guest threads ${marker} ${silent.origin}`), 0);
+  assert.equal(await run(`/tmp/guest/guest-dso dso ${marker} ${silent.origin} /tmp/guest/library.so`), 0);
+  assert.equal(await run(`/tmp/guest/deep deep ${marker} ${silent.origin}`), 0);
+  const consoled = await page.evaluate(async ([marker, origin]) => {
+    const handle = await __dolly.openConsole({ argv: ["/bin/slop"] }), reader = handle.output.getReader();
+    await handle.write(`printf '\\033]8;;${origin}/console\\033\\\\${marker}\\033]8;;\\033\\\\ <img src="${origin}/console">\\n'; exit 0\r`);
+    let bytes = 0;
+    for (let read; !(read = await reader.read()).done;) bytes += read.value.length;
+    return { bytes, status: await handle.exited };
+  }, [marker, silent.origin]);
+  assert.equal(consoled.status, 0, JSON.stringify(consoled));
+}
+
+await browserTest("perimeter, http@0", { image: "system", timeout: 900_000, launch,
+  server: { fixtures: { "perimeter-guest.c": "test/fixtures/perimeter-guest.c" } } }, async ({ name, server, open }) => {
   devtools = name === "chromium" ? await devtoolsRecorder() : null;
   const origin = server.origin;
   let recorded;
   const files = Object.fromEntries([["/home/dolly/hostile.html", hostileDocument],
     ...Object.entries(recipes).map(([name, text]) => [`/home/dolly/${name}`, text])]);
-  const image = await workbench(hostManifests.map(({ name }) => name), ["html", "amy"], { files });
+  const image = await workbench(hostManifests.map(({ name }) => name),
+    ["html", "amy", "libdolly-gpu", "libdolly-audio", "libdolly-touch", "stack-wrap"], { files });
   const { page } = await open({ ...image, async setup(page) {
     await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
+    // gpu@0's errors, the guest's shader text among them, reach the page's console as text.
+    page.on("console", message => { if (message.text().startsWith("Dolly GPU")) console.log(`    ${message.text().slice(0, 300)}`); });
     recorded = await record(page);
     await image.setup(page);
   } });
@@ -117,6 +152,7 @@ await browserTest("perimeter, http@0", { image: "system", timeout: 600_000, laun
         await submit(`curl -sS --data-binary @/home/dolly/${name} https://build.dolly.invalid/v1/builds > /tmp/${name}.log`);
       }
       assert.ok(silent.arrived.some(({ line }) => line === "GET /source/x"), "the build's SOURCE row through the policy");
+      await guestProgram(submit, page, origin);
     },
   });
 });

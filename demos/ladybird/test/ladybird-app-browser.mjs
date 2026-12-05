@@ -1,7 +1,7 @@
 // The ladybird-browser image, as a person opens it: Ladybird's window is on the page at once, dark
 // (its tab bar and toolbar), at its home page, slopshare.dev (the site's own dark ground and yellow
 // heading), fetched through the broker under the page's default HTTP policy. Its bookmarks bar shows the
-// image's nine favorites, and a click on the fourth, the first thing done, shows CNN Lite's page (the owner's
+// image's nine favorites, and a click on the fifth, the first thing done, shows the HTML Standard (the owner's
 // stale view: tasks/20261125-221211-stale-view). Ctrl+T opens a second tab at
 // the home page; Ctrl+1 and Ctrl+2 switch between the two, and Ctrl+W closes the second. An address typed into
 // its bar opens a page of this test's server, a click on its link the next one; Ladybird's own keys
@@ -124,16 +124,20 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
     await page.keyboard.press("Control+a");
     await page.keyboard.type(`${address}\n`, { delay: 15 });
   };
-  // The bookmarks bar: the image's nine favorites. The fourth, CNN Lite, the first thing done, with the pointer
-  // left on the tab bar: its white page with its text in place of the home page, a page drawn about once.
+  // The bookmarks bar: the image's nine favorites. The fifth, the HTML Standard, the first thing done, with the
+  // pointer left on the tab bar: in place of the home page's ground and heading, the standard's darker ground
+  // (Ladybird prefers dark) and its blue links, which Ladybird's page for a failed load lacks: a page drawn
+  // about once.
   const labels = await bookmarks(page);
   assert.equal(labels.length, 9, `the bookmarks bar shows ${labels.length} labels`);
-  await page.mouse.click(...await framePoint(page, labels[3], 102));
+  await page.mouse.click(...await framePoint(page, labels[4], 102));
   await page.mouse.move(...await framePoint(page, 700, 20));
   const slopshare = [[0x26, 0x26, 0x26], [0xf2, 0xd4, 0x5c]];
-  await until(page, [...slopshare, [0xff, 0xff, 0xff]], ([ground, , white]) => ground < 0.3 && white > 0.5 && white < 0.97,
-    "CNN Lite's page, after its bookmark", 60_000);
-  assert.ok(responses.some(([url, status]) => url === "https://lite.cnn.com/" && status === 200), JSON.stringify(responses.slice(-5)));
+  await until(page, [...slopshare, [0x14, 0x14, 0x14], [0x64, 0x95, 0xed]],
+    ([ground, heading, standard, links]) => ground < 0.3 && heading < 0.0005 && standard > 0.5 && links > 0.003,
+    "the HTML Standard, after its bookmark", 60_000);
+  assert.ok(responses.some(([url, status]) => url === "https://html.spec.whatwg.org/multipage/" && status === 200),
+    JSON.stringify(responses.slice(-5)));
   // Ctrl+T: a second tab, at the home page. Ctrl+1 shows the first, Ctrl+2 the second again, and Ctrl+W closes it.
   await page.keyboard.press("Control+t");
   await until(page, slopshare, ([ground, heading]) => ground > 0.5 && heading > 0.0005, "the second tab's home page", 120_000);
@@ -225,7 +229,7 @@ for (const browser of browsers) await demoTest("ladybird-browser", { image: "lad
   // Ctrl+Q quits Ladybird and leaves a shell. Ladybird kept the image's bookmarks, nine sites, slopshare.dev first.
   await page.keyboard.press("Control+q");
   await prompt(shellPrompt);
-  await run(`test "$(awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, "danluu") > index(s, "slopshare")) }' ~/.config/Ladybird/Bookmarks.json)" = "9 1"`);
+  await run(`test "$(awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, "ladybird") > index(s, "slopshare")) }' ~/.config/Ladybird/Bookmarks.json)" = "9 1"`);
   console.log(`ladybird-browser ${browser}: the window ${((window - started) / 1000).toFixed(1)}s after navigation, ` +
     `slopshare.dev drawn ${((loaded - window) / 1000).toFixed(1)}s after it; a typed address ${typed}s, a link ${clicked}s; ` +
     Object.entries(drawn).map(([site, time]) => `${site} ${time}s`).join(", "));

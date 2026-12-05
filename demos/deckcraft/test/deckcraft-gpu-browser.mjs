@@ -1,13 +1,15 @@
-// DeckCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). deckcraft-aurora opens DeckCraft's sample,
-// Northern Lights, saved as PowerPoint, and draws it without WebGPU errors. On the title slide a
-// paragraph typed after the subtitle is copied to the browser's clipboard, the browser's text
-// pastes as the next, Ctrl+S saves the presentation in place, and once Ctrl+Alt+W has closed the
-// window the shell's deckcraft-cli finds both paragraphs in the saved file's outline.
+// DeckCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on Vulkan,
+// or the installed Firefox (docs/gpu.md). deckcraft-aurora opens DeckCraft's sample, Northern
+// Lights, saved as PowerPoint, and draws it without WebGPU errors, in its dark theme from the first
+// frames. On the title slide a paragraph typed after the subtitle is copied, by keys alone as a
+// user copies: it pastes into a field of the page beside Dolly and as the next paragraph; text
+// copied in that field pastes as the one after. Ctrl+S saves the presentation in place, and once
+// Ctrl+Alt+W has closed the window the shell's deckcraft-cli finds the paragraphs in the saved
+// file's outline.
 // Usage: [DOLLY_BROWSER=firefox] node demos/deckcraft/test/deckcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox, shownColor } from "../../../test/browser.mjs";
+import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -20,13 +22,12 @@ for (const name of browsers) {
   // Firefox hands WebGPU's frames to its compositor without reading them back, which a display
   // without a GPU, as Xvfb is, does not show: read back, its screenshots have them too.
   const browser = name === "firefox"
-    ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false, "dom.events.testing.asyncClipboard": true })
+    ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false })
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-    if (name === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
@@ -37,6 +38,13 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
+    // Its first frames are the dark theme's, as the system's appearance is Dolly's: the ribbon
+    // dark, not light, and the slide above its title white.
+    await sleep(500);
+    const ribbon = await shownShades(page, { x: 0, y: 0, width: 1600, height: 160 });
+    const slide = await shownShades(page, { x: 1000, y: 200, width: 400, height: 100 });
+    assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
+    assert.ok(slide.light > 0.9, `the slide is white: ${JSON.stringify(slide)}`);
     await sleep(5000);
     // The page shows its frames: the slide is white above the title slide's band, which is blue
     // to orange through purple.
@@ -52,17 +60,21 @@ for (const name of browsers) {
     await page.keyboard.press("Enter");
     await page.keyboard.type(typed, { delay: 30 });
     await sleep(1000);
-    // The paragraph, selected, reaches the browser's clipboard.
+    // The paragraph, selected and copied, pastes beside Dolly and as the next paragraph.
     await page.keyboard.press("Shift+Home");
     await sleep(1000);
     await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
     await page.keyboard.press("Control+c");
     await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied", null, { timeout: 10_000 });
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), typed);
-    // The browser's text pastes as the next paragraph.
+    assert.equal(await pasteBesideDolly(page), typed);
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
-    await page.evaluate(text => navigator.clipboard.writeText(text), pasted);
+    await page.keyboard.press("Control+v");
+    await sleep(1000);
+    // Text copied beside Dolly pastes as the paragraph after.
+    await copyBesideDolly(page, pasted);
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
     await page.keyboard.press("Control+v");
     await sleep(2000);
     await page.screenshot({ path: `build/deckcraft-aurora-${name}.png` });
@@ -77,10 +89,11 @@ for (const name of browsers) {
     const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
     await run("deckcraft-cli convert ~/Documents/aurora.pptx /tmp/aurora.txt");
     await run("grep -qxF 'Northern Lights' /tmp/aurora.txt");
-    await run(`grep -qF '${typed}' /tmp/aurora.txt`);
+    await run(`test "$(grep -cF '${typed}' /tmp/aurora.txt)" = 2`);
     await run(`grep -qF '${pasted}' /tmp/aurora.txt`);
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`deckcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
+    console.log(`deckcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
+      `the first ribbon ${Math.round(ribbon.dark * 100)}% dark)`);
   } finally {
     clearTimeout(deadline);
     await browser.close();

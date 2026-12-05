@@ -8,7 +8,8 @@
 import { PackagesTransport, maxSnapshots } from "./transport.mjs";
 export { DOLLY_PACKAGES_ABI_DIGEST as digest } from "./abi.mjs";
 
-// The page judges each file of another directory; a snapshot refused for the
+// The page judges each file of another directory, and names the relay that
+// fetches it where the policy maps its origin to one; a snapshot refused for the
 // quota, it says what gives more, which the guest's error number cannot.
 export function browser({ network, showStatus }) {
   return {
@@ -16,8 +17,8 @@ export function browser({ network, showStatus }) {
       "packages-quota": () => showStatus(`This page has handed over the ${maxSnapshots} package snapshots a page load gives: ` +
         "save the session (Ctrl+Shift+S) and reload the page to install more.", true),
       "packages-admit": ({ url }) => {
-        const { maxResponseBytes, timeoutMilliseconds } = network.admit(new URL(url));
-        return { maxResponseBytes, timeoutMilliseconds };
+        const { maxResponseBytes, timeoutMilliseconds, relay } = network.admit(new URL(url));
+        return { maxResponseBytes, timeoutMilliseconds, relay };
       },
     },
   };

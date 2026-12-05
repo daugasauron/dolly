@@ -2,7 +2,7 @@
 // build or fetch (a NumPy computation, a pandas frame, a Matplotlib figure saved
 // as PNG and read back, text drawn with Pillow's FreeType, a plot shown in the
 // terminal), and the numpy package installed alone, which brings NumPy and no
-// other library.
+// other library, and the scipy package alone, which computes.
 // The openblas package alone links a C program that calls it as SciPy does.
 // Usage: node demos/python/test/python-data-browser.mjs
 import assert from "node:assert/strict";
@@ -111,4 +111,21 @@ for (const browser of browsers) await demoTest("numpy", { image: "default", brow
   await runScript(run, "numpy");
   await run("python -c 'import pandas'", 1);
   await run("pip list | grep -q '^numpy '");
+});
+
+// The scipy package alone, in default: SciPy on OpenBLAS, LAPACK's calls among them (inv trapped
+// before scipy-dolly.patch), HiGHS, and pip lists it.
+const scipyCheck = `import numpy as np, scipy, scipy.linalg, scipy.optimize, scipy.stats
+assert np.allclose(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8]), [2, 3])
+assert np.allclose(scipy.linalg.inv([[2.0, 0], [0, 4]]), [[0.5, 0], [0, 0.25]])
+assert abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9
+assert np.allclose(scipy.optimize.linprog([-1, -2], A_ub=[[1, 1]], b_ub=[4], bounds=[(0, 3), (0, 3)]).x, [1, 3])
+assert scipy.stats.norm.cdf(0) == 0.5 and scipy.stats.ttest_ind([1, 2, 3, 4], [5, 6, 7, 8]).pvalue < 0.01
+print("SCIPY-OK", scipy.__version__)`;
+for (const browser of browsers) await demoTest("scipy", { image: "default", browser, timeout: 900_000 }, async ({ open }) => {
+  const { run } = await open();
+  await run("amy install scipy");
+  await run(writeCommand("/tmp/check-scipy.py", scipyCheck));
+  await run("python /tmp/check-scipy.py");
+  await run("pip list | grep -q '^scipy '");
 });

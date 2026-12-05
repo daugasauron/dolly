@@ -11,7 +11,7 @@
 // guest names (packages@0's, read with the fetch its Worker gives images.mjs)
 // is not kept.
 import { DOLLY_IMAGE_BUILD_ID } from "./generated.mjs";
-import { directoryFetch, imageBase, imageDefinition } from "./images.mjs";
+import { directoryFetch, imageBase } from "./images.mjs";
 import { sha256 } from "./static-asset.mjs";
 
 const STORE = "dolly-packs", LOCK = "dolly-packs";
@@ -59,7 +59,7 @@ export async function openPackStore(image, packs) {
   try {
     store = await storeDirectories();
     release = await hold("shared");
-    const record = { directory: imageBase.href, image, buildId: DOLLY_IMAGE_BUILD_ID, packs: packs.map(pack => pack.sha256) };
+    const record = { buildId: DOLLY_IMAGE_BUILD_ID, packs: packs.map(pack => pack.sha256) };
     await writeFile(store.records, await recordName(image), JSON.stringify(record));
   } catch {
     release?.();
@@ -114,16 +114,17 @@ export async function forgetImages(images) {
   } catch {}
 }
 
-// Removes the records of images no page of this runtime starts (another
-// runtime's, and those this directory's catalog no longer has), then every
-// pack the remaining records do not name. An image rebuilt since it was last
-// read keeps its former packs until it is read again.
+// Removes the records of another runtime's images, then every pack the
+// remaining records do not name. An image rebuilt since it was last read keeps
+// its former packs until it is read again, and one its directory no longer has
+// until the runtime changes: an image's page knows its own record alone
+// (images.mjs), and a published directory never changes.
 async function prune({ packs, records }) {
   const used = new Set(), stale = [], unused = [];
   for await (const [name, handle] of records) {
     try {
       const record = JSON.parse(await (await handle.getFile()).text());
-      if (record.buildId === DOLLY_IMAGE_BUILD_ID && (record.directory !== imageBase.href || imageDefinition(record.image))) {
+      if (record.buildId === DOLLY_IMAGE_BUILD_ID) {
         for (const pack of record.packs) used.add(pack);
         continue;
       }

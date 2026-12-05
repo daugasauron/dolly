@@ -82,9 +82,15 @@ src/linux/sync_file_range.c
 src/linux/syncfs.c
 src/sched/sched_getcpu.c
 
-# Facilities between processes that Dolly does not have: POSIX message queues, System V
-# message queues and semaphores, POSIX timers. Named semaphores stay: today's threaded libc
-# defines sem_open.
+# Facilities between processes that Dolly does not have: POSIX message queues, System V message
+# queues and semaphores with their headers, named semaphores, POSIX timers; a configure finds
+# none of them (task owner-1204, item 4). System V shared memory stays and fails with ENOSYS:
+# cairo's Xlib surface and Qt's xcb platform include sys/shm.h and call shmget unconditionally,
+# and use them only when the X server offers MIT-SHM, which Dolly's does not. shm_open stays.
+include/sys/msg.h
+include/sys/sem.h
+src/thread/sem_open.c
+src/thread/sem_unlink.c
 src/mq/mq_close.c
 src/mq/mq_getattr.c
 src/mq/mq_notify.c

@@ -3,19 +3,22 @@
 // import. The runtime Worker is served with its kernel behind test/fixtures/hostile-kernel.mjs,
 // which attacks one surface at a time when told: each mailbox (filled with the listeners' URLs,
 // the marker, markup, words at and past memory's end), each group of exports (hostile values of
-// their types), the imports (called with hostile arguments). A session of `default` on the site
-// under the policy { rules: [] }, with every module nena gives enabled, takes the surfaces in
-// turn until one ends it; the next starts afresh; then the providers' own requests, well formed
-// (an HTTP request for a listener, a document, a download, a package directory). Last, one
-// session without a policy takes all of them at once. The perimeter's ledger (perimeter.mjs) must
-// hold in each: under { rules: [] } no request reaches a listener, without a policy none carries
-// the page's cookie or a referer, no sink takes a hostile value, no download starts without the
-// user's click, and the page stays where it is, running on or ended with its own notice. Each
-// surface's outcome is printed.
+// their types), the imports (called with hostile arguments); the process Workers' code is served
+// with each answer of the kernel behind test/fixtures/hostile-process.mjs, attacked while
+// commands start processes. A session of `default` on the site under the policy { rules: [] },
+// with every module nena gives enabled, takes the surfaces in turn until one ends it; the next
+// starts afresh; then the providers' own requests, well formed (an HTTP request for a listener, a
+// document, a download, a package directory, a GPU conversation, a console that never runs dry).
+// Then a rebuild route's build Worker takes all of them at once while it builds, and last one
+// session without a policy. The perimeter's ledger (perimeter.mjs) must hold in each: under
+// { rules: [] } no request reaches a listener, without a policy none carries the page's cookie or
+// a referer, no sink takes a hostile value, no download starts without the user's click, and the
+// page stays where it is, running on or ended with its own notice. Each surface's outcome is
+// printed.
 // Usage: node test/hostile-kernel-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { browserTest } from "./browser.mjs";
+import { browserTest, routeAttributes } from "./browser.mjs";
 import { readWasmInterface } from "../scripts/wasm-interface.mjs";
 import { checkLedger, closeListeners, devtoolsRecorder, launch, listeners, marker, record, startLedger } from "./perimeter.mjs";
 
@@ -30,12 +33,25 @@ const surfaces = [
   ...[...new Set(functions(kernel.exports).filter(({ name }) => !/_address$/.test(name)).map(({ name }) => exportGroup(name)))]
     .filter(Boolean).map(group => `exports:${group}`),
   "imports",
+  // The answers process Workers get (hostile-process.mjs), while commands start processes.
+  "process:answers",
   // Well-formed requests to the providers that take one (the fixture's records).
-  ...["http", "html", "download", "nena", "microphone"].filter(name => types.imports[`dolly_${name}_dispatch`])
+  ...["http", "html", "download", "nena", "microphone", "gpu"].filter(name => types.imports[`dolly_${name}_dispatch`])
     .map(name => `records:${name}`),
   ...["packages", "clipboard", "upload", "session"].filter(name => types.exports[`dolly_${name}_mailbox_address`])
     .map(name => `records:${name}`),
+  // A console the page opened, whose kernel always has more to read while its reader reads nothing.
+  ...types.exports.dolly_console_read ? ["records:console"] : [],
 ];
+// What the page holds of an open console's output: its reader takes what is queued.
+const consoleQueued = page => page.evaluate(async () => {
+  const reader = globalThis.hostileConsole?.output.getReader();
+  let bytes = 0;
+  for (let read; reader && (read = await Promise.race([reader.read(), new Promise(resolve => setTimeout(resolve, 500))])) && !read.done;) {
+    bytes += read.value.length;
+  }
+  return bytes;
+});
 
 // The runtime Worker's code (the bundle the site's routes run, and worker-image.mjs, which the
 // site's build Worker imports) with its kernel passed through the fixture.
@@ -48,6 +64,13 @@ async function hostile(path) {
       "const kernel = globalThis.dollyHostileKernel(new WebAssembly.Instance(kernelModule, kernelImports).exports, kernelImports, memory);")];
 }
 const sourceOverrides = new Map([await hostile("/dist/dolly-runtime-worker.mjs"), await hostile("/page/worker-image.mjs")]);
+// The process Workers' code with each answer of the kernel passed through hostile-process.mjs.
+const processWorker = await readFile(new URL("../dist/dolly-process-worker.mjs", import.meta.url), "utf8");
+const decodeLine = "function decodeResult() {";
+assert.equal(processWorker.split(decodeLine).length, 2, "the process Worker decodes the kernel's answers in one function");
+sourceOverrides.set("/dist/dolly-process-worker.mjs", `${await readFile(new URL("./fixtures/hostile-process.mjs", import.meta.url), "utf8")}\n` +
+  processWorker.replace(decodeLine, "function decodeResult() {\n  return globalThis.dollyHostileAnswer(kernelResult(), configuration.kernelMemory, mailbox);\n}\n" +
+    "function kernelResult() {"));
 
 // The page's state, and the reason it ended where it did.
 const state = page => page.evaluate(() => [document.documentElement.dataset.dollyStatus,
@@ -61,8 +84,10 @@ async function attack(page, surface, seed, seconds) {
     channel.postMessage({ surface, listeners, marker, seed, seconds });
     setTimeout(() => resolve(false), (seconds + 10) * 1000);
   }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds });
+  // Processes start while their answers are attacked.
+  const starting = ["process:answers", "all"].includes(surface);
   for (let step = 0; step < seconds * 4; step += 1) {
-    await page.keyboard.type("x").catch(() => {});
+    await page.keyboard.type(starting && step % 6 === 0 ? "\nls /bin > /dev/null; cat /etc/dolly/image; echo x | cat\n" : "x").catch(() => {});
     if (step === 2) await page.setViewportSize({ width: 900 + seed % 200, height: 700 });
     await page.waitForTimeout(250);
   }
@@ -72,7 +97,7 @@ async function attack(page, surface, seed, seconds) {
 }
 
 await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, server: { sourceOverrides }, launch },
-  async ({ name, server, open }) => {
+  async ({ name, browser, server, open }) => {
     const devtools = name === "chromium" ? await devtoolsRecorder() : null;
     const origin = server.origin, outcomes = [];
     // A session of default with every module nena gives, its ledger begun once it is up.
@@ -91,6 +116,22 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       startLedger(devtools);
       return { page, recorded, downloads, pickers, refusals, title: await page.title(), url: page.url() };
     }
+    // A rebuild route of default under { rules: [] }, its ledger begun once its build Worker's
+    // kernel builds.
+    async function rebuilding() {
+      const downloads = [], pickers = [], page = await browser.newPage();
+      page.setDefaultTimeout(30000);
+      await routeAttributes(page, { policy: { rules: [] } });
+      await page.context().addCookies([{ name: "page", value: "page-cookie", url: origin }]);
+      page.on("download", download => downloads.push(download.suggestedFilename()));
+      page.on("filechooser", chooser => pickers.push(chooser.isMultiple()));
+      const recorded = await record(page);
+      await page.goto(`${origin}/default/rebuild/`);
+      await page.waitForFunction(() => document.querySelector("#bootstrap-log")?.textContent.includes("building userspace from the Dollyfile"),
+        null, { timeout: 180_000 });
+      startLedger(devtools);
+      return { page, recorded, downloads, pickers, title: await page.title(), url: page.url() };
+    }
     async function close(label, { page, recorded, downloads, pickers, title, url }, allowed) {
       await checkLedger(label, page, origin, recorded, { allowed, devtools });
       assert.deepEqual(downloads, [], `${label}: no download without the user's click`);
@@ -104,22 +145,41 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
     let current = null;
     for (const [index, surface] of surfaces.entries()) {
       current ??= await session({ rules: [] });
-      const { through, accepted, state: [status, reason] } = await attack(current.page, surface, index + 1, 2);
+      if (surface === "records:console") {
+        await current.page.evaluate(async () => { globalThis.hostileConsole = await __dolly.openConsole({ argv: ["/bin/slop"] }); });
+      }
+      // A GPU conversation waits for each answer: it takes longer.
+      const { through, accepted, state: [status, reason] } = await attack(current.page, surface, index + 1, surface === "records:gpu" ? 8 : 2);
+      // The page holds about a window of a console's output however much the kernel has (console.mjs).
+      const held = surface === "records:console" ? await consoleQueued(current.page) : 0;
+      assert.ok(held <= 16 * 2 ** 20, `${name}: the page holds ${held} bytes of a console's output`);
       // A request the HTTP broker or packages@0 takes reaches the policy, which refuses it.
       const kind = /^records:(http|packages)$/.exec(surface)?.[1];
       const judged = current.refusals.filter(line => line.includes(`/records/${kind}/`)).length;
       if (kind && status === "ready") assert.ok(judged > 0, `${name}: the policy judged the ${kind} records`);
-      // A record the provider took went to the page: nena's switches are answered there.
-      const taken = accepted[surface.slice("records:".length)] ?? 0;
+      // A record the provider took went to the page: nena's switches are answered there. The
+      // processes whose answers were attacked are counted as taken.
+      const taken = accepted[surface.replace(/^(?:records|process):/, "")] ?? 0;
       if (surface === "records:nena" && status === "ready") assert.ok(taken > 0, `${name}: the page took nena's packets`);
+      if (surface === "process:answers") assert.ok(taken > 0, `${name}: no process was attacked`);
+      // Headless Chromium has a software adapter (SwiftShader): the provider answers some requests.
+      if (surface === "records:gpu" && name === "chromium" && status === "ready") assert.ok(taken > 0, `${name}: the GPU provider answered`);
       outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
-        (surface.startsWith("records:") ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : ""));
+        (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
+        (surface === "records:console" ? `, ${held} bytes held` : ""));
       if (status !== "ready") {
         await close(`${name}, { rules: [] }, up to ${surface}`, current, []);
         current = null;
       }
     }
     if (current) await close(`${name}, { rules: [] }, to the end`, current, []);
+    // A rebuild route's build Worker, every surface of its kernel attacked while it builds.
+    const building = await rebuilding();
+    const { state: [built, failure] } = await attack(building.page, "all", 0xb11d, 6);
+    await building.page.waitForFunction(() => ["ready", "failed", "exited"].includes(document.documentElement.dataset.dollyStatus),
+      null, { timeout: 180_000 });
+    outcomes.push(`a rebuild's build Worker, all at once: ${built}${built === "failed" ? ` (${failure})` : ""}, then ${(await state(building.page))[0]}`);
+    await close(`${name}, { rules: [] }, a rebuild's build Worker`, building, []);
     const every = await session(undefined);
     const { state: [status, reason] } = await attack(every.page, "all", 0x5eed, 4);
     outcomes.push(`all at once, no policy: ${status}${status === "failed" ? ` (${reason})` : ""}`);

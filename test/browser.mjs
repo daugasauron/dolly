@@ -155,6 +155,48 @@ export async function shownColor(page, x, y) {
   }, png);
 }
 
+// The browser's clipboard as a user reaches it beside Dolly: a field of the
+// page outside Dolly's element, text copied from it with Ctrl+C, and what
+// Ctrl+V pastes into it. Keys alone, no permission or testing preference. The
+// field goes after the key, and the keys are Dolly's again.
+const besideDolly = (page, text) => page.evaluate(text => {
+  const field = document.body.appendChild(Object.assign(document.createElement("textarea"), { id: "beside-dolly", value: text }));
+  field.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647";
+  field.focus();
+  field.select();
+}, text);
+export async function copyBesideDolly(page, text) {
+  await besideDolly(page, text);
+  await page.keyboard.press("Control+c");
+  await page.evaluate(() => document.querySelector("#beside-dolly").remove());
+}
+export async function pasteBesideDolly(page) {
+  await besideDolly(page, "");
+  await page.keyboard.press("Control+v");
+  return page.evaluate(() => { const field = document.querySelector("#beside-dolly"); field.remove(); return field.value; });
+}
+
+// The shares of a box of the page (CSS pixels), read from a screenshot, that
+// are dark (every channel under 80) and light (every channel over 200).
+export async function shownShades(page, clip) {
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async png => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const context = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height })
+      .getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    const data = context.getImageData(0, 0, image.width, image.height).data;
+    let dark = 0, light = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 80 && data[i + 1] < 80 && data[i + 2] < 80) dark++;
+      else if (data[i] > 200 && data[i + 1] > 200 && data[i + 2] > 200) light++;
+    }
+    return { dark: dark / (data.length / 4), light: light / (data.length / 4) };
+  }, png);
+}
+
 // Resolves to what predicate(arg), run in the page, returns once it is truthy of a new snapshot.
 export async function waitForDisplay(page, predicate, arg, { timeout = 30000 } = {}) {
   for (const deadline = Date.now() + timeout; ;) {

@@ -45,14 +45,15 @@ Architecture and authority: [architecture](../docs/architecture.md),
 - One `dolly.process` section holds the contract digest; one
   `dolly.process.memory` section holds initial and maximum pages.
 - The digest covers the contract's typed imports and exports and the SHA-256 of
-  the exact bytes of [`process.h`](../include/dolly/process.h). Identity hashes exact
-  bytes, so every opcode, flag or layout change necessarily changes it; no
-  normalizer decides which edits are prose.
+  the exact bytes of [`process.h`](../include/dolly/process.h). Identity hashes
+  compiled contracts and exact header bytes, so every opcode, flag or layout
+  change necessarily changes it; no normalizer decides which edits to a header
+  are prose, and a WAT's names and comments do not reach its Wasm.
 - Each linked host module client adds a `dolly.host` record
   ([`dolly-host-0.wat`](dolly-host-0.wat)) with its module's ABI digest: the
-  SHA-256 of what an executable compiles against, the exact bytes of the
-  module's process WAT and of its headers other than `NAME-abi.h`, and the
-  constants its contracts give `NAME-abi.h`, generated as
+  SHA-256 of what an executable compiles against, the module's process WAT as
+  assembled (`build/NAME.wasm`), the exact bytes of its headers other than
+  `NAME-abi.h`, and the constants its contracts give `NAME-abi.h`, generated as
   `DOLLY_NAME_ABI_DIGEST` ([host modules](../host/README.md)). A record whose
   digest differs from the provider's is refused like a wrong `dolly.process` stamp.
 - [`generate-abi-constants.mjs`](../scripts/generate-abi-constants.mjs) derives

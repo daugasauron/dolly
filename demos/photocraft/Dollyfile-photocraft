@@ -18,17 +18,17 @@ REQUIRES HOST clipboard@0
 # to agents over MCP. Where DISPLAY names an X server (the desktop's) the app is a window of it
 # (x11-window, over Xlib), its frames read back from gpu@0; copy and paste are the page's
 # clipboard (clipboard@0) on the page and there.
-FROM /demos/rust/Dollyfile-rust-build cc2847a7061eba697ad476d014b295ad059c132efd22521bb80fafef15aed2a2
+FROM /demos/rust/Dollyfile-rust-build 1394dd24662fa0ce7eed63fb1fdd118e46dbcde6fc1eec99ee9dca0f39901424
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
-USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
+USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
 USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
 USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
-INSTALL /demos/craft/Dollyfile-zenity 78fa84968e7d2d8d20e02a09b575d4349080ae459180d59153e38c6e4658d2c8
+INSTALL /demos/craft/Dollyfile-zenity 9ffea875adc9c1590b795be7d792d5c06a30fc4e21ed7b5d8b2c7d869142ead5
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -38,10 +38,10 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 722cbc9bb17e9fa77e02a567cd0f7fabbb548419d2e65cef7faff5dff0f48b41 /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part cc19421b042d91eb47a7a727aca269285ac85da226db2897929aa148e83c7807 /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part 6f66499a503b8eecac7a22b4a918be7ab9c06fb6dad02c5166a9cd9a5f9fc640 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 57f4942773f3f884f49fe70578eaabc712e2104d66129602fc2bd69fe1a8c74b /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part 9ffd5f18ba36033f0994a4be58952e050d5512d254490e70ea80e3b94395ef43 /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part bbf770fea6c110b7fc0796936bd83c42647b043baadf495f9428106da201e368 /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part 883e78db8e3726fbd05a7317cfef412384776edcf3b8a4bac238859c1f827d33 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part 4256d23be654164ce8e09acb8e632e58bfd2c7215c9456f7299d6437001f712d /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build

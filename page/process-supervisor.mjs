@@ -41,6 +41,12 @@ const reservationPatienceMilliseconds = 5000;
 // A Worker ended mid-copy into its mailbox finishes the copy within
 // microseconds; one that holds the mailbox this long keeps it.
 const mailboxSealMilliseconds = 1000;
+// A thread's Worker whose thread ended waits for the next of its process's threads, at most this
+// many a process: a new Worker took 45-50 ms in Chrome to run its thread (its start, the program's
+// module, the instance), and DeckCraft's slide renderer starts a pool of threads for each render,
+// each key typed. A process whose Workers serve modules of their own (dso@0, stack@0) starts each
+// thread on a new Worker.
+const parkedThreadWorkers = 8;
 const compiledModuleCacheEntries = 64;
 const compiledModuleCacheBytes = 256 * 1024 * 1024;
 // A cached module of more bytes goes this long after its last process ended:
@@ -231,16 +237,20 @@ export class DollyProcessSupervisor {
     this.memoryTimer = setInterval(() => this.#reportMemory(), 1000);
   }
 
-  static async create(kernel, kernelMemory, runtimeBase, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
-    const [gateBytes, contractBytes, workerBytes] = await Promise.all([
-      "dolly-process-gate-0.wasm", "dolly-process-0.wasm", "dolly-process-worker.mjs",
-    ].map(async name => {
+  // The process gate, the process contract and the process Worker's code of the runtime at
+  // RUNTIME_BASE, which the runtime asks for as it starts: they arrive while the kernel restores the image.
+  static files(runtimeBase) {
+    return Promise.all(["dolly-process-gate-0.wasm", "dolly-process-0.wasm", "dolly-process-worker.mjs"].map(async name => {
       const response = await fetch(new URL(`dist/${name}`, runtimeBase), {
         credentials: "same-origin", redirect: "error",
       });
       if (!response.ok) throw new Error(`Dolly ${name} returned HTTP ${response.status}`);
       return response.arrayBuffer();
     }));
+  }
+
+  static async create(kernel, kernelMemory, files, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
+    const [gateBytes, contractBytes, workerBytes] = await files;
     const gateModule = await WebAssembly.compile(gateBytes);
     // Fresh Workers share trusted code bytes, never process memory or JS state.
     const workerUrl = new URL(URL.createObjectURL(new Blob([workerBytes], { type: "text/javascript" })));
@@ -333,7 +343,7 @@ export class DollyProcessSupervisor {
       messageErrorHandler: null, started: false,
       failure: null, interactive: (flags & DOLLY_PROCESS_SPAWN_INTERACTIVE) !== 0, retiring: false,
       retirementTimer: null, reclamationDeadline: 0, tid: 0, threads: new Map(), threaded: false,
-      execution: null,
+      execution: null, parked: [],
     };
     this.processes.set(pid, process);
   }
@@ -683,8 +693,9 @@ export class DollyProcessSupervisor {
   #launchWorker(process, thread, argument = undefined, port = undefined) {
     const { pid, compiled: { module }, memoryRequirements, processInterface, threaded, local } = process;
     const name = `dolly-process-${pid}-thread-${thread.tid}`;
-    const worker = threaded ? this.threadHost.create(pid, this.workerUrl, name)
-      : this.pageWorker(this.workerUrl, { type: "module", name });
+    // A Worker that ran another of the process's threads, if one waits (#disposeThread).
+    const parked = thread === process ? undefined : process.parked.pop();
+    const worker = parked ?? (threaded ? this.#threadWorker(pid, name) : this.pageWorker(this.workerUrl, { type: "module", name }));
     if (!worker) throw new Error("thread Worker capacity exhausted");
     const control = new SharedArrayBuffer(controlBytes);
     thread.mailbox = Number(this.kernel.malloc(BigInt(packetLimit)));
@@ -719,6 +730,10 @@ export class DollyProcessSupervisor {
         ring(sequence, started);
       });
     ring(0, false);
+    if (parked) {
+      worker.postMessage({ type: "thread", pid, tid: thread.tid, argument, control, mailbox: thread.mailbox, port }, [port]);
+      return;
+    }
     // local: the modules this executable records that are served in its own
     // Worker (host/dso), each as the bundle it imports and its configuration.
     // A held module comes from its Worker, on a channel of this Worker's own,
@@ -735,6 +750,17 @@ export class DollyProcessSupervisor {
       promisingEntry: this.promisingEntry && process.largeStack, stackDepths: this.stackDepths,
       clockOrigin: performance.timeOrigin, processInterface, local: local.map(requirement => this.processModules.get(requirement)) },
     [port, channel?.port2].filter(Boolean));
+  }
+
+  // A new Worker for a thread: where threads@0 has none left to give, Workers that wait for other
+  // processes' threads go first.
+  #threadWorker(pid, name) {
+    for (;;) {
+      const worker = this.threadHost.create(pid, this.workerUrl, name);
+      const holder = worker ? null : [...this.processes.values()].find(other => other.parked.length);
+      if (!holder) return worker;
+      this.threadHost.release(holder.parked.pop());
+    }
   }
 
   #canLaunch(process) {
@@ -889,9 +915,9 @@ export class DollyProcessSupervisor {
       if (!process.threaded || typeof message.result !== "bigint") {
         this.#fail(process, new Error("invalid thread completion")); return;
       }
-      // The trusted Worker wrapper has unwound Wasm and will never re-enter it.
-      // Remove its event handlers/resources before making its stack joinable.
-      this.#disposeThread(process, thread);
+      // The trusted Worker wrapper has unwound Wasm, and enters it again only with another
+      // thread's stack. Remove its event handlers/resources before making its stack joinable.
+      this.#disposeThread(process, thread, true);
       // Withdrawn since, the module has ended the process already.
       const last = this.threadHost?.retired(process.pid, thread.tid, message.result) ?? -1;
       if (last < 0) this.#fail(process, new Error("kernel rejected thread retirement"));
@@ -999,7 +1025,8 @@ export class DollyProcessSupervisor {
     if (result !== 0) throw new Error(`kernel refused the exit of process ${pid} (${result})`);
   }
 
-  #disposeThread(process, thread) {
+  // park: the thread has ended in its Worker, which may wait for the process's next thread.
+  #disposeThread(process, thread, park = false) {
     this.#clearDeferred(thread);
     if (thread.worker) {
       thread.worker.removeEventListener("message", thread.messageHandler);
@@ -1020,7 +1047,9 @@ export class DollyProcessSupervisor {
       const unstarted = thread !== process && Atomics.compareExchange(thread.control, controlWord.start, 0, 2) === 0;
       if (unstarted) Atomics.notify(thread.control, controlWord.start);
       // threads@0 disabled since has already terminated its Workers.
-      if (process.threaded && this.threadHost) this.threadHost.release(thread.worker, !unstarted);
+      if (park && thread !== process && !process.retiring && this.threadHost && !process.local.length &&
+          process.parked.length < parkedThreadWorkers) process.parked.push(thread.worker);
+      else if (process.threaded && this.threadHost) this.threadHost.release(thread.worker, !unstarted);
       else thread.worker.terminate();
     }
     // The Worker copies a request into its mailbox under the copy word
@@ -1052,6 +1081,7 @@ export class DollyProcessSupervisor {
   #disposeWorker(process, next = null) {
     for (const thread of [...process.threads.values()]) this.#disposeThread(process, thread);
     this.#disposeThread(process, process);
+    for (const worker of process.parked.splice(0)) this.threadHost?.release(worker);
     const { compiled } = process;
     process.compiled = process.processInterface = null;
     if (compiled && compiled !== next) {

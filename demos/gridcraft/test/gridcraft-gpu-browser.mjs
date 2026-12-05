@@ -1,15 +1,17 @@
-// GridCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). gridcraft-sales opens its Quarterly Sales
-// Dashboard and draws it without WebGPU errors. A quarter typed into a cell changes the total its
-// row's formula computes, and a formula typed into an empty cell computes; Ctrl+S saves the
-// workbook in place, and once its window's close button has quit it the shell's gridcraft-cli
-// reads the values from it and finds every value stored there the one its formula computes.
-// Copy and paste are the page's clipboard (clipboard@0): a range copied reaches the browser's
-// clipboard as text, and the browser's text pastes into cells, which a formula then sums.
+// GridCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on Vulkan,
+// or the installed Firefox (docs/gpu.md). gridcraft-sales opens its Quarterly Sales Dashboard and
+// draws it without WebGPU errors, in its dark theme from the first frames. A quarter typed into a
+// cell changes the total its row's formula computes, and a formula typed into an empty cell
+// computes; Ctrl+S saves the workbook in place, and once its window's close button has quit it the
+// shell's gridcraft-cli reads the values from it and finds every value stored there the one its
+// formula computes.
+// Copy and paste are the page's clipboard (clipboard@0), by keys alone, as a user's: a range
+// copied pastes into a field of the page beside Dolly and into other cells, and text copied in that
+// field pastes into cells, each pair of which a formula then sums.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gridcraft/test/gridcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox, shownColor } from "../../../test/browser.mjs";
+import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -21,13 +23,12 @@ for (const name of browsers) {
   // Firefox hands WebGPU's frames to its compositor without reading them back, which a display
   // without a GPU, as Xvfb is, does not show: read back, its screenshots have them too.
   const browser = name === "firefox"
-    ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false, "dom.events.testing.asyncClipboard": true })
+    ? await launchInstalledFirefox({ "dom.webgpu.allow-present-without-readback": false })
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
-    if (name === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: server.origin });
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
@@ -38,6 +39,13 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
+    // Its first frames are the dark theme's, as the system's appearance is Dolly's: the ribbon
+    // dark, not light, and the sheet's empty cells white.
+    await sleep(500);
+    const ribbon = await shownShades(page, { x: 0, y: 0, width: 1600, height: 160 });
+    const cells = await shownShades(page, { x: 1100, y: 600, width: 400, height: 200 });
+    assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
+    assert.ok(cells.light > 0.6, `the empty cells are white: ${JSON.stringify(cells)}`);
     await sleep(5000);
     // The page shows its frames: an empty cell of the sheet is white, Sales' header dark blue.
     assert.deepEqual((await shownColor(page, 1200, 650)).map(value => value > 240), [true, true, true], "an empty cell is white");
@@ -69,8 +77,12 @@ for (const name of browsers) {
     await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
     await page.keyboard.press("Control+c");
     await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied", null, { timeout: 10_000 });
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "$50,000\t$51,340\n$39,150\t$37,980\n");
-    await page.evaluate(() => navigator.clipboard.writeText("7\t8\n9\t10\n"));
+    assert.equal(await pasteBesideDolly(page), "$50,000\t$51,340\n$39,150\t$37,980\n");
+    await select("B26");
+    await page.keyboard.press("Control+v");
+    await sleep(2000);
+    await enter("B28", "=SUM(B26:C27)");
+    await copyBesideDolly(page, "7\t8\n9\t10\n");
     await select("B22");
     await page.keyboard.press("Control+v");
     await sleep(2000);
@@ -88,10 +100,12 @@ for (const name of browsers) {
     await run("test \"$(gridcraft-cli eval '=G5' --in ~/Documents/sales.xlsx)\" = 219220");
     await run("test \"$(gridcraft-cli eval '=B19' --in ~/Documents/sales.xlsx)\" = 438440");
     await run("test \"$(gridcraft-cli eval '=B24' --in ~/Documents/sales.xlsx)\" = 34");
+    await run("test \"$(gridcraft-cli eval '=B28' --in ~/Documents/sales.xlsx)\" = 178470");
     // The values GridCraft stored are those its formulas compute.
     await run("gridcraft-cli check ~/Documents/sales.xlsx");
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`gridcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
+    console.log(`gridcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
+      `the first ribbon ${Math.round(ribbon.dark * 100)}% dark)`);
   } finally {
     clearTimeout(deadline);
     await browser.close();

@@ -478,9 +478,10 @@ impl Window {
         window::WindowButtons::empty()
     }
 
+    /// Dolly's appearance is dark, as its terminal's palette is (the event loop's `system_theme`).
     #[inline]
     pub fn theme(&self) -> Option<window::Theme> {
-        None
+        Some(window::Theme::Dark)
     }
 
     #[inline]
