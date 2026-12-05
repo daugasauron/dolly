@@ -113,7 +113,10 @@ The owner's second round (5 December, night), done on `feat/cyndi` (`526530a90`)
 - Vim keys, off until the toolbar's vim button: normal, insert and ":" modes, the mode in the
   status line and a block cursor; the motions, counts, `d c y`, `x`, `p P`, `u` and Ctrl-R, `.`
   and `:w` README.md lists. A key normal mode takes is acted on in the field's next callback, and
-  no event is taken before then, so the keys after it go where its mode sends them. ImGui's undo
+  no event is taken before then, so the keys after it go where its mode sends them. Meanwhile
+  `SDL_PumpEvents` moves them into SDL's queue: left in the page's input ring (256 records), a
+  burst typed after `o` overflowed it and the rest was dropped, Escape and `:w` among them
+  (Chrome lost everything after 129 characters, both times). ImGui's undo
   takes typed characters one at a time, so `u` undoes vim's own changes, a list of what each one
   replaced. Escape no longer reaches the field, vim on or off: ImGui's field undid every edit
   since it was clicked.

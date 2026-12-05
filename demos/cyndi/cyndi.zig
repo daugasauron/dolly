@@ -1188,7 +1188,10 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         if (settle == 0 and c.SDL_WaitEventTimeout(null, if (busy) 50 else 500) != 0) {
             settle = frames;
         }
-        // A key vim takes is acted on in the next frame, before the events after it are taken.
+        // A key vim takes is acted on in the next frame, before the events after it are taken;
+        // meanwhile they wait in SDL's queue, not in the page's input ring, which drops them when
+        // full (256 records: a burst of keys).
+        c.SDL_PumpEvents();
         while (!c.cyndi_vim_busy() and c.SDL_PollEvent(&event) != 0) {
             if (event.type == c.SDL_QUIT) return quit();
             if (event.type == c.SDL_WINDOWEVENT) showing = 0;

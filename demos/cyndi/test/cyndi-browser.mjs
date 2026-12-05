@@ -5,7 +5,8 @@
 //   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
 //   block, whose upload a cell reads, whose figure saves as a PNG the browser downloads, whose
-//   editor takes keys typed as fast as they come, and whose vim keys type and change a cell.
+//   editor takes keys typed as fast as they come, whose vim keys type and change a cell, and
+//   whose download offers the file.
 // - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; the
 //   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
 //   turns a page; pip installs humanize from PyPI, which imports in the same session, and SciPy,
@@ -19,7 +20,9 @@ import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote, 
 const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 const green = [0, 255, 0], blue = [0, 0, 255], firstColour = [0x1f, 0x77, 0xb4];
 // Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
-const toolbar = 19, firstLine = 55, uploadButton = 549, vimButton = 674, pipLine = 1000;
+const toolbar = 19, firstLine = 55, uploadButton = 549, downloadButton = 611, vimButton = 674, pipLine = 1000;
+// The first file download lists, under its filter.
+const firstFile = [671, 86];
 // The first table's next-page arrow, the transcript scrolled to its top, in cyndi-sales.
 const nextPage = [857, 103];
 
@@ -207,6 +210,14 @@ for (const browser of browsers) {
     await page.keyboard.type(":w");
     await page.keyboard.press("Enter");
     await until(page, "a cell vim's keys typed and changed");
+
+    // download: the file itself, picked from the files of HOME and its folder, as saved.
+    await click(page, downloadButton, toolbar);
+    await delay(1000);
+    await page.keyboard.type("check.py");
+    await delay(1000);
+    const file = await acceptDownload(page, () => click(page, ...firstFile));
+    assert.ok((await readFile(await file.path(), "utf8")).includes('v = "1 three"  #'));
   });
 
   await demoTest("cyndi-sales", { image: "cyndi-sales", browser, timeout: 1_500_000 }, async ({ server, open }) => {
