@@ -93,8 +93,9 @@ FILE /usr/share/licenses/amy-categories/NOTICE
 FILE /usr/share/amy-categories/categories
     Agents
     pi-dolly | Pi | pi
-    pi-desktop | Pi Desktop | pi
     codex | Codex | codex
+    Pi extensions
+    pi-desktop | Pi Desktop | pi
     Games
     classicube-game | ClassiCube
     seven-kingdoms | Seven Kingdoms
