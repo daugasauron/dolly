@@ -1,0 +1,70 @@
+# cyndi
+
+A workbench for exploring data in Python, small on purpose: one plain `.py` file, split into cells
+by its `# %%` lines, beside a transcript that only grows. pandas, Matplotlib, NumPy and seaborn are
+there; `pip install` brings the rest into the one site-packages, with no virtual environment.
+`python3 FILE` runs the same file as a script.
+
+```mermaid
+flowchart LR
+  A["cyndi<br/>Zig, cimgui, sdl2-x11"] -- "run, rows, interrupt, pip<br/>(frames on a pipe)" --> K["kernel.py<br/>one namespace"]
+  K -- "output, values, tables,<br/>figures (RGBA files)" --> A
+  K -- "amy install, pip install" --> P["the one<br/>site-packages"]
+```
+
+## Use
+
+- `cyndi-sales` opens it on `~/explore.py`: four cells over `~/data/sales.csv`. On the desktop,
+  `amy install cyndi` (Programming, in amy-gui) opens it in an X window. `cyndi [FILE]` opens a file,
+  else `explore.py` in `HOME`.
+- Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes to the next,
+  Ctrl+Shift+Enter runs them all and stops at an error. Ctrl+L clears the transcript, Ctrl+S saves;
+  the file saves itself a second after an edit and before each run. The quit button ends it.
+  The file's Python is coloured in the site's palette: keywords in the accent, builtins and
+  decorators in its darker shade, strings and numbers in the alert's, comments quiet.
+- A cell's last expression is shown, unless the cell ends with `;`, and so is `show(value)`, which
+  exists only in cyndi. A DataFrame or Series is a table of twelve rows a page, which its arrows
+  turn and its headers sort, whatever its size: the kernel sends each page. A figure is its pixels,
+  drawn no wider than the transcript: each pyplot figure shows when its cell ends, or at
+  `plt.show()`. Each block has a copy button; tables save as CSV and figures as PNG, offered as
+  downloads.
+- Ctrl+. interrupts: Python code at once, a native call (a NumPy sort) when it returns. A cell
+  waiting in a system call (`time.sleep`, a child process) needs a second Ctrl+., a second or more
+  later, which sends SIGINT; that also ends a kernel computing in native code, as a restart would
+  (Dolly ends a process that does not take a signal within 500 ms).
+- The pip line takes `pip install`'s arguments. A name in amy's index that is one of its Python
+  packages installs with `amy install` first (SciPy, built in Dolly), then pip; the new module
+  imports with no restart, and the requirement joins the file's PEP 723 block. A file opened with
+  requirements not installed shows them, with an Install button. The installed button lists every
+  installed distribution and its version, with a filter.
+- Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
+  page's); the kernel's variables do not: run all rebuilds them.
+- Upload saves a file you choose under the name you give, beside the file; `pd.read_csv(URL)`
+  fetches through the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS
+  URL are reachable there, and so an installed package can send what it reads anywhere.
+
+## Not in it
+
+It stays small: these are left out on purpose.
+
+- a debugger, a language server, completion;
+- extensions, other languages, collaboration;
+- `.ipynb`, stored outputs, rendered markdown, widgets;
+- interactive figures (pan, zoom), a variable inspector;
+- virtual environments, a package browser, an uninstall UI;
+- several files or kernels, `input()`.
+
+## Images
+
+- `cyndi`: the workbench, with pandas, Matplotlib, seaborn, Ninja, upload and download.
+- `cyndi-sales`: cyndi on the page with a sales file open; its quit button leaves a shell.
+
+## Key files
+
+- [`cyndi.zig`](cyndi.zig): the window, cells, transcript, tables, the pip line;
+  [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback, and on the page the
+  clipboard (`clipboard@0`) and the interrupt key as a key.
+- [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
+- Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;
+  [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app in Chrome and Firefox.
+- Measurements and decisions: [task](../../tasks/20261205-033039-data-explorer/TASK.md).

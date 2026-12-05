@@ -1,0 +1,35 @@
+// What cyndi.zig calls in C: Dear ImGui through cimgui, its SDL2 and
+// SDL_Renderer backends (built with C linkage), SDL2 and libc's processes.
+#define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
+#include "cimgui.h"
+#include <SDL.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+bool ImGui_ImplSDL2_InitForSDLRenderer(SDL_Window *window, SDL_Renderer *renderer);
+bool ImGui_ImplSDL2_ProcessEvent(const SDL_Event *event);
+void ImGui_ImplSDL2_NewFrame(void);
+bool ImGui_ImplSDLRenderer2_Init(SDL_Renderer *renderer);
+void ImGui_ImplSDLRenderer2_NewFrame(void);
+void ImGui_ImplSDLRenderer2_RenderDrawData(ImDrawData *data, SDL_Renderer *renderer);
+
+// cyndi-io.c.
+void cyndi_io(const char *font, float pixels);
+void cyndi_page(void);
+bool cyndi_editor(float width, float height);
+bool cyndi_editor_load(const char *text, size_t length);
+const char *cyndi_editor_text(void);
+size_t cyndi_editor_length(void);
+size_t cyndi_editor_cursor(void);
+void cyndi_editor_move(size_t offset);
+void cyndi_editor_insert(size_t offset, const char *text);
+bool cyndi_input_queued(void);
+
+extern char **environ;

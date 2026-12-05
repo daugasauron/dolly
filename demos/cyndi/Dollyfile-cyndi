@@ -1,0 +1,91 @@
+DOLLY 8
+PACKAGE cyndi
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST packages@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+
+# cyndi, a workbench for exploring data in Python (README.md): a .py file in
+# cells beside a transcript of what each run printed, its tables and figures.
+# The window is Zig on cimgui over sdl2-x11, as amy-gui's: an X window where
+# DISPLAY is set, else the page. Python runs the cells in kernel.py, with
+# seaborn's pandas, Matplotlib and NumPy; pip installs more into the one
+# site-packages, and Ninja builds the sdists that use Meson. upload and
+# download (transfer) bring files in and take exports out.
+FROM /demos/x11/Dollyfile-x11-build 989e5354a9a68cfcb0b16510ccd00b1153dda54d71d9c29b84f9ddb6331dbb50
+USE /demos/sdl2/Dollyfile-sdl2-x11 71f846a8b8005445513aac5320ae667f0a087f4fda2b8f08681d24a0cc1d8ebf
+USE /demos/desktop/Dollyfile-cimgui fa92b8b08367913e972cc9c27ca4e4a851e91c9f4d40629d38dca213d40f186e
+USE /demos/zig/Dollyfile-zig-llvm 7687875b30dafda9936f26a2c547abd7338d776b6bc7788b9c5c388be647c70c
+USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
+INSTALL /demos/python/Dollyfile-seaborn 0c778c21d01445285ca42ff4eea4f572151d867b04dd14cb54e9b37c311adcda
+INSTALL /Dollyfile-ninja 911162ffb94214bd7aab7ca3d86c9d07f25016e227e05b8d373aa82b197f7fc7
+INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
+REQUIRES TOOL ar
+REQUIRES TOOL c++
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL mkdir
+REQUIRES TOOL zig
+REQUIRES HEADER clipboard
+
+SOURCE /dist/static/cyndi/cyndi.zig 0a9dea8c0c9f7913cc0b15a1543d5eecbf7ff26e4546b96271b37af634e40013 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.h cb3e378c548d785b8d5fb5bc6eb51d2626ea899a36ecdef94013d34e1153945f /tmp/cyndi/cyndi.h
+SOURCE /dist/static/cyndi/cyndi-io.c 9507b3d0b8e7813986fa597df8ec2941f4c1a46efe7a8f60a48ac26575394d24 /tmp/cyndi/cyndi-io.c
+SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
+SOURCE /dist/static/cyndi/kernel.py f44a5507697cc9971e3ed2325aeaad3446b22a31310351961e62ce84f119e1d3 /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
+SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
+# The program's own C beside cimgui, in the one archive zig build links.
+SLOP CWD /tmp/cyndi cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a cyndi-io.o
+# Zig hands its link to cc: this one links the program as C++ (ImGui's
+# runtime) with SDL2's X11 build and the X libraries under it.
+FILE /tmp/cyndi/bin/cc
+    #!/bin/slop
+    for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
+    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
+SLOP CWD /tmp/cyndi PATH=/tmp/cyndi/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
+  -Dcimgui=/tmp/cyndi/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
+SLOP cp /tmp/cyndi/zig-out/bin/cyndi.wasm /usr/bin/cyndi
+
+SLOP mkdir -p /usr/share/licenses/cyndi
+SLOP cp /usr/share/licenses/cimgui/imgui-LICENSE.txt /usr/share/licenses/cimgui/cimgui-LICENSE /usr/share/licenses/cyndi/
+SLOP cp /usr/share/licenses/sdl2-x11/LICENSE.txt /usr/share/licenses/cyndi/SDL2-LICENSE.txt
+EXPORTS TOOL cyndi
+FOLDER /usr/lib/cyndi
+FOLDER /usr/share/licenses/cyndi
+EXPORTS FILE cyndi-icon /usr/share/icons/hicolor/scalable/apps/cyndi.svg
+FILE /usr/share/applications/cyndi.desktop
+    [Desktop Entry]
+    Type=Application
+    Name=Cyndi
+    GenericName=Data Workbench
+    Comment=Explore data in Python: pandas, Matplotlib, and pip for the rest
+    Exec=cyndi %f
+    Icon=cyndi
+    Categories=Development;Science;
+FILE /usr/share/man/cat1/cyndi.1
+    cyndi: a workbench for exploring data in Python, on an X server or the page.
+    
+      cyndi [FILE]   open FILE, else explore.py in HOME, a script whose "# %%"
+                     lines split it into cells
+    
+    Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes to
+    the next, Ctrl+Shift+Enter runs them all. Ctrl+. interrupts; again a second
+    later, it sends SIGINT, which also ends a kernel computing in native code.
+    Ctrl+L clears the transcript, Ctrl+S saves (the file saves itself a second
+    after an edit and before each run).
+    
+    A cell's last expression is shown, unless the cell ends with ";", and so is
+    show(VALUE): a DataFrame or Series as a table whose headers sort it, a
+    figure as its pixels; each pyplot figure shows when its cell ends, or at
+    plt.show(). The pip line installs into the one site-packages, a package of
+    amy's first, and adds the requirement to the file's PEP 723 block.
+    `python3 FILE` runs the same file as a script.

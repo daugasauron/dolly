@@ -28,4 +28,103 @@ The name is `cyndi` (the owner, after Cyndi Lauper). The design is `work/data-ex
 - SciPy is installed on demand by the pip line (a `scipy` package);
 - `cyndi-sales` sits beside `python-data`.
 
-An Opus subagent implements it on `feat/cyndi` (tree `work/nina`).
+An Opus subagent implements it on `feat/cyndi` (tree `work/nina`, round 6's images). Done, each
+built as an image: the kernel ([`kernel.py`](../../demos/cyndi/kernel.py)), the app in Zig on
+cimgui ([`cyndi.zig`](../../demos/cyndi/cyndi.zig), [`cyndi-io.c`](../../demos/cyndi/cyndi-io.c)),
+the `cyndi` package and the `cyndi-sales` application, a tile in amy-gui's Programming row, the
+README with the non-goals, and the `scipy` package that the pip line installs with amy
+([task](../20261103-133557-scipy/TASK.md), closed).
+
+The done-when holds on `feat/cyndi` (`e9ca9f9eb`), 5 December, headless Chrome and Firefox
+(`build/cyndi/test-9.log` and `desktop-1.log` in `work/nina`):
+- [`cyndi-browser.mjs`](../../demos/cyndi/test/cyndi-browser.mjs), v1 stories 1-5, its checks
+  green squares the cells draw. In a session of system and cyndi, on a page that admits no PyPI:
+  the kernel's check (with pip refused and its hint), a variable kept through an interrupt of a
+  computing cell, a figure saved as a PNG the browser downloads and decodes, pip from a fixture
+  index imported with no restart and recorded in the PEP 723 block, an upload a cell reads (Chrome
+  87 s, Firefox 96 s). On cyndi-sales: run all draws the monthly revenue; humanize from PyPI and
+  SciPy by the pip line (amy's package) import, compute and join the block; after a save and a
+  reload, run all imports both again (Chrome 258 s, Firefox 284 s).
+- Story 6: `desktop-category-apps-browser.mjs cyndi` installs cyndi from its tile, its window opens
+  in IceWM (10-11 s), goes fullscreen and closes.
+- The README lists the non-goals.
+
+Not tested: a figure drawn on the desktop (the kernel is the page's), the page's clipboard in the
+editor (`clipboard@0`, through `cyndi-io.c`), a click on a table's header (the kernel's sort is
+tested, 2 million rows both ways). Typing is a key a frame: about ten characters a second in
+headless Firefox, enough for a person. Found by the test, for a person typing as fast as Playwright:
+a control chord (Ctrl+End) reaches the program by way of the runtime and may come after the keys
+typed right behind it, and an Enter in the frame of the next keys may come after them; the test
+waits after a chord and types code a line at a time.
+
+Decided while building, against the design:
+- Ctrl+. interrupts with `interrupt_main`, and a second press a second later sends SIGINT (the
+  measurements below).
+- Figures reach the app as RGBA files in /tmp, not through the pipe.
+- A table's cells are formatted by pandas' own formatter (`format_array`, internal), else `str`.
+- Exports (PNG, CSV) are written beside the file and offered with `download`; the upload asks for
+  the name to save under, since upload@0 gives none.
+- pip says only "no matching distribution" when the page's policy refuses its index: the kernel
+  then asks the index itself, and the broker's PermissionError gives the hint.
+- A quit button: on the page it is the way back to the shell.
+
+The owner tried it (5 December, evening): "I like the concept but needs improvement". Done on
+`feat/cyndi` the same evening:
+- "syntax highlighting for python", now in scope (out of the README's non-goals). ImGui's field
+  cannot colour; ImGuiColorTextEdit has no Python, is a second editor and is no longer kept. So
+  the field keeps its editing and draws no text (its text colour is transparent), and
+  `cyndi-io.c` draws its visible lines a token at a time where ImGui would: keywords in the
+  accent, builtins and decorators in its darker shade (#c4ab4b), strings and numbers in the
+  alert's (#e98773), comments quiet. Typing 120 characters showed in 0.34 s in Chrome (0.43 s
+  before), 0.71 s in Firefox (`build/cyndi/measure/scroll.mjs`): ImGui no longer draws the text
+  itself. Beside a transcript of tables and a figure: 0.34-0.66 s for 120 characters, 0.65-0.67 s
+  for 122 Backspaces, in both browsers. Keys only lag while cells run and print.
+- "the matplotlib plot doesn't render nicely": an 800-pixel figure was shown in the ~600 of the
+  transcript, scaled, and ImGui's SDL renderer draws an image as two triangles, which SDL's
+  software renderer samples nearest. The kernel now draws a figure wider than the transcript at
+  the DPI that makes it as wide (`run`'s WIDTH), so it shows unscaled, as Agg drew it.
+- "the scrolling on the right is really buggy and the text in the dataframes flicker": a table
+  scrolled inside the transcript and took its wheel, and its ImGuiListClipper measured row 0 each
+  frame before the visible rows, so the table asked the kernel for page 0 and the visible page in
+  turn, without end, each answer replacing the other. A table now shows twelve rows a page with
+  arrows to turn it, its columns as wide as its first page, and nothing in the transcript scrolls
+  but the transcript. The test wheels over the transcript and checks six frames of it are one.
+- "a searchable list of all pip packages (with version)": an installed button beside the pip line
+  opens a list of every installed distribution and its version, with a filter (`list` request).
+
+## Measurements, 5 December 2026
+
+In a python-data session, headless Chrome and Firefox (`build/cyndi/measure` in `work/nina`).
+
+| What | Chrome | Firefox |
+| --- | --- | --- |
+| `python -c pass` | 0.14-0.34 s | 0.10-0.22 s |
+| `import numpy` / `pandas` / `matplotlib.pyplot` / `seaborn` | 1.0 / 3.5-4.2 / 2.5-3.0 / 0.6 s | 0.8 / 3.0 / 2.3-2.4 / 0.5 s |
+| A 800x500 figure: `draw()`, `buffer_rgba()` copied, a PNG | 0.18 s, 1 ms, 0.18 s | 0.18 s, 1 ms, 0.17 s |
+| Its 1.6 MB of RGBA to a child: through a pipe, through a file in /tmp | 0.15 s, 5 ms | 0.16 s, 8 ms |
+| `pip install tqdm` from PyPI (an 80 kB wheel), then its import | 4.2 s, 0.6 s | 4.6 s, 0.8 s |
+| `pip install --no-cache-dir humanize` | 3.0 s | 4.0 s |
+
+pip reaches PyPI from both browsers with no preflight failure: the broker drops pip's transport
+headers (`page/http-policy.mjs`) and PyPI's GETs are CORS-enabled. Figures go from the kernel to
+the app as a file of RGBA, not through the pipe.
+
+Interrupts, KeyboardInterrupt's delay after the interrupt was sent:
+
+| The cell | `_thread.interrupt_main()` from a thread | SIGINT from another process |
+| --- | --- | --- |
+| `while True: pass` | 12-15 ms | the process ends, status 130 |
+| the same, with a second thread blocked in `os.read` | - | the process ends, status 130 |
+| `np.sort` of 20 M values (2.4 s a call) | 0.73-0.77 s: at the call's end | the process ends (once in Firefox the call returned at 0.498 s and it lived) |
+| `time.sleep(6)` | 5.0 s: at the sleep's end | 0-5 ms |
+
+So the design's question is answered: SIGINT trips the 500 ms rule on a computing CPython. Signals
+go to the main thread alone (`host/threads/kernel.c`), and it makes no system call while it
+computes. cyndi interrupts with `interrupt_main`: Python code at once, a native call as it returns,
+HTTP waits too (`_dolly_transport` polls every 10 ms). A cell that still runs then waits in a
+system call or computes in native code; a second interrupt, a second or more later, sends SIGINT,
+which takes a waiting cell back and ends a computing kernel, as a restart would.
+
+The kernel's check in each browser: from its start to its first message 0.7-1.6 s, the first pandas
+cell 2.3-5.2 s, the first pyplot cell 1.7-4.0 s, a frame of 2 million rows shown and sorted both
+ways 1.0-2.8 s, an interrupt 6-8 ms, a pip install of a local wheel (amy asked first) 3.0-5.8 s.

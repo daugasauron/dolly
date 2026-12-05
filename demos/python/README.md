@@ -35,6 +35,7 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `cppy`: cppy 1.3.1, kiwisolver's C++ helpers.
 - `versioneer`: Versioneer 0.29, pandas' version.
 - `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
+- `scipy`: SciPy 1.18.1 on OpenBLAS, without Fortran (no `scipy.odr`), compiled in Dolly.
 
 Install it with `INSTALL` or `amy install python`; build with
 `npm run image -- python`.
@@ -76,6 +77,7 @@ INSTALL /demos/python/Dollyfile-matplotlib SHA256
 | `pandas` 3.0.5 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
 | `matplotlib` 3.10.9, with the `freetype` package's FreeType and its Qhull | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
 | `seaborn` 0.13.2 | `pandas`, `matplotlib` |
+| `scipy` 1.18.1, with OpenBLAS in its extensions | `numpy` |
 
 pip lists and uninstalls what the packages hold. `python-data` installs them all.
 
@@ -120,9 +122,9 @@ print(f"\033_Ga=T,f=100;{base64.b64encode(open('/tmp/plot.png', 'rb').read()).de
   and custom TLS verification fail.
 - In a session pip builds NumPy and pandas from source as their packages do;
   other native packages may not build.
-- python-data has no SciPy yet, nor scikit-learn or statsmodels, which need it.
-  SciPy 1.18 builds without Fortran on the `openblas` package, in 5 minutes in
-  a session; no package builds it yet
+- SciPy is the `scipy` package (`amy install scipy`, which cyndi's pip line runs for it),
+  not in python-data: pip alone cannot build it, as it needs Fortran by default.
+  scikit-learn and statsmodels, which need it, are untried
   ([task](../../tasks/20261103-133557-scipy/TASK.md)).
 
 Test: `npm run test:demos -- python` ([`test/`](test/)).

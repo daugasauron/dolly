@@ -37,7 +37,7 @@ fi
 python_data=false
 for image in numpy python-tzdata python-dateutil pandas pyparsing cycler fonttools kiwisolver contourpy pillow \
     matplotlib seaborn markupsafe jinja2 et-xmlfile openpyxl tabulate packaging pyproject-metadata meson-python cython \
-    pybind11 setuptools setuptools-scm cppy versioneer blender; do
+    pybind11 setuptools setuptools-scm cppy versioneer scipy blender; do
   if has_image "${image}"; then python_data=true; fi
 done
 if "${python_data}"; then
@@ -46,6 +46,7 @@ if "${python_data}"; then
   done <<'FILES'
 numpy numpy-2.5.4.tar.gz
 pandas pandas-3.0.5.tar.gz
+scipy scipy-1.18.1.tar.gz
 matplotlib matplotlib-3.10.9.tar.gz
 pillow pillow-13.0.0.tar.gz
 kiwisolver kiwisolver-1.5.1.tar.gz
@@ -72,4 +73,7 @@ cppy cppy-1.3.1-py3-none-any.whl
 versioneer versioneer-0.29-py3-none-any.whl
 mpl_qhull qhull-8.0.2.tar.gz
 FILES
+fi
+if has_image scipy; then
+  copy_static demos/python/scipy-dolly.patch python-data/scipy-dolly.patch
 fi
