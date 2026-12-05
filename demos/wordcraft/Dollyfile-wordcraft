@@ -16,12 +16,12 @@ REQUIRES HOST clipboard@0
 FROM /demos/rust/Dollyfile-rust-build cc2847a7061eba697ad476d014b295ad059c132efd22521bb80fafef15aed2a2
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-window 0098d50050d333beeb5e6bf3ef3cd8f117fda69eb939a7d6892ad6f3619f8043
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity 78fa84968e7d2d8d20e02a09b575d4349080ae459180d59153e38c6e4658d2c8
+INSTALL /demos/craft/Dollyfile-zenity 0c3ba9b67e07670076a66b9d3aba4b17276ec08539fbc7800818ced42c120144
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -34,7 +34,7 @@ REQUIRES TOOL grep
 
 SOURCE /dist/static/wordcraft/sources-00.part b7baf62aea0f0af72ea82a1bad44b3d43af0dedcd51e7fbbbfb08693ea086bdc /tmp/wordcraft-sources-00.part
 SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88950cb603fd34fe3a20cef3346d5639 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-02.part b68c8206ac00b2155698876e682103605005e46b2f4db2ef302f86d3beb7aa91 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
