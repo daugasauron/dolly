@@ -12,10 +12,10 @@ REQUIRES HOST upload@0
 # screen, which x11-shot (desktop/x11-shot.c) takes as a PNG; desktop runs clicks, drags, typing,
 # keys and scrolls through xdotool and returns the screen after them. It brings Pi (pi-dolly) and
 # xdotool with it; Pi started in a terminal on the desktop has them.
-FROM /demos/x11/Dollyfile-x11-build 989e5354a9a68cfcb0b16510ccd00b1153dda54d71d9c29b84f9ddb6331dbb50
+FROM /demos/x11/Dollyfile-x11-build 05ede813d3768e747519de15775168ba5dab0f17cd135752dc8166e0b279f2bf
 USE /Dollyfile-zlib d4091e788b5c6878c8ef575e79a00ace8cf2f891ae733f85cbfbd60c37f1a2c1
-INSTALL /demos/x11/Dollyfile-xdotool 6e008840fb3f13d0d25f81f7f843668f5982b4e510063cfdd0c92f58ad5242d8
-INSTALL /demos/pi/Dollyfile-pi-dolly a8593c212dc7bb7943a9854bf6e7d5f6d186fc30a6553d83983ae6fb994fb365
+INSTALL /demos/x11/Dollyfile-xdotool c7b2ede41abad8ed27075c43fc6f9f89c61a242accde15c92092112e8fa681f1
+INSTALL /demos/pi/Dollyfile-pi-dolly ddf9576d3ca11939b7f242aac924475933a84a05dacfe25a26550ad69b21faf1
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 

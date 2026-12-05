@@ -16,7 +16,7 @@ REQUIRES HOST dso@0
 # needs here (on every program it grew the image sevenfold), and the objects they
 # load (LIBS, which no program's rule names) are built and installed beside them.
 # Nothing runs here: libc-test runs each program under timeout(1) in a session.
-FROM /Dollyfile-system 2a3383e464f2217864550cde0ebc793c7392ae2cf7d754aa7862ea3545824b34
+FROM /Dollyfile-system b108b208d8273777aceb476a58f463ac9ef005c06ffc3b3dc04f32bd357cb5a9
 
 REQUIRES TOOL cc
 REQUIRES TOOL cp

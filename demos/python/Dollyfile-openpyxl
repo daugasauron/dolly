@@ -7,8 +7,8 @@ REQUIRES HOST threads@0
 
 # openpyxl, Excel files for pandas, from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build e1e0867107d2f481b26d396fa3519e825961a65a52b312ac2ec664c03623c7b0
-INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
-INSTALL /demos/python/Dollyfile-et-xmlfile a84d578a9f940fbb5673e7753c8079756fc9cf9d3a815e70e8a63ed09740ebfa
+INSTALL /demos/python/Dollyfile-python 9a0079d012f0ab41eb4bf8a7ca7367ca2b7fac325e33e8e4cdddd9889406f241
+INSTALL /demos/python/Dollyfile-et-xmlfile 4debd7b2c6652baca73c2cf7627afc9ec2bc571ad677499601cca0b84dc12315
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/openpyxl-3.1.5-py2.py3-none-any.whl 5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2 /tmp/openpyxl-3.1.5-py2.py3-none-any.whl

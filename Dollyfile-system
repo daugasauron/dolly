@@ -18,6 +18,6 @@ INSTALL /Dollyfile-ninja 911162ffb94214bd7aab7ca3d86c9d07f25016e227e05b8d373aa82
 # programs it builds.
 INSTALL /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 INSTALL /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /Dollyfile-libdolly-threads ba5a393233f8cf7bc4204d814f43e15f12b44207b07ced9d1cdd78f1b069ab71
+INSTALL /Dollyfile-libdolly-threads 176a6fa6b5eca5412be41860ae096f600e70fd9346be2b0f52b366c9cf9fe005
 
 ENTRY /bin/foreground -i /bin/slop

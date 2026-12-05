@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # CMake, under Dolly's passes (spirv-wgsl/spirv_wgsl.cpp), in one static library.
 FROM /demos/cmake/Dollyfile-cmake-build 775b9127b9954c3b5a67cd02cba5a08f94416ee7aade4fbad1de70817dcc0734
 # Dawn's CMake requires a Python 3 interpreter.
-USE /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
+USE /demos/python/Dollyfile-python 9a0079d012f0ab41eb4bf8a7ca7367ca2b7fac325e33e8e4cdddd9889406f241
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

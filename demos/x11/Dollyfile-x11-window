@@ -8,8 +8,8 @@ REQUIRES HOST runtime@0
 # names them. Godot and PhotoCraft draw their X windows through it. A static
 # library over Xlib: a program links it with -lX11 -lxcb -lXau,
 # which come with it, as do the input header its own includes.
-FROM /demos/x11/Dollyfile-x11-build 989e5354a9a68cfcb0b16510ccd00b1153dda54d71d9c29b84f9ddb6331dbb50
-INSTALL /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
+FROM /demos/x11/Dollyfile-x11-build 05ede813d3768e747519de15775168ba5dab0f17cd135752dc8166e0b279f2bf
+INSTALL /demos/x11/Dollyfile-x11-libs 283d47758f2136160d5741f39c1e4c80f47982c316fce18da98d1d44d1e691c4
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 INSTALL /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
 REQUIRES HEADER libc

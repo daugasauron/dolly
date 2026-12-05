@@ -14,17 +14,17 @@ REQUIRES HOST threads@0
 # libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
 # joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
 # by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
-FROM /demos/gtk/Dollyfile-gtk-build c9905cca1d618e23431501f197485335ccd140a0e70b0469b829b2d132ddb02a
-INSTALL /demos/python/Dollyfile-python 80a0ce07f391f98b1cec44aefd0fdad92ac859f93b228ac5b82a9d7e440c7587
+FROM /demos/gtk/Dollyfile-gtk-build 1ab4525552c66ed26b90994f26d60ee386d9d98cdf56d860a40c115a11123a76
+INSTALL /demos/python/Dollyfile-python 9a0079d012f0ab41eb4bf8a7ca7367ca2b7fac325e33e8e4cdddd9889406f241
 INSTALL /demos/cmake/Dollyfile-cmake 4f54d7ff832a697294d07e17dfa3968a98d642a7e5e43c2c24f35203d0795ffb
-INSTALL /demos/chromium/Dollyfile-gn d7982049b51d3603ce686e2b566a8e7ad6afd008a2820ab3a3f4e5995c80b3c9
+INSTALL /demos/chromium/Dollyfile-gn e3738673862081d038ed60391f448aa336907a9937782198f913cd9598f240ba
 INSTALL /demos/tools/Dollyfile-brotli db91f3580f0913cca0080e2287a4a7125c3c8c1fee3f8ffc24a15173f77aa208
 INSTALL /demos/tools/Dollyfile-fmt ff5736888277723dc2bb4ea903277ed5b7b7c8e55cb2f0148675901ce788a875
 INSTALL /demos/tmux/Dollyfile-libterminfo f1aa7660380640fa76bc0396db50d551531a161749bb054d669b0e4cadd3de02
 INSTALL /demos/tools/Dollyfile-sqlite 4ef5d4b4d4299491ca75a9bf1fc593723bb24cf71765e56d80d7657bff18ee3b
 INSTALL /demos/zero-ad/Dollyfile-libxml2 48b1c566a02e8288e89590dbed9b077b8a3b334d44f08f013dfdf94493d65078
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg e130560ba4471c0b6430688020c7a8c8118f637b0064face19623f2d7d1a62f2
-INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 18a35492ee3031f71608201a073bf961e97988a0b051b267a0191a867cb676da
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 51d264cf3263294cc9ee7803af6bdeedad68d20bd05451f585ad9631646ad189
 INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
 INSTALL /demos/tools/Dollyfile-wasm-sse f00decd6ef0b7b6cf67e46329d5330f5259c4e43c76e8c2b04cbf5c126a305f8
 

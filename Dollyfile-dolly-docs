@@ -19,8 +19,8 @@ SOURCE /docs/slop.md eeb74259a209a20b14087b17979656076b33f87a78b48ac9a0edbc15b81
 SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190879ec84454 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/packages.md d5e7c1cd46d4e45ce2affc7f230cbb43c1ac9166cfdae233737d9cdaaf43c0c1 /usr/share/doc/dolly/docs/packages.md
 SOURCE /docs/sessions.md c194de2ca2ed12ee1523f49ac8dc6bc81949499a1fadc09ef17823b2f477469a /usr/share/doc/dolly/docs/sessions.md
-SOURCE /abi/README.md ddf0c13226d3356700360c7b903af9ff52434071ada8beeca5d0898922b6e6ef /usr/share/doc/dolly/abi/README.md
-SOURCE /host/README.md ac43c38b985e60a46c62f702dafea4f79c75901f2bdaefeaf89aed353b7927bd /usr/share/doc/dolly/host/README.md
+SOURCE /abi/README.md 73011f42c39eb4a3345572c6fac8de4471b9de9e5ee9c6a25a084d1aa44b6ba3 /usr/share/doc/dolly/abi/README.md
+SOURCE /host/README.md 574266cffeafe0a69bde0037a8074af3b135851c4466ed4e6f9ddd4270bce6a5 /usr/share/doc/dolly/host/README.md
 SOURCE /abi/dolly-process-0.wat 73d1085f8ef8b13de035bc8beeba4172915e34b51fc3f952b17b9544ad0e14ae /usr/share/doc/dolly/abi/dolly-process-0.wat
 SOURCE /abi/dolly-browser-0.wat 63fa41ef84bd1f47469d4a0a5b76c27f57f64fb84b1504ef5f2c2da81e415f70 /usr/share/doc/dolly/abi/dolly-browser-0.wat
 SOURCE /host/http/dolly-http-0.wat d50e1d28e593a80e72fcb59eb38718f60d3b6a4ef25ae776dc95288bab62cee4 /usr/share/doc/dolly/host/http/dolly-http-0.wat
