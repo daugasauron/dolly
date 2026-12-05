@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: input,craft,owner
+- TAGS: input,craft
 
 Found by the Fable review of round 5 (4 December 2026), read from the code, not run.
 
@@ -16,7 +16,13 @@ keyboards) that keystroke closes the app instead of typing.
 The record names the key as a KeyboardEvent does, so the chord could also require the key to be
 `w`, but that drops the chord on layouts whose W key is another letter (Ctrl+Alt+W on a Russian
 layout reports `ц`). The exact answer is AltGraph as a modifier of its own in input@0's records
-(`getModifierState("AltGraph")`), which changes the contract: the owner's decision.
+(`getModifierState("AltGraph")`), which changes the contract.
+
+Decided (the owner, 5 December 2026: "Do what makes sense"): input@0's records gain
+`DOLLY_INPUT_MOD_ALTGRAPH`, set from `getModifierState("AltGraph")` (`modifiers()` in
+`host/input/input.mjs`), and a key whose event holds AltGraph reports neither Ctrl nor Alt for it, as
+the browser's own text input treats it. `closes_window` then sees AltGr+W as AltGraph and types; a
+program reading only Ctrl and Alt is unchanged.
 
 Done when AltGr+W types its character in the craft apps on the page and Ctrl+Alt+W still closes
 them, with a case in the craft apps' input test.
