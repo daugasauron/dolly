@@ -51,7 +51,8 @@ every allocation, runs right only so, as does `ladybird -g`. On the browser the 
 Binaryen's optimizations of a 165 MB program take more than 13 GB.
 
 `ladybird-browser` sets the home page as a person would, in Ladybird's own settings file
-(`newTabPageURL` in `~/.config/Ladybird/Settings.json`), and its bookmarks, sites that send CORS
-headers, slopshare.dev first, in `Bookmarks.json` beside it; quitting Ladybird leaves a shell.
+(`newTabPageURL` in `~/.config/Ladybird/Settings.json`), and its bookmarks in `Bookmarks.json`
+beside it: slopshare.dev first, then references, documentation and a tool or two whose pages, and
+everything those pages load, send CORS headers. Quitting Ladybird leaves a shell.
 
 Test: `npm run test:demos -- ladybird` ([`test/`](test/)).

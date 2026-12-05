@@ -25,14 +25,14 @@ FILE /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Bookmarks.json
     {"version": 1, "items": [
       {"type": "bookmark", "id": "slopshare", "url": "https://slopshare.dev/", "title": "slopshare.dev"},
-      {"type": "bookmark", "id": "danluu", "url": "https://danluu.com/", "title": "Dan Luu"},
       {"type": "bookmark", "id": "ladybird", "url": "https://ladybird.org/", "title": "Ladybird"},
-      {"type": "bookmark", "id": "lite-cnn", "url": "https://lite.cnn.com/", "title": "CNN Lite"},
-      {"type": "bookmark", "id": "karpathy", "url": "https://karpathy.github.io/", "title": "Andrej Karpathy"},
-      {"type": "bookmark", "id": "react", "url": "https://react.dev/", "title": "React"},
       {"type": "bookmark", "id": "htmx", "url": "https://htmx.org/", "title": "htmx"},
-      {"type": "bookmark", "id": "hypermedia-systems", "url": "https://hypermedia.systems/", "title": "Hypermedia Systems"},
-      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"}
+      {"type": "bookmark", "id": "git", "url": "https://git-scm.com/", "title": "Git"},
+      {"type": "bookmark", "id": "html-standard", "url": "https://html.spec.whatwg.org/multipage/", "title": "HTML Standard"},
+      {"type": "bookmark", "id": "webassembly", "url": "https://webassembly.org/", "title": "WebAssembly"},
+      {"type": "bookmark", "id": "missing-semester", "url": "https://missing.csail.mit.edu/", "title": "Missing Semester"},
+      {"type": "bookmark", "id": "wttr", "url": "https://wttr.in/", "title": "Weather"},
+      {"type": "bookmark", "id": "evolution-of-trust", "url": "https://ncase.me/trust/", "title": "Evolution of Trust"}
     ]}
 
 FILE /etc/dolly/init.slop
