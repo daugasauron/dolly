@@ -19,9 +19,9 @@ const clampMotion = value => Math.max(-32_768_000, Math.min(32_768_000, value));
 
 // AltGr is AltGraph. Browsers on Windows report it as Ctrl and Alt as well: AltGraph with both
 // keeps neither. Otherwise Ctrl and Alt are as the event has them (Option on macOS may be Alt
-// and AltGraph at once).
+// and AltGraph at once). A pointer event reaches the Worker as pointerEvent's copy.
 function modifiers(event) {
-  const altGraph = event.getModifierState?.("AltGraph") === true;
+  const altGraph = event.altGraph ?? event.getModifierState?.("AltGraph") === true;
   const windowsAltGr = altGraph && event.ctrlKey && event.altKey;
   return (event.shiftKey ? A.DOLLY_INPUT_MOD_SHIFT : 0) | (event.ctrlKey && !windowsAltGr ? A.DOLLY_INPUT_MOD_CONTROL : 0) |
     (event.altKey && !windowsAltGr ? A.DOLLY_INPUT_MOD_ALT : 0) | (event.metaKey ? A.DOLLY_INPUT_MOD_META : 0) |
@@ -255,7 +255,7 @@ function keyRecord(event) {
 
 // What a pointer record keeps of its event.
 const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
-  metaKey: event.metaKey, button: event.button });
+  metaKey: event.metaKey, altGraph: event.getModifierState?.("AltGraph") === true, button: event.button });
 
 // The page's input: keys, pointer, wheel, focus, IME text and paste become
 // messages to the Worker, which writes them into the mailbox as bounded

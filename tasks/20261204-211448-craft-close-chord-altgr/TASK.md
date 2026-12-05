@@ -41,7 +41,9 @@ header), so the image build ID moves too.
 Measured in headless Chrome and Firefox (a page serving only `input.mjs` and `abi.mjs`): a keydown
 with `modifierAltGraph`, `ctrlKey` and `altKey` gives a record with modifiers 64, as does
 `modifierAltGraph` alone; `modifierAltGraph` with `altKey` gives 68 (Alt and AltGraph); Ctrl+Alt
-gives 6. `test/input-keys-browser.mjs` asserts this on the page; it cannot run on this tree's
+gives 6. A pointer record follows the same rule: `pointerEvent()` copies AltGraph for the Worker,
+which writes it (the same four cases give the same modifiers, measured in both browsers through
+`InputTransport`). `test/input-keys-browser.mjs` asserts both on the page; it cannot run on this tree's
 `dist`, whose images are for the seed before the change ("system inputs are stale").
 `demos/wordcraft/test/wordcraft-gpu-browser.mjs` types AltGr+W after the pasted paragraph, checks the
 window stays open and reads `Pasted from the browser.|` from the saved file.
@@ -49,3 +51,9 @@ window stays open and reads `Pasted from the browser.|` from the saved file.
 Left: both tests on round 7's images (WordCraft's needs the GPU display). If Firefox on macOS
 reports Option as AltGraph, Ctrl+Option+W there reads as Windows' AltGr does, AltGraph alone, and
 does not close a craft app.
+
+Not covered, from the Fable review of `fix/round7-a`: on the X desktop the page's records reach the
+X server, and `demos/x11/x11-window/x11-window.c` builds a window's modifiers from X state, where the
+ControlLeft keydown that Windows sends before AltGr's still holds Control. AltGr+W there probably
+still closes a window on Windows, as IceWM's Ctrl+Alt+W does. Not a round blocker; it needs its own
+look (how the X server maps AltGraph, and whether the earlier ControlLeft should reach it).
