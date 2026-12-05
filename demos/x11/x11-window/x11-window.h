@@ -52,6 +52,17 @@ void x11_window_resize(x11_window *window, uint32_t width, uint32_t height);
 void x11_window_size(const x11_window *window, uint32_t *width, uint32_t *height);
 void x11_window_screen_size(const x11_window *window, uint32_t *width, uint32_t *height);
 
+// X's CLIPBOARD selection as text, the clipboard of a program whose window is
+// on the X server, as clipboard@0 is on the page (x11-clipboard joins the two
+// on the desktop). write makes length bytes of UTF-8 the selection's, which a
+// thread of this library gives the X programs that ask until another takes
+// the selection. read copies at most capacity bytes of the selection's text
+// and returns its whole length, zero for none. A negative errno value
+// otherwise: ENOENT without an X server, ETIMEDOUT when the selection's owner
+// does not answer within two seconds.
+int x11_window_clipboard_write(const void *text, size_t length);
+int64_t x11_window_clipboard_read(void *text, size_t capacity);
+
 #ifdef __cplusplus
 }
 #endif
