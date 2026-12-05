@@ -54,8 +54,8 @@ for (const name of browsers) {
     // North's first quarter, 48,200, becomes 50,000: its total, =SUM(C5:F5), was 217,420. Go To
     // (F5) takes a cell's name; typing replaces its value and Enter keeps it. The click is on an
     // empty part of the sheet, which gives the window the keys; egui takes a frame's events
-    // together, so F5 waits for a frame of its own, and keys go 30 ms apart: typed all in one
-    // frame, a formula's first letters are lost to the list of functions it opens.
+    // together, so F5 waits for a frame of its own, and keys go 30 ms apart: GridCraft starts a
+    // cell's edit with the first character of a frame and drops the frame's other keys.
     const select = async cell => {
       await page.keyboard.press("F5");
       await sleep(1500);

@@ -5,12 +5,14 @@
 // text copied beside Dolly and a word Ghostty copies paste into GridCraft; GridCraft's copy pastes
 // into WordCraft, and a line WordCraft copies pastes beside Dolly, into Ghostty's shell and into
 // GridCraft; text copied beside Dolly pastes into a DeckCraft slide. A paste is read back by
-// copying it again.
+// copying it again. Values typed into GridCraft keep every key, typed at a person's pace on the
+// page's keyboard and as Pi's desktop tool types them through xdotool.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-clipboard-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
 import { at, changed, click, desktop, ghostty, keep, near, sleep, type, until } from "./gpu-desktop.mjs";
+import { command as xdotoolArguments } from "../../pi/desktop/desktop.js";
 
 const range = "$48,200\t$51,340\n$39,150\t$37,980\n", line = "Alpha one";
 // Where IceWM puts the windows: Ghostty, the first, at the left, a strip of it left of the apps'
@@ -51,9 +53,33 @@ for (const name of browsers) await desktop(name, async page => {
   };
 
   await ghostty(page, name);
-  await opened("amy install gridcraft wordcraft deckcraft > /tmp/amy 2>&1; gridcraft --sample sales > /tmp/gridcraft 2>&1 &", "GridCraft");
+  await opened("amy install gridcraft wordcraft deckcraft xdotool > /tmp/amy 2>&1; gridcraft --sample sales > /tmp/gridcraft 2>&1 &", "GridCraft");
   await click(page, appArea);
   await sleep(1000);
+
+  // A value typed into a cell at a person's pace, a key held 60 ms and 100 ms between keys; then
+  // one typed by Pi's desktop tool's xdotool commands, run from Ghostty's shell as the tool runs
+  // them: the value straight after Go To's Return, while GridCraft scrolls to the cell (at the
+  // tool's former 15 ms a key, 0.65 became 65). Each is read back by copying it.
+  const asPi = actions => actions.map(action => `xdotool ${xdotoolArguments(action).join(" ")}`).join("; ");
+  await select("B44");
+  for (const key of "-0.812") {
+    await page.keyboard.press(key, { delay: 60 });
+    await sleep(100);
+  }
+  await page.keyboard.press("Enter");
+  await sleep(1000);
+  await select("B44");
+  assert.equal((await copied("Control+c")).trim(), "-0.812", "a value typed at a person's pace");
+  await click(page, ghosttyStrip);
+  await sleep(1000);
+  await type(page, `clear; ${asPi([{ type: "click", x: appArea[0], y: appArea[1] }])}; sleep 1; ` +
+    `${asPi([{ type: "key", keys: "ctrl+g" }])}; sleep 1.5; ${asPi([{ type: "type", text: "B60" }, { type: "key", keys: "Return" },
+      { type: "type", text: "0.65" }, { type: "key", keys: "Return" }])}\n`);
+  await sleep(30_000);
+  await select("B60");
+  assert.equal((await copied("Control+c")).trim(), "0.65", "a value typed as Pi's desktop tool types it");
+
   await select("C5:D6");
   assert.equal(await copied("Control+c"), range, "GridCraft's copy beside Dolly");
   await pasteInto("B26");
