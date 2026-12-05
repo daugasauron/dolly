@@ -3,11 +3,12 @@ import { holdIndicators, indicatorCorner } from "./page-indicators.mjs";
 // What the HTTP policy refuses, for whoever runs the page: each refusal is a line in the
 // browser's console, and a notice in boot()'s element that stays until the user closes it.
 // Refusals of one method and URL are one notice with a count; the newest few show, with a
-// line for the rest and Close all. A URL is shown without its query, which may hold a key.
+// line for the rest and Close all. The page keeps the newest 64: a guest that asks for ever new
+// URLs does not grow it. A URL is shown without its query, which may hold a key.
 // The list is one of the page's indicators, in the top right corner with the alert's border,
 // and holds them shown while it has a notice; its words let the pointer through to the
 // program, and only its buttons take a click.
-const shownAtOnce = 5;
+const shownAtOnce = 5, keptAtOnce = 64;
 
 export function refusalNotices(mount, keyboard) {
   const notices = new Map();
@@ -57,6 +58,7 @@ export function refusalNotices(mount, keyboard) {
       const notice = notices.get(text);
       notices.delete(text);
       notices.set(text, { text, count: (notice?.count ?? 0) + 1 });
+      if (notices.size > keptAtOnce) notices.delete(notices.keys().next().value);
       render();
     },
     claimsKey: event => list?.contains(event.target) ?? false,
