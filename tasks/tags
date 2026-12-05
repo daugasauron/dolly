@@ -45,6 +45,7 @@ controllers, Programs that steer Slopyard's creatures and machines
 controls, Driving a Slopyard creation by hand
 core, Shared runtime or platform substrate
 corpus, Measurements over a set of real upstream programs
+craft, ArtCraft's apps on Dolly: GridCraft, WordCraft, DeckCraft, PhotoCraft and their platforms
 decisions, Choices only the owner makes
 demo, A demo under demos/
 demos, Older spelling of demo
