@@ -2,7 +2,7 @@
 
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
-variables, the PEP 723 block, pip installing a wheel the check makes, which
+variables, the PEP 723 block, the files download offers, pip installing a wheel the check makes, which
 imports with no restart, and pip refused PyPI: run it on a page whose HTTP
 policy does not admit pypi.org (cyndi-browser.mjs's). Prints KERNEL-CHECK-OK.
 """
@@ -132,6 +132,10 @@ seen, status = run("plt.plot([1, 2])", width=320)
 assert [arguments for kind, arguments, _ in seen if kind == "figure"] == [["320", "240"]], seen
 request("list")
 assert any(line.startswith("numpy ") for line in expect("list")[3].decode().splitlines())
+# The files download offers: beside the file (frame.csv, saved above), hidden ones aside.
+request("files")
+offered = expect("files")[3].decode().splitlines()
+assert f"{directory}/frame.csv" in offered and not any("/." in name for name in offered), offered
 
 started = time.monotonic()
 seen, status = run('import numpy as np\nbig = pd.DataFrame({"v": np.random.default_rng(0).random(2_000_000)})\nbig')

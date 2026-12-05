@@ -21,7 +21,8 @@ flowchart LR
   Ctrl+Shift+Enter runs them all and stops at an error. Ctrl+L clears the transcript, Ctrl+S saves;
   the file saves itself a second after an edit and before each run. The quit button ends it.
   The file's Python is coloured in the site's palette: keywords in the accent, builtins and
-  decorators in its darker shade, strings and numbers in the alert's, comments quiet.
+  decorators in its darker shade, strings and numbers in the alert's, comments quiet. A rule
+  marks each `# %%` line, and a faint band the cell under the cursor.
 - A cell's last expression is shown, unless the cell ends with `;`, and so is `show(value)`, which
   exists only in cyndi. A DataFrame or Series is a table of twelve rows a page, which its arrows
   turn and its headers sort, whatever its size: the kernel sends each page. A figure is its pixels,
@@ -39,9 +40,24 @@ flowchart LR
   installed distribution and its version, with a filter.
 - Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
   page's); the kernel's variables do not: run all rebuilds them.
-- Upload saves a file you choose under the name you give, beside the file; `pd.read_csv(URL)`
-  fetches through the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS
+- Files come in with upload: it saves a file you choose on your computer under the name you give,
+  beside the file. They go out with download, which lists the files in `HOME` and beside the
+  file, with a filter, and offers the one you pick to the browser as a download; each table's
+  save csv and each figure's save png do the same for theirs. `pd.read_csv(URL)` fetches through
+  the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS
   URL are reachable there, and so an installed package can send what it reads anywhere.
+
+## Vim keys
+
+The vim button turns them on (they start off); the status line shows the mode. They are a few
+of vim's, not vim:
+
+- normal mode: `h j k l`, `w b e`, `0 $`, `gg G` (a count makes them a line number), with
+  counts; `x`, `dd`, `yy` and `p P`, with counts; `d`, `c` and `y` before a motion
+  (`dw`, `cw`, `d$`, `y2j`); `u` and Ctrl-R, which undo and redo what vim's keys changed;
+  `.`, which repeats the last change; `i a I A o O` to insert, Escape to leave;
+- `:w` saves;
+- the arrows, the mouse and cyndi's chords (Ctrl+Enter and the others) work in every mode.
 
 ## Not in it
 
@@ -52,7 +68,8 @@ It stays small: these are left out on purpose.
 - `.ipynb`, stored outputs, rendered markdown, widgets;
 - interactive figures (pan, zoom), a variable inspector;
 - virtual environments, a package browser, an uninstall UI;
-- several files or kernels, `input()`.
+- several files or kernels, `input()`;
+- more of vim: visual mode, registers, searches, macros, other `:` commands.
 
 ## Images
 
@@ -62,7 +79,7 @@ It stays small: these are left out on purpose.
 ## Key files
 
 - [`cyndi.zig`](cyndi.zig): the window, cells, transcript, tables, the pip line;
-  [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback, and on the page the
+  [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback and vim keys, and on the page the
   clipboard (`clipboard@0`) and the interrupt key as a key.
 - [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
 - Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;

@@ -18,6 +18,7 @@ reads messages from its standard output, both frames: a header line
   png 0 SIZE WIDTH HEIGHT      write a figure's RGBA file as a PNG: the bytes are
                                "SOURCE\nDESTINATION"
   list 0 0                     the installed distributions
+  files 0 0                    the files a download offers
 
 and the kernel's messages:
 
@@ -41,6 +42,7 @@ and the kernel's messages:
   pipdone 0 SIZE STATUS        pip's status, and a note for the user
   saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
   list 0 SIZE                  the installed distributions, "NAME VERSION" a line, by name
+  files 0 SIZE                 the files under HOME and FILE's folder, a path a line
 
 A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
@@ -387,6 +389,16 @@ def requirements(words):
     return found
 
 
+def home_files():
+    """The files under HOME and FILE's folder, hidden ones and caches aside, by path."""
+    found = set()
+    for top in {os.path.expanduser("~"), os.path.dirname(path)}:
+        for folder, folders, names in os.walk(top):
+            folders[:] = [name for name in folders if not name.startswith(".") and name != "__pycache__"]
+            found.update(os.path.join(folder, name) for name in names if not name.startswith("."))
+    return sorted(found)
+
+
 def distributions():
     """Each installed distribution, its name as it gives it and its version, by name."""
     found = {}
@@ -537,7 +549,11 @@ def read_requests():
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
         elif kind == b"forget":
             tables.clear()
+        elif kind == b"files":
+            send("files", 0, "".join(name + "\n" for name in home_files()))
         elif kind == b"list":
+            # What any install since brought, the shell's and a cell's pip among them.
+            importlib.invalidate_caches()
             send("list", 0, "".join(f"{name} {version}\n" for name, version in distributions()))
         elif kind in (b"csv", b"png"):
             save(kind, number, arguments, payload.decode())

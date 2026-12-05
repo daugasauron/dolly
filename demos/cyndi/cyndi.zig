@@ -423,6 +423,9 @@ var missing: std.ArrayList(u8) = .empty;
 // What the packages list shows: the kernel's "NAME VERSION" lines, and the filter typed.
 var distributions: std.ArrayList(u8) = .empty;
 var distribution_filter: [64:0]u8 = @splat(0);
+// What the download list shows: the kernel's paths, a line each, and the filter typed.
+var files: std.ArrayList(u8) = .empty;
+var file_filter: [64:0]u8 = @splat(0);
 var installing = false;
 // Run all's cells still to run: each cell's source as it was, and its first line.
 const Pending = struct { source: []u8, line: i64 };
@@ -441,7 +444,7 @@ fn runNext() void {
 }
 
 // The kernel's messages (kernel.py's head).
-const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved, list };
+const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved, list, files };
 
 fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8) void {
     grew = true;
@@ -462,6 +465,8 @@ fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8
         .require => addRequirements(payload),
         .pipdone => {
             installing = false;
+            // The installed list, open or not, as the install left it.
+            request("list", 0, "", &.{});
             const block = findRun(.pip, 0) orelse return;
             block.status = arguments[0];
             block.milliseconds = @intCast(now() - block.started);
@@ -470,6 +475,10 @@ fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8
         .list => {
             distributions.clearRetainingCapacity();
             distributions.appendSlice(allocator, payload) catch {};
+        },
+        .files => {
+            files.clearRetainingCapacity();
+            files.appendSlice(allocator, payload) catch {};
         },
         .saved => {
             if (arguments[0] != 0) return setStatus(payload);
@@ -939,6 +948,18 @@ fn toolbar() void {
         }
         c.igEndPopup();
     }
+    c.igSameLine(0, -1);
+    if (c.igButton("download", .{ .x = 0, .y = 0 })) {
+        request("files", 0, "", &.{});
+        _ = c.igOpenPopup_Str("download", 0);
+    }
+    downloadList();
+    c.igSameLine(0, -1);
+    // On, in the accent; the mode is in the status line.
+    const vim = c.cyndi_vim_mode()[0] != 0;
+    if (vim) c.igPushStyleColor_Vec4(c.ImGuiCol_Text, accent);
+    if (c.igButton("vim", .{ .x = 0, .y = 0 })) c.cyndi_vim_toggle();
+    if (vim) c.igPopStyleColor(1);
     c.igSameLine(0, 16);
     c.igTextUnformatted("pip install", null);
     c.igSameLine(0, -1);
@@ -975,6 +996,29 @@ fn toolbar() void {
 // The transcript's furthest scroll a frame ago.
 var transcript_end: f32 = 0;
 
+// The files under HOME (and the file's own folder), those the filter names: a click offers one
+// to the browser, which saves it on the computer.
+fn downloadList() void {
+    if (!c.igBeginPopup("download", 0)) return;
+    defer c.igEndPopup();
+    c.igTextColored(muted, "a file to save on your computer");
+    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
+    c.igSetNextItemWidth(480);
+    _ = c.igInputTextWithHint("##filter", "filter", &file_filter, file_filter.len + 1, 0, null, null);
+    const wanted = std.mem.sliceTo(&file_filter, 0);
+    if (!c.igBeginChild_Str("files", .{ .x = 480, .y = 400 }, 0, 0)) return c.igEndChild();
+    defer c.igEndChild();
+    var lines = std.mem.tokenizeScalar(u8, files.items, '\n');
+    while (lines.next()) |path| {
+        if (std.ascii.findIgnoreCase(path, wanted) == null) continue;
+        var name: [4096]u8 = undefined;
+        if (c.igSelectable_Bool(printZ(&name, "{s}", .{path}).ptr, false, 0, .{ .x = 0, .y = 0 })) {
+            helper("download", printZ(&name, "{s}", .{path}).ptr);
+            c.igCloseCurrentPopup();
+        }
+    }
+}
+
 // The installed distributions and their versions, those the filter names.
 fn installedList() void {
     if (!c.igBeginPopup("installed", 0)) return;
@@ -999,7 +1043,17 @@ fn installedList() void {
     }
 }
 
+// What an empty transcript says: the keys, and how files come in and go out.
+const hint =
+    \\Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes on,
+    \\Ctrl+Shift+Enter runs them all, Ctrl+. interrupts.
+    \\
+    \\Files: upload brings one from your computer beside this file; download saves
+    \\one from here on your computer, as each table's save csv and figure's save png do.
+;
+
 fn transcript() void {
+    if (blocks.items.len == 0) c.igTextColored(muted, "%s", @as([*:0]const u8, hint));
     // At its end, it stays there as it grows (a table's rows come frames
     // after it); scrolled up, it stays put.
     const following = c.igGetScrollY() >= transcript_end - 4;
@@ -1029,10 +1083,12 @@ fn frame() void {
     c.igSetNextWindowPos(.{ .x = 0, .y = 0 }, c.ImGuiCond_Always, .{ .x = 0, .y = 0 });
     c.igSetNextWindowSize(c.igGetMainViewport().*.Size, c.ImGuiCond_Always);
     _ = c.igBegin("cyndi", null, c.ImGuiWindowFlags_NoDecoration | c.ImGuiWindowFlags_NoMove | c.ImGuiWindowFlags_NoSavedSettings |
-        c.ImGuiWindowFlags_NoBringToFrontOnFocus);
+        c.ImGuiWindowFlags_NoBringToFrontOnFocus | c.ImGuiWindowFlags_NoScrollWithMouse);
     toolbar();
     c.igSeparator();
-    const footer = c.igGetFrameHeightWithSpacing();
+    // Below the panes: a spacing, the separator's pixel, a spacing and the status line, which the
+    // window holds exactly (a few pixels more let the wheel move the whole window).
+    const footer = c.igGetFrameHeightWithSpacing() + c.igGetStyle().*.ItemSpacing.y + 1;
     const area = c.igGetContentRegionAvail();
     const half = (area.x - c.igGetStyle().*.ItemSpacing.x) / 2;
     if (c.cyndi_editor(half, area.y - footer)) edited();
@@ -1044,6 +1100,11 @@ fn frame() void {
     c.igEndChild();
     c.igSeparator();
     c.igAlignTextToFramePadding();
+    const mode = c.cyndi_vim_mode();
+    if (mode[0] != 0) {
+        c.igTextColored(accent, "%s", mode);
+        c.igSameLine(0, 24);
+    }
     var line: [64]u8 = undefined;
     const state = if (kernel == 0) "no kernel" else if (running()) "running" else if (installing) "installing" else "ready";
     c.igTextColored(if (kernel != 0 and (running() or installing)) accent else muted, "%s", printZ(&line, "kernel {s}", .{state}).ptr);
@@ -1124,21 +1185,21 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     while (true) {
         const busy = kernel != 0 and (running() or installing or incoming.items.len > 0) or helper_pid != 0 or waitingTables();
         var event: c.SDL_Event = undefined;
-        if (settle == 0 and c.SDL_WaitEventTimeout(&event, if (busy) 50 else 500) != 0) {
-            _ = c.SDL_PushEvent(&event);
+        if (settle == 0 and c.SDL_WaitEventTimeout(null, if (busy) 50 else 500) != 0) {
             settle = frames;
         }
-        while (c.SDL_PollEvent(&event) != 0) {
+        // A key vim takes is acted on in the next frame, before the events after it are taken.
+        while (!c.cyndi_vim_busy() and c.SDL_PollEvent(&event) != 0) {
             if (event.type == c.SDL_QUIT) return quit();
             if (event.type == c.SDL_WINDOWEVENT) showing = 0;
-            if (!shortcut(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
+            if (!shortcut(&event) and !c.cyndi_vim_key(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
             settle = frames;
         }
         if (quitting) return quit();
         readKernel();
         pollHelper();
-        if (unsaved and now() - edited_at >= 1000) save();
-        if (busy or c.cyndi_input_queued()) settle = @max(settle, 1);
+        if ((unsaved and now() - edited_at >= 1000) or c.cyndi_vim_saving()) save();
+        if (busy or c.cyndi_input_queued() or c.cyndi_vim_busy()) settle = @max(settle, 1);
         // What changed takes a frame to lay out and one to scroll to.
         if (grew) settle = @max(settle, 3);
         if (settle == 0) continue;
