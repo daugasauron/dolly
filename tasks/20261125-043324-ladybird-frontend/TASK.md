@@ -1,8 +1,19 @@
 # Ladybird's GTK front end is gone upstream (2026-07-09): moving the pin means the Qt front end
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: ladybird,decision
+
+## Closed, 5 December 2026
+
+Measured and decided: Qt's cost is in `20261125-045228-qt` (closed 25 November: qtbase builds in
+647 s in a session, 110 MB installed, a Qt Widgets window passing on the page and on X in both
+browsers), and the owner chose Qt (25 November). `feature/qt`, `port/ladybird` and
+`port/ladybird-next` are in main; Ladybird builds `UI/Qt/Ladybird` over the `qtbase` package
+(`demos/ladybird/Dollyfile-ladybird`), and round 5 passed `ladybird-browser.mjs` and
+`ladybird-app-browser.mjs` in Chromium and Firefox (`work/night-1201/build/round-seed5-demos.log`).
+Moving the pin past 2026-07-09 was not this task's done-when; the estimate above (2 to 3 days,
+high risk) is its only record, and no task carries it.
 
 Found by the Ladybird desktop agent (2026-11-25). Upstream removed the GTK port on 2026-07-09
 (`6d34270e28` "UI: Remove the Gtk port", "entirely unmaintained"). Our pin, `48f845b3b` of

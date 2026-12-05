@@ -30,6 +30,11 @@ the next full rebuild; the image builder ends a build whose page stays idle, rat
 - Not known: which of the two parts, and how a kernel call that only stores a number blocks a
   build. Donna (3f0cba2) still reads the break in every thread and reports per call.
 
-## State, 1 December 2026
+## State, 5 December 2026
 
-fix/memory-report is in v0.1.9, and PhotoCraft built in every round since 019s2, the full rebuild 019w among them. Left: the image builder ends a build whose page stays idle.
+The first half of the done-when holds: `fix/memory-report` (`ec5fc6617`) is in v0.1.9 and main,
+and PhotoCraft built in every round since 019s2, the full rebuild 019w and arch-06's rounds 2 to
+5 among them (`work/night-1201/build/round-seed{2,3a,4,5}-images-1*.log`, "packaged ... photocraft
+snapshot").
+The cause is not known. Left: the image builder (`scripts/build-system-snapshot.mjs`,
+`scripts/build-image.mjs`) ends a build whose page stays idle; neither has such a check today.

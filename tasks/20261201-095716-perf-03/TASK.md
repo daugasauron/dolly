@@ -1,8 +1,17 @@
 # File lookups slow with the directory's size (stat 6 to 30 us from 1k to 40k entries), and the kernel holds 120 MiB at the prompt
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: audit,performance,kernel
+
+## Closed, 5 December 2026
+
+Both causes are found (State of 1 December). The lookups are fixed: `10eb27269` (in main) indexes
+every directory by name (`BlockDirectory`, `kernel/file-blocks.cpp`), stat 5.3 to 5.7 us at
+40,000 entries where it was 30 us. The kernel's 81 MiB not attributed are 72 MiB of display@0's
+two framebuffers; whether to size them to the surface is the owner's, in `mod-display` (the
+integrator's answer there: leave them). Round 5's browser suite passed on it in both browsers
+(`work/night-1201/build/round-seed5-browser.log`).
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, performance). Measured on the served
 v0.1.9, headless Chromium, `work/audit-1201-evidence/perf/` (`bench.c`, `syscalls-*.log`,

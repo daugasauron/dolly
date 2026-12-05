@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: ui,pi
+- TAGS: ui,pi,0.1.10
 
 The owner, 5 December 2026: "it's weird to have pi/pi-desktop, I want a new category - pi
 extensions - and pi desktop should be under there."

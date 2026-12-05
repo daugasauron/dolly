@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 200
-- TAGS: donna,abi
+- TAGS: donna,abi,0.1.10
 
 Round 2 (`round/seed-2`) fails `donna`: `cargo` stops with E0425 on `abi::DOLLY_DSO_LIMIT`,
 `DOLLY_PACKAGES_MAX_SIZE`, `DOLLY_DOWNLOAD_MAX_SIZE` and `DOLLY_UPLOAD_MAX_SIZE`

@@ -43,24 +43,25 @@ For ImGui: a link test of `amy-gui` against the `imgui` package over `sdl2-x11`.
 size of `posix` with the eight tools added against the owner's view of what the base holds
 (`tasks/20261104-143110-modules-r3`).
 
-## State, 1 December 2026
+## State, 5 December 2026
 
-Folded into the owner's pkg-02 decision (1 December): every upstream gets one package with its own build, which removes the duplicates here. Still to check per row: amy-gui against the `imgui` package over `sdl2-x11`; sbase built once; Blender's NumPy variant. Not started.
+Done: Dear ImGui and cimgui (`191635269`, in main). `cimgui` (`demos/desktop`) builds ImGui,
+cimgui and the SDL2 backends over `sdl2-x11` once, for `amy-gui` and `system-monitor`;
+`imgui-x11` links the `imgui` package's core and compiles only its backends. Two builds stay, being
+two configurations: `imgui` (upstream's defaults, for C++) and `cimgui` (cimgui's). Round 5
+passed imgui, sdl2, sdl2 both, sdl2 audio, amy sdl2, amy-gui alone and the System Monitor in
+Chromium and Firefox (`work/night-1201/build/round-seed5-demos.log`).
 
-## State, 2 December 2026: Dear ImGui and cimgui built once each
+Recorded reasons: Blender's NumPy is linked with cast emulation (`demos/blender/Dollyfile-blender`,
+`demos/blender/README.md`), so the `numpy` package cannot serve it; libpng with APNG and ICU 78
+in `ladybird-deps` wait for the owner's answer on a second version of a package
+(`20261117-213939`).
 
-Four recipes compiled ImGui (the audit counted three: `imgui-x11` makes four). Now:
-- `cimgui` (`demos/desktop`) builds ImGui, cimgui and the SDL2 and SDL_Renderer backends over
-  `sdl2-x11` once, as cimgui's own build makes them (C linkage, no exceptions or RTTI, obsolete
-  functions and demo windows out): `libcimgui.a` and `cimgui.h`. `amy-gui` and `system-monitor`
-  use it, each adding its own C object to a copy of the archive for `zig build`.
-- `imgui-x11` links the `imgui` package's core (`-limgui`) and compiles only the backends over
-  `sdl2-x11` and upstream's example.
-- What stays two builds, being two configurations: the `imgui` package (upstream's defaults, for
-  C++ programs) and `cimgui` (cimgui's).
-Built: cimgui, amy-gui, system-monitor, imgui-x11, desktop. Passed in Chromium and Firefox:
-imgui, sdl2, sdl2 both, sdl2 audio, amy sdl2 (its cases install imgui-x11), amy-gui alone, the
-System Monitor; source tests 479.
-
-Left of this task: sbase and Git (core recipes: after arch-06's seed round, which rewrites
-`system-build`), Blender's NumPy variant, libpng and ICU at two versions.
+Left, by the owner's pkg-02 rule (one package an upstream, its own build):
+- sbase, compiled three times (`Dollyfile-system-tools`, `demos/tools/Dollyfile-sbase`,
+  `demos/tools/Dollyfile-tar`);
+- Git's objects, compiled twice (`Dollyfile-git`, `Dollyfile-git-http`);
+- the Python build wheels (cython, meson-python, ...), pip-installed in three builds, no reason
+  recorded.
+The core recipes waited for arch-06's seed rounds, which rewrite `system-build`; nothing was
+started.

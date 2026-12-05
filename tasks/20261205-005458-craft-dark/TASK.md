@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 150
-- TAGS: ui,craft
+- TAGS: ui,craft,0.1.10
 
 The owner, 5 December 2026: "I want all these apps to use dark theme by default."
 

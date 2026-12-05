@@ -1,8 +1,20 @@
 # Modules that grant no browser authority (sockets, pty, dso, console): modules or facts of runtime@0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,architecture,host-modules
+
+## Closed, 5 December 2026
+
+Decided by the owner (1 December) and done: `feature/arch-05` (`079a92f79`, the move in
+`a8a0dca48`) is in main. Main has no `host/sockets` or `host/pty`; the contracts are
+`abi/dolly-sockets-0.wat` and `abi/dolly-pty-0.wat` under `runtime@0`, the kernel's part
+`kernel/sockets.c` and `kernel/pty.c`; no recipe declares `REQUIRES HOST sockets@0` or `pty@0`.
+Round 5 built the catalog on it but `donna` and passed `test/sockets-browser.mjs`,
+`test/pty-browser.mjs` and `demos/tmux/test/tmux-browser.mjs` in Chromium and Firefox
+(`work/night-1201/build/round-seed5-browser.log`, `round-seed5-demos.log`). Donna's follow-up is
+its `3758f9a` ("sockets@0 and pty@0 are runtime@0's now"), the commit `DOLLY_DONNA_COMMIT` pins.
+The two modules' review moves to `mod-runtime`.
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, host modules).
 

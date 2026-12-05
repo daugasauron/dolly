@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 120
-- TAGS: input,craft
+- TAGS: input,craft,0.1.10
 
 Found by the Fable review of round 5 (4 December 2026), read from the code, not run.
 

@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 170
-- TAGS: arch-06,build,speed,round-2
+- TAGS: arch-06,build,speed,round-2,0.1.10
 
 ## State (4 December 2026, 09:15)
 

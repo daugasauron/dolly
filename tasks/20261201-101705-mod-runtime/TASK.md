@@ -22,6 +22,11 @@ Imports: `env.memory`, `env.dolly_bootstrap_write_bytes`, `env.dolly_clock_realt
 
 Audit findings that belong here: core-03 (the supervisor's memory policy, where regressions cluster), perf-01 (a spawn is the fresh Worker), perf-03 (the kernel's 120 MiB at the prompt), arch-05 (facts of `runtime@0`).
 
+Since arch-05 (`a8a0dca48`) it also owns local sockets and pseudo-terminals: `abi/dolly-sockets-0.wat`,
+`abi/dolly-pty-0.wat`, `kernel/sockets.c`, `kernel/pty.c`, `include/dolly/sockets.h` and `pty.h`, with
+their libc side (`libc/musl/src/dolly/sockets.c`, `libc/musl/src/misc/dolly/openpty.c`). Their review,
+which `mod-sockets` and `mod-pty` only skimmed (closed 5 December), is this task's.
+
 ## The review
 
 What the module gives and to whom; whether each file it names is its own; its open tasks

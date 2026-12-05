@@ -1,8 +1,17 @@
 # Blender in Dolly, stage 3: a Cycles render on the CPU
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: blender,port,demo
+
+## Closed, 5 December 2026
+
+The test renders the default scene with Cycles to a PNG, whose size and pixels it checks:
+`demos/blender/test/blender-browser.mjs` passed in Chromium and Firefox on round 5's package
+(`work/night-1201/build/round-seed5-demos.log`). `demos/blender/README.md` ("Use") has the times:
+14.4 s on four threads and 50.7 s on one at 1920 by 1080 and 64 samples, against Blender's Linux
+build's 8.8 s and 32.0 s. Not in the done-when and carried by no task: the two builds timed under
+one load, the frame compared with the native one pixel by pixel, a scene beyond the default cube.
 
 Research and the whole plan: `work/research/blender-2026-11-17.md`. Stage 1 is
 [20261116-230501-blender-1](../20261116-230501-blender-1/TASK.md).
