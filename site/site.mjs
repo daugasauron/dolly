@@ -6,15 +6,15 @@
 // run a custom image, and by build@0's panel (imageBuilder).
 import { hostManifests, switching } from "../host/manifests.mjs";
 import { run } from "../page/browser.mjs";
-import { imageDefinition, loadImages } from "../page/images.mjs";
+import { imageBase, imageDefinition, loadImages } from "../page/images.mjs";
 
 // The modules a route's page has (the registry loads those alone): an image of
 // the directory run from its packs has its own and what they depend on; a route
 // that builds, one that learns its image later (a custom image, a saved
 // session) and an image that enables modules itself (a module that `switches`) have every module
 // this repository builds. The route's page may name fewer (named, its data-modules).
-async function pageModules({ image, mode, loadSession, images, named }) {
-  await loadImages(images);
+async function pageModules({ image, mode, loadSession, images, record, named }) {
+  await loadImages(images, undefined, record);
   const declared = imageDefinition(image)?.hostRequirements;
   const own = mode === "snapshot" && !loadSession && declared && !declared.some(value => switching.includes(value))
     ? new Set(declared) : null;
@@ -28,11 +28,12 @@ async function pageModules({ image, mode, loadSession, images, named }) {
 // The site's image builder, which the page gives build@0 (host/README.md): a
 // Dollyfile's parse, the build of its custom image with every module the site
 // builds, which resolves to the image's descriptor in the image cache, and the
-// tab that opens a completed one.
+// tab that opens a completed one. A build resolves its rows against the whole catalog, which an
+// image's route does not load to start the image.
 async function imageBuilder() {
   const [{ buildImage }, { prepareImageArtifacts }, { loadImageArtifactDescriptor }, { inspectDollyfile }, { openCustomImage }] =
     await Promise.all([import("./image-builder.mjs"), import("./image-build.mjs"), import("./image-artifact.mjs"),
-      import("./dollyfile-view.mjs"), import("./custom-image.mjs")]);
+      import("./dollyfile-view.mjs"), import("./custom-image.mjs"), loadImages(imageBase.href)]);
   const modules = hostManifests.map(({ url }) => url);
   async function build(source, network, report, signal) {
     const artifacts = await prepareImageArtifacts("custom", source,
@@ -52,7 +53,7 @@ async function imageBuilder() {
 
 export async function bootRoute(mount, { image: route, mode = "snapshot", loadSession = false, named, ...options }) {
   // A directory that does not load names every module; run() then says why it failed.
-  const modules = await pageModules({ image: route, mode, loadSession, images: options.images, named })
+  const modules = await pageModules({ image: route, mode, loadSession, images: options.images, record: options.record, named })
     .catch(() => hostManifests.map(({ url }) => url));
   return run(mount, { ...options, modules, imageBuilder }, async registry => {
     if (!["snapshot", "rebuild"].includes(mode) || typeof loadSession !== "boolean") {

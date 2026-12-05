@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { alphabetical } from "../site/alphabetical.mjs";
+import { escapeHtml } from "./render-dollyfile-view.mjs";
 
 // An image is described by one "- `IMAGE`: description" item of the README
 // beside its recipe: README.md for the core's, demos/DEMO/README.md for a
@@ -69,3 +70,6 @@ export function pageRoutes(images, primaryImage) {
     { path: "session/index.html", image: primaryImage, mode: "snapshot", loadSession: true },
   ];
 }
+
+// The attribute of an image's own page that carries its catalog record (site/route.mjs).
+export const recordAttribute = record => ` data-image-record="${escapeHtml(JSON.stringify(record))}"`;
