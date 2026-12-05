@@ -9,11 +9,13 @@
 #include <X11/keysym.h>
 #include <dolly/display-abi.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 struct x11_window {
   Display *display;
@@ -508,28 +510,45 @@ int x11_window_next_event(x11_window *window, dolly_input_event *event, double t
 }
 
 // The clipboard: a connection and a window of its own, which a thread serves
-// from the first use. Xlib is called under the lock alone. A caller's
-// requests read no reply and are sent at once, so what the thread waits for
-// arrives on the connection.
-enum { CLIPBOARD, TARGETS, UTF8_STRING, TEXT, TEXT_PLAIN, TEXT_PLAIN_UTF8, TRANSFER, ATOMS };
+// from the first use. Xlib is called under the lock alone; a caller wakes the
+// thread after its requests, whose sending may have read events off the
+// connection, where the thread's wait would not see them.
+// A read names a property of its own among four, so the answer to one that
+// timed out is not the next one's (a late refusal, which names none, is).
+#define TRANSFERS 4
+enum { CLIPBOARD, TARGETS, UTF8_STRING, TEXT, TEXT_PLAIN, TEXT_PLAIN_UTF8, INCR, TRANSFER, ATOMS = TRANSFER + TRANSFERS };
 static char *atom_names[ATOMS] = {"CLIPBOARD", "TARGETS", "UTF8_STRING", "TEXT", "text/plain",
-                                  "text/plain;charset=utf-8", "X11_WINDOW_CLIPBOARD"};
+                                  "text/plain;charset=utf-8", "INCR", "X11_WINDOW_CLIPBOARD_0",
+                                  "X11_WINDOW_CLIPBOARD_1", "X11_WINDOW_CLIPBOARD_2", "X11_WINDOW_CLIPBOARD_3"};
 static struct {
   pthread_mutex_t lock;
   pthread_cond_t answered;
   // Zero before the first use, one while the thread serves, else a negative errno value.
   int state;
+  int wake[2];
   Display *display;
   Window window;
   Atom atoms[ATOMS];
   // The program's copy while it owns the selection, else NULL.
   char *copy;
   size_t copy_length;
-  // A read waits for the owner's answer: its text, NULL for none.
-  int reading;
-  unsigned char *answer;
-  unsigned long answer_length;
+  // A read waiting for the owner's answer: the property it comes in (in parts after INCR), the
+  // caller's buffer and how much came, and a count of the parts for its deadline.
+  int reading, incremental;
+  unsigned reads, parts;
+  Atom property;
+  unsigned char *text;
+  size_t capacity, received;
 } board = {.lock = PTHREAD_MUTEX_INITIALIZER, .answered = PTHREAD_COND_INITIALIZER};
+
+// An error on the clipboard's connection, such as a requestor's window gone
+// before its answer, is not the program's: Xlib's default handler would end
+// it. Errors on its other connections are the handler's it had.
+static int (*program_errors)(Display *, XErrorEvent *);
+static int clipboard_error(Display *display, XErrorEvent *error) {
+  if (display == board.display || program_errors == NULL) return 0;
+  return program_errors(display, error);
+}
 
 static int offered_text(Atom target) {
   return target == board.atoms[UTF8_STRING] || target == XA_STRING || target == board.atoms[TEXT] ||
@@ -557,28 +576,40 @@ static void serve(const XSelectionRequestEvent *request) {
   XSendEvent(board.display, request->requestor, False, 0, (XEvent *)&reply);
 }
 
-// The owner's answer to this program's request: the text its property holds (at most 16 MiB), or
-// none. A transfer in parts (INCR) is not text of eight-bit units.
-static void take_answer(const XSelectionEvent *event) {
+// Takes the answer's property, which asks an owner answering in parts for the
+// next: whether more is to come. Text is bytes; anything else is none.
+static int receive(void) {
   Atom type;
   int format;
-  unsigned long left;
-  board.answer = NULL;
-  board.answer_length = 0;
-  if (event->property == None ||
-      XGetWindowProperty(board.display, board.window, event->property, 0, (16L << 20) / 4, True, AnyPropertyType,
-                         &type, &format, &board.answer_length, &left, &board.answer) != Success) {
-    board.answer = NULL;
-  } else if (board.answer != NULL && format != 8) {
-    XFree(board.answer);
-    board.answer = NULL;
+  unsigned long count, left;
+  unsigned char *data = NULL;
+  if (XGetWindowProperty(board.display, board.window, board.property, 0, (16L << 20) / 4, True, AnyPropertyType,
+                         &type, &format, &count, &left, &data) != Success) {
+    return 0;
   }
-  if (board.answer == NULL) board.answer_length = 0;
+  int more = 0;
+  if (type == board.atoms[INCR]) {
+    board.incremental = more = 1;
+  } else if (data != NULL && format == 8) {
+    if (board.received < board.capacity) {
+      const size_t room = board.capacity - board.received;
+      memcpy(board.text + board.received, data, count < room ? count : room);
+    }
+    board.received += count;
+    more = board.incremental && count != 0;
+  }
+  if (data != NULL) XFree(data);
+  return more;
+}
+
+static void answered(void) {
+  board.reading = 0;
+  pthread_cond_broadcast(&board.answered);
 }
 
 static void *serve_clipboard(void *unused) {
   (void)unused;
-  struct pollfd ready = {ConnectionNumber(board.display), POLLIN, 0};
+  struct pollfd ready[2] = {{ConnectionNumber(board.display), POLLIN, 0}, {board.wake[0], POLLIN, 0}};
   pthread_mutex_lock(&board.lock);
   for (;;) {
     while (XPending(board.display)) {
@@ -591,17 +622,23 @@ static void *serve_clipboard(void *unused) {
         // (A clear that a later copy of this program's overtook leaves the copy.)
         free(board.copy);
         board.copy = NULL;
-      } else if (event.type == SelectionNotify && board.reading) {
-        take_answer(&event.xselection);
-        board.reading = 0;
-        pthread_cond_broadcast(&board.answered);
+      } else if (event.type == SelectionNotify && board.reading &&
+                 (event.xselection.property == None || event.xselection.property == board.property)) {
+        if (event.xselection.property == None || !receive()) answered();
+      } else if (event.type == PropertyNotify && board.reading && board.incremental &&
+                 event.xproperty.atom == board.property && event.xproperty.state == PropertyNewValue) {
+        board.parts++;
+        if (!receive()) answered();
       }
     }
-    XFlush(board.display);
+    // XPending, the last call before the wait, sent what was asked and read
+    // what had arrived; any other call may read events too, so none follows.
     pthread_mutex_unlock(&board.lock);
-    const int polled = poll(&ready, 1, -1);
+    const int polled = poll(ready, 2, -1);
+    char drained[64];
+    if (polled > 0 && (ready[1].revents & POLLIN)) (void)!read(board.wake[0], drained, sizeof(drained));
     pthread_mutex_lock(&board.lock);
-    if ((polled < 0 && errno != EINTR) || (polled > 0 && (ready.revents & (POLLHUP | POLLERR)))) break;
+    if ((polled < 0 && errno != EINTR) || (polled > 0 && (ready[0].revents & (POLLHUP | POLLERR)))) break;
   }
   board.state = -ECONNRESET;
   pthread_cond_broadcast(&board.answered);
@@ -609,20 +646,28 @@ static void *serve_clipboard(void *unused) {
   return NULL;
 }
 
+static void wake_clipboard(void) { (void)!write(board.wake[1], "", 1); }
+
 // Under the lock: zero once the thread serves, else why it cannot.
 static int start_clipboard(void) {
   if (board.state != 0) return board.state > 0 ? 0 : board.state;
   if (x11_window_display() == NULL) return board.state = -ENOENT;
-  Display *display = XOpenDisplay(NULL);
-  if (display == NULL) return board.state = -ECONNREFUSED;
-  board.display = display;
-  board.window = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 1, 1, 0, 0, 0);
-  XInternAtoms(display, atom_names, ATOMS, False, board.atoms);
-  pthread_t thread;
-  if (pthread_create(&thread, NULL, serve_clipboard, NULL) != 0) {
-    XCloseDisplay(display);
-    return board.state = -EAGAIN;
+  if (pipe(board.wake) != 0) return board.state = -errno;
+  fcntl(board.wake[0], F_SETFD, FD_CLOEXEC);
+  fcntl(board.wake[1], F_SETFD, FD_CLOEXEC);
+  fcntl(board.wake[1], F_SETFL, O_NONBLOCK);
+  board.display = XOpenDisplay(NULL);
+  if (board.display == NULL) {
+    close(board.wake[0]);
+    close(board.wake[1]);
+    return board.state = -ECONNREFUSED;
   }
+  program_errors = XSetErrorHandler(clipboard_error);
+  board.window = XCreateSimpleWindow(board.display, DefaultRootWindow(board.display), 0, 0, 1, 1, 0, 0, 0);
+  XSelectInput(board.display, board.window, PropertyChangeMask);
+  XInternAtoms(board.display, atom_names, ATOMS, False, board.atoms);
+  pthread_t thread;
+  if (pthread_create(&thread, NULL, serve_clipboard, NULL) != 0) return board.state = -EAGAIN;
   pthread_detach(thread);
   board.state = 1;
   return 0;
@@ -642,6 +687,7 @@ int x11_window_clipboard_write(const void *text, size_t length) {
     copy = NULL;
     XSetSelectionOwner(board.display, board.atoms[CLIPBOARD], board.window, CurrentTime);
     XFlush(board.display);
+    wake_clipboard();
   }
   pthread_mutex_unlock(&board.lock);
   free(copy);
@@ -657,27 +703,31 @@ int64_t x11_window_clipboard_read(void *text, size_t capacity) {
     if (capacity != 0) memcpy(text, board.copy, board.copy_length < capacity ? board.copy_length : capacity);
     result = (int64_t)board.copy_length;
   } else if (result == 0) {
+    board.property = board.atoms[TRANSFER + board.reads++ % TRANSFERS];
+    board.text = text;
+    board.capacity = capacity;
+    board.received = 0;
+    board.incremental = 0;
     board.reading = 1;
-    XConvertSelection(board.display, board.atoms[CLIPBOARD], board.atoms[UTF8_STRING], board.atoms[TRANSFER],
-                      board.window, CurrentTime);
+    XConvertSelection(board.display, board.atoms[CLIPBOARD], board.atoms[UTF8_STRING], board.property, board.window,
+                      CurrentTime);
     XFlush(board.display);
+    wake_clipboard();
+    // Two seconds for the answer, and again for each part of one in parts.
+    unsigned parts = board.parts;
     struct timespec deadline;
     clock_gettime(CLOCK_REALTIME, &deadline);
     deadline.tv_sec += 2;
     while (board.reading && board.state > 0) {
-      if (pthread_cond_timedwait(&board.answered, &board.lock, &deadline) == ETIMEDOUT) break;
+      if (pthread_cond_timedwait(&board.answered, &board.lock, &deadline) != ETIMEDOUT) continue;
+      if (board.parts == parts) break;
+      parts = board.parts;
+      clock_gettime(CLOCK_REALTIME, &deadline);
+      deadline.tv_sec += 2;
     }
-    if (board.reading || board.state < 0) {
-      board.reading = 0;
-      result = board.state < 0 ? board.state : -ETIMEDOUT;
-    } else {
-      if (capacity != 0 && board.answer_length != 0) {
-        memcpy(text, board.answer, board.answer_length < capacity ? board.answer_length : capacity);
-      }
-      result = (int64_t)board.answer_length;
-      if (board.answer != NULL) XFree(board.answer);
-      board.answer = NULL;
-    }
+    result = board.state < 0 ? board.state : board.reading ? -ETIMEDOUT : (int64_t)board.received;
+    board.reading = 0;
+    board.text = NULL;
   }
   pthread_mutex_unlock(&board.lock);
   return result;
