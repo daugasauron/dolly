@@ -16,12 +16,12 @@ REQUIRES HOST clipboard@0
 FROM /demos/rust/Dollyfile-rust-build cc2847a7061eba697ad476d014b295ad059c132efd22521bb80fafef15aed2a2
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-window ba301c0afe96337140a5c2643361f2a747126c7d85c9dcc55290a0349ac1e5bf
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity 78fa84968e7d2d8d20e02a09b575d4349080ae459180d59153e38c6e4658d2c8
+INSTALL /demos/craft/Dollyfile-zenity 26ed0abb4cf4de622350e841d9fefe3bc4503bcb5eccfe4cf0218e549c638d99
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -32,9 +32,9 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL grep
 
-SOURCE /dist/static/wordcraft/sources-00.part b7baf62aea0f0af72ea82a1bad44b3d43af0dedcd51e7fbbbfb08693ea086bdc /tmp/wordcraft-sources-00.part
-SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88950cb603fd34fe3a20cef3346d5639 /tmp/wordcraft-sources-01.part
-SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
+SOURCE /dist/static/wordcraft/sources-00.part 27f217a2d89d992844f3247e59066136801ca0ec6c5bf7174269779d6093f2f5 /tmp/wordcraft-sources-00.part
+SOURCE /dist/static/wordcraft/sources-01.part 0f2a00fe67473b95524e31cc48a872fc9789d84aab177a672b1d98c7f1deb3ad /tmp/wordcraft-sources-01.part
+SOURCE /dist/static/wordcraft/sources-02.part a2ea277ee05ffaabe3e4a37e1472c0d7b291e4944cebf701495ab5b4948f6cbf /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
 SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build

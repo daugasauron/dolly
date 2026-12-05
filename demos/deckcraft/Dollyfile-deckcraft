@@ -17,12 +17,12 @@ REQUIRES HOST clipboard@0
 FROM /demos/rust/Dollyfile-rust-build cc2847a7061eba697ad476d014b295ad059c132efd22521bb80fafef15aed2a2
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 1068e668f9e7c19b22eb9aa15981bfe56afff38a189b90b7ab93149eb1d52dcc
+USE /demos/x11/Dollyfile-x11-window ba301c0afe96337140a5c2643361f2a747126c7d85c9dcc55290a0349ac1e5bf
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
 USE /demos/x11/Dollyfile-x11-libs f021e69aadb51a04d3b602c132037dcdd39b6b80e2399cbb4f4a9164a82dbe3a
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 369b4e55c79f43464aa841844a541d51a865fa639393c5745e608a03eb45378d
-INSTALL /demos/craft/Dollyfile-zenity 78fa84968e7d2d8d20e02a09b575d4349080ae459180d59153e38c6e4658d2c8
+INSTALL /demos/craft/Dollyfile-zenity 26ed0abb4cf4de622350e841d9fefe3bc4503bcb5eccfe4cf0218e549c638d99
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
@@ -34,9 +34,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL grep
 
 SOURCE /dist/static/deckcraft/sources-00.part 38f0cd2ee97eb98158e6ebf5aa22e810a4dc5c213172f90ffc8f2ef7f6359bac /tmp/deckcraft-sources-00.part
-SOURCE /dist/static/deckcraft/sources-01.part 67426c657a3a33a22e32457003ec1504e0cb399888acb303c30def326288331c /tmp/deckcraft-sources-01.part
-SOURCE /dist/static/deckcraft/sources-02.part c307beaa77f15fa12331f74a346b4cc8a2acdc7ae889683ccb55404263772236 /tmp/deckcraft-sources-02.part
-SOURCE /dist/static/deckcraft/sources-03.part ffe14d2ae29dae6d336a93cd5f273b2741df21f3a695ee71961136b0100147ea /tmp/deckcraft-sources-03.part
+SOURCE /dist/static/deckcraft/sources-01.part 0e33e97526b31ccc3d14126b2fd14677e1da2bbee684066ae0af99c432031a7d /tmp/deckcraft-sources-01.part
+SOURCE /dist/static/deckcraft/sources-02.part ba65fcc797a1842c8bde6d39963e432eb5433afbb82b1f5a2210fa92ac3fd72a /tmp/deckcraft-sources-02.part
+SOURCE /dist/static/deckcraft/sources-03.part 27ea3c8355fee430af4974b53e796eacaa901516fc90b35c0c0cfd6df879f58f /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
 SLOP CWD /tmp/deckcraft-sources/deckcraft cargo build -j 2 --offline -p deckcraft -p deckcraft-cli --target-dir /tmp/deckcraft-build
