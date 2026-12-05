@@ -77,7 +77,8 @@ The owner tried it (5 December, evening): "I like the concept but needs improvem
   accent, builtins and decorators in its darker shade (#c4ab4b), strings and numbers in the
   alert's (#e98773), comments quiet. Typing 120 characters showed in 0.34 s in Chrome (0.43 s
   before), 0.71 s in Firefox (`build/cyndi/measure/scroll.mjs`): ImGui no longer draws the text
-  itself.
+  itself. Beside a transcript of tables and a figure: 0.34-0.66 s for 120 characters, 0.65-0.67 s
+  for 122 Backspaces, in both browsers. Keys only lag while cells run and print.
 - "the matplotlib plot doesn't render nicely": an 800-pixel figure was shown in the ~600 of the
   transcript, scaled, and ImGui's SDL renderer draws an image as two triangles, which SDL's
   software renderer samples nearest. The kernel now draws a figure wider than the transcript at
