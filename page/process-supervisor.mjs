@@ -231,16 +231,20 @@ export class DollyProcessSupervisor {
     this.memoryTimer = setInterval(() => this.#reportMemory(), 1000);
   }
 
-  static async create(kernel, kernelMemory, runtimeBase, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
-    const [gateBytes, contractBytes, workerBytes] = await Promise.all([
-      "dolly-process-gate-0.wasm", "dolly-process-0.wasm", "dolly-process-worker.mjs",
-    ].map(async name => {
+  // The process gate, the process contract and the process Worker's code of the runtime at
+  // RUNTIME_BASE, which the runtime asks for as it starts: they arrive while the kernel restores the image.
+  static files(runtimeBase) {
+    return Promise.all(["dolly-process-gate-0.wasm", "dolly-process-0.wasm", "dolly-process-worker.mjs"].map(async name => {
       const response = await fetch(new URL(`dist/${name}`, runtimeBase), {
         credentials: "same-origin", redirect: "error",
       });
       if (!response.ok) throw new Error(`Dolly ${name} returned HTTP ${response.status}`);
       return response.arrayBuffer();
     }));
+  }
+
+  static async create(kernel, kernelMemory, files, hostAbi, serviceHost, threadHost, processModules, pageWorker) {
+    const [gateBytes, contractBytes, workerBytes] = await files;
     const gateModule = await WebAssembly.compile(gateBytes);
     // Fresh Workers share trusted code bytes, never process memory or JS state.
     const workerUrl = new URL(URL.createObjectURL(new Blob([workerBytes], { type: "text/javascript" })));

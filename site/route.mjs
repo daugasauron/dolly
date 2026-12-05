@@ -1,7 +1,8 @@
 // A route of the site, the page terminal.html makes for an image (scripts/generate-routes.mjs).
 // It has no inline script or style, so a site's Content-Security-Policy needs no
 // 'unsafe-inline'; its main element names the image, how it opens and whether it opens the
-// saved session, and may name fewer host modules than the route's (data-modules, names
+// saved session, carries an image's catalog record where the route runs it from its packs
+// (data-image-record, JSON), and may name fewer host modules than the route's (data-modules, names
 // separated by spaces) and an HTTP policy and relays other than the site's
 // (data-http-policy, data-http-relays: JSON, as boot() takes them; docs/http.md).
 const assets = new URL("../", import.meta.url);
@@ -15,11 +16,11 @@ const failed = text => {
 if (crossOriginIsolated) {
   sessionStorage.removeItem("dolly-isolation-retry");
   // The site is an embedding: its route names the host modules it uses (site/site.mjs).
-  const { image, mode, loadSession, modules, httpPolicy, httpRelays } = terminal.dataset;
+  const { image, mode, loadSession, imageRecord, modules, httpPolicy, httpRelays } = terminal.dataset;
   const json = text => text === undefined ? undefined : JSON.parse(text);
   let bootRoute, options;
   try {
-    options = { image, mode, loadSession: loadSession === "true", images: assets.href, site: assets.href,
+    options = { image, mode, loadSession: loadSession === "true", record: json(imageRecord), images: assets.href, site: assets.href,
       named: modules?.split(" "), http: { policy: json(httpPolicy), relays: json(httpRelays) } };
     ({ bootRoute } = await import("./site.mjs"));
   } catch (error) {

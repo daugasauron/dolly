@@ -4,12 +4,16 @@
 // directory; an embedding names its own (boot's `images`). The page and the
 // Worker each load it once, before anything reads it, with the origin's
 // credentials; packages@0 reads another directory with the fetch its Worker
-// gives (host/packages/worker.mjs).
+// gives (host/packages/worker.mjs). An image's route carries the image's
+// catalog record (`record`, scripts/generate-routes.mjs), which is all its page
+// and runtime Worker read: DOLLY_IMAGES is then that one record, and what reads
+// more of the catalog (a build) loads it.
 export let DOLLY_IMAGES = [], DOLLY_STATIC_SOURCES = [], imageBase, directoryFetch;
-export async function loadImages(base, fetchRequest) {
+export async function loadImages(base, fetchRequest, record) {
   imageBase = new URL(base);
   directoryFetch = fetchRequest;
-  ({ images: DOLLY_IMAGES, staticSources: DOLLY_STATIC_SOURCES } = await directoryJSON("dist/dolly-images.json"));
+  ({ images: DOLLY_IMAGES, staticSources: DOLLY_STATIC_SOURCES } = record ? { images: [record], staticSources: [] }
+    : await directoryJSON("dist/dolly-images.json"));
 }
 
 // The JSON file at PATH of the image directory.
