@@ -15,7 +15,7 @@ REQUIRES HOST download@0
 INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
 INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
 INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
-INSTALL /demos/gridcraft/Dollyfile-gridcraft b90b3feb94e7b12ec89dde2dfa54a560932fbd12ddc5efd4beeb61661127da43
+INSTALL /demos/gridcraft/Dollyfile-gridcraft df40db060602699155c83c220f88a85b6955fe168cf4fcebb502e2d82768c19f
 # The shell it leaves takes workbooks from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
