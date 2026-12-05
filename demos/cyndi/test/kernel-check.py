@@ -103,8 +103,8 @@ def rows(table, offset, count, sort):
     return expect("rows")[3].decode()
 
 
-# Tabs and newlines in a cell are spaces; a missing string is pandas' NaN.
-assert (got := rows(table, 0, 10, 0)) == "0\t3\tx\n1\t1\ty z\n2\t2\tNaN\n", got
+# Cells as pandas prints them: a tab in one written \t, a missing string NaN.
+assert (got := rows(table, 0, 10, 0)) == "0\t3\tx\n1\t1\ty\\tz\n2\t2\tNaN\n", got
 assert (got := rows(table, 1, 10, 2)) == "2\t2\tNaN\n0\t3\tx\n", got
 assert (got := rows(table, 0, 1, -2)) == "0\t3\tx\n", got
 

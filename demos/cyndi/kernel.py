@@ -207,12 +207,16 @@ def show_table(value):
 
 
 def clean(value):
-    if isinstance(value, float):
-        if value != value:
-            return "NaN"
-        text = f"{value:.6g}"
-        return text if any(mark in text for mark in ".en") else text + ".0"
     return str(value).replace("\t", " ").replace("\r", " ").replace("\n", " ")
+
+
+def texts(values):
+    """A page's column as pandas prints it: its decimals, dates and NaN."""
+    try:
+        from pandas.io.formats.format import format_array
+        return [clean(text.strip()) for text in format_array(getattr(values, "_values", values), None)]
+    except Exception:  # The formatter is pandas' own, not its API: then each value's text.
+        return [clean(value) for value in values]
 
 
 def column(frame, number):
@@ -242,8 +246,8 @@ def rows(number, offset, count, sort):
     offset = max(0, min(offset, len(frame)))
     positions = table.order[offset:offset + count] if table.order is not None else range(offset, min(len(frame), offset + count))
     page = frame.iloc[positions]
-    cells = [column(page, number) for number in range(page.index.nlevels + page.shape[1])]
-    text = "".join("\t".join(map(clean, row)) + "\n" for row in zip(*cells))
+    cells = [texts(column(page, index)) for index in range(page.index.nlevels + page.shape[1])]
+    text = "".join("\t".join(row) + "\n" for row in zip(*cells))
     send("rows", number, text, offset, len(page))
 
 

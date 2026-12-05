@@ -1,0 +1,84 @@
+DOLLY 8
+APPLICATION cyndi-sales
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+
+# cyndi on the page with ~/explore.py open: four cells over a year and a
+# half of sales in ~/data/sales.csv. No HTTP rows: the page's policy decides,
+# so pip reaches PyPI and read_csv a URL. Quitting cyndi leaves a shell.
+INSTALL /Dollyfile-core 48192484ab5c5000b4a3682c00412af521e23407897396ac177f7b27bb8fc871
+INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa0bbbcebab
+INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
+INSTALL /Dollyfile-amy 1f3f0cb4906b4cc3fc213f36702c058e54cead0e0990d86abb260f9fdd93eb50
+INSTALL /Dollyfile-nena 2bbdc891c6701e527de3fa9e211938f4f69d26b62d5766d7c92f49b7e550cf19
+INSTALL /demos/cyndi/Dollyfile-cyndi 6d1a5fbbb642dd974a08e47ed7f4c4b4bca91cfc570b76d52def8df758a869f2
+REQUIRES TOOL python
+
+# The sales, the same rows on every build, and the font list Matplotlib
+# writes on its first import, which takes seconds (python-data's).
+FILE /tmp/sales.py
+    import numpy as np, pandas as pd
+    rng = np.random.default_rng(1983)
+    rows = 6000
+    days = pd.date_range("2025-01-01", "2026-06-30", freq="D")
+    regions = np.array(["North", "South", "East", "West"])
+    products = np.array(["Atlas", "Borealis", "Cirrus", "Delta", "Equinox"])
+    prices = np.array([19.0, 45.0, 120.0, 8.5, 310.0])
+    date = np.sort(rng.choice(days, rows))
+    region = rng.choice(regions, rows, p=[0.35, 0.25, 0.25, 0.15])
+    product = rng.integers(0, len(products), rows)
+    season = 1 + 0.3 * np.sin(2 * np.pi * (pd.DatetimeIndex(date).dayofyear - 80) / 365)
+    units = rng.poisson(6 * season) + 1
+    revenue = np.round(units * prices[product] * rng.normal(1, 0.08, rows), 2)
+    pd.DataFrame({"date": date, "region": region, "product": products[product], "units": units,
+                  "revenue": revenue}).to_csv("/home/dolly/data/sales.csv", index=False)
+SLOP mkdir -p /home/dolly/data && python /tmp/sales.py
+FILE /home/dolly/data/sales.csv
+# Its fonts in the order of a set of their paths, which follows Python's
+# string hash: a fixed seed makes the list the same on every build.
+SLOP env PYTHONHASHSEED=0 python -c 'import matplotlib.pyplot'
+FOLDER /home/dolly/.matplotlib
+
+FILE /home/dolly/explore.py
+    # /// script
+    # dependencies = [
+    #   "pandas",
+    #   "matplotlib",
+    # ]
+    # ///
+    
+    # %% The sales: a row an order
+    import pandas as pd
+    sales = pd.read_csv("data/sales.csv", parse_dates=["date"])
+    sales
+    
+    # %% Revenue by region
+    sales.groupby("region")[["units", "revenue"]].sum().sort_values("revenue", ascending=False)
+    
+    # %% Each region's revenue, month by month
+    import matplotlib.pyplot as plt
+    monthly = sales.pivot_table(index=pd.Grouper(key="date", freq="MS"), columns="region", values="revenue", aggfunc="sum")
+    monthly.plot(figsize=(8, 4), title="Revenue a month")
+    plt.ylabel("revenue")
+    
+    # %% What each product sells where
+    sales.pivot_table(index="product", columns="region", values="units", aggfunc="sum")
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/cyndi /home/dolly/explore.py
+    printf '\ncyndi has quit. cyndi FILE opens it again; python3 FILE runs a file as a script.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop
