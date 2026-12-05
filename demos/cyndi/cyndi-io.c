@@ -349,13 +349,16 @@ static void changed(ImGuiInputTextCallbackData *data) {
   int prefix = 0, suffix = 0;
   while (prefix < old && prefix < new && was[prefix] == now[prefix]) prefix++;
   while (suffix < old - prefix && suffix < new - prefix && was[old - 1 - suffix] == now[new - 1 - suffix]) suffix++;
-  Change *changes = prefix == old && prefix == new ? NULL : realloc(vim.changes, (vim.done + 1) * sizeof *changes);
-  if (changes) {
+  if (prefix < old || prefix < new) {
     for (int n = vim.done; n < vim.count; n++) free(vim.changes[n].before), free(vim.changes[n].after);
-    vim.changes = changes;
-    changes[vim.done] = (Change){prefix, vim.before_cursor, strndup(was + prefix, old - suffix - prefix),
-                                 strndup(now + prefix, new - suffix - prefix)};
-    vim.count = ++vim.done;
+    vim.count = vim.done;
+    Change *changes = realloc(vim.changes, (vim.count + 1) * sizeof *changes);
+    if (changes) {
+      vim.changes = changes;
+      changes[vim.count] = (Change){prefix, vim.before_cursor, strndup(was + prefix, old - suffix - prefix),
+                                    strndup(now + prefix, new - suffix - prefix)};
+      vim.done = ++vim.count;
+    }
   }
   free(was);
 }
@@ -365,7 +368,10 @@ static void undo(ImGuiInputTextCallbackData *data, int redo) {
   const char *gone = redo ? change->before : change->after, *restored = redo ? change->after : change->before;
   const int size = (int)strlen(gone);
   // Text an edit outside vim moved is not vim's to undo.
-  if (change->at + size > data->BufTextLen || memcmp(data->Buf + change->at, gone, size) != 0) return forget();
+  if (change->at + size > data->BufTextLen || memcmp(data->Buf + change->at, gone, size) != 0) {
+    forget();
+    return;
+  }
   replace(data, change->at, size, restored, (int)strlen(restored));
   data->CursorPos = redo ? change->at : change->cursor;
   vim.done += redo ? 1 : -1;
@@ -405,7 +411,10 @@ static void operate(ImGuiInputTextCallbackData *data, char op, int from, int to,
     from--; // The last line goes with the line end before it.
   }
   replace(data, from, to - from, "", 0);
-  if (op == 'c') return insert_mode(data, from);
+  if (op == 'c') {
+    insert_mode(data, from);
+    return;
+  }
   data->CursorPos = lines ? nonblank(data->Buf, data->BufTextLen, line_start(data->Buf, from)) : from;
   changed(data);
 }
@@ -417,11 +426,11 @@ static void paste(ImGuiInputTextCallbackData *data, int after, int count) {
   const int length = data->BufTextLen, at = data->CursorPos, size = (int)strlen(vim.put);
   char *text = malloc((size_t)size * count + 2), *p = text;
   if (!text) return;
-  int where;
+  int where, last = 0;
   if (vim.lines) {
     where = after ? line_end(b, length, at) : line_start(b, at);
     // After a last line with no line end: one before the lines, none after them.
-    const int last = after && where == length;
+    last = after && where == length;
     if (last) *p++ = '\n';
     else if (after) where++;
     for (int n = 0; n < count; n++, p += size) memcpy(p, vim.put, size);
@@ -432,7 +441,7 @@ static void paste(ImGuiInputTextCallbackData *data, int after, int count) {
   }
   changing(data);
   replace(data, where, 0, text, (int)(p - text));
-  data->CursorPos = vim.lines ? nonblank(data->Buf, data->BufTextLen, where + (*text == '\n')) : where + (int)(p - text) - 1;
+  data->CursorPos = vim.lines ? nonblank(data->Buf, data->BufTextLen, where + last) : where + (int)(p - text) - 1;
   changed(data);
   free(text);
 }
