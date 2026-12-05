@@ -23,7 +23,7 @@ INSTALL /Dollyfile-posix 9d051e269ea3691068c3a2ebec9ada944fe3ed4173319ac8b1a00fa
 INSTALL /Dollyfile-display 56b6351ae756fca13ff8d94dc1f512322ce7e7ee6ac38f34dadff13ceb07fe70
 INSTALL /Dollyfile-amy 1f3f0cb4906b4cc3fc213f36702c058e54cead0e0990d86abb260f9fdd93eb50
 INSTALL /Dollyfile-nena 2bbdc891c6701e527de3fa9e211938f4f69d26b62d5766d7c92f49b7e550cf19
-INSTALL /demos/cyndi/Dollyfile-cyndi 932e6bcf65398a42cf4a54877bbf38b5b586ff5c4bae43cc9a0fdb15556091d8
+INSTALL /demos/cyndi/Dollyfile-cyndi 055b8444e1505d7075db1a9f213213c568e5eb91b5f6c508127513fa6b16aaa4
 REQUIRES TOOL python
 
 # The sales, the same rows on every build, and the font list Matplotlib

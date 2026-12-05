@@ -263,7 +263,6 @@ const Block = struct {
     table: ?*Table = null,
 };
 var blocks: std.ArrayList(Block) = .empty;
-var follow = true;
 var grew = false;
 
 fn addBlock(block: Block) ?*Block {
@@ -928,7 +927,13 @@ fn toolbar() void {
     }
 }
 
+// The transcript's furthest scroll a frame ago.
+var transcript_end: f32 = 0;
+
 fn transcript() void {
+    // At its end, it stays there as it grows (a table's rows come frames
+    // after it); scrolled up, it stays put.
+    const following = c.igGetScrollY() >= transcript_end - 4;
     for (blocks.items, 0..) |*block, index| {
         c.igPushID_Int(@intCast(index));
         defer c.igPopID();
@@ -946,9 +951,9 @@ fn transcript() void {
             .table => tableBlock(block.table.?),
         }
     }
-    if (grew and follow) c.igSetScrollHereY(1);
+    if (following and c.igGetScrollMaxY() > c.igGetScrollY()) c.igSetScrollHereY(1);
+    transcript_end = c.igGetScrollMaxY();
     grew = false;
-    follow = c.igGetScrollY() >= c.igGetScrollMaxY() - 4;
 }
 
 fn frame() void {
