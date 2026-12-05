@@ -39,9 +39,11 @@ SOURCE /dist/static/deckcraft/sources-02.part ba65fcc797a1842c8bde6d39963e432eb5
 SOURCE /dist/static/deckcraft/sources-03.part 27ea3c8355fee430af4974b53e796eacaa901516fc90b35c0c0cfd6df879f58f /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
-SLOP CWD /tmp/deckcraft-sources/deckcraft cargo build -j 2 --offline -p deckcraft -p deckcraft-cli --target-dir /tmp/deckcraft-build
+# Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
+# profile built the app's own crates at opt-level 1, a third of the time of each frame.
+SLOP CWD /tmp/deckcraft-sources/deckcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 2 --offline --release -p deckcraft -p deckcraft-cli --target-dir /tmp/deckcraft-build
 SLOP mkdir -p /usr/share/licenses/deckcraft /usr/share/dolly/builds /usr/share/man/cat1
-SLOP mv /tmp/deckcraft-build/debug/deckcraft /tmp/deckcraft-build/debug/deckcraft-cli /usr/bin
+SLOP mv /tmp/deckcraft-build/release/deckcraft /tmp/deckcraft-build/release/deckcraft-cli /usr/bin
 SLOP deckcraft-cli help > /usr/share/man/cat1/deckcraft-cli.1
 SLOP cp /tmp/deckcraft-sources/deckcraft/Cargo.lock /usr/share/dolly/builds/deckcraft.lock
 SLOP CWD /tmp/deckcraft-sources/deckcraft cp -r LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md licenses/pdf-writer /usr/share/licenses/deckcraft

@@ -1475,8 +1475,8 @@ impl dispatch::QueueInterface for DollyQueue {
                 .u32(64, size.height)
                 .u32(68, 1);
             client.push(&copy, false);
+            // The read's MAP_READ goes in the same batch.
             client.push(&Record::new(op::SUBMIT, 8), false);
-            client.send(false);
             client.read(frame.buffer.handle, 0..u64::from(frame.row_bytes) * u64::from(size.height))
         });
         if let Some(pixels) = pixels {

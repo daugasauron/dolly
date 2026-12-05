@@ -67,9 +67,11 @@ if (!(configuration.module instanceof WebAssembly.Module || configuration.module
   throw new Error("Dolly process received an invalid configuration");
 }
 
-const control = new Int32Array(configuration.control);
-const callFieldValues = new Float64Array(configuration.control, callFieldsOffset, callFields.length);
-const mailbox = BigInt(configuration.mailbox);
+// This thread's control words and kernel mailbox; a thread's Worker takes the next thread's when
+// the supervisor starts another of the process's threads on it (adoptThread).
+let control = new Int32Array(configuration.control);
+let callFieldValues = new Float64Array(configuration.control, callFieldsOffset, callFields.length);
+let mailbox = BigInt(configuration.mailbox);
 const clockOffset = performance.timeOrigin - configuration.clockOrigin;
 // When this thread last returned from the kernel without EINTR. For a
 // millisecond after that, clock reads and interrupt polls are answered here
@@ -124,23 +126,7 @@ function reportThreadFinished() {
 // end: the first Worker makes it, and a thread's receives it from the Worker
 // that spawned the thread.
 async function processMemory() {
-  if (configuration.port) {
-    // A thread's start word: the supervisor sets 2 when it ends
-    // the thread before the program runs here, and this Worker ends.
-    const ended = Atomics.waitAsync(control, controlWord.start, 0);
-    const { memory, received } = await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("the process memory was not provided")), 10_000);
-      configuration.port.onmessage = ({ data }) => { clearTimeout(timeout); resolve(data ?? {}); };
-      Promise.resolve(ended.value).then(() => { clearTimeout(timeout); reject(UNSTARTED); });
-    });
-    configuration.port.close();
-    if (!(memory instanceof WebAssembly.Memory) || !(received instanceof Int32Array)) {
-      throw new TypeError("Dolly thread received an invalid memory");
-    }
-    Atomics.store(received, 0, 1);
-    Atomics.notify(received, 0);
-    return memory;
-  }
+  if (configuration.port) return threadMemory(configuration.port);
   const { initial } = configuration.memory;
   // A threaded program's memory takes its maximum here and never grows: Chrome
   // checks a copy, fill or atomic access of a shared memory against each
@@ -165,6 +151,48 @@ async function processMemory() {
     }
     return memory;
   }
+}
+// A thread's memory, which the Worker that spawned it sends on port, and which waits for this one
+// to say it has it. The thread's start word: the supervisor sets 2 when it ends the thread before
+// the program runs here, and this Worker ends.
+async function threadMemory(port) {
+  const ended = Atomics.waitAsync(control, controlWord.start, 0);
+  const { memory, received } = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("the process memory was not provided")), 10_000);
+    port.onmessage = ({ data }) => { clearTimeout(timeout); resolve(data ?? {}); };
+    Promise.resolve(ended.value).then(() => { clearTimeout(timeout); reject(UNSTARTED); });
+  });
+  port.close();
+  if (!(memory instanceof WebAssembly.Memory) || !(received instanceof Int32Array)) {
+    throw new TypeError("Dolly thread received an invalid memory");
+  }
+  Atomics.store(received, 0, 1);
+  Atomics.notify(received, 0);
+  return memory;
+}
+// The next of the process's threads the supervisor starts on this Worker, whose program stays
+// instantiated: dolly_thread_start sets the new thread's stack and TLS (page/process-supervisor.mjs
+// parkedThreadWorkers). Its spawner sends the memory, which this Worker has, as to a new Worker.
+async function adoptThread() {
+  const next = await new Promise(resolve => supervisor.addEventListener("message", function adopt({ data }) {
+    if (data?.type !== "thread") return;
+    supervisor.removeEventListener("message", adopt);
+    resolve(data);
+  }));
+  if (next.pid !== configuration.pid || !Number.isInteger(next.tid) || next.tid <= 0 || typeof next.argument !== "bigint" ||
+      !(next.control instanceof SharedArrayBuffer) || next.control.byteLength !== controlBytes ||
+      !Number.isSafeInteger(next.mailbox) || next.mailbox <= 0 || !(next.port instanceof MessagePort)) {
+    throw new Error("Dolly thread received an invalid configuration");
+  }
+  Object.assign(configuration, { tid: next.tid, argument: next.argument });
+  control = new Int32Array(next.control);
+  callFieldValues = new Float64Array(next.control, callFieldsOffset, callFields.length);
+  mailbox = BigInt(next.mailbox);
+  ending = null;
+  threadResult = undefined;
+  lastSignalCheck = -Infinity;
+  await threadMemory(next.port);
+  if (Atomics.compareExchange(control, controlWord.start, 0, 1) !== 0) throw UNSTARTED;
 }
 async function reservedMemory(initial, maximum) {
   for (let waited = 0; ; waited += reservationRetryMilliseconds) {
@@ -399,8 +427,19 @@ try {
   // Through JSPI where that stack is the larger one (page/process-supervisor.mjs).
   const enter = configuration.promisingEntry ? WebAssembly.promising : entry => entry;
   if (configuration.argument !== undefined) {
-    threadResult = await enter(instance.exports[configuration.threadEntry])(configuration.tid, configuration.argument);
-    reportThreadFinished();
+    // A thread, then each of the process's threads the supervisor starts next on this Worker.
+    for (;;) {
+      try {
+        threadResult = await enter(instance.exports[configuration.threadEntry])(configuration.tid, configuration.argument);
+      } catch (caught) {
+        // Its exit leaves the program by the gate's trap.
+        if (ending !== THREAD_EXIT || typeof threadResult !== "bigint") throw caught;
+      }
+      reportThreadFinished();
+      await adoptThread();
+      Atomics.store(control, controlWord.started, 1);
+      Atomics.notify(control, controlWord.doorbell);
+    }
   } else {
     await enter(instance.exports._start)();
     supervisor.postMessage({ type: "finished", pid: configuration.pid, tid: configuration.tid });

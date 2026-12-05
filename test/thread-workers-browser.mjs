@@ -1,10 +1,11 @@
-// Threads started and ended in turn, each a Worker: fifteen processes of 200, in Chrome or the
-// installed Firefox on the private X display DISPLAY names. In Firefox 159 a Worker's new Worker()
-// could wait for good while Workers it made ended, after a thousand threads or so
-// (tasks/20261117-122407-godot-firefox-start). Then, on Linux, once more with the browser's data
-// limited to 6 GiB (prlimit), as Chrome's sandbox limits a renderer's on a machine of about that
-// much memory: a threaded program gets what the browser commits, and its threads start
-// (tasks/20261120-091037-photocraft-thread-eagain).
+// Threads started and ended in turn, ten at once: fifteen processes of 1000, in Chrome or the
+// installed Firefox on the private X display DISPLAY names. Each round's threads run on the eight
+// Workers the last round's left and two new ones (page/process-supervisor.mjs parkedThreadWorkers):
+// in Firefox 159 a Worker's new Worker() could wait for good while Workers it made ended, after a
+// thousand threads or so (tasks/20261117-122407-godot-firefox-start). Then, on Linux, once more
+// with the browser's data limited to 6 GiB (prlimit), as Chrome's sandbox limits a renderer's on a
+// machine of about that much memory: a threaded program gets what the browser commits, and its
+// threads start (tasks/20261120-091037-photocraft-thread-eagain).
 //   node test/thread-workers-browser.mjs chromium|firefox
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -29,9 +30,9 @@ try {
   await putFixture(submit, "/tmp/churn.c", "test/fixtures/thread-churn.c");
   assert.equal(await submit("cc -O1 -pthread /tmp/churn.c -o /tmp/churn"), 0, await screen());
   const started = performance.now(), runs = limited ? 1 : 15;
-  for (let run = 0; run < runs; run++) assert.equal(await submit("/tmp/churn 100"), 0, await screen());
-  assert.match(await screen(), /^200 threads started and ended$/m);
-  console.log(`thread workers: ${name}${limited ? " with 6 GiB of data" : ""} passed, ${runs * 200} threads in ` +
+  for (let run = 0; run < runs; run++) assert.equal(await submit("/tmp/churn 100 10"), 0, await screen());
+  assert.match(await screen(), /^1000 threads started and ended$/m);
+  console.log(`thread workers: ${name}${limited ? " with 6 GiB of data" : ""} passed, ${runs * 1000} threads in ` +
     `${((performance.now() - started) / 1000).toFixed(1)}s`);
 } finally {
   clearTimeout(deadline);
