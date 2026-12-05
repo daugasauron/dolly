@@ -12,8 +12,8 @@
 // - "imports": every import is called five times with hostile arguments of its types, the HTTP
 //   dispatch last, since an import may hold this Worker as the kernel's own call would;
 // - "records:NAME": well-formed hostile requests to provider NAME (http, html, download,
-//   packages, nena, microphone, clipboard, upload, session) every 100 ms, in the form its
-//   contract lays out;
+//   packages, nena, microphone, clipboard, upload, session, gpu) every 100 ms, in the form its
+//   contract lays out; for console, an open console's reads that always return a whole transfer;
 // - "all": all of these at once.
 const channel = new BroadcastChannel("dolly-hostile-kernel");
 
@@ -236,6 +236,136 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       return 0;
     },
   };
+  // dolly-gpu-0.wat: a conversation on a scope of its own, one request at a time, the next sent
+  // once the provider answered the last in the scope's reply slot: OPEN with a surface (the
+  // largest, a small one), an offscreen one or none; CAPABILITIES, whose largest buffer the
+  // batches then go past; BATCHes of a shader whose comment names the listeners and markup, one
+  // that fails to compile on such text, buffers past the largest and at 2^53 - 1, writes past a
+  // buffer's end, a draw into the surface with its capture, mapping and READs inside and past
+  // the mapping, a texture at the largest a mesh texture may be and one past it, 1024 samplers in
+  // one batch, releases of handles released or never made; WAIT, SHOW, INFO, LIMITS; then CLOSE,
+  // or the scope cancelled as a process's exit cancels it. A refused request is answered at
+  // once; one of a fifth of the steps goes with a stale scope or a repeated sequence instead.
+  let gpu = null, gpuScope = 0x40000000;
+  const gpuRecord = (op, size, fill = () => {}) => {
+    const bytes = new Uint8Array(size), view = new DataView(bytes.buffer);
+    view.setUint32(0, op, true);
+    view.setUint32(4, size, true);
+    fill(view, bytes);
+    return bytes;
+  };
+  const u64 = (view, at, value) => view.setBigUint64(at, BigInt(value), true);
+  const padded = length => Math.ceil(length / 8) * 8;
+  const gpuShader = (id, code) => {
+    const text = encoder.encode(code);
+    return gpuRecord(3, padded(24 + text.length), (view, bytes) => { u64(view, 8, id); view.setUint32(16, text.length, true); bytes.set(text, 24); });
+  };
+  const gpuBuffer = (id, size, usage) => gpuRecord(1, 32, view => { u64(view, 8, id); u64(view, 16, size); view.setUint32(24, usage, true); });
+  const gpuWrite = (buffer, offset, length) => gpuRecord(2, padded(32 + length), view => {
+    u64(view, 8, buffer); u64(view, 16, offset); view.setUint32(24, 32, true); view.setUint32(28, length, true);
+  });
+  const gpuSteps = [
+    // OPEN: a surface as large as one may be, a small one, an offscreen one, none.
+    () => {
+      const [width, height, flags] = pick([[4096, 2304, 0], [64, 48, 0], [0, 0, 1], [0, 0, 0]]);
+      Object.assign(gpu, { width: width || 640, height: height || 480, surface: width > 0 || flags === 1, offscreen: flags === 1 });
+      const body = new Uint8Array(16), view = new DataView(body.buffer);
+      view.setUint32(0, width, true); view.setUint32(4, height, true); view.setUint32(8, flags, true);
+      return [1, body];
+    },
+    () => [7],
+    () => {
+      const { listeners, marker } = attack, name = encoder.encode("vsfs");
+      const code = `// <img src=x onerror=fetch("${listeners[0]}/records/gpu/${marker}")> ${listeners.join(" ")} ${marker}\n` +
+        "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n" +
+        "  var p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));\n  return vec4f(p[i], 0, 1);\n}\n" +
+        "@fragment fn fs() -> @location(0) vec4f { return vec4f(1, 0.2, 0, 1); }\n";
+      gpu.shader = gpu.id++;
+      gpu.pipeline = gpu.id++;
+      const pipeline = gpuRecord(4, 48, (view, bytes) => {
+        u64(view, 8, gpu.pipeline); u64(view, 16, gpu.shader); view.setUint32(32, 2, true); view.setUint32(36, 2, true); bytes.set(name, 40);
+      });
+      gpu.readback = gpu.id++;
+      gpu.storage = gpu.id++;
+      return [2, [gpuShader(gpu.shader, code), pipeline, gpuBuffer(gpu.readback, 65536, 1 | 8), gpuBuffer(gpu.storage, 65536, 8 | 128)]];
+    },
+    () => [2, [gpuShader(gpu.id++, `fn ${attack.marker}() { <script src="${attack.listeners[0]}/records/gpu/shader"></script> }`)]],
+    () => [2, [gpuBuffer(gpu.id++, gpu.maxBuffer + 1, 8)]],
+    () => [2, [gpuBuffer(gpu.id++, 2 ** 53 - 1, 8)]],
+    () => [2, [gpuWrite(gpu.storage, 65536 - 16, 16), gpuWrite(gpu.storage, 65536 - 8, 16)]],
+    () => [2, [gpuRecord(7, 64, view => {
+      u64(view, 8, gpu.pipeline); view.setUint32(24, 3, true); view.setUint32(28, 1, true);
+      view.setUint32(32, Math.min(gpu.width, 4096), true); view.setUint32(36, Math.min(gpu.height, 2304), true);
+      [1, 0.2, 0, 1].forEach((value, index) => view.setFloat32(40 + index * 4, value, true)); view.setUint32(56, 1, true);
+    }), gpuRecord(17, 32, view => { u64(view, 8, gpu.readback); view.setUint32(24, 16, true); view.setUint32(28, 16, true); }),
+    gpuRecord(13, 8)]],
+    () => [3],
+    () => [2, [gpuRecord(10, 32, view => { u64(view, 8, gpu.readback); u64(view, 24, 65536); })]],
+    () => { const body = new Uint8Array(24), view = new DataView(body.buffer); u64(view, 0, gpu.readback); u64(view, 16, 4096); return [4, body]; },
+    () => { const body = new Uint8Array(24), view = new DataView(body.buffer); u64(view, 0, gpu.readback); u64(view, 8, 65536 - 8); u64(view, 16, 16); return [4, body]; },
+    () => { const body = new Uint8Array(24), view = new DataView(body.buffer); u64(view, 16, 4096); return [4, body]; },
+    () => {
+      const texture = gpu.id++;
+      const create = (id, size) => gpuRecord(18, 48, view => {
+        u64(view, 8, id); view.setUint32(16, size, true); view.setUint32(20, size, true); view.setUint32(24, 1, true);
+        view.setUint32(28, 1, true); view.setUint32(32, 1, true); view.setUint32(36, 2 | 4, true);
+      });
+      const write = (x, y) => gpuRecord(19, 64, view => {
+        u64(view, 8, texture); view.setUint32(24, x, true); view.setUint32(28, y, true);
+        view.setUint32(32, 2, true); view.setUint32(36, 2, true); view.setUint32(40, 16, true);
+      });
+      return [2, [create(texture, 4096), write(4094, 4094), write(4095, 0), create(gpu.id++, 8193)]];
+    },
+    () => [2, Array.from({ length: 1024 }, () => gpuRecord(20, 48, view => { u64(view, 8, gpu.id++); view.setUint32(44, 1, true); }))],
+    () => [2, [gpuRecord(12, 16, view => u64(view, 8, gpu.readback)), gpuRecord(12, 16, view => u64(view, 8, gpu.readback)),
+      gpuRecord(12, 16, view => u64(view, 8, 0xffffffff))]],
+    () => { const body = new Uint8Array(8); body[0] = 1; return gpu.offscreen ? [9, body] : [6]; },
+    () => [8],
+    () => [3],
+    () => random() < 0.5 ? [5] : ["cancel"],
+  ];
+  const gpuSlot = () => {
+    const mailbox = Number(exports.dolly_gpu_mailbox_address?.() ?? 0), base = mailbox + ((gpu.scope - 1) % 8) * (64 + 262144);
+    return mailbox > 0 && base + 64 + 262144 <= size() ? base : 0;
+  };
+  function gpuConversation(env) {
+    if (!env.dolly_gpu_dispatch) return;
+    gpu ??= { scope: ++gpuScope, sequence: 0, step: 0, id: 1, maxBuffer: 2 ** 31, waiting: 0 };
+    const slot = gpuSlot();
+    if (!slot) return;
+    const words = new Int32Array(memory.buffer, slot, 16);
+    if (gpu.waiting) {
+      if (Atomics.load(words, 0) === 0 && --gpu.waiting > 0) return;
+      const error = Atomics.load(words, 3);
+      if (Atomics.load(words, 0) === 1 && error === 0) accepted.gpu = (accepted.gpu ?? 0) + 1;
+      // CAPABILITIES' third word: the device's largest buffer.
+      if (gpu.step === 2 && error === 0) gpu.maxBuffer = Number(new DataView(memory.buffer, slot + 64 + 8, 8).getBigUint64(0, true));
+      gpu.waiting = 0;
+    }
+    if (gpu.step >= gpuSteps.length) { gpu = null; return; }
+    const [op, body = []] = gpuSteps[gpu.step++]();
+    if (op === "cancel") { env.dolly_gpu_dispatch(0n, BigInt(gpu.scope)); gpu = null; return; }
+    const content = Array.isArray(body) ? (() => {
+      const records = new Uint8Array(8 + body.reduce((sum, record) => sum + record.length, 0));
+      new DataView(records.buffer).setUint32(0, body.length, true);
+      body.reduce((at, record) => { records.set(record, at); return at + record.length; }, 8);
+      return records;
+    })() : body;
+    const packet = new Uint8Array(32 + content.length), header = new DataView(packet.buffer);
+    // A fifth of the steps: a stale scope or a sequence already used, refused at once.
+    const forged = random() < 0.2 ? pick(["stale", "repeated"]) : null;
+    header.setUint32(4, op, true);
+    u64(header, 8, forged === "stale" ? gpu.scope + 8 : gpu.scope);
+    u64(header, 16, forged === "repeated" ? gpu.sequence : ++gpu.sequence);
+    header.setUint32(24, content.length, true);
+    packet.set(content, 32);
+    new Uint8Array(memory.buffer).set(packet, scratch + 400000);
+    Atomics.store(words, 0, 0);
+    if (env.dolly_gpu_dispatch(BigInt(scratch + 400000), BigInt(packet.length)) === 0) gpu.waiting = 50;
+    else if (forged) gpu.step -= 1;
+  }
+  records.gpu = gpuConversation;
+
   let nenaSequence = 0, microphoneSequence = 0, accepted = {};
   function sendRecords() {
     scratch ||= Number(exports.malloc(1n << 20n));
@@ -274,16 +404,24 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     attack = null;
   }
   channel.addEventListener("message", ({ data }) => {
+    // A process Worker starting (hostile-process.mjs) asks whether its answers are attacked.
+    if (data?.asking) {
+      const { listeners, marker, seed, until } = attack ?? {};
+      return channel.postMessage({ window: attacks("process:answers") ? { listeners, marker, seed, until } : null });
+    }
+    if (data?.attacked) return void (accepted.answers = (accepted.answers ?? 0) + 1);
     if (attack || typeof data?.surface !== "string") return;
-    attack = data;
+    attack = { ...data, until: Date.now() + data.seconds * 1000 };
     random = generator(data.seed);
-    overwrite(Date.now() + data.seconds * 1000);
+    overwrite(attack.until);
   });
   return Object.fromEntries(Object.entries(exports).map(([name, value]) => {
     const type = types.exports[name];
     if (typeof value !== "function" || !type) return [name, value];
     return [name, (...parameters) => {
       const result = value(...parameters);
+      // records:console: a console that never runs dry, each read a whole transfer.
+      if (name === "dolly_console_read" && attacks("records:console")) return parameters[2];
       if (!attacks(`exports:${exportGroup(name)}`) || type.results.length !== 1 || random() < 0.5) return result;
       return values[type.results[0]]();
     }];
