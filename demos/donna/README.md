@@ -36,7 +36,7 @@ took 382 s idle, and its browser reached 7.8 GB, so it needs the 9 GB build slot
 
 ## Source
 
-Donna's repository, at commit `e7179533579a` (`source-pins.sh`), writes the archive the recipe
+Donna's repository, at the commit `source-pins.sh` names (`DOLLY_DONNA_COMMIT`), writes the archive the recipe
 builds, `dist/static/donna/donna.tar.gz`:
 
 ```sh
