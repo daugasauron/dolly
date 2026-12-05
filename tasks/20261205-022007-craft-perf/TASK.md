@@ -10,17 +10,13 @@ WordCraft and DeckCraft (PhotoCraft if time allows), in Chrome and the installed
 GPU, on the app's own page and on the X11 desktop. No patches to the apps' upstream sources: where
 upstream is slow, the evidence is recorded here.
 
-## State (2026-12-05, 12:55)
+## State (2026-12-05, 16:35)
 
-Branch `fix/craft-perf` (worktree `work/craftperf`, from round 5's images). Measured on the page
-and the desktop, profiled in Chrome. Verified without new images: thread Workers kept for the
-process's next threads (DeckCraft's renders) and the GPU device made at boot. Waiting for round
-6's images to be built: the `x11-window` damage, the X frame's merged batch, and the release
-profile for GridCraft and WordCraft (DeckCraft's recipe is on round 6: same change). Found:
-Firefox's boot stops for good in some loads on a busy machine, with or without these changes
-(tasks/20261205-034353-firefox-boot-stall). Left: on round 6's images (built 12:52), build
-GridCraft, WordCraft and DeckCraft with these changes, measure page and desktop in both browsers,
-and DeckCraft with its threads kept.
+Branch `fix/craft-perf` (worktree `work/craftperf`) on round 6, with its images built for
+GridCraft, WordCraft and DeckCraft (`x11-window`, zenity and the three apps and their pages;
+PhotoCraft's, Godot's and Blender's pins moved with `x11-window` and are not built here). Measured
+after, and before again at the same load (below). The three apps' browser tests pass in Chrome
+and Firefox. Left: the items at the end.
 
 ## How it is measured
 
@@ -66,6 +62,52 @@ ms.
 DeckCraft, `deckcraft-aurora` on the page (work/deckcraft's server), Chrome: a letter typed 70-94
 ms to the first frame; 90 characters typed 30 ms apart drew 32-43 frames in 3 s; a wheel notch
 72-78 ms; ArrowLeft 15 ms.
+
+## After (round 6 with this branch), and before at the same load (2026-12-05, 15:50-16:30)
+
+The morning's figures were taken with a round building (load average about 25); by the afternoon
+the machine was quiet (load average 3-8), and on the page most of the difference was the load's.
+So "before" was measured again in the same hour: main at `83518dadd` (this branch's base, round
+5's images, the old page code) as served on 9076, and work/deckcraft's DeckCraft on 9075.
+
+On the page (`demos/craft/test/craft-latency.mjs`, first frame and median of seven inputs):
+
+| | before Chrome | after Chrome | before Firefox | after Firefox |
+|---|---|---|---|---|
+| GridCraft first frame (five loads, median) | 2.10 s | 1.41 s | 2.13 s | 2.70 s (one load 9 s) |
+| GridCraft ArrowDown / digit / wheel / pointer | 8 / 7 / 31 / 19 ms | 7 / 7 / 28 / 21 ms | 8 / 7 / 6 / 6 ms | 10 / 7 / 6 / 6 ms |
+| WordCraft first frame | 1.54 s | 1.35 s | 2.37 s | 2.41 s |
+| WordCraft letter typed; 90 characters | 12 ms; 152 frames | 13 ms; 165 frames | 12 ms; 175 | 13 ms; 178 |
+| DeckCraft first frame | 1.52 s | 1.38 s | 2.05 s | 2.21 s |
+| DeckCraft letter typed; 90 characters | 23 ms; 147 frames | 12 ms; 169 frames | 19 ms; 175 | 15 ms; 176 |
+
+Firefox's first frames scatter (2-11 s) as tasks/20261205-034353-firefox-boot-stall says.
+
+What each change gave, measured apart:
+- The release profile: the apps' main threads spent less CPU on the same inputs (Chrome traces of
+  seven arrow keys and seven digits in GridCraft, 231-236 frames; of 9 letters, 5 spaces and 90
+  characters in WordCraft, about 805 frames): GridCraft 599 -> 527 ms (egui's pass 507 -> 445),
+  WordCraft 760 -> 606 ms (egui's pass 630 -> 502), 12% and 20%. Their waits for gpu@0's batches
+  stayed as they were (851 and 882 ms, 1265 and 1206 ms): at 100 frames a second in an animation
+  they are the frame queue's pacing. DeckCraft, the same release build with the old page code:
+  a letter 30 ms where the morning's dev build took 70-94 under load.
+- Threads kept for the next thread: DeckCraft's release build, old and new page code alternated
+  (Chrome): a letter 30 -> 16 ms, 90 characters 142 -> 154 frames.
+- The device made at boot: GridCraft's first frame in Chrome, as in Changes.
+- The X window's changes only (`x11-window`): GridCraft maximized on the desktop, from a key to
+  the first frame whose pixels differ from the frame before it (display@0's last frame, asked for
+  in a loop, about 6 ms an ask): Chrome, arrows 119-143 ms -> 42-57 ms, a digit 73 -> 36, Escape
+  183 -> 52; Firefox, arrows 67-81 -> 36-44, a digit 55 -> 20, Escape 74 -> 23. By display@0's
+  frames (the probe's DESKTOP=1), the frames an input makes fell and settled sooner (Chrome: ArrowDown
+  16 frames over 339 ms -> 7 over 214, a wheel notch 20 over 577 -> 13 over 288; Firefox: 13 over
+  237 -> 8 over 153), while its first display frame came later (Chrome ArrowDown 22 -> 35 ms): the
+  old first frames were the app's redraws with nothing changed, which are no longer sent; the
+  pointer moving over cells made 6-9 such frames and now makes none.
+
+Builds (one build slot, 9 GB): GridCraft 29 min at one crate at a time, 7.7 GB; WordCraft 31 min,
+6.7 GB; DeckCraft 35 min at two, 8.4 GB. At two, GridCraft's and WordCraft's were killed at the
+slot's 9 GB. Code: GridCraft 44.8 MB in 52,459 functions (dev 44.0 MB in 60,758), DeckCraft 47.0
+MB in 52,839 (44.8 MB in 60,970).
 
 ## What the profiles show
 
@@ -121,8 +163,9 @@ ms to the first frame; 90 characters typed 30 ms apart drew 32-43 frames in 3 s;
   native check of the bands against a fake server passed.
 - `436d187e2` Craft platform: an X window's frame copied and mapped in one batch (one round trip
   less a frame). Needs the apps rebuilt.
-- `e6f8b43dd` the release profile for GridCraft and WordCraft (upstream's, with
-  `panic = "abort"`). Needs their images rebuilt; its build time to be measured.
+- `e6f8b43dd`, `6c8e87ffa`, `80f6ee860` the release profile for GridCraft, WordCraft and
+  DeckCraft (upstream's, with `panic = "abort"`); GridCraft and WordCraft one crate at a time to
+  fit a 9 GB build slot. Pins: `f2ae103ed`, `b0ca45ad3`, `4d8bfcf29`; READMEs `6d02b8794`.
 - `f9e032c9f` `demos/craft/test/craft-latency.mjs`: the measurements above, printed.
 - `4c9393938`, `38e9e5f91`, `3a8927a09` gpu@0: the device made while the page boots, the
   page's canvas configured at the first surface. GridCraft's first frame in Chrome, old and new
@@ -132,3 +175,16 @@ ms to the first frame; 90 characters typed 30 ms apart drew 32-43 frames in 3 s;
   stopped for good, then restored: alternated sets of 30, under the round's load, stopped 4 of 60
   with it and 4 of 60 without (tasks/20261205-034353-firefox-boot-stall). With the canvas
   configured at boot too (`4c9393938` alone) about one in ten stopped, which `38e9e5f91` changed.
+
+## Left
+
+- The Firefox boot stall (tasks/20261205-034353-firefox-boot-stall).
+- The X window's read-back: its MAP_READ waits for the frame's GPU work and Chrome's map (about
+  8 ms a frame in Chrome under load) and its 22 READs of 256 KiB; only what changed now goes on
+  to the X server.
+- gpu@0's batch round trip (1-2 ms a frame, the Worker's own work 0.3 ms), and the frame queue
+  that lets an app draw 100 frames a second in an animation where 60 are shown.
+- Idle, the runtime Worker's animation frames cost about 3% of a core while an app is open.
+- `craft-latency.mjs` DESKTOP=1 times display@0's first frame, not the first that changes.
+- PhotoCraft: not rebuilt (its pins moved with `x11-window`); first frame 4.8 s, its batches
+  6.5 ms each in the GPU Worker.
