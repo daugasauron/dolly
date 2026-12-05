@@ -5,9 +5,10 @@
 //   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
 //   block, whose upload a cell reads, and whose figure saves as a PNG the browser downloads.
-// - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; pip
-//   installs humanize from PyPI, which imports in the same session, and SciPy, amy's package;
-//   after a save and a reload, run all imports them again.
+// - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; the
+//   wheel scrolls the transcript, over its tables too, which stay still once it stops; pip installs
+//   humanize from PyPI, which imports in the same session, and SciPy, amy's package; after a save
+//   and a reload, run all imports them again.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -42,6 +43,15 @@ function find(colour) {
   }
   return box;
 }
+// The transcript's pixels as one number: the frame's right half.
+const transcript = page => page.evaluate(async () => {
+  const { width, height, data } = await __dolly.frame();
+  let value = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = width >> 1; x < width; x++) value = (value * 31 + data[(y * width + x) * 4] + 7 * data[(y * width + x) * 4 + 1]) >>> 0;
+  }
+  return value;
+});
 const seen = async (page, colour) => { await waitForDisplay(page, () => true); return page.evaluate(find, colour); };
 // Awaits more pixels of colour than least: by default a square's, 100 by 100 less its ticks.
 async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {}) {
@@ -187,6 +197,20 @@ for (const browser of browsers) {
     await click(page, 40, firstLine);
     await chord(page, "Shift+Enter");
     await shows(page, firstColour, "the monthly revenue", { least: 300 });
+
+    // The wheel over a table moves the transcript, and a still transcript is the same frame after
+    // frame: a table's text flickered as it asked for rows it had, over and over.
+    await delay(3000);
+    const end = await transcript(page);
+    await page.mouse.move(...await framePoint(page, 950, 300));
+    for (let step = 0; step < 12; step++) { await page.mouse.wheel(0, -100); await delay(50); }
+    await delay(1500);
+    const still = [];
+    for (let frame = 0; frame < 6; frame++) { still.push(await transcript(page)); await delay(150); }
+    assert.notEqual(still[0], end, "the wheel did not move the transcript");
+    assert.equal(new Set(still).size, 1, "a still transcript changed from frame to frame");
+    // Back at the end, which the transcript follows again.
+    for (let step = 0; step < 40; step++) { await page.mouse.wheel(0, 200); await delay(30); }
 
     // From PyPI, then a cell of its own at the file's end.
     await click(page, pipLine, toolbar);

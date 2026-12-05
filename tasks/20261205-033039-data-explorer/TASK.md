@@ -68,6 +68,29 @@ Decided while building, against the design:
   then asks the index itself, and the broker's PermissionError gives the hint.
 - A quit button: on the page it is the way back to the shell.
 
+The owner tried it (5 December, evening): "I like the concept but needs improvement". Done on
+`feat/cyndi` the same evening:
+- "syntax highlighting for python", now in scope (out of the README's non-goals). ImGui's field
+  cannot colour; ImGuiColorTextEdit has no Python, is a second editor and is no longer kept. So
+  the field keeps its editing and draws no text (its text colour is transparent), and
+  `cyndi-io.c` draws its visible lines a token at a time where ImGui would: keywords in the
+  accent, builtins and decorators in its darker shade (#c4ab4b), strings and numbers in the
+  alert's (#e98773), comments quiet. Typing 120 characters showed in 0.34 s in Chrome (0.43 s
+  before), 0.71 s in Firefox (`build/cyndi/measure/scroll.mjs`): ImGui no longer draws the text
+  itself.
+- "the matplotlib plot doesn't render nicely": an 800-pixel figure was shown in the ~600 of the
+  transcript, scaled, and ImGui's SDL renderer draws an image as two triangles, which SDL's
+  software renderer samples nearest. The kernel now draws a figure wider than the transcript at
+  the DPI that makes it as wide (`run`'s WIDTH), so it shows unscaled, as Agg drew it.
+- "the scrolling on the right is really buggy and the text in the dataframes flicker": a table
+  scrolled inside the transcript and took its wheel, and its ImGuiListClipper measured row 0 each
+  frame before the visible rows, so the table asked the kernel for page 0 and the visible page in
+  turn, without end, each answer replacing the other. A table now shows twelve rows a page with
+  arrows to turn it, its columns as wide as its first page, and nothing in the transcript scrolls
+  but the transcript. The test wheels over the transcript and checks six frames of it are one.
+- "a searchable list of all pip packages (with version)": an installed button beside the pip line
+  opens a list of every installed distribution and its version, with a filter (`list` request).
+
 ## Measurements, 5 December 2026
 
 In a python-data session, headless Chrome and Firefox (`build/cyndi/measure` in `work/nina`).

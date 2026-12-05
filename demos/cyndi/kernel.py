@@ -4,7 +4,8 @@ python3 kernel.py FILE. The app writes requests to its standard input and
 reads messages from its standard output, both frames: a header line
 "KIND NUMBER SIZE [ARGUMENT...]" and SIZE bytes. The app's requests:
 
-  run CELL SIZE LINE           run the cell's source, which starts at line LINE of FILE
+  run CELL SIZE LINE [WIDTH]   run the cell's source, which starts at line LINE of FILE;
+                               a figure wider than WIDTH pixels is drawn that wide
   rows TABLE 0 OFFSET COUNT SORT
                                COUNT rows of a table from OFFSET, ordered by column
                                |SORT| (1 is the first of the index), descending when
@@ -16,6 +17,7 @@ reads messages from its standard output, both frames: a header line
   csv TABLE SIZE               write a table as CSV to the path the bytes name
   png 0 SIZE WIDTH HEIGHT      write a figure's RGBA file as a PNG: the bytes are
                                "SOURCE\nDESTINATION"
+  list 0 0                     the installed distributions
 
 and the kernel's messages:
 
@@ -38,6 +40,7 @@ and the kernel's messages:
                                lacks, a line each, as TOML strings
   pipdone 0 SIZE STATUS        pip's status, and a note for the user
   saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
+  list 0 SIZE                  the installed distributions, "NAME VERSION" a line, by name
 
 A cell's last expression is shown, unless the cell ends with ";", and so is
 what show(value) is given. At a cell's end each open pyplot figure is shown
@@ -63,6 +66,7 @@ os.close(writer)
 
 outgoing = queue.Queue()
 cell = 0  # The running cell's number, which its output carries.
+width = 0  # The transcript's width in pixels, which no figure exceeds; 0 for none.
 running = False
 
 
@@ -162,13 +166,21 @@ def matplotlib_object(value):
 def show_figure(figure):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     canvas = figure.canvas if isinstance(figure.canvas, FigureCanvasAgg) else FigureCanvasAgg(figure)
-    canvas.draw()
-    pixels = canvas.buffer_rgba()
-    # A file in the shared filesystem is faster than the pipe for a figure's
-    # megabytes: 5 ms against 150 ms for 1.6 MB (measured in Chrome).
-    name = f"/tmp/kernel-{os.getpid()}-{time.monotonic_ns()}.rgba"
-    with open(name, "wb") as file:
-        file.write(pixels)
+    # Wider than the transcript, it is drawn as wide as the transcript, at a
+    # lower DPI, so that the app shows Agg's pixels unscaled.
+    dpi = figure.dpi
+    if width and figure.get_figwidth() * dpi > width:
+        figure.set_dpi(width / figure.get_figwidth())
+    try:
+        canvas.draw()
+        pixels = canvas.buffer_rgba()
+        # A file in the shared filesystem is faster than the pipe for a figure's
+        # megabytes: 5 ms against 150 ms for 1.6 MB (measured in Chrome).
+        name = f"/tmp/kernel-{os.getpid()}-{time.monotonic_ns()}.rgba"
+        with open(name, "wb") as file:
+            file.write(pixels)
+    finally:
+        figure.set_dpi(dpi)
     send("figure", cell, name, pixels.shape[1], pixels.shape[0])
     pyplot = sys.modules.get("matplotlib.pyplot")
     if pyplot:
@@ -301,9 +313,9 @@ class Figures:
 
 # Cells.
 
-def run(number, source, line):
-    global cell, running
-    cell, running = number, True
+def run(number, source, line, shown):
+    global cell, running, width
+    cell, running, width = number, True, shown
     started, status = time.monotonic(), 0
     try:
         # Lines are FILE's, in tracebacks too, as it was saved for the run.
@@ -375,13 +387,17 @@ def requirements(words):
     return found
 
 
-def installed():
-    versions = {}
+def distributions():
+    """Each installed distribution, its name as it gives it and its version, by name."""
+    found = {}
     for distribution in importlib.metadata.distributions():
-        name = distribution.metadata["Name"]
-        if name:
-            versions.setdefault(canonical(name), distribution.version)
-    return versions
+        if name := distribution.metadata["Name"]:
+            found.setdefault(canonical(name), (name, distribution.version))
+    return sorted(found.values(), key=lambda item: item[0].lower())
+
+
+def installed():
+    return {canonical(name): version for name, version in distributions()}
 
 
 def stream(command):
@@ -507,7 +523,7 @@ def read_requests():
         kind, number, size, *arguments = header.split()
         number, payload = int(number), requests.read(int(size))
         if kind == b"run":
-            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0])))
+            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0]), int(arguments[1]) if arguments[1:] else 0))
         elif kind == b"rows":
             try:
                 rows(number, *map(int, arguments))
@@ -521,6 +537,8 @@ def read_requests():
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
         elif kind == b"forget":
             tables.clear()
+        elif kind == b"list":
+            send("list", 0, "".join(f"{name} {version}\n" for name, version in distributions()))
         elif kind in (b"csv", b"png"):
             save(kind, number, arguments, payload.decode())
     os._exit(0)

@@ -36,11 +36,11 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig 24b00f879bbb625d63393cd1561f18f82e67b354491685df9286322501c8ae4c /tmp/cyndi/cyndi.zig
-SOURCE /dist/static/cyndi/cyndi.h a7beffc57001b5b964d1f036862c0cb1d83ab8bc728dd0cf5759e87547af8942 /tmp/cyndi/cyndi.h
-SOURCE /dist/static/cyndi/cyndi-io.c 8325cdac1287b4e5e47d6273db96a5f750cab45eb08a205a8396ebb61e82e034 /tmp/cyndi/cyndi-io.c
+SOURCE /dist/static/cyndi/cyndi.zig 0a9dea8c0c9f7913cc0b15a1543d5eecbf7ff26e4546b96271b37af634e40013 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.h cb3e378c548d785b8d5fb5bc6eb51d2626ea899a36ecdef94013d34e1153945f /tmp/cyndi/cyndi.h
+SOURCE /dist/static/cyndi/cyndi-io.c 9507b3d0b8e7813986fa597df8ec2941f4c1a46efe7a8f60a48ac26575394d24 /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
-SOURCE /dist/static/cyndi/kernel.py f9811f34b37c7ce2a275d32dfc23bee95191cc37b9397b700746418d49ff9de9 /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/kernel.py f44a5507697cc9971e3ed2325aeaad3446b22a31310351961e62ce84f119e1d3 /usr/lib/cyndi/kernel.py
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
 # The program's own C beside cimgui, in the one archive zig build links.

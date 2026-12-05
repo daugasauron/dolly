@@ -332,6 +332,7 @@ fn freeBlock(block: *Block) void {
         table.numeric.deinit(allocator);
         table.page.deinit(allocator);
         table.cells.deinit(allocator);
+        table.widths.deinit(allocator);
         allocator.destroy(table);
     }
 }
@@ -352,8 +353,9 @@ const Table = struct {
     cells: std.ArrayList([]const u8) = .empty,
     waiting: bool = false,
     gone: bool = false,
-    // Whether rows came: ImGui sizes a column to what it first shows.
+    // Whether rows came, and the columns' widths, which the first page gives.
     loaded: bool = false,
+    widths: std.ArrayList(f32) = .empty,
 };
 
 fn addTable(cell: u64, id: i64, rows: i64, columns: []const u8) void {
@@ -381,7 +383,7 @@ fn takeRows(id: u64, offset: i64, count: i64, payload: []const u8) void {
     table.waiting = false;
     if (count == 0 and payload.len > 0) return setStatus(std.mem.trimEnd(u8, payload, "\n"));
     // Rows of an order since changed are asked for again.
-    if (table.asked_sort != table.sort) return;
+    if (table.asked_sort != table.sort) return askRows(table, 0);
     table.page.clearRetainingCapacity();
     table.cells.clearRetainingCapacity();
     table.page.appendSlice(allocator, payload) catch return;
@@ -411,12 +413,16 @@ fn addFigure(cell: u64, path: []const u8, width: i64, height: i64) void {
     const texture = c.SDL_CreateTexture(renderer, c.SDL_PIXELFORMAT_ABGR8888, c.SDL_TEXTUREACCESS_STATIC, @intCast(width), @intCast(height));
     if (read != size or texture == null) return allocator.free(name);
     _ = c.SDL_UpdateTexture(texture, null, pixels.ptr, @intCast(width * 4));
+    _ = c.SDL_SetTextureScaleMode(texture, c.SDL_ScaleModeLinear);
     _ = addBlock(.{ .kind = .figure, .cell = cell, .figure = .{ .texture = texture.?, .width = @intCast(width), .height = @intCast(height), .path = name } });
 }
 
 // What the kernel says.
 
 var missing: std.ArrayList(u8) = .empty;
+// What the packages list shows: the kernel's "NAME VERSION" lines, and the filter typed.
+var distributions: std.ArrayList(u8) = .empty;
+var distribution_filter: [64:0]u8 = @splat(0);
 var installing = false;
 // Run all's cells still to run: each cell's source as it was, and its first line.
 const Pending = struct { source: []u8, line: i64 };
@@ -435,7 +441,7 @@ fn runNext() void {
 }
 
 // The kernel's messages (kernel.py's head).
-const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved };
+const Message = enum { out, err, value, @"error", figure, table, rows, done, missing, pip, require, pipdone, saved, list };
 
 fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8) void {
     grew = true;
@@ -460,6 +466,10 @@ fn message(kind: []const u8, number: u64, arguments: [3]i64, payload: []const u8
             block.status = arguments[0];
             block.milliseconds = @intCast(now() - block.started);
             if (payload.len > 0) appendOutput(&block.text, payload);
+        },
+        .list => {
+            distributions.clearRetainingCapacity();
+            distributions.appendSlice(allocator, payload) catch {};
         },
         .saved => {
             if (arguments[0] != 0) return setStatus(payload);
@@ -494,6 +504,9 @@ fn running() bool {
 // Runs and interrupts.
 
 var runs: u64 = 0;
+// The transcript's width: a figure is drawn this wide when it is wider, so that
+// it shows as Agg drew it, not scaled.
+var figure_width: f32 = 0;
 var interrupted_at: u64 = 0;
 
 fn run(source: []const u8, line: i64) void {
@@ -501,7 +514,7 @@ fn run(source: []const u8, line: i64) void {
     runs += 1;
     const block = addBlock(.{ .kind = .run, .cell = runs, .started = now() }) orelse return;
     block.title = allocator.dupe(u8, title(source)) catch &.{};
-    request("run", runs, source, &.{line});
+    request("run", runs, source, &.{ line, @intFromFloat(figure_width) });
 }
 
 // A cell that only has comments and blank lines.
@@ -800,6 +813,11 @@ fn figureBlock(block: *const Block, index: usize) void {
     }
 }
 
+// A table shows a page of its rows at a time, which the kernel sends, and
+// turns its pages with its arrows: it has no scrolling of its own, which
+// would take the transcript's wheel.
+const page_rows = 12;
+
 fn tableBlock(table: *Table) void {
     var line: [128]u8 = undefined;
     const columns = @min(table.names.items.len, 512);
@@ -810,14 +828,26 @@ fn tableBlock(table: *Table) void {
     }
     if (columns == 0) return;
     if (!table.loaded) return askRows(table, 0);
-    const shown: f32 = @floatFromInt(@min(table.rows, 12) + 1);
-    const height = shown * (c.igGetTextLineHeight() + 2 * c.igGetStyle().*.CellPadding.y) + 14;
-    const flags = c.ImGuiTableFlags_ScrollX | c.ImGuiTableFlags_ScrollY | c.ImGuiTableFlags_BordersInnerV | c.ImGuiTableFlags_RowBg |
+    if (table.rows > page_rows) pager(table);
+    // Each column as wide as its first page's widest cell, or its name and the sort's arrow.
+    const padding = 2 * c.igGetStyle().*.CellPadding.x;
+    if (table.widths.items.len == 0) {
+        for (table.names.items[0..columns], 0..) |name, column| {
+            var width = c.igCalcTextSize(name.ptr, null, false, -1).x + c.igGetFontSize();
+            for (0..table.count) |row| {
+                const cell = table.cells.items[row * table.names.items.len + column];
+                width = @max(width, c.igCalcTextSize(cell.ptr, cell.ptr + cell.len, false, -1).x);
+            }
+            table.widths.append(allocator, width + padding) catch return;
+        }
+    }
+    const shown: f32 = @floatFromInt(@min(table.rows, page_rows) + 1);
+    const height = shown * (c.igGetTextLineHeight() + 2 * c.igGetStyle().*.CellPadding.y) + c.igGetStyle().*.ScrollbarSize + 4;
+    const flags = c.ImGuiTableFlags_ScrollX | c.ImGuiTableFlags_BordersInnerV | c.ImGuiTableFlags_RowBg |
         c.ImGuiTableFlags_Resizable | c.ImGuiTableFlags_Sortable | c.ImGuiTableFlags_SortTristate | c.ImGuiTableFlags_SizingFixedFit;
     if (!c.igBeginTable("frame", @intCast(columns), flags, .{ .x = 0, .y = height }, 0)) return;
     defer c.igEndTable();
-    c.igTableSetupScrollFreeze(0, 1);
-    for (table.names.items[0..columns]) |name| c.igTableSetupColumn(name.ptr, c.ImGuiTableColumnFlags_None, 0, 0);
+    for (table.names.items[0..columns], table.widths.items) |name, width| c.igTableSetupColumn(name.ptr, c.ImGuiTableColumnFlags_WidthFixed, width, 0);
     c.igTableHeadersRow();
     const specs = c.igTableGetSortSpecs();
     if (specs != null and specs.*.SpecsDirty) {
@@ -828,40 +858,48 @@ fn tableBlock(table: *Table) void {
             table.sort = if (spec.SortDirection == c.ImGuiSortDirection_Descending) -column else column;
         }
         specs.*.SpecsDirty = false;
-        table.count = 0;
+        askRows(table, 0);
     }
-    c.cyndi_clip_begin(@intCast(@min(table.rows, std.math.maxInt(c_int))));
-    var shown_first: c_int = 0;
-    var shown_last: c_int = 0;
-    while (c.cyndi_clip_step(&shown_first, &shown_last)) {
-        const first: u64 = @intCast(shown_first);
-        const last: u64 = @intCast(shown_last);
-        if (table.count == 0 or first < table.offset or last > table.offset + table.count) askRows(table, first -| 20);
-        for (first..last) |row| {
-            c.igTableNextRow(0, 0);
-            for (0..columns) |column| {
-                _ = c.igTableNextColumn();
-                const cell = if (row >= table.offset and row < table.offset + table.count)
-                    table.cells.items[(row - table.offset) * table.names.items.len + column]
-                else
-                    "";
-                if (table.numeric.items[column]) {
-                    const width = c.igCalcTextSize(cell.ptr, cell.ptr + cell.len, false, -1).x;
-                    const room = c.igGetContentRegionAvail().x;
-                    if (room > width) c.igSetCursorPosX(c.igGetCursorPosX() + room - width);
-                }
-                c.igTextUnformatted(cell.ptr, cell.ptr + cell.len);
+    // The page held until the next comes: no row is ever blank while it does.
+    for (0..table.count) |row| {
+        c.igTableNextRow(0, 0);
+        for (0..columns) |column| {
+            _ = c.igTableNextColumn();
+            const cell = table.cells.items[row * table.names.items.len + column];
+            if (table.numeric.items[column]) {
+                const width = c.igCalcTextSize(cell.ptr, cell.ptr + cell.len, false, -1).x;
+                const room = c.igGetContentRegionAvail().x;
+                if (room > width) c.igSetCursorPosX(c.igGetCursorPosX() + room - width);
             }
+            c.igTextUnformatted(cell.ptr, cell.ptr + cell.len);
         }
     }
 }
 
-// A hundred rows from offset, in the order the table shows, unless rows are on their way.
+// Rows FIRST-LAST of ROWS, and the arrows to the first, previous, next and last pages.
+fn pager(table: *Table) void {
+    var line: [128]u8 = undefined;
+    const last_page = (table.rows - 1) / page_rows * page_rows;
+    c.igBeginDisabled(table.waiting or table.gone);
+    defer c.igEndDisabled();
+    for ([_]struct { [*:0]const u8, u64 }{
+        .{ "<<", 0 }, .{ "<", table.offset -| page_rows }, .{ ">", @min(table.offset + page_rows, last_page) }, .{ ">>", last_page },
+    }, 0..) |arrow, index| {
+        if (index == 2) {
+            c.igSameLine(0, -1);
+            c.igTextColored(muted, "%s", printZ(&line, "rows {d}-{d} of {d}", .{ table.offset + 1, table.offset + table.count, table.rows }).ptr);
+        }
+        if (index > 0) c.igSameLine(0, -1);
+        if (c.igSmallButton(arrow[0]) and arrow[1] != table.offset) askRows(table, arrow[1]);
+    }
+}
+
+// A page of rows from offset, in the order the table shows, unless one is on its way.
 fn askRows(table: *Table, offset: u64) void {
     if (table.waiting or table.gone or kernel == 0) return;
     table.waiting = true;
     table.asked_sort = table.sort;
-    request("rows", table.id, "", &.{ @intCast(offset), 100, table.sort });
+    request("rows", table.id, "", &.{ @intCast(offset), page_rows, table.sort });
 }
 
 var upload_name: [256:0]u8 = @splat(0);
@@ -905,7 +943,7 @@ fn toolbar() void {
     c.igTextUnformatted("pip install", null);
     c.igSameLine(0, -1);
     c.igBeginDisabled(installing);
-    c.igSetNextItemWidth(@max(80, c.igGetContentRegionAvail().x - 70));
+    c.igSetNextItemWidth(@max(80, c.igGetContentRegionAvail().x - 170));
     const entered = c.igInputTextWithHint("##pip", "package ...", &pip_line, pip_line.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue, null, null);
     c.igSameLine(0, -1);
     if (c.igButton("install", .{ .x = 0, .y = 0 }) or entered) {
@@ -913,6 +951,12 @@ fn toolbar() void {
         pip_line[0] = 0;
     }
     c.igEndDisabled();
+    c.igSameLine(0, -1);
+    if (c.igButton("installed", .{ .x = 0, .y = 0 })) {
+        request("list", 0, "", &.{});
+        _ = c.igOpenPopup_Str("installed", 0);
+    }
+    installedList();
     if (missing.items.len > 0) {
         c.igAlignTextToFramePadding();
         c.igTextColored(accent, "missing:");
@@ -930,6 +974,30 @@ fn toolbar() void {
 
 // The transcript's furthest scroll a frame ago.
 var transcript_end: f32 = 0;
+
+// The installed distributions and their versions, those the filter names.
+fn installedList() void {
+    if (!c.igBeginPopup("installed", 0)) return;
+    defer c.igEndPopup();
+    if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
+    c.igSetNextItemWidth(360);
+    _ = c.igInputTextWithHint("##filter", "filter", &distribution_filter, distribution_filter.len + 1, 0, null, null);
+    const wanted = std.mem.sliceTo(&distribution_filter, 0);
+    if (!c.igBeginTable("distributions", 2, c.ImGuiTableFlags_ScrollY | c.ImGuiTableFlags_RowBg, .{ .x = 360, .y = 400 }, 0)) return;
+    defer c.igEndTable();
+    var lines = std.mem.tokenizeScalar(u8, distributions.items, '\n');
+    while (lines.next()) |line| {
+        const space = std.mem.lastIndexOfScalar(u8, line, ' ') orelse continue;
+        if (std.ascii.findIgnoreCase(line[0..space], wanted) == null) continue;
+        c.igTableNextRow(0, 0);
+        _ = c.igTableNextColumn();
+        c.igTextUnformatted(line.ptr, line.ptr + space);
+        _ = c.igTableNextColumn();
+        c.igPushStyleColor_Vec4(c.ImGuiCol_Text, muted);
+        c.igTextUnformatted(line.ptr + space + 1, line.ptr + line.len);
+        c.igPopStyleColor(1);
+    }
+}
 
 fn transcript() void {
     // At its end, it stays there as it grows (a table's rows come frames
@@ -969,7 +1037,10 @@ fn frame() void {
     const half = (area.x - c.igGetStyle().*.ItemSpacing.x) / 2;
     if (c.cyndi_editor(half, area.y - footer)) edited();
     c.igSameLine(0, -1);
-    if (c.igBeginChild_Str("transcript", .{ .x = half, .y = area.y - footer }, c.ImGuiChildFlags_Borders, c.ImGuiWindowFlags_HorizontalScrollbar)) transcript();
+    if (c.igBeginChild_Str("transcript", .{ .x = half, .y = area.y - footer }, c.ImGuiChildFlags_Borders, c.ImGuiWindowFlags_HorizontalScrollbar)) {
+        figure_width = c.igGetContentRegionAvail().x - c.igGetStyle().*.ScrollbarSize;
+        transcript();
+    }
     c.igEndChild();
     c.igSeparator();
     c.igAlignTextToFramePadding();

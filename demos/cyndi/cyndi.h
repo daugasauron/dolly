@@ -30,8 +30,6 @@ size_t cyndi_editor_length(void);
 size_t cyndi_editor_cursor(void);
 void cyndi_editor_move(size_t offset);
 void cyndi_editor_insert(size_t offset, const char *text);
-void cyndi_clip_begin(int count);
-bool cyndi_clip_step(int *first, int *last);
 bool cyndi_input_queued(void);
 
 extern char **environ;

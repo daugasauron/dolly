@@ -20,9 +20,12 @@ flowchart LR
 - Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes to the next,
   Ctrl+Shift+Enter runs them all and stops at an error. Ctrl+L clears the transcript, Ctrl+S saves;
   the file saves itself a second after an edit and before each run. The quit button ends it.
+  The file's Python is coloured in the site's palette: keywords in the accent, builtins and
+  decorators in its darker shade, strings and numbers in the alert's, comments quiet.
 - A cell's last expression is shown, unless the cell ends with `;`, and so is `show(value)`, which
-  exists only in cyndi. A DataFrame or Series is a table, paged from the kernel whatever its size,
-  that its headers sort. A figure is its pixels: each pyplot figure shows when its cell ends, or at
+  exists only in cyndi. A DataFrame or Series is a table of twelve rows a page, which its arrows
+  turn and its headers sort, whatever its size: the kernel sends each page. A figure is its pixels,
+  drawn no wider than the transcript: each pyplot figure shows when its cell ends, or at
   `plt.show()`. Each block has a copy button; tables save as CSV and figures as PNG, offered as
   downloads.
 - Ctrl+. interrupts: Python code at once, a native call (a NumPy sort) when it returns. A cell
@@ -32,7 +35,8 @@ flowchart LR
 - The pip line takes `pip install`'s arguments. A name in amy's index that is one of its Python
   packages installs with `amy install` first (SciPy, built in Dolly), then pip; the new module
   imports with no restart, and the requirement joins the file's PEP 723 block. A file opened with
-  requirements not installed shows them, with an Install button.
+  requirements not installed shows them, with an Install button. The installed button lists every
+  installed distribution and its version, with a filter.
 - Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
   page's); the kernel's variables do not: run all rebuilds them.
 - Upload saves a file you choose under the name you give, beside the file; `pd.read_csv(URL)`
@@ -43,7 +47,7 @@ flowchart LR
 
 It stays small: these are left out on purpose.
 
-- a debugger, a language server, completion, syntax highlighting;
+- a debugger, a language server, completion;
 - extensions, other languages, collaboration;
 - `.ipynb`, stored outputs, rendered markdown, widgets;
 - interactive figures (pan, zoom), a variable inspector;

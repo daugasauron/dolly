@@ -53,11 +53,11 @@ def expect(kind):
 cells = 0
 
 
-def run(source, line=1):
+def run(source, line=1, width=0):
     """Runs a cell; its messages up to its end, and its status."""
     global cells
     cells += 1
-    request("run", cells, source, line)
+    request("run", cells, source, line, width)
     seen = []
     while True:
         kind, number, arguments, payload = message()
@@ -127,6 +127,11 @@ with open(f"{directory}/frame.csv") as file:
     assert file.read() == ",a,b\n0,3,x\n1,1,y\tz\n2,2,\n", got
 seen, status = run("import matplotlib.pyplot as plt\nplt.get_backend()")
 assert status == 0 and "kernel_figures" in texts(seen, "value"), seen
+# A figure wider than the transcript is drawn as wide as it, its shape kept.
+seen, status = run("plt.plot([1, 2])", width=320)
+assert [arguments for kind, arguments, _ in seen if kind == "figure"] == [["320", "240"]], seen
+request("list")
+assert any(line.startswith("numpy ") for line in expect("list")[3].decode().splitlines())
 
 started = time.monotonic()
 seen, status = run('import numpy as np\nbig = pd.DataFrame({"v": np.random.default_rng(0).random(2_000_000)})\nbig')
