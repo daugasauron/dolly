@@ -1,0 +1,171 @@
+"""kernel.py over its pipes, with no window: python3 kernel-check.py KERNEL.
+
+Runs cells and checks each message the kernel sends: output, values, errors with
+the file's lines, tables and their rows, figures, an interrupt that keeps the
+variables, the PEP 723 block, and pip installing a wheel the check makes, which
+imports with no restart. Prints KERNEL-CHECK-OK at the end.
+"""
+import os, subprocess, sys, time, zipfile
+
+kernel = sys.argv[1]
+directory = "/tmp/kernel-check"
+os.makedirs(f"{directory}/wheels", exist_ok=True)
+notebook = f"{directory}/explore.py"
+with open(notebook, "w") as file:
+    file.write("# /// script\n# dependencies = [\n#   \"numpy\",\n#   \"numpy>=99\",\n#   \"no-such-package-anywhere\",\n# ]\n# ///\n")
+
+
+def wheel(version, value):
+    """A wheel of the package checkwheel, whose VALUE is value."""
+    name = f"{directory}/wheels/checkwheel-{version}-py3-none-any.whl"
+    info = f"checkwheel-{version}.dist-info"
+    with zipfile.ZipFile(name, "w") as archive:
+        archive.writestr("checkwheel/__init__.py", f"VALUE = {value}\n")
+        archive.writestr(f"{info}/METADATA", f"Metadata-Version: 2.1\nName: checkwheel\nVersion: {version}\n")
+        archive.writestr(f"{info}/WHEEL", "Wheel-Version: 1.0\nGenerator: check\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+        archive.writestr(f"{info}/top_level.txt", "checkwheel\n")
+        archive.writestr(f"{info}/RECORD", "")
+
+
+wheel("1.0", 7)
+child = subprocess.Popen([sys.executable, kernel, notebook], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
+def request(kind, number=0, payload=b"", *arguments):
+    if isinstance(payload, str):
+        payload = payload.encode()
+    child.stdin.write(" ".join(map(str, (kind, number, len(payload), *arguments))).encode() + b"\n" + payload)
+    child.stdin.flush()
+
+
+def message():
+    kind, number, size, *arguments = child.stdout.readline().decode().split()
+    return kind, int(number), arguments, child.stdout.read(int(size))
+
+
+def expect(kind):
+    got = message()
+    assert got[0] == kind, (kind, got)
+    return got
+
+
+cells = 0
+
+
+def run(source, line=1):
+    """Runs a cell; its messages up to its end, and its status."""
+    global cells
+    cells += 1
+    request("run", cells, source, line)
+    seen = []
+    while True:
+        kind, number, arguments, payload = message()
+        assert number == cells or kind not in ("out", "err", "value", "error", "done"), (kind, number)
+        if kind == "done":
+            return seen, int(arguments[0])
+        seen.append((kind, arguments, payload))
+
+
+def texts(seen, kind):
+    return "".join(payload.decode() for got, _, payload in seen if got == kind)
+
+
+timings = []
+started = time.monotonic()
+kind, _, _, payload = expect("missing")
+assert payload.decode().splitlines() == ["numpy>=99", "no-such-package-anywhere"], payload
+timings.append(f"start {time.monotonic() - started:.2f}")
+
+seen, status = run('x = 41\nprint("hello")\nx + 1')
+assert status == 0 and texts(seen, "out") == "hello\n" and texts(seen, "value") == "42", seen
+seen, status = run("x + 1;")
+assert status == 0 and not seen, seen
+seen, status = run("x = 41\n\n1 / 0", 10)
+error = texts(seen, "error")
+assert status == 1 and f'File "{notebook}", line 12' in error and "ZeroDivisionError" in error and "kernel.py" not in error, error
+seen, status = run("def (", 20)
+assert status == 1 and "SyntaxError" in texts(seen, "error") and "line 20" in texts(seen, "error"), seen
+seen, status = run('import os\nos.write(1, b"raw\\n")\nos.system("echo from-a-child")\nshow("shown")\nprint("after");')
+assert status == 0 and texts(seen, "value") == "'shown'", seen
+time.sleep(0.5)  # Output that bypasses sys.stdout comes back as it is read.
+seen, status = run("input()")
+assert status == 1 and "EOFError" in texts(seen, "error"), seen
+
+started = time.monotonic()
+seen, status = run('import pandas as pd\nframe = pd.DataFrame({"a": [3, 1, 2], "b": ["x", "y\\tz", None]})\nframe')
+timings.append(f"pandas {time.monotonic() - started:.2f}")
+(kind, (table, length), payload), = seen
+assert status == 0 and kind == "table" and length == "3" and payload == b" i\na i\nb O\n", seen
+
+
+def rows(table, offset, count, sort):
+    request("rows", int(table), b"", offset, count, sort)
+    return expect("rows")[3].decode()
+
+
+# Tabs and newlines in a cell are spaces; a missing string is pandas' NaN.
+assert (got := rows(table, 0, 10, 0)) == "0\t3\tx\n1\t1\ty z\n2\t2\tNaN\n", got
+assert (got := rows(table, 1, 10, 2)) == "2\t2\tNaN\n0\t3\tx\n", got
+assert (got := rows(table, 0, 1, -2)) == "0\t3\tx\n", got
+
+started = time.monotonic()
+seen, status = run("import matplotlib.pyplot as plt\nplt.plot([1, 3, 2])\nplt.show()\nprint('after')\nplt.bar([1], [2])")
+timings.append(f"pyplot {time.monotonic() - started:.2f}")
+assert status == 0 and [kind for kind, _, _ in seen] == ["figure", "out", "figure"], seen
+figures = [(payload.decode(), *arguments) for kind, arguments, payload in seen if kind == "figure"]
+for name, width, height in figures:
+    assert os.path.getsize(name) == int(width) * int(height) * 4 and (width, height) == ("640", "480"), figures
+# Exports: a figure's pixels as a PNG, a table as CSV.
+request("png", 0, f"{figures[0][0]}\n{directory}/figure.png", 640, 480)
+assert (got := expect("saved"))[2] == ["0"] and got[3].decode() == f"{directory}/figure.png", got
+with open(f"{directory}/figure.png", "rb") as file:
+    assert file.read(8) == b"\x89PNG\r\n\x1a\n"
+request("csv", int(table), f"{directory}/frame.csv")
+assert (got := expect("saved"))[2] == ["0"], got
+with open(f"{directory}/frame.csv") as file:
+    assert file.read() == ",a,b\n0,3,x\n1,1,y\tz\n2,2,\n", got
+seen, status = run("import matplotlib.pyplot as plt\nplt.get_backend()")
+assert status == 0 and "kernel_figures" in texts(seen, "value"), seen
+
+started = time.monotonic()
+seen, status = run('import numpy as np\nbig = pd.DataFrame({"v": np.random.default_rng(0).random(2_000_000)})\nbig')
+(_, (big, _), _), = seen
+low = [float(line.split("\t")[1]) for line in rows(big, 0, 3, 2).splitlines()]
+high = [float(line.split("\t")[1]) for line in rows(big, 0, 3, -2).splitlines()]
+assert low == sorted(low) and high == sorted(high, reverse=True) and low[0] < 0.001 and high[0] > 0.999, (low, high)
+timings.append(f"2M rows and both sorts {time.monotonic() - started:.2f}")
+
+request("run", cells + 1, "while True: pass", 1)
+cells += 1
+time.sleep(0.5)
+started = time.monotonic()
+request("interrupt")
+while (got := message())[0] != "done":
+    pass
+assert got[2][0] == "2", got
+timings.append(f"interrupt {time.monotonic() - started:.3f}")
+seen, status = run("x")
+assert texts(seen, "value") == "41", seen
+
+request("forget")
+assert rows(table, 0, 10, 0) == ""
+
+started = time.monotonic()
+request("pip", 0, f"--no-index --find-links {directory}/wheels checkwheel")
+printed = []
+while (got := message())[0] != "pipdone":
+    printed.append(got)
+assert got[2] == ["0"], (got, printed)
+assert ("require", 0, [], b'"checkwheel"\n') in printed, printed
+timings.append(f"pip {time.monotonic() - started:.2f}")
+seen, status = run("import checkwheel\ncheckwheel.VALUE")
+assert texts(seen, "value") == "7", seen
+wheel("2.0", 8)
+request("pip", 0, f"--no-index --find-links {directory}/wheels --upgrade checkwheel")
+while (got := message())[0] != "pipdone":
+    pass
+assert got[2] == ["0"] and b"Restart" in got[3] and b"checkwheel" in got[3], got
+
+child.stdin.close()
+assert child.wait() == 0
+print("KERNEL-CHECK-OK", ", ".join(timings))

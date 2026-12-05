@@ -1,0 +1,526 @@
+"""The workbench's Python: one namespace for a session, run a cell at a time.
+
+python3 kernel.py FILE. The app writes requests to its standard input and
+reads messages from its standard output, both frames: a header line
+"KIND NUMBER SIZE [ARGUMENT...]" and SIZE bytes. The app's requests:
+
+  run CELL SIZE LINE           run the cell's source, which starts at line LINE of FILE
+  rows TABLE 0 OFFSET COUNT SORT
+                               COUNT rows of a table from OFFSET, ordered by column
+                               |SORT| (1 is the first of the index), descending when
+                               SORT is negative, as they are when it is 0
+  interrupt 0 0                KeyboardInterrupt in the running cell
+  pip 0 SIZE                   pip install ARGUMENTS, amy install first for a name
+                               amy's index has as a Python package
+  forget 0 0                   let go of the tables shown so far
+  csv TABLE SIZE               write a table as CSV to the path the bytes name
+  png 0 SIZE WIDTH HEIGHT      write a figure's RGBA file as a PNG: the bytes are
+                               "SOURCE\nDESTINATION"
+
+and the kernel's messages:
+
+  missing 0 SIZE               the requirements of FILE's PEP 723 block that are
+                               not installed, a line each
+  out CELL SIZE, err CELL SIZE what the cell writes
+  value CELL SIZE              a value's repr
+  error CELL SIZE              a traceback
+  figure CELL SIZE WIDTH HEIGHT
+                               a figure, its RGBA pixels in the file the bytes name,
+                               which is the app's to delete
+  table CELL SIZE TABLE ROWS   a DataFrame or Series: its columns, the index's first,
+                               "NAME KIND" a line (KIND is NumPy's dtype kind)
+  rows TABLE SIZE OFFSET COUNT the rows asked for, a line each, its cells
+                               separated by tabs
+  done CELL 0 STATUS MILLISECONDS
+                               the cell's end: 0 ran, 1 raised, 2 interrupted
+  pip 0 SIZE                   what amy and pip print
+  require 0 SIZE               the requirements an install added that FILE's block
+                               lacks, a line each, as TOML strings
+  pipdone 0 SIZE STATUS        pip's status, and a note for the user
+  saved NUMBER SIZE STATUS     a csv's or png's end: the path written, else the error
+
+A cell's last expression is shown, unless the cell ends with ";", and so is
+what show(value) is given. At a cell's end each open pyplot figure is shown
+and closed; plt.show() shows them at once.
+"""
+import ast, builtins, importlib, importlib.metadata, json, linecache, os, queue, re, shlex
+import subprocess, sys, threading, time, tomllib, traceback, types
+
+path = os.path.abspath(sys.argv[1])
+
+# The app's pipes are the protocol's. The cells' standard input is empty, and
+# what reaches their descriptors 1 and 2 (a C library, a program they run)
+# comes back as their output.
+requests = os.fdopen(os.dup(0), "rb")
+messages = os.dup(1)
+empty = os.open(os.devnull, os.O_RDONLY)
+os.dup2(empty, 0)
+os.close(empty)
+written, writer = os.pipe()
+os.dup2(writer, 1)
+os.dup2(writer, 2)
+os.close(writer)
+
+outgoing = queue.Queue()
+cell = 0  # The running cell's number, which its output carries.
+running = False
+
+
+def send(kind, number, payload=b"", *arguments):
+    """Queues a frame; one thread writes them all, so a KeyboardInterrupt never cuts one."""
+    if isinstance(payload, str):
+        payload = payload.encode("utf-8", "replace")
+    header = " ".join(map(str, (kind, number, len(payload), *arguments)))
+    outgoing.put(header.encode() + b"\n" + payload)
+
+
+def write_frames():
+    while True:
+        frame = memoryview(outgoing.get())
+        while frame:
+            frame = frame[os.write(messages, frame):]
+
+
+class Output:
+    """sys.stdout or sys.stderr: text in frames, sent a line at a time."""
+
+    def __init__(self, kind, descriptor):
+        self.kind, self.descriptor, self.parts, self.lock = kind, descriptor, [], threading.Lock()
+        self.encoding, self.errors = "utf-8", "replace"
+
+    def write(self, text):
+        with self.lock:
+            self.parts.append(text)
+            line = "\n" in text or len(self.parts) > 256
+        if line:
+            self.flush()
+        return len(text)
+
+    def flush(self):
+        with self.lock:
+            text, self.parts = "".join(self.parts), []
+        if text:
+            send(self.kind, cell, text)
+
+    def writelines(self, lines):
+        for line in lines:
+            self.write(line)
+
+    def fileno(self):
+        return self.descriptor
+
+    def isatty(self):
+        return False
+
+    def writable(self):
+        return True
+
+
+def forward():
+    while data := os.read(written, 65536):
+        send("out", cell, data)
+
+
+def flush():
+    sys.stdout.flush()
+    sys.stderr.flush()
+
+
+# Values.
+
+tables = {}
+shown_tables = 0
+
+
+def show(*values):
+    """Shows each value in the transcript, as a cell's last expression is."""
+    for value in values:
+        display(value)
+
+
+def display(value):
+    if value is None:
+        return
+    flush()
+    pandas = sys.modules.get("pandas")
+    figure = sys.modules.get("matplotlib.figure")
+    if pandas and isinstance(value, (pandas.DataFrame, pandas.Series)):
+        show_table(value)
+    elif figure and isinstance(value, figure.Figure):
+        show_figure(value)
+    elif matplotlib_object(value) or isinstance(value, list) and value and all(map(matplotlib_object, value)):
+        pass  # What a plotting call returns (axes, lines, bars): its figure is shown at the cell's end.
+    else:
+        text = repr(value)
+        send("value", cell, text if len(text) <= 100_000 else text[:100_000] + "\n[the rest of a long repr is not shown]")
+
+
+def matplotlib_object(value):
+    return type(value).__module__.startswith("matplotlib.")
+
+
+def show_figure(figure):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    canvas = figure.canvas if isinstance(figure.canvas, FigureCanvasAgg) else FigureCanvasAgg(figure)
+    canvas.draw()
+    pixels = canvas.buffer_rgba()
+    # A file in the shared filesystem is faster than the pipe for a figure's
+    # megabytes: 5 ms against 150 ms for 1.6 MB (measured in Chrome).
+    name = f"/tmp/kernel-{os.getpid()}-{time.monotonic_ns()}.rgba"
+    with open(name, "wb") as file:
+        file.write(pixels)
+    send("figure", cell, name, pixels.shape[1], pixels.shape[0])
+    pyplot = sys.modules.get("matplotlib.pyplot")
+    if pyplot:
+        pyplot.close(figure)
+
+
+def show_figures():
+    """Each open pyplot figure with axes, then closes them all."""
+    pyplot = sys.modules.get("matplotlib.pyplot")
+    if not pyplot:
+        return
+    flush()
+    for number in pyplot.get_fignums():
+        figure = pyplot.figure(number)
+        if figure.axes:
+            show_figure(figure)
+    pyplot.close("all")
+
+
+class Table:
+    def __init__(self, frame):
+        self.frame, self.sort, self.order = frame, 0, None
+
+
+def show_table(value):
+    global shown_tables
+    pandas = sys.modules["pandas"]
+    frame = value.to_frame() if isinstance(value, pandas.Series) else value
+    shown_tables += 1
+    tables[shown_tables] = Table(frame)
+    index = frame.index
+    columns = [(name, index.get_level_values(level).dtype) for level, name in enumerate(index.names)]
+    columns += list(zip(frame.columns, frame.dtypes))
+    send("table", cell, "".join(f"{clean('' if name is None else name)} {kind.kind}\n"
+                                for name, kind in columns), shown_tables, len(frame))
+
+
+def clean(value):
+    if isinstance(value, float):
+        if value != value:
+            return "NaN"
+        text = f"{value:.6g}"
+        return text if any(mark in text for mark in ".en") else text + ".0"
+    return str(value).replace("\t", " ").replace("\r", " ").replace("\n", " ")
+
+
+def column(frame, number):
+    levels = frame.index.nlevels
+    return frame.index.get_level_values(number) if number < levels else frame.iloc[:, number - levels]
+
+
+def sorted_positions(frame, sort):
+    pandas = sys.modules["pandas"]
+    values = pandas.Series(column(frame, abs(sort) - 1)).reset_index(drop=True)
+    try:
+        ordered = values.sort_values(ascending=sort > 0, kind="stable", na_position="last")
+    except TypeError:  # Values of several types: by their text.
+        ordered = values.astype(str).sort_values(ascending=sort > 0, kind="stable")
+    return ordered.index.to_numpy()
+
+
+def rows(number, offset, count, sort):
+    table = tables.get(number)
+    if table is None:
+        return send("rows", number, "", offset, 0)
+    frame = table.frame
+    if sort != table.sort:
+        # One order kept a table: a frame's size does not matter for paging.
+        table.order = sorted_positions(frame, sort) if sort else None
+        table.sort = sort
+    offset = max(0, min(offset, len(frame)))
+    positions = table.order[offset:offset + count] if table.order is not None else range(offset, min(len(frame), offset + count))
+    page = frame.iloc[positions]
+    cells = [column(page, number) for number in range(page.index.nlevels + page.shape[1])]
+    text = "".join("\t".join(map(clean, row)) + "\n" for row in zip(*cells))
+    send("rows", number, text, offset, len(page))
+
+
+def save(kind, number, arguments, payload):
+    """A table as CSV, or a figure's pixels as a PNG, for the app to offer as a download."""
+    try:
+        if kind == b"csv":
+            destination = payload
+            tables[number].frame.to_csv(destination)
+        else:
+            source, destination = payload.split("\n")
+            from PIL import Image
+            with open(source, "rb") as file:
+                Image.frombytes("RGBA", tuple(map(int, arguments)), file.read()).save(destination)
+        send("saved", number, destination, 0)
+    except Exception as error:
+        send("saved", number, f"{type(error).__name__}: {error}", 1)
+
+
+# pyplot: figures go to the transcript. Matplotlib's backend is set as it is
+# imported: the module below, which only this process has.
+
+backend = "kernel_figures"
+
+
+class Figures:
+    def find_spec(self, name, search, target=None):
+        if name == backend:
+            return importlib.util.spec_from_loader(name, self)
+        if name != "matplotlib":
+            return None
+        sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(name)
+        sys.meta_path.insert(0, self)
+        load = spec.loader.exec_module
+
+        def exec_module(module):
+            load(module)
+            module.use("module://" + backend)
+        spec.loader.exec_module = exec_module
+        return spec
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        module.FigureCanvas = FigureCanvasAgg
+        module.show = lambda *arguments, **keywords: show_figures()
+
+
+# Cells.
+
+def run(number, source, line):
+    global cell, running
+    cell, running = number, True
+    started, status = time.monotonic(), 0
+    try:
+        # Lines are FILE's, in tracebacks too, as it was saved for the run.
+        source = "\n" * (line - 1) + source
+        linecache.checkcache(path)
+        tree = ast.parse(source, path)
+        last = tree.body[-1] if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+        if last and not source.rstrip().endswith(";"):
+            tree.body.pop()
+        else:
+            last = None
+        exec(compile(tree, path, "exec"), namespace)
+        if last:
+            display(eval(compile(ast.Expression(last.value), path, "eval"), namespace))
+        show_figures()
+    except BaseException as error:
+        status = 2 if isinstance(error, KeyboardInterrupt) else 1
+        flush()
+        trace = error.__traceback__
+        while trace and trace.tb_frame.f_code.co_filename == __file__:
+            trace = trace.tb_next
+        send("error", number, "".join(traceback.format_exception(type(error), error, trace)))
+    finally:
+        running = False
+        flush()
+        send("done", number, b"", status, round((time.monotonic() - started) * 1000))
+
+
+def serve():
+    while True:
+        try:
+            run(*work.get())
+        except KeyboardInterrupt:
+            pass  # An interrupt that came as a cell ended.
+
+
+# pip.
+
+installing = False
+# Options of pip install that take a value, which is no requirement.
+valued = {"-r", "--requirement", "-c", "--constraint", "-e", "--editable", "-t", "--target", "--platform",
+          "--python-version", "--implementation", "--abi", "--root", "--prefix", "--src", "--upgrade-strategy",
+          "--progress-bar", "--root-user-action", "--report", "-i", "--index-url", "--extra-index-url", "-f",
+          "--find-links", "-C", "--config-settings", "--no-binary", "--only-binary", "--log", "--proxy",
+          "--retries", "--timeout", "--exists-action", "--trusted-host", "--cert", "--client-cert",
+          "--cache-dir", "--python", "--keyring-provider", "--use-feature", "--use-deprecated", "--group"}
+requirement_pattern = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*([<>=!~;].*)?")
+
+
+def canonical(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def requirement_name(text):
+    match = requirement_pattern.fullmatch(text.strip())
+    return canonical(match[1]) if match else None
+
+
+def requirements(words):
+    """The requirements among pip install's arguments: no option, option's value, file or URL."""
+    found, skip = [], False
+    for word in words:
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = word in valued
+        elif requirement_name(word):
+            found.append(word)
+    return found
+
+
+def installed():
+    versions = {}
+    for distribution in importlib.metadata.distributions():
+        name = distribution.metadata["Name"]
+        if name:
+            versions.setdefault(canonical(name), distribution.version)
+    return versions
+
+
+def stream(command):
+    try:
+        child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except OSError as error:
+        send("pip", 0, f"{command[0]}: {error}\n")
+        return 127, ""
+    seen = []
+    while data := child.stdout.read1(65536):
+        seen.append(data)
+        send("pip", 0, data)
+    return child.wait(), b"".join(seen).decode("utf-8", "replace")
+
+
+def amy_python_package(name):
+    """Whether amy's index has NAME as a Python package, one of demos/python's recipes."""
+    try:
+        answer = subprocess.run(["amy", "info", name], capture_output=True, text=True)
+    except OSError:
+        return False
+    return answer.returncode == 0 and "\nINSTALL /demos/python/" in answer.stdout
+
+
+def pip(arguments):
+    global installing
+    try:
+        words = shlex.split(arguments)
+        wanted = requirements(words)
+        before = installed()
+        status, printed = 0, ""
+        for name in dict.fromkeys(map(requirement_name, wanted)):
+            if name not in before and amy_python_package(name):
+                send("pip", 0, f"amy install {name}\n")
+                status, printed = stream(["amy", "install", name])
+                if status:
+                    break
+        if status == 0:
+            status, printed = stream([sys.executable, "-m", "pip", "install", *words])
+        importlib.invalidate_caches()
+        after = installed()
+        notes = []
+        if status == 0:
+            listed = {requirement_name(text) for text in script_dependencies()}
+            added = [text for text in wanted if requirement_name(text) not in listed and requirement_name(text) in after]
+            if added:
+                send("require", 0, "".join(json.dumps(text) + "\n" for text in added))
+            loaded = {canonical(name) for module, names in importlib.metadata.packages_distributions().items()
+                      if module in sys.modules for name in names}
+            changed = sorted(name for name in after if name in before and before[name] != after[name] and name in loaded)
+            if changed:
+                notes.append(f"Restart to use the new version of {', '.join(changed)}.")
+        elif "PermissionError" in printed or "Permission denied" in printed:
+            notes.append("This page's HTTP policy did not admit a request pip made.")
+        send("pipdone", 0, " ".join(notes), status)
+    except Exception as error:
+        send("pipdone", 0, f"pip install: {error}", 1)
+    finally:
+        installing = False
+
+
+# PEP 723: the script block's dependencies.
+
+block_pattern = re.compile(r"(?m)^# /// (?P<type>[a-zA-Z0-9-]+)$\s(?P<content>(^#(| .*)$\s)+)^# ///$")
+
+
+def script_dependencies():
+    try:
+        with open(path, encoding="utf-8") as file:
+            text = file.read()
+    except OSError:
+        return []
+    for match in block_pattern.finditer(text):
+        if match["type"] == "script":
+            content = "".join(line[2:] if line.startswith("# ") else line[1:]
+                              for line in match["content"].splitlines(keepends=True))
+            try:
+                return [str(text) for text in tomllib.loads(content).get("dependencies", [])]
+            except tomllib.TOMLDecodeError:
+                return []
+    return []
+
+
+def missing():
+    versions = installed()
+    absent = []
+    for text in script_dependencies():
+        name = requirement_name(text)
+        if name and name not in versions:
+            absent.append(text)
+        elif name:
+            try:
+                from packaging.requirements import Requirement
+                if not Requirement(text).specifier.contains(versions[name], prereleases=True):
+                    absent.append(text)
+            except Exception:
+                pass
+    return absent
+
+
+# Requests.
+
+def read_requests():
+    global installing
+    while header := requests.readline():
+        kind, number, size, *arguments = header.split()
+        number, payload = int(number), requests.read(int(size))
+        if kind == b"run":
+            work.put((number, payload.decode("utf-8", "replace"), int(arguments[0])))
+        elif kind == b"rows":
+            try:
+                rows(number, *map(int, arguments))
+            except Exception as error:
+                send("rows", number, f"{type(error).__name__}: {error}\n", int(arguments[0]), 0)
+        elif kind == b"interrupt" and running:
+            import _thread
+            _thread.interrupt_main()
+        elif kind == b"pip" and not installing:
+            installing = True
+            threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
+        elif kind == b"forget":
+            tables.clear()
+        elif kind in (b"csv", b"png"):
+            save(kind, number, arguments, payload.decode())
+    os._exit(0)
+
+
+# The cells run in a module of their own, __main__, as a script's lines do,
+# from FILE's directory, with show() beside the builtins.
+main = types.ModuleType("__main__")
+main.__file__ = path
+main.__builtins__ = builtins
+main.show = show
+namespace = main.__dict__
+sys.modules["__main__"] = main
+sys.argv = [path]
+sys.path[0] = os.path.dirname(path)
+os.chdir(sys.path[0])
+sys.meta_path.insert(0, Figures())
+sys.stdout, sys.stderr = Output("out", 1), Output("err", 2)
+work = queue.Queue()
+for target in (write_frames, forward, read_requests):
+    threading.Thread(target=target, daemon=True).start()
+if absent := missing():
+    send("missing", 0, "".join(text + "\n" for text in absent))
+serve()

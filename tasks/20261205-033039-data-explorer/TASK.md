@@ -1,0 +1,72 @@
+# A Dolly-native interactive Python environment for data exploration: a demo image and an amy package, small on purpose
+
+- STATUS: OPEN
+- PRIORITY: 220
+- TAGS: demo,python,packages,0.1.10
+
+The owner, 5 December 2026: "create one 'jupyter like' image. It should not BE jupyter, it should be
+a dolly native interactive python environment for data exploration. I want this as a demo image
+and an amy package (so it can be installed in the desktop). Use a fable agent to think this through
+properly and design a useful small scope. I don't want it to grow like jupyter did and becomes a
+full IDE, I want it to be useful for research and exploration (pandas, matplotlib) etc." In the
+scope of 0.1.10. Then: "the main thing you missed is being able to install other packages from pip
+[...] One 'advantage' of dolly is that we never have to care about virtual environments etc or
+security stuff, should make things easier."
+
+Done when:
+- the design's v1 stories pass in browser tests in Chrome and Firefox, on its own page and on the
+  desktop, installed there with amy;
+- a package pip installs from PyPI imports and runs in the same session, with no virtual
+  environment;
+- the design's non-goals are written down in its README, so that it stays small.
+
+## State, 5 December 2026
+
+The name is `cyndi` (the owner, after Cyndi Lauper). The design is `work/data-explorer/DESIGN.md`
+(Fable, with pip). Its recommendations are accepted for v1:
+- `cyndi-sales` has no `HTTP` rows, so PyPI and URLs work under the page's policy;
+- SciPy is installed on demand by the pip line (a `scipy` package);
+- `cyndi-sales` sits beside `python-data`.
+
+An Opus subagent implements it on `feat/cyndi` (tree `work/nina`). Done: step 1's measurements
+(below) and step 2, the kernel ([`demos/cyndi/kernel.py`](../../demos/cyndi/kernel.py)), whose
+check ([`demos/cyndi/test/kernel-check.py`](../../demos/cyndi/test/kernel-check.py)) passes over
+pipes, with no window, in python-data in Chrome and Firefox. Left: the app, the recipes, the
+browser tests, then the scipy package.
+
+## Measurements, 5 December 2026
+
+In a python-data session, headless Chrome and Firefox (`build/cyndi/measure` in `work/nina`).
+
+| What | Chrome | Firefox |
+| --- | --- | --- |
+| `python -c pass` | 0.14-0.34 s | 0.10-0.22 s |
+| `import numpy` / `pandas` / `matplotlib.pyplot` / `seaborn` | 1.0 / 3.5-4.2 / 2.5-3.0 / 0.6 s | 0.8 / 3.0 / 2.3-2.4 / 0.5 s |
+| A 800x500 figure: `draw()`, `buffer_rgba()` copied, a PNG | 0.18 s, 1 ms, 0.18 s | 0.18 s, 1 ms, 0.17 s |
+| Its 1.6 MB of RGBA to a child: through a pipe, through a file in /tmp | 0.15 s, 5 ms | 0.16 s, 8 ms |
+| `pip install tqdm` from PyPI (an 80 kB wheel), then its import | 4.2 s, 0.6 s | 4.6 s, 0.8 s |
+| `pip install --no-cache-dir humanize` | 3.0 s | 4.0 s |
+
+pip reaches PyPI from both browsers with no preflight failure: the broker drops pip's transport
+headers (`page/http-policy.mjs`) and PyPI's GETs are CORS-enabled. Figures go from the kernel to
+the app as a file of RGBA, not through the pipe.
+
+Interrupts, KeyboardInterrupt's delay after the interrupt was sent:
+
+| The cell | `_thread.interrupt_main()` from a thread | SIGINT from another process |
+| --- | --- | --- |
+| `while True: pass` | 12-15 ms | the process ends, status 130 |
+| the same, with a second thread blocked in `os.read` | - | the process ends, status 130 |
+| `np.sort` of 20 M values (2.4 s a call) | 0.73-0.77 s: at the call's end | the process ends (once in Firefox the call returned at 0.498 s and it lived) |
+| `time.sleep(6)` | 5.0 s: at the sleep's end | 0-5 ms |
+
+So the design's question is answered: SIGINT trips the 500 ms rule on a computing CPython. Signals
+go to the main thread alone (`host/threads/kernel.c`), and it makes no system call while it
+computes. cyndi interrupts with `interrupt_main`: Python code at once, a native call as it returns,
+HTTP waits too (`_dolly_transport` polls every 10 ms). A cell that still runs then waits in a
+system call or computes in native code; a second interrupt, a second or more later, sends SIGINT,
+which takes a waiting cell back and ends a computing kernel, as a restart would.
+
+The kernel's check in each browser: from its start to its first message 0.7-1.6 s, the first pandas
+cell 2.3-5.2 s, the first pyplot cell 1.7-4.0 s, a frame of 2 million rows shown and sorted both
+ways 1.0-2.8 s, an interrupt 6-8 ms, a pip install of a local wheel (amy asked first) 3.0-5.8 s.
