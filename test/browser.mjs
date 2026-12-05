@@ -155,6 +155,27 @@ export async function shownColor(page, x, y) {
   }, png);
 }
 
+// The browser's clipboard as a user reaches it beside Dolly: a field of the
+// page outside Dolly's element, text copied from it with Ctrl+C, and what
+// Ctrl+V pastes into it. Keys alone, no permission or testing preference. The
+// field goes after the key, and the keys are Dolly's again.
+const besideDolly = (page, text) => page.evaluate(text => {
+  const field = document.body.appendChild(Object.assign(document.createElement("textarea"), { id: "beside-dolly", value: text }));
+  field.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647";
+  field.focus();
+  field.select();
+}, text);
+export async function copyBesideDolly(page, text) {
+  await besideDolly(page, text);
+  await page.keyboard.press("Control+c");
+  await page.evaluate(() => document.querySelector("#beside-dolly").remove());
+}
+export async function pasteBesideDolly(page) {
+  await besideDolly(page, "");
+  await page.keyboard.press("Control+v");
+  return page.evaluate(() => { const field = document.querySelector("#beside-dolly"); field.remove(); return field.value; });
+}
+
 // Resolves to what predicate(arg), run in the page, returns once it is truthy of a new snapshot.
 export async function waitForDisplay(page, predicate, arg, { timeout = 30000 } = {}) {
   for (const deadline = Date.now() + timeout; ;) {
