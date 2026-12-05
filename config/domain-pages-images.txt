@@ -31,6 +31,7 @@ dodge-the-creeps
 photocraft-photos
 gridcraft-sales
 wordcraft-handbook
+deckcraft-aurora
 ladybird-browser
 cmake
 sdl2

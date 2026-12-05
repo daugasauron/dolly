@@ -19,5 +19,5 @@ built from rust-sdk get it a round later.
 
 Done when, in round 6:
 - a Rust program in rust-sdk holds `try_lock` on a file, a second open of it gets `WouldBlock`,
-  and after `unlock` the second `lock` succeeds (a step in the Rust browser test);
+  and after `unlock` the second `lock` succeeds (a step of the rust package's cases, `demos/rust/test/amy-cases.json`, on `fix/round6-c`; it passes with the host's Rust 1.99.1 on Linux);
 - WordCraft's status bar no longer reports local recovery off.

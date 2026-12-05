@@ -1,13 +1,14 @@
 # ArtCraft's apps
 
-[PhotoCraft](../photocraft/README.md) and [GridCraft](../gridcraft/README.md), ArtCraft's image
-editor and spreadsheet, share one stack: egui on wgpu and winit, from ArtCraft's forks, and its
-craft-libs. Here are what Dolly adds to it for both, and the staging that prepares either app's
-sources for an offline Cargo build in Dolly.
+[PhotoCraft](../photocraft/README.md), [GridCraft](../gridcraft/README.md),
+[WordCraft](../wordcraft/README.md) and [DeckCraft](../deckcraft/README.md), ArtCraft's image
+editor, spreadsheet, word processor and presentation app, share one stack: egui on wgpu and winit,
+from ArtCraft's forks, and its craft-libs. Here are what Dolly adds to it for them, and the
+staging that prepares an app's sources for an offline Cargo build in Dolly.
 
 ## Images
 
-- `zenity`: the file and message dialogs PhotoCraft and GridCraft run, as rfd does.
+- `zenity`: the file and message dialogs the apps run, as rfd does.
 
 ## Platforms
 
@@ -33,7 +34,7 @@ sources for an offline Cargo build in Dolly.
 - rfd's dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
   (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
   from the program that runs it and gives it back when it exits. It is a package of its own, which
-  both apps install, compiled in GridCraft's workspace (7 minutes in the image build).
+  every app installs, compiled in GridCraft's workspace (7 minutes in the image build).
 - Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/display.md)):
   arboard holds it for the process (`arboard.patch`), so egui's Ctrl+C and Ctrl+X reach the
   browser's clipboard and its Ctrl+V reads what the user pasted. `open` uses a Unix desktop's
@@ -41,6 +42,10 @@ sources for an offline Cargo build in Dolly.
 - `blocking` runs its tasks on threads of its own, as Dolly has them (`blocking.patch`): its
   WASM case, which assumes none, panicked, and the panic aborts the app, in zbus's D-Bus
   connection, which WordCraft opens at start to follow the desktop's animation setting.
+- cpal, with which DeckCraft plays the sound of a slide's media, has its null host on Dolly
+  (`cpal-0.16.0.patch`): its Emscripten host is Web Audio through wasm-bindgen, the page's
+  JavaScript, which Dolly gives programs none of. DeckCraft finds no audio output device; no cpal
+  host plays through `audio@0` yet.
 - On the page, which has no window manager, Ctrl+Alt+W asks the window to close, as IceWM's
   chord does on the desktop.
 
