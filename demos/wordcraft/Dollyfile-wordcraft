@@ -37,9 +37,11 @@ SOURCE /dist/static/wordcraft/sources-01.part 9be055555e6a8e8312d11999b898917d88
 SOURCE /dist/static/wordcraft/sources-02.part 69e616eb9df11ac0e7c52b159e37e2dc794d1184b5072747e4d8ca20fef15540 /tmp/wordcraft-sources-02.part
 SLOP cat /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/wordcraft-sources-00.part /tmp/wordcraft-sources-01.part /tmp/wordcraft-sources-02.part
-SLOP CWD /tmp/wordcraft-sources/wordcraft cargo build -j 2 --offline -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
+# Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
+# profile built the app's own crates at opt-level 1, a third of the time of each frame.
+SLOP CWD /tmp/wordcraft-sources/wordcraft CARGO_PROFILE_RELEASE_PANIC=abort cargo build -j 2 --offline --release -p wordcraft -p wordcraft-cli --target-dir /tmp/wordcraft-build
 SLOP mkdir -p /usr/share/licenses/wordcraft /usr/share/dolly/builds /usr/share/man/cat1
-SLOP mv /tmp/wordcraft-build/debug/wordcraft /tmp/wordcraft-build/debug/wordcraft-cli /usr/bin
+SLOP mv /tmp/wordcraft-build/release/wordcraft /tmp/wordcraft-build/release/wordcraft-cli /usr/bin
 SLOP wordcraft-cli --help > /usr/share/man/cat1/wordcraft-cli.1
 SLOP cp /tmp/wordcraft-sources/wordcraft/Cargo.lock /usr/share/dolly/builds/wordcraft.lock
 SLOP CWD /tmp/wordcraft-sources/wordcraft cp LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md /usr/share/licenses/wordcraft
