@@ -10,7 +10,7 @@ WordCraft and DeckCraft (PhotoCraft if time allows), in Chrome and the installed
 GPU, on the app's own page and on the X11 desktop. No patches to the apps' upstream sources: where
 upstream is slow, the evidence is recorded here.
 
-## State (2026-12-05, 12:50)
+## State (2026-12-05, 12:55)
 
 Branch `fix/craft-perf` (worktree `work/craftperf`, from round 5's images). Measured on the page
 and the desktop, profiled in Chrome. Verified without new images: thread Workers kept for the
@@ -18,8 +18,9 @@ process's next threads (DeckCraft's renders) and the GPU device made at boot. Wa
 6's images to be built: the `x11-window` damage, the X frame's merged batch, and the release
 profile for GridCraft and WordCraft (DeckCraft's recipe is on round 6: same change). Found:
 Firefox's boot stops for good in some loads on a busy machine, with or without these changes
-(tasks/20261205-034353-firefox-boot-stall). Left: build on round 6, measure page and desktop in
-both browsers, DeckCraft with its threads kept.
+(tasks/20261205-034353-firefox-boot-stall). Left: on round 6's images (built 12:52), build
+GridCraft, WordCraft and DeckCraft with these changes, measure page and desktop in both browsers,
+and DeckCraft with its threads kept.
 
 ## How it is measured
 
@@ -86,7 +87,12 @@ ms to the first frame; 90 characters typed 30 ms apart drew 32-43 frames in 3 s;
   The X server spent its time receiving the image (`recvmsg`) and copying its damage to the page
   (`SDL_UpdateWindowSurfaceRects`).
 - WordCraft: the frame a typed letter makes takes 15-30 ms of egui's pass (the document laid out
-  again) and 3-4 batches (1.5-3 ms each); later frames 4-8 ms.
+  again), later frames 4-8 ms. A frame is one batch (189 records, 246 KiB); a letter whose glyph
+  is new makes egui's font atlas a new texture, about 3 MB in three more batches of 1 MiB (the
+  packet's size), 1.5-3 ms each.
+- PhotoCraft (`photocraft-photos`, Chrome, a short probe): first frame 4.8 s; 4 frames in 5 idle
+  seconds; a wheel notch 28-32 ms (14-17 frames); the GPU Worker's batches take 6.5 ms each on
+  average (343 MB of textures).
 - DeckCraft renders the slide with vello_cpu on each change, and each render makes a rayon pool of
   `available_parallelism()` threads (`RenderContext::new_with`, upstream's `threads()`, 0 only on
   wasm32): on Dolly each thread is a new Worker, 45-50 ms from the kernel's launch to running
