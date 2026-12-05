@@ -1,0 +1,3 @@
+[
+{"name": "DeckCraft", "use": "deckcraft and deckcraft-cli, with craft-libs, vectorcraft and its forks of egui and winit (demos/deckcraft)", "licence": "MIT OR Apache-2.0", "repository": "https://github.com/storytold/deckcraft", "sources": ["dist/static/deckcraft/sources-*"]}
+]
