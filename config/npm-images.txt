@@ -62,3 +62,9 @@ libdolly-packages
 libdolly-threads
 libdolly-touch
 libdolly-upload
+zenity
+gridcraft
+deckcraft
+cyndi-sales
+wordcraft-handbook
+ladybird-browser

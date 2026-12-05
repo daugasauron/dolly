@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.10 (unreleased)
+## 0.1.10 (2026-12-07)
 
 - Dolly's own libc: upstream musl with a port to the process contract, in place of Emscripten's
   musl adapter. The catalog is built on it by the compiler it built, to a fixed point.
@@ -14,7 +14,8 @@
   answers in Chrome, Firefox and Donna.
 - The perimeter, tested against a hostile kernel: `packages@0` reads another directory only while
   `http@0` is on, a rebuild keeps the tab's HTTP policy, and an npm page switches host modules
-  only if it gives `nena@0`.
+  only if it gives `nena@0`; a rebuilt image runs only where it was built.
+- On npm: GridCraft, WordCraft, DeckCraft, cyndi and Ladybird as images for sandboxes of one's own.
 - New Ladybird bookmarks, each a site that loads whole through the broker.
 
 ## 0.1.9 (2026-12-01)

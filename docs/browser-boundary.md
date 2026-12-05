@@ -96,9 +96,9 @@ to this table.
 ## Persistence
 
 Unsaved state dies with the tab. A saved session, an export, a custom image or
-an image this browser rebuilt (the site's image cache, which later builds on
-the origin use before the published image) can carry a compromise: discard
-them when trust is lost. Sessions may hold credentials, unencrypted; every page
+an image this browser rebuilt (kept in the site's image cache, but run only
+where it was built or when opened by choice; a build starts from the
+published image) can carry a compromise: discard them when trust is lost. Sessions may hold credentials, unencrypted; every page
 of the origin can read them.
 
 ## Size

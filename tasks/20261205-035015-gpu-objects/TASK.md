@@ -1,6 +1,6 @@
 # gpu@0 counts the bytes of buffers, textures and query sets and no other object: a scope may hold 2^32 samplers, views, layouts, pipelines and bind groups
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: security,gpu
 
@@ -36,3 +36,9 @@ The owner decides between a count of live objects per scope (derived from what r
 hold: Godot's RenderingDevice and wgpu are the largest users) refused with `ENOSPC`, as IDs are
 today, or the documented position that only bytes are bounded and the device bounds the rest. A
 test then holds it (`test/fixtures/gpu-boundary.mjs` has the pattern).
+
+## Closed, 6 December 2026
+
+The owner, 5 December 2026, asked whether gpu@0 should count its objects: "gpu - no it's fine". So
+the device's own limits bound the samplers, views, layouts, pipelines and bind groups a scope
+creates, and only buffer, texture and query-set bytes are counted, as today. Nothing changes.
