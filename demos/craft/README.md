@@ -29,7 +29,7 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   WGSL; there are no automatic pipeline layouts, mapped writes are writes from a copy on unmap, and
   WebGPU's validation errors arrive with the next WAIT (`docs/gpu.md`). An X window's surface
   is a texture of its own: at each present it is copied to a buffer, read back and put in the
-  window.
+  window, which sends the X server what changed.
 - raw-window-handle names the window between them (`raw-window-handle.patch`).
 - rfd's dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
   (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
