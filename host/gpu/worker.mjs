@@ -186,7 +186,7 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxStorageTexturesInFragmentStage"];
 let maxBuffer = 0, capabilities, limits;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
-let heap, memory, mailbox, control, canvas, context, device, format, pageFrames;
+let heap, memory, mailbox, control, canvas, context, configured, device, format, pageFrames;
 let queueProgress = { queued: 0, completed: 0 };
 let usedBytes = 0, serial = Promise.resolve(), initializing;
 // The scopes with a surface, in the order they opened it: the page shows the last one's, and the
@@ -251,12 +251,6 @@ function makeDevice() {
     const { vendor, architecture, description, isFallbackAdapter } = adapter.info;
     postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
     queueProgress = { queued: 0, completed: 0 };
-    if (canvas) {
-      context = canvas.getContext("webgpu");
-      ensure(context, "WebGPU canvas unavailable", E.ENOSYS);
-      context.configure({ device, format, alphaMode: "opaque", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC |
-        GPUTextureUsage.COPY_DST });
-    }
     created.lost.then(info => {
       if (device !== created) return;
       device = null;
@@ -266,6 +260,18 @@ function makeDevice() {
     });
     return created;
   })().finally(() => { initializing = null; });
+}
+
+// The page's canvas takes the device's frames: configured for it when a program first shows a
+// surface there, not while the page boots.
+function configureCanvas() {
+  ensure(canvas, "GPU presentation requires the display provider", E.ENOSYS);
+  if (configured === device) return;
+  context = canvas.getContext("webgpu");
+  ensure(context, "WebGPU canvas unavailable", E.ENOSYS);
+  context.configure({ device, format, alphaMode: "opaque", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC |
+    GPUTextureUsage.COPY_DST });
+  configured = device;
 }
 
 const u32 = (v, at) => v.getUint32(at, true);
@@ -379,7 +385,7 @@ function hideSurface(scope) {
 function showOffscreen(request, scope) {
   const shown = u32(request.v, 32);
   ensure(scope.offscreen && shown <= 1 && u32(request.v, 36) === 0, "SHOW needs an offscreen surface");
-  ensure(context, "GPU presentation requires the display provider", E.ENOSYS);
+  if (shown) configureCanvas();
   if (!shown) hideSurface(scope);
   else if (!surfaces.includes(scope)) surfaces.push(scope);
 }
@@ -1582,7 +1588,7 @@ async function open(request, scope) {
   const width = u32(request.v, 32), height = u32(request.v, 36), flags = u32(request.v, 40);
   ensure((width === 0 && height === 0) || (width > 0 && height > 0 && width <= 4096 && height <= 2304), "Invalid surface size");
   ensure(u32(request.v, 44) === 0 && (flags === 0 || (flags === A.DOLLY_GPU_OPEN_OFFSCREEN && !width)), "Invalid open flags");
-  ensure(!width || context, "GPU presentation requires the display provider", E.ENOSYS);
+  if (width) configureCanvas();
   // An offscreen surface is never shown: its frames draw into its own texture (surfaceTexture)
   // and SUBMIT keeps each for READ of handle 0 (keepFrame).
   scope.offscreen = flags === A.DOLLY_GPU_OPEN_OFFSCREEN;
