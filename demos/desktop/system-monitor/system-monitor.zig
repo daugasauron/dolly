@@ -477,8 +477,7 @@ pub fn main() u8 {
     while (true) {
         var event: c.SDL_Event = undefined;
         const due: i64 = @as(i64, read_at) + 1000 - @as(i64, c.SDL_GetTicks());
-        if (settle == 0 and due > 0 and c.SDL_WaitEventTimeout(&event, @intCast(due)) != 0) {
-            _ = c.SDL_PushEvent(&event);
+        if (settle == 0 and due > 0 and c.SDL_WaitEventTimeout(null, @intCast(due)) != 0) {
             settle = frames;
         }
         while (c.SDL_PollEvent(&event) != 0) {

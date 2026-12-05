@@ -542,8 +542,7 @@ pub fn main() u8 {
     var showing: u64 = 0;
     while (true) {
         var event: c.SDL_Event = undefined;
-        if (settle == 0 and c.SDL_WaitEventTimeout(&event, if (running != 0) 100 else 1000) != 0) {
-            _ = c.SDL_PushEvent(&event);
+        if (settle == 0 and c.SDL_WaitEventTimeout(null, if (running != 0) 100 else 1000) != 0) {
             settle = frames;
         }
         while (c.SDL_PollEvent(&event) != 0) {
