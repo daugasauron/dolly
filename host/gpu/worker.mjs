@@ -225,10 +225,16 @@ function limitBytes(created) {
   reportedLimits.forEach((name, i) => v.setBigUint64(8 + i * 8, BigInt(created.limits[name] ?? 0), true));
   return bytes;
 }
+// The device is made while the page boots (configure), not when the first program opens a scope:
+// the adapter and the device took 133 ms of GridCraft's start in Chrome. A program's OPEN waits
+// for it, or makes it again, and says why there is none.
 async function getDevice() {
   if (device) return device;
-  if (initializing) return initializing;
-  initializing = (async () => {
+  try { return await makeDevice(); }
+  catch (error) { postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
+}
+function makeDevice() {
+  return initializing ??= (async () => {
     ensure(navigator.gpu, "This browser has no WebGPU provider", E.ENODEV);
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     ensure(adapter, "This browser did not provide a GPU adapter", E.ENODEV);
@@ -259,10 +265,7 @@ async function getDevice() {
       postMessage({ type: "status", active: false, error: `GPU device lost: ${info.message}` });
     });
     return created;
-  })();
-  try { return await initializing; }
-  catch (error) { postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
-  finally { initializing = null; }
+  })().finally(() => { initializing = null; });
 }
 
 const u32 = (v, at) => v.getUint32(at, true);
@@ -1662,6 +1665,7 @@ self.onmessage = event => {
     ensure(memory instanceof SharedArrayBuffer && Number.isSafeInteger(mailbox) && mailbox > 0 && mailbox % 64 === 0 &&
       mailbox <= memory.byteLength - slots.length * (64 + A.DOLLY_GPU_REPLY_BYTES), "Invalid GPU mailbox");
     postMessage({ type: "ready" });
+    makeDevice().catch(() => {});
     return;
   }
   if (m.type !== "request") return;
