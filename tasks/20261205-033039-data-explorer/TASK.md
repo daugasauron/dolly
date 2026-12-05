@@ -22,6 +22,10 @@ Done when:
 
 ## State, 5 December 2026
 
-A Fable design (read-only) is under way. It covers the interaction model, where Python runs,
-DataFrame and matplotlib output, files and sessions, the toolkit and look, packaging, a ranked v1
-scope with non-goals, tests and steps. An Opus subagent implements from that design.
+The name is `cyndi` (the owner, after Cyndi Lauper). The design is `work/data-explorer/DESIGN.md`
+(Fable, with pip). Its recommendations are accepted for v1:
+- `cyndi-sales` has no `HTTP` rows, so PyPI and URLs work under the page's policy;
+- SciPy is installed on demand by the pip line (a `scipy` package);
+- `cyndi-sales` sits beside `python-data`.
+
+An Opus subagent implements it on `feat/cyndi` (tree `work/nina`).
