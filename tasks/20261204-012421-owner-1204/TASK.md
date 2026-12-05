@@ -45,4 +45,17 @@ November branches in main, superseded or dropped. `audit/2026-12-01` holds only 
 audit's `REPORT.md`, whose tasks are on main and whose bytes are in `work/audit-1201-evidence`, so
 it stays as evidence and nothing merges.
 
-Items 1 to 7: the owner wants to work through them, starting 5 December.
+Items 1 to 7: the owner was given the recommendations on 5 December and wants to work through
+them. A Fable design of the batch (`work/round7-design/DESIGN.md`) found:
+- Item 1 needs no work: prlimit keeps answering EPERM.
+- Item 3 is done: main dropped gpu@0's 4 GiB cap in `478f8b60a` (3 December); rounds 5 and 6 have it.
+- Item 4: shmget, ftok, sem_open, sem_close and sem_unlink leave the libc with their headers;
+  openblas needs `-DNO_SYSV_IPC`.
+- Item 5: only the dso, stack and threads digests read WAT text. They are to hash the compiled
+  `build/NAME.wasm` instead, with headers staying exact bytes, as `abi/README.md` decided. The Rust
+  and Go seeds are restamped.
+- Items 4, 5 and the AltGr modifier (task craft-close-chord-altgr) are implemented on
+  `fix/round7-a` for round 7, with `fix/round6-b` (robust PI mutexes).
+- Item 2 waits for the owner: `pthread_kill` as a threads@0 call that interrupts the target's wait
+  (design B), the signal staying in the libc. Round 8 at the earliest.
+- Items 6 (Donna) and 7 (the order after round 6) are unchanged.
