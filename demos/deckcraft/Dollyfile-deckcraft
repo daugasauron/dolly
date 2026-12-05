@@ -64,6 +64,10 @@ FILE /usr/share/man/cat1/deckcraft.1
     
     deckcraft-cli works on presentations without a window.
 FILE /usr/share/man/cat1/deckcraft-cli.1
+# DeckCraft keeps its appearance in a setting of its own, light unless set, where the other Craft
+# apps follow Dolly's, which is dark: it starts dark too, until the user chooses (ui.json).
+FILE /home/dolly/.config/deckcraft/ui.json
+    {"brightness": "dark"}
 FILE /usr/share/dolly/builds/deckcraft.lock
 FOLDER /usr/share/licenses/deckcraft
 FOLDER /usr/share/licenses/libX11
