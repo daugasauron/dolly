@@ -527,8 +527,9 @@ fn runCurrent(advance: bool) void {
     } else {
         const text = editorText();
         const ending: [:0]const u8 = if (text.len > 0 and text[text.len - 1] != '\n') "\n\n# %%\n" else "\n# %%\n";
+        // The cursor at the end, which the insertion moves past what it adds.
+        c.cyndi_editor_move(text.len);
         c.cyndi_editor_insert(text.len, ending.ptr);
-        c.cyndi_editor_move(text.len + ending.len);
         edited();
     }
 }
@@ -756,7 +757,9 @@ fn textBlock(bytes: []const u8, ink: c.ImVec4_c) void {
         defer allocator.free(copied);
         c.igSetClipboardText(copied.ptr);
     }
+    // Back under the text, which an item has to take for ImGui to count it in.
     c.igSetCursorPos(after);
+    c.igDummy(.{ .x = 0, .y = 0 });
 }
 
 fn runHeader(block: *const Block) void {
@@ -1058,7 +1061,7 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         readKernel();
         pollHelper();
         if (unsaved and now() - edited_at >= 1000) save();
-        if (busy or grew) settle = @max(settle, 1);
+        if (busy or grew or c.cyndi_input_queued()) settle = @max(settle, 1);
         if (settle == 0) continue;
         settle -= 1;
         c.ImGui_ImplSDLRenderer2_NewFrame();

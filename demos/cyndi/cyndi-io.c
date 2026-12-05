@@ -106,6 +106,8 @@ static int callback(ImGuiInputTextCallbackData *data) {
     static const char spaces[] = "   ";
     if (editor.tab) ImGuiInputTextCallbackData_InsertChars(data, data->CursorPos, spaces, spaces + editor.tab);
     editor.newline = editor.tab = 0;
+    if (editor.move >= 0 && editor.move <= data->BufTextLen) data->CursorPos = data->SelectionStart = data->SelectionEnd = editor.move;
+    editor.move = -1;
     if (editor.insert) {
       const int cursor = data->CursorPos;
       ImGuiInputTextCallbackData_InsertChars(data, editor.at, editor.insert, NULL);
@@ -113,8 +115,6 @@ static int callback(ImGuiInputTextCallbackData *data) {
       free(editor.insert);
       editor.insert = NULL;
     }
-    if (editor.move >= 0 && editor.move <= data->BufTextLen) data->CursorPos = data->SelectionStart = data->SelectionEnd = editor.move;
-    editor.move = -1;
     editor.cursor = data->CursorPos;
   }
   return 0;
@@ -156,8 +156,14 @@ bool cyndi_editor_load(const char *text, size_t length) {
 
 const char *cyndi_editor_text(void) { return editor.text ? editor.text : ""; }
 size_t cyndi_editor_length(void) { return (size_t)editor.length; }
-size_t cyndi_editor_cursor(void) { return (size_t)editor.cursor; }
-void cyndi_editor_move(size_t offset) { editor.move = (int)offset; }
+// Where the cursor is, or goes on the next frame: keys may come faster than frames.
+size_t cyndi_editor_cursor(void) { return (size_t)(editor.move >= 0 ? editor.move : editor.cursor); }
+
+// Moves the cursor of the field being edited; of another, the next run's place.
+void cyndi_editor_move(size_t offset) {
+  if (editor.active) editor.move = (int)offset;
+  else editor.cursor = (int)offset;
+}
 
 // Inserts text at offset on the next frame: as an edit of the active field,
 // else in its buffer.
@@ -166,6 +172,10 @@ void cyndi_editor_insert(size_t offset, const char *text) {
   editor.insert = strdup(text);
   editor.at = (int)offset;
 }
+
+// Whether ImGui holds input it has not taken: it takes a key a frame, so a
+// burst of keys takes frames of its own.
+bool cyndi_input_queued(void) { return igGetCurrentContext()->InputEventsQueue.Size > 0; }
 
 // The rows of a table's list that its scrolled view shows, a range a step.
 static ImGuiListClipper *clipper;

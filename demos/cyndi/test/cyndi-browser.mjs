@@ -1,19 +1,20 @@
 // cyndi in Chrome and Firefox. The transcript is pixels, so each check is a figure a cell draws: a
 // square, green when the check holds and blue when it does not, awaited where it was absent.
-// - In a session of system and cyndi, as amy installs it: the kernel over its pipes, with no
-//   window (kernel-check.py); then `cyndi FILE`, whose variable lives through an interrupt of a
-//   computing cell, whose pip line installs a wheel of a fixture index that imports with no
-//   restart and joins the file's PEP 723 block, whose upload a cell reads, and whose figure saves
-//   as a PNG the browser downloads.
+// - In a session of system and cyndi, as amy installs it, on a page that admits no PyPI: the
+//   kernel over its pipes, with no window (kernel-check.py), pip refused among its checks; then
+//   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
+//   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
+//   block, whose upload a cell reads, and whose figure saves as a PNG the browser downloads.
 // - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; pip
-//   installs humanize from PyPI, which imports in the same session; after a save and a reload, run
-//   all imports it again.
+//   installs humanize from PyPI, which imports in the same session, and SciPy, amy's package;
+//   after a save and a reload, run all imports them again.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote, waitForDisplay } from "../../browser.mjs";
 
+const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 const green = [0, 255, 0], blue = [0, 0, 255], firstColour = [0x1f, 0x77, 0xb4];
 // Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
 const toolbar = 19, firstLine = 55, uploadButton = 549, pipLine = 1000;
@@ -42,18 +43,23 @@ function find(colour) {
   return box;
 }
 const seen = async (page, colour) => { await waitForDisplay(page, () => true); return page.evaluate(find, colour); };
-async function shows(page, colour, what, timeout = 180_000) {
+// Awaits more pixels of colour than least: by default a square's, 100 by 100 less its ticks.
+async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {}) {
   for (const deadline = Date.now() + timeout; ;) {
     const box = await seen(page, colour);
-    if (box.count > 2000) return box;
-    if (Date.now() > deadline) throw new Error(`cyndi never showed ${what}`);
+    if (box.count > least) return box;
+    if (Date.now() > deadline) {
+      await mkdir(evidence, { recursive: true });
+      await page.screenshot({ path: `${evidence}cyndi-failed.png` });
+      throw new Error(`cyndi never showed ${what} (${evidence}cyndi-failed.png)`);
+    }
     await delay(500);
   }
 }
 
-// A cell drawing the check's square.
+// A cell drawing the check's square: axes that fill a figure, which shows (one with no axes would not).
 const square = check => `import matplotlib.pyplot as plt
-plt.figure(figsize=(1, 1), facecolor="#00ff00" if ${check} else "#0000ff")`;
+plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#00ff00" if ${check} else "#0000ff")`;
 const cells = `x = 41
 # %%
 while True: pass
@@ -73,20 +79,29 @@ with zipfile.ZipFile("/tmp/wheels/cyndiwheel-1.0-py3-none-any.whl", "w") as arch
                        ("WHEEL", "Wheel-Version: 1.0\\nGenerator: check\\nRoot-Is-Purelib: true\\nTag: py3-none-any\\n"), ("RECORD", "")):
         archive.writestr(f"cyndiwheel-1.0.dist-info/{name}", text)`;
 
-const click = async (page, x, y) => page.mouse.click(...await framePoint(page, x, y));
+// A click as a hand makes it: ImGui takes a field's first click only after the pointer is over it.
+async function click(page, x, y) {
+  await page.mouse.move(...await framePoint(page, x, y));
+  await delay(200);
+  await page.mouse.down();
+  await delay(100);
+  await page.mouse.up();
+}
 // Runs the cell under the cursor until it draws a green square: a package pip still installs
 // fails its import.
 async function until(page, what) {
   for (let tries = 0; tries < 30; tries++) {
     await page.keyboard.press("Control+Enter");
-    try { return await shows(page, green, what, 10_000); } catch {}
+    try { return await shows(page, green, what, { timeout: 10_000 }); } catch {}
   }
   throw new Error(`cyndi never showed ${what}`);
 }
 
 for (const browser of browsers) {
   await demoTest("cyndi in a session", { image: "cyndi", browser, timeout: 1_500_000 }, async ({ open }) => {
-    const { page, run, start } = await open(await installProbe("cyndi"));
+    // A policy that admits no PyPI, which the kernel's check sees pip refused.
+    const { page, run, start } = await open({ ...await installProbe("cyndi"),
+      policy: { rules: [{ origin: "https://example.invalid", pathPrefix: "/", methods: ["GET"] }] } });
     await put(run, "/tmp/kernel-check.py", await readFile(new URL("kernel-check.py", import.meta.url), "utf8"));
     await run("python3 /tmp/kernel-check.py /usr/lib/cyndi/kernel.py");
 
@@ -151,7 +166,7 @@ for (const browser of browsers) {
     assert.equal((await seen(page, firstColour)).count, 0);
     await click(page, 40, firstLine);
     await page.keyboard.press("Control+Shift+Enter");
-    await shows(page, firstColour, "the monthly revenue");
+    await shows(page, firstColour, "the monthly revenue", { least: 300 });
 
     // From PyPI, then a cell of its own at the file's end.
     await click(page, pipLine, toolbar);
@@ -161,6 +176,17 @@ for (const browser of browsers) {
     await page.keyboard.press("Control+End");
     await page.keyboard.type(`\n# %%\nimport humanize\n${square(`humanize.intcomma(1234567) == "1,234,567"`)}\n`);
     await until(page, "humanize from PyPI, imported");
+
+    // SciPy by the same line: amy's package, which pip then finds installed.
+    await page.keyboard.press("Control+l");
+    await click(page, pipLine, toolbar);
+    await page.keyboard.type("scipy");
+    await page.keyboard.press("Enter");
+    await click(page, 40, firstLine);
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(`\n# %%\nimport scipy.linalg, scipy.optimize, scipy.stats\n${square(
+      "list(scipy.linalg.solve([[3, 1], [1, 2]], [9, 8])) == [2, 3] and abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scipy.stats.norm.cdf(0) == 0.5")}\n`);
+    await until(page, "SciPy from amy: a solve, a root, a distribution");
 
     // Saved and reloaded: files and packages are there, the kernel's variables are not.
     const name = `cyndi-${browser}`;
@@ -172,6 +198,6 @@ for (const browser of browsers) {
     assert.equal((await seen(page, green)).count, 0);
     await click(page, 40, firstLine);
     await page.keyboard.press("Control+Shift+Enter");
-    await shows(page, green, "humanize imported after the reload");
+    await shows(page, green, "humanize and SciPy imported after the reload", { least: 16_000, timeout: 300_000 });
   });
 }

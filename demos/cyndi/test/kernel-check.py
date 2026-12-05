@@ -2,8 +2,9 @@
 
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
-variables, the PEP 723 block, and pip installing a wheel the check makes, which
-imports with no restart. Prints KERNEL-CHECK-OK at the end.
+variables, the PEP 723 block, pip installing a wheel the check makes, which
+imports with no restart, and pip refused PyPI: run it on a page whose HTTP
+policy does not admit pypi.org (cyndi-browser.mjs's). Prints KERNEL-CHECK-OK.
 """
 import os, subprocess, sys, time, zipfile
 
@@ -165,6 +166,12 @@ request("pip", 0, f"--no-index --find-links {directory}/wheels --upgrade checkwh
 while (got := message())[0] != "pipdone":
     pass
 assert got[2] == ["0"] and b"Restart" in got[3] and b"checkwheel" in got[3], got
+started = time.monotonic()
+request("pip", 0, "--index-url https://pypi.org/simple --retries 0 humanize")
+while (got := message())[0] != "pipdone":
+    pass
+assert got[2] != ["0"] and b"policy" in got[3], got
+timings.append(f"a refused pip {time.monotonic() - started:.2f}")
 
 child.stdin.close()
 assert child.wait() == 0

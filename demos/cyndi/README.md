@@ -19,7 +19,7 @@ flowchart LR
   else `explore.py` in `HOME`.
 - Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes to the next,
   Ctrl+Shift+Enter runs them all and stops at an error. Ctrl+L clears the transcript, Ctrl+S saves;
-  the file saves itself a second after an edit and before each run.
+  the file saves itself a second after an edit and before each run. The quit button ends it.
 - A cell's last expression is shown, unless the cell ends with `;`, and so is `show(value)`, which
   exists only in cyndi. A DataFrame or Series is a table, paged from the kernel whatever its size,
   that its headers sort. A figure is its pixels: each pyplot figure shows when its cell ends, or at
