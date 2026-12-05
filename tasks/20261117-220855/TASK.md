@@ -19,33 +19,23 @@ The integrator decided (2026-11-18) to keep upstream's `-rdynamic`, not v0.1.7's
 in-memory symbol table. The fix belongs where it is general: any program with many exports pays
 this.
 
-## State (2026-11-18, the compiler batch)
+## State, 5 December 2026
 
-A runtime change on `fix/compiler-batch`, `-rdynamic` kept. Measured first, Chrome 138, the V8
-heap one instance of a module of 234,338 functions takes, by how they leave it
-(`build/agent/exports-probe.mjs` of `work/compiler`, not committed; four instances each, `gc()`
-between): 1.8 MiB with no export, **50.0 MiB with each one exported**, made when the instance
-is (reading an export after adds nothing), and **8.0 MiB with all of them in an exported
-table** instead, whose entries V8 makes when first read. The cost is the exports' objects, of
-the instance (not of the module or `instantiate`'s form), so threads cannot share it: each
-thread's Worker is an instance.
+Done, on main since `fix/compiler-batch` (merged for 0.1.8), `-rdynamic` kept. Measured first
+(18 November, Chrome 138; `build/agent/exports-probe.mjs` of `work/compiler`): an instance of a
+module of 234,338 functions takes 1.8 MiB of V8's heap with no export, 50.0 MiB with each one
+exported, 8.0 MiB with all of them in an exported table. So the process supervisor moves a
+program's function exports but `_start` and Dolly's own (`dolly_*`, `__dolly_*`) into a table it
+adds before compiling (`exportFunctionsByTable`, `page/wasm-interface.mjs`, called at
+`page/process-supervisor.mjs:496`), and dso@0 finds a symbol by its slot there.
+`test/process-abi.test.mjs` checks the move. Round 5 built `lean-std` with it and passed
+`test/process-`, `threads-`, `dso-` and `process-memory-browser.mjs` in Chromium and Firefox
+(`work/night-1201/build/round-seed5-browser.log`).
 
-So the process supervisor moves a program's function exports, but `_start` and Dolly's own
-(`dolly_*`, `__dolly_*`, which the runtime and host modules call by name), into a table it adds
-to the module before compiling it (`exportFunctionsByTable` in `page/wasm-interface.mjs`,
-exported as `__dolly_exports`), and dso@0 reads a symbol there by its slot in the shared export
-index (`findExport`). Every program with an export it does not call by name gets it; for the
-others nothing changes. `test/process-abi.test.mjs` checks the move (a module with and without
-a table and element section of its own) natively.
-
-Proved on 0.1.8's integration images (the change is the runtime's alone): `test/process-`,
-`threads-`, `dso-` and `process-memory-browser.mjs` pass in Chromium and Firefox (dso's first
-Firefox run failed at `process-signals.c`'s check that git removed its `index.lock` after a
-signal, a timing check of git's, and passed when run again), and again, all in both browsers,
-on the seed the batch's compiler makes. `measureUserAgentSpecificMemory`
-does not attribute a process Worker (a Worker's Worker), so it could not compare rustc's.
-Not measured here: lean-std's own peak (the Lean images are not in this tree); the round's
-lean-std build confirms it.
+Left: lean-std's cage peak, not measured since. The build log's figure is the PSS of the build's
+Node and Chrome (5,241 MiB in round 5), not the 4 GiB cage. Measure it as `lean-crash` did
+(the cage read from `/proc/PID/maps` of the build's renderer, `work/lean-scratch/probe-run.mjs`)
+against the 3,332 MiB of 18 November.
 
 ## Do
 

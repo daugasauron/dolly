@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: rust,libc
+- TAGS: rust,libc,0.1.10
 
 Found by the WordCraft port (4 December): `File::try_lock` fails, so WordCraft turns its local
 recovery off and says so in its status bar.

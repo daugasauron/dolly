@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 180
-- TAGS: audit,libc,architecture
+- TAGS: audit,libc,architecture,0.1.10
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, layers).
 

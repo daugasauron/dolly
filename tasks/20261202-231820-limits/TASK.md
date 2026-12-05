@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 230
-- TAGS: core,memory,gpu,local-llm,owner
+- TAGS: core,memory,gpu,local-llm,owner,0.1.10
 
 Owner (2026-12-03): "What is the benefit of having a limit in dolly? It still just crashes which
 I assume is the same as would happen without a limit as well?.. I want to remove these kind of
@@ -15,49 +15,34 @@ Done when: every limit below is removed, derived from the host, raised to a meas
 maximum, or listed with the reason it stays; round 2 (the next full rebuild) builds the branch;
 and a model larger than today's largest loads and answers in Chrome, Firefox and Donna.
 
-## State (2026-12-03, branch `feature/limits` from `round/seed-1` `fbb5f7aaa`)
+## State, 5 December 2026
 
-- Done and committed, all four stages and what followed them: the driver (`e7aa79b99`); A, 262144 pages
-  (`86c2f6c52`); B, gpu@0 from the device (`738630d73`, `6eb7beccf`, `390175fb2`); C, sizes
-  past 2 GiB (`3021edb20`); D, tables as allocations (`328cb71a5`). The driver, B and the
-  task went into round 1; A, C and D wait for round 2. Donna's branch `feature/limits`
-  (`work/limits-scratch/donna`) follows each: `5d8063f`, `ce1f466`, `7e3a711`.
-- Shown: Qwen3.5-4B Q8_0 (4.48 GB), refused before, answers in Chrome, Firefox and on Donna;
-  and Qwen3.5-4B Q4_K_M (3.01 GB) is one package of one file that `amy install qwen3.5-4b`
-  installs in Chrome and Firefox with the upstream hash and `dolly-llama` answers from, on
-  images built here with all four stages (below).
-- Verified in browsers on images built here with A, C and D (default's closure, `system`,
-  the workbench's packages, `llama`, `qwen3.5-4b`; a restamped seed compiler): sockets, process (its
-  locks), threads and its refusal, upload, fs-growth at 16 GiB, and an upload of 4.7 GB and a
-  download of 1.1 GB, in Chrome and Firefox; with a hardware adapter gpu-render, gpu-explicit
-  and thread-workers in both. Not built here, so not run: every other demo, pointer, pi-local
-  with the new package.
-- Left for the round: the whole catalog; pi-local and the agent task with the Q4_K_M package
-  (the README's row says "not run again"): pi-local's closure holds `rust-llvm` and
-  `rust-build` (for `fd` and `ripgrep`), hours of building this tree could not hold beside the
-  round. `dolly-build.mjs` now streams what it serves and reads its snapshot in pieces, not
-  run: its test (`test/npm-browser.mjs`) needs the whole catalog.
-- For the round:
-  - One restamp, no second pass (`4651ba43b`): A changed the kernel-plugin contract too (its
-    memory), whose digest the compiler stamps into a plugin. `npm run build:runtime` now
-    stops at a seed compiler that carries another kernel-plugin digest as it does at another
-    process stamp, and `scripts/restamp-seed-compiler.mjs` replaces both. It reads the
-    compiler's kernel-plugin digest from `build/generated/`, which the stopped build leaves
-    as the build before wrote it: run it in the tree that built round 1, after the first
-    `build:runtime` stops, before anything else writes there. Run here that way (round 1's
-    seed compiler and digests, this branch's contracts): one restamp gave the archive the two
-    steps by hand had given, and the build passed.
-  - Pins to renew: `compiler.cpp`, Go's patch, `webgpu.cpp`, `dollyfile.c`, `help.c`, the
-    transfer and dso clients, the four model recipes' sources (each model is one `.gguf`
-    in `dist/static/llm/ID/`; the staged `.part` files can go) and the docs package.
-  - `test/process-browser.mjs` fails on `round/seed-1` itself where it appends a second
-    `dolly.libc` section to a program `cc` already stamps ("more than one dolly.libc
-    section"); nothing of this branch. Skipped by hand to reach the lock checks.
-  - A threaded program takes its maximum as it starts, now 16 GiB. Chrome with its sandbox
-    on commits under 32 GiB of grown memories to a page: one of 16 GiB, three of 8, seven of
-    4 (`measure/sandbox-grow.mjs`). So beside one threaded program a second gets 8 GiB and a
-    third 4, where three got 8 each before; the tests run without the sandbox and do not
-    see it. The Worker's halving is unchanged.
+Done:
+- Every limit of the inventory below is removed, derived, raised or kept with its reason: the
+  driver (`e7aa79b99`), A (`86c2f6c52`), B (`738630d73`, `6eb7beccf`, `390175fb2`), C
+  (`3021edb20`), D (`328cb71a5`), the one restamp (`4651ba43b`). `feature/limits` (`9490ad77f`)
+  is in main.
+- Rounds 2 to 5 built the catalog on it, `donna` aside. Round 5's browser suite passed in Chromium
+  and Firefox, fs-growth, threads and its refusal, sockets and npm among it
+  (`work/night-1201/build/round-seed5-browser.log`).
+- Shown on the branch's images (3 December): Qwen3.5-4B Q8_0 (4.48 GB), refused before, answers
+  in Chrome, Firefox and on Donna's `feature/limits`; `amy install qwen3.5-4b` (Q4_K_M, one file
+  of 3.01 GB) installs and `dolly-llama` answers from it in Chrome and Firefox.
+- Donna's main merged its `feature/limits` (`43e738a`, 5 December).
+
+Left:
+- Donna in the catalog: `DOLLY_DONNA_COMMIT` still names `3758f9a`, so round 5 left `donna` out
+  and its demo test failed (`donna/test/amy-browser.mjs`). The pin and the build are
+  `20261203-212749-donna-unbounded-sizes`'.
+- The large model on main's images: Q8_0 and the Q4_K_M package have not run since the branch,
+  nor pi-local's agent task with the package (the README's row says "not run again"). In main's
+  GPU stage of 4 December (`d74b1249b`, `build/gpu-stage-demos.log`) `local-llm-browser.mjs`
+  failed: in one Chromium run Pi's second model, MiniCPM5-2B at 12288 tokens of context, ran
+  out of GPU memory ("Queue work failed with status 3: Out of memory"); the same steps passed in
+  another Chromium run and in Firefox there.
+- Known, not a defect: a threaded program takes its maximum, 16 GiB, as it starts, and Chrome
+  with its sandbox commits under 32 GiB of grown memories to a page (one of 16 GiB, three of 8,
+  seven of 4: `work/limits-scratch/measure/sandbox-grow.mjs`); the tests run without the sandbox.
 
 ## Measured (2026-12-03)
 

@@ -4,24 +4,22 @@
 - PRIORITY: 150
 - TAGS: bug,rust,demo
 
-## State (2026-11-05)
+## State, 5 December 2026
 
-The fix is on `main`: f701e633 into `core/terminal-mode`, merged as be576525d; that task is
-closed. The confirming round of 2026-11-05 (`integrate/2026-11-05` at 693b9842f, now `main`
-943019e6d, image inputs `88959af6…`) was the catalog round for the seed change. It rebuilt every
-image, the Rust ones included. In `work/integrate/build/round-1105b-evidence/`:
-- `terminal` (with `vmin0`), `pty` and `core` passed in Chromium and Firefox (`browser.log`).
-- The rust demo passed on the rebuilt `rust-tools` in Chromium (`demos.log`).
-- The javascript demo, with Janis's pump check in `janis-process.mjs`, passed in Chromium.
-- classicube's injected provider timeout, with automatic retry, exhausted retries and Retry task
-  with a fresh Pi process, passed in Chromium.
+Done: finding 1's cause, a non-canonical `VMIN 0` refused by the terminal, fixed in the substrate
+(`ab51b690`, merged as `be576525d`), with Studio's skill and Janis's pump change; every round since
+the confirming one of 5 November rebuilt the Rust images on it, and round 5 passed `terminal`,
+`pty`, `core`, the rust demo and the javascript demo in Chromium and Firefox
+(`work/night-1201/build/round-seed5-browser.log`, `round-seed5-demos.log`).
 
-Left:
-- The garden driver's `run` and `thread` variants on the rebuilt Rust images. The driver and its
+Left, the two open lines of the done-when:
+- The garden driver's `run` and `thread` variants on rebuilt Rust images: the driver and its
   recipes are in `work/evidence-2026-11-02/audit-host/video-findings-evidence/`
   (`garden-browser.mjs`, `Dollyfile-garden-*`).
-- Finding 2's cause: Pi's RPC latency around a failed request, measured as section 2 says. The
-  classicube run above passed, but it recorded no latency.
+- Finding 2's cause: Pi's RPC latency around a failed request, measured in
+  `demos/classicube/test/fixtures/classicube-agent-browser.mjs` (its injected provider timeout
+  exercises Retry task), before choosing between a longer bound and an interrupt that does not
+  kill (`demos/game-agent/mission.mjs`).
 
 Two findings from the recordings of 2026-11-01 (Claude Opus 5.5 working in
 Dolly), each a claim until reproduced. Evidence in

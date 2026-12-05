@@ -1,8 +1,15 @@
 # Module review: pty@0, pseudo-terminals: a terminal one program gives another, as tmux does
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: modules,host-modules
+
+## Closed, 5 December 2026: no module to review
+
+`pty@0` is no module since arch-05 (`a8a0dca48`, in main): `host/pty/` is gone, its contract
+`abi/dolly-pty-0.wat` and its kernel `kernel/pty.c` are `runtime@0`'s, `openpty` the libc's
+(`libc/musl/src/misc/dolly/openpty.c`). Their review is `mod-runtime`'s, where this task's skim
+(32 pseudo-terminals, `DOLLY_PTY_LIMIT` in `include/dolly/pty-abi.h`) moves.
 
 The owner (2026-12-01), on the audit's question about trusted code: "I want you to investigate and improve each module separately. Some modules should be more stable than others, if there's some weird one it doesn't matter much, GPU is mostly for show at this point, but runtime and display are very important."
 
