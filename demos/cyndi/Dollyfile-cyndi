@@ -40,7 +40,7 @@ SOURCE /dist/static/cyndi/cyndi.zig 934dff09191ac8feddf9096fd008ad907e25917572ce
 SOURCE /dist/static/cyndi/cyndi.h a7beffc57001b5b964d1f036862c0cb1d83ab8bc728dd0cf5759e87547af8942 /tmp/cyndi/cyndi.h
 SOURCE /dist/static/cyndi/cyndi-io.c 8325cdac1287b4e5e47d6273db96a5f750cab45eb08a205a8396ebb61e82e034 /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
-SOURCE /dist/static/cyndi/kernel.py 2832f836cb46f6a61bbafc5cafc24bdaae92ed8212025a9ec7cc5d43d091013b /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/kernel.py e6ac8450ee5149d10186c4172a54bb0faef7c542f0252539280ed5c7d7b4f5cc /usr/lib/cyndi/kernel.py
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
 # The program's own C beside cimgui, in the one archive zig build links.

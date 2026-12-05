@@ -385,16 +385,33 @@ def installed():
 
 
 def stream(command):
+    """Runs a command, its output the pip block's; its status."""
     try:
         child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except OSError as error:
         send("pip", 0, f"{command[0]}: {error}\n")
-        return 127, ""
-    seen = []
+        return 127
     while data := child.stdout.read1(65536):
-        seen.append(data)
         send("pip", 0, data)
-    return child.wait(), b"".join(seen).decode("utf-8", "replace")
+    return child.wait()
+
+
+def refused(words):
+    """Whether the page's HTTP policy refuses the index pip asked: pip says only that it found nothing."""
+    if "--no-index" in words:
+        return False
+    index = "https://pypi.org/simple/"
+    for option in ("-i", "--index-url"):
+        if option in words[:-1]:
+            index = words[words.index(option) + 1]
+    import urllib.error, urllib.request
+    try:
+        urllib.request.urlopen(urllib.request.Request(index, method="HEAD"), timeout=30).close()
+    except urllib.error.URLError as error:
+        return isinstance(error.reason, PermissionError)
+    except Exception:
+        return False
+    return False
 
 
 def amy_python_package(name):
@@ -412,15 +429,15 @@ def pip(arguments):
         words = shlex.split(arguments)
         wanted = requirements(words)
         before = installed()
-        status, printed = 0, ""
+        status = 0
         for name in dict.fromkeys(map(requirement_name, wanted)):
             if name not in before and amy_python_package(name):
                 send("pip", 0, f"amy install {name}\n")
-                status, printed = stream(["amy", "install", name])
+                status = stream(["amy", "install", name])
                 if status:
                     break
         if status == 0:
-            status, printed = stream([sys.executable, "-m", "pip", "install", *words])
+            status = stream([sys.executable, "-m", "pip", "install", *words])
         importlib.invalidate_caches()
         after = installed()
         notes = []
@@ -434,8 +451,8 @@ def pip(arguments):
             changed = sorted(name for name in after if name in before and before[name] != after[name] and name in loaded)
             if changed:
                 notes.append(f"Restart to use the new version of {', '.join(changed)}.")
-        elif "PermissionError" in printed or "Permission denied" in printed:
-            notes.append("This page's HTTP policy did not admit a request pip made.")
+        elif refused(words):
+            notes.append("This page's HTTP policy does not admit pip's index.")
         send("pipdone", 0, " ".join(notes), status)
     except Exception as error:
         send("pipdone", 0, f"pip install: {error}", 1)
