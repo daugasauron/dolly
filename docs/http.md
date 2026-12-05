@@ -56,4 +56,5 @@ boot(element, { images, image, modules, http: { policy: {
 A page reads only hosts that send CORS headers; Git's hosts send none. An
 embedding maps such an origin to a relay it trusts
 (`http: { relays: [{ origin, through }] }`). Programs keep the real URL; the
-policy judges that URL first. The public sites set no relay.
+policy judges that URL first. `amy`'s other directories and a build's `SOURCE`
+rows go through the relay too. The public sites set no relay.

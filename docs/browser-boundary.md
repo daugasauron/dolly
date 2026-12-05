@@ -54,7 +54,7 @@ to this table.
 | `nena@0` | `dolly_nena_dispatch` | Ask the page to switch a module of its fixed registry; a switch grants what that module's row says |
 | `threads@0` | supervisor | A Worker per thread, 384 in the page |
 | `dso@0`, `stack@0` | the process's own Worker | Instantiate the process's own Wasm in its own memory; call on a fresh stack. Nothing outside that process |
-| `console@0` | kernel exports | Standard streams of a root process the page starts |
+| `console@0` | kernel exports | Standard streams of a root process the page starts; the page holds about 4 MiB of each stream its reader has not taken |
 | `build@0` | reserved URL via `http@0` | Start a disposable image build |
 | `packages@0` | mailbox | An image directory's index and verified package snapshots; another directory only while `http@0` is enabled, each file admitted and counted by the HTTP policy |
 
@@ -91,9 +91,11 @@ to this table.
 
 ## Persistence
 
-Unsaved state dies with the tab. A saved session, an export or a custom image
-can carry a compromise: discard them when trust is lost. Sessions may hold
-credentials, unencrypted; every page of the origin can read them.
+Unsaved state dies with the tab. A saved session, an export, a custom image or
+an image this browser rebuilt (the site's image cache, which later builds on
+the origin use before the published image) can carry a compromise: discard
+them when trust is lost. Sessions may hold credentials, unencrypted; every page
+of the origin can read them.
 
 ## Size
 
@@ -116,4 +118,8 @@ A new import, mailbox, module or local service is an authority change: review
 it here and prove the denial in a real browser.
 [`test/perimeter-browser.mjs`](../test/perimeter-browser.mjs) runs a hostile
 guest in five page setups and records every request and every write to a
-sink.
+sink. [`test/hostile-kernel-browser.mjs`](../test/hostile-kernel-browser.mjs)
+holds the same record against a compromised kernel: a JavaScript stand-in
+between the kernel and the Workers writes its mailboxes, answers its exports,
+calls its imports, sends each provider well-formed hostile requests, answers
+process Workers and attacks a rebuild's build Worker.
