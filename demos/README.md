@@ -11,6 +11,7 @@ README. Demos may use each other; the core never uses a demo.
 - [blender](blender/README.md): Blender 5.3 headless, built inside Dolly by its own CMake: `blender -b` with its Python and Cycles on the CPU, as a package.
 - [codex](codex/README.md): the Codex CLI built from Rust source inside Dolly.
 - [craft](craft/README.md): what ArtCraft's apps, PhotoCraft and GridCraft, share: Dolly's platforms in winit and wgpu, zenity, and the staging of their sources.
+- [deckcraft](deckcraft/README.md): DeckCraft, a presentation app in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [deep-hedger](deep-hedger/README.md): an option-pricing model fitted to a live option chain in Mojo kernels on WebGPU, behind an ImGui program; its theory.
 - [desktop](desktop/README.md): a desktop on the X server that looks like Dolly's terminal: IceWM, Ghostty, dmenu and amy-gui, a window over `amy` in Zig and Dear ImGui.
 - [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on the desktop, as a package.

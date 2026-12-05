@@ -24,6 +24,7 @@ const together = ["python", "rts", "pi", "closed-source-agent", "codex", "javasc
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const display = new Map([
   ["blender/test/blender-gpu-browser.mjs", both],
+  ["deckcraft/test/deckcraft-gpu-browser.mjs", both],
   ["deep-hedger/test/deep-hedger-browser.mjs", both],
   ["desktop/test/desktop-airtime-browser.mjs", both],
   ["desktop/test/desktop-blender-browser.mjs", both],
