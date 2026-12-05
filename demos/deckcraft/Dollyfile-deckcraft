@@ -34,9 +34,9 @@ REQUIRES TOOL rm
 REQUIRES TOOL grep
 
 SOURCE /dist/static/deckcraft/sources-00.part 38f0cd2ee97eb98158e6ebf5aa22e810a4dc5c213172f90ffc8f2ef7f6359bac /tmp/deckcraft-sources-00.part
-SOURCE /dist/static/deckcraft/sources-01.part 0e33e97526b31ccc3d14126b2fd14677e1da2bbee684066ae0af99c432031a7d /tmp/deckcraft-sources-01.part
-SOURCE /dist/static/deckcraft/sources-02.part ba65fcc797a1842c8bde6d39963e432eb5433afbb82b1f5a2210fa92ac3fd72a /tmp/deckcraft-sources-02.part
-SOURCE /dist/static/deckcraft/sources-03.part 27ea3c8355fee430af4974b53e796eacaa901516fc90b35c0c0cfd6df879f58f /tmp/deckcraft-sources-03.part
+SOURCE /dist/static/deckcraft/sources-01.part abd3492281821a33294c7959e4a518a42f859ad418270c8cb5da67e958d0ae9e /tmp/deckcraft-sources-01.part
+SOURCE /dist/static/deckcraft/sources-02.part 3b93819547b6bb68b40a1cc608c8a04d021fa80549517c7aca7a45f233aa5b05 /tmp/deckcraft-sources-02.part
+SOURCE /dist/static/deckcraft/sources-03.part 14ccf6391ad34c6e9db51252694bcfce0ab88072390c09e018f1b5105df1cb72 /tmp/deckcraft-sources-03.part
 SLOP cat /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/deckcraft-sources-00.part /tmp/deckcraft-sources-01.part /tmp/deckcraft-sources-02.part /tmp/deckcraft-sources-03.part
 # Upstream's release profile (opt-level 3, thin LTO), with the images' abort on a panic: the dev
@@ -66,6 +66,10 @@ FILE /usr/share/man/cat1/deckcraft.1
     
     deckcraft-cli works on presentations without a window.
 FILE /usr/share/man/cat1/deckcraft-cli.1
+# DeckCraft keeps its appearance in a setting of its own, light unless set, where the other Craft
+# apps follow Dolly's, which is dark: it starts dark too, until the user chooses (ui.json).
+FILE /home/dolly/.config/deckcraft/ui.json
+    {"brightness": "dark"}
 FILE /usr/share/dolly/builds/deckcraft.lock
 FOLDER /usr/share/licenses/deckcraft
 FOLDER /usr/share/licenses/libX11
