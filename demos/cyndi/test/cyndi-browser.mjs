@@ -6,9 +6,9 @@
 //   installs a wheel of a fixture index that imports with no restart and joins the file's PEP 723
 //   block, whose upload a cell reads, and whose figure saves as a PNG the browser downloads.
 // - cyndi-sales, its own page: run all draws the monthly revenue in Matplotlib's first colour; the
-//   wheel scrolls the transcript, over its tables too, which stay still once it stops; pip installs
-//   humanize from PyPI, which imports in the same session, and SciPy, amy's package; after a save
-//   and a reload, run all imports them again.
+//   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
+//   turns a page; pip installs humanize from PyPI, which imports in the same session, and SciPy,
+//   amy's package; after a save and a reload, run all imports them again.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -19,6 +19,8 @@ const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
 const green = [0, 255, 0], blue = [0, 0, 255], firstColour = [0x1f, 0x77, 0xb4];
 // Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
 const toolbar = 19, firstLine = 55, uploadButton = 549, pipLine = 1000;
+// The first table's next-page arrow, the transcript scrolled to its top, in cyndi-sales.
+const nextPage = [857, 103];
 
 // A file written forty lines a command: the terminal submits each line apart.
 async function put(run, path, text) {
@@ -209,6 +211,15 @@ for (const browser of browsers) {
     for (let frame = 0; frame < 6; frame++) { still.push(await transcript(page)); await delay(150); }
     assert.notEqual(still[0], end, "the wheel did not move the transcript");
     assert.equal(new Set(still).size, 1, "a still transcript changed from frame to frame");
+    // At the top, the first table's next page (its arrow beside "rows 1-12 of 6000"): its rows
+    // change, then hold still.
+    for (let step = 0; step < 40; step++) { await page.mouse.wheel(0, -200); await delay(30); }
+    await delay(1500);
+    const first = await transcript(page);
+    await click(page, nextPage[0], nextPage[1]);
+    await delay(1500);
+    const turned = [await transcript(page), await transcript(page)];
+    assert.ok(turned[0] !== first && turned[0] === turned[1], "the table's next page did not show, or flickered");
     // Back at the end, which the transcript follows again.
     for (let step = 0; step < 40; step++) { await page.mouse.wheel(0, 200); await delay(30); }
 
