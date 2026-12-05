@@ -1,22 +1,26 @@
-# WordCraft has no minimize, maximize and close buttons at its top right; GridCraft has them
+# GridCraft's own title bar on the desktop: honour a Craft app's request for no window frame
 
 - STATUS: OPEN
-- PRIORITY: 150
+- PRIORITY: 100
 - TAGS: ui,craft
 
 The owner, 5 December 2026: "In WordCraft I don't see plus minus x in top right, but I do in
-gridcraft, why? can it be fixed?"
+gridcraft, why?" Then, told why: "If the title bars are different because the grid/word craft code
+is different then it's fine.. I don't want to add downstream fixes, do what makes sense on that one,
+might not need to do anything."
 
-Why, read from the sources on 5 December: GridCraft draws its own title bar with the window
-controls on Linux and BSD (`apps/gridcraft/src/main.rs`: `window_controls` unless
-`GRIDCRAFT_SYSTEM_TITLEBAR`, then `with_decorations(false)`). WordCraft has no such code: it asks
-for the system's frame and leaves the controls to the window manager. Dolly's winit platform
-(`demos/craft/platform/winit/window.rs`) ignores `set_decorations` and answers `is_decorated()` with
-false, so no one draws WordCraft's frame. DeckCraft and PhotoCraft are to be checked the same way.
+Why, read from the sources: GridCraft draws its own title bar with the window controls on Linux
+and BSD (`apps/gridcraft/src/main.rs`: `window_controls` unless `GRIDCRAFT_SYSTEM_TITLEBAR`, then
+`with_decorations(false)`). WordCraft has no such code and asks for the system's frame. On an app's
+own page there is no window manager and the window fills the canvas, so WordCraft has no controls
+there and GridCraft has its own: upstream's design, nothing to do.
 
-The fix belongs to whatever draws frames, not to a patch of WordCraft: on the desktop, the window
-manager's frame for a window that asks for decorations; on the page, where the window fills the
-canvas, the same controls drawn once by the platform for every craft app that asks for them.
+What may need doing is on the desktop. Dolly's winit platform ignores `set_decorations`
+(`demos/craft/platform/winit/window.rs`), and `demos/x11/x11-window/x11-window.c` sets no
+`_MOTIF_WM_HINTS`, so IceWM should frame every Craft window: WordCraft gets IceWM's controls, as on
+Linux, but GridCraft would show IceWM's title bar above its own. To check on a desktop screenshot
+first; if so, the platform passes the app's request on (`_MOTIF_WM_HINTS` with no decorations),
+as winit's own X11 backend does.
 
-Done when WordCraft shows working minimize, maximize and close controls on the desktop and on its
-own page, as GridCraft does, with a case in its browser test.
+Done when the desktop shows WordCraft in IceWM's frame and GridCraft with its own title bar only,
+or the screenshot shows nothing to fix and this closes with it.
