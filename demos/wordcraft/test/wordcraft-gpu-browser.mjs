@@ -1,9 +1,9 @@
 // WordCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
 // Vulkan, or the installed Firefox (docs/gpu.md). wordcraft-handbook opens WordCraft's sample,
 // The Open Studio Handbook, and draws it without WebGPU errors. A paragraph typed at its end is
-// copied to the browser's clipboard, the browser's text pastes as the next, Ctrl+S saves the
-// document in place, and once Ctrl+Alt+W has closed the window the shell's wordcraft-cli reads
-// both paragraphs from the saved file.
+// copied to the browser's clipboard, the browser's text pastes as the next, AltGr+W types | after
+// it, Ctrl+S saves the document in place, and once Ctrl+Alt+W has closed the window the shell's
+// wordcraft-cli reads both paragraphs from the saved file.
 // Usage: [DOLLY_BROWSER=firefox] node demos/wordcraft/test/wordcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -63,6 +63,14 @@ for (const name of browsers) {
     await page.evaluate(text => navigator.clipboard.writeText(text), pasted);
     await page.keyboard.press("Control+v");
     await sleep(2000);
+    // AltGr+W types | on a Czech layout; browsers on Windows add Ctrl and Alt to AltGr, which
+    // the page leaves out, so the window stays open.
+    await page.evaluate(() => {
+      for (const type of ["keydown", "keyup"]) document.body.dispatchEvent(new KeyboardEvent(type,
+        { key: "|", code: "KeyW", ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true }));
+    });
+    await sleep(1000);
+    assert.ok(await page.evaluate(() => __dolly.gpu.active), "AltGr+W leaves the window open");
     await page.screenshot({ path: `build/wordcraft-handbook-${name}.png` });
     // The page shows its frames: the document's page, in its left margin, is white.
     assert.deepEqual((await shownColor(page, 430, 700)).map(value => value > 240), [true, true, true], "the page is white");
@@ -77,7 +85,7 @@ for (const name of browsers) {
     await run("wordcraft-cli text ~/Documents/handbook.docx > /tmp/handbook.txt");
     await run("grep -qxF 'The Open Studio Handbook' /tmp/handbook.txt");
     await run(`grep -qxF '${typed}' /tmp/handbook.txt`);
-    await run(`grep -qxF '${pasted}' /tmp/handbook.txt`);
+    await run(`grep -qxF '${pasted}|' /tmp/handbook.txt`);
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
     console.log(`wordcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
   } finally {

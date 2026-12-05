@@ -17,9 +17,12 @@ function appendString(value, length) {
 // The largest relative motion of one record, in thousandths of a CSS pixel.
 const clampMotion = value => Math.max(-32_768_000, Math.min(32_768_000, value));
 
+// AltGr is AltGraph alone: browsers on Windows report it as Ctrl and Alt as well.
 function modifiers(event) {
-  return (event.shiftKey ? A.DOLLY_INPUT_MOD_SHIFT : 0) | (event.ctrlKey ? A.DOLLY_INPUT_MOD_CONTROL : 0) |
-    (event.altKey ? A.DOLLY_INPUT_MOD_ALT : 0) | (event.metaKey ? A.DOLLY_INPUT_MOD_META : 0);
+  const altGraph = event.getModifierState?.("AltGraph") === true;
+  return (event.shiftKey ? A.DOLLY_INPUT_MOD_SHIFT : 0) | (event.ctrlKey && !altGraph ? A.DOLLY_INPUT_MOD_CONTROL : 0) |
+    (event.altKey && !altGraph ? A.DOLLY_INPUT_MOD_ALT : 0) | (event.metaKey ? A.DOLLY_INPUT_MOD_META : 0) |
+    (altGraph ? A.DOLLY_INPUT_MOD_ALTGRAPH : 0);
 }
 
 // The Worker's end of the input mailbox, the one producer of its records:
