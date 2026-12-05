@@ -1,16 +1,17 @@
-// GridCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). gridcraft-sales opens its Quarterly Sales
-// Dashboard and draws it without WebGPU errors. A quarter typed into a cell changes the total its
-// row's formula computes, and a formula typed into an empty cell computes; Ctrl+S saves the
-// workbook in place, and once its window's close button has quit it the shell's gridcraft-cli
-// reads the values from it and finds every value stored there the one its formula computes.
+// GridCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on Vulkan,
+// or the installed Firefox (docs/gpu.md). gridcraft-sales opens its Quarterly Sales Dashboard and
+// draws it without WebGPU errors, in its dark theme from the first frames. A quarter typed into a
+// cell changes the total its row's formula computes, and a formula typed into an empty cell
+// computes; Ctrl+S saves the workbook in place, and once its window's close button has quit it the
+// shell's gridcraft-cli reads the values from it and finds every value stored there the one its
+// formula computes.
 // Copy and paste are the page's clipboard (clipboard@0), by keys alone, as a user's: a range
 // copied pastes into a field of the page beside Dolly and into other cells, and text copied in that
 // field pastes into cells, each pair of which a formula then sums.
 // Usage: [DOLLY_BROWSER=firefox] node demos/gridcraft/test/gridcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor } from "../../../test/browser.mjs";
+import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -38,6 +39,13 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
+    // Its first frames are the dark theme's, as the system's appearance is Dolly's: the ribbon
+    // dark, not light, and the sheet's empty cells white.
+    await sleep(500);
+    const ribbon = await shownShades(page, { x: 0, y: 0, width: 1600, height: 160 });
+    const cells = await shownShades(page, { x: 1100, y: 600, width: 400, height: 200 });
+    assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
+    assert.ok(cells.light > 0.6, `the empty cells are white: ${JSON.stringify(cells)}`);
     await sleep(5000);
     // The page shows its frames: an empty cell of the sheet is white, Sales' header dark blue.
     assert.deepEqual((await shownColor(page, 1200, 650)).map(value => value > 240), [true, true, true], "an empty cell is white");
@@ -96,7 +104,8 @@ for (const name of browsers) {
     // The values GridCraft stored are those its formulas compute.
     await run("gridcraft-cli check ~/Documents/sales.xlsx");
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`gridcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
+    console.log(`gridcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
+      `the first ribbon ${Math.round(ribbon.dark * 100)}% dark)`);
   } finally {
     clearTimeout(deadline);
     await browser.close();

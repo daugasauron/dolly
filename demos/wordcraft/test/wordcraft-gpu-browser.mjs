@@ -1,14 +1,14 @@
-// WordCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on
-// Vulkan, or the installed Firefox (docs/gpu.md). wordcraft-handbook opens WordCraft's sample,
-// The Open Studio Handbook, and draws it without WebGPU errors. A paragraph typed at its end is
-// copied, by keys alone as a user copies: it pastes into a field of the page beside Dolly and as
-// the next paragraph; text copied in that field pastes as the one after. Ctrl+S saves the
-// document in place, and once Ctrl+Alt+W has closed the window the shell's wordcraft-cli reads
-// the paragraphs from the saved file.
+// WordCraft on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome on Vulkan,
+// or the installed Firefox (docs/gpu.md). wordcraft-handbook opens WordCraft's sample, The Open
+// Studio Handbook, and draws it without WebGPU errors, in its dark theme from the first frames. A
+// paragraph typed at its end is copied, by keys alone as a user copies: it pastes into a field of
+// the page beside Dolly and as the next paragraph; text copied in that field pastes as the one
+// after. Ctrl+S saves the document in place, and once Ctrl+Alt+W has closed the window the shell's
+// wordcraft-cli reads the paragraphs from the saved file.
 // Usage: [DOLLY_BROWSER=firefox] node demos/wordcraft/test/wordcraft-gpu-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
-import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor } from "../../../test/browser.mjs";
+import { copyBesideDolly, launchInstalledFirefox, pasteBesideDolly, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -37,6 +37,13 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active, null, { polling: 250, timeout: 180_000 });
     await page.waitForFunction(() => __dolly.gpu.stats?.frames > 0, null, { polling: 250, timeout: 180_000 });
     const shown = (Date.now() - started) / 1000;
+    // Its first frames are the dark theme's, as the system's appearance is Dolly's: the ribbon
+    // dark, not light, and the document's page, in its left margin, white.
+    await sleep(500);
+    const ribbon = await shownShades(page, { x: 0, y: 0, width: 1600, height: 160 });
+    const margin = await shownShades(page, { x: 400, y: 620, width: 80, height: 220 });
+    assert.ok(ribbon.dark > 0.5 && ribbon.light < 0.2, `the ribbon is dark: ${JSON.stringify(ribbon)}`);
+    assert.ok(margin.light > 0.9, `the page is white: ${JSON.stringify(margin)}`);
     await sleep(5000);
     // WordCraft offers the sample's missing fonts (Aptos) for download; Escape closes the offer.
     await page.keyboard.press("Escape");
@@ -83,7 +90,8 @@ for (const name of browsers) {
     await run(`test "$(grep -cxF '${typed}' /tmp/handbook.txt)" = 2`);
     await run(`grep -qxF '${pasted}' /tmp/handbook.txt`);
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
-    console.log(`wordcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames)`);
+    console.log(`wordcraft-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
+      `the first ribbon ${Math.round(ribbon.dark * 100)}% dark)`);
   } finally {
     clearTimeout(deadline);
     await browser.close();
