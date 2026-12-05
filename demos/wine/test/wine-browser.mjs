@@ -532,8 +532,8 @@ async function site(page, prompt, start, waitText, server) {
   // typed there, when it shows one: the title tells a loaded page from another, where the address
   // changes while the page is still fetched.
   const home = await titleEnd(page);
-  await click(page, 95, 89);                  // "Licences and sources", the first of the row of links, at the top
-  await until(async () => await titleEnd(page) > home, "the licences page");
+  await click(page, 40, 89);                  // "Changelog", the first of the row of links, at the top
+  await until(async () => await titleEnd(page) > home, "the changelog page");
   await click(page, 18, 58);                  // Back
   await until(async () => await titleEnd(page) === home, "the home page after Back");
 
@@ -555,7 +555,7 @@ async function site(page, prompt, start, waitText, server) {
   await startMenu("u");
   assert.equal(await session.done, 0);
   const log = await waitText(/"Fixture two  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"/);
-  assert.match(log, /"Dolly  -  NetSurf"[\s\S]*"Licences and sources . Dolly  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"[\s\S]*"Fixture two  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"/);
+  assert.match(log, /"Dolly  -  NetSurf"[\s\S]*"Changelog . Dolly  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"[\s\S]*"Fixture two  -  NetSurf"[\s\S]*"Dolly  -  NetSurf"/);
   console.log("wine: NetSurf's home page, set to site:/, is the site's own landing page; a link on it loads, a redirect is followed to its last address, Home returns");
   await fileManager(page, start);
 }

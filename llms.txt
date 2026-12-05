@@ -33,6 +33,7 @@ the terminal.
 
 ## Pages
 
+- [Changelog](changelog/): what each release brought, and its date
 - [default](default/): boots the default image to a shell prompt; start here
 - [Licences](licences/): the licences of what is served, and upstream sources
 - [Menu](./): every image with its page, its rebuild page and its recipe

@@ -1,0 +1,120 @@
+# Changelog
+
+## 0.1.10 (unreleased)
+
+- Dolly's own libc: upstream musl with a port to the process contract, in place of Emscripten's
+  musl adapter. The catalog is built on it by the compiler it built, to a fixed point.
+- GridCraft, WordCraft and DeckCraft, a spreadsheet, a word processor and a presentation app,
+  built inside Dolly with upstream's release profile: on the page and on the desktop, in their
+  dark theme, with copy and paste between them, Ghostty and the browser.
+- cyndi, a Python workbench for exploring data, with `pip install` from PyPI. SciPy is a package.
+- Faster: a cold start in 5 request rounds, not 12, with 54 KB of JSON, not 911 KB; one kernel
+  call for a read that fills its buffer; a lookup as fast among 40,000 files as among ten.
+- No hard-coded size limits: a file is as large as the filesystem holds, and a 4.48 GB model
+  answers in Chrome, Firefox and Donna.
+- The perimeter, tested against a hostile kernel: `packages@0` reads another directory only while
+  `http@0` is on, a rebuild keeps the tab's HTTP policy, and an npm page switches host modules
+  only if it gives `nena@0`.
+- New Ladybird bookmarks, each a site that loads whole through the broker.
+
+## 0.1.9 (2026-12-01)
+
+- Ladybird, built inside Dolly: alone on the page and on the X11 desktop through Qt.
+- The desktop: X11 with IceWM, Ghostty, Ladybird, files and an editor, and amy-gui, which
+  installs packages from tiles by category. GTK 3, GTK 4 and Qt for applications on X.
+- True fullscreen for a window, `Ctrl+Alt+Shift+F`. Games on X take the pointer at a click;
+  Xonotic and 0 A.D. draw on `gpu@0` into their X windows.
+- Donna, Dolly's interface on wasmtime as a native host, and a package inside Dolly.
+- Pi on the desktop (`pi-desktop`) works the X server's screen with the pointer and keys.
+- The site opens on a choice of userspace: the command line, the desktop or Windows programs.
+  All 250 packages are on the site.
+- The page hands every image the browser's time zone.
+
+## 0.1.8 (2026-11-21)
+
+- Blender 5.3.0, built inside Dolly: its window on the page through a WebGPU backend, and
+  `blender -b` with Cycles on the CPU.
+- Voxel Flyover is a planet that can be left; Blender makes its flyer (`blender-flyover`).
+- The deep hedger: an option-pricing model fitted to a live option chain on WebGPU.
+- Dolly builds Rust's and Go's seeds itself, as it builds the C/C++ compiler's.
+- Recipes are `DOLLY 8`: a package that did not change keeps its bytes from one version to the
+  next.
+- A recipe declares the requests its image may make (`HTTP` rows), which only narrow the page's
+  policy.
+- No Save button: `Ctrl+Shift+S` saves where `snapshot@0` is.
+
+## 0.1.7 (2026-11-15)
+
+- 0.1.6 with its npm packages fixed: npm refused a package name with the word "download" in it,
+  so 0.1.6 did not install.
+- Airtime's HUD takes no mouse event.
+- The site's Content-Security-Policy covers v0.1.6 and later, so v0.1.4 and v0.1.5 boot again.
+
+## 0.1.6 (2026-11-14)
+
+- npm: `npx dolly-build init my-pi git python nvim` makes a sandboxed Pi agent of your own.
+- Sessions: a save is the whole filesystem, up to 8 GiB, and opens with the server stopped.
+- Godot 4.7.2, built inside Dolly, with its editor and a driver on `gpu@0`, and five games on it.
+- Xonotic draws its walls on `gpu@0`.
+- On X11, Godot's editor and PhotoCraft; `clipboard@0` copies and pastes with the browser.
+- rclone keeps a session folder in step with one the machine serves.
+- `console@0`: a host holds a terminal into a session. The core names no host module, and the
+  ABI contracts are data (`dist/dolly-abi.json`).
+
+## 0.1.5 (2026-11-07)
+
+- npm: `npm install` is the only download, and `dolly-build` builds an image in the local
+  browser.
+- Lean 4.35 as a package.
+- `html@0` and the `html` command: a page or form in a popup.
+- `amy install` has `nena` enable the host modules a package needs.
+- Python runs threads. Zig 0.17 and Ghostty 1.4.0.
+- An image's packs stay in the browser: a second start downloads none of them again.
+- Cloudflare serves the site; GitHub Pages is no longer deployed.
+
+## 0.1.4 (2026-10-31)
+
+- npm packages: `@daugasauron/dolly` and its `boot()`, a package per device host module, and
+  two images.
+- The runtime runs in a Worker.
+- The seed's C/C++ compiler is the one the previous seed built inside Dolly.
+- `exec` is part of the process contract: `cargo run` works.
+- Go and OCaml 5.5 as packages.
+- `stack@0` for deep recursion and `touch@0` for touch screens.
+- The terminal reports the mouse and draws CJK and emoji; SDL2 plays sound through `audio@0`.
+
+## 0.1.3 (2026-10-17)
+
+- The site moves to slopshare.dev.
+- Ghostty's GTK application, built by Zig inside Dolly, in an X11 window; X.Org's server with
+  twm and xterm.
+- Kitty graphics in the terminal: Pi shows images inline.
+- `amy` installs many more packages, `tmux`, `zsh`, `sqlite`, `jq` and `zig` among them.
+- `nena` enables and disables host modules while a session runs; `pty@0` for pseudo-terminals.
+- The Mojo compiler, built inside Dolly.
+
+## 0.1.2 (2026-10-11)
+
+- Wine: GIMP 2.2 compiled from source against Winelib, a Command Prompt, NetSurf and Wine's file
+  manager.
+- `speech-to-text`: what the microphone hears, recognised in the page.
+- `pi-phone`: Pi for a phone, with buttons and speech in place of a keyboard.
+- Host modules `microphone@0` and `buttons@0`.
+- On a touch screen a finger's drag scrolls the terminal and two fingers change the font's size.
+
+## 0.1.1 (2026-10-10)
+
+- Rust built inside Dolly from its pinned sources: `rustc`, its standard library and Cargo.
+- Everything Rust is built by Cargo: ripgrep, fd and Codex among it.
+- `wine`: Wine's own programs on a desktop with a Start menu; an x86-64 interpreter runs TinyCC.
+
+## 0.1.0 (2026-10-08)
+
+- The first versioned release: each version is served under its own path, `/` leads to the
+  newest.
+- LLVM, Clang and LLD build inside Dolly with Dolly's own `cc` and rebuild themselves
+  identically.
+- The C++ runtime is compiled from pinned source.
+- Host modules `sockets@0` and `input@0`.
+- `closed-source-agent`: Claude Code from npm, run unchanged with the user's own API key.
+- `robots.txt` and `llms.txt` say what the site is and how to use it.

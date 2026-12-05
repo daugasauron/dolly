@@ -1,6 +1,7 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import { escapeHtml } from "./render-dollyfile-view.mjs";
+import { menuPage } from "./image-menu.mjs";
 import { alphabetical } from "../site/alphabetical.mjs";
 import { siteReference, sitePath } from "../page/static-asset.mjs";
 
@@ -133,7 +134,6 @@ ${rows.join("\n")}
         </tbody>
       </table></div>
     </main>`;
-  return menu.replace(/<title>[^<]*<\/title>/, "<title>Licences and sources · Dolly</title>")
-    .replace("</style>", ".inventory { table-layout: auto; } .inventory th, .inventory td { white-space: normal; vertical-align: top; }\n    </style>")
-    .replace(/<main>[\s\S]*<\/main>/, () => main).replaceAll('"./', '"../');
+  return menuPage(menu, "Licences and sources", main,
+    ".inventory { table-layout: auto; } .inventory th, .inventory td { white-space: normal; vertical-align: top; }");
 }

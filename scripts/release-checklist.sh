@@ -6,7 +6,8 @@
 # It verifies, assembles the deployment and boots it. It never tags, pushes, publishes, uploads
 # or deploys: it ends by printing the commands that do, for the owner to run.
 # A release candidate is the release before its step 4, on this machine alone:
-#   1. bash scripts/round.sh, until bash scripts/round.sh verdict passes on the commit
+#   1. bash scripts/round.sh, until bash scripts/round.sh verdict passes on the commit, which
+#      dates the version in CHANGELOG.md
 #   2. DOLLY_BUILD_IMAGES="$(paste -sd, config/domain-pages-images.txt)" bash scripts/package-pages.sh RELEASES
 #   3. bash scripts/release-checklist.sh RELEASES ARCHIVE
 #   4. the candidate's two commands it prints: its site served as it will be deployed, and its
@@ -42,6 +43,8 @@ if [[ -n "${showcase}" ]]; then
 else
   [[ -z "${tagged}" || "${tagged}" == "${commit}" ]] || stop "tag ${version} names ${tagged}, not HEAD"
   [[ ! -e "${archive}/${version}" ]] || stop "${version} is already published; a fix is a new version"
+  grep -q -E "^## ${version#v} \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$" CHANGELOG.md ||
+    stop "CHANGELOG.md does not date ${version}: its heading is ## ${version#v} (YYYY-MM-DD), the day it is released"
   bash scripts/round.sh verdict || stop "no round passed on HEAD: scripts/round.sh"
   source config/source-pins.sh && source demos/rust/source-pins.sh && source demos/go/source-pins.sh
   # The seeds this release was built with, which its GitHub release carries (docs/sources.md):
