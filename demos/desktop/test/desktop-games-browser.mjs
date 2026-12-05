@@ -10,6 +10,7 @@
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { categoryRow } from "./gpu-desktop.mjs";
 import { clickIn, closeByTitleBar, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
@@ -17,10 +18,11 @@ const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pa
 const accent = [0xf2, 0xd4, 0x5c], errors = [0xff, 0x40, 0x40], text = [0xe8, 0xe3, 0xd7];
 const programs = [58, 3, 280, 16], clock = [1460, 3, 136, 16], screen = [0, 30, 1600, 870];
 // amy-gui's contents start here (~/.icewm/winoptions); its categories tab, and the first tile's
-// buttons in the Games category: install, or open once installed.
+// buttons in the Games category (its row: categoryRow): install, or open once installed.
 const packages = { x: 761, y: 143 };
 const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18];
-const cubeInstall = [packages.x + 74, packages.y + 331], cubeOpen = [packages.x + 39, packages.y + 331];
+const gamesRow = packages.y + 175 + categoryRow("Games") * 156;
+const cubeInstall = [packages.x + 74, gamesRow], cubeOpen = [packages.x + 39, gamesRow];
 const near = async (page, [x, y, w, h], [r, g, b], tolerance = 30) => { await snapshotDisplay(page); return page.evaluate(([x, y, w, h, r, g, b, tolerance]) => {
   const data = displaySnapshot.getContext("2d").getImageData(x, y, w, h).data;
   let count = 0;

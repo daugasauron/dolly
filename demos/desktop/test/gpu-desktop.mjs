@@ -2,6 +2,7 @@
 // on the private X display DISPLAY names, for the tests of gpu@0 programs in X windows: the page
 // opened and its taskbar up, and what those tests read off the screen and type into it.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
@@ -13,6 +14,17 @@ export const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
 const packages = { x: 761, y: 143 };
 export const categoriesTab = [packages.x + 42, packages.y + 13, 80, 18];
 export const install = (row, place) => [packages.x + 74 + place * 148, packages.y + 175 + row * 156];
+// A category's row in that view: its place among the categories the desktop installs
+// (demos/desktop/Dollyfile-amy-categories), so that a new category moves the tests' clicks with it.
+const categoryNames = readFileSync(new URL("../Dollyfile-amy-categories", import.meta.url), "utf8")
+  .split("FILE /usr/share/amy-categories/categories\n")[1].split("\n")
+  .filter((line, index, lines) => lines.slice(0, index + 1).every(kept => kept.startsWith("    ")))
+  .map(line => line.trim()).filter(line => !line.includes(" | "));
+export const categoryRow = name => {
+  const row = categoryNames.indexOf(name);
+  if (row < 0) throw new Error(`amy-gui has no category ${name}`);
+  return row;
+};
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0" };
 export async function type(page, characters) {

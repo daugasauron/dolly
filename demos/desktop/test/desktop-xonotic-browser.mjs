@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, afterX, at, categoriesTab, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
+import { accent, afterX, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
   gpuBoxShown, install, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
@@ -27,7 +27,7 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(3000);
   await keep(page);
   const pressed = performance.now();
-  await click(page, install(1, 3));
+  await click(page, install(categoryRow("Games"), 3));
   await until(page, name, async () => { const now = await changed(page); return now.pixels > 500_000 && now.colours > 1000; }, 600,
     "Xonotic's menu did not open from its tile");
   const opened = ((performance.now() - pressed) / 1000).toFixed(0);
