@@ -67,20 +67,19 @@ static int is_regular_file(int descriptor)
  * short result, but Linux fills a read of a regular file up to end of file and
  * much software assumes so (DarkPlaces loads whole files with one read); a
  * pipe or terminal keeps returning what is there, since a second packet could
- * block after the first delivered all available data. Only a full first
- * packet costs the one stat that tells the two apart. An error or handled
- * signal after some bytes were read returns those bytes, as Linux does. */
+ * block after the first delivered all available data. Only a full packet
+ * that leaves some of the request unread costs the one stat that tells the
+ * two apart. An error or handled signal after some bytes were read returns
+ * those bytes, as Linux does. */
 static long read_full(int descriptor, unsigned char *buffer, size_t size)
 {
 	size_t completed = 0;
 	int regular = -1;
 	while (completed < size) {
-		const size_t wanted = size - completed;
-		const long result = read_one(descriptor, buffer + completed, wanted);
+		const long result = read_one(descriptor, buffer + completed, size - completed);
 		if (result < 0) return completed ? (long)completed : result;
 		completed += result;
-		if ((size_t)result != (wanted > DOLLY_PROCESS_PACKET_LIMIT ? DOLLY_PROCESS_PACKET_LIMIT : wanted))
-			break;
+		if ((size_t)result < DOLLY_PROCESS_PACKET_LIMIT || completed == size) break;
 		if (regular < 0) regular = is_regular_file(descriptor);
 		if (!regular) break;
 	}
