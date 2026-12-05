@@ -66,6 +66,27 @@ static void *echo(void *unused) {
   return NULL;
 }
 static void *leave_locked(void *unused) { (void)unused; assert(pthread_mutex_lock(&robust) == 0); return NULL; }
+static atomic_int robust_held, robust_waiting;
+/* Ends holding the robust mutex once two other threads wait for it. */
+static void *leave_waited_for(void *unused) {
+  (void)unused;
+  assert(pthread_mutex_lock(&robust) == 0);
+  atomic_store(&robust_held, 1);
+  while (atomic_load(&robust_waiting) < 2) usleep(1000);
+  usleep(20000);
+  return NULL;
+}
+/* Takes the robust mutex within five seconds, making it consistent if its owner left it. */
+static void *take_robust(void *unused) {
+  (void)unused;
+  struct timespec deadline;
+  assert(clock_gettime(CLOCK_REALTIME, &deadline) == 0);
+  deadline.tv_sec += 5;
+  atomic_fetch_add(&robust_waiting, 1);
+  int locked = pthread_mutex_timedlock(&robust, &deadline);
+  if (locked == EOWNERDEAD) locked = pthread_mutex_consistent(&robust);
+  return locked == 0 && pthread_mutex_unlock(&robust) == 0 ? (void *)1 : NULL;
+}
 static void *take_inherited(void *unused) {
   (void)unused;
   return pthread_mutex_lock(&inherited) == 0 && pthread_mutex_unlock(&inherited) == 0 ? (void *)1 : NULL;
@@ -258,6 +279,17 @@ int main(int argc, char **argv) {
     assert(pthread_create(&sender, NULL, leave_locked, NULL) == 0 && pthread_join(sender, NULL) == 0);
     assert(pthread_mutex_lock(&robust) == EOWNERDEAD && pthread_mutex_consistent(&robust) == 0);
     assert(pthread_mutex_unlock(&robust) == 0 && pthread_mutex_destroy(&robust) == 0);
+    /* Its owner ends while two threads wait for it: each takes it in turn. */
+    pthread_t takers[2];
+    atomic_store(&robust_held, 0);
+    atomic_store(&robust_waiting, 0);
+    assert(pthread_mutex_init(&robust, &mutex_attr) == 0);
+    assert(pthread_create(&sender, NULL, leave_waited_for, NULL) == 0);
+    while (!atomic_load(&robust_held)) usleep(1000);
+    for (int i = 0; i < 2; ++i) assert(pthread_create(&takers[i], NULL, take_robust, NULL) == 0);
+    assert(pthread_join(sender, NULL) == 0);
+    for (int i = 0; i < 2; ++i) assert(pthread_join(takers[i], &joined) == 0 && joined);
+    assert(pthread_mutex_destroy(&robust) == 0);
     assert(pthread_mutexattr_destroy(&mutex_attr) == 0);
   }
   /* A priority-inheritance mutex another thread waits for. */

@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
 # The time zones' rules, which ls, stat and every program's localtime read
 # for the TZ the runtime hands over: every image that has a shell has them.
-INSTALL /Dollyfile-tzdata e14a673bdc097445597e2471fe8dc500cf9ac3639bc1c8d71883156c566ee909
+INSTALL /Dollyfile-tzdata 499899486a2d979ae43b234fd2039d619750e6ab20122c4226a8d1a1f48a59f3
 # The user and the groups libc reads (system-build's): every image with a shell has them.
 FILE /etc/passwd
 FILE /etc/group

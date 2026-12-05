@@ -1,6 +1,7 @@
 // Generates C and JavaScript constants from the canonical contract sources.
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import { basename } from "node:path";
 import { hostManifests } from "../host/manifests.mjs";
 import { hostFiles } from "./host-modules.mjs";
 
@@ -63,11 +64,13 @@ for (const name of ["image", "sockets", "pty"]) {
     (await constantDefines([`abi/dolly-${name}-0.wat`], "u")).map(([, , define]) => define).join(""));
 }
 // A module with NAME-abi.h also gets DOLLY_NAME_ABI_DIGEST, the SHA-256 of what
-// an executable compiles against: the exact bytes of its process WAT and other
-// headers, and the constants its kernel-boundary contracts give NAME-abi.h. Its
-// client records the digest in executables (abi/dolly-host-0.wat), so any edit to
-// them changes identity. The rest of those contracts is between the kernel and
-// the host, which ship together: an edit there leaves executables as they were.
+// an executable compiles against: its process WAT as build.sh compiled it (no
+// names or comments reach build/NAME.wasm), the exact bytes of its other headers,
+// and the constants its kernel-boundary contracts give NAME-abi.h. Its client
+// records the digest in executables (abi/dolly-host-0.wat), so an edit to the
+// compiled interface, a header or a constant changes identity. The rest of those
+// contracts is between the kernel and the host, which ship together: an edit
+// there leaves executables as they were.
 // What the headers in a module's own directory enumerate a host reads too, as
 // http@0's request flags: abi.mjs carries them, the header holds them for C.
 async function headerEnumerators(headers) {
@@ -91,7 +94,8 @@ for (const { name } of hostManifests) {
   if (header) {
     const sources = files("headers").filter(file => file !== header);
     const hash = createHash("sha256");
-    for (const file of [...files("process"), ...sources]) hash.update(await readFile(new URL(file, root)));
+    const compiled = files("process").map(file => `build/${basename(file, ".wat")}.wasm`);
+    for (const file of [...compiled, ...sources]) hash.update(await readFile(new URL(file, root)));
     for (const [, , define] of await constantDefines(files("contracts"), "u")) hash.update(define);
     digest = { name: `DOLLY_${name.toUpperCase().replaceAll("-", "_")}_ABI_DIGEST`, sources, bytes: hash.digest() };
   }

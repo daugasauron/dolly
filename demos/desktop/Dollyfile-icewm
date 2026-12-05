@@ -19,8 +19,8 @@ REQUIRES HOST threads@0
 # does not make that the size it leaves fullscreen at. _NET_SUPPORTED lists
 # _NET_WM_FRAME_DRAWN, which Xsdl sends once a frame is shown, so GTK draws its
 # next frame after it.
-FROM /demos/gtk/Dollyfile-gtk-build c9905cca1d618e23431501f197485335ccd140a0e70b0469b829b2d132ddb02a
-USE /demos/desktop/Dollyfile-libxft 4e4d4e0e9ac280f5e0f63990a4051e62da85ddc5cdc6ba34bb7dc160da9d242e
+FROM /demos/gtk/Dollyfile-gtk-build 7710005039607fb9bfaa7875aeb3583586d809e4f3635765e3bfc056988c7b3c
+USE /demos/desktop/Dollyfile-libxft 35e77b7603732417ba72b936429a96ec55a6d1be751f41fff338aa7b2f9543a5
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp

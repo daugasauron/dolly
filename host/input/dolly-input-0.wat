@@ -62,6 +62,8 @@
   (global (export "DOLLY_INPUT_MOD_META") i32 (i32.const 8))
   (global (export "DOLLY_INPUT_MOD_CAPS_LOCK") i32 (i32.const 16))
   (global (export "DOLLY_INPUT_MOD_NUM_LOCK") i32 (i32.const 32))
+  ;; AltGr. With both CONTROL and ALT, as browsers on Windows report AltGr, it sets neither.
+  (global (export "DOLLY_INPUT_MOD_ALTGRAPH") i32 (i32.const 64))
   (global (export "DOLLY_INPUT_FLAG_COMPOSING") i32 (i32.const 1))
 
   ;; One explicit user paste for the terminal: the page writes the bytes,
