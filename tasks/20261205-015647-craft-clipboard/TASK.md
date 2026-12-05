@@ -8,14 +8,15 @@ Owner (2026-12-05, "very importantly"): "for word/grid/deck craft - including in
 needs to work. This is high priority." Then (about 10:10): in GridCraft copy and paste work
 "inside Dolly", but the copy does not reach the system clipboard.
 
-## State (2026-12-05 10:57)
+## State (2026-12-05 11:09)
 
 The pages work in both browsers, measured the user's way. On the desktop nothing a Craft app
-copies left it and nothing came in; the fix is written and committed on `fix/clipboard`
-(`ac83fc980`, needs the images of x11-window and the Craft apps), its C part checked against a
-real X server, not yet in an image. Left: rebuild on round 6's images, run
-`demos/desktop/test/desktop-clipboard-browser.mjs` (to be added from the draft) in both
-browsers, DeckCraft's page test by keys alone, then close.
+copied left it and nothing came in; the fix is committed on `fix/clipboard` (`ac83fc980`,
+`6bcdab500`: the images of x11-window and the Craft apps), its C part checked against Xvfb
+and, compiled in Dolly, against Xsdl, x11-clipboard and the page; arboard's part only
+type-checked. Left: rebuild on round 6's images, add and run the desktop's clipboard test
+(drafted: GridCraft, WordCraft, Ghostty and the browser, both ways) in both browsers, convert
+DeckCraft's page test (round 6's branch) to keys alone, then close.
 
 ## Reproduction
 
@@ -58,7 +59,7 @@ the same gap on the desktop (its own clipboard there); it is not a Craft app and
 
 ## Fix
 
-- `ac83fc980` (images: x11-window, every Craft app and zenity): `x11-window` gets X's
+- `ac83fc980` and `6bcdab500` (images: x11-window, every Craft app and zenity): `x11-window` gets X's
   CLIPBOARD as text, `x11_window_clipboard_write` and `x11_window_clipboard_read`: a connection
   and an unmapped window of its own and a thread that owns and serves the selection (TARGETS,
   UTF8_STRING, STRING, TEXT, text/plain) and answers a read (two seconds at most). arboard's
@@ -78,6 +79,13 @@ the same gap on the desktop (its own clipboard there); it is not a Craft app and
   `wordcraft-gpu-browser.mjs` passed in Chrome and Firefox (`build/clipboard-evidence/`
   `{gridcraft,wordcraft}-test-{chromium,firefox}.log`); `desktop-browser.mjs` (headless, Ghostty's
   paste and copy, amy-gui's field) passed in both (`desktop-test.log`).
+- x11-window's clipboard in Dolly, before any image: in a default session with threads@0,
+  clipboard@0, audio@0 and touch@0, amy installed cc, libdolly-display, x11-window,
+  xorg-server and x11-clipboard; the new x11-window.c and a check program, compiled there with
+  `-pthread`, ran beside Xsdl and x11-clipboard: its write reached the page (`copied`) and a
+  paste beside Dolly gave it; the page's paste (Ctrl+V) was read back through x11-clipboard
+  (headless Chrome). Without `-pthread` the first call was EAGAIN (header says so,
+  `6bcdab500`).
 - Reproduction screenshots: `build/clipboard-evidence/desktop-gridcraft-{chromium,firefox}*.png`
   (the log screenshot shows arboard's failure).
 
