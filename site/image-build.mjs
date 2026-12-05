@@ -21,21 +21,19 @@ async function customRecipeGraph(customSource, signal) {
 
 // Only explicit image references schedule builds. Modules still execute in
 // order inside their caller's userspace; this traversal makes no input guesses.
+// Each image read is the one the directory publishes for its inputs: the image
+// cache's copy only when its bytes have the published digest, so the bytes a
+// build left there (a compromised build's among them) stand for no published
+// image. One the directory does not publish is built, for this preparation alone.
 export async function prepareImageArtifacts(image, customSource, build, report, signal) {
   const artifacts = new Map(), active = new Set();
   async function materialize(node) {
     signal?.throwIfAborted();
     if (node.artifact) return node.artifact;
-    const { definition, descriptor } = node;
+    const { definition, descriptor, metadata } = node;
     let artifact = await loadImageArtifact(descriptor);
-    if (artifact) report(`reusing local ${definition.image} artifact`);
+    if (artifact) report(`reusing published ${definition.image} artifact, kept in this browser`);
     else {
-      const metadata = node.metadata ?? await loadPackagedSnapshotMetadata(definition.image);
-      // A cache replacement or corruption must not substitute different bytes
-      // after a consumer has already been selected using this descriptor.
-      if (metadata.sha256 !== descriptor.sha256 || !imageInputsMatch(metadata.inputs, descriptor.inputs)) {
-        throw new Error(`${definition.image}: selected image artifact is no longer available; retry the rebuild`);
-      }
       artifact = await describeImageArtifact(await packagedSystemSnapshot(metadata, signal),
         definition.sha256, descriptor.inputs);
       report(`reusing published ${definition.image} artifact`);
@@ -56,22 +54,19 @@ export async function prepareImageArtifacts(image, customSource, build, report, 
     const dependencies = new Map();
     for (const dependency of definition.artifacts) dependencies.set(dependency.sha256, await resolve(dependency));
     const inputs = imageInputs([...dependencies.values()].map(node => node.descriptor));
-    let descriptor = await loadImageArtifactDescriptor(definition.sha256, inputs);
-    let metadata, artifact;
-    if (!descriptor) {
-      try {
-        metadata = await loadPackagedSnapshotMetadata(definition.image);
-        if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error("published image inputs changed");
-        descriptor = { recipeSha256: definition.sha256, sha256: metadata.sha256,
-          byteLength: metadata.byteLength, inputs };
-      } catch {
-        report(`building missing ${definition.image} artifact`);
-        const loaded = [];
-        for (const dependency of dependencies.values()) loaded.push(await materialize(dependency));
-        artifact = await build(definition.image, loaded);
-        if (!imageInputsMatch(artifact.inputs, inputs)) throw new Error("built image inputs changed");
-        descriptor = artifact;
-      }
+    let descriptor, metadata, artifact;
+    try {
+      metadata = await loadPackagedSnapshotMetadata(definition.image);
+      if (!imageInputsMatch(metadata.inputs, inputs)) throw new Error("published image inputs changed");
+      descriptor = { recipeSha256: definition.sha256, sha256: metadata.sha256,
+        byteLength: metadata.byteLength, inputs };
+    } catch {
+      report(`building missing ${definition.image} artifact`);
+      const loaded = [];
+      for (const dependency of dependencies.values()) loaded.push(await materialize(dependency));
+      artifact = await build(definition.image, loaded);
+      if (!imageInputsMatch(artifact.inputs, inputs)) throw new Error("built image inputs changed");
+      descriptor = artifact;
     }
     signal?.throwIfAborted();
     active.delete(definition.image);

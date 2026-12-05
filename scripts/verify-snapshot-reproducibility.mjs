@@ -10,12 +10,12 @@ import { pathToFileURL } from "node:url";
 import { discoverImageDefinitions } from "./image-definitions.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 
-function build({ projectDir, image, output, profile, state }) {
+function build({ projectDir, image, output, profile }) {
   return new Promise((resolveBuild, reject) => {
-    // Always launch a browser build. Its server hides packaged snapshots;
-    // only this owned profile can supply completed image artifacts.
+    // Always launch a browser build. Its server hides packaged snapshots:
+    // it builds every image it reads.
     const child = spawn(process.execPath, [
-      resolve(projectDir, "scripts/build-snapshot-browser.mjs"), image, output, "--unpackaged", state,
+      resolve(projectDir, "scripts/build-snapshot-browser.mjs"), image, output, "--unpackaged",
     ], {
       cwd: projectDir,
       env: { ...process.env, DOLLY_BROWSER_PROFILE: profile },
@@ -68,14 +68,10 @@ export async function verifyReproducibility({ projectDir, image, runBuild = buil
   const first = resolve(scratch, "cold-1.snapshot");
   try {
     let baseline;
-    for (const [label, profileName, state] of [
-      ["cold-1", "profile-1", "cold"],
-      ["cold-2", "profile-2", "cold"],
-      ["cached", "profile-1", "warm"],
-    ]) {
+    for (const label of ["cold-1", "cold-2"]) {
       const output = resolve(scratch, `${label}.snapshot`);
       console.log(`dolly: running ${image} ${label} browser build`);
-      await runBuild({ projectDir, image, output, profile: resolve(scratch, profileName), state });
+      await runBuild({ projectDir, image, output, profile: resolve(scratch, `profile-${label}`) });
       decodeSystemSnapshot(await readFile(output));
       const current = { size: (await stat(output)).size, digest: await sha256(output) };
       if (baseline && (baseline.size !== current.size || baseline.digest !== current.digest)) {
@@ -86,7 +82,7 @@ export async function verifyReproducibility({ projectDir, image, runBuild = buil
       baseline ??= current;
       console.log(`dolly: ${label}: ${current.size} bytes (${current.digest})`);
     }
-    console.log(`dolly: ${image}: two isolated cold builds and one cached build are byte-identical`);
+    console.log(`dolly: ${image}: two isolated cold builds are byte-identical`);
     return baseline;
   } finally {
     await rm(scratch, { recursive: true, force: true });

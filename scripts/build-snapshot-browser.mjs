@@ -2,10 +2,11 @@
 // Builds one image in headless Chrome, streaming its build log to stdout, and
 // writes the snapshot to OUTPUT (new, inside dist/) and its dependency inputs
 // to OUTPUT.inputs.json. The persistent profile and a port derived from its
-// path keep one origin, so completed images are reused from the profile's
-// IndexedDB. --unpackaged hides packaged snapshots: every dependency must be
-// rebuilt (cold) or come from that cache (warm).
-// usage: build-snapshot-browser.mjs IMAGE OUTPUT [--unpackaged cold|warm]
+// path keep one origin, so the published images it read are reused from the
+// profile's image cache. --unpackaged hides packaged snapshots: every
+// dependency must be rebuilt, since a build never takes an image another build
+// left in that cache (site/image-build.mjs).
+// usage: build-snapshot-browser.mjs IMAGE OUTPUT [--unpackaged]
 // env: DOLLY_BROWSER_PROFILE (.cache/snapshot-browser-profile)
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
@@ -22,11 +23,11 @@ import { sitePath } from "../page/static-asset.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
 const { positionals: [image, outputArgument], values: { unpackaged } } = parseArgs({
-  allowPositionals: true, options: { unpackaged: { type: "string" } },
+  allowPositionals: true, options: { unpackaged: { type: "boolean" } },
 });
 const definition = catalog.images.find(candidate => candidate.image === image);
-if (!definition || !outputArgument || ![undefined, "cold", "warm"].includes(unpackaged)) {
-  throw new Error("usage: build-snapshot-browser.mjs IMAGE OUTPUT [--unpackaged cold|warm]");
+if (!definition || !outputArgument) {
+  throw new Error("usage: build-snapshot-browser.mjs IMAGE OUTPUT [--unpackaged]");
 }
 const output = resolve(outputArgument);
 if (!output.startsWith(resolve(projectDir, "dist") + sep)) throw new Error("OUTPUT must be inside dist/");
@@ -61,9 +62,7 @@ try {
     `undefined, ${JSON.stringify({ maxRequests: 256, rules })})`);
   const saved = await savePageSnapshot(page, output);
   const dependencies = (await selectImageDefinitions(await discoverImageDefinitions(projectDir), image)).length - 1;
-  if (unpackaged && dependenciesBuilt !== (unpackaged === "cold" ? dependencies : 0)) {
-    throw new Error(`${image} did not exercise the ${unpackaged} image cache`);
-  }
+  if (unpackaged && dependenciesBuilt !== dependencies) throw new Error(`${image} did not rebuild every dependency`);
   await writeFile(`${output}.inputs.json`, JSON.stringify(inputs), { flag: "wx" });
   console.log(`dolly: exported ${saved} byte ${image} snapshot`);
 } finally {
