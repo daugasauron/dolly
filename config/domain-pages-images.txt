@@ -16,6 +16,7 @@ matplotlib
 seaborn
 python-dateutil
 openblas
+scipy
 ffmpeg
 blender
 rts-arena
@@ -32,6 +33,7 @@ photocraft-photos
 gridcraft-sales
 wordcraft-handbook
 deckcraft-aurora
+cyndi-sales
 ladybird-browser
 cmake
 sdl2
