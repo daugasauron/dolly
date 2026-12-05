@@ -35,16 +35,16 @@ the `cyndi` package and the `cyndi-sales` application, a tile in amy-gui's Progr
 README with the non-goals, and the `scipy` package that the pip line installs with amy
 ([task](../20261103-133557-scipy/TASK.md), closed).
 
-The done-when holds on `feat/cyndi`, 5 December 15:58, headless Chrome and Firefox
-(`build/cyndi/test-6.log` and `desktop-1.log` in `work/nina`):
+The done-when holds on `feat/cyndi` (`e9ca9f9eb`), 5 December, headless Chrome and Firefox
+(`build/cyndi/test-9.log` and `desktop-1.log` in `work/nina`):
 - [`cyndi-browser.mjs`](../../demos/cyndi/test/cyndi-browser.mjs), v1 stories 1-5, its checks
   green squares the cells draw. In a session of system and cyndi, on a page that admits no PyPI:
   the kernel's check (with pip refused and its hint), a variable kept through an interrupt of a
   computing cell, a figure saved as a PNG the browser downloads and decodes, pip from a fixture
   index imported with no restart and recorded in the PEP 723 block, an upload a cell reads (Chrome
-  151 s, Firefox 111 s). On cyndi-sales: run all draws the monthly revenue; humanize from PyPI and
-  SciPy by the pip line (amy's package) import and compute; after a save and a reload, run all
-  imports both again (Chrome 207 s, Firefox 219 s).
+  87 s, Firefox 96 s). On cyndi-sales: run all draws the monthly revenue; humanize from PyPI and
+  SciPy by the pip line (amy's package) import, compute and join the block; after a save and a
+  reload, run all imports both again (Chrome 258 s, Firefox 284 s).
 - Story 6: `desktop-category-apps-browser.mjs cyndi` installs cyndi from its tile, its window opens
   in IceWM (10-11 s), goes fullscreen and closes.
 - The README lists the non-goals.
@@ -52,7 +52,10 @@ The done-when holds on `feat/cyndi`, 5 December 15:58, headless Chrome and Firef
 Not tested: a figure drawn on the desktop (the kernel is the page's), the page's clipboard in the
 editor (`clipboard@0`, through `cyndi-io.c`), a click on a table's header (the kernel's sort is
 tested, 2 million rows both ways). Typing is a key a frame: about ten characters a second in
-headless Firefox, enough for a person, slow for a test.
+headless Firefox, enough for a person. Found by the test, for a person typing as fast as Playwright:
+a control chord (Ctrl+End) reaches the program by way of the runtime and may come after the keys
+typed right behind it, and an Enter in the frame of the next keys may come after them; the test
+waits after a chord and types code a line at a time.
 
 Decided while building, against the design:
 - Ctrl+. interrupts with `interrupt_main`, and a second press a second later sends SIGINT (the
