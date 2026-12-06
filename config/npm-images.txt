@@ -24,6 +24,7 @@ python-data
 cc
 make
 git
+git-http
 vi
 libffi
 python

@@ -58,6 +58,7 @@ import { extname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { chromium, firefox } from "playwright-core";
 import { registryHandler, registryPackages } from "../scripts/npm-registry.mjs";
+import { createGitTransportFixture } from "./fixtures/git-transport.mjs";
 import { isolationHeaders, mimeTypes } from "../scripts/serve.mjs";
 import { DOLLY_VERSION as checkoutVersion } from "../page/version.mjs";
 
@@ -210,9 +211,9 @@ try {
   // init installs what it names and lacks: nothing but dolly-build was installed.
   await npm(piApp, scaffold);
   await npm(piApp, addCommand);
-  await npm(piApp, "npx dolly-build add my-pi numpy matplotlib");
+  await npm(piApp, "npx dolly-build add my-pi numpy matplotlib git-http");
   const dependencies = JSON.parse(await readFile(join(piApp, "package.json"), "utf8")).dependencies;
-  for (const name of ["git", "python", "nvim", "jq", "sqlite", "numpy", "matplotlib"]) {
+  for (const name of ["git", "python", "nvim", "jq", "sqlite", "numpy", "matplotlib", "git-http"]) {
     assert.equal(dependencies[`@daugasauron/dolly-package-${name}`], checkoutVersion, name);
   }
   // A skill of the project's own, with a script beside it.
@@ -378,9 +379,20 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
     response.writeHead(200, { "access-control-allow-origin": "*", "content-type": "text/plain" }).end(`${request.method} ${request.url}\n`);
   }));
   servers.push(declaredHost);
+  // A Git remote the recipe declares, served as a company's own forge serves one: Git's smart
+  // HTTP, with CORS for the page, its preflights included.
+  const gitRemote = createGitTransportFixture();
+  const forge = await listen(createServer(async (request, response) => {
+    response.setHeader("access-control-allow-origin", "*");
+    if (request.method === "OPTIONS") return response.writeHead(204, { "access-control-allow-methods": "GET, POST",
+      "access-control-allow-headers": request.headers["access-control-request-headers"] ?? "" }).end();
+    if (!await gitRemote.serve(request, response, new URL(request.url, "http://forge"))) response.writeHead(404).end();
+  }));
+  servers.push(forge, { close: () => gitRemote.dispose() });
   const rows = await readFile(join(piApp, "Dollyfile-my-pi"), "utf8"), lastRow = rows.lastIndexOf("\nHTTP ");
   const rowEnd = rows.indexOf("\n", lastRow + 1);
-  await writeFile(join(piApp, "Dollyfile-my-pi"), `${rows.slice(0, rowEnd)}\nHTTP GET ${origin(declaredHost)}/declared/*${rows.slice(rowEnd)}`);
+  await writeFile(join(piApp, "Dollyfile-my-pi"), `${rows.slice(0, rowEnd)}\nHTTP GET ${origin(declaredHost)}/declared/*` +
+    `\nHTTP GET POST ${origin(forge)}/fixture/git-transport/* git-protocol${rows.slice(rowEnd)}`);
   const booted = async (tab, url, started = /dolly:[^\n]*\$\s*$/) => {
     const errors = [];
     tab.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -524,6 +536,12 @@ with zipfile.ZipFile(sys.argv[1], "w") as wheel:
       for (const [command, what] of [[`${origin(declaredHost)}/other`, "another path"], [`-X POST --data x ${declaredAt}`, "another method"],
         ["https://example.com", "another host"]]) assert.equal(await shell(`curl -fsS ${command} > /dev/null`), 9, what);
       assert.deepEqual(declaredRequests.splice(0), ["GET /declared/a"]);
+      // Git clones from the remote the recipe declares, and pushes to it.
+      const remote = `${origin(forge)}/fixture/git-transport/repo`, pushed = `refs/heads/from-${name}`;
+      assert.equal(await shell(`git clone ${remote} /tmp/remote && test "$(git -C /tmp/remote rev-parse HEAD)" = ${gitRemote.second}`), 0, "git clone");
+      assert.equal(await shell(`cd /tmp/remote && echo ${name} > pushed.txt && git add pushed.txt && ` +
+        `git -c user.name=test -c user.email=test@example.com commit -qm pushed && git push origin HEAD:${pushed} && ` +
+        `test "$(git ls-remote origin ${pushed} | cut -f1)" = "$(git rev-parse HEAD)"`), 0, "git push");
       // Save names the session in the address; a reload there opens it as it was, the
       // workspace edit kept rather than the page's files written over it.
       assert.equal(await shell("echo 'kept by the save' >> /workspace/README.md"), 0);
