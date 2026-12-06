@@ -322,12 +322,12 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   await closeBrowser("the menu's Ladybird");
   await click(page, terminalButton);
   await delay(1500);
-  // IceWM's Applications menu has its desktop entry too. Ladybird kept the image's bookmarks, nine sites,
+  // IceWM's Applications menu has its desktop entry too. Ladybird kept ladybird-browser's bookmarks, nine sites,
   // slopshare.dev first.
   await click(page, [300, 300]);
   await delay(1000);
   await shell("icewm-menu-fdo --no-sub-cats | grep -c Ladybird > /tmp/menu-ladybird; ps | awk '$4 == \"ladybird\"' | grep -c . > /tmp/ladybirds; " +
-    "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"danluu\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
+    "awk -F https '{ n -= 1 - NF; s = s $0 } END { print n, (index(s, \"html.spec\") > index(s, \"slopshare\")) }' $HOME/.config/Ladybird/Bookmarks.json > /tmp/bookmarks");
 
   // Ctrl+Alt+P: amy-gui opens on its categories; its other tab lists the packages, their names in the text's colour.
   const listing = performance.now();
