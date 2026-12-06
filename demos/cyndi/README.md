@@ -42,14 +42,16 @@ flowchart LR
   page's); the kernel's variables do not: run all rebuilds them.
 - Files come in with upload: it opens the browser's picker and saves the file you choose beside
   the file, under its own name (never over a file of that name). They go out with download,
-  which lists the files in `HOME` and beside the file, with a filter, and offers the one you pick to the browser as a download; each table's
-  save csv and each figure's save png do the same for theirs. `pd.read_csv(URL)` fetches through
+  which lists the files in `HOME` and beside the file, with a filter, and offers the one you pick
+  to the browser as a download; each table's save csv and each figure's save png do the same
+  for theirs. `pd.read_csv(URL)` fetches through
   the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS
   URL are reachable there, and so an installed package can send what it reads anywhere.
 - The console button opens a shell under the transcript, on a pseudo-terminal; its screen is
   Ghostty's terminal library, as Dolly's own terminal's. A click gives it the keys, the wheel
-  scrolls its history, Ctrl+Shift+V pastes. In it, the `cyndi` command works on the notebook in the window, for you
-  or for an agent there (Pi, `amy install pi`, finds the `cyndi` skill cyndi installs):
+  scrolls its history, Ctrl+Shift+V pastes. In it, the `cyndi` command works on the notebook in
+  the window, for you or for an agent there (Pi with Dolly's tools, `amy install pi-dolly`,
+  finds the `cyndi` skill cyndi installs):
   - `cyndi cells`: the file, the kernel, each cell's number and title;
   - `cyndi read N`, `cyndi write N`, `cyndi add`: a cell's text; a cell replaced, or added at
     the end, with the text on standard input;
@@ -93,9 +95,10 @@ It stays small: these are left out on purpose.
 ## Key files
 
 - [`cyndi.zig`](cyndi.zig): the window, cells, transcript, tables, the pip line;
-  [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback and vim keys, and on the page the
-  clipboard (`clipboard@0`) and the interrupt key as a key; [`cyndi-console.c`](cyndi-console.c):
-  the console; [`pi-skill.md`](pi-skill.md): what Pi reads of the `cyndi` command.
+  [`cyndi-io.c`](cyndi-io.c): ImGui's settings, the editor's callback and vim keys, and on the
+  page the clipboard (`clipboard@0`) and the interrupt key as a key;
+  [`cyndi-console.c`](cyndi-console.c): the console; [`pi-skill.md`](pi-skill.md): what Pi reads
+  of the `cyndi` command.
 - [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
 - Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;
   [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app in Chrome and Firefox.

@@ -384,7 +384,8 @@ ${square(`open("pip.txt").readline() == "${header}\\n" and '"check.py" written' 
     await click(page, ...inConsole);
     await type(page, "cyndi cells > cells.txt; until cyndi output | grep -q ': done'; do sleep 1; done; cyndi output > pip.txt\n");
     await delay(5000);
-    await click(page, 40, firstLine + 32);
+    // Under the text, the file's end: the check, whatever the PEP 723 block the install added.
+    await click(page, 40, 400);
     await until(page, "the pip block's header and :w's message, as the cyndi command gives them");
 
     // Pi in the console: its model asks for the command its skill teaches; the cell it adds runs.

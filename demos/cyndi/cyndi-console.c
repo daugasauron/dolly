@@ -71,12 +71,14 @@ bool cyndi_console_start(const char *socket) {
   struct winsize size = {console.rows ? console.rows : 24, console.cols ? console.cols : 80, 0, 0};
   int slave;
   if (openpty(&console.master, &slave, NULL, NULL, &size) != 0) return false;
+  // The shell holds the slave as 0, 1 and 2 only.
+  fcntl(console.master, F_SETFD, FD_CLOEXEC);
+  fcntl(slave, F_SETFD, FD_CLOEXEC);
   setenv("TERM", "xterm-256color", 1);
   setenv("CYNDI_SOCKET", socket, 1);
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
   for (int descriptor = 0; descriptor <= 2; descriptor++) posix_spawn_file_actions_adddup2(&actions, slave, descriptor);
-  posix_spawn_file_actions_addclose(&actions, console.master);
   char *shell = getenv("SHELL") ? getenv("SHELL") : "/bin/slop", *arguments[] = {shell, NULL};
   const int failed = posix_spawnp(&console.shell, shell, &actions, NULL, arguments, environ);
   posix_spawn_file_actions_destroy(&actions);

@@ -42,13 +42,13 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig a484daca2691ed3520d78f5fdad0285c002454906af6d3aca14292667423dc63 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.zig e3fbac6f493c3f22e036b7325a5d065fee3d148bda9375644728586488f6b763 /tmp/cyndi/cyndi.zig
 SOURCE /dist/static/cyndi/cyndi.h 936d1375347bf86e49e4d2da244a17cd1743f850130f659c128c4d4d339ec675 /tmp/cyndi/cyndi.h
-SOURCE /dist/static/cyndi/cyndi-console.c f70713fda89b8f0a19aa2324027bab2948e0ea821e73b0cba4217cc3f66e3e00 /tmp/cyndi/cyndi-console.c
+SOURCE /dist/static/cyndi/cyndi-console.c 3dfd6becc3569e4905f112e2551e1250ea9b6cd3e1c171141e7957ccf0177227 /tmp/cyndi/cyndi-console.c
 SOURCE /dist/static/cyndi/cyndi-io.c 596191f5ac65900622bdd722bf1714e664ee2bcc165d8ea9720c6e677f1d435b /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
 SOURCE /dist/static/cyndi/kernel.py d1381f567f075c92b88a50e643da80e3db722ff298d8c5792320c9cd8a391396 /usr/lib/cyndi/kernel.py
-SOURCE /dist/static/cyndi/pi-skill.md 16ddfc68f43eed3ab5dd61e898c977fba00d0598d76dec0ad3ce2f05837b4137 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
+SOURCE /dist/static/cyndi/pi-skill.md 951b54a677ec13d29e149630dee9b539351fc010d278db521e6dde1cd2b407f2 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/tmp/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o

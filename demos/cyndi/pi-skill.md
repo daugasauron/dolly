@@ -36,5 +36,6 @@ cyndi run 5
 
 A run's figures (pandas' `.plot()`, Matplotlib) show in the window; you get their size, not
 their pixels: describe what you plotted from the data. Read a cell before you change it, and
-run it after. pandas, Matplotlib, NumPy and seaborn are installed; ask the user to install more with the
-window's pip line, which the running kernel sees at once. An error's first line starts with `cyndi: `.
+run it after. pandas, Matplotlib, NumPy and seaborn are installed; ask the user to install more
+with the window's pip line, which the running kernel sees at once. An error's first line starts
+with `cyndi: `.

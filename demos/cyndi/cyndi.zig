@@ -790,7 +790,7 @@ fn listen() bool {
 fn serveControl() bool {
     if (listener < 0) return false;
     while (true) {
-        const fd = c.accept(listener, null, null);
+        const fd = c.accept4(listener, null, null, c.SOCK_CLOEXEC);
         if (fd < 0) break;
         _ = c.fcntl(fd, c.F_SETFL, c.O_NONBLOCK);
         clients.append(allocator, .{ .fd = fd }) catch {
@@ -945,7 +945,7 @@ fn handle(client: *Client) bool {
 // a table's first rows, that it drew a figure.
 fn runOutput(reply: *std.ArrayList(u8), number: u64) void {
     const header = findRun(.run, number) orelse {
-        reply.print(allocator, "cyndi: no run {d}\n", .{number}) catch {};
+        if (number == 0) reply.appendSlice(allocator, "cyndi: nothing has run yet\n") catch {} else reply.print(allocator, "cyndi: no run {d}\n", .{number}) catch {};
         return;
     };
     reply.print(allocator, "[{d}] {s}: {s}\n", .{ number, header.title, outcome(header) }) catch {};
@@ -1414,21 +1414,45 @@ fn frame() void {
 }
 
 // The keys cyndi takes before ImGui sees them.
-fn shortcut(event: *const c.SDL_Event) bool {
-    if (event.type != c.SDL_KEYDOWN) return false;
+const Chord = enum { run_all, run, run_on, interrupt, clear, save };
+
+fn chordOf(event: *const c.SDL_Event) ?Chord {
+    if (event.type != c.SDL_KEYDOWN) return null;
     const modifiers: c_int = event.key.keysym.mod;
     const control = (modifiers & c.KMOD_CTRL) != 0;
     const shift = (modifiers & c.KMOD_SHIFT) != 0;
-    switch (event.key.keysym.sym) {
-        c.SDLK_RETURN, c.SDLK_KP_ENTER => {
-            if (control and shift) runAll() else if (control) runCurrent(false) else if (shift) runCurrent(true) else return false;
-        },
-        c.SDLK_PERIOD => if (control) interrupt() else return false,
-        c.SDLK_l => if (control and !shift) clear() else return false,
-        c.SDLK_s => if (control and !shift) save() else return false,
-        else => return false,
+    return switch (event.key.keysym.sym) {
+        c.SDLK_RETURN, c.SDLK_KP_ENTER => if (control and shift) .run_all else if (control) .run else if (shift) .run_on else null,
+        c.SDLK_PERIOD => if (control) .interrupt else null,
+        c.SDLK_l => if (control and !shift) .clear else null,
+        c.SDLK_s => if (control and !shift) .save else null,
+        else => null,
+    };
+}
+
+fn shortcut(event: *const c.SDL_Event) bool {
+    switch (chordOf(event) orelse return false) {
+        .run_all => runAll(),
+        .run => runCurrent(false),
+        .run_on => runCurrent(true),
+        .interrupt => interrupt(),
+        .clear => clear(),
+        .save => save(),
     }
     return true;
+}
+
+// Whether an event waits for ImGui to take the events it holds: after a click, every event (it
+// moves the keys to the editor, the console or a field, and turns vim on), and a click or a
+// shortcut behind typed keys (a run takes the editor's text with them).
+var click_held = false;
+
+fn waits(event: *const c.SDL_Event) bool {
+    if (!c.cyndi_input_queued()) {
+        click_held = false;
+        return false;
+    }
+    return click_held or event.type == c.SDL_MOUSEBUTTONDOWN or event.type == c.SDL_MOUSEBUTTONUP or chordOf(event) != null;
 }
 
 /// What a frame draws, as a number.
@@ -1492,14 +1516,16 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         if (settle == 0 and c.SDL_WaitEventTimeout(null, if (busy) 50 else 500) != 0) {
             settle = frames;
         }
-        // A key vim takes is acted on in the next frame, before the events after it are taken;
-        // meanwhile they wait in SDL's queue, not in the page's input ring, which drops them when
-        // full (256 records: a burst of keys).
+        // A key vim takes is acted on in the next frame, before the events after it are taken,
+        // and a click or a shortcut waits for ImGui (waits); meanwhile they wait in SDL's queue,
+        // not in the page's input ring, which drops them when full (256 records: a burst of keys).
         c.SDL_PumpEvents();
-        while (!c.cyndi_vim_busy() and c.SDL_PollEvent(&event) != 0) {
+        while (!c.cyndi_vim_busy() and c.SDL_PeepEvents(&event, 1, c.SDL_PEEKEVENT, c.SDL_FIRSTEVENT, c.SDL_LASTEVENT) == 1 and !waits(&event)) {
+            _ = c.SDL_PeepEvents(&event, 1, c.SDL_GETEVENT, c.SDL_FIRSTEVENT, c.SDL_LASTEVENT);
             if (event.type == c.SDL_QUIT) return quit();
             if (event.type == c.SDL_WINDOWEVENT) showing = 0;
             if (!c.cyndi_console_key(&event) and !shortcut(&event) and !c.cyndi_vim_key(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
+            if (event.type == c.SDL_MOUSEBUTTONDOWN or event.type == c.SDL_MOUSEBUTTONUP) click_held = true;
             settle = frames;
         }
         if (quitting) return quit();
