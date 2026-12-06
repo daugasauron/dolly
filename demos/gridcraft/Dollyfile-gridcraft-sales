@@ -18,7 +18,7 @@ INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d32100
 INSTALL /demos/gridcraft/Dollyfile-gridcraft 97e72c8c4fc408c5081b3f2ec2e69e6729faa8ebacecc43f6b76937707fed06d
 # The shell it leaves takes workbooks from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
+INSTALL /Dollyfile-transfer b9189e375e96bebba4c026f63f2f89831c171d55f013c23b45c3f0dcc6673333
 REQUIRES TOOL gridcraft-cli
 SLOP mkdir -p /home/dolly/Documents && gridcraft-cli run --sample sales --out /home/dolly/Documents/sales.xlsx --quiet
 FILE /home/dolly/Documents/sales.xlsx

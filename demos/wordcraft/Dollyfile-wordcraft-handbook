@@ -18,7 +18,7 @@ INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d32100
 INSTALL /demos/wordcraft/Dollyfile-wordcraft fd320cc71bcedbd9c73e420f1cf4cfb2d3675e8c9d3436a291c9b9ecf8feb369
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer 812e8f4f058e300d3a660b0fd817accf2ef7c287da0306b012f0589965340015
+INSTALL /Dollyfile-transfer b9189e375e96bebba4c026f63f2f89831c171d55f013c23b45c3f0dcc6673333
 REQUIRES TOOL wordcraft-cli
 SLOP mkdir -p /home/dolly/Documents && wordcraft-cli run --template sample --save /home/dolly/Documents/handbook.docx
 FILE /home/dolly/Documents/handbook.docx

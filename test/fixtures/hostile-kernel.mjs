@@ -201,17 +201,21 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
       return 0;
     },
     // dolly-upload-0.wat: requests as the kernel makes them (REQUEST advanced, which asks the
-    // page for a picker that only the user may open), cancellations, and acknowledgements of
-    // chunks the browser never published.
+    // page for a picker that only the user may open), cancellations, acknowledgements of
+    // chunks the browser never published, and name chunks it never sent, past the chunk's end.
     upload() {
-      const [words] = mailbox("upload", 10, 64);
+      const [words] = mailbox("upload", 12, 64);
       if (!words) return;
-      const phase = step % 3;
+      const phase = step % 4;
       if (phase === 0) Atomics.add(words, 0, 1);
       else if (phase === 1) Atomics.store(words, 1, Atomics.load(words, 0));
-      else {
+      else if (phase === 2) {
         Atomics.store(words, 4, Atomics.load(words, 3) + pick([1, 2, -1]));
         Atomics.notify(words, 4);
+      } else {
+        Atomics.store(words, 11, pick([1, 2, -1]));
+        Atomics.store(words, 5, pick([2 ** 20 + 1, -1, 4096]));
+        Atomics.add(words, 3, 1);
       }
       return 0;
     },

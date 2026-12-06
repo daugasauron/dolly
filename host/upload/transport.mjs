@@ -3,14 +3,14 @@ import { DOLLY_UPLOAD_CHUNK_CAPACITY as chunkCapacity, DOLLY_UPLOAD_HEADER_SIZE 
   DOLLY_UPLOAD_WORD_REQUEST as REQUEST, DOLLY_UPLOAD_WORD_CANCELLED as CANCELLED, DOLLY_UPLOAD_WORD_COMPLETED as COMPLETED,
   DOLLY_UPLOAD_WORD_CHUNK as CHUNK, DOLLY_UPLOAD_WORD_CONSUMED as CONSUMED, DOLLY_UPLOAD_WORD_LENGTH as LENGTH,
   DOLLY_UPLOAD_WORD_ERROR as ERROR, DOLLY_UPLOAD_WORD_EOF as EOF, DOLLY_UPLOAD_WORD_ENABLED as ENABLED,
-  DOLLY_UPLOAD_WORD_SIZE as SIZE, DOLLY_UPLOAD_WORD_SIZE_HIGH as SIZE_HIGH } from "./abi.mjs";
+  DOLLY_UPLOAD_WORD_SIZE as SIZE, DOLLY_UPLOAD_WORD_SIZE_HIGH as SIZE_HIGH, DOLLY_UPLOAD_WORD_NAME as NAME } from "./abi.mjs";
 
 // After the user cancels, requests are refused briefly so the page stays usable.
 export const UPLOAD_CANCEL_QUIET_MILLISECONDS = 2000;
 const mebibytes = bytes => (bytes / 1048576).toFixed(1);
 
-// Mailbox words as dolly-upload-0.wat names them, the Worker's end: user-selected
-// bytes only, one chunk at a time. The browser never receives a path.
+// Mailbox words as dolly-upload-0.wat names them, the Worker's end: a user-selected
+// file's name, then its bytes, one chunk at a time. The browser never receives a path.
 // chooseFile(controller) resolves to the file or null; the user's Cancel aborts
 // the controller, before or during the transfer.
 export class UploadTransport {
@@ -40,7 +40,7 @@ export class UploadTransport {
     this.active = { sequence, controller, retire };
     const retired = () => this.retired(sequence);
     let size = 0;
-    const publish = async (bytes, eof, error = 0) => {
+    const publish = async (bytes, eof, error = 0, name = false) => {
       // The kernel notifies the consumed word after writing each chunk.
       for (let consumed; (consumed = Atomics.load(words, CONSUMED)) !== Atomics.load(words, CHUNK);) {
         if (retired()) return;
@@ -53,6 +53,7 @@ export class UploadTransport {
       Atomics.store(words, EOF, eof ? 1 : 0);
       Atomics.store(words, SIZE, size % 2 ** 32);
       Atomics.store(words, SIZE_HIGH, Math.floor(size / 2 ** 32));
+      Atomics.store(words, NAME, name ? 1 : 0);
       Atomics.add(words, CHUNK, 1);
     };
     // The user's Cancel, in the picker or during the transfer.
@@ -77,6 +78,10 @@ export class UploadTransport {
         const reader = this.active.reader = file.stream().getReader({ mode: "byob" });
         let staging = new ArrayBuffer(chunkCapacity), sent = 0;
         size = file.size;
+        // Its name first: in a directory, the file keeps it (the kernel checks it).
+        const name = new TextEncoder().encode(file.name);
+        if (name.length > chunkCapacity) throw new Error("the file's name is too long");
+        await publish(name, false, 0, true);
         do {
           const length = Math.min(chunkCapacity, size - sent);
           for (let filled = 0; filled < length;) {
