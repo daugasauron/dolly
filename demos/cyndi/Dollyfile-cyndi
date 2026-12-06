@@ -19,12 +19,18 @@ REQUIRES HOST download@0
 # DISPLAY is set, else the page. Python runs the cells in kernel.py, with
 # seaborn's pandas, Matplotlib and NumPy; pip installs more into the one
 # site-packages, and Ninja builds the sdists that use Meson. upload and
-# download (transfer) bring files in and take exports out.
+# download (transfer) bring files in and take exports out. The console under
+# the transcript is a shell on a pseudo-terminal whose screen is Ghostty's
+# terminal library, libghostty-vt, as Dolly's terminal is; Pi finds the cyndi
+# command's skill in ~/.pi/agent/skills.
 FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
 USE /demos/sdl2/Dollyfile-sdl2-x11 ebb630bcae15f1b01fb5ec4998258215f25fca89588349a34e8e3b6b5bfd03de
 USE /demos/desktop/Dollyfile-cimgui 2b983ad80c1bc78bdd085c1cebc1f44e925da5505de44c45f51272d40df1cf73
 USE /demos/zig/Dollyfile-zig-llvm 53ca7052ced683948824b3a69f510c41ae2d4a1bd2025caceda2e40d6c77d025
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
+COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/lib/libghostty-vt.a /tmp/cyndi/ghostty/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/include/ghostty /tmp/cyndi/ghostty/ghostty
+COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
 INSTALL /demos/python/Dollyfile-seaborn 8e829c895f9c58cccbbee2ec512be00becedfd44fcfad44e33426d7bcf0e95eb
 INSTALL /Dollyfile-ninja 4da40b8b350f711964682941730791ab188d04bb57ff046692111c30fef834a2
 INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
@@ -36,21 +42,24 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig 23872ebc707dfc42aef8165bd47a0fd2dfd006a3f6496106a34e05fd034fcf82 /tmp/cyndi/cyndi.zig
-SOURCE /dist/static/cyndi/cyndi.h 18cfd278071809aca0ab898504f0220c8bbc8f47f123c9f0ab24e21818f75746 /tmp/cyndi/cyndi.h
-SOURCE /dist/static/cyndi/cyndi-io.c 291d7a51cbf1be5068bf15564adb69e16346db068717e0beb710d55d00b7644f /tmp/cyndi/cyndi-io.c
+SOURCE /dist/static/cyndi/cyndi.zig c21748cba95cb9fb5de323f4d2b4efedfaf22382f5878f82c3b9c9c2d7441d74 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.h 936d1375347bf86e49e4d2da244a17cd1743f850130f659c128c4d4d339ec675 /tmp/cyndi/cyndi.h
+SOURCE /dist/static/cyndi/cyndi-console.c 2e8f4b8f9cb2d5277eb4dbee7e767f448a027b9c3a66dcaf2f0fc20a05d794e3 /tmp/cyndi/cyndi-console.c
+SOURCE /dist/static/cyndi/cyndi-io.c 596191f5ac65900622bdd722bf1714e664ee2bcc165d8ea9720c6e677f1d435b /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
-SOURCE /dist/static/cyndi/kernel.py 21ff920315a5d6e498db27c86ac3001d61fea9bf6553125bd2bdadb98b71310e /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/kernel.py d1381f567f075c92b88a50e643da80e3db722ff298d8c5792320c9cd8a391396 /usr/lib/cyndi/kernel.py
+SOURCE /dist/static/cyndi/pi-skill.md 16ddfc68f43eed3ab5dd61e898c977fba00d0598d76dec0ad3ce2f05837b4137 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
+SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/tmp/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o
 # The program's own C beside cimgui, in the one archive zig build links.
-SLOP CWD /tmp/cyndi cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a cyndi-io.o
+SLOP CWD /tmp/cyndi cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a cyndi-io.o cyndi-console.o
 # Zig hands its link to cc: this one links the program as C++ (ImGui's
-# runtime) with SDL2's X11 build and the X libraries under it.
+# runtime) with Ghostty's terminal, SDL2's X11 build and the X libraries under it.
 FILE /tmp/cyndi/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
+    exec /bin/c++ "$@" -L/tmp/cyndi/ghostty -lghostty-vt -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 SLOP CWD /tmp/cyndi PATH=/tmp/cyndi/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
   -Dcimgui=/tmp/cyndi/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/cyndi/zig-out/bin/cyndi.wasm /usr/bin/cyndi
@@ -62,6 +71,7 @@ EXPORTS TOOL cyndi
 FOLDER /usr/lib/cyndi
 FOLDER /usr/share/licenses/cyndi
 EXPORTS FILE cyndi-icon /usr/share/icons/hicolor/scalable/apps/cyndi.svg
+FILE /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 FILE /usr/share/applications/cyndi.desktop
     [Desktop Entry]
     Type=Application
@@ -89,3 +99,12 @@ FILE /usr/share/man/cat1/cyndi.1
     plt.show(). The pip line installs into the one site-packages, a package of
     amy's first, and adds the requirement to the file's PEP 723 block.
     `python3 FILE` runs the same file as a script.
+    
+    The console button opens a shell under the transcript. In it, the cyndi
+    command works on this window's notebook (Pi's skill, cyndi, teaches it):
+      cyndi cells          the file, the kernel, each cell's number and title
+      cyndi read N         cell N's text
+      cyndi write N        cell N replaced with standard input
+      cyndi add            standard input added as a cell; prints its number
+      cyndi run N|all      runs, waits, prints what each run printed
+      cyndi output [RUN]   a run's output again, else the last run's or pip's

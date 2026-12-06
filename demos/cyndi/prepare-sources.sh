@@ -1,6 +1,6 @@
 # Sourced by scripts/prepare-image-sources.sh.
 if has_image cyndi; then
-  for source in cyndi.zig cyndi.h cyndi-io.c build.zig kernel.py; do
+  for source in cyndi.zig cyndi.h cyndi-io.c cyndi-console.c build.zig kernel.py pi-skill.md; do
     copy_static "demos/cyndi/${source}" "cyndi/${source}"
   done
 fi

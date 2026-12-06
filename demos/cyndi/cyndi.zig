@@ -742,6 +742,284 @@ fn lastLine(bytes: []const u8) []const u8 {
     return if (std.mem.lastIndexOfScalar(u8, trimmed, '\n')) |newline| trimmed[newline + 1 ..] else trimmed;
 }
 
+// The console, a shell under the transcript, and the cyndi command's interface to this window
+// (README.md): a local socket, whose path the console's shell has in CYNDI_SOCKET. A request
+// is a line, "VERB [ARGUMENT]", then the text of a cell for write and add; the answer is text,
+// and an error's first line starts "cyndi: ".
+
+var console_open = false;
+var listener: c_int = -1;
+var control_path: [:0]u8 = undefined;
+const Client = struct {
+    fd: c_int,
+    request: std.ArrayList(u8) = .empty,
+    // Read until its end, then answered, or waiting for a run (run), for run all (all).
+    state: enum { reading, run, all } = .reading,
+    run: u64 = 0,
+};
+var clients: std.ArrayList(Client) = .empty;
+const verbs = [_][]const u8{ "cells", "read", "write", "add", "run", "output" };
+
+fn toggleConsole() void {
+    console_open = !console_open;
+    if (!console_open or c.cyndi_console_running()) return;
+    if (!listen() or !c.cyndi_console_start(control_path.ptr)) setStatus("the console cannot start");
+}
+
+fn listen() bool {
+    if (listener >= 0) return true;
+    const path = std.fmt.allocPrintSentinel(allocator, "/tmp/cyndi-{d}.socket", .{c.getpid()}, 0) catch return false;
+    var address = std.mem.zeroes(c.struct_sockaddr_un);
+    if (path.len >= address.sun_path.len) return false;
+    address.sun_family = c.AF_UNIX;
+    @memcpy(address.sun_path[0..path.len], path);
+    _ = c.unlink(path.ptr);
+    const fd = c.socket(c.AF_UNIX, c.SOCK_STREAM | c.SOCK_CLOEXEC, 0);
+    if (fd < 0) return false;
+    if (c.bind(fd, @ptrCast(&address), @sizeOf(c.struct_sockaddr_un)) != 0 or c.listen(fd, 8) != 0) {
+        _ = c.close(fd);
+        return false;
+    }
+    _ = c.fcntl(fd, c.F_SETFL, c.O_NONBLOCK);
+    listener = fd;
+    control_path = path;
+    return true;
+}
+
+// New requests, read ones answered, runs waited for; whether any was answered.
+fn serveControl() bool {
+    if (listener < 0) return false;
+    while (true) {
+        const fd = c.accept(listener, null, null);
+        if (fd < 0) break;
+        _ = c.fcntl(fd, c.F_SETFL, c.O_NONBLOCK);
+        clients.append(allocator, .{ .fd = fd }) catch {
+            _ = c.close(fd);
+        };
+    }
+    var answered = false;
+    var index: usize = 0;
+    while (index < clients.items.len) {
+        const client = &clients.items[index];
+        if (if (client.state == .reading) readRequest(client) else ranFor(client)) {
+            _ = c.close(client.fd);
+            client.request.deinit(allocator);
+            _ = clients.swapRemove(index);
+            answered = true;
+        } else index += 1;
+    }
+    return answered;
+}
+
+fn readRequest(client: *Client) bool {
+    var bytes: [4096]u8 = undefined;
+    while (true) {
+        const count = c.read(client.fd, &bytes, bytes.len);
+        if (count > 0) {
+            client.request.appendSlice(allocator, bytes[0..@intCast(count)]) catch return true;
+            continue;
+        }
+        return count == 0 and handle(client);
+    }
+}
+
+// Whether the run the client waits for ended, its tables' first rows come: then its answer.
+fn ranFor(client: *Client) bool {
+    if (client.state == .all and running()) return false;
+    var first: u64 = client.run;
+    while (first <= runs) : (first += 1) {
+        const block = findRun(.run, first) orelse continue;
+        if (block.status == null) return false;
+        for (blocks.items) |*other| {
+            const table = other.table orelse continue;
+            if (other.cell != first or table.loaded or table.gone) continue;
+            askRows(table, 0);
+            return false;
+        }
+        if (client.state == .run) break;
+    }
+    var reply: std.ArrayList(u8) = .empty;
+    defer reply.deinit(allocator);
+    var run_number = client.run;
+    while (run_number <= runs) : (run_number += 1) {
+        runOutput(&reply, run_number);
+        if (client.state == .run) break;
+    }
+    answer(client.fd, reply.items);
+    return true;
+}
+
+fn answer(fd: c_int, text: []const u8) void {
+    _ = c.fcntl(fd, c.F_SETFL, @as(c_int, 0));
+    var at: usize = 0;
+    while (at < text.len) {
+        const written = c.write(fd, text[at..].ptr, text.len - at);
+        if (written <= 0) return;
+        at += @intCast(written);
+    }
+}
+
+// A request, whole: answered (true), or a run it waits for.
+fn handle(client: *Client) bool {
+    const asked = client.request.items;
+    const end = std.mem.indexOfScalar(u8, asked, '\n') orelse asked.len;
+    var words = std.mem.tokenizeScalar(u8, asked[0..end], ' ');
+    const verb = words.next() orelse "";
+    const argument = words.next() orelse "";
+    const body = if (end < asked.len) asked[end + 1 ..] else "";
+    var reply: std.ArrayList(u8) = .empty;
+    defer reply.deinit(allocator);
+    const text = editorText();
+    cells(text, &cell_list);
+    const number = std.fmt.parseInt(usize, argument, 10) catch 0;
+    const known = number >= 1 and number <= cell_list.items.len;
+    if (std.mem.eql(u8, verb, "cells")) {
+        const said = std.mem.sliceTo(&status_line, 0);
+        reply.print(allocator, "{s}, {d} cells, {s}; kernel {s}{s}{s}\n", .{ std.fs.path.basename(file_path), cell_list.items.len,
+            if (unsaved) "edited" else "saved", if (kernel == 0) "ended" else if (running()) "running" else "ready",
+            if (said.len > 0) "; " else "", said }) catch {};
+        for (cell_list.items, 1..) |cell, index| {
+            const source = text[cell.start..cell.end];
+            reply.print(allocator, "{d}: {s} (lines {d}-{d})\n", .{ index, if (blank(source)) "(comments)" else title(source),
+                cell.line, cell.line + @as(i64, @intCast(std.mem.count(u8, std.mem.trimEnd(u8, source, "\n"), "\n"))) }) catch {};
+        }
+    } else if (std.mem.eql(u8, verb, "read") and known) {
+        const cell = cell_list.items[number - 1];
+        reply.appendSlice(allocator, text[cell.start..cell.end]) catch {};
+    } else if ((std.mem.eql(u8, verb, "write") and known) or std.mem.eql(u8, verb, "add")) {
+        // A cell after the first starts with its "# %%" line, which cyndi adds if the text has none.
+        const adding = std.mem.eql(u8, verb, "add");
+        const index = if (adding) cell_list.items.len else number - 1;
+        const start = if (adding) text.len else cell_list.items[index].start;
+        const stop = if (adding) text.len else cell_list.items[index].end;
+        var changed: std.ArrayList(u8) = .empty;
+        defer changed.deinit(allocator);
+        changed.appendSlice(allocator, text[0..start]) catch {};
+        if (changed.items.len > 0 and changed.items[changed.items.len - 1] != '\n') changed.append(allocator, '\n') catch {};
+        if (index > 0 and !std.mem.startsWith(u8, body, "# %%")) changed.appendSlice(allocator, "# %%\n") catch {};
+        changed.appendSlice(allocator, body) catch {};
+        if (body.len > 0 and body[body.len - 1] != '\n') changed.append(allocator, '\n') catch {};
+        changed.appendSlice(allocator, text[stop..]) catch {};
+        if (!c.cyndi_editor_replace(changed.items.ptr, changed.items.len)) {
+            reply.appendSlice(allocator, "cyndi: out of memory\n") catch {};
+        } else {
+            edited();
+            reply.print(allocator, "{d}\n", .{index + 1}) catch {};
+        }
+    } else if (std.mem.eql(u8, verb, "run") and (known or std.mem.eql(u8, argument, "all"))) {
+        client.run = runs + 1;
+        if (known) {
+            const cell = cell_list.items[number - 1];
+            run(text[cell.start..cell.end], cell.line);
+            client.state = .run;
+        } else {
+            runAll();
+            client.state = .all;
+        }
+        return false;
+    } else if (std.mem.eql(u8, verb, "output")) {
+        // A run's, by its number in the transcript, else the last run's or install's.
+        var index = blocks.items.len;
+        while (number == 0 and index > 0) {
+            index -= 1;
+            if (blocks.items[index].kind == .pip) {
+                const block = &blocks.items[index];
+                reply.print(allocator, "pip {s}: {s}\n{s}", .{ block.title, outcome(block), block.text.items }) catch {};
+                break;
+            }
+            if (blocks.items[index].kind == .run) break;
+        }
+        if (reply.items.len == 0) runOutput(&reply, if (number > 0) number else runs);
+    } else if (for (verbs) |known_verb| {
+        if (std.mem.eql(u8, verb, known_verb)) break true;
+    } else false) {
+        reply.print(allocator, "cyndi: no cell {s} (cyndi cells lists them)\n", .{argument}) catch {};
+    } else {
+        reply.print(allocator, "cyndi: no such request: {s}\nusage: cyndi cells | read N | write N | add | run N | run all | output [RUN]\n", .{verb}) catch {};
+    }
+    answer(client.fd, reply.items);
+    return true;
+}
+
+// A run as the transcript shows it, in text: its header, what it printed, its value or error,
+// a table's first rows, that it drew a figure.
+fn runOutput(reply: *std.ArrayList(u8), number: u64) void {
+    const header = findRun(.run, number) orelse {
+        reply.print(allocator, "cyndi: no run {d}\n", .{number}) catch {};
+        return;
+    };
+    reply.print(allocator, "[{d}] {s}: {s}\n", .{ number, header.title, outcome(header) }) catch {};
+    for (blocks.items) |*block| {
+        if (block.cell != number) continue;
+        switch (block.kind) {
+            .out, .err, .value, .failure => reply.appendSlice(allocator, block.text.items) catch {},
+            .figure => reply.print(allocator, "a figure, {d} by {d}\n", .{ block.figure.?.width, block.figure.?.height }) catch {},
+            .table => {
+                const table = block.table.?;
+                reply.print(allocator, "a table of {d} rows, {d} columns; the first {d}:\n", .{ table.rows, table.names.items.len, table.count }) catch {};
+                for (table.names.items, 0..) |name, column| reply.print(allocator, "{s}{s}", .{ if (column > 0) "\t" else "", name }) catch {};
+                reply.append(allocator, '\n') catch {};
+                for (table.cells.items, 0..) |field, at| {
+                    const column = at % table.names.items.len;
+                    reply.print(allocator, "{s}{s}{s}", .{ if (column > 0) "\t" else "", field, if (column + 1 == table.names.items.len) "\n" else "" }) catch {};
+                }
+            },
+            else => {},
+        }
+        if (reply.items.len > 0 and reply.items[reply.items.len - 1] != '\n') reply.append(allocator, '\n') catch {};
+    }
+}
+
+fn outcome(block: *const Block) []const u8 {
+    const status = block.status orelse return "running";
+    return switch (status) {
+        0 => "done",
+        1 => "failed",
+        2 => "interrupted",
+        -1 => "ended with the kernel",
+        else => "failed",
+    };
+}
+
+// The cyndi command, in the console: a request to the window CYNDI_SOCKET names, the text of
+// a cell for write and add on standard input; the answer on standard output. 1 for an error.
+fn ask(socket: [*:0]const u8, verb: []const u8, argument: []const u8) u8 {
+    var address = std.mem.zeroes(c.struct_sockaddr_un);
+    const path = std.mem.span(socket);
+    if (path.len >= address.sun_path.len) return 1;
+    address.sun_family = c.AF_UNIX;
+    @memcpy(address.sun_path[0..path.len], path);
+    const fd = c.socket(c.AF_UNIX, c.SOCK_STREAM, 0);
+    if (fd < 0 or c.connect(fd, @ptrCast(&address), @sizeOf(c.struct_sockaddr_un)) != 0) {
+        _ = c.fprintf(c.stderr, "cyndi: no cyndi window at %s\n", socket);
+        return 1;
+    }
+    var asked: std.ArrayList(u8) = .empty;
+    asked.print(allocator, "{s} {s}\n", .{ verb, argument }) catch return 1;
+    if (std.mem.eql(u8, verb, "write") or std.mem.eql(u8, verb, "add")) {
+        var bytes: [4096]u8 = undefined;
+        while (true) {
+            const count = c.read(0, &bytes, bytes.len);
+            if (count <= 0) break;
+            asked.appendSlice(allocator, bytes[0..@intCast(count)]) catch return 1;
+        }
+    }
+    answer(fd, asked.items);
+    _ = c.shutdown(fd, c.SHUT_WR);
+    var failed = false;
+    var first = true;
+    var bytes: [4096]u8 = undefined;
+    while (true) {
+        const count = c.read(fd, &bytes, bytes.len);
+        if (count <= 0) break;
+        const chunk = bytes[0..@intCast(count)];
+        if (first) failed = std.mem.startsWith(u8, chunk, "cyndi: ");
+        first = false;
+        _ = c.write(if (failed) 2 else 1, chunk.ptr, chunk.len);
+    }
+    return if (failed) 1 else 0;
+}
+
 // Drawing.
 
 // A terminal's look: square corners, one-pixel borders, the palette.
@@ -961,6 +1239,11 @@ fn toolbar() void {
     if (vim) c.igPushStyleColor_Vec4(c.ImGuiCol_Text, accent);
     if (c.igButton("vim", .{ .x = 0, .y = 0 })) c.cyndi_vim_toggle();
     if (vim) c.igPopStyleColor(1);
+    c.igSameLine(0, -1);
+    const open = console_open;
+    if (open) c.igPushStyleColor_Vec4(c.ImGuiCol_Text, accent);
+    if (c.igButton("console", .{ .x = 0, .y = 0 })) toggleConsole();
+    if (open) c.igPopStyleColor(1);
     c.igSameLine(0, 16);
     c.igTextUnformatted("pip install", null);
     c.igSameLine(0, -1);
@@ -1094,11 +1377,24 @@ fn frame() void {
     const half = (area.x - c.igGetStyle().*.ItemSpacing.x) / 2;
     if (c.cyndi_editor(half, area.y - footer)) edited();
     c.igSameLine(0, -1);
-    if (c.igBeginChild_Str("transcript", .{ .x = half, .y = area.y - footer }, c.ImGuiChildFlags_Borders, c.ImGuiWindowFlags_HorizontalScrollbar)) {
+    // The right pane: the transcript, and under it the console while it is open.
+    const pane = area.y - footer;
+    const above = if (console_open) @round(pane * 0.55) else pane;
+    c.igBeginGroup();
+    if (c.igBeginChild_Str("transcript", .{ .x = half, .y = above }, c.ImGuiChildFlags_Borders, c.ImGuiWindowFlags_HorizontalScrollbar)) {
         figure_width = c.igGetContentRegionAvail().x - c.igGetStyle().*.ScrollbarSize;
         transcript();
     }
     c.igEndChild();
+    if (console_open) {
+        const flags = c.ImGuiWindowFlags_NoScrollbar | c.ImGuiWindowFlags_NoScrollWithMouse;
+        if (c.igBeginChild_Str("console", .{ .x = half, .y = pane - above - c.igGetStyle().*.ItemSpacing.y }, c.ImGuiChildFlags_Borders, flags)) {
+            const space = c.igGetContentRegionAvail();
+            c.cyndi_console_draw(space.x, space.y);
+        }
+        c.igEndChild();
+    }
+    c.igEndGroup();
     c.igSeparator();
     c.igAlignTextToFramePadding();
     const mode = c.cyndi_vim_mode();
@@ -1146,6 +1442,9 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     // The file: the one named, else explore.py in HOME; the kernel runs in its directory.
     const arguments = init.args.vector;
     const argument = if (arguments.len > 1) std.mem.span(arguments[1]) else "";
+    if (c.getenv("CYNDI_SOCKET")) |socket| for (verbs) |verb| {
+        if (std.mem.eql(u8, argument, verb)) return ask(socket, verb, if (arguments.len > 2) std.mem.span(arguments[2]) else "");
+    };
     const home_variable = c.getenv("HOME");
     const home: []const u8 = if (home_variable != null) std.mem.span(home_variable) else "/";
     const named = if (argument.len > 0) argument else std.fmt.allocPrint(allocator, "{s}/explore.py", .{home}) catch return 1;
@@ -1184,7 +1483,8 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     var settle: u32 = frames;
     var showing: u64 = 0;
     while (true) {
-        const busy = kernel != 0 and (running() or installing or incoming.items.len > 0) or helper_pid != 0 or waitingTables();
+        const busy = kernel != 0 and (running() or installing or incoming.items.len > 0) or helper_pid != 0 or waitingTables() or
+            c.cyndi_console_running() or clients.items.len > 0;
         var event: c.SDL_Event = undefined;
         if (settle == 0 and c.SDL_WaitEventTimeout(null, if (busy) 50 else 500) != 0) {
             settle = frames;
@@ -1196,12 +1496,13 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         while (!c.cyndi_vim_busy() and c.SDL_PollEvent(&event) != 0) {
             if (event.type == c.SDL_QUIT) return quit();
             if (event.type == c.SDL_WINDOWEVENT) showing = 0;
-            if (!shortcut(&event) and !c.cyndi_vim_key(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
+            if (!c.cyndi_console_key(&event) and !shortcut(&event) and !c.cyndi_vim_key(&event)) _ = c.ImGui_ImplSDL2_ProcessEvent(&event);
             settle = frames;
         }
         if (quitting) return quit();
         readKernel();
         pollHelper();
+        if (c.cyndi_console_poll() or serveControl()) settle = @max(settle, 1);
         if (unsaved and now() - edited_at >= 1000) save();
         if (c.cyndi_vim_saving()) wrote();
         if (status_line[0] != 0 and now() - status_at >= status_milliseconds) {
@@ -1238,6 +1539,8 @@ fn waitingTables() bool {
 
 fn quit() u8 {
     save();
+    c.cyndi_console_stop();
+    if (listener >= 0) _ = c.unlink(control_path.ptr);
     kernelEnded();
     for (blocks.items) |*block| freeBlock(block);
     return 0;

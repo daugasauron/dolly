@@ -68,6 +68,7 @@ static struct {
   int length, capacity, cursor, active;
   int newline, tab, move; // What the callback does next: indent, spaces, the cursor's move.
   char *insert;           // Text to insert at offset `at`, as one edit.
+  char *whole;            // Text to replace the field's while it is edited.
   int at;
 } editor = {.move = -1};
 
@@ -107,6 +108,14 @@ static int callback(ImGuiInputTextCallbackData *data) {
     if (data->EventChar == '\t') data->EventChar = ' ', editor.tab = 3;
   } else if (data->EventFlag == ImGuiInputTextFlags_CallbackAlways) {
     editor.active = 1;
+    if (editor.whole) {
+      const int cursor = data->CursorPos;
+      ImGuiInputTextCallbackData_DeleteChars(data, 0, data->BufTextLen);
+      ImGuiInputTextCallbackData_InsertChars(data, 0, editor.whole, NULL);
+      data->CursorPos = data->SelectionStart = data->SelectionEnd = cursor < data->BufTextLen ? cursor : data->BufTextLen;
+      free(editor.whole);
+      editor.whole = NULL;
+    }
     if (editor.newline && data->CursorPos > 0) {
       const char *line = data->Buf + data->CursorPos - 1, *start = line;
       while (start > data->Buf && start[-1] != '\n') start--;
@@ -868,6 +877,18 @@ bool cyndi_editor_load(const char *text, size_t length) {
 }
 
 const char *cyndi_editor_text(void) { return editor.text ? editor.text : ""; }
+
+// The whole text replaced (the cyndi command's write and add): at once in the buffer cyndi
+// reads, and in the field being edited on its next frame.
+bool cyndi_editor_replace(const char *text, size_t length) {
+  if (!cyndi_editor_load(text, length)) return false;
+  if (editor.cursor > editor.length) editor.cursor = editor.length;
+  if (editor.active) {
+    free(editor.whole);
+    editor.whole = strndup(text, length);
+  }
+  return true;
+}
 size_t cyndi_editor_length(void) { return (size_t)editor.length; }
 // Where the cursor is, or goes on the next frame: keys may come faster than frames.
 size_t cyndi_editor_cursor(void) { return (size_t)(editor.move >= 0 ? editor.move : editor.cursor); }
