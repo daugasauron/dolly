@@ -21,15 +21,16 @@ REQUIRES HOST download@0
 # site-packages, and Ninja builds the sdists that use Meson. upload and
 # download (transfer) bring files in and take exports out. The console under
 # the transcript is a shell on a pseudo-terminal whose screen is Ghostty's
-# terminal library, libghostty-vt, as Dolly's terminal is; Pi finds the cyndi
+# terminal library, libghostty-vt, as Dolly's terminal is (kept under /usr/lib/cyndi/ghostty: a
+# COPY lands only where the image keeps files, never in /tmp); Pi finds the cyndi
 # command's skill in ~/.pi/agent/skills.
 FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
 USE /demos/sdl2/Dollyfile-sdl2-x11 ebb630bcae15f1b01fb5ec4998258215f25fca89588349a34e8e3b6b5bfd03de
 USE /demos/desktop/Dollyfile-cimgui 2b983ad80c1bc78bdd085c1cebc1f44e925da5505de44c45f51272d40df1cf73
 USE /demos/zig/Dollyfile-zig-llvm 53ca7052ced683948824b3a69f510c41ae2d4a1bd2025caceda2e40d6c77d025
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/lib/libghostty-vt.a /tmp/cyndi/ghostty/libghostty-vt.a
-COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/include/ghostty /tmp/cyndi/ghostty/ghostty
+COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
 COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
 INSTALL /demos/python/Dollyfile-seaborn 8e829c895f9c58cccbbee2ec512be00becedfd44fcfad44e33426d7bcf0e95eb
 INSTALL /Dollyfile-ninja 4da40b8b350f711964682941730791ab188d04bb57ff046692111c30fef834a2
@@ -51,7 +52,7 @@ SOURCE /dist/static/cyndi/kernel.py d1381f567f075c92b88a50e643da80e3db722ff298d8
 SOURCE /dist/static/cyndi/pi-skill.md 16ddfc68f43eed3ab5dd61e898c977fba00d0598d76dec0ad3ce2f05837b4137 /home/dolly/.pi/agent/skills/cyndi/SKILL.md
 SOURCE /dist/static/cyndi/cyndi.svg de6c58ee5fb79300b30d1792ab7c59b88fc57557e44bd1a276f4d9657a14f6ed /usr/share/icons/hicolor/scalable/apps/cyndi.svg
 SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -c /tmp/cyndi/cyndi-io.c -o /tmp/cyndi/cyndi-io.o
-SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/tmp/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o
+SLOP cc -O2 -I/usr/include/cimgui -I/usr/include/sdl2-x11/SDL2 -I/usr/lib/cyndi/ghostty -c /tmp/cyndi/cyndi-console.c -o /tmp/cyndi/cyndi-console.o
 # The program's own C beside cimgui, in the one archive zig build links.
 SLOP CWD /tmp/cyndi cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a cyndi-io.o cyndi-console.o
 # Zig hands its link to cc: this one links the program as C++ (ImGui's
@@ -59,7 +60,7 @@ SLOP CWD /tmp/cyndi cp /usr/lib/libcimgui.a libcimgui.a && ar rs libcimgui.a cyn
 FILE /tmp/cyndi/bin/cc
     #!/bin/slop
     for argument in "$@"; do case "$argument" in -c|-E|-S) exec /bin/cc "$@" ;; esac; done
-    exec /bin/c++ "$@" -L/tmp/cyndi/ghostty -lghostty-vt -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
+    exec /bin/c++ "$@" -L/usr/lib/cyndi/ghostty -lghostty-vt -L/usr/lib/sdl2-x11 -lSDL2 -lXcursor -lXrandr -lXi -lXfixes -lXrender -lXext -lX11 -lxcb -lXau -lm
 SLOP CWD /tmp/cyndi PATH=/tmp/cyndi/bin:$PATH ZIG_LIBC=/usr/lib/zig/libc.txt zig build -Doptimize=ReleaseSafe \
   -Dcimgui=/tmp/cyndi/libcimgui.a -Dinclude=/usr/include/cimgui:/usr/include/sdl2-x11/SDL2 --summary none
 SLOP cp /tmp/cyndi/zig-out/bin/cyndi.wasm /usr/bin/cyndi
