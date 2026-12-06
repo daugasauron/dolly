@@ -34,7 +34,7 @@ COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754e
 COPY /Dollyfile-ghostty-build 272f9534e56542129f6d8798ca66bdcd3b53e2470544d9754ea3a961ef85bb02 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
 INSTALL /demos/python/Dollyfile-seaborn 8e829c895f9c58cccbbee2ec512be00becedfd44fcfad44e33426d7bcf0e95eb
 INSTALL /Dollyfile-ninja 4da40b8b350f711964682941730791ab188d04bb57ff046692111c30fef834a2
-INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
+INSTALL /Dollyfile-transfer 1105e4903c9ee6648f5c6b9e83203fcc1b4485a738ec3cc2abf19e0c05f34648
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cc

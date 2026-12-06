@@ -15,6 +15,6 @@ INSTALL /demos/rust/Dollyfile-cargo 1fd04b044b428b9db6e22f3a7ad4d09cf26b7348c611
 # Cargo fetches a Git dependency with git, whose HTTP helpers are git-http's.
 INSTALL /Dollyfile-git-http 188bcf645a304696b675a2e8d6dca675de33fc9c40321628a7e250038255f174
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
+INSTALL /Dollyfile-transfer 1105e4903c9ee6648f5c6b9e83203fcc1b4485a738ec3cc2abf19e0c05f34648
 
 ENTRY /bin/foreground -i /bin/slop
