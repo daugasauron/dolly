@@ -40,8 +40,8 @@ flowchart LR
   installed distribution and its version, with a filter.
 - Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
   page's); the kernel's variables do not: run all rebuilds them.
-- Files come in with upload: it saves a file you choose on your computer under the name you give,
-  beside the file. They go out with download, which lists the files in `HOME` and beside the
+- Files come in with upload: it opens the browser's picker and saves the file you choose beside
+  the file, under its own name (never over a file of that name). They go out with download, which lists the files in `HOME` and beside the
   file, with a filter, and offers the one you pick to the browser as a download; each table's
   save csv and each figure's save png do the same for theirs. `pd.read_csv(URL)` fetches through
   the page's HTTP policy. `cyndi-sales` has no `HTTP` rows, so PyPI and any HTTPS

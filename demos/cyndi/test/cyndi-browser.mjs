@@ -91,7 +91,7 @@ import cyndiwheel
 ${square(`cyndiwheel.VALUE == 7 and "cyndiwheel" in ${block}`)}
 # %%
 import pandas as pd
-${square("pd.read_csv('uploaded.csv')['n'].sum() == 6")}
+${square("pd.read_csv('counts.csv')['n'].sum() == 6")}
 `;
 const wheel = `import zipfile
 with zipfile.ZipFile("/tmp/wheels/cyndiwheel-1.0-py3-none-any.whl", "w") as archive:
@@ -182,12 +182,9 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await until(page, "cyndiwheel, imported and in the file's block");
 
-    // An upload, saved under the name the popup takes, which the next cell reads.
+    // An upload, which keeps its name beside the file, which the next cell reads.
     await chord(page, "l");
     await click(page, uploadButton, toolbar);
-    await chord(page, "a");
-    await page.keyboard.type("uploaded.csv");
-    await page.keyboard.press("Enter");
     const picker = page.locator("#file-upload[open]");
     await picker.waitFor({ timeout: 60_000 });
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), picker.locator("input").click()]);

@@ -37,17 +37,23 @@ fn now() u64 {
     return c.SDL_GetTicks64();
 }
 
+// The status line's message, which goes after a while.
 var status_line: [512:0]u8 = @splat(0);
+var status_at: u64 = 0;
+const status_milliseconds = 8000;
 
 fn setStatus(line: []const u8) void {
     const length = @min(line.len, status_line.len);
     @memcpy(status_line[0..length], line[0..length]);
     status_line[length] = 0;
+    status_at = now();
 }
 
 // The file.
 
 var file_path: [:0]const u8 = undefined;
+// Its folder, the kernel's working directory and where uploads land.
+var folder: [:0]const u8 = undefined;
 var unsaved = false;
 var edited_at: u64 = 0;
 
@@ -80,6 +86,14 @@ fn save() void {
     const written = c.fwrite(text.ptr, 1, text.len, file);
     if (c.fclose(file) != 0 or written != text.len) return setStatus("cannot write the file");
     unsaved = false;
+}
+
+// vim's :w: the file saved, which the status line says as vim does.
+fn wrote() void {
+    save();
+    if (unsaved) return;
+    var line: [300]u8 = undefined;
+    setStatus(printZ(&line, "\"{s}\" written", .{std.fs.path.basename(file_path)}));
 }
 
 // Cells: a "# %%" line starts one, which runs to the next.
@@ -602,7 +616,8 @@ var pip_line: [512:0]u8 = @splat(0);
 fn pip(arguments: []const u8) void {
     if (installing or std.mem.trim(u8, arguments, " ").len == 0) return;
     const block = addBlock(.{ .kind = .pip, .started = now() }) orelse return;
-    block.title = std.fmt.allocPrint(allocator, "pip install {s}", .{arguments}) catch &.{};
+    // Under the block's label, "pip": the header reads "pip install ARGUMENTS".
+    block.title = std.fmt.allocPrint(allocator, "install {s}", .{arguments}) catch &.{};
     installing = true;
     request("pip", 0, arguments, &.{});
 }
@@ -911,7 +926,6 @@ fn askRows(table: *Table, offset: u64) void {
     request("rows", table.id, "", &.{ @intCast(offset), page_rows, table.sort });
 }
 
-var upload_name: [256:0]u8 = @splat(0);
 // The quit button's, which on the page leads back to the shell.
 var quitting = false;
 
@@ -933,21 +947,8 @@ fn toolbar() void {
     c.igSameLine(0, -1);
     if (c.igButton("quit", .{ .x = 0, .y = 0 })) quitting = true;
     c.igSameLine(0, -1);
-    if (c.igButton("upload", .{ .x = 0, .y = 0 })) {
-        if (upload_name[0] == 0) @memcpy(upload_name[0..8], "data.csv");
-        _ = c.igOpenPopup_Str("upload", 0);
-    }
-    if (c.igBeginPopup("upload", 0)) {
-        c.igTextUnformatted("save the file you choose as", null);
-        if (c.igIsWindowAppearing()) c.igSetKeyboardFocusHere(0);
-        const entered = c.igInputText("##name", &upload_name, upload_name.len + 1, c.ImGuiInputTextFlags_EnterReturnsTrue, null, null);
-        c.igSameLine(0, -1);
-        if ((c.igButton("choose", .{ .x = 0, .y = 0 }) or entered) and upload_name[0] != 0) {
-            helper("upload", &upload_name);
-            c.igCloseCurrentPopup();
-        }
-        c.igEndPopup();
-    }
+    // The picker at once; the file keeps its name, beside the file, and upload says where.
+    if (c.igButton("upload", .{ .x = 0, .y = 0 })) helper("upload", folder.ptr);
     c.igSameLine(0, -1);
     if (c.igButton("download", .{ .x = 0, .y = 0 })) {
         request("files", 0, "", &.{});
@@ -1153,8 +1154,8 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         if (c.getcwd(&resolved, resolved.len) == null) return 1;
         break :blk std.fmt.allocPrintSentinel(allocator, "{s}/{s}", .{ std.mem.sliceTo(&resolved, 0), named }, 0) catch return 1;
     };
-    const directory = allocator.dupeSentinel(u8, std.fs.path.dirname(file_path) orelse "/", 0) catch return 1;
-    _ = c.chdir(directory.ptr);
+    folder = allocator.dupeSentinel(u8, std.fs.path.dirname(file_path) orelse "/", 0) catch return 1;
+    _ = c.chdir(folder.ptr);
     load();
 
     _ = c.setenv("SDL_VIDEO_X11_WMCLASS", "cyndi", 1);
@@ -1201,7 +1202,12 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         if (quitting) return quit();
         readKernel();
         pollHelper();
-        if ((unsaved and now() - edited_at >= 1000) or c.cyndi_vim_saving()) save();
+        if (unsaved and now() - edited_at >= 1000) save();
+        if (c.cyndi_vim_saving()) wrote();
+        if (status_line[0] != 0 and now() - status_at >= status_milliseconds) {
+            status_line[0] = 0;
+            settle = @max(settle, 1);
+        }
         if (busy or c.cyndi_input_queued() or c.cyndi_vim_busy()) settle = @max(settle, 1);
         // What changed takes a frame to lay out and one to scroll to.
         if (grew) settle = @max(settle, 3);
