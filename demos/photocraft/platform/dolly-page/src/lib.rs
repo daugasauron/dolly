@@ -6,7 +6,7 @@ use std::path::Path;
 
 #[allow(unsafe_code)]
 unsafe extern "C" {
-    fn dolly_upload_file(path: *const c_char) -> c_int;
+    fn dolly_upload_file(path: *const c_char, name: *mut c_char, capacity: usize) -> c_int;
     fn dolly_download_file(path: *const c_char) -> c_int;
 }
 
@@ -14,11 +14,12 @@ unsafe extern "C" {
 const ECANCELED: i32 = 11;
 
 /// Writes a file the user picks in the browser to `destination`, a new path; `Ok(false)` when
-/// they cancel. The browser keeps the file's name and path.
+/// they cancel. A new path keeps the browser's name of the file out: `name` stays empty.
 pub fn upload(destination: &Path) -> io::Result<bool> {
     let destination = CString::new(destination.as_os_str().as_bytes())?;
+    let mut name = [0 as c_char; 256];
     #[allow(unsafe_code)]
-    let status = unsafe { dolly_upload_file(destination.as_ptr()) };
+    let status = unsafe { dolly_upload_file(destination.as_ptr(), name.as_mut_ptr(), name.len()) };
     match status {
         0 => Ok(true),
         status if status == -ECANCELED => Ok(false),
