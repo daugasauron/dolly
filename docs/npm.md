@@ -42,15 +42,19 @@ more and writes their rows:
 npx dolly-build add my-pi jq sqlite
 ```
 
-`git`, `python`, `numpy`, `pandas`, `matplotlib`, `nvim`, `cc`, `jq`, `sqlite`,
-`less`, `tmux`, `clip`, …: `npx dolly-build init` with no name lists them. A
-package's host modules come with it: `add` writes their `REQUIRES HOST` rows.
+`git`, `git-http`, `python`, `numpy`, `pandas`, `matplotlib`, `nvim`, `cc`, `jq`,
+`sqlite`, `less`, `tmux`, `clip`, …: `npx dolly-build init` with no name lists
+them. A package's host modules come with it: `add` writes their `REQUIRES HOST` rows.
 
 ## The network
 
 The recipe's `HTTP` rows are the only requests the sandbox may make; the page
 enforces them in the browser ([HTTP](http.md)). `init` admits the model
 providers' APIs and nothing else.
+
+Git clones, fetches and pushes with `git-http`, through a row for its remote,
+such as `HTTP GET POST https://git.example.com/* git-protocol`; the remote
+answers CORS for the page's origin, as a backend does (below).
 
 A build is yours to trust: its steps' requests go through Node and reach
 what your machine reaches. Its browser keeps its OS sandbox; where the
