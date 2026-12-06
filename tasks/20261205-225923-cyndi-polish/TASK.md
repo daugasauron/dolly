@@ -20,3 +20,17 @@ release because round 8 had started.
 
 Done when each is fixed, with the test checking the pip header and the `:w` message, in Chrome and
 Firefox.
+
+## State, 6 December 2026
+
+Fixed on `feat/cyndi-agent` (`ed06190c8`), seen in a session on 9082 (`build/cyndi/dev/polish-*.png`
+in `work/nina`):
+- the block's title is "install ARGUMENTS" under its label, "pip": "pip install humanize";
+- pip's two warnings become one line, "pip: this Python has no ssl module; its HTTPS goes through
+  the page's broker" (the kernel replaces them as pip prints them; pip's configuration can quiet
+  the truststore warning only); kernel-check.py checks it;
+- `:w` says `"FILE" written` in the status line;
+- the status line's message goes after eight seconds, download's too.
+
+The test of the header and of `:w`'s message is the console's in `cyndi-browser.mjs` (the cyndi
+command writes them to files a cell checks): it runs once images of these recipes exist.
