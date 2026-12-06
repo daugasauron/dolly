@@ -18,7 +18,7 @@ INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d32100
 INSTALL /demos/deckcraft/Dollyfile-deckcraft 2648be613b0d41961c346056bfceb46b079510aa0a6b01747fa058d50fb3b705
 # The shell it leaves takes presentations from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer 1105e4903c9ee6648f5c6b9e83203fcc1b4485a738ec3cc2abf19e0c05f34648
+INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
 REQUIRES TOOL deckcraft-cli
 SLOP mkdir -p /home/dolly/Documents && deckcraft-cli run --sample --save /home/dolly/Documents/aurora.pptx
 FILE /home/dolly/Documents/aurora.pptx

@@ -14,6 +14,6 @@ FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484fa
 INSTALL /demos/go/Dollyfile-go 30321b964712cf0825a29608f44d5f0bdd17c2b4013b21b8af954410e4eef273
 INSTALL /demos/go/Dollyfile-esbuild 6d9686dfd861023aa980ebe3fc9e98e4be0f74df485857c2071d45dc477c4173
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer 1105e4903c9ee6648f5c6b9e83203fcc1b4485a738ec3cc2abf19e0c05f34648
+INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
 
 ENTRY /bin/foreground -i /bin/slop

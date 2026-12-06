@@ -15,10 +15,10 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
 INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
 INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
-INSTALL /demos/photocraft/Dollyfile-photocraft 916aeb2cb6944d3b86350a970afd8c22aba2dac3f22240654bed95c7a9272fce
+INSTALL /demos/photocraft/Dollyfile-photocraft a33cf3d9d266bbd5bde091e628a7bd2cf1ca8ede1bb6354599fc71deffeef65a
 # PhotoCraft's own dialogs use upload@0 and download@0; the shell it leaves, where
 # photocraft-cli works on pictures without a window, has download and upload (transfer).
-INSTALL /Dollyfile-transfer 1105e4903c9ee6648f5c6b9e83203fcc1b4485a738ec3cc2abf19e0c05f34648
+INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
 REQUIRES TOOL photocraft
 SLOP mkdir -p /home/dolly/Pictures && cp /usr/share/photocraft/pictures/great-wave.jpg /home/dolly/Pictures/
 FILE /home/dolly/Pictures/great-wave.jpg
