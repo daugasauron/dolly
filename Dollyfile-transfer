@@ -8,7 +8,7 @@ REQUIRES HOST upload@0
 # browser, upload takes one the user chooses.
 FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
 USE /Dollyfile-libdolly-download 4c88e2695833951da098e983b02457d47bbb1fca2eb5468c278b9498161e63d9
-USE /Dollyfile-libdolly-upload f871d7acfdc04320abd6e66405e09a05a0b0bfe6a3180b2d62bfe2d295204036
+USE /Dollyfile-libdolly-upload eea2d5a720f1848ab809474ac506a68a6ea12732d4b2ae329ee25a56844a48bf
 REQUIRES HEADER libc
 REQUIRES HEADER download
 REQUIRES HEADER upload
@@ -48,19 +48,24 @@ SLOP download --help > /usr/share/man/cat1/download.1
 
 FILE /tmp/upload/upload.c
     #include <dolly/upload.h>
+    #include <limits.h>
     #include <stdio.h>
     #include <stdlib.h>
     #include <string.h>
     int main(int argc, char **argv) {
       if (argc != 2 || strcmp(argv[1], "--help") == 0) {
-        fputs("usage: upload DESTINATION\nChoose a file in the browser. Existing files are never replaced.\n", argc == 2 ? stdout : stderr);
+        fputs("usage: upload DESTINATION\nChoose a file in the browser. DESTINATION is a new file, or a directory where the\n"
+              "file keeps its own name. Existing files are never replaced.\n", argc == 2 ? stdout : stderr);
         return argc == 2 ? 0 : 2;
       }
       puts("upload: choose a file in the browser, or cancel");
       fflush(stdout);
-      const int result = dolly_upload_file(argv[1]);
+      char name[NAME_MAX + 1];
+      const int result = dolly_upload_file(argv[1], name, sizeof name);
       if (result < 0) { fprintf(stderr, "upload: %s\n", strerror((int)-result)); return 1; }
-      printf("upload: saved %s\n", argv[1]);
+      const size_t length = strlen(argv[1]);
+      if (*name) printf("upload: saved %s%s%s\n", argv[1], length && argv[1][length - 1] == '/' ? "" : "/", name);
+      else printf("upload: saved %s\n", argv[1]);
       return 0;
     }
 SLOP cc -O1 /tmp/upload/upload.c -o /bin/upload

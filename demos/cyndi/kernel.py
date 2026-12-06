@@ -412,6 +412,13 @@ def installed():
     return {canonical(name): version for name, version in distributions()}
 
 
+# pip's warnings that Python has no ssl module, which read as errors: HTTPS goes through the
+# page's broker instead. The block says so once.
+NO_SSL = (b"WARNING: Disabling truststore since ssl support is missing\n",
+          b"WARNING: pip is configured with locations that require TLS/SSL, however the ssl module in Python is not available.\n")
+SSL_NOTE = b"pip: this Python has no ssl module; its HTTPS goes through the page's broker\n"
+
+
 def stream(command):
     """Runs a command, its output the pip block's; its status."""
     try:
@@ -419,7 +426,12 @@ def stream(command):
     except OSError as error:
         send("pip", 0, f"{command[0]}: {error}\n")
         return 127
+    noted = False
     while data := child.stdout.read1(65536):
+        for warning in NO_SSL:
+            if warning in data:
+                data = data.replace(warning, b"" if noted else SSL_NOTE)
+                noted = True
         send("pip", 0, data)
     return child.wait()
 

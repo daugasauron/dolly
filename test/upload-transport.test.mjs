@@ -16,14 +16,17 @@ function fixture(choose) {
   const transport = new UploadTransport(new SharedArrayBuffer(capacity + 128), 64, choose);
   return { transport, words: transport.words };
 }
+// The kernel's end: the file's name (its first chunk, if any) and bytes.
 async function consume(transport) {
   const { words } = transport;
   const chunks = [];
-  let error;
+  let error, name = null;
   for (;;) {
     await until(() => Atomics.load(words, 3) !== Atomics.load(words, 4));
     const sequence = Atomics.load(words, 3);
-    chunks.push(transport.bytes.slice(0, Atomics.load(words, 5)));
+    const chunk = transport.bytes.slice(0, Atomics.load(words, 5));
+    if (Atomics.load(words, 11)) name = Buffer.from(chunk).toString();
+    else chunks.push(chunk);
     error = Atomics.load(words, 6);
     const eof = Atomics.load(words, 7);
     Atomics.store(words, 4, sequence);
@@ -32,7 +35,7 @@ async function consume(transport) {
     const bytes = Buffer.concat(chunks);
     // The kernel accepts EOF only at the size announced with every chunk.
     if (!error) assert.equal((Atomics.load(words, 9) >>> 0) + 2 ** 32 * Atomics.load(words, 10), bytes.length);
-    return { bytes, error };
+    return { name, bytes, error };
   }
 }
 
@@ -44,10 +47,10 @@ test("upload admits a fixed mailbox, never guest-selected paths or buffer sizes"
   assert.throws(() => new UploadTransport(new ArrayBuffer(capacity + 128), 64, () => {}));
 });
 
-test("user selection transfers binary chunks with backpressure and empty files", async () => {
+test("user selection transfers its name, then binary chunks with backpressure, and empty files", async () => {
   const bytes = Uint8Array.from({ length: 2 * capacity + 150000 }, (_, index) => index & 255);
   let calls = 0;
-  const { transport, words } = fixture(() => { calls++; return new Blob([calls === 1 ? bytes : ""]); });
+  const { transport, words } = fixture(() => { calls++; return calls === 1 ? new File([bytes], "日本語.bin") : new File([""], "empty"); });
   await transport.poll();
   assert.equal(calls, 0);
   Atomics.store(words, 0, 1);
@@ -56,12 +59,12 @@ test("user selection transfers binary chunks with backpressure and empty files",
   await transport.poll();
   assert.equal(calls, 1, "only one file chooser can be active");
   assert.equal(Atomics.load(words, 2), 0, "unconsumed chunks cannot finish a transfer");
-  assert.deepEqual(await consume(transport), { bytes: Buffer.from(bytes), error: 0 });
+  assert.deepEqual(await consume(transport), { name: "日本語.bin", bytes: Buffer.from(bytes), error: 0 });
   await first;
   assert.equal(Atomics.load(words, 2), 1);
   Atomics.store(words, 0, 2);
   const second = transport.poll();
-  assert.deepEqual(await consume(transport), { bytes: Buffer.alloc(0), error: 0 });
+  assert.deepEqual(await consume(transport), { name: "empty", bytes: Buffer.alloc(0), error: 0 });
   await second;
   assert.equal(Atomics.load(words, 2), 2);
 });
@@ -75,7 +78,7 @@ test("picker cancellation, size bounds and read failures reach Wasm as errno", a
     const { transport, words } = fixture(choose);
     Atomics.store(words, 0, 1);
     const pending = transport.poll();
-    assert.deepEqual(await consume(transport), { bytes: Buffer.alloc(0), error });
+    assert.deepEqual(await consume(transport), { name: null, bytes: Buffer.alloc(0), error });
     await pending;
   }
 });
@@ -135,7 +138,8 @@ test("cancellation during a file read cannot leak a late chunk into the next req
   assert.equal(Atomics.load(words, 2), 0, "slot remains owned until the pending read is retired");
   finishRead();
   await pending;
-  assert.equal(Atomics.load(words, 3), 0);
+  assert.equal(Atomics.load(words, 3), 1, "only the name went");
+  assert.equal(Atomics.load(words, 11), 1);
   assert.equal(Atomics.load(words, 2), 1);
 });
 
@@ -147,7 +151,7 @@ test("a user cancel refuses immediate repeat requests without reopening the pick
   for (const sequence of [1, 2]) {
     Atomics.store(words, 0, sequence);
     const pending = transport.poll();
-    assert.deepEqual(await consume(transport), { bytes: Buffer.alloc(0), error: errno.ECANCELED });
+    assert.deepEqual(await consume(transport), { name: null, bytes: Buffer.alloc(0), error: errno.ECANCELED });
     await pending;
   }
   assert.equal(calls, 1, "the picker stayed closed during the quiet period");

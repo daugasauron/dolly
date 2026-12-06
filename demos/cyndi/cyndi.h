@@ -9,6 +9,8 @@
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -36,5 +38,15 @@ bool cyndi_vim_busy(void);
 void cyndi_vim_toggle(void);
 const char *cyndi_vim_mode(void);
 bool cyndi_vim_saving(void);
+bool cyndi_editor_replace(const char *text, size_t length);
+
+// cyndi-console.c.
+bool cyndi_console_start(const char *socket);
+bool cyndi_console_running(void);
+void cyndi_console_stop(void);
+bool cyndi_console_poll(void);
+void cyndi_console_draw(float width, float height);
+bool cyndi_console_focused(void);
+bool cyndi_console_key(const SDL_Event *event);
 
 extern char **environ;

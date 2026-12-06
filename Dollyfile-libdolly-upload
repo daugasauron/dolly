@@ -12,9 +12,9 @@ REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /host/upload/upload.h 72d0c318861596a0fc9ddb81d5325b186c210ce8be04479728ea16867b33f427 /usr/include/dolly/upload.h
-SOURCE /host/upload/upload-abi.h e79a993eedb1e4ae93046099e62147932e393787b351879a08bafe734a209dcc /usr/include/dolly/upload-abi.h
-SOURCE /host/upload/client.c 3b9120f1a14792d6b914c1a23380e23ea07aada0167a8388d5655e9e3b79cc88 /tmp/libdolly-upload/client.c
+SOURCE /host/upload/upload.h fa67490fcf87d9ce6bc596fff81b9f13b72b4664503cdfcca1ff6fb185f68459 /usr/include/dolly/upload.h
+SOURCE /host/upload/upload-abi.h f0dd6267759f963d20d7766188ad61021f7083bc187fb34d878c17b50f48c7a5 /usr/include/dolly/upload-abi.h
+SOURCE /host/upload/client.c 454ba82be6f919f2c4c2de88effe09953c2e2b7b3b60b44991d398f40224662d /tmp/libdolly-upload/client.c
 SLOP cc -O1 -c /tmp/libdolly-upload/client.c -o /tmp/libdolly-upload/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-upload.a /tmp/libdolly-upload/client.o
 

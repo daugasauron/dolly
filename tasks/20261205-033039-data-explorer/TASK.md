@@ -140,6 +140,21 @@ from its tile in 9.7 s in both (`desktop-r7.log`). ImGui's undo
   save csv and figure's save png. The empty transcript and the README say how files come in
   (upload) and go out.
 
+The owner's third round (6 December, for 0.1.10, "quality over speed"), on `feat/cyndi-agent`:
+- Vim's visual mode (`1f0b348d3`): `v` and `V`, motions extending the selection the field draws,
+  `d x y c > < p` on it, `o`, Escape; `>>` and `<<` in normal mode.
+- "upload to not ask for a filename": upload@0 itself changed (`c29145730`, `385578cf5`), the
+  coordinator's decision: the page sends the picked file's name as the transfer's first chunk,
+  and a destination that is a directory takes it, one path component only. cyndi's upload opens
+  the picker at once and lands the file beside the file (`ed06190c8`). It moves the ABI digest,
+  in the seed: a round restamps.
+- "add an agent into it": the console under the transcript (`76801bd44`), a shell on a
+  pseudo-terminal whose screen is libghostty-vt drawn with ImGui; the cyndi command (cells, read,
+  write, add, run, output) over a local socket; Pi's cyndi skill. In a session on 9082, Chrome:
+  Pi's TUI in the console against a scripted model ran `n=$(printf ... | cyndi add) && cyndi run
+  "$n"`; the transcript showed the cell's figure and Pi got back "[1] From Pi: done / a figure,
+  100 by 100" (`build/cyndi/dev/pi-*.png`).
+
 ## Measurements, 5 December 2026
 
 In a python-data session, headless Chrome and Firefox (`build/cyndi/measure` in `work/nina`).

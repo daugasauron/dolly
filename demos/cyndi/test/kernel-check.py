@@ -167,6 +167,9 @@ while (got := message())[0] != "pipdone":
     printed.append(got)
 assert got[2] == ["0"], (got, printed)
 assert ("require", 0, [], b'"checkwheel"\n') in printed, printed
+# pip's warnings of no ssl module, at most one line that explains them.
+said = b"".join(payload for kind, _, _, payload in printed if kind == "pip")
+assert b"truststore" not in said and b"TLS/SSL" not in said and said.count(b"ssl module") <= 1, said
 timings.append(f"pip {time.monotonic() - started:.2f}")
 seen, status = run("import checkwheel\ncheckwheel.VALUE")
 assert texts(seen, "value") == "7", seen

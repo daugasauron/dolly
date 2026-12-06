@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { browserTest, workbench } from "./browser.mjs";
 import { UPLOAD_CANCEL_QUIET_MILLISECONDS } from "../host/upload/transport.mjs";
 
-// `upload` copies one user-chosen file into Dolly; it never overwrites, and
-// cancelling the picker, the transfer or the command leaves nothing behind.
+// `upload` copies one user-chosen file into Dolly, to a new file or into a directory under the
+// file's own name; it never overwrites, and cancelling the picker, the transfer or the command
+// leaves nothing behind.
 // `download` streams a file back for a Save click; Ctrl+C discards the stream.
 const scratch = await mkdtemp(join(tmpdir(), "dolly-upload-test-"));
 const bytes = Buffer.from(Uint8Array.from({ length: 150000 }, (_, index) => index & 255));
@@ -29,6 +30,13 @@ try {
       return [status];
     };
     const focused = () => page.evaluate(() => document.activeElement.id);
+    // A file of any name, as a page's script could build one for the picker.
+    const pickNamed = name => page.locator("#file-upload input").evaluate((input, name) => {
+      const files = new DataTransfer();
+      files.items.add(new File(["named"], name));
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+    }, name);
 
     let [status] = await start("upload /workspace/upload.bin");
     assert.equal(await page.locator("#file-upload input").evaluate(input => input.files.length), 0);
@@ -39,6 +47,20 @@ try {
     assert.equal(await submit(`test "$(sha256sum /workspace/upload.bin | cut -d ' ' -f 1)" = ${digest}`), 0);
     assert.equal(await submit("upload /workspace/upload.bin"), 1, "upload overwrote a file");
     assert.equal(await picker.count(), 0);
+
+    // Into a directory, under the file's own name; a name that is not one path component, or
+    // that a file there has, is refused.
+    [status] = await start("upload /workspace/");
+    await page.locator("#file-upload input").setInputFiles(binary);
+    assert.equal(await status, 0);
+    await waitForText(/upload: saved \/workspace\/日本語\.bin/);
+    assert.equal(await submit(`test "$(sha256sum /workspace/日本語.bin | cut -d ' ' -f 1)" = ${digest}`), 0);
+    for (const name of ["a/b.bin", "..", "日本語.bin"]) {
+      [status] = await start("upload /workspace");
+      await pickNamed(name);
+      assert.equal(await status, 1, `upload took a file named ${name}`);
+    }
+    assert.equal(await submit("test ! -e /workspace/a && test ! -e /workspace/b.bin && test -z \"$(find /tmp -name 'dolly-upload-*')\""), 0);
 
     assert.equal(await submit(`curl -fsS ${server.origin}/fixture/upload-race.c -o /tmp/upload-race.c && cc -O0 /tmp/upload-race.c -o /tmp/upload-race`), 0);
     [status] = await start("/tmp/upload-race");
@@ -97,7 +119,7 @@ try {
     assert.equal(await focused(), "keyboard");
     assert.equal(await submit("test ! -e /workspace/upload-interrupted && test -z \"$(find /tmp -name 'dolly-upload-*')\""), 0,
       "cancelled uploads must remove their scratch files");
-    assert.equal(await submit("rm /workspace/upload.bin /workspace/upload-race /workspace/upload-empty /workspace/large.bin /tmp/upload-race /tmp/upload-race.c"), 0);
+    assert.equal(await submit("rm /workspace/upload.bin /workspace/日本語.bin /workspace/upload-race /workspace/upload-empty /workspace/large.bin /tmp/upload-race /tmp/upload-race.c"), 0);
   });
 } finally {
   await rm(scratch, { recursive: true, force: true });

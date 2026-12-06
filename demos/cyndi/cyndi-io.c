@@ -68,6 +68,7 @@ static struct {
   int length, capacity, cursor, active;
   int newline, tab, move; // What the callback does next: indent, spaces, the cursor's move.
   char *insert;           // Text to insert at offset `at`, as one edit.
+  char *whole;            // Text to replace the field's while it is edited.
   int at;
 } editor = {.move = -1};
 
@@ -107,6 +108,14 @@ static int callback(ImGuiInputTextCallbackData *data) {
     if (data->EventChar == '\t') data->EventChar = ' ', editor.tab = 3;
   } else if (data->EventFlag == ImGuiInputTextFlags_CallbackAlways) {
     editor.active = 1;
+    if (editor.whole) {
+      const int cursor = data->CursorPos;
+      ImGuiInputTextCallbackData_DeleteChars(data, 0, data->BufTextLen);
+      ImGuiInputTextCallbackData_InsertChars(data, 0, editor.whole, NULL);
+      data->CursorPos = data->SelectionStart = data->SelectionEnd = cursor < data->BufTextLen ? cursor : data->BufTextLen;
+      free(editor.whole);
+      editor.whole = NULL;
+    }
     if (editor.newline && data->CursorPos > 0) {
       const char *line = data->Buf + data->CursorPos - 1, *start = line;
       while (start > data->Buf && start[-1] != '\n') start--;
@@ -247,13 +256,15 @@ static char line(Pen *pen, const char *p, const char *end, char quote) {
 // ":" mode takes waits for the field's next callback, which acts on it once ImGui has taken the
 // keys before it; no event is taken meanwhile (cyndi_vim_busy), so the keys after it go where the
 // mode it leaves sends them. u and Ctrl-R undo and redo vim's changes, from a list of its own.
-enum { VIM_OFF, VIM_NORMAL, VIM_INSERT, VIM_COMMAND };
+enum { VIM_OFF, VIM_NORMAL, VIM_INSERT, VIM_COMMAND, VIM_VISUAL };
 typedef struct { int at, cursor; char *before, *after; } Change;
 static struct {
   int mode, save, repeating;
   char queued[64], keys[32], command[64], last[32];
   char *typed;        // what the last insert typed, for "."
   int insert_at;      // where it began
+  int anchor;         // visual mode's other end
+  int visual_lines;   // whether it selects whole lines (V)
   char *put;          // the register
   int lines;          // whether it holds whole lines
   char *before;       // the text before the change being made, and its cursor
@@ -393,8 +404,32 @@ static void insert_mode(ImGuiInputTextCallbackData *data, int at) {
   vim.mode = VIM_INSERT;
 }
 
-// d, c or y from from to to, whole lines or not.
+// > or <: the lines from from to to four spaces in or out (an empty line stays empty).
+static void shift(ImGuiInputTextCallbackData *data, char op, int from, int to) {
+  changing(data);
+  const int first = line_start(data->Buf, from);
+  int at = first;
+  do {
+    const char *b = data->Buf;
+    const int end = line_end(b, data->BufTextLen, at);
+    int spaces = 0;
+    while (op == '<' && spaces < 4 && at + spaces < end && b[at + spaces] == ' ') spaces++;
+    if (op == '>' && end > at) replace(data, at, 0, "    ", 4), to += 4;
+    if (spaces) replace(data, at, spaces, "", 0), to -= spaces;
+    const int next = line_end(data->Buf, data->BufTextLen, at);
+    if (next >= data->BufTextLen) break;
+    at = next + 1;
+  } while (at < to);
+  data->CursorPos = nonblank(data->Buf, data->BufTextLen, first);
+  changed(data);
+}
+
+// d, c, y, > or < from from to to, whole lines or not.
 static void operate(ImGuiInputTextCallbackData *data, char op, int from, int to, int lines) {
+  if (op == '>' || op == '<') {
+    shift(data, op, from, to);
+    return;
+  }
   const char *b = data->Buf;
   const int length = data->BufTextLen;
   yank(b, from, to, lines);
@@ -498,7 +533,7 @@ static int normal(ImGuiInputTextCallbackData *data, const char *keys) {
   const char *k = keys;
   int count = number(&k);
   char op = 0;
-  if (*k && strchr("dcy", *k)) {
+  if (*k && strchr("dcy<>", *k)) {
     op = *k++;
     const int more = number(&k);
     if (more) count = (count ? count : 1) * more;
@@ -584,11 +619,16 @@ static int normal(ImGuiInputTextCallbackData *data, const char *keys) {
     vim.mode = VIM_COMMAND;
     vim.command[0] = 0;
     return 1;
+  } else if (key == 'v' || key == 'V') {
+    vim.mode = VIM_VISUAL;
+    vim.visual_lines = key == 'V';
+    vim.anchor = at;
+    return 1;
   } else {
     return 1;
   }
   // What changed the text, "." does again.
-  if (!vim.repeating && (op == 'd' || op == 'c' || (key && strchr("xpPiaIAoO", key)))) snprintf(vim.last, sizeof vim.last, "%s", keys);
+  if (!vim.repeating && ((op && op != 'y') || (key && strchr("xpPiaIAoO", key)))) snprintf(vim.last, sizeof vim.last, "%s", keys);
   return 1;
 }
 
@@ -600,8 +640,47 @@ static void command(char key) {
   else if (n + 1 < sizeof vim.command) vim.command[n] = key, vim.command[n + 1] = 0;
 }
 
-static void vim_run(ImGuiInputTextCallbackData *data) {
-  if (!vim.queued[0] || igGetCurrentContext()->InputEventsQueue.Size > 0) return;
+// Visual mode's selection: from the anchor to the cursor, the cursor's character too, or their
+// whole lines.
+static void selection(const ImGuiInputTextCallbackData *data, int *from, int *to) {
+  const char *b = data->Buf;
+  const int length = data->BufTextLen, at = data->CursorPos;
+  const int low = vim.anchor < at ? vim.anchor : at, high = vim.anchor < at ? at : vim.anchor;
+  const int end = line_end(b, length, high);
+  *from = vim.visual_lines ? line_start(b, low) : low;
+  *to = vim.visual_lines ? (end < length ? end + 1 : end) : high < length ? forth(b, length, high) : high;
+}
+
+// A key on the selection: d x y c > < and p act on it (p puts the register in its place), o goes
+// to its other end, v and V change its kind or leave, as Escape does. 0 for the others: motions.
+static int visual(ImGuiInputTextCallbackData *data, char key) {
+  if (!strchr("dxycp<>ovV\x1b", key)) return 0;
+  int from, to;
+  selection(data, &from, &to);
+  if (key == 'o') {
+    const int at = data->CursorPos;
+    data->CursorPos = vim.anchor;
+    vim.anchor = at;
+    return 1;
+  }
+  const int lines = vim.visual_lines;
+  vim.visual_lines = key == 'V';
+  if ((key == 'v' && !lines) || (key == 'V' && lines) || !strchr("vV", key)) vim.mode = VIM_NORMAL;
+  if (key == 'p' && vim.put) {
+    // A line selection keeps its line end for text that is not lines.
+    if (lines && !vim.lines && to > from && data->Buf[to - 1] == '\n') to--;
+    changing(data);
+    replace(data, from, to - from, vim.put, (int)strlen(vim.put));
+    data->CursorPos = from;
+    changed(data);
+  } else if (!strchr("opvV\x1b", key)) {
+    operate(data, key == 'x' ? 'd' : key, from, to, lines);
+  }
+  return 1;
+}
+
+// The keys vim took, once ImGui has taken those before them.
+static void vim_keys(ImGuiInputTextCallbackData *data) {
   for (const char *key = vim.queued; *key; key++) {
     if (vim.mode == VIM_INSERT) {
       // Text typed in the same event as the i before it.
@@ -613,7 +692,8 @@ static void vim_run(ImGuiInputTextCallbackData *data) {
       if (!*key) break;
     } else if (vim.mode == VIM_COMMAND) {
       command(*key);
-    } else if (*key == 27) {
+    } else if (vim.mode == VIM_VISUAL && !vim.keys[0] && visual(data, *key)) {
+    } else if (*key == 27 || (vim.mode == VIM_VISUAL && !strchr("0123456789hjklwbe$Gg", *key))) {
       vim.keys[0] = 0;
     } else {
       const size_t n = strlen(vim.keys);
@@ -627,6 +707,17 @@ static void vim_run(ImGuiInputTextCallbackData *data) {
   if (vim.mode != VIM_INSERT && at > line_start(data->Buf, at) && at == line_end(data->Buf, data->BufTextLen, at))
     data->CursorPos = back(data->Buf, at);
   data->SelectionStart = data->SelectionEnd = data->CursorPos;
+}
+
+static void vim_run(ImGuiInputTextCallbackData *data) {
+  if (vim.queued[0] && igGetCurrentContext()->InputEventsQueue.Size == 0) vim_keys(data);
+  // Visual mode's selection, set each frame (a click moves the cursor): ImGui draws it.
+  if (vim.mode == VIM_VISUAL) {
+    int from, to;
+    selection(data, &from, &to);
+    data->SelectionStart = from;
+    data->SelectionEnd = to;
+  }
 }
 
 static void queue(const char *keys) {
@@ -681,6 +772,7 @@ const char *cyndi_vim_mode(void) {
   static char line[80];
   if (vim.mode == VIM_NORMAL) snprintf(line, sizeof line, "NORMAL %s", vim.keys);
   else if (vim.mode == VIM_COMMAND) snprintf(line, sizeof line, ":%s", vim.command);
+  else if (vim.mode == VIM_VISUAL) snprintf(line, sizeof line, "VISUAL%s %s", vim.visual_lines ? " LINE" : "", vim.keys);
   else snprintf(line, sizeof line, "%s", vim.mode == VIM_INSERT ? "INSERT" : "");
   return line;
 }
@@ -728,7 +820,7 @@ static void highlight(ImGuiID id) {
   const char *cursor = editor.text + (editor.move >= 0 ? editor.move : editor.cursor);
   const int here = cell_at(editor.text, end, cursor);
   // Vim's normal mode draws the cursor as a block on its character.
-  const int block = editor.active && (vim.mode == VIM_NORMAL || vim.mode == VIM_COMMAND);
+  const int block = editor.active && vim.mode != VIM_OFF && vim.mode != VIM_INSERT;
   char quote = 0;
   for (int number = 0, cell = 0; number <= last; number++) {
     const char *eol = memchr(p, '\n', end - p);
@@ -762,7 +854,7 @@ bool cyndi_editor(float width, float height) {
   if (editor.insert && !editor.active) insert_now();
   editor.active = 0;
   // The field draws no text: highlight() draws it, coloured (and vim's block cursor).
-  const int block = vim.mode == VIM_NORMAL || vim.mode == VIM_COMMAND;
+  const int block = vim.mode != VIM_OFF && vim.mode != VIM_INSERT;
   igPushStyleColor_U32(ImGuiCol_Text, 0);
   if (block) igPushStyleColor_U32(ImGuiCol_InputTextCursor, 0);
   const bool changed = igInputTextMultiline("##file", editor.text, editor.capacity, (ImVec2_c){width, height},
@@ -785,6 +877,18 @@ bool cyndi_editor_load(const char *text, size_t length) {
 }
 
 const char *cyndi_editor_text(void) { return editor.text ? editor.text : ""; }
+
+// The whole text replaced (the cyndi command's write and add): at once in the buffer cyndi
+// reads, and in the field being edited on its next frame.
+bool cyndi_editor_replace(const char *text, size_t length) {
+  if (!cyndi_editor_load(text, length)) return false;
+  if (editor.cursor > editor.length) editor.cursor = editor.length;
+  if (editor.active) {
+    free(editor.whole);
+    editor.whole = strndup(text, length);
+  }
+  return true;
+}
 size_t cyndi_editor_length(void) { return (size_t)editor.length; }
 // Where the cursor is, or goes on the next frame: keys may come faster than frames.
 size_t cyndi_editor_cursor(void) { return (size_t)(editor.move >= 0 ? editor.move : editor.cursor); }
