@@ -38,10 +38,10 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/photocraft/sources-00.part 9ffd5f18ba36033f0994a4be58952e050d5512d254490e70ea80e3b94395ef43 /tmp/photocraft-sources-00.part
-SOURCE /dist/static/photocraft/sources-01.part bbf770fea6c110b7fc0796936bd83c42647b043baadf495f9428106da201e368 /tmp/photocraft-sources-01.part
-SOURCE /dist/static/photocraft/sources-02.part 883e78db8e3726fbd05a7317cfef412384776edcf3b8a4bac238859c1f827d33 /tmp/photocraft-sources-02.part
-SOURCE /dist/static/photocraft/sources-03.part 4256d23be654164ce8e09acb8e632e58bfd2c7215c9456f7299d6437001f712d /tmp/photocraft-sources-03.part
+SOURCE /dist/static/photocraft/sources-00.part 55e18cead8b289a1e4ea2f1c6078bbc80c4b5ab3c4cd3989b5a86e1cfeed26bc /tmp/photocraft-sources-00.part
+SOURCE /dist/static/photocraft/sources-01.part 2ac16578e171f8b35e9f42c35f3021a96eeef8f3f52f93d6c38b156ccd519747 /tmp/photocraft-sources-01.part
+SOURCE /dist/static/photocraft/sources-02.part 1361b2d8b69fc8cce602bf7ea24b1e25b3ecec0568b7e78790e234a902048627 /tmp/photocraft-sources-02.part
+SOURCE /dist/static/photocraft/sources-03.part c09d17fdcd3e5a46a6e460fc5ebe65fdb731d9d578cdda68ecae587537ee67c6 /tmp/photocraft-sources-03.part
 SLOP cat /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/photocraft-sources-00.part /tmp/photocraft-sources-01.part /tmp/photocraft-sources-02.part /tmp/photocraft-sources-03.part 
 SLOP CWD /tmp/photocraft-sources/photocraft cargo build -j 2 --offline -p photocraft -p photocraft-cli --target-dir /tmp/photocraft-build
