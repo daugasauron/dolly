@@ -3,7 +3,7 @@ PACKAGE cbindgen
 REQUIRES HOST runtime@0
 REQUIRES HOST threads@0
 
-FROM /demos/rust/Dollyfile-rust-build 1394dd24662fa0ce7eed63fb1fdd118e46dbcde6fc1eec99ee9dca0f39901424
+FROM /demos/rust/Dollyfile-rust-build 60d155effd6dc776aa28541f57fd91e6812e1b574a5c6cae4bde70ff4ac7e844
 REQUIRES TOOL cargo
 REQUIRES TOOL gzip
 REQUIRES TOOL tar

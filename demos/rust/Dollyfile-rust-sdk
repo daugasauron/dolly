@@ -24,7 +24,7 @@ REQUIRES TOOL printf
 
 # The seed: rustc and its standard library as the previous round's rust-build
 # built them, and its Cargo. The linker adapter is compiled inside Dolly.
-SOURCE /dist/static/rust/rust-seed.tar.gz d7f17eaa2f435f5e286fecd1b1f55572b23fc13ad8969dc822b50b3e2860170e /tmp/rust-seed.tar.gz
+SOURCE /dist/static/rust/rust-seed.tar.gz df71f0c8f7b5378141f4ac4b988002ac31724a5bf94ec12f661ac662aa40b069 /tmp/rust-seed.tar.gz
 SLOP gzip -dc /tmp/rust-seed.tar.gz | tar -xf - -C /
 SOURCE /dist/static/rust/rustc.sh 03589f0b44268b0bb22c1d5db37aa58cd882a8d2dae81902a23ab2385c3dde6e /opt/rust-sdk/bin/rustc
 SOURCE /dist/static/rust/rust-linker.c 9b25d07452048e312e25a1f07c4ff71839b51d18a773a21eb3c7e645871a9821 /tmp/rust-linker.c

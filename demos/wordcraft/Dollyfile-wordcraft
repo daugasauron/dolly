@@ -13,7 +13,7 @@ REQUIRES HOST clipboard@0
 # copy and paste are the page's clipboard (clipboard@0).
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line converts, reads, renders and scripts documents without a window.
-FROM /demos/rust/Dollyfile-rust-build 1394dd24662fa0ce7eed63fb1fdd118e46dbcde6fc1eec99ee9dca0f39901424
+FROM /demos/rust/Dollyfile-rust-build 60d155effd6dc776aa28541f57fd91e6812e1b574a5c6cae4bde70ff4ac7e844
 USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
 USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
 USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f51e52c3814ef887f57668
@@ -21,7 +21,7 @@ USE /demos/x11/Dollyfile-x11-window d92c537618a277ceeb0a7350299e6c9449c85692d0f5
 USE /demos/x11/Dollyfile-x11-libs e7054997a43f69b5145f1c114bc425b77b13d2c79fa3d91846914c4754847be9
 USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
 USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
-INSTALL /demos/craft/Dollyfile-zenity 9ffea875adc9c1590b795be7d792d5c06a30fc4e21ed7b5d8b2c7d869142ead5
+INSTALL /demos/craft/Dollyfile-zenity d380ab4c78b517a3bd27a68124f81788a26d0601c551aaa725c4ba488ef50352
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip
