@@ -20,11 +20,9 @@ typedef struct {
 extern "C" {
 #endif
 /* Request a user-selected file. The destination remains inside Dolly: a new
-   file, or a directory where the file keeps its own name. 0 or a negative errno. */
-int dolly_upload_file(const char *path);
-/* dolly_upload_file, writing to name the name the file took in a directory
-   (capacity at least NAME_MAX + 1; empty for a file). */
-int dolly_upload_file_named(const char *path, char *name, size_t capacity);
+   file, or a directory where the file keeps its own name, written to name
+   (capacity at least NAME_MAX + 1; empty for a file). 0 or a negative errno. */
+int dolly_upload_file(const char *path, char *name, size_t capacity);
 #ifdef __cplusplus
 }
 #endif
