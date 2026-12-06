@@ -13,7 +13,7 @@ FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484fa
 INSTALL /demos/slopyard/Dollyfile-raylib 46486da43fc9126e9e81bce264b7c5298a6fe7faadbd95c4873d7c20220c47a6
 INSTALL /demos/slopyard/Dollyfile-box3d bc2878b411550f425e816214692157b84ab273f1fc0964d49966f47dbd345b9f
 # download and upload, which move files in and out of its shell (transfer).
-INSTALL /Dollyfile-transfer b9189e375e96bebba4c026f63f2f89831c171d55f013c23b45c3f0dcc6673333
+INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
 REQUIRES TOOL   tar
 
 # raylib and Box3D are the packages'. Box3D's sources stay here for Slopyard,
