@@ -42,9 +42,9 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL zig
 REQUIRES HEADER clipboard
 
-SOURCE /dist/static/cyndi/cyndi.zig c21748cba95cb9fb5de323f4d2b4efedfaf22382f5878f82c3b9c9c2d7441d74 /tmp/cyndi/cyndi.zig
+SOURCE /dist/static/cyndi/cyndi.zig a484daca2691ed3520d78f5fdad0285c002454906af6d3aca14292667423dc63 /tmp/cyndi/cyndi.zig
 SOURCE /dist/static/cyndi/cyndi.h 936d1375347bf86e49e4d2da244a17cd1743f850130f659c128c4d4d339ec675 /tmp/cyndi/cyndi.h
-SOURCE /dist/static/cyndi/cyndi-console.c bc113b26e567bd633762c890aaf9f0efca8062319c51c100ff52866106641aa3 /tmp/cyndi/cyndi-console.c
+SOURCE /dist/static/cyndi/cyndi-console.c f70713fda89b8f0a19aa2324027bab2948e0ea821e73b0cba4217cc3f66e3e00 /tmp/cyndi/cyndi-console.c
 SOURCE /dist/static/cyndi/cyndi-io.c 596191f5ac65900622bdd722bf1714e664ee2bcc165d8ea9720c6e677f1d435b /tmp/cyndi/cyndi-io.c
 SOURCE /dist/static/cyndi/build.zig cf1cdfdca66884c5c4e581645a3b1205f0e7371d630e14652cfde458e5983048 /tmp/cyndi/build.zig
 SOURCE /dist/static/cyndi/kernel.py d1381f567f075c92b88a50e643da80e3db722ff298d8c5792320c9cd8a391396 /usr/lib/cyndi/kernel.py
