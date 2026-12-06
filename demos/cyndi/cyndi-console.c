@@ -268,6 +268,31 @@ static GhosttyKey key_of(SDL_Scancode code) {
   }
 }
 
+typedef struct {
+  const char *text;
+  size_t length;
+} Pasted;
+
+static bool read_pasted(void *userdata, GhosttyString mime, GhosttyWriter writer) {
+  (void)mime;
+  const Pasted *pasted = userdata;
+  return pasted->length == 0 || writer.write(writer.userdata, (const uint8_t *)pasted->text, pasted->length);
+}
+
+// Ctrl+Shift+V: what the page pasted (clipboard@0, as the editor's Ctrl+V), framed as the
+// program asked (bracketed paste).
+static void paste(void) {
+  const char *text = igGetClipboardText();
+  if (!text || !*text) return;
+  static const uint8_t plain[] = "text/plain";
+  const GhosttyString mime = {.ptr = plain, .len = sizeof plain - 1};
+  const Pasted pasted = {text, strlen(text)};
+  const GhosttyPaste request = {.size = sizeof request, .location = GHOSTTY_CLIPBOARD_LOCATION_STANDARD,
+                                .source = GHOSTTY_PASTE_SOURCE_CLIPBOARD, .mimes = &mime, .mimes_len = 1,
+                                .reader = {.read = read_pasted, .userdata = (void *)&pasted}, .allow_unsafe = true};
+  ghostty_terminal_paste(console.terminal, &request, NULL);
+}
+
 static void to_bottom(void) {
   ghostty_terminal_scroll_viewport(console.terminal, (GhosttyTerminalScrollViewport){.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM});
 }
@@ -288,6 +313,11 @@ bool cyndi_console_key(const SDL_Event *event) {
   const uint32_t unshifted = keysym.sym >= 32 && keysym.sym < 127 ? (uint32_t)keysym.sym : 0;
   const bool chord = keysym.mod & (KMOD_CTRL | KMOD_ALT);
   if (key == GHOSTTY_KEY_UNIDENTIFIED || (unshifted && !chord)) return true;
+  if (key == GHOSTTY_KEY_V && (keysym.mod & KMOD_CTRL) && (keysym.mod & KMOD_SHIFT)) {
+    paste();
+    to_bottom();
+    return true;
+  }
   GhosttyMods mods = 0;
   if (keysym.mod & KMOD_SHIFT) mods |= GHOSTTY_MODS_SHIFT;
   if (keysym.mod & KMOD_CTRL) mods |= GHOSTTY_MODS_CTRL;
