@@ -10,7 +10,7 @@ SOURCE /docs/kernel.md 3d32a4491ddef8420566503260182b4dc188f6b04fe8af1dcb984bbe5
 SOURCE /docs/process-model.md 60393a09e7cadcb4be5b64b85445f4776faf3bcc74e4d402813b7bfeed92cc60 /usr/share/doc/dolly/docs/process-model.md
 SOURCE /docs/browser-stack.md 287c0df42c421a00797d32807f54bd191575d5451c5e780629ecb9e05b18053d /usr/share/doc/dolly/docs/browser-stack.md
 SOURCE /docs/host-modules.md 8310e8fdc376c616861e9bbc88307ae296ecc2f6ac8c14829c15d87fc1df49ea /usr/share/doc/dolly/docs/host-modules.md
-SOURCE /docs/browser-boundary.md 15f776750e33b20711f52b9184a7d634773f06896160425147c170bd8b49f862 /usr/share/doc/dolly/docs/browser-boundary.md
+SOURCE /docs/browser-boundary.md d1cb2867426b2f7158c193cc944e85feb9f3d078051c20f91b8d0ab362650ae3 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md f77cb66cce2f5346104475ab8bce1688d5db6794bde38691394149d954e5d3f7 /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 1670541cbe3df4012307d2ea58f44e66072e5ad14e123637b3c9fda100ce5539 /usr/share/doc/dolly/docs/display.md
 SOURCE /docs/gpu.md a217411de199aff06dce58b8bfd41f1ee22e39c1e3c749f454886f1cbc99077a /usr/share/doc/dolly/docs/gpu.md
@@ -18,7 +18,7 @@ SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93
 SOURCE /docs/slop.md eeb74259a209a20b14087b17979656076b33f87a78b48ac9a0edbc15b818f4d1 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190879ec84454 /usr/share/doc/dolly/docs/dollyfile.md
 SOURCE /docs/packages.md d5e7c1cd46d4e45ce2affc7f230cbb43c1ac9166cfdae233737d9cdaaf43c0c1 /usr/share/doc/dolly/docs/packages.md
-SOURCE /docs/sessions.md c194de2ca2ed12ee1523f49ac8dc6bc81949499a1fadc09ef17823b2f477469a /usr/share/doc/dolly/docs/sessions.md
+SOURCE /docs/sessions.md 0b59523c0df003aa652a2488a601b2969b3bf649dddb839aafb98fc7b413724c /usr/share/doc/dolly/docs/sessions.md
 SOURCE /abi/README.md 73011f42c39eb4a3345572c6fac8de4471b9de9e5ee9c6a25a084d1aa44b6ba3 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 574266cffeafe0a69bde0037a8074af3b135851c4466ed4e6f9ddd4270bce6a5 /usr/share/doc/dolly/host/README.md
 SOURCE /abi/dolly-process-0.wat 73d1085f8ef8b13de035bc8beeba4172915e34b51fc3f952b17b9544ad0e14ae /usr/share/doc/dolly/abi/dolly-process-0.wat
@@ -45,7 +45,7 @@ SOURCE /host/display/dolly-display-0.wat 8a871c3198666b7eecd587783e14c0abf035582
 SOURCE /host/input/dolly-input-0.wat 4da88d18c5ca9b7ff95dd6582d21ccdf36d5eb35a1f3fb1737ae333ab87a9b45 /usr/share/doc/dolly/host/input/dolly-input-0.wat
 SOURCE /host/touch/dolly-touch-0.wat 3be83d18a81583d58cdf44adbe58b0c4f534a863b7f2468f1abf6f3685efde75 /usr/share/doc/dolly/host/touch/dolly-touch-0.wat
 SOURCE /host/download/dolly-download-0.wat 2985f0da851adf19d9834dc75e481bd8b7daf235548b3bcbaecfa9b80954ca93 /usr/share/doc/dolly/host/download/dolly-download-0.wat
-SOURCE /host/upload/dolly-upload-0.wat d07b5d2bf90d573f43881e31de0a381a374cfe1e93300bbdee6262a855752f30 /usr/share/doc/dolly/host/upload/dolly-upload-0.wat
+SOURCE /host/upload/dolly-upload-0.wat 6771f5080daa60930a5d0e936687697d36a3e04dab46242e03703587e1b6f2bc /usr/share/doc/dolly/host/upload/dolly-upload-0.wat
 SOURCE /host/html/dolly-html-0.wat 5a9b709568f3321a7bf09add3d5109eb054e168c4d32996416a1cf8a0c6c3adf /usr/share/doc/dolly/host/html/dolly-html-0.wat
 SOURCE /host/clipboard/dolly-clipboard-0.wat fbb9676e6074e65a57974128eb8f31401bd00ddb3e57a44eeaa598cabfd1ffcf /usr/share/doc/dolly/host/clipboard/dolly-clipboard-0.wat
 SOURCE /host/packages/dolly-packages-0.wat 5838e9e89cad8a51a0a10e8ffda9f52559342572d7bf1af158564585d0c1d211 /usr/share/doc/dolly/host/packages/dolly-packages-0.wat
