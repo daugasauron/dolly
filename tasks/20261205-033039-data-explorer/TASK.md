@@ -154,6 +154,13 @@ The owner's third round (6 December, for 0.1.10, "quality over speed"), on `feat
   Pi's TUI in the console against a scripted model ran `n=$(printf ... | cyndi add) && cyndi run
   "$n"`; the transcript showed the cell's figure and Pi got back "[1] From Pi: done / a figure,
   100 by 100" (`build/cyndi/dev/pi-*.png`).
+- Found rehearsing the console's test: cyndi routed a key as it polled it, while ImGui acts on a
+  click frames later, so keys right after a click went where keys went before it (`:w` after
+  turning vim on was typed into the editor; the console lost its first keys), and Ctrl+Enter
+  right after typing ran the text without its last keys. Now a click or a shortcut waits for
+  ImGui to take what it holds, and nothing is taken while it holds a click (`7fabcc80d`). The
+  test sends a click and the keys after it in one burst: it passes with the fix and fails
+  without it (`745750989`).
 
 ## Measurements, 5 December 2026
 
