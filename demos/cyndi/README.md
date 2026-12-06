@@ -48,7 +48,7 @@ flowchart LR
   URL are reachable there, and so an installed package can send what it reads anywhere.
 - The console button opens a shell under the transcript, on a pseudo-terminal; its screen is
   Ghostty's terminal library, as Dolly's own terminal's. A click gives it the keys, the wheel
-  scrolls its history. In it, the `cyndi` command works on the notebook in the window, for you
+  scrolls its history, Ctrl+Shift+V pastes. In it, the `cyndi` command works on the notebook in the window, for you
   or for an agent there (Pi, `amy install pi`, finds the `cyndi` skill cyndi installs):
   - `cyndi cells`: the file, the kernel, each cell's number and title;
   - `cyndi read N`, `cyndi write N`, `cyndi add`: a cell's text; a cell replaced, or added at
