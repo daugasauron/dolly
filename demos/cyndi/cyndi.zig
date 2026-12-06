@@ -1327,13 +1327,16 @@ fn installedList() void {
     }
 }
 
-// What an empty transcript says: the keys, and how files come in and go out.
+// What an empty transcript says: the keys, how files come in and go out, the console.
 const hint =
     \\Ctrl+Enter runs the cell under the cursor, Shift+Enter runs it and goes on,
     \\Ctrl+Shift+Enter runs them all, Ctrl+. interrupts.
     \\
     \\Files: upload brings one from your computer beside this file; download saves
     \\one from here on your computer, as each table's save csv and figure's save png do.
+    \\
+    \\The console opens a shell under this transcript, where the cyndi command (and Pi,
+    \\amy install pi-dolly) lists, changes, adds and runs this file's cells.
 ;
 
 fn transcript() void {

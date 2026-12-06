@@ -107,6 +107,7 @@ bool cyndi_console_poll(void) {
   bool changed = false;
   while (console.master >= 0) {
     const ssize_t count = read(console.master, bytes, sizeof bytes);
+    if (count < 0 && errno == EINTR) continue;
     if (count < 0 && errno == EAGAIN) break;
     changed = true;
     if (count > 0) {
