@@ -142,6 +142,15 @@ async function click(page, x, y) {
   await delay(100);
   await page.mouse.up();
 }
+// A click and the keys after it in one burst: the keys go where the click sends them (cyndi
+// routed them before ImGui took the click, to where they went before it).
+async function clickAndType(page, x, y, text) {
+  const point = await framePoint(page, x, y);
+  await page.mouse.move(...point);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.type(text);
+}
 // A control chord, which reaches the program by way of the runtime (it decides whether the chord
 // is the terminal's interrupt key): keys typed at once after it may come first.
 async function chord(page, keys) {
@@ -372,17 +381,17 @@ ${square(`open("pip.txt").readline() == "${header}\\n" and '"check.py" written' 
     await delay(3000);
 
     // A pip install, then :w in vim; in the console, the cyndi command's view of each, which the
-    // cell under them checks: the pip block's header, the status line's message.
+    // cell under them checks: the pip block's header, the status line's message. The editor and
+    // the console each take keys sent with the click that chose them.
     await click(page, pipLine, toolbar);
     await page.keyboard.type("--no-index --find-links /tmp/wheels cyndiwheel");
     await page.keyboard.press("Enter");
     await click(page, consoleButton, toolbar);
     await click(page, vimButton, toolbar);
-    await click(page, 40, firstLine);
-    await page.keyboard.type(":w");
+    await clickAndType(page, 40, firstLine, ":w");
     await page.keyboard.press("Enter");
-    await click(page, ...inConsole);
-    await type(page, "cyndi cells > cells.txt; until cyndi output | grep -q ': done'; do sleep 1; done; cyndi output > pip.txt\n");
+    await clickAndType(page, ...inConsole, "cyndi cells > ");
+    await type(page, "cells.txt; until cyndi output | grep -q ': done'; do sleep 1; done; cyndi output > pip.txt\n");
     await delay(5000);
     // Under the text, the file's end: the check, whatever the PEP 723 block the install added.
     await click(page, 40, 400);
