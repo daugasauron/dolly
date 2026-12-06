@@ -204,7 +204,8 @@ for (const browser of browsers) {
     await until(page, "the text typed fast, exactly");
 
     // Vim's keys: a cell typed in insert mode and changed in normal mode (cw, dw, x and its
-    // repeat; two copies of its line after yy, p, p, u, u and Ctrl-R), saved with :w.
+    // repeat; two copies of its line after yy, p, p, u, u and Ctrl-R) and visual mode, saved
+    // with :w.
     await chord(page, "l");
     await click(page, vimButton, toolbar);
     await click(page, 40, firstLine);
@@ -216,7 +217,19 @@ for (const browser of browsers) {
     await page.keyboard.press("Escape");
     await page.keyboard.type("wdw$x.yyppuu");
     await chord(page, "r");
-    await type(page, `o${square(`v == "1 three" and open(__file__).read().splitlines().count('v = "1 three"  #') == 2`)}`);
+    // Visual mode: v, e, e and c change two words; V and > indent a line, V, y and p put a copy.
+    await type(page, 'ow = "alpha beta gamma"');
+    await page.keyboard.press("Escape");
+    await page.keyboard.type("0wwwveecdelta");
+    await page.keyboard.press("Escape");
+    for (const line of ["u = [", "1,", "]"]) {
+      await page.keyboard.type(`o${line}`);
+      await page.keyboard.press("Escape");
+    }
+    await page.keyboard.type("kV>Vypj");
+    const lines = "open(__file__).read().splitlines()";
+    await type(page, `o${square(`v == "1 three" and ${lines}.count('v = "1 three"  #') == 2 and \
+w == "delta gamma" and u == [1, 1] and ${lines}.count("    1,") == 2`)}`);
     await page.keyboard.press("Escape");
     await page.keyboard.type(":w");
     await page.keyboard.press("Enter");

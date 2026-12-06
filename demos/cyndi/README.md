@@ -55,7 +55,11 @@ of vim's, not vim:
 - normal mode: `h j k l`, `w b e`, `0 $`, `gg G` (a count makes them a line number), with
   counts; `x`, `dd`, `yy` and `p P`, with counts; `d`, `c` and `y` before a motion
   (`dw`, `cw`, `d$`, `y2j`); `u` and Ctrl-R, which undo and redo what vim's keys changed;
-  `.`, which repeats the last change; `i a I A o O` to insert, Escape to leave;
+  `.`, which repeats the last change; `i a I A o O` to insert, Escape to leave; `>>` and `<<`
+  (and `>` or `<` before a motion) indent lines by four spaces and back;
+- visual mode: `v` selects characters and `V` lines, which the motions extend; `d x y c > <` act
+  on the selection and `p` puts the register in its place; `o` goes to its other end, Escape
+  leaves;
 - `:w` saves;
 - the arrows, the mouse and cyndi's chords (Ctrl+Enter and the others) work in every mode.
 
@@ -69,7 +73,7 @@ It stays small: these are left out on purpose.
 - interactive figures (pan, zoom), a variable inspector;
 - virtual environments, a package browser, an uninstall UI;
 - several files or kernels, `input()`;
-- more of vim: visual mode, registers, searches, macros, other `:` commands.
+- more of vim: visual block mode, registers, searches, macros, other `:` commands.
 
 ## Images
 
