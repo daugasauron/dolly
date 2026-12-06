@@ -1,0 +1,32 @@
+{
+  "name": "office",
+  "private": true,
+  "scripts": {
+    "build": "dolly-build Dollyfile-office office",
+    "start": "python3 -m http.server -d office -b 127.0.0.1 8080"
+  },
+  "dependencies": {
+    "@daugasauron/dolly-build": "0.1.10",
+    "@daugasauron/dolly-host-audio": "0.1.10",
+    "@daugasauron/dolly-host-clipboard": "0.1.10",
+    "@daugasauron/dolly-host-display": "0.1.10",
+    "@daugasauron/dolly-host-gpu": "0.1.10",
+    "@daugasauron/dolly-host-html": "0.1.10",
+    "@daugasauron/dolly-host-input": "0.1.10",
+    "@daugasauron/dolly-host-save": "0.1.10",
+    "@daugasauron/dolly-host-touch": "0.1.10",
+    "@daugasauron/dolly-host-upload": "0.1.10",
+    "@daugasauron/dolly-package-deckcraft": "0.1.10",
+    "@daugasauron/dolly-package-desktop-wallpaper": "0.1.10",
+    "@daugasauron/dolly-package-fullscreen-bar": "0.1.10",
+    "@daugasauron/dolly-package-ghostty-gtk": "0.1.10",
+    "@daugasauron/dolly-package-gridcraft": "0.1.10",
+    "@daugasauron/dolly-package-gtk-runtime": "0.1.10",
+    "@daugasauron/dolly-package-icewm": "0.1.10",
+    "@daugasauron/dolly-package-pi-desktop": "0.1.10",
+    "@daugasauron/dolly-package-wordcraft": "0.1.10",
+    "@daugasauron/dolly-package-x11-clipboard": "0.1.10",
+    "@daugasauron/dolly-package-x11-locale": "0.1.10",
+    "@daugasauron/dolly-package-xorg-server": "0.1.10"
+  }
+}

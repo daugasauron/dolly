@@ -1,0 +1,10 @@
+store_id,store,city,region,opened,q3_target_eur
+S01,Berlin Mitte,Berlin,East,2019-03-01,571000
+S02,Berlin Kreuzberg,Berlin,East,2021-06-15,477000
+S03,Leipzig Süd,Leipzig,East,2022-09-01,359000
+S04,Hamburg Altona,Hamburg,North,2018-11-01,544000
+S05,Hamburg Eppendorf,Hamburg,North,2020-04-01,441000
+S06,Bremen Viertel,Bremen,North,2023-02-01,323000
+S07,Köln Ehrenfeld,Köln,West,2019-08-01,414000
+S08,Düsseldorf Flingern,Düsseldorf,West,2021-01-15,394000
+S09,Bonn Altstadt,Bonn,West,2024-05-01,299000

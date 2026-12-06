@@ -1,0 +1,19 @@
+{"tasks": [
+ {"id": "ORD-142", "title": "Discount codes in quotes", "status": "open", "assignee": "pi", "priority": "high",
+  "repo": "orders-service", "updated": "2026-12-04T16:20:00+09:00",
+  "description": "The cart gets a discount code field (WEB-57); the quote API has to price it.\n\n- POST /quote takes an optional \"discount_code\".\n- WELCOME10 takes 10 % off the subtotal. SPRING25 takes 25 % off the subtotal, for subtotals of 100.00 or more.\n- The discount comes off the subtotal before VAT, rounded half up to the cent. The quote answers it as \"discount\" (0 without a code).\n- An unknown code, or SPRING25 under its minimum, is a 400 whose error names the code.\n\nOpen question: does free shipping (from 50.00) look at the subtotal before or after the discount? Product has not decided: ask the developer on duty.",
+  "comments": [{"author": "lena", "at": "2026-12-04T16:20:00+09:00", "body": "WEB-57 waits for this: the cart shows \"discount\" as its own line."}],
+  "history": []},
+ {"id": "ORD-140", "title": "Answer 405 for GET /quote", "status": "open", "assignee": "maria", "priority": "low",
+  "repo": "orders-service", "updated": "2026-12-03T11:05:00+09:00",
+  "description": "GET /quote answers 404; it should be 405 with an Allow: POST header.", "comments": [], "history": []},
+ {"id": "ORD-139", "title": "Log each quote with its duration", "status": "in-progress", "assignee": "tom", "priority": "medium",
+  "repo": "orders-service", "updated": "2026-12-05T09:40:00+09:00",
+  "description": "One log line per request: method, path, status and milliseconds.", "comments": [], "history": []},
+ {"id": "WEB-57", "title": "Discount code field in the cart", "status": "open", "assignee": "lena", "priority": "high",
+  "repo": "web-shop", "updated": "2026-12-04T16:18:00+09:00",
+  "description": "A field under the cart's lines; the quote's \"discount\" as a line of its own. Waits for ORD-142.", "comments": [], "history": []},
+ {"id": "OPS-21", "title": "Rotate the staging database password", "status": "done", "assignee": "tom", "priority": "medium",
+  "repo": "infra", "updated": "2026-12-02T18:02:00+09:00",
+  "description": "Quarterly rotation.", "comments": [], "history": []}
+]}

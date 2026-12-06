@@ -1,0 +1,21 @@
+{
+  "name": "analyst",
+  "private": true,
+  "scripts": {
+    "build": "dolly-build Dollyfile-analyst analyst",
+    "start": "python3 -m http.server -d analyst -b 127.0.0.1 8080"
+  },
+  "dependencies": {
+    "@daugasauron/dolly-build": "0.1.10",
+    "@daugasauron/dolly-host-audio": "0.1.10",
+    "@daugasauron/dolly-host-clipboard": "0.1.10",
+    "@daugasauron/dolly-host-display": "0.1.10",
+    "@daugasauron/dolly-host-html": "0.1.10",
+    "@daugasauron/dolly-host-input": "0.1.10",
+    "@daugasauron/dolly-host-save": "0.1.10",
+    "@daugasauron/dolly-host-touch": "0.1.10",
+    "@daugasauron/dolly-host-upload": "0.1.10",
+    "@daugasauron/dolly-package-cyndi": "0.1.10",
+    "@daugasauron/dolly-package-rclone": "0.1.10"
+  }
+}

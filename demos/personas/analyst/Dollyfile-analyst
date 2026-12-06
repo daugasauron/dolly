@@ -1,0 +1,122 @@
+DOLLY 8
+APPLICATION analyst
+
+# An analyst's sandbox: cyndi, Dolly's Python workbench, on the page, and Pi in its console.
+# At start the company's data comes in from the share this machine serves (rclone, read only).
+
+# The host modules the page gives; nothing else exists in the sandbox. cyndi's window and keys
+# (and the touch and sound its SDL asks for), threads and loadable modules for Python, the
+# clipboard, the image's own packages, Pi's popups, files in and out on the user's click, and the
+# network under the HTTP rows below.
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST packages@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+REQUIRES HOST http@0
+
+# The requests the sandbox may make, and no other: the model, with its key, and the company's
+# share on this machine, read only (WebDAV's listing needs its Depth header).
+HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
+HTTP GET HEAD PROPFIND http://127.0.0.1:9112/nordwind/* depth
+
+# Pi, cyndi (with pandas, Matplotlib and seaborn) and rclone: npm packages, pinned.
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
+INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
+INSTALL /demos/cyndi/Dollyfile-cyndi cce280866fe839c912b14be861f40fb2f286fde0fa26b331747cf6ec533cbf9d
+INSTALL /demos/rclone/Dollyfile-rclone 0ea8d493ae0648c71a570c21b1c122a7a630414c4469169464622a58d9f81eb3
+
+# ---- The company's data ----
+
+# The share, as rclone names it: the folder this machine serves with upstream rclone
+# (serve-share.sh), read only.
+FILE /home/dolly/.config/rclone/rclone.conf
+    [company]
+    type = webdav
+    url = http://127.0.0.1:9112/nordwind
+    vendor = rclone
+
+# The notebook cyndi opens: the company's files, loaded.
+FILE /home/dolly/analysis.py
+    # %% Nordwind Coffee, the third quarter: the files of the company share, in ~/data
+    import pandas as pd
+    stores = pd.read_csv("data/stores.csv")
+    sales = pd.concat(pd.read_csv(f"data/sales/2026-{month:02}.csv", parse_dates=["date"]) for month in (7, 8, 9))
+    notes = pd.read_csv("data/notes.csv", parse_dates=["date"])
+    sales.merge(stores, on="store_id").groupby("store")["revenue_eur"].sum().sort_values()
+
+# ---- Pi ----
+
+FILE /home/dolly/.pi/agent/AGENTS.md
+    You are the assistant of a data analyst at Nordwind Coffee, in the console of
+    cyndi, the notebook in the window above you. The company's files are in
+    ~/data, copied from the company share when the sandbox started; ~/data/README.md
+    says what each holds. Answer by working in the notebook: the analysis skill says
+    how, and the cyndi skill how the cyndi command adds and runs cells. Keep answers
+    short and give the numbers.
+
+FILE /home/dolly/.pi/agent/skills/analysis/SKILL.md
+    ---
+    name: analysis
+    description: How to answer a question about the company's data in the notebook - find the files, compute in cells, check, chart and say what it means. Use for every question about sales, stores, products or targets.
+    ---
+    1. Know the data: `cat ~/data/README.md`, and `cyndi cells` and `cyndi read 1`
+       for what the notebook has loaded already (stores, sales, notes).
+    2. One question, one cell: `cyndi add` a cell whose `# %%` line says what it
+       answers, then `cyndi run N`, and read its output before you go on. Build on
+       the variables the earlier cells made; never paste numbers into code.
+    3. Check what you found: totals against the stores' targets, a change against
+       the weeks before it, a store against the others of its region. Read
+       notes.csv: the managers' notes often say why a number moved.
+    4. Draw one chart when a trend or a comparison is the answer (a line by week,
+       bars by store), with a title and labelled axes; cyndi shows it.
+    5. Answer in a few sentences: the finding, its numbers, the cell that computed
+       them, and what the notes say about the cause.
+    
+    The data is the company's: it stays in this sandbox. Do not send it anywhere,
+    and do not fetch data from other sites: the sandbox reaches the model and the
+    share alone.
+
+# The model, as Pi asks OpenRouter for it, and at most 8000 tokens an answer.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "openrouter": { "baseUrl": "https://openrouter.ai/api/v1", "api": "openai-completions",
+      "apiKey": "$OPENROUTER_API_KEY", "models": [{ "id": "anthropic/claude-sonnet-5.5", "maxTokens": 8000 }] } } }
+
+FILE /home/dolly/.pi/agent/settings.json
+    { "enableInstallTelemetry": false, "images": { "autoResize": false }, "shellPath": "/bin/slop",
+      "theme": "dolly", "tuiMode": "regular", "quietStartup": true, "hideThinkingBlock": true }
+
+# cyndi's console runs $SHELL: this, Pi with the key read at a prompt that does not show it, and
+# a shell once Pi ends.
+FILE /usr/bin/analyst-console
+    #!/bin/slop
+    # analyst-console: Pi in cyndi's console, then a shell.
+    cd /home/dolly
+    secretenv OPENROUTER_API_KEY 'OpenRouter key (not shown): ' pi --offline --provider openrouter --model anthropic/claude-sonnet-5.5
+    exec /bin/slop
+EXPORTS TOOL analyst-console
+
+# The start: the company's files from the share into ~/data, then cyndi on the notebook.
+FILE /etc/dolly/init.slop
+    mkdir -p /home/dolly/data
+    printf 'Copying the company data from the share...\n'
+    rclone copy company: /home/dolly/data
+    ls -R /home/dolly/data
+    cd /home/dolly
+    export SHELL=/usr/bin/analyst-console
+    /bin/foreground /usr/bin/cyndi /home/dolly/analysis.py
+    printf '\ncyndi has quit. cyndi FILE opens it again.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

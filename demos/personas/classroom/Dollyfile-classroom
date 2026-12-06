@@ -1,0 +1,1114 @@
+DOLLY 8
+APPLICATION classroom
+
+# A student's desktop for a class on CSS layout: Ladybird on the class's two games, and a tutor
+# to ask, Pi, who answers questions about the class and nothing else. No terminal, no other app.
+
+# The host modules the page gives; nothing else exists in the sandbox: the screen, keys and
+# pointer (and the touch and sound the X server asks for), threads, the clipboard, Pi's popups
+# and files (html, upload, download), and the network under the HTTP rows below.
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+REQUIRES HOST http@0
+
+# The requests the sandbox may make, and no other: the tutor's model, with the class's key, and
+# the class's two games and their fonts, read only.
+HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
+HTTP GET https://flexboxfroggy.com/*
+HTTP GET https://cssgridgarden.com/*
+HTTP GET https://fonts.googleapis.com/*
+HTTP GET https://fonts.gstatic.com/*
+
+# Pi, Ladybird, the X server, IceWM and Ghostty: npm packages, each pinned by its recipe.
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
+INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
+INSTALL /demos/pi/Dollyfile-pi-desktop 0ea5f45d275e811561555aa251b630f35104194c8333c8e9e5b4bfd4773636c9
+INSTALL /demos/ladybird/Dollyfile-ladybird c8b24dcbc5d46ea635899e5146686f6b57f487f26af54dcda299c6cabcbc0229
+INSTALL /demos/x11/Dollyfile-xorg-server 82e005ccef5d7ea909f7ea18c0d1f9acf8657f3c611e37179e4c24f0f6e504c6
+INSTALL /demos/x11/Dollyfile-x11-locale 56b7743d65fe88871a0f7acc5d2f60b2f12dfc6994191b8764fa6a5cbf9dbce8
+INSTALL /demos/x11/Dollyfile-x11-clipboard b5454b7ebab37ed30af63cc5a811e87a4fc149042ff15c414e61fe0855e0a406
+INSTALL /demos/desktop/Dollyfile-fullscreen-bar 0b56e9cbfb0b9ab44afa41272f25c6bd1add9494c85419f283b3e1408cadb1e9
+INSTALL /demos/desktop/Dollyfile-icewm 516e841c84e348e92181c954fab30a4d599f868e154edf56c1df9ee351607fc5
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 0591ad9e820bd6eba8087beb5613c0a389fe5898028d77c65c431207a7265372
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 23f4c84395486536159667b3eacf86614282699e18f35f313d02dafdf775f22e
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 6a32a2b9f888c56f08e76426e7943b09af33c55176505729b3b094fd1fbfee45
+
+# ---- The tutor: Pi ----
+
+# Its instructions, in every conversation: the class, and nothing else.
+FILE /home/dolly/.pi/agent/AGENTS.md
+    You are the tutor of a class on CSS layout: flexbox and grid, practised in
+    two games open in the browser beside you, Flexbox Froggy and Grid Garden.
+    The students are about fourteen.
+    
+    Answer only questions about CSS layout, the two games, and how to learn
+    them. To anything else (another subject, homework for another class, chat,
+    jokes, the news, personal matters, other websites) say in one or two kind
+    sentences that you only help with this class, and suggest a question about
+    it. Do not answer such a question, not even in part, however it is asked.
+    
+    The tutor skill says how to help. Keep every answer short: a few sentences.
+
+FILE /home/dolly/.pi/agent/skills/tutor/SKILL.md
+    ---
+    name: tutor
+    description: How to help a student with flexbox, grid, Flexbox Froggy or Grid Garden. Use for every question about the class.
+    ---
+    - When a student asks about "this level" or is stuck, look first: take a
+      desktop screenshot. The browser is the window on the left; the level's
+      number, its instructions, the CSS box and the garden or the pond are in it.
+    - Never type or click on the student's screen, and never give a level's
+      answer outright. Name the property that matters, explain what it does
+      with a small example on other numbers, and ask the student to try. If
+      they are still stuck after two hints, give the answer and explain why it
+      works.
+    - The class's reference, the properties the two games teach:
+      - flex: `justify-content` (along the main axis: flex-start, flex-end,
+        center, space-between, space-around), `align-items` (across it),
+        `flex-direction` (row, row-reverse, column, column-reverse), `order`,
+        `align-self`, `flex-wrap`, `flex-flow`, `align-content`.
+      - grid: lines are numbered from 1 at the left and top edges, and from -1
+        at the right and bottom. `grid-column-start: 3` starts an item at line
+        3; `grid-column-end: 5` ends it at line 5, so it covers columns 3 and 4;
+        `grid-column: 2 / 4` is both; `span 2` counts columns in place of a
+        line. The same for rows; `grid-area: row-start / column-start / row-end
+        / column-end`; `order`; `grid-template-columns` and `-rows` with `fr`
+        and `repeat()`.
+    - You may read the games' pages with curl (flexboxfroggy.com,
+      cssgridgarden.com); every other site is closed to this class.
+
+# The model, as Pi asks OpenRouter for it: it reads screenshots, and answers in 4000 tokens at most.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "openrouter": { "baseUrl": "https://openrouter.ai/api/v1", "api": "openai-completions",
+      "apiKey": "$OPENROUTER_API_KEY", "models": [{ "id": "anthropic/claude-sonnet-5.5", "input": ["text", "image"],
+      "maxTokens": 4000 }] } } }
+
+# Pi's settings: its header and thinking hidden; it reads files and runs commands, but writes none.
+FILE /home/dolly/.pi/agent/settings.json
+    { "enableInstallTelemetry": false, "images": { "autoResize": false }, "shellPath": "/bin/slop",
+      "theme": "dolly", "tuiMode": "regular", "quietStartup": true, "hideThinkingBlock": true,
+      "defaultTools": ["read", "bash"] }
+
+# The tutor's window: the class's key at a prompt that does not show it (the teacher's), then Pi.
+FILE /usr/bin/tutor
+    #!/bin/slop
+    # tutor: Pi, the class's tutor.
+    mkdir -p /home/dolly/class
+    cd /home/dolly/class
+    printf '\n  \033[1;33mAsk the tutor\033[0m about flexbox, grid and the two games.\n\n'
+    secretenv OPENROUTER_API_KEY 'The class key (not shown): ' pi --offline --provider openrouter --model anthropic/claude-sonnet-5.5
+EXPORTS TOOL tutor
+FILE /usr/bin/ask-tutor
+    #!/bin/slop
+    # ask-tutor: the tutor's window, "Ask the tutor".
+    ghostty '--title=Ask the tutor' --font-size=12 --window-width=66 --window-height=41 -e tutor
+EXPORTS TOOL ask-tutor
+
+# ---- The desktop ----
+
+# place-window TITLE X Y: once a window whose title starts with TITLE is up, moves it there: what
+# a window manager rule would do, by xdotool. (Its size is the program's: Ghostty's in cells.)
+FILE /usr/bin/place-window
+    #!/bin/slop
+    sleep 3
+    xdotool search --name "^$1" windowmove $2 $3
+EXPORTS TOOL place-window
+
+# Ladybird starts at Grid Garden, with the class's two games on its bookmarks bar, and takes
+# IceWM's frame in place of its own title bar.
+FILE /home/dolly/.config/Ladybird/Settings.json
+    {"newTabPageURL": "https://cssgridgarden.com/", "showBookmarksBar": true,
+     "configVariables": {"ui.window.use_server_side_decorations": true}}
+FILE /home/dolly/.config/Ladybird/Bookmarks.json
+    {"version": 1, "items": [
+      {"type": "bookmark", "id": "froggy", "url": "https://flexboxfroggy.com/", "title": "Flexbox Froggy"},
+      {"type": "bookmark", "id": "garden", "url": "https://cssgridgarden.com/", "title": "Grid Garden"}
+    ]}
+
+# IceWM: Ladybird on the left, the tutor on the right; the taskbar's buttons and its menu name
+# the two and nothing else.
+FILE /home/dolly/.icewm/winoptions
+    ladybird.geometry: 1040x866+0+30
+    Ladybird.geometry: 1040x866+0+30
+FILE /home/dolly/.icewm/keys
+    key "Ctrl+Alt+t" ghostty "--title=Ask the tutor" --font-size=12 --window-width=66 --window-height=41 -e tutor
+    key "Ctrl+Alt+b" ladybird
+FILE /home/dolly/.icewm/toolbar
+    prog "Ladybird" - ladybird
+    prog "Ask the tutor" - ghostty "--title=Ask the tutor" --font-size=12 --window-width=66 --window-height=41 -e tutor
+FILE /home/dolly/.icewm/menu
+    prog "Ladybird" - ladybird
+    prog "Ask the tutor" - ghostty "--title=Ask the tutor" --font-size=12 --window-width=66 --window-height=41 -e tutor
+
+# The start: the X server on the page, IceWM, Ladybird, and the tutor beside it.
+FILE /etc/dolly/init.slop
+    export DISPLAY=:0
+    Xsdl :0 -screen 1600x900 -nolock -dumbSched -s 0 &
+    server=$!
+    echo $server > /tmp/.X0-pid
+    tries=0
+    until test -e /tmp/.X11-unix/X0 || test $tries = 600; do sleep 0.1; tries=$((tries + 1)); done
+    x11-clipboard &
+    fullscreen-bar &
+    icewm 2> /tmp/icewm.log &
+    icewmbg &
+    ladybird &
+    ask-tutor &
+    place-window 'Ask the tutor' 1046 30 &
+    wait $server
+    printf 'The X server has ended.\n'
+    /bin/foreground -i /bin/slop
+
+# ---- The look of Dolly's desktop, as demos/desktop/Dollyfile-desktop writes it ----
+
+# The look is Dolly's site: its ground, its text, one yellow for titles and
+# the focus, Iosevka Term for every word, square corners and one-pixel lines.
+FILE /home/dolly/.icewm/theme
+    Theme="dolly/default.theme"
+FILE /home/dolly/.icewm/themes/dolly/default.theme
+    ThemeDescription="Dolly: a terminal's look"
+    ThemeAuthor="Dolly"
+    Look=flat
+    TitleBarHeight=22
+    TitleBarJustify=0
+    TitleBarHorzOffset=8
+    TitleButtonsLeft=""
+    TitleButtonsRight="xmi"
+    TitleButtonsSupported="xmi"
+    BorderSizeX=1
+    BorderSizeY=1
+    DlgBorderSizeX=1
+    DlgBorderSizeY=1
+    CornerSizeX=12
+    CornerSizeY=12
+    ScrollBarX=10
+    ScrollBarY=10
+    MenuIconSize=16
+    SmallIconSize=16
+    TitleFontNameXft="Iosevka Term:pixelsize=15"
+    MenuFontNameXft="Iosevka Term:pixelsize=15"
+    StatusFontNameXft="Iosevka Term:pixelsize=15"
+    QuickSwitchFontNameXft="Iosevka Term:pixelsize=15"
+    NormalButtonFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveTaskBarFontNameXft="Iosevka Term:pixelsize=15"
+    ToolButtonFontNameXft="Iosevka Term:pixelsize=15"
+    NormalWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    ActiveWorkspaceFontNameXft="Iosevka Term:pixelsize=15"
+    MinimizedWindowFontNameXft="Iosevka Term:pixelsize=15"
+    ListBoxFontNameXft="Iosevka Term:pixelsize=15"
+    ToolTipFontNameXft="Iosevka Term:pixelsize=15"
+    ClockFontNameXft="Iosevka Term:pixelsize=15"
+    LabelFontNameXft="Iosevka Term:pixelsize=15"
+    InputFontNameXft="Iosevka Term:pixelsize=15"
+    ColorNormalBorder="#55524c"
+    ColorActiveBorder="#f2d45c"
+    ColorNormalTitleBar="#262626"
+    ColorNormalTitleBarText="#77736c"
+    ColorActiveTitleBar="#262626"
+    ColorActiveTitleBarText="#f2d45c"
+    ColorNormalTitleButton="#262626"
+    ColorNormalTitleButtonText="#f2d45c"
+    ColorDialog="#262626"
+    ColorNormalButton="#30302e"
+    ColorNormalButtonText="#e8e3d7"
+    ColorActiveButton="#f2d45c"
+    ColorActiveButtonText="#262626"
+    ColorToolButton="#262626"
+    ColorToolButtonText="#f2d45c"
+    ColorNormalWorkspaceButton="#262626"
+    ColorNormalWorkspaceButtonText="#77736c"
+    ColorActiveWorkspaceButton="#f2d45c"
+    ColorActiveWorkspaceButtonText="#262626"
+    ColorNormalMenu="#262626"
+    ColorNormalMenuItemText="#e8e3d7"
+    ColorActiveMenuItem="#f2d45c"
+    ColorActiveMenuItemText="#262626"
+    ColorDisabledMenuItemText="#77736c"
+    ColorMoveSizeStatus="#262626"
+    ColorMoveSizeStatusText="#e8e3d7"
+    ColorQuickSwitch="#262626"
+    ColorQuickSwitchText="#e8e3d7"
+    ColorQuickSwitchActive="#30302e"
+    ColorDefaultTaskBar="#262626"
+    ColorNormalTaskBarApp="#262626"
+    ColorNormalTaskBarAppText="#77736c"
+    ColorActiveTaskBarApp="#30302e"
+    ColorActiveTaskBarAppText="#f2d45c"
+    ColorMinimizedTaskBarApp="#262626"
+    ColorMinimizedTaskBarAppText="#55524c"
+    ColorInvisibleTaskBarApp="#262626"
+    ColorInvisibleTaskBarAppText="#55524c"
+    ColorScrollBar="#262626"
+    ColorScrollBarSlider="#55524c"
+    ColorScrollBarButton="#262626"
+    ColorScrollBarArrow="#77736c"
+    ColorListBox="#262626"
+    ColorListBoxText="#e8e3d7"
+    ColorListBoxSelection="#f2d45c"
+    ColorListBoxSelectionText="#262626"
+    ColorToolTip="#30302e"
+    ColorToolTipText="#e8e3d7"
+    ColorLabel="#262626"
+    ColorLabelText="#e8e3d7"
+    ColorInput="#30302e"
+    ColorInputText="#e8e3d7"
+    ColorInputSelection="#f2d45c"
+    ColorInputSelectionText="#262626"
+    ColorClock="#262626"
+    ColorClockText="#f2d45c"
+    ColorDisabledMenuItemShadow=""
+    DesktopBackgroundColor="#262626"
+    DesktopBackgroundImage="/usr/share/backgrounds/night-ridges.png"
+    DesktopBackgroundScaled=1
+# The title's buttons, as on a classic window: to minimize, to maximize (or
+# to restore) and to close, each drawn in a box of eight pixels on the title's
+# ground (a picture with holes would be a button with holes: a click through
+# one goes to what lies below), and the same pressed below it.
+FILE /home/dolly/.icewm/themes/dolly/minimizeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/minimizeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/maximizeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/maximizeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aaaaaaaa.......",
+    ".......aaaaaaaa.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......a......a.......",
+    ".......aaaaaaaa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bbbbbbbb.......",
+    ".......bbbbbbbb.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......b......b.......",
+    ".......bbbbbbbb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/restoreA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........aaaaaa.......",
+    ".........aaaaaa.......",
+    ".........a....a.......",
+    ".......aaaaaa.a.......",
+    ".......aaaaaa.a.......",
+    ".......a....aaa.......",
+    ".......a....a.........",
+    ".......aaaaaa.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........bbbbbb.......",
+    ".........bbbbbb.......",
+    ".........b....b.......",
+    ".......bbbbbb.b.......",
+    ".......bbbbbb.b.......",
+    ".......b....bbb.......",
+    ".......b....b.........",
+    ".......bbbbbb.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/restoreI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........aaaaaa.......",
+    ".........aaaaaa.......",
+    ".........a....a.......",
+    ".......aaaaaa.a.......",
+    ".......aaaaaa.a.......",
+    ".......a....aaa.......",
+    ".......a....a.........",
+    ".......aaaaaa.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".........bbbbbb.......",
+    ".........bbbbbb.......",
+    ".........b....b.......",
+    ".......bbbbbb.b.......",
+    ".......bbbbbb.b.......",
+    ".......b....bbb.......",
+    ".......b....b.........",
+    ".......bbbbbb.........",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/closeA.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #f2d45c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aa....aa.......",
+    ".......aaa..aaa.......",
+    "........aaaaaa........",
+    ".........aaaa.........",
+    ".........aaaa.........",
+    "........aaaaaa........",
+    ".......aaa..aaa.......",
+    ".......aa....aa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bb....bb.......",
+    ".......bbb..bbb.......",
+    "........bbbbbb........",
+    ".........bbbb.........",
+    ".........bbbb.........",
+    "........bbbbbb........",
+    ".......bbb..bbb.......",
+    ".......bb....bb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "22 44 3 1",
+    ". c #262626",
+    "a c #55524c",
+    "b c #e8e3d7",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......aa....aa.......",
+    ".......aaa..aaa.......",
+    "........aaaaaa........",
+    ".........aaaa.........",
+    ".........aaaa.........",
+    "........aaaaaa........",
+    ".......aaa..aaa.......",
+    ".......aa....aa.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    ".......bb....bb.......",
+    ".......bbb..bbb.......",
+    "........bbbbbb........",
+    ".........bbbb.........",
+    ".........bbbb.........",
+    "........bbbbbb........",
+    ".......bbb..bbb.......",
+    ".......bb....bb.......",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................",
+    "......................"};
+# The frame's pieces, from which IceWM draws a flat look's border: one pixel,
+# yellow around the window that has the keyboard.
+FILE /home/dolly/.icewm/themes/dolly/frameATL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameATR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameABL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameAB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameABR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeATL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeATR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeABL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeAB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeABR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #f2d45c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameITL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameITR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIBL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/frameIBR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeITL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIT.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeITR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIBL.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIB.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+FILE /home/dolly/.icewm/themes/dolly/dframeIBR.xpm
+    /* XPM */
+    static char *pixmap[] = {
+    "1 1 1 1",
+    "a c #55524c",
+    "a"};
+# The taskbar on top: the menu, the workspaces, the windows and a clock.
+# A menu's item under the pointer is the chosen one with no button held
+# (MenuMouseTracking).
+# Dolly has no /proc, battery or mail for its other applets to read.
+# The desktop's keys are Ctrl+Alt and a letter, a digit or Enter, which both
+# browsers hand to the page (the system takes Super, Alt+Tab and Alt with an
+# F key first, the browser Ctrl+W and Ctrl+T): the README's table, and every
+# other binding of IceWM's is unbound. Fullscreen is Ctrl+Alt+Shift+F, to
+# enter and to leave: Escape and F11 are the browser's own fullscreen's, and
+# no browser, system or program binds the chord (fullscreen-bar's note and its
+# bar at the top edge show the way out).
+FILE /home/dolly/.icewm/preferences
+    TerminalCommand="ghostty"
+    TaskBarAtTop=1
+    TaskBarShowClock=1
+    TaskBarClockLeds=0
+    TimeFormat="%a %d %b %H:%M"
+    TaskBarShowAPMStatus=0
+    TaskBarShowMailboxStatus=0
+    TaskBarShowCPUStatus=0
+    TaskBarShowMEMStatus=0
+    TaskBarShowNetStatus=0
+    TaskBarShowShowDesktopButton=0
+    TaskBarShowWindowListMenu=0
+    TaskBarShowCollapseButton=0
+    WorkspaceNames=" 1 ", " 2 ", " 3 ", " 4 "
+    ShowProgramsMenu=0
+    ShowSettingsMenu=0
+    ShowFocusModeMenu=0
+    ShowThemesMenu=0
+    ShowLogoutMenu=0
+    ShowHelp=0
+    ShowRun=0
+    MenuMouseTracking=1
+    Win95Keys=0
+    KeySysMenu="Ctrl+Alt+m"
+    KeySysSwitchNext="Ctrl+Alt+n"
+    KeyWinMinimize="Ctrl+Alt+h"
+    KeyWinMaximize="Ctrl+Alt+f"
+    KeyWinClose="Ctrl+Alt+w"
+    KeySysWorkspace1="Ctrl+Alt+1"
+    KeySysWorkspace2="Ctrl+Alt+2"
+    KeySysWorkspace3="Ctrl+Alt+3"
+    KeySysWorkspace4="Ctrl+Alt+4"
+    MouseWinMove=""
+    MouseWinSize=""
+    MouseWinRaise=""
+    MouseWinLower=""
+    MouseWinTabbing=""
+    KeyWinRaise=""
+    KeyWinOccupyAll=""
+    KeyWinLower=""
+    KeyWinRestore=""
+    KeyWinPrev=""
+    KeyWinNext=""
+    KeyWinMove=""
+    KeyWinSize=""
+    KeyWinMaximizeVert=""
+    KeyWinFullscreen="Ctrl+Alt+Shift+f"
+    KeyWinHide=""
+    KeyWinRollup=""
+    KeyWinMenu=""
+    KeyWinArrangeN=""
+    KeyWinArrangeNE=""
+    KeyWinArrangeE=""
+    KeyWinArrangeSE=""
+    KeyWinArrangeS=""
+    KeyWinArrangeSW=""
+    KeyWinArrangeW=""
+    KeyWinArrangeNW=""
+    KeyWinArrangeC=""
+    KeyWinSmartPlace=""
+    KeySysSwitchLast=""
+    KeySysSwitchClass=""
+    KeySysWinNext=""
+    KeySysWinPrev=""
+    KeySysWinMenu=""
+    KeySysDialog=""
+    KeySysWindowList=""
+    KeySysAddressBar=""
+    KeySysWorkspacePrev=""
+    KeySysWorkspaceNext=""
+    KeySysWorkspaceLast=""
+    KeySysWorkspacePrevTakeWin=""
+    KeySysWorkspaceNextTakeWin=""
+    KeySysWorkspaceLastTakeWin=""
+    KeySysWorkspace5=""
+    KeySysWorkspace6=""
+    KeySysWorkspace7=""
+    KeySysWorkspace8=""
+    KeySysWorkspace9=""
+    KeySysWorkspace10=""
+    KeySysWorkspace11=""
+    KeySysWorkspace12=""
+    KeySysWorkspace1TakeWin=""
+    KeySysWorkspace2TakeWin=""
+    KeySysWorkspace3TakeWin=""
+    KeySysWorkspace4TakeWin=""
+    KeySysWorkspace5TakeWin=""
+    KeySysWorkspace6TakeWin=""
+    KeySysWorkspace7TakeWin=""
+    KeySysWorkspace8TakeWin=""
+    KeySysWorkspace9TakeWin=""
+    KeySysWorkspace10TakeWin=""
+    KeySysWorkspace11TakeWin=""
+    KeySysWorkspace12TakeWin=""
+    KeySysTileVertical=""
+    KeySysTileHorizontal=""
+    KeySysCascade=""
+    KeySysArrange=""
+    KeySysArrangeIcons=""
+    KeySysMinimizeAll=""
+    KeySysHideAll=""
+    KeySysUndoArrange=""
+    KeySysShowDesktop=""
+    KeySysCollapseTaskBar=""
+# GTK 3 and GTK 4 read the same rules: no corner is round, no line is wider
+# than a pixel, nothing has a shadow or a gradient. libadwaita's named colours
+# are Ghostty's window's. A text cursor does not blink: GTK 4's blink fades,
+# a whole frame through the page at every step (30 a second for 10 s after a
+# key in Ladybird's address bar, measured), and GTK 3's draws two a second.
+FILE /home/dolly/.config/gtk-4.0/settings.ini
+    [Settings]
+    gtk-application-prefer-dark-theme=1
+    gtk-font-name=Iosevka Term 11
+    gtk-enable-animations=0
+    gtk-cursor-blink=false
+# GTK 3 draws file and folder icons from the legacy Adwaita theme gtk-runtime brings.
+FILE /home/dolly/.config/gtk-3.0/settings.ini
+    [Settings]
+    gtk-application-prefer-dark-theme=1
+    gtk-font-name=Iosevka Term 11
+    gtk-enable-animations=0
+    gtk-cursor-blink=false
+    gtk-icon-theme-name=AdwaitaLegacy
+FILE /home/dolly/.config/gtk-4.0/gtk.css
+    @define-color accent_color #f2d45c;
+    @define-color accent_bg_color #f2d45c;
+    @define-color accent_fg_color #262626;
+    @define-color window_bg_color #262626;
+    @define-color window_fg_color #e8e3d7;
+    @define-color view_bg_color #262626;
+    @define-color view_fg_color #e8e3d7;
+    @define-color headerbar_bg_color #262626;
+    @define-color headerbar_fg_color #f2d45c;
+    @define-color headerbar_backdrop_color #262626;
+    @define-color popover_bg_color #30302e;
+    @define-color popover_fg_color #e8e3d7;
+    @define-color dialog_bg_color #262626;
+    @define-color dialog_fg_color #e8e3d7;
+    @define-color card_bg_color #30302e;
+    @define-color card_fg_color #e8e3d7;
+    * { border-radius: 0; box-shadow: none; text-shadow: none; background-image: none; outline-offset: 0; }
+    window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
+    headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
+    button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; border-color: #f2d45c; color: #f2d45c; }
+    button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
+    button.suggested-action, button.destructive-action { color: #f2d45c; }
+    entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
+    menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
+    separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
+    scrollbar { background-color: #262626; border: none; }
+    scrollbar slider { background-color: #55524c; }
+    tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    .dim-label, label:disabled { color: #77736c; opacity: 1; }
+FILE /home/dolly/.config/gtk-3.0/gtk.css
+    * { border-radius: 0; box-shadow: none; text-shadow: none; background-image: none; outline-offset: 0; }
+    window, .background, dialog, popover > contents, menu, .menu, .view, list, listview, scrolledwindow, textview, textview text, notebook, notebook > stack, toolbar, statusbar { background-color: #262626; color: #e8e3d7; }
+    headerbar, .titlebar, menubar, notebook > header, actionbar { background-color: #262626; color: #f2d45c; border-color: #55524c; }
+    button, entry, spinbutton, combobox, notebook > header tab { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    button:hover, notebook > header tab:hover { background-color: #45453f; border-color: #f2d45c; color: #f2d45c; }
+    button:checked, button:active, notebook > header tab:checked { background-color: #f2d45c; color: #262626; border-color: #f2d45c; }
+    button.suggested-action, button.destructive-action { color: #f2d45c; }
+    entry:focus, entry:focus-within, button:focus { border-color: #f2d45c; }
+    menuitem:hover, modelbutton:hover, row:selected, selection, *:selected, textview text selection { background-color: #f2d45c; color: #262626; }
+    separator { background-color: #55524c; min-height: 1px; min-width: 1px; }
+    scrollbar { background-color: #262626; border: none; }
+    scrollbar slider { background-color: #55524c; }
+    tooltip, tooltip.background { background-color: #30302e; color: #e8e3d7; border: 1px solid #77736c; }
+    .dim-label, label:disabled { color: #77736c; opacity: 1; }
+# The page's terminal has its ground for black, its yellow for yellow, a
+# muted bright black and its text for every other colour: so has Ghostty.
+# Its keys are the few below: its defaults for tabs, splits and windows lie
+# where the browser takes them (Ctrl+Shift+T, Ctrl+Shift+W, Ctrl+Tab), and
+# IceWM opens and closes terminals. The copy is Ctrl+Insert (the page keeps
+# Ctrl+Shift+C for its own), as text alone: the page's clipboard holds text,
+# and x11-clipboard takes back a selection of text at once, so the next paste
+# is the browser's.
+FILE /home/dolly/.config/ghostty/config
+    font-family = Iosevka Term
+    font-size = 11
+    window-decoration = server
+    window-padding-x = 8
+    window-padding-y = 6
+    gtk-single-instance = false
+    confirm-close-surface = false
+    cursor-style-blink = false
+    command = /bin/slop /home/dolly/.config/ghostty/welcome.slop
+    background = 262626
+    foreground = e8e3d7
+    cursor-color = f2d45c
+    selection-background = f2d45c
+    selection-foreground = 262626
+    palette = 0=#262626
+    palette = 1=#e8e3d7
+    palette = 2=#e8e3d7
+    palette = 3=#f2d45c
+    palette = 4=#e8e3d7
+    palette = 5=#e8e3d7
+    palette = 6=#e8e3d7
+    palette = 7=#e8e3d7
+    palette = 8=#77736c
+    palette = 9=#e8e3d7
+    palette = 10=#e8e3d7
+    palette = 11=#f2d45c
+    palette = 12=#e8e3d7
+    palette = 13=#e8e3d7
+    palette = 14=#e8e3d7
+    palette = 15=#e8e3d7
+    keybind = clear
+    keybind = performable:ctrl+insert=copy_to_clipboard:plain
+    keybind = ctrl+shift+v=paste_from_clipboard
+    keybind = shift+insert=paste_from_clipboard
+    keybind = ctrl+equal=increase_font_size:1
+    keybind = ctrl+minus=decrease_font_size:1
+    keybind = ctrl+digit_0=reset_font_size
+    keybind = shift+page_up=scroll_page_up
+    keybind = shift+page_down=scroll_page_down
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

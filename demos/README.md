@@ -33,6 +33,7 @@ README. Demos may use each other; the core never uses a demo.
 - [ocaml](ocaml/README.md): OCaml 5.5, bytecode, built inside Dolly from upstream's bootstrap compiler, as a package.
 - [photocraft](photocraft/README.md): PhotoCraft, an image editor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [pi](pi/README.md): the Pi coding agent.
+- [personas](personas/README.md): four sandboxes of an agent at work (coder, office, classroom, analyst), each an npm project that reaches only what its recipe admits.
 - [python](python/README.md): CPython and stock pip over the HTTP broker.
 - [rclone](rclone/README.md): rclone, which keeps a folder of the session in step with a folder a WebDAV server holds, as a package.
 - [rts](rts/README.md): Seven Kingdoms matches between two Pi players.

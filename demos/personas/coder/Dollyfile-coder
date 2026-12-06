@@ -1,0 +1,91 @@
+DOLLY 8
+APPLICATION coder
+
+# The host modules the page gives the sandbox; nothing else exists in it: a terminal and its
+# keys, threads, the network under the HTTP rows below, and popups (html) for Pi's questions.
+# Pi's package needs download and upload too: each moves a file only on the user's click.
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# The requests the sandbox may make, and no other: the model, with its key; the company's Git
+# (clone, fetch, push), its wiki (read only) and its tracker's API. The page refuses the rest.
+HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
+HTTP GET POST http://git.corp.localhost:9100/* git-protocol
+HTTP GET http://wiki.corp.localhost:9101/*
+HTTP GET POST http://tasks.corp.localhost:9102/api/*
+
+# Pi, Git with its HTTP remotes, Python, Neovim and tmux, from npm, each pinned by its recipe.
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
+INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
+INSTALL /Dollyfile-git e9deaa9b60241e283ffc4f6158865e52686cb6be44cb595e8c4b05009e51a538
+INSTALL /Dollyfile-git-http 188bcf645a304696b675a2e8d6dca675de33fc9c40321628a7e250038255f174
+INSTALL /demos/python/Dollyfile-python ad98c7d76d1f2cdeef50d3c4a0bc46ed28679d4826910cb725d0df0c779ff30b
+INSTALL /demos/neovim/Dollyfile-nvim ef8bcd8f6c264730d39dc4dd5592d0fcf1750b82cfd3f4a043d00d3273690f81
+INSTALL /demos/tmux/Dollyfile-tmux 82e5ddd59b81cb667fbfefe589366e0ebfbf6a292e638ad356205f8b3ddf4cc0
+
+# vim-fugitive, Git in Neovim, at a pinned commit: :Git diff shows the working tree's changes,
+# :Gvdiffsplit a file's beside what it was.
+INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
+SOURCE https://codeload.github.com/tpope/vim-fugitive/tar.gz/3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0 282aba4359b60d1ee9fcfe0ce4b64c78b3dbb78926db9fdf5d70440a74f7eec6 /tmp/fugitive.tar.gz
+SLOP mkdir -p /tmp/fugitive /home/dolly/.config/nvim/pack/corp/start && gzip -dc /tmp/fugitive.tar.gz | tar -xf - -C /tmp/fugitive && mv /tmp/fugitive/vim-fugitive-3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0 /home/dolly/.config/nvim/pack/corp/start/vim-fugitive
+FOLDER /home/dolly/.config/nvim/pack/corp/start/vim-fugitive
+FILE /home/dolly/.config/nvim/init.lua
+    vim.opt.number = true
+    vim.opt.termguicolors = true
+
+FILE /home/dolly/.tmux.conf
+    set -g status-style "bg=#30302e,fg=#e8e3d7"
+    set -g status-left "[corp] "
+    set -g pane-active-border-style "fg=#f2d45c"
+
+FILE /home/dolly/.gitconfig
+    [user]
+    name = Pi
+    email = pi@corp.example
+
+FILE /home/dolly/.pi/agent/AGENTS.md
+    You are `pi`, a developer at Corp, in a sandbox beside the developer on duty, who is the user:
+    they supervise your work, answer your questions and review your changes. Your work comes from
+    Corp's task tracker, its code is in Corp's Git, and how Corp works is in its engineering wiki:
+    the skills company-tasks, company-git and company-wiki say how to reach each. Work in
+    /workspace. Keep answers short.
+
+# The model, as Pi asks OpenRouter for it, and at most 8000 tokens an answer.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "openrouter": { "baseUrl": "https://openrouter.ai/api/v1", "api": "openai-completions",
+      "apiKey": "$OPENROUTER_API_KEY", "models": [{ "id": "anthropic/claude-sonnet-5.5", "maxTokens": 8000 }] } } }
+
+# /network in Pi lists the requests this sandbox may make: the HTTP rows above.
+FILE /home/dolly/.pi/agent/extensions/network.js
+    import { readFileSync } from "node:fs";
+    export default function (pi) {
+      pi.registerCommand("network", {
+        description: "List the requests the page lets this sandbox make",
+        handler: async (_, ctx) => ctx.ui.notify(readFileSync("/etc/dolly/Dollyfile", "utf8").split("\n")
+          .filter(line => line.startsWith("HTTP ")).join("\n") || "None: the recipe has no HTTP row", "info"),
+      });
+    }
+
+# tmux: Pi on the left, asking for the key at a prompt that does not show it; the developer's
+# shell on the right, for Neovim and Git. Ctrl+B z zooms a pane, Ctrl+B o moves to the other.
+FILE /etc/dolly/init.slop
+    cd /workspace
+    tmux new-session -d -s corp -n dev -c /workspace pi-key OPENROUTER_API_KEY --offline --provider openrouter --model anthropic/claude-sonnet-5.5
+    tmux split-window -h -l 40% -t corp -c /workspace
+    tmux select-pane -t corp:0.0
+    /bin/foreground -i /usr/bin/tmux attach -t corp
+    printf '\ntmux exited; this is a Slop shell.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

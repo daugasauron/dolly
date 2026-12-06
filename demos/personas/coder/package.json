@@ -1,0 +1,22 @@
+{
+  "name": "coder",
+  "private": true,
+  "scripts": {
+    "build": "dolly-build Dollyfile-coder coder",
+    "start": "python3 -m http.server -d coder -b 127.0.0.1 9103"
+  },
+  "dependencies": {
+    "@daugasauron/dolly-build": "0.1.10",
+    "@daugasauron/dolly-host-display": "0.1.10",
+    "@daugasauron/dolly-host-html": "0.1.10",
+    "@daugasauron/dolly-host-input": "0.1.10",
+    "@daugasauron/dolly-host-save": "0.1.10",
+    "@daugasauron/dolly-host-upload": "0.1.10",
+    "@daugasauron/dolly-package-git": "0.1.10",
+    "@daugasauron/dolly-package-git-http": "0.1.10",
+    "@daugasauron/dolly-package-gzip": "0.1.10",
+    "@daugasauron/dolly-package-nvim": "0.1.10",
+    "@daugasauron/dolly-package-python": "0.1.10",
+    "@daugasauron/dolly-package-tmux": "0.1.10"
+  }
+}
