@@ -33,3 +33,16 @@ million tokens fills 11.1 of the card's 12.2 GB before it is refused (nvidia-smi
 refused engine keeps it 9 to 18 s while it exits, and the client started the next engine at once.
 Fixed in ea399a18e (the next load waits for the engine before it to exit); two runs alone on round
 10i's build passed, the next model loading only once the 11 GB were freed.
+
+## 8 December, 05:50
+
+Round 10i (8b056ddc3): suites passed; the GPU stage passed Xonotic, theme and the local LLM, and
+failed two others:
+- desktop-airtime in Chromium: "the title bar's close button did not close it". The failure
+  screenshot (build/desktop-evidence/chromium-failed.png in work/night-1201) shows Airtime focused,
+  its mouse given back by Escape, its close button unpressed by the test's click; Firefox passed.
+- godot-gpu in Firefox: its 25-minute deadline closed the browser at the editor step (line 270), as
+  on 7 December. Chromium took at most 15 minutes.
+
+The GPU stage runs again on the same commit (dolly-round-seed10k, 05:51) with each test's end
+timed (/tmp scratch gpu-times-10k.log, copied here after).
