@@ -30,25 +30,32 @@ const at = ({ x, y }) => {
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("an action's x and y are screen pixels");
   return [String(Math.round(x)), String(Math.round(y))];
 };
-// One action as one xdotool command line. Text is typed at a person's pace, a key every 100 ms: an
-// app may take only the first of the keys that reach it in one frame. GridCraft starts a cell's
-// edit with that key and drops the others, so a value typed 15 ms a key lost keys on the desktop
-// (0.50 became 50, -0.812 became -812); a key every 100 ms lost none.
-export function command(action) {
+// One action as the xdotool command lines that run it, in order. An app takes the keys that reach
+// it in one frame together, and a key may move the keyboard elsewhere: GridCraft's Return closes Go
+// To, and a value's first key starts the cell's edit, which drops the frame's other keys. On Dolly a
+// frame can take over 100 ms (a value typed a key every 100 ms straight after Go To lost keys, 0.65
+// became 65, round 10 of 0.1.10; at 15 ms a key 0.50 became 50). So text is typed a key every
+// 100 ms, its first key alone, half a second after the action before and half a second before the rest.
+export function commands(action) {
   const button = buttons[action.button ?? "left"];
   switch (action.type) {
-    case "move": return ["mousemove", ...at(action)];
-    case "click": return ["mousemove", ...at(action), "click", "--repeat", String(action.count ?? 1), button];
+    case "move": return [["mousemove", ...at(action)]];
+    case "click": return [["mousemove", ...at(action), "click", "--repeat", String(action.count ?? 1), button]];
     case "drag": {
       const path = action.path ?? [];
       if (path.length < 2) throw new Error("a drag's path has two points or more");
-      return ["mousemove", ...at(path[0]), "mousedown", button,
-        ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button];
+      return [["mousemove", ...at(path[0]), "mousedown", button,
+        ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button]];
     }
-    case "type": return ["type", "--delay", "100", "--", String(action.text ?? "")];
-    case "key": return ["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)];
-    case "scroll": return ["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
-      action.direction === "up" ? "4" : action.direction === "left" ? "6" : action.direction === "right" ? "7" : "5"];
+    case "type": {
+      const [first, ...rest] = String(action.text ?? "");
+      if (first === undefined) return [];
+      return [["sleep", "0.5"], ["type", "--", first], ["sleep", "0.5"],
+        ...rest.length ? [["type", "--delay", "100", "--", rest.join("")]] : []];
+    }
+    case "key": return [["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)]];
+    case "scroll": return [["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
+      action.direction === "up" ? "4" : action.direction === "left" ? "6" : action.direction === "right" ? "7" : "5"]];
     default: throw new Error(`no action ${action.type}`);
   }
 }
@@ -128,7 +135,7 @@ export default function desktopTools(pi) {
       for (const action of actions) {
         if (signal?.aborted) throw new Error("aborted");
         if (action.type === "wait") await new Promise(resolve => setTimeout(resolve, action.ms ?? 500));
-        else await run("xdotool", command(action));
+        else for (const args of commands(action)) await run("xdotool", args);
       }
       // What the actions set going draws before the screenshot.
       await new Promise(resolve => setTimeout(resolve, 600));

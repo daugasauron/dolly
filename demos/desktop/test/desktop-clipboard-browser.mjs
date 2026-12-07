@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
 import { at, changed, click, desktop, ghostty, keep, near, sleep, type, until } from "./gpu-desktop.mjs";
-import { command as xdotoolArguments } from "../../pi/desktop/desktop.js";
+import { commands as xdotoolCommands } from "../../pi/desktop/desktop.js";
 
 const range = "$48,200\t$51,340\n$39,150\t$37,980\n", line = "Alpha one";
 // Where IceWM puts the windows: Ghostty, the first, at the left, a strip of it left of the apps'
@@ -60,8 +60,9 @@ for (const name of browsers) await desktop(name, async page => {
   // A value typed into a cell at a person's pace, a key held 60 ms and 100 ms between keys; then
   // one typed by Pi's desktop tool's xdotool commands, run from Ghostty's shell as the tool runs
   // them: the value straight after Go To's Return, while GridCraft scrolls to the cell (at the
-  // tool's former 15 ms a key, 0.65 became 65). Each is read back by copying it.
-  const asPi = actions => actions.map(action => `xdotool ${xdotoolArguments(action).join(" ")}`).join("; ");
+  // tool's former 15 ms a key, 0.65 became 65; at 100 ms a key too once, round 10 of 0.1.10). Each is
+  // read back by copying it.
+  const asPi = actions => actions.flatMap(xdotoolCommands).map(args => `xdotool ${args.join(" ")}`).join("; ");
   await select("B44");
   for (const key of "-0.812") {
     await page.keyboard.press(key, { delay: 60 });
