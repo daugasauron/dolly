@@ -38,9 +38,11 @@ try {
   const sum=await complete({messages:[user('What is two plus two? Answer briefly.')]});
   check(/4|four/i.test(sum.content),`Wrong sum: ${sum.content}`);
   check(engine.process.pid===first,'Weights were reloaded between requests');
-  // Without a seed in the request llama draws one, so equal requests do not repeat each other.
+  // Without a seed in the request llama draws one, so equal requests do not all repeat each other
+  // (two may by chance: round 10 of 0.1.10, MiniCPM5-2B in Chromium).
   const digits={messages:[user('Write twenty random digits.')],temperature:1,max_tokens:32};
-  check((await complete(digits)).content!==(await complete(digits)).content,'Two unseeded requests sampled the same text');
+  const draws=[];for(let draw=0;draw<3;draw++)draws.push((await complete(digits)).content);
+  check(new Set(draws).size>1,'Three unseeded requests sampled the same text');
   // An agent turn: a tool call, then its result on top of the evaluated conversation.
   const turn=[user('List the files in /workspace with the bash tool.')];
   const listing=await complete({messages:turn,tools:[bash],tool_choice:'required'});
