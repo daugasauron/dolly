@@ -19,3 +19,7 @@ bash call ends "Error: Bash command failed: Dolly does not support detached proc
 
 Done when, in cyndi-sales on both browsers, Pi installed from the console runs a bash command and drives the
 notebook, text copies out of and pastes into the console, and the cursor sits where the next character goes.
+
+7 December, 22:08: in the analyst persona (demos/personas/analyst, Pi from its recipe, round 10's packages) Pi's
+bash runs in cyndi's console and drives the notebook: the failure is particular to `amy install pi-dolly` at
+run time in cyndi-sales (where dolly-tools.js lands, or whether Pi started then reads it).
