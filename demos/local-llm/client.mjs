@@ -18,18 +18,22 @@ export function checkGpu() {
 // One dolly-llama process holding one model on the GPU. respond() stands where fetch
 // would reach llama-server: the request body goes to the engine, its events come back.
 export class LocalLlama {
-  constructor(progress=()=>{}) {this.progress=progress;this.process=null;this.busy=false;}
+  constructor(progress=()=>{}) {this.progress=progress;this.process=null;this.busy=false;this.exited=Promise.resolve();}
   stop() {this.process?.kill('SIGTERM');this.process=null;this.loaded=null;}
   async load(model,context) {
     const loaded=`${model.id} ${context}`;
     if(this.loaded===loaded && this.process)return;
     this.stop();
+    // The engine before holds its GPU memory until it has exited: one refused a context after
+    // filling the card (11 of 12 GB for a million tokens), and the next ran out (round 10 of 0.1.10).
+    await this.exited;
     this.progress('Checking WebGPU…');
     const gpu=this.gpu??=await checkGpu();
     if(!model.installed)throw Error(`${model.name} is not installed; run /local, or: amy install ${model.packages.join(' ')}`);
     this.progress(`Loading ${model.id} on the GPU…`);
     const child=spawn(command,[model.path,String(context)],{stdio:['pipe','pipe','pipe']});
     this.process=child;this.loaded=loaded;
+    this.exited=new Promise(resolve=>{child.on('close',resolve);child.on('error',resolve);});
     mkdirSync('/home/dolly/.cache/dolly-llm',{recursive:true});
     let pending='',failure,ended=false,wake,reason='';
     const events=[],decoder=new TextDecoder();
@@ -46,7 +50,7 @@ export class LocalLlama {
     });
     child.on('error',error=>{failure=error;changed();});
     child.on('close',(code,signal)=>{
-      ended=true;failure??=Error(reason?`${reason}; ${model.name} needs ${model.gpu[gpu.shaders]} GB of GPU memory with ${model.pi.contextWindow} tokens of context${context===model.pi.contextWindow?'':`, and more with the ${context} asked for`}`
+      ended=true;failure??=Error(reason?`${reason}; ${model.name} needs ${model.gpu[gpu.shaders]} GB of GPU memory with ${model.pi.contextWindow} tokens of context${context>model.pi.contextWindow?`, and more with the ${context} asked for`:''}`
         :`Local model exited (${signal??code}); see ~/.cache/dolly-llm/engine.log`);
       if(this.process===child){this.process=null;this.loaded=null;}changed();
     });
