@@ -12,3 +12,11 @@ The changes between the passing and failing runs touched libdolly-upload only (2
 
 Done when the test's fullscreen sampling waits for frames the game drew, and five runs pass in both
 browsers on :148.
+
+## 7 December, 10:40
+
+Round 10 from seed (572adb363 + pins): Xonotic failed in Firefox again; its failure screenshot
+(build/desktop-evidence/firefox-failed.png in work/night-1201) is all black: Firefox stopped presenting
+the page after the fullscreen replay while Dolly's frame counter still rose. The same run's Godot GPU
+test timed out waiting for the editor and the local LLM test ran out of GPU memory in Chromium
+(MiniCPM5-2B, 3.4 GB on a 12 GB card), both passing in round 10's first GPU run.
