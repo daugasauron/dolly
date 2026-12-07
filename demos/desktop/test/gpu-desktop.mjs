@@ -123,12 +123,12 @@ export const focusedFrame = page => snapshotShown(page).then(() => page.evaluate
   }
   return null;
 }, accent));
-// That frame, its close button on the screen, looked for up to 10 s: a window that has just drawn
-// may not be framed and focused yet (Firefox, round 019v: Xonotic's, framed in the screenshot taken
-// a moment after the look).
+// That frame, its close button on the screen, looked for up to 30 s: a window that has just drawn
+// may not be framed and focused yet (Firefox, rounds 019v and 10 of 0.1.10: Xonotic's after its
+// fullscreen replay, framed in the screenshot taken just after 10 s of looking).
 export async function windowFrame(page, name, what) {
   let top = null;
-  for (const started = Date.now(); Date.now() - started < 10_000; await sleep(500)) {
+  for (const started = Date.now(); Date.now() - started < 30_000; await sleep(500)) {
     top = await focusedFrame(page);
     if (top && top[2] !== 1599) return top;
   }
