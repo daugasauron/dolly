@@ -28,12 +28,20 @@ export const categoryRow = name => {
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
   ":": "Semicolon" };
+// A key every 20 ms, so the desktop reads them before the page's 256 records fill: the page drops
+// what has no room (data-input-dropped), and a command missing keys failed rounds at random (round
+// 10 of 0.1.10: Xonotic's options, the clipboard test's Pi command). A drop while typing is an error.
 export async function type(page, characters) {
+  const dropped = () => page.evaluate(() => Number(document.documentElement.dataset.inputDropped ?? 0));
+  const before = await dropped();
   for (const character of characters) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
     else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
     else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
+    await sleep(20);
   }
+  const after = await dropped();
+  if (after !== before) throw new Error(`the page dropped ${after - before} input records while typing`);
 }
 // What the page shows on the display's canvas, as displaySnapshot at the display's size: a
 // screenshot, which has gpu@0's frames where the page shows them over the X server's (true
