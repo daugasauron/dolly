@@ -1,0 +1,55 @@
+# No flaky tests: the GPU stage and the suites pass every run, and the GPU stage takes far less time
+
+- STATUS: OPEN
+- PRIORITY: 250
+- TAGS: tests,gpu,0.1.11
+
+## State (8 December 2026)
+
+Open, nothing done yet. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and
+time consuming. Create a task to fix this. There should be NO flaky tests in the suite."
+
+## Evidence
+
+Round 10 of 0.1.10 ran the GPU stage (`scripts/round.sh gpu`: the tests one at a time on Xvfb :148,
+in Chromium and Firefox) ten times from 6 to 8 December, and no run passed. Each took 104 to 133
+minutes (`build/round-seed10h.log`, `round-seed10i-b.log`, `round-seed10.log` in work/night-1201). The
+suites stage takes 108 minutes and failed once. Each run overwrites `build/round/gpu.log`, so the
+runs of 6 and 7 December left only the failures the tasks recorded:
+
+- desktop-xonotic: Firefox's page black after the fullscreen replay (7 Dec); the window framed just
+  after the test's 10 s wait (10h, now 30 s); Chromium's fullscreen frames read as "shown" (7 Dec,
+  alone). Task xonotic-test-flaky.
+- local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e.
+- godot-gpu: Firefox at the editor step past the test's 25-minute deadline (7 Dec, 10i). In 10k both
+  browsers took 5 minutes together, so it hung rather than ran slow. Not traced.
+- desktop-airtime: Chromium, the click on the title bar's close button did not close the window
+  (10i). Not traced.
+- desktop-clipboard: Chromium, Pi's typed 0.65 became 65 in GridCraft (10k). GridCraft drops a
+  slow frame's keys; fixed in Pi's tool, 13f3af4a0.
+- theme-browser (suites): the frame read before printf's blocks were drawn; fixed in 91ab82e55.
+
+Two of these were bugs in Dolly that the tests found (local-llm, Pi's typing). The rest wait by fixed
+sleeps and deadlines (the clipboard test's 30 s, the window frame's 10 s, Godot's 25 minutes) or
+find state by reading pixels (accent-coloured frames, sampled colours), so a slow frame or a late
+window fails them.
+
+Time in 10k, each test file in both browsers: desktop-xonotic 23.6 min, godot-flyover 9.7,
+deep-hedger 8.0, local-llm 7.3, desktop-zero-ad 7.3, desktop-gpu-window 6.1, godot-gpu 5.2; the
+other 27 under 4 each.
+
+## Approach
+
+1. Measure first: each GPU test 10 times alone in each browser on :148, every failure's log and
+   screenshot kept. round.sh keeps each run's logs instead of overwriting them.
+2. A test waits for the program's own signal (a file, a log line, a window title, a frame count)
+   rather than a sleep or a pixel guess, and a failure names the signal that never came.
+3. A cause in Dolly or a port is fixed there, as the local LLM's was.
+4. No retries and no skips: a test is made deterministic.
+5. The GPU stage under 60 minutes, Xonotic's 24 first.
+
+## Done when
+
+- Each GPU test passes 10 runs in a row in each browser on :148, and each suites test 3, recorded here.
+- Three rounds in a row pass their suites and GPU stages with no rerun.
+- A round's GPU stage takes under 60 minutes.
