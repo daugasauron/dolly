@@ -13,6 +13,9 @@ const blocks = `printf '\\033[2J\\033[H${[..."01234567"].map(index => `\\033[4${
 
 // The terminal's last frame, once it shows the blocks: the background beside
 // the first row, the block of each colour, the text's colour and the cursor's.
+// A frame from before them may still be the last one when printf has ended (round
+// 10 of 0.1.10, under load): it shows the blocks when each of the first row's 34
+// cells is one colour, as a block is and a glyph is not.
 const terminalColors = page => page.evaluate(async () => {
   for (const deadline = Date.now() + 30000; Date.now() < deadline;
     await new Promise(resolve => setTimeout(resolve, 50))) {
@@ -20,10 +23,12 @@ const terminalColors = page => page.evaluate(async () => {
       __dolly.transport.geometry();
     const pixel = (x, y) => `#${[...image.data.subarray((y * image.width + x) * 4, (y * image.width + x) * 4 + 3)]
       .map(channel => channel.toString(16).padStart(2, "0")).join("")}`;
-    const cell = (column, row) => pixel(paddingX + column * cellWidth + (cellWidth >> 1),
-      paddingY + row * cellHeight + (cellHeight >> 1));
+    const cell = (column, row, x = cellWidth >> 1, y = cellHeight >> 1) =>
+      pixel(paddingX + column * cellWidth + x, paddingY + row * cellHeight + y);
+    const filled = column => [[1, 1], [cellWidth - 2, 1], [1, cellHeight - 2], [cellWidth - 2, cellHeight - 2]]
+      .every(([x, y]) => cell(column, 0, x, y) === cell(column, 0));
     const background = pixel(1, 1), text = cell(32, 0);
-    if (text === background || cursorRow === 0) continue;
+    if (text === background || cursorRow === 0 || !Array.from({ length: 34 }, (_, column) => filled(column)).every(Boolean)) continue;
     return { background, colors: Array.from({ length: 16 }, (_, index) => cell(2 * index, 0)), text,
       cursor: cell(cursorCol, cursorRow) };
   }

@@ -16,6 +16,8 @@
   `http@0` is on, a rebuild keeps the tab's HTTP policy, and an npm page switches host modules
   only if it gives `nena@0`; a rebuilt image runs only where it was built.
 - On npm: GridCraft, WordCraft, DeckCraft, cyndi and Ladybird as images for sandboxes of one's own.
+- Personas (`demos/personas`): four sandboxes of an agent at work, a coder, an office worker, a
+  classroom's tutor and an analyst, each an npm project whose recipe sets all the agent may reach.
 - New Ladybird bookmarks, each a site that loads whole through the broker.
 
 ## 0.1.9 (2026-12-01)
