@@ -33,8 +33,8 @@ INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a
 INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
 INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
 INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
-INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
-INSTALL /demos/cyndi/Dollyfile-cyndi cce280866fe839c912b14be861f40fb2f286fde0fa26b331747cf6ec533cbf9d
+INSTALL /demos/pi/Dollyfile-pi-dolly f094baa033db06972538e68259069e1b0901e5c094100acc419f2c330e4f47c8
+INSTALL /demos/cyndi/Dollyfile-cyndi 0960ecd277cd3f129af7b9de25d4e49b16fde4472f7c5798406a9f1de4a44f2a
 INSTALL /demos/rclone/Dollyfile-rclone 0ea8d493ae0648c71a570c21b1c122a7a630414c4469169464622a58d9f81eb3
 
 # ---- The company's data ----
@@ -84,9 +84,9 @@ FILE /home/dolly/.pi/agent/skills/analysis/SKILL.md
     5. Answer in a few sentences: the finding, its numbers, the cell that computed
        them, and what the notes say about the cause.
     
-    The data is the company's: it stays in this sandbox. Do not send it anywhere,
-    and do not fetch data from other sites: the sandbox reaches the model and the
-    share alone.
+    The data is the company's: it stays in this sandbox. Do not send it anywhere.
+    The page decides what else the sandbox reaches: the sandbox skill says what to
+    do when it refuses a request.
 
 # The model, as Pi asks OpenRouter for it, and at most 8000 tokens an answer.
 FILE /home/dolly/.pi/agent/models.json
