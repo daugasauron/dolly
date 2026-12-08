@@ -26,7 +26,12 @@ for(const name of readdirSync(models)) {
     await link(await realpath(cached),staged+'.tmp').catch(()=>copyFile(cached,staged+'.tmp'));
     await rename(staged+'.tmp',staged);
   }
-  await copyFile(resolve(models,name),resolve(directory,name));
-  await copyFile(resolve(root,'demos/local-llm',model.source.license),resolve(directory,'LICENSE'));
+  // The staging tree is dist/static hard-linked, whose files sealed releases share: a staged
+  // file is replaced, never written in place.
+  for(const [source,target] of [[resolve(models,name),resolve(directory,name)],[resolve(root,'demos/local-llm',model.source.license),resolve(directory,'LICENSE')]]) {
+    await rm(target+'.tmp',{force:true});
+    await copyFile(source,target+'.tmp');
+    await rename(target+'.tmp',target);
+  }
   console.log(`dolly: prepared ${id}, ${size} bytes`);
 }
