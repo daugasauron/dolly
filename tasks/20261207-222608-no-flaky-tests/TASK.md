@@ -28,7 +28,12 @@ runs of 6 and 7 December left only the failures the tasks recorded:
 - desktop-xonotic: Firefox's page black after the fullscreen replay (7 Dec); the window framed just
   after the test's 10 s wait (10h, now 30 s); Chromium's fullscreen frames read as "shown" (7 Dec,
   alone). Task xonotic-test-flaky.
-- local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e.
+- local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e. It failed
+  again in round 10n (8 Dec), so a second cause: Chrome frees a destroyed buffer's memory only when
+  the device next ticks, and an idle device does not, so the refused million-token engine's 11 GB
+  stayed until the next model's first allocations had failed (alone: 1 of 3 runs failed, all 3 had
+  the errors; work/llm-probe/build/probe-before/, nvidia-smi each second). Fixed in f59ee7130:
+  gpu@0 submits after a release, and the memory is freed within a second (3 of 3, probe-?.log).
 - godot-gpu: Firefox at the editor step past the test's 25-minute deadline (7 Dec, 10i). In 10k both
   browsers took 5 minutes together, so it hung rather than ran slow. The stack (gpu-10i.log) is
   at godot-gpu-browser.mjs:270, the loop pressing F5 every 3 s until the 2D game's 640-wide
