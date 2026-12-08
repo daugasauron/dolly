@@ -32,6 +32,10 @@ runs of 6 and 7 December left only the failures the tasks recorded:
 - desktop-clipboard: Chromium, Pi's typed 0.65 became 65 in GridCraft (10k). GridCraft drops a
   slow frame's keys; fixed in Pi's tool, 13f3af4a0.
 - theme-browser (suites): the frame read before printf's blocks were drawn; fixed in 91ab82e55.
+- dso-browser (suites, 10l, 8 Dec): the signals fixture killed `git update-index` as soon as
+  index.lock appeared, and the lock stayed. Git creates the lock before it installs the handlers
+  that remove it, so a signal in between finds none. Fixed in 38ad42ff5: the fixture waits for
+  Git's trace2 `do_read_index`, which comes after both.
 
 Two of these were bugs in Dolly that the tests found (local-llm, Pi's typing). The rest wait by fixed
 sleeps and deadlines (the clipboard test's 30 s, the window frame's 10 s, Godot's 25 minutes) or
