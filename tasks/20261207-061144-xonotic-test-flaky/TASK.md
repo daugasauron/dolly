@@ -46,3 +46,19 @@ failed two others:
 
 The GPU stage runs again on the same commit (dolly-round-seed10k, 05:51) with each test's end
 timed (/tmp scratch gpu-times-10k.log, copied here after).
+
+## 8 December, 12:46: the test loses its place in the shell's sequence
+
+Round 10m (f8b978459), GPU stage: Firefox failed "Xonotic: no focused window" again. The failure
+screenshot (work/night-1201/build/desktop-evidence/firefox-failed.png) explains it: what the test took
+for the last match in a 1024x768 window is the fullscreen replay, at 1600x900, its scoreboard the
+recorded match's (Toxic, Lion, Dominator; the last match has two bots). Both replay stages were
+judged over at their first look (0 frames sampled each), so the test typed the last match's command
+while the shell was still in `sleep 15; xonotic ... -benchmark live`, waited for "a window" that the
+fullscreen replay satisfied, and found no frame on it. The 7 December failures (no focused window
+after replay-fullscreen sampled 0 or few frames) fit the same cause.
+
+The stages are told apart by pixels (the taskbar shown, how much changed), and a fast replay in
+Firefox ends or begins between two looks. The fix: wait on the sequence itself, not the screen:
+each step's end as a signal the test can read (each xonotic run's own exit, one at a time from
+Ghostty, a prompt between them), never a guessed stage.
