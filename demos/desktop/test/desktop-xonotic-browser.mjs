@@ -10,7 +10,7 @@
 // which may take the pointer, and Escape, which gives it back.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-xonotic-browser.mjs
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { accent, afterX, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
   gpuBoxShown, install, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
@@ -54,7 +54,12 @@ for (const name of browsers) await desktop(name, async page => {
   const colours = { match: [255, 0, 255], window: [255, 0, 128], fullscreen: [128, 0, 255] };
   const stages = {};
   const play = async (stage, fullscreen, condition, seconds, key) => {
-    const samples = [], frames = [];
+    // Each look too, so a stage with too few samples says whether it had too few looks, gpu@0's box
+    // hidden, or the box shown with no world in it (hunt of 9 December, Chromium: 4 of the fullscreen
+    // match's looks had the world, where other runs had 14 to 25). The first flat one after the world
+    // showed is kept, a reload's black before it being no flaw.
+    const samples = [], frames = [], looks = [];
+    let flat = false;
     for (const started = performance.now(); !await condition(); await sleep(2000)) {
       if (performance.now() - started > seconds * 1000) {
         await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
@@ -63,16 +68,23 @@ for (const name of browsers) await desktop(name, async page => {
       if (key) await page.keyboard.press(key);
       const now = await changed(page);
       frames.push([performance.now(), await gpuFrames(page)]);
-      if (fullscreen && !seesGpuBox(name)) { if (await gpuBoxShown(page)) samples.push("shown"); }
+      const shown = await gpuBoxShown(page);
+      looks.push(`${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}`);
+      if (fullscreen && !seesGpuBox(name)) { if (shown) samples.push("shown"); }
       else if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
+      else if (fullscreen && samples.length && !flat) {
+        flat = true;
+        const png = await page.evaluate(() => displaySnapshot.toDataURL());
+        await writeFile(`${evidence}${name}-xonotic-${stage}-flat.png`, Buffer.from(png.split(",")[1], "base64"));
+      }
       if (samples.length === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
     }
     // A replay is the engine's benchmark, whose frames its log counts (below), and Firefox may draw
     // one so fast that it is over before it is looked at (rounds 019v, 019y, 019z).
-    if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, rate: 0 });
+    if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, looks, rate: 0 });
     if (!frames.length) throw new Error(`${stage}: it had ended when it was first looked at`);
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
-    stages[stage] = { samples, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
+    stages[stage] = { samples, looks, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
   };
   await run("xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
     "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
@@ -84,15 +96,15 @@ for (const name of browsers) await desktop(name, async page => {
   await play("replay-window", false, ended(colours.window), 600);
   await run("xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live", colours.fullscreen);
   await play("replay-fullscreen", true, ended(colours.fullscreen), 900);
-  for (const [stage, { samples, rate }] of Object.entries(stages)) {
+  for (const [stage, { samples, looks, rate }] of Object.entries(stages)) {
     const played = samples.slice(-5);
-    console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} frames sampled, the last ones in ${played.join(" ")} colours; ` +
+    console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} of ${looks.length} looks sampled, the last ones in ${played.join(" ")} colours; ` +
       `${rate.toFixed(1)} frames a second at its end`);
     // A match: most of its last five (Firefox's drawing stalls at times: round 019x, 9.3 frames a
     // second in the window, two of the five nearly flat). A replay: every one seen, however few.
     const shows = colours => colours === "shown" || colours > 1000;
     assert.ok(stage.startsWith("replay") ? played.every(shows) : played.length === 5 && played.filter(shows).length >= 3,
-      `${stage}: its frames show the world, not a flat surface`);
+      `${stage}: its frames show the world, not a flat surface; its looks: ${looks.join(", ")}`);
   }
 
   // A match in a window, left as a player leaves it: a click in it, then its title bar's button.
