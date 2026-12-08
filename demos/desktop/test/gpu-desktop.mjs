@@ -27,7 +27,7 @@ export const categoryRow = name => {
 };
 
 const shifted = { ">": "Period", "&": "Digit7", "+": "Equal", '"': "Quote", "_": "Minus", "$": "Digit4", "(": "Digit9", ")": "Digit0",
-  ":": "Semicolon" };
+  ":": "Semicolon", "%": "Digit5" };
 // A key every 20 ms, so the desktop reads them before the page's 256 records fill: the page drops
 // what has no room (data-input-dropped), and a command missing keys failed rounds at random (round
 // 10 of 0.1.10: Xonotic's options, the clipboard test's Pi command). A drop while typing is an error.

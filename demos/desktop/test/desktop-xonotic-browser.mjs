@@ -38,21 +38,20 @@ for (const name of browsers) await desktop(name, async page => {
   await page.keyboard.press("Control+Alt+w");
   await sleep(2000);
 
-  // The match and its replays, from Ghostty.
-  await ghostty(page, name);
-  await keep(page);
-  await type(page, "xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
-    "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
-    "+defer 121 \"defer 60 stop; defer 61 quit\"; sleep 15; " +
-    "xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live; sleep 15; " +
-    "xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live\n");
-  // The desktop shows 15 s between the three, each stage's end: one opening at once after the last
-  // had quit was taken for the same one (round 019o, Firefox: its window's replay came and went
-  // while the match's fullscreen stage still waited for the empty desktop).
-  // Each stage until its end: every two seconds, how many colours the changed pixels have, and
-  // the frames gpu@0 drew each second over its last 10 s. In the match, Space every two seconds
+  // The match and its replays, from Ghostty, one command each, typed once the one before has
+  // quit: each ends by clearing Ghostty and filling it with a colour of its own, which the test
+  // waits for (round 10m of 0.1.10, Firefox: typed as one line with sleeps between, a replay over
+  // between two looks put the test a stage behind, and it took the fullscreen replay for its last
+  // match). Each stage until its end: every two seconds, how many colours the changed pixels have,
+  // and the frames gpu@0 drew each second over its last 10 s. In the match, Space every two seconds
   // joins it and respawns the player, as the game asks (cl_welcome 0: no welcome dialog, which
   // would pause it).
+  await ghostty(page, name);
+  await keep(page);
+  const run = (command, [r, g, b]) =>
+    type(page, `${command}; printf '\\033[2J\\033[H\\033[48;2;${r};${g};${b}m%320s\\033[0m\\n' ''\n`);
+  const ended = colour => async () => await near(page, [0, 0, 1600, 900], colour) > 10_000;
+  const colours = { match: [255, 0, 255], window: [255, 0, 128], fullscreen: [128, 0, 255] };
   const stages = {};
   const play = async (stage, fullscreen, condition, seconds, key) => {
     const samples = [], frames = [];
@@ -75,12 +74,16 @@ for (const name of browsers) await desktop(name, async page => {
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
     stages[stage] = { samples, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
   };
+  await run("xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
+    "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
+    "+defer 121 \"defer 60 stop; defer 61 quit\"", colours.match);
   await until(page, name, async () => (await changed(page)).pixels > 400_000 && await taskbar(page), 300, "the match's window did not open");
   await play("match-window", false, async () => !await taskbar(page), 300, "Space");
-  await play("match-fullscreen", true, async () => await taskbar(page) && (await changed(page)).pixels < 300_000, 300, "Space");
-  await until(page, name, async () => await taskbar(page) && (await changed(page)).pixels > 400_000, 300, "the window's replay did not open");
-  await play("replay-window", false, async () => !await taskbar(page), 600);
-  await play("replay-fullscreen", true, async () => await taskbar(page) && (await changed(page)).pixels < 300_000, 900);
+  await play("match-fullscreen", true, ended(colours.match), 300, "Space");
+  await run("xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live", colours.window);
+  await play("replay-window", false, ended(colours.window), 600);
+  await run("xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live", colours.fullscreen);
+  await play("replay-fullscreen", true, ended(colours.fullscreen), 900);
   for (const [stage, { samples, rate }] of Object.entries(stages)) {
     const played = samples.slice(-5);
     console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} frames sampled, the last ones in ${played.join(" ")} colours; ` +
