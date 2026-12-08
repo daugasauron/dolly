@@ -272,19 +272,25 @@ for (const name of browsers) {
     const editorWidth = await page.evaluate(() => __dolly.gpu.width);
     // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it, and
     // repeats while the editor does not take it.
-    const quit = async () => {
-      while (await page.evaluate(() => __dolly.gpu.active)) {
+    const quit = async (seconds = Infinity) => {
+      for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.active);) {
+        if (performance.now() - started > seconds * 1000) return false;
         await page.keyboard.press("Control+q");
         await new Promise(resolve => setTimeout(resolve, 3000));
       }
+      return true;
     };
     // F5 every 3 s until the game's window shows, for two minutes at most: then the editor's
-    // output says why it did not run it (round 10i, Firefox: 25 minutes of F5 and no game).
+    // output says why it did not run it (round 10i, Firefox: 25 minutes of F5 and no game), and
+    // gpu@0's frames over 5 s whether it still drew; an editor that does not quit keeps the shell.
     for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.width) !== 640;) {
       if (performance.now() - started > 120_000) {
-        await quit();
+        const frames = () => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0), before = await frames();
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        const drew = `the editor drew ${await frames() - before} frames in 5 s`;
+        if (!await quit(60)) throw new Error(`the editor did not run the 2D game in two minutes, nor quit in one; ${drew}`);
         await editing;
-        throw new Error(`the editor did not run the 2D game in two minutes; its output:\n${await output("/tmp/run.out | tail -40")}`);
+        throw new Error(`the editor did not run the 2D game in two minutes; ${drew}; its output:\n${await output("/tmp/run.out | tail -40")}`);
       }
       await page.keyboard.press("F5");
       await new Promise(resolve => setTimeout(resolve, 3000));
