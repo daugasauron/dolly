@@ -82,7 +82,11 @@ for (const name of browsers) await desktop(name, async page => {
     // A replay is the engine's benchmark, whose frames its log counts (below), and Firefox may draw
     // one so fast that it is over before it is looked at (rounds 019v, 019y, 019z).
     if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, looks, rate: 0 });
-    if (!frames.length) throw new Error(`${stage}: it had ended when it was first looked at`);
+    if (!frames.length) {
+      // Hunt of 9 December, Firefox: the match's window "opened" and the taskbar was gone at once.
+      await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
+      throw new Error(`${stage}: it had ended when it was first looked at`);
+    }
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
     stages[stage] = { samples, looks, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
   };
