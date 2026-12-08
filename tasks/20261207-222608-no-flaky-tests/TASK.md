@@ -22,7 +22,11 @@ runs of 6 and 7 December left only the failures the tasks recorded:
   alone). Task xonotic-test-flaky.
 - local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e.
 - godot-gpu: Firefox at the editor step past the test's 25-minute deadline (7 Dec, 10i). In 10k both
-  browsers took 5 minutes together, so it hung rather than ran slow. Not traced.
+  browsers took 5 minutes together, so it hung rather than ran slow. The stack (gpu-10i.log) is
+  at godot-gpu-browser.mjs:270, the loop pressing F5 every 3 s until the 2D game's 640-wide
+  window takes the page: the game never showed in 25 minutes. The test keeps no /tmp/run.out
+  when it fails, so why the editor did not run it is unknown; first, bound that loop and print
+  run.out.
 - desktop-airtime: Chromium, the click on the title bar's close button did not close the window
   (10i). Not traced.
 - desktop-clipboard: Chromium, Pi's typed 0.65 became 65 in GridCraft (10k). GridCraft drops a
