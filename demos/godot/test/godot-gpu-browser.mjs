@@ -270,17 +270,27 @@ for (const name of browsers) {
     const editing = page.evaluate(text => __dolly.submit(text), "godot-editor -e --path /tmp/scene2d > /tmp/run.out 2>&1");
     await page.waitForFunction(() => __dolly.gpu?.active && __dolly.gpu.width > 1000, null, { polling: 200, timeout: 180_000 });
     const editorWidth = await page.evaluate(() => __dolly.gpu.width);
-    while (await page.evaluate(() => __dolly.gpu.width) !== 640) {
+    // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it, and
+    // repeats while the editor does not take it.
+    const quit = async () => {
+      while (await page.evaluate(() => __dolly.gpu.active)) {
+        await page.keyboard.press("Control+q");
+        await new Promise(resolve => setTimeout(resolve, 3000));
+      }
+    };
+    // F5 every 3 s until the game's window shows, for two minutes at most: then the editor's
+    // output says why it did not run it (round 10i, Firefox: 25 minutes of F5 and no game).
+    for (const started = performance.now(); await page.evaluate(() => __dolly.gpu.width) !== 640;) {
+      if (performance.now() - started > 120_000) {
+        await quit();
+        await editing;
+        throw new Error(`the editor did not run the 2D game in two minutes; its output:\n${await output("/tmp/run.out | tail -40")}`);
+      }
       await page.keyboard.press("F5");
       await new Promise(resolve => setTimeout(resolve, 3000));
     }
     await page.waitForFunction(width => __dolly.gpu.active && __dolly.gpu.width === width, editorWidth, { polling: 200, timeout: 180_000 });
-    // The editor's Ctrl+C is Copy (it clears ISIG while it has the page); Ctrl+Q quits it, and
-    // repeats while the editor does not take it.
-    while (await page.evaluate(() => __dolly.gpu.active)) {
-      await page.keyboard.press("Control+q");
-      await new Promise(resolve => setTimeout(resolve, 3000));
-    }
+    await quit();
     assert.equal(await editing, 0);
     const ran = await output("/tmp/run.out | grep -E '^(ADAPTER|LABEL|DEBUGGER) '");
     assert.match(ran, /^ADAPTER WebGPU$/m, `the game the editor ran printed: ${ran}`);
