@@ -171,7 +171,12 @@ export async function closeByTitleBar(page, name, top, what) {
   await until(page, name, async () => {
     const now = await focusedFrame(page);
     return now?.join() !== top.join() && (await changed(page)).pixels < 200_000;
-  }, 30, `${what}: the title bar's close button did not close it`);
+  }, 30, `${what}: the title bar's close button did not close it`).catch(async error => {
+    // Which half held (round 10i, Chromium: Airtime's, no screenshot left).
+    const now = await focusedFrame(page), { pixels } = await changed(page);
+    const pointer = await page.evaluate(() => document.pointerLockElement?.id ?? "free");
+    throw new Error(`${error.message}: focused frame ${now} (was ${top}), ${pixels} pixels changed, pointer ${pointer}`);
+  });
 }
 // Each check until it holds, a second apart; past the seconds, a screenshot and the failure.
 export async function until(page, name, condition, seconds, failure) {
