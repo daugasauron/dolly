@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.10 (2026-12-07)
+## 0.1.10 (2026-12-08)
 
 - Dolly's own libc: upstream musl with a port to the process contract, in place of Emscripten's
   musl adapter. The catalog is built on it by the compiler it built, to a fixed point.
