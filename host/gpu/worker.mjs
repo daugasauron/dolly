@@ -404,6 +404,13 @@ function retire(scope) {
     scope.objects.clear();
     collectReleased(scope, Infinity);
     for (const t of scope.timers ?? []) { t.query.destroy(); t.resolve.destroy(); t.read.destroy(); }
+    // Chrome frees a destroyed buffer's memory when its device next ticks, which only new work
+    // brings: without this submission a process's memory stayed until the next process's work, whose
+    // first allocations failed (round 10 of 0.1.10: a refused context's 11 GB held, the next model
+    // out of memory; with it, freed within a second, measured with nvidia-smi).
+    try {
+      if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await scope.device.queue.onSubmittedWorkDone(); }
+    } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
     postMessage({ type: "complete" });
   })();
