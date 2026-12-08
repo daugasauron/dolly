@@ -9,18 +9,25 @@
 Open. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and time consuming.
 Create a task to fix this. There should be NO flaky tests in the suite."
 
-Branch fix/gpu-tests (work/xonotic-stages), not yet run, waits for the 0.1.10 candidate's round:
+Branch fix/gpu-tests (work/xonotic-stages), five commits:
 - 01f3ffb69: desktop-xonotic types the match and each replay as its own command, each ending by
   filling Ghostty with a colour of its own, and types the next only once that colour shows.
-- 76a52c65f: godot-gpu presses F5 for two minutes at most, then quits the editor and fails with
-  the tail of /tmp/run.out.
-Next: each of them 10 times alone in each browser on :148; airtime's close button needs a failure's
-screenshot first (a later failure overwrites `build/desktop-evidence/NAME-failed.png`).
+- 76a52c65f, c09118e9e: godot-gpu presses F5 for two minutes at most; then it measures whether the
+  editor still draws and fails with that and the tail of /tmp/run.out.
+- 94ae8394c: a failure's screenshot names its test, so a later failure keeps it.
+- 25c1f6c11: airtime's close button that did not close the window says which half held (the
+  focused frame, the pixels changed, the pointer lock).
+
+The hunt (work/rc0110/hunt.sh, from 9 December after the 0.1.10 candidate): round 10o's commit
+with these five, each test that failed in round 10 alone, in each browser, on :148 under the lock:
+xonotic, airtime and godot 10 times, games, clipboard and local-llm 5, photocraft 3. The browsers'
+own logs kept (`DEBUG=pw:browser`), to compare a failure with passes. Results in
+work/rc0110/hunt/summary.log, a directory a failure.
 
 ## Evidence
 
 Round 10 of 0.1.10 ran the GPU stage (`scripts/round.sh gpu`: the tests one at a time on Xvfb :148,
-in Chromium and Firefox) ten times from 6 to 8 December, and no run passed. Each took 104 to 133
+in Chromium and Firefox) 13 times from 6 to 9 December, and two runs passed (10m's rerun, 10o). Each took 104 to 133
 minutes (`build/round-seed10h.log`, `round-seed10i-b.log`, `round-seed10.log` in work/night-1201). The
 suites stage takes 108 minutes and failed once. Each run overwrites `build/round/gpu.log`, so the
 runs of 6 and 7 December left only the failures the tasks recorded:
