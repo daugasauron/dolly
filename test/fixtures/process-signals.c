@@ -64,10 +64,18 @@ static double now(void) {
   return value.tv_sec + value.tv_nsec / 1e9;
 }
 
-static void wait_for_file(const char *path) {
-  const double deadline = now() + 3;
-  while (access(path, F_OK) != 0 && now() < deadline) usleep(10000);
-  CHECK(access(path, F_OK) == 0);
+/* Until the file, written by another process as it runs, holds the text. */
+static void wait_for_text(const char *path, const char *text) {
+  static char contents[1 << 16];
+  const double deadline = now() + 10;
+  for (;; usleep(10000)) {
+    FILE *file = fopen(path, "r");
+    const size_t length = file ? fread(contents, 1, sizeof(contents) - 1, file) : 0;
+    if (file) fclose(file);
+    contents[length] = 0;
+    if (strstr(contents, text)) return;
+    CHECK(now() < deadline);
+  }
 }
 
 /* Without system calls no handler can run; only the kernel can end the loop. */
@@ -303,23 +311,30 @@ int main(int argc, char **argv) {
       &waiting_signal, sizeof(waiting_signal)) == -EINVAL);
   check_alarms(argv[0], argv[1]);
 
-  char repository[4096], index_lock[4096];
+  char repository[4096], index_lock[4096], trace[4096];
   snprintf(repository, sizeof(repository), "%s/repo", argv[1]);
   snprintf(index_lock, sizeof(index_lock), "%s/.git/index.lock", repository);
+  snprintf(trace, sizeof(trace), "%s/trace", argv[1]);
   char *init[] = {"git", "init", "-q", repository, NULL};
   int pid = dolly_spawn("/usr/bin/git", 4, init, 0, 1, 2), status;
   CHECK(pid > 0 && waitpid(pid, &status, 0) == pid && status == 0);
   for (int number = SIGINT; number <= SIGTERM; number += SIGTERM - SIGINT) {
     int input[2];
     CHECK(pipe(input) == 0);
+    /* Git creates index.lock before it installs the handlers that remove it, and reads the index
+       after both: a signal before its trace's do_read_index may find no handler. */
+    unlink(trace);
+    CHECK(setenv("GIT_TRACE2_EVENT", trace, 1) == 0);
     char *arguments[] = {"git", "-C", repository, "update-index", "--index-info", NULL};
     pid = dolly_spawn("/usr/bin/git", 5, arguments, input[0], 1, 2);
     CHECK(pid > 0 && close(input[0]) == 0);
-    wait_for_file(index_lock);
+    wait_for_text(trace, "\"label\":\"do_read_index\"");
+    CHECK(access(index_lock, F_OK) == 0);
     CHECK(kill(pid, number) == 0);
     CHECK(waitpid(pid, &status, 0) == pid && WIFSIGNALED(status) && WTERMSIG(status) == number);
     CHECK(access(index_lock, F_OK) == -1 && close(input[1]) == 0);
   }
+  CHECK(unsetenv("GIT_TRACE2_EVENT") == 0);
   unlink(lock_path);
   unlink(exit_path);
   puts("PROCESS-SIGNALS-OK");
