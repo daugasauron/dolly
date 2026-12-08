@@ -54,10 +54,11 @@ for (const name of browsers) await desktop(name, async page => {
   const colours = { match: [255, 0, 255], window: [255, 0, 128], fullscreen: [128, 0, 255] };
   const stages = {};
   const play = async (stage, fullscreen, condition, seconds, key) => {
-    // Each look too, so a stage with too few samples says whether it had too few looks, gpu@0's box
-    // hidden, or the box shown with no world in it (hunt of 9 December, Chromium: 4 of the fullscreen
-    // match's looks had the world, where other runs had 14 to 25). The first flat one after the world
-    // showed is kept, a reload's black before it being no flaw.
+    // Each look too, so a stage with too few samples says why, and the first look after the world
+    // showed that is not sampled is kept, a reload's black before it being no flaw. A look is
+    // sampled once its frame changed 400,000 pixels, fullscreen too: the world's dark ceiling and
+    // shadows are near the desktop's colours, and fullscreen frames of it changed as few as 773,000
+    // of 1,440,000 (9 December, Chromium: 21 such looks, each the world, under the 900,000 this asked).
     const samples = [], frames = [], looks = [];
     let flat = false;
     for (const started = performance.now(); !await condition(); await sleep(2000)) {
@@ -71,7 +72,7 @@ for (const name of browsers) await desktop(name, async page => {
       const shown = await gpuBoxShown(page);
       looks.push(`${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}`);
       if (fullscreen && !seesGpuBox(name)) { if (shown) samples.push("shown"); }
-      else if (now.pixels > (fullscreen ? 900_000 : 400_000)) samples.push(now.colours);
+      else if (now.pixels > 400_000) samples.push(now.colours);
       else if (fullscreen && samples.length && !flat) {
         flat = true;
         const png = await page.evaluate(() => displaySnapshot.toDataURL());
@@ -94,7 +95,10 @@ for (const name of browsers) await desktop(name, async page => {
     "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
     "+defer 121 \"defer 60 stop; defer 61 quit\"", colours.match);
   await until(page, name, async () => (await changed(page)).pixels > 400_000 && await taskbar(page), 300, "the match's window did not open");
-  await play("match-window", false, async () => !await taskbar(page), 300, "Space");
+  // The window's stage ends when gpu@0 shows its box, which it does only for a window covering the
+  // screen. Not when the taskbar is gone: about a second after Xonotic starts, Firefox stalls 10 s,
+  // then draws a frame or two without it (9 December: 1 of 10 probes, and the hunt's Firefox run 4).
+  await play("match-window", false, () => gpuBoxShown(page), 300, "Space");
   await play("match-fullscreen", true, ended(colours.match), 300, "Space");
   await run("xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live", colours.window);
   await play("replay-window", false, ended(colours.window), 600);
