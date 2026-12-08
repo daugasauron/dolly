@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
@@ -40,5 +40,16 @@ test("a document's relative links name files of the checkout", async () => {
     for (const link of documentationLinks(await readFile(resolve(project, path), "utf8"))) {
       assert.ok(existsSync(resolve(project, dirname(path), decodeURIComponent(link))), `${path} links ${link}`);
     }
+  }
+});
+
+// package-pages.sh publishes every document under docs/ and the files they link.
+test("the documents under docs/ package for the site", async () => {
+  const site = await mkdtemp(resolve(tmpdir(), "dolly-docs-site-"));
+  try {
+    const documents = (await readdir(resolve(project, "docs"))).filter(path => path.endsWith(".md"));
+    await packageDocumentation(project, site, documents.map(path => `docs/${path}`));
+  } finally {
+    await rm(site, { recursive: true, force: true });
   }
 });

@@ -41,7 +41,7 @@ flowchart LR
 Clang and LLD of LLVM with Dolly's driver
 ([`programs/compiler.cpp`](../programs/compiler.cpp)), one private process
 behind `cc`, `c++`, `ld`, `ar`, for `wasm64-unknown-dolly`
-([`llvm-dolly-os.patch`](../demos/llvm/llvm-dolly-os.patch)). Pinned as
+(`demos/llvm/llvm-dolly-os.patch`). Pinned as
 `DOLLY_SEED_COMPILER_*` in [`config/source-pins.sh`](../config/source-pins.sh),
 with the bootstrap `llvm-cc` built beside it; each GitHub release carries its
 seeds. Rust and Go seed their demos the same way (`DOLLY_RUST_SEED_*`,
@@ -54,7 +54,7 @@ the compiler and the bootstrap, both built inside Dolly by the previous seed,
 and source. The bootstrap ([`programs/bootstrap.c`](../programs/bootstrap.c))
 first runs the compiler over `/usr/src/libc/build.list`
 ([`libc/prepare.sh`](../libc/prepare.sh)): Dolly's libc (musl 1.2.6 with the
-port in [`libc/`](../libc/)), compiler-rt's builtins at the compiler's LLVM
+port in `libc/`), compiler-rt's builtins at the compiler's LLVM
 commit, mimalloc and the seed's host clients, into `/usr/lib/dolly/process`.
 Then it compiles the recipe engine and runs the first recipe,
 [`Dollyfile-system-build`](../Dollyfile-system-build), which builds libc++,
