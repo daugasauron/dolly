@@ -24,6 +24,31 @@ xonotic, airtime and godot 10 times, games, clipboard and local-llm 5, photocraf
 own logs kept (`DEBUG=pw:browser`), to compare a failure with passes. Results in
 work/rc0110/hunt/summary.log, a directory a failure.
 
+Its result (9 December 00:35 to 06:47, fbc49a236): 94 of 96 runs passed. Every run of
+airtime, godot, games, clipboard, local-llm and photocraft passed in both browsers; desktop-xonotic
+failed 2 of 20:
+- Chromium run 3, match-fullscreen: 4 samples of the world, 5 needed. Chromium's fullscreen stage
+  had 14 to 25 in the passing runs, Firefox's 31 to 32, and the GPU's load (nvidia-smi each second)
+  was that of a pass: the game drew alike, the test's looks missed it. Whether the looks were too
+  few, gpu@0's box hidden, or the box shown with no world in it is not known; e9e7e7917 logs each
+  look and keeps the first flat one after the world showed. If the box shows empty, a player sees
+  that flicker too.
+- Firefox run 4, match-window, 58 s into the test: the match's window opened with the taskbar, and
+  the next look had none: it was fullscreen. The match command (desktop-xonotic-browser.mjs:93)
+  sets no vid_fullscreen, so it takes config.cfg's, which the engine rewrites when the menu before
+  it quits. Firefox's menu screenshot was gpu@0's uniform box (shown only for an X window covering
+  the screen) in round 10o and the hunt's run 3, both passes: the menu went fullscreen by itself.
+  Cause unknown. work/rc0110/xonotic-fullscreen-probe.mjs measures it (the menu's box and taskbar
+  every 0.5 s, then config.cfg's vid_ lines); c079cd585 keeps the screen when a stage is over at
+  its first look. The match command passing its window size, as the replays do, removes the
+  dependence either way.
+
+Godot's "refusing dma-buf with software rendering" (Firefox) is printed in passing runs too: not
+the cause of 10i's hang.
+
+Each test's time alone: xonotic 11 min a browser, local-llm 4, clipboard 2.8, godot 2.6,
+photocraft 1.8, games 1.1, airtime 0.6.
+
 ## Evidence
 
 Round 10 of 0.1.10 ran the GPU stage (`scripts/round.sh gpu`: the tests one at a time on Xvfb :148,
