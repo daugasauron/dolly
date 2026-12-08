@@ -15,6 +15,11 @@ The owner, 5 December 2026, after the musl reconcile: "Ignore chromium, keep it 
 branch `port/chromium` is the only one left off main on purpose; it would need porting to the musl
 libc before it builds again.
 
+Its tree (`work/chromium`, 91 GB with the evidence and the stages' outputs) moved to the build
+VM on 8 December 2026 (owner: the VM takes what is not a priority): `dolly-vm:archive/uber/work/chromium/`,
+copied with hard links kept and compared identical. To resume: `git worktree add work/chromium
+port/chromium`, then `rsync -aH --exclude=/.git dolly-vm:archive/uber/work/chromium/ work/chromium/`.
+
 Paused on 25 November at 14:00 (owner: Ladybird is the main focus, and the 9 GB slot is
 needed for Ladybird, Qt and the round). The chain of stages, each an image keeping what it wrote
 in the tree: base → net → ui → v8 → media → platform → blink, then content and the link. Each
