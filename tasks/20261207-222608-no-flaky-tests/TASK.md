@@ -6,8 +6,16 @@
 
 ## State (8 December 2026)
 
-Open, nothing done yet. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and
-time consuming. Create a task to fix this. There should be NO flaky tests in the suite."
+Open. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and time consuming.
+Create a task to fix this. There should be NO flaky tests in the suite."
+
+Branch fix/gpu-tests (work/xonotic-stages), not yet run, waits for the 0.1.10 candidate's round:
+- 01f3ffb69: desktop-xonotic types the match and each replay as its own command, each ending by
+  filling Ghostty with a colour of its own, and types the next only once that colour shows.
+- 76a52c65f: godot-gpu presses F5 for two minutes at most, then quits the editor and fails with
+  the tail of /tmp/run.out.
+Next: each of them 10 times alone in each browser on :148; airtime's close button needs a failure's
+screenshot first (a later failure overwrites `build/desktop-evidence/NAME-failed.png`).
 
 ## Evidence
 
