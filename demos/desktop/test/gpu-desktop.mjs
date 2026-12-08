@@ -3,11 +3,15 @@
 // opened and its taskbar up, and what those tests read off the screen and type into it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 
 export const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
+// A failure's screenshot, named for the test and the browser: the GPU stage runs them all, and a
+// later failure kept the only screenshot (round 10i: Airtime's close button, none left).
+const failed = name => `${evidence}${basename(process.argv[1], "-browser.mjs")}-${name}-failed.png`;
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
 // amy-gui's categories tab, and a tile's install button by its category's row and its place.
@@ -132,7 +136,7 @@ export async function windowFrame(page, name, what) {
     top = await focusedFrame(page);
     if (top && top[2] !== 1599) return top;
   }
-  await page.screenshot({ path: `${evidence}${name}-failed.png` });
+  await page.screenshot({ path: failed(name) });
   throw new Error(top ? `${what}'s window runs past the screen's right edge, its close button with it` : `${what}: no focused window`);
 }
 // A press in the middle of the window whose frame is given, as a player's into a game.
@@ -173,7 +177,7 @@ export async function closeByTitleBar(page, name, top, what) {
 export async function until(page, name, condition, seconds, failure) {
   for (const started = performance.now(); !await condition(); await sleep(1000)) {
     if (performance.now() - started < seconds * 1000) continue;
-    await page.screenshot({ path: `${evidence}${name}-failed.png` });
+    await page.screenshot({ path: failed(name) });
     throw new Error(failure);
   }
 }
