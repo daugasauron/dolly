@@ -34,14 +34,16 @@ failed 2 of 20:
   look and keeps the first flat one after the world showed. If the box shows empty, a player sees
   that flicker too.
 - Firefox run 4, match-window, 58 s into the test: the match's window opened with the taskbar, and
-  the next look had none: it was fullscreen. The match command (desktop-xonotic-browser.mjs:93)
-  sets no vid_fullscreen, so it takes config.cfg's, which the engine rewrites when the menu before
-  it quits. Firefox's menu screenshot was gpu@0's uniform box (shown only for an X window covering
-  the screen) in round 10o and the hunt's run 3, both passes: the menu went fullscreen by itself.
-  Cause unknown. work/rc0110/xonotic-fullscreen-probe.mjs measures it (the menu's box and taskbar
-  every 0.5 s, then config.cfg's vid_ lines); c079cd585 keeps the screen when a stage is over at
-  its first look. The match command passing its window size, as the replays do, removes the
-  dependence either way.
+  the next look had none, which the test reads as the match gone fullscreen. Firefox's menu
+  screenshot was a uniform grey in round 10o and the hunt's run 3, both passes.
+  work/rc0110/xonotic-fullscreen-probe.mjs looked at the menu every 0.5 s for 30 s, 10 times in
+  Firefox and 3 in Chromium (after-hunt/probe-*.log): it never went fullscreen, and config.cfg
+  always kept vid_fullscreen 0. In every Firefox run, one look in the menu's first 1.5 s took
+  10.5 s, and the look after it found the display nearly blank (180,000 pixels changed where the
+  menu has 747,000; 9 runs) or the taskbar gone (run 2). Chromium's looks came every 1.2 s with no
+  such frame. One look on that frame ends a stage that waits for the taskbar to go: the cause of
+  the failure, and likely of the grey menu screenshots. What Firefox does for those 10 s is not
+  known. c079cd585 keeps the screen when a stage is over at its first look.
 
 Godot's "refusing dma-buf with software rendering" (Firefox) is printed in passing runs too: not
 the cause of 10i's hang.
