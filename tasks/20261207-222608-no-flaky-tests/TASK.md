@@ -29,10 +29,12 @@ airtime, godot, games, clipboard, local-llm and photocraft passed in both browse
 failed 2 of 20:
 - Chromium run 3, match-fullscreen: 4 samples of the world, 5 needed. Chromium's fullscreen stage
   had 14 to 25 in the passing runs, Firefox's 31 to 32, and the GPU's load (nvidia-smi each second)
-  was that of a pass: the game drew alike, the test's looks missed it. Whether the looks were too
-  few, gpu@0's box hidden, or the box shown with no world in it is not known; e9e7e7917 logs each
-  look and keeps the first flat one after the world showed. If the box shows empty, a player sees
-  that flicker too.
+  was that of a pass: the game drew alike, the test's looks missed it. With e9e7e7917 (each look
+  logged), the test failed again so after the hunt (work/rc0110/after-hunt/xonotic-chromium-2.log):
+  24 looks, each the world (43,000 to 60,000 colours; its kept frame is the whole match, drawn
+  right), 21 of them under the 900,000 changed pixels a fullscreen look needed to be sampled. The
+  world's dark ceiling and shadows are near the desktop's colours, and a frame changed as few as
+  773,000 of 1,440,000 pixels. No flicker: the bound was wrong.
 - Firefox run 4, match-window, 58 s into the test: the match's window opened with the taskbar, and
   the next look had none, which the test reads as the match gone fullscreen. Firefox's menu
   screenshot was a uniform grey in round 10o and the hunt's run 3, both passes.
@@ -43,7 +45,12 @@ failed 2 of 20:
   menu has 747,000; 9 runs) or the taskbar gone (run 2). Chromium's looks came every 1.2 s with no
   such frame. One look on that frame ends a stage that waits for the taskbar to go: the cause of
   the failure, and likely of the grey menu screenshots. What Firefox does for those 10 s is not
-  known. c079cd585 keeps the screen when a stage is over at its first look.
+  known; the owner played Xonotic on 9 December and found it fine. c079cd585 keeps the screen when
+  a stage is over at its first look.
+
+ff3040695 (fix/gpu-tests) fixes both: a look is sampled at 400,000 changed pixels in fullscreen too,
+and the window's stage ends when gpu@0 shows its box, which it does only for a window covering the
+screen. work/rc0110/xonotic-10.sh runs it 10 times alone in each browser (xonotic-10/summary.log).
 
 Godot's "refusing dma-buf with software rendering" (Firefox) is printed in passing runs too: not
 the cause of 10i's hang.
