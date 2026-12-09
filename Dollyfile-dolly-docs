@@ -17,7 +17,7 @@ SOURCE /docs/gpu.md a217411de199aff06dce58b8bfd41f1ee22e39c1e3c749f454886f1cbc99
 SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93956edd /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 3e8e8ca288e214e54d1ee3ff19a48d26706e790dd19b192bba3f0dd4954f4734 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190879ec84454 /usr/share/doc/dolly/docs/dollyfile.md
-SOURCE /docs/packages.md d5e7c1cd46d4e45ce2affc7f230cbb43c1ac9166cfdae233737d9cdaaf43c0c1 /usr/share/doc/dolly/docs/packages.md
+SOURCE /docs/packages.md 0eeb71c81a07d126d2f117822bf9f11c2ad4bf93909bf01be72c87503e0df6ba /usr/share/doc/dolly/docs/packages.md
 SOURCE /docs/sessions.md 0b59523c0df003aa652a2488a601b2969b3bf649dddb839aafb98fc7b413724c /usr/share/doc/dolly/docs/sessions.md
 SOURCE /abi/README.md 73011f42c39eb4a3345572c6fac8de4471b9de9e5ee9c6a25a084d1aa44b6ba3 /usr/share/doc/dolly/abi/README.md
 SOURCE /host/README.md 574266cffeafe0a69bde0037a8074af3b135851c4466ed4e6f9ddd4270bce6a5 /usr/share/doc/dolly/host/README.md

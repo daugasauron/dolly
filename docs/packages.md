@@ -31,6 +31,8 @@ sequenceDiagram
 | `amy info NAME` | Its `INSTALL` row |
 | `amy install NAME` | It and the packages it installs |
 | `amy remove NAME` | A package the session installed |
+| `amy which COMMAND` | The packages whose name or description names it |
+| `amy env` | The installed packages' variables as `export` lines, for a shell started before the install |
 | `amy applications` | Packages with a window of their own |
 | `amy server [URL]` | Where packages come from: the page's image directory unless named; another needs `http@0` (`nena enable http`) |
 

@@ -22,9 +22,9 @@ REQUIRES HOST threads@0
 # has not): here the headers declare them, the file that gives one a value
 # defines it, and one more file of the unchanged headers, linked last, defines
 # the rest (the linker keeps the first definition it meets).
-FROM /demos/gtk/Dollyfile-gtk-build 7710005039607fb9bfaa7875aeb3583586d809e4f3635765e3bfc056988c7b3c
-USE /demos/gtk/Dollyfile-gtk3 72cba0770f380f94f659d3db08a7c333d5864489b288ed1335686413a0dabb83
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 6a32a2b9f888c56f08e76426e7943b09af33c55176505729b3b094fd1fbfee45
+FROM /demos/gtk/Dollyfile-gtk-build e58e4a8cf1f28004c23eeb3b19c09304babff060260787b7845c02349c7825c3
+USE /demos/gtk/Dollyfile-gtk3 e9d1790d70e48a55a5a6b39904931f579941ff7d8af71f864358719537a15ee2
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a850d4f78ec245c9023b74e0a1914c010985c7df3f8092bb1ed327dd5d64b34a
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL grep

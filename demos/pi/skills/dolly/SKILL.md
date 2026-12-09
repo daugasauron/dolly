@@ -119,8 +119,7 @@ $(FILES):
 ## C and C++
 
 `cc` and `c++` are Clang for wasm64, with `make` and `ar` (`amy install cc`
-where they are missing; `ninja`, `cmake` and `meson` are packages, cmake
-without `ctest`, and `meson test` fails: run the test programs it lists);
+where they are missing; `ninja`, `cmake` with `ctest` and `meson` are packages);
 `cc -c` takes one source file. `cc file.c` writes `a.out`: name the program and run it
 in the same command, `cc -o NAME file.c && ./NAME`, because every `bash` call
 starts in Pi's working directory again. It runs whatever mode `ls -l` shows:
@@ -183,7 +182,8 @@ to the running session, and `cc` links them at once.
 
 ## When a command fails
 
-- Status 127, "command not found": not installed. `amy list` may have it;
+- Status 127, "command not found": not installed. `amy which NAME` names the
+  package that has it;
   there is no `apt`, `pip` or `npm` to fall back on. Ask with `command -v NAME`
   (status 1 when missing); `which NAME` ends with 2 and "not an external
   command", which means the same.
@@ -220,9 +220,7 @@ no `cargo fmt` or `cargo clippy`.
 ## Python
 
 `amy install python` brings `python3` and `pip`, which installs from PyPI.
-There is no `ssl`, `multiprocessing` or local socket server, and asyncio's
-subprocesses never finish (its child watcher's `os.waitid` fails): use
-`subprocess` and threads.
+There is no `ssl`, `multiprocessing` or local socket server.
 
 ## JavaScript
 

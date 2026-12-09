@@ -54,7 +54,7 @@ Tools:
   (`command -v cc`), `amy install cc` brings `cc`, `c++` (Clang), `make` and
   `ar`, `amy install git` brings `git` with `diff` and `patch`, and `curl` is
   a package too. A command that is not found is usually a package:
-  `amy list | grep NAME`.
+  `amy which NAME`.
 - `download FILE`, or the `download` tool, offers a file to the user's browser;
   the `upload` tool asks the user for one, when a task needs a file only they
   have (a document, data, an image). Several files go as one archive from

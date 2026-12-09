@@ -3465,7 +3465,12 @@ static int find_program(const char *word, const char *search, char *path, size_t
   if (resolution == COMMAND_PATH_TOO_LONG) { fprintf(stderr, "slop: %s: path is too long\n", word); return 126; }
   // A word with a slash is a path: say what is wrong with it, as sh does.
   struct stat metadata;
-  if (strchr(word, '/') == NULL) { fprintf(stderr, "slop: %s: command not found\n", word); return 127; }
+  if (strchr(word, '/') == NULL) {
+    // Most commands are packages: amy says which.
+    if (access("/bin/amy", X_OK) == 0) fprintf(stderr, "slop: %s: command not found (amy which %s)\n", word, word);
+    else fprintf(stderr, "slop: %s: command not found\n", word);
+    return 127;
+  }
   if (stat(word, &metadata) != 0) { fprintf(stderr, "slop: %s: %s\n", word, strerror(errno)); return 127; }
   fprintf(stderr, "slop: %s: %s\n", word, S_ISDIR(metadata.st_mode) ? strerror(EISDIR) : "not a regular file");
   return 126;

@@ -15,7 +15,7 @@ REQUIRES HOST download@0
 INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
 INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
 INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
-INSTALL /demos/deckcraft/Dollyfile-deckcraft 2648be613b0d41961c346056bfceb46b079510aa0a6b01747fa058d50fb3b705
+INSTALL /demos/deckcraft/Dollyfile-deckcraft 9fcaa81038460c1ae0a737e641b1c02ffdf38281d838ee6c8a82ffb5ee09f0c4
 # The shell it leaves takes presentations from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
