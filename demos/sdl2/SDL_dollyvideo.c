@@ -142,6 +142,8 @@ static SDL_Scancode DollyScancode(const dolly_input_event *event)
 {
     char code[89];
     if ((size_t)event->key_length + event->code_length > sizeof(event->data)) return SDL_SCANCODE_UNKNOWN;
+    /* The key a layout with AltGr names AltGraph (the right Alt) is SDL's AltGr, not Alt. */
+    if (event->key_length == 8 && !SDL_memcmp(event->data, "AltGraph", 8)) return SDL_SCANCODE_MODE;
     SDL_memcpy(code, event->data + event->key_length, event->code_length);
     code[event->code_length] = 0;
     if (event->code_length == 4 && !SDL_memcmp(code, "Key", 3) && code[3] >= 'A' && code[3] <= 'Z')
