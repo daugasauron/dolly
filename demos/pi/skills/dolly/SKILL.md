@@ -212,7 +212,10 @@ then `vendor-crates` in the project writes every crates.io crate it depends on
 to `vendor/`, checked against the index's checksums, and the
 `.cargo/config.toml` that points Cargo there, with the SDK's copy of `libc`
 when a crate needs it; then `cargo build --offline`. With a `Cargo.lock` it
-vendors the locked versions. There is no `cargo fmt` or `cargo clippy`.
+vendors the locked versions. Rust's target here is Emscripten's: a lock may pin a
+crate older than its support for it (errno before 0.3.10 leaves `errno_location`
+undefined); without the lock, vendor-crates takes the newest versions. There is
+no `cargo fmt` or `cargo clippy`.
 
 ## Python
 

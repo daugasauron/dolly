@@ -25,7 +25,7 @@ SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68
 SOURCE /dist/static/default/pi/SYSTEM.md                         818745b7df838e9950a11c2fe530d2f7f0ef5490220f6bdf97940e2dd31e84f9 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json
 SOURCE /dist/static/default/pi/dolly-theme.json                  ed4737d4339c7458fa46c6f351c8a619e762189c051206aef1a8840e1f288297 /home/dolly/.pi/agent/themes/dolly.json
-SOURCE /dist/static/default/pi/dolly-skill.md                    4b13c8a6a0c8d5daebc6dcc869e630fa9129cdf8338cbae9501c3d095827116e /home/dolly/.pi/agent/skills/dolly/SKILL.md
+SOURCE /dist/static/default/pi/dolly-skill.md                    8faec97fcd92f825a4ca630d415cb9381569cb98b0a841d56d8d1f9102d7a580 /home/dolly/.pi/agent/skills/dolly/SKILL.md
 
 FILE /home/dolly/.pi/agent/extensions/dolly-tools.js
 FILE /home/dolly/.pi/agent/extensions/ask-user.js

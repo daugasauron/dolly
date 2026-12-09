@@ -24,18 +24,19 @@ const dependency = (name, req, more = {}) => ({ name, req, features: [], optiona
 const lib = text => `pub fn describe() -> String { ${text} }\n`;
 const crates = [
   [crate("dolly-top", "1.0.0", "", lib('"TOP-1.0.0".into()')), []],
-  [crate("dolly-top", "1.1.0", '[features]\nextra = ["dep:dolly-extra"]\n[dependencies]\ndolly-base = "0.3"\n' +
-    'dolly-extra = { version = "2", optional = true }\n[target.\'cfg(windows)\'.dependencies]\ndolly-windows = "1"\n' +
+  [crate("dolly-top", "1.1.0", '[features]\nextra = ["dep:dolly-extra"]\ndefault = ["std"]\nstd = ["dolly-weak?/std"]\n' +
+    '[dependencies]\ndolly-base = "0.3"\ndolly-extra = { version = "2", optional = true }\ndolly-weak = { version = "1", optional = true }\n[target.\'cfg(windows)\'.dependencies]\ndolly-windows = "1"\n' +
     '[dev-dependencies]\ndolly-devonly = "1"\n',
   lib('let extra = if cfg!(feature = "extra") { dolly_extra::describe() } else { String::new() }; ' +
     'format!("TOP-1.1.0 {} {}", dolly_base::describe(), extra)')),
-  [dependency("dolly-base", "^0.3"), dependency("dolly-extra", "^2", { optional: true }),
+  [dependency("dolly-base", "^0.3"), dependency("dolly-extra", "^2", { optional: true }), dependency("dolly-weak", "^1", { optional: true }),
     dependency("dolly-windows", "^1", { target: "cfg(windows)" }), dependency("dolly-devonly", "^1", { kind: "dev" })],
-  { extra: ["dep:dolly-extra"] }],
+  { extra: ["dep:dolly-extra"], default: ["std"], std: ["dolly-weak?/std"] }],
   [crate("dolly-top", "1.2.0", "", lib('"YANKED".into()')), [], {}, true],
   [crate("dolly-base", "0.3.1", "", lib('"BASE-0.3.1".into()')), []],
   [crate("dolly-base", "0.4.0", "", lib('"BASE-0.4.0".into()')), []],
   [crate("dolly-extra", "2.0.0", "", lib('"EXTRA-2.0.0".into()')), []],
+  [crate("dolly-weak", "1.0.0", "[features]\nstd = []\n", lib('"WEAK".into()')), [], { std: [] }],
   [crate("dolly-windows", "1.0.0", "", lib('"WINDOWS".into()')), []],
   [crate("dolly-bad", "1.0.0", "", lib('"BAD".into()')), [], {}, false, "0".repeat(64)],
 ];
@@ -67,8 +68,9 @@ for (const browser of browsers) {
       '[dependencies]\ndolly-top = { version = "1", features = ["extra"] }\n'));
     await run(writeCommand("src/main.rs", 'fn main() { println!("{}", dolly_top::describe()); }\n'));
     await run("vendor-crates");
+    // dolly-weak, which only a weak feature names (dolly-weak?/std), is in Cargo's lock all the same.
     await run("ls vendor > /tmp/vendored.list && test \"$(cat /tmp/vendored.list | tr '\\n' ' ')\" = " +
-      "'dolly-base-0.3.1 dolly-extra-2.0.0 dolly-top-1.1.0 dolly-windows-1.0.0 '");
+      "'dolly-base-0.3.1 dolly-extra-2.0.0 dolly-top-1.1.0 dolly-weak-1.0.0 dolly-windows-1.0.0 '");
     await run("grep -q 'replace-with = \"vendored-sources\"' .cargo/config.toml");
     await run('cargo build --offline && test "$(target/debug/vendored)" = "TOP-1.1.0 BASE-0.3.1 EXTRA-2.0.0"');
     assert.ok(!requests.some(path => path.endsWith("dolly-devonly")), "a dependency's dev-dependency is not resolved");
@@ -81,7 +83,7 @@ for (const browser of browsers) {
     // A lock that names only the project, as a cargo build without the index leaves, is resolved again.
     await run("mv Cargo.lock full.lock && printf '%s\\n' 'version = 4' '' '[[package]]' 'name = \"vendored\"' " +
       "'version = \"0.1.0\"' > Cargo.lock && rm -r vendor && vendor-crates && cargo build --offline && mv full.lock Cargo.lock");
-    await run("test \"$(ls vendor | tr '\\n' ' ')\" = 'dolly-base-0.3.1 dolly-extra-2.0.0 dolly-top-1.1.0 dolly-windows-1.0.0 '");
+    await run("test \"$(ls vendor | tr '\\n' ' ')\" = 'dolly-base-0.3.1 dolly-extra-2.0.0 dolly-top-1.1.0 dolly-weak-1.0.0 dolly-windows-1.0.0 '");
 
     // A crate that does not match the index's checksum is not vendored.
     await run("rm Cargo.lock && printf 'dolly-bad = \"1\"\\n' >> Cargo.toml");

@@ -23,7 +23,7 @@ REQUIRES TOOL   gzip
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   sha256sum
 
-SOURCE /dist/static/rust/vendor-crates.mjs 99be58dfaad4b4632fa41c065f7eeecc7c7fc6f120068b057272705213d8e8b5 /usr/lib/vendor-crates/vendor-crates.mjs
+SOURCE /dist/static/rust/vendor-crates.mjs 4fbfe18f94958361ccfc14491d884cc8cec95bf55846ed2d8eb061a69b471f65 /usr/lib/vendor-crates/vendor-crates.mjs
 SOURCE /dist/static/rust/vendor-crates.c   fe7c09dcabc8aeaf62b28621e32c04ec49725f3503f7f33ac6244bdfab6939a9 /tmp/vendor-crates/vendor-crates.c
 SLOP cc -I /usr/include/dolly /tmp/vendor-crates/vendor-crates.c -ldolly-js -lquickjs -o /usr/bin/vendor-crates
 

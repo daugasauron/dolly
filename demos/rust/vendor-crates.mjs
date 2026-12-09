@@ -133,6 +133,8 @@ async function request(name, wanted, features, defaults, dependent) {
   if (crate.done !== crate.features.size) changed.push(crate);
 }
 // Which optional dependencies a crate's features enable, and the features each feature asks of a dependency.
+// A weak feature (`serde_core?/std`) counts: Cargo's lock names the dependency, which it builds
+// only where something else enables it (hexyl's bstr: "no matching package named serde_core").
 function activate({ record, features }) {
   const table = { ...record.features, ...record.features2 };
   const optional = new Set(record.deps.filter(dependency => dependency.optional).map(dependency => dependency.name));
@@ -144,7 +146,7 @@ function activate({ record, features }) {
     const [head, feature] = item.split("/");
     const dependency = head.replace(/^dep:|\?$/g, "");
     if (feature !== undefined) asked.set(dependency, [...asked.get(dependency) ?? [], feature]);
-    if (head.startsWith("dep:") || feature !== undefined && !head.endsWith("?") && optional.has(dependency)) enabled.add(dependency);
+    if (head.startsWith("dep:") || feature !== undefined && optional.has(dependency)) enabled.add(dependency);
     else if (feature === undefined && Object.hasOwn(table, item)) table[item].forEach(visit);
     else if (feature === undefined && optional.has(item) && !named.has(item)) enabled.add(item);
   };
