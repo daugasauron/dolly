@@ -9,8 +9,9 @@
 #             rust-build and cargo, Go's by go): a fixed point
 #   lint      the Dollyfiles
 #   suites    source, artifacts, the browser suite in Chrome and Firefox, every demo
-#   gpu       the tests that need a hardware adapter in a window, on the X display
-#             DOLLY_GPU_DISPLAY, each under flock(1) on DOLLY_GPU_LOCK when it is set
+#   gpu       the tests that need a hardware adapter in a window, on the X displays
+#             DOLLY_GPU_DISPLAY names (:148,:149: one test at a time on each), each under
+#             flock(1) on its display's file of DOLLY_GPU_LOCK (as many, with commas) when it is set
 # A stage that changes pins commits them. Each prints its time and status here, its output going
 # to build/round/STAGE.log; one that passes notes the commits it started and ended on in
 # build/round/STAGE.passed. The round has passed on HEAD when every stage passed, each starting

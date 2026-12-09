@@ -216,7 +216,7 @@ for (const browser of browsers) await demoTest("xonotic", { image: "xonotic-buil
 
   await page.evaluate(() => { audioMeters.length = 0; });
 
-  // A live bot match in the client, recorded from its connection to a stop
+  // A live bot match in the client, recorded from its connection to its quit
   // (record writes ~/.xonotic/data/live.dem). maxplayers 8 makes it a server
   // for more than one, which the menus do not pause: a local game for one
   // stops while a menu is up, as a recording made that way showed, one frame
@@ -225,7 +225,7 @@ for (const browser of browsers) await demoTest("xonotic", { image: "xonotic-buil
   // back to the shell. cl_allow_uid2name 0 answers the first-join statistics
   // dialog in advance.
   const live = start(`${client} +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_allow_uid2name 0 ` +
-    "+cl_allow_uidtracking 0 +log_file live.log +record live stormkeep +defer 60 stop +defer 200 quit");
+    "+cl_allow_uidtracking 0 +log_file live.log +bind F10 quit +record live stormkeep");
   // The menu hides the page's cursor and draws its own once the map has loaded.
   await page.waitForFunction(() => __dolly.transport.cursorStyle() === 4, null, { timeout: 180_000 });
   const cursorStyle = () => page.evaluate(() => __dolly.transport.cursorStyle());
@@ -262,7 +262,9 @@ for (const browser of browsers) await demoTest("xonotic", { image: "xonotic-buil
     if (digest && digest.lit > 0.02 && frames.every(seen => seen.sum !== digest.sum)) frames.push(digest);
   }
   assert.ok(frames.length >= 1, "a lit frame of the match");
-  assert.equal(await live.done, 0, "the client must quit back to the shell after the match");
+  // The match has been seen: F10, bound to quit, ends it and its recording.
+  await page.keyboard.press("F10");
+  assert.equal(await Promise.race([live.done, delay(60_000).then(() => "still running")]), 0, "the client must quit back to the shell at F10");
   const liveLog = `${userdir}/live.log`;
   await run(`grep -q 'SpawnServer: stormkeep' ${liveLog} && grep -q 'CL_SignonReply: 3' ${liveLog} && test "$(grep -c '\\[BOT\\].* connected' ${liveLog})" -ge 4`);
   console.log(`xonotic: the live match's sound, loudest RMS ${(await heardAudio(page)).map(x => x.toFixed(3)).join(" and ")}`);
