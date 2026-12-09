@@ -163,7 +163,7 @@ if has_image tzdata; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh tzdb_code)" default/tzcode2026f.tar.gz
 fi
 if has_image vi; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-20.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh neatvi)" default/neatvi-21.tar.gz
 fi
 # The gnu-config package's, and system-build's for make's configure.
 if has_image gnu-config || has_image system-build; then
@@ -200,6 +200,7 @@ node scripts/build-source-tar.mjs "${static_dir}/default/awk.tar" \
   "${awk_dir}/lib.c" /usr/src/awk/lib.c \
   "${awk_dir}/main.c" /usr/src/awk/main.c \
   "${awk_dir}/maketab.c" /usr/src/awk/maketab.c \
+  "${awk_dir}/math.c" /usr/src/awk/math.c \
   "${awk_dir}/parse.c" /usr/src/awk/parse.c \
   "${awk_dir}/proto.h" /usr/src/awk/proto.h \
   "${awk_dir}/run.c" /usr/src/awk/run.c \

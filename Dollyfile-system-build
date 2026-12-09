@@ -361,7 +361,7 @@ SLOP tar \
 SLOP CWD /usr/src/awk cc -std=gnu99 -I /usr/src/awk -DNDEBUG maketab.c -o /tmp/awk-maketab
 SLOP CWD /usr/src/awk /tmp/awk-maketab awkgram.tab.h > proctab.c
 SLOP CWD /usr/src/awk cc -std=gnu99 -fno-builtin -I /usr/src/awk -D_DEFAULT_SOURCE -DNDEBUG \
-  awkgram.tab.c b.c main.c parse.c proctab.c tran.c lib.c run.c lex.c -o /bin/awk
+  awkgram.tab.c b.c main.c math.c parse.c proctab.c tran.c lib.c run.c lex.c -o /bin/awk
 
 EXPORTS TOOL awk
 FILE /usr/share/licenses/awk/LICENSE

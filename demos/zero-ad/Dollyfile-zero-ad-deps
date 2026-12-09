@@ -45,7 +45,7 @@ FOLDER /usr/share/licenses
 FILE /usr/lib/pkgconfig/libcurl.pc
     Name: libcurl
     Description: Dolly's libcurl over the HTTP broker
-    Version: 8.21.0
+    Version: 8.24.0
     Libs: -lcurl
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
