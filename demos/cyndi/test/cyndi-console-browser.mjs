@@ -46,33 +46,29 @@ const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, a
 const key = `sk-or-v1-${"0123456789abcdef".repeat(4)}`;
 const large = Array.from({ length: 400 }, (_, line) => `line ${line}: ${"abcdefghij".repeat(3)}\n`).join("");
 
-// In the console: the left edge of the cursor's block (cyndi's yellow at 0x90 over the
-// background, the console having the keys) and the right edge of the text before it, across the
-// middle of its row; null while no block shows (a program hid the cursor).
-function cursorAndText({ left, top, right, bottom, row }) {
+// What the console shows, as awaited: the terminal's cursor, as { cursor, text }, the left edge of
+// its block (cyndi's yellow at 0x90 over the background, the console having the keys) and the
+// right edge of the text before it across the middle of its row; or Pi, once it has the keys: no
+// cursor block (Pi hides it, drawing its own) and its editor's rule, a row lit across more of the
+// console than a line of text lights (88% against 74%).
+function consoleShows({ left, top, right, bottom, row, pi = false }) {
   const { width } = displaySnapshot, data = displaySnapshot.getContext("2d").getImageData(0, 0, width, bottom).data;
   const near = (x, y, rgb) => [0, 1, 2].reduce((sum, at) => sum + Math.abs(data[(y * width + x) * 4 + at] - rgb[at]), 0) < 30;
   const block = (x, y) => [0, 1, 2, 3].every(step => near(x + step, y, [0x98, 0x87, 0x43]));
-  for (let y = top; y < bottom; y++) {
-    for (let x = left; x < right; x++) {
-      if (!block(x, y)) continue;
-      const middle = y + row / 2;
-      let text = x - 1;
-      while (text > left && near(text, middle, [0x26, 0x26, 0x26])) text--;
-      return { cursor: x, text };
-    }
-  }
-  return null;
-}
-// Whether the console shows a rule across most of its width: Pi's editor is drawn.
-function ruled({ left, top, right, bottom }) {
-  const { width } = displaySnapshot, data = displaySnapshot.getContext("2d").getImageData(0, 0, width, bottom).data;
+  let ruled = false;
   for (let y = top; y < bottom; y++) {
     let lit = 0;
-    for (let x = left; x < right; x++) lit += data[(y * width + x) * 4] > 0x50 ? 1 : 0;
-    if (lit > (right - left) * 0.7) return true;
+    for (let x = left; x < right; x++) {
+      lit += data[(y * width + x) * 4] > 0x50 ? 1 : 0;
+      if (!block(x, y)) continue;
+      if (pi) return null;
+      let text = x - 1;
+      while (text > left && near(text, y + row / 2, [0x26, 0x26, 0x26])) text--;
+      return { cursor: x, text };
+    }
+    ruled ||= lit > (right - left) * 0.8;
   }
-  return false;
+  return pi && ruled;
 }
 
 for (const browser of browsers) {
@@ -90,20 +86,18 @@ for (const browser of browsers) {
     // from the letters, seventeen pixels by then.
     await type(page, "M".repeat(60));
     await delay(1000);
-    const { cursor, text } = await waitForDisplay(page, cursorAndText, screen);
+    const { cursor, text } = await waitForDisplay(page, consoleShows, screen);
     assert.ok(cursor - text >= 1 && cursor - text <= 3, `the cursor is ${cursor - text - 1} pixels after the text`);
     await page.keyboard.press("Enter");
 
     // Pi, installed from the console, then started against the scripted model once installed.
     await type(page, `amy install pi-dolly && mkdir -p ~/.pi/agent && printf %s ${shellQuote(models)} > ~/.pi/agent/models.json && ` +
       "pi --offline --no-session --provider scripted --model scripted\n");
-    // Pi, still starting once its editor shows, reads keys typed meanwhile at once, as a paste,
-    // whose line end is a new line: the prompt's Enter goes alone.
-    await waitForDisplay(page, ruled, screen, { timeout: 600_000 });
-    await delay(10_000);
-    await type(page, "Add a cell that draws a green square and run it.");
-    await delay(1000);
-    await page.keyboard.press("Enter");
+    // Keys typed before Pi has the terminal reach it as a line, the terminal's (cooked: its Enter
+    // a line feed, which Pi takes for Shift+Enter, a new line): the prompt waits for Pi's screen.
+    await waitForDisplay(page, consoleShows, { ...screen, pi: true }, { timeout: 600_000 });
+    await delay(3000);
+    await type(page, "Add a cell that draws a green square and run it.\n");
     await shows(page, green, "the cell Pi added and ran", { timeout: 300_000 });
     for (let tries = 0; requests.length < 2 && tries < 60; tries++) await delay(1000);
     assert.equal(requests.length, 2, "Pi asked its model twice");
@@ -130,7 +124,7 @@ for (const browser of browsers) {
     await page.keyboard.press("Enter");
     await delay(3000);
     await chord(page, "d");
-    await waitForDisplay(page, cursorAndText, screen, { timeout: 60_000 });
+    await waitForDisplay(page, consoleShows, screen, { timeout: 60_000 });
 
     // A drag across a line of output copies it.
     await type(page, "clear; printf 'copy-%s\\n' 0123456789\n");
