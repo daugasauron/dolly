@@ -73,10 +73,11 @@ What llama.cpp v1.1.1 needed on round 11a's images:
   undefined bytes"); Janis now gives QuickJS-ng's limits.
 
 Tests (each alone, display :148 under the GPU lock for the GPU test):
-- `local-llm-browser.mjs`: run 1 passed in Chrome (176 s) and Firefox (240 s); runs 2-10 per
-  browser are `build/models/series.log` (see the report).
-- `amy-browser.mjs` (headless): runs 1-10 per browser in the same series; `models.test.mjs`
-  passed.
+- `local-llm-browser.mjs`: 6 of 6 in Chrome (175-182 s each) and 5 of 5 in Firefox (240-262 s)
+  by 06:27; runs 6-10 continue in unit `dolly-models-series` (`build/models/series.log`,
+  each run's log `build/models/local-llm-BROWSER-N.log`).
+- `amy-browser.mjs` (headless): 10 of 10 in Chrome and 10 of 10 in Firefox (12-13 s each);
+  `models.test.mjs` passed.
 
 Disk the rest needs: each package holds its GGUF three times while it builds (`.cache`, the
 snapshot, its pack), twice after the download is removed, and its build holds it twice in
