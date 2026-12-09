@@ -4,6 +4,12 @@
 - PRIORITY: 285
 - TAGS: upstreams,ports,0.1.11
 
+## Paused: Chromium (owner, 10 December 2026, 08:10)
+
+"Chromium and everything chrome related is PAUSED. Do not work on it." The Chromium 159 port
+session is not done, nor V8 and Chromium's HSTS list, which follow it. (Chrome as the browser the
+tests run in is the harness, not this.)
+
 ## State (9 December 2026)
 
 Open. The owner, 9 December: "I want an audit of all programs that checks whether they should get

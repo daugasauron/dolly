@@ -4,6 +4,16 @@
 - PRIORITY: 280
 - TAGS: local-llm,pi,gpu,upstreams,0.1.11
 
+## Owner's decision (10 December 2026, 08:05)
+
+Large models are not site packages: `/local` downloads them straight from their Hugging Face repo
+(the `source` URL and SHA-256 in `models/*.json`), through the page's HTTP broker. One or two small
+models (lfm3, qwen3.5-2b) stay site packages, for tests and offline use. The options weighed:
+Cloudflare Pages (20,000 files: about 10,400 a version with the models), R2 (about $1 a month),
+GitHub raw (40 GB of git history a version), GitHub Releases (no CORS header, measured), Hugging
+Face (CORS and ranges, measured). The owner: "a lot of commercial company proxies block
+huggingface so it's a bit annoying but I guess it's fine."
+
 ## State (10 December 2026, 06:00)
 
 `feature/local-models-build` (`work/models-build`, on round 11a's images at `92d244444`) holds
