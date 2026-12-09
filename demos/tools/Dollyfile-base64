@@ -19,8 +19,8 @@ REQUIRES TOOL   mv
 REQUIRES TOOL   tar
 REQUIRES TOOL   test
 
-SOURCE /dist/static/tools/base64-0.5.2.tar.gz 723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d /tmp/base64.tar.gz
-SLOP gzip -dc /tmp/base64.tar.gz | tar -xf - -C /tmp && mv /tmp/base64-0.5.2 /tmp/base64
+SOURCE /dist/static/tools/base64-0.6.0.tar.gz 723a0f9f4cf44cf79e97bcc315ec8f85e52eb104c8882942c3f2fba95acc080d /tmp/base64.tar.gz
+SLOP gzip -dc /tmp/base64.tar.gz | tar -xf - -C /tmp && mv /tmp/base64-0.6.0 /tmp/base64
 
 # As upstream's Makefile writes it when no codec is asked for.
 FILE /tmp/base64/lib/config.h

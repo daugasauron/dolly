@@ -29,8 +29,8 @@ REQUIRES TOOL   mv
 REQUIRES TOOL   patch
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/tools/binaryen-version_133.tar.gz 2f3e3d9edc56751499571da073a8a81943ca3fcbc08a945d2c619a7a1d4eb88b /tmp/binaryen.tar.gz
-SLOP gzip -dc /tmp/binaryen.tar.gz | tar -xf - -C /tmp && mv /tmp/binaryen-version_133 /tmp/binaryen
+SOURCE /dist/static/tools/binaryen-version_134.tar.gz 2f3e3d9edc56751499571da073a8a81943ca3fcbc08a945d2c619a7a1d4eb88b /tmp/binaryen.tar.gz
+SLOP gzip -dc /tmp/binaryen.tar.gz | tar -xf - -C /tmp && mv /tmp/binaryen-version_134 /tmp/binaryen
 SOURCE /dist/static/tools/binaryen-spill-wasm64.patch 41201cbd453063fb7780bc4bcf05284d463629e21f69b695b4adc968cefaf8bb /tmp/binaryen-spill-wasm64.patch
 SLOP patch -p1 -d /tmp/binaryen -i /tmp/binaryen-spill-wasm64.patch
 SLOP cmake -S /tmp/binaryen -B /tmp/binaryen/build \

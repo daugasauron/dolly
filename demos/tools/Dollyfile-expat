@@ -27,7 +27,7 @@ SLOP cmake --install /tmp/expat-build
 EXPORTS LIB    expat          /usr/lib/libexpat.a
 EXPORTS HEADER expat          /usr/include/expat.h
 EXPORTS HEADER expat_external /usr/include/expat_external.h
-EXPORTS FOLDER expat-cmake    /usr/lib/cmake/expat-2.8.5
+EXPORTS FOLDER expat-cmake    /usr/lib/cmake/expat-2.11.0
 FILE /usr/lib/pkgconfig/expat.pc
 FILE /usr/share/licenses/expat/COPYING
 SLOP rm -rf /tmp/expat /tmp/expat-build /tmp/expat.tar.gz

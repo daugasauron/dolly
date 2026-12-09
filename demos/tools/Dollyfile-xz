@@ -18,14 +18,14 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/tools/xz-5.8.4.tar.gz 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9 /tmp/xz.tar.gz
+SOURCE /dist/static/tools/xz-5.8.5.tar.gz 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9 /tmp/xz.tar.gz
 SLOP gzip -dc /tmp/xz.tar.gz | tar -xf - -C /tmp
 
 # Slop does not run upstream's configure, so this says what it would find
 # here, as for --disable-threads --disable-nls: a -pthread liblzma would need
 # threads@0 in every program that links it, and no message catalogue is
 # installed. Every filter, check and match finder is built.
-FILE /tmp/xz-5.8.4/config.h
+FILE /tmp/xz-5.8.5/config.h
     #define _GNU_SOURCE 1
     #define ASSUME_RAM 128
     #define HAVE_CHECK_CRC32 1
@@ -91,7 +91,7 @@ FILE /tmp/xz-5.8.4/config.h
     #define TUKLIB_PHYSMEM_SYSCONF 1
 FILE /tmp/xz.mk
     .RECIPEPREFIX := >
-    S := /tmp/xz-5.8.4
+    S := /tmp/xz-5.8.5
     BIN := /usr/bin
     LIB := /usr/lib
     L := $S/src/liblzma
@@ -117,16 +117,16 @@ FILE /tmp/xz.mk
 SLOP make -j4 -f /tmp/xz.mk
 SLOP ln -s xz /usr/bin/unxz
 SLOP ln -s xz /usr/bin/xzcat
-SLOP cp -r /tmp/xz-5.8.4/src/liblzma/api/lzma.h /tmp/xz-5.8.4/src/liblzma/api/lzma /usr/include
+SLOP cp -r /tmp/xz-5.8.5/src/liblzma/api/lzma.h /tmp/xz-5.8.5/src/liblzma/api/lzma /usr/include
 SLOP mkdir -p /usr/share/licenses/xz
-SLOP cp /tmp/xz-5.8.4/COPYING /tmp/xz-5.8.4/COPYING.0BSD /usr/share/licenses/xz
-SLOP text-page /tmp/xz-5.8.4/src/xz/xz.1
+SLOP cp /tmp/xz-5.8.5/COPYING /tmp/xz-5.8.5/COPYING.0BSD /usr/share/licenses/xz
+SLOP text-page /tmp/xz-5.8.5/src/xz/xz.1
 
-SLOP xz -9e -c /tmp/xz-5.8.4/NEWS | unxz | cmp - /tmp/xz-5.8.4/NEWS
-SLOP xz -k /tmp/xz-5.8.4/NEWS && xz -t /tmp/xz-5.8.4/NEWS.xz && xzcat /tmp/xz-5.8.4/NEWS.xz | cmp - /tmp/xz-5.8.4/NEWS
+SLOP xz -9e -c /tmp/xz-5.8.5/NEWS | unxz | cmp - /tmp/xz-5.8.5/NEWS
+SLOP xz -k /tmp/xz-5.8.5/NEWS && xz -t /tmp/xz-5.8.5/NEWS.xz && xzcat /tmp/xz-5.8.5/NEWS.xz | cmp - /tmp/xz-5.8.5/NEWS
 # The archive's own test files, as its test suite reads them.
-SLOP CWD /tmp/xz-5.8.4/tests/files xz -t good-1-check-sha256.xz good-1-lzma2-5.xz good-1-arm64-lzma2-1.xz good-1-delta-lzma2.tiff.xz
-SLOP CWD /tmp/xz-5.8.4/tests/files ! xz -t bad-1-check-crc64.xz 2> /dev/null
+SLOP CWD /tmp/xz-5.8.5/tests/files xz -t good-1-check-sha256.xz good-1-lzma2-5.xz good-1-arm64-lzma2-1.xz good-1-delta-lzma2.tiff.xz
+SLOP CWD /tmp/xz-5.8.5/tests/files ! xz -t bad-1-check-crc64.xz 2> /dev/null
 
 EXPORTS TOOL   xz
 EXPORTS TOOL   unxz

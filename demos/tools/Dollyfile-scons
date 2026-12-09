@@ -17,10 +17,10 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL pip
 REQUIRES TOOL text-page
 
-SOURCE /dist/static/tools/scons-4.10.1-py3-none-any.whl bd9d1c52f908d874eba92a8c0c0a8dcf2ed9f3b88ab956d0fce1da479c4e7126 /tmp/scons-4.10.1-py3-none-any.whl
-SLOP pip install --no-compile --no-index --no-deps /tmp/scons-4.10.1-py3-none-any.whl
+SOURCE /dist/static/tools/scons-4.11.1-py3-none-any.whl bd9d1c52f908d874eba92a8c0c0a8dcf2ed9f3b88ab956d0fce1da479c4e7126 /tmp/scons-4.11.1-py3-none-any.whl
+SLOP pip install --no-compile --no-index --no-deps /tmp/scons-4.11.1-py3-none-any.whl
 SLOP mkdir -p /usr/share/licenses/scons
-SLOP cp /usr/lib/python3.14/site-packages/scons-4.10.1.dist-info/licenses/LICENSE /usr/share/licenses/scons/LICENSE
+SLOP cp /usr/lib/python3.14/site-packages/scons-4.11.1.dist-info/licenses/LICENSE /usr/share/licenses/scons/LICENSE
 # The page from SCons' source archive: the wheel has none.
 SOURCE /dist/static/tools/scons.1 b6c0c5c9997d8dc70af5bf623df08a4d9091065ae6b4046cd17019d965c07cac /tmp/scons.1
 SLOP text-page /tmp/scons.1
@@ -35,6 +35,6 @@ SLOP CWD /tmp/scons-check scons -Q && ./check
 
 EXPORTS TOOL scons
 FOLDER /usr/lib/python3.14/site-packages/SCons
-FOLDER /usr/lib/python3.14/site-packages/scons-4.10.1.dist-info
+FOLDER /usr/lib/python3.14/site-packages/scons-4.11.1.dist-info
 FILE /usr/share/licenses/scons/LICENSE
 FILE /usr/share/man/cat1/scons.1
