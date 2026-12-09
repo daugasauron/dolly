@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # (OpenImageIO's), from upstream's release archive, unchanged: its headers,
 # installed by its CMake project with its CMake package, for programs the cc
 # package builds.
-FROM /demos/cmake/Dollyfile-cmake-build 601326063d4b873795a83a68a74ead1ac322462d90ef8effeb041b760b19fa2d
+FROM /demos/cmake/Dollyfile-cmake-build 729054d859adab9f2e902a16cbf437e0d4630fbf7852b9029cfa1b522035ffc7
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip

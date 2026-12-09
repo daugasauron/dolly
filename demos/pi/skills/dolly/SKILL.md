@@ -119,8 +119,7 @@ $(FILES):
 ## C and C++
 
 `cc` and `c++` are Clang for wasm64, with `make` and `ar` (`amy install cc`
-where they are missing; `ninja`, `cmake` and `meson` are packages, cmake
-without `ctest`, and `meson test` fails: run the test programs it lists);
+where they are missing; `ninja`, `cmake` with `ctest` and `meson` are packages);
 `cc -c` takes one source file. `cc file.c` writes `a.out`: name the program and run it
 in the same command, `cc -o NAME file.c && ./NAME`, because every `bash` call
 starts in Pi's working directory again. It runs whatever mode `ls -l` shows:
@@ -175,17 +174,16 @@ to the running session, and `cc` links them at once.
 - Sound needs the `audio@0` host module (`<dolly/audio.h>` from
   `libdolly-audio`; `openal` mixes for it); without it, a game is silent.
 - On an X desktop (`DISPLAY` is set) the X server holds the canvas: `sdl2`
-  programs fail ("Dolly display acquire: -10") and `raylib` runs with no
-  window. Build with `sdl2-x11` and `x11-libs` for an X window, naming the
-  archive (its `.pc` file's flags do not link), and create the renderer with
-  flags 0, the software one:
-  `cc -I/usr/include/sdl2-x11 game.c /usr/lib/sdl2-x11/libSDL2.a -lm -lXcursor -lXi -lXrandr -lXfixes -lXrender -lXext -lX11 -lxcb -lXau`.
-  Xlib programs: `cc prog.c $(pkg-config --cflags --static --libs x11)`
-  after `amy install x11-libs pkgconf`.
+  programs fail ("another program holds the display") and `raylib` renders
+  to memory only, as it warns. For an X window, `amy install sdl2-x11 x11-libs
+  pkgconf`, create the renderer with flags 0 (the software one), and build with
+  `cc game.c $(PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --cflags --libs sdl2)`;
+  Xlib programs: `cc prog.c $(pkg-config --cflags --static --libs x11)`.
 
 ## When a command fails
 
-- Status 127, "command not found": not installed. `amy list` may have it;
+- Status 127, "command not found": not installed. `amy which NAME` names the
+  package that has it;
   there is no `apt`, `pip` or `npm` to fall back on. Ask with `command -v NAME`
   (status 1 when missing); `which NAME` ends with 2 and "not an external
   command", which means the same.
@@ -214,23 +212,22 @@ then `vendor-crates` in the project writes every crates.io crate it depends on
 to `vendor/`, checked against the index's checksums, and the
 `.cargo/config.toml` that points Cargo there, with the SDK's copy of `libc`
 when a crate needs it; then `cargo build --offline`. With a `Cargo.lock` it
-vendors the locked versions: a lock that a failed `cargo build` left names
-none, so remove it first. There is no `cargo fmt` or `cargo clippy`.
+vendors the locked versions. Rust's target here is Emscripten's: a lock may pin a
+crate older than its support for it (errno before 0.3.10 leaves `errno_location`
+undefined); without the lock, vendor-crates takes the newest versions. There is
+no `cargo fmt` or `cargo clippy`.
 
 ## Python
 
 `amy install python` brings `python3` and `pip`, which installs from PyPI.
-There is no `ssl`, `multiprocessing` or local socket server, and asyncio's
-subprocesses never finish (its child watcher's `os.waitid` fails): use
-`subprocess` and threads.
+There is no `ssl`, `multiprocessing` or local socket server.
 
 ## JavaScript
 
 `janis` is QuickJS with Node's module rules: `.mjs` files and code
 using `import` are ES modules, other files and `-e` are CommonJS with
 `require`. `fetch` and most `node:` built-ins work, and what is missing says
-"Janis does not support X" when called; worker threads do not exist,
-`node:assert` has only `ok`, `equal` and `strictEqual`, and there is no
-`node:test`. `qjs` is the engine alone, without them. `amy install typescript`
+"Janis does not support X" when called; worker threads and `node:test` do
+not exist. `qjs` is the engine alone, without them. `amy install typescript`
 adds `tsc` (`janis-install --prefix node_modules @types/node` for Node's types). Without
 npm, use dependency-free modules, for example from `https://cdn.jsdelivr.net/npm/`.

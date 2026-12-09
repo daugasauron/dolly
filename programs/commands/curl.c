@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define CURL_DISABLE_TYPECHECK
 #include <curl/curl.h>
@@ -24,18 +25,24 @@ static void usage(FILE *stream) {
       "      --data-raw DATA     send request data; @ is no file\n"
       "      --json JSON         send JSON with conventional headers\n"
       "  -u, --user USER:PASS    use HTTP Basic authentication\n"
-      "  -A, --user-agent TEXT   set User-Agent\n"
+      "  -A, --user-agent TEXT   set User-Agent, where the browser lets it\n"
       "  -r, --range RANGE       request a byte range\n"
       "      --compressed        request compressed transfer encoding\n"
       "  -m, --max-time SECONDS  give up after SECONDS\n"
       "  -o, --output FILE       write body to FILE\n"
       "  -O, --remote-name       derive FILE from the URL\n"
       "  -D, --dump-header FILE  write response headers to FILE\n"
-      "  -w, --write-out FORMAT  print response metadata\n"
+      "  -w, --write-out FORMAT  print %{http_code}, %{url_effective}, %{content_type},\n"
+      "                          %{size_download}, %{time_total} or %{exitcode}\n"
+      "      --proto =https, --tlsv1.2, --no-progress-meter, -#: accepted, as\n"
+      "                          the browser does so already\n"
       "  -v, --verbose           emit libcurl diagnostics\n"
       "Requests go through the browser: a URL needs CORS headers unless it is\n"
       "this page's origin, and /FILE is a file of this page's site,\n"
-      "as recipes name them. The exit status is curl's: 7 the browser could not\n"
+      "as recipes name them. The browser owns Cookie, Origin and Referer, and\n"
+      "-i and -D show only the response headers CORS exposes.\n"
+      "The exit status is curl's: 7 the browser could not\n"
+
       "fetch, 9 refused by policy, 22 HTTP error with -f, 28 timed out.\n",
       stream);
 }
@@ -86,6 +93,15 @@ static size_t write_file(char *bytes, size_t size, size_t count, void *data) {
   return size * fwrite(bytes, size, count, data == NULL ? stdout : (FILE *)data);
 }
 
+// The body's file, and how many bytes of body were written to it.
+typedef struct { FILE *file; curl_off_t written; } Body;
+static size_t write_body(char *bytes, size_t size, size_t count, void *data) {
+  Body *body = data;
+  const size_t written = write_file(bytes, size, count, body->file);
+  body->written += (curl_off_t)written;
+  return written;
+}
+
 static char *remote_name(const char *url) {
   const char *end = url + strcspn(url, "?#");
   while (end > url && end[-1] == '/') --end;
@@ -104,7 +120,8 @@ static char *remote_name(const char *url) {
   return name;
 }
 
-static void write_out(const char *format, CURL *curl) {
+// -w's variables: what the response says, and what curl counted itself.
+static void write_out(const char *format, CURL *curl, curl_off_t size, double seconds, int status) {
   long code = 0;
   char *effective = NULL;
   char *content_type = NULL;
@@ -133,6 +150,14 @@ static void write_out(const char *format, CURL *curl) {
         fputs(effective == NULL ? "" : effective, stdout);
       else if (length == 12 && memcmp(name, "content_type", 12) == 0)
         fputs(content_type == NULL ? "" : content_type, stdout);
+      else if (length == 13 && memcmp(name, "size_download", 13) == 0)
+        printf("%lld", (long long)size);
+      else if (length == 10 && memcmp(name, "time_total", 10) == 0)
+        printf("%.6f", seconds);
+      else if (length == 8 && memcmp(name, "exitcode", 8) == 0)
+        printf("%d", status);
+      else
+        fprintf(stderr, "curl: unknown --write-out variable: '%.*s'\n", (int)length, name);
       index = (size_t)(close - format);
     } else {
       fputc(format[index], stdout);
@@ -245,6 +270,10 @@ int main(int argc, char **argv) {
     else if (strcmp(argument, "--remote-name") == 0) use_remote_name = 1;
     else if (strcmp(argument, "--compressed") == 0) compressed = 1;
     else if (strcmp(argument, "--verbose") == 0) verbose = 1;
+    // HTTPS of TLS 1.2 or later is all the browser speaks, and curl draws no meter here.
+    else if (strcmp(argument, "--tlsv1.2") == 0 || strcmp(argument, "--no-progress-meter") == 0 ||
+             strcmp(argument, "--progress-bar") == 0) continue;
+    else if (strcmp(argument, "--proto") == 0 && index + 1 < argc && strcmp(argv[index + 1], "=https") == 0) ++index;
     else if (argument[0] == '-' && argument[1] == '-') {
       fprintf(stderr, "curl: unsupported option: %s\n", argument);
       goto usage_error;
@@ -258,6 +287,7 @@ int main(int argc, char **argv) {
         else if (*flag == 'i') include_headers = 1;
         else if (*flag == 'O') use_remote_name = 1;
         else if (*flag == 'v') verbose = 1;
+        else if (*flag == '#') continue;
         else if (strchr("oDXAurwm", *flag) != NULL) {
           // A letter with a value ends the word: its value is the rest or the next word (-sSLo FILE).
           const char *value = flag[1] != '\0' ? flag + 1 : index + 1 < argc ? argv[++index] : NULL;
@@ -313,7 +343,9 @@ int main(int argc, char **argv) {
 #define SET(option, value) \
   if (result == CURLE_OK) result = curl_easy_setopt(curl, option, value)
   SET(CURLOPT_URL, url);
-  SET(CURLOPT_WRITEDATA, output);
+  Body counted = {output, 0};
+  SET(CURLOPT_WRITEFUNCTION, write_body);
+  SET(CURLOPT_WRITEDATA, &counted);
   SET(CURLOPT_FOLLOWLOCATION, follow ? 1L : 0L);
   SET(CURLOPT_FAILONERROR, fail_status ? 1L : 0L);
   SET(CURLOPT_NOBODY, nobody ? 1L : 0L);
@@ -334,10 +366,16 @@ int main(int argc, char **argv) {
     SET(CURLOPT_HEADERDATA, header_output != NULL ? header_output : output);
   }
 #undef SET
+  struct timespec started, ended;
+  clock_gettime(CLOCK_MONOTONIC, &started);
   if (result == CURLE_OK) result = curl_easy_perform(curl);
+  clock_gettime(CLOCK_MONOTONIC, &ended);
   long response_code = 0;
   curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response_code);
-  if (write_format != NULL) write_out(write_format, curl);
+  if (write_format != NULL)
+    write_out(write_format, curl, counted.written, (double)(ended.tv_sec - started.tv_sec) +
+              (double)(ended.tv_nsec - started.tv_nsec) / 1e9,
+              result != CURLE_OK ? (int)result : fail_with_body && response_code >= 400 ? 22 : 0);
   curl_easy_cleanup(curl);
   curl_slist_free_all(headers);
   free(body);

@@ -363,6 +363,9 @@ int parse_driver_options(int argc, const char *const *argv, DriverOptions &optio
       options.cast_emulation = true;
     } else if (argument == "-rdynamic") {
       options.export_dynamic = true;
+    } else if (argument == "-static") {
+      // A program links its archives already (-Bstatic): dlopen (dso@0) is the one
+      // way code joins it at run time. Makefiles pass it.
     } else if (argument == "-o") {
       if (!take_option_value(argc, argv, index, "-o", options.output)) return -1;
     } else if (starts_with(argument, "-o") && argument.size() > 2) {

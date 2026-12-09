@@ -133,6 +133,8 @@ async function request(name, wanted, features, defaults, dependent) {
   if (crate.done !== crate.features.size) changed.push(crate);
 }
 // Which optional dependencies a crate's features enable, and the features each feature asks of a dependency.
+// A weak feature (`serde_core?/std`) counts: Cargo's lock names the dependency, which it builds
+// only where something else enables it (hexyl's bstr: "no matching package named serde_core").
 function activate({ record, features }) {
   const table = { ...record.features, ...record.features2 };
   const optional = new Set(record.deps.filter(dependency => dependency.optional).map(dependency => dependency.name));
@@ -144,7 +146,7 @@ function activate({ record, features }) {
     const [head, feature] = item.split("/");
     const dependency = head.replace(/^dep:|\?$/g, "");
     if (feature !== undefined) asked.set(dependency, [...asked.get(dependency) ?? [], feature]);
-    if (head.startsWith("dep:") || feature !== undefined && !head.endsWith("?") && optional.has(dependency)) enabled.add(dependency);
+    if (head.startsWith("dep:") || feature !== undefined && optional.has(dependency)) enabled.add(dependency);
     else if (feature === undefined && Object.hasOwn(table, item)) table[item].forEach(visit);
     else if (feature === undefined && optional.has(item) && !named.has(item)) enabled.add(item);
   };
@@ -266,7 +268,13 @@ async function main(args) {
     if (elsewhere) refuse(`${name}: ${elsewhere.name} comes from ${elsewhere.source}; vendor-crates vendors only crates.io's crates`);
   }
   const root = metadata.workspace_root, lock = `${root}/Cargo.lock`;
-  const crates = existsSync(lock) ? lockedCrates(lock) : await resolveCrates(metadata.packages);
+  // A lock that lacks a crate the manifests name, as a cargo build that could not
+  // reach the index leaves, would vendor nothing of it: such a lock is resolved again.
+  const locked = existsSync(lock) ? lockedCrates(lock) : null;
+  const unlocked = locked && metadata.packages.flatMap(({ dependencies }) => dependencies)
+    .filter(dependency => dependency.source === cratesIo && !locked.some(crate => crate.name === dependency.name));
+  if (unlocked?.length) console.error(`vendor-crates: ${lock} lacks ${[...new Set(unlocked.map(({ name }) => name))].join(", ")}: resolving them all`);
+  const crates = locked && !unlocked.length ? locked : await resolveCrates(metadata.packages);
   const staging = mkdtempSync(`${root}/.vendor-crates-`);
   try {
     await each(crates, 6, crate => stage(crate, staging));

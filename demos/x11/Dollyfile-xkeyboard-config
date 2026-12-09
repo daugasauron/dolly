@@ -5,10 +5,10 @@ REQUIRES HOST runtime@0
 # xkeyboard-config's keyboard descriptions, which xkbcomp reads for the X
 # server, and the evdev rules its Meson build writes with this generator (the
 # .lst files it adds need Perl).
-FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
+FROM /demos/x11/Dollyfile-x11-build 4391c2a4e73dfa56a9bfb90f18235a7533a428825b174694cae079d367294420
 # The tar package reads the pax headers of X.Org's archives.
-USE /demos/tools/Dollyfile-tar 6591ca7af5c9b8168c9c2250b18fffb70791c35cd04ded3cb904cf0aade3cbec
-USE /demos/tools/Dollyfile-xz 1b09756111dcf75e4b7bc0ccb34b92d8fcdb2820e116529b634d6a82228916aa
+USE /demos/tools/Dollyfile-tar 83fda20fd5997fcb17848fd2c886645913e4c5686ad3561890ea05793c1cfeec
+USE /demos/tools/Dollyfile-xz 223ec290ab2376137c5f5854bbdf73c32e23c2699a46b7d0e70908ca995e65bc
 REQUIRES TOOL python3
 REQUIRES TOOL xz
 REQUIRES TOOL tar

@@ -14,7 +14,7 @@ REQUIRES HOST threads@0
 # Its fork child is no vfork child: it sets a local that the parent frees after
 # the child (file, in js_os_exec), which a vfork child would hand the parent.
 FROM /Dollyfile-system-tools 63cab63af6c62ea1031fa1d41ce0f8260d5d6960cae82329bfdfd50473753b9a
-USE /demos/tools/Dollyfile-binaryen 5e2d6ee6abb685e852f2b275682f3f1444e3864256ba65d257f200d5de977c6e
+USE /demos/tools/Dollyfile-binaryen d52487ac514bb590f93740e8cd60aa447db2fee5e4d968b938fb26f52e0875c4
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

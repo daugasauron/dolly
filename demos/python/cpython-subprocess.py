@@ -23,12 +23,14 @@ class Popen(_subprocess.Popen):
                        p2cread, p2cwrite, c2pread, c2pwrite, errread, errwrite,
                        restore_signals, gid, gids, uid, umask,
                        start_new_session, process_group):
+        # Each Dolly process leads its own session and group already, as
+        # start_new_session and process_group=0 ask (meson test asks for them).
         if preexec_fn is not None or \
-                startupinfo is not None or creationflags or start_new_session or \
+                startupinfo is not None or creationflags or \
                 gid is not None or gids is not None or uid is not None or \
-                umask != -1 or process_group != -1:
+                umask != -1 or process_group not in (-1, 0):
             raise NotImplementedError(
-                "Dolly spawn does not support preexec functions or identity/session controls"
+                "Dolly spawn does not support preexec functions, identities or another process group"
             )
         mappings = {}
         for descriptor in set(pass_fds):

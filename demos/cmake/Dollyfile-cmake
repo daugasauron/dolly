@@ -58,14 +58,17 @@ FILE /tmp/cmake/build.slop
       -- -DBUILD_TESTING=OFF -DBUILD_CursesDialog=OFF -DCMAKE_USE_OPENSSL=OFF \
       -DCMake_INSTALL_COMPONENTS=ON \
       -DCMAKE_BUILD_TYPE=Release
-    make -j4 cmake
+    make -j4 cmake ctest
     ./bin/cmake --install . --component cmake
+    ./bin/cmake --install . --component ctest
     ./bin/cmake --install . --component Unspecified
     cmake --version
+    ctest --version
 SLOP slop -e /tmp/cmake/build.slop
 SLOP rm -rf /tmp/cmake
 
 EXPORTS TOOL   cmake
+EXPORTS TOOL   ctest
 EXPORTS FOLDER cmake-data /usr/share/cmake-4.4
 FILE /usr/share/licenses/cmake/LICENSE.rst
 FILE /usr/share/licenses/libuv/LICENSE
@@ -75,6 +78,7 @@ FILE /usr/share/man/cat1/cmake.1
     
       cmake -S . -B build           configures, for Unix Makefiles
       cmake --build build           builds through make
+      ctest --test-dir build        runs the tests enable_testing() adds
       cmake --help                  every option
     
     The platform is Dolly's (Platform/Dolly.cmake): CMAKE_SYSTEM_NAME is Dolly.

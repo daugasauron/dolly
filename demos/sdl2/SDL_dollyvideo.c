@@ -7,6 +7,8 @@
 #include "../../events/SDL_touch_c.h"
 #include "SDL.h"
 #include "SDL_hints.h"
+#include <errno.h>
+#include <string.h>
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
@@ -29,7 +31,11 @@ typedef struct {
 
 static int DollyError(const char *operation, int error)
 {
-    return SDL_SetError("Dolly display %s: %d", operation, error);
+    // A display another program holds is an X server's on Dolly's desktop: its
+    // programs open X windows, as sdl2-x11 builds them.
+    if (error == -EBUSY) return SDL_SetError("Dolly display %s: another program holds the display "
+                                             "(on an X desktop, link sdl2-x11)", operation);
+    return SDL_SetError("Dolly display %s: %s", operation, strerror(-error));
 }
 
 static void DollyVideoQuit(_THIS)

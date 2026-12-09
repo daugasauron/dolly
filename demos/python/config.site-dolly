@@ -29,6 +29,10 @@ ac_cv_func_setsid=no
 ac_cv_func_tcsetpgrp=no
 ac_cv_func_prlimit=no
 ac_cv_func_getloadavg=no
+# A child cannot be looked at and left waitable (waitid's WNOWAIT is EINVAL):
+# without waitid, asyncio's child watcher waits with waitpid; with it, every
+# asyncio subprocess hung (the Fable audit, 9 December).
+ac_cv_func_waitid=no
 # So no _posixsubprocess (subprocess spawns through _dolly_subprocess), no
 # memory shared between processes and no named semaphores for
 # multiprocessing, and no isolated interpreter can be created ("sub-interpreter

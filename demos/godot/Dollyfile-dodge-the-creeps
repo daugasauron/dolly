@@ -13,9 +13,9 @@ REQUIRES HOST clipboard@0
 # projects' release: Godot's editor imports its assets and exports its pack
 # here, and dodge-the-creeps plays the pack with godot, which installs with it.
 FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
-INSTALL /demos/godot/Dollyfile-godot d226075abd8f5c49ae87dca32953554fd65b97a83056ea4eb07c0b14913697e7
-USE /demos/godot/Dollyfile-godot-editor ffd924b07de5b7aefdf58d0686a1a1dbf07b5511cec64fcbe51fa47e0bbf2c2c
-USE /demos/tools/Dollyfile-unzip 92d248d855d7f1f913422687486b701b56476878d0c851ae23ce1e9eaa733ddb
+INSTALL /demos/godot/Dollyfile-godot ef4633279d219e0062c0c7073ab9ff6953baef4ac02d84b8fc5e716fa05260c2
+USE /demos/godot/Dollyfile-godot-editor 26f804b391bff11739f6c98a98964290140a550bb927ee8bfbd9adc2626ddb37
+USE /demos/tools/Dollyfile-unzip c232bfbc020f18d7649f9408fd17cc58d68b6ee931d6df7a2c0518e63e267079
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

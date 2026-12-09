@@ -323,7 +323,12 @@ def status_and_options():
         raise AssertionError("embedded NUL argument accepted")
     except ValueError:
         pass
-    for options in ({"start_new_session": True}, {"preexec_fn": lambda: None},
+    # Each process leads its own session and group already.
+    for options in ({"start_new_session": True}, {"process_group": 0}):
+        child = sp.run(["/bin/slop", "-c", "exit 3"], **options)
+        if child.returncode != 3:
+            raise AssertionError("child of " + repr(options) + " returned " + repr(child.returncode))
+    for options in ({"process_group": 1}, {"preexec_fn": lambda: None},
                     {"pipesize": 4096, "stdin": sp.PIPE}):
         try:
             child = sp.Popen(["/bin/slop", "-c", "exit 0"], **options)
@@ -333,8 +338,21 @@ def status_and_options():
         raise AssertionError("unsupported options accepted: " + repr(options))
 
 
+def asyncio_subprocess():
+    import asyncio
+
+    async def run():
+        child = await asyncio.create_subprocess_exec("/bin/slop", "-c", "echo out; exit 4", stdout=sp.PIPE)
+        output, _ = await child.communicate()
+        return output, child.returncode
+
+    if asyncio.run(asyncio.wait_for(run(), 30)) != (b"out\n", 4):
+        raise AssertionError("asyncio subprocess result")
+
+
 for name, operation in (
     ("termios round trips and unsupported requests", terminal_modes),
+    ("asyncio's subprocess finishes", asyncio_subprocess),
     ("signal.pause until SIGALRM", pause_until_alarm),
     ("observable start, PID, nonblocking poll and terminate", starts_before_wait),
     ("creation-time cwd/environment and explicit environment", creation_state),
