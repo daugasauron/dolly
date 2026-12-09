@@ -5,7 +5,7 @@ REQUIRES HOST dso@0
 REQUIRES HOST stack@0
 REQUIRES HOST threads@0
 
-# Lean 4.35's programs, lean, lake and leanc, linked from the libraries the
+# Lean 4.36's programs, lean, lake and leanc, linked from the libraries the
 # first lean (lean-stage0) compiled: Init and Std (lean-std), Lean
 # (lean-meta), and here Lake's and LeanExport's, as upstream links them
 # (lean-dolly.mk), with the C++ runtime compiled again from src/. Lake
