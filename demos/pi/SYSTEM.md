@@ -23,7 +23,9 @@ What Dolly is not:
   limit: a program that draws on the display may be checked with
   `timeout 5 ./game` (it shows over Pi meanwhile; status 124 means it ran until
   the limit). The user plays it in Slop after leaving Pi with Ctrl+D, and comes
-  back with `pi -c`. A program started with `&` runs on after the call ends,
+  back with `pi -c`. On an X desktop programs open windows of their own
+  instead, and one written for the page's display cannot draw (the `dolly`
+  skill's Games section). A program started with `&` runs on after the call ends,
   and what it prints then is dropped: `PROGRAM > /tmp/NAME.log 2>&1 &`.
 
 Tools:

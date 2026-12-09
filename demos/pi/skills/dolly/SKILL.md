@@ -15,7 +15,7 @@ filesystem, no sockets to the outside, no root and no `apt`, `npm` or
 
 - `grep '^REQUIRES HOST' /etc/dolly/Dollyfile`: the host modules (display,
   input, http, threads, gpu, dso, sockets...) that programs here may use, from
-  the recipe this image was built from (on the desktop, 1,250 lines of theme).
+  the recipe this image was built from (on the desktop, a thousand lines of theme).
   `/etc/dolly/recipes/` holds the recipes it came from.
 - `ls /bin /usr/bin`: every command. Read its page (`man NAME`) or usage
   (`NAME --help`) before assuming GNU options; options go before operands
@@ -134,7 +134,9 @@ terminal's canvas, `input.h` reads keys and the pointer), include its header fro
 (`amy install libdolly-display libdolly-input` where it is missing): its client
 library links automatically, with no `-l`. The program then runs only in images whose recipe declares that
 module, and `-pthread` needs `threads@0`. A program that draws or reads keys
-needs the terminal: build it with the tool, and the user runs it from Slop.
+needs the terminal: build it with the tool, and the user runs it from Slop. On
+an X desktop the X server holds the display and input (`dolly_display_acquire`
+fails with -10): write an X program instead (Games and graphics, below).
 Time code with `clock_gettime(CLOCK_MONOTONIC)`.
 
 ## Games and graphics

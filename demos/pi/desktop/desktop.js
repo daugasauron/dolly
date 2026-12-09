@@ -98,21 +98,12 @@ export function recentScreens(messages, { batch = 40, kept = 4 } = {}) {
     : { ...message, content: message.content.map(part => part.type === "image" ? { type: "text", text: "[an earlier screenshot]" } : part) });
 }
 
-// The transcript shows a result's text, not its screenshot: a terminal keeps each image it shows,
-// and Pi's Ghostty grew from 854 MB to 1.39 GB over the audit's forty screenshots.
-const textOnly = (result, _options, theme) => ({
-  render: width => [theme.fg("muted", (result.content ?? []).filter(part => part.type === "text")
-    .map(part => part.text).join(" ").slice(0, width))],
-  invalidate() {},
-});
-
 export default function desktopTools(pi) {
   pi.on("context", event => ({ messages: recentScreens(event.messages) }));
   pi.registerTool({
     name: "desktop_screenshot",
     label: "screenshot",
     executionMode: "sequential",
-    renderResult: textOnly,
     description: `Look at the desktop: returns a screenshot of the whole screen. ${about}`,
     parameters: { type: "object", properties: {}, additionalProperties: false },
     async execute() {
@@ -125,7 +116,6 @@ export default function desktopTools(pi) {
     name: "desktop",
     label: "desktop",
     executionMode: "sequential",
-    renderResult: textOnly,
     description: "Work the desktop with the pointer and the keyboard, as a person does: the actions run in order " +
       "through the X server, then a screenshot shows the result. move: x,y. click: x,y, button (left, middle, " +
       "right), count (2 for a double click). drag: a path of {x,y} points with a button held, for selecting, " +

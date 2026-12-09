@@ -32,7 +32,7 @@ slop [-efnux] script [arg…]
 
 ## Builtins and limits
 
-- Builtins: `: . source eval exec exit return break continue cd export unset
+- Builtins: `: . source eval exec exit return break continue cd export readonly unset
   set shift read getopts local type command trap wait umask`; `test`, `[`,
   `echo`, `printf`, `true` and `false` run inside Slop when PATH finds them in
   `/bin`.
