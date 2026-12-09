@@ -1,6 +1,6 @@
 # PhotoCraft on the desktop: no IceWM title bar, and its border does not resize it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,desktop,x11,photocraft
 
@@ -52,3 +52,18 @@ the requested size in `getNewPos`, before the move, which then has nothing to mo
 (`work/icewm-1128/build/probe/photocraft-frame2.mjs`, display :155): PhotoCraft's client at
 1440x851+81+48, its title bar below the taskbar, and a drag of its right border 100 pixels left
 narrows the window, in Chromium and Firefox. Not in round 019o; for the next round.
+
+## Closed, 9 December 2026
+
+Verified on v0.1.10's images (the fix above, `f2ee8464d`, has been on main since 28 November) with
+the desktop of `fix/x11-resize` (`715d0d780`, borders of six pixels), in a GPU window on Xvfb :148
+in Chrome and in the installed Firefox (`build/probe/photocraft-frame.mjs` in work/x11-resize):
+PhotoCraft opened from its tile in amy-gui has IceWM's frame, its title bar below the taskbar, the
+frame's border from 80,25 to 1531,899 (within the screen); a drag 3 pixels inside its right border
+100 pixels left took the right edge to 1431, one of its bottom border 100 pixels up the bottom to
+799, and one of its left border 100 pixels right the left edge to 180, the same in both browsers
+(`build/desktop-evidence/{chromium,firefox}-photocraft-resized.png`). No test of its own: the
+border's drags are tested on Ghostty's window (demos/desktop/test/desktop-window-browser.mjs), and
+the category apps' GPU test opens PhotoCraft. The Firefox drag at the canvas's last column (Voxel
+Flyover's right border at x 1599) was not measured again; a window at the screen's edge now has
+five more columns of border inside it to drag.
