@@ -1,6 +1,6 @@
 # Blender
 
-Blender 5.3.0 from upstream's release archive, built inside Dolly by its own
+Blender 5.3.1 from upstream's release archive, built inside Dolly by its own
 CMake project, as the `blender` package: its window on the page, drawn by a
 WebGPU backend of Blender's GPU module on `gpu@0`, and `blender -b` with its
 Python and Cycles on the CPU. The stages and what is left are in the tasks
