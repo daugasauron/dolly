@@ -2967,8 +2967,16 @@ function janisDeepEqual(a, b, strict, seen = new Map()) {
   if (ArrayBuffer.isView(a)) return a.byteLength === b.byteLength &&
     new Uint8Array(a.buffer, a.byteOffset, a.byteLength).every((byte, index) => byte === new Uint8Array(b.buffer, b.byteOffset, b.byteLength)[index]);
   if (tag === "[object Error]" && (a.name !== b.name || a.message !== b.message)) return false;
-  if (tag === "[object Map]") return a.size === b.size && [...a].every(([key, value]) => b.has(key) && equal(value, b.get(key)));
-  if (tag === "[object Set]") return a.size === b.size && [...a].every(value => b.has(value) || [...b].some(other => equal(value, other)));
+  // Members are matched one to one by deep equality, keys of a Map as its values.
+  if (tag === "[object Map]" || tag === "[object Set]") {
+    if (a.size !== b.size) return false;
+    const unmatched = [...b];
+    return [...a].every(entry => {
+      const index = unmatched.findIndex(candidate => tag === "[object Map]"
+        ? equal(entry[0], candidate[0]) && equal(entry[1], candidate[1]) : equal(entry, candidate));
+      return index >= 0 && unmatched.splice(index, 1);
+    });
+  }
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length &&
     keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && equal(a[key], b[key]));

@@ -30,7 +30,7 @@ test("Janis's assert and assert/strict pass and fail where Node's do", async () 
   const cases = [["ok", 0], ["ok", 1], ["equal", 1, "1"], ["notEqual", 1, 2], ["strictEqual", NaN, NaN],
     ["notStrictEqual", 1, 1], ["deepEqual", { a: [1, 2] }, { a: [1, 2] }], ["deepEqual", { a: 1 }, { a: "1" }],
     ["deepStrictEqual", { a: 1 }, { a: "1" }], ["deepStrictEqual", new Map([[1, { b: 2 }]]), new Map([[1, { b: 2 }]])],
-    ["deepStrictEqual", new Set([1, 2]), new Set([2, 1])], ["deepStrictEqual", [1, 2], [1, 2, 3]],
+    ["deepStrictEqual", new Set([1, 2]), new Set([2, 1])], ["deepStrictEqual", new Map([[{ k: 1 }, new Set([1, 2])]]), new Map([[{ k: 1 }, new Set([2, 1])]])], ["deepStrictEqual", [1, 2], [1, 2, 3]],
     ["deepStrictEqual", new Date(5), new Date(5)], ["deepStrictEqual", Buffer.from("ab"), Buffer.from("ac")],
     ["notDeepStrictEqual", [1], ["1"]], ["match", "abc", /b/], ["doesNotMatch", "abc", /b/],
     ["throws", thrower], ["throws", thrower, Wrong], ["throws", thrower, RangeError], ["throws", thrower, /bad/],

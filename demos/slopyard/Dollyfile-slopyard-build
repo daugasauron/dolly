@@ -15,9 +15,9 @@ REQUIRES HOST threads@0
 # Slopyard's Box3D, on gamedev-sdk.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk b470bd5670d195fb57f4db57444fc478c0b325850fd22c7de37b3075943e7f18
 INSTALL /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
-INSTALL /demos/javascript/Dollyfile-janis 07eb6cf2a70c4e693bf4c02b5f9bab5731f976aec596053d5535304a5cd60cd1
+INSTALL /demos/javascript/Dollyfile-janis aad4ef87b4c81d81dfac483e5de0c699cf494c9b91d3d97cabb0e07b7253d018
 INSTALL /demos/slopyard/Dollyfile-lua5.5 0fa6b630abc93244ae3bc68d07e237aa46b77d6f63a5d06b618de37201eab52a
 INSTALL /demos/slopyard/Dollyfile-slopyard-box3d 473279ecbf97a119b50ee3003b1ba31cc93706a3c3c2826559a879242ffed946
-INSTALL /demos/slopyard/Dollyfile-slopyard-game 4f9a297888f3021b33716dcf40c2c60b2adfca2bb3967a5e96bf7b464650017d
+INSTALL /demos/slopyard/Dollyfile-slopyard-game 537e79fed7e9b97cdcd7d70b43eb54d9b08bcd5bf00f0cc532e3c81c1d642a13
 
 ENTRY /bin/foreground -i /bin/slop
