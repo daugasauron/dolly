@@ -9,7 +9,7 @@
 Open. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and time consuming.
 Create a task to fix this. There should be NO flaky tests in the suite."
 
-Branch fix/gpu-tests (work/xonotic-stages), five commits:
+Branch fix/gpu-tests (work/xonotic-stages, merged into main at 5ee83260f), its first five commits:
 - 01f3ffb69: desktop-xonotic types the match and each replay as its own command, each ending by
   filling Ghostty with a colour of its own, and types the next only once that colour shows.
 - 76a52c65f, c09118e9e: godot-gpu presses F5 for two minutes at most; then it measures whether the
@@ -50,7 +50,12 @@ failed 2 of 20:
 
 ff3040695 (fix/gpu-tests) fixes both: a look is sampled at 400,000 changed pixels in fullscreen too,
 and the window's stage ends when gpu@0 shows its box, which it does only for a window covering the
-screen. work/rc0110/xonotic-10.sh runs it 10 times alone in each browser (xonotic-10/summary.log).
+screen. work/rc0110/xonotic-10.sh ran it 10 times alone in each browser (9 December 08:49 to 12:40,
+aed307084): 20 of 20 passed (xonotic-10/summary.log). fix/gpu-tests merged into main, 5ee83260f.
+
+Left for "Done when": games, clipboard and local-llm 10 runs (5 so far), photocraft 10 (3), the
+GPU tests that did not fail in round 10 and each suites test 3; then three rounds, the GPU stage
+under 60 minutes.
 
 Godot's "refusing dma-buf with software rendering" (Firefox) is printed in passing runs too: not
 the cause of 10i's hang.
