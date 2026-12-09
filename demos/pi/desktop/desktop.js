@@ -6,28 +6,14 @@
 import { spawn } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 
-// A command's standard output, or its error.
 const run = (command, args) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
-  let output = "", errors = "";
-  child.stdout.on("data", bytes => { output += bytes; });
+  const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+  let errors = "";
   child.stderr.on("data", bytes => { errors += bytes; });
   child.on("error", reject);
-  child.on("close", status => status === 0 ? resolve(output.trim())
+  child.on("close", status => status === 0 ? resolve()
     : reject(new Error(`${command} ${args.join(" ")}: ${errors.trim() || `status ${status}`}`)));
 });
-
-// Keys and text go to the focused window, and Pi's own terminal (WINDOWID) takes Escape as abort:
-// an Escape meant for dmenu stopped the Fable audit's Pi twice (9 December). They are refused there,
-// all but IceWM's chords, which open programs wherever the focus is (ctrl+alt+w closes the focused one).
-const managerChord = key => /^(ctrl|control)\+alt\+/i.test(key) && !/\+w$/i.test(key);
-async function keyboardElsewhere(index, action) {
-  if (action.type === "key" && String(action.keys ?? "").split(/\s+/).filter(Boolean).every(managerChord)) return;
-  if (process.env.WINDOWID && await run("xdotool", ["getactivewindow"]) === process.env.WINDOWID) {
-    throw new Error(`action ${index + 1}: the keyboard is on your own terminal, where Escape aborts you and text ` +
-      "goes into your prompt; click the window the keys are for first");
-  }
-}
 
 // The screen as a PNG, and its size, from the PNG's header.
 async function screenshot() {
@@ -83,7 +69,8 @@ const about = "Screenshots are the whole screen at its own size, given with each
   "browser (Ladybird), Ctrl+Alt+P amy-gui, which installs applications by category, Ctrl+Alt+S the System " +
   "Monitor, Ctrl+Alt+R a launcher that starts an application by name, Ctrl+Alt+M the menu, Ctrl+Alt+F " +
   "maximizes a window, Ctrl+Alt+W closes it, Ctrl+Alt+N goes to the next. A terminal's `amy install NAME` " +
-  "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open.";
+  "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open. " +
+  "Keys and text go to the focused window, as a person's do: in your own terminal, Escape stops you.";
 
 // What the model is sent keeps only the newest screenshots: each request carries the whole
 // conversation, and a screen is hundreds of KB. Older ones go forty at a time, so that most
@@ -151,9 +138,8 @@ export default function desktopTools(pi) {
       additionalProperties: false,
     },
     async execute(_id, { actions }, signal) {
-      for (const [index, action] of actions.entries()) {
+      for (const action of actions) {
         if (signal?.aborted) throw new Error("aborted");
-        if (action.type === "key" || action.type === "type") await keyboardElsewhere(index, action);
         if (action.type === "wait") await new Promise(resolve => setTimeout(resolve, action.ms ?? 500));
         else for (const args of commands(action)) await run("xdotool", args);
       }

@@ -20,7 +20,7 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 
 SOURCE /dist/static/pi-desktop/x11-shot.c 0c271081c237576e4f61feabc8b8ff0cfccdd25e7c58e00eda2ad43b38c9a69c /tmp/x11-shot.c
-SOURCE /dist/static/pi-desktop/desktop.js f34cb5ddeb05608a23310e87160c52c5d0b7092105521ada90611eb779742c57 /home/dolly/.pi/agent/extensions/desktop.js
+SOURCE /dist/static/pi-desktop/desktop.js aad85b6733224397fa2add34e761aac0b06220f91bdd9e8cc2589af8850d2dcb /home/dolly/.pi/agent/extensions/desktop.js
 SLOP cc -O2 -Wall -Wextra /tmp/x11-shot.c -o /usr/bin/x11-shot -lX11 -lxcb -lXau -lz
 
 EXPORTS TOOL x11-shot
@@ -41,8 +41,9 @@ FILE /usr/share/man/cat1/pi-desktop.1
     
       desktop_screenshot   the screen, as Pi sees it
       desktop              clicks, drags, typing, keys and scrolls, in order,
-                           then the screen after them; keys and text are
-                           refused while Pi's own terminal has the focus
+                           then the screen after them; keys go to the
+                           focused window: in Pi's own terminal, Escape
+                           stops Pi, as a person's would
     
     Pi's shell tool runs xdotool too, and its answers are text, not images:
       xdotool search --name NAME windowactivate
