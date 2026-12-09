@@ -1,6 +1,6 @@
 # Rust's and Go's seeds stay host builds that core changes re-trigger, while Dolly rebuilds both itself; the C compiler's seed is its own previous build
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: audit,ports,rust,go,bootstrap,0.1.8
 
@@ -73,3 +73,7 @@ key.
 A fresh checkout builds `rust-build` and `go` from pinned seeds without Podman or a host
 compiler run; a crate patch change rebuilds only images, and a contract change takes a round as
 the C compiler's does (`docs/sources.md`, "The seed's compiler").
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. An audit finding not taken up.

@@ -1,6 +1,6 @@
 # Firefox's boot stops for good in some loads under a busy machine
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: bug,firefox,performance
 
@@ -34,3 +34,7 @@ ending, and the runtime Worker still makes two Workers of its own at boot (`doll
 Worker()` in a Worker can wait for good while Workers end (tasks/20261117-122407-godot-firefox-start,
 which moved the threads' Workers to the page). Against it: with 4 s between a load's page closing
 and the next, 1 of 40 still stopped, and 5 others took 8-13 s.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Seen only under a busy machine.

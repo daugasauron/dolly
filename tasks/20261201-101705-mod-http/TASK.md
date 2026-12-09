@@ -1,6 +1,6 @@
 # Module review: http@0, HTTP(S) requests under the page's policy
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 320
 - TAGS: modules,host-modules
 
@@ -34,3 +34,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read `host/http/broker.mjs`'s checks: argument and record caps (`E2BIG`), response byte counter and limit, `credentials: "omit"`, redirects only where the rule says `followRedirects` under the default policy, refusals counted and shown. 20 tests name it, the most of any module. No change. `docs/http.md` rewritten from these.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

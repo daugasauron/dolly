@@ -1,6 +1,6 @@
 # Module review: display@0, the terminal and programs' frames; the selection on Ctrl+Shift+C
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 410
 - TAGS: modules,host-modules
 
@@ -60,3 +60,7 @@ presenter, the page side), its contract and kernel side, and the open tasks that
   it costs `/proc/memory`'s figure and 72 MiB of the kernel's 8 GiB maximum, not the tab's memory.
 
 The integrator's answer to the owner's "What do you think?" (1 December): leave the framebuffers as they are. Growing Wasm memory by the 72 MiB adds 1.7 MiB of resident memory in V8 and a 1280x720 frame 3.5 MiB (perf-03); sizing them to the surface needs a new driver interface and a seed round for no measured gain. No answer from the owner yet.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

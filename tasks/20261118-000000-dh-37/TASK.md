@@ -1,6 +1,6 @@
 # Deep hedger, for the owner: who holds, and for how long
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 145
 - TAGS: dh,owner
 
@@ -79,3 +79,6 @@ Open after it: on a later day of a path the hedger trades options at that day's 
 (decision 28), so the model must say what a spread is on a later day. The reading put to the
 owner: by the rule that gives today's spreads on today's chain.
 
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

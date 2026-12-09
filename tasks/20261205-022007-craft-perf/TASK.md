@@ -1,6 +1,6 @@
 # The Craft apps as snappy as they can be: input to frame, scrolling, typing, frames, first frame
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: craft,performance
 
@@ -188,3 +188,8 @@ MB in 52,839 (44.8 MB in 60,970).
 - `craft-latency.mjs` DESKTOP=1 times display@0's first frame, not the first that changes.
 - PhotoCraft: not rebuilt (its pins moved with `x11-window`); first frame 4.8 s, its batches
   6.5 ms each in the GPU Worker.
+
+## Closed, 9 December 2026
+
+The measured work is merged (`fix/craft-perf`, in v0.1.10), with its numbers above. The items under
+"Left" were not done; they are dropped with this task (the triage of 9 December: no open tasks).

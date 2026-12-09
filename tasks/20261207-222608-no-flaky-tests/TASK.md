@@ -1,6 +1,6 @@
 # No flaky tests: the GPU stage and the suites pass every run, and the GPU stage takes far less time
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: tests,gpu,0.1.11
 
@@ -120,3 +120,10 @@ other 27 under 4 each.
 - Each GPU test passes 10 runs in a row in each browser on :148, and each suites test 3, recorded here.
 - Three rounds in a row pass their suites and GPU stages with no rerun.
 - A round's GPU stage takes under 60 minutes.
+
+## Closed, 9 December 2026
+
+Moved to `tasks/20261209-125055-tests-audit` (the owner, 9 December: an audit of every test, whether it
+earns its time; flaky tests are part of it). What this task left: games, clipboard and local-llm to 10
+runs alone (5 so far), photocraft to 10 (3), the GPU tests that did not fail in round 10, each suites
+test 3 times; then three rounds with no rerun and a GPU stage under 60 minutes.

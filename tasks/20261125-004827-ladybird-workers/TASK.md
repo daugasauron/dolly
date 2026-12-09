@@ -1,6 +1,6 @@
 # Web Workers in Ladybird on Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: ladybird,port
 
@@ -142,3 +142,7 @@ which the second then replaced. The probe now waits 300 ms after Ctrl+L, as the 
 
 `new Worker` on a page in Ladybird's window runs the worker's script and its messages reach the
 page, in Chromium and Firefox, and svelte.dev's search works.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 26 November. Ladybird ships as it is in v0.1.10.

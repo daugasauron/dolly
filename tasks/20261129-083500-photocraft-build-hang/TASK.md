@@ -1,6 +1,6 @@
 # PhotoCraft's image build hung with its browser idle (round 019s)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,photocraft,rust,build
 
@@ -38,3 +38,8 @@ and PhotoCraft built in every round since 019s2, the full rebuild 019w and arch-
 snapshot").
 The cause is not known. Left: the image builder (`scripts/build-system-snapshot.mjs`,
 `scripts/build-image.mjs`) ends a build whose page stays idle; neither has such a check today.
+
+## Closed, 9 December 2026
+
+Not seen again: every round after 019s built PhotoCraft's images, round 10o's among them
+(`dolly-photocraft-system.snapshot`, `dolly-photocraft-photos-system.snapshot`, in v0.1.10).

@@ -1,6 +1,6 @@
 # desktop-xonotic-browser fails in Firefox, a different way each round
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 175
 - TAGS: bug,desktop,xonotic,firefox,gpu
 
@@ -27,3 +27,11 @@ Because of it, round 019y has no verdict and the 0.1.9 candidate served on 30 No
 
 The Firefox replay's end is measured (its window.log, timings) and either the game or the test is
 fixed, and the test passes in Firefox in two GPU stages running.
+
+## Closed, 9 December 2026
+
+The Firefox failures were the test's: about a second after Xonotic starts, Firefox stalls 10 s and then
+draws a frame or two without the taskbar, which the test read as the match gone fullscreen. Since
+`ff3040695` (main `5ee83260f`) the window's stage ends at gpu@0's box. Firefox passed 10 of 10 alone
+on :148 on 9 December (`work/rc0110/xonotic-10/summary.log`); the probes are in
+`tasks/20261207-222608-no-flaky-tests`.

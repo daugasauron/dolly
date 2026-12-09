@@ -1,6 +1,6 @@
 # Installed packages stay in the image store: kernel memory and session saves hold what programs write
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: kernel,memory,sessions,packages,snapshots
 
@@ -40,3 +40,7 @@ Done when: `amy install lean` adds under 0.2 GB to the kernel's memory and Lean'
 passes in a 6 GB tab in Chromium and Firefox; a session holding `zig-llvm` and `cc` saves and
 restores, and its save holds no package bytes; `test/custom-session-browser.mjs`,
 `test/session-offline-browser.mjs` and `test/image-browser.mjs` pass in both browsers.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 7 November. An investigation nothing depends on now.

@@ -1,6 +1,6 @@
 # Module review: build@0, start an image build from a Dollyfile
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: modules,host-modules
 
@@ -30,3 +30,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Skimmed only: the local service admits one `POST /v1/builds` under its byte limits (`BUILD_LIMITS`), through http@0's reserved URL; only Dollyfile Studio declares it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

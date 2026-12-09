@@ -1,6 +1,6 @@
 # Slopyard living world: measured stalls on the current catalog
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 50
 - TAGS: game,controllers,cargo,combat
 
@@ -117,3 +117,7 @@ that moment; it saves the final world. With a GPU display:
 deterministic: the same save and sources give the same deliveries, so a
 program change can be compared by replaying one save with only that actor's
 `source` replaced.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 November. Slopyard is not a focus.

@@ -1,6 +1,6 @@
 # Zig names the platform Dolly: an OS tag and its libc layouts
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: libc,arch-06,zig
 
@@ -34,3 +34,7 @@ libc's headers from the image instead of Emscripten's archive.
 
 `zig targets` in the `zig-llvm` image lists `wasm64-dolly`, no patch of Zig adds an
 `.emscripten` case for Dolly's behaviour, and the Zig demos' tests pass.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 2 December. An audit finding not taken up.

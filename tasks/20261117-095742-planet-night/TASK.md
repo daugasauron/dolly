@@ -1,6 +1,6 @@
 # Voxel Flyover's night: its performance, rings for beams, the mouse steers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: godot,demo,planet,performance
 
@@ -323,3 +323,7 @@ its height alone. Chosen over reaching orbit by ring chains only, because:
   leaves it nose up with its boost is past 420 three seconds later. So the skilled way off
   the planet is a chain, and the plain way is to hold the nose up: 18 s to 420 units at 45
   degrees, and under a minute to where the planet is whole.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. Voxel Flyover ships as it is in v0.1.10.

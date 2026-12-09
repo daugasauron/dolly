@@ -1,6 +1,6 @@
 # Rust std locks files: File::lock and try_lock reach flock
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: rust,libc,0.1.11
 
@@ -27,3 +27,9 @@ Done when, in round 6:
 The Rust case (`demos/rust/test/amy-cases.json`: `try_lock`, `WouldBlock`, `unlock`, `lock`) passed
 in round 10o's `demos/rust/test/amy-browser.mjs`. Left: WordCraft's status bar with local recovery
 on, not checked. In 0.1.11.
+
+## Closed, 9 December 2026
+
+Rust's std locks files: the case `try_lock`, `WouldBlock`, `unlock`, `lock` in
+`demos/rust/test/amy-cases.json` passed in round 10o's `amy-browser.mjs` (v0.1.10). WordCraft's status
+bar with local recovery on was never checked; dropped.

@@ -1,6 +1,6 @@
 # Ladybird reasonably stable on Qt: crashes fixed, tabs, the showcase videos, then Dolly inside Ladybird inside Dolly
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: ladybird,owner
 
@@ -414,3 +414,7 @@ So (a) holds up to the package's wasm-opt step and no further. The spill pass ha
 stack pointer after each call, and the cast emulation calls through thunks; either way a tail call
 becomes a call. Option (b) is the one for the package. Its per-step numbers on bench.html come with
 the next package that holds `ladybird-fixes.patch` (the Ladybird agent's Qt build).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Ladybird ships as it is in v0.1.10.

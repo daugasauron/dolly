@@ -1,6 +1,6 @@
 # Packages users can install: break out every useful library and tool, one consumer or not
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: packages,owner
 
@@ -100,3 +100,7 @@ inside the consumer's toolchain?
 The catalog as measured: 250 packages (40 core, 210 in 37 demos), 215 with their own build; of
 the 66 added since 2026-11-18, 58 are own builds; 53 have no recipe consumer and 98 exactly one,
 which by the owner's measure is no defect.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. The owner's direction of 17 November; packages were broken out through 0.1.8 to 0.1.10.

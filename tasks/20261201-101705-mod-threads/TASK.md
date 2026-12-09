@@ -1,6 +1,6 @@
 # Module review: threads@0, threads, a Worker each: 128 in the page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 290
 - TAGS: modules,host-modules
 
@@ -34,3 +34,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read the limits: 64 threads a process in the kernel (`host/threads/kernel.c:12`), 128 thread Workers in the page (`host/threads/threads.mjs:8`); the old documents' "32 a process and 64 in total" was wrong and is gone. Of 10 open tasks that name it, only `20261126-124000-resident-stacks` is about threads itself (fixed in `117bad506`, to verify). No change.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

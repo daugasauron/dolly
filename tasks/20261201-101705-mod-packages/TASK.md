@@ -1,6 +1,6 @@
 # Module review: packages@0, the release's published packages, for amy
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: modules,host-modules
 
@@ -35,3 +35,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read `host/packages/worker.mjs` and the transport's choice: the page's own image directory is read as the page's own files (same-origin, no redirect); any other directory (`amy server URL`) file by file, each GET admitted and counted by the page's HTTP policy, `credentials: "omit"`, no referrer, no redirect, bounded by the rule's `maxResponseBytes` and timeout; only a package of the catalog with the asked pin passes. No defect found. The audit's arch-03 (it fetches another directory's files through the page network's admission, not `dolly_http_dispatch`) is stated in `docs/browser-boundary.md` as it is. 3 tests name it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

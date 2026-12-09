@@ -1,6 +1,6 @@
 # cc refuses -mtail-call, so an interpreter of tail-called operations cannot be built
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: compiler
 
@@ -68,3 +68,7 @@ seed fixed point.
   18.2), so in every browser Dolly supports; the page's process loader checks no target feature.
   Donna (wasmtime) is not checked here.
 - **Rebuild:** the `cc` package and the seed, then every image compiled with them.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No program needs `-mtail-call` now.

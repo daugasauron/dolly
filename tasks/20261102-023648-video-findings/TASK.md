@@ -1,6 +1,6 @@
 # What the recordings found: a Rust image that exits at once, the agent's retry
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: bug,rust,demo
 
@@ -207,3 +207,8 @@ Read in `demos/game-agent/mission.mjs` and `viewer.cpp`:
   invalidates every image of the tree until rebuilt.
 - The rig's log is wall-clock, the traffic log UTC: relate the clocks
   before ordering events (the failed request was in flight 75 s).
+
+## Closed, 9 December 2026
+
+Finding 1 is fixed (`ab51b690`, a non-canonical `VMIN 0`). The garden driver's `run` and `thread`
+variants were not rerun on rebuilt Rust images; dropped in the triage of 9 December.

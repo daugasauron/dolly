@@ -1,6 +1,6 @@
 # rustc exports what a loaded library imports, not all 254,215 functions
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: rust,dso,donna,toolchain
 
@@ -37,3 +37,7 @@ need the compiler's own functions, this is an engine limit and the task closes s
 
 `rustc-real` exports what the libraries it loads import, its proc-macro builds pass in Chromium
 and Firefox (`demos/rust/test/vendor-crates-browser.mjs`), and wasmtime parses it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Rust's libraries load with today's exports.

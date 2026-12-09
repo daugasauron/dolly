@@ -1,6 +1,6 @@
 # Voxel Planet stage 7: Clouds with depth: a deck flown through, storms from orbit
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 273
 - TAGS: godot,demo,planet
 
@@ -15,3 +15,7 @@ the weather's fronts and storms as shapes seen from orbit, turning with the plan
 clouds seen from high up; lightning seen from orbit at night.
 
 Done when: the climb through the clouds and the view down on them have depth, within the budgets.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

@@ -1,6 +1,6 @@
 # Voxel Planet stage 6: Charts joined on the ground: two lattices cross-faded over a band
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 274
 - TAGS: godot,demo,planet
 
@@ -14,3 +14,7 @@ houses drawing back as the new chart's grow over a band, as the game's rings of 
 roads and lots across the band.
 
 Done when: a flight of four hours along the ground shows no change at a move and no stretch.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

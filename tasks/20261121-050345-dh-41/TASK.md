@@ -1,6 +1,6 @@
 # Deep hedger: one GUI a trader finds their way through
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: dh,demo
 
@@ -1181,3 +1181,6 @@ README says what each part is and where the owner's words, the market data and t
 (under `work/dh-trader/`, `work/dh-owner-words/` and `work/dh-ui/build/dh-ui-evidence/`). The four
 patches apply to main as it stands; nothing of the model was continued.
 
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

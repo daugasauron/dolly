@@ -1,6 +1,6 @@
 # Voxel Planet stage 5: Far ground fixed to the planet: cube faces or CDLOD reading GPU tiles
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 275
 - TAGS: godot,demo,planet
 
@@ -24,3 +24,7 @@ between 2,300 and 147,000 units from three grids on the chart's lattice. What is
 
 Done when: the ground at every height is no coarser than two pixels, and nothing of it changes
 when the anchor moves.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

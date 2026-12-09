@@ -1,6 +1,6 @@
 # Does an image's identity need the seed, or only the contracts it runs on? Measure, then the owner
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: iteration,seed,architecture
 
@@ -25,3 +25,7 @@ pins carry the seed (`scripts/update-recipe-pins.mjs`); what a mixed catalog wou
 ## State, 1 December 2026
 
 Not started. arch-06 (a libc of Dolly's own) changes what the seed is; measure after its design.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. A question for the owner that the work has not needed since.

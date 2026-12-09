@@ -1,6 +1,6 @@
 # Development inside a Donna image, with Claude
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: donna,agent,owner
 
@@ -62,3 +62,7 @@ Not measured; what it would take, from what is measured:
 - Interface: Bun wants epoll, eventfd, futex-based threads, signals for its collector and
   `/proc/self/exe` to find its code; epoll is not in Dolly's substrate today.
 - Terms: the binary runs unmodified, as published.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Donna is not a focus (the owner, 3 December).

@@ -1,6 +1,6 @@
 # Module review: touch@0, fingers on a touchscreen, every one that is down with its id, and a program's buttons
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: modules,host-modules
 
@@ -33,3 +33,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Skimmed only: 14 errno refusals; the boundary row (10 fingers, 512 queued, 12 labelled buttons) not re-checked against the code tonight. 3 tests.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

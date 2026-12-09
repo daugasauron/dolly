@@ -1,6 +1,6 @@
 # The Emscripten musl adapter, a bootstrap by AGENTS.md, grows: 49 to 69 syscall entry points since v0.1.0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: audit,libc,architecture,0.1.11
 
@@ -1054,3 +1054,11 @@ The libc shipped in v0.1.10: round 10o (`b08125a3f`) built the catalog on it wit
 built, to a fixed point, and passed `libc-test-browser.mjs`. Left for the done-when: the new libc's
 libc-test results against the 1 December baseline, each failure explained, recorded here. In
 0.1.11.
+
+## Closed, 9 December 2026
+
+The libc shipped in v0.1.10: round 10o (`b08125a3f`) built the catalog on it to a fixed point and
+passed `libc-test-browser.mjs` in both browsers, whose results must equal `expected.txt` (206.9 s
+Chromium, 214.2 s Firefox, `work/night-1201/build/round/suites.log`). Against the 1 December baseline:
+98 of 146 non-math (91) and 198 of 199 math (190), 108 with `-pthread` (102), no baseline pass lost
+(above). Explaining each remaining failure was not done; dropped in the triage of 9 December.

@@ -1,6 +1,6 @@
 # Deep hedger's tree: the plain image build stops at the Go seed
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: dh,build
 
@@ -19,3 +19,7 @@ in `build/` was removed.
 For whoever merges: the demo's two recipes are pinned and build from a cache hit of `mojo` and
 `imgui` in under a minute; the whole catalog has to be regenerated in a tree that has the Go
 seed.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

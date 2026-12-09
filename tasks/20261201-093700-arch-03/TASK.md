@@ -1,6 +1,6 @@
 # AGENTS.md's perimeter wording against the modules that hold no import: mailboxes, and packages@0's fetch
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: audit,boundary,architecture
 
@@ -153,3 +153,7 @@ Left:
   1 KiB) inside the page's own ended notice, which no guest can cover but whose words it chooses.
 - Not attacked with well-formed records: audio@0 (its provider read: 4 streams, 64 buffers, 1 s
   each), display@0's frames and cursor, input@0 and touch@0 beyond random mailbox bytes.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. An audit finding not taken up.

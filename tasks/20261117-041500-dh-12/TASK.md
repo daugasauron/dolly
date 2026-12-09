@@ -1,6 +1,6 @@
 # Deep hedger, for the owner: American exercise
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 50
 - TAGS: dh,owner
 
@@ -31,3 +31,7 @@ European chain (an index) removes the question and is not the single name the ow
 ## The owner, 2026-11-17 evening
 
 Postponed: "dh-12 and dh-16 - postpone for now."
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

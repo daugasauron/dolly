@@ -1,6 +1,6 @@
 # Packages that are COPY views of a demo's build image: numpy, pandas, matplotlib, rust, cargo, llvm
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: audit,packages
 
@@ -139,3 +139,7 @@ Each game's package builds it; a toolchain that needs the game installs it.
 - Measured on the way: a package's `EXPORTS FOLDER` keeps that folder whole, files of packages it
   installs included (`xonotic-game` came out at 915 MB); the games export no folders now. Engines
   declare the modules they run with: a build admits its base's (`threads@0` from `system-tools`).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 2 December. An audit finding not taken up.

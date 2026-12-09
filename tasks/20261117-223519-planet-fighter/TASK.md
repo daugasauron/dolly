@@ -1,6 +1,6 @@
 # Voxel Flyover: rings from either side, many more, and fighter-plane controls
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: godot,demo,planet
 
@@ -208,3 +208,7 @@ game keeps the old one's rates: on the NVIDIA card in Chrome the same within a f
 this load, an even 30 on the AMD GPU, and 58.5 in Firefox. The flyover test in Chrome (10:54)
 drew 58.9 frames a second in its morning flight (median 15.5, p95 30.7, p99 35.5) and 59.9
 leaving the planet.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. Voxel Flyover ships as it is in v0.1.10.

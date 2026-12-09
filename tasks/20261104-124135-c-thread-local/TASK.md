@@ -1,6 +1,6 @@
 # A library reaches a C _Thread_local its host exports
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: compiler,dso,threads,seed
 
@@ -44,3 +44,7 @@ library that reads its host's `errno`-like `_Thread_local` would.
 Done when: a `-shared` library reads and writes a C `_Thread_local` its `-rdynamic` host exports,
 from two threads, each seeing its own value, in `test/dso-browser.mjs` in Chromium and Firefox
 (fails before).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. No program needs it now.

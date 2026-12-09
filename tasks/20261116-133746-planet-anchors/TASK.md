@@ -1,6 +1,6 @@
 # Voxel Planet stage 3: Anchors everywhere: a fixed set of charts, all state carried over a move
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 277
 - TAGS: godot,demo,planet
 
@@ -23,3 +23,7 @@ anchor (`main.gd`'s `move_anchor`). What is left:
 
 Done when: two flights that reach one place by different ways see the same trees and houses
 there, and a move shows in no measure.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

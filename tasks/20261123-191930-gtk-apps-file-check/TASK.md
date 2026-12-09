@@ -1,6 +1,6 @@
 # gtk-apps browser test: the final file check failed once under load and passed on rerun
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: flaky,test,x11
 
@@ -15,3 +15,8 @@ and an immediate rerun passed in 104 s. Which step missed was not looked at.
 Repeated on a quiet machine. If it fails there, the test waits for what it checks instead of a
 time. If it never does, find the step that is timed and make it wait for its effect anyway, since
 rounds run under load.
+
+## Closed, 9 December 2026
+
+Moved to `tasks/20261209-125055-tests-audit`, which runs every suites test before a round. Not seen
+again since 24 November: every round since passed `gtk-apps` (round 10o in both browsers).

@@ -1,6 +1,6 @@
 # Dolly's hard-coded limits, removed or derived, for the largest local models
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 230
 - TAGS: core,memory,gpu,local-llm,owner,0.1.11
 
@@ -308,3 +308,7 @@ own: on Linux wasmtime reserved 56 memories of 8 GiB with 5 MiB resident
 
 Donna is in the catalog (`20261203-212749-donna-unbounded-sizes`, closed). Left: the 4.48 GB Q8_0
 model and the Q4_K_M package have not run on a round's images since the branch. In 0.1.11.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December (moved to 0.1.11 on 9 December). Left was running the 4.48 GB Q8_0 model and the Q4_K_M package on a round's images; not run.

@@ -1,6 +1,6 @@
 # Module review: snapshot@0, save the session in this browser and restore it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 310
 - TAGS: modules,host-modules
 
@@ -32,3 +32,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read `host/snapshot/session-store.mjs`: names checked, a save capped at 8 GiB compressed and decompressed, every stored record validated before use, custom sessions by their recipe and artifact identity, a save opened only on a runtime of its image build ID. Saves live in one IndexedDB database per version (`dolly-sessions-vVERSION`), so a new version's pages list none of an older one's; `docs/sessions.md` says so again (the rewrite had dropped it). `kernel.c` (643 lines) not read tonight. 17 tests name it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

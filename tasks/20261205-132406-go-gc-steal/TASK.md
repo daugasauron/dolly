@@ -1,6 +1,6 @@
 # Go's garbage collector throws 'steal with local work available' now and then while compiling cmd/compile
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: bug,go
 
@@ -25,3 +25,7 @@ restart.
 Done when the cause is known: Go upstream's wasm path in the collector (then a minimal patch or
 `GOEXPERIMENT` choice for Dolly's port, and its effect measured), or something in Dolly. Done
 also when the go image builds ten times in a row without it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Go is not a focus.

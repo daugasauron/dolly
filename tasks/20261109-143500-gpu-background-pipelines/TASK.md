@@ -1,6 +1,6 @@
 # gpu@0: pipelines a program compiles in the background, without stalling its frames
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: gpu,godot,performance
 
@@ -54,3 +54,7 @@ batches go on (for example a compiled sequence the provider writes and a client 
 quota and boundary entries of any contract addition, the driver returning from
 `render_pipeline_create` off its main thread only when compiled, and the editor's first selection
 measured against 39.4 ms in Chrome.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. GPU performance; the owner (1 December): "GPU is mostly for show at this point".

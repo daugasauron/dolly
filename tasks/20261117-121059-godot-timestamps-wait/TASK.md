@@ -1,6 +1,6 @@
 # Godot on gpu@0 waits for the GPU every frame while a viewport's render time is measured
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: godot,performance
 
@@ -35,3 +35,7 @@ The driver asks for a frame's timestamps as the frame ends (resolve, copy and `M
 frame's last packet, which does not wait) and `timestamp_query_pool_get_results` reads what was
 mapped two frames before, or gives zeros while nothing is; and the flight above draws as many
 frames a second with the render time measured as without.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. GPU performance; the owner (1 December): "GPU is mostly for show at this point".

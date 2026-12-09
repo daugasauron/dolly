@@ -1,6 +1,6 @@
 # Owner decisions from the musl audit of 4 December: setrlimit, thread signals, SysV IPC, contract digests, Donna, the order after round 6
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: libc,owner
 
@@ -84,3 +84,7 @@ them. A Fable design of the batch (`work/round7-design/DESIGN.md`) found:
   - dso@0's hosts are never woken at the process's end;
   - a stray EINTR can turn a non-blocking read into EINTR, which ends libxcb's connection.
 - Items 6 (Donna) and 7 (the order after round 6) are unchanged.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Decisions the work has not needed since.

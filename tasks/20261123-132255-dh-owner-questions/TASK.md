@@ -1,6 +1,6 @@
 # Deep hedger, for the owner: the volatility start, the clustering parameters' form, the spread per expiry, where the smile's slope sits
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: dh
 
@@ -73,3 +73,7 @@ than AAPL (with `dh-11`, the illiquid name never tested).
 
 Each question has a measured answer on AAPL and at least two other tickers, one less liquid,
 recorded here and in THEORY.md, and the model follows it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 24 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

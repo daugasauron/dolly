@@ -1,6 +1,6 @@
 # vfork in a process with threads: the child's state is the process's today, so Lean, Geany, the X server and CPython keep their own spawn code
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: libc,process
 
@@ -34,3 +34,7 @@ in a round after round 6.
 ## State, 4 December 2026
 
 Not started.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 4 December. The programs keep their own spawn code, which works.

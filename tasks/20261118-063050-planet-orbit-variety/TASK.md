@@ -1,6 +1,6 @@
 # Voxel Flyover: smooth on the way to orbit, and more variety in the world
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: godot,demo,planet
 
@@ -161,3 +161,7 @@ test once, waiting for the game's 120th frame: gpu@0 active, one frame presented
 printed the frames every 10 s saw 1, 1, 16 and passed (throttle 1, pitch 40, 5 touches), and the
 test itself passed on its third run (throttle 0.91, pitch 39, 5 touches). Not looked into
 further: one presented frame and no more, in Firefox only, at the start.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 19 November. Voxel Flyover ships as it is in v0.1.10.

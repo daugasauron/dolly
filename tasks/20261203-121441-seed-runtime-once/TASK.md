@@ -1,6 +1,6 @@
 # A build from the seed alone compiles the C runtime every time: build it once a seed
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: arch-06,build,speed,round-2,0.1.11
 
@@ -95,3 +95,7 @@ composed dependency joined them in round 2's suite: 100 s in Chromium, past 120 
 
 Not recorded here since: the round-5 review's to-do (a root recipe's image built both ways, or the
 objects left out of the bootstrap's state). In 0.1.11.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December (moved to 0.1.11 on 9 December). Left was the round-5 review's to-do; not taken up.

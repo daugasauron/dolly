@@ -1,6 +1,6 @@
 # Dolly's own page UI takes the embedding's colours
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: page,ui,display,npm
 
@@ -44,3 +44,7 @@ Done when: an embedding that sets the three properties sees every element of Dol
 colours, checked by `test/theme-browser.mjs` reading a pixel of the status line and of one dialog in
 Chromium and Firefox; Dolly's pages draw the pixels they do today (measured before); no colour
 literal is left in `src/browser.mjs` and the host modules' page code but the defaults.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Not a focus.

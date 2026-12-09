@@ -1,6 +1,6 @@
 # Go programs run on one thread: goroutines on Dolly's threads@0, measured first
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: go,threads,performance
 
@@ -46,3 +46,7 @@ for Dolly this is a limit inherited from upstream, not a choice.
 2. The owner decides.
 3. If it goes ahead, a threaded Go passes the go demo's tests and a parallel benchmark uses more
    than one core in Chrome and Firefox.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Go is not a focus.

@@ -1,6 +1,6 @@
 # SpiderMonkey builds without claiming __wasi__
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: port,0ad,investigation
 
@@ -60,3 +60,7 @@ Done when: the table is in this task; the recipe sets no `-D__wasi__` and names 
 `demos/zero-ad/test/0ad-spidermonkey-browser.mjs` passes in Chromium and Firefox; zero-ad-engine
 builds in a round. If the table shows every selected branch is true for Dolly and the patch would
 be a table entry alone, that entry is still made: the target's name is the claim.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. 0 A.D.'s SpiderMonkey builds as it does.

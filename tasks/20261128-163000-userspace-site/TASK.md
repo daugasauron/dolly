@@ -1,6 +1,6 @@
 # Site: a userspace to choose, and fewer applications to keep
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: site,owner
 
@@ -31,3 +31,8 @@ their packages stay.
 ## State, 1 December 2026
 
 The chooser is in v0.1.9. Left: the owner's answer on python-data as an npm image.
+
+## Closed, 9 December 2026
+
+The chooser shipped in v0.1.9. The one open point, the owner's answer on python-data as an npm image,
+was not needed since; it is dropped with this task.

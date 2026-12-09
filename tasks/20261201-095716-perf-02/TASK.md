@@ -1,6 +1,6 @@
 # A read that fills its buffer makes a second kernel call: 4 KiB reads run at 415 MB/s, writes at 757
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 210
 - TAGS: audit,performance,libc
 
@@ -100,3 +100,7 @@ In `system` on the images of the seed round that carries `a6851c84d`, both brows
 `work/audit-1201-evidence/perf/bench.c`, `bench calls 100000` and `bench io 256 4096` (the
 audit's method, `syscalls.mjs`): read 1 B of `/dev/zero` at a `getppid`'s cost, 4 KiB reads at
 the writes' throughput. `test/process-browser.mjs` runs the fixture's new boundaries.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. An audit finding not taken up.
