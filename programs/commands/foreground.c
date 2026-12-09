@@ -7,7 +7,10 @@ int main(int argc, char **argv) {
   int first = 1;
   int interactive = 0;
   if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-    fputs("usage: foreground [-i] /absolute/program [ARG ...]\n", stdout);
+    fputs("usage: foreground [-i] /absolute/program [ARG ...]\n"
+          "Runs the program as the terminal's foreground process, which gets its keys and\n"
+          "Ctrl+C, and gives the terminal back when it ends; -i marks it interactive, as a\n"
+          "shell at a prompt. An image's ENTRY starts its first program so.\n", stdout);
     return 0;
   }
   if (first < argc && strcmp(argv[first], "-i") == 0) {

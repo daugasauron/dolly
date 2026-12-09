@@ -38,13 +38,23 @@ static const char *classify(const char *path, int mime) {
   unsigned char bytes[512];
   const size_t length = fread(bytes, 1, sizeof(bytes), stream);
   fclose(stream);
-  static const unsigned char wasm_magic[] = {0, 'a', 's', 'm', 1, 0, 0, 0};
-  if (length >= sizeof(wasm_magic) && memcmp(bytes, wasm_magic, sizeof(wasm_magic)) == 0)
-    return mime ? "application/wasm" : "WebAssembly binary module";
-  if (length >= 8 && memcmp(bytes, "!<arch>\n", 8) == 0)
-    return mime ? "application/x-archive" : "current ar archive";
-  if (length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)
-    return mime ? "application/gzip" : "gzip compressed data";
+  // What programs build and users upload; a tar's mark is at byte 257.
+  static const struct { size_t offset, size; const char *magic, *mime, *name; } kinds[] = {
+      {0, 8, "\0asm\1\0\0\0", "application/wasm", "WebAssembly binary module"},
+      {0, 8, "!<arch>\n", "application/x-archive", "current ar archive"},
+      {0, 2, "\x1f\x8b", "application/gzip", "gzip compressed data"},
+      {0, 8, "\x89PNG\r\n\x1a\n", "image/png", "PNG image data"},
+      {0, 3, "\xff\xd8\xff", "image/jpeg", "JPEG image data"},
+      {0, 4, "GIF8", "image/gif", "GIF image data"},
+      {0, 5, "%PDF-", "application/pdf", "PDF document"},
+      {0, 4, "PK\3\4", "application/zip", "Zip archive data"},
+      {257, 5, "ustar", "application/x-tar", "POSIX tar archive"},
+  };
+  for (size_t kind = 0; kind < sizeof(kinds) / sizeof(kinds[0]); kind++) {
+    if (length >= kinds[kind].offset + kinds[kind].size &&
+        memcmp(bytes + kinds[kind].offset, kinds[kind].magic, kinds[kind].size) == 0)
+      return mime ? kinds[kind].mime : kinds[kind].name;
+  }
   if (length == 0) return mime ? "application/x-empty" : "empty";
   if (!text(bytes, length, length == sizeof(bytes)))
     return mime ? "application/octet-stream" : "data";
