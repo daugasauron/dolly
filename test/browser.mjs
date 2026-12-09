@@ -20,7 +20,7 @@
 // browsers start: { chromium: [argument…], firefox: { preference: value } }.
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
-import { chromium, firefox } from "playwright-core";
+import { chromium, devices, firefox } from "playwright-core";
 import { startBrowserServer } from "./browser-server.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
@@ -236,6 +236,50 @@ export async function composed(hosts, packages, { base, http = [], files = {}, r
 export const workbench = (hosts = [], packages = [], options = {}) =>
   composed(["download", "upload", "http", ...hosts], ["transfer", "curl", "libdolly-download", "libdolly-upload", ...packages],
     { base: "system", ...options });
+
+// A phone's browser context: Chrome's Pixel 7; Firefox, which Playwright gives no phone, a touch
+// context of its size (no pointer hovers in either).
+export const phoneContext = name => name === "chromium" ? devices["Pixel 7"] : { hasTouch: true, viewport: devices["Pixel 7"].viewport };
+
+// A phone's fingers and keyboard on a page of phoneContext: Chromium's own touch events and input
+// method (CDP); in Firefox touch PointerEvents dispatched where they land and Playwright's
+// insertText. fingers(type, points) puts fingers down at CSS points, moves or lifts them;
+// tap(point, hold) is a finger down for hold milliseconds; press(label) taps a button of the
+// page's bar, which Firefox's dispatched events do not click; insert(text) is what the phone's
+// keyboard writes without a key event, as Gboard writes each letter.
+export async function phone(name, page) {
+  const cdp = name === "chromium" && await page.context().newCDPSession(page);
+  async function fingers(type, points) {
+    if (cdp) {
+      await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : points.map(([x, y], id) => ({ x, y, id })) });
+      return;
+    }
+    // A finger's events go where it went down, as a touchscreen's do.
+    const dispatched = { touchStart: "pointerdown", touchMove: "pointermove", touchEnd: "pointerup" }[type];
+    await page.evaluate(([type, points]) => points.forEach(([x, y], id) => {
+      const targets = globalThis.fingerTargets ??= new Map();
+      if (type === "pointerdown") targets.set(id, document.elementFromPoint(x, y));
+      targets.get(id).dispatchEvent(new PointerEvent(type, { pointerId: 20 + id, pointerType: "touch", isPrimary: id === 0, button: 0,
+        buttons: type === "pointerup" ? 0 : 1, pressure: type === "pointerup" ? 0 : 0.5, clientX: x, clientY: y,
+        bubbles: true, cancelable: true }));
+    }), [dispatched, points]);
+  }
+  async function tap(point, hold = 40) {
+    await fingers("touchStart", [point]);
+    await new Promise(resolve => setTimeout(resolve, hold));
+    await fingers("touchEnd", [point]);
+  }
+  return {
+    cdp, fingers, tap,
+    async press(label) {
+      const button = page.locator("#buttons button", { hasText: new RegExp(`^${label}$`) });
+      const box = await button.boundingBox();
+      await tap([box.x + box.width / 2, box.y + box.height / 2]);
+      if (!cdp) await button.evaluate(node => node.click());
+    },
+    insert: text => cdp ? cdp.send("Input.insertText", { text }) : page.keyboard.insertText(text),
+  };
+}
 
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
   const names = process.argv.slice(2);

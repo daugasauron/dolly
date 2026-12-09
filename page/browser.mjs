@@ -26,7 +26,7 @@ pageStyle.replaceSync(`
     --dolly-ui-sunken: color-mix(in srgb, var(--dolly-ui-background) 66%, black);
     --dolly-ui-alert: #e98773; }
   .dolly-terminal #display { grid-area: 1 / 1; width: 100%; height: 100%; cursor: text; touch-action: none;
-    object-fit: contain; }
+    object-fit: contain; transform: var(--dolly-frame-view, none); transform-origin: 0 0; }
   .dolly-terminal #keyboard { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; opacity: 0; caret-color: transparent; }
   .dolly-terminal #bootstrap-log { position: absolute; inset: 0; z-index: 1; margin: 0; padding: 1rem 1.15rem; overflow: auto;
     white-space: pre-wrap; color: var(--dolly-ui-color); background: var(--dolly-ui-background);

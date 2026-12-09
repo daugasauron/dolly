@@ -67,10 +67,12 @@ export function browser(page) {
   let box, canvas, surface, fitted;
   if (mount) {
     // Over the terminal, in the frame's cell of Dolly's element (page/browser.mjs): beside a smaller
-    // surface, its letterbox is the terminal's background, as display@0's is.
+    // surface, its letterbox is the terminal's background, as display@0's is, and the page's view
+    // of the frame (input@0's zoom) is the display's.
     box = mount.appendChild(document.createElement("div"));
     box.hidden = true;
-    box.style.cssText = "position:relative;grid-area:1/1;overflow:hidden;pointer-events:none;background:var(--dolly-ui-background)";
+    box.style.cssText = "position:relative;grid-area:1/1;overflow:hidden;pointer-events:none;background:var(--dolly-ui-background);" +
+      "transform:var(--dolly-frame-view,none);transform-origin:0 0";
     canvas = box.appendChild(document.createElement("canvas"));
     canvas.id = "gpu-display";
     canvas.style.position = "absolute";
@@ -81,7 +83,7 @@ export function browser(page) {
   // The frame fills the box at its own shape, centred. The canvas may be wider than the frame
   // (worker.mjs): its other columns are clipped.
   function fit() {
-    const { width, height, canvasWidth } = status, bounds = box.getBoundingClientRect();
+    const { width, height, canvasWidth } = status, bounds = { width: box.clientWidth, height: box.clientHeight };
     if (!status.active || fitted === `${width} ${height} ${canvasWidth}`) return;
     fitted = `${width} ${height} ${canvasWidth}`;
     const scale = Math.min(bounds.width / width, bounds.height / height);

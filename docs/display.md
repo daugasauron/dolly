@@ -63,7 +63,14 @@ lease's generation, so a call of an ended lease fails.
 
 - Records are bounded and checked; what one means is decided in Wasm.
 - Without a lease: keys become the terminal's bytes, the pointer selects and
-  scrolls, a two-finger pinch is Ctrl+= / Ctrl+-.
+  scrolls, a finger scrolls, a two-finger pinch is Ctrl+= / Ctrl+-.
+- With a lease, a finger (one touch@0 does not take): a tap clicks where it
+  lands, held half a second it is the right button, a drag the left's. Two
+  fingers zoom and pan the page's view of the frame; the guest is not told.
+- The phone's keyboard: its text arrives as it is typed (autocorrect's too),
+  for a program holding the lease as a US keyboard's keys. On a phone the bar
+  below the canvas has Esc, Tab, Ctrl (for the next key) and the arrows, and
+  with a lease Keyboard, which opens the phone's keyboard a tap does not.
 - Paste: Ctrl+Shift+V, or on a touchscreen the page's Paste button.
 - Pointer lock only after a press on the canvas.
 - The page's own chords (Ctrl+Shift+C, V, S, F) never reach a program.
