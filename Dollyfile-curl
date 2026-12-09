@@ -3,7 +3,7 @@ PACKAGE curl
 REQUIRES HOST runtime@0
 REQUIRES HOST http@0
 
-FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar
@@ -14,7 +14,7 @@ REQUIRES TOOL   tar
 
 SOURCE /dist/static/default/curl-headers.tar 346a0298fcbdafbad7d0c0259a2d7b8539ca46c39222797c01dcac213564bf30 /tmp/curl-headers.tar
 SOURCE /host/http/libcurl.c be75e3cdc8c55e22a5b32b36f41653970ad2a8f2ff3740151bed9ddf96a278e0 /usr/src/dolly/libcurl-fetch.c
-SOURCE /dist/static/default/commands/curl.c  18d0990ee12865561155f0d2a866f73caa1c82a825c7c8733c8e7c79ff815f3c /usr/src/dolly/commands/curl.c
+SOURCE /dist/static/default/commands/curl.c  19ef70cb8041a7d53572a90b74cd6a7e1a3138eb6790e24ab9eb15fb694a60eb /usr/src/dolly/commands/curl.c
 SLOP tar \
   -xf /tmp/curl-headers.tar \
   -C /

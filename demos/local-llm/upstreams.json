@@ -4,5 +4,12 @@
 {"name": "Qwen3.5-2B", "use": "Model weights (GGUF quantized by bartowski)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.5-2B", "sources": ["dist/static/llm/qwen3.5-2b/"]},
 {"name": "Qwen3.5-4B", "use": "Model weights (GGUF quantized by bartowski)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.5-4B", "sources": ["dist/static/llm/qwen3.5-4b/"]},
 {"name": "MiniCPM5-2B", "use": "Model weights", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/openbmb/MiniCPM5-2B", "sources": ["dist/static/llm/minicpm5-2b/"]},
-{"name": "LFM2.5-2.6B", "use": "Model weights (GGUF by Liquid AI)", "licence": "LicenseRef-LFM-Open-License-1.0", "prebuilt": true, "repository": "https://huggingface.co/LiquidAI/LFM2.5-2.6B", "sources": ["dist/static/llm/lfm2.5/"]}
+{"name": "LFM2.5-2.6B", "use": "Model weights (GGUF by Liquid AI)", "licence": "LicenseRef-LFM-Open-License-1.0", "prebuilt": true, "repository": "https://huggingface.co/LiquidAI/LFM2.5-2.6B", "sources": ["dist/static/llm/lfm2.5/"]},
+{"name": "Qwen3.5-4B Q8_0", "use": "Model weights (GGUF quantized by unsloth)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.5-4B", "sources": ["dist/static/llm/qwen3.5-4b-q8/"]},
+{"name": "Qwen3.5-9B", "use": "Model weights (GGUF quantized by unsloth)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.5-9B", "sources": ["dist/static/llm/qwen3.5-9b/"]},
+{"name": "Qwen3.5-9B Q8_0", "use": "Model weights (GGUF quantized by unsloth)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.5-9B", "sources": ["dist/static/llm/qwen3.5-9b-q8/"]},
+{"name": "Qwen3.8-27B", "use": "Model weights (2-bit GGUF quantized by unsloth)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/Qwen/Qwen3.8-27B", "sources": ["dist/static/llm/qwen3.8-27b/"]},
+{"name": "Gemma 4 12B", "use": "Model weights (quantization-aware Q4_0 GGUF by Google)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/google/gemma-4-12B-it", "sources": ["dist/static/llm/gemma4-12b/"]},
+{"name": "Ministral 3 8B Instruct 2512", "use": "Model weights (GGUF by Mistral AI)", "licence": "Apache-2.0", "prebuilt": true, "repository": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512", "sources": ["dist/static/llm/ministral3-8b/"]},
+{"name": "LFM3-1.7B", "use": "Model weights (GGUF by Liquid AI)", "licence": "LicenseRef-LFM-Open-License-1.0", "prebuilt": true, "repository": "https://huggingface.co/LiquidAI/LFM3-1.7B", "sources": ["dist/static/llm/lfm3/"]}
 ]

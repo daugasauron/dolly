@@ -1,0 +1,16 @@
+{
+  "name": "Gemma 4 12B",
+  "source": {
+    "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf",
+    "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
+    "license": "Apache-2.0-LICENSE"
+  },
+  "packages": ["gemma4-12b"],
+  "files": {"gemma4-12b.gguf": 6975879296},
+  "gpu": {"f16": 7.5, "f32": 8.5},
+  "pi": {
+    "contextWindow": 16384,
+    "maxTokens": 2048,
+    "reasoning": true
+  }
+}

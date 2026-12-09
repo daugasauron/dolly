@@ -7,8 +7,8 @@ REQUIRES HOST dso@0
 # headers, and the LPeg and luv modules built for it, which programs that
 # embed Lua (nvim) link as static libraries. -rdynamic lets source-built Lua C
 # modules share the interpreter's API.
-FROM /demos/cmake/Dollyfile-cmake-build 729054d859adab9f2e902a16cbf437e0d4630fbf7852b9029cfa1b522035ffc7
-USE /Dollyfile-mandoc 0c41164668c5b95004a0e3b19302541b088786bab963adca4ce55f7556c0bea6
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+USE /Dollyfile-mandoc 3277dc2887a9b1e2a3b06f9b71e714adeacd049b8c797c4d1d9872e9c165bcbc
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL ar

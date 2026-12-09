@@ -6,8 +6,8 @@ REQUIRES HOST threads@0
 # Box3D from gamedev-sdk's sources as Slopyard links it: its SIMD paths
 # (box3d-simd.c, SSE2 through wasm-sse) and pthreads, built by box3d.mk, with
 # Box3D's licence.
-FROM /demos/slopyard/Dollyfile-gamedev-sdk b470bd5670d195fb57f4db57444fc478c0b325850fd22c7de37b3075943e7f18
-USE /demos/tools/Dollyfile-wasm-sse f00decd6ef0b7b6cf67e46329d5330f5259c4e43c76e8c2b04cbf5c126a305f8
+FROM /demos/slopyard/Dollyfile-gamedev-sdk 53ff682fc62657e14da5d0a7060d7a6075ecda4890be4e2beefd885254aafe2a
+USE /demos/tools/Dollyfile-wasm-sse fc4d35bf86bcfee2574927d4b13bb8f1191ce4f8f8ad896d5072eab04f9b37c4
 REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL make

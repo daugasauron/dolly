@@ -5,8 +5,8 @@ REQUIRES HOST clipboard@0
 
 # clip copies its standard input to the page's clipboard (clipboard@0), which offers it to
 # the browser's while the user acts on the page: the end of a pipeline, or tmux's copy-pipe.
-FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
-USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+USE /Dollyfile-libdolly-clipboard 85c517a859eb9f25c639e4f53f6b5245c6a21ed54ac87e3a9ec87ad8c9a6b2d9
 REQUIRES HEADER libc
 REQUIRES HEADER clipboard
 REQUIRES TOOL cc

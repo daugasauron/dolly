@@ -1,0 +1,13 @@
+DOLLY 8
+PACKAGE ministral3-8b
+REQUIRES HOST runtime@0
+
+# Ministral 3 8B Instruct 2512 Q4_K_M, Mistral AI's GGUF, its description and its license.
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
+
+SOURCE /dist/static/llm/ministral3-8b/ministral3-8b.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/ministral3-8b.gguf
+SOURCE /dist/static/llm/ministral3-8b/ministral3-8b.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/ministral3-8b.json
+SOURCE /dist/static/llm/ministral3-8b/LICENSE 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/licenses/ministral3-8b/LICENSE
+EXPORTS FILE ministral3-8b /usr/share/dolly/llm/ministral3-8b.gguf
+FILE /usr/share/dolly/llm/ministral3-8b.json
+FOLDER /usr/share/licenses/ministral3-8b

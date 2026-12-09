@@ -14,6 +14,13 @@ or remote fallback.
 - `qwen3.5-4b`: Model package: Qwen3.5-4B weights, description and license.
 - `minicpm5-2b`: Model package: MiniCPM5-2B weights, description and license.
 - `lfm2.5`: Model package: LFM2.5-2.6B weights, description and license.
+- `qwen3.5-4b-q8`: Model package: Qwen3.5-4B in 8-bit weights (Q8_0), description and license.
+- `qwen3.5-9b`: Model package: Qwen3.5-9B weights, description and license.
+- `qwen3.5-9b-q8`: Model package: Qwen3.5-9B in 8-bit weights (Q8_0), description and license.
+- `qwen3.8-27b`: Model package: Qwen3.8-27B in 2-bit weights (IQ2_XXS), description and license.
+- `gemma4-12b`: Model package: Gemma 4 12B weights (Google's Q4_0), description and license.
+- `ministral3-8b`: Model package: Ministral 3 8B weights, description and license.
+- `lfm3`: Model package: LFM3-1.7B weights, description and license.
 
 Open `/pi-local/` and ask; the first prompt loads the
 bundled model. In Pi, `/local` lists every model of the release with the GPU
@@ -30,6 +37,10 @@ any provider's models, and reasoning on or off. Build with
 | MiniCPM5-2B (2.6B parameters) | `minicpm5-2b` | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
 | Qwen3.5-4B | `qwen3.5-4b` | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
 | LFM2.5-2.6B | `lfm2.5` | 1.67 GB | 2.3 / 3.4 GB | 1 of 4 / 0 of 1 | 70 / 5 |
+| LFM3-1.7B | `lfm3` | 1.10 GB | not run / 2.1 GB | 1 of 1 / not run | 122 / not run |
+| Qwen3.5-4B Q8_0 | `qwen3.5-4b-q8` | 4.48 GB | not run / 5.9 GB | 1 of 1 / not run | 58 / not run |
+| Qwen3.5-9B | `qwen3.5-9b` | 5.68 GB | not run / 6.5 GB | 1 of 1 / not run | 48 / not run |
+| Ministral 3 8B | `ministral3-8b` | 5.20 GB | not run / 10.0 GB | 1 of 1 / not run | 47 / not run |
 
 Q4_K_M weights unless named, 16,384 tokens of context, thinking off, on an
 NVIDIA RTX 5070. GPU memory is Chrome's peak in `nvidia-smi` with one model
@@ -40,7 +51,10 @@ write a C program, compile it, run it and report its output
 4B, measured there with 3-bit weights (Q3_K_S, 33 tokens/s), completes more of
 the longer tasks than the 2B at less than half its speed; its row here is the
 Q4_K_M package, installed with `amy` and asked one question
-([measurements](../../tasks/20261202-231820-limits/TASK.md)).
+([measurements](../../tasks/20261202-231820-limits/TASK.md)). The last four
+rows are llama.cpp v1.1.1's, by [`test/measure-models.mjs`](test/measure-models.mjs)
+([measurements](../../tasks/20261209-195355-local-models/TASK.md)); Gemma 4 12B,
+Qwen3.5-9B Q8_0 and Qwen3.8-27B are not measured yet.
 LFM2.5 always reasons before it answers, whatever `/thinking` says; it is under
 the LFM Open License v1.0, whose text the package installs: commercial use is
 licensed below 10 million US dollars of annual revenue.
@@ -123,7 +137,9 @@ which saves memory.
   headers; [`prepare-local-llm-weights.mjs`](prepare-local-llm-weights.mjs)
   stages weights from their descriptions;
   [`test/local-llm-browser.mjs`](test/local-llm-browser.mjs) is an opt-in
-  real-model check in Chrome and Firefox.
+  real-model check in Chrome and Firefox;
+  [`test/measure-models.mjs`](test/measure-models.mjs) measures the models named
+  on this machine's GPU (install, load, memory, tokens/s, a tool call, Pi's task).
 
 ## Limits
 
@@ -134,7 +150,7 @@ which saves memory.
   25-80.
 - `gpu@0` gives what the device gives: weights, KV cache and scratch together
   fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
-  (4.48 GB, no package) loads at 16,384 tokens of context in 5.9 GB of an RTX
+  (4.48 GB, `qwen3.5-4b-q8`) loads at 16,384 tokens of context in 5.9 GB of an RTX
   5070's memory
   ([measurements](../../tasks/20261202-231820-limits/TASK.md)).
 - Weight sizes are not total memory: each tab holds weights in WasmFS, the

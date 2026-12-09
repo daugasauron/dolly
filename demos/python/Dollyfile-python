@@ -5,12 +5,12 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
-USE /Dollyfile-gnu-config bb42d3ae52dd8a03772fff1a39d70a3650dc3aca2aa789db464957feff7abbb9
-USE /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
-USE /demos/tools/Dollyfile-sqlite 53718eb524819e6cba3d139a0906eecafd3952dae16ea387bbdfcd11e8c4d96e
-USE /demos/tools/Dollyfile-bzip2 aed1f38427fc96a6390b19f79afefe9736c1ac015a70f4579d643a3ede4cdd04
-USE /demos/tools/Dollyfile-xz 223ec290ab2376137c5f5854bbdf73c32e23c2699a46b7d0e70908ca995e65bc
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
+USE /Dollyfile-gnu-config c91d81949528f39d40ebfb00fd9feffe1a1282677425a78eb30409f8d30e4ea8
+USE /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
+USE /demos/tools/Dollyfile-sqlite 0fef71e8ace354955ea2b8a40090765eb042c2c378ccd3eac9f583b9afbcf4a8
+USE /demos/tools/Dollyfile-bzip2 452eeb2053f0c210c9526bcdb9195499b49fbc6a56b0c8c3f62932fac8d98d0b
+USE /demos/tools/Dollyfile-xz 8c30d55017f39dd6f20bc214dad8570ccea97dc36f97d43ab889db23b2884fa0
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER libc
@@ -36,7 +36,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi b5250f2f6ad1873c710d818c4c3e75f865e5a1bc5b1fa7c728f35356633ea7ca
+INSTALL /demos/python/Dollyfile-libffi 35cf370f4fef63f5171e4e6c3c1229f805dce707212984804392d6bca2aa7dc9
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE
@@ -64,12 +64,12 @@ SOURCE /dist/static/python/runtimes/cpython-socket-stubs.c    2aebdbdf3722dfa79f
 SOURCE /dist/static/python/runtimes/cpython-http.c 13610f3322a4d09aa558e5d31523a082303835bf7c5981557c09443562cdc2da /usr/src/python/Modules/dolly_http.c
 SOURCE /dist/static/python/runtimes/cpython-transport.py 4567a855ff8459f6671c770dd69d93c84870bef3acd272f11ca28a394c9be92d /usr/src/python/Lib/_dolly_transport.py
 SOURCE /dist/static/python/runtimes/cpython-process.c         354dd7a01f1d16276d8478fdcb41bcb07da3078d6860ba52b423e059a32dd389 /usr/src/python/Modules/dolly_process.c
-SOURCE /dist/static/python/runtimes/cpython-subprocess.py     cabc2b4eb15e61332c2b63454724c3b390c5f2a2f0effa2889861e123835b785 /usr/src/python/Lib/_dolly_subprocess.py
+SOURCE /dist/static/python/runtimes/cpython-subprocess.py     c2b3aba502271c4fc26220a53356d44591c7e5dd81cf85269ffec33c88e5badc /usr/src/python/Lib/_dolly_subprocess.py
 SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /usr/src/python/
 # What configure cannot learn or must not take (config.site-dolly). sys.platform
 # is "dolly", not uname's "dolly0"; shared objects link with cc and c++, and
 # python exports what an extension calls.
-SOURCE /dist/static/python/runtimes/config.site-dolly 320f9232bc1af64201b6ba64771f8f6de49a663e57ce5c1b2eec4ec0a34502f8 /tmp/config.site-dolly
+SOURCE /dist/static/python/runtimes/config.site-dolly 2efe3814ecf9a10841b6835c31024790ec31adcd2c66c8e563d37523e4d91e5f /tmp/config.site-dolly
 SLOP CWD /usr/src/python CONFIG_SITE=/tmp/config.site-dolly MACHDEP=dolly LDSHARED='cc -shared' \
   LDCXXSHARED='c++ -shared' LINKFORSHARED=-rdynamic ./configure --prefix=/usr --without-pymalloc \
   --without-mimalloc --disable-shared --disable-ipv6 --disable-test-modules --with-ensurepip=no \
@@ -374,7 +374,7 @@ EXPORTS TOOL pip3
 
 # pip builds what has no wheel for Dolly, which is every native package: a C
 # extension with the compiler, a Meson project such as NumPy with Ninja too.
-INSTALL /Dollyfile-cc 2842723c9437d62cb4e377c0f974925e9c7d152e00177ac2093fcfccf29b8db6
+INSTALL /Dollyfile-cc 1ad8174a0780b2a2b370d8fc8896236713af1cbcc7ca7220e31c380fb06e9bba
 
 # The browser policy decides which indexes are reachable; skip pip's own
 # PyPI version check. Dolly has one user, uid 0. sdists build as upstream

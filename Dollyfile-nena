@@ -5,8 +5,8 @@ REQUIRES HOST nena@0
 
 # nena lists the host modules of a session and enables or disables them. It
 # works where the image declares nena@0, as default does.
-FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
-USE /Dollyfile-libdolly-nena 5ab996a6acc4930c92bd7cd3bb696b2f611165ad3da2409f5cfe25c0aac76991
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+USE /Dollyfile-libdolly-nena 86a7c79b87659f67f53d56df9731bea2af92812a81e44b8051ab7f8333d7e393
 
 REQUIRES HEADER libc
 REQUIRES TOOL cc
