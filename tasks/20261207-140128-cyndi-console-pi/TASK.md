@@ -1,8 +1,17 @@
 # cyndi's console: Pi's bash fails ("Dolly does not support detached processes"), copy, paste and the cursor
 
 - STATUS: OPEN
-- PRIORITY: 240
-- TAGS: cyndi,pi,0.1.11
+- PRIORITY: 270
+- TAGS: cyndi,pi,terminal,0.1.11
+
+## State (9 December 2026)
+
+Open, raised. The owner, 9 December, on the deployed v0.1.10: "Cyndi console still has severe
+problems, the cursor is off and when I try to install pi and login on the deployed version I get
+'invalid token'. I guess it's a problem with io in the terminal somehow." Reproduce on
+https://slopshare.dev/v0.1.10/ (cyndi), then locally: how a pasted or typed token reaches Pi
+(compare the bytes Pi reads with the bytes pasted), and where the cursor is drawn against where
+the next character goes.
 
 The owner, 7 December 2026, on round 10 of 0.1.10 (9076, work/serve-main10, cyndi-sales): the console is
 "not working well, copy paste, cursor location bugs, and most importantly pi doesn't work well": every
