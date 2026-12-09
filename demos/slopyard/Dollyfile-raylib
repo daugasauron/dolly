@@ -421,8 +421,12 @@ FILE /usr/src/dolly/raylib/rcore_dolly.c
         platform.start = MonotonicSeconds();
     
         // A hidden window (FLAG_WINDOW_HIDDEN), or a program that holds the display
-        // already, presents raylib's frames itself.
-        if (!(CORE.Window.flags & FLAG_WINDOW_HIDDEN) && (dolly_display_acquire(&platform.surface) == 0))
+        // already, presents raylib's frames itself. On an X desktop the X server
+        // holds it, and nothing would show: that is said.
+        const int acquired = (CORE.Window.flags & FLAG_WINDOW_HIDDEN) ? -1 : dolly_display_acquire(&platform.surface);
+        if ((acquired != 0) && !(CORE.Window.flags & FLAG_WINDOW_HIDDEN) && (getenv("DISPLAY") != NULL))
+            TRACELOG(LOG_WARNING, "PLATFORM: DOLLY: the X server (DISPLAY) holds the display: raylib renders to memory, and no window shows");
+        if (acquired == 0)
         {
             if (dolly_input_acquire(&platform.input) != 0)
             {

@@ -35,7 +35,7 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/sdl2/source.tar a5ab1c589d98557fc4efcc8989e44d975b2b822fc0c11299eaa0622498b4a96f /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar e963a3633bcbdd2e724b0c8c08653185d3d551b2ab4473422e48e9b6182c874a /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
@@ -52,6 +52,19 @@ SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DSDL_X11_XFIXES=OFF
 SLOP cmake --build /tmp/sdl2/build
 SLOP cmake --install /tmp/sdl2/build
+# SDL's own sdl2.pc names X's archives as -l/usr/lib/libX11.a, which the linker
+# refuses, and leaves some out; this one names its own archive by its path, so
+# that the sdl2 package's /usr/lib/libSDL2.a cannot take its place.
+FILE /usr/lib/sdl2-x11/pkgconfig/sdl2.pc
+    prefix=/usr
+    libdir=${prefix}/lib/sdl2-x11
+    includedir=${prefix}/include/sdl2-x11
+    
+    Name: sdl2
+    Description: SDL 2 with its X11 driver, static
+    Version: 2.32.10
+    Libs: ${libdir}/libSDL2.a -lm -lXcursor -lXi -lXrandr -lXfixes -lXrender -lXext -lX11 -lxcb -lXau
+    Cflags: -I${includedir} -I${includedir}/SDL2
 SLOP mkdir -p /usr/share/licenses/sdl2-x11
 SLOP cp /tmp/sdl2/source/LICENSE.txt /usr/share/licenses/sdl2-x11/LICENSE.txt
 

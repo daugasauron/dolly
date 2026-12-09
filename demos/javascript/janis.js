@@ -629,6 +629,15 @@ class JanisReadline extends JanisEventEmitter {
   }
 }
 
+// readline/promises: the same lines, with question's answer a promise.
+class JanisPromiseReadline extends JanisReadline {
+  question(text) {
+    return new Promise((resolve, reject) => {
+      try { super.question(text, resolve); } catch (error) { reject(error); }
+    });
+  }
+}
+
 class JanisStdin extends JanisEventEmitter {
   get isTTY() { return Boolean(Dolly.isatty(0)); }
   isRaw = false;
@@ -1479,6 +1488,12 @@ const janisFsPromises = {
       read: async (buffer, offset, length, position) => ({ bytesRead: readSync(current(), buffer, offset, length, position), buffer }),
       write: async (buffer, offset, length, position) => ({ bytesWritten: writeSync(current(), buffer, offset, length, position), buffer }),
       readFile: async (options) => fsRead(current(), options),
+      // Pi's read tool streams a file through its handle (autoClose: false keeps the handle open).
+      createReadStream(options = {}) {
+        const stream = createReadStream(current(), options);
+        if (options.autoClose !== false) stream.once("close", () => { if (fd !== -1) { closeSync(fd); fd = -1; } });
+        return stream;
+      },
       writeFile: async (data, options) => fsWrite(current(), data, options),
       appendFile: async (data, options) => fsAppend(current(), data, options),
       close: async () => { if (fd !== -1) { closeSync(fd); fd = -1; } },
@@ -2100,36 +2115,6 @@ function formatValue(value) {
   }
   try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
 }
-// Node's strict deep equality: Object.is for primitives, equal prototypes and
-// own enumerable keys, and contents for dates, regular expressions, views,
-// maps and sets (members compared by deep equality).
-function isDeepStrictEqual(left, right, seen = new Map()) {
-  if (Object.is(left, right)) return true;
-  if (typeof left !== "object" || typeof right !== "object" || left === null || right === null ||
-      Object.getPrototypeOf(left) !== Object.getPrototypeOf(right) ||
-      Object.prototype.toString.call(left) !== Object.prototype.toString.call(right)) return false;
-  if (seen.get(left) === right) return true;
-  seen.set(left, right);
-  const equal = (a, b) => isDeepStrictEqual(a, b, seen);
-  if (left instanceof Date && left.getTime() !== right.getTime()) return false;
-  if (left instanceof RegExp && String(left) !== String(right)) return false;
-  if (ArrayBuffer.isView(left) && (left.byteLength !== right.byteLength ||
-      Buffer.compare(new Uint8Array(left.buffer, left.byteOffset, left.byteLength),
-        new Uint8Array(right.buffer, right.byteOffset, right.byteLength)) !== 0)) return false;
-  if (left instanceof Map || left instanceof Set) {
-    if (left.size !== right.size) return false;
-    const unmatched = [...right];
-    for (const entry of left) {
-      const index = unmatched.findIndex((candidate) => left instanceof Map
-        ? equal(entry[0], candidate[0]) && equal(entry[1], candidate[1]) : equal(entry, candidate));
-      if (index < 0) return false;
-      unmatched.splice(index, 1);
-    }
-  }
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length &&
-    keys.every((key) => Object.hasOwn(right, key) && equal(left[key], right[key]));
-}
 // util.parseArgs: long and short options of type "string" or "boolean", with
 // multiple and default; --name=value, grouped short flags, "--"; strict unless
 // told otherwise. No tokens.
@@ -2188,7 +2173,7 @@ function janisParseArgs({ args = process.argv.slice(2), options = {}, strict = t
 }
 const janisUtil = {
   parseArgs: janisParseArgs,
-  isDeepStrictEqual: (left, right) => isDeepStrictEqual(left, right),
+  isDeepStrictEqual: (left, right) => janisDeepEqual(left, right, true),
   inspect: (value) => formatValue(value),
   format: (format, ...args) => {
     if (typeof format !== "string") return [format, ...args].map(formatValue).join(" ");
@@ -2574,7 +2559,7 @@ const janisBuiltinModuleNames = [
   "assert", "assert/strict", "async_hooks", "buffer", "child_process",
   "console", "constants", "crypto", "diagnostics_channel", "dns", "events",
   "fs", "fs/promises", "http", "http2", "https", "module", "net", "os",
-  "path", "path/posix", "path/win32", "perf_hooks", "process", "querystring", "readline", "sqlite",
+  "path", "path/posix", "path/win32", "perf_hooks", "process", "querystring", "readline", "readline/promises", "sqlite",
   "stream", "stream/consumers", "stream/promises", "stream/web", "string_decoder", "timers",
   "timers/promises", "tls", "tty", "url", "util", "util/types", "v8", "vm",
   "worker_threads", "zlib", "undici",
@@ -2956,15 +2941,102 @@ function janisIPv6(value) {
     (halves.length === 2 ? parts.length < 8 : parts.length === 8);
 }
 
+// node:assert as tests use it: comparisons, throws, rejects and match, failing with an
+// AssertionError that carries actual, expected and operator. Deep equality compares own
+// enumerable keys, Maps, Sets, dates, regular expressions and typed arrays; strict also prototypes.
+class JanisAssertionError extends Error {
+  constructor({ message, actual, expected, operator }) {
+    super(message instanceof Error ? message.message : message ??
+      `${formatValue(actual)} ${operator} ${formatValue(expected)}`);
+    Object.assign(this, { name: "AssertionError", code: "ERR_ASSERTION", actual, expected, operator,
+      generatedMessage: message === undefined });
+  }
+}
+const janisIsRegExp = value => Object.prototype.toString.call(value) === "[object RegExp]";
+function janisDeepEqual(a, b, strict, seen = new Map()) {
+  if (strict ? Object.is(a, b) : a == b || (a !== a && b !== b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (strict && Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+  const tag = Object.prototype.toString.call(a);
+  if (tag !== Object.prototype.toString.call(b)) return false;
+  if (seen.get(a) === b) return true;
+  seen.set(a, b);
+  const equal = (x, y) => janisDeepEqual(x, y, strict, seen);
+  if (tag === "[object Date]") return a.getTime() === b.getTime();
+  if (tag === "[object RegExp]") return String(a) === String(b);
+  if (ArrayBuffer.isView(a)) return a.byteLength === b.byteLength &&
+    new Uint8Array(a.buffer, a.byteOffset, a.byteLength).every((byte, index) => byte === new Uint8Array(b.buffer, b.byteOffset, b.byteLength)[index]);
+  if (tag === "[object Error]" && (a.name !== b.name || a.message !== b.message)) return false;
+  if (tag === "[object Map]") return a.size === b.size && [...a].every(([key, value]) => b.has(key) && equal(value, b.get(key)));
+  if (tag === "[object Set]") return a.size === b.size && [...a].every(value => b.has(value) || [...b].some(other => equal(value, other)));
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length &&
+    keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && equal(a[key], b[key]));
+}
+function janisAssertions(strict) {
+  const fail = (actual, expected, operator, message) => {
+    throw new JanisAssertionError({ message, actual, expected, operator });
+  };
+  // Whether an error is what throws or rejects expect: a class, a validating function, a
+  // regular expression for its text, or an object whose every property it matches.
+  const matches = (error, expected) => {
+    if (expected === undefined) return true;
+    if (janisIsRegExp(expected)) return expected.test(String(error));
+    if (typeof expected === "function") {
+      if (expected.prototype !== undefined && error instanceof expected) return true;
+      return expected !== Error && !Error.isPrototypeOf(expected) && expected.call({}, error) === true;
+    }
+    return Object.keys(expected).every(key => janisIsRegExp(expected[key]) && typeof error?.[key] === "string"
+      ? expected[key].test(error[key]) : janisDeepEqual(error?.[key], expected[key], true));
+  };
+  const caught = (error, expected, message) => {
+    if (typeof expected === "string") [message, expected] = [expected, undefined];
+    if (!matches(error, expected)) fail(error, expected, "throws", message ?? `The error is not what was expected: ${formatValue(error)}`);
+  };
+  const ok = (value, message) => { if (!value) fail(value, true, "==", message ?? "The expression evaluated to a falsy value"); };
+  const assertions = {
+    ok,
+    fail: message => fail(undefined, undefined, "fail", message ?? "Failed"),
+    ifError: value => { if (value !== null && value !== undefined) throw value instanceof Error ? value : fail(value, null, "ifError"); },
+    equal: (a, b, message) => { if (!(strict ? Object.is(a, b) : a == b || (a !== a && b !== b))) fail(a, b, strict ? "strictEqual" : "==", message); },
+    notEqual: (a, b, message) => { if (strict ? Object.is(a, b) : a == b) fail(a, b, strict ? "notStrictEqual" : "!=", message); },
+    strictEqual: (a, b, message) => { if (!Object.is(a, b)) fail(a, b, "strictEqual", message); },
+    notStrictEqual: (a, b, message) => { if (Object.is(a, b)) fail(a, b, "notStrictEqual", message); },
+    deepEqual: (a, b, message) => { if (!janisDeepEqual(a, b, strict)) fail(a, b, strict ? "deepStrictEqual" : "deepEqual", message); },
+    notDeepEqual: (a, b, message) => { if (janisDeepEqual(a, b, strict)) fail(a, b, strict ? "notDeepStrictEqual" : "notDeepEqual", message); },
+    deepStrictEqual: (a, b, message) => { if (!janisDeepEqual(a, b, true)) fail(a, b, "deepStrictEqual", message); },
+    notDeepStrictEqual: (a, b, message) => { if (janisDeepEqual(a, b, true)) fail(a, b, "notDeepStrictEqual", message); },
+    match: (text, pattern, message) => { if (typeof text !== "string" || !pattern.test(text)) fail(text, pattern, "match", message); },
+    doesNotMatch: (text, pattern, message) => { if (typeof text !== "string" || pattern.test(text)) fail(text, pattern, "doesNotMatch", message); },
+    throws(run, expected, message) {
+      try { run(); } catch (error) { return caught(error, expected, message); }
+      fail(undefined, expected, "throws", typeof expected === "string" ? expected : message ?? "Missing expected exception.");
+    },
+    doesNotThrow(run, message) {
+      try { run(); } catch (error) { fail(error, undefined, "doesNotThrow", typeof message === "string" ? message : `Got unwanted exception: ${error?.message}`); }
+    },
+    async rejects(promise, expected, message) {
+      try { await (typeof promise === "function" ? promise() : promise); }
+      catch (error) { return caught(error, expected, message); }
+      fail(undefined, expected, "rejects", typeof expected === "string" ? expected : message ?? "Missing expected rejection.");
+    },
+    async doesNotReject(promise, message) {
+      try { await (typeof promise === "function" ? promise() : promise); }
+      catch (error) { fail(error, undefined, "doesNotReject", typeof message === "string" ? message : `Got unwanted rejection: ${error?.message}`); }
+    },
+    AssertionError: JanisAssertionError,
+  };
+  return Object.assign((value, message) => ok(value, message), assertions);
+}
+const janisAssert = janisAssertions(false);
+janisAssert.strict = janisAssertions(true);
+janisAssert.strict.strict = janisAssert.strict;
+
 const janisCompileCacheStatus = { FAILED: 0, ENABLED: 1, ALREADY_ENABLED: 2, DISABLED: 3 };
 const janisBuiltinModules = {
   "assert/strict": undefined,
   async_hooks: janisAsyncHooks,
-  assert: Object.assign((condition, message) => { if (!condition) throw new Error(message || "Assertion failed"); }, {
-    ok: (condition, message) => { if (!condition) throw new Error(message || "Assertion failed"); },
-    equal: (a, b, message) => { if (a != b) throw new Error(message || "Expected values to be loosely equal"); },
-    strictEqual: (a, b, message) => { if (a !== b) throw new Error(message || "Expected values to be strictly equal"); },
-  }),
+  assert: janisAssert,
   buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, constants: {} },
   child_process: janisChildProcess,
   console: { Console: JanisConsole, ...console },
@@ -3001,6 +3073,10 @@ const janisBuiltinModules = {
     cursorTo: unsupported("readline terminal editing"),
     moveCursor: unsupported("readline terminal editing"),
   },
+  "readline/promises": {
+    Interface: JanisPromiseReadline,
+    createInterface: (options, output) => new JanisPromiseReadline(options, output),
+  },
   stream: janisStream,
   "stream/consumers": janisStreamConsumers,
   "stream/promises": janisStreamPromises,
@@ -3031,7 +3107,7 @@ const janisBuiltinModules = {
     Worker: class Worker { constructor() { unsupported("worker threads")(); } } },
 };
 
-janisBuiltinModules["assert/strict"] = janisBuiltinModules.assert;
+janisBuiltinModules["assert/strict"] = janisAssert.strict;
 janisBuiltinModules.http2 = {
   constants: {},
   connect: () => { throw new Error("Janis has no HTTP/2 sockets; use fetch"); },

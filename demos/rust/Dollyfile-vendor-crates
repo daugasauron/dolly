@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 # It is one Janis script linked with the runner, as janis-install is, and
 # checks and decompresses crates with sha256sum (posix) and gzip.
 FROM /Dollyfile-system-tools 63cab63af6c62ea1031fa1d41ce0f8260d5d6960cae82329bfdfd50473753b9a
-INSTALL /demos/javascript/Dollyfile-janis e4a3bf15dba916677b06098bc925b384c22aa8125f6652aa49790189f2b9f5a9
+INSTALL /demos/javascript/Dollyfile-janis 07eb6cf2a70c4e693bf4c02b5f9bab5731f976aec596053d5535304a5cd60cd1
 INSTALL /Dollyfile-gzip 4f551755e2b79bd52b297f43350c73a0bb647195dabe01f7b160d706459852fa
 
 REQUIRES HEADER libc
@@ -23,7 +23,7 @@ REQUIRES TOOL   gzip
 REQUIRES TOOL   mkdir
 REQUIRES TOOL   sha256sum
 
-SOURCE /dist/static/rust/vendor-crates.mjs 9ea76e5c405a2f67c93cdc970f0556b240fdd26f0b37d2a9f862f229bc1c87b2 /usr/lib/vendor-crates/vendor-crates.mjs
+SOURCE /dist/static/rust/vendor-crates.mjs 99be58dfaad4b4632fa41c065f7eeecc7c7fc6f120068b057272705213d8e8b5 /usr/lib/vendor-crates/vendor-crates.mjs
 SOURCE /dist/static/rust/vendor-crates.c   fe7c09dcabc8aeaf62b28621e32c04ec49725f3503f7f33ac6244bdfab6939a9 /tmp/vendor-crates/vendor-crates.c
 SLOP cc -I /usr/include/dolly /tmp/vendor-crates/vendor-crates.c -ldolly-js -lquickjs -o /usr/bin/vendor-crates
 

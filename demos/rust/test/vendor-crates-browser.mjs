@@ -78,6 +78,11 @@ for (const browser of browsers) {
     await run("rm -r vendor && vendor-crates && cargo build --offline");
     assert.equal(requests.filter(path => path.startsWith(index)).length, indexed);
 
+    // A lock that names only the project, as a cargo build without the index leaves, is resolved again.
+    await run("mv Cargo.lock full.lock && printf '%s\\n' 'version = 4' '' '[[package]]' 'name = \"vendored\"' " +
+      "'version = \"0.1.0\"' > Cargo.lock && rm -r vendor && vendor-crates && cargo build --offline && mv full.lock Cargo.lock");
+    await run("test \"$(ls vendor | tr '\\n' ' ')\" = 'dolly-base-0.3.1 dolly-extra-2.0.0 dolly-top-1.1.0 dolly-windows-1.0.0 '");
+
     // A crate that does not match the index's checksum is not vendored.
     await run("rm Cargo.lock && printf 'dolly-bad = \"1\"\\n' >> Cargo.toml");
     assert.equal(await submit("vendor-crates"), 1);

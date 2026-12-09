@@ -1078,6 +1078,7 @@ FILE /home/dolly/.config/ghostty/config
     window-padding-y = 6
     gtk-single-instance = false
     confirm-close-surface = false
+    quit-after-last-window-closed = true
     cursor-style-blink = false
     command = /bin/slop /home/dolly/.config/ghostty/welcome.slop
     background = 262626

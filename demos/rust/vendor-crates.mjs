@@ -266,7 +266,13 @@ async function main(args) {
     if (elsewhere) refuse(`${name}: ${elsewhere.name} comes from ${elsewhere.source}; vendor-crates vendors only crates.io's crates`);
   }
   const root = metadata.workspace_root, lock = `${root}/Cargo.lock`;
-  const crates = existsSync(lock) ? lockedCrates(lock) : await resolveCrates(metadata.packages);
+  // A lock that lacks a crate the manifests name, as a cargo build that could not
+  // reach the index leaves, would vendor nothing of it: such a lock is resolved again.
+  const locked = existsSync(lock) ? lockedCrates(lock) : null;
+  const unlocked = locked && metadata.packages.flatMap(({ dependencies }) => dependencies)
+    .filter(dependency => dependency.source === cratesIo && !locked.some(crate => crate.name === dependency.name));
+  if (unlocked?.length) console.error(`vendor-crates: ${lock} lacks ${[...new Set(unlocked.map(({ name }) => name))].join(", ")}: resolving them all`);
+  const crates = locked && !unlocked.length ? locked : await resolveCrates(metadata.packages);
   const staging = mkdtempSync(`${root}/.vendor-crates-`);
   try {
     await each(crates, 6, crate => stage(crate, staging));
