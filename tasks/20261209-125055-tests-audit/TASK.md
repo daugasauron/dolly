@@ -40,9 +40,9 @@ With the suites on the build VM a round's test time is uber's GPU stage: 114 min
   every quarter second until two looks agree, after the captured pointer has been moved until the
   view answers; it was one look half a second after the motion, which saw no turn at load 15 to 22.
 - The core suite begins npm, hostile-kernel and image first (the order checked, not yet run).
-- Each changed test passed in every stage it ran in: 8 stages of three displays and one of two,
-  beside two other GPU tests each time (xonotic 9 of 9, godot-flyover 8 of 9 with the failure
-  above before its lane, desktop-clipboard, desktop-games and desktop-airtime 9 of 9).
+- Each changed test passed in every stage it ran in: 7 stages of three displays and one of two,
+  beside one or two other GPU tests each time (xonotic 8 of 8, godot-flyover 7 of 8 with the failure
+  above before its lane, desktop-clipboard, desktop-games and desktop-airtime 8 of 8).
 
 ### The first branch (`audit/tests`, merged)
 
