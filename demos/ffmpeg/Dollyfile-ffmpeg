@@ -33,10 +33,10 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 REQUIRES TOOL   test
 
-SOURCE /dist/static/ffmpeg/ffmpeg-9.0.2.tar.gz 84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98 /tmp/ffmpeg.tar.gz
+SOURCE /dist/static/ffmpeg/ffmpeg-9.1.tar.gz 84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98 /tmp/ffmpeg.tar.gz
 SLOP gzip -dc /tmp/ffmpeg.tar.gz | tar -xf - -C /tmp
 SLOP mkdir /tmp/ffmpeg-build
-SLOP CWD /tmp/ffmpeg-build time /tmp/ffmpeg-9.0.2/configure --prefix=/usr --target-os=none --arch=wasm --disable-asm \
+SLOP CWD /tmp/ffmpeg-build time /tmp/ffmpeg-9.1/configure --prefix=/usr --target-os=none --arch=wasm --disable-asm \
   --cc=cc --cxx=c++ --host-cc=cc --ar=ar --ranlib='ar s' --disable-stripping --disable-doc --disable-debug \
   --disable-autodetect --enable-pthreads --enable-zlib
 SLOP CWD /tmp/ffmpeg-build time make -j4
@@ -79,6 +79,6 @@ SLOP ffprobe -hide_banner -h > /usr/share/man/cat1/ffprobe.1
 FILE /usr/share/man/cat1/ffmpeg.1
 FILE /usr/share/man/cat1/ffprobe.1
 SLOP mkdir -p /usr/share/licenses/ffmpeg
-SLOP cp /tmp/ffmpeg-9.0.2/LICENSE.md /tmp/ffmpeg-9.0.2/COPYING.LGPLv2.1 /usr/share/licenses/ffmpeg
+SLOP cp /tmp/ffmpeg-9.1/LICENSE.md /tmp/ffmpeg-9.1/COPYING.LGPLv2.1 /usr/share/licenses/ffmpeg
 FILE /usr/share/licenses/ffmpeg/LICENSE.md
 FILE /usr/share/licenses/ffmpeg/COPYING.LGPLv2.1
