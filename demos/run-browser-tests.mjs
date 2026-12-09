@@ -18,7 +18,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { runSideBySide } from "../test/side-by-side.mjs";
 
-const limit = 4;
+// Six: every test passed so beside the GPU stage's tests on 16 cores (9 December 2026, 25 minutes;
+// 37 at four, 89 with two thirds of them one after another).
+const limit = 6;
 // Each over 90 s alone in round 10o of 0.1.10 (8 December 2026), the longest first.
 const longest = ["rts/test/rts-browser.mjs", "cyndi/test/cyndi-browser.mjs", "libc-test/test/libc-test-browser.mjs", "desktop/test/desktop-category-apps-browser.mjs",
   "ocaml/test/fixpoint-browser.mjs", "wine/test/wine-browser.mjs", "python/test/python-browser.mjs",
@@ -90,7 +92,7 @@ for (const demo of demos) {
 if (!options.display) started.sort((left, right) => place(left) - place(right));
 const statuses = await runSideBySide(started.map(test => root + test), options.display
   ? { limit: 1, env: { ...environment, DISPLAY: options.display }, prefix: options.lock ? ["flock", options.lock] : [] }
-  : { limit: Number(process.env.DOLLY_TEST_JOBS ?? limit), env: environment });
+  : { limit, env: environment });
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +
   `${skipped.length} skipped, ${failed.length} failed${failed.length ? `: ${failed.join(" ")}` : ""}`);

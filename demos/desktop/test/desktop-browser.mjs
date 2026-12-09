@@ -227,8 +227,12 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
   for (const chord of ["Control+Shift+KeyV", "Shift+Insert"]) {
     const done = colour();
     await copyBesideDolly(page, `clear; ${colouring(done)}`);
+    // Enter once the pasted command shows whole: its letters there, and as many a look later
+    // (Firefox beside other tests: the paste came after an Enter sent half a second on).
+    let before = await letters(), shown = before;
     await page.keyboard.press(chord);
-    await delay(500);
+    await until(async () => { const last = shown; shown = await letters(); return shown > before + size / 2 && shown === last; }, 20,
+      () => `${chord} pasted nothing into Ghostty`);
     await page.keyboard.press("Enter");
     await coloured(done);
   }

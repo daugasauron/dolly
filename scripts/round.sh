@@ -8,7 +8,8 @@
 #   compiler  the seeds' compilers are those the round built (C's by llvm-cc, Rust's by
 #             rust-build and cargo, Go's by go): a fixed point
 #   lint      the Dollyfiles
-#   suites    source, artifacts, the browser suite in Chrome and Firefox, every demo
+#   suites    source, artifacts, the browser suite in Chrome and Firefox, every demo; when the GPU
+#             stage follows, it runs beside them
 #   gpu       the tests that need a hardware adapter in a window, on the X display
 #             DOLLY_GPU_DISPLAY, each under flock(1) on DOLLY_GPU_LOCK when it is set
 # A stage that changes pins commits them. Each prints its time and status here, its output going
@@ -100,23 +101,35 @@ stage_gpu() {
   return "${failed}"
 }
 
-log "round from ${first} to ${last} on $(git rev-parse --short HEAD)"
-running=0 failed=""
-for stage in "${stages[@]}"; do
-  [[ "${stage}" == "${first}" ]] && running=1
-  [[ "${running}" == 1 ]] || continue
-  start="$(git rev-parse HEAD)" began="${SECONDS}"
+# One stage: its output to its log, its time and status here, its commits noted when it passes.
+run_stage() {
+  local stage="$1" start began="${SECONDS}"
+  start="$(git rev-parse HEAD)"
   rm -f -- "${out}/${stage}.passed"
   if "stage_${stage}" > "${out}/${stage}.log" 2>&1; then
     echo "${start} $(git rev-parse HEAD)" > "${out}/${stage}.passed"
     log "${stage} passed in $(((SECONDS - began) / 60)) min"
   else
     log "${stage} FAILED in $(((SECONDS - began) / 60)) min: ${out}/${stage}.log"
-    failed="${failed} ${stage}"
-    # The stages after a failed build or check would test what it did not make.
-    [[ "${stage}" == suites ]] || break
+    return 1
   fi
+}
+
+log "round from ${first} to ${last} on $(git rev-parse --short HEAD)"
+running=0 failed="" suites=""
+for stage in "${stages[@]}"; do
+  [[ "${stage}" == "${first}" ]] && running=1
+  [[ "${running}" == 1 ]] || continue
+  if [[ "${stage}" == suites && "${last}" == gpu ]]; then
+    # Neither stage changes the tree, and each leaves most of the machine idle (round 10o of
+    # 0.1.10: 4 of 16 cores busy in the suites, 3 in the GPU stage): the GPU stage starts beside them.
+    run_stage suites & suites=$!
+    continue
+  fi
+  # The stages after a failed build or check would test what it did not make.
+  run_stage "${stage}" || { failed="${failed} ${stage}"; break; }
   [[ "${stage}" == "${last}" ]] && break
 done
+[[ -z "${suites}" ]] || wait "${suites}" || failed="${failed} suites"
 [[ -z "${failed}" ]] || { log "round failed:${failed}"; exit 1; }
 [[ "${last}" != gpu ]] || verdict
