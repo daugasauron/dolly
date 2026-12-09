@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # LFM3-1.7B Q4_K_M, Liquid AI's GGUF, its description and its license.
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 
-SOURCE /dist/static/llm/lfm3/lfm3.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/lfm3.gguf
-SOURCE /dist/static/llm/lfm3/lfm3.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/lfm3.json
-SOURCE /dist/static/llm/lfm3/LICENSE 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/licenses/lfm3/LICENSE
+SOURCE /dist/static/llm/lfm3/lfm3.gguf 3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4 /usr/share/dolly/llm/lfm3.gguf
+SOURCE /dist/static/llm/lfm3/lfm3.json 9c18aeb13ed0b61908bdf943cb37b98522005ce5d25cdb04ca45d699a02a1ba2 /usr/share/dolly/llm/lfm3.json
+SOURCE /dist/static/llm/lfm3/LICENSE 30adf9d6478191fb87f2424f63ba0728598335aaf99cd2848ef17e8e545fe94b /usr/share/licenses/lfm3/LICENSE
 EXPORTS FILE lfm3 /usr/share/dolly/llm/lfm3.gguf
 FILE /usr/share/dolly/llm/lfm3.json
 FOLDER /usr/share/licenses/lfm3
