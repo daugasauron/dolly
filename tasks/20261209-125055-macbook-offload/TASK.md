@@ -14,6 +14,29 @@ has 14 vCPU, 11 GiB, 199 GB free), Ubuntu 22.04, Chrome 156 as on uber, Node 22.
 units with linger. No GPU: Chrome there renders in software, so GPU tests stay on uber. Wi-Fi only
 (about 136 Mbit/s). It already holds the telemetry stack (k3s) and the archive of offloaded work trees.
 
+Set up on 9 December (scripts in work/vm/, machine-specific like work/slot.sh):
+- `work/vm/sync.sh TREE [COMMIT]`: pushes the commit to dolly-vm:~/dolly.git and checks it out in
+  ~/dolly; rsyncs node_modules, Playwright's Firefox, build/'s runtime outputs (338 MB: no staged
+  sources, logs or releases), dist/, the pages generate-routes.mjs wrote (ignored, so the checkout
+  leaves them out) and uv's standalone Python 3.12 (the VM's is 3.10, without the tomllib that
+  demos/rust's prepare-tokio.py imports). The first sync of round 10o's tree (b08125a3f) sent 63 GB
+  in 1 h 48 min (9.8 MB/s, capped at 10m on the owner's Wi-Fi); a later one sends only what changed.
+- `work/vm/run.sh NAME COMMAND...`: COMMAND in ~/dolly as the VM's user unit vm-NAME (MemoryMax 9G,
+  so the telemetry stack keeps its share), its log back in work/vm/runs/NAME.log, its exit status
+  returned.
+- `work/vm/suites.sh TREE`: sync, then `scripts/round.sh suites suites` on the VM, its suites.log and
+  (when it passed) suites.passed copied into TREE's build/round/, where `round.sh verdict` reads them;
+  so uber runs `round.sh gpu gpu` at the same time.
+- The VM needed zlib1g-dev (programs/commands/gzip.c's test compiles with the host's cc).
+
+Measured: `npm run test:source` on the VM, 483 of 483 in about 2 minutes.
+
+First suites run (14:48–16:02, 74 min against uber's 110): test:source passed; the rest failed on the
+sync, not on Dolly. The route pages were missing (every page.goto a 404, test:artifacts' boot route),
+so were dist/static/llm's weights (test:artifacts stats them), sysctl (npm-browser; the unit's PATH
+lacked /usr/sbin) and tomllib. All four fixed in the scripts above; second run started 16:06. Left to
+see there: host-compute-browser over its 120 s and image-input-browser over Chrome's storage quota.
+
 ## Done when
 
 - One command on uber runs a test or an image build of a given commit on the VM and brings back its
