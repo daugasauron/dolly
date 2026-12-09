@@ -196,6 +196,11 @@ int printf_utility(int argc, char **argv) {
     fputs("usage: printf FORMAT [ARGUMENT ...]\n", stderr);
     return 2;
   }
+  // Printed, it would look like a value that went into VAR.
+  if (first == 1 && strcmp(argv[1], "-v") == 0) {
+    fputs("printf: -v is Bash's: use VAR=$(printf FORMAT ...)\n", stderr);
+    return 2;
+  }
   PrintfOperands operands = {argv + first + 1, argc - first - 1, 0, 0};
   // The format is reused while operands remain, if it converts any.
   while (printf_format(&operands, argv[first]) && operands.next > 0 && operands.next < operands.count) {}

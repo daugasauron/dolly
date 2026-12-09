@@ -818,6 +818,28 @@
       "script": "jobs; a=$?; fg; b=$?; bg; c=$?; kill -TERM %1; exit $((a + b + c + $?))",
       "status": 8,
       "bash": 3
+    },
+    {
+      "name": "[[ is refused before anything runs, so an if cannot take its else",
+      "script": "if [[ a == a ]]; then exit 91; else exit 92; fi",
+      "status": 2,
+      "bash": 91
+    },
+    {
+      "name": "readonly variables refuse assignment and unset, within their subshell",
+      "script": "readonly R=1; (R=2) && exit 91; (unset R) && exit 92; case $R in 1) :;; *) exit 93;; esac; (readonly S=1); S=2 || exit 94",
+      "status": 0
+    },
+    {
+      "name": "pre and post increment step the variable",
+      "script": "x=5; case $((++x)):$x:$((x++)):$x:$((--x)):$((x--)):$x in 6:6:6:7:6:6:5) :;; *) exit 91;; esac",
+      "status": 0
+    },
+    {
+      "name": "Bash's let and declare are refused by name",
+      "script": "let x=1",
+      "status": 2,
+      "bash": 0
     }
   ],
   "command": [
@@ -1043,6 +1065,11 @@
     {
       "name": "& ends a word and follows redirections",
       "script": "slop -c \"echo o; echo e >&2\" > both 2>&1& wait; test \"$(wc -l < both)\" -eq 2",
+      "status": 0
+    },
+    {
+      "name": "$(< FILE) is the file's contents",
+      "script": "printf 'a b\\n' > lt-file; test \"$(< lt-file)\" = 'a b' && test \"$(<lt-file)\" = 'a b' || exit 91",
       "status": 0
     }
   ],

@@ -6,14 +6,28 @@
 import { spawn } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 
+// A command's standard output, or its error.
 const run = (command, args) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
-  let errors = "";
+  const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+  let output = "", errors = "";
+  child.stdout.on("data", bytes => { output += bytes; });
   child.stderr.on("data", bytes => { errors += bytes; });
   child.on("error", reject);
-  child.on("close", status => status === 0 ? resolve()
+  child.on("close", status => status === 0 ? resolve(output.trim())
     : reject(new Error(`${command} ${args.join(" ")}: ${errors.trim() || `status ${status}`}`)));
 });
+
+// Keys and text go to the focused window, and Pi's own terminal (WINDOWID) takes Escape as abort:
+// an Escape meant for dmenu stopped the Fable audit's Pi twice (9 December). They are refused there,
+// all but IceWM's chords, which open programs wherever the focus is (ctrl+alt+w closes the focused one).
+const managerChord = key => /^(ctrl|control)\+alt\+/i.test(key) && !/\+w$/i.test(key);
+async function keyboardElsewhere(index, action) {
+  if (action.type === "key" && String(action.keys ?? "").split(/\s+/).filter(Boolean).every(managerChord)) return;
+  if (process.env.WINDOWID && await run("xdotool", ["getactivewindow"]) === process.env.WINDOWID) {
+    throw new Error(`action ${index + 1}: the keyboard is on your own terminal, where Escape aborts you and text ` +
+      "goes into your prompt; click the window the keys are for first");
+  }
+}
 
 // The screen as a PNG, and its size, from the PNG's header.
 async function screenshot() {
@@ -48,10 +62,13 @@ export function commands(action) {
         ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button]];
     }
     case "type": {
+      // xdotool types a newline as nothing here (the audit's text reached Mousepad without its line
+      // breaks): each one is a Return.
+      const lines = (text, delay) => text.split("\n").flatMap((line, index) =>
+        [...index ? [["sleep", "0.1"], ["key", "Return"]] : [], ...line ? [["type", ...delay, "--", line]] : []]);
       const [first, ...rest] = String(action.text ?? "");
       if (first === undefined) return [];
-      return [["sleep", "0.5"], ["type", "--", first], ["sleep", "0.5"],
-        ...rest.length ? [["type", "--delay", "100", "--", rest.join("")]] : []];
+      return [["sleep", "0.5"], ...lines(first, []), ["sleep", "0.5"], ...lines(rest.join(""), ["--delay", "100"])];
     }
     case "key": return [["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)]];
     case "scroll": return [["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
@@ -69,9 +86,11 @@ const about = "Screenshots are the whole screen at its own size, given with each
   "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open.";
 
 // What the model is sent keeps only the newest screenshots: each request carries the whole
-// conversation, and a screen is hundreds of KB. Older ones go six at a time, so that most requests
-// resend the same beginning, which providers cache (as demos/rts/player.js does).
-export function recentScreens(messages, { batch = 6, kept = 2 } = {}) {
+// conversation, and a screen is hundreds of KB. Older ones go forty at a time, so that most
+// requests resend the same beginning, which providers cache. Each time they go, the provider
+// caches the whole conversation again: about $2.50 at 200,000 tokens on Fable, when six at a time
+// made that every sixth screenshot; a kept screenshot costs a cached read, under a hundredth of a cent.
+export function recentScreens(messages, { batch = 40, kept = 4 } = {}) {
   const screens = messages.flatMap((message, index) => Array.isArray(message.content) &&
     message.content.some(part => part.type === "image") ? [index] : []);
   const shown = new Set(screens.slice(Math.max(0, Math.floor((screens.length - 1) / batch) * batch - kept)));
@@ -132,8 +151,9 @@ export default function desktopTools(pi) {
       additionalProperties: false,
     },
     async execute(_id, { actions }, signal) {
-      for (const action of actions) {
+      for (const [index, action] of actions.entries()) {
         if (signal?.aborted) throw new Error("aborted");
+        if (action.type === "key" || action.type === "type") await keyboardElsewhere(index, action);
         if (action.type === "wait") await new Promise(resolve => setTimeout(resolve, action.ms ?? 500));
         else for (const args of commands(action)) await run("xdotool", args);
       }

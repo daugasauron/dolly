@@ -164,6 +164,7 @@ struct LocalFrame {
 };
 typedef struct {
   Arguments exported;
+  Arguments readonly;
   int cwd;
 } ShellStateSnapshot;
 
@@ -1026,6 +1027,15 @@ static int export_variable(const char *name) {
          argument_push(&exported_names, name);
 }
 
+// Names `readonly` marked: setting or unsetting one fails.
+static Arguments readonly_names;
+
+static int is_readonly(const char *name) {
+  for (size_t index = 0; index < readonly_names.count; index++)
+    if (strcmp(readonly_names.items[index], name) == 0) return 1;
+  return 0;
+}
+
 static void unexport_variable(const char *name) {
   const size_t index = exported_index(name, strlen(name));
   if (index == SIZE_MAX) return;
@@ -1098,8 +1108,16 @@ static int log_variable(const char *name) {
   return 1;
 }
 
+static int refuse_readonly(const char *name) {
+  if (!is_readonly(name)) return 0;
+  fprintf(stderr, "slop: %s: readonly variable\n", name);
+  errno = EPERM;
+  return 1;
+}
+
 // Every variable change goes through these, so a subshell can undo it.
 static int set_variable(const char *name, const char *value) {
+  if (refuse_readonly(name)) return -1;
   if (!log_variable(name)) {
     errno = ENOMEM;
     return -1;
@@ -1108,6 +1126,7 @@ static int set_variable(const char *name, const char *value) {
 }
 
 static int unset_variable(const char *name) {
+  if (refuse_readonly(name)) return -1;
   if (!log_variable(name)) {
     errno = ENOMEM;
     return -1;
@@ -1131,6 +1150,7 @@ static int environment_log_undo(EnvironmentLog *log) {
 
 static void shell_state_snapshot_dispose(ShellStateSnapshot *snapshot) {
   arguments_dispose(&snapshot->exported);
+  arguments_dispose(&snapshot->readonly);
   if (snapshot->cwd >= 0) close(snapshot->cwd);
   snapshot->cwd = -1;
 }
@@ -1139,19 +1159,23 @@ static int shell_state_capture(ShellStateSnapshot *snapshot) {
   memset(snapshot, 0, sizeof(*snapshot));
   snapshot->cwd = high_descriptor(open(".", O_RDONLY | O_DIRECTORY));
   if (snapshot->cwd < 0) return 0;
-  if (!arguments_copy(&exported_names, &snapshot->exported)) {
+  if (!arguments_copy(&exported_names, &snapshot->exported) ||
+      !arguments_copy(&readonly_names, &snapshot->readonly)) {
     shell_state_snapshot_dispose(snapshot);
     return 0;
   }
   return 1;
 }
 
-// Consumes the snapshot's exported names; the variables are the log's.
+// Consumes the snapshot's exported and readonly names; the variables are the log's.
 static int shell_state_restore(ShellStateSnapshot *snapshot) {
   int ok = 1;
   arguments_dispose(&exported_names);
   exported_names = snapshot->exported;
   memset(&snapshot->exported, 0, sizeof(snapshot->exported));
+  arguments_dispose(&readonly_names);
+  readonly_names = snapshot->readonly;
+  memset(&snapshot->readonly, 0, sizeof(snapshot->readonly));
   if (fchdir(snapshot->cwd) != 0) ok = 0;
   return ok;
 }
@@ -1303,12 +1327,33 @@ static int subshell_leave(Shell *shell, Subshell *subshell, int status) {
   return status;
 }
 
+// Whether TEXT is one input redirection alone, `< WORD`: Bash's `$(< FILE)`,
+// which is FILE's contents, where POSIX runs no command.
+static int input_redirection_alone(const char *text) {
+  text += strspn(text, " \t\n");
+  if (text[0] != '<' || text[1] == '<' || text[1] == '(' || text[1] == '&') return 0;
+  text += 1 + strspn(text + 1, " \t");
+  if (*text == '\0') return 0;
+  for (char quote = 0; *text != '\0' && (quote || !strchr(" \t\n;&|<>()", *text)); text++) {
+    if (quote ? *text == quote : (*text == '\'' || *text == '"')) quote = quote ? 0 : *text;
+    else if (*text == '\\' && quote != '\'' && text[1] != '\0') text++;
+  }
+  return text[strspn(text, " \t\n")] == '\0';
+}
+
 static int capture_command(Shell *shell, const char *command, Buffer *output) {
   const size_t starting_length = output->length;
+  char *contents = NULL;
+  if (input_redirection_alone(command)) {
+    contents = malloc(strlen(command) + 5);
+    if (contents == NULL) return 0;
+    snprintf(contents, strlen(command) + 5, "cat %s", command);
+  }
   const int spool = spool_file();
   Subshell subshell;
-  if (spool < 0) return 0;
+  if (spool < 0) { free(contents); return 0; }
   if (!subshell_enter(shell, &subshell)) {
+    free(contents);
     close(spool);
     return 0;
   }
@@ -1316,8 +1361,9 @@ static int capture_command(Shell *shell, const char *command, Buffer *output) {
   if (descriptor_state_duplicate(&subshell.descriptors, STDOUT_FILENO, spool)) {
     // The outer `-e` must not turn `$(false; echo value)` into a failure.
     subshell.shell.errexit = 0;
-    status = execute_text(&subshell.shell, command);
+    status = execute_text(&subshell.shell, contents != NULL ? contents : command);
   }
+  free(contents);
   shell->substitution_status = subshell_leave(shell, &subshell, status);
   shell->last_status = shell->substitution_status;
   const int descriptor = spool_rewind(spool);
@@ -1359,6 +1405,30 @@ static int arithmetic_take(Arithmetic *parser, const char *operator) {
 
 static long arithmetic_assignment(Arithmetic *parser);
 
+// The value of the variable named from START to END: 0 when unset or empty.
+static long arithmetic_variable(Arithmetic *parser, const char *start, const char *end) {
+  const char *text = variable_value_n(start, (size_t)(end - start));
+  if (text == NULL || text[0] == '\0') return 0;
+  char *rest = NULL;
+  errno = 0;
+  const long value = strtol(text, &rest, 0);
+  if (parser->evaluate && (errno == ERANGE || rest == text || *rest != '\0')) parser->error = 1;
+  return value;
+}
+
+// The variable named from START to END set to its value plus STEP, which is returned.
+static long arithmetic_step(Arithmetic *parser, const char *start, const char *end, long step) {
+  const long value = (long)((unsigned long)arithmetic_variable(parser, start, end) + (unsigned long)step);
+  if (!parser->evaluate || parser->error) return value;
+  char name[256], text[32];
+  if ((size_t)(end - start) >= sizeof(name)) { parser->error = 1; return 0; }
+  memcpy(name, start, (size_t)(end - start));
+  name[end - start] = '\0';
+  snprintf(text, sizeof(text), "%ld", value);
+  if (set_variable(name, text) != 0) parser->error = 1;
+  return value;
+}
+
 static long arithmetic_primary(Arithmetic *parser) {
   arithmetic_space(parser);
   if (*parser->cursor == '(') {
@@ -1370,14 +1440,14 @@ static long arithmetic_primary(Arithmetic *parser) {
   if (is_name_start(*parser->cursor)) {
     const char *start = parser->cursor++;
     while (is_name_byte(*parser->cursor)) parser->cursor++;
-    const char *text = variable_value_n(start, (size_t)(parser->cursor - start));
-    if (text == NULL || text[0] == '\0') return 0;
-    char *end = NULL;
-    errno = 0;
-    const long value = strtol(text, &end, 0);
-    if (parser->evaluate &&
-        (errno == ERANGE || end == text || *end != '\0')) parser->error = 1;
-    return value;
+    const char *name_end = parser->cursor;
+    // NAME++ and NAME--: the old value, the variable stepped.
+    if (strncmp(parser->cursor, "++", 2) == 0 || strncmp(parser->cursor, "--", 2) == 0) {
+      const long step = *parser->cursor == '+' ? 1 : -1;
+      parser->cursor += 2;
+      return arithmetic_step(parser, start, name_end, step) - step;
+    }
+    return arithmetic_variable(parser, start, name_end);
   }
   char *end = NULL;
   errno = 0;
@@ -1392,6 +1462,18 @@ static long arithmetic_primary(Arithmetic *parser) {
 
 static long arithmetic_unary(Arithmetic *parser) {
   arithmetic_space(parser);
+  // ++NAME and --NAME: the variable stepped, and its new value.
+  if (arithmetic_take(parser, "++") || arithmetic_take(parser, "--")) {
+    const long step = parser->cursor[-1] == '+' ? 1 : -1;
+    arithmetic_space(parser);
+    const char *start = parser->cursor;
+    while (parser->cursor == start ? is_name_start(*parser->cursor) : is_name_byte(*parser->cursor)) parser->cursor++;
+    if (parser->cursor == start) {
+      parser->error = 1;
+      return 0;
+    }
+    return arithmetic_step(parser, start, parser->cursor, step);
+  }
   if (arithmetic_take(parser, "+")) return arithmetic_unary(parser);
   if (arithmetic_take(parser, "-"))
     return (long)(0ul - (unsigned long)arithmetic_unary(parser));
@@ -2112,6 +2194,20 @@ static int invalid_descriptor_redirection(const char *source) {
          !redirection_boundary((unsigned char)*operator);
 }
 
+// Whether the next word starts a command: after nothing, a separator, a
+// pipe, `(` or a reserved word that a command follows.
+static int command_start(const TokenList *tokens) {
+  if (tokens->count == 0) return 1;
+  const Token *previous = &tokens->items[tokens->count - 1];
+  if (previous->kind != TOKEN_WORD)
+    return previous->kind == TOKEN_SEMI || previous->kind == TOKEN_AND || previous->kind == TOKEN_OR ||
+           previous->kind == TOKEN_PIPE || previous->kind == TOKEN_LPAREN;
+  static const char *const reserved[] = {"if", "then", "else", "elif", "while", "until", "do", "!", "{"};
+  for (size_t index = 0; index < sizeof(reserved) / sizeof(reserved[0]); index++)
+    if (!previous->quoted && strcmp(previous->text, reserved[index]) == 0) return 1;
+  return 0;
+}
+
 static int lex(const char *source, TokenList *tokens) {
   size_t pending_heredocs[SLOP_MAX_HEREDOCS];
   size_t pending_count = 0;
@@ -2332,6 +2428,12 @@ static int lex(const char *source, TokenList *tokens) {
       tokens->items[tokens->count - 1].quoted = quoted;
       free(quote_mask.data);
       continue;
+    }
+    if (!quoted && strcmp(word_text, "[[") == 0 && command_start(tokens)) {
+      // As a command `[[` would be an unknown program whose 127 an `if` takes as false.
+      fputs("slop: [[ ... ]] is Bash's test: use [ ... ] or case\n", stderr);
+      free(word_text);
+      goto word_error;
     }
     if (!token_push(tokens, TOKEN_WORD, word_text, quoted)) { free(quote_mask.data); return 0; }
     tokens->items[tokens->count - 1].quote_mask = buffer_release(&quote_mask);
@@ -2645,7 +2747,9 @@ memory_error:
   return 1;
 }
 
-static int print_shell_variables(int exported_only) {
+// Every variable as `set` prints them, or with KEYWORD ("export",
+// "readonly") those it marked, as that command would set them again.
+static int print_shell_variables(const char *keyword) {
   Arguments names = {0};
   for (size_t bucket = 0; bucket < variables.capacity; bucket++) {
     for (Variable *variable = variables.buckets[bucket]; variable != NULL; variable = variable->next) {
@@ -2659,8 +2763,9 @@ static int print_shell_variables(int exported_only) {
   qsort(names.items, names.count, sizeof(*names.items), compare_strings);
   for (size_t index = 0; index < names.count; index++) {
     const char *name = names.items[index];
-    if (exported_only && exported_index(name, strlen(name)) == SIZE_MAX) continue;
-    if (exported_only) fputs("export ", stdout);
+    if (keyword != NULL && (keyword[0] == 'e' ? exported_index(name, strlen(name)) == SIZE_MAX : !is_readonly(name)))
+      continue;
+    if (keyword != NULL) printf("%s ", keyword);
     printf("%s='", name);
     for (const char *value = variable_value(name); *value != '\0'; value++) {
       if (*value == '\'') fputs("'\\''", stdout);
@@ -2867,7 +2972,7 @@ static int builtin_local(Shell *shell, int argc, char **argv) {
 static int builtin_name(const char *name) {
   static const char *const names[] = {
       ":", ".", "source", "eval", "return", "exit", "break", "continue", "cd",
-      "export", "unset", "set", "shift", "read", "getopts", "local",
+      "export", "readonly", "unset", "set", "shift", "read", "getopts", "local",
       "type", "exec", "command", "trap", "wait", "umask",
   };
   for (size_t index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
@@ -2879,7 +2984,7 @@ static int builtin_name(const char *name) {
 // POSIX special builtins take precedence over functions; the others yield.
 static int special_builtin_name(const char *name) {
   static const char *const names[] = {
-      ":", ".", "source", "eval", "exec", "exit", "export", "return", "set",
+      ":", ".", "source", "eval", "exec", "exit", "export", "readonly", "return", "set",
       "shift", "unset", "break", "continue", "trap",
   };
   for (size_t index = 0; index < sizeof(names) / sizeof(names[0]); index++) {
@@ -3271,9 +3376,10 @@ static int builtin(Shell *shell, int argc, char **argv) {
     free(new_cwd);
     return 0;
   }
-  if (strcmp(argv[0], "export") == 0) {
+  if (strcmp(argv[0], "export") == 0 || strcmp(argv[0], "readonly") == 0) {
+    const int exporting = argv[0][0] == 'e';
     if (argc == 1 || (argc == 2 && strcmp(argv[1], "-p") == 0))
-      return print_shell_variables(1);
+      return print_shell_variables(argv[0]);
     for (int index = 1; index < argc; index++) {
       size_t name_length;
       if (!assignment(argv[index], &name_length)) name_length = strlen(argv[index]);
@@ -3281,10 +3387,10 @@ static int builtin(Shell *shell, int argc, char **argv) {
       if (name == NULL) return 1;
       const int valid = valid_name(name, name_length);
       const int ok = valid && set_assignment(argv[index]) >= 0 &&
-                     export_variable(name);
+                     (exporting ? export_variable(name) : is_readonly(name) || argument_push(&readonly_names, name));
       free(name);
       if (!valid) {
-        fprintf(stderr, "slop: export: invalid name: %s\n", argv[index]); return 2;
+        fprintf(stderr, "slop: %s: invalid name: %s\n", argv[0], argv[index]); return 2;
       }
       if (!ok) return 1;
     }
@@ -3350,7 +3456,7 @@ static int builtin(Shell *shell, int argc, char **argv) {
     return 0;
   }
   if (strcmp(argv[0], "set") == 0) {
-    if (argc == 1) return print_shell_variables(0);
+    if (argc == 1) return print_shell_variables(NULL);
     int argument = 1;
     for (; argument < argc; argument++) {
       const char *option = argv[argument];
@@ -3508,6 +3614,13 @@ static const char *unsupported_builtin(const char *name) {
       {"fg", "there is no job control; `wait` collects programs started with &"},
       {"jobs", "there is no job control; `wait` collects programs started with &"},
       {"ulimit", "limits are fixed; `help` lists them"},
+      {"declare", "Bash's; assign plainly (NAME=VALUE), or with export or readonly"},
+      {"typeset", "Bash's; assign plainly (NAME=VALUE), or with export or readonly"},
+      {"let", "Bash's arithmetic command: use $((...)), as in : $((i += 1))"},
+      {"function", "Bash's; define a function as NAME() { ...; }"},
+      {"shopt", "Bash's options; `set -o` lists Slop's"},
+      {"mapfile", "there are no arrays; read lines with while read -r LINE; do ...; done < FILE"},
+      {"readarray", "there are no arrays; read lines with while read -r LINE; do ...; done < FILE"},
   };
   for (size_t index = 0; index < sizeof(reasons) / sizeof(reasons[0]); index++) {
     if (strcmp(name, reasons[index][0]) == 0) return reasons[index][1];
@@ -3637,7 +3750,7 @@ static int command_builtin(Shell *shell, int argc, char **argv) {
 static int save_environment_change(const char *word, size_t name_length,
                                    EnvironmentChange *change) {
   char *name = strndup(word, name_length);
-  const int ok = name != NULL && remember_variable(name, change);
+  const int ok = name != NULL && !refuse_readonly(name) && remember_variable(name, change);
   free(name);
   if (!ok) return 0;
   if (set_variable(change->name, word + name_length + 1) != 0 ||
@@ -4190,14 +4303,15 @@ static int run_simple_mutable(Shell *shell, Token *tokens, size_t start,
     expansion = expand_word(shell, token, name_length + 1);
     if (expansion <= 0) goto expansion_failed;
     if (!argument_push(&assignments, token->text)) goto memory_error;
+    // A readonly variable's refusal said why, and the command fails (status 1).
     if (persistent) {
-      if (set_assignment(token->text) < 0) goto memory_error;
+      if (set_assignment(token->text) < 0) goto assignment_error;
       continue;
     }
     if (!grow((void **)&changes, &changes_capacity, changed + 1,
               sizeof(*changes)) ||
         !save_environment_change(token->text, name_length, &changes[changed]))
-      goto memory_error;
+      goto assignment_error;
     changed++;
   }
   // A stage's `exec PROGRAM` is the stage's program: the stage is a subshell,
@@ -4227,6 +4341,8 @@ static int run_simple_mutable(Shell *shell, Token *tokens, size_t start,
   }
   goto done;
 
+assignment_error:
+  if (errno == EPERM) goto done;
 memory_error:
   fputs("slop: out of memory\n", stderr);
   goto done;
@@ -4544,7 +4660,8 @@ static int parse_for(Shell *shell, CommandParser *parser, int execute,
     unsigned stopped = 0;
     int run = execute && iteration_index < iterations;
     if (run && set_variable(variable, values.items[iteration_index]) != 0) {
-      fprintf(stderr, "slop: for: %s\n", strerror(errno));
+      // A readonly variable's refusal has said why.
+      if (errno != EPERM) fprintf(stderr, "slop: for: %s\n", strerror(errno));
       status = 1;
       run = 0;
     }

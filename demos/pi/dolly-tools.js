@@ -17,24 +17,35 @@ function forwardText(stream, onData) {
 
 // Pi's BashOperations contract: resolve the exit code, or reject with
 // "aborted" / "timeout:SECONDS" so Pi reports the partial output.
+// A program the command leaves in the background (`./game &`) holds the pipes
+// after the shell exits: the call ends half a second after the shell, and what
+// that program writes later is read and dropped. Waiting for the pipes held a
+// call four minutes past its 120 s timeout (the Fable audit, 9 December).
 export const slop = {
   exec: (command, cwd, { onData, signal, timeout, env }) => new Promise((resolveExit, reject) => {
     if (signal?.aborted) return reject(new Error("aborted"));
-    const child = spawn("slop", ["-c", command], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
-    forwardText(child.stdout, onData);
-    forwardText(child.stderr, onData);
-    let timedOut = false;
+    // No editor can open without a terminal: `git commit --amend` keeps its message.
+    const child = spawn("slop", ["-c", command], { cwd, env: { ...env ?? process.env, GIT_EDITOR: "true" },
+      stdio: ["ignore", "pipe", "pipe"] });
+    let settled = false, timedOut = false;
+    const forward = (bytes) => { if (!settled) onData(bytes); };
+    forwardText(child.stdout, forward);
+    forwardText(child.stderr, forward);
     const kill = () => child.kill("SIGKILL");
     const timer = timeout && setTimeout(() => { timedOut = true; kill(); }, timeout * 1000);
     signal?.addEventListener("abort", kill);
-    child.on("error", reject);
-    child.on("close", (exitCode) => {
+    const settle = (exitCode) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", kill);
       if (signal?.aborted) reject(new Error("aborted"));
       else if (timedOut) reject(new Error(`timeout:${timeout}`));
       else resolveExit({ exitCode });
-    });
+    };
+    child.on("error", reject);
+    child.on("close", settle);
+    child.on("exit", (exitCode) => setTimeout(() => settle(exitCode), 500));
   }),
 };
 

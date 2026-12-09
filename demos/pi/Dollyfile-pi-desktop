@@ -15,12 +15,12 @@ REQUIRES HOST upload@0
 FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
 USE /Dollyfile-zlib d4091e788b5c6878c8ef575e79a00ace8cf2f891ae733f85cbfbd60c37f1a2c1
 INSTALL /demos/x11/Dollyfile-xdotool 938bfa1c29dca925314e6f08d68f94db5f7526c3b96e3da5a6db96a602735ea5
-INSTALL /demos/pi/Dollyfile-pi-dolly f094baa033db06972538e68259069e1b0901e5c094100acc419f2c330e4f47c8
+INSTALL /demos/pi/Dollyfile-pi-dolly ae080e4df7d80033ce20c861513eced178d59a885908d83714ef94990a1379b7
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /dist/static/pi-desktop/x11-shot.c e0b39cea4a4964283e27dd0275f847ba1fdc766f8a857767c0b98938707a585b /tmp/x11-shot.c
-SOURCE /dist/static/pi-desktop/desktop.js 2822d3513301de141826f22ca5151416d00bf7407a5d270c8c9339f66312b435 /home/dolly/.pi/agent/extensions/desktop.js
+SOURCE /dist/static/pi-desktop/x11-shot.c 0c271081c237576e4f61feabc8b8ff0cfccdd25e7c58e00eda2ad43b38c9a69c /tmp/x11-shot.c
+SOURCE /dist/static/pi-desktop/desktop.js f34cb5ddeb05608a23310e87160c52c5d0b7092105521ada90611eb779742c57 /home/dolly/.pi/agent/extensions/desktop.js
 SLOP cc -O2 -Wall -Wextra /tmp/x11-shot.c -o /usr/bin/x11-shot -lX11 -lxcb -lXau -lz
 
 EXPORTS TOOL x11-shot
@@ -35,15 +35,20 @@ FILE /usr/share/man/cat1/x11-shot.1
     
     Pi's desktop_screenshot tool (pi-desktop) runs it; the image is the
     screen's own size, so its pixels are the coordinates xdotool takes.
-FILE /usr/share/man/cat7/pi-desktop.7
+FILE /usr/share/man/cat1/pi-desktop.1
     pi-desktop: Pi on the desktop. Start pi in a terminal on the desktop
     (Ctrl+Alt+Return); its tools there:
     
       desktop_screenshot   the screen, as Pi sees it
       desktop              clicks, drags, typing, keys and scrolls, in order,
-                           then the screen after them
+                           then the screen after them; keys and text are
+                           refused while Pi's own terminal has the focus
     
-    Pi's shell tool runs xdotool too (xdotool search --name NAME
-    windowactivate). Pi works the desktop as a person does: what it can
-    reach is what the desktop's programs can.
+    Pi's shell tool runs xdotool too, and its answers are text, not images:
+      xdotool search --name NAME windowactivate
+      xdotool getactivewindow getwindowname
+    A program started from the shell tool runs on after the call ends, its
+    later output dropped: `./prog > /tmp/prog.log 2>&1 &` keeps it. Pi works
+    the desktop as a person does: what it can reach is what the desktop's
+    programs can.
 SLOP rm -f /tmp/x11-shot.c
