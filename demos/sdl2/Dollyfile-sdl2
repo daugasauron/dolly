@@ -6,11 +6,11 @@ REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
 
-FROM /demos/cmake/Dollyfile-cmake-build 729054d859adab9f2e902a16cbf437e0d4630fbf7852b9029cfa1b522035ffc7
-INSTALL /Dollyfile-libdolly-audio 43ef6180b20302c2fc909d58309e4d644c2321561e131b03973c72996d61370c
-INSTALL /Dollyfile-libdolly-touch b6d2866adf565229abd23fa08cf40f45c6e5aa4f3ad10d22ee3dd16038be67b8
-INSTALL /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
-INSTALL /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+INSTALL /Dollyfile-libdolly-audio 54634d542668be68938b0996b5e0bfa097311808e5e4b3264591192a65c7b7b4
+INSTALL /Dollyfile-libdolly-touch 1f541839a39eb275238a4ae241793a98995ce394501a3a91ea57c0d1ba4c30a5
+INSTALL /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
+INSTALL /Dollyfile-libdolly-input 838a67fc32755e496d5f2f44347f77043b9441acf1b35b5f74f424a4fdd9939e
 REQUIRES HEADER libc
 REQUIRES HEADER audio
 REQUIRES HEADER display
@@ -22,7 +22,7 @@ REQUIRES TOOL make
 REQUIRES TOOL tar
 REQUIRES TOOL rm
 
-SOURCE /dist/static/sdl2/source.tar e963a3633bcbdd2e724b0c8c08653185d3d551b2ab4473422e48e9b6182c874a /tmp/sdl2/source.tar
+SOURCE /dist/static/sdl2/source.tar c3792ddbbf59243dcb26b3dd233516c87c4164e192c75072ed56a831d4f45b05 /tmp/sdl2/source.tar
 SLOP tar -xf /tmp/sdl2/source.tar -C /
 SLOP cmake -S /tmp/sdl2/source -B /tmp/sdl2/build \
   -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \

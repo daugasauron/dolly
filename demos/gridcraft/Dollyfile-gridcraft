@@ -13,15 +13,15 @@ REQUIRES HOST clipboard@0
 # and paste are the page's clipboard (clipboard@0).
 # Where DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window,
 # over Xlib). The command line reads, converts, evaluates and scripts workbooks without a window.
-FROM /demos/rust/Dollyfile-rust-build ff356514ef4eda6c34ec9c3a1b9f64b708770199411c9aa0ac009e1381734bf8
-USE /Dollyfile-libdolly-gpu 7338a4987889250a525b0089a6cc77184f1b7fbb08142fbbd085ccb99ffc3ff1
-USE /Dollyfile-libdolly-clipboard e56759eb9a11ee5b933bae61c62f4616420fff724175419049a83d1543533637
-USE /demos/x11/Dollyfile-x11-window 723463be8a2313eb171e3e3c2f4999edfe2a978678163e277489eb1a9cb19548
+FROM /demos/rust/Dollyfile-rust-build 35d85bf1d1f38a114fd0252608045607622dbfed5ce6e00311a8fffd781bddf9
+USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
+USE /Dollyfile-libdolly-clipboard 85c517a859eb9f25c639e4f53f6b5245c6a21ed54ac87e3a9ec87ad8c9a6b2d9
+USE /demos/x11/Dollyfile-x11-window 251a6b369363e5e44efa57582cb18b3dd2b40e932c4d8cd52da504ffec70cf4e
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs 287bcd854c75ce54b57b0da1be5f5b324796a1ddd9f3ce271a5afadac744907b
-USE /Dollyfile-libdolly-display a2a08bf734d8b8b6c7b9eb1d780d345bf4aacda86b46e9de13baadd1193ae9f0
-USE /Dollyfile-libdolly-input 794a6cb7edf50d803ca9793b4b33c364129226c177025c554aa8a9e6f22ad308
-INSTALL /demos/craft/Dollyfile-zenity d6159e938913b6fa9dc755832adf70834e033968536cad76aa30cc71cbbb63dd
+USE /demos/x11/Dollyfile-x11-libs d12c3290cc9f616d775870f327813d6872133847f6962bef79919a40a387b9a0
+USE /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
+USE /Dollyfile-libdolly-input 838a67fc32755e496d5f2f44347f77043b9441acf1b35b5f74f424a4fdd9939e
+INSTALL /demos/craft/Dollyfile-zenity b19602511c0d60c418288b543b5f111433d5d00e63ba4beb2eba6dbc461f38da
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

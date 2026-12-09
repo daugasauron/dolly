@@ -10,7 +10,7 @@ REQUIRES HOST runtime@0
 # found by pkg-config as openblas. openblas-dolly.patch makes LAPACK's
 # subroutines return void, as their callers declare them: WebAssembly traps a
 # call of another type (proposed upstream).
-FROM /demos/cmake/Dollyfile-cmake-build 729054d859adab9f2e902a16cbf437e0d4630fbf7852b9029cfa1b522035ffc7
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL cp

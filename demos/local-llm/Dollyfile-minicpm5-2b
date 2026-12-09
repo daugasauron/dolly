@@ -3,7 +3,7 @@ PACKAGE minicpm5-2b
 REQUIRES HOST runtime@0
 
 # MiniCPM5-2B Q4_K_M, the exact upstream GGUF, its description and its license.
-FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 
 SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.gguf ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd /usr/share/dolly/llm/minicpm5-2b.gguf
 SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.json 4edc42681f472168d8c90fafd2bd6368e911189e1852c89d671881c6bb8f893e /usr/share/dolly/llm/minicpm5-2b.json

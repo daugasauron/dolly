@@ -6,14 +6,14 @@ REQUIRES HOST packages@0
 # amy and the recipe engine it runs (the dollyfile package): what a session needs
 # to install packages. amy reads the package index of an image directory, by
 # default the one the page loads its images from.
-FROM /Dollyfile-system-build ef79001a2d22af120182499fc6168870596debab9349059181d54bf2335a7da9
-INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
-USE /Dollyfile-libdolly-packages d85d21e2cef7057088af956fcfc06fde002959fc0fd614a5a92c859d8ac427ce
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+INSTALL /Dollyfile-dollyfile ba18388d68de9de9abac4bb815111ddf0564b6572a28f6697bbcc86f80412d84
+USE /Dollyfile-libdolly-packages 59ab4fab9863f911869fc7c152ed18df971b441ba5f50668bf79e8942ff0af3a
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /dist/static/default/commands/amy.c 5d8acc774b69021f709ddf21dda8ffeddd17cd83dafb0c5b987a7a5aa0356eb8 /tmp/amy/amy.c
+SOURCE /dist/static/default/commands/amy.c 86d9e7c2828189d24f132f8832efad427d8b9dd71acd9e0038f2536beded23a8 /tmp/amy/amy.c
 SLOP cc -O2 /tmp/amy/amy.c -o /bin/amy
 
 EXPORTS TOOL amy

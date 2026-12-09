@@ -11,8 +11,8 @@ REQUIRES HOST touch@0
 # renderer: libimgui.a and its headers for programs the cc package builds,
 # which link -limgui -lSDL2 -lm, and imgui-demo, upstream's
 # example_sdl2_sdlrenderer2.
-FROM /Dollyfile-system-tools 63cab63af6c62ea1031fa1d41ce0f8260d5d6960cae82329bfdfd50473753b9a
-INSTALL /demos/sdl2/Dollyfile-sdl2 0fe3d24ee3f6849407f663658326e0ae4405999a113985d31024560991c34461
+FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
+INSTALL /demos/sdl2/Dollyfile-sdl2 a72b586909e1648e835af3ed012d5ce3f45b55dd3dbe54a1e32fdd628684fea6
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2

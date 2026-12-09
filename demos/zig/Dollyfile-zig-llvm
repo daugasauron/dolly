@@ -7,12 +7,12 @@ REQUIRES HOST threads@0
 # Zig 0.17 with its LLVM backend: zig-llvm-build's objects linked, as
 # upstream's CMake build links zig2, with Zig's C++ glue (zigcpp) and LLVM,
 # Clang and LLD 22, which the build uses and installers do not get.
-FROM /demos/zig/Dollyfile-zig-llvm-build 5dad2223a1b5d0e0744f806a1b6bbd7ef3a21abd6814f414ca2397c9287630c1
-USE /demos/llvm/Dollyfile-llvm22 4cb5fcd398c59b50a47ac49deb28031f1e0a8cdfef9fe9157f5105ab5956a276
+FROM /demos/zig/Dollyfile-zig-llvm-build 777ba30dcc25d0ffc1b588778f1fb372399a346bc19b43fa1c73542f21835a0e
+USE /demos/llvm/Dollyfile-llvm22 52ac049ab14e8bb586817bc654d9c3c0df7b6c05df4c501896aa9898b724dd36
 # Zig links a program for this target with cc (zig-0.17.0-dolly-llvm.patch).
-INSTALL /Dollyfile-cc 2842723c9437d62cb4e377c0f974925e9c7d152e00177ac2093fcfccf29b8db6
+INSTALL /Dollyfile-cc 1ad8174a0780b2a2b370d8fc8896236713af1cbcc7ca7220e31c380fb06e9bba
 # find, for the times of the cache's sources (below).
-USE /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+USE /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 REQUIRES TOOL   c++
 REQUIRES TOOL   ar
 REQUIRES TOOL   find

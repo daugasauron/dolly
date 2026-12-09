@@ -14,18 +14,18 @@ REQUIRES HOST upload@0
 # settings and the theme; with Pi, and the platform's documents that the
 # prompt and the skill name. pi-key starts Pi with an API key it reads without
 # showing it: Pi's own /login shows a key as it is typed.
-INSTALL /demos/pi/Dollyfile-pi 4d2dcdb6613e8877cabebb691f9064ac3296a77af87d29818a5c0848694e5811
-INSTALL /demos/closed-source-agent/Dollyfile-secretenv 0b123cbc1f8c13b2ef73793d794793feb4632663f7b97aa86e0835f75f1eba71
-INSTALL /Dollyfile-html 9070ea55d23a6d373ba48073b6c6b98b6c3f9d8234a2f4c60137b0a25085c73a
-INSTALL /Dollyfile-transfer 294cf41415372bd89abba27f6d1799b70ef6e99cd77600458888ac567057ce1e
+INSTALL /demos/pi/Dollyfile-pi d91f1caf1d533abe8e8b5b348c8a12af1d4d9a4610e25b7d8199b76267eb6aad
+INSTALL /demos/closed-source-agent/Dollyfile-secretenv 82ef028e025033f84a2977998508c85182d276bef0558b69c5440e0f8c7ad816
+INSTALL /Dollyfile-html f7d2348160ad5bd94a936833ff6a5ccd5d7d810a041ef609ec7a1120d7dcd64e
+INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a
 INSTALL /Dollyfile-dolly-docs c09de134899951da947d8b318b114609e39a3c09eadf8892713473828165f970
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    c2f856c7df5bfe580c345310cb6f6dc481d8bf94c3aeec6af9672b42d411dc1b /home/dolly/.pi/agent/extensions/dolly-tools.js
 SOURCE /dist/static/default/pi/ask-user.js                       aea9f9f4bbddd68d759d31d36fac3e5eac3079aeb94c181add468cc23e81c3b3 /home/dolly/.pi/agent/extensions/ask-user.js
-SOURCE /dist/static/default/pi/SYSTEM.md                         818745b7df838e9950a11c2fe530d2f7f0ef5490220f6bdf97940e2dd31e84f9 /home/dolly/.pi/agent/SYSTEM.md
+SOURCE /dist/static/default/pi/SYSTEM.md                         6c56ad9e7d82b3bb118445a7b50b3a97c1178861f5bacce5856d6b71f56c7529 /home/dolly/.pi/agent/SYSTEM.md
 SOURCE /dist/static/default/pi/settings.json                     852b78af9b490d627858723c8b67f24e55e58d9f621ce4afbc7424b872917c1f /home/dolly/.pi/agent/settings.json
 SOURCE /dist/static/default/pi/dolly-theme.json                  ed4737d4339c7458fa46c6f351c8a619e762189c051206aef1a8840e1f288297 /home/dolly/.pi/agent/themes/dolly.json
-SOURCE /dist/static/default/pi/dolly-skill.md                    8faec97fcd92f825a4ca630d415cb9381569cb98b0a841d56d8d1f9102d7a580 /home/dolly/.pi/agent/skills/dolly/SKILL.md
+SOURCE /dist/static/default/pi/dolly-skill.md                    f08293892e956e421904915988f8c9dd55b8a3d211da8e247c7e479d876c3253 /home/dolly/.pi/agent/skills/dolly/SKILL.md
 
 FILE /home/dolly/.pi/agent/extensions/dolly-tools.js
 FILE /home/dolly/.pi/agent/extensions/ask-user.js

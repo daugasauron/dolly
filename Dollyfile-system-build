@@ -72,11 +72,11 @@ EXPORTS TOOL dollyfile
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 
-SOURCE /dist/static/default/slop.c cb378469d53a8b6051ed1e46c5d018c65676f954e84ceaeae1bb3d7a23427bd0 /tmp/slop/slop.c
+SOURCE /dist/static/default/slop.c dde70912cfb4e0150b46fced9d3ee7a55ed7c510a66db17d432246cdcc4691c9 /tmp/slop/slop.c
 # Slop runs the code of the system's test, [, echo and printf itself.
 SOURCE /dist/static/default/commands/test.c f8c6d9618f2f78a85eb8c177df0bb565e9f611f849cbc05401a4a888ce98c5f9 /tmp/slop/commands/test.c
-SOURCE /dist/static/default/commands/echo.c 41f0735133bdae9226bf41909009e6db7fc298a0c9a9e1ee16934c09ad244335 /tmp/slop/commands/echo.c
-SOURCE /dist/static/default/commands/printf.c 67ec89acb4cd3a1f5657e8ec8d54d58f1d796f6e2eb461545e34a884cce962dc /tmp/slop/commands/printf.c
+SOURCE /dist/static/default/commands/echo.c 4d8313a5449e6cb05e00839d5eda9c9aad7873e2c6107146691db1a7caa54a35 /tmp/slop/commands/echo.c
+SOURCE /dist/static/default/commands/printf.c d4b4af5e10be6ea1ed5886fbb6aab77a4cc23f02975e32f98da9d2b4e58e7577 /tmp/slop/commands/printf.c
 RUN /usr/libexec/dolly/process-bin/compiler --dolly-toolchain-mode=c -O1 -DDOLLY_SHELL_UTILITY /tmp/slop/slop.c \
   /tmp/slop/commands/test.c /tmp/slop/commands/echo.c /tmp/slop/commands/printf.c -o /bin/slop
 
@@ -89,18 +89,18 @@ REQUIRES TOOL   cc
 SOURCE /dist/static/default/commands/path.h 48c3a1e853aa273106234c8cdbbcae7d54c2f68f477373e0712d5e4748a9b788 /tmp/core-tools/path.h
 SOURCE /dist/static/default/commands/mkdir.c 0713179c0b44c92e30d2fd22c87a930ca23f5417b1b3392b3997547648617ad6 /tmp/core-tools/mkdir.c
 SOURCE /dist/static/default/commands/rm.c 2adb95ed560a55f22b91eda217fdbfc4108bd14ebe71b143ef706869d88a1997 /tmp/core-tools/rm.c
-SOURCE /dist/static/default/commands/foreground.c e926c3c87764e44064744fc1d3cba008c46666ed7a06d351824ce67792bcdd76 /tmp/core-tools/foreground.c
-SOURCE /dist/static/default/commands/help.c 589a275743ab112d38eff15b337808edcfd6e8e8f6cc002222ea897de914dc9f /tmp/core-tools/help.c
-SOURCE /dist/static/default/commands/man.c cd13cdece7706188e083a1754187cb19b7627e9cb8d2b294ba21cd2f88ff39d8 /tmp/core-tools/man.c
+SOURCE /dist/static/default/commands/foreground.c 33aa2ff64267ac284387fb9fb9b3563b1341b5f83a31f07e4c177530d9162974 /tmp/core-tools/foreground.c
+SOURCE /dist/static/default/commands/help.c 929925e2f2623aaf90353b145c795c2f60b9f148aac255ca17c396a59cd12b61 /tmp/core-tools/help.c
+SOURCE /dist/static/default/commands/man.c 00cb24010ee0e19d7b47d70819b658dab7f468070c355473b83a6f61c96dfd9c /tmp/core-tools/man.c
 SOURCE /dist/static/default/commands/pwd.c 61b2840bfba274f511c3777f5b800bcdfff1947bef13b771c5d9a98eb5d03d3d /tmp/core-tools/pwd.c
 SOURCE /dist/static/default/commands/cat.c 43eabd1e83f6c56cd5b5a7d8e5f9621e214c35e9407dea6bbce34120cb9da723 /tmp/core-tools/cat.c
-SOURCE /dist/static/default/commands/echo.c 41f0735133bdae9226bf41909009e6db7fc298a0c9a9e1ee16934c09ad244335 /tmp/core-tools/echo.c
-SOURCE /dist/static/default/commands/printf.c 67ec89acb4cd3a1f5657e8ec8d54d58f1d796f6e2eb461545e34a884cce962dc /tmp/core-tools/printf.c
+SOURCE /dist/static/default/commands/echo.c 4d8313a5449e6cb05e00839d5eda9c9aad7873e2c6107146691db1a7caa54a35 /tmp/core-tools/echo.c
+SOURCE /dist/static/default/commands/printf.c d4b4af5e10be6ea1ed5886fbb6aab77a4cc23f02975e32f98da9d2b4e58e7577 /tmp/core-tools/printf.c
 SOURCE /dist/static/default/commands/touch.c 1eb3737abe39d9efe0c66d9e84a7bf6445fa2c07c12b46ad107cd799f2f0747c /tmp/core-tools/touch.c
 SOURCE /dist/static/default/commands/clear.c f2e6915b3fe34393087ec7d04e61d090c0d62e551b86b36e8c3ff6bfff72598d /tmp/core-tools/clear.c
 SOURCE /dist/static/default/commands/ls.c 7b1f4a0cdfb7e568b9a8e4ab9b9d784d52d034103915e11b1a25472bbe86d225 /tmp/core-tools/ls.c
 SOURCE /dist/static/default/commands/stat.c 716e40d4db491a766b738e21c780d4f386641be93daccc4481b4d71b603110c2 /tmp/core-tools/stat.c
-SOURCE /dist/static/default/commands/file.c 3fd871ab9da0233ab738683f3ae45ab8cac3b37df3be92359575448137b4ec37 /tmp/core-tools/file.c
+SOURCE /dist/static/default/commands/file.c dc6e5907d020ee02a2a97228d66977397194f6a2e8cfd0e1eb7f2578bd27da8d /tmp/core-tools/file.c
 SOURCE /dist/static/default/commands/test.c f8c6d9618f2f78a85eb8c177df0bb565e9f611f849cbc05401a4a888ce98c5f9 /tmp/core-tools/test.c
 SOURCE /dist/static/default/commands/mv.c 9c14fbc337cd41f6d7733fb3a36346d845e14223e6207d427a74123a00ea6504 /tmp/core-tools/mv.c
 SOURCE /dist/static/default/commands/cp.c 97eaeb0da4d284fa222de163bb99b86086398c4c76cdb6a77d0a06c699e7d2e9 /tmp/core-tools/cp.c
