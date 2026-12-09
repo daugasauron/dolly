@@ -32,7 +32,7 @@ if has_image openblas; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh openblas)" openblas/OpenBLAS-0.3.34.tar.gz
   copy_static demos/python/openblas-dolly.patch openblas/openblas-dolly.patch
 fi
-# The Python packages' sources as PyPI and Qhull publish them (source pin, file
+# The Python packages' sources as PyPI publishes them, and Matplotlib's subprojects' (source pin, file
 # name), for those packages and for Blender, which builds its own NumPy.
 python_data=false
 for image in numpy python-tzdata python-dateutil pandas pyparsing cycler fonttools kiwisolver contourpy pillow \
@@ -47,7 +47,7 @@ if "${python_data}"; then
 numpy numpy-2.5.5.tar.gz
 pandas pandas-3.1.2.tar.gz
 scipy scipy-1.18.1.tar.gz
-matplotlib matplotlib-3.10.9.tar.gz
+matplotlib matplotlib-3.11.2.tar.gz
 pillow pillow-13.0.0.tar.gz
 kiwisolver kiwisolver-1.5.1.tar.gz
 contourpy contourpy-1.4.0.tar.gz
@@ -82,6 +82,9 @@ importlib_metadata importlib_metadata-8.9.0-py3-none-any.whl
 zipp zipp-4.1.2-py3-none-any.whl
 typing_extensions typing_extensions-4.16.0-py3-none-any.whl
 pyflakes pyflakes-3.2.0-py2.py3-none-any.whl
+mpl_libraqm libraqm-0.10.5.tar.gz
+mpl_harfbuzz harfbuzz-14.1.0.tar.xz
+mpl_sheenbidi sheenbidi-3.0.0.tar.gz
 FILES
 fi
 if has_image scipy; then

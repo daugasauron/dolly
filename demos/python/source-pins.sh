@@ -25,9 +25,9 @@ DOLLY_PANDAS_SHA256=66c6613dbc2b5e47c1e716d8b74e78849e19ec8ef61b60d4752e725bf61e
 DOLLY_SCIPY_VERSION=1.18.1
 DOLLY_SCIPY_URL='https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz'
 DOLLY_SCIPY_SHA256=52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307
-DOLLY_MATPLOTLIB_VERSION=3.10.9
-DOLLY_MATPLOTLIB_URL='https://files.pythonhosted.org/packages/63/1b/4be5be87d43d327a0cf4de1a56e86f7f84c89312452406cf122efe2839e6/matplotlib-3.10.9.tar.gz'
-DOLLY_MATPLOTLIB_SHA256=fd66508e8c6877d98e586654b608a0456db8d7e8a546eb1e2600efd957302358
+DOLLY_MATPLOTLIB_VERSION=3.11.2
+DOLLY_MATPLOTLIB_URL='https://files.pythonhosted.org/packages/e7/c8/9aa712a0afb882649424dd8de8ad9aa6235e796e84c6052e8f6dc1598d0d/matplotlib-3.11.2.tar.gz'
+DOLLY_MATPLOTLIB_SHA256=cec596316640f2b394b8f0daa0ea61a8eae82d017b620b9f202befb972a59ea4
 DOLLY_PILLOW_VERSION=13.0.0
 DOLLY_PILLOW_URL='https://files.pythonhosted.org/packages/ce/a4/9cc30690a394a8305e8be4c9036aa16d0dfddadd09079860b582f562496d/pillow-13.0.0.tar.gz'
 DOLLY_PILLOW_SHA256=cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510
@@ -119,10 +119,20 @@ DOLLY_CPPY_SHA256=7ca132b6ef6187384738804bd3a453d4eab7e3274df6dcd35e5d92aae34047
 DOLLY_VERSIONEER_VERSION=0.30
 DOLLY_VERSIONEER_URL='https://files.pythonhosted.org/packages/be/37/7563b065fc1d092fa3bd9e0adc86c35f8430262289878f5864b1889dd8e9/versioneer-0.30-py3-none-any.whl'
 DOLLY_VERSIONEER_SHA256=9397182f741c16a96a769a92ff2b814cb08398f9612c3d1ff652df223b7bd9e5
-# The Qhull Matplotlib's release builds into its extensions, at its subprojects/qhull.wrap pin.
+# What Matplotlib's release builds into its extensions, at its subprojects/*.wrap pins: Qhull, and
+# libraqm (its text layout) with the HarfBuzz and SheenBidi it builds on.
 DOLLY_MPL_QHULL_VERSION=8.0.2
 DOLLY_MPL_QHULL_URL='https://github.com/qhull/qhull/archive/v8.0.2/qhull-8.0.2.tar.gz'
 DOLLY_MPL_QHULL_SHA256=8774e9a12c70b0180b95d6b0b563c5aa4bea8d5960c15e18ae3b6d2521d64f8b
+DOLLY_MPL_LIBRAQM_VERSION=0.10.5
+DOLLY_MPL_LIBRAQM_URL='https://github.com/HOST-Oman/libraqm/archive/v0.10.5/libraqm-0.10.5.tar.gz'
+DOLLY_MPL_LIBRAQM_SHA256=7f3dd21b4b3bd28a36f2c911d31d91a9d69341697713923ef1aac65d56ebcafd
+DOLLY_MPL_HARFBUZZ_VERSION=14.1.0
+DOLLY_MPL_HARFBUZZ_URL='https://github.com/harfbuzz/harfbuzz/releases/download/14.1.0/harfbuzz-14.1.0.tar.xz'
+DOLLY_MPL_HARFBUZZ_SHA256=ee0eb3a1da2c5a28147f12dff55f6c7d60aeeeb29ac7ef334eabe84c8476c105
+DOLLY_MPL_SHEENBIDI_VERSION=3.0.0
+DOLLY_MPL_SHEENBIDI_URL='https://github.com/Tehreer/SheenBidi/archive/refs/tags/v3.0.0/sheenbidi-3.0.0.tar.gz'
+DOLLY_MPL_SHEENBIDI_SHA256=86c56014034739ba39a24c23eb00323b0bf6f737354f665786015fca842af786
 # OpenBLAS (demos/python's openblas package): BLAS and LAPACK for SciPy, upstream's release archive.
 DOLLY_OPENBLAS_VERSION=0.3.34
 DOLLY_OPENBLAS_URL='https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34.tar.gz'

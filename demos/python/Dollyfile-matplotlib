@@ -33,28 +33,40 @@ REQUIRES TOOL gzip
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir
 REQUIRES TOOL ninja
+REQUIRES TOOL patch
 REQUIRES TOOL pip
 REQUIRES TOOL pkg-config
 REQUIRES TOOL tar
 
-SOURCE /dist/static/python-data/matplotlib-3.10.9.tar.gz fd66508e8c6877d98e586654b608a0456db8d7e8a546eb1e2600efd957302358 /tmp/matplotlib-3.10.9.tar.gz
+SOURCE /dist/static/python-data/matplotlib-3.11.2.tar.gz cec596316640f2b394b8f0daa0ea61a8eae82d017b620b9f202befb972a59ea4 /tmp/matplotlib-3.11.2.tar.gz
 SOURCE /dist/static/python-data/qhull-8.0.2.tar.gz 8774e9a12c70b0180b95d6b0b563c5aa4bea8d5960c15e18ae3b6d2521d64f8b /tmp/matplotlib-packagecache/qhull-8.0.2.tgz
+SOURCE /dist/static/python-data/libraqm-0.10.5.tar.gz 7f3dd21b4b3bd28a36f2c911d31d91a9d69341697713923ef1aac65d56ebcafd /tmp/matplotlib-packagecache/libraqm-0.10.5.tar.gz
+SOURCE /dist/static/python-data/harfbuzz-14.1.0.tar.xz ee0eb3a1da2c5a28147f12dff55f6c7d60aeeeb29ac7ef334eabe84c8476c105 /tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz
+SOURCE /dist/static/python-data/sheenbidi-3.0.0.tar.gz 86c56014034739ba39a24c23eb00323b0bf6f737354f665786015fca842af786 /tmp/matplotlib-packagecache/sheenbidi-3.0.0.tar.gz
 # Its own FreeType, 2.6.1, calls its autofitter through a function pointer of another
 # signature (af_dummy_hints_apply takes two parameters, the call passes three), which
 # Wasm traps: it links the freetype package's instead, statically (prefer_static), with
-# the libpng and zlib that one reads. Qhull, which it builds into its extensions, comes
-# from Meson's package cache: its wrap builds it offline, unchanged.
-SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dsystem-freetype=true --config-settings=setup-args=-Dprefer_static=true --find-links /tmp matplotlib==3.10.9
-# Its extensions link FreeType with Brotli, libpng and Qhull, whose licences its wheel does
-# not carry.
+# the libpng and zlib that one reads. Qhull and libraqm (its text layout, with the HarfBuzz
+# and SheenBidi it builds), which it builds into its extensions, come from Meson's package
+# cache: their wraps build them offline, with the patches its release carries (patch).
+SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dsystem-freetype=true --config-settings=setup-args=-Dprefer_static=true --find-links /tmp matplotlib==3.11.2
+# Its extensions link FreeType with Brotli, libpng, Qhull, libraqm, HarfBuzz and SheenBidi,
+# whose licences its wheel does not carry.
 SLOP gzip -dc /tmp/matplotlib-packagecache/qhull-8.0.2.tgz | tar -xf - -C /tmp
-SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng
+SLOP gzip -dc /tmp/matplotlib-packagecache/libraqm-0.10.5.tar.gz | tar -xf - -C /tmp
+SLOP gzip -dc /tmp/matplotlib-packagecache/sheenbidi-3.0.0.tar.gz | tar -xf - -C /tmp
+SLOP tar -xJf /tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz -C /tmp harfbuzz-14.1.0/COPYING
+SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng \
+  /usr/share/licenses/matplotlib/libraqm /usr/share/licenses/matplotlib/harfbuzz /usr/share/licenses/matplotlib/sheenbidi
 SLOP cp -R /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/matplotlib/
 SLOP cp /usr/share/licenses/libpng/LICENSE /usr/share/licenses/matplotlib/libpng/LICENSE
 SLOP cp /tmp/qhull-8.0.2/COPYING.txt /usr/share/licenses/matplotlib/qhull/COPYING.txt
+SLOP cp /tmp/libraqm-0.10.5/COPYING /usr/share/licenses/matplotlib/libraqm/COPYING
+SLOP cp /tmp/harfbuzz-14.1.0/COPYING /usr/share/licenses/matplotlib/harfbuzz/COPYING
+SLOP cp /tmp/SheenBidi-3.0.0/LICENSE /usr/share/licenses/matplotlib/sheenbidi/LICENSE
 
 FOLDER /usr/lib/python3.14/site-packages/matplotlib
-FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.10.9.dist-info
+FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.11.2.dist-info
 FOLDER /usr/lib/python3.14/site-packages/mpl_toolkits
 FOLDER /usr/share/licenses/matplotlib
 FILE /usr/lib/python3.14/site-packages/pylab.py

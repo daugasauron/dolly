@@ -10,7 +10,7 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `python-data`: Python with NumPy, pandas, Matplotlib and seaborn, imported at once.
 - `numpy`: NumPy 2.5.5, the arrays and numerical routines of Python, compiled in Dolly.
 - `pandas`: pandas 3.1.2 with NumPy, python-dateutil, tzdata, Jinja and openpyxl.
-- `matplotlib`: Matplotlib 3.10.9, drawing with Agg into PNG, SVG and PDF files.
+- `matplotlib`: Matplotlib 3.11.2, drawing with Agg into PNG, SVG and PDF files.
 - `seaborn`: seaborn 0.13.2, statistical plots on pandas and Matplotlib.
 - `python-dateutil`: python-dateutil 4.0.0 with the time zones it reads, for pandas.
 - `python-tzdata`: tzdata 2026.6, the IANA time zones as a Python package.
@@ -76,7 +76,7 @@ INSTALL /demos/python/Dollyfile-matplotlib SHA256
 | `numpy` 2.5.4 | `python` |
 | `python-dateutil` 4.0.0 | `python-tzdata` |
 | `pandas` 3.1.2 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
-| `matplotlib` 3.10.9, with the `freetype` package's FreeType and its Qhull | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
+| `matplotlib` 3.11.2, with the `freetype` package's FreeType, its Qhull and its libraqm (HarfBuzz, SheenBidi) | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
 | `seaborn` 0.13.2 | `pandas`, `matplotlib` |
 | `scipy` 1.18.1, with OpenBLAS in its extensions | `numpy` |
 
