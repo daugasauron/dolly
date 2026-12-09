@@ -1,6 +1,6 @@
 # Duplication that recurs across audits: core recipes, the 14 libdolly recipes, the lease state machine in four kernels
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: audit,cleanup,dollyfile
 
@@ -48,3 +48,7 @@ parametrised implementation covers them (the audit did not diff them line by lin
 ## State, 1 December 2026
 
 The integrator's to do: diff the four lease state machines (display, input, touch, clipboard) and move them into `kernel/device-lease.c` if one implementation covers them; make the packaging scripts read the module lists from the manifests; remove the duplicated core recipe blocks. The recipe half now follows the owner's pkg-02 decision (every package its own build). Not started.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. An audit finding not taken up.

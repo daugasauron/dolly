@@ -1,6 +1,6 @@
 # Dolly inside Ladybird inside Dolly: what stands between Ladybird at its pin and Dolly's own page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: ladybird,research
 
@@ -175,3 +175,7 @@ Dolly interprets. Dolly's default image reaches its prompt in Chrome in 1 s and 
 
 Dolly's default image reaches its prompt in Ladybird in Dolly, in Chromium, with `probe/` passing
 on the way; or the owner drops the goal.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Ladybird ships as it is in v0.1.10.

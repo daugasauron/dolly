@@ -1,6 +1,6 @@
 # host/README.md, abi/README.md and the demos' READMEs in the new documentation's form
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: docs
 
@@ -15,3 +15,7 @@ items, `test/platform-documents.test.mjs` the dolly-docs rows, and links must na
 ## State, 1 December 2026
 
 Not started.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. An audit finding not taken up.

@@ -4,7 +4,9 @@ SDL2 2.32.10 with a Dolly video backend over the display lease, input records
 and touch records; ClassiCube, Seven Kingdoms and Airtime build on it. Each
 finger on the page's canvas is one of SDL's finger events, and SDL makes its
 mouse of the first one, so every program built on the package declares
-`touch@0` ([input](../../docs/display.md)).
+`touch@0` ([input](../../docs/display.md)). A program with no touch input of
+its own sets the hint `SDL_DOLLY_TOUCH` to 0 (the X server does): a finger is
+then its pointer as the page makes it, with the page's long press and zoom.
 
 ## Images
 

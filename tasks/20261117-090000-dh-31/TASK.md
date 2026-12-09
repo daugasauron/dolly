@@ -1,6 +1,6 @@
 # Deep hedger, to confirm: where a fit starts, and the volatility state's form
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: dh,owner
 
@@ -29,3 +29,7 @@ that I don't want the \"BS vol\" that makes so many model assumptions, I want mo
 non-parametric representation of the vol state." So decision 4 of THEORY.md forbids a
 Black-Scholes volatility in the model, not a state of the path. Left to confirm here: that a
 fit starts from a normal law.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

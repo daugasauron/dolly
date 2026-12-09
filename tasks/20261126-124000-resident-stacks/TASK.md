@@ -1,6 +1,6 @@
 # A thread's stack and an anonymous mapping are resident from their start
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: core,libc,memory
 
@@ -52,3 +52,7 @@ a thread's header, TLS and TSD, not its stack; `process/mmap.c` and `host/thread
 gone. Left: the `resident.c` fixture (`bin/resident.mjs`, in
 `work/evidence-2026-11-27/category-apps/mmap-evidence/`) run on the new libc, and Ladybird's tab
 memory with 1 and 3 tabs on it, now on its Qt front end. Nothing was measured since 2 December.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Memory accounting; not a focus.

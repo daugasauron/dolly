@@ -1,6 +1,6 @@
 # GridCraft's own title bar on the desktop: honour a Craft app's request for no window frame
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: ui,craft
 
@@ -24,3 +24,9 @@ as winit's own X11 backend does.
 
 Done when the desktop shows WordCraft in IceWM's frame and GridCraft with its own title bar only,
 or the screenshot shows nothing to fix and this closes with it.
+
+## Closed, 9 December 2026
+
+Nothing changed, as the owner allowed: "If the title bars are different because the grid/word craft
+code is different then it's fine.. I don't want to add downstream fixes". GridCraft draws its own
+title bar by upstream's code; WordCraft asks for the system's frame.

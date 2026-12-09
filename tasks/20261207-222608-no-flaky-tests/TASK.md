@@ -1,6 +1,6 @@
 # No flaky tests: the GPU stage and the suites pass every run, and the GPU stage takes far less time
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: tests,gpu,0.1.11
 
@@ -9,18 +9,64 @@
 Open. The owner, 8 December: "The GPU tests seem horrible tbh. Always flaky and time consuming.
 Create a task to fix this. There should be NO flaky tests in the suite."
 
-Branch fix/gpu-tests (work/xonotic-stages), not yet run, waits for the 0.1.10 candidate's round:
+Branch fix/gpu-tests (work/xonotic-stages, merged into main at 5ee83260f), its first five commits:
 - 01f3ffb69: desktop-xonotic types the match and each replay as its own command, each ending by
   filling Ghostty with a colour of its own, and types the next only once that colour shows.
-- 76a52c65f: godot-gpu presses F5 for two minutes at most, then quits the editor and fails with
-  the tail of /tmp/run.out.
-Next: each of them 10 times alone in each browser on :148; airtime's close button needs a failure's
-screenshot first (a later failure overwrites `build/desktop-evidence/NAME-failed.png`).
+- 76a52c65f, c09118e9e: godot-gpu presses F5 for two minutes at most; then it measures whether the
+  editor still draws and fails with that and the tail of /tmp/run.out.
+- 94ae8394c: a failure's screenshot names its test, so a later failure keeps it.
+- 25c1f6c11: airtime's close button that did not close the window says which half held (the
+  focused frame, the pixels changed, the pointer lock).
+
+The hunt (work/rc0110/hunt.sh, from 9 December after the 0.1.10 candidate): round 10o's commit
+with these five, each test that failed in round 10 alone, in each browser, on :148 under the lock:
+xonotic, airtime and godot 10 times, games, clipboard and local-llm 5, photocraft 3. The browsers'
+own logs kept (`DEBUG=pw:browser`), to compare a failure with passes. Results in
+work/rc0110/hunt/summary.log, a directory a failure.
+
+Its result (9 December 00:35 to 06:47, fbc49a236): 94 of 96 runs passed. Every run of
+airtime, godot, games, clipboard, local-llm and photocraft passed in both browsers; desktop-xonotic
+failed 2 of 20:
+- Chromium run 3, match-fullscreen: 4 samples of the world, 5 needed. Chromium's fullscreen stage
+  had 14 to 25 in the passing runs, Firefox's 31 to 32, and the GPU's load (nvidia-smi each second)
+  was that of a pass: the game drew alike, the test's looks missed it. With e9e7e7917 (each look
+  logged), the test failed again so after the hunt (work/rc0110/after-hunt/xonotic-chromium-2.log):
+  24 looks, each the world (43,000 to 60,000 colours; its kept frame is the whole match, drawn
+  right), 21 of them under the 900,000 changed pixels a fullscreen look needed to be sampled. The
+  world's dark ceiling and shadows are near the desktop's colours, and a frame changed as few as
+  773,000 of 1,440,000 pixels. No flicker: the bound was wrong.
+- Firefox run 4, match-window, 58 s into the test: the match's window opened with the taskbar, and
+  the next look had none, which the test reads as the match gone fullscreen. Firefox's menu
+  screenshot was a uniform grey in round 10o and the hunt's run 3, both passes.
+  work/rc0110/xonotic-fullscreen-probe.mjs looked at the menu every 0.5 s for 30 s, 10 times in
+  Firefox and 3 in Chromium (after-hunt/probe-*.log): it never went fullscreen, and config.cfg
+  always kept vid_fullscreen 0. In every Firefox run, one look in the menu's first 1.5 s took
+  10.5 s, and the look after it found the display nearly blank (180,000 pixels changed where the
+  menu has 747,000; 9 runs) or the taskbar gone (run 2). Chromium's looks came every 1.2 s with no
+  such frame. One look on that frame ends a stage that waits for the taskbar to go: the cause of
+  the failure, and likely of the grey menu screenshots. What Firefox does for those 10 s is not
+  known; the owner played Xonotic on 9 December and found it fine. c079cd585 keeps the screen when
+  a stage is over at its first look.
+
+ff3040695 (fix/gpu-tests) fixes both: a look is sampled at 400,000 changed pixels in fullscreen too,
+and the window's stage ends when gpu@0 shows its box, which it does only for a window covering the
+screen. work/rc0110/xonotic-10.sh ran it 10 times alone in each browser (9 December 08:49 to 12:40,
+aed307084): 20 of 20 passed (xonotic-10/summary.log). fix/gpu-tests merged into main, 5ee83260f.
+
+Left for "Done when": games, clipboard and local-llm 10 runs (5 so far), photocraft 10 (3), the
+GPU tests that did not fail in round 10 and each suites test 3; then three rounds, the GPU stage
+under 60 minutes.
+
+Godot's "refusing dma-buf with software rendering" (Firefox) is printed in passing runs too: not
+the cause of 10i's hang.
+
+Each test's time alone: xonotic 11 min a browser, local-llm 4, clipboard 2.8, godot 2.6,
+photocraft 1.8, games 1.1, airtime 0.6.
 
 ## Evidence
 
 Round 10 of 0.1.10 ran the GPU stage (`scripts/round.sh gpu`: the tests one at a time on Xvfb :148,
-in Chromium and Firefox) ten times from 6 to 8 December, and no run passed. Each took 104 to 133
+in Chromium and Firefox) 13 times from 6 to 9 December, and two runs passed (10m's rerun, 10o). Each took 104 to 133
 minutes (`build/round-seed10h.log`, `round-seed10i-b.log`, `round-seed10.log` in work/night-1201). The
 suites stage takes 108 minutes and failed once. Each run overwrites `build/round/gpu.log`, so the
 runs of 6 and 7 December left only the failures the tasks recorded:
@@ -28,7 +74,12 @@ runs of 6 and 7 December left only the failures the tasks recorded:
 - desktop-xonotic: Firefox's page black after the fullscreen replay (7 Dec); the window framed just
   after the test's 10 s wait (10h, now 30 s); Chromium's fullscreen frames read as "shown" (7 Dec,
   alone). Task xonotic-test-flaky.
-- local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e.
+- local-llm: Chromium out of GPU memory. A bug in the engine's client, fixed in ea399a18e. It failed
+  again in round 10n (8 Dec), so a second cause: Chrome frees a destroyed buffer's memory only when
+  the device next ticks, and an idle device does not, so the refused million-token engine's 11 GB
+  stayed until the next model's first allocations had failed (alone: 1 of 3 runs failed, all 3 had
+  the errors; work/llm-probe/build/probe-before/, nvidia-smi each second). Fixed in f59ee7130:
+  gpu@0 submits after a release, and the memory is freed within a second (3 of 3, probe-?.log).
 - godot-gpu: Firefox at the editor step past the test's 25-minute deadline (7 Dec, 10i). In 10k both
   browsers took 5 minutes together, so it hung rather than ran slow. The stack (gpu-10i.log) is
   at godot-gpu-browser.mjs:270, the loop pressing F5 every 3 s until the 2D game's 640-wide
@@ -69,3 +120,10 @@ other 27 under 4 each.
 - Each GPU test passes 10 runs in a row in each browser on :148, and each suites test 3, recorded here.
 - Three rounds in a row pass their suites and GPU stages with no rerun.
 - A round's GPU stage takes under 60 minutes.
+
+## Closed, 9 December 2026
+
+Moved to `tasks/20261209-125055-tests-audit` (the owner, 9 December: an audit of every test, whether it
+earns its time; flaky tests are part of it). What this task left: games, clipboard and local-llm to 10
+runs alone (5 so far), photocraft to 10 (3), the GPU tests that did not fail in round 10, each suites
+test 3 times; then three rounds with no rerun and a GPU stage under 60 minutes.

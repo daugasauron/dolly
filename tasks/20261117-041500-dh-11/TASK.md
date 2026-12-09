@@ -1,6 +1,6 @@
 # Deep hedger, for the owner: the illiquid name was never tested
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 70
 - TAGS: dh,owner
 
@@ -30,3 +30,7 @@ first part is just to model liquid options correctly using this model, thats my 
 2026-07-17). So the liquid name first, which is what the demo does; the semi-illiquid name stays
 the point and this task stays open as work, not as a question. It needs quotes the page can
 read for such a name (task dh-20: a token for any US symbol; another source for a Japanese one).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

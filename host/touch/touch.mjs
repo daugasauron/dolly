@@ -167,7 +167,10 @@ export function browser({ canvas, framePoint, send, get }) {
   return {
     page: { get touchTransport() { return started ? { lease: () => lease } : undefined; } },
     messages: {
-      "touch-lease"(message) { lease = message.lease; },
+      "touch-lease"(message) {
+        lease = message.lease;
+        get("input").fingersTaken(lease !== 0);
+      },
       "touch-buttons"({ labels, texts }) {
         get("input").buttons(texts, (index, event) =>
           send({ type: "touch-press", index, labels, time: Math.floor(event.timeStamp) }));
@@ -178,6 +181,7 @@ export function browser({ canvas, framePoint, send, get }) {
       for (const type of Object.keys(phases)) window.removeEventListener(type, listen, { capture: true });
       canvas.removeEventListener("contextmenu", menu);
       get("input")?.buttons([]);
+      get("input")?.fingersTaken(false);
       started = false;
     },
   };

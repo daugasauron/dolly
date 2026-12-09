@@ -7,6 +7,8 @@
 #include "../../events/SDL_touch_c.h"
 #include "SDL.h"
 #include "SDL_hints.h"
+#include <errno.h>
+#include <string.h>
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
@@ -29,7 +31,11 @@ typedef struct {
 
 static int DollyError(const char *operation, int error)
 {
-    return SDL_SetError("Dolly display %s: %d", operation, error);
+    // A display another program holds is an X server's on Dolly's desktop: its
+    // programs open X windows, as sdl2-x11 builds them.
+    if (error == -EBUSY) return SDL_SetError("Dolly display %s: another program holds the display "
+                                             "(on an X desktop, link sdl2-x11)", operation);
+    return SDL_SetError("Dolly display %s: %s", operation, strerror(-error));
 }
 
 static void DollyVideoQuit(_THIS)
@@ -60,8 +66,10 @@ static int DollyVideoInit(_THIS)
     // so the variable or a program's own hint still choose.
     SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_DEFAULT);
     // Fingers where the page has a touchscreen for the program; without one
-    // the program goes on with the mouse and keys.
-    if (dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
+    // the program goes on with the mouse and keys. A program with no touch
+    // input of its own (the X server) sets SDL_DOLLY_TOUCH to 0: a finger is
+    // then its pointer as the page makes it, with the page's long press and zoom.
+    if (!SDL_GetHintBoolean("SDL_DOLLY_TOUCH", SDL_TRUE) || dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
     else if (SDL_AddTouch(DOLLY_TOUCH_ID, SDL_TOUCH_DEVICE_DIRECT, "Dolly touchscreen") < 0) {
         dolly_touch_release(video->touch);
         video->touch = 0;
@@ -142,6 +150,8 @@ static SDL_Scancode DollyScancode(const dolly_input_event *event)
 {
     char code[89];
     if ((size_t)event->key_length + event->code_length > sizeof(event->data)) return SDL_SCANCODE_UNKNOWN;
+    /* The key a layout with AltGr names AltGraph (the right Alt) is SDL's AltGr, not Alt. */
+    if (event->key_length == 8 && !SDL_memcmp(event->data, "AltGraph", 8)) return SDL_SCANCODE_MODE;
     SDL_memcpy(code, event->data + event->key_length, event->code_length);
     code[event->code_length] = 0;
     if (event->code_length == 4 && !SDL_memcmp(code, "Key", 3) && code[3] >= 'A' && code[3] <= 'Z')

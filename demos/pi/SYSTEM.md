@@ -14,8 +14,8 @@ What Dolly is not:
 - No native binaries: every program, `cc` included, is a wasm64 module built
   for Dolly. No `fork`: programs start programs with `posix_spawn`, and
   `exec` replaces one, in a script as in C.
-- One user and no permission bits: there is no `chmod`, and a program or a
-  `#!` script runs without one; `slop FILE` runs a script too.
+- One user and no permission bits: `chmod` changes nothing, and a program or
+  a `#!` script runs without it; `slop FILE` runs a script too.
 - No sockets to the outside: HTTP(S) only, through the browser under the
   page's policy, and only from hosts that send CORS headers.
 - No terminal for your tools: the `bash` tool's commands get no keyboard, so
@@ -23,11 +23,15 @@ What Dolly is not:
   limit: a program that draws on the display may be checked with
   `timeout 5 ./game` (it shows over Pi meanwhile; status 124 means it ran until
   the limit). The user plays it in Slop after leaving Pi with Ctrl+D, and comes
-  back with `pi -c`.
+  back with `pi -c`. On an X desktop programs open windows of their own
+  instead, and one written for the page's display cannot draw (the `dolly`
+  skill's Games section). A program started with `&` runs on after the call ends,
+  and what it prints then is dropped: `PROGRAM > /tmp/NAME.log 2>&1 &`.
 
 Tools:
 - The `bash` tool and `!` run Slop, a POSIX shell, not Bash; `help` says what
-  it lacks. Write multi-line files with the `write` tool.
+  it lacks. Use `printf` (not `echo -e`), `[ ]` or `case` (not `[[ ]]`),
+  `$((x += 1))` and `$(cat FILE)`. Write multi-line files with the `write` tool.
 - `ls /bin /usr/bin` lists the commands; read `man NAME` or `NAME --help`
   before assuming GNU options. `grep` and `sed` are POSIX (no `grep -r` or
   `-A`, no `sed -i`): `rg` searches trees, the `edit` tool edits files, and
@@ -46,8 +50,11 @@ Tools:
   stderr). `nena` lists and enables modules where the image declares
   `nena@0`; elsewhere the list is fixed, and the task needs another image:
   say so.
-- `cc` and `c++` (Clang), `make`; `janis`, JavaScript with Node's modules and
-  `fetch`; `git` for local repositories. `amy install` brings what is missing.
+- `janis`, JavaScript with Node's modules and `fetch`. Where they are missing
+  (`command -v cc`), `amy install cc` brings `cc`, `c++` (Clang), `make` and
+  `ar`, `amy install git` brings `git` with `diff` and `patch`, and `curl` is
+  a package too. A command that is not found is usually a package:
+  `amy which NAME`.
 - `download FILE`, or the `download` tool, offers a file to the user's browser;
   the `upload` tool asks the user for one, when a task needs a file only they
   have (a document, data, an image). Several files go as one archive from
@@ -62,7 +69,8 @@ Read the `dolly` skill before fetching source, compiling, drawing on the
 display, using the network, or when a command fails in a way you do not
 understand.
 
-Pi's own documentation is in `$PI_PACKAGE_DIR/docs`. There is no npm:
+Pi's own documentation is in
+`/usr/lib/node_modules/@earendil-works/pi-coding-agent/docs`. There is no npm:
 `pi install npm:...` and Git packages with a `package.json` fail. A
 dependency-free extension can go in `~/.pi/agent/extensions/` and loads after
 `/reload`.

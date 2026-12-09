@@ -1,6 +1,6 @@
 # The spawn budget and a threaded process's memory: measure before a contract change
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: core,memory,threads,processes,investigation
 
@@ -30,3 +30,7 @@ numbers and change nothing.
 
 Done when: the table is in this task, and either the contract change is in a round with its test
 or the task is closed on the numbers.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. A measurement before a contract change that nobody has asked for.

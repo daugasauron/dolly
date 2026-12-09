@@ -1,6 +1,6 @@
 # Contract versions: every module is @0 after incompatible changes; the digests are what gates
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 40
 - TAGS: audit,abi,host-modules
 
@@ -57,3 +57,7 @@ The owner's choice among those, written in `abi/README.md` and AGENTS.md's Hard 
 the history to try it on: it would have fired at v0.1.6, v0.1.8 and v0.1.9).
 
 Evidence: `work/audit-1201-evidence/arch/imports-per-tag.txt`, `growth-per-tag.txt`.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. An audit finding not taken up.

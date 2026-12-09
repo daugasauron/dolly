@@ -1,6 +1,6 @@
 # cyndi's small things seen on camera: the pip header, ssl warnings, :w feedback, a lasting download message
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 130
 - TAGS: demo,python
 
@@ -34,3 +34,7 @@ in `work/nina`):
 
 The test of the header and of `:w`'s message is the console's in `cyndi-browser.mjs` (the cyndi
 command writes them to files a cell checks): it runs once images of these recipes exist.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 6 December. Small polish; cyndi's console defects (tasks/20261207-140128-cyndi-console-pi) come first.

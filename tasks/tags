@@ -1,11 +1,11 @@
+0.1.10, Goes with release v0.1.10
+0.1.11, Goes with release v0.1.11
 0.1.4, Goes with release v0.1.4
 0.1.5, Goes with release v0.1.5
 0.1.6, Goes with release v0.1.6
 0.1.7, Goes with release v0.1.7
 0.1.8, Goes with release v0.1.8
 0.1.9, Goes with release v0.1.9
-0.1.10, Goes with release v0.1.10
-0.1.11, Goes with release v0.1.11
 0ad, The 0 A.D. port and its build
 abi, Machine ABI and contract numbers, layouts and digests
 agent, A coding agent running inside Dolly, or a model driving a demo
@@ -24,6 +24,7 @@ browser, Behaviour particular to a browser or its engine
 browser-boundary, Older spelling of boundary
 bug, Confirmed incorrect behavior
 build, Image dependencies and build iteration
+build-vm, The build VM on the owner's MacBook (dolly-vm) and work offloaded to it
 builder, Building creatures and machines in Slopyard; the image builder
 camera, Slopyard's view
 cargo, Rust's Cargo; cargo hauling in Slopyard
@@ -48,13 +49,15 @@ controls, Driving a Slopyard creation by hand
 core, Shared runtime or platform substrate
 corpus, Measurements over a set of real upstream programs
 craft, The Craft apps (GridCraft, WordCraft, PhotoCraft, DeckCraft) and their shared winit and wgpu platform
+cyndi, The cyndi notebook demo
 decisions, Choices only the owner makes
 demo, A demo under demos/
 demos, Older spelling of demo
-dh, The deep hedger demo (demos/deep-hedger) and its theory
 deployment, Publishing a site
 design, A decision about shape to make before code
+desktop, The X desktop image and its window manager
 dev, The checkout server and the developer's iteration tools
+dh, The deep hedger demo (demos/deep-hedger) and its theory
 diagnostics, Telling a player or agent why something happened
 disk, Disk space a build or a release takes
 display, The display module and the terminal drawn through it
@@ -116,6 +119,7 @@ memory, Peak memory of a build, a save or a page
 microphone, The microphone module
 mobile, Phones and touch screens
 models, Model weights as packages
+modules, A host module's review: what it owns, its defects and its stability
 mojo, The Mojo compiler and its programs
 nena, nena@0 and the nena command, which switch a session's host modules
 neovim, Neovim as an image and in Studio
@@ -198,6 +202,7 @@ touch, touch@0: fingers on a touchscreen and the holder's buttons
 ui, What a player or user sees and presses
 upgrade, Moving to a newer upstream version
 upload, upload@0 and the upload command: a file the user chooses
+upstreams, The upstream programs Dolly builds, their pins and versions
 usability, A limit a user runs into
 userspace, Commands and conventions above the kernel
 ux, Whether the page tells the user what is happening
@@ -210,4 +215,3 @@ world, The Slopyard world as a whole
 x11, The X server, its desktop image and programs on it
 xonotic, The Xonotic port
 zig, The Zig toolchain
-modules, A host module's review: what it owns, its defects and its stability

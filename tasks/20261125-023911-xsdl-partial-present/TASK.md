@@ -1,6 +1,6 @@
 # Xsdl presents a client's damage in pieces: a wheel notch in Ladybird on X takes 3 frames
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
 - TAGS: bug,x11,desktop
 
@@ -117,3 +117,7 @@ Left: the done-when's measure, a wheel notch in Ladybird on X as one frame in bo
 Ghostty's and amy-gui's latencies no worse. It was 3 frames in Chrome on 26 November. Ladybird has
 since moved to its Qt front end, whose xcb platform was not checked for the extended counter
 GTK sets; the probe, `wheel-frames.mjs`, is the desktop agent's and not in git.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. A frame-count cost on X; not a focus.

@@ -1,6 +1,6 @@
 # Voxel Flyover 4: smooth everywhere, mouse look, a pelican on a bicycle
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: godot,demo,0.1.7
 
@@ -492,3 +492,7 @@ lengthen and the nozzles brighten with each stroke, a ring of brighter gas runs 
 and a pulse down each wake. Its legs are laid from hip to knee to pedal each frame; its feathers
 are the fur's shells, and its flight feathers, tail and crest are strips of the cape's cloth.
 The camera's third view, of five, is the pelican's.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 16 November. Voxel Flyover ships as it is in v0.1.10.

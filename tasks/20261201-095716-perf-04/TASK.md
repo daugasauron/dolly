@@ -1,6 +1,6 @@
 # A cold boot is about 30 dependent request rounds, and fetches the whole 781 KB catalog to use one record
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: audit,performance,page
 
@@ -130,3 +130,7 @@ Other findings:
   storage and takes its Web Lock (`page/pack-store.mjs`); this machine's disks were busy with
   the round. It may be what `tasks/20261205-034353-firefox-boot-stall` (`fix/craft-perf`) sees
   at that step.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. An audit finding not taken up.

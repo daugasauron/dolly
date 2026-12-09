@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <zlib.h>
 
 static void big_endian(unsigned char *bytes, uint32_t value) {
@@ -30,7 +31,12 @@ static unsigned channel(unsigned long pixel, unsigned long mask) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 2) {
+  if (argc == 2 && strcmp(argv[1], "--help") == 0) {
+    puts("usage: x11-shot FILE\nWrites the screen of the X server DISPLAY names to FILE as a PNG, at the screen's own size.");
+    return 0;
+  }
+  // A name starting with '-' is an option mistyped, not a file to write (`x11-shot --help` wrote one).
+  if (argc != 2 || argv[1][0] == '-') {
     fprintf(stderr, "usage: x11-shot FILE\n");
     return 2;
   }

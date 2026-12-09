@@ -1,6 +1,6 @@
 # A literal 0 passed for a variadic pointer reads four bytes of whatever follows on wasm64
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: toolchain,libc,arch-06
 
@@ -63,3 +63,7 @@ and oneTBB's patch goes (upstream unchanged). The case: a C program and a C++ on
 passing two ints side by side (futex wait with a value that does not match: `EAGAIN`, not
 `ENOSYS`). The variadic layout itself (a literal `0` read as a pointer, SQLite's case) is not
 changed: that changes generated code, so not before the fixed point (task `arch-06`, round 3).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 3 December. No failing program depends on it now.

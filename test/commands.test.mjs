@@ -123,6 +123,11 @@ test("Dolly's own core tools keep their no-permission and finite semantics", asy
   assert.equal(run(build("cat"), ["-u"], { input: "u" }).stdout, "u", "POSIX's one option");
   assert.equal(run(build("echo"), ["--"]).stdout, "--\n");
   assert.equal(run(build("echo"), ["--help"]).stdout, "--help\n");
+  // Bash's -e and -E, as Bash's echo has them.
+  for (const args of [["-e", "a\\tb\\x41\\0101\\c", "ignored"], ["-E", "a\\tb"], ["a\\tb"], ["-ne", "x"], ["-e", "\\x\\q"], ["-n-e"]]) {
+    assert.equal(run(build("echo"), args).stdout, run("bash", ["-c", 'echo "$@"', "echo", ...args]).stdout, args.join(" "));
+  }
+  assert.equal(run(build("printf"), ["-v", "x", "%d", "5"]).status, 2, "printf -v is Bash's");
   const ls = build("ls");
   assert.equal(status(ls, ["--color=never", "."]), 0);
   // The POSIX long format; a directory starts with its total, an empty one has nothing else.
@@ -314,6 +319,10 @@ test("file recognizes UTF-8 text and stat reports modes or rejects unknown forma
     "utf8.txt": ["grüße ✓\n", "UTF-8 Unicode text"],
     "split.txt": ["a".repeat(511) + "é", "UTF-8 Unicode text"],
     "binary.bin": [Buffer.from([0x66, 0xff, 0x00]), "data"],
+    "image.png": [Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"), "PNG image data"],
+    "paper.pdf": ["%PDF-1.4\n", "PDF document"],
+    "files.zip": [Buffer.from("504b0304140000000000", "hex"), "Zip archive data"],
+    "files.tar": [Buffer.concat([Buffer.alloc(257), Buffer.from("ustar\u000000"), Buffer.alloc(247)]), "POSIX tar archive"],
   };
   for (const [name, [contents, expected]] of Object.entries(samples)) {
     await writeFile(join(scratch, name), contents);

@@ -1,6 +1,6 @@
 # System Monitor: memory of the system, its files and every running program, on the desktop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: feature,desktop,kernel,owner
 
@@ -64,3 +64,7 @@ package's, pkg-03), and round 5 passed `demos/desktop/test/system-monitor-browse
 and Firefox (`work/night-1201/build/round-seed5-demos.log`). Left, the defect seen on 29 November:
 `demos/desktop/system-monitor/system-monitor.zig:363` writes "{d} running, in the budget" whatever
 the programs' sum; over the budget it should say so.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. The owner's feature request of 28 November, not started.

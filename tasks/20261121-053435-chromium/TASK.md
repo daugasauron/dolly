@@ -1,6 +1,6 @@
 # Chromium inside Dolly, built there from its release
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: chromium,port
 
@@ -1222,3 +1222,7 @@ Trimmed on 2026-11-21 to 1.8 GB; the archive restores the rest.
   `dolly-icu.json`, `probe-only.json`: the results.
 - `hs-commands.txt`, `d8-*-commands.txt`: the command lists counted. `octane/`: Octane 2.0 at
   `570ad1cc` and `short.js`, the driver of the speed measurements. `logs/`: the image builds.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December (archived 8 December). The Chromium port is paused (its tree archived on the build VM, 8 December).

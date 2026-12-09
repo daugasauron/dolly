@@ -1,6 +1,6 @@
 # Deep hedger: event dates as inputs of the law
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: dh,demo
 
@@ -15,3 +15,7 @@ volatility state on the path's own past (task dh-17); a day is not marked. What 
 dates (the feed has none: earnings would be typed, or read from another source the page can
 read), and a scale of its own for a marked day, fitted with the rest. Done when a chain that
 spans an earnings date fits with the event's day visibly its own on the Law tab.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

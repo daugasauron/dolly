@@ -35,6 +35,16 @@ test("Pi's Slop tool reports exit status, cancellation and timeout after partial
     /^Error: partial\n\nCommand timed out after 0.3 seconds$/);
 });
 
+test("A program left in the background holds neither the call nor its timeout", async () => {
+  const started = performance.now();
+  const result = await run("bash", { command: "sleep 5 & echo started" });
+  assert.equal(result.content[0].text, "started\n");
+  await assert.rejects(run("bash", { command: "sleep 5 & printf partial; exec sleep 5", timeout: 0.3 }),
+    /^Error: partial\n\nCommand timed out after 0.3 seconds$/);
+  assert.ok(performance.now() - started < 3000, "both calls ended with their shells");
+  assert.equal((await run("bash", { command: 'printf %s "$GIT_EDITOR"' })).content[0].text, "true", "git opens no editor");
+});
+
 test("Slop output decodes interleaved stdout and stderr scalars independently", async () => {
   let output = "";
   const command = String.raw`printf '\343'; sleep .05; printf '\360\237' >&2; sleep .05; printf '\201\202'; sleep .05; printf '\230\200' >&2`;

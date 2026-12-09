@@ -1,6 +1,6 @@
 # Module review: clipboard@0, a clipboard a program copies to and reads the user's paste from
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: modules,host-modules
 
@@ -33,3 +33,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read the provider: a write reaches the browser's clipboard only while the page has the focus and the user's activation (`navigator.userActivation.isActive`), as the boundary says. No defect found. 1 test: thin for a module that writes to the user's clipboard.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

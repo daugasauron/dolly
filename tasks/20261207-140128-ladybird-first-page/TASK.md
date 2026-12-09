@@ -1,6 +1,6 @@
 # Ladybird: a fresh browser's first page (the HTML Standard's bookmark) shows only after a refresh
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: ladybird,0.1.11
 
@@ -16,3 +16,7 @@ Standard's bookmark leaves the view unchanged until a refresh.
   window size of the owner's screen), and read in Ladybird's log what holds the first paint.
 
 Done when the standard shows within a few seconds of the click in both browsers, in the test too.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 7 December. Ladybird ships as it is in v0.1.10.

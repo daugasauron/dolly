@@ -1,6 +1,6 @@
 # Voxel Planet: Voxel Flyover on a planet you can leave (research, plan, first demo)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 290
 - TAGS: godot,demo,planet
 
@@ -152,3 +152,6 @@ two tests changed after.
 - Round 019e built both images again over the sockets change (images passed 2026-11-26 00:38).
 - The stages left above (far ground, low clouds, the AMD GPU's rate) are not taken in 0.1.9.
 
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

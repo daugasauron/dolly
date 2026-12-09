@@ -1,6 +1,6 @@
 # Voxel Planet stage 4: Air by the book: Hillaire's tables for sky, aerial perspective and rim
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 276
 - TAGS: godot,demo,planet
 
@@ -22,3 +22,7 @@ shaders lay over themselves from out of the air (`from_above`). What is left:
 
 Done when: one set of parameters draws the air from the ground to orbit, in Chrome and Firefox
 on both adapters, within the frame budgets.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

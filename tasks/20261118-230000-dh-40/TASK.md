@@ -1,6 +1,6 @@
 # Deep hedger, later questions: which contract hedges two-week vega; cliquets and barriers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: dh,owner
 
@@ -62,3 +62,7 @@ a put: a book's payoff is a function of its path. For these payoffs:
   from 1999; the law is refitted each start day from that day's chain as in dh-39.
 - With options as hedge instruments (task dh-06) the same test with a static hedge in listed
   options chosen under the law, against the classical static replication of a barrier.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

@@ -1,6 +1,6 @@
 # Upstreams built more than once: sbase 3, Dear ImGui 3, Git 2, NumPy 2, libpng and ICU at two versions
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: audit,packages
 
@@ -65,3 +65,7 @@ Left, by the owner's pkg-02 rule (one package an upstream, its own build):
   recorded.
 The core recipes waited for arch-06's seed rounds, which rewrite `system-build`; nothing was
 started.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. An audit finding not taken up.

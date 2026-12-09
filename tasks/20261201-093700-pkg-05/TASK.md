@@ -1,6 +1,6 @@
 # Dollyfile: HTTP has no catalog user, and role and export checks are written in C and in JS
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: audit,dollyfile
 
@@ -42,3 +42,7 @@ contract; the figure is recorded so the next audit can compare.
 ## State, 1 December 2026
 
 The integrator's to do: `HTTP` rules for `pi-agent` and `codex-agent` (their providers), so the published agents run under a stated policy and the instruction has a user; browser tests for both. Belongs with arch-03's network work. Not started.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. An audit finding not taken up.

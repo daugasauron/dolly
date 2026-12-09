@@ -1,6 +1,6 @@
 # musl's libc-test inside Dolly: what today's libc passes, the new libc's acceptance list
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 260
 - TAGS: libc,iteration,0.1.10
 
@@ -176,3 +176,10 @@ and `pthread_robust` pass with threads: 610 of 690 with the runner above, measur
 on round 3's inputs (`build:runtime`, `default`, `system`, `libc-test`), no other result changed.
 Its second commit brings `dolly-dso-0.wat`'s comment in line with `fix/dso-a`'s loader. The two
 together, in round 5: 614 of 690 expected.
+
+## Closed, 9 December 2026
+
+`demos/libc-test` is in v0.1.10 (`3c4caed3e`): libc-test at its pin, built both ways inside Dolly
+and diffed with `expected.txt` by one command. Round 10o (`b08125a3f`) passed
+`libc-test-browser.mjs` on the new libc: Chromium 207 s, Firefox 214 s. The new libc's results
+against this baseline are `20261201-093700-arch-06`'s.

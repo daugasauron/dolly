@@ -1,6 +1,6 @@
 # Ghostty's GTK application: GModule criticals at start, a missing icon, text shaded a pixel at a time
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: x11,ghostty,terminal
 
@@ -38,3 +38,7 @@ each part needs, found 2026-11-19:
 
 `ghostty &` in `x11-desktop` prints no GLib critical, its header bar shows its icons, and a
 scroll of a full window of text is measured again.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 19 November. Cosmetic.

@@ -22,6 +22,39 @@ test("Janis IP classification matches Node for literals, compression, mapped add
     assert.equal(actual[name](value), net[name](value), `${name}(${JSON.stringify(value)})`);
 });
 
+test("Janis's assert and assert/strict pass and fail where Node's do", async () => {
+  const context = janisContext(), loose = context.__janisBuiltin("assert"), strict = context.__janisBuiltin("assert/strict");
+  const nodeLoose = (await import("node:assert")).default;
+  class Wrong extends Error {}
+  const thrower = () => { throw new Wrong("bad input"); };
+  const cases = [["ok", 0], ["ok", 1], ["equal", 1, "1"], ["notEqual", 1, 2], ["strictEqual", NaN, NaN],
+    ["notStrictEqual", 1, 1], ["deepEqual", { a: [1, 2] }, { a: [1, 2] }], ["deepEqual", { a: 1 }, { a: "1" }],
+    ["deepStrictEqual", { a: 1 }, { a: "1" }], ["deepStrictEqual", new Map([[1, { b: 2 }]]), new Map([[1, { b: 2 }]])],
+    ["deepStrictEqual", new Set([1, 2]), new Set([2, 1])], ["deepStrictEqual", new Map([[{ k: 1 }, new Set([1, 2])]]), new Map([[{ k: 1 }, new Set([2, 1])]])], ["deepStrictEqual", [1, 2], [1, 2, 3]],
+    ["deepStrictEqual", new Date(5), new Date(5)], ["deepStrictEqual", Buffer.from("ab"), Buffer.from("ac")],
+    ["notDeepStrictEqual", [1], ["1"]], ["match", "abc", /b/], ["doesNotMatch", "abc", /b/],
+    ["throws", thrower], ["throws", thrower, Wrong], ["throws", thrower, RangeError], ["throws", thrower, /bad/],
+    ["throws", thrower, { message: "bad input" }], ["throws", thrower, { message: /input$/ }], ["throws", () => {}],
+    ["doesNotThrow", thrower], ["doesNotThrow", () => {}], ["fail"], ["ifError", null], ["ifError", new Error("x")]];
+  const outcome = (run, args) => { try { run(...args); return "passed"; } catch (error) { return error.code ?? error.name; } };
+  for (const [assertions, node] of [[loose, nodeLoose], [strict, assert]]) for (const [name, ...args] of cases)
+    assert.equal(outcome(assertions[name], args), outcome(node[name], args), `${name}(${args.map(String).join(", ")})`);
+  await strict.rejects(Promise.reject(new Wrong("x")), Wrong);
+  await strict.rejects(strict.rejects(Promise.resolve()), { code: "ERR_ASSERTION" });
+  await strict.doesNotReject(async () => {});
+});
+
+test("readline/promises answers question with a promise", async () => {
+  const { __janisBuiltin } = janisContext(), events = __janisBuiltin("events");
+  const input = Object.assign(new events.EventEmitter(), { resume() {}, pause() {} });
+  const written = [], lines = __janisBuiltin("readline/promises").createInterface({ input, output: { write: text => written.push(text) } });
+  const answer = lines.question("name? ");
+  input.emit("data", "Kyoto\n");
+  assert.equal(await answer, "Kyoto");
+  assert.deepEqual(written, ["name? "]);
+  lines.close();
+});
+
 test("enabling the compile cache reports that Janis has none", () => {
   const module = janisContext().__janisBuiltin("module");
   assert.equal(module.enableCompileCache().status, module.constants.compileCacheStatus.FAILED);

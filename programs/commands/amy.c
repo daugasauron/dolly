@@ -12,6 +12,7 @@
 // needs that the session lacks; elsewhere the engine refuses the row.
 #define _POSIX_C_SOURCE 200809L
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <stdint.h>
@@ -42,12 +43,15 @@ typedef struct { Package *items; size_t count; char *text; } Packages;
 static void usage(FILE *stream) {
   fputs("usage: amy list              the site's packages: NAME, installed, description\n"
         "       amy info NAME         its description and INSTALL row\n"
+        "       amy which COMMAND     the packages whose name or description names COMMAND\n"
         "       amy applications      the packages that bring an application: NAME ENTRY.desktop...\n"
         "       amy install NAME...   install packages; says what each added\n"
         "       amy remove NAME...    remove packages a session installed: their files that no\n"
         "                             other installed package records, and their rows\n"
         "       amy files NAME        installed package NAME's files outside /etc/dolly: SIZE PATH\n"
         "       amy installed         the installed rows: NAME PATH SHA256\n"
+        "       amy env               export lines of the variables installed packages set, which\n"
+        "                             reach a shell started before the install by eval \"$(amy env)\"\n"
         "       amy server            the image directory packages come from\n"
         "       amy server URL        take them from URL for this session; remove\n"
         "                             /etc/dolly/packages-server for the page's own\n", stream);
@@ -443,7 +447,7 @@ static int install_row(const char *name, const char *recipe, const char *sha256)
   if (summarize(name, &summary) != 0) return -1;
   printf("amy: %s installed: %llu files, %llu bytes%s%s; amy files %s lists them\n%s",
          name, summary.files, summary.bytes, summary.commands[0] != '\0' ? ", commands:" : "", summary.commands, name,
-         environment ? "amy: the environment variables it sets apply when the session is next loaded; the rest works now\n" : "");
+         environment ? "amy: it sets environment variables, which new sessions have; in this shell, eval \"$(amy env)\"\n" : "");
   return 0;
 }
 
@@ -573,6 +577,44 @@ static int print_record(const char *name) {
   return 0;
 }
 
+// amy env: the variables of /etc/dolly/environment ("DOLLYENV", version 1, a count, then
+// each name and value after their lengths, little-endian 32-bit words) as export lines.
+static int print_environment(void) {
+  size_t size = 0;
+  unsigned char *bytes = (unsigned char *)read_file("/etc/dolly/environment", &size);
+  if (bytes == NULL) return errno == ENOENT ? 0 : -1;
+  int status = size >= 16 && memcmp(bytes, "DOLLYENV", 8) == 0 && little_endian(bytes + 8, 4) == 1 ? 0 : -1;
+  size_t at = 16;
+  for (uint64_t entry = 0, count = status == 0 ? little_endian(bytes + 12, 4) : 0; status == 0 && entry < count; ++entry) {
+    if (size - at < 8) { status = -1; break; }
+    const uint64_t name = little_endian(bytes + at, 4), value = little_endian(bytes + at + 4, 4);
+    at += 8;
+    if (name > size - at || value > size - at - name) { status = -1; break; }
+    printf("export %.*s='", (int)name, (const char *)bytes + at);
+    for (size_t index = at + name; index < at + name + value; ++index) {
+      if (bytes[index] == '\'') fputs("'\\''", stdout);
+      else putchar(bytes[index]);
+    }
+    puts("'");
+    at += name + value;
+  }
+  free(bytes);
+  if (status != 0) fputs("amy: /etc/dolly/environment is not an environment record\n", stderr);
+  return status;
+}
+
+// Whether TEXT has WORD as a word of its own: a command name between characters that cannot be in one.
+static int names_word(const char *text, const char *word) {
+  const size_t length = strlen(word);
+  const char *inside = "-_+.";
+  for (const char *found = strstr(text, word); found != NULL; found = strstr(found + 1, word)) {
+    const int before = found == text || !(isalnum((unsigned char)found[-1]) || strchr(inside, found[-1]) != NULL);
+    const unsigned char after = (unsigned char)found[length];
+    if (before && !(isalnum(after) || (after != 0 && after != '.' && strchr(inside, after) != NULL))) return 1;
+  }
+  return 0;
+}
+
 int main(int argc, char **argv) {
   if (argc == 2 && strcmp(argv[1], "--help") == 0) {
     usage(stdout);
@@ -587,7 +629,9 @@ int main(int argc, char **argv) {
   const int installing = argc >= 3 && strcmp(command, "install") == 0;
   const int removing = argc >= 3 && strcmp(command, "remove") == 0;
   const int serving = (argc == 2 || argc == 3) && strcmp(command, "server") == 0;
-  if (!listing && !recorded && !describing && !applying && !naming && !installing && !removing && !serving) {
+  const int searching = argc == 3 && strcmp(command, "which") == 0;
+  if (argc == 2 && strcmp(command, "env") == 0) return print_environment() == 0 ? 0 : 1;
+  if (!listing && !recorded && !describing && !applying && !naming && !installing && !removing && !serving && !searching) {
     usage(stderr);
     return 2;
   }
@@ -626,6 +670,18 @@ int main(int argc, char **argv) {
   for (size_t position = 0; status == 0 && applying && position < index.count; ++position) {
     const Package *package = &index.items[position];
     if (package->applications[0] != '\0') printf("%s %s\n", package->name, package->applications);
+  }
+  int found = 0;
+  for (size_t position = 0; status == 0 && searching && position < index.count; ++position) {
+    const Package *package = &index.items[position];
+    if (strcmp(package->name, argv[2]) != 0 && !names_word(package->description, argv[2])) continue;
+    printf("%-16s %-9s %s\n", package->name,
+           find_row(&installed, package->recipe, package->sha256) ? "installed" : "-", package->description);
+    found = 1;
+  }
+  if (status == 0 && searching && !found) {
+    fprintf(stderr, "amy: no package names %s: amy list shows them all\n", argv[2]);
+    status = -1;
   }
   const Package *package = status == 0 && describing ? find_name(&index, argv[2]) : NULL;
   if (describing && package == NULL) status = -1;

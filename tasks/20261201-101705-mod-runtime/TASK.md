@@ -1,6 +1,6 @@
 # Module review: runtime@0, the kernel's memory, clocks, time zone, entropy and process Workers
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 420
 - TAGS: modules,host-modules
 
@@ -86,3 +86,7 @@ Found, for the owner (no change made):
 
 "No, I prefer simplicity." Not merged; branch `exp/spare-worker` deleted (its commit was
 `e2e10a200`). A spawn keeps making its Worker when it starts.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

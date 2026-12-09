@@ -1,6 +1,6 @@
 # desktop-xonotic-browser fails now and then in fullscreen frame sampling, in either browser
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: test,gpu
 
@@ -62,3 +62,11 @@ The stages are told apart by pixels (the taskbar shown, how much changed), and a
 Firefox ends or begins between two looks. The fix: wait on the sequence itself, not the screen:
 each step's end as a signal the test can read (each xonotic run's own exit, one at a time from
 Ghostty, a prompt between them), never a guessed stage.
+
+## Closed, 9 December 2026
+
+Fixed in the test (`ff3040695`, merged into main as `5ee83260f`): a fullscreen look is sampled once
+its frame changed 400,000 pixels (the world's dark frames changed as few as 773,000 of 1,440,000,
+under the 900,000 it asked), and the window's stage ends when gpu@0 shows its box. 20 of 20 runs alone
+on :148, 10 a browser, 9 December 08:49 to 12:40 (`work/rc0110/xonotic-10/summary.log`). The causes
+are in `tasks/20261207-222608-no-flaky-tests`.

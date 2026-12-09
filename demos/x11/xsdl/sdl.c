@@ -349,7 +349,8 @@ sdlBlockHandler(ScreenPtr pScreen, void *timeout)
 }
 
 /* SDL's scancodes are USB usages; X's keymap is evdev's, Linux key codes
- * plus 8. */
+ * plus 8. SDL's AltGr (the page's AltGraph) is the keymap's <LVL3>, 92, the
+ * third level's shift, whatever the layout makes of the right Alt. */
 static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_A] = 30, [SDL_SCANCODE_B] = 48, [SDL_SCANCODE_C] = 46, [SDL_SCANCODE_D] = 32,
     [SDL_SCANCODE_E] = 18, [SDL_SCANCODE_F] = 33, [SDL_SCANCODE_G] = 34, [SDL_SCANCODE_H] = 35,
@@ -383,7 +384,7 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_NONUSBACKSLASH] = 86, [SDL_SCANCODE_APPLICATION] = 127,
     [SDL_SCANCODE_LCTRL] = 29, [SDL_SCANCODE_LSHIFT] = 42, [SDL_SCANCODE_LALT] = 56,
     [SDL_SCANCODE_LGUI] = 125, [SDL_SCANCODE_RCTRL] = 97, [SDL_SCANCODE_RSHIFT] = 54,
-    [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126,
+    [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126, [SDL_SCANCODE_MODE] = 84,
 };
 
 /* Where the page's pointer was last told, or -1. While a game has asked for its
@@ -1094,6 +1095,8 @@ ddxProcessArgument(int argc, char **argv, int i)
 void
 OsVendorInit(void)
 {
+    /* X has no touch input here: Dolly's SDL leaves the page's fingers its pointer. */
+    SDL_SetHint("SDL_DOLLY_TOUCH", "0");
     if (serverGeneration == 1 && SDL_Init(SDL_INIT_VIDEO) < 0)
         FatalError("Xsdl: %s\n", SDL_GetError());
 }

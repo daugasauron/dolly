@@ -1,6 +1,6 @@
 # Deep hedger: SPY, SPX and live quotes, with a token
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: dh,demo,http
 
@@ -18,3 +18,7 @@ and the 64-business-day horizon; index options have no stock quote to take the c
 (`dh-gui.cpp`, `carry`, uses `underlyingPrice`).
 
 Done when a chain other than AAPL's loads and fits in the image with the owner's token.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

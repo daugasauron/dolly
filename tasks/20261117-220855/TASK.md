@@ -1,6 +1,6 @@
 # A program with many Wasm exports costs Chrome's tab cage 62 MiB a Worker: lean-std peaks at 3.3 of 4 GiB
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: lean,dso,browser,memory
 
@@ -49,3 +49,7 @@ peak before and after.
 
 lean-std's build peaks well under the cage (half or less) with `-rdynamic` kept, and the core
 process, threads, dso and process-memory tests pass in Chrome and Firefox.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. lean-std runs under its cap.

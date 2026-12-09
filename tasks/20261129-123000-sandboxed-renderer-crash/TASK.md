@@ -1,6 +1,6 @@
 # The desktop's page crashed (SIGILL) in a sandboxed Chrome with many programs open
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 170
 - TAGS: bug,desktop,memory,chrome
 
@@ -19,3 +19,7 @@ refused growth halves only at that start.
 
 The crash is reproduced in a sandboxed Chrome and its cause measured, then fixed or recorded as a
 limit; or a desktop with as many programs runs in a sandboxed Chrome without it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 29 November. Not reproduced.

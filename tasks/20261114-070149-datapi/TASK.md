@@ -1,6 +1,6 @@
 # Data Pi to the published 0.1.8 packages
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: npm,demo
 
@@ -39,3 +39,7 @@ then the page's import (`./dolly/page/browser.mjs`), the three skills as directo
 
 `npm ci`, `npm run browser` and `npm run build` in a clean copy of the directory write the site, and Pi
 starts in it with the three skills (`npm run test:demos -- pi`).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. Data Pi stays on its earlier project.

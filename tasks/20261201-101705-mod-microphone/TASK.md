@@ -1,6 +1,6 @@
 # Module review: microphone@0, the default microphone, behind the browser's permission prompt
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: modules,host-modules
 
@@ -34,3 +34,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read the provider: capture only through `getUserMedia` (the browser's prompt), audio only, one capture at a time (`EBUSY`), `ENODEV` without the browser's APIs, a read checked against `DOLLY_MICROPHONE_MAX_FRAMES`. No defect found. Merged into `docs/audio.md`.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

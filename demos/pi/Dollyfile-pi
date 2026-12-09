@@ -11,9 +11,9 @@ REQUIRES HOST threads@0
 # dist/cli.js in its own process; npm's bin, dist/bundle/cli.js, would need
 # Node's require of ES modules and runs the undici it bundles.
 FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
-INSTALL /demos/javascript/Dollyfile-janis-install 150d12f659286fd6187e459d4cf0fa1097735706d62f0ff3bb5f35a9985484ab
-INSTALL /demos/rust/Dollyfile-ripgrep 46f0c7b52c4ec166abb4bed15d8ddbcb09b761349c13d467bfff0a028687d63c
-INSTALL /demos/rust/Dollyfile-fd 4b80da2d4c31db95a5963afcbe020a35fb623fd58d7129ca32e7f37a838f05f0
+INSTALL /demos/javascript/Dollyfile-janis-install bfe7d807fa17e8a668baf6405a9b4170395c286b49f810f30f505b4944c5de57
+INSTALL /demos/rust/Dollyfile-ripgrep e148c8aa07209debf682ecf3d6ec3e80bbc7a9c55f772c50a5dd86c7d62b5281
+INSTALL /demos/rust/Dollyfile-fd f9b347b0e34f88f55692a00fd2d6449f8b2cec8a0404601c294759039bf04f66
 REQUIRES HEADER quickjs-runner
 REQUIRES LIB    dolly-js
 REQUIRES LIB    quickjs
@@ -23,10 +23,10 @@ REQUIRES TOOL   janis-install
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/default/pi-npm.tar     6ebb57dbb6755bce129249e8e3c5cad349139979a4a8aff6c9520a8e16650c1f /tmp/pi-npm.tar
+SOURCE /dist/static/default/pi-npm.tar     87e158346279216fcd1f7c7a4debdaccc90795ea23e3a0f8b08e1cfb844df60a /tmp/pi-npm.tar
 SOURCE /dist/static/default/commands/pi.c  2296ec09e6b95b0d0dd065f806138e48eaad855d77d6366adfdfc33d720da98e /tmp/pi.c
 SLOP tar -xf /tmp/pi-npm.tar -C /
-SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.0.3
+SLOP janis-install --registry /tmp/pi-npm @earendil-works/pi-coding-agent@1.8.0
 # Pi is an application nothing compiles against: its tree's source maps and
 # type declarations, 50 MB of its 111, go.
 SLOP find /usr/lib/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) -exec rm {} +

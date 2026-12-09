@@ -1,6 +1,6 @@
 # Module review: upload@0, ask for a file; the user picks it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: modules,host-modules
 
@@ -34,3 +34,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read the provider's bounds: at most 1 GiB (`DOLLY_UPLOAD_MAX_SIZE`) in chunks of the contract's size, a cancel ends the stream with `ECANCELED` and refuses the next request for 2 s. No defect found. 9 tests.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

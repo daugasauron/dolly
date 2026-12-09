@@ -48,10 +48,13 @@ export function commands(action) {
         ...path.slice(1).flatMap(point => ["sleep", "0.02", "mousemove", ...at(point)]), "sleep", "0.05", "mouseup", button]];
     }
     case "type": {
+      // xdotool types a newline as nothing here (the audit's text reached Mousepad without its line
+      // breaks): each one is a Return.
+      const lines = (text, delay) => text.split("\n").flatMap((line, index) =>
+        [...index ? [["sleep", "0.1"], ["key", "Return"]] : [], ...line ? [["type", ...delay, "--", line]] : []]);
       const [first, ...rest] = String(action.text ?? "");
       if (first === undefined) return [];
-      return [["sleep", "0.5"], ["type", "--", first], ["sleep", "0.5"],
-        ...rest.length ? [["type", "--delay", "100", "--", rest.join("")]] : []];
+      return [["sleep", "0.5"], ...lines(first, []), ["sleep", "0.5"], ...lines(rest.join(""), ["--delay", "100"])];
     }
     case "key": return [["key", "--delay", "40", "--", ...String(action.keys ?? "").split(/\s+/).filter(Boolean)]];
     case "scroll": return [["mousemove", ...at(action), "click", "--repeat", String(action.amount ?? 3),
@@ -66,12 +69,15 @@ const about = "Screenshots are the whole screen at its own size, given with each
   "browser (Ladybird), Ctrl+Alt+P amy-gui, which installs applications by category, Ctrl+Alt+S the System " +
   "Monitor, Ctrl+Alt+R a launcher that starts an application by name, Ctrl+Alt+M the menu, Ctrl+Alt+F " +
   "maximizes a window, Ctrl+Alt+W closes it, Ctrl+Alt+N goes to the next. A terminal's `amy install NAME` " +
-  "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open.";
+  "installs a package (`amy list` lists them). You run in a terminal window yourself: keep it open. " +
+  "Keys and text go to the focused window, as a person's do: in your own terminal, Escape stops you.";
 
 // What the model is sent keeps only the newest screenshots: each request carries the whole
-// conversation, and a screen is hundreds of KB. Older ones go six at a time, so that most requests
-// resend the same beginning, which providers cache (as demos/rts/player.js does).
-export function recentScreens(messages, { batch = 6, kept = 2 } = {}) {
+// conversation, and a screen is hundreds of KB. Older ones go forty at a time, so that most
+// requests resend the same beginning, which providers cache. Each time they go, the provider
+// caches the whole conversation again: about $2.50 at 200,000 tokens on Fable, when six at a time
+// made that every sixth screenshot; a kept screenshot costs a cached read, under a hundredth of a cent.
+export function recentScreens(messages, { batch = 40, kept = 4 } = {}) {
   const screens = messages.flatMap((message, index) => Array.isArray(message.content) &&
     message.content.some(part => part.type === "image") ? [index] : []);
   const shown = new Set(screens.slice(Math.max(0, Math.floor((screens.length - 1) / batch) * batch - kept)));

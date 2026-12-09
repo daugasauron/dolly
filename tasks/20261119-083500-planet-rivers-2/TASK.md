@@ -1,6 +1,6 @@
 # Voxel Flyover: lakes above the sea, waterfalls, bridges, and rivers seen from orbit
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 190
 - TAGS: godot,demo,planet
 
@@ -35,3 +35,7 @@ on it is the sea's: the near sea plane (`water.gdshader`) and grid 3's level sea
 
 Each is in the game on `feature/planet`, looked at in stills near, middle and far and in a take,
 with frame times on NVIDIA in Chrome and Firefox and on the AMD GPU no worse than before it.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. Voxel Flyover ships as it is in v0.1.10.

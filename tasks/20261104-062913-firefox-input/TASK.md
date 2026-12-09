@@ -1,6 +1,6 @@
 # Firefox's build page cannot prepare a 1.4 GB published input under 6 GB
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: bug,firefox,memory,snapshots
 
@@ -47,3 +47,7 @@ the memory to, is not measured.
 
 Done when: the preparation above completes in Firefox under the 6 GB cap with its peak measured,
 and the install of `tasks/20261104-012434-install-copy` is measured in Firefox.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. Firefox's build page with a 1.4 GB input is not a path anyone uses now.

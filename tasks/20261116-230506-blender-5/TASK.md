@@ -1,6 +1,6 @@
 # Blender in Dolly, stage 5: a WebGPU backend for Blender's GPU module on gpu@0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 110
 - TAGS: blender,port,demo,gpu
 
@@ -207,3 +207,7 @@ is a patch to carry.
 
 The default layout draws and takes input at interactive rates on `gpu@0`, the solid view shows
 the default scene, and the README lists what does not draw.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. GPU work; the owner (1 December): "GPU is mostly for show at this point".

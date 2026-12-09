@@ -1,6 +1,6 @@
 # Phone: Pi by buttons and speech
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: demo,speech,pi,phone,host-modules,owner
 
@@ -339,3 +339,7 @@ has a backend for it over `gpu@0` (the engine's card gives its Vulkan build 1.5 
 build for this model on a laptop, so the gain on a phone is to be measured, not assumed); more
 threads; why the Wasm build is a quarter of the native one's speed on the same processor; the
 stray reply in Pi's prompt; the owner's verdict on `buttons@0` once tried at length.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. Tests no longer use the owner's devices (20 November), and the phone demo is not a focus.

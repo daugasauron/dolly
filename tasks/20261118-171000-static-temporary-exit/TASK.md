@@ -1,6 +1,6 @@
 # A static reference bound to a temporary traps at exit: function signature mismatch (yaml-cpp's Emitter)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: bug,compiler,packages
 
@@ -40,3 +40,7 @@ its built-in configuration without serializing one, until this is fixed.
 
 The program above exits 0 in Chromium and Firefox, and the `yaml-cpp` case emits a string and
 parses it again.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. A compiler defect seen in yaml-cpp's Emitter; no package needs that path now.

@@ -1,6 +1,6 @@
 # Mojo kernels on a software adapter: a thousand times slower, and a large one ends SwiftShader's GPU process
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: dh,mojo,gpu
 
@@ -29,3 +29,7 @@ swiftshader"), the `mojo-gpu` image, `demos/deep-hedger/dh-fit.mojo` built there
 Not tried: Mesa's lavapipe as the adapter with the pipeline that SwiftShader takes (one attempt
 with `VK_ICD_FILENAMES` set ended like SwiftShader, on the full kernel); structured control flow
 in the WGSL the backend prints, which is where a fix would be (`demos/mojo/target/patches`).
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 17 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

@@ -1,6 +1,6 @@
 # Deep hedger, research mode: what a spread is
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: dh,owner
 
@@ -42,3 +42,7 @@ deviation still to come), which gives the hedger options to trade. Not built.
 - The owner's answers to the document's three questions.
 - Seeds: the experiments ran on one seed of the law.
 - Quotes from inside the session, against the closes' noise.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 18 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

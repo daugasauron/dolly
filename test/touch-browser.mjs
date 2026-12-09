@@ -72,7 +72,7 @@ await browserTest("touch", { image: "system", server: { fixtures }, timeout: 300
   await button("Three").click();
   assert.equal(await pressing, 0, await text());
   assert.match(await text(), /TOUCH-PRESS Two\nTOUCH-PRESS Three/);
-  await page.waitForFunction(() => !document.querySelector("#buttons button:not(#paste)"));
+  await page.waitForFunction(() => ![...document.querySelectorAll("#buttons button")].some(node => node.checkVisibility()));
   assert.equal(await page.locator("#buttons").isHidden(), true);
 
   // Where a CSS point on the canvas is in the frame's pixels.

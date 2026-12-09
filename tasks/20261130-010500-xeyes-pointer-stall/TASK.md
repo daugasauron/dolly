@@ -1,6 +1,6 @@
 # With about 40 xeyes on the desktop the pointer stalls; Slop starts at most 32 in the background
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: bug,desktop,x11,slop
 
@@ -21,3 +21,7 @@ November, the 0.1.9 candidate on 9075):
 
 The stall is reproduced and its cause measured, then fixed or recorded as a limit; Slop's limit
 is decided.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 30 November. A stress case (about 40 xeyes).

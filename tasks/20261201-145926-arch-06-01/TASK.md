@@ -1,6 +1,6 @@
 # Rust names the platform Dolly: target_os, std and the libc crate
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: libc,arch-06,rust
 
@@ -39,3 +39,7 @@ Emscripten names.
 
 `rustc --print cfg` in the `rust` image shows `target_os="dolly"`, no patch under
 `demos/rust` names Emscripten, the Rust demos' tests pass, and `rust-build` reproduces its seed.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 2 December. An audit finding not taken up.

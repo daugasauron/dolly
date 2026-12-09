@@ -1,6 +1,6 @@
 # sdl2-x11's sdl2-config and sdl2.pc name X's archives as -l/usr/lib/libX11.a
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 60
 - TAGS: bug,x11,sdl2
 
@@ -19,3 +19,7 @@ amy-gui's and imgui-x11's recipes, the rts test's probe. `--cflags` is right
 
 `sdl2-config --libs` and `pkg-config --libs sdl2` of sdl2-x11 link a program that uses SDL, or the
 package records that only its headers' flags are to be taken from them.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 26 November. Every consumer names X's libraries itself.

@@ -1,6 +1,6 @@
 # A recipe's FROM image keeps no image time: its files look newer than a tree restored from an earlier build
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: bug,core,build
 
@@ -42,3 +42,7 @@ machine).
 A recipe sees its `FROM`, `INSTALL`, `USE` and `COPY` files with the image time, as a booted
 image's are, and `chromium-net` builds on `chromium-base`'s tree without the interim step
 (`/tmp/old-tools.py` in its recipe) and without rebuilding base.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 24 November. The Chromium port is paused (its tree archived on the build VM, 8 December).

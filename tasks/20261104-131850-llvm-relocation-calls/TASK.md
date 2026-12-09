@@ -1,6 +1,6 @@
 # LLVM's wasm object writer makes three kernel calls per relocation
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: performance,llvm,kernel,iteration
 
@@ -68,3 +68,7 @@ Options, each to measure on `cc -O2 -c big.c` and the zig demo's `zig build`:
 
 Done when: `cc` and Zig make at most a few hundred kernel calls to write an object (`big.c`, the
 demo's `zig build`), measured before and after in Chromium and Firefox.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Build speed of LLVM's object writer; the owner's concern now is test time (tasks/20261209-125055-tests-audit).

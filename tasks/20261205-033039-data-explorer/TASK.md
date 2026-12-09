@@ -1,6 +1,6 @@
 # A Dolly-native interactive Python environment for data exploration: a demo image and an amy package, small on purpose
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 220
 - TAGS: demo,python,packages,0.1.10
 
@@ -198,3 +198,9 @@ which takes a waiting cell back and ends a computing kernel, as a restart would.
 The kernel's check in each browser: from its start to its first message 0.7-1.6 s, the first pandas
 cell 2.3-5.2 s, the first pyplot cell 1.7-4.0 s, a frame of 2 million rows shown and sorted both
 ways 1.0-2.8 s, an interrupt 6-8 ms, a pip install of a local wheel (amy asked first) 3.0-5.8 s.
+
+## Closed, 9 December 2026
+
+cyndi is in v0.1.10 (`e9ca9f9eb` and later), on the site and in amy. Round 10o (`b08125a3f`) passed
+`cyndi-browser.mjs` (a session, cyndi-sales, the console with Pi) and the desktop's category apps
+test, which opens cyndi from its tile.

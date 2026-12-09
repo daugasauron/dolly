@@ -1,6 +1,6 @@
 # Deep hedger: a model that finds statistical arbitrage, and a backtest that says so
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 160
 - TAGS: dh,owner
 
@@ -246,3 +246,6 @@ ones 0.92).
   the real ones; it loses most at the longer expiries.
 - Task dh-40: which contract hedges two-week vega, built on the straddle result.
 
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 20 November. The deep hedger ships as it is in v0.1.10; its open questions stay above for when it resumes.

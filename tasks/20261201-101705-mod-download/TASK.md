@@ -1,6 +1,6 @@
 # Module review: download@0, offer a file to save; the user clicks
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: modules,host-modules
 
@@ -33,3 +33,7 @@ A dated State here says what was reviewed, what was fixed (commits, tests) and w
 ## State, 1 December 2026 (night review)
 
 Read the provider: a file is saved only from the Save button's handler, the user's click (`host/download/download.mjs:92`); a name is checked and the size capped (1 GiB); a second stream while one is open is `EBUSY`; object URLs are revoked after a minute and only a few are kept. No defect found. 6 tests.
+
+## Closed, 9 December 2026, not done
+
+Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 1 December. No review was made since the owner's request of 1 December. When reviews resume, runtime@0 and display@0 come first (the owner: "runtime and display are very important").

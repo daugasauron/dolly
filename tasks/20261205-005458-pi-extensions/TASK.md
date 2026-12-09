@@ -1,6 +1,6 @@
 # The desktop's app menu: a Pi extensions category, with Pi Desktop under it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: ui,pi,0.1.10
 
@@ -22,3 +22,9 @@ and Codex, on main with round 6's images.
 `fix/pi-extensions` (`e85df3ec0`): the category, after Agents (nine categories, which the category
 apps test still reaches: five rows from the top, five from the end). Merged into round 6
 (`3ff53cc9d`, restarted 10:05); closes when round 6 passes and main takes it.
+
+## Closed, 9 December 2026
+
+In v0.1.10 (`e85df3ec0`): `demos/desktop/Dollyfile-amy-categories` has the Pi extensions category
+with Pi Desktop, and Agents keeps Pi and Codex. Round 10o (`b08125a3f`, the release's round)
+passed `desktop-category-apps-browser.mjs` in both browsers.

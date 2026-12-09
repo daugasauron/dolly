@@ -1,6 +1,6 @@
 # The craft apps' close chord on the page takes AltGr+W on Windows layouts that type with it
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 120
 - TAGS: input,craft,0.1.10
 
@@ -57,3 +57,9 @@ X server, and `demos/x11/x11-window/x11-window.c` builds a window's modifiers fr
 ControlLeft keydown that Windows sends before AltGr's still holds Control. AltGr+W there probably
 still closes a window on Windows, as IceWM's Ctrl+Alt+W does. Not a round blocker; it needs its own
 look (how the X server maps AltGraph, and whether the earlier ControlLeft should reach it).
+
+## Closed, 9 December 2026
+
+Round 10o (`b08125a3f`) passed `test/input-keys-browser.mjs` and `wordcraft-gpu-browser.mjs`, which
+types AltGr+W after the pasted paragraph and checks the window stays open, in both browsers. The X
+desktop's case moved to `20261209-011720-x11-altgr`.

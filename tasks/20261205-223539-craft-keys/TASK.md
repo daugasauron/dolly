@@ -1,6 +1,6 @@
 # GridCraft drops the other keys of the frame that starts a cell's edit: Pi's typed values lost keys
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 140
 - TAGS: craft,x11,bug,pi
 
@@ -64,3 +64,10 @@ at 15 ms a key, Chrome, "0.65 !== 65"; at 100 ms, Chrome and Firefox passed (07:
 
 `fix/craft-keys` is merged, and in round 8 the desktop clipboard test passes in Chrome and Firefox
 with its typed values.
+
+## Closed, 9 December 2026
+
+`fix/craft-keys` is in v0.1.10 (Pi's tool types a key every 100 ms). Round 10o (`b08125a3f`) passed
+`desktop-clipboard-browser.mjs` in both browsers, and the hunt of 9 December ran it 5 more times a
+browser, all passed (`work/rc0110/hunt/summary.log`). GridCraft's own drop is upstream's and stays
+unpatched, as decided above.
