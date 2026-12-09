@@ -37,7 +37,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL xz
 
-SOURCE /dist/static/gtk/at-spi2-core-2.62.1.tar.xz cca6b6a86e4389d89b370288761ce2385ddeceb10c4412da78689bc30c88af2d /tmp/gtk3/at-spi2-core.tar.xz
+SOURCE /dist/static/gtk/at-spi2-core-2.62.2.tar.xz cca6b6a86e4389d89b370288761ce2385ddeceb10c4412da78689bc30c88af2d /tmp/gtk3/at-spi2-core.tar.xz
 SOURCE /dist/static/gtk/gtk-3.24.52.tar.xz 80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f /tmp/gtk3/gtk.tar.xz
 SOURCE /dist/static/gtk/gtk3-dolly.patch 1175d2bc405451b846ca7c8e42861c4b52a79fda2cffa64339268bf38545bf49 /tmp/gtk3/gtk3-dolly.patch
 SOURCE /dist/static/gtk/gtk-3-dolly-backend.tar 0568481cb853751d9d17e917ed1365c2efb8094ac10f1e10ec14dc4e721672f8 /tmp/gtk3/dolly-backend.tar
@@ -45,7 +45,7 @@ SLOP CWD /tmp/gtk3 for archive in *.tar.xz; do xz -dc $archive | tar -xf -; done
 SLOP tar -xf /tmp/gtk3/dolly-backend.tar -C /
 SLOP patch -p1 -d /tmp/gtk3/gtk-3.24.52 -i /tmp/gtk3/gtk3-dolly.patch
 
-SLOP CWD /tmp/gtk3 meson setup build-atk at-spi2-core-2.62.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Datk_only=true -Dx11=disabled \
+SLOP CWD /tmp/gtk3 meson setup build-atk at-spi2-core-2.62.2 --wrap-mode=nodownload --prefix=/usr --libdir=lib --buildtype=release -Ddefault_library=static -Datk_only=true -Dx11=disabled \
   -Dintrospection=disabled -Ddocs=false
 SLOP meson compile -C /tmp/gtk3/build-atk && meson install --no-rebuild -C /tmp/gtk3/build-atk
 
@@ -66,7 +66,7 @@ SLOP cc -O1 -pthread /tmp/gtk3/check.c -o /tmp/gtk3/check $(pkg-config --cflags 
 
 SLOP mkdir -p /usr/share/licenses/gtk3 /usr/share/licenses/atk
 SLOP cp /tmp/gtk3/gtk-3.24.52/COPYING /usr/share/licenses/gtk3/COPYING
-SLOP cp /tmp/gtk3/at-spi2-core-2.62.1/COPYING /usr/share/licenses/atk/COPYING
+SLOP cp /tmp/gtk3/at-spi2-core-2.62.2/COPYING /usr/share/licenses/atk/COPYING
 EXPORTS LIB    gtk-3      /usr/lib/libgtk-3.a
 EXPORTS LIB    gdk-3      /usr/lib/libgdk-3.a
 EXPORTS LIB    gailutil-3 /usr/lib/libgailutil-3.a

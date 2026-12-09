@@ -12,17 +12,17 @@ if has_image gpicview; then
 fi
 if has_image pcmanfm; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh menu_cache)" gtk-apps/menu-cache-1.1.1.tar.gz
-  copy_static "$(bash scripts/fetch-pinned-archive.sh libfm)" gtk-apps/libfm-1.4.0.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libfm)" gtk-apps/libfm-1.4.1.tar.gz
   copy_static "$(bash scripts/fetch-pinned-archive.sh pcmanfm)" gtk-apps/pcmanfm-1.4.0.tar.gz
   copy_static demos/gtk-apps/libfm-dolly.patch gtk-apps/libfm-dolly.patch
   copy_static demos/gtk-apps/pcmanfm-dolly.patch gtk-apps/pcmanfm-dolly.patch
   copy_static demos/gtk-apps/menu-cache-dolly.patch gtk-apps/menu-cache-dolly.patch
 fi
 if has_image poppler; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh poppler)" gtk-apps/poppler-26.11.0.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh poppler)" gtk-apps/poppler-26.12.0.tar.xz
 fi
 if has_image evince; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh evince)" gtk-apps/evince-48.1.tar.xz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh evince)" gtk-apps/evince-48.5.tar.xz
   copy_static demos/gtk-apps/evince-dolly.patch gtk-apps/evince-dolly.patch
 fi
 if has_image mtpaint; then

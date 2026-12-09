@@ -38,13 +38,13 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   wasm-opt
 REQUIRES TOOL   xz
 
-SOURCE /dist/static/gtk/glib-2.90.1.tar.xz 93c941aa17d5eb1d53fe838365f29a8b4e539c222a256d974ec8f30fc413e396 /tmp/glib.tar.xz
+SOURCE /dist/static/gtk/glib-2.90.2.tar.xz 93c941aa17d5eb1d53fe838365f29a8b4e539c222a256d974ec8f30fc413e396 /tmp/glib.tar.xz
 SOURCE /dist/static/gtk/glib-dolly.patch f7cf8e258bd3cedd3ed89eeecd2b4cd98e9d90f6d308857895b843e9684d1d54 /tmp/glib-dolly.patch
 SLOP CWD /tmp xz -dc glib.tar.xz | tar -xf -
-SLOP patch -p1 -d /tmp/glib-2.90.1 -i /tmp/glib-dolly.patch
+SLOP patch -p1 -d /tmp/glib-2.90.2 -i /tmp/glib-dolly.patch
 # No tests, translations, introspection data or kernel facilities Dolly has
 # not; the wraps would download, so Meson finds the packages above.
-SLOP meson setup /tmp/glib-build /tmp/glib-2.90.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
+SLOP meson setup /tmp/glib-build /tmp/glib-2.90.2 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
   --buildtype=release -Ddefault_library=static -Dtests=false -Dintrospection=disabled -Dnls=disabled \
   -Dselinux=disabled -Dxattr=false -Dlibmount=disabled -Dman-pages=disabled -Ddtrace=disabled \
   -Dsystemtap=disabled -Dsysprof=disabled -Dlibelf=disabled -Dglib_debug=disabled
@@ -132,7 +132,7 @@ EXPORTS TOOL   gresource
 EXPORTS TOOL   gsettings
 EXPORTS FOLDER glib-data   /usr/share/glib-2.0
 # COPYING is a link to the licence.
-SLOP mkdir -p /usr/share/licenses/glib && cp /tmp/glib-2.90.1/LICENSES/LGPL-2.1-or-later.txt /usr/share/licenses/glib/COPYING
+SLOP mkdir -p /usr/share/licenses/glib && cp /tmp/glib-2.90.2/LICENSES/LGPL-2.1-or-later.txt /usr/share/licenses/glib/COPYING
 FILE /usr/share/licenses/glib/COPYING
 FILE /usr/share/man/cat1/glib.1
     GLib 2.90 inside Dolly: GLib, GObject and GIO for programs the cc package
