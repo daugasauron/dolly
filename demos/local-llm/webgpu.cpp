@@ -285,11 +285,18 @@ WGPUFuture wgpuQueueOnSubmittedWorkDone(WGPUQueue,WGPUQueueWorkDoneCallbackInfo 
 }
 WGPUFuture wgpuBufferMapAsync(WGPUBuffer b,WGPUMapMode mode,size_t offset,size_t size,WGPUBufferMapCallbackInfo cb) {
     require(mode==WGPUMapMode_Read && b->mapped.empty() && offset<=b->size && size<=b->size-offset,"Only read mappings are supported");
-    auto p=record(DOLLY_GPU_MAP_READ,32);put(p,8,b->id);put(p,16,uint64_t(offset));put(p,24,uint64_t(size));flush();
     b->mapped.resize(size);b->map_offset=offset;
-    for(size_t at=0;at<size;){size_t n=std::min(size-at,size_t(DOLLY_GPU_REPLY_BYTES));checked(dolly_gpu_read(&gpu,b->id,at,n));memcpy(b->mapped.data()+at,gpu.reply,n);at+=n;}
+    // gpu@0 maps at most 16 MiB at once (host/gpu/worker.mjs): a larger range is read a window at a time.
+    for(size_t window=0;;) {
+        const size_t length=std::min(size-window,size_t(16)<<20);
+        if(window){auto u=record(DOLLY_GPU_UNMAP,16);put(u,8,b->id);}
+        auto p=record(DOLLY_GPU_MAP_READ,32);put(p,8,b->id);put(p,16,uint64_t(offset+window));put(p,24,uint64_t(length));flush();
+        for(size_t at=0;at<length;){size_t n=std::min(length-at,size_t(DOLLY_GPU_REPLY_BYTES));checked(dolly_gpu_read(&gpu,b->id,at,n));memcpy(b->mapped.data()+window+at,gpu.reply,n);at+=n;}
+        dolly_gpu_begin(&gpu);window+=length;
+        if(window>=size)break;
+    }
     if(b->id==copied)queued=false;
-    dolly_gpu_begin(&gpu);cb.callback(WGPUMapAsyncStatus_Success,view(""),cb.userdata1,cb.userdata2);return completed();
+    cb.callback(WGPUMapAsyncStatus_Success,view(""),cb.userdata1,cb.userdata2);return completed();
 }
 const void *wgpuBufferGetConstMappedRange(WGPUBuffer b,size_t offset,size_t size) {
     require(offset>=b->map_offset && offset-b->map_offset<=b->mapped.size() && size<=b->mapped.size()-(offset-b->map_offset),"Mapped range");return b->mapped.data()+offset-b->map_offset;
