@@ -16,7 +16,7 @@ each `gpu@0` frame back into it. The task is `tasks/20261006-122433-xonotic/TASK
 - `xonotic-build`: the engine with its source, gmqcc and libraries, to rebuild it.
 - `gmqcc`: the QuakeC compiler, compiled from the same release source.
 - `xonotic-shaders`: the engine's shaders as WGSL, for the client's `gpu@0` path.
-- `libogg`: Ogg 1.3.5, a static library.
+- `libogg`: Ogg 1.3.6, a static library.
 - `libvorbis`: Vorbis 1.3.7 with vorbisfile and vorbisenc; it brings `libogg`.
 - `xonotic-game`: the engine and the content with a launcher, for a desktop too.
 - `xonotic`: Xonotic's client with the release's data; `/xonotic/` starts it.
