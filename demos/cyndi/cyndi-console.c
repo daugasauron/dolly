@@ -1,13 +1,15 @@
 // cyndi's console: a shell on a pseudo-terminal under the transcript. Its screen is Ghostty's
 // terminal (libghostty-vt, as Dolly's own terminal's, programs/ghostty/display.c) drawn with
 // ImGui a run of cells at a time; its keys go through Ghostty's encoder, which follows the
-// modes the program set (a TUI's kitty keyboard protocol, application cursor keys).
+// modes the program set (a TUI's kitty keyboard protocol, application cursor keys). A drag
+// selects as Ghostty's gestures do and copies the selection when it ends.
 #define CIMGUI_DEFINE_ENUMS_AND_STRUCTS
 #include "cimgui.h"
 #include <SDL.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <ghostty/vt.h>
+#include <math.h>
 #include <pty.h>
 #include <signal.h>
 #include <spawn.h>
@@ -23,10 +25,16 @@ static struct {
   GhosttyTerminal terminal;
   GhosttyKeyEncoder encoder;
   GhosttyKeyEvent event;
+  GhosttyFormatter selected;
+  GhosttySelectionGesture gesture;
+  GhosttySelectionGestureEvent press, drag, release;
   int master;
   pid_t shell;
   uint16_t cols, rows;
   bool focused;
+  // Bytes for the shell that its terminal's input (4 KiB) has not taken yet.
+  char *unsent;
+  size_t waiting, capacity;
 } console = {.master = -1};
 
 // cyndi's palette (cyndi.zig): the screen's default colours and the cursor's.
@@ -34,15 +42,30 @@ static const GhosttyColorRgb background = {0x26, 0x26, 0x26}, foreground = {0xe8
                              cursor = {0xf2, 0xd4, 0x5c};
 static GhosttyColorRgb palette[256];
 
-// Bytes for the shell; dropped when it is not reading.
-static void send(const void *bytes, size_t length) {
-  const char *at = bytes;
-  while (console.master >= 0 && length > 0) {
-    const ssize_t written = write(console.master, at, length);
-    if (written <= 0) return;
-    at += written;
-    length -= (size_t)written;
+static void flush(void) {
+  size_t taken = 0;
+  while (console.master >= 0 && taken < console.waiting) {
+    const ssize_t written = write(console.master, console.unsent + taken, console.waiting - taken);
+    if (written <= 0) break;
+    taken += (size_t)written;
   }
+  console.waiting -= taken;
+  if (taken) memmove(console.unsent, console.unsent + taken, console.waiting);
+}
+
+// Bytes for the shell, in order: what its input does not take now goes at the next frame, so
+// a long paste arrives whole.
+static void send(const void *bytes, size_t length) {
+  if (console.master < 0) return;
+  if (console.waiting + length > console.capacity) {
+    const size_t capacity = (console.waiting + length) * 2;
+    char *grown = realloc(console.unsent, capacity);
+    if (!grown) return;
+    console.unsent = grown, console.capacity = capacity;
+  }
+  memcpy(console.unsent + console.waiting, bytes, length);
+  console.waiting += length;
+  flush();
 }
 
 // The terminal's own answers to the program (cursor position, device attributes, modes).
@@ -54,7 +77,15 @@ static void reply(GhosttyTerminal terminal, void *userdata, const uint8_t *data,
 static bool create(void) {
   if (ghostty_terminal_new(NULL, &console.terminal, 80, 24) != GHOSTTY_SUCCESS ||
       ghostty_key_encoder_new(NULL, &console.encoder) != GHOSTTY_SUCCESS ||
-      ghostty_key_event_new(NULL, &console.event) != GHOSTTY_SUCCESS) return false;
+      ghostty_key_event_new(NULL, &console.event) != GHOSTTY_SUCCESS ||
+      ghostty_formatter_terminal_new(NULL, &console.selected, console.terminal) != GHOSTTY_SUCCESS ||
+      ghostty_selection_gesture_new(NULL, &console.gesture) != GHOSTTY_SUCCESS ||
+      ghostty_selection_gesture_event_new(NULL, &console.press, GHOSTTY_SELECTION_GESTURE_EVENT_TYPE_PRESS) != GHOSTTY_SUCCESS ||
+      ghostty_selection_gesture_event_new(NULL, &console.drag, GHOSTTY_SELECTION_GESTURE_EVENT_TYPE_DRAG) != GHOSTTY_SUCCESS ||
+      ghostty_selection_gesture_event_new(NULL, &console.release, GHOSTTY_SELECTION_GESTURE_EVENT_TYPE_RELEASE) != GHOSTTY_SUCCESS)
+    return false;
+  // The text Ghostty copies: wrapped lines joined, trailing spaces trimmed.
+  ghostty_formatter_set(console.selected, GHOSTTY_FORMATTER_OPT_UNWRAP, &(bool){true});
   ghostty_color_palette_default(palette);
   ghostty_terminal_set(console.terminal, GHOSTTY_TERMINAL_OPT_COLOR_FOREGROUND, &foreground);
   ghostty_terminal_set(console.terminal, GHOSTTY_TERMINAL_OPT_COLOR_BACKGROUND, &background);
@@ -99,6 +130,7 @@ void cyndi_console_stop(void) {
   if (console.master < 0) return;
   close(console.master);
   console.master = -1;
+  console.waiting = 0;
   waitpid(console.shell, NULL, 0);
   console.shell = 0;
 }
@@ -107,6 +139,7 @@ void cyndi_console_stop(void) {
 bool cyndi_console_poll(void) {
   static unsigned char bytes[65536];
   bool changed = false;
+  flush();
   while (console.master >= 0) {
     const ssize_t count = read(console.master, bytes, sizeof bytes);
     if (count < 0 && errno == EINTR) continue;
@@ -142,12 +175,73 @@ static int utf8(uint32_t codepoint, char *out) {
   return out[2] = (char)(0x80 | (codepoint >> 6 & 0x3f)), out[3] = (char)(0x80 | (codepoint & 0x3f)), 4;
 }
 
+// The selection's text, as Ghostty copies it, to the clipboard (the page's, clipboard@0).
+static void copy(void) {
+  GhosttySelection selection;
+  size_t length = 0;
+  if (ghostty_terminal_get(console.terminal, GHOSTTY_TERMINAL_DATA_SELECTION, &selection) != GHOSTTY_SUCCESS ||
+      ghostty_formatter_set(console.selected, GHOSTTY_FORMATTER_OPT_SELECTION, &selection) != GHOSTTY_SUCCESS) return;
+  ghostty_formatter_format_buf(console.selected, NULL, 0, &length);
+  char *text = malloc(length + 1);
+  if (text && length > 0 && ghostty_formatter_format_buf(console.selected, (uint8_t *)text, length, &length) == GHOSTTY_SUCCESS) {
+    text[length] = 0;
+    igSetClipboardText(text);
+  }
+  free(text);
+}
+
+// The screen's button pressed, dragged or released: a selection as Ghostty's gestures make it
+// (a drag, a double click's word, a triple click's line: presses half a second and four pixels
+// apart at most), copied when the button is released. Positions are in 64ths of a pixel, for
+// the gesture's whole-pixel cells.
+static void select_cells(ImVec2_c origin, float cell_width, float cell_height) {
+  const ImGuiIO *io = igGetIO_Nil();
+  const bool pressed = igIsItemActivated(), released = igIsItemDeactivated();
+  const bool dragged = !pressed && igIsItemActive() && (io->MouseDelta.x != 0 || io->MouseDelta.y != 0);
+  if (!pressed && !dragged && !released) return;
+  const float column = (io->MousePos.x - origin.x) / cell_width, row = (io->MousePos.y - origin.y) / cell_height;
+  const GhosttyPoint point = {.tag = GHOSTTY_POINT_TAG_VIEWPORT, .value = {.coordinate = {
+                                  .x = column < 0 ? 0 : column >= console.cols ? console.cols - 1u : (uint16_t)column,
+                                  .y = row < 0 ? 0 : row >= console.rows ? console.rows - 1u : (uint32_t)row}}};
+  const GhosttySurfacePosition position = {(io->MousePos.x - origin.x) * 64, (io->MousePos.y - origin.y) * 64};
+  GhosttyGridRef ref = {0};
+  if (ghostty_terminal_grid_ref(console.terminal, point, &ref) != GHOSTTY_SUCCESS) return;
+  GhosttySelection selection = {0};
+  if (released) {
+    ghostty_selection_gesture_event_set(console.release, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REF, &ref);
+    ghostty_selection_gesture_event(console.gesture, console.terminal, console.release, NULL);
+    copy();
+    return;
+  }
+  GhosttySelectionGestureEvent event = pressed ? console.press : console.drag;
+  ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REF, &ref);
+  ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_POSITION, &position);
+  if (pressed) {
+    const uint64_t now = SDL_GetTicks64() * 1000000, interval = 500000000;
+    const double distance = 4 * 64;
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_TIME_NS, &now);
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REPEAT_INTERVAL_NS, &interval);
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REPEAT_DISTANCE, &distance);
+    ghostty_terminal_set(console.terminal, GHOSTTY_TERMINAL_OPT_SELECTION, NULL);
+  } else {
+    const GhosttySelectionGestureGeometry geometry = {console.cols, (uint32_t)(cell_width * 64), 0,
+                                                      (uint32_t)(console.rows * cell_height * 64)};
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_GEOMETRY, &geometry);
+  }
+  if (ghostty_selection_gesture_event(console.gesture, console.terminal, event, &selection) == GHOSTTY_SUCCESS)
+    ghostty_terminal_set(console.terminal, GHOSTTY_TERMINAL_OPT_SELECTION, &selection);
+}
+
+// A column's left edge, on a whole pixel: cells' backgrounds meet with no seam.
+static float edge(ImVec2_c origin, float cell_width, int column) { return roundf(origin.x + column * cell_width); }
+
 // The screen in the current window, width by height: it takes as many cells as fit, a click
-// gives it the keys, and the wheel scrolls its history.
+// gives it the keys, a drag selects and copies, and the wheel scrolls its history. A cell is
+// as wide as the font's advance, unrounded, as ImGui lays out each run of text.
 void cyndi_console_draw(float width, float height) {
   if (!console.terminal) return;
   const ImVec2_c origin = igGetCursorScreenPos();
-  const float cell_width = igCalcTextSize("M", NULL, false, -1).x, cell_height = igGetTextLineHeight();
+  const float cell_width = ImFontBaked_GetCharAdvance(igGetFontBaked(), 'M'), cell_height = igGetTextLineHeight();
   const uint16_t cols = (uint16_t)(width / cell_width > 1 ? width / cell_width : 1);
   const uint16_t rows = (uint16_t)(height / cell_height > 1 ? height / cell_height : 1);
   if (cols != console.cols || rows != console.rows) {
@@ -158,12 +252,15 @@ void cyndi_console_draw(float width, float height) {
   }
   igInvisibleButton("##console", (ImVec2_c){width, height}, 0);
   console.focused = igIsItemFocused();
+  select_cells(origin, cell_width, cell_height);
   const float wheel = igGetIO_Nil()->MouseWheel;
   if (igIsItemHovered(0) && wheel != 0) {
     GhosttyTerminalScrollViewport scroll = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA};
     scroll.value.delta = (intptr_t)(-3 * wheel);
     ghostty_terminal_scroll_viewport(console.terminal, scroll);
   }
+  GhosttySelection selection;
+  const bool selecting = ghostty_terminal_get(console.terminal, GHOSTTY_TERMINAL_DATA_SELECTION, &selection) == GHOSTTY_SUCCESS;
   ImDrawList *list = igGetWindowDrawList();
   char run[1024];
   for (uint16_t row = 0; row < rows; row++) {
@@ -199,15 +296,19 @@ void cyndi_console_draw(float width, float height) {
           const GhosttyColorRgb swapped = fg;
           fg = bg, bg = swapped;
         }
+        bool selected = false;
+        if (selecting) ghostty_terminal_selection_contains(console.terminal, &selection, point, &selected);
+        // Selected cells in the cursor's colour, as Dolly's terminal draws them.
+        if (selected) fg = background, bg = cursor;
         if (style.flags & GHOSTTY_STYLE_FLAG_FAINT)
           fg = (GhosttyColorRgb){(fg.r + background.r) / 2, (fg.g + background.g) / 2, (fg.b + background.b) / 2};
         ghostty_cell_get(cell, GHOSTTY_CELL_DATA_HAS_TEXT, &text);
         if (text && !(style.flags & GHOSTTY_STYLE_FLAG_INVISIBLE)) ghostty_cell_get(cell, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint);
-        const float x = origin.x + column * cell_width;
+        const float x = edge(origin, cell_width, column), right = edge(origin, cell_width, column + 1);
         if (memcmp(&bg, &background, sizeof bg) != 0)
-          ImDrawList_AddRectFilled(list, (ImVec2_c){x, y}, (ImVec2_c){x + cell_width, y + cell_height}, rgba(bg), 0, 0);
+          ImDrawList_AddRectFilled(list, (ImVec2_c){x, y}, (ImVec2_c){right, y + cell_height}, rgba(bg), 0, 0);
         if (GHOSTTY_STYLE_UNDERLINE(style) != GHOSTTY_SGR_UNDERLINE_NONE)
-          ImDrawList_AddLine(list, (ImVec2_c){x, y + cell_height - 1}, (ImVec2_c){x + cell_width, y + cell_height - 1}, rgba(fg), 1);
+          ImDrawList_AddLine(list, (ImVec2_c){x, y + cell_height - 1}, (ImVec2_c){right, y + cell_height - 1}, rgba(fg), 1);
       }
       if (length > 0 && (!known || memcmp(&fg, &ink, sizeof fg) != 0 || length + 4 >= (int)sizeof run)) {
         ImDrawList_AddText_Vec2(list, (ImVec2_c){origin.x + first * cell_width, y}, rgba(ink), run, run + length);
@@ -226,8 +327,8 @@ void cyndi_console_draw(float width, float height) {
   ghostty_terminal_get(console.terminal, GHOSTTY_TERMINAL_DATA_CURSOR_X, &x);
   ghostty_terminal_get(console.terminal, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y);
   if (visible && active && console.master >= 0) {
-    const ImVec2_c at = {origin.x + x * cell_width, origin.y + y * cell_height};
-    const ImVec2_c to = {at.x + cell_width, at.y + cell_height};
+    const ImVec2_c at = {edge(origin, cell_width, x), origin.y + y * cell_height};
+    const ImVec2_c to = {edge(origin, cell_width, x + 1), at.y + cell_height};
     if (console.focused) ImDrawList_AddRectFilled(list, at, to, rgba(cursor) & 0x90ffffffu, 0, 0);
     else ImDrawList_AddRect(list, at, to, rgba(cursor), 0, 1, 0);
   }
@@ -282,8 +383,8 @@ static bool read_pasted(void *userdata, GhosttyString mime, GhosttyWriter writer
   return pasted->length == 0 || writer.write(writer.userdata, (const uint8_t *)pasted->text, pasted->length);
 }
 
-// Ctrl+Shift+V: what the page pasted (clipboard@0, as the editor's Ctrl+V), framed as the
-// program asked (bracketed paste).
+// Ctrl+Shift+V or Cmd+V: what the page pasted (clipboard@0, as the editor's Ctrl+V), framed as
+// the program asked (bracketed paste).
 static void paste(void) {
   const char *text = igGetClipboardText();
   if (!text || !*text) return;
@@ -315,12 +416,12 @@ bool cyndi_console_key(const SDL_Event *event) {
   const GhosttyKey key = key_of(keysym.scancode);
   const uint32_t unshifted = keysym.sym >= 32 && keysym.sym < 127 ? (uint32_t)keysym.sym : 0;
   const bool chord = keysym.mod & (KMOD_CTRL | KMOD_ALT);
-  if (key == GHOSTTY_KEY_UNIDENTIFIED || (unshifted && !chord)) return true;
-  if (key == GHOSTTY_KEY_V && (keysym.mod & KMOD_CTRL) && (keysym.mod & KMOD_SHIFT)) {
+  if (key == GHOSTTY_KEY_V && ((keysym.mod & KMOD_CTRL && keysym.mod & KMOD_SHIFT) || keysym.mod & KMOD_GUI)) {
     paste();
     to_bottom();
     return true;
   }
+  if (key == GHOSTTY_KEY_UNIDENTIFIED || (unshifted && !chord)) return true;
   GhosttyMods mods = 0;
   if (keysym.mod & KMOD_SHIFT) mods |= GHOSTTY_MODS_SHIFT;
   if (keysym.mod & KMOD_CTRL) mods |= GHOSTTY_MODS_CTRL;

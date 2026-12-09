@@ -49,7 +49,8 @@ flowchart LR
   URL are reachable there, and so an installed package can send what it reads anywhere.
 - The console button opens a shell under the transcript, on a pseudo-terminal; its screen is
   Ghostty's terminal library, as Dolly's own terminal's. A click gives it the keys, the wheel
-  scrolls its history, Ctrl+Shift+V pastes. In it, the `cyndi` command works on the notebook in
+  scrolls its history, a drag selects (a double click a word) and copies when it ends,
+  Ctrl+Shift+V or Cmd+V pastes. In it, the `cyndi` command works on the notebook in
   the window, for you or for an agent there (Pi with Dolly's tools, `amy install pi-dolly`,
   finds the `cyndi` skill cyndi installs):
   - `cyndi cells`: the file, the kernel, each cell's number and title;
@@ -101,5 +102,7 @@ It stays small: these are left out on purpose.
   of the `cyndi` command.
 - [`kernel.py`](kernel.py): the kernel and its protocol, described at its head.
 - Tests: [`test/kernel-check.py`](test/kernel-check.py) drives the kernel over its pipes;
-  [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app in Chrome and Firefox.
+  [`test/cyndi-browser.mjs`](test/cyndi-browser.mjs) runs it and the app in Chrome and Firefox,
+  [`test/cyndi-console-browser.mjs`](test/cyndi-console-browser.mjs) the console in
+  `cyndi-sales`, with Pi installed there as a user installs it.
 - Measurements and decisions: [task](../../tasks/20261205-033039-data-explorer/TASK.md).
