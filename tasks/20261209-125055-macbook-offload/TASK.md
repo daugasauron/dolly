@@ -1,6 +1,6 @@
 # Offload builds and tests to the build VM on the owner's MacBook
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 280
 - TAGS: build-vm,iteration,tests,0.1.11
 
@@ -51,3 +51,22 @@ three others does not fit 120 s there.
   log and exit status; the VM's tree has the images that command needs.
 - A suites run on the VM passes as on uber, with its time recorded here, so a round can run its
   suites there while uber runs the GPU stage.
+
+## Closed, 9 December 2026
+
+The second run ended at 17:50: the kernel killed the unit at its 9 GiB cap (`memory: usage
+9437184kB, limit 9437184kB, failcnt 612925`, journalctl -k), after test/touch-browser.mjs. The
+cgroup had been at its cap long before: the core suite's four tests side by side, each in two
+browsers, need more than the VM's 11 GiB (uber has 60), and reclaim at the cap made tests that take
+seconds on uber exceed their 120 s. With cores 1.7 times slower besides, the VM does not take a
+round's browser suites: on it they would outlast uber's suites (about 49 minutes after tests-audit's
+changes) rather than run beside uber's GPU stage.
+
+What it takes: `work/vm/run.sh NAME COMMAND...` on a tree `work/vm/sync.sh` made, for source tests
+(483 of 483 in about 2 minutes), test:artifacts (29 of 29), a single test's ten-run series and
+image builds within 9 GiB. run.sh now also ends, with 137, when the VM's unit is gone without an
+exit line (a kill), instead of polling forever. The MacBook slept at about 20:30; the owner set
+`pmset -c sleep 0 disksleep 0 womp 1 tcpkeepalive 1` at 21:44, so on its charger it stays up.
+
+Done-when: the first holds (run.sh, measured); the second, suites passing on the VM, does not fit
+its memory: judged, not done.
