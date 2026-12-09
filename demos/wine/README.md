@@ -145,7 +145,7 @@ It is here because Gary Bernhardt's talk "The Birth & Death of JavaScript"
 shows the Windows GIMP running in Chrome inside Firefox. Under it, from their
 pinned releases, are GLib 2.12.13, ATK 1.9.1, Pango 1.14.10, GTK+ 2.6.10 (the
 last that draws without cairo), libart 2.3.17, fontconfig 2.3.2 and Expat
-2.7.1: about 1,170 files, compiled as released but for five
+2.11.0: about 1,170 files, compiled as released but for five
 (`gimp-dolly.patch`).
 
 Measured in Chrome: the toolbox is drawn 0.8 s after the Start menu's key;
