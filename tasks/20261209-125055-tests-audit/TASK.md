@@ -4,12 +4,47 @@
 - PRIORITY: 300
 - TAGS: tests,iteration,audit,0.1.11
 
-## State (9 December 2026, 16:50)
+## State (9 December 2026, 23:15)
 
-Open. The audit is done and its confirmed changes are on `audit/tests` (worktree `work/tests-audit`,
-five commits on main f76759da6), for the main session to review and merge. The owner, 9 December: "organize an
-audit of all tests. Are they adding value? Are they too slow? etc. Testing slowing things down is
-the main concern right now."
+Open. Two branches from the audit: `audit/tests` (merged into main, a35356ce7) and
+`audit/tests-2` (worktree `work/tests-audit`, from d4675edfd, for the main session to merge), which
+cuts the GPU stage. The owner, 9 December: "organize an audit of all tests. Are they adding value?
+Are they too slow? etc. Testing slowing things down is the main concern right now."
+
+### The GPU stage on three displays (`audit/tests-2`)
+
+With the suites on the build VM a round's test time is uber's GPU stage: 114 minutes in round
+10o, about 109 after the first branch. On `audit/tests-2` it takes 37 to 41 minutes:
+
+- `demos/run-browser-tests.mjs --display=:148,:149,:150 --lock=A,B,C` (and `scripts/round.sh`,
+  whose DOLLY_GPU_DISPLAY and DOLLY_GPU_LOCK are passed on as lists) runs one GPU test at a time
+  on each display, under that display's lock, the longest first. The four tests that keep the
+  GPU busy (local-llm, godot-flyover, deep-hedger, godot-flyover-touch) run one after another on
+  the first display: two of them at once failed godot-flyover in the first run.
+- Three displays: 38 min 3 s, all passed (load 4.5). Two: 53 min 47 s, all passed. The tests are
+  107 minutes of work now, so three displays are its third; a fourth would be bounded by
+  desktop-xonotic's 26 to 30 minutes.
+- Ten stages on three displays, as a round runs them: 5 of 6 passed before round 11a's image
+  builds took the machine (22:00). The one: desktop-xonotic, Left 3. A seventh, at load 18 to 19
+  beside those builds, had three failures (Firefox page waits timing out in godot-flyover and
+  godot-gpu, desktop-xonotic's replay) and was stopped: not a measure of the tests. Four runs on
+  a quiet machine are left, Left 2. The displays :149 and :150 are stopped; a round that uses
+  three needs them started (as `dolly-xvfb-148` is) and `work/gpu-149.lock`, `work/gpu-150.lock`.
+- xonotic-browser: the live match quits at F10, bound to quit, once its frames are sampled, where
+  the engine quit 200 s after its start: 337 s alone for 574.
+- godot-flyover: the chain, the moon and the tour, the game's own logic, fly in Chrome alone:
+  380 s for 582.
+- desktop-clipboard: the shell fills Ghostty with a colour after the commands of Pi's desktop
+  tool, which the test waits for, where it slept 30 s: 310 s for 351.
+- desktop-games and desktop-airtime (`turned()` in gpu-desktop.mjs): the view's turn is looked at
+  every quarter second until two looks agree, after the captured pointer has been moved until the
+  view answers; it was one look half a second after the motion, which saw no turn at load 15 to 22.
+- The core suite begins npm, hostile-kernel and image first (the order checked, not yet run).
+- Each changed test passed in every stage it ran in: 8 stages of three displays and one of two,
+  beside two other GPU tests each time (xonotic 9 of 9, godot-flyover 8 of 9 with the failure
+  above before its lane, desktop-clipboard, desktop-games and desktop-airtime 9 of 9).
+
+### The first branch (`audit/tests`, merged)
 
 What it found: the tests are not what is slow, the way a round runs them is. Round 10o's test
 stages took 224 minutes (suites 110, GPU 114) on a machine three quarters idle through both (4.4
@@ -48,23 +83,24 @@ demo tests started beside it, load 15 to 22: "a 40-pixel move turned ClassiCube'
 and ladybird-app. No flaky tests is the rule, so the stages run one after another until the first
 item below is done.
 
-Left, in the order of what it cuts:
+Left, in the order of what it cuts (2 to 4 as they stand after `audit/tests-2`):
 
 1. The suites on the build VM while uber runs the GPU stage (task macbook-offload: `work/vm/run.sh`):
    the round's tests take the GPU stage's 109 minutes, not 158, and uber's load stays what the GPU
    tests passed under. Every suites test is headless and needs no GPU; npm-browser needs network
    namespaces there. Or, on uber alone, once desktop-games' look waits for the view to turn.
-2. The GPU stage two or three tests at once, each on an Xvfb of its own: about 45 to 60 minutes
-   for 109, since only local-llm, godot-flyover and deep-hedger keep the GPU busy. Not tried: the
-   house rule gives GPU tests one display and one lock, and each test needs its 10 runs so.
-3. Fixed waits in GPU tests, each change needing 10 runs a browser on :148: deep-hedger's 200 s
-   fit in each browser (400 of its 481 s; wait for an iteration count), godot-flyover's four
-   autopilot flights in both browsers (245 s each; the chain, moon and tour are the game's logic
-   and need one browser), xonotic-browser's `+defer 200 quit` and `sleep 40`, desktop-clipboard's
-   30 s, desktop-xonotic's 120 s + 60 s match (20 of 20 since ff3040695: left alone for now).
-4. The core suite's longest files first (npm, hostile-kernel, image): in the trial npm-browser ran
-   the last 5 minutes nearly alone. And six side by side there too, measured first: its last
-   measure (13 October, beside a catalog build) gave 10% for it.
+2. The GPU stage on three displays: its ten runs on a quiet machine (below: 5 of 6 so far).
+3. desktop-xonotic in Chrome: once in 7 stages its match never covered the screen as the page
+   sees it (ten-4, load 3.7: the match ran its 181 s and quit, the test waited 300 s for gpu@0's
+   box). The same as round 10h's "window framed", not traced: on that failure the test keeps
+   neither the engine's log nor its looks. It is also the stage's longest test (26 to 30 minutes
+   of the 38): its 120 s + 60 s match and two replays in each browser are the next cut.
+4. deep-hedger's 200 s fit in each browser stays: nothing the page can read says how far the fit
+   is (dh-gui holds the terminal, and gpu@0 posts its counts with frames, which a compute program
+   has none of). A count of dispatches posted without a frame, or dh-gui printing its iteration,
+   would let the test wait for 500 iterations (about 130 s a browser); both change an image or
+   the GPU Worker, so not here. xonotic-browser's `sleep 40` before its SIGKILL stays too.
+   The core suite six side by side: not measured (its last measure, 13 October, gave 10%).
 5. ladybird-app beside other tests: its second tab's slopshare.dev is "Unable to connect", 2 of 3
    runs, once in each browser; alone it passes. Whether that is the site, the broker or Ladybird's
    threads under load is not known. It and ladybird-window, desktop-browser, system-monitor and
@@ -206,6 +242,18 @@ a program on a real adapter. GPU busy is the mean over the test (nvidia-smi each
 
 All of 9 December 2026 in `work/tests-audit/build/audit/` (this machine only), on round 10o's images
 (the branch is from main f76759da6), beside other agents' builds and tests on the 16 cores.
+
+`audit/tests-2`, in `build/audit/t2/` (`stages.log` has a line a stage, with the load at its end):
+
+- `n3-1.log` (three displays, before the busy lane: 38 min 44 s, godot-flyover failed: its nose
+  rose 70 degrees in 3 s, not 80, beside local-llm and deep-hedger), `n3-2.log` (38 min 3 s, all
+  passed), `n2-1.log` (two displays: 53 min 47 s, all passed).
+- `ten-1.log` to `ten-5.log`: 41 min 14 s (load 15.7, other agents), 37 min 33 s, 36 min 51 s,
+  34 min 48 s (desktop-xonotic failed in Chrome: `match-window: it did not end`), 39 min 28 s
+  (load 15.8). `ten-6.log`: stopped at 25 files, three failures at load 18 to 19.
+- Alone, on :149, :150 and :148 at once: `xonotic-1.log` (Chrome, 337 s), `c-flyover.log` (380 s),
+  `c-clipboard.log` (311 s), `c-games.log` (desktop-games and desktop-airtime).
+- deep-hedger made 740 and 700 iterations in its 200 s on three displays (840 and 700 alone).
 
 - Round 10o's times: Loki (`{job="round"}`, the exit lines of `suites.log` and `gpu.log`), and
   Prometheus for the cores and the GPU busy through each stage and test.
