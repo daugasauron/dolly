@@ -126,12 +126,14 @@ async function createHost({ byName, owners, contracts, runtimes }, side, enabled
     }
     return false;
   }
-  const surfaceSize = () => [...instances.values()].find(instance => instance.surfaceSize)?.surfaceSize;
+  // The frame's size in pixels: a module drawing over the display canvas reports its own.
+  const frameSize = () => [...instances.values()].find(instance => instance.surfaceSize)?.surfaceSize ?? resources.canvas;
   // A pointer's position in pixels of the frame shown, which the canvas fits
   // within its box at the frame's own shape, centred (object-fit: contain): the
-  // display's canvas's box, which a module's canvas over it shares (page/browser.mjs).
+  // display's canvas's box, which a module's canvas over it shares (page/browser.mjs),
+  // as the page's view of it (input@0's zoom) shows it.
   function framePoint({ clientX, clientY }) {
-    const bounds = resources.canvas.getBoundingClientRect(), { width, height } = surfaceSize() ?? resources.canvas;
+    const bounds = resources.canvas.getBoundingClientRect(), { width, height } = frameSize();
     const scale = Math.min(bounds.width / width, bounds.height / height);
     if (!(scale > 0)) return { x: 0, y: 0 };
     return { x: (clientX - bounds.left - (bounds.width - width * scale) / 2) / scale,
@@ -163,7 +165,7 @@ async function createHost({ byName, owners, contracts, runtimes }, side, enabled
     // `switched`: the page enabled the module after boot (nena@0), not the image.
     const instance = provider[side]?.({ ...resources, switched: checked, send, ask, get: dependency,
       service: () => { for (const instance of instances.values()) instance.service?.(); },
-      claimsKey, framePoint,
+      claimsKey, framePoint, frameSize,
       abi: admittedAbi, modules: module.contract.switches && side === "browser" ? { list, enable, disable } : undefined,
       configuration: configuration[name] ?? {} }) ?? {};
     instances.set(name, instance);

@@ -246,13 +246,27 @@ export class InputTransport {
 
 // The record of a key event, as pushSyntheticKey takes it.
 function keyRecord(event) {
-  return { key: event.key, code: event.code, modifiers: modifiers(event) |
+  return { key: event.key, code: event.code || event.key, modifiers: modifiers(event) |
     (event.getModifierState?.("CapsLock") ? A.DOLLY_INPUT_MOD_CAPS_LOCK : 0) |
     (event.getModifierState?.("NumLock") ? A.DOLLY_INPUT_MOD_NUM_LOCK : 0),
     action: event.type === "keyup" ? A.DOLLY_KEY_ACTION_RELEASE
       : event.repeat ? A.DOLLY_KEY_ACTION_REPEAT : A.DOLLY_KEY_ACTION_PRESS,
     flags: event.isComposing ? A.DOLLY_INPUT_FLAG_COMPOSING : 0 };
 }
+
+// The key a US keyboard types each character with, and whether with Shift.
+const usKeys = new Map();
+const letters = row => [...row].map(letter => `Key${letter}`);
+for (const [plain, shifted, codes] of [
+  ["`1234567890-=", "~!@#$%^&*()_+", ["Backquote", ..."1234567890".split("").map(digit => `Digit${digit}`), "Minus", "Equal"]],
+  ["qwertyuiop[]\\", "QWERTYUIOP{}|", [...letters("QWERTYUIOP"), "BracketLeft", "BracketRight", "Backslash"]],
+  ["asdfghjkl;'", "ASDFGHJKL:\"", [...letters("ASDFGHJKL"), "Semicolon", "Quote"]],
+  ["zxcvbnm,./", "ZXCVBNM<>?", [...letters("ZXCVBNM"), "Comma", "Period", "Slash"]],
+  [" \t", "", ["Space", "Tab"]],
+]) codes.forEach((code, index) => {
+  usKeys.set(plain[index], [code, false]);
+  if (shifted[index]) usKeys.set(shifted[index], [code, true]);
+});
 
 // What a pointer record keeps of its event.
 const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
@@ -264,7 +278,7 @@ const pointerEvent = event => ({ shiftKey: event.shiftKey, ctrlKey: event.ctrlKe
 // decides which keys the guest reads: the page's own chords are taken before
 // it (page/page-chords.mjs) and module UIs claim theirs through it. Records
 // flow once the Worker's side has started.
-export function browser({ mount, canvas, keyboard, showStatus, claimsKey, framePoint, send, ask, get }) {
+export function browser({ mount, canvas, keyboard, showStatus, claimsKey, framePoint, frameSize, send, ask, get }) {
   // selecting: the primary button's press went to the terminal; held: the
   // middle or secondary button's.
   let started = false, selecting = false, held = -1, flags = 0, pressed = -Infinity;
@@ -357,6 +371,13 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     : { BracketLeft: 27, Backslash: 28, BracketRight: 29 }[event.code] ?? 0;
   const interruptChord = event => event.type === "keydown" && controlCharacter(event) !== 0 &&
     controlCharacter(event) === get("runtime").terminal.foregroundInterruptKey();
+  // A key's record. Any control chord may be the interrupt key: the Worker decides on the
+  // key the terminal holds then, and otherwise writes the key. The page's
+  // copy lags a command just started, and a Ctrl+C written as input waits
+  // for a reader that may never come.
+  const sendKey = event => post(event.type === "keydown" && controlCharacter(event) !== 0
+    ? { type: "input-interrupt-key", ...keyRecord(event), interrupt: controlCharacter(event) }
+    : { type: "input-key", ...keyRecord(event) });
 
   function handleKeyboardEvent(event) {
     // Module UIs claim their keys first and the guest lets go of held keys.
@@ -376,6 +397,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // A key typed into the embedding's own controls, outside Dolly's element,
     // is the embedding's; with nothing focused (the body) it is the guest's.
     if (!started || (event.target !== document.body && !mount.contains(event.target))) return;
+    // The phone's keyboard's key events have no code (Firefox's on Android, Chrome's 229s): what
+    // it types reaches the textarea, whose text goes to the guest, and the events around its
+    // replacements (Firefox's Process) are its own; a key it names (Enter, Backspace) is that key.
+    if (!event.code && !/^(Enter|Backspace|Tab|Escape|Delete|Home|End|Page(Up|Down)|Arrow(Left|Right|Up|Down))$/.test(event.key)) return;
     if (event.type === "keydown" && event.key === "Escape" && document.pointerLockElement === canvas) {
       document.exitPointerLock();
       event.preventDefault();
@@ -410,16 +435,14 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
         heldKeys.delete("ControlLeft");
       }
     }
-    // Any control chord may be the interrupt key: the Worker decides on the
-    // key the terminal holds then, and otherwise writes the key. The page's
-    // copy lags a command just started, and a Ctrl+C written as input waits
-    // for a reader that may never come.
-    post(event.type === "keydown" && controlCharacter(event) !== 0
-      ? { type: "input-interrupt-key", ...keyRecord(event), interrupt: controlCharacter(event) }
-      : { type: "input-key", ...keyRecord(event) });
-    if (event.type === "keyup") heldKeys.delete(event.code);
-    else heldKeys.set(event.code, {key:event.key,code:event.code,type:"keydown",repeat:false,
-      ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,metaKey:event.metaKey});
+    sendKey(event);
+    const code = event.code || event.key;
+    if (event.type === "keyup") heldKeys.delete(code);
+    else {
+      heldKeys.set(code, {key:event.key,code,type:"keydown",repeat:false,
+        ctrlKey:event.ctrlKey,shiftKey:event.shiftKey,altKey:event.altKey,metaKey:event.metaKey});
+      if (!event.isComposing) forget();
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
   }
@@ -445,7 +468,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     if (leased()) post({ type: "input-surface", width: Math.round(canvas.clientWidth * devicePixelRatio),
       height: Math.round(canvas.clientHeight * devicePixelRatio) });
   }
-  const surfaceObserver = new ResizeObserver(pushSurface);
+  const surfaceObserver = new ResizeObserver(() => {
+    pushSurface();
+    keepView();
+  });
   surfaceObserver.observe(canvas);
   canvas.addEventListener("pointerenter", () => pushPointerPresence(true));
   canvas.addEventListener("pointerleave", () => pushPointerPresence(false));
@@ -474,7 +500,116 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // The finger that stays scrolls on from where it is.
     const [id, finger] = fingers.entries().next().value ?? [];
     touch = finger ? { id, y: finger.y } : null;
+    if (!fingers.size) pinch = null;
   };
+
+  // The page's view of a frame a program holding the lease draws (the desktop): two fingers zoom it,
+  // from the whole frame up to four CSS pixels a frame pixel, and pan it. It is the canvas's
+  // transform (gpu@0's box shares it), which framePoint reads positions through; the guest is not
+  // told. Where the zoomed frame is larger than the canvas it covers it, else it is centred.
+  let view = { zoom: 1, x: 0, y: 0 }, pinch = null, lastPress = null;
+  // The frame's box in the canvas's own CSS pixels, as object-fit: contain lays it out.
+  function frameBox() {
+    const { width, height } = frameSize(), scale = Math.min(canvas.clientWidth / width, canvas.clientHeight / height);
+    return { scale, left: (canvas.clientWidth - width * scale) / 2, top: (canvas.clientHeight - height * scale) / 2,
+      width: width * scale, height: height * scale };
+  }
+  const zoomOf = zoom => { const { scale } = frameBox(); return Math.min(Math.max(zoom, 1), scale > 0 ? Math.max(1, 4 / scale) : 1); };
+  function setView(zoom, x, y) {
+    const box = frameBox(), along = (offset, start, length, size) => length * zoom <= size
+      ? (size - length * zoom) / 2 - start * zoom : Math.min(-start * zoom, Math.max(size - (start + length) * zoom, offset));
+    zoom = zoomOf(zoom);
+    view = zoom === 1 ? { zoom, x: 0, y: 0 } : { zoom, x: along(x, box.left, box.width, canvas.clientWidth),
+      y: along(y, box.top, box.height, canvas.clientHeight) };
+    mount.style.setProperty("--dolly-frame-view", zoom === 1 ? "none" : `translate(${view.x}px, ${view.y}px) scale(${zoom})`);
+  }
+  // The frame's point under the fingers' midpoint stays under it as they move.
+  const midpoint = () => { const [a, b] = fingers.values(); return [(a.x + b.x) / 2, (a.y + b.y) / 2]; };
+  function startPinch() {
+    const bounds = canvas.getBoundingClientRect(), [x, y] = midpoint(), origin = [bounds.left - view.x, bounds.top - view.y];
+    pinch = { origin, span: spread(), zoom: view.zoom, at: [(x - bounds.left) / view.zoom, (y - bounds.top) / view.zoom] };
+  }
+  function movePinch() {
+    const [x, y] = midpoint(), zoom = zoomOf(pinch.zoom * spread() / pinch.span);
+    setView(zoom, x - pinch.origin[0] - pinch.at[0] * zoom, y - pinch.origin[1] - pinch.at[1] * zoom);
+  }
+  // A resize (the phone's keyboard opening, a turn) keeps the zoom, and the point last pressed in view.
+  function keepView() {
+    if (view.zoom === 1 || !lastPress) return setView(view.zoom, view.x, view.y);
+    const box = frameBox(), into = (at, size) => Math.min(Math.max(at, Math.min(48, size / 4)), size - Math.min(48, size / 4)) - at;
+    setView(view.zoom, view.x + into(view.x + (box.left + lastPress.x * box.scale) * view.zoom, canvas.clientWidth),
+      view.y + into(view.y + (box.top + lastPress.y * box.scale) * view.zoom, canvas.clientHeight));
+  }
+
+  // The first finger down, where it landed and whether it has moved 10 CSS pixels. Lifted where
+  // it landed, without a second finger, it is a tap: on the terminal the phone's keyboard opens.
+  // On a frame a program holding the lease draws it is the pointer once it is plain what it does:
+  // a tap is the primary button's click where it landed, a move the primary button's drag from
+  // there, and a finger held still for half a second the secondary button's press. A second
+  // finger lets go of the first (its drag ends where it is) and moves the view.
+  let finger = null;
+  function pressFinger(button) {
+    clearTimeout(finger.timer);
+    finger.button = button;
+    const at = { clientX: finger.x, clientY: finger.y, button };
+    lastPress = framePoint(at);
+    pushPointer(at, A.DOLLY_POINTER_ACTION_PRESS);
+  }
+  function endFinger(up, [x, y]) {
+    clearTimeout(finger.timer);
+    if (!leased()) {
+      if (up && !finger.moved) openKeyboard();
+    } else {
+      if (finger.button < 0 && up) pressFinger(0);
+      if (finger.button >= 0) pushPointer({ clientX: x, clientY: y, button: finger.button }, A.DOLLY_POINTER_ACTION_RELEASE);
+    }
+    finger = null;
+  }
+  // The phone's keyboard opens as the textarea takes the focus in the user's tap: Firefox opens
+  // it for no focus the textarea already has, nor for one a finger's down gives.
+  function openKeyboard() {
+    keyboard.blur();
+    keyboard.focus({ preventScroll: true });
+  }
+  function fingerDown(event) {
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.size === 1) {
+      finger = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, button: -1,
+        timer: leased() ? setTimeout(() => pressFinger(2), 500) : 0 };
+    } else if (finger) endFinger(false, Object.values(fingers.get(finger.id)));
+    if (!leased()) {
+      touch ??= { id: event.pointerId, y: event.clientY };
+      if (fingers.size === 2) span = spread();
+    } else if (fingers.size === 2) startPinch();
+  }
+  function fingerMove(event) {
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (finger?.id === event.pointerId && !finger.moved && Math.hypot(event.clientX - finger.x, event.clientY - finger.y) >= 10) {
+      finger.moved = true;
+      if (leased() && finger.button < 0) pressFinger(0);
+    }
+    if (leased()) {
+      if (pinch && fingers.size >= 2) movePinch();
+      else if (finger?.id === event.pointerId && finger.button >= 0) {
+        pushPointer({ clientX: event.clientX, clientY: event.clientY, button: finger.button }, A.DOLLY_POINTER_ACTION_DRAG);
+      }
+    } else if (fingers.size === 2) {
+      for (const now = spread(); Math.abs(now - span) >= 20; span += now > span ? 20 : -20) {
+        void client.pushSyntheticKey(now > span ? "=" : "-", now > span ? "Equal" : "Minus", A.DOLLY_INPUT_MOD_CONTROL);
+      }
+    } else if (touch?.id === event.pointerId) {
+      // The wheel is reported where the finger is, as where the mouse is.
+      pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
+      post({ type: "input-scroll", delta: (touch.y - event.clientY) * canvas.height / canvas.clientHeight,
+        unit: A.DOLLY_SCROLL_UNIT_PIXEL });
+      touch.y = event.clientY;
+    }
+  }
+  function fingerUp(event) {
+    if (finger?.id === event.pointerId) endFinger(event.type === "pointerup", [event.clientX, event.clientY]);
+    lifted(event);
+  }
+
   // A program holding the lease has every button, and one that asks the
   // terminal for the mouse, which the terminal shows by the arrow
   // (programs/ghostty/display.c), the middle and secondary too. The browser's
@@ -483,11 +618,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   canvas.addEventListener("pointerdown", (event) => {
     if (!started || (event.button !== 0 && !leased() && !(event.button <= 2 && programHasMouse(event)))) return;
     if (event.isTrusted) pressed = performance.now();
-    if (event.pointerType === "touch" && !leased()) {
-      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      touch ??= { id: event.pointerId, y: event.clientY };
-      if (fingers.size === 2) span = spread();
-      keyboard.focus({ preventScroll: true });
+    // A finger leaves the focus where it is on a frame a program draws: the bar's Keyboard opens
+    // the phone's keyboard there, and a tap into a text field leaves it open.
+    if (event.pointerType === "touch") {
+      fingerDown(event);
       event.preventDefault();
       return;
     }
@@ -518,18 +652,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
       return;
     }
     if (fingers.has(event.pointerId)) {
-      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (fingers.size === 2) {
-        for (const now = spread(); Math.abs(now - span) >= 20; span += now > span ? 20 : -20) {
-          void client.pushSyntheticKey(now > span ? "=" : "-", now > span ? "Equal" : "Minus", A.DOLLY_INPUT_MOD_CONTROL);
-        }
-      } else if (touch?.id === event.pointerId) {
-        // The wheel is reported where the finger is, as where the mouse is.
-        pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
-        post({ type: "input-scroll", delta: (touch.y - event.clientY) * canvas.height / canvas.clientHeight,
-          unit: A.DOLLY_SCROLL_UNIT_PIXEL });
-        touch.y = event.clientY;
-      }
+      fingerMove(event);
       event.preventDefault();
       return;
     }
@@ -543,7 +666,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     if (selecting || leased()) event.preventDefault();
   });
   canvas.addEventListener("pointerup", (event) => {
-    if (fingers.has(event.pointerId)) lifted(event);
+    if (fingers.has(event.pointerId)) {
+      fingerUp(event);
+      return;
+    }
     if (!started || (!leased() && !(event.button === 0 ? selecting : event.button === held))) return;
     if (event.button === 0) selecting = false;
     else held = -1;
@@ -564,7 +690,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     });
   }
   canvas.addEventListener("pointercancel", (event) => {
-    if (fingers.has(event.pointerId)) lifted(event);
+    if (fingers.has(event.pointerId)) {
+      fingerUp(event);
+      return;
+    }
     if (selecting || held >= 0) {
       selecting = false;
       held = -1;
@@ -600,10 +729,54 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     event.preventDefault();
   }, { passive: false });
 
-  keyboard.addEventListener("compositionend", (event) => {
-    post({ type: "input-text", text: event.data });
+  // What the phone's keyboard or another input method writes in the textarea, which holds the
+  // text typed since the last key: each change goes to the guest as it is typed, as the
+  // Backspaces and text that make the guest's line the same (autocorrect's replacements too).
+  // Gboard writes each letter so, without a key event.
+  let typed = [];
+  function forget() {
     keyboard.value = "";
+    typed = [];
+  }
+  keyboard.addEventListener("input", () => {
+    const now = [...keyboard.value];
+    let kept = 0;
+    while (kept < typed.length && kept < now.length && typed[kept] === now[kept]) kept++;
+    const erased = typed.length - kept;
+    typed = now;
+    for (let count = 0; count < erased; count++) tapKey("Backspace", "Backspace");
+    typeText(now.slice(kept).join(""));
   });
+  // The terminal reads text; a program holding the lease, and the bar's Ctrl, read keys: each
+  // character's key on a US keyboard, as the X server reads them, or text where it has none. A
+  // line break (Enter in Firefox's textarea) is the Enter key, after which the textarea starts over.
+  function typeText(text) {
+    const [line, ...after] = text.split("\n");
+    if (!leased() && !ctrlDown()) {
+      if (line) post({ type: "input-text", text: line });
+    } else {
+      for (const character of line) {
+        const [code, shiftKey] = usKeys.get(character) ?? [];
+        if (code) tapKey(character === "\t" ? "Tab" : character, code, { shiftKey });
+        else post({ type: "input-text", text: character });
+      }
+    }
+    if (!after.length) return;
+    tapKey("Enter", "Enter");
+    forget();
+    typeText(after.join("\n"));
+  }
+  // A key pressed and let go, with Shift held around it where asked and Ctrl while the bar's
+  // Ctrl is down, which it then lets go: the X server reads which keys are held.
+  function tapKey(key, code, { shiftKey = false } = {}) {
+    const ctrlKey = ctrlDown(), held = [...ctrlKey ? [["Control", "ControlLeft"]] : [], ...shiftKey ? [["Shift", "ShiftLeft"]] : []];
+    setCtrl(false);
+    const keyEvent = (type, [key, code]) => ({ type, key, code, ctrlKey, shiftKey });
+    for (const pair of held) sendKey(keyEvent("keydown", pair));
+    sendKey(keyEvent("keydown", [key, code]));
+    sendKey(keyEvent("keyup", [key, code]));
+    for (const pair of held.reverse()) sendKey(keyEvent("keyup", pair));
+  }
   // A module that keeps a clipboard (clipboard@0) takes each paste first and
   // says whether a program reads it from there: the program holding the lease
   // then gets the chord the user pasted with (Ctrl+V from the Paste button).
@@ -633,34 +806,61 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // hover (Chrome and Firefox on Android). A laptop with a touchscreen has its
   // touchpad and Ctrl+V: its browser reports a pointer that hovers or, where it
   // calls the laptop a tablet (as Chrome on Windows may beside a rotation
-  // sensor), the touchpad moves a mouse's pointer.
+  // sensor), the touchpad moves a mouse's pointer. A zoomed frame passes under it.
   const bar = mount.appendChild(document.createElement("div"));
   bar.id = "buttons";
-  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.5rem;padding:0.4rem";
+  bar.style.cssText = "grid-area:2/1;display:none;flex-wrap:wrap;gap:0.4rem;padding:0.25rem 0.4rem;position:relative;z-index:1;" +
+    "background:var(--dolly-ui-background)";
   const button = (label, press) => {
     const node = document.createElement("button");
     node.type = "button";
     node.textContent = label;
-    node.style.cssText = "padding:0.35rem 0.6rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
-      "border-radius:6px;font:inherit;font-size:15px;touch-action:none";
+    node.style.cssText = "padding:0.2rem 0.6rem;color:inherit;background:var(--dolly-ui-raised);border:1px solid var(--dolly-ui-accent);" +
+      "font:inherit;font-size:15px;touch-action:none";
     node.addEventListener("click", press);
     return node;
   };
   // The keys that follow are the terminal's again, as after any panel's button.
+  // A button that leaves the focus where it was, and the phone's keyboard open.
+  const focusKeeping = (label, press) => {
+    const node = button(label, press);
+    node.addEventListener("pointerdown", event => event.preventDefault());
+    return node;
+  };
   const pasteButton = button("Paste", () => {
     keyboard.focus({ preventScroll: true });
     void navigator.clipboard.readText()
       .then(deliverPaste, () => showStatus("Paste refused: the browser did not let the page read the clipboard"));
   });
   pasteButton.id = "paste";
+  // The keys a phone's keyboard lacks, on such a device while no program reads the fingers
+  // itself: Esc, Tab, Ctrl, which holds for the next key (here or on the phone's keyboard), and
+  // the arrows; and, while a program holds the lease, Keyboard, which opens the phone's keyboard
+  // that a tap on the program's frame does not.
+  const ctrl = focusKeeping("Ctrl", () => setCtrl(!ctrlDown()));
+  const ctrlDown = () => ctrl.ariaPressed === "true";
+  function setCtrl(down) {
+    ctrl.ariaPressed = String(down);
+    ctrl.style.background = down ? "var(--dolly-ui-accent)" : "var(--dolly-ui-raised)";
+    ctrl.style.color = down ? "var(--dolly-ui-background)" : "inherit";
+  }
+  const keyboardButton = focusKeeping("Keyboard", openKeyboard);
+  const keys = [["Esc", "Escape", "Escape"], ["Tab", "Tab", "Tab"], ctrl, ["←", "ArrowLeft", "ArrowLeft"],
+    ["↑", "ArrowUp", "ArrowUp"], ["↓", "ArrowDown", "ArrowDown"], ["→", "ArrowRight", "ArrowRight"], keyboardButton]
+    .map(key => Array.isArray(key) ? focusKeeping(key[0], () => {
+      tapKey(key[1], key[2]);
+      forget();
+    }) : key);
+  setCtrl(false);
   const hoverless = matchMedia("not (any-hover: hover)"), watching = new AbortController();
-  let programButtons = 0, touched = false, moused = false;
+  let programButtons = 0, touched = false, moused = false, fingersTaken = false;
   const showBar = () => {
-    const paste = programButtons > 0 && hoverless.matches && touched && !moused;
+    const phone = hoverless.matches && touched && !moused, paste = programButtons > 0 && phone;
     pasteButton.hidden = !paste;
-    bar.style.display = programButtons || paste ? "flex" : "none";
+    for (const key of keys) key.hidden = !phone || fingersTaken || (key === keyboardButton && !leased());
+    bar.style.display = programButtons || paste || (phone && !fingersTaken) ? "flex" : "none";
   };
-  bar.append(pasteButton);
+  bar.append(pasteButton, ...keys);
   // A finger counts once lifted, and the bar changes after the event's own
   // handlers: a press and its release land in one layout.
   const pointerSeen = ({ pointerType, type }) => {
@@ -689,19 +889,27 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // touch@0's: the holder's labels, each a button that calls press(index,
     // event); a press keeps the focus where it was.
     buttons(labels, press) {
-      bar.replaceChildren(...labels.map((label, index) => {
-        const node = button(label, event => press(index, event));
-        node.addEventListener("pointerdown", event => event.preventDefault());
-        return node;
-      }), pasteButton);
+      bar.replaceChildren(...labels.map((label, index) => focusKeeping(label, event => press(index, event))), pasteButton, ...keys);
       programButtons = labels.length;
+      showBar();
+    },
+    // touch@0's: whether a program reads the fingers itself, which leaves it no use for the keys.
+    fingersTaken(taken) {
+      fingersTaken = taken;
       showBar();
     },
     messages: {
       // The kernel's lease and pointer request, as the Worker saw them change.
       "input-flags"(message) {
-        const asked = relativePointerRequested();
+        const asked = relativePointerRequested(), wasLeased = leased();
         flags = message.flags;
+        // A program taking the lease closes the phone's keyboard, which the bar's Keyboard opens
+        // again; the view is the whole frame at each change.
+        if (leased() !== wasLeased) {
+          if (leased()) keyboard.blur();
+          setView(1, 0, 0);
+          showBar();
+        }
         endStaleCapture();
         if (!asked) captureForPress();
       },

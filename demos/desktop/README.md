@@ -51,6 +51,8 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | in Ghostty: Ctrl+=, Ctrl+-, Ctrl+0 | a larger, a smaller, the first font size |
 | in Ghostty: Shift+PageUp, Shift+PageDown | scroll back, forward |
 | in Ladybird: Ctrl+L; Alt+Left, Alt+Right; Ctrl+=, Ctrl+0 | the address bar; back, forward; zoom in, as it was |
+| on a phone: a tap, a finger held, a drag; two fingers | a click, the right button, the left button's drag; zoom and pan the desktop |
+| on a phone: the bar's Keyboard, Esc, Tab, Ctrl, arrows | the phone's keyboard, typing into the window under the pointer; those keys |
 
 These are all the desktop's keys, and each reaches the page in Chromium and
 Firefox (sent as real key events to a browser window). IceWM's other defaults

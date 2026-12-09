@@ -1095,6 +1095,8 @@ ddxProcessArgument(int argc, char **argv, int i)
 void
 OsVendorInit(void)
 {
+    /* X has no touch input here: Dolly's SDL leaves the page's fingers its pointer. */
+    SDL_SetHint("SDL_DOLLY_TOUCH", "0");
     if (serverGeneration == 1 && SDL_Init(SDL_INIT_VIDEO) < 0)
         FatalError("Xsdl: %s\n", SDL_GetError());
 }
