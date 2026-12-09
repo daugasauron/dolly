@@ -435,8 +435,8 @@ fn icon(texture: ?*c.SDL_Texture, indent: f32) void {
 fn fetched() ?[*:0]const u8 {
     const line = std.mem.sliceTo(&status_line, 0);
     if (!std.mem.endsWith(u8, line, " MB")) return null;
-    const start = (std.mem.lastIndexOf(u8, line, ": ") orelse return null) + 2;
-    return @ptrCast(&status_line[start]);
+    const count = (std.mem.lastIndexOf(u8, line, ": ") orelse return null) + 2;
+    return @ptrCast(&status_line[count]);
 }
 
 // A tile's install or remove: amy runs it, and the tile says so until amy
