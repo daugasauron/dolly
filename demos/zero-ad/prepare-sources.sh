@@ -7,7 +7,8 @@ if has_image openal; then
     "${openal_dir}/COPYING" /usr/share/licenses/OpenAL/COPYING \
     "${openal_dir}/BSD-3Clause" /usr/share/licenses/OpenAL/BSD-3Clause \
     "${openal_dir}/LICENSE-pffft" /usr/share/licenses/OpenAL/LICENSE-pffft \
-    "${openal_dir}/fmt-11.1.1/LICENSE" /usr/share/licenses/OpenAL/fmt
+    "${openal_dir}/fmt-11.2.0/LICENSE" /usr/share/licenses/OpenAL/fmt \
+    "${openal_dir}/gsl/LICENSE" /usr/share/licenses/OpenAL/gsl
 fi
 if has_image zero-ad-deps || has_image zero-ad-engine || has_image spidermonkey ||
    has_image libxml2 || has_image libsodium || has_image enet ||
