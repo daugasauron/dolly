@@ -58,8 +58,8 @@ FILE /home/dolly/.icewm/themes/dolly/default.theme
     TitleButtonsLeft=""
     TitleButtonsRight="xmi"
     TitleButtonsSupported="xmi"
-    BorderSizeX=1
-    BorderSizeY=1
+    BorderSizeX=6
+    BorderSizeY=6
     DlgBorderSizeX=1
     DlgBorderSizeY=1
     CornerSizeX=12
@@ -557,56 +557,97 @@ FILE /home/dolly/.icewm/themes/dolly/closeI.xpm
     "......................",
     "......................",
     "......................"};
-# The frame's pieces, from which IceWM draws a flat look's border: one pixel,
-# yellow around the window that has the keyboard.
+# The frame's pieces, from which IceWM draws a flat look's border: six pixels
+# (BorderSizeX and Y), the band in which a drag resizes the window, wide
+# enough to hit without aiming; the outer pixel yellow around the window that
+# has the keyboard, the rest the title's ground. A window no drag
+# resizes keeps one pixel (DlgBorderSizeX and Y, the dframe pieces).
 FILE /home/dolly/.icewm/themes/dolly/frameATL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    "aaaaaa",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a....."};
 FILE /home/dolly/.icewm/themes/dolly/frameAT.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "1 6 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    "a",
+    ".",
+    ".",
+    ".",
+    ".",
+    "."};
 FILE /home/dolly/.icewm/themes/dolly/frameATR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    "aaaaaa",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a"};
 FILE /home/dolly/.icewm/themes/dolly/frameAL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 1 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    "a....."};
 FILE /home/dolly/.icewm/themes/dolly/frameAR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 1 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    ".....a"};
 FILE /home/dolly/.icewm/themes/dolly/frameABL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "aaaaaa"};
 FILE /home/dolly/.icewm/themes/dolly/frameAB.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "1 6 2 1",
     "a c #f2d45c",
+    ". c #262626",
+    ".",
+    ".",
+    ".",
+    ".",
+    ".",
     "a"};
 FILE /home/dolly/.icewm/themes/dolly/frameABR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #f2d45c",
-    "a"};
+    ". c #262626",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    "aaaaaa"};
 FILE /home/dolly/.icewm/themes/dolly/dframeATL.xpm
     /* XPM */
     static char *pixmap[] = {
@@ -658,51 +699,89 @@ FILE /home/dolly/.icewm/themes/dolly/dframeABR.xpm
 FILE /home/dolly/.icewm/themes/dolly/frameITL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    "aaaaaa",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a....."};
 FILE /home/dolly/.icewm/themes/dolly/frameIT.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "1 6 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    "a",
+    ".",
+    ".",
+    ".",
+    ".",
+    "."};
 FILE /home/dolly/.icewm/themes/dolly/frameITR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    "aaaaaa",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a"};
 FILE /home/dolly/.icewm/themes/dolly/frameIL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 1 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    "a....."};
 FILE /home/dolly/.icewm/themes/dolly/frameIR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 1 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    ".....a"};
 FILE /home/dolly/.icewm/themes/dolly/frameIBL.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "a.....",
+    "aaaaaa"};
 FILE /home/dolly/.icewm/themes/dolly/frameIB.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "1 6 2 1",
     "a c #55524c",
+    ". c #262626",
+    ".",
+    ".",
+    ".",
+    ".",
+    ".",
     "a"};
 FILE /home/dolly/.icewm/themes/dolly/frameIBR.xpm
     /* XPM */
     static char *pixmap[] = {
-    "1 1 1 1",
+    "6 6 2 1",
     "a c #55524c",
-    "a"};
+    ". c #262626",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    ".....a",
+    "aaaaaa"};
 FILE /home/dolly/.icewm/themes/dolly/dframeITL.xpm
     /* XPM */
     static char *pixmap[] = {
@@ -755,6 +834,7 @@ FILE /home/dolly/.icewm/themes/dolly/dframeIBR.xpm
 # A menu's item under the pointer is the chosen one with no button held
 # (MenuMouseTracking).
 # Dolly has no /proc, battery or mail for its other applets to read.
+# A maximized window, which no drag resizes, has no border.
 # The desktop's keys are Ctrl+Alt and a letter, a digit or Enter, which both
 # browsers hand to the page (the system takes Super, Alt+Tab and Alt with an
 # F key first, the browser Ctrl+W and Ctrl+T): the README's table, and every
@@ -785,6 +865,7 @@ FILE /home/dolly/.icewm/preferences
     ShowHelp=0
     ShowRun=0
     MenuMouseTracking=1
+    HideBordersMaximized=1
     Win95Keys=0
     KeySysMenu="Ctrl+Alt+m"
     KeySysSwitchNext="Ctrl+Alt+n"
@@ -876,10 +957,11 @@ FILE /home/dolly/.icewm/keys
     key "Ctrl+Alt+p" amy-gui
     key "Ctrl+Alt+s" system-monitor
     key "Ctrl+Alt+r" slop /home/dolly/.icewm/launch.slop
-# Where the first windows open: the terminal at the left, amy-gui beside it,
-# Ladybird below the taskbar (Qt asks for the top left corner, under it).
+# Where the first windows open: the terminal at the left, amy-gui beside it
+# (its contents at 761,143), Ladybird below the taskbar (Qt asks for the top
+# left corner, under it).
 FILE /home/dolly/.icewm/winoptions
-    amy-gui.geometry: +760+120
+    amy-gui.geometry: +755+115
     amy-gui.icon: amy-gui
     system-monitor.icon: system-monitor
     ladybird.geometry: 1280x780+160+60
