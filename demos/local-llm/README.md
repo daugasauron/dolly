@@ -14,6 +14,10 @@ or remote fallback.
 - `qwen3.5-4b`: Model package: Qwen3.5-4B weights, description and license.
 - `minicpm5-2b`: Model package: MiniCPM5-2B weights, description and license.
 - `lfm2.5`: Model package: LFM2.5-2.6B weights, description and license.
+- `qwen3.5-4b-q8`: Model package: Qwen3.5-4B in 8-bit weights (Q8_0), description and license.
+- `qwen3.5-9b`: Model package: Qwen3.5-9B weights, description and license.
+- `qwen3.5-9b-q8`: Model package: Qwen3.5-9B in 8-bit weights (Q8_0), description and license.
+- `qwen3.8-27b`: Model package: Qwen3.8-27B in 2-bit weights (IQ2_XXS), description and license.
 
 Open `/pi-local/` and ask; the first prompt loads the
 bundled model. In Pi, `/local` lists every model of the release with the GPU
@@ -134,7 +138,7 @@ which saves memory.
   25-80.
 - `gpu@0` gives what the device gives: weights, KV cache and scratch together
   fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
-  (4.48 GB, no package) loads at 16,384 tokens of context in 5.9 GB of an RTX
+  (4.48 GB, `qwen3.5-4b-q8`) loads at 16,384 tokens of context in 5.9 GB of an RTX
   5070's memory
   ([measurements](../../tasks/20261202-231820-limits/TASK.md)).
 - Weight sizes are not total memory: each tab holds weights in WasmFS, the

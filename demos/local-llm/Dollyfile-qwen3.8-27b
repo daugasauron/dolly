@@ -1,0 +1,14 @@
+DOLLY 8
+PACKAGE qwen3.8-27b
+REQUIRES HOST runtime@0
+
+# Qwen3.8-27B in 2-bit weights (unsloth's UD-IQ2_XXS), the exact upstream GGUF, its
+# description and its license.
+FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
+
+SOURCE /dist/static/llm/qwen3.8-27b/qwen3.8-27b.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.8-27b.gguf
+SOURCE /dist/static/llm/qwen3.8-27b/qwen3.8-27b.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.8-27b.json
+SOURCE /dist/static/llm/qwen3.8-27b/LICENSE 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/licenses/qwen3.8-27b/LICENSE
+EXPORTS FILE qwen3.8-27b /usr/share/dolly/llm/qwen3.8-27b.gguf
+FILE /usr/share/dolly/llm/qwen3.8-27b.json
+FOLDER /usr/share/licenses/qwen3.8-27b

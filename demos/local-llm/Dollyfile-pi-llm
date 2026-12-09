@@ -29,3 +29,7 @@ FILE /usr/share/dolly/llm/lfm2.5.json
 FILE /usr/share/dolly/llm/minicpm5-2b.json
 FILE /usr/share/dolly/llm/qwen3.5-2b.json
 FILE /usr/share/dolly/llm/qwen3.5-4b.json
+FILE /usr/share/dolly/llm/qwen3.5-4b-q8.json
+FILE /usr/share/dolly/llm/qwen3.5-9b.json
+FILE /usr/share/dolly/llm/qwen3.5-9b-q8.json
+FILE /usr/share/dolly/llm/qwen3.8-27b.json

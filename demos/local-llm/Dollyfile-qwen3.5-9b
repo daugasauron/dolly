@@ -1,0 +1,13 @@
+DOLLY 8
+PACKAGE qwen3.5-9b
+REQUIRES HOST runtime@0
+
+# Qwen3.5-9B Q4_K_M, the exact upstream GGUF, its description and its license.
+FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
+
+SOURCE /dist/static/llm/qwen3.5-9b/qwen3.5-9b.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.5-9b.gguf
+SOURCE /dist/static/llm/qwen3.5-9b/qwen3.5-9b.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.5-9b.json
+SOURCE /dist/static/llm/qwen3.5-9b/LICENSE 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/licenses/qwen3.5-9b/LICENSE
+EXPORTS FILE qwen3.5-9b /usr/share/dolly/llm/qwen3.5-9b.gguf
+FILE /usr/share/dolly/llm/qwen3.5-9b.json
+FOLDER /usr/share/licenses/qwen3.5-9b

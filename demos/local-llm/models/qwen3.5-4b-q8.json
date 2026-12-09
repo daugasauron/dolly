@@ -1,0 +1,18 @@
+{
+  "name": "Qwen3.5-4B Q8_0",
+  "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q8_0.gguf",
+    "sha256": "10cc391b403021dd11c614679d2fd92f611c3681d29e29651b717316965d61e1",
+    "license": "Qwen-LICENSE"
+  },
+  "packages": ["qwen3.5-4b-q8"],
+  "files": {"qwen3.5-4b-q8.gguf": 4482403488},
+  "gpu": {"f16": 5.0, "f32": 5.9},
+  "pi": {
+    "contextWindow": 16384,
+    "maxTokens": 2048,
+    "reasoning": true,
+    "samplingParams": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5},
+    "samplingParamsByThinkingLevel": {"medium": {"temperature": 0.6, "top_p": 0.95, "presence_penalty": 0}}
+  }
+}

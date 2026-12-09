@@ -1,0 +1,18 @@
+{
+  "name": "Qwen3.8-27B IQ2_XXS",
+  "source": {
+    "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4af51b3542f775b0a8e4b310bfb3f17e01c306c9/Qwen3.8-27B-UD-IQ2_XXS.gguf",
+    "sha256": "f51f7340110329e897623338c9458544a88a76bfbc360808c847b8d8d0277a6c",
+    "license": "Qwen-LICENSE"
+  },
+  "packages": ["qwen3.8-27b"],
+  "files": {"qwen3.8-27b.gguf": 7206043648},
+  "gpu": {"f16": 7.8, "f32": 9.4},
+  "pi": {
+    "contextWindow": 16384,
+    "maxTokens": 2048,
+    "reasoning": true,
+    "samplingParams": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5},
+    "samplingParamsByThinkingLevel": {"medium": {"temperature": 1.0, "top_p": 0.95, "presence_penalty": 0}}
+  }
+}
