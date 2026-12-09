@@ -1,7 +1,7 @@
 # The slopyard demo's upstream source pins, sourced by config/source-pins.sh.
 
-DOLLY_RAYLIB_VERSION=6.0
-DOLLY_RAYLIB_COMMIT=dbc56a87da87d973a9c5baa4e7438a9d20121d28
+DOLLY_RAYLIB_VERSION=6.2
+DOLLY_RAYLIB_COMMIT=02566453880e06bec97f5b8160fa6fe1e98397ca
 DOLLY_RAYLIB_URL='https://github.com/raysan5/raylib.git'
 
 DOLLY_BOX3D_VERSION=0.1.0
