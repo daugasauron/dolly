@@ -7,6 +7,7 @@
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7];
@@ -70,6 +71,7 @@ for (const browser of browsers) await demoTest("desktop packages", { image: "des
   shown = page;
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await until(async () => await near(page, programs, accent) > 300 && await near(page, clock, accent) > 100, 240, () => "no taskbar");
+  await closeStartBrowser(page, browser);
 
   // The categories, their names in the accent.
   await page.mouse.move(...await at(page, 400, 700));

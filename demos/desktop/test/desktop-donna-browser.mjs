@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
-import { windowFrame } from "./gpu-desktop.mjs";
+import { closeStartBrowser, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
@@ -68,6 +68,7 @@ for (const browser of browsers) await demoTest("desktop donna", { image: "deskto
     assert.ok(tries < 240, "no taskbar");
     await delay(500);
   }
+  await closeStartBrowser(page, browser);
   await page.mouse.move(...await at(page, 1100, 500));
   await page.keyboard.press("Control+Alt+p");
   for (let tries = 0; await near(page, categoriesTab, accent) < 800; tries++) { assert.ok(tries < 240, "amy-gui shows no categories"); await delay(500); }

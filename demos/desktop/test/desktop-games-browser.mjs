@@ -11,7 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
 import { categoryRow } from "./gpu-desktop.mjs";
-import { clickIn, closeByTitleBar, turned, windowFrame } from "./gpu-desktop.mjs";
+import { clickIn, closeByTitleBar, closeStartBrowser, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // ClassiCube's errors, such as a texture it cannot open, are red.
@@ -77,6 +77,7 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   const taskbar = async () => await near(page, programs, accent) > 300 && await near(page, clock, accent) > 100;
   await until(taskbar, 240, () => "no taskbar");
+  await closeStartBrowser(page, browser);
   const fullscreen = async () => !await taskbar();
   const report = [];
 

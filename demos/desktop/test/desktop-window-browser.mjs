@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, shellPrompt, snapshotDisplay } from "../../browser.mjs";
+import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], text = [0xe8, 0xe3, 0xd7], border = 6;
@@ -113,6 +114,7 @@ for (const browser of browsers) await demoTest("desktop window", { image: "deskt
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
     null, { timeout: 120_000, polling: 100 });
   await until(async () => await near(page, programs, accent) > 300, 240, () => "no taskbar");
+  await closeStartBrowser(page, browser);
   let frame = await ghostty(page);
   // Its title bar moves it into the middle of the screen.
   await drag(page, [frame.left + 120, frame.top + border + 11], [300, 150]);
