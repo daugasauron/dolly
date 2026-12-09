@@ -20,12 +20,13 @@ const clampMotion = value => Math.max(-32_768_000, Math.min(32_768_000, value));
 // AltGr is AltGraph. Browsers on Windows report it as Ctrl and Alt as well: AltGraph with both
 // keeps neither. Otherwise Ctrl and Alt are as the event has them (Option on macOS may be Alt
 // and AltGraph at once). A pointer event reaches the Worker as pointerEvent's copy.
+const altGraphHeld = event => event.altGraph ?? event.getModifierState?.("AltGraph") === true;
+const windowsAltGr = event => altGraphHeld(event) && event.ctrlKey && event.altKey;
 function modifiers(event) {
-  const altGraph = event.altGraph ?? event.getModifierState?.("AltGraph") === true;
-  const windowsAltGr = altGraph && event.ctrlKey && event.altKey;
-  return (event.shiftKey ? A.DOLLY_INPUT_MOD_SHIFT : 0) | (event.ctrlKey && !windowsAltGr ? A.DOLLY_INPUT_MOD_CONTROL : 0) |
-    (event.altKey && !windowsAltGr ? A.DOLLY_INPUT_MOD_ALT : 0) | (event.metaKey ? A.DOLLY_INPUT_MOD_META : 0) |
-    (altGraph ? A.DOLLY_INPUT_MOD_ALTGRAPH : 0);
+  const altGr = windowsAltGr(event);
+  return (event.shiftKey ? A.DOLLY_INPUT_MOD_SHIFT : 0) | (event.ctrlKey && !altGr ? A.DOLLY_INPUT_MOD_CONTROL : 0) |
+    (event.altKey && !altGr ? A.DOLLY_INPUT_MOD_ALT : 0) | (event.metaKey ? A.DOLLY_INPUT_MOD_META : 0) |
+    (altGraphHeld(event) ? A.DOLLY_INPUT_MOD_ALTGRAPH : 0);
 }
 
 // The Worker's end of the input mailbox, the one producer of its records:
@@ -393,6 +394,21 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
         pasteChord = keyRecord(event);
       }
       return;
+    }
+    // Windows holds AltGr's Control with a ControlLeft keydown just before
+    // AltGr's own, and again with each of its repeats. A program that reads
+    // which keys are held (the X server) would take AltGr+W for Ctrl+Alt+W:
+    // that Control is let go as AltGr comes, and its repeats are not sent.
+    if (event.type === "keydown" && windowsAltGr(event)) {
+      if (event.code === "ControlLeft") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (heldKeys.has("ControlLeft")) {
+        post({ type: "input-key", ...keyRecord({ ...heldKeys.get("ControlLeft"), type: "keyup", ctrlKey: false }) });
+        heldKeys.delete("ControlLeft");
+      }
     }
     // Any control chord may be the interrupt key: the Worker decides on the
     // key the terminal holds then, and otherwise writes the key. The page's

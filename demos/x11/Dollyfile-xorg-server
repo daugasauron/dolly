@@ -15,7 +15,7 @@ REQUIRES HOST threads@0
 FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
 USE /demos/tools/Dollyfile-meson 207fd8e3e6eb3430a55ebbc7203429c55579adcad3542cc0535d4a6e37971ca6
 USE /demos/tools/Dollyfile-pkgconf dcc065bbe752e9635c748374e1d03652332cf4b65b81ab1acc36532531981ed9
-USE /demos/sdl2/Dollyfile-sdl2 a257270a4314a04a256128ba21c7713da004bc6ee41fdb0aa40f7650137c2d2f
+USE /demos/sdl2/Dollyfile-sdl2 1977be2919c46f65b44563c95179a64cf9745099765f876516d6a8e5820dd757
 USE /demos/x11/Dollyfile-pixman 197dbc5e0e1958ca0e26864369512185ea280d9b92aaf96517dc9009ad4f62d1
 USE /demos/x11/Dollyfile-libxkbfile fa9e03f9b6cd24654f9d8245f7cdf94e97c61a9623edddfebfa37513abdfcadd
 USE /demos/x11/Dollyfile-libmd c27837be35093dabd9dfbe9b7506f15189f0f4f2f8eed691464a73a3c3d7c5bc
@@ -34,7 +34,7 @@ REQUIRES TOOL patch
 REQUIRES TOOL pkg-config
 
 SOURCE /dist/static/x11/xorg-server-21.1.25.tar.gz fdb5ec9b4ab7371745b182b68c7054ed72fc4d13e185fc369cfc45e0c3a174e7 /tmp/xorg/xorg-server.tar.gz
-SOURCE /dist/static/x11/xsdl.tar e771518a23c5b7fddd015cfe36a4d1212be250af465507da879104b3a0c82213 /tmp/xorg/xsdl.tar
+SOURCE /dist/static/x11/xsdl.tar 0420ea1def8fc0a3acb9bb5382e2e4f33c17041d0e5d146e173a517722700469 /tmp/xorg/xsdl.tar
 SLOP CWD /tmp/xorg gzip -dc xorg-server.tar.gz | tar -xf -
 SLOP tar -xf /tmp/xorg/xsdl.tar -C /
 SLOP patch -p1 -d /tmp/xorg/xorg-server-21.1.25 -i /tmp/xorg/xorg-server-xsdl.patch
