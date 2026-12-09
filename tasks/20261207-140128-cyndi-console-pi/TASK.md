@@ -4,7 +4,7 @@
 - PRIORITY: 270
 - TAGS: cyndi,pi,terminal,0.1.11
 
-## State (9 December 2026, 14:59)
+## State (9 December 2026, 16:15)
 
 Fixed on `fix/cyndi-console` (0fa46d105, 087dd4060, caae56244), not merged. The owner, 9 December,
 on the deployed v0.1.10: "the cursor is off and when I try to install pi and login on the deployed
@@ -49,8 +49,9 @@ version I get 'invalid token'"; 7 December, on round 10: copy, paste, the cursor
   once Pi's screen shows (a first wait that took a line of text for Pi's rule failed so in
   Firefox). Ten runs alone per browser
   on caae56244 passed: Chromium 62-66 s, Firefox 62-70 s (`build/runs-console/` in
-  `work/cyndi-console`). cyndi-browser.mjs (the session and cyndi-sales tests, unchanged but for
-  the helpers they now import): its ten runs per browser follow (`build/runs-cyndi/`).
+  `work/cyndi-console`), and so did cyndi-browser.mjs (the session and cyndi-sales tests,
+  unchanged but for the helpers they now import): Chromium 165-226 s, Firefox 180-240 s
+  (`build/runs-cyndi/`).
 
 Done when, in cyndi-sales on both browsers, Pi installed from the console runs a bash command and
 drives the notebook, text copies out of and pastes into the console, and the cursor sits where the
