@@ -13,12 +13,12 @@ REQUIRES HOST upload@0
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
 FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
 INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
-INSTALL /demos/local-llm/Dollyfile-llama 534aba626caa3e824ce021f16fb2d198514680442799fadd81e702d661dfb90b
+INSTALL /demos/local-llm/Dollyfile-llama f14908b25864a9812a3fd057f12b5211e22b4dfe45e405ce015fab0d5dfc022f
 
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 3f0c4b5c48c0b17b1b1f325e22c2ba828e5a2378ebe0dffab4fe216857c1d33b /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar 1bf61a94d27f7078b7459f8e7ec5dfd963923b196d317b85713415bf3870be1c /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm

@@ -4,7 +4,7 @@ REQUIRES HOST runtime@0
 
 # Qwen3.8-27B in 2-bit weights (unsloth's UD-IQ2_XXS), the exact upstream GGUF, its
 # description and its license.
-FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 
 SOURCE /dist/static/llm/qwen3.8-27b/qwen3.8-27b.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.8-27b.gguf
 SOURCE /dist/static/llm/qwen3.8-27b/qwen3.8-27b.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/qwen3.8-27b.json

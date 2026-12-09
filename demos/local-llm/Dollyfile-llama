@@ -7,7 +7,7 @@ REQUIRES HOST gpu@0
 # backend, serving the model it is given over stdin and stdout. A model package
 # brings the GGUF.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/local-llm/Dollyfile-llama-cpp 45d904c6529e1d589f9aa55fa8100bb9afb21b2c4388a417349e24be9b3be1f6
+USE /demos/local-llm/Dollyfile-llama-cpp 83316f30b444cc5c1acca58d7d8a12239f91e9fdad9f62c1629799de719bb9fc
 REQUIRES HEADER llama
 REQUIRES LIB llama
 REQUIRES LIB llama-common
@@ -23,7 +23,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/llama/engine.tar 320eac803d1b96305f6422c9d2257e60ea539e27aec0c7ce670721d77c705ed1 /tmp/llm-engine.tar
+SOURCE /dist/static/llama/engine.tar 33cf852a862b6fadaa23f48a49746ff77b049ec83c33df413c7db4d522abdf99 /tmp/llm-engine.tar
 SLOP tar -xf /tmp/llm-engine.tar -C /
 SLOP c++ -std=c++20 -O1 -I/usr/include/dolly-llm /tmp/dolly-llama/main.cpp \
   -L/usr/lib/dolly-llm -lllama-common -lllama -lggml -lggml-webgpu -ldolly-webgpu -lggml-cpu -lggml-base -ldolly-gpu -lm -o /usr/bin/dolly-llama

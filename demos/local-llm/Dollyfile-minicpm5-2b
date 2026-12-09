@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 
 SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.gguf ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd /usr/share/dolly/llm/minicpm5-2b.gguf
-SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.json 4edc42681f472168d8c90fafd2bd6368e911189e1852c89d671881c6bb8f893e /usr/share/dolly/llm/minicpm5-2b.json
+SOURCE /dist/static/llm/minicpm5-2b/minicpm5-2b.json 434d6663a99e7014a2b280b5c999a7a909eaf8ef4eb288c4786a71761492cf4f /usr/share/dolly/llm/minicpm5-2b.json
 SOURCE /dist/static/llm/minicpm5-2b/LICENSE 202d02b14796563546e1a1d1e761410fa9e399bf7e1b85d8b43c972658341202 /usr/share/licenses/minicpm5-2b/LICENSE
 EXPORTS FILE minicpm5-2b /usr/share/dolly/llm/minicpm5-2b.gguf
 FILE /usr/share/dolly/llm/minicpm5-2b.json

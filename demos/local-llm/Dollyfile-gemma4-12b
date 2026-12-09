@@ -3,7 +3,7 @@ PACKAGE gemma4-12b
 REQUIRES HOST runtime@0
 
 # Gemma 4 12B, Google's quantization-aware Q4_0 GGUF, its description and its license.
-FROM /Dollyfile-system e8b34ac0e8c97e600682a21dc3818858c778258bd19beafdb388484facbfb544
+FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 
 SOURCE /dist/static/llm/gemma4-12b/gemma4-12b.gguf 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/gemma4-12b.gguf
 SOURCE /dist/static/llm/gemma4-12b/gemma4-12b.json 0000000000000000000000000000000000000000000000000000000000000000 /usr/share/dolly/llm/gemma4-12b.json
