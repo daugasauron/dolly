@@ -195,6 +195,8 @@ for (const browser of browsers) await demoTest("ladybird window", { image: "defa
   await page.keyboard.press("Control+a");
   await page.keyboard.type(`${siteOrigin}/v1/scroll.html\n`, { delay: 15 });
   await until(page, marks, mark(0), "the long page, at its top");
+  // Loaded, its script's listener set: a wheel turned as the page first showed scrolled nothing (Firefox, four tests side by side).
+  await idle(page, "the long page, at its top");
   // The wheel, over the page: the compositor scrolls it.
   await page.mouse.move(...await framePoint(page, 640, 400));
   await page.mouse.wheel(0, 800);

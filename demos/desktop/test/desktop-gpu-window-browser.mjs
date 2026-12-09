@@ -20,7 +20,6 @@ for (const name of browsers) await desktop(name, async (page, browser) => {
   await ghostty(page, name);
   await keep(page);
   await type(page, "amy install gpu-window > /tmp/amy 2>&1; gpu-window 120 > /tmp/gpu-window 2>&1 &\n");
-  const started = performance.now();
   await until(page, name, async () => (await changed(page)).pixels > 600_000, 300, "gpu-window's X window shows");
   await sleep(3000);
   // Its colour changes frame to frame: the window differs from itself half a second later.
@@ -52,8 +51,11 @@ for (const name of browsers) await desktop(name, async (page, browser) => {
   await sleep(500);
   assert.ok((await changed(page)).pixels > 600_000, "the X window's frames change again");
   console.log(`desktop gpu-window ${name}: fullscreen and shown by the page, gpu@0 drew ${fullscreen} frames a second`);
-  // The program's own numbers, once it has drawn for its 120 s.
-  await sleep(started + 150_000 - performance.now());
+  // The program's own numbers, which it prints when its window is closed (Ctrl+Alt+W) as at the end
+  // of its 120 s: gpu@0 then draws no more frames.
+  await page.keyboard.press("Control+Alt+w");
+  await until(page, name, async () => { const drawn = await gpuFrames(page); await sleep(1000); return await gpuFrames(page) === drawn; }, 30,
+    "gpu-window drew on after its window was closed");
   const { status, screen } = await afterX(page, "grep -q 'gpu-window installed' /tmp/amy && cat /tmp/gpu-window");
   assert.equal(status, 0);
   const onX = screen.match(measured);

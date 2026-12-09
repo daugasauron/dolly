@@ -8,13 +8,14 @@ import { relative } from "node:path";
 export async function runSideBySide(files, { limit, alone = [], arguments: passed = [], env = process.env, prefix = [] }) {
   const statuses = new Map();
   const run = file => new Promise(resolve => {
-    const output = [];
+    const output = [], started = performance.now();
     // The shell gives the file one pipe for both of its streams.
     const child = spawn("sh", ["-c", 'exec "$@" 2>&1', "sh", ...prefix, process.execPath, file, ...passed],
       { env, stdio: ["ignore", "pipe", "inherit"] });
     child.stdout.on("data", chunk => output.push(chunk));
     child.once("close", status => {
-      process.stdout.write(Buffer.concat([...output, Buffer.from(`== ${relative(process.cwd(), file)}: exit ${status}\n`)]));
+      process.stdout.write(Buffer.concat([...output, Buffer.from(
+        `== ${relative(process.cwd(), file)}: ${((performance.now() - started) / 1000).toFixed(0)} s, exit ${status}\n`)]));
       statuses.set(file, status);
       resolve();
     });

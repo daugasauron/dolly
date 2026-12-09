@@ -6,7 +6,7 @@
 // and replays as a timedemo, and a SIGKILL ends it with the shell intact.
 // Usage: node demos/xonotic/test/xonotic-browser.mjs
 // With DISPLAY, Chrome runs in a window with the GPU's adapter and the client
-// draws on gpu@0; headless, or in Firefox, gpu@0 has no adapter, the client falls
+// draws on gpu@0; headless, gpu@0 has no adapter, the client falls
 // back to the engine's software rasterizer and the run checks its menu's frame alone,
 // the rest being the window's run.
 import assert from "node:assert/strict";
@@ -19,6 +19,11 @@ const fonts = ["font-xolonium-20230620.pk3", "font-unifont-20230620.pk3"];
 const fixtures = Object.fromEntries([...archives, ...fonts].map(name => [name, `.cache/xonotic/release/Xonotic/data/${name}`]));
 const basedir = "/home/dolly/xonotic";
 const userdir = "/home/dolly/.xonotic/data";
+// The window's run is Chrome's: Firefox has run the software path headless.
+if (process.env.DISPLAY && browsers[0] === "firefox") {
+  console.log("skipped: needs Chrome on the GPU; the software path runs without DISPLAY");
+  process.exit(77);
+}
 // On gpu@0, in Chrome on DISPLAY, for the browser being run.
 let gpu;
 const client = `cd ${basedir} && xonotic-sdl -xonotic -basedir ${basedir} +vid_soft 1 +vid_soft_threads 1 +vid_fullscreen 0 ` +
