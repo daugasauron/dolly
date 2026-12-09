@@ -13,7 +13,8 @@ tests run in is the harness, not this.)
 The owner, 08:15: "I guess it's good to keep the test harness chrome up to date." The harness:
 Google Chrome 156.0.8078.47 (apt's candidate and the stable channel: 159.0.8154.58; the upgrade
 needs the owner's sudo) and playwright-core 1.63.0 with its Firefox 155 (npm: 1.65.2). Both move
-between rounds, before 11b's suites, not under an agent's ten-run series.
+between rounds, before 11b's suites, not under an agent's ten-run series. Held (owner, 08:22:
+"Lets hold chromium test harness upgrade"): Chrome stays at 156, Playwright with it.
 
 ## State (9 December 2026)
 
