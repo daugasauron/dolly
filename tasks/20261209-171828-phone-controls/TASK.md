@@ -159,7 +159,7 @@ pixels (expected 107.8), the left border's resized it by 72 (71.8); the window t
 above the keyboard at 498; "echo teh " typed became "echo tech" in the shell, as Gboard corrected it.
 Firefox landscape leaves 62 CSS px above Gboard, under Firefox's toolbar: two terminal rows.
 
-**Tests** (on 97750e13f, each run alone; logs in work/phone-controls/build/phone/ten/ and existing/)
+**Tests** (on 97750e13f, each run alone; logs in work/evidence-2026-12-09/phone-controls/ten/ and existing/)
 - `test/phone-browser.mjs` (new), Chromium's phone emulation (CDP touches, imeSetComposition) and
   Firefox's (dispatched touches and input). At the shell: a tap, the bar's keys, typed text,
   autocorrect's replacement, Left Left X, Ctrl+C, Tab. On `test/fixtures/phone.c`, which holds the
