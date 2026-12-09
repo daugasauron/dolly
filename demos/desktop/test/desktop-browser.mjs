@@ -82,14 +82,21 @@ async function cursorAt(page, [x, y]) {
   await delay(700);
   return page.evaluate(() => getComputedStyle(document.querySelector("#display")).cursor);
 }
-// X maps keys, not characters: a shifted character is Shift and its key.
+// X maps keys, not characters: a shifted character is Shift and its key. A key every 20 ms, as
+// gpu-desktop.mjs types, so the desktop reads them before the page's records fill: a command cut
+// short in Ghostty failed run 4 of ten on 10 December. A drop while typing is an error.
 const shifted = { ">": "Period", "$": "Digit4", "(": "Digit9", ")": "Digit0", "&": "Digit7", "|": "Backslash", "!": "Digit1", "{": "BracketLeft", "}": "BracketRight", "\"": "Quote", ":": "Semicolon" };
 async function type(page, text) {
+  const dropped = () => page.evaluate(() => Number(document.documentElement.dataset.inputDropped ?? 0));
+  const before = await dropped();
   for (const character of text) {
     if (shifted[character]) await page.keyboard.press(`Shift+${shifted[character]}`);
     else if (/[A-Z]/.test(character)) await page.keyboard.press(`Shift+Key${character}`);
     else await page.keyboard.press(character === " " ? "Space" : character === "\n" ? "Enter" : character);
+    await delay(20);
   }
+  const after = await dropped();
+  if (after !== before) throw new Error(`the page dropped ${after - before} input records while typing`);
 }
 const ground = [0x26, 0x26, 0x26], text = [0xe8, 0xe3, 0xd7], accent = [0xf2, 0xd4, 0x5c];
 // Ladybird's window, maximized under the taskbar in IceWM's frame (its 22 pixel title bar): its address
