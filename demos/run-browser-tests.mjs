@@ -9,7 +9,8 @@
 // that nothing else uses the GPU while it runs.
 //
 // The tests run `limit` side by side, those of `longest` first and in its order,
-// since the run is as long as its longest test; they were measured so.
+// since the run is as long as its longest test; they were measured so. Those of
+// `alone` run after them, one at a time.
 //
 // A test that needs what such a run cannot give is not started: it is named
 // below with what it needs, printed as skipped and counted, never as passed.
@@ -25,9 +26,11 @@ const limit = 6;
 const longest = ["rts/test/rts-browser.mjs", "cyndi/test/cyndi-browser.mjs", "libc-test/test/libc-test-browser.mjs", "desktop/test/desktop-category-apps-browser.mjs",
   "ocaml/test/fixpoint-browser.mjs", "wine/test/wine-browser.mjs", "python/test/python-browser.mjs",
   "zero-ad/test/0ad-multiplayer-browser.mjs", "desktop/test/desktop-browser.mjs", "ladybird/test/ladybird-window-browser.mjs",
-  "lean/test/lean-browser.mjs", "tools/test/amy-browser.mjs", "ladybird/test/ladybird-app-browser.mjs", "rust/test/rust-browser.mjs",
+  "lean/test/lean-browser.mjs", "tools/test/amy-browser.mjs", "rust/test/rust-browser.mjs",
   "xonotic/test/xonotic-browser.mjs", "llvm/test/llvm-browser.mjs", "studio/test/studio-browser.mjs", "zig/test/zig-llvm-browser.mjs",
   "pi/test/ask-user-browser.mjs", "go/test/go-browser.mjs"];
+// Beside other tests its second tab's slopshare.dev was "Unable to connect", in 2 of 3 runs (9 December 2026).
+const alone = ["ladybird/test/ladybird-app-browser.mjs"];
 const both = "a GPU window on a hardware adapter, in Chrome and the installed Firefox";
 const display = new Map([
   ["blender/test/blender-gpu-browser.mjs", both],
@@ -92,7 +95,7 @@ for (const demo of demos) {
 if (!options.display) started.sort((left, right) => place(left) - place(right));
 const statuses = await runSideBySide(started.map(test => root + test), options.display
   ? { limit: 1, env: { ...environment, DISPLAY: options.display }, prefix: options.lock ? ["flock", options.lock] : [] }
-  : { limit, env: environment });
+  : { limit, alone: alone.map(test => root + test), env: environment });
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +
   `${skipped.length} skipped, ${failed.length} failed${failed.length ? `: ${failed.join(" ")}` : ""}`);
