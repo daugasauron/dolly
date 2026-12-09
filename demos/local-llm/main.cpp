@@ -68,19 +68,16 @@ void Engine::complete(const std::string &request) {
     common_chat_templates_inputs inputs;
     inputs.messages=common_chat_msgs_parse_oaicompat(body.at("messages"));
     if(body.contains("tools"))inputs.tools=common_chat_tools_parse_oaicompat(body.at("tools"));
-    inputs.tool_choice=common_chat_tool_choice_parse_oaicompat(body.value("tool_choice",std::string("auto")));
-    inputs.parallel_tool_calls=body.value("parallel_tool_calls",common_chat_templates_get_caps(templates.get())["supports_parallel_tool_calls"]);
+    inputs.tool_choice=common_chat_tool_choice_parse_oaicompat(body.value("tool_choice",json("auto")),inputs.tools);
+    inputs.parallel_tool_calls=body.value("parallel_tool_calls",common_chat_templates_get_caps(templates.get()).at("supports_parallel_tool_calls").get<bool>());
     inputs.reasoning_format=COMMON_REASONING_FORMAT_DEEPSEEK;
     inputs.enable_thinking=false;
     if(body.contains("chat_template_kwargs"))for(const auto &[name,value]:body.at("chat_template_kwargs").items()) {
         inputs.chat_template_kwargs[name]=value.dump();
         if(name=="enable_thinking")inputs.enable_thinking=value.get<bool>();
     }
-    const auto chat=common_chat_templates_apply(templates.get(),inputs);
-    common_chat_parser_params parser(chat);
-    parser.reasoning_format=inputs.reasoning_format;
-    parser.parse_tool_calls=!inputs.tools.empty() && inputs.tool_choice!=COMMON_CHAT_TOOL_CHOICE_NONE;
-    if(!chat.parser.empty())parser.parser.load(chat.parser);
+    // The template's prompt, tool-call grammar and parser, as llama-server applies them.
+    common_chat_session session(templates.get(),vocab,inputs);
 
     // The GGUF's sampling defaults, then the request's.
     auto sampling=params.sampling;
@@ -90,22 +87,12 @@ void Engine::complete(const std::string &request) {
     sampling.penalty_present=body.value("presence_penalty",sampling.penalty_present);
     sampling.penalty_freq=body.value("frequency_penalty",sampling.penalty_freq);
     sampling.seed=body.value("seed",sampling.seed);
-    // The template's tool-call grammar, applied from its trigger on, as llama-server passes it.
-    if(!chat.grammar.empty())sampling.grammar={COMMON_GRAMMAR_TYPE_TOOL_CALLS,chat.grammar};
-    sampling.grammar_lazy=chat.grammar_lazy;sampling.generation_prompt=chat.generation_prompt;
-    for(const auto &text:chat.preserved_tokens) {
-        const auto ids=common_tokenize(vocab,text,false,true);
-        if(ids.size()==1)sampling.preserved_tokens.insert(ids[0]);
-    }
-    for(auto trigger:chat.grammar_triggers) {
-        const auto ids=trigger.type==COMMON_GRAMMAR_TRIGGER_TYPE_WORD?common_tokenize(vocab,trigger.value,false,true):llama_tokens{};
-        if(ids.size()==1 && sampling.preserved_tokens.count(ids[0])) {trigger.type=COMMON_GRAMMAR_TRIGGER_TYPE_TOKEN;trigger.token=ids[0];}
-        sampling.grammar_triggers.push_back(trigger);
-    }
+    // The template's tool-call grammar, applied from its trigger on.
+    session.apply_sampling(sampling);
     common_sampler_ptr sampler(common_sampler_init(model,sampling));
     check(sampler!=nullptr,"Unable to create the sampler");
 
-    const auto tokens=common_tokenize(vocab,chat.prompt,true,true);
+    const auto tokens=common_tokenize(vocab,session.prompt().str(),true,true);
     const int n=tokens.size(),context=llama_n_ctx(ctx);
     // llama-server's wording: Pi compacts and retries on it.
     check(n>0 && n<context,"the request exceeds the available context size, try increasing it");
@@ -129,7 +116,7 @@ void Engine::complete(const std::string &request) {
     if(reused==0) {llama_memory_clear(memory,true);checkpoints.clear();}
     cached.resize(reused);
     // The prompt up to the generation prompt is what later turns keep; that is where a checkpoint goes.
-    const int kept=inputs.messages.back().role=="user"?n-int(common_tokenize(vocab,chat.generation_prompt,false,true).size()):0;
+    const int kept=inputs.messages.back().role=="user"?n-int(common_tokenize(vocab,session.generation_prompt(),false,true).size()):0;
     const auto start=ggml_time_us();
     for(int at=reused;at<n && !interrupted;) {
         const int count=std::min<int>({params.n_batch,n-at,at<kept?kept-at:n-at});
@@ -143,11 +130,13 @@ void Engine::complete(const std::string &request) {
     }
     const auto prefill=ggml_time_us();
     chunk({{"role","assistant"},{"content",nullptr}});
-    std::string text;common_chat_msg message;std::vector<std::string> call_ids;
+    // The generated text with its tokens; the session parses it as it is fed.
+    common_chat_input text;size_t fed=0;common_chat_msg message;std::vector<std::string> call_ids;
     int generated=0;bool stopped=false;int64_t sampling_us=0,publishing_us=0;
     const auto publish=[&](bool partial) {
         const auto began=ggml_time_us();
-        auto next=common_chat_parse(text,partial,parser);
+        const auto added=text.substr(fed);fed=text.size();
+        auto next=partial?session.feed(added):session.finish(added);
         if(!next.empty()) {
             next.set_tool_call_ids(call_ids,[&]{return "call_"+std::to_string(ggml_time_us())+"_"+std::to_string(call_ids.size());});
             for(const auto &diff:common_chat_msg_diff::compute_diffs(message,next))chunk(delta_of(diff));
@@ -161,16 +150,16 @@ void Engine::complete(const std::string &request) {
         common_sampler_accept(sampler.get(),token,true);
         sampling_us+=ggml_time_us()-began;
         if(llama_vocab_is_eog(vocab,token)) {stopped=true;break;}
-        text+=common_token_to_piece(ctx,token,sampling.preserved_tokens.count(token)>0);generated++;
+        text.append(common_token_to_piece(ctx,token,sampling.preserved_tokens.count(token)>0),token);generated++;
         check(llama_decode(ctx,llama_batch_get_one(&token,1))==0 || interrupted,"Token evaluation failed");
         cached.push_back(token);
         // Text that may still become one of the template's stop words is held back.
-        bool held=!common_utf8_is_complete(text);
-        for(const auto &stop:chat.additional_stops) {
-            const auto at=text.find(stop);
-            if(at!=std::string::npos) {text.resize(at);stopped=true;}
+        bool held=!common_utf8_is_complete(text.text);
+        for(const auto &stop:session.additional_stops()) {
+            const auto at=text.text.find(stop);
+            if(at!=std::string::npos) {text.truncate(at);stopped=true;}
             else for(size_t length=std::min(stop.size()-1,text.size());length>0 && !held;length--)
-                held=text.compare(text.size()-length,length,stop,0,length)==0;
+                held=text.text.compare(text.size()-length,length,stop,0,length)==0;
         }
         if(!held && !stopped)publish(true);
     }
