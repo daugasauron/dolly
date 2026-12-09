@@ -20,18 +20,18 @@ REQUIRES TOOL   rm
 REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/python/libffi-3.5.2.tar.gz f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc /tmp/libffi.tar.gz
+SOURCE /dist/static/python/libffi-3.8.3.tar.gz f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc /tmp/libffi.tar.gz
 SLOP gzip -dc /tmp/libffi.tar.gz | tar -xf - -C /tmp
-SOURCE /dist/static/python/runtimes/libffi-dolly.c d5a180a210d829268b9686620fbfa2e5a5e439a2b0fe46ca55b12555f4b6f0d8 /tmp/libffi-3.5.2/src/dolly.c
-SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/libffi-3.5.2/
+SOURCE /dist/static/python/runtimes/libffi-dolly.c d5a180a210d829268b9686620fbfa2e5a5e439a2b0fe46ca55b12555f4b6f0d8 /tmp/libffi-3.8.3/src/dolly.c
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/libffi-3.8.3/
 # libffi's default ABI on wasm is the one with structures, varargs and
 # closures only under Emscripten's macro. It is the ABI Dolly's backend and
 # the process FFI operations implement, so the target header tests __dolly__.
-SLOP sed 's/\b__EMSCRIPTEN__\b/__dolly__/' /tmp/libffi-3.5.2/src/wasm/ffitarget.h > /tmp/ffitarget.h && \
-  grep -q __dolly__ /tmp/ffitarget.h && cp /tmp/ffitarget.h /tmp/libffi-3.5.2/src/wasm/ffitarget.h
+SLOP sed 's/\b__EMSCRIPTEN__\b/__dolly__/' /tmp/libffi-3.8.3/src/wasm/ffitarget.h > /tmp/ffitarget.h && \
+  grep -q __dolly__ /tmp/ffitarget.h && cp /tmp/ffitarget.h /tmp/libffi-3.8.3/src/wasm/ffitarget.h
 # Configure writes fficonfig.h and ffi.h for wasm64; Dolly's target replaces
 # the Emscripten one upstream's Makefile would compile.
-SLOP CWD /tmp/libffi-3.5.2 ./configure --prefix=/usr --enable-static --disable-shared \
+SLOP CWD /tmp/libffi-3.8.3 ./configure --prefix=/usr --enable-static --disable-shared \
   --disable-dependency-tracking --disable-builddir --disable-multi-os-directory --disable-raw-api \
   --disable-docs CFLAGS=-O2
 
@@ -39,7 +39,7 @@ FILE /tmp/libffi/Makefile
     .RECIPEPREFIX := >
     CC := cc
     AR := ar
-    ROOT := /tmp/libffi-3.5.2
+    ROOT := /tmp/libffi-3.8.3
     CFLAGS := -O1 -std=c17 -DHAVE_CONFIG_H -I$(ROOT) -I$(ROOT)/include -I$(ROOT)/src
     NAMES := prep_cif types raw_api java_raw_api tramp dolly
     OBJECTS := $(addprefix /tmp/libffi/,$(addsuffix .o,$(NAMES)))
@@ -50,8 +50,8 @@ FILE /tmp/libffi/Makefile
     >$(AR) rcs $@ $^
 SLOP make \
   -f /tmp/libffi/Makefile
-SLOP cp /tmp/libffi-3.5.2/include/ffi.h /tmp/libffi-3.5.2/include/ffitarget.h /usr/include/
-SLOP mkdir -p /usr/share/licenses/libffi && cp /tmp/libffi-3.5.2/LICENSE /usr/share/licenses/libffi/LICENSE
+SLOP cp /tmp/libffi-3.8.3/include/ffi.h /tmp/libffi-3.8.3/include/ffitarget.h /usr/include/
+SLOP mkdir -p /usr/share/licenses/libffi && cp /tmp/libffi-3.8.3/LICENSE /usr/share/licenses/libffi/LICENSE
 
 FILE /tmp/libffi-check.c
     #include <ffi.h>
@@ -106,7 +106,7 @@ FILE /usr/lib/pkgconfig/libffi.pc
     
     Name: libffi
     Description: Library supporting Foreign Function Interfaces
-    Version: 3.5.2
+    Version: 3.8.3
     Libs: -L${libdir} -lffi
     Cflags: -I${includedir}
 EXPORTS FILE   libffi-pkgconfig /usr/lib/pkgconfig/libffi.pc
@@ -119,4 +119,4 @@ SLOP rm \
   /tmp/libffi-check.c \
   /tmp/libffi.tar.gz \
   /tmp/ffitarget.h \
-  /tmp/libffi-3.5.2
+  /tmp/libffi-3.8.3

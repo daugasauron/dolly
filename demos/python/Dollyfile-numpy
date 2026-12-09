@@ -15,10 +15,10 @@ REQUIRES TOOL meson
 REQUIRES TOOL ninja
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy-2.5.4.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp numpy==2.5.4
+SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy-2.5.5.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp numpy==2.5.5
 
 FOLDER /usr/lib/python3.14/site-packages/numpy
-FOLDER /usr/lib/python3.14/site-packages/numpy-2.5.4.dist-info
+FOLDER /usr/lib/python3.14/site-packages/numpy-2.5.5.dist-info
 FILE /usr/bin/f2py
 FILE /usr/bin/numpy-config

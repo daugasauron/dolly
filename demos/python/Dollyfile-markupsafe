@@ -13,8 +13,8 @@ USE /demos/python/Dollyfile-setuptools 04c39a10e55b48112d161f266356a2ddd1ac7b28a
 REQUIRES TOOL cc
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/markupsafe-3.0.3.tar.gz 722695808f4b6457b320fdc131280796bdceb04ab50fe1795cd540799ebe1698 /tmp/markupsafe-3.0.3.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp markupsafe==3.0.3
+SOURCE /dist/static/python-data/markupsafe-3.0.4.tar.gz 722695808f4b6457b320fdc131280796bdceb04ab50fe1795cd540799ebe1698 /tmp/markupsafe-3.0.4.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp markupsafe==3.0.4
 
 FOLDER /usr/lib/python3.14/site-packages/markupsafe
-FOLDER /usr/lib/python3.14/site-packages/markupsafe-3.0.3.dist-info
+FOLDER /usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info

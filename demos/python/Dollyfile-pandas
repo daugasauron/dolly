@@ -23,8 +23,8 @@ REQUIRES TOOL meson
 REQUIRES TOOL ninja
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/pandas-3.0.5.tar.gz dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712 /tmp/pandas-3.0.5.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pandas==3.0.5
+SOURCE /dist/static/python-data/pandas-3.1.2.tar.gz dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712 /tmp/pandas-3.1.2.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pandas==3.1.2
 
 FOLDER /usr/lib/python3.14/site-packages/pandas
-FOLDER /usr/lib/python3.14/site-packages/pandas-3.0.5.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pandas-3.1.2.dist-info

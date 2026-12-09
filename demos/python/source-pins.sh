@@ -1,27 +1,27 @@
 # The python demo's upstream source pins, sourced by config/source-pins.sh.
 
-DOLLY_CPYTHON_VERSION=3.14.7
-DOLLY_CPYTHON_COMMIT=823f0323ee6ec1402088b73bce1a38473cac36dc
+DOLLY_CPYTHON_VERSION=3.14.11
+DOLLY_CPYTHON_COMMIT=28de0e370c679378fe11ef1de8aecc6df1329e99
 DOLLY_CPYTHON_URL='https://github.com/python/cpython.git'
 
-DOLLY_LIBFFI_VERSION=3.5.2
-DOLLY_LIBFFI_URL='https://github.com/libffi/libffi/releases/download/v3.5.2/libffi-3.5.2.tar.gz'
-DOLLY_LIBFFI_SHA256=f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc
+DOLLY_LIBFFI_VERSION=3.8.3
+DOLLY_LIBFFI_URL='https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz'
+DOLLY_LIBFFI_SHA256=ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2
 
-DOLLY_MARKUPSAFE_URL='https://files.pythonhosted.org/packages/7e/99/7690b6d4034fffd95959cbe0c02de8deb3098cc577c67bb6a24fe5d7caa7/markupsafe-3.0.3.tar.gz'
-DOLLY_MARKUPSAFE_SHA256=722695808f4b6457b320fdc131280796bdceb04ab50fe1795cd540799ebe1698
-DOLLY_PACKAGING_URL='https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl'
-DOLLY_PACKAGING_SHA256=d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+DOLLY_MARKUPSAFE_URL='https://files.pythonhosted.org/packages/38/9b/e422a865e1d5d57d0e509b4e0bf1c1a70a7f6382c29a5aa428df994c8bc8/markupsafe-3.0.4.tar.gz'
+DOLLY_MARKUPSAFE_SHA256=2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6
+DOLLY_PACKAGING_URL='https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl'
+DOLLY_PACKAGING_SHA256=81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
 
 # The python-data images' libraries (demos/python): PyPI's sdists of the native ones, which
 # their packages compile, and the wheels of the pure-Python ones and of the build tools.
 # Meson, packaging and MarkupSafe are the MESON, PACKAGING and MARKUPSAFE pins.
-DOLLY_NUMPY_VERSION=2.5.4
-DOLLY_NUMPY_URL='https://files.pythonhosted.org/packages/95/b0/c7453d0b6e2073c3264468b106ee1563750cecc910965e67357e3698c83e/numpy-2.5.4.tar.gz'
-DOLLY_NUMPY_SHA256=9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a
-DOLLY_PANDAS_VERSION=3.0.5
-DOLLY_PANDAS_URL='https://files.pythonhosted.org/packages/be/4f/5f3422a2afec5ffc46308b79e53291365a93748b498ac2e58bead0197916/pandas-3.0.5.tar.gz'
-DOLLY_PANDAS_SHA256=dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712
+DOLLY_NUMPY_VERSION=2.5.5
+DOLLY_NUMPY_URL='https://files.pythonhosted.org/packages/4e/3a/8770c288c47f0b5c2a786d3c20e79f66fd245f2d42cd232d7cd5e00e83e5/numpy-2.5.5.tar.gz'
+DOLLY_NUMPY_SHA256=5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf
+DOLLY_PANDAS_VERSION=3.1.2
+DOLLY_PANDAS_URL='https://files.pythonhosted.org/packages/8e/1c/c72c50f6da0283a55096f004c67ecf8f4523eae4dc97fe2b124332ba58f6/pandas-3.1.2.tar.gz'
+DOLLY_PANDAS_SHA256=66c6613dbc2b5e47c1e716d8b74e78849e19ec8ef61b60d4752e725bf61e758b
 DOLLY_SCIPY_VERSION=1.18.1
 DOLLY_SCIPY_URL='https://files.pythonhosted.org/packages/7e/74/66de6258867beb2ef08f35f9f2ac017a52cacd5081714d239ff1a442d458/scipy-1.18.1.tar.gz'
 DOLLY_SCIPY_SHA256=52c4b7422442aba924d03ad4019852b08a92e64ea187b933135687bfe2747307
@@ -98,9 +98,9 @@ DOLLY_PYFLAKES_SHA256=84b5be138a2dfbb40689ca07e2152deb896a65c3a3e24c251c5c624895
 DOLLY_MESON_PYTHON_VERSION=0.22.1
 DOLLY_MESON_PYTHON_URL='https://files.pythonhosted.org/packages/96/62/0c1cf20fe158b0e623e78acbf5fb6de5f1410a408f65f727e4090497627b/meson_python-0.22.1-py3-none-any.whl'
 DOLLY_MESON_PYTHON_SHA256=258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778
-DOLLY_CYTHON_VERSION=3.3.1
-DOLLY_CYTHON_URL='https://files.pythonhosted.org/packages/9d/55/088578d75bc8dbcbc535af04b1d596ff227ca756dd74f9d3c1c526f955d0/cython-3.3.1-py3-none-any.whl'
-DOLLY_CYTHON_SHA256=61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61
+DOLLY_CYTHON_VERSION=3.3.2
+DOLLY_CYTHON_URL='https://files.pythonhosted.org/packages/27/c1/b51acd1bb1f807c6a8b7ac3b2f1cd9b65bdea8a54daa4423e4bd4060c66d/cython-3.3.2-py3-none-any.whl'
+DOLLY_CYTHON_SHA256=93ebae3f7d1cd0ce5e49cdc8df2e83c54596fe2f1971767738efb78f43e4032b
 DOLLY_PYPROJECT_METADATA_VERSION=0.12.1
 DOLLY_PYPROJECT_METADATA_URL='https://files.pythonhosted.org/packages/b9/8e/d883718e872abc214ba053f60f7e6edc2abd5ffbd1544beb01a9c92ddd3c/pyproject_metadata-0.12.1-py3-none-any.whl'
 DOLLY_PYPROJECT_METADATA_SHA256=f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427
@@ -116,9 +116,9 @@ DOLLY_SETUPTOOLS_SCM_SHA256=30e8f84d2ab1ba7cb0e653429b179395d0c33775d54807fc5f1d
 DOLLY_CPPY_VERSION=1.3.1
 DOLLY_CPPY_URL='https://files.pythonhosted.org/packages/8b/3c/823fda3f226d84f983e48005527a6dd2dc365220ac4f098b770779d9f4a1/cppy-1.3.1-py3-none-any.whl'
 DOLLY_CPPY_SHA256=7ca132b6ef6187384738804bd3a453d4eab7e3274df6dcd35e5d92aae3404717
-DOLLY_VERSIONEER_VERSION=0.29
-DOLLY_VERSIONEER_URL='https://files.pythonhosted.org/packages/b0/79/f0f1ca286b78f6f33c521a36b5cbd5bd697c0d66217d8856f443aeb9dd77/versioneer-0.29-py3-none-any.whl'
-DOLLY_VERSIONEER_SHA256=0f1a137bb5d6811e96a79bb0486798aeae9b9c6efc24b389659cebb0ee396cb9
+DOLLY_VERSIONEER_VERSION=0.30
+DOLLY_VERSIONEER_URL='https://files.pythonhosted.org/packages/be/37/7563b065fc1d092fa3bd9e0adc86c35f8430262289878f5864b1889dd8e9/versioneer-0.30-py3-none-any.whl'
+DOLLY_VERSIONEER_SHA256=9397182f741c16a96a769a92ff2b814cb08398f9612c3d1ff652df223b7bd9e5
 # The Qhull Matplotlib's release builds into its extensions, at its subprojects/qhull.wrap pin.
 DOLLY_MPL_QHULL_VERSION=8.0.2
 DOLLY_MPL_QHULL_URL='https://github.com/qhull/qhull/archive/v8.0.2/qhull-8.0.2.tar.gz'

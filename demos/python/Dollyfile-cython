@@ -10,11 +10,11 @@ FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f
 INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/cython-3.3.1-py3-none-any.whl
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp cython==3.3.1
+SOURCE /dist/static/python-data/cython-3.3.2-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/cython-3.3.2-py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp cython==3.3.2
 
 FOLDER /usr/lib/python3.14/site-packages/Cython
-FOLDER /usr/lib/python3.14/site-packages/cython-3.3.1.dist-info
+FOLDER /usr/lib/python3.14/site-packages/cython-3.3.2.dist-info
 FOLDER /usr/lib/python3.14/site-packages/pyximport
 FILE /usr/lib/python3.14/site-packages/cython.py
 FILE /usr/bin/cython

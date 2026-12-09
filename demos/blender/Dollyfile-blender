@@ -53,16 +53,16 @@ REQUIRES TOOL mkdir
 # --dolly-cast-emulation, into Blender's scripts/modules, which its Python
 # searches before python's site-packages, where the numpy package serves python.
 USE /demos/tools/Dollyfile-meson 5bea32004af36d6e7404f82b0fd7df71097572a1432ba1ff3e18c539fbc5fd19
-SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.4.tar.gz
+SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy/numpy-2.5.5.tar.gz
 SOURCE /dist/static/python-data/meson_python-0.22.1-py3-none-any.whl 258fde948cf45aab5df23fcc9e17a9050ee73d4e1002fe6cf86519f61c414778 /tmp/numpy/meson_python-0.22.1-py3-none-any.whl
-SOURCE /dist/static/python-data/cython-3.3.1-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.1-py3-none-any.whl
+SOURCE /dist/static/python-data/cython-3.3.2-py3-none-any.whl 61abc7feedd20dac6c4ff7ab3a30e17136a067b242ab9253e2b4a6d9a72c2b61 /tmp/numpy/cython-3.3.2-py3-none-any.whl
 SOURCE /dist/static/python-data/pyproject_metadata-0.12.1-py3-none-any.whl f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427 /tmp/numpy/pyproject_metadata-0.12.1-py3-none-any.whl
-SOURCE /dist/static/python-data/packaging-26.3-py3-none-any.whl d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c /tmp/numpy/packaging-26.3-py3-none-any.whl
+SOURCE /dist/static/python-data/packaging-26.4-py3-none-any.whl d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c /tmp/numpy/packaging-26.4-py3-none-any.whl
 SLOP pip install --no-index --no-deps --no-compile --find-links /tmp/numpy meson-python cython pyproject-metadata packaging
 SLOP LDFLAGS=--dolly-cast-emulation pip install --no-index --no-build-isolation --no-deps --no-compile --no-cache-dir \
-  --root /tmp/numpy/root /tmp/numpy/numpy-2.5.4.tar.gz
+  --root /tmp/numpy/root /tmp/numpy/numpy-2.5.5.tar.gz
 SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
-SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
+SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.5.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
 SOURCE /dist/static/blender/blender.tar.gz 45579d61a622a98182b548c757fcb9d8fbdb47d9207d7e2bec02077c949ff499 /tmp/blender.tar.gz
