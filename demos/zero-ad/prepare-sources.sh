@@ -43,8 +43,8 @@ if has_image zero-ad-data; then
 fi
 if has_image libxml2; then
   node scripts/build-source-tar.mjs "${static_dir}/libxml2/source.tar.gz" \
-    "${zad_dir}/libxml2-2.13.5" /tmp/libxml2 \
-    "${zad_dir}/libxml2-2.13.5/Copyright" /usr/share/licenses/libxml2/Copyright
+    "${zad_dir}/libxml2-2.15.4" /tmp/libxml2 \
+    "${zad_dir}/libxml2-2.15.4/Copyright" /usr/share/licenses/libxml2/Copyright
 fi
 if has_image libsodium; then
   node scripts/build-source-tar.mjs "${static_dir}/libsodium/source.tar.gz" \
