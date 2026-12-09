@@ -73,8 +73,8 @@ What llama.cpp v1.1.1 needed on round 11a's images:
   undefined bytes"); Janis now gives QuickJS-ng's limits.
 
 Tests (each alone, display :148 under the GPU lock for the GPU test):
-- `local-llm-browser.mjs`: 6 of 6 in Chrome (175-182 s each) and 5 of 5 in Firefox (240-262 s)
-  by 06:27; runs 6-10 continue in unit `dolly-models-series` (`build/models/series.log`,
+- `local-llm-browser.mjs`: 10 of 10 in Chrome (175-212 s each) and 10 of 10 in Firefox (240-616 s;
+  the last three slower while the machine was busy), 05:35-07:08 (`build/models/series.log`,
   each run's log `build/models/local-llm-BROWSER-N.log`).
 - `amy-browser.mjs` (headless): 10 of 10 in Chrome and 10 of 10 in Firefox (12-13 s each);
   `models.test.mjs` passed.
