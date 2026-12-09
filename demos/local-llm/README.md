@@ -18,6 +18,9 @@ or remote fallback.
 - `qwen3.5-9b`: Model package: Qwen3.5-9B weights, description and license.
 - `qwen3.5-9b-q8`: Model package: Qwen3.5-9B in 8-bit weights (Q8_0), description and license.
 - `qwen3.8-27b`: Model package: Qwen3.8-27B in 2-bit weights (IQ2_XXS), description and license.
+- `gemma4-12b`: Model package: Gemma 4 12B weights (Google's Q4_0), description and license.
+- `ministral3-8b`: Model package: Ministral 3 8B weights, description and license.
+- `lfm3`: Model package: LFM3-1.7B weights, description and license.
 
 Open `/pi-local/` and ask; the first prompt loads the
 bundled model. In Pi, `/local` lists every model of the release with the GPU

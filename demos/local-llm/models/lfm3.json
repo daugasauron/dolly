@@ -1,0 +1,16 @@
+{
+  "name": "LFM3-1.7B",
+  "source": {
+    "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-Q4_K_M.gguf",
+    "sha256": "3793e1e6e2266919d6e015287221b41100175a98eddaba92e111aed3b05c93c4",
+    "license": "LFM-LICENSE"
+  },
+  "packages": ["lfm3"],
+  "files": {"lfm3.gguf": 1099627808},
+  "gpu": {"f16": 1.5, "f32": 2.0},
+  "pi": {
+    "contextWindow": 16384,
+    "maxTokens": 2048,
+    "reasoning": true
+  }
+}

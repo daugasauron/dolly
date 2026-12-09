@@ -25,8 +25,11 @@ EXPORTS FOLDER local-llm /usr/lib/dolly-llm
 EXPORTS FILE local-model-provider /home/dolly/.pi/agent/extensions/local-model-provider.js
 # /local lists the release's models by their descriptions, each the same file
 # as its model package's.
+FILE /usr/share/dolly/llm/gemma4-12b.json
 FILE /usr/share/dolly/llm/lfm2.5.json
+FILE /usr/share/dolly/llm/lfm3.json
 FILE /usr/share/dolly/llm/minicpm5-2b.json
+FILE /usr/share/dolly/llm/ministral3-8b.json
 FILE /usr/share/dolly/llm/qwen3.5-2b.json
 FILE /usr/share/dolly/llm/qwen3.5-4b.json
 FILE /usr/share/dolly/llm/qwen3.5-4b-q8.json
