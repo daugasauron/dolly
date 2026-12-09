@@ -83,7 +83,11 @@ guest can exhaust its own tab as any page can, which the browser bounds.
   it starts as `stty sane` leaves it. Ctrl+C is `SIGINT` to the foreground.
 - `mmap` makes copies; `MAP_SHARED` writes back on `msync` and `munmap`
   ([`libc/musl/src/dolly/mmap.c`](../libc/musl/src/dolly/mmap.c)).
-- `/proc/processes` and `/proc/memory` list the processes and their memory.
+- `/proc/processes` lists the processes (PID, parent, state, command).
+  `/proc/memory`: `budget BYTES`, the memory all programs share; `kernel BYTES
+  MAXIMUM`; `files BYTES`, the files' share of the kernel's; then `PID BYTES`
+  for each live process, its memory as its Worker last reported it (once a
+  second).
 
 ## Unsupported
 

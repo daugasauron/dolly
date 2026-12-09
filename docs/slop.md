@@ -30,6 +30,16 @@ slop [-efnux] script [arg…]
 
 `help` lists what it lacks. Code: [`programs/slop.c`](../programs/slop.c).
 
+## Builtins and limits
+
+- Builtins: `: . source eval exec exit return break continue cd export unset
+  set shift read getopts local type command trap wait umask`; `test`, `[`,
+  `echo`, `printf`, `true` and `false` run inside Slop when PATH finds them in
+  `/bin`.
+- `set -e -f -u -x` and `-o` with `errexit noglob nounset xtrace pipefail`;
+  `read -r`; `trap` takes `EXIT HUP INT QUIT USR1 USR2 PIPE TERM`.
+- Functions nest 63 deep; 32 programs run in the background at once.
+
 ## Interactive
 
 History in `$HISTFILE`, Tab completion, Ctrl-R search, cursor keys.

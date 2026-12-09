@@ -1,6 +1,6 @@
 ---
 name: dolly
-description: How to do things on this Dolly machine (a POSIX-like wasm64 userspace in a browser tab) - packages with amy, host modules with nena, fetching source without git clone, Slop shell idioms, parallel make, C with Dolly's headers (display, input), games with the sdl2 and raylib packages, Rust crates without the index, Go, Janis JavaScript, moving files with download and upload, and why a command failed (status 126, 127, curl 7 and 9). Read it before such a task.
+description: How to do things on this Dolly machine (a POSIX-like wasm64 userspace in a browser tab) - packages with amy, host modules with nena, fetching source without git clone, Slop shell idioms, parallel make, C with Dolly's headers (display, input), games with the sdl2 and raylib packages and on the X desktop, Rust crates without the index, Go, Python, Janis JavaScript, moving files with download and upload, and why a command failed (status 126, 127, curl 7 and 9). Read it before such a task.
 ---
 
 # Dolly
@@ -13,10 +13,10 @@ filesystem, no sockets to the outside, no root and no `apt`, `npm` or
 
 ## What this machine has
 
-- `cat /etc/dolly/Dollyfile`: the recipe this image was built from. Its
-  `REQUIRES HOST` lines are the host modules (display, input, http, threads,
-  gpu, dso, sockets...) that programs here may use. `/etc/dolly/recipes/`
-  holds the recipes it came from.
+- `grep '^REQUIRES HOST' /etc/dolly/Dollyfile`: the host modules (display,
+  input, http, threads, gpu, dso, sockets...) that programs here may use, from
+  the recipe this image was built from (on the desktop, 1,250 lines of theme).
+  `/etc/dolly/recipes/` holds the recipes it came from.
 - `ls /bin /usr/bin`: every command. Read its page (`man NAME`) or usage
   (`NAME --help`) before assuming GNU options; options go before operands
   (`ls -a /etc`). `help` is the shell's own summary.
@@ -29,8 +29,10 @@ filesystem, no sockets to the outside, no root and no `apt`, `npm` or
   does), `nena` lists the page's modules and `nena enable dso` adds one
   for the session. Elsewhere nothing inside the image adds one: say that the
   task needs an image that declares it.
-- Processes: `cat /proc/processes` (PID, parent, state, command), or `ps` after
-  `amy install ps`; `kill PID`. There is no other `/proc`.
+- Processes: `cat /proc/processes` (PID, parent, state, command), or `ps`
+  (where missing, `amy install ps`); `kill PID`. `cat /proc/memory`: the
+  memory every process shares and what is left of it (`docs/process-model.md`).
+  There is no other `/proc`.
 - Dolly's C interfaces: the headers in `/usr/include/dolly/`, whose comments
   are the documentation. Licences: `/usr/share/licenses/`.
 - The platform's documents and machine contracts are in
@@ -60,9 +62,11 @@ raw.githubusercontent.com, api.github.com, cdn.jsdelivr.net,
 data.jsdelivr.com, registry.npmjs.org and pypi.org work, while github.com,
 gitlab.com, codeberg.org and codeload.github.com send no CORS headers.
 "Browser could not fetch the URL" (curl status 7) means the host sends none or
-is unreachable, and another spelling of the same host will not help; status 9
-means this page's policy refused it. Never send credentials through a public
-CORS proxy.
+is unreachable, and another spelling of the same host will not help; a redirect
+without `-L` and any `http://` URL fail the same way. Status 9 means this
+page's policy refused it. Never send credentials through a public CORS proxy.
+`ladybird --headless=text URL` turns a page into text and sees the hosts curl
+sees; on a page it cannot load it never exits, so run it under `timeout 20`.
 
 `git clone https://github.com/OWNER/REPO` is real Git and works, with history,
 fetch and push, only where the page was set up with a relay for that host; the
@@ -84,9 +88,11 @@ so when it matters to the task.
 ## Shell
 
 The `bash` tool, `!`, `sh` and `make` all run Slop, not Bash. `help` says
-what Slop lacks and `docs/slop.md`, among the documents above, is exactly the
-syntax it supports; anything else is an error, so check before reaching for
-Bash features. The programs of a pipeline run at the same time
+what Slop lacks and `docs/slop.md`, among the documents above, lists its
+builtins and limits; check before reaching for Bash features. Most are refused
+with an error that names the replacement; a glob that matches nothing stays
+as typed, and `set -o pipefail` must come before `... | tail` hides a failure.
+`git` in the tool gets no editor (`GIT_EDITOR=true`): give `-m`. The programs of a pipeline run at the same time
 (`make | tee log` streams, `... | head` stops its producer); a `while` loop or
 function as a stage finishes before the next stage reads its output.
 Put longer scripts in a file with the write tool and run `slop FILE`. Nobody
@@ -97,6 +103,8 @@ anything else that might wait or hang with `timeout 60 COMMAND`.
 
 `PROGRAM &` starts a program, `$!` is its PID and `wait` collects it; there is
 no job control, and `&` takes only programs (`slop -c '...' &` for the rest).
+A program left running when the tool's call ends keeps running, and what it
+prints after is dropped: `PROGRAM > /tmp/NAME.log 2>&1 &`.
 `make -jN` and `xargs -P N` run N processes at once.
 To fetch many files, list them in `files.txt` and run `make -j8 -f fetch.mk`:
 
@@ -110,15 +118,20 @@ $(FILES):
 
 ## C and C++
 
-`cc` and `c++` are Clang for wasm64, with `make`, `ninja` and `ar`; `cc -c`
-takes one source file. `cc file.c` writes `a.out`: name the program and run it
+`cc` and `c++` are Clang for wasm64, with `make` and `ar` (`amy install cc`
+where they are missing; `ninja`, `cmake` and `meson` are packages, cmake
+without `ctest`, and `meson test` fails: run the test programs it lists);
+`cc -c` takes one source file. `cc file.c` writes `a.out`: name the program and run it
 in the same command, `cc -o NAME file.c && ./NAME`, because every `bash` call
 starts in Pi's working directory again. It runs whatever mode `ls -l` shows:
-there is no `chmod`. Every program here, `cc` included, is a WebAssembly
-module, as `file` says: never `cat` one. Upstream `./configure` scripts usually need more shell
-than Slop has: compile the sources directly or write a small Makefile. `-lm`, `-lz` and `-lcurl` (libcurl over the browser)
-link from `/usr/lib`. To use a Dolly interface (`display.h` draws on the
-terminal's canvas, `input.h` reads keys and the pointer), include its header from `/usr/include/dolly/`: its client
+`chmod` changes nothing. Every program here, `cc` included, is a WebAssembly
+module, as `file` says: never `cat` one. A null pointer reads as zero rather
+than crashing, and there are no sanitizers. Upstream `./configure` scripts usually need more shell
+than Slop has: compile the sources directly or write a small Makefile. `-lm` links from
+`/usr/lib`; `-lz` after `amy install zlib`, `-lcurl` (libcurl over the browser)
+after `amy install curl`. To use a Dolly interface (`display.h` draws on the
+terminal's canvas, `input.h` reads keys and the pointer), include its header from `/usr/include/dolly/`
+(`amy install libdolly-display libdolly-input` where it is missing): its client
 library links automatically, with no `-l`. The program then runs only in images whose recipe declares that
 module, and `-pthread` needs `threads@0`. A program that draws or reads keys
 needs the terminal: build it with the tool, and the user runs it from Slop.
@@ -159,6 +172,14 @@ to the running session, and `cc` links them at once.
   `NotoEmoji-Regular.ttf`; FreeType and raylib's `LoadFontEx` read them.
 - Sound needs the `audio@0` host module (`<dolly/audio.h>` from
   `libdolly-audio`; `openal` mixes for it); without it, a game is silent.
+- On an X desktop (`DISPLAY` is set) the X server holds the canvas: `sdl2`
+  programs fail ("Dolly display acquire: -10") and `raylib` runs with no
+  window. Build with `sdl2-x11` and `x11-libs` for an X window, naming the
+  archive (its `.pc` file's flags do not link), and create the renderer with
+  flags 0, the software one:
+  `cc -I/usr/include/sdl2-x11 game.c /usr/lib/sdl2-x11/libSDL2.a -lm -lXcursor -lXi -lXrandr -lXfixes -lXrender -lXext -lX11 -lxcb -lXau`.
+  Xlib programs: `cc prog.c $(pkg-config --cflags --static --libs x11)`
+  after `amy install x11-libs pkgconf`.
 
 ## When a command fails
 
@@ -191,12 +212,23 @@ then `vendor-crates` in the project writes every crates.io crate it depends on
 to `vendor/`, checked against the index's checksums, and the
 `.cargo/config.toml` that points Cargo there, with the SDK's copy of `libc`
 when a crate needs it; then `cargo build --offline`. With a `Cargo.lock` it
-vendors the locked versions.
+vendors the locked versions: a lock that a failed `cargo build` left names
+none, so remove it first. There is no `cargo fmt` or `cargo clippy`.
+
+## Python
+
+`amy install python` brings `python3` and `pip`, which installs from PyPI.
+There is no `ssl`, `multiprocessing` or local socket server, and asyncio's
+subprocesses never finish (its child watcher's `os.waitid` fails): use
+`subprocess` and threads.
 
 ## JavaScript
 
 `janis` is QuickJS with Node's module rules: `.mjs` files and code
 using `import` are ES modules, other files and `-e` are CommonJS with
-`require`. `fetch` and the `node:` built-ins work; worker threads do not exist.
-`qjs` is the engine alone, without them. `amy install typescript` adds `tsc`. Without
+`require`. `fetch` and most `node:` built-ins work, and what is missing says
+"Janis does not support X" when called; worker threads do not exist,
+`node:assert` has only `ok`, `equal` and `strictEqual`, and there is no
+`node:test`. `qjs` is the engine alone, without them. `amy install typescript`
+adds `tsc` (`janis-install --prefix node_modules @types/node` for Node's types). Without
 npm, use dependency-free modules, for example from `https://cdn.jsdelivr.net/npm/`.
