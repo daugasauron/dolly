@@ -9,7 +9,7 @@ REQUIRES HOST runtime@0
 # exceptions or RTTI, ImGui's obsolete functions and its demo windows left out.
 # A C++ program takes the imgui package instead.
 FROM /demos/x11/Dollyfile-x11-build fe8a165e4c1fee92b610805977d8fe5a9c73abaa47df060544e2459d838d733f
-USE /demos/sdl2/Dollyfile-sdl2-x11 7b05d6c50285ba34a0ed5b256a2cea954e39875c7b2d73318466c4b09acc50bd
+USE /demos/sdl2/Dollyfile-sdl2-x11 a0e7c4b51e9c13fc89d2b5551d1338d07a41ebb3e95ba24bfbd732bc0ae5485f
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp
