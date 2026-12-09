@@ -1,6 +1,6 @@
 # cyndi's console: Pi's bash fails ("Dolly does not support detached processes"), copy, paste and the cursor
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 270
 - TAGS: cyndi,pi,terminal,0.1.11
 
@@ -60,3 +60,9 @@ next character goes: so on the branch; closes once merged.
 Left:
 - The analyst persona (`demos/personas/analyst`) pins cyndi's published recipe; it takes the fix
   with the next release's packages.
+
+## Closed, 9 December 2026
+
+Merged into main at 3f455c2eb (16:15), cyndi-sales repinned for the recipe both sides changed (main's
+X11 SDL pins, the console's source). The images of that combination build in the next round, whose
+suites run both cyndi tests. "invalid token" needs no code: a new OpenRouter key from the owner.
