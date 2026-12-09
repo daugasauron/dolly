@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 170
-- TAGS: arch-06,build,speed,round-2,0.1.10
+- TAGS: arch-06,build,speed,round-2,0.1.11
 
 ## Review of round 5 (4 December 2026, 21:15)
 
@@ -90,3 +90,8 @@ seed's (llvm-cc builds it), so it takes effect with the seed round 2's compiler 
 Done when a root build restores the C runtime rather than compiling it, round 2's image log shows
 "the C runtime" once a seed (or never), and the three tests' deadlines are 120 s again (`default`'s
 composed dependency joined them in round 2's suite: 100 s in Chromium, past 120 in Firefox).
+
+## State, 9 December 2026
+
+Not recorded here since: the round-5 review's to-do (a root recipe's image built both ways, or the
+objects left out of the bootstrap's state). In 0.1.11.

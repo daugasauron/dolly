@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 100
-- TAGS: rust,libc,0.1.10
+- TAGS: rust,libc,0.1.11
 
 Found by the WordCraft port (4 December): `File::try_lock` fails, so WordCraft turns its local
 recovery off and says so in its status bar.
@@ -21,3 +21,9 @@ Done when, in round 6:
 - a Rust program in rust-sdk holds `try_lock` on a file, a second open of it gets `WouldBlock`,
   and after `unlock` the second `lock` succeeds (a step of the rust package's cases, `demos/rust/test/amy-cases.json`, on `fix/round6-c`; it passes with the host's Rust 1.99.1 on Linux);
 - WordCraft's status bar no longer reports local recovery off.
+
+## State, 9 December 2026
+
+The Rust case (`demos/rust/test/amy-cases.json`: `try_lock`, `WouldBlock`, `unlock`, `lock`) passed
+in round 10o's `demos/rust/test/amy-browser.mjs`. Left: WordCraft's status bar with local recovery
+on, not checked. In 0.1.11.

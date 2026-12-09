@@ -1,6 +1,6 @@
 # Donna follows the contracts that lost their size limits
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: donna,abi,0.1.10
 
@@ -19,3 +19,9 @@ In `~/dev/donna`:
 
 Then bump `DOLLY_DONNA_COMMIT` in `demos/donna/source-pins.sh`. Owner (3 Dec): not a focus now;
 the rounds leave `donna` out (`ROUND_EXCLUDE`) until this is done.
+
+## Closed, 9 December 2026
+
+v0.1.10 pins `DOLLY_DONNA_COMMIT` to `43e738a`, Donna's main with its `feature/limits` merged
+(5 December). Round 10o (`b08125a3f`) built `donna` and passed `demos/donna/test/amy-browser.mjs`,
+`desktop-donna-browser.mjs` and `desktop-donna-wine-browser.mjs`.

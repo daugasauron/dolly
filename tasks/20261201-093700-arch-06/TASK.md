@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 180
-- TAGS: audit,libc,architecture,0.1.10
+- TAGS: audit,libc,architecture,0.1.11
 
 From the audit of 2026-12-01 (`work/audit-1201/REPORT.md`, layers).
 
@@ -1047,3 +1047,10 @@ add `posix_spawn`. Each keeps it for a reason, and none waits on the libc:
   threaded process, or `posix_spawn` as the fallback.
 - `demos/chromium/gn-dolly.patch`: on `port/chromium` only.
 Emacs and Mojo's stdlib name `posix_spawn` as their upstreams do.
+
+## State, 9 December 2026
+
+The libc shipped in v0.1.10: round 10o (`b08125a3f`) built the catalog on it with the compiler it
+built, to a fixed point, and passed `libc-test-browser.mjs`. Left for the done-when: the new libc's
+libc-test results against the 1 December baseline, each failure explained, recorded here. In
+0.1.11.

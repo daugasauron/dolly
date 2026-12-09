@@ -2,7 +2,7 @@
 
 - STATUS: OPEN
 - PRIORITY: 230
-- TAGS: core,memory,gpu,local-llm,owner,0.1.10
+- TAGS: core,memory,gpu,local-llm,owner,0.1.11
 
 Owner (2026-12-03): "What is the benefit of having a limit in dolly? It still just crashes which
 I assume is the same as would happen without a limit as well?.. I want to remove these kind of
@@ -303,3 +303,8 @@ own: on Linux wasmtime reserved 56 memories of 8 GiB with 5 MiB resident
 3. 16 GiB is the end for the filesystem and for a process in a browser. A model larger than a
    memory holds can only run with its weights on the GPU, read from the file in pieces; the
    file itself still has to fit the kernel's memory.
+
+## State, 9 December 2026
+
+Donna is in the catalog (`20261203-212749-donna-unbounded-sizes`, closed). Left: the 4.48 GB Q8_0
+model and the Q4_K_M package have not run on a round's images since the branch. In 0.1.11.
