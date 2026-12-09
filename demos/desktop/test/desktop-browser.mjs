@@ -229,9 +229,10 @@ for (const browser of browsers) await demoTest("desktop", { image: "desktop", ti
     await copyBesideDolly(page, `clear; ${colouring(done)}`);
     // Enter once the pasted command shows whole: its letters there, and as many a look later
     // (Firefox beside other tests: the paste came after an Enter sent half a second on).
-    let before = await letters(), shown = before;
+    const lettered = () => near(page, [0, 0, width, height], text, 30), before = await lettered();
+    let pasted = before;
     await page.keyboard.press(chord);
-    await until(async () => { const last = shown; shown = await letters(); return shown > before + size / 2 && shown === last; }, 20,
+    await until(async () => { const last = pasted; pasted = await lettered(); return pasted > before && pasted === last; }, 20,
       () => `${chord} pasted nothing into Ghostty`);
     await page.keyboard.press("Enter");
     await coloured(done);
