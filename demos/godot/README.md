@@ -267,14 +267,15 @@ wash of the sea under a low flight.
 The board has one speed, 30 units a second, whatever it does, and the keys steer it as in
 v0.1.7 (`hand` in [`main.gd`](voxel-flyover/main.gd)): the arrows or A and D turn its heading,
 by degrees up to 0.55 radians a second, and the arrows or W and S raise and lower its nose, no
-faster than 0.9 radians a second, the longer the further, to 86 degrees, almost straight up or
-down, so the board climbs out of the air. Let go, it turns no more and its nose comes level. Only
+faster than 0.9 radians a second, the longer the further, to straight up or down, so the board
+climbs out of the air. Let go, it turns no more and its nose comes level. Only
 a cloud gives more speed (below), which wears off (to 1/e in two and a half seconds). The pelican
 pedals as fast as the board flies.
 
 The mouse only looks: it turns the view around the flyer and over or under it, 0.0035 radians a
-pixel of the motion the page gives, and leaves the heading as it is; let go, the view comes back
-behind the board. Firefox reports the pointer's way to where it was captured as the first motion
+pixel of the motion the page gives, as far as 86 degrees from level however steep the flight
+(climbing straight up, down to the ground under the board), and leaves the heading as it is; let
+go, the view comes back behind the board. Firefox reports the pointer's way to where it was captured as the first motion
 after the capture, when the mouse next moves (320 and 115 pixels for a move of 8): that motion is
 left. The wheel or Z and X zoom; L lets go of the board and gives the pointer back, as does the
 browser's own end of the capture (its Escape, which the game does not bind); Q quits. The keys
