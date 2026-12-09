@@ -1,9 +1,9 @@
 # The neovim demo's upstream source pins, sourced by config/source-pins.sh.
 
-# Match Neovim 0.12.5's upstream dependency pins.
-DOLLY_NEOVIM_VERSION=0.12.5
-DOLLY_NEOVIM_URL='https://github.com/neovim/neovim/archive/refs/tags/v0.12.5.tar.gz'
-DOLLY_NEOVIM_SHA256=a810c95332317bd0017e1ca07e376a8472c79075cbed00fa3737d190a8a0a45a
+# Match Neovim 0.12.7's upstream dependency pins (cmake.deps/deps.txt).
+DOLLY_NEOVIM_VERSION=0.12.7
+DOLLY_NEOVIM_URL='https://github.com/neovim/neovim/archive/refs/tags/v0.12.7.tar.gz'
+DOLLY_NEOVIM_SHA256=9cf5b3019131c9394ac4dcf3599ff332872ad351c75e1eef3c6868dc521370e5
 
 DOLLY_LUA_VERSION=5.1.5
 DOLLY_LUA_URL='https://www.lua.org/ftp/lua-5.1.5.tar.gz'
