@@ -14,9 +14,11 @@ its home page `https://slopshare.dev/` (`newTabPageURL` in ~/.config/Ladybird/Se
 release's demos page is `/vX.Y.Z/agents/` on slopshare.dev ("Demos — Dolly": v0.1.10's has 70
 videos).
 
-To decide: how the home page names the current release (the version the image is built for, or a
-stable address on slopshare.dev that always shows the newest release's demos), and how Ladybird
-starts with the session (IceWM's startup) without delaying the desktop's first frame.
+The owner decided, 9 December: the home page is the demos page of "the version the image was built
+for": `https://slopshare.dev/vX.Y.Z/agents/` with the version the desktop image is built as (a
+desktop of v0.1.11 opens v0.1.11's demos, also when a later release exists). To decide: where the
+recipe takes that version from, and how Ladybird starts with the session (IceWM's startup) without
+delaying the desktop's first frame.
 
 ## Done when
 
