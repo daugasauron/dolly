@@ -47,9 +47,9 @@ if has_image libxml2; then
 fi
 if has_image libsodium; then
   node scripts/build-source-tar.mjs "${static_dir}/libsodium/source.tar.gz" \
-    "${zad_dir}/libsodium-1.0.20/src/libsodium" /tmp/libsodium/src/libsodium \
-    "${zad_dir}/libsodium-1.0.20/builds/msvc/version.h" /tmp/libsodium/builds/msvc/version.h \
-    "${zad_dir}/libsodium-1.0.20/LICENSE" /usr/share/licenses/libsodium/LICENSE
+    "${zad_dir}/libsodium-1.0.22/src/libsodium" /tmp/libsodium/src/libsodium \
+    "${zad_dir}/libsodium-1.0.22/builds/msvc/version.h" /tmp/libsodium/builds/msvc/version.h \
+    "${zad_dir}/libsodium-1.0.22/LICENSE" /usr/share/licenses/libsodium/LICENSE
 fi
 if has_image boost-headers; then
   node scripts/build-source-tar.mjs "${static_dir}/boost-headers/source.tar.gz" \
