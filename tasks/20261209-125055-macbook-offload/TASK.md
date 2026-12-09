@@ -37,6 +37,14 @@ so were dist/static/llm's weights (test:artifacts stats them), sysctl (npm-brows
 lacked /usr/sbin) and tomllib. All four fixed in the scripts above; second run started 16:06. Left to
 see there: host-compute-browser over its 120 s and image-input-browser over Chrome's storage quota.
 
+Second run (sync 16:06–16:30 with the model's 14 GB, suites from 16:30): test:source 483 of 483 and
+test:artifacts 29 of 29 pass. The core browser tests time out: at 17:30, 17 passed and 23 failed,
+nearly all on their own deadlines ("core exceeded 120 seconds", "custom session exceeded 300
+seconds"), at a load of 7.5 on 14 vCPUs, memory 7.9 of 9 GiB, no OOM. A Node loop (3e8 steps, 200 MB
+touched) takes 5.6 s on uber and 9.6 s on the VM while the suite runs: a VM core is about 1.7 times
+slower (the MacBook's i9-9880H, which throttles under load). A test that takes 80 s on uber beside
+three others does not fit 120 s there.
+
 ## Done when
 
 - One command on uber runs a test or an image build of a given commit on the VM and brings back its
