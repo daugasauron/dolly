@@ -10,6 +10,11 @@
 session is not done, nor V8 and Chromium's HSTS list, which follow it. (Chrome as the browser the
 tests run in is the harness, not this.)
 
+The owner, 08:15: "I guess it's good to keep the test harness chrome up to date." The harness:
+Google Chrome 156.0.8078.47 (apt's candidate and the stable channel: 159.0.8154.58; the upgrade
+needs the owner's sudo) and playwright-core 1.63.0 with its Firefox 155 (npm: 1.65.2). Both move
+between rounds, before 11b's suites, not under an agent's ten-run series.
+
 ## State (9 December 2026)
 
 Open. The owner, 9 December: "I want an audit of all programs that checks whether they should get
