@@ -240,7 +240,7 @@ a program on a real adapter. GPU busy is the mean over the test (nvidia-smi each
 
 ## Evidence
 
-All of 9 December 2026 in `work/tests-audit/build/audit/` (this machine only), on round 10o's images
+All of 9 December 2026 in `work/evidence-2026-12-09/tests-audit/` (this machine only), on round 10o's images
 (the branch is from main f76759da6), beside other agents' builds and tests on the 16 cores.
 
 `audit/tests-2`, in `build/audit/t2/` (`stages.log` has a line a stage, with the load at its end):
