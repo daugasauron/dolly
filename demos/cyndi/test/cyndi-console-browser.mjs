@@ -1,8 +1,8 @@
 // cyndi's console in cyndi-sales, as a user has it, in Chrome and Firefox: the cursor where the
 // next character goes; Pi installed in it with `amy install pi-dolly`, whose shell tool, asked by
 // a scripted model, adds a cell that draws a square and runs it with the cyndi command; Pi's
-// /login keeping the API key pasted, byte for byte; a drag copying the console's text; a paste
-// larger than the terminal's input (4 KiB) arriving whole.
+// /login keeping the API key pasted, byte for byte; a drag and a double click copying the
+// console's text; a paste larger than the terminal's input (4 KiB) arriving whole.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-console-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -126,17 +126,23 @@ for (const browser of browsers) {
     await chord(page, "d");
     await waitForDisplay(page, consoleShows, screen, { timeout: 60_000 });
 
-    // A drag across a line of output copies it.
-    await type(page, "clear; printf 'copy-%s\\n' 0123456789\n");
+    // A drag across a line of output copies it, a double click a word of it.
+    await type(page, "clear; printf 'copy-%s word\\n' 0123456789\n");
     await delay(2000);
-    await page.evaluate(() => navigator.clipboard.writeText(""));
     const middle = screen.top + screen.row / 2;
-    await page.mouse.move(...await framePoint(page, screen.left + 1, middle));
-    await page.mouse.down();
-    await page.mouse.move(...await framePoint(page, screen.left + 40 * screen.cell, middle), { steps: 8 });
-    await page.mouse.up();
-    await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "copy-0123456789");
+    const copied = async copy => {
+      await page.evaluate(() => { delete document.documentElement.dataset.clipboardCopy; });
+      await copy();
+      await page.waitForFunction(() => document.documentElement.dataset.clipboardCopy === "copied");
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    assert.equal(await copied(async () => {
+      await page.mouse.move(...await framePoint(page, screen.left + 1, middle));
+      await page.mouse.down();
+      await page.mouse.move(...await framePoint(page, screen.left + 40 * screen.cell, middle), { steps: 8 });
+      await page.mouse.up();
+    }), "copy-0123456789 word");
+    assert.equal(await copied(async () => page.mouse.dblclick(...await framePoint(page, screen.left + 17.5 * screen.cell, middle))), "word");
 
     // A paste of 16 KB, read whole: the terminal took 4 KiB of it, and the rest was dropped.
     await click(page, ...inConsole);

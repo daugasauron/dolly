@@ -191,8 +191,9 @@ static void copy(void) {
 }
 
 // The screen's button pressed, dragged or released: a selection as Ghostty's gestures make it
-// (a drag, a double click's word, a triple click's line), copied when the button is released.
-// Positions are in 64ths of a pixel, for the gesture's whole-pixel cells.
+// (a drag, a double click's word, a triple click's line: presses half a second and four pixels
+// apart at most), copied when the button is released. Positions are in 64ths of a pixel, for
+// the gesture's whole-pixel cells.
 static void select_cells(ImVec2_c origin, float cell_width, float cell_height) {
   const ImGuiIO *io = igGetIO_Nil();
   const bool pressed = igIsItemActivated(), released = igIsItemDeactivated();
@@ -216,8 +217,11 @@ static void select_cells(ImVec2_c origin, float cell_width, float cell_height) {
   ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REF, &ref);
   ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_POSITION, &position);
   if (pressed) {
-    const uint64_t now = SDL_GetTicks64() * 1000000;
+    const uint64_t now = SDL_GetTicks64() * 1000000, interval = 500000000;
+    const double distance = 4 * 64;
     ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_TIME_NS, &now);
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REPEAT_INTERVAL_NS, &interval);
+    ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_REPEAT_DISTANCE, &distance);
     ghostty_terminal_set(console.terminal, GHOSTTY_TERMINAL_OPT_SELECTION, NULL);
   } else {
     const GhosttySelectionGestureGeometry geometry = {console.cols, (uint32_t)(cell_width * 64), 0,
