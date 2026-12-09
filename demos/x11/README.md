@@ -73,7 +73,9 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   cursor, the page's own: the server draws none into its screen, so a motion
   alone is no frame (it was one whole frame a motion until 2026-11-21), and a
   client's font cursor (the I-beam, the hand, the resize arrows) is the page's
-  cursor of that shape. Of the motions read at one waking the server tells its
+  cursor of that shape. The server takes no fingers (`SDL_DOLLY_TOUCH` 0): X
+  has no touch input here, and on a touchscreen the page's taps, long press and
+  zoom are its pointer. Of the motions read at one waking the server tells its
   clients the last. While a game has asked for its pointer grab, it goes as a
   delta from the one before: the game may have warped the server's pointer,
   and reading raw motion it reads the mouse's motion, where the pointer's

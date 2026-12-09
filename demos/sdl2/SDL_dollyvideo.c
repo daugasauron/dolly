@@ -60,8 +60,10 @@ static int DollyVideoInit(_THIS)
     // so the variable or a program's own hint still choose.
     SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_DEFAULT);
     // Fingers where the page has a touchscreen for the program; without one
-    // the program goes on with the mouse and keys.
-    if (dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
+    // the program goes on with the mouse and keys. A program with no touch
+    // input of its own (the X server) sets SDL_DOLLY_TOUCH to 0: a finger is
+    // then its pointer as the page makes it, with the page's long press and zoom.
+    if (!SDL_GetHintBoolean("SDL_DOLLY_TOUCH", SDL_TRUE) || dolly_touch_acquire(&video->touch) != 0) video->touch = 0;
     else if (SDL_AddTouch(DOLLY_TOUCH_ID, SDL_TOUCH_DEVICE_DIRECT, "Dolly touchscreen") < 0) {
         dolly_touch_release(video->touch);
         video->touch = 0;
