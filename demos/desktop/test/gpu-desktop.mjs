@@ -141,14 +141,33 @@ export async function windowFrame(page, name, what) {
 }
 // A press in the middle of the window whose frame is given, as a player's into a game.
 export const clickIn = (page, [left, top, right]) => click(page, [(left + right) / 2, top + 300]);
-// How far a game's view turned while the mouse moved to the point and the half second after: the
-// sideways shift of the box's pixels (every fourth row, every second column) that best matches them
-// as they were before, within 400 pixels either way.
-export async function turned(page, [x0, y0, x1, y1], [x, y]) {
+// How far a game's view turned once the mouse moved to the point: the sideways shift of the box's
+// pixels (every fourth row, every second column) that best matches them as they were before,
+// within 400 pixels either way. Looked at every quarter second until two looks agree, five
+// seconds at most: on a busy machine the turn is drawn many frames after the motion
+// (a single look half a second on saw none: desktop-games in Firefox, 9 December 2026).
+export async function turned(page, box, [x, y]) {
   await snapshotShown(page);
   await page.evaluate(() => { window.before = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data; });
   await page.mouse.move(...await at(page, x, y), { steps: 4 });
-  await sleep(500);
+  let last = NaN;
+  for (let look = 0; look < 20; look++) {
+    await sleep(250);
+    const shift = await viewShift(page, box);
+    if (shift === last) return shift;
+    last = shift;
+  }
+  return last;
+}
+// The mouse moved right from the point by six pixels at a time until the view answers a motion, at
+// most ten times: the first motions under a new pointer lock are not the game's (Firefox reports
+// the pointer's jump to its centre as one, and on a busy machine later than the next). Where the
+// mouse then is.
+export async function answering(page, box, [x, y]) {
+  for (let moves = 1; moves <= 10; moves++) if (await turned(page, box, [x + 6 * moves, y]) !== 0) return x + 6 * moves;
+  throw new Error("the game's view answered none of ten motions of the captured pointer");
+}
+async function viewShift(page, [x0, y0, x1, y1]) {
   await snapshotShown(page);
   return page.evaluate(([x0, y0, x1, y1]) => {
     const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;

@@ -2,8 +2,8 @@
 // arguments (chromium, firefox) pass through to each test.
 //   node test/browser-tests.mjs --display=:N [--lock=FILE] [chromium|firefox ...]
 // runs instead the tests that need the installed browsers in a window (a hardware adapter, docs/gpu.md),
-// once per browser (both by default), one after another on the X display :N,
-// each under flock(1) on FILE when given, so that nothing else uses the GPU.
+// once per browser (both by default), one after another on the X display :N (the first, of several
+// named with commas), each under flock(1) on FILE (the first) when given, so that nothing else uses it.
 import { readdirSync } from "node:fs";
 import { runSideBySide } from "./side-by-side.mjs";
 
@@ -14,6 +14,8 @@ import { runSideBySide } from "./side-by-side.mjs";
 const limit = 4;
 // fs-growth fills 16 GiB of kernel memory and times its appends; session-large-file holds a file over 2 GiB.
 const alone = ["fs-growth-browser.mjs", "session-large-file-browser.mjs"];
+// Each over 4 minutes in round 10o of 0.1.10: begun first, so that none runs on after the others have ended.
+const longest = ["npm-browser.mjs", "hostile-kernel-browser.mjs", "image-browser.mjs"];
 const hardware = ["gpu-render-browser.mjs", "gpu-explicit-browser.mjs", "pointer-browser.mjs", "thread-workers-browser.mjs"];
 
 const started = performance.now();
@@ -23,14 +25,15 @@ const browsers = process.argv.slice(2).filter(word => !word.startsWith("--"));
 const path = name => `${import.meta.dirname}/${name}`;
 const failed = [];
 if (options.display) {
-  const env = { ...process.env, DISPLAY: options.display }, prefix = options.lock ? ["flock", options.lock] : [];
+  const env = { ...process.env, DISPLAY: options.display.split(",")[0] }, prefix = options.lock ? ["flock", options.lock.split(",")[0]] : [];
   for (const browser of browsers.length ? browsers : ["chromium", "firefox"]) {
     const statuses = await runSideBySide(hardware.map(path), { limit: 1, alone: hardware.map(path), arguments: [browser], env, prefix });
     failed.push(...hardware.filter((name, index) => statuses[index] !== 0).map(name => `${name} ${browser}`));
   }
 } else {
   const names = readdirSync(import.meta.dirname)
-    .filter(name => name.endsWith("-browser.mjs") && !hardware.includes(name)).sort();
+    .filter(name => name.endsWith("-browser.mjs") && !hardware.includes(name)).sort()
+    .sort((left, right) => longest.includes(right) - longest.includes(left) || longest.indexOf(left) - longest.indexOf(right));
   for (const name of hardware) console.log(`skipped: test/${name} needs the installed browsers in a window: run with --display`);
   const statuses = await runSideBySide(names.map(path), { limit, alone: alone.map(path), arguments: browsers });
   failed.push(...names.filter((name, index) => statuses[index] !== 0));

@@ -3,10 +3,11 @@
 // it. DISPLAY is not passed on, so no test opens a window on the desktop of
 // whoever runs this.
 //
-//   node demos/run-browser-tests.mjs --display=:N [--lock=FILE] [DEMO...]
+//   node demos/run-browser-tests.mjs --display=:N[,:M...] [--lock=FILE[,FILE...]] [DEMO...]
 // runs instead the tests that need a GPU window, those of `display` below, one
-// after another on the X display :N, each under flock(1) on FILE when given, so
-// that nothing else uses the GPU while it runs.
+// at a time on each X display named, the longest first (`longestDisplay`), each
+// under flock(1) on its display's FILE when given, so that nothing else uses
+// that display while it runs.
 //
 // The tests run `limit` side by side, those of `longest` first and in its order,
 // since the run is as long as its longest test; they were measured so. Those of
@@ -60,6 +61,10 @@ const display = new Map([
   ["zero-ad/test/0ad-graphics-browser.mjs", "a GPU window"],
   ["zero-ad/test/0ad-menu-browser.mjs", "a GPU window"],
 ]);
+// Each over 3 minutes on :148 in round 10o of 0.1.10 (8 December 2026), the longest first.
+const longestDisplay = ["desktop/test/desktop-xonotic-browser.mjs", "local-llm/test/local-llm-browser.mjs", "xonotic/test/xonotic-browser.mjs",
+  "godot/test/godot-flyover-browser.mjs", "deep-hedger/test/deep-hedger-browser.mjs", "desktop/test/desktop-zero-ad-browser.mjs",
+  "desktop/test/desktop-clipboard-browser.mjs", "godot/test/godot-gpu-browser.mjs", "photocraft/test/photocraft-gpu-browser.mjs"];
 // Display tests that also run here, on their software path alone.
 const withoutDisplayToo = ["desktop/test/desktop-category-apps-browser.mjs", "xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
@@ -73,7 +78,8 @@ const named = process.argv.slice(2).filter(word => !word.startsWith("--"));
 const root = new URL(".", import.meta.url).pathname;
 const tests = demo => !existsSync(root + demo) ? [] : readdirSync(root + demo, { recursive: true })
   .filter(path => /(?:^|\/)test\/[^/]+-browser\.mjs$/.test(path)).sort().map(path => `${demo}/${path}`);
-const place = test => longest.includes(test) ? longest.indexOf(test) : longest.length;
+const first = options.display ? longestDisplay : longest;
+const place = test => first.includes(test) ? first.indexOf(test) : first.length;
 const demos = named.length ? named
   : readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 const { DISPLAY, ...environment } = process.env;
@@ -92,9 +98,10 @@ for (const demo of demos) {
     skipped.push(test);
   }
 }
-if (!options.display) started.sort((left, right) => place(left) - place(right));
+started.sort((left, right) => place(left) - place(right));
+const locks = options.lock?.split(",") ?? [];
 const statuses = await runSideBySide(started.map(test => root + test), options.display
-  ? { limit: 1, env: { ...environment, DISPLAY: options.display }, prefix: options.lock ? ["flock", options.lock] : [] }
+  ? { slots: options.display.split(",").map((name, index) => ({ env: { ...environment, DISPLAY: name }, prefix: locks[index] ? ["flock", locks[index]] : [] })) }
   : { limit, alone: alone.map(test => root + test), env: environment });
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +

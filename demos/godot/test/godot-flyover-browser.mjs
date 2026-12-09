@@ -110,23 +110,29 @@ for (const name of browsers) {
     // Of some 1,700 frames, a display's frame apart on a quiet machine: one in six may miss a display's
     // frame on a loaded one, and few stand for four.
     assert.ok(Number(median) > 0 && Number(late) <= 300 && Number(long) <= 30, `Voxel Flyover's frames are even: ${report}`);
-    // A chain flown through as a hand on the keys flies it (the corgi with --chain), each cloud 1.3 radii off its
-    // middle: each of the six counts, in a chain, its boost twice the last's, and the chain is over the air.
-    const chained = await flown("--autopilot 35 --day 9 --cloud 1 --chain 1 --aside 1.3");
-    const [, counted] = chained.match(/^FLYOVER taken (.*)$/m) ?? [];
-    const [, chainTop] = chained.match(/^FLYOVER highest (\d+) anchors \d+$/m) ?? [];
-    assert.ok(counted?.startsWith("1/20 2/40 3/80 4/160 5/320 6/640") && Number(chainTop) > 50_000, `every cloud of a chain counts, to the air: ${chained}`);
-    // The moon: out toward it, a crossing into its chart, down to fly low over its ground, out again, a crossing
-    // back, and down to the planet's.
-    const voyage = await flown("--autopilot 80 --day 9 --moon 2");
-    const [, crossed, overMoon, overHome] = voyage.match(/^FLYOVER moon crossings (\d+) lowest (\d+) home (\d+)$/m) ?? [];
-    assert.ok(Number(crossed) === 2 && Number(overMoon) < 200 && Number(overHome) < 200, `the moon is flown to and back: ${voyage}`);
-    const tour = await flown("--autopilot 100 --day 9 --tour 2 --top 250000");
-    const [, highest, anchors] = tour.match(/^FLYOVER highest (\d+) anchors (\d+)$/m) ?? [];
-    const [, lit] = tour.match(/^FLYOVER frame \d+x\d+ sky \d+ colours (\d+)$/m) ?? [];
-    assert.ok(Number(highest) > 150_000 && Number(anchors) >= 1 && Number(lit) > 60, `Voxel Flyover is left: ${tour}`);
+    // The game's own logic, which no browser changes, in Chrome alone: the chain, the moon and the tour.
+    if (name === "chromium") {
+      // A chain flown through as a hand on the keys flies it (the corgi with --chain), each cloud 1.3 radii off its
+      // middle: each of the six counts, in a chain, its boost twice the last's, and the chain is over the air.
+      const chained = await flown("--autopilot 35 --day 9 --cloud 1 --chain 1 --aside 1.3");
+      const [, counted] = chained.match(/^FLYOVER taken (.*)$/m) ?? [];
+      const [, chainTop] = chained.match(/^FLYOVER highest (\d+) anchors \d+$/m) ?? [];
+      assert.ok(counted?.startsWith("1/20 2/40 3/80 4/160 5/320 6/640") && Number(chainTop) > 50_000, `every cloud of a chain counts, to the air: ${chained}`);
+      // The moon: out toward it, a crossing into its chart, down to fly low over its ground, out again, a crossing
+      // back, and down to the planet's.
+      const voyage = await flown("--autopilot 80 --day 9 --moon 2");
+      const [, crossed, overMoon, overHome] = voyage.match(/^FLYOVER moon crossings (\d+) lowest (\d+) home (\d+)$/m) ?? [];
+      assert.ok(Number(crossed) === 2 && Number(overMoon) < 200 && Number(overHome) < 200, `the moon is flown to and back: ${voyage}`);
+      const tour = await flown("--autopilot 100 --day 9 --tour 2 --top 250000");
+      const [, highest, anchors] = tour.match(/^FLYOVER highest (\d+) anchors (\d+)$/m) ?? [];
+      const [, lit] = tour.match(/^FLYOVER frame \d+x\d+ sky \d+ colours (\d+)$/m) ?? [];
+      assert.ok(Number(highest) > 150_000 && Number(anchors) >= 1 && Number(lit) > 60, `Voxel Flyover is left: ${tour}`);
+      console.log(name, `chain ${counted} to ${chainTop}; moon: crossings ${crossed}, over it ${overMoon}, over home ${overHome}; tour:`,
+        ...tour.match(/^FLYOVER (seconds|frame|highest) .*$/gm));
+    }
     assert.deepEqual(errors, []);
-    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}; clouds ${clouds}, chain ${counted} to ${chainTop}; moon: crossings ${crossed}, over it ${overMoon}, over home ${overHome}`, ...report.match(/^FLYOVER (seconds|frame) .*$/gm), "tour:", ...tour.match(/^FLYOVER (seconds|frame|highest) .*$/gm));
+    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}; clouds ${clouds}`,
+      ...report.match(/^FLYOVER (seconds|frame) .*$/gm));
     console.log(`godot-flyover: ${name} passed`);
   } finally {
     clearTimeout(deadline);
