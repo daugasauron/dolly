@@ -130,7 +130,9 @@ which saves memory.
   headers; [`prepare-local-llm-weights.mjs`](prepare-local-llm-weights.mjs)
   stages weights from their descriptions;
   [`test/local-llm-browser.mjs`](test/local-llm-browser.mjs) is an opt-in
-  real-model check in Chrome and Firefox.
+  real-model check in Chrome and Firefox;
+  [`test/measure-models.mjs`](test/measure-models.mjs) measures the models named
+  on this machine's GPU (install, load, memory, tokens/s, a tool call, Pi's task).
 
 ## Limits
 
