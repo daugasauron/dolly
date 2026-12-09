@@ -96,11 +96,11 @@ DOLLY_BISON_VERSION=3.8.2
 DOLLY_BISON_URL='https://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.xz'
 DOLLY_BISON_SHA256=9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2
 
-DOLLY_IOSEVKA_COMMIT=dc5f458fa3918d909f0f78313b09b4887f3131d8
-DOLLY_IOSEVKA_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/dc5f458fa3918d909f0f78313b09b4887f3131d8/WOFF2-Unhinted/IosevkaTerm-SemiBold.woff2'
-DOLLY_IOSEVKA_SHA256=8642ab1546b24042d75500d34dbf2cba323bae4424ed41aa3005122b807a05fe
-DOLLY_IOSEVKA_TTF_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/dc5f458fa3918d909f0f78313b09b4887f3131d8/TTF-Unhinted/IosevkaTerm-SemiBold.ttf'
-DOLLY_IOSEVKA_TTF_SHA256=754545a4f6250efdd3d2cc916bb344c59f0c59830405307dfd44d183f919a654
+DOLLY_IOSEVKA_COMMIT=bd31a7f57f305d8f7977ab414263a4a1f44a2f84
+DOLLY_IOSEVKA_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/bd31a7f57f305d8f7977ab414263a4a1f44a2f84/WOFF2-Unhinted/IosevkaTerm-SemiBold.woff2'
+DOLLY_IOSEVKA_SHA256=0a3a9977c90f78933597453471070d43939c4e485ed46e3c164a55dcec793a3b
+DOLLY_IOSEVKA_TTF_URL='https://raw.githubusercontent.com/iosevka-webfonts/unhinted-iosevkaterm/bd31a7f57f305d8f7977ab414263a4a1f44a2f84/TTF-Unhinted/IosevkaTerm-SemiBold.ttf'
+DOLLY_IOSEVKA_TTF_SHA256=fc7f92dcacd0a97fa60e0534e718a1dc17e6f8682c9ac52de834881180c42294
 # Subsets the terminal's font on the host (scripts/prepare-image-sources.sh).
 DOLLY_FONTTOOLS_VERSION=4.69.1
 DOLLY_FONTTOOLS_URL='https://files.pythonhosted.org/packages/43/ef/3575cacafe63d7d78b639e815bb3637cd0a66c6365efc5aed636a92cdb12/fonttools-4.69.1-py3-none-any.whl'
