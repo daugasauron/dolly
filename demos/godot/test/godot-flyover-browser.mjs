@@ -3,7 +3,7 @@
 // its applications, and its link starts the game on the page. Enter gives the player the board, a click the game the
 // pointer, and the mouse then turns the view and leaves the heading; L gives the pointer back. A click again, and D
 // turns the board right and W raises its nose to straight up, while the mouse turns the view down to the ground under
-// it and a full turn round, which the Q that leaves the shell prints. There the game flies itself through a
+// it and round, which the Q that leaves the shell prints. There the game flies itself through a
 // morning from before a chain's first cloud and reports: its flyer flew through it, so the ground the
 // script flies over is the ground the shaders draw on the sphere, its frame has the sky along the top
 // and a scene's worth of colours, and few of its frames took over twice the median, fewer over four
@@ -46,8 +46,8 @@ for (const name of browsers) {
     // 300 pixels right, and L gives the pointer back: the game prints the heading and the view at each change of hands.
     const box = await page.locator("#display").boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const capture = async () => {
-      await page.mouse.click(x, y);
+    const capture = async ([left, top] = [x, y]) => {
+      await page.mouse.click(left, top);
       await page.waitForFunction(() => document.pointerLockElement?.id === "display", null, { timeout: 10_000 });
       await sleep(1000);
     };
@@ -66,22 +66,24 @@ for (const name of browsers) {
     await page.keyboard.press("l");
     await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 10_000 });
     await sleep(1500);
-    // A click again, D held for two seconds, then W, which raises the nose to straight up in some three seconds, held
-    // until the Q. Climbing so, the mouse moves 1,100 pixels down and then 2,200 right, ten a frame.
-    await capture();
+    // A click again, at the page's top left corner, D held for two seconds, then W, which raises the nose to straight
+    // up in some three seconds, held until the Q. Climbing so, the mouse goes down the page and then across it, ten
+    // pixels a frame (Firefox moves it only within the page).
+    const [left, top, bottom, end] = [box.x + 5, box.y + 5, box.y + box.height - 5, box.x + box.width - 5];
+    await capture([left, top]);
     await page.keyboard.down("d");
     await sleep(2000);
     await page.keyboard.up("d");
     await page.keyboard.down("w");
     await sleep(4000);
-    await page.mouse.move(x, y + 2);
+    await page.mouse.move(left, top + 2);
     await sleep(300);
-    for (let step = 1; step <= 110; step++) {
-      await page.mouse.move(x, y + 2 + step * 10);
+    for (let at = top + 12; at <= bottom; at += 10) {
+      await page.mouse.move(left, at);
       await sleep(16);
     }
-    for (let step = 1; step <= 220; step++) {
-      await page.mouse.move(x + step * 10, y + 1102);
+    for (let at = left + 10; at <= end; at += 10) {
+      await page.mouse.move(at, bottom);
       await sleep(16);
     }
     await sleep(1000);
@@ -100,12 +102,13 @@ for (const name of browsers) {
       `the mouse turns the view, not the heading: ${flight}`);
     // From the board taken again, D turns the heading right, 0.55 radians a second once the turn is in (some 60 degrees
     // for the two seconds); W raises the nose to straight up (89 whole degrees, as it nears 90). There the mouse's
-    // way down turned the view from the nose to under 80 degrees below level, the ground under the board, and its way
-    // right a full turn round (less in Firefox, as above).
+    // way down the page (3.1 radians) turned the view from the nose to over 70 degrees below level, the ground under
+    // the board, and its way across (5.6 radians) round 270 degrees and more (less in Firefox, as above): a finger
+    // turns it all the way round (godot-flyover-touch-browser.mjs).
     const retaken = hands.slice(hands.indexOf(freed)).find(change => change.helm === "1"), right = retaken && turned(retaken.heading, Number(heading));
     assert.ok(helm === "1" && right >= 30 && right <= 90 && Number(pitch) >= 89,
       `D turns the board and W raises its nose to straight up: ${flight}`);
-    assert.ok(Number(pitch) - Number(under) <= -80 && Number(round) >= 360,
+    assert.ok(Number(pitch) - Number(under) <= -70 && Number(round) >= 270,
       `climbing straight up, the mouse turns the view down to the ground and round: ${flight}`);
     assert.equal(await page.evaluate(() => document.pointerLockElement), null, "the pointer is the page's again once the game has quit");
     const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
