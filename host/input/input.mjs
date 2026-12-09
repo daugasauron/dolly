@@ -397,10 +397,10 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // A key typed into the embedding's own controls, outside Dolly's element,
     // is the embedding's; with nothing focused (the body) it is the guest's.
     if (!started || (event.target !== document.body && !mount.contains(event.target))) return;
-    // The phone's keyboard's key events have no code (Firefox's on Android, Chrome's 229s): a
-    // character it types reaches the textarea, whose text goes to the guest; a key it names
-    // (Enter, Backspace) is that key.
-    if (!event.code && ([...event.key].length === 1 || event.key === "Unidentified")) return;
+    // The phone's keyboard's key events have no code (Firefox's on Android, Chrome's 229s): what
+    // it types reaches the textarea, whose text goes to the guest, and the events around its
+    // replacements (Firefox's Process) are its own; a key it names (Enter, Backspace) is that key.
+    if (!event.code && !/^(Enter|Backspace|Tab|Escape|Delete|Home|End|Page(Up|Down)|Arrow(Left|Right|Up|Down))$/.test(event.key)) return;
     if (event.type === "keydown" && event.key === "Escape" && document.pointerLockElement === canvas) {
       document.exitPointerLock();
       event.preventDefault();

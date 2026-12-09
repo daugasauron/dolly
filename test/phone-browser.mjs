@@ -27,7 +27,7 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   const bar = () => page.evaluate(() => [...document.querySelectorAll("#buttons button")].filter(node => node.checkVisibility())
     .map(node => node.textContent));
   // A replacement of what the phone's keyboard wrote last, as autocorrect makes (Chromium's input
-  // method; in Firefox the textarea's input).
+  // method; in Firefox the textarea's input between the code-less Process keys Firefox sends then).
   async function replace(typed, corrected) {
     if (cdp) {
       await cdp.send("Input.imeSetComposition", { text: typed, selectionStart: typed.length, selectionEnd: typed.length });
@@ -36,10 +36,13 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
     }
     await page.evaluate(([typed, corrected]) => {
       const keyboard = document.querySelector("#keyboard");
+      const process = type => keyboard.dispatchEvent(new KeyboardEvent(type, { key: "Process", keyCode: 229, bubbles: true, cancelable: true }));
       keyboard.value += typed;
       keyboard.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: typed }));
+      process("keydown");
       keyboard.value = keyboard.value.slice(0, -typed.length) + corrected;
       keyboard.dispatchEvent(new InputEvent("input", { inputType: "insertReplacementText" }));
+      process("keyup");
     }, [typed, corrected]);
   }
   const line = async () => (await text()).split("\n").filter(Boolean).at(-1).trimEnd();
