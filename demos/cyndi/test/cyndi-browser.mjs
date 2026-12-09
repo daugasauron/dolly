@@ -1,5 +1,4 @@
-// cyndi in Chrome and Firefox. The transcript is pixels, so each check is a figure a cell draws: a
-// square, green when the check holds and blue when it does not, awaited where it was absent.
+// cyndi in Chrome and Firefox (checks drawn as squares, window.mjs):
 // - In a session of system and cyndi, as amy installs it, on a page that admits no PyPI: the
 //   kernel over its pipes, with no window (kernel-check.py), pip refused among its checks; then
 //   `cyndi FILE`, whose variable lives through an interrupt of a computing cell, whose pip line
@@ -11,22 +10,17 @@
 //   wheel scrolls the transcript, over its tables too, which stay still once it stops, and a table
 //   turns a page; pip installs humanize from PyPI, which imports in the same session, and SciPy,
 //   amy's package; after a save and a reload, run all imports them again.
-// - The console, in a session of system, cyndi and Pi with Dolly's tools: the cyndi command gives
-//   a pip block's header and :w's message; Pi, against a scripted model that has its cyndi skill,
-//   adds a cell that draws a square and runs it with the command.
+// The console and Pi in it: cyndi-console-browser.mjs.
 // Usage: [DOLLY_BROWSER=firefox] node demos/cyndi/test/cyndi-browser.mjs
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote, waitForDisplay } from "../../browser.mjs";
+import { acceptDownload, delay, demoTest, framePoint, installProbe, shellQuote } from "../../browser.mjs";
+import { block, blue, chord, click, firstLine, green, pipLine, seen, shows, square, toolbar, type, until } from "./window.mjs";
 
-const evidence = new URL("../../../build/evidence/", import.meta.url).pathname;
-const green = [0, 255, 0], blue = [0, 0, 255], firstColour = [0x1f, 0x77, 0xb4];
-// Where the window's controls are, in its pixels (the toolbar's row, the editor's first line).
-const toolbar = 19, firstLine = 55, uploadButton = 549, downloadButton = 611, vimButton = 674, consoleButton = 733, pipLine = 1000;
-// A point in the console, under the transcript.
-const inConsole = [950, 600];
+const firstColour = [0x1f, 0x77, 0xb4];
+// Where the window's other controls are, in its pixels.
+const uploadButton = 549, downloadButton = 611, vimButton = 674;
 // The first file download lists, under its filter.
 const firstFile = [671, 86];
 // The first table's next-page arrow, the transcript scrolled to its top, in cyndi-sales.
@@ -41,20 +35,6 @@ async function put(run, path, text) {
   }
 }
 
-// The box of the transcript's pixels (its right half) within 40 of colour: { count, left, top, right, bottom }.
-function find(colour) {
-  const { width, height } = displaySnapshot, data = displaySnapshot.getContext("2d").getImageData(0, 0, width, height).data;
-  const box = { count: 0, left: width, top: height, right: 0, bottom: 0 };
-  for (let y = 0; y < height; y++) {
-    for (let x = width >> 1; x < width; x++) {
-      const at = (y * width + x) * 4;
-      if (Math.abs(data[at] - colour[0]) + Math.abs(data[at + 1] - colour[1]) + Math.abs(data[at + 2] - colour[2]) >= 40) continue;
-      Object.assign(box, { count: box.count + 1, left: Math.min(box.left, x), top: Math.min(box.top, y),
-        right: Math.max(box.right, x), bottom: Math.max(box.bottom, y) });
-    }
-  }
-  return box;
-}
 // Pixels of the frame as one number: its rows from top to bottom, from the fraction left across.
 const digest = (page, top, bottom, left) => page.evaluate(async ([top, bottom, left]) => {
   const { width, height, data } = await __dolly.frame();
@@ -66,27 +46,7 @@ const digest = (page, top, bottom, left) => page.evaluate(async ([top, bottom, l
 }, [top, bottom, left]);
 const transcript = page => digest(page, 0, Infinity, 0.5);
 const toolbarRows = page => digest(page, 0, 40, 0);
-const seen = async (page, colour) => { await waitForDisplay(page, () => true); return page.evaluate(find, colour); };
-// Awaits more pixels of colour than least: by default a square's, 100 by 100 less its ticks.
-async function shows(page, colour, what, { least = 8000, timeout = 180_000 } = {}) {
-  for (const deadline = Date.now() + timeout; ;) {
-    const box = await seen(page, colour);
-    if (box.count > least) return box;
-    if (Date.now() > deadline) {
-      await mkdir(evidence, { recursive: true });
-      const shot = `${evidence}cyndi-failed-${page.context().browser().browserType().name()}.png`;
-      await page.screenshot({ path: shot });
-      throw new Error(`cyndi never showed ${what} (${shot}, ${box.count} pixels)`);
-    }
-    await delay(500);
-  }
-}
 
-// The file's PEP 723 block, as the cell reads it: the text between its first two "# ///".
-const block = 'open(__file__).read().split("# ///")[1]';
-// A cell drawing the check's square: axes that fill a figure, which shows (one with no axes would not).
-const square = check => `import matplotlib.pyplot as plt
-plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#00ff00" if ${check} else "#0000ff")`;
 const cells = `x = 41
 # %%
 while True: pass
@@ -105,78 +65,6 @@ with zipfile.ZipFile("/tmp/wheels/cyndiwheel-1.0-py3-none-any.whl", "w") as arch
     for name, text in (("METADATA", "Metadata-Version: 2.1\\nName: cyndiwheel\\nVersion: 1.0\\n"),
                        ("WHEEL", "Wheel-Version: 1.0\\nGenerator: check\\nRoot-Is-Purelib: true\\nTag: py3-none-any\\n"), ("RECORD", "")):
         archive.writestr(f"cyndiwheel-1.0.dist-info/{name}", text)`;
-
-// A model for Pi that asks for one command, then answers: Pi's shell tool adds a cell that draws
-// a square and runs it with the cyndi command. What each request held is kept.
-const piCommand = `n=$(printf '%s\\n' '# %% From Pi' 'import matplotlib.pyplot as plt' ` +
-  `'plt.figure(figsize=(1, 1)).add_axes((0, 0, 1, 1), facecolor="#00ff00")' | cyndi add) && cyndi run "$n"`;
-const requests = [];
-const provider = createServer(async (request, response) => {
-  const cors = { "access-control-allow-origin": request.headers.origin ?? "*", "access-control-allow-headers": "*",
-    "access-control-allow-methods": "POST, OPTIONS" };
-  if (request.method === "OPTIONS") return response.writeHead(204, cors).end();
-  const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
-  const { messages } = JSON.parse(Buffer.concat(chunks).toString());
-  const text = ({ content }) => typeof content === "string" ? content : (content ?? []).map(part => part.text ?? "").join("");
-  const results = messages.filter(({ role }) => role === "tool").map(text);
-  requests.push({ system: text(messages[0]), results });
-  const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-scripted", object: "chat.completion.chunk",
-    created: 0, model: "scripted", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
-  response.writeHead(200, { ...cors, "content-type": "text/event-stream; charset=utf-8" }).end((results.length
-    ? chunk({ role: "assistant", content: "The cell drew its square." }) + chunk({}, "stop")
-    : chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_0", type: "function",
-        function: { name: "bash", arguments: JSON.stringify({ command: piCommand }) } }] }) + chunk({}, "tool_calls")) + "data: [DONE]\n\n");
-});
-await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
-const llm = `http://127.0.0.1:${provider.address().port}`;
-const models = JSON.stringify({ providers: { scripted: { baseUrl: `${llm}/v1`, api: "openai-completions", apiKey: "scripted",
-  models: [{ id: "scripted", name: "Scripted", reasoning: false, input: ["text"], contextWindow: 32_000, maxTokens: 4_096,
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } } });
-
-// A click as a hand makes it: ImGui takes a field's first click only after the pointer is over it.
-async function click(page, x, y) {
-  await page.mouse.move(...await framePoint(page, x, y));
-  await delay(200);
-  await page.mouse.down();
-  await delay(100);
-  await page.mouse.up();
-}
-// A click and the keys after it in one burst: the keys go where the click sends them (cyndi
-// routed them before ImGui took the click, to where they went before it).
-async function clickAndType(page, x, y, text) {
-  const point = await framePoint(page, x, y);
-  await page.mouse.move(...point);
-  await page.mouse.down();
-  await page.mouse.up();
-  await page.keyboard.type(text);
-}
-// A control chord, which reaches the program by way of the runtime (it decides whether the chord
-// is the terminal's interrupt key): keys typed at once after it may come first.
-async function chord(page, keys) {
-  await page.keyboard.press(`Control+${keys}`);
-  await delay(500);
-}
-
-// Code typed in bursts of twenty keys, each as fast as keys come (a key's press and release in one
-// batch of events), the program idle between them: a longer burst overflows the page's input ring
-// (256 records) before the program's next frame reads it, and the rest is dropped.
-async function type(page, text) {
-  for (let start = 0; start < text.length; start += 20) {
-    await page.keyboard.type(text.slice(start, start + 20));
-    await delay(300);
-  }
-}
-
-// Runs the cell under the cursor until it draws a green square: a package pip still installs
-// fails its import.
-async function until(page, what) {
-  for (let tries = 0; tries < 30; tries++) {
-    await chord(page, "Enter");
-    try { return await shows(page, green, what, { timeout: 10_000 }); } catch {}
-  }
-  throw new Error(`cyndi never showed ${what}`);
-}
 
 for (const browser of browsers) {
   await demoTest("cyndi in a session", { image: "cyndi", browser, timeout: 1_500_000 }, async ({ open }) => {
@@ -362,52 +250,4 @@ abs(scipy.optimize.brentq(lambda x: x * x - 2, 0, 2) - 2 ** 0.5) < 1e-9 and scip
     await chord(page, "Shift+Enter");
     await shows(page, green, "humanize and SciPy imported after the reload", { least: 16_000, timeout: 300_000 });
   });
-
-  await demoTest("cyndi's console and pi", { image: "cyndi", browser, timeout: 1_500_000 }, async ({ open }) => {
-    const { page, run, start } = await open({ ...await installProbe("cyndi", "pi-dolly"),
-      policy: { rules: [{ origin: llm, path: "/v1/chat/completions", methods: ["POST"] }] } });
-    requests.length = 0;
-    await run("mkdir -p /tmp/wheels /tmp/work /home/dolly/.pi/agent");
-    await put(run, "/tmp/wheel.py", wheel);
-    await run("python3 /tmp/wheel.py");
-    await put(run, "/home/dolly/.pi/agent/models.json", models);
-    const header = "pip install --no-index --find-links /tmp/wheels cyndiwheel: done";
-    await put(run, "/tmp/work/check.py", `x = 41
-# %%
-${square(`open("pip.txt").readline() == "${header}\\n" and '"check.py" written' in open("cells.txt").read()`)}
-`);
-    start("cyndi /tmp/work/check.py");
-    await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
-    await delay(3000);
-
-    // A pip install, then :w in vim; in the console, the cyndi command's view of each, which the
-    // cell under them checks: the pip block's header, the status line's message. The editor and
-    // the console each take keys sent with the click that chose them.
-    await click(page, pipLine, toolbar);
-    await page.keyboard.type("--no-index --find-links /tmp/wheels cyndiwheel");
-    await page.keyboard.press("Enter");
-    await click(page, consoleButton, toolbar);
-    await click(page, vimButton, toolbar);
-    await clickAndType(page, 40, firstLine, ":w");
-    await page.keyboard.press("Enter");
-    await clickAndType(page, ...inConsole, "cyndi cells > ");
-    await type(page, "cells.txt; until cyndi output | grep -q ': done'; do sleep 1; done; cyndi output > pip.txt\n");
-    await delay(5000);
-    // Under the text, the file's end: the check, whatever the PEP 723 block the install added.
-    await click(page, 40, 400);
-    await until(page, "the pip block's header and :w's message, as the cyndi command gives them");
-
-    // Pi in the console: its model asks for the command its skill teaches; the cell it adds runs.
-    await chord(page, "l");
-    await click(page, ...inConsole);
-    await type(page, "pi --offline --no-session --provider scripted --model scripted\n");
-    await delay(20_000);
-    await type(page, "Add a cell that draws a green square and run it.\n");
-    await shows(page, green, "the cell Pi added and ran", { timeout: 300_000 });
-    for (let tries = 0; requests.length < 2 && tries < 60; tries++) await delay(1000);
-    assert.equal(requests.length, 2, "Pi asked its model twice");
-    assert.match(requests[0].system, /cyndi/, "Pi's prompt has the cyndi skill");
-    assert.match(requests[1].results.join("\n"), /\[\d+\] From Pi: done\na figure, 100 by 100/);
-  });
 }
-provider.close();
