@@ -7,7 +7,7 @@
   },
   "packages": ["qwen3.5-9b"],
   "files": {"qwen3.5-9b.gguf": 5680522464},
-  "gpu": {"f16": 5.5, "f32": 6.4},
+  "gpu": {"f16": 5.5, "f32": 6.5},
   "pi": {
     "contextWindow": 16384,
     "maxTokens": 2048,

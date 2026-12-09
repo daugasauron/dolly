@@ -4,28 +4,20 @@
 - PRIORITY: 280
 - TAGS: local-llm,pi,gpu,upstreams,0.1.11
 
-## State (9 December 2026, 23:40)
+## State (10 December 2026, 06:00)
 
-Planned, recipes committed, nothing built or measured (round 11a held the machine). On
-`feature/local-models`:
+`feature/local-models-build` (`work/models-build`, on round 11a's images at `92d244444`) holds
+llama.cpp v1.1.1 (`c4c8f92bc` picked), the seven recipes and two fixes v1.1.1 needed (below).
+llama-cpp, llama, pi-llm, pi-local, minicpm5-2b and the `lfm3` package are built there; four
+models are measured (below) and fit. `17ffef013` (one copy of a `SOURCE` file, seed source)
+stays on `feature/local-models` for round 11b: it rebuilds every image.
 
-- `17ffef013` dollyfile: a `SOURCE` row's file is written once, not copied beside itself. The
-  copy capped a package at an 8.4 GB file. Seed source: it changes the image build ID, so it
-  goes with a full round, not with the measurement build.
-- `42f13d205` Qwen: `qwen3.5-4b-q8`, `qwen3.5-9b`, `qwen3.5-9b-q8`, `qwen3.8-27b`.
-- `56ae3c6a5` other families: `gemma4-12b`, `ministral3-8b`, `lfm3`.
-- `80b537275` Gemma 4 and Ministral 3 ship apache.org's Apache 2.0 text; the old
-  `Apache-2.0-LICENSE` was MiniCPM's copy (it names OpenBMB) and is now `MiniCPM-LICENSE`.
-
-Every new recipe's `SOURCE` pins are 64 zeros for `update-recipe-pins --sources` to fill; recipe
-digests are not repinned (pi-local's pin of pi-llm is stale). Each description's `gpu` figures
-are estimates (method below) until measured.
-
-llama.cpp v1.1.1 (`1579b025`, 4 December) is `c4c8f92bc` on `feature/upstream-updates`, not in
-round 11a (`5ddf0e854`). The pin on main, `093a2f86`, is of 14 September, not v1.1.1 as this
-task said before. `lfm3` (architecture `lfm3`) needs v1.1.1; the others load at both pins.
-
-Left: the measurement below, then keep the models that answer usefully and record the table.
+Left, waiting for disk (the coordinator stopped downloads at 35 GB free, 05:33):
+- Measure `gemma4-12b` (6.98 GB), `qwen3.8-27b` (7.21 GB) and, after a round with `17ffef013`,
+  `qwen3.5-9b-q8` (9.53 GB): `measure-models.mjs`, by curl, one at a time, the GGUF removed after.
+- Build the six packages not built (`qwen3.5-4b-q8`, `qwen3.5-9b`, `ministral3-8b`, `gemma4-12b`,
+  `qwen3.8-27b`, `qwen3.5-9b-q8`), and measure f16 (Chrome with shader-f16) and Firefox.
+- Keep the models that answer usefully (all four so far); `lfm3` against `lfm2.5`.
 
 ## Order
 
@@ -44,6 +36,53 @@ Left: the measurement below, then keep the models that answer usefully and recor
 - Each new model a package (`amy install NAME`), Pi's provider listing it, its load time, memory,
   tokens per second on uber's GPU and a tool-using answer in Pi measured and recorded here.
 - The largest size that works and what stops the next one recorded here.
+
+## Measured (10 December 2026, 05:43-05:51)
+
+`demos/local-llm/test/measure-models.mjs` on `feature/local-models-build` (round 11a's images,
+llama.cpp v1.1.1, `0de7b5acc` and `09377dc6a` below), Chrome on the RTX 5070 (12,227 MiB) on
+display :148 under the GPU lock, f32 shaders (driver 580.196.07), 16,384 tokens of context,
+thinking off. `lfm3` installed with `amy` from its package; the others brought with `curl` from
+the test server (their packages are not built). Logs and rows in `work/models-build/build/models/`
+and `build/llm-proof/models.jsonl`.
+
+| Model | File | Install | Load | GPU MiB (idle 320) | Kernel / engine GiB | Prompt tokens/s | Generated tokens/s | Tool call | Pi's task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `lfm3` | 1.10 GB | 25.7 s (amy) | 1.3 s | 2,153 | 2.66 / 0.68 | 725 (4,523) | 122 | yes | first attempt, 9 s |
+| `qwen3.5-4b-q8` | 4.48 GB | 29.8 s (curl) | 4.1 s | 6,082 | 5.82 / 1.98 | 289 (5,316) | 58 | yes | first attempt, 20 s |
+| `qwen3.5-9b` | 5.68 GB | 37.6 s (curl) | 4.6 s | 6,691 | 6.93 / 2.18 | 172 (5,316) | 48 | yes | first attempt, 31 s |
+| `ministral3-8b` | 5.20 GB | 35.4 s (curl) | 4.2 s | 10,262 | 6.48 / 1.17 | 149 (5,539) | 47 | yes | first attempt, 28 s |
+
+- All four fit. The largest, Ministral 3 8B, leaves about 1.6 GiB of the card: its f32 KV
+  cache is 4,352 MiB and the attention scratch 1,100 MiB (llama.cpp's log), as estimated.
+- The estimates held within 2%: 2.0, 5.84, 6.42 and 9.93 GiB estimated; 2.10, 5.94, 6.53 and
+  10.02 measured. So Gemma 4 12B (8.55 GiB), Qwen3.8-27B in 2 bits (9.43) and Qwen3.5-9B Q8_0
+  (9.54) should fit the same card; not measured.
+- The kernel holds pi-local with its bundled 2B (about 1.6 GiB) and the model; the engine
+  holds the CPU-side input embedding and its buffers. Neither is near 16 GiB.
+- The descriptions' `gpu.f32` now hold these figures; `gpu.f16` are still estimates.
+- gpu@0's dispatch cap (2^20 workgroups) does not bind: Ministral ran with it removed and
+  again with it in place, the same (`build/models/measure-cap.log`); `worker.mjs` is unchanged.
+
+What llama.cpp v1.1.1 needed on round 11a's images:
+- `0de7b5acc`: it reads ranges back from the GPU larger than gpu@0 maps at once (16 MiB,
+  "Mapping limit", opcode 10 in the GPU Worker), so the bundled 2B's first request ended "Dolly
+  WebGPU: Argument list too long" in both browsers; `webgpu.cpp` now maps a window at a time.
+- `09377dc6a`: Pi 1.8.0's `pi.exec` needs `buffer.constants.MAX_STRING_LENGTH`, which Janis
+  lacked, so `/local` could install no model ("maxBuffer must be an integer between 0 and
+  undefined bytes"); Janis now gives QuickJS-ng's limits.
+
+Tests (each alone, display :148 under the GPU lock for the GPU test):
+- `local-llm-browser.mjs`: run 1 passed in Chrome (176 s) and Firefox (240 s); runs 2-10 per
+  browser are `build/models/series.log` (see the report).
+- `amy-browser.mjs` (headless): runs 1-10 per browser in the same series; `models.test.mjs`
+  passed.
+
+Disk the rest needs: each package holds its GGUF three times while it builds (`.cache`, the
+snapshot, its pack), twice after the download is removed, and its build holds it twice in
+kernel memory until `17ffef013` is in a round. The six packages not built are 39.1 GB of GGUF:
+117 GB on disk with their downloads kept, 78 GB with them removed. A full round that builds all
+seven new packages stages 40.2 GB of downloads and writes about 80 GB of snapshots and packs.
 
 ## How a model runs now (main `766a0a1ad`)
 

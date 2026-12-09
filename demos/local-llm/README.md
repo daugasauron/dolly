@@ -37,6 +37,10 @@ any provider's models, and reasoning on or off. Build with
 | MiniCPM5-2B (2.6B parameters) | `minicpm5-2b` | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
 | Qwen3.5-4B | `qwen3.5-4b` | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
 | LFM2.5-2.6B | `lfm2.5` | 1.67 GB | 2.3 / 3.4 GB | 1 of 4 / 0 of 1 | 70 / 5 |
+| LFM3-1.7B | `lfm3` | 1.10 GB | not run / 2.1 GB | 1 of 1 / not run | 122 / not run |
+| Qwen3.5-4B Q8_0 | `qwen3.5-4b-q8` | 4.48 GB | not run / 5.9 GB | 1 of 1 / not run | 58 / not run |
+| Qwen3.5-9B | `qwen3.5-9b` | 5.68 GB | not run / 6.5 GB | 1 of 1 / not run | 48 / not run |
+| Ministral 3 8B | `ministral3-8b` | 5.20 GB | not run / 10.0 GB | 1 of 1 / not run | 47 / not run |
 
 Q4_K_M weights unless named, 16,384 tokens of context, thinking off, on an
 NVIDIA RTX 5070. GPU memory is Chrome's peak in `nvidia-smi` with one model
@@ -47,7 +51,10 @@ write a C program, compile it, run it and report its output
 4B, measured there with 3-bit weights (Q3_K_S, 33 tokens/s), completes more of
 the longer tasks than the 2B at less than half its speed; its row here is the
 Q4_K_M package, installed with `amy` and asked one question
-([measurements](../../tasks/20261202-231820-limits/TASK.md)).
+([measurements](../../tasks/20261202-231820-limits/TASK.md)). The last four
+rows are llama.cpp v1.1.1's, by [`test/measure-models.mjs`](test/measure-models.mjs)
+([measurements](../../tasks/20261209-195355-local-models/TASK.md)); Gemma 4 12B,
+Qwen3.5-9B Q8_0 and Qwen3.8-27B are not measured yet.
 LFM2.5 always reasons before it answers, whatever `/thinking` says; it is under
 the LFM Open License v1.0, whose text the package installs: commercial use is
 licensed below 10 million US dollars of annual revenue.

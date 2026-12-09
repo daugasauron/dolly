@@ -7,7 +7,7 @@
   },
   "packages": ["ministral3-8b"],
   "files": {"ministral3-8b.gguf": 5198911904},
-  "gpu": {"f16": 6.9, "f32": 9.9},
+  "gpu": {"f16": 6.9, "f32": 10.0},
   "pi": {
     "contextWindow": 16384,
     "maxTokens": 2048,

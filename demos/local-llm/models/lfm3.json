@@ -7,7 +7,7 @@
   },
   "packages": ["lfm3"],
   "files": {"lfm3.gguf": 1099627808},
-  "gpu": {"f16": 1.5, "f32": 2.0},
+  "gpu": {"f16": 1.5, "f32": 2.1},
   "pi": {
     "contextWindow": 16384,
     "maxTokens": 2048,
