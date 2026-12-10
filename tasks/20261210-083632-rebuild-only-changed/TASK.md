@@ -33,7 +33,7 @@ Round 11b's images stage passed at 00:34 on 11 December (424 min), and both are 
 - CPU: 11.3 of 16 threads busy at four jobs.
 
 Left: the next round runs at `DOLLY_IMAGE_JOBS=5` with the scheduler, and its images stage is
-measured against 11b's 424 min.
+measured against 11b's 424 min. The 34 images that are not reproducible across days are task reproducible-images.
 
 ## What an image's identity is, and why a core change reaches all of them
 
