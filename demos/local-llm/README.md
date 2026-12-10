@@ -70,7 +70,8 @@ and chooses none, and `pi-local` installs `qwen3.5-2b` and chooses it in Pi's
 settings. A small model is a package too, for tests and offline use: it installs
 the same description beside its weights and licence. The others are downloads:
 this site does not redistribute them, and `/local` fetches the `source` file through the page's HTTP broker (Janis's
-`fetch`), writes it as it arrives, and keeps it only if `sha256sum` gives the
+`fetch`), writes it as it arrives, continues it with a range request where it
+broke off, and keeps it only if `sha256sum` gives the
 pinned digest ([`model.mjs`](model.mjs)). Adding one is
 [`models/ID.json`](models/) and its `FILE` row in
 [`Dollyfile-pi-llm`](Dollyfile-pi-llm); a package adds its recipe and a row in

@@ -15,32 +15,51 @@ export function models() {
 }
 
 const megabytes=bytes=>(bytes/1e6).toFixed(0);
+const sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}};
+const retries=3;
 // A model with no package comes from its source, through the page's HTTP broker: written as it
 // arrives and kept only if its SHA-256 is the description's. status(text) tells how far it is.
+// A break keeps the file, and a range request continues it: retried here, then when the model
+// is chosen again.
 export async function download(model,status) {
   const {url,sha256}=model.source,host=new URL(url).host,part=`${model.path}.part`;
-  let file,bytes=0;
+  for(let retry=1;;retry++) try {
+    if(sizeOf(part)<model.bytes)await receive(model,part,status);
+    break;
+  } catch(error) {
+    const bytes=error.code==='EIO'?sizeOf(part):0;
+    if(!bytes)try{unlinkSync(part);}catch{}
+    if(error.code!=='EIO')throw error;
+    if(!bytes)throw Error(`${host} cannot be reached from this page: a proxy or firewall may block it`);
+    const broke=`The download from ${host} broke off after ${megabytes(bytes)} of ${megabytes(model.bytes)} MB`;
+    if(retry>retries)throw Error(`${broke}; choose the model again to continue`);
+    status(`${broke}; trying again (${retry} of ${retries})…`);
+    await new Promise(resolve=>setTimeout(resolve,retry*2000));
+  }
+  status(`Checking the SHA-256 of ${model.id}…`);
+  const digest=await new Promise((resolve,reject)=>execFile('sha256sum',[part],(error,output)=>error?reject(error):resolve(output.split(' ')[0])));
+  if(digest!==sha256) {
+    unlinkSync(part);
+    throw Error(`The file from ${host} is not ${model.name}: its SHA-256 is ${digest}, not ${sha256}. It was removed.`);
+  }
+  renameSync(part,model.path);
+}
+
+// Appends to the file from its end: only a 206 for exactly the rest is appended, a 200 starts over.
+async function receive(model,part,status) {
+  const {url}=model.source,host=new URL(url).host,offset=sizeOf(part);
+  const response=await fetch(url,offset?{headers:{range:`bytes=${offset}-`}}:{});
+  const range=response.headers.get('content-range');
+  const append=response.status===206 && range===`bytes ${offset}-${model.bytes-1}/${model.bytes}`;
+  if(!append && response.status!==200)throw Error(`${host} answered ${response.status}${range?` (${range})`:''} for ${url}${offset?` from byte ${offset}`:''}`);
+  const file=openSync(part,append?'a':'w');
   try {
-    const response=await fetch(url);
-    if(!response.ok)throw Error(`${host} answered ${response.status} for ${url}`);
-    file=openSync(part,'w');
     const reader=response.body.getReader();
-    for(let shown=0,chunk;!(chunk=await reader.read()).done;) {
+    for(let bytes=append?offset:0,shown=0,chunk;!(chunk=await reader.read()).done;) {
       bytes+=writeSync(file,chunk.value);
       if(Date.now()-shown<500)continue;
       shown=Date.now();
       status(`Downloading ${model.id} from ${host}: ${megabytes(bytes)} of ${megabytes(model.bytes)} MB`);
     }
-    closeSync(file);file=undefined;
-    status(`Checking the SHA-256 of ${model.id}…`);
-    const digest=await new Promise((resolve,reject)=>execFile('sha256sum',[part],(error,output)=>error?reject(error):resolve(output.split(' ')[0])));
-    if(digest!==sha256)throw Error(`The file from ${host} is not ${model.name}: its SHA-256 is ${digest}, not ${sha256}. It was removed.`);
-    renameSync(part,model.path);
-  } catch(error) {
-    if(file!==undefined)closeSync(file);
-    try{unlinkSync(part);}catch{}
-    if(error.code!=='EIO')throw error;
-    throw Error(bytes?`The download from ${host} broke off after ${megabytes(bytes)} of ${megabytes(model.bytes)} MB; choose the model again to start over`
-      :`${host} cannot be reached from this page: a proxy or firewall may block it`);
-  }
+  } finally {closeSync(file);}
 }
