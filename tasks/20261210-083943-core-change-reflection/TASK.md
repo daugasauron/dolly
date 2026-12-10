@@ -38,11 +38,22 @@ classified) and summary.md. Lane A's identity analysis is in rebuild-only-change
   and the seed compiler.
 
 **Root causes:**
-1. **The seed reaches too far, by construction.**
-   - Every host module's header is copied into the seed, though libc compiles four. That is how
-     amy's progress counter (packages.h) rebuilt all 336 images.
-   - Slop and the commands are compiled in system-build, which 302 of 340 images descend from.
-   - So a three-line edit in one of these files costs a full round.
+1. **The core's interfaces are not generic enough, so apps change the core for simple things.**
+   The owner, 10 December, about 18:10: "I agree in general with your analysis but I disagree with this framing. Yes,
+   this is by design. Yes that means everything needs to be rebuilt. The problem here is not the
+   design, it's that the interface is not generic enough, meaning apps feel like they need to change
+   the core for simple things. I don't have to patch the linux kernel to make a loading bar show up
+   in my app..."
+   - That a seed change rebuilds every image is by design and stays.
+   - What went wrong: packages@0's fetch was one call that returned when the whole file was in. A
+     stream (a descriptor that yields bytes as they arrive) would have given amy its counter with
+     no core change.
+   - The same holds for others:
+     - the upload's file name changed a function's signature;
+     - gpu@0 gained the device's name for one caption;
+     - `cc` grew flags one audit finding at a time;
+     - AltGr took four commits.
+   - Each was an app's case put into an interface that should have been general from the start.
 2. **A libc or compiler change costs two rounds**, the second for the seed compiler's fixed point.
    Rounds 4, 6, 9 and 11b are mostly that. No commit and no decision weighed it.
 3. **The core's own tests don't run real programs before a round, so rounds search instead of
@@ -76,9 +87,19 @@ classified) and summary.md. Lane A's identity analysis is in rebuild-only-change
    session's start, a C++ program, Slop's tests). The round then confirms.
 5. **Core findings from audits and demos go into the core queue and are judged together**, not
    fixed one by one the day they're found.
-6. **Shrink the seed's reach (structural):**
-   - B, module headers out of the seed (decided, lane A, with the next batch);
-   - which commands need not be in system-build, as amy and curl already are not.
+6. **Make the interfaces generic (the owner's framing).** Review each host contract and the
+   commands' and libc's surface against what apps asked for since v0.1.9. Where a class of need
+   reached the core, generalize the interface once, so the next app needs nothing:
+   - packages@0 and other transfers as streams or descriptors;
+   - files with standard metadata;
+   - the driver accepting the standard flag set;
+   - input carrying full key state.
+
+   The API's shape is a user-led design decision (AGENTS.md): each generalization is proposed to
+   the owner, batched, and lands in one round. In AGENTS.md since 18:11.
+
+   Narrowing the seed's reach (B, module headers out of the seed; the base toolchains' contents)
+   treats the cost, not the cause. It is held, not merged.
 7. **A round runs only for a large batch whose every change was verified**, at most once per
    release unless the owner says otherwise. No series of re-confirming rounds: the fixed-point
    round is planned with the batch that causes it.

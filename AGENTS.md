@@ -149,9 +149,14 @@ Prefer simple serial semantics over multiprocessing or performance machinery.
 
 The core should change less as it gets better. A change that reaches the seed (libc,
 Slop, the commands, the Dollyfile engine, a host contract a seed source includes)
-rebuilds every image, a round of hours. A host module's page side rebuilds nothing,
-but it is the contract every program builds against.
+rebuilds every image, a round of hours. That is by design. A host module's page side
+rebuilds nothing, but it is the contract every program builds against.
 
+- An app that needs a core change for something simple shows an interface that is not
+  generic enough. A loading bar needs no kernel patch on Linux: a program reads a
+  stream and counts the bytes. Make the interface general (files, descriptors,
+  streams, standard flags and metadata), so the next app needs nothing. Leave the
+  app's case in the app.
 - Weigh a core change's impact before making it: what it rebuilds, why it cannot
   live outside the core (in a package, a demo, a tool or an embedding page), and
   what it is batched with. Prefer outside.
