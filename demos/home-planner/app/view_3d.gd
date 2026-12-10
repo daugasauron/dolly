@@ -87,6 +87,13 @@ func _ready() -> void:
 	world.environment = environment
 	viewport.add_child(world)
 	viewport.add_child(building)
+	# A see-through speck under the floor from the start: its shader is ready before the first
+	# window or faint wall needs it.
+	var speck := MeshInstance3D.new()
+	speck.mesh = UNIT
+	speck.material_override = material(Color(Look.GLASS, 0.35))
+	speck.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN)
+	viewport.add_child(speck)
 
 
 ## The whole plan in view, from the south and above.
@@ -343,10 +350,16 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			box(Vector3(half * 2.0, top - sill, 0.02), Transform3D(frame_of["basis"], middle),
 				Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35), "opening", opening)
 		else:
-			# A door: its frame's thin outline in the gap, pickable as the door.
+			# A door: a faint pane in the gap, pickable as the door, and its leaf open square to the
+			# wall from its hinge, as the plan draws its swing.
 			var middle: Vector3 = frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0
 			box(Vector3(half * 2.0, top - sill, 0.01), Transform3D(frame_of["basis"], middle),
 				Color(Look.YELLOW, 0.35) if bright else Color(0.55, 0.45, 0.32, 0.18), "opening", opening)
+			if opening.get("type", "door") == "door":
+				var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
+				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
+				shape(UNIT, Vector3(half * 2.0, top - sill, 0.035), Transform3D(Basis(Vector3.UP, atan2(-swing.z, swing.x)),
+					hinge + swing * half + Vector3.UP * (sill + top) / 2.0), Furniture.WHITE, bright)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height, "wall", wall, colour)
 	# The top, to raise or lower it: the whole wall's length.
@@ -601,7 +614,7 @@ func hover(point: Vector2) -> void:
 func press(point: Vector2, shift: bool) -> void:
 	grab_focus()
 	if main.pen:
-		drag = {"kind": "pen", "last": point}
+		drag = {"kind": "pen", "last": point, "erase": mark_at(point)}
 		var first := surface_point(point)
 		stroke = [] if first.is_empty() else [first]
 		return
@@ -637,6 +650,7 @@ func move(point: Vector2, relative: Vector2) -> void:
 				if not here.is_empty():
 					stroke.append(here)
 				drag["last"] = point
+				drag["erase"] = {}
 		"item":
 			var now := floor_at(point, (drag["at"] as Vector3).y)
 			if now != Vector3.INF and drag["from"] != Vector3.INF:
@@ -679,6 +693,9 @@ func release() -> void:
 			if stroke.size() > 1:
 				main.plan.add("marks", {"view": "3d", "points": stroke})
 				main.edited(true)
+			elif not (drag["erase"] as Dictionary).is_empty():
+				main.plan.remove(drag["erase"])
+				main.edited(true)
 			stroke = []
 		"item", "top", "wall", "opening":
 			main.edited(true)
@@ -686,6 +703,20 @@ func release() -> void:
 
 
 # ---- What is drawn over the view ----
+
+## The mark of the 3D view drawn under a point of it, for the pen's tap to take away.
+func mark_at(point: Vector2) -> Dictionary:
+	for mark: Dictionary in main.plan.list("marks"):
+		if mark.get("view") != "3d":
+			continue
+		var points: Array = mark.get("points", [])
+		for index in points.size() - 1:
+			var here := to_view(points[index])
+			var there := to_view(points[index + 1])
+			if here != Vector2.INF and there != Vector2.INF and Geometry2D.get_closest_point_to_segment(point, here, there).distance_to(point) < 10.0:
+				return mark
+	return {}
+
 
 func to_view(point: Array) -> Vector2:
 	var at := Vector3(float(point[0]), float(point[2]), float(point[1])) / 100.0
