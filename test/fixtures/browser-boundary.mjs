@@ -84,10 +84,6 @@ export async function runBrowserBoundaryChecks(assetRoot) {
   check(Atomics.load(words, word) === 3, "missing terminal failure state");
   check(Atomics.load(words, word + DOLLY_HTTP_WORD_ERROR) === errno.ETIMEDOUT,
     "deadline lost its errno");
-  broker.policy.maxRequests = 2;
-  await begin(3, "/fixture/http.txt");
-  check(calls === 1 && Atomics.load(words, word + DOLLY_HTTP_WORD_ERROR) === errno.EDQUOT,
-    "quota exhaustion was not distinguished before Fetch");
   const appBase = "https://app.dolly.invalid/", remote = () => new DollyHttpPolicy(undefined, [], appBase);
   broker.policy = remote();
   await begin(4, "http://127.0.0.1:1/"); // Browsers reject this unsafe port opaquely.

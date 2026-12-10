@@ -1,75 +1,101 @@
 # Apartment planner: plan furniture in a 3D model of the apartment; step 1, the 3D view (3D New Era AI ported)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: demo,port,rust,graphics
 
-## State (10 December 2026, 16:13)
+## State (10 December 2026, 21:15)
 
-Step 1 runs, on branch `port/newera` (tree `work/newera`, on round 11a's images at 92d244444); not
-merged. Served for the owner: http://127.0.0.1:9079/ (user unit `dolly-serve-newera`,
-`serve-checkout.mjs newera-editor`), whose menu starts with `newera-editor`; the editor itself is
-http://127.0.0.1:9079/newera-editor/.
+Steps 1 and 2 are merged (7fb831a0f, 537b69352). Step 3, from the owner (20:00): "it doesnt have
+nena/amy", "I uploaded a video I want ot to convert it into a design", "The thing thats missing now
+is ffmpeg". On branch `port/newera` (tree `work/newera`), not merged. Served:
+http://127.0.0.1:9079/newera-pi/ (user unit `dolly-serve-newera`).
 
-- **Built in Dolly** from upstream v3.12.1 (b8909f8) by Cargo, staged as craft's apps are
-  (`demos/newera`): the `newera` package (its command line and editor) and `newera-editor`, which
-  starts `newera gui --no-server` on the page with `~/Models/chair-damask-purplegold.glb`
-  (Khronos's glTF sample, Wayfair's chair by Eric Chadwick, CC BY 4.0) to import.
-- **Works** in Chrome and Firefox on gpu@0 (NVIDIA, Xvfb :151): the walls tool draws a closed
-  rectangle and the rooms tool finds the room (11.04 m²); a catalog bed is placed and dragged;
-  Plan › Import 3D model brings the GLB through zenity, textured in the plan and the 3D view; the
-  3D view's cutaway shows room, bed and chair; Ctrl+S saves through zenity. In the shell
-  `newera mcp --standalone FILE` reads the saved project and answers over stdio, the way in for
-  step 2's agent. Screenshots in `work/evidence-2026-12-10/newera/`: `newera-editor-chrome.png`,
-  `newera-editor-firefox.png`, `explore-chrome-*.png` and `served/` (the menu at 9079, the editor
-  from it, Sign in's answer, the chair unselected in 3D).
-- **Test**: `demos/newera/test/newera-gpu-browser.mjs` (listed in `run-browser-tests.mjs`' GPU
-  tests), 10 of 10 alone in each browser with no step made again (`runs-5/` in the evidence). It
-  checks the credit link, that no request leaves the page's origin and that WebGPU reports no
-  error, and reads the saved project back through newera's MCP server and `download@0`: four
-  walls that close, one room, the bed in the half it was dragged to, the chair's model and size.
-  The earlier series found three faults of the test, each fixed: egui counts a click within 0.3 s
-  of the one before as a double click's second (a double click on zenity's Models/ came as a
-  triple click), and twice the name typed in zenity's save dialog did not take (the test waits
-  0.5 s after zenity shows and checks the name it typed). `npm run test:source` passes (484).
-- **Nothing leaves**: the images declare no `http@0`, and Dolly gives programs no sockets. Not
-  compiled for Dolly (`target_os = "emscripten"`): Sentry, the pings and the update check
-  (`newera-telemetry` and `newera-agent` take upstream's own browser builds: the staging adds Dolly
-  to their `wasm32` cfgs), `keyring` and `ureq` (sign-in, credits, the assistant's calls, the
-  loopback bridge of `newera mcp`). The embedded server is compiled and not started
-  (`--no-server`; Dolly has no sockets to listen on). newera-cloud and newera-relay are not
-  dependencies of `newera`. Sign in answers "Could not sign in: Address family not supported".
-- **Patches** (each in the demo's README): `demos/newera/config/newera.patch`, 12 files, every
-  change under `target_os = "emscripten"`: eframe's defaults without `links`; `keyring` and
-  `ureq` out; the telemetry's callers, the update check and its switches out; the sign-in's HTTP
-  call and the assistant's session end with "Dolly gives its programs no network"; `newera agent`
-  says so; `newera serve` without a Ctrl+C handler (tokio has no signals on Emscripten).
-  `demos/craft/config/patches/rfd-0.18.0.patch`: Dolly's zenity backend for rfd 0.18, whose web
-  cfgs moved to `target_family = "wasm"` (Dolly's family too) and go back to `wasm32`. craft's
-  staging takes crates.io's winit where the lock pins no fork.
-- **Credit**, linking https://3dneweraai.com: the demo's README, `docs/licences.md`, both images'
-  descriptions (the menu, `amy list`), and a new `credit` field of `upstreams.json` that
-  `generate-routes.mjs` renders under the display of every image built from the upstream: "Built
-  on 3D New Era AI: 3dneweraai.com", the route's own markup, opening a tab of its own. Upstream
-  3.12.1 has no about box; its Help menu and the window's title are kept. No desktop launcher or
-  amy-gui tile yet.
-- **Measured**: Cargo 10 min 58 s at `-j 2` (dev profile: opt-level 1, upstream's dependencies at
-  2), the `newera` image 706 s in all at a 5.9 GiB peak, `newera-editor` 16 s (820 s for
-  `npm run image -- newera-editor`). Snapshots: `newera` 72.5 MB, `newera-editor` 105.7 MB. The
-  editor shows 1.2 to 1.7 s (Chrome, median 1.5) and 2.2 to 2.8 s (Firefox, median 2.6) after its
-  page loads (10 runs each); from the 9079 menu's link, 1.2 s and 2.0 s.
-- **Limits**: settings are not kept (egui knows no data folder on Emscripten), so the editor asks
-  how to connect an AI at each launch (Escape closes it) and speaks `LANG`'s language; its links
-  open nothing; upstream's importer skips `KHR_texture_transform` and the sheen and specular
-  extensions, and says so.
-- **At merge**: the recipe pins against main (`scripts/update-recipe-pins.mjs`); this file came to
-  the branch from main's bf62d7b0d, so the merge meets it as added on both sides;
-  `config/domain-pages-images.txt` lists `newera-editor` (the source tests want every package
-  published).
+- **The owner's video**: reconstructed into a first design, privately: everything of it (frames,
+  the layout, the project file, renders) stays in `work/apartment-private/`, never in git, an
+  image or a site. Frames went to OpenRouter alone after the owner allowed it (Gemini, for a
+  second reading of the walk; `sent.log` there records what, which model and the cost). The
+  design was drawn with the editor's own tools in Dolly (`newera mcp` in the open editor of
+  newera-pi, one call after another), and drawn again from three photos the owner took from the
+  study (v2, 21:13). To open it: the desktop's Terminal (it opens in ~/plans), `upload
+  apartment.newera`, then the editor's File › Open (or ask Pi to open `~/plans/apartment.newera`).
+- **newera-pi** now has amy, nena and FFmpeg (INSTALL rows, `packages@0` and `nena@0`; its images
+  only), and Pi's walkthrough skill: a video uploaded when Pi asks, its frames by `ffmpeg`, read as
+  images by the model (Pi 1.8.0's read tool sends them; Sonnet 5.5 takes images), the plan drawn
+  with the editor's tools. The editor's AI assistant button raises Pi there (the built-in assistant
+  cannot reach a model on Dolly). The test adds the video's way: ffmpeg's test pattern made in the
+  session, downloaded and uploaded back through the page, its frames cut by ffmpeg, one read by
+  Pi's read tool and sent to the mocked model as an image: 10 of 10 alone in each browser
+  (`runs-pi-4/`; Pi's prompt 3.8 to 5.8 s in Chrome, 9 to 23 s in Firefox). `runs-pi-3/` found a
+  race, fixed: the upload's dialog is modal, so the test's model asks for the upload only once the
+  person has saved the video.
+- **amy on 9079**: the tree links the 183 packages whose snapshots night-1201 holds at this tree's
+  inputs (`work/newera-link-catalog.py`) and builds amy's own; registered with every complete image
+  (260). Not in it: contourpy, pillow, openimageio (pinned differently there) and the images whose
+  static sources round 11b changed (godot, llama, donna, mojo, amy-gui). The links are hardlinks:
+  unlink them before night-1201's next round replaces its snapshots (up to 18 GB kept alive).
+- **Pi from a video, live** (Chrome, 20:29 to 20:33, the owner's video, allowed to OpenRouter):
+  Pi took the walkthrough skill, asked for the video with its upload tool (16 MB through the
+  page), made six contact sheets with ffmpeg, read them, and drew 10 rooms and about 25 pieces in
+  the open editor; it named its guesses and the measurements that would settle them, then saved
+  and offered the project and a plan render: 21 requests, 51 tool calls, 0.51 dollars. Its plan is
+  a coherent guess, not the walk's order of rooms; the private reconstruction follows the walk.
+- **"Super buggy"**, what the owner meets first, by priority. Fixed here: no nena or amy, no
+  ffmpeg; the AI assistant button opened the built-in assistant's sign-in, which cannot work on
+  Dolly (it raises Pi now); file dialogs opened in /workspace (the editor runs in ~/plans). Open:
+  1. Keys typed into the X desktop are lost right after a click that moves the focus to a
+     window, and while Ghostty starts (the live session's first request began "raw a small
+     apartment"). Not newera's: the desktop's input path (Xsdl, IceWM focus); to investigate.
+  2. The Connect your AI dialog covers the editor at each start (Escape closes it), and its
+     Close button moves down as calls are listed.
+  3. A page load is a new session: the key is asked again, and a project not downloaded is gone
+     (Pi's download tool, or `download` in the Terminal, keeps one).
+  4. The plan shares the window with the 3D view, and Pi's drawing is not framed: the hand tool
+     pans the plan, the wheel zooms it (File › Open frames it).
+  5. Firefox shows Pi's prompt 8 to 26 s after the page, Chrome 3 to 6 s.
+  6. Upstream's: a new project saves as "Nova casa.newera"; the catalog's names reach Pi in
+     Portuguese; Help's links open nothing; the glTF importer skips three extensions.
 
-Next, step 2: the agent. `newera mcp --standalone FILE` serves a project over stdio in Dolly; how
-Dolly's agent reaches the open editor (a file the editor reloads, or a local socket) is that
-step's decision.
+- **The bridge**: the editor serves its own MCP tools (66) on a local socket, `/tmp/newera.sock`,
+  as it serves them over HTTP elsewhere (Dolly gives programs local sockets, no network to listen
+  on), and `newera mcp` relays its stdio there (`src/dolly.rs` of the patch). Pi's extension
+  `demos/newera/pi/newera.js` starts `newera mcp` and registers each tool as Pi's. One project, one
+  undo history: Pi's changes are the open window's, shown as they are made. The Connect your AI
+  dialog names Pi first, shows it connected with its calls, and its Connect runs `newera-pi`.
+- **The demo** `newera-pi`: an X desktop (Xsdl, IceWM) with Pi's Ghostty on the left and the
+  editor on the right, both opened at start; the toolbar and Ctrl+Alt+A / Ctrl+Alt+E bring either
+  back. Pi through OpenRouter as the personas do: `HTTP POST` to openrouter.ai's chat completions
+  alone, the key at `secretenv`'s hidden prompt, kept in the tab. Model: `anthropic/claude-sonnet-5.5`,
+  2 dollars a million tokens in, 10 out (10 December 2026).
+- **Live session** (Chrome, 17:44 to 17:51): Pi drew the 8 by 6 m apartment (walls, three rooms,
+  three doors, windows), rendered the plan and showed it in its terminal; furnished the bedroom
+  at catalog sizes and reported its clearances (the bed's foot 27 cm from the wall, which a 208 cm
+  bed in a 235 cm room cannot avoid); after the bed was dragged by hand into the door's swing, it
+  moved it partway back with the nightstands and the chair, and said why; then the kitchen, a sofa,
+  a TV and a dining table, with the path from the front door checked. 19 requests, 34 tool calls,
+  no key in any request body (each was checked for the key's prefix). Spend 0.40 dollars by
+  OpenRouter's usage of the key (0.140 to 0.543 dollars over the session; Pi counted 0.47). Transcript and screenshots in
+  `work/evidence-2026-12-10/newera/live-1/` (`transcript.txt`, `out/*.png`).
+- **Test**: `demos/newera/test/newera-pi-browser.mjs` (in `run-browser-tests.mjs`' GPU list), the
+  model mocked: the page relays openrouter.ai to the test's server (`data-http-relays`), whose model
+  calls `create` for a room; the test checks the room's ids in the tool's answer, the person's words
+  arriving whole, Pi's tools and system prompt, the key only in the Authorization header, Ctrl+Z in
+  the editor taking the room back (Pi's `home` then counts no walls), no request leaving the page's
+  origin, the credit link. 10 of 10 alone in each browser, none typed again (`runs-pi-2/` in the
+  evidence; `runs-pi-1/` stopped after three passes when I rebuilt `newera-editor` under it, which
+  registered that image's closure alone). Pi's key prompt shows 3.4 to 5.9 s after the page loads
+  in Chrome, 8 to 26 s in Firefox. Served: from the 9079 menu, 3.7 s (Chrome) and 19.3 s (Firefox),
+  the credit's link and no request leaving the origin (`served/pi-*`).
+- **Found on the way**: Playwright's `keyboard.type` sends capitals without Shift, which the X
+  server reads unshifted: the tests press Shift themselves. IceWM moves a window after its first
+  `xdotool windowmove`, so `newera-window` moves it again after 3 s, as the office persona does.
+  `newera mcp` answers a file of requests concurrently (rmcp spawns each), so a script of calls
+  goes one at a time, each after the last one's answer (as Pi's extension does).
+- **Core**: none touched in steps 2 and 3 (`scripts/core-impact.sh`: its images). Step 3 rebuilt
+  newera (Cargo, 25 min on a loaded machine), newera-editor and newera-pi. `npm run test:source`
+  passes (484).
+- **Step 1's image** `newera-editor`: its assistant panel starts closed, so the plan is wider and
+  step 1's test follows it: 10 of 10 alone in each browser on the rebuilt image (`runs-7/`).
 
 ## Credit (the owner, 10 December 2026)
 
@@ -156,3 +182,16 @@ https://github.com/3dneweraai/3d-new-era-ai, read 10 December:
   Dolly's filesystem.
 - Nothing is sent to its telemetry or cloud.
 - A browser test covers this, 10 of 10 alone per browser.
+
+## Closed 10 December 2026: parked, not done
+
+The owner, about 22:00: "I'm kind of done with this. I don't like the newera app. Too many buttons
+and stuff. ... Park the thing and start on this new project in a dedicated subagent."
+- What was done stays in main:
+  - the editor built in Dolly (7fb831a0f);
+  - Pi connected through OpenRouter (537b69352);
+  - amy, nena, ffmpeg and the walkthrough skill (765be632d);
+  - the open HTTP policy and the model fixes (on port/newera, merged if its series passed).
+- The owner's apartment reconstruction (v1 to v3) stays in work/apartment-private/ (private).
+- The goal continues in tasks/20261210-130036-home-planner: one fullscreen app, the agent on the
+  left, the plan over 3D, drawing on both.

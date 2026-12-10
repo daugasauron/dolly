@@ -59,7 +59,7 @@ try {
   await page.goto(`${server.origin}/__dolly_build_page`);
   const { inputs, dependenciesBuilt } = await page.evaluate(
     `(${buildImageInPage})(location.origin + "/", location.origin + "/", ${JSON.stringify(image)}, undefined, undefined, ` +
-    `undefined, ${JSON.stringify({ maxRequests: 256, rules })})`);
+    `undefined, ${JSON.stringify({ rules })})`);
   const saved = await savePageSnapshot(page, output);
   const dependencies = (await selectImageDefinitions(await discoverImageDefinitions(projectDir), image)).length - 1;
   if (unpackaged && dependenciesBuilt !== dependencies) throw new Error(`${image} did not rebuild every dependency`);

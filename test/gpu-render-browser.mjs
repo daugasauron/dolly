@@ -19,7 +19,7 @@ try {
   deadline=setTimeout(()=>void browser.close(),180000);
   const page=await browser.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await routeAttributes(page,{policy:{maxRequests:2,rules:[{origin:server.origin,pathPrefix:'/fixture/',methods:['GET']}]}});
+  await routeAttributes(page,{policy:{rules:[{origin:server.origin,pathPrefix:'/fixture/',methods:['GET']}]}});
   // system with gpu@0: an image that declares the module.
   const image=await workbench(['gpu'],['libdolly-gpu']);
   await image.setup(page);

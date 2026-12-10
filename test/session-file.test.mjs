@@ -102,7 +102,7 @@ test("custom session files retain the exact recipe, artifact and inherited restr
   const customImage = { source, artifact: { buildId: "image-build",
     recipeSha256: createHash("sha256").update(source).digest("hex"), sha256: "a".repeat(64),
     byteLength: 1234, inputs: [{ recipeSha256: "b".repeat(64), sha256: "c".repeat(64) }] },
-    policies: [{ rules: [], maxRequests: 3 }, null] };
+    policies: [{ rules: [] }, null] };
   const saved = { ...record, image: "custom", imageIdentity: customSessionIdentity(customImage), customImage };
   const imported = await importSessionFile(await exportSessionFile(saved));
   assert.deepEqual(await plain(imported), await plain(saved));

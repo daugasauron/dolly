@@ -18,8 +18,7 @@ try {
   deadline = setTimeout(() => void browser.close(), 180000);
   page = await browser.newPage();
   page.on("pageerror", error => console.error(error.message));
-  await routeAttributes(page, { policy: { maxRequests: 2,
-    rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  await routeAttributes(page, { policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   await page.goto(`${server.origin}/default/`);
   await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus));
   assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready",

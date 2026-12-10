@@ -5,3 +5,6 @@ if has_image newera; then
     copy_static "${part}" "newera/$(basename "${part}")"
   done
 fi
+if has_image newera-pi; then
+  copy_static demos/newera/pi/newera.js newera/newera.js
+fi

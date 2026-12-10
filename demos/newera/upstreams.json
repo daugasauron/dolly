@@ -1,4 +1,5 @@
 [
 {"name": "3D New Era AI", "use": "newera, the home design editor (https://3dneweraai.com), with the crates its lock names (demos/newera)", "licence": "MIT OR Apache-2.0", "repository": "https://github.com/3dneweraai/3d-new-era-ai", "credit": "https://3dneweraai.com", "sources": ["dist/static/newera/sources-*"]},
-{"name": "Chair Damask Purplegold", "use": "Wayfair's chair by Eric Chadwick from the glTF sample assets, the model newera-editor imports (demos/newera)", "licence": "CC-BY-4.0", "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChairDamaskPurplegold", "sources": ["dist/static/newera/chair-damask-purplegold.glb"]}
+{"name": "Chair Damask Purplegold", "use": "Wayfair's chair by Eric Chadwick from the glTF sample assets, the model newera-editor imports (demos/newera)", "licence": "CC-BY-4.0", "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChairDamaskPurplegold", "sources": ["dist/static/newera/chair-damask-purplegold.glb"]},
+{"name": "Dolly's newera extension for Pi", "use": "Pi's tools for the open editor, through newera mcp (newera-pi)", "licence": "MIT", "repository": "https://github.com/daugasauron/dolly", "sources": ["dist/static/newera/newera.js"]}
 ]

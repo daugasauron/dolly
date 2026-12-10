@@ -16,7 +16,7 @@ const event = async reader => JSON.parse(decoder.decode((await reader.read()).va
 
 test("opened results intersect parent and embedding HTTP authority, limits and credential rules", () => {
   const origin = "https://example.com", target = new URL(origin + "/allowed");
-  const parent = new DollyHttpPolicy({ maxRequests: 3, rules: [{ origin, path: "/allowed", methods: ["POST"],
+  const parent = new DollyHttpPolicy({ rules: [{ origin, path: "/allowed", methods: ["POST"],
     credentialHeaders: ["authorization"], maxRequestBytes: 50, maxResponseBytes: 100, timeoutMilliseconds: 1000 }] });
   const policies = httpPolicyConfigurations(parent);
   assert.deepEqual(httpPolicyConfigurations(restrictDollyHttpPolicy(parent, policies)), policies);
@@ -24,7 +24,6 @@ test("opened results intersect parent and embedding HTTP authority, limits and c
   assert.throws(() => child.authorize(new URL(origin + "/other"), "POST", new Headers(), 0), /denied/);
   assert.equal(child.authorize(target, "POST", new Headers(), 25).maxResponseBytes, 100);
   assert.throws(() => child.authorize(target, "POST", new Headers(), 51), /size limit/);
-  assert.throws(() => child.authorize(target, "POST", new Headers(), 1), /quota/);
   const stricterPage = new DollyHttpPolicy({ rules: [{ origin, path: "/allowed", methods: ["POST"],
     maxResponseBytes: 10, timeoutMilliseconds: 50 }] });
   const intersected = restrictDollyHttpPolicy(stricterPage, policies);

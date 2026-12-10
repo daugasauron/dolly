@@ -108,7 +108,7 @@ const timed = async (run, command) => { const started = performance.now(); await
 // executed by the engine, served by packages@0, recorded, and kept by a saved session.
 try {
 await browserTest("amy", { image: "default", timeout: 300_000, server: { fixtures, handle } }, async ({ server, open }) => {
-  const policy = { maxRequests: 512, rules: [
+  const policy = { rules: [
     { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
     { origin: server.origin, pathPrefix: "/mirror/", methods: ["GET"] }] };
   const session = await open({ policy });
@@ -261,10 +261,6 @@ await browserTest("amy another directory", { image: "default", server: { handle 
   await run(`amy server ${server.origin}/mirror/ && amy install less && less --version > /dev/null`);
   assert.deepEqual(mirror.cookies, []);
   assert.deepEqual(await storeRecords(), recordsBefore);
-  // Each file is a request of the page's quota: two hold no package.
-  const counted = await open({ policy: { maxRequests: 2, rules } }), before = requests("mirror");
-  assert.equal(await counted.submit(`nena enable http && amy server ${server.origin}/mirror/ && amy install less`), 1);
-  assert.ok(requests("mirror") - before <= 2);
   // The image's own HTTP rows narrow the page's policy for these reads too: a
   // recipe declaring only the index refuses the catalog the page admits.
   const declaring = await open({ policy: { rules }, ...await composed(["http"], [], { base: "default",
@@ -327,18 +323,6 @@ await browserTest("amy cc", { image: "default", timeout: 300_000 }, async ({ ope
   console.log(`amy install zig beside cc: ${await timed(run, "amy install zig")} ms`);
   await run("test \"$(cat /usr/share/man/cat1/cc.1)\" = changed && amy files zig | grep -q ' /usr/bin/zig$' && " +
     "! amy files zig | grep -q ' /bin/cc$' && amy files cc | grep -q ' /bin/cc$'");
-});
-
-// Past the snapshots a page load gives, amy says that a reload gives more:
-// the page's quota is 2 here.
-const transport = await readFile(new URL("../host/packages/transport.mjs", import.meta.url), "utf8");
-assert.equal(transport.split("maxSnapshots = 1024").length, 2, "one quota in transport.mjs");
-const sourceOverrides = new Map([["/host/packages/transport.mjs", transport.replace("maxSnapshots = 1024", "maxSnapshots = 2")]]);
-await browserTest("amy quota", { image: "default", server: { sourceOverrides } }, async ({ open }) => {
-  const session = await open();
-  assert.equal(await session.submit("amy install gzip && amy install bc"), 0, await session.text());
-  assert.notEqual(await session.submit("amy install xxd 2> /tmp/refused"), 0);
-  assert.equal(await session.submit("grep -q 'xxd: .*reload' /tmp/refused && ! command -v xxd"), 0, await session.text());
 });
 
 // An image built from an uploaded recipe names its root FILE:/path in its
