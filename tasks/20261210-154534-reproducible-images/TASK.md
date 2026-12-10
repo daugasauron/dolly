@@ -4,6 +4,15 @@
 - PRIORITY: 300
 - TAGS: build,reproducibility,0.1.11
 
+## Decisions (11 December, 05:20)
+
+- **Queued for the next round's batch.** The branch rebuilds about 60 images, among them the
+  libjpeg-turbo and qtbase cascades (GTK apps, Blender, Ladybird) and the desktop. It is verified
+  by its targeted builds. It merges into main right before that round starts, not on its own.
+- **The engine-wide SOURCE_DATE_EPOCH (core/source-date-epoch, 7b0b40afb) is not taken.** The
+  per-recipe fixes suffice, and the change would rebuild every image. The branch is deleted.
+- Evidence (the pass scripts and logs): work/evidence-2026-12-11/reproducible-images/.
+
 ## State (2026-12-11 05:00, lane A, branch fix/reproducible-images)
 
 Fixed per recipe and verified (`a5f88829c`, pins `48786aa4c` and `6352b8d7e`); left: merging, and
