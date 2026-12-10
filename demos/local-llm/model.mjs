@@ -19,13 +19,13 @@ const megabytes=bytes=>(bytes/1e6).toFixed(0);
 // arrives and kept only if its SHA-256 is the description's. status(text) tells how far it is.
 export async function download(model,status) {
   const {url,sha256}=model.source,host=new URL(url).host,part=`${model.path}.part`;
-  let file;
+  let file,bytes=0;
   try {
     const response=await fetch(url);
     if(!response.ok)throw Error(`${host} answered ${response.status} for ${url}`);
     file=openSync(part,'w');
     const reader=response.body.getReader();
-    for(let bytes=0,shown=0,chunk;!(chunk=await reader.read()).done;) {
+    for(let shown=0,chunk;!(chunk=await reader.read()).done;) {
       bytes+=writeSync(file,chunk.value);
       if(Date.now()-shown<500)continue;
       shown=Date.now();
@@ -39,6 +39,8 @@ export async function download(model,status) {
   } catch(error) {
     if(file!==undefined)closeSync(file);
     try{unlinkSync(part);}catch{}
-    throw error.code==='EIO'?Error(`${host} cannot be reached from this page: a proxy or firewall may block it`):error;
+    if(error.code!=='EIO')throw error;
+    throw Error(bytes?`The download from ${host} broke off after ${megabytes(bytes)} of ${megabytes(model.bytes)} MB; choose the model again to start over`
+      :`${host} cannot be reached from this page: a proxy or firewall may block it`);
   }
 }

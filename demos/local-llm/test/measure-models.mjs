@@ -37,6 +37,8 @@ try {
     try {
       const context=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:840}});
       const page=await context.newPage();
+      // What the page says when a step fails: a network or GPU error.
+      page.on('console',message=>{if(message.type()==='error')row.console=[...row.console??[],message.text().slice(0,300)].slice(-20);});
       const text=()=>page.evaluate(()=>__dolly.visibleTerminalText());
       const submit=command=>page.evaluate(command=>__dolly.submit(command),command);
       const until=async(pattern,label,timeout=240000)=>{
