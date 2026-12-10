@@ -2,12 +2,16 @@
 
 - STATUS: OPEN
 - PRIORITY: 200
-- TAGS: mojo,gpu,recording,pi,desktop
+- TAGS: mojo,gpu,recording,pi,desktop,0.1.11
 
 ## State (10 December 2026)
 
 Open. A dedicated video agent works on it from 14:35 on 10 December, beside the two lanes and the
 newera port. Its files are in work/videos-2026-12-10/mojo-gpu/.
+
+The owner, 10 December, after seeing the rehearsal cut (mojo-gpu-fallback.mp4): "The mojo video is
+great, want to make sure it's included in the next release." It goes on v0.1.11's demos page (the
+showcase), as the final take on round 11b's images, which names the device.
 
 ## The owner's request (10 December 2026)
 
