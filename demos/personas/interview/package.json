@@ -17,6 +17,7 @@
     "@daugasauron/dolly-package-less": "0.1.10",
     "@daugasauron/dolly-package-nvim": "0.1.10",
     "@daugasauron/dolly-package-python": "0.1.10",
+    "@daugasauron/dolly-package-python-lsp-server": "0.1.10",
     "@daugasauron/dolly-package-tmux": "0.1.10",
     "@daugasauron/dolly-package-zsh": "0.1.10"
   }

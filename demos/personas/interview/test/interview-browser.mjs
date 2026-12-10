@@ -2,7 +2,7 @@
 // service on this machine and a scripted model behind it (the service's --model-url). The
 // candidate, played by the test with keys, clicks and a paste:
 // - answers the setup's form (Neovim); Pi writes the dotfiles and starts the shell again, whose
-//   new alias `t` runs the tests;
+//   new alias `t` runs the tests, and Neovim, with Pi's init.lua, starts pylsp;
 // - answers the first question vaguely, gets a follow-up, and answers it;
 // - finds the Exception in the log, pastes a test that reproduces it and sees it fail, asks Pi
 //   to fix the code, and sees every test pass; says what happened.
@@ -55,7 +55,8 @@ const turns = [
     [["ask_user", { title: "Your environment", questions: [{ question: "Your editor?", choices: ["Neovim", "Emacs"] },
       { question: "Keys in the shell?", choices: ["vi", "Emacs"] }, { question: "Theme?", choices: ["dark", "light"] },
       { question: "Which languages do you work in?" }, { question: "Your shell habits: aliases, prompt, anything you always set?" }] }]],
-    [["write", { path: "/home/dolly/.config/nvim/init.lua", content: "vim.opt.number = true\nvim.cmd.colorscheme('habamax')\n" }],
+    [["write", { path: "/home/dolly/.config/nvim/init.lua", content: "vim.opt.number = true\nvim.cmd.colorscheme('habamax')\n" +
+      "vim.lsp.config('pylsp', { cmd = { 'pylsp' }, filetypes = { 'python' }, root_markers = { '.git' } })\nvim.lsp.enable('pylsp')\n" }],
      ["write", { path: "/home/dolly/.zshrc", content: "bindkey -v\nalias t='python3 -m unittest'\nPROMPT='%~ %# '\n" }],
      ["write", { path: "/home/dolly/.tmux.conf", content: "set -g mode-keys vi\nset -g status-left '[interview] '\n" }]],
     [["bash", { command: "tmux source-file ~/.tmux.conf && tmux respawn-pane -k -t '{right}'" }]],
@@ -144,8 +145,14 @@ for (const name of browsers) {
     await say("No: each process has its own address space, mapped to frames by its page tables.", recorded("practical", "ask"));
     await until(event => event.kind === "reply" && /INCIDENT\.md/.test(event.text), "the incident");
 
-    // The candidate's shell: the log, the reproducing test (pasted), its failing run by `t`.
+    // The candidate's shell: Neovim with Pi's init.lua starts pylsp for a Python file; the log,
+    // the reproducing test (pasted), its failing run by `t`.
     await pane("shell");
+    const lsp = "nvim --headless +'e stock/pool.py' +'lua vim.wait(60000, function() local c = vim.lsp.get_clients()[1] " +
+      "return c and c.initialized end) io.stdout:write(#vim.lsp.get_clients())' +qa | grep -qx 1";
+    await type(lsp);
+    assert.equal((await until(event => event.kind === "command" && event.command === lsp, "Neovim's language server")).status, 0,
+      "Neovim started pylsp");
     await type("grep -c PoolExhausted logs/stock-service.log");
     await until(event => event.kind === "command" && /grep -c PoolExhausted/.test(event.command), "the grep");
     await page.evaluate(text => navigator.clipboard.writeText(text), pasted);

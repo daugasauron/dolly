@@ -20,7 +20,8 @@ REQUIRES HOST upload@0
 HTTP POST http://127.0.0.1:9107/api/v1/chat/completions
 HTTP POST http://127.0.0.1:9107/api/events
 
-# Pi, Git, Python, Neovim, Emacs, zsh, tmux and less, from npm, each pinned by its recipe.
+# Pi, Git, Python with pylsp (its language server), Neovim, Emacs, zsh, tmux and less, from npm,
+# each pinned by its recipe.
 INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
 INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
 INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
@@ -29,6 +30,7 @@ INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e
 INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
 INSTALL /Dollyfile-git e9deaa9b60241e283ffc4f6158865e52686cb6be44cb595e8c4b05009e51a538
 INSTALL /demos/python/Dollyfile-python ad98c7d76d1f2cdeef50d3c4a0bc46ed28679d4826910cb725d0df0c779ff30b
+INSTALL /demos/python/Dollyfile-python-lsp-server 70c3d5cb45fc261892cc405310a3fe344a7c95baa37f875bc5f76e2f6d566420
 INSTALL /demos/neovim/Dollyfile-nvim ef8bcd8f6c264730d39dc4dd5592d0fcf1750b82cfd3f4a043d00d3273690f81
 INSTALL /demos/emacs/Dollyfile-emacs fb6bb51da6b93d52b1305c7659d8aa61bc1c341f1f3fa70b39c9010e15a75714
 INSTALL /demos/zsh/Dollyfile-zsh b0c215a4cbda01a9f6779227c85a1df9dd0abf13e925b567489e85a7e3726c70

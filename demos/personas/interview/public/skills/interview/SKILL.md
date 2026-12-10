@@ -17,15 +17,23 @@ a chain's points: if they ask, the hiring team reads the report.
    - "Which languages do you work in?" and "Your shell habits: aliases, prompt, anything you
      always set?", without choices.
 3. Write their dotfiles with the `write` tool, so the environment feels like theirs. Only what is
-   here works: no plugin manager, no network, no language server.
+   here works: no plugin manager and no network. Python's language server is `pylsp`
+   (completion, hover, definitions, renames, pyflakes's diagnostics); set it up in either editor.
    - Neovim 0.12: `~/.config/nvim/init.lua`. Options (numbers, indentation per language with
      FileType autocommands, search, undo file), a leader and a few keymaps, and a colorscheme
-     Neovim ships (`ls /usr/share/nvim/runtime/colors`).
+     Neovim ships (`ls /usr/share/nvim/runtime/colors`). pylsp through the built-in client:
+     `vim.lsp.config("pylsp", { cmd = { "pylsp" }, filetypes = { "python" }, root_markers = { ".git" } })`,
+     `vim.lsp.enable("pylsp")`, completion as they type with `vim.lsp.completion.enable` in an
+     `LspAttach` autocommand, and `vim.diagnostic.config({ virtual_text = true })`. Tell them
+     Neovim's own keys: K hover, Ctrl-] definition, grn rename, grr references, ]d the next
+     diagnostic.
    - Emacs 31 in the terminal: `~/.emacs.d/init.el`. `inhibit-startup-screen`,
      `xterm-mouse-mode`, line numbers, `electric-pair-mode`, `fido-vertical-mode`,
      `which-key-mode`, indentation per language, and a theme Emacs ships
-     (`ls /usr/share/emacs/31.1/etc/themes`). Emacs's own C-b and C-a clash with tmux's
-     prefix: ask which prefix they want, and set it in tmux.
+     (`ls /usr/share/emacs/31.1/etc/themes`). pylsp through eglot:
+     `(add-hook 'python-base-mode-hook #'eglot-ensure)`; flymake shows its diagnostics, C-M-i
+     completes, M-. goes to a definition. Emacs's own C-b and C-a clash with tmux's prefix: ask
+     which prefix they want, and set it in tmux.
    - zsh: `~/.zshrc`. History, `bindkey -v` or `-e`, their prompt and aliases, `EDITOR`, and
      `t` for `python3 -m unittest`. `/etc/zshrc` is the interview's own: leave it.
    - tmux: `~/.tmux.conf`. `mode-keys`, the prefix, `mouse on`, a status line in the theme's

@@ -4,6 +4,7 @@
 // terminal), and the numpy package installed alone, which brings NumPy and no
 // other library, and the scipy package alone, which computes.
 // The openblas package alone links a C program that calls it as SciPy does.
+// The python-lsp-server package alone answers an editor's session: completion and a diagnostic.
 // Usage: node demos/python/test/python-data-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -128,4 +129,14 @@ for (const browser of browsers) await demoTest("scipy", { image: "default", brow
   await run(writeCommand("/tmp/check-scipy.py", scipyCheck));
   await run("python /tmp/check-scipy.py");
   await run("pip list | grep -q '^scipy '");
+});
+
+// pylsp, started as an editor starts it, over its standard streams (fixtures/pylsp-session.py).
+const pylspSession = await readFile(new URL("fixtures/pylsp-session.py", import.meta.url), "utf8");
+for (const browser of browsers) await demoTest("python-lsp-server", { image: "default", browser, timeout: 900_000 }, async ({ open }) => {
+  const { run, text } = await open();
+  await run("amy install python-lsp-server");
+  await run(writeCommand("/tmp/pylsp-session.py", pylspSession));
+  await run("python /tmp/pylsp-session.py");
+  assert.match(await text(), /PYLSP-OK/);
 });

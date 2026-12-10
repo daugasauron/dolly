@@ -4,7 +4,7 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (10 December 2026, 18:10)
+## State (10 December 2026, 18:23)
 
 Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
 round 11b holds the machine until tomorrow morning.
@@ -63,27 +63,42 @@ Checked on this machine without a browser (scripts and the example report are in
   mode) through the relay to a scripted model. Pi opened the interview itself, its records came with its messages,
   in order, and only the candidate's message was reported as a prompt.
 
-Open, outside the persona (need a decision):
-- **Emacs and zsh are not npm packages** (`config/npm-images.txt`). Both are standalone, with no
-  INSTALL rows. The persona's `package.json` and recipe name them, so `npm install` fails until
-  they are published. The 2026-12-01 decision "Emacs only in amy's list" was about the default
-  image.
-- **No language server exists in Dolly** (pylsp or pyright). One would be a new package (pylsp is
-  pure Python: jedi, parso, pluggy), or pip from PyPI with a row for it. The setup tells Pi not
-  to configure one.
-- **The scores are Pi's, in the tab.** `covered`, `missed` and `note` come from the interviewer,
-  and the candidate can see the bank and talk to Pi. A server-side grader with a rubric the tab
-  never sees would mean a model call from the service.
-- **The model** (phase 2): the service's default is `anthropic/claude-sonnet-5.5` (the coder's).
-  For the local model, `--model-url` can name any OpenAI-compatible server, so a llama.cpp
-  server with Qwen on this machine needs no change. pi-local in the tab would need gpu@0 and
-  pi-llm, which are not npm packages. The plan: replay the two chains' vague answers against
-  both models and record whose follow-ups are narrower and right.
-- `!` commands typed into Pi count as Pi's test runs (Pi's environment).
+The coordinator's decisions (18:20) on what phase 1 left open, and what was done at 18:23:
+- **Emacs and zsh go to npm.** `config/npm-images.txt` lists both. Until 0.1.11 is on npm they come
+  from a local registry, as the first persona sandboxes did (`work/personas/npm`, packed from
+  `work/sandbox-pkg`); the README says how.
+- **A language server: the `python-lsp-server` package** (`demos/python/`). It holds pylsp 1.15.0
+  and the pure-Python wheels it imports, from PyPI, installed by pip: python-lsp-jsonrpc, Jedi,
+  parso, pluggy, docstring-to-markdown, importlib_metadata 8.9 (10.x needs lazy-importer), zipp,
+  typing_extensions, and pyflakes for diagnostics. ujson and black are left out: the json module
+  stands in for ujson, and pylsp runs black only when it finds the command. On this machine's
+  Python 3.14, those ten wheels, installed with `--no-deps`, passed
+  `demos/python/test/fixtures/pylsp-session.py`: Jedi completed `json.du` to `dumps`, and
+  pyflakes flagged an undefined name. The package is listed for npm and for the site, its pins
+  are in `source-pins.sh`, its upstreams and licences are recorded (docstring-to-markdown is
+  LGPL-2.1-or-later and ships as its own source), and `python-data-browser.mjs` installs it and
+  runs that session. It is not built yet (phase 2, on round 11b's images).
+  - The skill writes the setup for both editors. Neovim uses `vim.lsp.config`/`vim.lsp.enable`
+    with completion on `LspAttach`. Emacs uses `eglot-ensure` on `python-base-mode-hook`.
+  - The persona test checks Neovim with Pi's `init.lua`: `nvim --headless` on a Python file
+    waits until pylsp is initialized. With the host's Neovim 0.12 the check passes with pylsp on
+    PATH and fails without it.
+- **Scoring stays in the tab for the demo.** The README now gives the real deployment's design:
+  the server grades against a rubric the tab never sees and reruns the tests in a sandbox of its
+  own. The service never runs the candidate's code on the host.
+- **The model:** `anthropic/claude-sonnet-5.5` through OpenRouter by default. The comparison with
+  the local Qwen goes through `--model-url` in phase 2. ~/.openrouter expires at 08:17 on
+  11 December: without a valid key when one is needed, tell the coordinator and do not work
+  around it.
+- `!` commands typed into Pi count as Pi's test runs (Pi's environment): accepted as is.
 
-Phase 2, when round 11b's images are served: `npm install` (needs emacs and zsh packed), `npm run
-build`, the test 10 of 10 alone per browser, one live session, the model comparison, then the
-video.
+Phase 2, when round 11b's images are served:
+1. Build `python-lsp-server` on them and run the python-lsp-server part of python-data-browser.
+2. Pack emacs, zsh and python-lsp-server with the rest into a local registry, and in the persona
+   run `npm install`, `npx dolly-build add interview` and `npm run build`.
+3. Run the persona test 10 of 10 alone per browser.
+4. One live session, then the model comparison.
+5. The video.
 
 ## The owner's request (10 December 2026)
 

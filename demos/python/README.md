@@ -36,6 +36,7 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `versioneer`: Versioneer 0.29, pandas' version.
 - `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
 - `scipy`: SciPy 1.18.1 on OpenBLAS, without Fortran (no `scipy.odr`), compiled in Dolly.
+- `python-lsp-server`: pylsp 1.15.0, the Python language server, with Jedi and pyflakes.
 
 Install it with `INSTALL` or `amy install python`; build with
 `npm run image -- python`.

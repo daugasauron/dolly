@@ -11,7 +11,7 @@ agent may reach: the recipe's `HTTP` rows are every request the page lets it mak
 | `office` | Pi on a desktop of GridCraft, WordCraft, DeckCraft and a terminal, with a skill for the three apps | The model; the World Bank's indicators and the ECB's rates, read only |
 | `classroom` | "Ask the tutor", Pi with a skill that answers only about CSS layout and never types for the student, beside Ladybird | The model; Flexbox Froggy and Grid Garden |
 | `analyst` | Pi in cyndi's console, with cyndi's skill and an analysis skill | The model; the company's shared folder, read only (`analyst/share/`, made-up data) |
-| `interview` | Corp's interviewer for a senior engineer, Pi in tmux beside the candidate's zsh. It writes their dotfiles (Neovim or Emacs), asks question chains with follow-ups, then sets an incident (`stock-service`: find the Exception in the log, reproduce it in a test, fix it), where it is also the candidate's assistant | Corp's hiring service alone (`company/hiring.py`): the model through it, with the company's key, and the interview's events |
+| `interview` | Corp's interviewer for a senior engineer, Pi in tmux beside the candidate's zsh. It writes their dotfiles (Neovim or Emacs, with pylsp), asks question chains with follow-ups, then sets an incident (`stock-service`: find the Exception in the log, reproduce it in a test, fix it), where it is also the candidate's assistant | Corp's hiring service alone (`company/hiring.py`): the model through it, with the company's key, and the interview's events |
 
 ## Run one
 
@@ -59,7 +59,14 @@ python3 ../company/hiring.py ../company/state/interview-1 --key-file ~/.openrout
   HTTP row admits: the tab's focus and the size of each paste. A paste by the page's Paste button
   (touch screens) fires no paste event and is not counted.
 - Everything in the tab is the candidate's to read and change, the question bank and the tests
-  included: the report is evidence for the interviewer's follow-up, not a verdict.
+  included: the report is evidence for the interviewer's follow-up, not a verdict. Here Pi judges
+  the answers in the tab, since its follow-ups need the points anyway. A real deployment would
+  keep the judging on the server: it grades against a rubric the tab never sees, and reruns the
+  tests in a sandbox of its own. The service never runs the candidate's code on the host.
+- Until 0.1.11 is on npm, its `emacs`, `zsh` and `python-lsp-server` packages come from a local
+  registry, as the personas were first tested: `node scripts/package-npm.mjs OUT` in a checkout
+  whose `dist/` holds the images, `node scripts/npm-registry.mjs OUT`, then `npm install` with
+  `npm_config_registry` naming it.
 - `node interview/test/interview-browser.mjs` runs an interview with a scripted model, after the
   build.
 
