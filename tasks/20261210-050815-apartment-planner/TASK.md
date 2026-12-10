@@ -81,6 +81,21 @@ New Era AI and links https://3dneweraai.com:
 - a visible line on the page that shows the editor (trusted page markup, never a guest value);
 - upstream's own about box, kept.
 
+## The owner on step 1, and step 2 (10 December 2026)
+
+"I like it as a first draft but yeah it's a bit buggy, thats fine. In the initial dialog on launch I
+want that to be connected to pi. Also go ahead and use this to create some proper demo that I can
+look at, including a connected agent (through openrouter in pi) to interact with it."
+
+Step 2, given to the dedicated agent at 16:29:
+- the launch dialog connects Pi to the open editor, with one project and one undo history shared;
+- Pi through OpenRouter as the personas do: http@0 rows for openrouter.ai alone, and the key never
+  shown;
+- a demo with the editor and Pi side by side, and a guided scenario: draw an apartment, furnish it
+  at true size, check clearances, move a piece on request;
+- a mocked-model browser test 10 of 10 per browser, and one live session kept as evidence;
+- served on 9079.
+
 ## The owner's goal (10 December 2026)
 
 - Plan furniture purchases and see how they fit in the apartment.
