@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox, shownColor } from "../../../test/browser.mjs";
+import { launchInstalledFirefox, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
 import { browsers } from "../../browsers.mjs";
 
@@ -63,6 +63,8 @@ for (const name of browsers) {
       }
     };
     const zenity = () => until(async () => (await shownColor(page, 1000, 490)).every(value => value < 40), "zenity's window");
+    // Text in a box of the display: some of its pixels light.
+    const text = (x, y, width, what) => until(async () => (await shownShades(page, { x, y, width, height: 14 })).light > 0.02, what);
     const drag = async (from, to) => {
       await page.mouse.move(...from);
       await page.mouse.down();
@@ -111,11 +113,11 @@ for (const name of browsers) {
     await page.mouse.click(158, 581);
     await zenity();
     await page.mouse.click(72, 18);
-    await sleep(500);
+    await text(12, 43, 50, "~'s Models/");
     await page.mouse.dblclick(40, 50);
-    await sleep(500);
+    await text(100, 43, 70, "the chair's file");
     await page.mouse.click(80, 50);
-    await sleep(300);
+    await until(async () => { const [red, , blue] = await shownColor(page, 120, 44); return blue > red + 40; }, "the chair chosen");
     await page.mouse.click(1567, 854);
     await idle();
     // The chair comes in at the middle of the view, over the bed: dragged into the left half. The 3D
@@ -127,6 +129,9 @@ for (const name of browsers) {
     // Ctrl+S: zenity's save dialog, in ~ with the project's name; the save is a job.
     await page.keyboard.press("Control+s");
     await zenity();
+    await text(62, 824, 90, "the project's name");
+    await page.mouse.click(800, 830);
+    await sleep(300);
     await page.keyboard.press("Control+a");
     await page.keyboard.type("plan.newera", { delay: 30 });
     await page.keyboard.press("Enter");
@@ -138,7 +143,8 @@ for (const name of browsers) {
     await page.keyboard.press("Control+Alt+w");
     await page.waitForFunction(() => !__dolly.gpu.active, null, { polling: 250, timeout: 60_000 });
     await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
-    const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
+    const run = async command => assert.equal(await page.evaluate(line => __dolly.submit(line), command), 0,
+      `${command}\n${await page.evaluate(() => __dolly.visibleTerminalText())}`);
     const call = (id, name, args) => `'${JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })}'`;
     await run(`printf '%s\\n' '${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize",
       params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } })}' ` +
@@ -169,6 +175,9 @@ for (const name of browsers) {
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`newera-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
       `bed at ${bed.at}, chair at ${chair.at}, room ${area} m²)`);
+  } catch (error) {
+    await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/newera-failed-${name}.png` }).catch(() => {});
+    throw error;
   } finally {
     clearTimeout(deadline);
     await browser.close();
