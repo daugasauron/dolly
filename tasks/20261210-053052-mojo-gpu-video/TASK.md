@@ -17,7 +17,8 @@ that it's actually working, maybe also print like "DeviceName" or something. The
 should be easy enough to understand, not a blob of stuff that shows up for 5 seconds.. If theres
 more time you could also show how to do some of the example problems of the "learn mojo programs".
 I want the demo to be ran by a pi agent in the desktop that runs tmux with a shell/nvim in a
-terminal window. Use a NEW separate subagent for this demo video."
+terminal window. Use a NEW separate subagent for this demo video." Then: "I also want the mojo video to explain how the Mojo
+WebGPU backend works and show it in the code."
 
 ## Done when
 
@@ -25,6 +26,8 @@ terminal window. Use a NEW separate subagent for this demo video."
   - Pi, on Dolly's desktop, drives tmux in a terminal window: nvim for a short Mojo program, a
     shell that builds and runs it;
   - the program prints the device's name and times the same kernel on the CPU and on the GPU;
-  - the code stays readable on screen long enough to follow.
+  - the code stays readable on screen long enough to follow;
+  - how the Mojo WebGPU backend works is explained, and shown in its code: a kernel compiled to
+    WGSL, made a constant of the program, handed to gpu@0 by libmojo-gpu.
 - No key is in any frame, log or saved session.
 - What it cost (API dollars, recording time) is recorded here.
