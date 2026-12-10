@@ -4,6 +4,38 @@
 - PRIORITY: 300
 - TAGS: build,reproducibility,0.1.11
 
+## State (2026-12-11 01:10, lane A, branch fix/reproducible-images)
+
+Causes found in the recipes and upstream sources; fixes committed (`a5f88829c`, pins `48786aa4c`),
+not yet built:
+
+| Images | Cause | Fix |
+| --- | --- | --- |
+| libjpeg-turbo and the 22 that link it | `string(TIMESTAMP ...)` at configure (CMakeLists.txt:91) | `SOURCE_DATE_EPOCH=315619200` on its configure |
+| zip, unzip, geany | `__DATE__` (zip unix.c:1024, geany about.c, libmain.c) | `SOURCE_DATE_EPOCH` on their compile; cc passes it to cc1 |
+| qtbase, qt-check | the gzip header's MTIME of QtCore's MIME database (CMake's `file(ARCHIVE_CREATE)`, QtCompressMimeDatabase.cmake) | `SOURCE_DATE_EPOCH` on its build: CMake then writes no time |
+| wabt | `.Dd $Mdocdate$`, which mandoc formats as today | pages formatted with `.Dd` (no date) |
+| wordcraft-handbook | `stamp_save` writes `now` into docProps/core.xml | created and modified rewritten to 1980-01-02 with zip and unzip (INSTALLed: an APPLICATION cannot USE) |
+| contourpy | pip's `pip-install-*/contourpy_*` source directory in `_build_config.py` | built from `/tmp/contourpy-1.4.0` |
+| zig-llvm | not a date: each cache manifest records the source's inode, which is WasmFS's heap address of the file | sources dated 2099 before the setup: Zig records time and inode 0 for a file not yet past (`isProblematicTimestamp`) and checks it by contents, as a session already does |
+| codex, codex-agent | not a date: i18n-embed-fl's `fl!` emits a message's arguments in a `HashMap`'s order, seeded at random (age's `left`/`right`) | crate patch sorting them (`demos/codex/config/i18n-embed-fl.patch`) |
+| blender (besides libjpeg) | NumPy's .pyc record the build's time of their sources | Blender's tree dated 1980-01-02 (UTC) before the checks compile them |
+
+emacs-gtk's 1-byte longer binary and its pdmp follow libjpeg's string, which moved in the merged
+strings; pillow's RECORD follows its .so.
+
+315619200 is 1980-01-02, the time every image file has in a session (kernel/system-snapshot.c).
+
+The check: `--reproducible`'s cold-2 runs 397 days, 1 h, 1 min and 1 s later and 26 hours east
+(`Etc/GMT+12`, then `Pacific/Kiritimati`): `DOLLY_BUILD_CLOCK_SHIFT` moves `Date.now` in every
+script the build's server serves; Chrome's Workers take the zone from `TZ` (checked).
+
+Builds see the browser's time zone (`handOverTimeZone` runs in the kernel phase), but no build
+image has zoneinfo, so musl reads it as UTC.
+
+Left: targeted builds of each image twice with different clocks (after round 11b), and a core
+proposal (the engine setting `SOURCE_DATE_EPOCH` for every build step).
+
 ## Seen (rebuild-only-changed, 11 December)
 
 Lane A compared rounds 11a and 11b, built a day apart. Of the 293 images whose recipes did not change:
