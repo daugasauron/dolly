@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # are C of 1990, which -std=gnu89 compiles. zip -T starts unzip, so unzip
 # comes with it.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-INSTALL /demos/tools/Dollyfile-unzip 43c9487c3bb9768f04e1b323e5188590ba17b49d7022d224b6b39ae8d298b5c2
+INSTALL /demos/tools/Dollyfile-unzip cc587c7a4aed836cdc4a945ffcbc91080c31231e130b686784b2d15c579e004c
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc

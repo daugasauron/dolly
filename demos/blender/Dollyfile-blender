@@ -31,7 +31,7 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps afb873ba03b2f4127975b969675a1e79b5157d7bed5f7dbb09f33cd3341ab0e2
+FROM /demos/blender/Dollyfile-blender-deps 9864cecdb3cb7e3b4e83a56b9c78d4d2f7922bb276c7cd8dd9f4236f2bd1e923
 INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
 USE /demos/godot/Dollyfile-spirv-wgsl 5750201e0b9d1bb0d08d60e42a6adae7134f2adda5b26eb0c3ac65c2fae18019
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a

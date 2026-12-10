@@ -35,10 +35,10 @@ INSTALL /demos/x11/Dollyfile-x11-locale 58650be81c3e6d7bd3c01fbec42a962d273d90e6
 INSTALL /demos/x11/Dollyfile-x11-clipboard d2a92866ec84d51dce67510ab78adf0aaa47922fe2108efca76474a4eebe156f
 INSTALL /demos/x11/Dollyfile-xdotool 923b5e9f7fac21760d631faa9024570b81220af0bec93593f3e8116926448230
 INSTALL /demos/desktop/Dollyfile-fullscreen-bar 1867f59d6c7f1240a2466beefa9b366f4f8cda914b8663a6fb4359bad76580c0
-INSTALL /demos/desktop/Dollyfile-icewm 5b41c6c090f3aa4ebb5a8da22690c45f67c96cf5eb3f1093d84d1663736e94f2
-INSTALL /demos/desktop/Dollyfile-desktop-wallpaper b3706432efa4042d1ab033ae385656982f3d4c1ce74dcaecb820761f167f9179
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 2364a7935b0c101f34f96458cf2a6e4176a7472bf04942efa6c774287206674a
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 2be088e1626371662080d132ad969bbffc7481c6eebca868a76c032d40e1329a
+INSTALL /demos/desktop/Dollyfile-icewm c781ec91f44f5669fae4015c219cfe58406e4f2f7388655ad42eab64722ffc86
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 95469c747a711372117a20540fc37b089ac578077d746de3c4b8baa681fa5b7e
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk bb5d87dcac93c87d5e253e32f0354009330ca29abe46a3c84837cc6ecc08dbfe
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 89933b58c6a5425ad0e078431c52d2109227d42a4e579c277a764d12c1354fa5
 
 # ---- Pi ----
 
