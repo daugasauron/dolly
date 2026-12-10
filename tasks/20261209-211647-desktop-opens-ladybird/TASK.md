@@ -1,20 +1,53 @@
 # The desktop opens Ladybird at start, at the current release's demos page
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 270
 - TAGS: desktop,ladybird,0.1.11
 
 ## State (10 December 2026)
 
-Done on feature/desktop-ladybird (from 92d244444, built in work/lane-b): the headless tests of the
-desktop pass 10 of 10 alone per browser (below). Left: the ten-run series of the nine tests on a
-GPU window (gpu-desktop.mjs's `desktop()` closes the start window for them), which goes on in user
-unit laneb-desktop-gpu-ten on :148 under work/gpu.lock, slowed by the local-models measurements
-holding the lock: by 11:34, 21 of 22 runs passed, every test once in each browser; the failure is
-desktop-gpu-window's in Firefox, round 2 ("the bar at the top edge left gpu-window shown": its
-fullscreen part, long after the start window closed; 20 of 20 in tests-audit's series of 9
-December), not explained yet. Close once gpu-ten/summary.log has ten passes of each test in each
-browser, or the failure is understood.
+Closed 10 December 2026: opening the desktop shows Ladybird's window at the demos page of the
+release it is built for, the desktop answers meanwhile, its close button leaves the desktop as it
+was and every launcher opens Ladybird again; the first frame is where it was (measured by variant,
+below); and every test of the desktop passes 10 of 10 alone per browser: the eight headless ones
+(ten/, ten-topup/) and the nine on a GPU window (gpu-desktop.mjs's `desktop()` closes the start
+window for them) on the build with fullscreen-bar's fix (below), one at a time on each of :148,
+:149 and :150 (gpu-ten/'s passes before the fix but desktop-gpu-window's, gpu-fixed/,
+gpu-rerun/). Branch feature/desktop-ladybird (from 92d244444, built in work/lane-b), merged with
+main; its merge rebuilds fullscreen-bar and desktop.
+
+## The tests on a GPU window (work/evidence-2026-12-10/desktop-opens-ladybird/)
+
+- desktop-gpu-window: 10 of 10 in each browser on the fixed build (gpu-fixed/).
+- desktop-clipboard, -games, -donna, -airtime, -blender, -donna-wine, -zero-ad: 10 in each browser,
+  gpu-ten/'s 1 or 2 and gpu-fixed/'s. Clipboard in Chromium failed once in gpu-fixed/ (run 10, load
+  9 to 20 from other work on the machine): Pi's xdotool command typed into Ghostty arrived as
+  "clickkkk", a key repeated, and the rest went astray; a later key's release, not a lost key, as
+  under that load X repeats a held key. It then passed 10 of 10 in each browser (gpu-rerun/, load
+  up to 32).
+- desktop-xonotic: failed once in Firefox (gpu-fixed/, run 3): "Ghostty's window". Ghostty opened
+  beside amy-gui's window, which was still open: the test's Ctrl+Alt+W for amy-gui, pressed as soon
+  as Xonotic's window had gone, closed nothing, most likely before IceWM had given amy-gui the
+  focus back (xonotic-fix.md). The test now waits for amy-gui's frame to be focused before the
+  chord and for it to close (d22d12f08): 10 of 10 in each browser (gpu-rerun/).
+
+## fullscreen-bar ended at a BadWindow (10 December)
+
+The series before the fix (gpu-ten/, :148 alone, stopped at 13:37 with 32 passes) failed once:
+desktop-gpu-window in Firefox, round 2, "the bar at the top edge left gpu-window shown". The bar
+never came because fullscreen-bar was gone. It watches the active window, another client's, and
+when the active window changes it stops watching the one before with XSelectInput; when that one
+was destroyed first (a window closed while active, here the start Ladybird closed by the tests),
+the request fails with BadWindow, and Xlib's default handler ends the program. probe-bar.mjs (the
+desktop opened, its start window closed by its close button, Ghostty, `ps`, the HTTP policy
+refusing all as the GPU tests'): fullscreen-bar gone in 5 of 32 Firefox openings and 0 of 8
+Chromium ones, init.slop's standard error each time "X Error: BadWindow, Request Major code 2
+(ChangeWindowAttributes, XSelectInput's), Error Serial #23" (probe-bar-*.log). Older than this
+change: closing any active window could end it, leaving fullscreen without its bar; no test used
+the bar after a window had closed until every test closed the start window. Fixed in
+fullscreen-bar.c (c97be24fa): a handler that leaves a BadWindow be and hands every other error to
+Xlib's. With it, probe-bar's 20 openings per browser: fullscreen-bar ran on after each
+(probe-bar-fixed.log).
 
 The owner, 9 December: "when opening the desktop I want ladybird to be launched by default and
 I want the demo video page of the current release to be the homepage." Decided by the owner the
