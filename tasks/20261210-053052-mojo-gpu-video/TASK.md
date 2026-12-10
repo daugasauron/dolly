@@ -10,8 +10,20 @@ Open. A dedicated video agent works on it from 14:35 on 10 December, beside the 
 newera port. Its files are in work/videos-2026-12-10/mojo-gpu/.
 
 The owner, 10 December, after seeing the rehearsal cut (mojo-gpu-fallback.mp4): "The mojo video is
-great, want to make sure it's included in the next release." It goes on v0.1.11's demos page (the
-showcase), as the final take on round 11b's images, which names the device.
+great, want to make sure it's included in the next release." Then: "Yeah just do that, the demo
+videos are an exception to the 'published version never changes'".
+
+- Done 10 December 17:09: the cut (work/videos-2026-12-10/mojo-gpu/mojo-gpu.mp4, 5:04, captions
+  checked against the source) is live at https://slopshare.dev/v0.1.10/agents/, in its own section
+  "Mojo on the GPU". It was published as follows:
+  - showcase/0.1.10-mojo 358d08228, merged into main as 02eff19c7;
+  - v0.1.10's sealed release re-accepted in Chrome and published as 84373f48;
+  - deployed, both domains booted, the new files verified;
+  - the archive's v0.1.10 swapped, and the GitHub notes name the list 1c7e070c;
+  - work/release-0.1.10/showcase-mojo.sh and .log; the rule in e0e6c81b6.
+  It prints "Device: WebGPU", as v0.1.10 does.
+- Left: the take on round 11b's images, which names the device ("nvidia blackwell"), for v0.1.11's
+  demos page. It replaces this cut there.
 
 ## The owner's request (10 December 2026)
 
