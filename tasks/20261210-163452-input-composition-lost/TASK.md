@@ -44,6 +44,15 @@ not composing), and `compositionend`'s data as a text record. X: keys only, both
 - X: Xsdl has no text path (it reads SDL_KEYDOWN alone), so é, emoji and CJK do not reach X
   clients, as before phone-controls. Giving it one changes Xsdl and rebuilds what pins
   xorg-server: not page-side, reported to the lead, not done here.
+- PhotoCraft (round 11b's GPU stage, demos/photocraft/test/photocraft-touch-browser.mjs:54, "a bar
+  without a program's buttons"): the test's expectation is outdated, not the page. photocraft-photos
+  declares no touch@0 (its REQUIRES HOST lines), so it never holds touch@0's lease and reads no
+  fingers itself; it holds the input lease and the page's fingers are its pointer. phone-controls
+  gives such a program, the X desktop's way, the bar's keys and Keyboard on a hoverless touchscreen
+  (its task's claim that PhotoCraft holds touch@0's lease was wrong). The assertion dates from
+  22e4fe3d9, "the page's Paste only beside a program's buttons": its point was no Paste beside no
+  buttons. It now expects the phone's keys and Keyboard, and no Paste; PhotoCraft's fields take the
+  bar's Ctrl and the phone keyboard's text as an X window's do.
 - docs/display.md is a dolly-docs SOURCE, so its line waits for the next round's batch. It says
   "The phone's keyboard: its text arrives as it is typed (autocorrect's too), for a program holding
   the lease as a US keyboard's keys", which leaves out the rest; it becomes: "The phone's keyboard

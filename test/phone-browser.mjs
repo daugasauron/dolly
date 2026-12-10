@@ -151,6 +151,6 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   pointers.forEach((line, index) => assert.ok(near(line, expected[index]), `${line} is not ${expected[index]}\n${output}`));
   assert.deepEqual(records.filter(line => line.startsWith("KEY ")), ["KEY ShiftLeft 1", "KEY KeyH 1", "KEY KeyI 0", "KEY Escape 0",
     "KEY ControlLeft 2", "KEY KeyA 2"], output);
-  assert.deepEqual(records.filter(line => line.startsWith("TEXT ")), ["é", "😀", "日", "本", "語"].map(text => `TEXT "${text}"`), output);
+  assert.deepEqual(records.filter(line => line.startsWith('TEXT "')), ["é", "😀", "日", "本", "語"].map(text => `TEXT "${text}"`), output);
   assert.deepEqual(errors, []);
 });
