@@ -376,7 +376,9 @@ for (const name of browsers) {
       `typing ${(kept * 100).toFixed(1)}%; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});
-    console.log(`${name}: the page's last words:\n${said.slice(-30).join("\n")}`);
+    const state = await browser.contexts()[0]?.pages()[0]?.evaluate(() => ({ status: document.documentElement.dataset.dollyStatus,
+      boot: document.querySelector("#bootstrap-log")?.textContent.slice(-600), gpu: window.__dolly?.gpu && { active: __dolly.gpu.active, ...__dolly.gpu.stats } })).catch(() => null);
+    console.log(`${name}: the page ${JSON.stringify(state)}; its last words:\n${said.slice(-30).join("\n")}`);
     throw error;
   } finally {
     clearTimeout(deadline);
