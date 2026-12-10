@@ -1,16 +1,16 @@
 # Voxel Flyover: climbing straight up, the view still looks down and around freely
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 240
 - TAGS: flyover,godot,0.1.11
 
 ## State (10 December 2026)
 
-Done on feature/flyover-look (from 92d244444, built in work/lane-b2) but for the end of the
-ten-run series of the two changed tests (below), which goes on in user unit laneb-flyover-ten on
-:148 under work/gpu.lock, slowed by the local-models measurements that hold the lock for up to
-half an hour each: 29 of 40 runs passed and none failed by 11:13. Close once
-work/evidence-2026-12-10/flyover-climb-look/ten/summary.log has 40 passes, 10 per test and browser.
+Closed 10 December 2026: the flyer climbs straight up while the mouse and a finger turn the view
+down to the ground under it and round, in both browsers, and both changed tests pass 10 of 10
+alone per browser (40 of 40 runs, 07:24-13:10, on :148 under work/gpu.lock). Branch
+feature/flyover-look (from 92d244444, built in work/lane-b2): 079c46891, 43323b883, 7b76b16e5;
+its merge rebuilds voxel-flyover, godot-voxel-flyover and blender-flyover.
 
 The owner, 9 December: "When going like straight up the camera angle is limiting, I want to
 be able to go up and look around more it feels a bit strange at the moment, basically I want to be
@@ -53,10 +53,9 @@ but I want the change."
 - A full turn by the mouse: a test's mouse in Firefox stops at the page's edge (Playwright
   refuses a move outside it), so the mouse test turns 321 degrees across the page; a person's
   mouse, captured, has no edge, as Chrome's 444 showed, and the finger turns the full 369.
-- The ten-run series (ten/, runs.sh with GPU=1): by 11:13, godot-flyover-browser 8 of 8
-  (Chromium) and 7 of 7 (Firefox), godot-flyover-touch-browser 7 of 7 and 7 of 7, every run at
-  pitch 90 and 175 degrees under the nose, the mouse 321 round, the finger 369. Their seconds
-  hold the lock's waits (66 to 1,882).
+- The ten-run series (ten/, runs.sh with GPU=1): godot-flyover-browser 10 of 10 in each browser,
+  godot-flyover-touch-browser 10 of 10 in each, every run at pitch 90 and 175 degrees under the
+  nose, the mouse 321 round, the finger 369. Their seconds hold the lock's waits (66 to 1,883).
 - npm run test:source: 484 of 484.
 
 ## Done when
