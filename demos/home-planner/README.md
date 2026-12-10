@@ -27,8 +27,8 @@ raise or lower it, and draw with the pen on either view to show the agent what i
 - Pen: the one button. With it on, a drag draws on the plan or on the walls and floor in 3D, and a
   tap on a mark takes it away. Each thing said to the agent goes with a picture of both views as
   you see them, your marks on them.
-- What the agent changes lights up yellow for two seconds in both views. Ctrl+Z undoes the last
-  change, the agent's too.
+- What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` in the
+  agent's field, undoes the last change, the agent's too.
 
 ## How it works
 

@@ -91,6 +91,11 @@ func submitted(text: String) -> void:
 	input.clear()
 	if text == "":
 		return
+	# The app's own undo, Ctrl+Z's, for a screen without keys.
+	if text.to_lower() in ["undo", "/undo"]:
+		main.undo()
+		note("Undone: the plan as it was before the last change.")
+		return
 	if OS.get_environment("OPENROUTER_API_KEY") == "":
 		if text.begins_with("sk-") or text.length() > 20:
 			OS.set_environment("OPENROUTER_API_KEY", text)
