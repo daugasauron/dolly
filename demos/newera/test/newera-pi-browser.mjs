@@ -54,13 +54,15 @@ const lastPrompt = payload => payload.messages.findLastIndex(message => message.
   [draw, ask, walk].includes(textOf(message.content)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 
-// The model: a tool call for each request of the person's (the video's, one after another), then a
-// word once the tools have answered.
-function answer(payload) {
+// The model's next call: one for each request of the person's (the video's, one after another), then
+// a word once the tools have answered.
+function next(payload) {
   const said = lastSaid(payload);
   const answered = payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").length;
-  const steps = said === walk ? video : [said === draw ? ["create", room] : ["home", { detail: "summary" }]];
-  const call = steps[answered];
+  return (said === walk ? video : [said === draw ? ["create", room] : ["home", { detail: "summary" }]])[answered];
+}
+function answer(payload) {
+  const call = next(payload);
   const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-newera", object: "chat.completion.chunk",
     created: 0, model: "anthropic/claude-sonnet-5.5", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
   return (call
@@ -72,6 +74,9 @@ function answer(payload) {
 for (const name of browsers) {
   assert.ok(["chromium", "firefox"].includes(name));
   const requests = [];
+  // The upload's dialog is modal: the model asks for the video once the person has saved it.
+  let saved;
+  const videoSaved = new Promise(resolve => { saved = resolve; });
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "newera-pi", {
     async handle(request, response, path, headers) {
       if (path !== "/fixture/openrouter/openrouter.ai/api/v1/chat/completions" || request.method !== "POST") return false;
@@ -80,6 +85,7 @@ for (const name of browsers) {
       const body = Buffer.concat(chunks).toString();
       const payload = JSON.parse(body);
       requests.push({ authorization: request.headers.authorization, body, payload });
+      if (next(payload)?.[0] === "upload") await videoSaved;
       response.writeHead(200, { ...headers, "content-type": "text/event-stream; charset=utf-8" });
       response.end(answer(payload));
       return true;
@@ -209,6 +215,7 @@ for (const name of browsers) {
     const download = page.waitForEvent("download");
     await offered.locator("button").first().click();
     const made = await readFile(await (await download).path());
+    saved();
     await page.locator("#file-upload[open]").waitFor({ timeout: 180_000 });
     await page.locator("#file-upload input").setInputFiles({ name: "walk.mp4", mimeType: "video/mp4", buffer: made });
     await until(async () => requests.length >= before + video.length + 1, "the model's request after the frame");
