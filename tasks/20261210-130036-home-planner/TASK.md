@@ -68,3 +68,23 @@ smoothly."
 - A browser test with the model mocked passes 10 of 10 alone per browser.
 - One live session on OpenRouter has run before the key expires at 08:17 JST on 11 December.
 - It is served locally for the owner, with a short "what to try".
+
+## Progress
+
+- 11 December, 00:10. The first night's done-when is met on feature/home-planner 1aba4aa88
+  (work/home-planner, base 92d244444), served at http://127.0.0.1:9081/home-planner/.
+  - Only demos/home-planner/ changed, plus one line each in demos/README.md and
+    demos/run-browser-tests.mjs. No core changes.
+  - Mocked test: 20 of 20 alone, 10 in Chrome and 10 in Firefox. Logs are in
+    work/evidence-2026-12-10/home-planner/runs-3/.
+  - Two live Sonnet 5.5 sessions cost $0.19. Their transcripts are only in work/apartment-private/.
+  - Open items:
+    - nothing persists across a page load (download keeps the plan);
+    - a drag can lag up to 0.4 s;
+    - furniture is named boxes;
+    - there is no portrait layout;
+    - the plan's open doubts are "?" notes in apartment-v4.json.
+  - Godot can't pipe to Pi here, since pipes need fork. Pi runs in RPC mode, fed from a file
+    through a small `follow` helper.
+- Overnight, the agent continues with smooth drags and 3D navigation (frame times measured),
+  about 8 generic furniture shapes, and a re-check of the owner's list. It reports by 07:30.
