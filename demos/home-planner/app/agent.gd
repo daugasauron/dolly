@@ -94,7 +94,7 @@ func submitted(text: String) -> void:
 	if OS.get_environment("OPENROUTER_API_KEY") == "":
 		if text.begins_with("sk-") or text.length() > 20:
 			OS.set_environment("OPENROUTER_API_KEY", text)
-			note("Key taken. Starting the agent…")
+			note("Key taken. Starting the agent… Draw with the Pen on the plan or in 3D to show it what you mean, then say it here.")
 			start()
 		else:
 			note("That does not look like an OpenRouter key (sk-or-…).")
