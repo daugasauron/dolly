@@ -4,9 +4,6 @@ import * as A from "./abi.mjs";
 const capacity = A.DOLLY_PACKAGES_CHUNK_CAPACITY;
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const encoder = new TextEncoder();
-// Snapshots served per page load: every package of the catalog several times
-// over, not a loop's.
-export const maxSnapshots = 1024;
 // The index is one chunk.
 const maxIndexBytes = capacity;
 
@@ -14,12 +11,11 @@ const maxIndexBytes = capacity;
 // each request the kernel reports, one chunk at a time, from the page's own
 // image directory, `imageBase`, or another the guest names, each of whose
 // files `admit(url)` judges: it resolves to the limits of the page's rule for
-// it, or rejects. `spent()` tells the page when a snapshot is refused for the quota.
+// it, or rejects.
 // `makeWorker()` makes a packages Worker (worker.mjs) for a request.
 export class PackagesTransport {
-  constructor(buffer, address, imageBase, spent, admit, makeWorker) {
+  constructor(buffer, address, imageBase, admit, makeWorker) {
     this.imageBase = imageBase;
-    this.spent = spent;
     this.admit = admit;
     this.makeWorker = makeWorker;
     if (!(buffer instanceof SharedArrayBuffer) || !Number.isSafeInteger(address) || address <= 0 || address % 4 ||
@@ -29,7 +25,6 @@ export class PackagesTransport {
     this.pin = new Uint8Array(buffer, address + A.DOLLY_PACKAGES_PIN_OFFSET, A.DOLLY_PACKAGES_PIN_BYTES);
     this.bytes = new Uint8Array(buffer, address + A.DOLLY_PACKAGES_CHUNK_OFFSET, capacity);
     this.active = null;
-    this.served = 0;
     this.reported = Atomics.load(this.words, A.DOLLY_PACKAGES_WORD_REQUEST);
     this.retiredSeen = Atomics.load(this.words, A.DOLLY_PACKAGES_WORD_CANCELLED);
     Atomics.store(this.words, A.DOLLY_PACKAGES_WORD_ENABLED, 1);
@@ -83,10 +78,6 @@ export class PackagesTransport {
       const kind = Atomics.load(words, A.DOLLY_PACKAGES_WORD_KIND);
       const directory = decoder.decode(this.directory.slice(0, Atomics.load(words, A.DOLLY_PACKAGES_WORD_DIRECTORY_LENGTH)));
       if (kind === A.DOLLY_PACKAGES_KIND_DIRECTORY) return await whole(encoder.encode(this.imageBase.href));
-      if (kind === A.DOLLY_PACKAGES_KIND_SNAPSHOT && this.served >= maxSnapshots) {
-        this.spent();
-        return await refuse(errno.EDQUOT);
-      }
       // The packages Worker (worker.mjs) reads the index, or finds the package
       // and merges its checked packs into its snapshot, a chunk per message.
       // Of another directory it asks before each file it reads: a refusal (no
@@ -113,8 +104,6 @@ export class PackagesTransport {
       const found = await ask({ directory, sha256: decoder.decode(this.pin.slice()), judged });
       if (found.missing) return await refuse(errno.ENOENT);
       if (!Number.isSafeInteger(found.size) || found.size <= 0) return await refuse(errno.EFBIG);
-      // A package found counts against the quota; a miss does not.
-      this.served += 1;
       size = found.size;
       let sent = 0;
       for (;;) {

@@ -27,7 +27,7 @@ const denied = { chromium: ["--use-fake-device-for-media-stream", "--deny-permis
 async function compiled(open, server) {
   const errors = [];
   const session = await open({
-    policy: { maxRequests: 3, rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
+    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     ...await workbench(["microphone"], ["libdolly-microphone"], {
       setup: page => page.on("pageerror", error => errors.push(error.message)) }) });
   const run = async command => assert.equal(await session.submit(command), 0, await session.text());

@@ -22,7 +22,7 @@ while read -r path; do
   elif [[ "${path}" =~ ${every} ]] ||
     { [[ "${path}" == programs/commands/* ]] && grep -q "^SOURCE /dist/static/default/commands/${path##*/} " Dollyfile-system-build; }
   then impact="every image"
-  elif [[ "${path}" =~ ${none} ]]; then impact="none"
+  elif [[ "${path}" =~ ${none} ]] && ! git grep -q -e "^SOURCE /${path} " "${head}" -- 'Dollyfile*' '*/Dollyfile*'; then impact="none"
   else impact="its images"
   fi
   printf '%-12s %s\n' "${impact}" "${path}"

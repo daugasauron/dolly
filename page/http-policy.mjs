@@ -46,7 +46,6 @@ export function stripDollyBrowserOwnedHeaders(headers) {
 }
 
 const defaultLimits = Object.freeze({
-  maxRequests: 256,
   // As much as the broker carries (dolly-http-0.wat, MAX_BODY).
   maxRequestBytes: 64 * 1024 * 1024,
   maxResponseBytes: Infinity,
@@ -171,20 +170,11 @@ export class DollyHttpPolicy {
     this.rules = this.hardened
       ? Object.freeze((configuration.rules ?? []).map(normalizeRule))
       : Object.freeze([]);
-    this.maxRequests = this.hardened ? positiveInteger(
-      configuration?.maxRequests,
-      defaultLimits.maxRequests,
-      "maxRequests",
-    ) : Infinity;
-    this.requests = 0;
   }
 
   authorize(target, method, headers, requestBytes) {
     const upperMethod = method.toUpperCase();
     let rule;
-    if (++this.requests > this.maxRequests) {
-      throw new HttpError(DOLLY_ERRNO.EDQUOT, "Dolly HTTP request quota exceeded");
-    }
     if (this.hardened) {
       rule = this.rules.find((candidate) =>
         candidate.origin === target.origin &&
@@ -222,7 +212,7 @@ export class DollyHttpPolicy {
 // Trusted browser state for an explicitly opened result tab, never Wasm data.
 export function httpPolicyConfigurations(policy) {
   if (policy.configurations) return policy.configurations;
-  return [policy.hardened ? { maxRequests: policy.maxRequests, rules: policy.rules.map(rule => ({
+  return [policy.hardened ? { rules: policy.rules.map(rule => ({
     origin: rule.origin, ...(rule.path === null ? { pathPrefix: rule.pathPrefix } : { path: rule.path }),
     methods: [...rule.methods], credentialHeaders: [...rule.credentialHeaders],
     maxRequestBytes: rule.maxRequestBytes,

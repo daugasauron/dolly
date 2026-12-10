@@ -57,7 +57,7 @@ try {
   });
   for (const browser of browsers) await demoTest("rts", { image: "rts-arena", browser, timeout: live ? (seconds + 600) * 1000 : 1_800_000,
     server: { handle, port: Number(process.env.DOLLY_BROWSER_PORT ?? 0) } }, async ({ server, open }) => {
-    if (live) return liveMatch(await open({ prompt: /Type to search/, policy: { maxRequests: 1024, rules: [
+    if (live) return liveMatch(await open({ prompt: /Type to search/, policy: { rules: [
       { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
       ...relay ? Object.values(relay.providers).map(({ baseUrl }) => ({ origin: new URL(baseUrl).origin, path: "/codex/responses",
         methods: ["POST"], credentialHeaders: ["authorization"], maxRequestBytes: 8 * 1024 * 1024, timeoutMilliseconds: 120000 })) : [
@@ -67,7 +67,7 @@ try {
         { origin: "https://openrouter.ai", path: "/api/v1/key", methods: ["GET"], credentialHeaders: ["authorization"] },
       ],
     ] } }), server.origin);
-    const terminal = await open({ prompt: /Type to search/, policy: { maxRequests: 256, rules: [
+    const terminal = await open({ prompt: /Type to search/, policy: { rules: [
       { origin: server.origin, path: "/fixture/rts/v1/chat/completions", methods: ["POST"],
         credentialHeaders: ["authorization"], maxRequestBytes: 16 * 1024 * 1024 },
       { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },

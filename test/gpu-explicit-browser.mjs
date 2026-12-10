@@ -18,7 +18,7 @@ const deadline = setTimeout(() => void browser.close(), 180_000);
 try {
   const page = await browser.newPage(), errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await routeAttributes(page, { policy: { maxRequests: 1, rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
+  await routeAttributes(page, { policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const image = await workbench(["gpu"], ["libdolly-gpu"]);
   await image.setup(page);
   await page.goto(server.origin + image.path);
