@@ -51,7 +51,7 @@ for (const name of browsers) {
     // The sky of the 3D view, light blue while the editor answers: zenity's window, which takes the
     // page, and the backdrop of a running job's dialog (opening, saving) darken it. Idle is a light
     // sky through 1.5 s, longer than the editor takes to read a dialog's answer and start its job.
-    const sky = async () => { const [red, , blue] = await shownColor(page, 1000, 490); return red > 120 && blue > 180; };
+    const sky = async () => { const [red, , blue] = await shownColor(page, 1300, 500); return red > 120 && blue > 180; };
     const until = async (predicate, what, timeout = 120_000) => {
       for (const end = Date.now() + timeout; !await predicate();) {
         if (Date.now() > end) throw new Error(`${name}: ${what} never came`);
@@ -132,9 +132,9 @@ for (const name of browsers) {
       async () => { const [red, , blue] = await shownColor(page, 120, 44); return blue > red + 40; }, "the chair chosen");
     await page.mouse.click(1567, 854);
     await idle();
-    // The chair comes in at the middle of the view, over the bed: dragged into the left half. The 3D
-    // view's cutaway shows the room with both.
-    await drag([755, 292], [585, 332]);
+    // The chair comes in at the middle of the plan, right of the room: dragged into its left half. The
+    // 3D view's cutaway shows the room with both.
+    await drag([935, 292], [585, 332]);
     await page.mouse.click(768, 55);
     await idle();
     await page.screenshot({ path: `build/newera-editor-${name}.png` });
