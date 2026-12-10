@@ -54,7 +54,8 @@ uncommitted line printing each surface with its time.
   across all renderers), its GPU process 271 MB, a Firefox content process 327 MB.
 - `work/lanea-hostile/build/evidence/hostile/full-{chromium,firefox}/`: from 07:00, 10 runs per browser of the whole
   test, now that the default recipe's snapshots and packs are linked. Runs 1 to 6 passed in both
-  browsers, with the same outcome on every surface as 11b's; see `summary.log` for runs 7 to 10.
+  browsers. Each of the 48 surfaces had the same outcome as in 11b; the two all-at-once attacks end
+  with a different failure from run to run. See `summary.log` for runs 7 to 10.
 - In my runs the loop's surfaces begin at: nena's mailbox 81 s, exports:terminal 94 s,
   exports:process 122 s, imports 153 s, records 156 to 190 s. 11b's whole run (225 s) suggests the same pace; 11c ran
   slower beside the other tests, so its crash at 128 s fell in the exports attacks or at the end of
