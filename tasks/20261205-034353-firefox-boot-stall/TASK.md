@@ -38,3 +38,14 @@ and the next, 1 of 40 still stopped, and 5 others took 8-13 s.
 ## Closed, 9 December 2026, not done
 
 Closed in the triage of 9 December 2026 without being done: the owner asked for no open tasks, "doesn't mean all of them have to be done". Last worked on 5 December. Seen only under a busy machine.
+
+## Seen again, 11 December 2026 (home-planner's browser test, feature/home-planner)
+
+The installed Firefox on Xvfb `:153`, a fresh browser for each run, the machine's load average
+10 to 23 from other work: 3 of about 75 Firefox runs of the test of the `home-planner` image stopped
+(03:05, 04:17, 05:08 JST), each for the test's whole 400 s. At 05:08 the test printed the page's
+state: `dollyStatus` "loading", the log ending at "Dolly runtime loaded", `__dolly.gpu`
+undefined, no console message: the step where this task's loads stopped. Chrome, about 60 runs
+the same night, never stopped. 60 starts by a probe of only the start (load 5 to 14) stopped none.
+The logs, a screenshot and the probe: `work/evidence-2026-12-10/home-planner/` (`boot-stall-*`,
+`hp-start.mjs`).
