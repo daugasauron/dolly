@@ -6,6 +6,9 @@
 
 ## State (11 December 2026, 03:40)
 
+Merged into main as 2d06737bd at 03:40 on 11 December. Round 11c (from f3c447dcd) reruns 11b's
+suites and GPU stage with the fix; close the task when they pass. X's text path is task x-text-input.
+
 Done on fix/input-composition (work/laneb-input): 97dc7fa4b the fix and its tests, 79fde2c94,
 dade42984 photocraft-touch. Page-side only: `scripts/core-impact.sh main HEAD` prints "Rebuilds:
 none". Every test below passed 10 of 10, each run alone, on dade42984 (02:19 to 03:39). Left: the
@@ -20,7 +23,7 @@ merge, and on it the docs/display.md line and X's text path in the next round's 
 | test/touch-browser.mjs | 10/10 | 10/10 |
 | demos/photocraft/test/photocraft-touch-browser.mjs (GPU, :154) | 10/10 | (Chrome only) |
 
-Logs: work/laneb-input/build/evidence/input-composition/ten/ (TEST-BROWSER-N.log, summary.txt;
+Logs: work/evidence-2026-12-10/input-composition/ten/ (TEST-BROWSER-N.log, summary.txt;
 the runners series.sh and photocraft.sh beside them). Images: round 11b's, from work/night-1201.
 
 ## Cause
