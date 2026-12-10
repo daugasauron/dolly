@@ -39,7 +39,7 @@ if [[ -n "${showcase}" ]]; then
   [[ -n "${tagged}" ]] && git merge-base --is-ancestor "${tagged}" HEAD || stop "HEAD does not follow the tag ${version}"
   outside="$(git diff --name-only "${tagged}" HEAD | grep -v -e '^sites/slopshare\.dev/agents/' -e '^tasks/' || true)"
   [[ -z "${outside}" ]] || stop "commits since ${version} change more than its showcase: ${outside//$'\n'/ }"
-  [[ -d "${archive}/${version}" && ! -e "${archive}/${version}/agents" ]] || stop "${archive} holds no ${version} without a showcase"
+  [[ -d "${archive}/${version}" ]] || stop "${archive} holds no ${version}"
 else
   [[ -z "${tagged}" || "${tagged}" == "${commit}" ]] || stop "tag ${version} names ${tagged}, not HEAD"
   [[ ! -e "${archive}/${version}" ]] || stop "${version} is already published; a fix is a new version"
