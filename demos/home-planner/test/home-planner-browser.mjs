@@ -98,6 +98,7 @@ for (const name of browsers) {
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
+  const said = []; // the page's console, printed when the test fails
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const outside = [], errors = [];
@@ -110,7 +111,10 @@ for (const name of browsers) {
     ] });
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
-    page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
+    page.on("console", message => {
+      said.push(message.text());
+      if (message.text().startsWith("Dolly GPU:")) errors.push(message.text());
+    });
     page.on("request", request => {
       const url = new URL(request.url());
       if (!["blob:", "data:"].includes(url.protocol) && url.origin !== server.origin) outside.push(request.url());
@@ -372,6 +376,7 @@ for (const name of browsers) {
       `typing ${(kept * 100).toFixed(1)}%; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});
+    console.log(`${name}: the page's last words:\n${said.slice(-30).join("\n")}`);
     throw error;
   } finally {
     clearTimeout(deadline);

@@ -12,7 +12,6 @@ const HOLD := 0.45 # seconds without moving that open the palette
 const CHOICES := ["Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant", "Box", "Door", "Window", "Wall"]
 const FURNITURE := 8 # the choices that are furniture
 const WHEEL := 1.045 # nearer by this for a line of the wheel (a mouse's notch is 3 or 4)
-const EXAMPLE_LINE := Rect2(8, 8, 560, 32)
 
 var main: Node
 var origin := Vector2(40, 40) # where the plan's 0, 0 is on the screen
@@ -31,6 +30,11 @@ func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_CLICK
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+
+## The example's line, which opens the page's dialog for a plan: clear of the pen's button.
+func example_line() -> Rect2:
+	return Rect2(8, 8, minf(560.0, size.x - 110.0), 32)
 
 
 ## Drawn again, into the plan's picture (main.gd keeps it in a SubViewport drawn only when asked).
@@ -287,7 +291,7 @@ func press(point: Vector2) -> void:
 		if choice != "":
 			add(choice, at)
 		return
-	if main.showing_example() and EXAMPLE_LINE.has_point(point):
+	if main.showing_example() and example_line().has_point(point):
 		main.open_upload()
 		return
 	pressed_at = point
@@ -575,9 +579,9 @@ func _draw() -> void:
 	if main.hint != "":
 		draw_string(font, Vector2(14, size.y - 14), main.hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 13, Look.GREY)
 	if main.showing_example():
-		draw_rect(EXAMPLE_LINE, Color(Look.PANEL, 0.9))
-		draw_string(font, EXAMPLE_LINE.position + Vector2(10, 21), "An example plan: click here to open yours, or ask the agent",
-			HORIZONTAL_ALIGNMENT_LEFT, EXAMPLE_LINE.size.x - 20, 14, Look.YELLOW)
+		draw_rect(example_line(), Color(Look.PANEL, 0.9))
+		draw_string(font, example_line().position + Vector2(10, 21), "An example plan: click here to open yours, or ask the agent",
+			HORIZONTAL_ALIGNMENT_LEFT, example_line().size.x - 20, 14, Look.YELLOW)
 
 
 func draw_grid() -> void:

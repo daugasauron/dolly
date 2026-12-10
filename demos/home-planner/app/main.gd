@@ -26,6 +26,8 @@ var hint3d := "Drag to look round · W A S D to move · wheel to go in · drag a
 
 var plan_view := PlanView.new()
 var plan_box := SubViewportContainer.new()
+var sides := SplitContainer.new()
+var agent_panel := PanelContainer.new()
 var view_3d := View3D.new()
 var agent := Agent.new()
 var pen_button := Button.new()
@@ -41,19 +43,20 @@ func _ready() -> void:
 	ground.color = Look.GROUND
 	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(ground)
-	var sides := HSplitContainer.new()
 	sides.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(sides)
-	var left := PanelContainer.new()
-	left.custom_minimum_size = Vector2(300, 0)
-	left.size_flags_stretch_ratio = 0.42
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	agent_panel.size_flags_stretch_ratio = 0.42
+	agent_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	agent_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	agent.main = self
-	left.add_child(agent)
-	sides.add_child(left)
+	agent_panel.add_child(agent)
+	sides.add_child(agent_panel)
 	var right := VSplitContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sides.add_child(right)
+	get_viewport().size_changed.connect(arrange)
+	arrange()
 	# The plan is drawn into a picture of its own, again only when it changes (plan_view.redraw):
 	# the page's frames then carry its one picture, not its every line and word.
 	plan_box.stretch = true
@@ -82,9 +85,24 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(plans)
 	DirAccess.make_dir_recursive_absolute(SHOT_REQUEST.get_base_dir())
 	watch()
+	# Framed once the panes have their sizes: two frames, the window's scale settling first.
+	await get_tree().process_frame
 	await get_tree().process_frame
 	plan_view.frame()
 	view_3d.frame()
+
+
+## On a screen wider than tall, the agent on the left; on an upright one (a phone), under the plan
+## and the 3D view, everything drawn larger.
+func arrange() -> void:
+	var window := get_window()
+	var upright := window.size.x < window.size.y
+	var base := Vector2i(480, 800) if upright else Vector2i(1440, 900)
+	if window.content_scale_size != base:
+		window.content_scale_size = base
+	sides.vertical = upright
+	sides.move_child(agent_panel, 1 if upright else 0)
+	agent_panel.custom_minimum_size = Vector2(0, 180) if upright else Vector2(300, 0)
 
 
 func make_theme() -> Theme:
@@ -117,10 +135,9 @@ func make_theme() -> Theme:
 	made.set_color("font_hover_color", "Button", Look.YELLOW)
 	made.set_color("font_pressed_color", "Button", Look.GROUND)
 	made.set_color("font_hover_pressed_color", "Button", Look.GROUND)
-	made.set_constant("separation", "HSplitContainer", 3)
-	made.set_constant("separation", "VSplitContainer", 3)
-	made.set_constant("minimum_grab_thickness", "HSplitContainer", 10)
-	made.set_constant("minimum_grab_thickness", "VSplitContainer", 10)
+	for split: String in ["SplitContainer", "VSplitContainer"]:
+		made.set_constant("separation", split, 3)
+		made.set_constant("minimum_grab_thickness", split, 10)
 	return made
 
 

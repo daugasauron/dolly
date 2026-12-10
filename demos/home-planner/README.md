@@ -1,7 +1,7 @@
 # Home planner
 
 Plan a home with an agent, in one window: the agent on the left; on the right the plan from
-above and, under it, the same plan in 3D. Drag what you see to move it, pull a wall's top in 3D to
+above and, under it, the same plan in 3D (on an upright screen, a phone's, the agent is under them). Drag what you see to move it, pull a wall's top in 3D to
 raise or lower it, and draw with the pen on either view to show the agent what is wrong.
 
 ## Images
