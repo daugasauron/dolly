@@ -4,12 +4,33 @@
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
-## State (11 December 2026, 04:07)
+## State (11 December 2026, 08:51)
 
-Lane B, branch fix/x-text-input (work/laneb-x). The change and its test are written, not yet built:
-the build waits for round 11c (work/night-1201) to end. Next: a slim tree with xorg-server and
-desktop, a targeted build, then the new test and the desktop/X input tests 10 of 10 alone per
-browser.
+Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
+the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
+images" (xorg-server, desktop, newera-pi and what reaches them; classroom and office INSTALL an
+older xorg-server pin, 82e005cc, on main already). Built in work/laneb-xbuild (branch
+fix/x-text-input-build: round 11c's pinned state 6ce63bde5 merged under it, whose images it holds;
+not for main): xorg-server in 94 s, desktop in 253 s.
+
+Ten runs alone per browser, 06:10 to 08:51 (work/evidence-2026-12-11/x-text-input/ten/,
+summary.txt; runner run.sh and series.sh beside it). From about 07:50 lane A's load ran beside
+(load average 25 to 40).
+
+| test | Chromium | Firefox |
+| --- | --- | --- |
+| demos/desktop/test/desktop-text-browser.mjs (new) | 10/10 | 10/10 |
+| demos/desktop/test/desktop-phone-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-games-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-window-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-fullscreen-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-packages-browser.mjs | 9/10 | 10/10 |
+
+desktop-packages' one failure (Chromium run 1, 08:26, load average about 40): "the categories tab
+did not come back" within 60 s of a click on amy-gui's tab, no key involved; its next run took
+477 s. The GPU tests that type into X (desktop-clipboard, desktop-xonotic) were not run: :154 went
+to the xonotic hunt. Not measured: whether the 250 ms hold is needed (the iroha passes with it).
 
 ## Change (demos/x11/xsdl/sdl.c)
 
