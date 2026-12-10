@@ -11,6 +11,7 @@ const Furniture := preload("res://furniture.gd")
 const HOLD := 0.45 # seconds without moving that open the palette
 const CHOICES := ["Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant", "Box", "Door", "Window", "Wall"]
 const FURNITURE := 8 # the choices that are furniture
+const WHEEL := 1.045 # nearer by this for a line of the wheel (a mouse's notch is 3 or 4)
 const EXAMPLE_LINE := Rect2(8, 8, 560, 32)
 
 var main: Node
@@ -168,9 +169,9 @@ func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
 		match button.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				zoom_at(button.position, 1.0 + 0.12 * maxf(button.factor, 1.0))
+				zoom_at(button.position, pow(WHEEL, button.factor))
 			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_at(button.position, 1.0 / (1.0 + 0.12 * maxf(button.factor, 1.0)))
+				zoom_at(button.position, 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				if button.pressed:
 					press(button.position)

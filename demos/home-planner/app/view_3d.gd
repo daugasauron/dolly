@@ -9,6 +9,7 @@ const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const Furniture := preload("res://furniture.gd")
 const TOP := 0.3 # the share of a wall's height, from its top, that a drag raises or lowers
+const WHEEL := 0.955 # the distance's share left by a line of the wheel (a mouse's notch is 3 or 4)
 static var UNIT := BoxMesh.new()
 static var CONE := unit_cone()
 
@@ -72,7 +73,8 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(deg_to_rad(-58.0), deg_to_rad(-32.0), 0.0)
 	sun.light_energy = 0.85
-	sun.shadow_enabled = true
+	# No shadows: their passes drew every piece again and held gpu@0 to 44 frames a second with a
+	# whole flat in the plan (60 without).
 	viewport.add_child(sun)
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -196,7 +198,6 @@ func see_through() -> void:
 		var wanted := material(Color(colour, 0.18)) if between else material(colour, piece[3])
 		if instance.material_override != wanted:
 			instance.material_override = wanted
-			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if between else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func lit(element: Dictionary) -> bool:
@@ -523,9 +524,9 @@ func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
 		match button.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
-				zoom_by(pow(0.88, maxf(button.factor, 1.0)))
+				zoom_by(pow(WHEEL, button.factor))
 			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_by(1.0 / pow(0.88, maxf(button.factor, 1.0)))
+				zoom_by(1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				if button.pressed:
 					press(button.position, button.shift_pressed)
