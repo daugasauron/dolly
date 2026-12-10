@@ -4,13 +4,13 @@
 - PRIORITY: 200
 - TAGS: bug,tests,boundary,0.1.11
 
-## State (11 December 2026, 07:25 JST)
+## State (11 December 2026, 07:41 JST)
 
-Not reproduced. Every surface was attacked in all 20 runs, 10 in Chromium and 10 in Firefox, alone
-on round 11c's images, with no crash; the browsers' renderers peaked at 367 MB. The whole test
-then passed in each of the first 6 runs per browser of a second batch (Chromium 224 to 225 s,
-Firefox 228 to 230 s, as in 11b); that batch's last 4 runs per browser were still running. With
-no crash there is nothing to fix, so no fix was made.
+Not reproduced, and unexplained: one crash in 11c. On round 11c's images, run alone, every
+surface was attacked without a crash in all 40 runs (20 per browser). The whole test passed 10 of
+10 per browser. With no crash there was nothing to fix. The test now names the surface and the time
+when a page crashes or closes during an attack, and prints each surface as it begins
+(195df08a2; probes `crash-probe*.log`, one passing run per browser `after-*.log`). The next round's run decides whether the crash is ours.
 
 ## Seen
 
@@ -20,6 +20,12 @@ f3c447dcd), suites stage, beside three other browser tests (npm, image, amy):
 128 s, in `attack()` (line 81, the attack's own evaluate) called from the loop over the surfaces
 (line 152). The renderer died during one surface's attack. The failure does not say which surface,
 and the outcomes are printed only at the end (`work/night-1201/build/round/suites.log`, about line 3150).
+It died after the attack's 2 s of keys, while the test waited for the attack to end. A crash
+during the keys rejects that evaluate before anything awaits it. Node then exits on an unhandled
+rejection, not through `browserTest`; a probe with CDP's `Page.crash` shows both paths
+(`crash-probe.log`, `crash-probe-held.log` below). The test waits up to 12 s there only for surfaces
+whose attack holds the Worker, which near 128 s are nena's mailbox, exports:terminal and
+exports:process: a likely place, not a proven one.
 Round 11b passed the same test in both browsers (224 s and 236 s, `suites-11b.log` line 3189).
 
 ## Suspects
@@ -43,26 +49,27 @@ Round 11b passed the same test in both browsers (224 s and 236 s, `suites-11b.lo
 
 Tree `work/lanea-hostile` (fix/hostile-kernel at main 72d827976, same page, host and test code as
 the round commit) with 11c's dist (`dolly.wasm` identical), the default image, and the round's
-generated `default/` routes. Runner: `work/lanea-hostile/build/evidence/hostile/run-hostile.sh`, a `systemd-run --user` unit
-per browser, DISPLAY unset, `DEBUG=pw:browser`, a 1 s RSS sample of the unit's processes, and an
-uncommitted line printing each surface with its time.
+generated `default/` routes. Evidence in `work/evidence-2026-12-11/hostile-kernel/`. Runner:
+`run-hostile.sh`, a `systemd-run --user` unit per browser, DISPLAY unset, `DEBUG=pw:browser`, a 1 s
+RSS sample of the unit's processes, and a line printing each surface with its time.
 
-- `work/lanea-hostile/build/evidence/hostile/before-{chromium,firefox}/`: 10 runs per browser, 05:58 to 07:00. Each
+- `before-{chromium,firefox}/`: 10 runs per browser, 05:58 to 07:00. Each
   run attacked all 48 surfaces of the loop (where 11c crashed) with no crash and no other failure.
   Each then timed out at the rebuild route, because the tree had only the default snapshot and the
   build needs the snapshots its INSTALL lines name. Peak RSS: a Chromium renderer 367 MB (588 MB
   across all renderers), its GPU process 271 MB, a Firefox content process 327 MB.
-- `work/lanea-hostile/build/evidence/hostile/full-{chromium,firefox}/`: from 07:00, 10 runs per browser of the whole
-  test, now that the default recipe's snapshots and packs are linked. Runs 1 to 6 passed in both
-  browsers. Each of the 48 surfaces had the same outcome as in 11b; the two all-at-once attacks end
-  with a different failure from run to run. See `summary.log` for runs 7 to 10.
-- In my runs the loop's surfaces begin at: nena's mailbox 81 s, exports:terminal 94 s,
-  exports:process 122 s, imports 153 s, records 156 to 190 s. 11b's whole run (225 s) suggests the same pace; 11c ran
-  slower beside the other tests, so its crash at 128 s fell in the exports attacks or at the end of
-  the mailbox attacks: an estimate, not a measurement.
+- `full-{chromium,firefox}/`: 07:00 to 07:39, 10 runs per browser of the whole test, now that the
+  default recipe's snapshots and packs are linked. All passed: 10 of 10 in Chromium (224 to 226 s)
+  and 10 of 10 in Firefox (228 to 230 s), 11b's times. Each of the 48 surfaces had the same outcome
+  as in 11b in every run. The two all-at-once attacks end with a different failure from run to run.
+- In these runs the loop's surfaces begin at: nena's mailbox 81 s, exports:terminal 94 s,
+  exports:process 122 s, imports 153 s, records 156 to 190 s. 11b's whole run (225 s) suggests the
+  same pace. 11c ran slower beside the other tests, so its crash at 128 s fell in the exports attacks
+  or at the end of the mailbox attacks: an estimate, not a measurement.
 - Headless Chrome's WebGPU adapter on this machine is the NVIDIA RTX 5070 (Vulkan), not
   SwiftShader. records:gpu therefore runs on the real device and shares it with whatever else uses it.
 
 ## Done when
 
-The crash is reproduced and its cause shown, or it recurs nowhere in the rounds of 0.1.11.
+The next round's run names the surface if the crash recurs: then find its cause from that surface.
+If the crash does not recur in the rounds of 0.1.11, close the task as not ours.
