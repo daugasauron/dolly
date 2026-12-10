@@ -30,8 +30,16 @@ The check: `--reproducible`'s cold-2 runs 397 days, 1 h, 1 min and 1 s later and
 (`Etc/GMT+12`, then `Pacific/Kiritimati`): `DOLLY_BUILD_CLOCK_SHIFT` moves `Date.now` in every
 script the build's server serves; Chrome's Workers take the zone from `TZ` (checked).
 
-Builds see the browser's time zone (`handOverTimeZone` runs in the kernel phase), but no build
-image has zoneinfo, so musl reads it as UTC.
+Builds see the browser's time zone (`handOverTimeZone` runs in the kernel phase). The toolchain
+bases (system-build, tools-build, cmake-build, gtk-build…) have no zoneinfo, so musl reads it as
+UTC there, but `system` and every image that installs `core` (tzdata) have it: those builds run in
+the builder's zone, which the check now varies.
+
+A scan of all 343 of 11b's images (work/night-1201/dist; two model packs over 1.5 GiB skipped) for
+9-11 December 2026 as text (day and month formats, epoch seconds) and in gzip, ZIP and .pyc
+headers finds only the causes above: libjpeg's string in its 22 linkers and in donna, cyndi-sales
+and desktop; QtCore's gzip header in qt-check and Ladybird (its Qt build); zip, unzip, geany,
+wabt; NumPy's .pyc in blender and blender-flyover. Nothing month-level.
 
 Left: targeted builds of each image twice with different clocks (after round 11b), and a core
 proposal (the engine setting `SOURCE_DATE_EPOCH` for every build step).
