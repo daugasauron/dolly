@@ -1,0 +1,276 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -37,7 +37,8 @@ anyhow = "1.0.104"
+ base64 = "0.23.1"
+ axum = "0.8.9"
+ bytemuck = { version = "1.25.2", features = ["derive"] }
+-eframe = "0.38.0"
++# Its default features where a browser can be opened for a link (newera-app), else these.
++eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "system_fonts", "wgpu"] }
+ epaint_default_fonts = "0.38.0"
+ image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+ futures-util = { version = "0.3.31", default-features = false, features = ["std"] }
+--- a/crates/newera-app/Cargo.toml
++++ b/crates/newera-app/Cargo.toml
+@@ -37,13 +37,21 @@ url = "2"
+ web-time = "1.1"
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+-# The assistant's key, in the system keychain (Keychain, Credential Manager,
+-# Secret Service through zbus: no C library to link).
+-keyring = "4.2"
+ newera-plugins.workspace = true
+ newera-telemetry.workspace = true
+ # The window's device made before the window, on a Mac (`gpu.rs`).
+ pollster = "1.0"
++
++# eframe's defaults, links among them: a link opens in a browser, which Dolly gives its
++# programs none of.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
++eframe = { workspace = true, features = ["default"] }
++
++# Nor a network or a keychain.
++[target.'cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))'.dependencies]
++# The assistant's key, in the system keychain (Keychain, Credential Manager,
++# Secret Service through zbus: no C library to link).
++keyring = "4.2"
+ # The sign-in and the credits, from a thread that can wait on the network.
+ ureq = { version = "3.4.2", default-features = false, features = ["rustls"] }
+ 
+--- a/crates/newera-app/src/app.rs
++++ b/crates/newera-app/src/app.rs
+@@ -122,7 +122,7 @@ fn count_support(action: &'static str) {
+     if cfg!(test) {
+         return;
+     }
+-    #[cfg(not(target_arch = "wasm32"))]
++    #[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+     newera_telemetry::analytics::support(action);
+     #[cfg(target_arch = "wasm32")]
+     {
+@@ -1711,8 +1711,9 @@ impl NewEraApp {
+     // --- Layout ----------------------------------------------------------------
+ 
+     /// Looks for a newer release in the background; the status bar says so
+-    /// when there is one. The browser editor is always the latest already.
+-    #[cfg(not(target_arch = "wasm32"))]
++    /// when there is one. The browser editor is always the latest already;
++    /// Dolly gives its programs no network to look on.
++    #[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+     pub(crate) fn check_for_update(&self, ctx: &egui::Context) {
+         let newer = std::sync::Arc::clone(&self.newer);
+         let ctx = ctx.clone();
+@@ -2319,7 +2320,7 @@ impl NewEraApp {
+                         }
+                     }
+                 });
+-                #[cfg(not(target_arch = "wasm32"))]
++                #[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+                 {
+                     // On by default; one click turns crash reports and the
+                     // notes agents leave off, now and for the next runs.
+--- a/crates/newera-app/src/assistant.rs
++++ b/crates/newera-app/src/assistant.rs
+@@ -593,7 +593,7 @@ fn count_session(c: &Counted) {
+     if cfg!(test) {
+         return;
+     }
+-    #[cfg(not(target_arch = "wasm32"))]
++    #[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+     newera_telemetry::analytics::assistant_session(
+         &newera_telemetry::analytics::AssistantSession {
+             mode: c.mode,
+--- a/crates/newera-app/src/assistant_keys.rs
++++ b/crates/newera-app/src/assistant_keys.rs
+@@ -31,6 +31,7 @@ mod native {
+         if cfg!(test) {
+             return None;
+         }
++        #[cfg(not(target_os = "emscripten"))]
+         if let Ok(entry) = keyring::Entry::new(SERVICE, &account(provider))
+             && let Ok(key) = entry.get_password()
+             && !key.trim().is_empty()
+@@ -45,6 +46,7 @@ mod native {
+ 
+     /// Keeps the key, and says where, for the panel to tell the person.
+     pub(crate) fn save(provider: &str, key: &str) -> Result<super::Kept, String> {
++        #[cfg(not(target_os = "emscripten"))]
+         if let Ok(entry) = keyring::Entry::new(SERVICE, &account(provider))
+             && entry.set_password(key).is_ok()
+         {
+@@ -62,6 +64,7 @@ mod native {
+ 
+     /// Forgets the provider's key, in the keychain and in the file.
+     pub(crate) fn forget(provider: &str) {
++        #[cfg(not(target_os = "emscripten"))]
+         if let Ok(entry) = keyring::Entry::new(SERVICE, &account(provider)) {
+             let _ = entry.delete_credential();
+         }
+--- a/crates/newera-app/src/assistant_run.rs
++++ b/crates/newera-app/src/assistant_run.rs
+@@ -82,7 +82,27 @@ pub(crate) fn start(
+     live
+ }
+ 
+-#[cfg(not(target_arch = "wasm32"))]
++/// Dolly gives its programs no network: the session ends before its first call.
++#[cfg(target_os = "emscripten")]
++fn run(
++    session: Session,
++    _wire: Box<dyn Wire + Send>,
++    doc: SharedDocument,
++    ctx: egui::Context,
++    _cap_usd: f64,
++    live: Shared,
++) {
++    let (depth, variant) = begin(&doc);
++    let done = Done {
++        finish: Finish::Error("Dolly gives its programs no network".to_owned()),
++        session,
++        undo_depth: end(&doc, depth, variant),
++        variant,
++    };
++    finish(&live, &ctx, done);
++}
++
++#[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+ fn run(
+     mut session: Session,
+     wire: Box<dyn Wire + Send>,
+--- a/crates/newera-app/src/hosted_account.rs
++++ b/crates/newera-app/src/hosted_account.rs
+@@ -795,8 +795,15 @@ mod native {
+     use super::{Outcome, SIGN_IN_WAIT, callback_note, exchanged, put};
+     use crate::hosted::{self, BASE, Call, CallbackError, LOOPBACK, Pkce};
+ 
++    /// Dolly gives its programs no network: every call fails, the sign-in's too.
++    #[cfg(target_os = "emscripten")]
++    pub(super) fn send(_call: &Call) -> Result<(u16, String), String> {
++        Err("Dolly gives its programs no network".to_owned())
++    }
++
+     /// One call, blocking. A redirect is not followed: it would carry the
+     /// token wherever it points.
++    #[cfg(not(target_os = "emscripten"))]
+     pub(super) fn send(call: &Call) -> Result<(u16, String), String> {
+         let agent: ureq::Agent = ureq::Agent::config_builder()
+             .http_status_as_error(false)
+--- a/crates/newera-app/src/lib.rs
++++ b/crates/newera-app/src/lib.rs
+@@ -135,6 +135,7 @@ pub fn run(document: SharedDocument, options: AppOptions) -> eframe::Result {
+                     "A placa de vídeo parou e o editor foi reaberto. O que não estava salvo foi guardado.",
+                 ));
+             }
++            #[cfg(not(target_os = "emscripten"))]
+             app.check_for_update(&cc.egui_ctx);
+             if let Some(path) = options.open {
+                 app.open_path(&path);
+--- a/crates/newera-app/src/preferences.rs
++++ b/crates/newera-app/src/preferences.rs
+@@ -55,7 +55,7 @@ fn contents(app: &mut NewEraApp, ui: &mut egui::Ui) {
+             furniture(app, ui);
+             #[cfg(not(target_arch = "wasm32"))]
+             autosave(app, ui);
+-            #[cfg(not(target_arch = "wasm32"))]
++            #[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+             reports(ui);
+         });
+     // The assistant on the person's own key or a local model, out of the
+@@ -148,7 +148,7 @@ fn autosave(app: &mut NewEraApp, ui: &mut egui::Ui) {
+ }
+ 
+ /// Crash reports and usage notes, kept by the telemetry crate on its own.
+-#[cfg(not(target_arch = "wasm32"))]
++#[cfg(not(any(target_arch = "wasm32", target_os = "emscripten")))]
+ fn reports(ui: &mut egui::Ui) {
+     ui.label(format!(
+         "{} {}",
+--- a/crates/newera/Cargo.toml
++++ b/crates/newera/Cargo.toml
+@@ -44,7 +44,9 @@ tokio.workspace = true
+ tokio-util.workspace = true
+ tracing.workspace = true
+ tracing-subscriber.workspace = true
+-# Talks to an open window from `newera mcp`: loopback only, no TLS needed.
++
++# Talks to an open window from `newera mcp`: loopback only, no TLS needed. Dolly has none.
++[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+ ureq = { version = "3.4.2", default-features = false }
+ 
+ [target.'cfg(windows)'.build-dependencies]
+--- a/crates/newera/src/agent.rs
++++ b/crates/newera/src/agent.rs
+@@ -59,9 +59,16 @@ fn dollars(text: &str) -> Result<f64, String> {
+     }
+ }
+ 
++/// Dolly gives its programs no network for the assistant to call its provider on.
++#[cfg(target_os = "emscripten")]
++pub(crate) fn run(_document: &SharedDocument, _args: &AgentArgs) -> anyhow::Result<()> {
++    anyhow::bail!("the assistant calls its provider over a network, which Dolly gives its programs none of")
++}
++
+ /// Runs the session and prints the report. Exits with an error when the
+ /// session did not end well (a limit, a refusal, an error), so scripts can
+ /// tell.
++#[cfg(not(target_os = "emscripten"))]
+ pub(crate) fn run(document: &SharedDocument, args: &AgentArgs) -> anyhow::Result<()> {
+     let prices = Prices::embedded();
+     let mut config = Config::new(&args.model, args.effort);
+--- a/crates/newera/src/lib.rs
++++ b/crates/newera/src/lib.rs
+@@ -9,6 +9,7 @@
+ //! on Windows opens without a console window behind the editor.
+ 
+ mod agent;
++#[cfg(not(target_os = "emscripten"))]
+ mod bridge;
+ mod demo;
+ 
+@@ -97,12 +98,13 @@ pub fn run() -> anyhow::Result<()> {
+     // behind the same switch as the crash reports; `newera telemetry` itself
+     // is the switch and is not counted as using the app, nor is the
+     // assistant's lab run.
++    #[cfg(not(target_os = "emscripten"))]
+     if !matches!(mode, Mode::Telemetry { .. } | Mode::Agent(_)) {
+         newera_telemetry::analytics::opened(mode_name);
+     }
+ 
+     // stdout belongs to the protocol in stdio mode, so logs always go to stderr.
+-    tracing_subscriber::registry()
++    let logs = tracing_subscriber::registry()
+         .with(
+             tracing_subscriber::fmt::layer()
+                 .with_writer(std::io::stderr)
+@@ -114,7 +116,12 @@ pub fn run() -> anyhow::Result<()> {
+                         },
+                     ),
+                 ),
+-        )
++        );
++    // Dolly's telemetry is the browser build's, which has no layer: its logs are stderr's alone.
++    #[cfg(target_os = "emscripten")]
++    logs.init();
++    #[cfg(not(target_os = "emscripten"))]
++    logs
+         .with(
+             newera_telemetry::layer().with_filter(
+                 tracing_subscriber::filter::Targets::new()
+@@ -133,6 +140,7 @@ pub fn run() -> anyhow::Result<()> {
+ 
+     // A file or the sample house means a project of its own: attaching to
+     // the window would silently ignore it.
++    #[cfg(not(target_os = "emscripten"))]
+     if let Mode::Mcp { standalone: false } = mode
+         && !cli.demo
+         && cli.file.is_none()
+@@ -225,7 +233,9 @@ async fn serve_until_ctrl_c(
+     token: Option<String>,
+ ) -> anyhow::Result<()> {
+     let shutdown = CancellationToken::new();
++    #[cfg(not(target_os = "emscripten"))]
+     let trigger = shutdown.clone();
++    #[cfg(not(target_os = "emscripten"))]
+     tokio::spawn(async move {
+         let _ = tokio::signal::ctrl_c().await;
+         trigger.cancel();

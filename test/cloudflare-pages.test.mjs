@@ -49,7 +49,7 @@ async function publish(archive, name, files, headers = "") {
   await writeFile(resolve(archive, name, "deployment.sha256"), await fileManifest(resolve(archive, name), Object.keys(all)));
 }
 
-test("a published version's later deployment adds its showcase and the link to it, and changes nothing else", () => {
+test("a published version's later deployment adds its showcase, or to it, and the link to it, and changes nothing else", () => {
   const list = files => Object.entries(files).map(([path, digit]) => `${digit.repeat(64)}  ${path}\n`).sort().join("");
   const core = { "index.html": "1", "default/index.html": "2", "deployment.headers": "3", "release/files.sha256": "4" };
   const showcase = { ...core, "index.html": "5", "release/files.sha256": "6", "agents/index.html": "7", "agents/videos/a.mp4": "8" };
@@ -58,7 +58,9 @@ test("a published version's later deployment adds its showcase and the link to i
   assert.throws(() => refuseChange("v0.1.0", list(core), list({ ...showcase, "deployment.headers": "9" })), /changed deployment\.headers/);
   assert.throws(() => refuseChange("v0.1.0", list(core), list({ ...showcase, "page/extra.mjs": "9" })), /added page\/extra\.mjs/);
   assert.throws(() => refuseChange("v0.1.0", list(core), list(core)), /adds none/);
-  assert.throws(() => refuseChange("v0.1.0", list(showcase), list({ ...showcase, "agents/b.mp4": "9" })), /one already/);
+  // Demo videos are added to a published showcase (the owner, 10 December 2026).
+  refuseChange("v0.1.0", list(showcase), list({ ...showcase, "agents/index.html": "9", "agents/videos/b.mp4": "9" }));
+  assert.throws(() => refuseChange("v0.1.0", list(showcase), list({ ...showcase, "default/index.html": "9" })), /changed default\/index\.html/);
 });
 
 test("a version's header rules name only its own compressed files", () => {

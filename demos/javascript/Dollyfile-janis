@@ -28,7 +28,7 @@ REQUIRES TOOL   tar
 SOURCE /dist/static/default/runtimes/quickjs-main.c   0046c3c84b55632bbab926fd77a21d47540059b0891fcde4e23e879741d83c3a /tmp/janis/quickjs-main.c
 SOURCE /dist/static/default/runtimes/quickjs-runner.h cb2ae27cc02ed3d90b43eeb924f474b01fa8d7598f1e5989b0de3fcd12c2a97f /usr/include/dolly/quickjs-runner.h
 SOURCE /dist/static/default/runtimes/dolly-node.js    5c14dffd4b28f43ee1223b591131b8db40e98ee43129f62946331ad972bc86eb /usr/lib/dolly/node.js
-SOURCE /dist/static/default/runtimes/janis.js         bfa0a2e64b1b424c57947857da490c77e778d694836304cc94eb92623f7ed3e9 /usr/lib/janis/runtime.js
+SOURCE /dist/static/default/runtimes/janis.js         c0c6a37384d557ecacee3ce127cce4ca6c55e2582d96f7e93165db9ca96741ac /usr/lib/janis/runtime.js
 SOURCE /dist/static/default/commands/janis.c          08c40227d11f06e851a6406fe5ed8f8d7e5f7cdd28a3dad2609c04650a7afe1b /tmp/janis/janis.c
 SOURCE /dist/static/default/runtimes/quickjs-wasm.c   de65445f01f5d6194d633deabd113a2a3baa3a195875cd35ef8e79e9867fcc3b /tmp/janis/quickjs-wasm.c
 SOURCE /dist/static/default/janis-wamr.tar            9335bc19e160be8400b95f4dcb073e101feb7789bd79265c8841b88d46419a00 /tmp/janis-wamr.tar

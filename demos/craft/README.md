@@ -33,7 +33,8 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
   window, which sends the X server what changed.
 - raw-window-handle names the window between them (`raw-window-handle.patch`).
 - rfd's dialogs are the `zenity` command, as its Linux backend's are without a desktop portal
-  (`rfd.patch`); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
+  (`rfd.patch`; `rfd-0.18.0.patch` also puts 0.18's web cfgs back on wasm32, as 0.17's were,
+  since Dolly's target is of the `wasm` family too); [`zenity`](zenity) is an egui program on the same platforms, which takes the page
   from the program that runs it and gives it back when it exits. It is a package of its own, which
   every app installs, compiled in GridCraft's workspace (7 minutes in the image build).
 - Copy and paste are the page's clipboard (`clipboard@0`, [input](../../docs/display.md)):
@@ -56,6 +57,8 @@ staging that prepares an app's sources for an offline Cargo build in Dolly.
 
 [`craft_sources.py`](craft_sources.py) stages an app's archive, the git dependencies its lock
 names (the app's `config/sources.json`), each referenced as a path in its checkout, and every crate
-vendored, with Dolly's target patched into the crates that lack it
+vendored, with Dolly's platforms in ArtCraft's winit fork where the lock names it, else in
+crates.io's winit ([3D New Era AI](../newera/README.md)'s), and Dolly's target patched into the
+crates that lack it
 ([`config/patches`](config/patches): `CRATE-VERSION.patch` for that version, else `CRATE.patch`;
 ring's and rustix's are the [Rust demo's](../rust/README.md)).

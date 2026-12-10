@@ -6,9 +6,7 @@ janis
 typescript
 pi-agent
 pi-local
-minicpm5-2b
-qwen3.5-4b
-lfm2.5
+lfm3
 python
 numpy
 pandas
@@ -33,6 +31,7 @@ photocraft-photos
 gridcraft-sales
 wordcraft-handbook
 deckcraft-aurora
+newera-editor
 cyndi-sales
 ladybird-browser
 cmake

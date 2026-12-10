@@ -10,9 +10,14 @@
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body {
+  display: flex;
+  flex-direction: column;
   background: #262626;
   color: #e8e3d7;
   font-family: "Dolly IosevkaTerm SemiBold", monospace;
 }
-#terminal { width: 100%; height: 100%; --dolly-html-font: "Dolly IosevkaTerm SemiBold", monospace; }
+#terminal { flex: 1; min-height: 0; width: 100%; --dolly-html-font: "Dolly IosevkaTerm SemiBold", monospace; }
+/* The upstreams an image is built from that ask for credit, a line under it (scripts/upstreams.mjs). */
+.credits { padding: 0.15rem 0.6rem; border-top: 1px solid #77736c; color: #77736c; font-size: 13px; line-height: 1.5; }
+.credits a { color: #f2d45c; }
 #terminal > pre { margin: 1rem; white-space: pre-wrap; font: 600 20px/1.35 monospace; }

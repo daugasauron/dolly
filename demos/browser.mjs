@@ -6,7 +6,8 @@
 //
 // runs against one startBrowserServer(image, server) in headless Chrome, with a
 // software WebGPU adapter when webgpu is set, in a Chrome window on DISPLAY with
-// the GPU's adapter when it is "window", or Firefox when browser is "firefox"; launch adds Chrome
+// the GPU's adapter when it is "window", or Firefox when browser is "firefox" (the installed one
+// in a window on DISPLAY when webgpu is "window"); launch adds Chrome
 // arguments or Firefox preferences. open() loads the image
 // route, its page naming the HTTP policy given (routeAttributes), after awaiting setup(page),
 // then waits for boot and prompt (null skips it), returning the terminal
@@ -15,7 +16,7 @@
 import assert from "node:assert/strict";
 import { chromium, firefox } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
-import { routeAttributes, shellQuote } from "../test/browser.mjs";
+import { launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
 export { shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
@@ -209,7 +210,8 @@ export async function demoTest(label, { image, server: serverOptions, timeout = 
   browser: browserName = "chromium", launch } = {}, test) {
   const server = await startBrowserServer(projectDir, image, serverOptions);
   const started = performance.now();
-  const browser = await (browserName === "firefox" ? firefox.launch({ headless: true, firefoxUserPrefs: launch })
+  const browser = await (browserName === "firefox" ? webgpu === "window" ? launchInstalledFirefox(launch)
+    : firefox.launch({ headless: true, firefoxUserPrefs: launch })
     : chromium.launch({ channel: "chrome", headless: webgpu !== "window",
       args: ["--no-sandbox", ...webgpu === "window" ? gpuWindow : ["--disable-gpu", ...webgpu ? ["--enable-unsafe-webgpu"] : []],
         ...launch ?? []] }));

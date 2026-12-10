@@ -11,55 +11,77 @@ or remote fallback.
 - `llama-cpp`: llama.cpp's libraries with ggml's WebGPU backend; they need `gpu@0`.
 - `llama`: `dolly-llama`, serving a GGUF model over stdin and stdout on `gpu@0`.
 - `qwen3.5-2b`: Model package: Qwen3.5-2B weights, description and license.
-- `qwen3.5-4b`: Model package: Qwen3.5-4B weights, description and license.
-- `minicpm5-2b`: Model package: MiniCPM5-2B weights, description and license.
-- `lfm2.5`: Model package: LFM2.5-2.6B weights, description and license.
+- `lfm3`: Model package: LFM3-1.7B weights, description and license.
 
 Open `/pi-local/` and ask; the first prompt loads the
 bundled model. In Pi, `/local` lists every model of the release with the GPU
 memory it needs on this adapter and its state. Choosing one that is not
-installed runs `amy install` for its packages and switches to it; choosing an
+installed installs it and switches to it: `amy install` for a model with a
+package, else a download from its publisher's Hugging Face repository; choosing an
 installed one switches; **Parameters** changes sampling, context size and
 output limit; **Unload** frees the GPU. `/model` and `/thinking` are Pi's own:
 any provider's models, and reasoning on or off. Build with
 `npm run image -- pi-local`.
 
-| Model | Packages | Download | GPU memory, f16 / f32 | Task, Chrome / Firefox | Tokens/s, Chrome / Firefox |
+| Model | Install | Download | GPU memory, f16 / f32 | Task, Chrome / Firefox | Tokens/s, Chrome / Firefox |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Qwen3.5-2B | `qwen3.5-2b` (bundled) | 1.40 GB | 2.1 / 2.3 GB | 8 of 8 / 4 of 4 | 63 / 5 |
-| MiniCPM5-2B (2.6B parameters) | `minicpm5-2b` | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
-| Qwen3.5-4B | `qwen3.5-4b` | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
-| LFM2.5-2.6B | `lfm2.5` | 1.67 GB | 2.3 / 3.4 GB | 1 of 4 / 0 of 1 | 70 / 5 |
+| LFM3-1.7B | `lfm3` | 1.10 GB | not run / 2.1 GB | 3 of 3 / not run | 112 / not run |
+| MiniCPM5-2B (2.6B parameters) | Hugging Face | 1.56 GB | 2.4 / 3.4 GB | 8 of 8 / 4 of 4 | 61 / 5 |
+| Qwen3.5-4B | Hugging Face | 3.01 GB | 4.0 / 4.7 GB | not run again | 48 / 27, one short answer |
+| Qwen3.5-4B Q8_0 | Hugging Face | 4.48 GB | not run / 5.9 GB | 1 of 1 / not run | 58 / not run |
+| Qwen3.5-9B | Hugging Face | 5.68 GB | not run / 6.5 GB | 1 of 1 / not run | 48 / not run |
+| Ministral 3 8B | Hugging Face | 5.20 GB | not run / 10.0 GB | 1 of 1 / not run | 47 / not run |
+| Gemma 4 12B (Google's Q4_0) | Hugging Face | 6.98 GB | not run / 9.4 GB | 1 of 1 / not run | 35 / not run |
+| Qwen3.8-27B IQ2_XXS | Hugging Face | 7.21 GB | not run / 9.7 GB | 1 of 1 / not run | 4 / not run |
+| Qwen3.5-9B Q8_0 | Hugging Face | 9.53 GB | not run / 9.6 GB | 1 of 1 / not run | 43 / not run |
 
 Q4_K_M weights unless named, 16,384 tokens of context, thinking off, on an
 NVIDIA RTX 5070. GPU memory is Chrome's peak in `nvidia-smi` with one model
 loaded; an integrated GPU shares system memory. The task: list a directory,
 write a C program, compile it, run it and report its output
 ([measurements](../../tasks/20261005-215557-local-models/TASK.md), and for the
-4B and LFM2.5 [these](../../tasks/20261023-160001-local-models/TASK.md)). The
+4B [these](../../tasks/20261023-160001-local-models/TASK.md)). The
 4B, measured there with 3-bit weights (Q3_K_S, 33 tokens/s), completes more of
 the longer tasks than the 2B at less than half its speed; its row here is the
 Q4_K_M package, installed with `amy` and asked one question
-([measurements](../../tasks/20261202-231820-limits/TASK.md)).
-LFM2.5 always reasons before it answers, whatever `/thinking` says; it is under
+([measurements](../../tasks/20261202-231820-limits/TASK.md)). The rows of
+LFM3 and of the models after Qwen3.5-4B are llama.cpp v1.1.1's, by
+[`test/measure-models.mjs`](test/measure-models.mjs)
+([measurements](../../tasks/20261209-195355-local-models/TASK.md)), those of
+the last three downloaded from Hugging Face by `/local`'s code at 7 to 9 MB/s
+(16 minutes for Gemma 4 12B, 22 for the 9.53 GB Qwen3.5-9B Q8_0, which the
+kernel then holds once: 11.3 GB with pi-local's image). MiniCPM5-2B came from
+Hugging Face in 280 s in Chrome and 197 s in Firefox here, and its SHA-256 took
+15 s more. LFM3 replaced LFM2.5-2.6B: on v1.1.1 each did the task at its first
+attempt (LFM3 twice, LFM2.5 once) at about 110 tokens/s, and LFM2.5 took 1.2 GB
+more of the GPU, read prompts at 450 tokens/s to LFM3's 730 and cannot stop
+reasoning. LFM3 is under
 the LFM Open License v1.0, whose text the package installs: commercial use is
 licensed below 10 million US dollars of annual revenue.
 
-## A model is a package
+## A model is a description
 
-A model package installs `/usr/share/dolly/llm/ID.json` beside its weights; the
-provider lists that directory and names no model. `pi-llm` holds every model's
-description too, so that `/local` lists them before their packages are installed, each
-the same file as its package's; it installs no model and chooses none, and `pi-local`
-installs `qwen3.5-2b` and chooses it in Pi's settings. Adding one is
-[`models/ID.json`](models/), a recipe per package, its description's `FILE` row in
-[`Dollyfile-pi-llm`](Dollyfile-pi-llm) and a row in
-[`upstreams.json`](upstreams.json). The description holds
-what no upstream file knows:
+A model is `/usr/share/dolly/llm/ID.json` beside its weights; the provider
+lists that directory and names no model. `pi-llm` holds every model's
+description, so that `/local` lists them before they are installed, with the
+licence texts they name (`/usr/lib/dolly-llm/licenses`); it installs no model
+and chooses none, and `pi-local` installs `qwen3.5-2b` and chooses it in Pi's
+settings. A small model is a package too, for tests and offline use: it installs
+the same description beside its weights and licence. The others are downloads:
+this site does not redistribute them, and `/local` fetches the `source` file through the page's HTTP broker (Janis's
+`fetch`), writes it as it arrives, continues it with a range request where it
+broke off, and keeps it only if `sha256sum` gives the
+pinned digest ([`model.mjs`](model.mjs)). Adding one is
+[`models/ID.json`](models/) and its `FILE` row in
+[`Dollyfile-pi-llm`](Dollyfile-pi-llm); a package adds its recipe and a row in
+[`upstreams.json`](upstreams.json). The description holds what no upstream file
+knows:
 
-- `source`: the pinned upstream GGUF and the license file shipped with it.
-- `packages`, `files`: what `amy install` takes and the weight files with their
-  sizes. A model is installed when the files are there.
+- `source`: the pinned upstream GGUF, its SHA-256 and its licence's file in
+  [`licenses/`](licenses/).
+- `packages`, `files`: what `amy install` takes, if the model is a package, and
+  the weight files with their sizes. A model is installed when the files are there.
 - `gpu`: GPU memory in GB measured with f16 and with f32 shaders.
 - `pi`: a Pi model definition (Pi's `docs/models.md`), passed through:
   context, output limit, whether it reasons, and the publisher's sampling where
@@ -123,7 +145,9 @@ which saves memory.
   headers; [`prepare-local-llm-weights.mjs`](prepare-local-llm-weights.mjs)
   stages weights from their descriptions;
   [`test/local-llm-browser.mjs`](test/local-llm-browser.mjs) is an opt-in
-  real-model check in Chrome and Firefox.
+  real-model check in Chrome and Firefox;
+  [`test/measure-models.mjs`](test/measure-models.mjs) measures the models named
+  on this machine's GPU (install, load, memory, tokens/s, a tool call, Pi's task).
 
 ## Limits
 
@@ -134,13 +158,18 @@ which saves memory.
   25-80.
 - `gpu@0` gives what the device gives: weights, KV cache and scratch together
   fit the card or the engine ends with "out of GPU memory". Qwen3.5-4B Q8_0
-  (4.48 GB, no package) loads at 16,384 tokens of context in 5.9 GB of an RTX
+  (4.48 GB, `qwen3.5-4b-q8`) loads at 16,384 tokens of context in 5.9 GB of an RTX
   5070's memory
   ([measurements](../../tasks/20261202-231820-limits/TASK.md)).
 - Weight sizes are not total memory: each tab holds weights in WasmFS, the
   process and the GPU, and a model just unloaded can still hold GPU memory
-  while the next one loads. Installed packages are session files: a session
+  while the next one loads. Installed models are session files: a session
   holding one is larger than a save allows.
+- A download comes from `huggingface.co`, which redirects to its CDN
+  (`us.aws.cdn.hf.co` here); both send CORS headers. Many company proxies
+  block them, and then `/local` says the host cannot be reached. A page whose
+  HTTP policy has rules refuses that redirect ([network](../../docs/http.md)):
+  there only the packaged models install.
 - Qwen3.5 is a hybrid whose recurrent state cannot roll back: the engine
   keeps a checkpoint at each user message, so a new message re-evaluates the
   turn before it and tool turns evaluate only new tokens.

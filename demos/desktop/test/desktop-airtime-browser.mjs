@@ -6,7 +6,7 @@
 // its title bar's close button closes it.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-airtime-browser.mjs
 import { browsers } from "../../browsers.mjs";
-import { changed, click, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, keep, sleep, turned, type,
+import { answering, changed, click, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, keep, sleep, turned, type,
   until, windowFrame } from "./gpu-desktop.mjs";
 
 const locked = page => page.evaluate(() => document.pointerLockElement?.id === "display");
@@ -33,11 +33,10 @@ for (const name of browsers) await desktop(name, async page => {
   if (String(await focusedFrame(page)) !== String(frame))
     throw new Error("the click that captured the pointer for Airtime left the focus elsewhere");
   // A 40-pixel move turns the view; then, the mouse still, it does not turn. A band across the
-  // window's middle, from the press's point. Firefox's first motion under a new pointer lock is
-  // the pointer's jump to its centre.
+  // window's middle, from the press's point, once the view answers the captured pointer.
   const [x, y] = [(frame[0] + frame[2]) / 2, frame[1] + 300], band = [frame[0] + 10, frame[1] + 200, frame[2] - 10, frame[1] + 400];
-  await turned(page, band, [x + 2, y]);
-  const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
+  const from = await answering(page, band, [x, y]);
+  const turn = await turned(page, band, [from + 40, y]), after = await turned(page, band, [from + 40, y]);
   if (Math.abs(turn) < 10 || Math.abs(after) > 2) throw new Error(`a 40-pixel move turned Airtime's view ${turn} pixels, then ${after}`);
   console.log(`desktop airtime: ${name}: a 40-pixel move turned the view ${turn} pixels`);
   // A long turn, to the page's left edge (Firefox moves nowhere beyond it), takes the server's unseen

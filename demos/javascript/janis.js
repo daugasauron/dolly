@@ -3045,7 +3045,8 @@ const janisBuiltinModules = {
   "assert/strict": undefined,
   async_hooks: janisAsyncHooks,
   assert: janisAssert,
-  buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, constants: {} },
+  // QuickJS-ng's limits: an ArrayBuffer of INT32_MAX bytes, a string of JS_STRING_LEN_MAX.
+  buffer: { Buffer, SlowBuffer: Buffer, INSPECT_MAX_BYTES: 50, constants: { MAX_LENGTH: 2 ** 31 - 1, MAX_STRING_LENGTH: 2 ** 30 - 1 } },
   child_process: janisChildProcess,
   console: { Console: JanisConsole, ...console },
   constants: janisFs.constants,

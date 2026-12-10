@@ -61,7 +61,7 @@ set(LLAMA_BUILD_COMMIT unknown)
 configure_file(${common}/build-info.cpp.in build-info.cpp)
 file(GLOB chat_sources ${common}/jinja/*.cpp ${common}/parsers/*.cpp)
 add_library(llama-common STATIC ${chat_sources} ${CMAKE_CURRENT_BINARY_DIR}/build-info.cpp)
-foreach(name chat chat-auto-parser-generator chat-auto-parser-helpers chat-diff-analyzer chat-peg-parser common fit json
+foreach(name chat chat-auto-parser-generator chat-auto-parser-helpers chat-diff-analyzer chat-peg-parser chat-tts-norm common fit json
     json-schema json-schema-to-grammar log ngram-cache ngram-map ngram-mod peg-parser reasoning-budget sampling speculative trie unicode)
   target_sources(llama-common PRIVATE ${common}/${name}.cpp)
 endforeach()
