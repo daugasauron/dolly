@@ -9,7 +9,7 @@
 // leaves the page's origin, and WebGPU reports no error.
 // Usage: [DOLLY_BROWSER=firefox] node demos/newera/test/newera-gpu-browser.mjs
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox, shownColor, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
@@ -27,6 +27,7 @@ for (const name of browsers) {
     : await chromium.launch({ channel: "chrome", headless: false,
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
+  let saving;
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, acceptDownloads: true });
     const page = await context.newPage(), errors = [], outside = [];
@@ -89,7 +90,7 @@ for (const name of browsers) {
     // its Close button is the theme's blue. Escape closes it.
     await until(async () => { const [red, green, blue] = await shownColor(page, 1063, 751); return blue > 200 && red < 150 && green < 160; },
       "the connection dialog");
-    await page.keyboard.press("Escape");
+    await clickUntil(() => page.keyboard.press("Escape"), sky, "the dialog closed");
     await idle();
 
     // Walls (W): the corners of a 4 by 3 m rectangle, the first again, a double click to end there.
@@ -122,6 +123,7 @@ for (const name of browsers) {
     await sleep(500);
     await page.mouse.click(158, 581);
     await zenity();
+    await sleep(500);
     await clickUntil(() => page.mouse.click(72, 18), lit(12, 43, 50), "~'s Models/");
     await clickUntil(() => page.mouse.dblclick(40, 50), lit(100, 43, 70), "the chair's file");
     await clickUntil(() => page.mouse.click(80, 50),
@@ -137,11 +139,16 @@ for (const name of browsers) {
     // Ctrl+S: zenity's save dialog, in ~ with the project's name; the save is a job.
     await page.keyboard.press("Control+s");
     await zenity();
+    await sleep(500);
     await until(lit(62, 824, 90), "the project's name");
-    await page.mouse.click(800, 830);
-    await sleep(300);
-    await page.keyboard.press("Control+a");
-    await page.keyboard.type("plan.newera", { delay: 30 });
+    // Typed over the name it offers, "Nova casa.newera", which ends further right.
+    await clickUntil(async () => {
+      await page.mouse.click(800, 830);
+      await sleep(300);
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type("plan.newera", { delay: 30 });
+    }, async () => !await lit(140, 824, 25)(), "the name typed");
+    saving = await page.screenshot();
     await page.keyboard.press("Enter");
     await idle();
     const frames = await page.evaluate(() => __dolly.gpu.stats.frames);
@@ -151,8 +158,11 @@ for (const name of browsers) {
     await page.keyboard.press("Control+Alt+w");
     await page.waitForFunction(() => !__dolly.gpu.active, null, { polling: 250, timeout: 60_000 });
     await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
-    const run = async command => assert.equal(await page.evaluate(line => __dolly.submit(line), command), 0,
-      `${command}\n${await page.evaluate(() => __dolly.visibleTerminalText())}`);
+    const run = async command => {
+      if (await page.evaluate(line => __dolly.submit(line), command) === 0) return;
+      await page.evaluate(() => __dolly.submit("ls -la /home/dolly"));
+      assert.fail(`${command}\n${await page.evaluate(() => __dolly.visibleTerminalText())}`);
+    };
     const call = (id, name, args) => `'${JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } })}'`;
     await run(`printf '%s\\n' '${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize",
       params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } })}' ` +
@@ -185,6 +195,7 @@ for (const name of browsers) {
       `bed at ${bed.at}, chair at ${chair.at}, room ${area} m², ${again} clicks again)`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/newera-failed-${name}.png` }).catch(() => {});
+    if (saving) await writeFile(`build/newera-failed-${name}-saving.png`, saving);
     throw error;
   } finally {
     clearTimeout(deadline);
