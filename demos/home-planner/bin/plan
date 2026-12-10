@@ -1,0 +1,254 @@
+#!/usr/bin/janis
+// plan: reads and changes the home planner's plan, the newest plan in ~/plans (or $PLAN), which
+// the app shows and reloads as it changes. Lengths are centimetres, x to the right and y down the
+// plan, heights up from the floor. `plan help` lists the commands.
+import { readFileSync, writeFileSync, renameSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const LISTS = ["walls", "openings", "rooms", "items", "notes", "marks"];
+const PREFIX = { walls: "w", openings: "o", rooms: "r", items: "i", notes: "n", marks: "m" };
+const KINDS = { wall: "walls", door: "openings", window: "openings", opening: "openings", room: "rooms", item: "items", note: "notes" };
+const home = process.env.HOME || "/home/dolly";
+const plans = join(home, "plans");
+const HELP = `plan                    the plan: walls, doors and windows, rooms, items, notes, the person's marks
+plan file               the plan's file (the newest plan in ~/plans, or $PLAN)
+plan set ID KEY=VALUE…  change an element: plan set w3 height=260; plan set i2 at=310,450 rotation=90
+plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, item or note:
+                        plan add wall from=0,0 to=420,0 height=250 thickness=12
+                        plan add door wall=w3 at=120 width=80      (at: from the wall's start to the middle)
+                        plan add window wall=w2 at=150 width=120 height=120 sill=90
+                        plan add room name=Kitchen points=0,0,300,0,300,250,0,250
+                        plan add item name=Sofa at=200,300 size=210,90,80 rotation=0   (size: width, depth, height)
+                        plan add note at=300,200 text="Not sure of this wall"
+plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
+plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
+Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
+and shown in the app; the person's Ctrl+Z there undoes it.`;
+
+const number = value => typeof value === "number" ? value : 0;
+const round = value => Math.round(value * 10) / 10;
+
+function inline(value) {
+  if (Array.isArray(value)) return `[${value.map(inline).join(", ")}]`;
+  if (value && typeof value === "object") return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${inline(item)}`).join(", ")}}`;
+  if (typeof value === "number") return String(round(value));
+  return JSON.stringify(value);
+}
+
+function text(plan) {
+  const keys = [...Object.keys(plan).filter(key => !LISTS.includes(key)), ...LISTS];
+  return "{\n" + keys.map(key => {
+    const value = plan[key];
+    if (!LISTS.includes(key)) return `  ${JSON.stringify(key)}: ${inline(value)}`;
+    return `  ${JSON.stringify(key)}: ` + (value.length ? `[\n${value.map(element => "    " + inline(element)).join(",\n")}\n  ]` : "[]");
+  }).join(",\n") + "\n}\n";
+}
+
+function parse(path) {
+  try {
+    const plan = JSON.parse(readFileSync(path, "utf8"));
+    if (!plan || !Array.isArray(plan.walls)) return null;
+    for (const list of LISTS) if (!Array.isArray(plan[list])) plan[list] = [];
+    return plan;
+  } catch {
+    return null;
+  }
+}
+
+function planFile() {
+  if (process.env.PLAN) return process.env.PLAN;
+  const files = existsSync(plans) ? readdirSync(plans).filter(name => name.endsWith(".json")).map(name => join(plans, name))
+    .map(path => ({ path, time: statSync(path).mtimeMs })).sort((a, b) => b.time - a.time) : [];
+  const found = files.find(({ path }) => parse(path));
+  if (!found) throw new Error("no plan in ~/plans: write one there (a JSON file with \"walls\"), or ask the person to upload theirs");
+  return found.path;
+}
+
+function save(path, plan) {
+  writeFileSync(path + ".part", text(plan));
+  renameSync(path + ".part", path);
+}
+
+function value(raw) {
+  if (/^-?\d+(\.\d+)?(,-?\d+(\.\d+)?)+$/.test(raw)) return raw.split(",").map(Number);
+  if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+  if (/^[[{]/.test(raw)) try { return JSON.parse(raw); } catch {}
+  return raw;
+}
+
+function fields(words) {
+  const result = {};
+  for (const word of words) {
+    const split = word.indexOf("=");
+    if (split < 1) throw new Error(`${word}: expected KEY=VALUE`);
+    result[word.slice(0, split)] = value(word.slice(split + 1));
+  }
+  // Room points as one list of numbers become pairs.
+  if (Array.isArray(result.points) && typeof result.points[0] === "number") {
+    const pairs = [];
+    for (let index = 0; index + 1 < result.points.length; index += 2) pairs.push([result.points[index], result.points[index + 1]]);
+    result.points = pairs;
+  }
+  return result;
+}
+
+function find(plan, id) {
+  for (const list of LISTS) {
+    const element = plan[list].find(element => element.id === id);
+    if (element) return [list, element];
+  }
+  throw new Error(`${id}: no such element (plan lists them)`);
+}
+
+function newId(plan, list) {
+  let highest = 0;
+  for (const name of LISTS) for (const { id } of plan[name]) {
+    const match = String(id ?? "").match(new RegExp(`^${PREFIX[list]}(\\d+)$`));
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  return PREFIX[list] + (highest + 1);
+}
+
+const point = pair => Array.isArray(pair) ? `${round(number(pair[0]))},${round(number(pair[1]))}` : "?";
+const length = (a, b) => Math.round(Math.hypot(number(b[0]) - number(a[0]), number(b[1]) - number(a[1])));
+
+function area(points) {
+  let sum = 0;
+  for (let index = 0; index < points.length; index++) {
+    const [x1, y1] = points[index], [x2, y2] = points[(index + 1) % points.length];
+    sum += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(sum) / 20000;
+}
+
+// What a mark is drawn over: the elements within half a metre of its points.
+function near(plan, mark) {
+  const points = mark.points ?? [];
+  const close = (x, y) => points.some(p => Math.hypot(number(p[0]) - x, number(p[1]) - y) < 50);
+  const names = [];
+  for (const wall of plan.walls) {
+    const [a, b] = [wall.from ?? [0, 0], wall.to ?? [0, 0]];
+    const steps = Math.max(1, Math.ceil(length(a, b) / 25));
+    for (let step = 0; step <= steps; step++) {
+      if (close(a[0] + (b[0] - a[0]) * step / steps, a[1] + (b[1] - a[1]) * step / steps)) { names.push(wall.id); break; }
+    }
+  }
+  for (const item of plan.items) if (close(number(item.at?.[0]), number(item.at?.[1]))) names.push(`${item.id} (${item.name})`);
+  for (const room of plan.rooms) {
+    const pts = room.points ?? [];
+    const x = pts.reduce((sum, p) => sum + number(p[0]), 0) / Math.max(pts.length, 1);
+    const y = pts.reduce((sum, p) => sum + number(p[1]), 0) / Math.max(pts.length, 1);
+    if (points.some(p => inside(pts, number(p[0]), number(p[1])))) names.push(`${room.id} (${room.name})`);
+    else if (close(x, y)) names.push(`${room.id} (${room.name})`);
+  }
+  return names;
+}
+
+function inside(polygon, x, y) {
+  let within = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) within = !within;
+  }
+  return within;
+}
+
+function show(path, plan) {
+  const lines = [`${path}${plan.name ? ` (${plan.name})` : ""}: ${LISTS.map(list => `${plan[list].length} ${list}`).join(", ")}`];
+  const walls = new Map(plan.walls.map(wall => [wall.id, wall]));
+  if (plan.walls.length) lines.push("walls (from -> to, then its length, height and thickness):");
+  for (const wall of plan.walls) lines.push(`  ${wall.id}  ${point(wall.from)} -> ${point(wall.to)}  ${length(wall.from ?? [0, 0], wall.to ?? [0, 0])} long, ${round(number(wall.height))} high, ${round(number(wall.thickness))} thick`);
+  if (plan.openings.length) lines.push("openings (on a wall, at = from the wall's start to the middle):");
+  for (const opening of plan.openings) {
+    const wall = walls.get(opening.wall);
+    const extra = Object.entries(opening).filter(([key]) => !["id", "type", "wall", "at", "width", "height", "sill"].includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
+    lines.push(`  ${opening.id}  ${opening.type ?? "door"} on ${opening.wall}${wall ? "" : " (no such wall)"} at ${round(number(opening.at))}, ${round(number(opening.width))} wide, ${round(number(opening.height))} high, sill ${round(number(opening.sill))}${extra}`);
+  }
+  if (plan.rooms.length) lines.push("rooms:");
+  for (const room of plan.rooms) lines.push(`  ${room.id}  ${room.name ?? ""}  ${area(room.points ?? []).toFixed(1)} m²  ${(room.points ?? []).map(point).join(" ")}`);
+  if (plan.items.length) lines.push("items (at = the middle; size = width, depth, height; rotation in degrees, clockwise):");
+  for (const item of plan.items) {
+    const extra = Object.entries(item).filter(([key]) => !["id", "name", "at", "size", "rotation"].includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
+    lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra}`);
+  }
+  if (plan.notes.length) lines.push("notes:");
+  for (const note of plan.notes) lines.push(`  ${note.id}  at ${point(note.at)}: ${note.text ?? ""}`);
+  if (plan.marks.length) lines.push("marks (the person's pen, red in the picture; 3d points are x,y,height):");
+  for (const mark of plan.marks) {
+    const points = mark.points ?? [];
+    const xs = points.map(p => number(p[0])), ys = points.map(p => number(p[1]));
+    lines.push(`  ${mark.id}  ${mark.view ?? "plan"}, ${points.length} points over x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}` +
+      (mark.view === "3d" ? `, height ${Math.min(...points.map(p => number(p[2])))}..${Math.max(...points.map(p => number(p[2])))}` : "") +
+      `; near ${near(plan, mark).join(", ") || "nothing"}`);
+  }
+  return lines.join("\n");
+}
+
+async function shot(target) {
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "shots"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const path = target ?? join(directory, "shots", `shot-${id}.png`);
+  writeFileSync(join(directory, "shot.request.part"), `${id} ${path}\n`);
+  renameSync(join(directory, "shot.request.part"), join(directory, "shot.request"));
+  for (let waited = 0; waited < 20000; waited += 200) {
+    if (existsSync(path)) return `${path}: the plan (top) and the 3D view (bottom) as the person sees them; read it to see it`;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error("the app did not answer: is it running?");
+}
+
+async function main([command = "show", ...rest]) {
+  if (command === "help" || command === "--help") return HELP;
+  if (command === "shot") return shot(rest[0]);
+  const path = planFile();
+  const plan = parse(path);
+  if (command === "file") return path;
+  if (command === "show") return show(path, plan);
+  if (command === "set") {
+    const [id, ...words] = rest;
+    const [, element] = find(plan, id);
+    Object.assign(element, fields(words));
+    save(path, plan);
+    return `${id}: ${inline(element)}`;
+  }
+  if (command === "add") {
+    const [kind, ...words] = rest;
+    const list = KINDS[kind];
+    if (!list) throw new Error(`${kind}: add wall, door, window, opening, room, item or note`);
+    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}), ...fields(words) };
+    if (list === "openings" && !plan.walls.some(wall => wall.id === element.wall)) throw new Error(`a ${kind} needs wall=ID of a wall`);
+    if (list === "openings") element.sill ??= kind === "window" ? 90 : 0;
+    if (list === "openings") element.height ??= kind === "window" ? 120 : 205;
+    if (list === "openings") element.width ??= kind === "window" ? 120 : 80;
+    if (list === "walls") element.height ??= Math.max(0, ...plan.walls.map(wall => number(wall.height))) || 240;
+    if (list === "walls") element.thickness ??= 10;
+    if (list === "items") element.rotation ??= 0;
+    plan[list].push(element);
+    save(path, plan);
+    return `${element.id}: ${inline(element)}`;
+  }
+  if (command === "rm") {
+    const removed = [];
+    for (const id of rest) {
+      if (id === "marks") { removed.push(...plan.marks.map(mark => mark.id)); plan.marks = []; continue; }
+      const [list, element] = find(plan, id);
+      plan[list] = plan[list].filter(other => other !== element);
+      removed.push(id);
+      if (list === "walls") {
+        removed.push(...plan.openings.filter(opening => opening.wall === id).map(opening => opening.id));
+        plan.openings = plan.openings.filter(opening => opening.wall !== id);
+      }
+    }
+    save(path, plan);
+    return `removed ${removed.join(" ") || "nothing"}`;
+  }
+  throw new Error(`${command}: unknown; plan help lists the commands`);
+}
+
+try {
+  console.log(await main(process.argv.slice(2)));
+} catch (error) {
+  console.error(`plan: ${error.message}`);
+  process.exit(1);
+}

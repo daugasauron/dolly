@@ -23,6 +23,7 @@ README. Demos may use each other; the core never uses a demo.
 - [go](go/README.md): Go's toolchain, ported as `GOOS=dolly GOARCH=wasm64`, rebuilt inside Dolly from its seed; gofmt and esbuild.
 - [godot](godot/README.md): Godot 4.7 and its editor, built inside Dolly by SCons: its renderers on `gpu@0` through Dolly's WebGPU driver, the Project Manager's too, its sound on `audio@0`, and games on them: Airtime, Voxel Flyover, Truck Town, Lantern Drift and Dodge the Creeps.
 - [gridcraft](gridcraft/README.md): GridCraft, a spreadsheet in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
+- [home-planner](home-planner/README.md): plan a home with an agent in one window, the plan and its 3D view in Godot on `gpu@0`, Pi on the left; drag, raise and draw on both.
 - [gtk](gtk/README.md): the libraries GTK is built on, GLib and PCRE2, as packages; GObject programs pass through Binaryen's cast emulation.
 - [javascript](javascript/README.md): QuickJS-ng, Janis and TypeScript, each a package.
 - [lean](lean/README.md): Lean 4.35, bootstrapped inside Dolly from upstream's stage0, with Lake building programs through `cc`, as a package.

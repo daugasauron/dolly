@@ -1,0 +1,650 @@
+extends Control
+## The plan from above. A drag moves what it starts on: a piece, a door or window along its wall,
+## a wall's corner, a wall sideways; on nothing it moves the plan. The wheel or two fingers zoom.
+## With the pen on, a drag draws a mark and a tap on a mark takes it away. A long press, or the
+## right button, on nothing opens a small palette to add a box, a door, a window or a wall; while a
+## thing is dragged, a bin shows to drop it in.
+
+const Look := preload("res://look.gd")
+const Plan := preload("res://plan.gd")
+const HOLD := 0.45 # seconds without moving that open the palette
+const CHOICES := ["Box", "Door", "Window", "Wall"]
+
+var main: Node
+var origin := Vector2(40, 40) # where the plan's 0, 0 is on the screen
+var scale_px := 0.5 # pixels a centimetre
+var framed_path := ""
+
+var drag := {} # what the pointer moves: kind, element, start points
+var fingers := {} # touches: index -> where
+var pinched := 0.0
+var pressed_at := Vector2.ZERO
+var held := 0.0 # how long the pointer has stayed down on nothing
+var palette_at := Vector2.INF # where the palette opened, in the plan
+var stroke: Array = [] # the mark being drawn
+
+
+func _ready() -> void:
+	clip_contents = true
+	focus_mode = Control.FOCUS_CLICK
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+
+func to_screen(point: Vector2) -> Vector2:
+	return origin + point * scale_px
+
+
+func to_plan(point: Vector2) -> Vector2:
+	return (point - origin) / scale_px
+
+
+## The whole plan in view.
+func frame() -> void:
+	if size.x < 10 or size.y < 10:
+		return
+	var box: Rect2 = main.plan.bounds()
+	scale_px = minf(size.x / box.size.x, size.y / box.size.y) * 0.92
+	origin = size / 2.0 - box.get_center() * scale_px
+	queue_redraw()
+
+
+func zoom_at(point: Vector2, factor: float) -> void:
+	var before := to_plan(point)
+	scale_px = clampf(scale_px * factor, 0.04, 8.0)
+	origin = point - before * scale_px
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if drag.get("kind") == "nothing" and palette_at == Vector2.INF and not main.pen:
+		held += delta
+		if held > HOLD and pressed_at.distance_to(drag["last"]) < 8.0:
+			palette_at = to_plan(pressed_at)
+			drag = {"kind": "palette"}
+			queue_redraw()
+
+
+# ---- Hits ----
+
+func wall_line(wall: Dictionary) -> Array[Vector2]:
+	return [Plan.v2(wall.get("from")), Plan.v2(wall.get("to"))]
+
+
+func opening_middle(opening: Dictionary) -> Vector2:
+	var wall: Dictionary = main.plan.wall_of(opening)
+	if wall.is_empty():
+		return Vector2.INF
+	var ends := wall_line(wall)
+	return ends[0] + (ends[1] - ends[0]).normalized() * Plan.number(opening, "at", 0.0)
+
+
+func item_corners(item: Dictionary) -> PackedVector2Array:
+	var at := Plan.v2(item.get("at"))
+	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	var half := size_cm / 2.0
+	var corners := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+		corners.append(at + corner.rotated(turn))
+	return corners
+
+
+## Where an item's turning handle is, on the screen: past the middle of its back edge.
+func turn_handle(item: Dictionary) -> Vector2:
+	var at := Plan.v2(item.get("at"))
+	var depth := Plan.v2(item.get("size", [60, 60, 60])).y
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	return to_screen(at) + Vector2(0, -(depth / 2.0) * scale_px - 18.0).rotated(turn)
+
+
+## What is under a point of the screen: the kind of hit and the element.
+func hit(point: Vector2) -> Dictionary:
+	var at := to_plan(point)
+	var reach := 9.0 / scale_px
+	var selected: Dictionary = main.plan.find(main.selected)
+	if main.plan.list_of(selected) == "items" and turn_handle(selected).distance_to(point) < 12.0:
+		return {"kind": "turn", "element": selected}
+	for opening: Dictionary in main.plan.list("openings"):
+		var middle := opening_middle(opening)
+		if middle == Vector2.INF:
+			continue
+		var wall: Dictionary = main.plan.wall_of(opening)
+		var ends := wall_line(wall)
+		var along := (ends[1] - ends[0]).normalized()
+		var off := at - middle
+		if absf(off.dot(along)) < Plan.number(opening, "width", 80.0) / 2.0 and absf(off.dot(along.orthogonal())) < Plan.number(wall, "thickness", 10.0) / 2.0 + reach:
+			return {"kind": "opening", "element": opening}
+	var items: Array = main.plan.list("items")
+	for index in range(items.size() - 1, -1, -1):
+		if Geometry2D.is_point_in_polygon(at, item_corners(items[index])):
+			return {"kind": "item", "element": items[index]}
+	for wall: Dictionary in main.plan.list("walls"):
+		for end: String in ["from", "to"]:
+			if Plan.v2(wall.get(end)).distance_to(at) < reach * 1.4:
+				return {"kind": "corner", "element": wall, "point": Plan.v2(wall.get(end))}
+	for wall: Dictionary in main.plan.list("walls"):
+		var ends := wall_line(wall)
+		var closest := Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1])
+		if closest.distance_to(at) < Plan.number(wall, "thickness", 10.0) / 2.0 + reach:
+			return {"kind": "wall", "element": wall}
+	return {"kind": "nothing"}
+
+
+func mark_at(point: Vector2) -> Dictionary:
+	for mark: Dictionary in main.plan.list("marks"):
+		if mark.get("view") != "plan":
+			continue
+		var points: Array = mark.get("points", [])
+		for index in points.size():
+			var here := to_screen(Plan.v2(points[index]))
+			var there := to_screen(Plan.v2(points[mini(index + 1, points.size() - 1)]))
+			if Geometry2D.get_closest_point_to_segment(point, here, there).distance_to(point) < 10.0:
+				return mark
+	return {}
+
+
+func trash_rect() -> Rect2:
+	return Rect2(size - Vector2(84, 84), Vector2(64, 64))
+
+
+# ---- Input ----
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		touched(event)
+	elif event is InputEventScreenDrag:
+		dragged(event)
+	elif event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		match button.button_index:
+			MOUSE_BUTTON_WHEEL_UP:
+				zoom_at(button.position, 1.0 + 0.12 * maxf(button.factor, 1.0))
+			MOUSE_BUTTON_WHEEL_DOWN:
+				zoom_at(button.position, 1.0 / (1.0 + 0.12 * maxf(button.factor, 1.0)))
+			MOUSE_BUTTON_LEFT:
+				if button.pressed:
+					press(button.position)
+				else:
+					release(button.position)
+			MOUSE_BUTTON_RIGHT:
+				if button.pressed and not main.pen:
+					palette_at = to_plan(button.position)
+					drag = {"kind": "palette", "clicked": true}
+					queue_redraw()
+			MOUSE_BUTTON_MIDDLE:
+				drag = {"kind": "nothing", "last": button.position} if button.pressed else {}
+		accept_event()
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if not drag.is_empty():
+			move(motion.position)
+		else:
+			hover(motion.position)
+	elif event is InputEventMagnifyGesture:
+		var magnify := event as InputEventMagnifyGesture
+		zoom_at(magnify.position, magnify.factor)
+	elif event is InputEventPanGesture:
+		origin -= (event as InputEventPanGesture).delta * 8.0
+		queue_redraw()
+	elif event is InputEventKey and event.pressed:
+		keyed(event as InputEventKey)
+
+
+func touched(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		fingers[event.index] = event.position
+		if fingers.size() == 1:
+			press(event.position)
+		else:
+			# A second finger: the first one's drag ends where it began, and the fingers zoom and move the plan.
+			cancel()
+			pinched = 0.0
+	else:
+		fingers.erase(event.index)
+		if fingers.is_empty() and not drag.is_empty():
+			release(event.position)
+
+
+func dragged(event: InputEventScreenDrag) -> void:
+	if fingers.size() >= 2:
+		var before: Vector2 = (fingers.values()[0] + fingers.values()[1]) / 2.0
+		fingers[event.index] = event.position
+		var points: Array = fingers.values()
+		var middle: Vector2 = (points[0] + points[1]) / 2.0
+		var apart: float = (points[0] as Vector2).distance_to(points[1])
+		origin += middle - before
+		if pinched > 0.0 and apart > 1.0:
+			zoom_at(middle, apart / pinched)
+		pinched = apart
+		queue_redraw()
+	else:
+		fingers[event.index] = event.position
+		move(event.position)
+
+
+func keyed(key: InputEventKey) -> void:
+	var selected: Dictionary = main.plan.find(main.selected)
+	match key.keycode:
+		KEY_DELETE, KEY_BACKSPACE:
+			if not selected.is_empty():
+				main.plan.remove(selected)
+				main.select("")
+				main.edited(true)
+				accept_event()
+		KEY_R:
+			if main.plan.list_of(selected) == "items":
+				selected["rotation"] = fposmod(Plan.number(selected, "rotation", 0.0) + 90.0, 360.0)
+				main.edited(true)
+				accept_event()
+
+
+func hover(point: Vector2) -> void:
+	if main.pen:
+		mouse_default_cursor_shape = Control.CURSOR_CROSS
+		return
+	var under := hit(point)
+	mouse_default_cursor_shape = {"nothing": Control.CURSOR_ARROW, "item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE,
+		"corner": Control.CURSOR_CROSS, "wall": Control.CURSOR_MOVE, "turn": Control.CURSOR_POINTING_HAND}[under["kind"]]
+
+
+func press(point: Vector2) -> void:
+	grab_focus()
+	if drag.get("kind") == "palette":
+		# The right button's palette: the next press picks a choice, or closes it.
+		var choice := palette_choice(point)
+		var at := palette_at
+		palette_at_close()
+		if choice != "":
+			add(choice, at)
+		return
+	pressed_at = point
+	held = 0.0
+	if main.pen:
+		var mark := mark_at(point)
+		drag = {"kind": "pen", "erase": mark, "last": point}
+		stroke = [Plan.pair(to_plan(point))]
+		return
+	var under := hit(point)
+	drag = under.duplicate()
+	drag["start"] = to_plan(point)
+	drag["last"] = point
+	var element: Dictionary = under.get("element", {})
+	main.select(str(element.get("id", "")))
+	match under["kind"]:
+		"item":
+			drag["was"] = Plan.v2(element.get("at"))
+		"wall":
+			drag["was"] = wall_line(element)
+			drag["joined"] = joined(element)
+		"corner":
+			drag["moving"] = corner_walls(under["point"])
+
+
+## The walls that meet at a point, each with the end that is there.
+func corner_walls(point: Vector2) -> Array:
+	var ends := []
+	for wall: Dictionary in main.plan.list("walls"):
+		for end: String in ["from", "to"]:
+			if Plan.v2(wall.get(end)).distance_to(point) < 1.0:
+				ends.append([wall, end])
+	return ends
+
+
+## The ends of other walls that meet a wall's two ends.
+func joined(wall: Dictionary) -> Array:
+	var ends := []
+	for point in wall_line(wall):
+		for pair: Array in corner_walls(point):
+			if pair[0] != wall:
+				ends.append([pair[0], pair[1], Plan.v2(pair[0].get(pair[1]))])
+	return ends
+
+
+func move(point: Vector2) -> void:
+	var kind: String = drag.get("kind", "")
+	if kind == "":
+		return
+	var at := to_plan(point)
+	var shift: Vector2 = at - drag.get("start", at)
+	match kind:
+		"nothing":
+			origin += point - drag["last"]
+			held = 0.0 if point.distance_to(pressed_at) > 8.0 else held
+		"palette":
+			pass
+		"pen":
+			if point.distance_to(drag["last"]) > 3.0:
+				stroke.append(Plan.pair(at))
+				drag["erase"] = {}
+		"item":
+			drag["element"]["at"] = Plan.pair(drag["was"] + shift)
+			main.edited(false)
+		"turn":
+			var item: Dictionary = drag["element"]
+			var way := at - Plan.v2(item.get("at"))
+			item["rotation"] = fposmod(snappedf(rad_to_deg(way.angle()) + 90.0, 15.0), 360.0)
+			main.edited(false)
+		"opening":
+			slide(drag["element"], at)
+			main.edited(false)
+		"corner":
+			var to := Plan.pair(at)
+			for pair: Array in drag["moving"]:
+				pair[0][pair[1]] = to
+			main.edited(false)
+		"wall":
+			var ends: Array = drag["was"]
+			var across: Vector2 = (ends[1] - ends[0]).normalized().orthogonal()
+			var by := across * shift.dot(across)
+			drag["element"]["from"] = Plan.pair(ends[0] + by)
+			drag["element"]["to"] = Plan.pair(ends[1] + by)
+			for end: Array in drag["joined"]:
+				end[0][end[1]] = Plan.pair(end[2] + by)
+			main.edited(false)
+	drag["last"] = point
+	queue_redraw()
+
+
+## A door or window along its wall, or onto another wall it is brought to.
+func slide(opening: Dictionary, at: Vector2) -> void:
+	var host: Dictionary = main.plan.wall_of(opening)
+	var nearest := host
+	var distance := INF
+	for wall: Dictionary in main.plan.list("walls"):
+		var ends := wall_line(wall)
+		var off := Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1]).distance_to(at)
+		if off < distance - (0.0 if wall == host else 25.0):
+			nearest = wall
+			distance = off
+	var ends := wall_line(nearest)
+	var length := ends[0].distance_to(ends[1])
+	var half := minf(Plan.number(opening, "width", 80.0) / 2.0, length / 2.0)
+	opening["wall"] = nearest["id"]
+	opening["at"] = snappedf(clampf((at - ends[0]).dot((ends[1] - ends[0]).normalized()), half, length - half), 1.0)
+
+
+func release(point: Vector2) -> void:
+	var kind: String = drag.get("kind", "")
+	match kind:
+		"pen":
+			if stroke.size() > 1:
+				main.plan.add("marks", {"view": "plan", "points": stroke})
+				main.edited(true)
+			elif not (drag["erase"] as Dictionary).is_empty():
+				main.plan.remove(drag["erase"])
+				main.edited(true)
+			stroke = []
+		"palette":
+			# A long press's palette: the finger is let go on a choice, or anywhere else for none.
+			if drag.has("clicked"):
+				return
+			var choice := palette_choice(point)
+			var at := palette_at
+			palette_at_close()
+			if choice != "":
+				add(choice, at)
+			return
+		"item", "opening", "wall", "corner", "turn":
+			if trash_rect().has_point(point) and kind != "turn":
+				main.plan.remove(drag["element"])
+				main.select("")
+			main.edited(true)
+	drag = {}
+	queue_redraw()
+
+
+func palette_at_close() -> void:
+	palette_at = Vector2.INF
+	drag = {}
+	queue_redraw()
+
+
+func cancel() -> void:
+	if drag.get("kind") in ["item", "opening", "wall", "corner", "turn"]:
+		main.reload()
+	drag = {}
+	stroke = []
+	queue_redraw()
+
+
+# ---- The palette ----
+
+func palette_boxes() -> Array[Rect2]:
+	var boxes: Array[Rect2] = []
+	var at := to_screen(palette_at)
+	var wide := 74.0
+	var left := at.x - wide * CHOICES.size() / 2.0
+	for index in CHOICES.size():
+		boxes.append(Rect2(left + index * wide, at.y - 70.0, wide - 4.0, 40.0))
+	return boxes
+
+
+func palette_choice(point: Vector2) -> String:
+	var boxes := palette_boxes()
+	for index in boxes.size():
+		if boxes[index].grow(4.0).has_point(point):
+			return CHOICES[index]
+	return ""
+
+
+func nearest_wall(at: Vector2) -> Dictionary:
+	var nearest := {}
+	var distance := 200.0
+	for wall: Dictionary in main.plan.list("walls"):
+		var ends := wall_line(wall)
+		var off := Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1]).distance_to(at)
+		if off < distance:
+			nearest = wall
+			distance = off
+	return nearest
+
+
+func add(choice: String, at: Vector2) -> void:
+	var added := {}
+	match choice:
+		"Box":
+			added = main.plan.add("items", {"name": "Box", "at": Plan.pair(at), "size": [60, 60, 75], "rotation": 0})
+		"Wall":
+			added = main.plan.add("walls", {"from": Plan.pair(at), "to": Plan.pair(at + Vector2(200, 0)),
+				"height": main.plan.default_height(), "thickness": 10})
+		"Door", "Window":
+			var wall := nearest_wall(at)
+			if wall.is_empty():
+				main.say("A door or a window goes on a wall: open the palette nearer one.")
+				return
+			added = {"type": choice.to_lower(), "wall": wall["id"], "at": 0, "width": 80 if choice == "Door" else 120,
+				"height": 205 if choice == "Door" else 120, "sill": 0 if choice == "Door" else 90}
+			added = main.plan.add("openings", added)
+			slide(added, at)
+	main.select(str(added.get("id", "")))
+	main.edited(true)
+
+
+# ---- Drawing ----
+
+func _draw() -> void:
+	var font: Font = main.font
+	draw_rect(Rect2(Vector2.ZERO, size), Look.GROUND)
+	draw_grid()
+	var rooms: Array = main.plan.list("rooms")
+	for index in rooms.size():
+		var points := PackedVector2Array()
+		for point: Variant in rooms[index].get("points", []):
+			points.append(to_screen(Plan.v2(point)))
+		if points.size() >= 3 and not Geometry2D.triangulate_polygon(points).is_empty():
+			draw_colored_polygon(points, Look.FLOORS[index % Look.FLOORS.size()])
+	for wall: Dictionary in main.plan.list("walls"):
+		draw_wall(wall)
+	for opening: Dictionary in main.plan.list("openings"):
+		draw_opening(opening)
+	for index in rooms.size():
+		draw_room_name(rooms[index], font)
+	for item: Dictionary in main.plan.list("items"):
+		draw_item(item, font)
+	for note: Dictionary in main.plan.list("notes"):
+		var at := to_screen(Plan.v2(note.get("at")))
+		draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), Look.YELLOW, false, 1.5)
+		draw_string(font, at + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.YELLOW)
+		if scale_px > 0.35:
+			draw_string(font, at + Vector2(12, 5), str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 260, 11, Look.YELLOW)
+	for mark: Dictionary in main.plan.list("marks"):
+		if mark.get("view") == "plan":
+			draw_stroke(mark.get("points", []))
+	draw_stroke(stroke)
+	draw_selection(font)
+	if drag.get("kind") in ["item", "opening", "wall", "corner"]:
+		var bin := trash_rect()
+		var over := bin.has_point(drag.get("last", Vector2.ZERO))
+		draw_rect(bin, Color(Look.PEN, 0.35) if over else Color(Look.PANEL, 0.85))
+		draw_rect(bin, Look.PEN if over else Look.GREY, false, 1.5)
+		draw_string(font, bin.position + Vector2(0, 38), "remove", HORIZONTAL_ALIGNMENT_CENTER, bin.size.x, 12, Look.TEXT)
+	if palette_at != Vector2.INF:
+		var boxes := palette_boxes()
+		for index in boxes.size():
+			var over := boxes[index].has_point(drag.get("last", Vector2.INF)) or boxes[index].has_point(get_local_mouse_position())
+			draw_rect(boxes[index], Look.YELLOW if over else Look.PANEL)
+			draw_rect(boxes[index], Look.YELLOW, false, 1.0)
+			draw_string(font, boxes[index].position + Vector2(0, 26), CHOICES[index], HORIZONTAL_ALIGNMENT_CENTER, boxes[index].size.x, 14, Look.GROUND if over else Look.TEXT)
+	if main.hint != "":
+		draw_string(font, Vector2(14, size.y - 14), main.hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 13, Look.GREY)
+
+
+func draw_grid() -> void:
+	var step := 100.0 * scale_px
+	while step < 14.0:
+		step *= 5.0
+	var first := Vector2(fposmod(origin.x, step), fposmod(origin.y, step))
+	var x := first.x
+	while x < size.x:
+		draw_line(Vector2(x, 0), Vector2(x, size.y), Look.LINE, 1.0)
+		x += step
+	var y := first.y
+	while y < size.y:
+		draw_line(Vector2(0, y), Vector2(size.x, y), Look.LINE, 1.0)
+		y += step
+
+
+## A wall as a band of its thickness, with gaps where its doors and windows are.
+func draw_wall(wall: Dictionary) -> void:
+	var ends := wall_line(wall)
+	var length := ends[0].distance_to(ends[1])
+	if length < 0.5:
+		return
+	var along := (ends[1] - ends[0]) / length
+	var half := along.orthogonal() * Plan.number(wall, "thickness", 10.0) / 2.0
+	var gaps: Array = []
+	for opening: Dictionary in main.plan.list("openings"):
+		if opening.get("wall") == wall.get("id"):
+			var at := Plan.number(opening, "at", 0.0)
+			var width := Plan.number(opening, "width", 80.0)
+			gaps.append(Vector2(at - width / 2.0, at + width / 2.0))
+	gaps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var start := 0.0
+	var colour := Look.YELLOW if wall.get("id") == main.selected else Look.TEXT
+	for gap: Vector2 in gaps + [Vector2(length, length)]:
+		if gap.x > start:
+			var a := ends[0] + along * start
+			var b := ends[0] + along * minf(gap.x, length)
+			draw_colored_polygon(PackedVector2Array([to_screen(a + half), to_screen(b + half), to_screen(b - half), to_screen(a - half)]), colour)
+		start = maxf(start, gap.y)
+
+
+func draw_opening(opening: Dictionary) -> void:
+	var wall: Dictionary = main.plan.wall_of(opening)
+	if wall.is_empty():
+		return
+	var ends := wall_line(wall)
+	var along := (ends[1] - ends[0]).normalized()
+	var middle := opening_middle(opening)
+	var width := Plan.number(opening, "width", 80.0)
+	var half := along.orthogonal() * Plan.number(wall, "thickness", 10.0) / 2.0
+	var a := middle - along * width / 2.0
+	var b := middle + along * width / 2.0
+	var chosen: bool = opening.get("id") == main.selected
+	match opening.get("type", "door"):
+		"window":
+			var colour := Look.YELLOW if chosen else Look.GLASS
+			draw_line(to_screen(a + half), to_screen(b + half), colour, 1.5)
+			draw_line(to_screen(a - half), to_screen(b - half), colour, 1.5)
+			draw_line(to_screen(a), to_screen(b), colour, 1.0)
+		"door":
+			var colour := Look.YELLOW if chosen else Look.GREY
+			var swing := along.orthogonal() * width * (1.0 if opening.get("side", "left") == "left" else -1.0)
+			draw_line(to_screen(a), to_screen(a + swing), colour, 1.5)
+			var arc := PackedVector2Array()
+			for step in 13:
+				var turn := step / 12.0 * PI / 2.0
+				arc.append(to_screen(a + (along * width).rotated(turn * signf(along.cross(swing)))))
+			draw_polyline(arc, colour, 1.0)
+		_:
+			draw_line(to_screen(a), to_screen(b), Look.GREY if not chosen else Look.YELLOW, 1.0)
+
+
+func draw_room_name(room: Dictionary, font: Font) -> void:
+	var points: Array = room.get("points", [])
+	if points.size() < 3:
+		return
+	var polygon := PackedVector2Array()
+	for point: Variant in points:
+		polygon.append(Plan.v2(point))
+	var middle := Vector2.ZERO
+	for point in polygon:
+		middle += point
+	middle /= polygon.size()
+	var area := 0.0
+	for index in polygon.size():
+		area += polygon[index].cross(polygon[(index + 1) % polygon.size()])
+	var at := to_screen(middle)
+	draw_string(font, at + Vector2(-80, -2), str(room.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color(Look.TEXT, 0.8))
+	draw_string(font, at + Vector2(-80, 13), "%.1f m²" % (absf(area) / 20000.0), HORIZONTAL_ALIGNMENT_CENTER, 160, 11, Look.GREY)
+
+
+func draw_item(item: Dictionary, font: Font) -> void:
+	var corners := item_corners(item)
+	var screen := PackedVector2Array()
+	for corner in corners:
+		screen.append(to_screen(corner))
+	var chosen: bool = item.get("id") == main.selected
+	draw_colored_polygon(screen, Color(Look.piece(str(item.get("name", ""))), 0.35))
+	screen.append(screen[0])
+	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
+	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
+	if minf(size_cm.x, size_cm.y) * scale_px > 26.0:
+		var at := to_screen(Plan.v2(item.get("at")))
+		draw_string(font, at + Vector2(-size_cm.x * scale_px / 2.0, 4), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, size_cm.x * scale_px, 11, Look.TEXT)
+
+
+func draw_stroke(points: Array) -> void:
+	if points.size() < 2:
+		return
+	var screen := PackedVector2Array()
+	for point: Variant in points:
+		screen.append(to_screen(Plan.v2(point)))
+	draw_polyline(screen, Look.PEN, 3.0, true)
+
+
+func draw_selection(font: Font) -> void:
+	var selected: Dictionary = main.plan.find(main.selected)
+	var kind: String = main.plan.list_of(selected)
+	var label := ""
+	var at := Vector2.ZERO
+	match kind:
+		"items":
+			var handle := turn_handle(selected)
+			draw_line(to_screen(Plan.v2(selected.get("at"))), handle, Look.YELLOW, 1.0)
+			draw_circle(handle, 6.0, Look.YELLOW)
+			var size_cm: Array = selected.get("size", [0, 0, 0])
+			label = "%s  %s × %s × %s cm" % [selected.get("name", ""), Plan.inline(size_cm[0]), Plan.inline(size_cm[1]), Plan.inline(size_cm[2] if size_cm.size() > 2 else 0)]
+			at = to_screen(Plan.v2(selected.get("at")))
+		"walls":
+			var ends := wall_line(selected)
+			label = "wall %s  %d cm long, %d cm high" % [selected.get("id"), roundi(ends[0].distance_to(ends[1])), roundi(Plan.number(selected, "height", 0.0))]
+			at = to_screen((ends[0] + ends[1]) / 2.0)
+		"openings":
+			label = "%s %s  %d cm wide" % [selected.get("type", ""), selected.get("id"), roundi(Plan.number(selected, "width", 0.0))]
+			at = to_screen(opening_middle(selected))
+	if label != "":
+		var wide := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0
+		var box := Rect2(at + Vector2(-wide / 2.0, 22), Vector2(wide, 20))
+		draw_rect(box, Color(Look.PANEL, 0.9))
+		draw_string(font, box.position + Vector2(6, 14), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Look.YELLOW)

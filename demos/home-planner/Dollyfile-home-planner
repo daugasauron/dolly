@@ -1,0 +1,155 @@
+DOLLY 8
+APPLICATION home-planner
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST touch@0
+REQUIRES HOST audio@0
+REQUIRES HOST snapshot@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+REQUIRES HOST html@0
+REQUIRES HOST upload@0
+REQUIRES HOST download@0
+REQUIRES HOST http@0
+
+# Plan a home with an agent, in one window on the page: the agent (Pi) on the left; on the right
+# the plan from above and, under it, in 3D, both drawn by Godot on gpu@0. Things are dragged, walls
+# raised and lowered, and the pen draws on both views to show the agent what is wrong: each thing
+# said to it goes with a picture of both. The plan is a JSON file in ~/plans, which the `plan`
+# command reads and changes and the app reloads as it changes. No HTTP rows: the page's policy is
+# the open one (the owner, 10 December 2026).
+
+INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
+INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
+INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
+INSTALL /demos/godot/Dollyfile-godot 750e9006951a365ee5febb3c40b9c050ace0bf915429cc2ff69b1b3d6c961856
+INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b4637782a40f4e46088d192c14eb2
+
+# The app: a Godot project of scripts, which godot runs from its folder.
+SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
+SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
+SOURCE /dist/static/home-planner/main.gd 026cca572eeabdb49c4556641d8d88b9146f2c65cd02fe67a762aac2697dea56 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/plan.gd 246d469f4b62d97df3902cd787393391142e7806cc8702acf6a9814cb87c2125 /usr/share/home-planner/app/plan.gd
+SOURCE /dist/static/home-planner/plan_view.gd 781909f09bb41b5e5adfdb0d0dea05d89295609d79df67b578a21d5ddc344892 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd 892f6233c9f1537e123d09b4e719f96556fdf1aab848263ea39d7cf9754c3ce7 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/agent.gd 22463a2698a1e1f5b6896e68644aa20ae99c40114a8b62bfef29ec5c37d23cca /usr/share/home-planner/app/agent.gd
+SOURCE /dist/static/home-planner/look.gd 36917f37fc5757108a378befdebadfa172b9abbba66216d73630d5a50adb38af /usr/share/home-planner/app/look.gd
+SOURCE /dist/static/home-planner/example.json 68d7a8850030be495cd2e96893d27aedd0319077abfa09f44c8c3b95a6348c68 /usr/share/home-planner/app/example.json
+FOLDER /usr/share/home-planner/app
+
+# The agent's tools, and follow, which feeds Pi the app's commands.
+SOURCE /dist/static/home-planner/plan f3ed99baf3503b0256b87f0bec06d7e6ae9aa06be43ec751c4dad9c3d029d42d /usr/bin/plan
+SOURCE /dist/static/home-planner/follow b49f3ad933a5513b928264f2694250e95390529557899d431b846b4ced1ff8b9 /usr/bin/follow
+FILE /usr/bin/plan
+FILE /usr/bin/follow
+EXPORTS TOOL plan
+EXPORTS TOOL follow
+
+FILE /usr/bin/home-planner
+    #!/bin/slop
+    mkdir -p /home/dolly/plans /tmp/home-planner
+    cd /home/dolly/plans
+    godot --path /usr/share/home-planner/app "$@"
+EXPORTS TOOL home-planner
+
+# Pi in its RPC mode for the app: its commands from the file the app appends to, its events to the
+# file the app reads, what it says of itself to agent.log.
+FILE /usr/bin/home-agent
+    #!/bin/slop
+    cd /home/dolly/plans
+    follow /tmp/home-planner/to-agent.jsonl | pi --mode rpc --offline --provider openrouter --model "${1:-anthropic/claude-sonnet-5.5}" > /tmp/home-planner/from-agent.jsonl 2> /tmp/home-planner/agent.log
+EXPORTS TOOL home-agent
+
+# ---- Pi ----
+
+FILE /home/dolly/.pi/agent/AGENTS.md
+    You are the agent of the home planner, a one-screen app: you are on the left; on the right is the
+    person's plan, from above (top) and in 3D (bottom). The plan is a JSON file, the newest .json in
+    ~/plans (`plan file` names it). The app shows it and redraws as soon as the file changes, and it
+    writes the person's own changes there (what they drag, a wall's height they pull).
+    
+    Each message from the person comes with a picture of both views as they see them. Red strokes are
+    their pen marks: they point at what is wrong or what they mean. Read the picture and the plan
+    together: `plan` lists each mark with the elements near it.
+    
+    The plan, in centimetres; x to the right, y down the plan, heights up from the floor:
+    - walls: {id, from: [x, y], to: [x, y], height, thickness}; walls meet at shared points, so a
+      corner moves by changing every wall that ends there.
+    - openings: {id, type: door, window or opening, wall, at, width, height, sill}; on a wall, at is
+      the distance from the wall's from end to the opening's middle.
+    - rooms: {id, name, points: [[x, y], ...]}: a floor's outline.
+    - items: {id, name, at: [x, y], size: [width, depth, height], rotation, elevation}: furniture and
+      anything else, as a named box; at is its middle, rotation in degrees, clockwise.
+    - notes: {id, at: [x, y], text}: a doubt or a question, a "?" on the plan.
+    - marks: {id, view: plan or 3d, points}: the person's pen; 3d points are [x, y, height].
+    
+    `plan` lists the plan; `plan set`, `plan add` and `plan rm` change it (`plan help`). For larger
+    changes edit the file with the edit or write tools, one element a line. After changes, `plan
+    shot` makes a new picture: read the PNG it names to check what you did.
+    
+    When you have done what a mark asked, remove it (`plan rm m3`). Say what you changed in a
+    sentence or two: the person reads you beside the plan. Name the sizes you are unsure of, and put
+    a note on the plan where a measurement would settle one. A file only the person has (a plan, a
+    photo, a video of the home) comes with the upload tool, into ~/plans; the walkthrough skill turns
+    a video into a plan.
+
+# Pi's way from a walkthrough video to a first plan: the video uploaded, its frames by ffmpeg,
+# read as images by the model, the plan written as the planner's file.
+FILE /home/dolly/.pi/agent/skills/walkthrough/SKILL.md
+    ---
+    name: walkthrough
+    description: Turn a walkthrough video or photos of a home into a plan in the home planner. Use it when the person has a video (an .mp4 or .mov) or pictures of their home and asks for a plan from them, or to check a plan against them.
+    ---
+    
+    # From a walkthrough video to a plan
+    
+    1. Ask for the video with the upload tool, into ~/plans.
+    2. Its length: `ffprobe -v error -show_entries format=duration -of csv=p=0 VIDEO`.
+    3. Frames, small enough to read many: `mkdir -p frames && ffmpeg -v error -i VIDEO -vf
+       fps=1,scale=360:-2 frames/f%03d.jpg`. Sheets of several frames save requests: `ffmpeg -v
+       error -i VIDEO -vf fps=1,scale=180:-2,tile=6x2 frames/sheet%02d.jpg`.
+    4. Read the frames in order with the read tool. Note each room as the camera enters it, which
+       way it turns, the doors, windows, kitchen, bath and the furniture that stays.
+    5. Sizes from what has a known size: a door about 80 by 200 cm, a ceiling about 240 cm, a
+       counter 85 cm high, a bed 140 to 160 by 200, a Japanese unit bath 120 to 160 by 160 to 200,
+       a tatami mat 91 by 182 (one jō, about 1.6 m²).
+    6. Write the plan: walls with shared corners, rooms, doors and windows on their walls, then the
+       furniture seen, as a new file in ~/plans (the app shows the newest). Check it with `plan
+       shot` against the frames.
+    7. Put a note where a size is a guess, and say which two or three measurements would settle it.
+
+# The models, as Pi asks OpenRouter for them: Claude Sonnet 5.5 (the default) and Opus 5.5 through
+# OpenRouter's chat completions, thinking on; both read images.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "openrouter": { "apiKey": "$OPENROUTER_API_KEY", "models": [
+      { "id": "anthropic/claude-sonnet-5.5", "name": "Anthropic: Claude Sonnet 5.5", "api": "openai-completions",
+        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
+        "contextWindow": 1000000, "maxTokens": 32000,
+        "cost": { "input": 2, "output": 10, "cacheRead": 0.1, "cacheWrite": 2.5 },
+        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
+        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } },
+      { "id": "anthropic/claude-opus-5.5", "name": "Anthropic: Claude Opus 5.5", "api": "openai-completions",
+        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
+        "contextWindow": 1000000, "maxTokens": 32000,
+        "cost": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 },
+        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
+        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } } ] } } }
+
+# Pi's settings: Slop is its shell, images go as they are (Photon cannot resize them here), a
+# request with no answer for 90 s is tried again, thinking low.
+FILE /home/dolly/.pi/agent/settings.json
+    { "enableInstallTelemetry": false, "images": { "autoResize": false }, "shellPath": "/bin/slop",
+      "theme": "dolly", "quietStartup": true, "httpIdleTimeoutMs": 90000, "defaultThinkingLevel": "low",
+      "enabledModels": ["openrouter/anthropic/claude-sonnet-5.5", "openrouter/anthropic/claude-opus-5.5"] }
+
+# ---- The start ----
+
+FILE /etc/dolly/init.slop
+    /bin/foreground /usr/bin/home-planner
+    printf '\nThe home planner has quit; home-planner starts it again. Plans are in ~/plans.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

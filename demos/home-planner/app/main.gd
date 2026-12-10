@@ -1,0 +1,303 @@
+extends Control
+## Home planner: the agent on the left; on the right the plan from above and, under it, in 3D.
+## The plan is a file, the newest plan in ~/plans: what the views change is written to it, and
+## what changes it (the agent's commands, an upload) is shown at once. The one button is the pen.
+## The agent asks for a picture of both views through a file (`plan shot`), and each thing said to
+## it goes with one.
+
+const Look := preload("res://look.gd")
+const Plan := preload("res://plan.gd")
+const PlanView := preload("res://plan_view.gd")
+const View3D := preload("res://view_3d.gd")
+const Agent := preload("res://agent.gd")
+const SHOT_REQUEST := "/tmp/home-planner/shot.request"
+
+var plans := OS.get_environment("HOME").path_join("plans")
+var plan := Plan.new()
+var path := ""
+var shown_text := ""
+var history: Array[String] = []
+var selected := ""
+var pen := false
+var font: Font
+var hint := "Drag what you see to move it · wheel or two fingers to zoom · long press or right button to add"
+var hint3d := "Drag to look round · W A S D to move · wheel to go in · drag a wall's top to raise it"
+
+var plan_view := PlanView.new()
+var view_3d := View3D.new()
+var agent := Agent.new()
+var pen_button := Button.new()
+var watched := 0.0
+var served_shot := ""
+var pending_save := false
+
+
+func _ready() -> void:
+	font = Look.font()
+	theme = make_theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var ground := ColorRect.new()
+	ground.color = Look.GROUND
+	ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(ground)
+	var sides := HSplitContainer.new()
+	sides.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(sides)
+	var left := PanelContainer.new()
+	left.custom_minimum_size = Vector2(300, 0)
+	left.size_flags_stretch_ratio = 0.42
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	agent.main = self
+	left.add_child(agent)
+	sides.add_child(left)
+	var right := VSplitContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sides.add_child(right)
+	for view: Control in [plan_view, view_3d]:
+		view.set("main", self)
+		view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		right.add_child(view)
+	pen_button.text = "Pen"
+	pen_button.toggle_mode = true
+	pen_button.focus_mode = Control.FOCUS_NONE
+	pen_button.custom_minimum_size = Vector2(72, 40)
+	pen_button.tooltip_text = "Draw on the plan and the 3D view to show the agent what is wrong"
+	pen_button.toggled.connect(func(on: bool) -> void:
+		pen = on
+		plan_view.queue_redraw())
+	add_child(pen_button)
+	DirAccess.make_dir_recursive_absolute(plans)
+	DirAccess.make_dir_recursive_absolute(SHOT_REQUEST.get_base_dir())
+	watch()
+	await get_tree().process_frame
+	plan_view.frame()
+	view_3d.frame()
+
+
+func make_theme() -> Theme:
+	var made := Theme.new()
+	made.default_font = font
+	made.default_font_size = 15
+	var flat := func(colour: Color, border: Color, width := 0) -> StyleBoxFlat:
+		var box := StyleBoxFlat.new()
+		box.bg_color = colour
+		box.border_color = border
+		box.set_border_width_all(width)
+		box.set_content_margin_all(8)
+		return box
+	made.set_stylebox("panel", "PanelContainer", flat.call(Look.PANEL, Look.LINE, 0))
+	made.set_stylebox("normal", "LineEdit", flat.call(Color("181817"), Look.LINE, 1))
+	made.set_stylebox("focus", "LineEdit", flat.call(Color("181817"), Look.YELLOW, 1))
+	made.set_color("font_color", "LineEdit", Look.TEXT)
+	made.set_color("font_placeholder_color", "LineEdit", Look.GREY)
+	made.set_color("caret_color", "LineEdit", Look.YELLOW)
+	made.set_color("selection_color", "LineEdit", Color(Look.YELLOW, 0.35))
+	made.set_color("default_color", "RichTextLabel", Look.TEXT)
+	made.set_color("selection_color", "RichTextLabel", Color(Look.YELLOW, 0.35))
+	made.set_stylebox("focus", "RichTextLabel", StyleBoxEmpty.new())
+	made.set_color("font_color", "Label", Look.TEXT)
+	made.set_stylebox("normal", "Button", flat.call(Look.PANEL, Look.YELLOW, 1))
+	made.set_stylebox("hover", "Button", flat.call(Color("2f2d2a"), Look.YELLOW, 1))
+	made.set_stylebox("pressed", "Button", flat.call(Look.YELLOW, Look.YELLOW, 1))
+	made.set_stylebox("hover_pressed", "Button", flat.call(Look.YELLOW, Look.YELLOW, 1))
+	made.set_color("font_color", "Button", Look.YELLOW)
+	made.set_color("font_hover_color", "Button", Look.YELLOW)
+	made.set_color("font_pressed_color", "Button", Look.GROUND)
+	made.set_color("font_hover_pressed_color", "Button", Look.GROUND)
+	made.set_constant("separation", "HSplitContainer", 3)
+	made.set_constant("separation", "VSplitContainer", 3)
+	made.set_constant("minimum_grab_thickness", "HSplitContainer", 10)
+	made.set_constant("minimum_grab_thickness", "VSplitContainer", 10)
+	return made
+
+
+func _process(delta: float) -> void:
+	pen_button.position = plan_view.get_global_rect().position + Vector2(plan_view.size.x - pen_button.size.x - 12, 12)
+	watched += delta
+	if watched > 0.4:
+		watched = 0.0
+		watch()
+		serve_shot()
+
+
+## The 3D view's keys while the pointer is over it, unless a text field has them; every key let go.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or view_3d.has_focus():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	var over := view_3d.get_global_rect().has_point(view_3d.get_global_mouse_position())
+	if not key.pressed or (over and not (focused is LineEdit or focused is TextEdit)):
+		view_3d.key_event(key)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key.pressed and key.keycode == KEY_Z and key.ctrl_pressed:
+		undo()
+	elif key.pressed and key.keycode == KEY_P and key.alt_pressed:
+		pen_button.button_pressed = not pen_button.button_pressed
+
+
+# ---- The plan's file ----
+
+func read_text(file_path: String) -> String:
+	var file := FileAccess.open(file_path, FileAccess.READ)
+	return "" if file == null else file.get_as_text()
+
+
+## The newest plan in ~/plans; the example when there is none.
+func watch() -> void:
+	if plan_view.drag.get("kind", "") not in ["", "nothing", "palette"] or view_3d.drag.get("kind", "") not in ["", "turn", "pan"]:
+		return
+	var found: Array = []
+	for name in DirAccess.get_files_at(plans):
+		if name.ends_with(".json"):
+			var full := plans.path_join(name)
+			found.append([FileAccess.get_modified_time(full), full])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] == path))
+	for entry: Array in found:
+		var text := read_text(entry[1])
+		if entry[1] == path and text == shown_text:
+			return
+		var next := Plan.new()
+		if next.read(text):
+			var moved: bool = entry[1] != path
+			plan = next
+			path = entry[1]
+			shown_text = text
+			remember(text)
+			if moved:
+				selected = ""
+				plan_view.frame()
+				view_3d.frame()
+				agent.note("Showing %s" % path.replace(OS.get_environment("HOME"), "~"))
+			plan_view.queue_redraw()
+			view_3d.rebuild()
+			return
+		if entry[1] == path:
+			return # being written: the next look reads it whole
+	if found.is_empty() or path == "":
+		var example := read_text("res://example.json")
+		if example != "" and not FileAccess.file_exists(plans.path_join("example.json")):
+			write(plans.path_join("example.json"), example)
+
+
+func write(file_path: String, text: String) -> void:
+	var part := file_path + ".part"
+	var file := FileAccess.open(part, FileAccess.WRITE)
+	if file == null:
+		agent.note("Could not save %s: %s" % [file_path, error_string(FileAccess.get_open_error())])
+		return
+	file.store_string(text)
+	file.close()
+	DirAccess.rename_absolute(part, file_path)
+
+
+func remember(text: String) -> void:
+	if history.is_empty() or history[-1] != text:
+		history.append(text)
+		if history.size() > 80:
+			history.pop_front()
+
+
+func save() -> void:
+	if path == "":
+		path = plans.path_join("plan.json")
+	var text := plan.text()
+	if text == shown_text:
+		return
+	write(path, text)
+	shown_text = text
+	remember(text)
+
+
+func undo() -> void:
+	if history.size() < 2:
+		return
+	history.pop_back()
+	var text: String = history[-1]
+	var previous := Plan.new()
+	if previous.read(text):
+		plan = previous
+		write(path, text)
+		shown_text = text
+		plan_view.queue_redraw()
+		view_3d.rebuild()
+
+
+## A view changed the plan: the other is drawn again, and at the drag's end the file is written.
+func edited(final: bool) -> void:
+	hint = ""
+	plan_view.queue_redraw()
+	view_3d.rebuild()
+	if final:
+		save()
+
+
+## The plan as the file has it, for a drag let go of.
+func reload() -> void:
+	var again := Plan.new()
+	if again.read(shown_text):
+		plan = again
+	plan_view.queue_redraw()
+	view_3d.rebuild()
+
+
+func select(id: String) -> void:
+	selected = id
+	plan_view.queue_redraw()
+	view_3d.rebuild()
+
+
+func say(text: String) -> void:
+	agent.note(text)
+
+
+## What goes with the person's words: the plan's file, what is selected, the marks.
+func context() -> String:
+	var said := "The picture shows the plan (top) and the 3D view (bottom) as I see them; the plan is %s" % path.replace(OS.get_environment("HOME"), "~")
+	var chosen: Dictionary = plan.find(selected)
+	if not chosen.is_empty():
+		said += "; selected: %s %s" % [plan.list_of(chosen).trim_suffix("s"), selected]
+		if chosen.has("name"):
+			said += " (%s)" % chosen["name"]
+	var marks: Array = plan.list("marks")
+	if not marks.is_empty():
+		said += "; my pen marks are red: %s" % ", ".join(marks.map(func(mark: Dictionary) -> String: return str(mark.get("id"))))
+	return said
+
+
+# ---- Pictures for the agent ----
+
+## Both views as the person sees them, marks and all: a PNG.
+func picture() -> PackedByteArray:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var ratio := Vector2(image.get_size()) / get_viewport_rect().size
+	var top := plan_view.get_global_rect()
+	var bottom := view_3d.get_global_rect()
+	var area := top.merge(bottom)
+	var pixels := Rect2i(Vector2i(area.position * ratio), Vector2i(area.size * ratio)).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+	image = image.get_region(pixels)
+	if image.get_width() > 1280:
+		image.resize(1280, roundi(image.get_height() * 1280.0 / image.get_width()), Image.INTERPOLATE_BILINEAR)
+	return image.save_png_to_buffer()
+
+
+## `plan shot` writes "NUMBER PATH" to the request file and waits for the picture at PATH.
+func serve_shot() -> void:
+	var request := read_text(SHOT_REQUEST).strip_edges()
+	if request == "" or request == served_shot:
+		return
+	served_shot = request
+	var target := request.get_slice(" ", 1)
+	if target == "":
+		return
+	var png: PackedByteArray = await picture()
+	var part := target + ".part"
+	var file := FileAccess.open(part, FileAccess.WRITE)
+	if file != null:
+		file.store_buffer(png)
+		file.close()
+		DirAccess.rename_absolute(part, target)

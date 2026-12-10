@@ -1,0 +1,47 @@
+# Home planner
+
+Plan a home with an agent, in one window: the agent on the left; on the right the plan from
+above and, under it, the same plan in 3D. Drag what you see to move it, pull a wall's top in 3D to
+raise or lower it, and draw with the pen on either view to show the agent what is wrong.
+
+## Images
+
+- `home-planner`: the planner and its agent (Pi through OpenRouter), on gpu@0.
+
+## Using it
+
+- The agent asks for your OpenRouter key first; it stays in the tab. `/opus` and `/sonnet` in the
+  agent's field switch the model (Claude Sonnet 5.5 by default), `/stop` stops it.
+- Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
+  on nothing it moves the plan. The wheel or two fingers zoom. A long press or the right button
+  opens a palette to add a box, a door, a window or a wall; a dragged thing can be dropped in the
+  bin that shows. A selected piece turns by its handle, or by R; Delete removes it.
+- 3D: a drag on nothing turns the view, the right button or two fingers move it, the wheel or a
+  pinch go in and out, W A S D (or the arrows) move and Q, E go down and up, all eased. The keys
+  come to the 3D view while the pointer is over it or it was clicked last, never from the agent's
+  field. A drag on a wall's top raises or lowers it; on a piece or a wall, it moves it.
+- Pen: the one button. With it on, a drag draws on the plan or on the walls and floor in 3D, and a
+  tap on a mark in the plan takes it away. Each thing said to the agent goes with a picture of both
+  views as you see them, your marks on them.
+- Ctrl+Z undoes the last change, the agent's too.
+
+## How it works
+
+- The app is a Godot project of scripts ([`app/`](app)) that `godot` runs from its folder:
+  [`main.gd`](app/main.gd) lays out the panes and keeps the file, [`plan_view.gd`](app/plan_view.gd)
+  and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) talks to Pi.
+- The plan is a JSON file in centimetres ([`plan.gd`](app/plan.gd) describes it): walls with
+  their heights, doors and windows on walls, rooms, items (named boxes), notes and the pen's
+  marks. The app shows the newest plan in `~/plans`, writes what you change to it, and shows at
+  once what changes it. An uploaded plan is the newest; the example is written there at the first
+  start.
+- The agent's tools are commands: [`plan`](bin/plan) lists the plan, changes it (`set`, `add`,
+  `rm`) and asks the app for a picture (`plan shot`), which Pi's read tool sends to the model; Pi
+  also edits the file as a file. ffmpeg cuts frames from an uploaded video (the walkthrough
+  skill).
+- Pi runs in its RPC mode (`home-agent`). Godot's pipes to a process fork, which Dolly has not, so
+  the app appends Pi's commands to a file that [`follow`](bin/follow) feeds Pi's standard input,
+  and reads Pi's events from the file its output goes to.
+- The image has no HTTP rows: the page's policy is the open one.
+
+Test: `node demos/home-planner/test/home-planner-browser.mjs`, the model mocked.
