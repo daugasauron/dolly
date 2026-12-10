@@ -140,12 +140,24 @@ async function show(scope) {
   }
 }
 // Firefox settles onSubmittedWorkDone and mapAsync when its queue next submits, or on a 100 ms
-// timer (bug 1870699): while a frame, a WAIT or a map is pending, empty submissions settle it.
+// timer (bug 1870699): while a frame, a WAIT or a map is pending, an empty submission every
+// millisecond settles it. Each timer is set from a message, not from the timer before it, which
+// browsers stretch to 4 ms. Chrome settles a map in a quarter of that by itself; a submission at
+// once, or an Atomics.waitAsync for the pause, delayed it to the millisecond.
+const pending = new Map(), tick = new MessageChannel();
+let polling = false;
+tick.port1.onmessage = () => setTimeout(poll, 1);
 function settled(device, promise) {
-  let done = false;
-  promise.then(() => { done = true; }, () => { done = true; });
-  for (let ms = 2; ms < 100; ms += 3) setTimeout(() => { if (!done) device.queue.submit([]); }, ms);
+  const done = () => pending.delete(promise);
+  pending.set(promise, device);
+  promise.then(done, done);
+  if (!polling) { polling = true; tick.port2.postMessage(0); }
   return promise;
+}
+function poll() {
+  for (const device of new Set(pending.values())) device.queue.submit([]);
+  polling = pending.size > 0;
+  if (polling) tick.port2.postMessage(0);
 }
 // What a scope may have queued before its next batch waits: 64 submissions, and
 // for a surface three presented frames not yet retired (a frame may submit many
@@ -399,7 +411,7 @@ function retire(scope) {
   scope.lost = true;
   hideSurface(scope);
   scope.retiring = (async () => {
-    try { if (scope.device) await scope.device.queue.onSubmittedWorkDone(); } catch {}
+    try { if (scope.device) await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); } catch {}
     for (const r of scope.objects.values()) {
       r.value?.destroy?.();
       usedBytes -= r.size;
@@ -414,7 +426,7 @@ function retire(scope) {
     // first allocations failed (round 10 of 0.1.10: a refused context's 11 GB held, the next model
     // out of memory; with it, freed within a second, measured with nvidia-smi).
     try {
-      if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await scope.device.queue.onSubmittedWorkDone(); }
+      if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); }
     } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
     parent.postMessage({ type: "complete" });

@@ -118,7 +118,10 @@ export async function gpuBoundaryProof({surface=true}={}) {
     check([...new Float32Array(memory,mailbox+64,4)].join(',')==='1,4,7,10',"Wrong compute override result");
     const capture=record(17,32,4);capture.v.setUint32(24,2,true);capture.v.setUint32(28,2,true);
     check(await send(batch([capture]))===E.EINVAL,"Compute-only scope captured a surface");
+    // A process's exit closes its scope at once, not at Firefox's 100 ms completion timer (bug 1870699).
+    const closing=performance.now();
     check(await send(packet(5))===0,"GPU close failed");
+    check(performance.now()-closing<50,`GPU close took ${Math.round(performance.now()-closing)} ms`);
     check(await send(packet(3))===E.ESTALE,"Closed GPU scope accepted");
     if (surface) {
     setScope(9);
