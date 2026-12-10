@@ -4,23 +4,57 @@
 - PRIORITY: 150
 - TAGS: demo,port,rust,graphics
 
-## State (10 December 2026, 18:00)
+## State (10 December 2026, 21:15)
 
-Step 1 runs and is merged (7fb831a0f). Step 2, Pi connected to the open editor, runs on branch
-`port/newera` (tree `work/newera`, round 11a's images); not merged. Served for the owner:
-http://127.0.0.1:9079/newera-pi/ (user unit `dolly-serve-newera`, `serve-checkout.mjs
-newera-pi`); the menu at http://127.0.0.1:9079/ has `newera-editor` too. Step 1's measurements,
-patches and limits are in `demos/newera/README.md`.
+Steps 1 and 2 are merged (7fb831a0f, 537b69352). Step 3, from the owner (20:00): "it doesnt have
+nena/amy", "I uploaded a video I want ot to convert it into a design", "The thing thats missing now
+is ffmpeg". On branch `port/newera` (tree `work/newera`), not merged. Served:
+http://127.0.0.1:9079/newera-pi/ (user unit `dolly-serve-newera`).
 
-**Try first**: give Pi the OpenRouter key at its prompt (not shown), close the editor's Connect
-your AI dialog (it shows Pi connected), and ask Pi "Draw a small apartment, 8 by 6 m: a living room
-with an open kitchen along the south half (8 by 3.5 m), and along the north a bedroom (4.5 by 2.5
-m) and a bathroom (3.5 by 2.5 m). Add a front door into the living room, doors from the living room
-into the bedroom and the bathroom, and windows in the living room and the bedroom." Then "Furnish
-the bedroom from the catalog at true sizes: a double bed, two nightstands, a wardrobe, and a small
-desk with a chair. Then check the clearances: at least 60 cm to walk around the bed, and nothing in
-the swing of the door." Drag the bed in the plan, and ask Pi to fix what that broke. Ctrl+Z in the
-editor undoes Pi's steps. The hand tool pans the plan; the wheel zooms it.
+- **The owner's video**: reconstructed into a first design, privately: everything of it (frames,
+  the layout, the project file, renders) stays in `work/apartment-private/`, never in git, an
+  image or a site. Frames went to OpenRouter alone after the owner allowed it (Gemini, for a
+  second reading of the walk; `sent.log` there records what, which model and the cost). The
+  design was drawn with the editor's own tools in Dolly (`newera mcp` in the open editor of
+  newera-pi, one call after another), and drawn again from three photos the owner took from the
+  study (v2, 21:13). To open it: the desktop's Terminal (it opens in ~/plans), `upload
+  apartment.newera`, then the editor's File › Open (or ask Pi to open `~/plans/apartment.newera`).
+- **newera-pi** now has amy, nena and FFmpeg (INSTALL rows, `packages@0` and `nena@0`; its images
+  only), and Pi's walkthrough skill: a video uploaded when Pi asks, its frames by `ffmpeg`, read as
+  images by the model (Pi 1.8.0's read tool sends them; Sonnet 5.5 takes images), the plan drawn
+  with the editor's tools. The editor's AI assistant button raises Pi there (the built-in assistant
+  cannot reach a model on Dolly). The test adds the video's way: ffmpeg's test pattern made in the
+  session, downloaded and uploaded back through the page, its frames cut by ffmpeg, one read by
+  Pi's read tool and sent to the mocked model as an image: 10 of 10 alone in each browser
+  (`runs-pi-4/`; Pi's prompt 3.8 to 5.8 s in Chrome, 9 to 23 s in Firefox). `runs-pi-3/` found a
+  race, fixed: the upload's dialog is modal, so the test's model asks for the upload only once the
+  person has saved the video.
+- **amy on 9079**: the tree links the 183 packages whose snapshots night-1201 holds at this tree's
+  inputs (`work/newera-link-catalog.py`) and builds amy's own; registered with every complete image
+  (260). Not in it: contourpy, pillow, openimageio (pinned differently there) and the images whose
+  static sources round 11b changed (godot, llama, donna, mojo, amy-gui). The links are hardlinks:
+  unlink them before night-1201's next round replaces its snapshots (up to 18 GB kept alive).
+- **Pi from a video, live** (Chrome, 20:29 to 20:33, the owner's video, allowed to OpenRouter):
+  Pi took the walkthrough skill, asked for the video with its upload tool (16 MB through the
+  page), made six contact sheets with ffmpeg, read them, and drew 10 rooms and about 25 pieces in
+  the open editor; it named its guesses and the measurements that would settle them, then saved
+  and offered the project and a plan render: 21 requests, 51 tool calls, 0.51 dollars. Its plan is
+  a coherent guess, not the walk's order of rooms; the private reconstruction follows the walk.
+- **"Super buggy"**, what the owner meets first, by priority. Fixed here: no nena or amy, no
+  ffmpeg; the AI assistant button opened the built-in assistant's sign-in, which cannot work on
+  Dolly (it raises Pi now); file dialogs opened in /workspace (the editor runs in ~/plans). Open:
+  1. Keys typed into the X desktop are lost right after a click that moves the focus to a
+     window, and while Ghostty starts (the live session's first request began "raw a small
+     apartment"). Not newera's: the desktop's input path (Xsdl, IceWM focus); to investigate.
+  2. The Connect your AI dialog covers the editor at each start (Escape closes it), and its
+     Close button moves down as calls are listed.
+  3. A page load is a new session: the key is asked again, and a project not downloaded is gone
+     (Pi's download tool, or `download` in the Terminal, keeps one).
+  4. The plan shares the window with the 3D view, and Pi's drawing is not framed: the hand tool
+     pans the plan, the wheel zooms it (File › Open frames it).
+  5. Firefox shows Pi's prompt 8 to 26 s after the page, Chrome 3 to 6 s.
+  6. Upstream's: a new project saves as "Nova casa.newera"; the catalog's names reach Pi in
+     Portuguese; Help's links open nothing; the glTF importer skips three extensions.
 
 - **The bridge**: the editor serves its own MCP tools (66) on a local socket, `/tmp/newera.sock`,
   as it serves them over HTTP elsewhere (Dolly gives programs local sockets, no network to listen
@@ -52,22 +86,16 @@ editor undoes Pi's steps. The hand tool pans the plan; the wheel zooms it.
   registered that image's closure alone). Pi's key prompt shows 3.4 to 5.9 s after the page loads
   in Chrome, 8 to 26 s in Firefox. Served: from the 9079 menu, 3.7 s (Chrome) and 19.3 s (Firefox),
   the credit's link and no request leaving the origin (`served/pi-*`).
-- **Found on the way**: keys typed into Ghostty while it starts, and the first key after a click
-  that moves the focus to it, are lost (the live session's first request began "raw a small
-  apartment"); the test and the session wait for them. Playwright's `keyboard.type` sends capitals
-  without Shift, which the X server reads unshifted: the test presses Shift itself. IceWM moves a
-  window after its first `xdotool windowmove`, so `newera-window` moves it again after 3 s, as the
-  office persona does.
-- **Core**: none touched in step 2; everything is in `demos/newera/` and the one line of
-  `demos/run-browser-tests.mjs`. `npm run test:source` passes (484).
-- **Step 1's image** `newera-editor` is rebuilt against the changed package: its assistant panel
-  starts closed, so the plan is wider and step 1's test follows it (the chair comes in at the
-  plan's middle, the sky is read further right): 10 of 10 alone in each browser again, no step
-  made again (`runs-6/`).
-- **Limits**: the editor's settings are not kept, so the dialog shows at each launch; Pi starts
-  with the desktop and connects once it has the key, so the dialog says "waiting for your AI"
-  until then; the plan view shares the window with the 3D view (the hand tool pans it, the wheel
-  zooms it).
+- **Found on the way**: Playwright's `keyboard.type` sends capitals without Shift, which the X
+  server reads unshifted: the tests press Shift themselves. IceWM moves a window after its first
+  `xdotool windowmove`, so `newera-window` moves it again after 3 s, as the office persona does.
+  `newera mcp` answers a file of requests concurrently (rmcp spawns each), so a script of calls
+  goes one at a time, each after the last one's answer (as Pi's extension does).
+- **Core**: none touched in steps 2 and 3 (`scripts/core-impact.sh`: its images). Step 3 rebuilt
+  newera (Cargo, 25 min on a loaded machine), newera-editor and newera-pi. `npm run test:source`
+  passes (484).
+- **Step 1's image** `newera-editor`: its assistant panel starts closed, so the plan is wider and
+  step 1's test follows it: 10 of 10 alone in each browser on the rebuilt image (`runs-7/`).
 
 ## Credit (the owner, 10 December 2026)
 

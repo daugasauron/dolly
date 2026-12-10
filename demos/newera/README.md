@@ -58,7 +58,9 @@ The desktop has `amy` (the site's packages), `nena` (the host modules) and FFmpe
 walkthrough skill turns a video of a home into a first plan: the person uploads it when Pi asks,
 `ffmpeg` cuts its frames, Pi's read tool sends them to the model as images, and Pi draws what it
 sees with the editor's tools, saying which sizes are guesses and which measurements would settle
-them. The toolbar's Terminal opens a shell: `upload` brings a file into it, such as a `.newera`
+them. With a 62 s phone walkthrough of a home (10 December 2026, Chrome) Pi asked for the video,
+cut six contact sheets of its frames, read them and drew ten rooms and about 25 pieces in four
+minutes, 21 requests for 0.51 dollars: a coherent first plan whose sizes wait for a tape measure. The toolbar's Terminal opens a shell: `upload` brings a file into it, such as a `.newera`
 project to open with the editor's File › Open (in `~/plans`).
 
 Pi asks for an OpenRouter key at a prompt that does not show it; the key stays in the tab and goes
