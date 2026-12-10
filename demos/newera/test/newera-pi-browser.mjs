@@ -5,8 +5,12 @@
 // this test's server (docs/http.md), so no request leaves. Asked for a room, the model calls the editor's create tool, whose
 // answer names the walls and the room it made; the person's Ctrl+Z in the editor undoes them, and
 // the model's next read of the home through the same tools finds none: one project, one history.
+// Then a walkthrough video, as Pi's walkthrough skill turns one into a plan: ffmpeg's test pattern,
+// made in the session and downloaded, comes back through the page's upload; ffmpeg cuts its frames
+// in the session and Pi's read tool sends one to the model as an image.
 // Usage: [DOLLY_BROWSER=firefox] node demos/newera/test/newera-pi-browser.mjs
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox, routeAttributes, shownShades } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
@@ -30,17 +34,35 @@ async function typeKeys(page, text) {
   }
 }
 const key = "sk-or-v1-dolly-test-placeholder";
-const draw = "Draw a 4 by 3 m room called Studio.", ask = "What is in the plan now?";
+const draw = "Draw a 4 by 3 m room called Studio.", ask = "What is in the plan now?", walk = "Make a plan from my walkthrough video.";
 const room = { walls: [{ pts: [[0, 0], [400, 0], [400, 300], [0, 300]], closed: true }], rooms: [{ name: "Studio", at: [200, 150] }] };
 
-const textOf = content => typeof content === "string" ? content : content.map(part => part.text ?? "").join("");
-// The person's last words in a request to the model.
-const lastSaid = payload => textOf(payload.messages.findLast(message => message.role === "user").content);
+// The video's steps, one tool call each: the test pattern made and offered to the browser, the
+// person's upload of it, its frames, the first frame read.
+const video = [
+  ["bash", { command: "ffmpeg -v error -f lavfi -i testsrc=duration=2:size=320x240:rate=4 -pix_fmt yuv420p /tmp/made.mp4" }],
+  ["download", { path: "/tmp/made.mp4" }],
+  ["upload", { reason: "Your walkthrough video", path: "walk.mp4" }],
+  ["bash", { command: "mkdir -p frames && ffmpeg -v error -i walk.mp4 -vf fps=2,scale=160:-2 frames/f%03d.jpg && ls frames" }],
+  ["read", { path: "frames/f001.jpg" }],
+];
 
-// The model: a tool call for each request of the person's, then a word once the tool has answered.
+const textOf = content => typeof content === "string" ? content : content.map(part => part.text ?? "").join("");
+// Where the person's last words are in a request to the model (Pi adds a user message of its own
+// for a tool's image), and what they were.
+const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
+  [draw, ask, walk].includes(textOf(message.content)));
+const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
+
+// The model's next call: one for each request of the person's (the video's, one after another), then
+// a word once the tools have answered.
+function next(payload) {
+  const said = lastSaid(payload);
+  const answered = payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").length;
+  return (said === walk ? video : [said === draw ? ["create", room] : ["home", { detail: "summary" }]])[answered];
+}
 function answer(payload) {
-  const last = payload.messages.at(-1), said = lastSaid(payload);
-  const call = last.role === "tool" ? null : said.includes(draw) ? ["create", room] : ["home", { detail: "summary" }];
+  const call = next(payload);
   const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-newera", object: "chat.completion.chunk",
     created: 0, model: "anthropic/claude-sonnet-5.5", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
   return (call
@@ -52,6 +74,9 @@ function answer(payload) {
 for (const name of browsers) {
   assert.ok(["chromium", "firefox"].includes(name));
   const requests = [];
+  // The upload's dialog is modal: the model asks for the video once the person has saved it.
+  let saved;
+  const videoSaved = new Promise(resolve => { saved = resolve; });
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "newera-pi", {
     async handle(request, response, path, headers) {
       if (path !== "/fixture/openrouter/openrouter.ai/api/v1/chat/completions" || request.method !== "POST") return false;
@@ -60,6 +85,7 @@ for (const name of browsers) {
       const body = Buffer.concat(chunks).toString();
       const payload = JSON.parse(body);
       requests.push({ authorization: request.headers.authorization, body, payload });
+      if (next(payload)?.[0] === "upload") await videoSaved;
       response.writeHead(200, { ...headers, "content-type": "text/event-stream; charset=utf-8" });
       response.end(answer(payload));
       return true;
@@ -73,7 +99,7 @@ for (const name of browsers) {
       args: ["--no-sandbox", "--ozone-platform=x11", "--enable-unsafe-webgpu", "--use-angle=vulkan", "--enable-features=Vulkan,VulkanFromANGLE"] });
   const deadline = setTimeout(() => void browser.close(), 600_000);
   try {
-    const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, acceptDownloads: true });
     const outside = [], errors = [];
     const page = await context.newPage();
     await routeAttributes(page, { relays: [{ origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`,
@@ -178,8 +204,30 @@ for (const name of browsers) {
     assert.match(read, /"walls":0/, `the home after the person's undo: ${read}`);
     assert.match(read, /"rooms":0/, `the home after the person's undo: ${read}`);
 
+    // The video: offered by Pi's download, saved by the person, uploaded back through the page.
+    const before = requests.length;
+    await page.mouse.click(250, 600);
+    await sleep(500);
+    await typeKeys(page, walk);
+    await page.keyboard.press("Enter");
+    const offered = page.locator("#downloads li", { hasText: "made.mp4" });
+    await offered.waitFor({ timeout: 180_000 });
+    const download = page.waitForEvent("download");
+    await offered.locator("button").first().click();
+    const made = await readFile(await (await download).path());
+    saved();
+    await page.locator("#file-upload[open]").waitFor({ timeout: 180_000 });
+    await page.locator("#file-upload input").setInputFiles({ name: "walk.mp4", mimeType: "video/mp4", buffer: made });
+    await until(async () => requests.length >= before + video.length + 1, "the model's request after the frame");
+    assert.equal(lastSaid(requests[before].payload), walk, "the person's words reach the model whole");
+    const results = requests.at(-1).payload.messages.filter(message => message.role === "tool").slice(-video.length).map(message => textOf(message.content));
+    assert.match(results[2], /"size":\d+/, `the uploaded video: ${results[2]}`);
+    assert.match(results[3], /f001\.jpg[\s\S]*f004\.jpg/, `ffmpeg's frames: ${results[3]}`);
+    assert.match(JSON.stringify(requests.at(-1).payload.messages.slice(-2)), /data:image\/jpeg;base64,\/9j\//,
+      "the frame goes to the model as an image");
+
     const tools = requests[0].payload.tools.map(tool => tool.function.name);
-    for (const tool of ["create", "home", "place", "move", "catalog", "layout"]) assert.ok(tools.includes(tool), `Pi has ${tool}: ${tools}`);
+    for (const tool of ["create", "home", "place", "move", "catalog", "layout", "upload", "download", "read", "bash"]) assert.ok(tools.includes(tool), `Pi has ${tool}: ${tools}`);
     assert.match(JSON.stringify(requests[0].payload.messages[0]), /# 3D New Era AI/, "the server's guide is in the system prompt");
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);
@@ -188,7 +236,7 @@ for (const name of browsers) {
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`newera-pi: ${name} passed (Pi's prompt in ${shown.toFixed(1)} s; ${tools.length} tools, ` +
-      `${requests[0].body.length} bytes in the first request, typed again ${again} times)`);
+      `${requests[0].body.length} bytes in the first request, typed again ${again} times; a ${made.length} byte video, its frame read)`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/newera-pi-failed-${name}.png` }).catch(() => {});
     throw error;

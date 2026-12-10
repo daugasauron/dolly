@@ -51,7 +51,17 @@ sockets between its processes), and `newera mcp` relays its stdio there, as it a
 window's HTTP server elsewhere. So Pi's changes are made in the open project, the person sees each
 as it is made, and they are steps of the editor's one undo history, which Ctrl+Z in the editor
 walks back. The editor's Connect your AI dialog names Pi first and shows it connected, with its
-calls; its Connect runs `newera-pi`, which opens Pi's terminal or raises it.
+calls; its Connect runs `newera-pi`, which opens Pi's terminal or raises it, and so does the
+editor's AI assistant button there.
+
+The desktop has `amy` (the site's packages), `nena` (the host modules) and FFmpeg. Pi's
+walkthrough skill turns a video of a home into a first plan: the person uploads it when Pi asks,
+`ffmpeg` cuts its frames, Pi's read tool sends them to the model as images, and Pi draws what it
+sees with the editor's tools, saying which sizes are guesses and which measurements would settle
+them. With a 62 s phone walkthrough of a home (10 December 2026, Chrome) Pi asked for the video,
+cut six contact sheets of its frames, read them and drew ten rooms and about 25 pieces in four
+minutes, 21 requests for 0.51 dollars: a coherent first plan whose sizes wait for a tape measure. The toolbar's Terminal opens a shell: `upload` brings a file into it, such as a `.newera`
+project to open with the editor's File › Open (in `~/plans`).
 
 Pi asks for an OpenRouter key at a prompt that does not show it; the key stays in the tab and goes
 to openrouter.ai alone, the one request the image's `HTTP` row admits. The model is Anthropic's
@@ -72,7 +82,9 @@ back and the nightstands with it, and said why; then it furnished the kitchen an
 19 requests, 34 tool calls, 0.40 dollars. Pi's key prompt shows 3.4 to 5.9 s after the page loads
 in Chrome and 8 to 26 s in Firefox ([test](test/newera-pi-browser.mjs), 10 of 10 alone in each
 browser, the model mocked: the page relays openrouter.ai to the test's server, and one tool call
-makes a room that Ctrl+Z in the editor takes back).
+makes a room that Ctrl+Z in the editor takes back; then ffmpeg's test pattern, made in the session,
+comes back through the page's download and upload, and its first frame goes to the model as an
+image).
 
 ## Left out on Dolly
 
@@ -112,7 +124,8 @@ target Dolly's Rust is, so upstream's other builds stay as they are:
   signal's default ends it).
 - `crates/newera-mcp`: `serve_connection`, the stdio server over any connection.
 - `crates/newera-app`: the Connect your AI dialog names Pi first (`newera-pi`), and the built-in
-  assistant's panel starts closed, as Pi is the agent here.
+  assistant's panel starts closed, as Pi is the agent here; where `newera-pi` is installed, the AI
+  assistant button raises Pi instead of the panel.
 
 Crates, in [craft](../craft/README.md)'s `config/patches`: `rfd-0.18.0.patch`, Dolly's zenity
 backend for the rfd 0.18 that newera locks. The rest are the craft platforms' and patches as they

@@ -14,6 +14,8 @@ REQUIRES HOST html@0
 REQUIRES HOST upload@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
+REQUIRES HOST packages@0
+REQUIRES HOST nena@0
 
 # 3D New Era AI's editor (https://3dneweraai.com) beside Pi on an X desktop: Pi works on the
 # project open in the editor through newera's own MCP server, and the person in the editor sees
@@ -23,8 +25,11 @@ HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/newera/Dollyfile-newera 1e3d6e8898df3e91381e419a2f14d894353162b2390fdabc034f5afe23605904
+INSTALL /demos/newera/Dollyfile-newera ae203ca3afd3cb946c93f1a3d678cfa370361d2ea08674a30b749d2ad3b07c5f
 INSTALL /demos/pi/Dollyfile-pi-dolly b62d0563e97637e7e341c72df8f187063f05de2810d22d68c2130c6261541536
+INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
+INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b4637782a40f4e46088d192c14eb2
 INSTALL /demos/x11/Dollyfile-xorg-server ef9c06d558fae6616a3a2307908ae07531765b4b7ea3e3d08af8d380a538d7db
 INSTALL /demos/x11/Dollyfile-x11-locale 58650be81c3e6d7bd3c01fbec42a962d273d90e66971aa8a6fb468e702edcbf5
 INSTALL /demos/x11/Dollyfile-x11-clipboard d2a92866ec84d51dce67510ab78adf0aaa47922fe2108efca76474a4eebe156f
@@ -46,6 +51,32 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     x to the right and y down. Furniture comes from the catalog at its true size. After placing
     or moving pieces, check them with layout or ergonomics. Each change is one step of the
     editor's undo history, which the person's Ctrl+Z also walks back. Keep answers short.
+
+# Pi's way from a walkthrough video to a first plan: the video uploaded, its frames by ffmpeg,
+# read as images by the model.
+FILE /home/dolly/.pi/agent/skills/walkthrough/SKILL.md
+    ---
+    name: walkthrough
+    description: Turn a walkthrough video of a home into a first floor plan in the open editor. Use it when the person has a video of their home (an .mp4 or .mov) and asks for a plan or a design from it.
+    ---
+    
+    # From a walkthrough video to a plan
+    
+    1. Ask for the video with the upload tool (the person picks it in the page), into ~/plans.
+    2. Its length: `ffprobe -v error -show_entries format=duration -of csv=p=0 VIDEO`.
+    3. Frames, small enough to read many: `mkdir -p frames && ffmpeg -v error -i VIDEO -vf
+       fps=1,scale=360:-2 frames/f%03d.jpg` (two a second for a short video, `fps=2`). Sheets of
+       several frames save requests: `ffmpeg -v error -i VIDEO -vf fps=1,scale=180:-2,tile=6x2
+       frames/sheet%02d.jpg`.
+    4. Read the frames in order with the read tool. Note each room as the camera enters it, which
+       way it turns, the doors, windows, kitchen, bath and the furniture that stays.
+    5. Sizes from what has a known size: a door about 80 by 200 cm, a ceiling about 240 cm, a
+       counter 85 cm high, a bed 140 to 160 by 200, a Japanese unit bath 120 to 160 by 160 to 200,
+       a tatami mat 91 by 182 (one jō, about 1.6 m²).
+    6. Draw it with the editor's tools: closed walls with create, each room named, doors and
+       windows with place, then the furniture seen, from the catalog. Check with render_plan
+       against the frames.
+    7. Say which sizes are guesses and the two or three measurements that would settle them.
 
 # The model, as Pi asks OpenRouter for it: Claude Sonnet 5.5, which reads the plan's images too.
 FILE /home/dolly/.pi/agent/models.json
@@ -84,9 +115,12 @@ FILE /usr/bin/newera-pi
     xdotool search --sync --onlyvisible --class newerapi windowmove 0 30
 EXPORTS TOOL newera-pi
 
-# The editor along the right edge.
+# The editor along the right edge, in ~/plans: its file dialogs start where Pi and the terminal
+# work and uploads land.
 FILE /usr/bin/newera-window
     #!/bin/slop
+    mkdir -p /home/dolly/plans
+    cd /home/dolly/plans
     newera > /tmp/newera.log 2>&1 &
     xdotool search --sync --onlyvisible --name 'New Era AI$' windowsize 1055 870
     # IceWM places the window once it is up, after the first move: a second one, as place-window does.
