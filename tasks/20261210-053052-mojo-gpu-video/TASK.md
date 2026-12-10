@@ -4,6 +4,28 @@
 - PRIORITY: 200
 - TAGS: mojo,gpu,recording,pi,desktop,0.1.11
 
+## State (11 December 2026)
+
+Done:
+- mojo-gpu.mp4 (5:04, round 11a): on v0.1.10's demos page.
+- mojo-gpu-11b.mp4 (5:14, round 11b): "device: nvidia blackwell", 30.5x and then 46.9x faster on the
+  GPU than on one CPU thread, puzzles 1 and 4, captions checked against the take. Its poster and page
+  text (demos-entry-11b.txt) go with it.
+- Both are in work/videos-2026-12-10/mojo-gpu/ (READY.log).
+
+Decided:
+- The 11b cut goes on 0.1.11's demos page.
+- v0.1.10 keeps its own cut, which prints "Device: WebGPU" as v0.1.10 does.
+
+Notes:
+- Both takes are Pi on Opus 5.5. The 11b take ran through OpenRouter, because api.anthropic.com
+  rejects ~/.claude-api (401 invalid x-api-key, since the night of 10-11 December; the owner is to
+  renew it).
+- API cost was $3.35 in total.
+- No key is in any frame, log or file. The test-browser profiles that saw the keys are deleted.
+
+Close with 0.1.11's demos page.
+
 ## State (10 December 2026)
 
 Open. A dedicated video agent works on it from 14:35 on 10 December, beside the two lanes and the
