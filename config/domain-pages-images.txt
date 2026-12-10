@@ -31,6 +31,7 @@ photocraft-photos
 gridcraft-sales
 wordcraft-handbook
 deckcraft-aurora
+newera-editor
 cyndi-sales
 ladybird-browser
 cmake

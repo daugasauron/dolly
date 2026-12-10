@@ -13,7 +13,8 @@ import { siteReference, sitePath } from "../page/static-asset.mjs";
 // "seed" upstreams are compiled into the runtime every page loads; "prebuilt"
 // ones reach recipes as built files (from outside Dolly, or a previous round's
 // seed), not as source; an "npm" row stands for the packages its published
-// node_modules tree ships.
+// node_modules tree ships. A "credit", an https URL, is linked under the display of every
+// image built from the upstream, with its name (imageCredits).
 // The core's file, then each demo's (demos/DEMO/NAME), in the order they are read.
 async function coreAndDemoFiles(projectDir, core, name) {
   const demos = (await readdir(resolve(projectDir, "demos"), { withFileTypes: true }))
@@ -83,6 +84,31 @@ function* npmPackages(tar) {
     at += 512 + Math.ceil(size / 512) * 512;
   }
 }
+
+// The upstreams with a credit each image's route shows: those its own recipe reads, and those of
+// the images it names (ARTIFACTS: image -> the images its recipe builds from, uses or installs).
+export async function imageCredits(projectDir, definitions, artifacts) {
+  const rows = (await upstreamRows(projectDir, definitions)).filter(row => row.credit !== undefined);
+  for (const { name, credit } of rows) {
+    if (!/^https:\/\/[^\s"'<>]+$/.test(credit)) throw new Error(`${name}: its credit is not an https URL`);
+  }
+  const credits = new Map();
+  const credited = image => {
+    if (!credits.has(image)) {
+      credits.set(image, [...new Set([...rows.filter(row => row.images.has(image)),
+        ...(artifacts.get(image) ?? []).flatMap(credited)])]);
+    }
+    return credits.get(image);
+  };
+  for (const { image } of definitions) credited(image);
+  return credits;
+}
+
+// A route's credit line (terminal.html): each upstream's name and its link, which opens a tab
+// of its own and leaves the session running.
+export const renderCredits = rows => rows.length ? `<footer class="credits">Built on ${rows.map(({ name, credit }) =>
+  `${escapeHtml(name)}: <a href="${escapeHtml(credit)}" target="_blank" rel="noopener">${escapeHtml(credit.slice("https://".length))}</a>`)
+  .join(" · ")}</footer>` : "";
 
 // One entry per upstream of DEFINITIONS or the runtime: its pinned version,
 // the images whose own recipe reads it (images built from those contain it

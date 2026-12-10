@@ -4,16 +4,76 @@
 - PRIORITY: 150
 - TAGS: demo,port,rust,graphics
 
-## State (10 December 2026)
+## State (10 December 2026, 16:13)
 
-Open: base chosen, and approved by the owner on 10 December ("I like the 3D New Era AI"). A
-dedicated agent ports it, from 14:20 on 10 December. Its tree is work/newera, branch port/newera,
-on round 11a's images (92d244444), and the demo goes in demos/newera/. It works until a demo is
-served locally on 127.0.0.1:9079. It is an agent of its own beside the two lanes (the owner:
-the new project must not take a lane from the work in progress), and round 11b does not wait for
-it: before 11b starts, its tree keeps links only to the 11a images it needs.
+Step 1 runs, on branch `port/newera` (tree `work/newera`, on round 11a's images at 92d244444); not
+merged. Served for the owner: http://127.0.0.1:9079/ (user unit `dolly-serve-newera`,
+`serve-checkout.mjs newera-editor`), whose menu starts with `newera-editor`; the editor itself is
+http://127.0.0.1:9079/newera-editor/.
 
-Credit (the owner, 10 December): "I want to make sure to give credit and include links to the
+- **Built in Dolly** from upstream v3.12.1 (b8909f8) by Cargo, staged as craft's apps are
+  (`demos/newera`): the `newera` package (its command line and editor) and `newera-editor`, which
+  starts `newera gui --no-server` on the page with `~/Models/chair-damask-purplegold.glb`
+  (Khronos's glTF sample, Wayfair's chair by Eric Chadwick, CC BY 4.0) to import.
+- **Works** in Chrome and Firefox on gpu@0 (NVIDIA, Xvfb :151): the walls tool draws a closed
+  rectangle and the rooms tool finds the room (11.04 m²); a catalog bed is placed and dragged;
+  Plan › Import 3D model brings the GLB through zenity, textured in the plan and the 3D view; the
+  3D view's cutaway shows room, bed and chair; Ctrl+S saves through zenity. In the shell
+  `newera mcp --standalone FILE` reads the saved project and answers over stdio, the way in for
+  step 2's agent. Screenshots in `work/evidence-2026-12-10/newera/`: `newera-editor-chrome.png`,
+  `newera-editor-firefox.png`, `explore-chrome-*.png` and `served/` (the menu at 9079, the editor
+  from it, Sign in's answer, the chair unselected in 3D).
+- **Test**: `demos/newera/test/newera-gpu-browser.mjs` (listed in `run-browser-tests.mjs`' GPU
+  tests), 10 of 10 alone in each browser with no step made again (`runs-5/` in the evidence). It
+  checks the credit link, that no request leaves the page's origin and that WebGPU reports no
+  error, and reads the saved project back through newera's MCP server and `download@0`: four
+  walls that close, one room, the bed in the half it was dragged to, the chair's model and size.
+  The earlier series found three faults of the test, each fixed: egui counts a click within 0.3 s
+  of the one before as a double click's second (a double click on zenity's Models/ came as a
+  triple click), and twice the name typed in zenity's save dialog did not take (the test waits
+  0.5 s after zenity shows and checks the name it typed). `npm run test:source` passes (484).
+- **Nothing leaves**: the images declare no `http@0`, and Dolly gives programs no sockets. Not
+  compiled for Dolly (`target_os = "emscripten"`): Sentry, the pings and the update check
+  (`newera-telemetry` and `newera-agent` take upstream's own browser builds: the staging adds Dolly
+  to their `wasm32` cfgs), `keyring` and `ureq` (sign-in, credits, the assistant's calls, the
+  loopback bridge of `newera mcp`). The embedded server is compiled and not started
+  (`--no-server`; Dolly has no sockets to listen on). newera-cloud and newera-relay are not
+  dependencies of `newera`. Sign in answers "Could not sign in: Address family not supported".
+- **Patches** (each in the demo's README): `demos/newera/config/newera.patch`, 12 files, every
+  change under `target_os = "emscripten"`: eframe's defaults without `links`; `keyring` and
+  `ureq` out; the telemetry's callers, the update check and its switches out; the sign-in's HTTP
+  call and the assistant's session end with "Dolly gives its programs no network"; `newera agent`
+  says so; `newera serve` without a Ctrl+C handler (tokio has no signals on Emscripten).
+  `demos/craft/config/patches/rfd-0.18.0.patch`: Dolly's zenity backend for rfd 0.18, whose web
+  cfgs moved to `target_family = "wasm"` (Dolly's family too) and go back to `wasm32`. craft's
+  staging takes crates.io's winit where the lock pins no fork.
+- **Credit**, linking https://3dneweraai.com: the demo's README, `docs/licences.md`, both images'
+  descriptions (the menu, `amy list`), and a new `credit` field of `upstreams.json` that
+  `generate-routes.mjs` renders under the display of every image built from the upstream: "Built
+  on 3D New Era AI: 3dneweraai.com", the route's own markup, opening a tab of its own. Upstream
+  3.12.1 has no about box; its Help menu and the window's title are kept. No desktop launcher or
+  amy-gui tile yet.
+- **Measured**: Cargo 10 min 58 s at `-j 2` (dev profile: opt-level 1, upstream's dependencies at
+  2), the `newera` image 706 s in all at a 5.9 GiB peak, `newera-editor` 16 s (820 s for
+  `npm run image -- newera-editor`). Snapshots: `newera` 72.5 MB, `newera-editor` 105.7 MB. The
+  editor shows 1.2 to 1.7 s (Chrome, median 1.5) and 2.2 to 2.8 s (Firefox, median 2.6) after its
+  page loads (10 runs each); from the 9079 menu's link, 1.2 s and 2.0 s.
+- **Limits**: settings are not kept (egui knows no data folder on Emscripten), so the editor asks
+  how to connect an AI at each launch (Escape closes it) and speaks `LANG`'s language; its links
+  open nothing; upstream's importer skips `KHR_texture_transform` and the sheen and specular
+  extensions, and says so.
+- **At merge**: the recipe pins against main (`scripts/update-recipe-pins.mjs`); this file came to
+  the branch from main's bf62d7b0d, so the merge meets it as added on both sides;
+  `config/domain-pages-images.txt` lists `newera-editor` (the source tests want every package
+  published).
+
+Next, step 2: the agent. `newera mcp --standalone FILE` serves a project over stdio in Dolly; how
+Dolly's agent reaches the open editor (a file the editor reloads, or a local socket) is that
+step's decision.
+
+## Credit (the owner, 10 December 2026)
+
+"I want to make sure to give credit and include links to the
 main site everywhere it's used though (at least by default)". Every place Dolly uses it names 3D
 New Era AI and links https://3dneweraai.com:
 - the demo's README and docs/licences.md;

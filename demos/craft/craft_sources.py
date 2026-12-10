@@ -57,7 +57,7 @@ def stage(name, adapt, *inputs, files=()):
     for pin in pins["git"]:
         assert pin["revision"] in revisions
         unpack(pin, git / pin["revision"])
-    winit, = (git / pin["revision"] for pin in pins["git"] if "/storytold/winit/" in pin["url"])
+    fork = [git / pin["revision"] for pin in pins["git"] if "/storytold/winit/" in pin["url"]]
 
     # Cargo fetches a git dependency even when a patch stands in for it. Each reference to a pinned
     # revision, in any manifest and whatever keys sit beside it, becomes its package's path in that
@@ -100,6 +100,8 @@ def stage(name, adapt, *inputs, files=()):
     # Dolly's platforms in winit and wgpu, as Godot's is in Godot: display@0 and input@0 for a
     # window, gpu@0 for the browser's WebGPU, and the window handle that names one to the other.
     platform = craft / "platform"
+    # ArtCraft's winit fork where the lock names it, else crates.io's winit.
+    winit, = fork or (staging / "vendor").glob("winit-[0-9]*")
     shutil.copytree(platform / "winit", winit / "src/platform_impl/dolly", ignore=shutil.ignore_patterns("*.patch"))
     apply(winit, platform / "winit/winit.patch")
     wgpu, = (staging / "vendor").glob("wgpu-[0-9]*")
