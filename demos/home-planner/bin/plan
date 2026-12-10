@@ -8,18 +8,26 @@ import { join } from "node:path";
 const LISTS = ["walls", "openings", "rooms", "items", "notes", "marks"];
 const PREFIX = { walls: "w", openings: "o", rooms: "r", items: "i", notes: "n", marks: "m" };
 const KINDS = { wall: "walls", door: "openings", window: "openings", opening: "openings", room: "rooms", item: "items", note: "notes" };
+// The generic furniture the app draws, each at its usual size (width, depth, height), as
+// furniture.gd has them.
+const FURNITURE = { sofa: [210, 90, 80], bed: [160, 200, 50], table: [140, 80, 75], chair: [45, 50, 90],
+  wardrobe: [100, 60, 200], desk: [120, 60, 75], counter: [180, 60, 90], plant: [50, 50, 120] };
 const home = process.env.HOME || "/home/dolly";
 const plans = join(home, "plans");
 const HELP = `plan                    the plan: walls, doors and windows, rooms, items, notes, the person's marks
 plan file               the plan's file (the newest plan in ~/plans, or $PLAN)
 plan set ID KEY=VALUE…  change an element: plan set w3 height=260; plan set i2 at=310,450 rotation=90
-plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, item or note:
+plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, note,
+                        a piece of furniture (sofa, bed, table, chair, wardrobe, desk, counter,
+                        plant: a generic shape at its usual size), or item (a named box):
                         plan add wall from=0,0 to=420,0 height=250 thickness=12
                         plan add door wall=w3 at=120 width=80      (at: from the wall's start to the middle)
                         plan add window wall=w2 at=150 width=120 height=120 sill=90
                         plan add room name=Kitchen points=0,0,300,0,300,250,0,250
-                        plan add item name=Sofa at=200,300 size=210,90,80 rotation=0   (size: width, depth, height)
+                        plan add sofa at=200,300 rotation=180 name="Corner sofa" size=240,95,80
+                        plan add item name=Fridge at=60,40 size=65,65,180   (size: width, depth, height)
                         plan add note at=300,200 text="Not sure of this wall"
+                        A piece's front faces down the plan at rotation 0; rotation turns it clockwise.
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
 Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
@@ -216,9 +224,12 @@ async function main([command = "show", ...rest]) {
   }
   if (command === "add") {
     const [kind, ...words] = rest;
-    const list = KINDS[kind];
-    if (!list) throw new Error(`${kind}: add wall, door, window, opening, room, item or note`);
-    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}), ...fields(words, list === "openings" ? plan.walls : []) };
+    const list = KINDS[kind] ?? (FURNITURE[kind] ? "items" : undefined);
+    if (!list) throw new Error(`${kind}: add wall, door, window, opening, room, item, note or ${Object.keys(FURNITURE).join(", ")}`);
+    const given = fields(words, list === "openings" ? plan.walls : []);
+    const piece = FURNITURE[kind] ? kind : given.kind;
+    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}),
+      ...(FURNITURE[piece] ? { name: piece[0].toUpperCase() + piece.slice(1), kind: piece, size: FURNITURE[piece] } : {}), ...given };
     if (list === "openings" && !plan.walls.some(wall => wall.id === element.wall)) throw new Error(`a ${kind} needs wall=ID of a wall`);
     if (list === "openings") element.sill ??= kind === "window" ? 90 : 0;
     if (list === "openings") element.height ??= kind === "window" ? 120 : 205;

@@ -3,7 +3,8 @@ extends RefCounted
 ## walls: {id, from: [x, y], to: [x, y], height, thickness}
 ## openings: {id, type: door|window|opening, wall, at (from the wall's start to the middle), width, height, sill}
 ## rooms: {id, name, points: [[x, y], ...]}
-## items: {id, name, at: [x, y], size: [width, depth, height], rotation (degrees), elevation}
+## items: {id, name, kind, at: [x, y], size: [width, depth, height], rotation (degrees), elevation};
+##   kind is one of furniture.gd's generic shapes, or a box without one
 ## notes: {id, at: [x, y], text}
 ## marks: {id, view: plan|3d, points: [[x, y], ...] or [[x, y, z], ...]}: the person's pen
 

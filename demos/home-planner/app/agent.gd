@@ -26,6 +26,7 @@ var partial := PackedByteArray()
 var busy := false
 var model := "anthropic/claude-sonnet-5.5"
 var sent := 0
+var polled := 0.0
 
 
 func _ready() -> void:
@@ -130,8 +131,11 @@ func command(record: Dictionary) -> void:
 	file.close()
 
 
-func _process(_delta: float) -> void:
-	if pid > 0:
+func _process(delta: float) -> void:
+	# The agent's file and process ten times a second: each look is a few calls into the kernel.
+	polled += delta
+	if pid > 0 and polled > 0.1:
+		polled = 0.0
 		read_events()
 		if not OS.is_process_running(pid):
 			pid = 0

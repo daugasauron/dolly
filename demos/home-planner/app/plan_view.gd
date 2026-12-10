@@ -7,8 +7,10 @@ extends Control
 
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
+const Furniture := preload("res://furniture.gd")
 const HOLD := 0.45 # seconds without moving that open the palette
-const CHOICES := ["Box", "Door", "Window", "Wall"]
+const CHOICES := ["Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant", "Box", "Door", "Window", "Wall"]
+const FURNITURE := 8 # the choices that are furniture
 const EXAMPLE_LINE := Rect2(8, 8, 560, 32)
 
 var main: Node
@@ -432,13 +434,17 @@ func cancel() -> void:
 
 # ---- The palette ----
 
+## The palette above the point it opened at: the furniture in a row, then a box, a door, a window
+## and a wall.
 func palette_boxes() -> Array[Rect2]:
 	var boxes: Array[Rect2] = []
 	var at := to_screen(palette_at)
-	var wide := 74.0
-	var left := at.x - wide * CHOICES.size() / 2.0
+	var wide := 84.0
 	for index in CHOICES.size():
-		boxes.append(Rect2(left + index * wide, at.y - 70.0, wide - 4.0, 40.0))
+		var row := 0 if index < FURNITURE else 1
+		var count := FURNITURE if row == 0 else CHOICES.size() - FURNITURE
+		var column := index if row == 0 else index - FURNITURE
+		boxes.append(Rect2(at.x - wide * count / 2.0 + column * wide, at.y - 106.0 + row * 44.0, wide - 4.0, 40.0))
 	return boxes
 
 
@@ -465,6 +471,9 @@ func nearest_wall(at: Vector2) -> Dictionary:
 func add(choice: String, at: Vector2) -> void:
 	var added := {}
 	match choice:
+		"Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant":
+			added = main.plan.add("items", {"name": choice, "kind": choice.to_lower(), "at": Plan.pair(at),
+				"size": Furniture.KINDS[choice.to_lower()].duplicate(), "rotation": 0})
 		"Box":
 			added = main.plan.add("items", {"name": "Box", "at": Plan.pair(at), "size": [60, 60, 75], "rotation": 0})
 		"Wall":
@@ -647,6 +656,7 @@ func draw_item(item: Dictionary, font: Font) -> void:
 	draw_colored_polygon(screen, Color(Look.piece(str(item.get("name", ""))), 0.35))
 	screen.append(screen[0])
 	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
+	draw_kind(item)
 	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
 	# Its name where it fits across the piece as it lies.
 	var across := size_cm.x * scale_px if fposmod(Plan.number(item, "rotation", 0.0) + 45.0, 180.0) < 90.0 else size_cm.y * scale_px
@@ -654,6 +664,30 @@ func draw_item(item: Dictionary, font: Font) -> void:
 	if minf(size_cm.x, size_cm.y) * scale_px > 14.0 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x < across - 4.0:
 		var at := to_screen(Plan.v2(item.get("at")))
 		draw_string(font, at + Vector2(-across / 2.0, 4), name, HORIZONTAL_ALIGNMENT_CENTER, across, 11, Look.TEXT)
+
+
+## A piece's kind from above, as its 3D parts marked for the plan show it: a sofa's back and arms,
+## a bed's pillows, a plant's leaves.
+func draw_kind(item: Dictionary) -> void:
+	var size_cm: Array = item.get("size", [60, 60, 60])
+	var size_m := Vector3(float(size_cm[0]), float(size_cm[2]) if size_cm.size() > 2 else 60.0, float(size_cm[1])) / 100.0
+	var at := Plan.v2(item.get("at"))
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	var colour := Color(Look.YELLOW, 0.6)
+	for part: Array in Furniture.parts(str(item.get("kind", "box")), size_m, Look.TEXT):
+		if not part[4]:
+			continue
+		var from: Vector2 = Vector2(part[1].x, part[1].z) * 100.0
+		var to: Vector2 = Vector2(part[2].x, part[2].z) * 100.0
+		var outline := PackedVector2Array()
+		if part[0] == "cone":
+			for step in 13:
+				var way := Vector2.RIGHT.rotated(step / 12.0 * TAU)
+				outline.append(to_screen(at + ((from + to) / 2.0 + way * (to - from) / 2.0).rotated(turn)))
+		else:
+			for corner: Vector2 in [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y), from]:
+				outline.append(to_screen(at + corner.rotated(turn)))
+		draw_polyline(outline, colour, 1.0)
 
 
 func draw_stroke(points: Array) -> void:

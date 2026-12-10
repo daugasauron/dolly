@@ -7,8 +7,10 @@ extends Control
 
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
+const Furniture := preload("res://furniture.gd")
 const TOP := 0.3 # the share of a wall's height, from its top, that a drag raises or lowers
 static var UNIT := BoxMesh.new()
+static var CONE := unit_cone()
 
 var main: Node
 var container := SubViewportContainer.new()
@@ -34,7 +36,11 @@ var faint := {} # wall id -> whether it is seen through now, which the pointer t
 var held := {} # physical keycode -> whether it is down
 var materials := {}
 var meshes := {}
-var built_at := 0 # msec of the last build: while something is dragged, one each 50 ms
+# The scene in parts, one an element: a part is made again only when its element changes, so a
+# drag remakes the one piece it moves. key -> {signature, nodes, pickables, pieces}
+var parts := {}
+var making := {} # the part being made
+var built_plan: RefCounted # the plan the parts were made for: another one remakes them all
 var drag := {}
 var fingers := {}
 var pinched := 0.0
@@ -117,25 +123,33 @@ func frame() -> void:
 
 # ---- Building ----
 
+static func unit_cone() -> CylinderMesh:
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.5
+	cone.height = 1.0
+	cone.radial_segments = 8
+	cone.rings = 0
+	return cone
+
+
 func rebuild() -> void:
 	dirty = true
 
 
 ## Materials, the unit box and the floors are made once each and shared: a rebuild while
 ## something is dragged then makes no new GPU resources.
+## What is selected or under the pointer is tinted yellow, not lit: a light of its own would be
+## another shader, compiled on its first use (a second's stall on gpu@0).
 func material(colour: Color, glow := false) -> StandardMaterial3D:
 	var key := "%s %s" % [colour.to_html(), glow]
 	if materials.has(key):
 		return materials[key]
 	var made := StandardMaterial3D.new()
-	made.albedo_color = colour
+	made.albedo_color = Color(colour.lerp(Look.YELLOW, 0.55), colour.a) if glow else colour
 	made.roughness = 0.85
 	if colour.a < 1.0:
 		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	if glow:
-		made.emission_enabled = true
-		made.emission = Look.YELLOW
-		made.emission_energy_multiplier = 0.35
 	materials[key] = made
 	return made
 
@@ -145,14 +159,25 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 func box(size_m: Vector3, place: Transform3D, colour: Color, kind: String, element: Dictionary, glow := false) -> MeshInstance3D:
 	if size_m.x <= 0.001 or size_m.y <= 0.001 or size_m.z <= 0.001:
 		return null
+	var instance := shape(UNIT, size_m, place, colour, glow)
+	if kind != "":
+		making["pickables"].append({"kind": kind, "element": element, "transform": place, "half": size_m / 2.0})
+	return instance
+
+
+## One of the shared unit meshes, scaled to a size in metres and placed.
+func shape(mesh: Mesh, size_m: Vector3, place: Transform3D, colour: Color, glow := false) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
-	instance.mesh = UNIT
+	instance.mesh = mesh
 	instance.material_override = material(colour, glow)
 	instance.transform = Transform3D(place.basis * Basis.from_scale(size_m), place.origin)
-	building.add_child(instance)
-	if kind != "":
-		pickables.append({"kind": kind, "element": element, "transform": place, "half": size_m / 2.0})
+	add(instance)
 	return instance
+
+
+func add(node: Node3D) -> void:
+	building.add_child(node)
+	making["nodes"].append(node)
 
 
 ## The walls between the eye and what it looks at, faint, so that the rooms behind them show.
@@ -174,24 +199,69 @@ func see_through() -> void:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if between else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+func lit(element: Dictionary) -> bool:
+	var id := str(element.get("id", ""))
+	return id != "" and (id == main.selected or id == str(hovered.get("element", {}).get("id", "")))
+
+
 func build() -> void:
 	dirty = false
-	for child in building.get_children():
-		building.remove_child(child)
-		child.queue_free()
-	pickables.clear()
-	wall_pieces.clear()
+	if built_plan != main.plan:
+		built_plan = main.plan
+		for key: String in parts.keys():
+			drop_part(key)
+	var seen := {}
 	var rooms: Array = main.plan.list("rooms")
 	for index in rooms.size():
-		floor_of(rooms[index], index)
+		var room: Dictionary = rooms[index]
+		make_part("room %d" % index, Plan.inline(room), floor_of.bind(room, index), seen)
 	if rooms.is_empty():
 		var box_cm: Rect2 = main.plan.bounds()
-		box(Vector3(box_cm.size.x / 100.0, 0.02, box_cm.size.y / 100.0),
-			Transform3D(Basis(), Vector3(box_cm.get_center().x / 100.0, -0.01, box_cm.get_center().y / 100.0)), Look.FLOORS[0], "", {})
+		make_part("floor", str(box_cm), func() -> void:
+			box(Vector3(box_cm.size.x / 100.0, 0.02, box_cm.size.y / 100.0),
+				Transform3D(Basis(), Vector3(box_cm.get_center().x / 100.0, -0.01, box_cm.get_center().y / 100.0)), Look.FLOORS[0], "", {}), seen)
 	for wall: Dictionary in main.plan.list("walls"):
-		wall_of(wall)
+		var openings := openings_of(wall)
+		var signature := "%s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit)]
+		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	for item: Dictionary in main.plan.list("items"):
-		item_of(item)
+		make_part("item " + str(item.get("id")), "%s %s" % [Plan.inline(item), lit(item)], item_of.bind(item), seen)
+	for key: String in parts.keys():
+		if not seen.has(key):
+			drop_part(key)
+	pickables.clear()
+	wall_pieces.clear()
+	for part: Dictionary in parts.values():
+		pickables.append_array(part["pickables"])
+		wall_pieces.append_array(part["pieces"])
+
+
+func make_part(key: String, signature: String, make: Callable, seen: Dictionary) -> void:
+	seen[key] = true
+	if parts.has(key) and parts[key]["signature"] == signature:
+		return
+	drop_part(key)
+	making = {"signature": signature, "nodes": [], "pickables": [], "pieces": []}
+	make.call()
+	parts[key] = making
+	making = {}
+
+
+func drop_part(key: String) -> void:
+	if not parts.has(key):
+		return
+	for node: Node3D in parts[key]["nodes"]:
+		node.queue_free()
+	parts.erase(key)
+
+
+func openings_of(wall: Dictionary) -> Array:
+	var openings: Array = []
+	for opening: Dictionary in main.plan.list("openings"):
+		if opening.get("wall") == wall.get("id"):
+			openings.append(opening)
+	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Plan.number(a, "at", 0.0) < Plan.number(b, "at", 0.0))
+	return openings
 
 
 func floor_of(room: Dictionary, index: int) -> void:
@@ -214,7 +284,7 @@ func floor_of(room: Dictionary, index: int) -> void:
 	var colour: Color = Look.FLOORS[index % Look.FLOORS.size()]
 	instance.material_override = material(colour.lightened(0.18))
 	(instance.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	building.add_child(instance)
+	add(instance)
 	var middle := Vector2.ZERO
 	for point in points:
 		middle += point
@@ -228,7 +298,7 @@ func floor_of(room: Dictionary, index: int) -> void:
 	label.outline_size = 0
 	label.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
 	label.position = Vector3(middle.x, 0.01, middle.y)
-	building.add_child(label)
+	add(label)
 
 
 ## Where along a wall, in 3D: its start, the way along it and the turn of a box laid along it.
@@ -241,27 +311,22 @@ func wall_frame(wall: Dictionary) -> Dictionary:
 		"basis": Basis(Vector3.UP, atan2(-along.y, along.x)), "across": Vector3(-along.y, 0.0, along.x)}
 
 
-func wall_of(wall: Dictionary) -> void:
+func wall_of(wall: Dictionary, openings: Array) -> void:
 	var frame_of := wall_frame(wall)
 	var length: float = frame_of["length"]
 	if length < 0.005:
 		return
 	var height := Plan.number(wall, "height", 240.0) / 100.0
 	var thick := maxf(Plan.number(wall, "thickness", 10.0) / 100.0, 0.02)
-	var chosen: bool = wall.get("id") == main.selected or hovered.get("element") == wall
+	var chosen := lit(wall)
 	var colour := Color("bdb5a6")
-	var openings: Array = []
-	for opening: Dictionary in main.plan.list("openings"):
-		if opening.get("wall") == wall.get("id"):
-			openings.append(opening)
-	openings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Plan.number(a, "at", 0.0) < Plan.number(b, "at", 0.0))
 	var piece := func(from: float, to: float, bottom: float, top: float, kind: String, element: Dictionary, tint: Color) -> void:
 		if to - from < 0.005 or top - bottom < 0.005:
 			return
 		var middle: Vector3 = frame_of["start"] + frame_of["along"] * (from + to) / 2.0 + Vector3.UP * (bottom + top) / 2.0
 		var made := box(Vector3(to - from, top - bottom, thick), Transform3D(frame_of["basis"], middle), tint, kind, element, chosen and kind == "wall")
 		if made != null:
-			wall_pieces.append([wall, made, tint, chosen and kind == "wall"])
+			making["pieces"].append([wall, made, tint, chosen and kind == "wall"])
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
@@ -271,20 +336,20 @@ func wall_of(wall: Dictionary) -> void:
 		piece.call(start, at - half, 0.0, height, "wall", wall, colour)
 		piece.call(at - half, at + half, 0.0, sill, "wall", wall, colour)
 		piece.call(at - half, at + half, top, height, "wall", wall, colour)
-		var lit: bool = opening.get("id") == main.selected or hovered.get("element") == opening
+		var bright := lit(opening)
 		if opening.get("type") == "window":
 			var middle: Vector3 = frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0
 			box(Vector3(half * 2.0, top - sill, 0.02), Transform3D(frame_of["basis"], middle),
-				Color(Look.YELLOW, 0.5) if lit else Color(Look.GLASS, 0.35), "opening", opening)
+				Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35), "opening", opening)
 		else:
 			# A door: its frame's thin outline in the gap, pickable as the door.
 			var middle: Vector3 = frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0
 			box(Vector3(half * 2.0, top - sill, 0.01), Transform3D(frame_of["basis"], middle),
-				Color(Look.YELLOW, 0.35) if lit else Color(0.55, 0.45, 0.32, 0.18), "opening", opening)
+				Color(Look.YELLOW, 0.35) if bright else Color(0.55, 0.45, 0.32, 0.18), "opening", opening)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height, "wall", wall, colour)
 	# The top, to raise or lower it: the whole wall's length.
-	pickables.append({"kind": "top", "element": wall,
+	making["pickables"].append({"kind": "top", "element": wall,
 		"transform": Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * length / 2.0 + Vector3.UP * height * (1.0 - TOP / 2.0)),
 		"half": Vector3(length / 2.0, height * TOP / 2.0, thick / 2.0 + 0.01)})
 
@@ -294,10 +359,14 @@ func item_of(item: Dictionary) -> void:
 	var size_m := Vector3(float(size_cm[0]), float(size_cm[2]) if size_cm.size() > 2 else 60.0, float(size_cm[1])) / 100.0
 	var at := Plan.v2(item.get("at")) / 100.0
 	var lift := Plan.number(item, "elevation", 0.0) / 100.0
-	var turn := -deg_to_rad(Plan.number(item, "rotation", 0.0))
-	var chosen: bool = item.get("id") == main.selected or hovered.get("element") == item
-	box(size_m, Transform3D(Basis(Vector3.UP, turn), Vector3(at.x, lift + size_m.y / 2.0, at.y)),
-		Look.piece(str(item.get("name", ""))), "item", item, chosen)
+	var turn := Basis(Vector3.UP, -deg_to_rad(Plan.number(item, "rotation", 0.0)))
+	var origin := Vector3(at.x, lift, at.y)
+	var chosen := lit(item)
+	for part: Array in Furniture.parts(str(item.get("kind", "box")), size_m, Look.piece(str(item.get("name", "")))):
+		var from: Vector3 = part[1]
+		var to: Vector3 = part[2]
+		shape(CONE if part[0] == "cone" else UNIT, (to - from).abs(), Transform3D(turn, origin + turn * ((from + to) / 2.0)), part[3], chosen)
+	making["pickables"].append({"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0})
 	var label := Label3D.new()
 	label.text = str(item.get("name", ""))
 	label.font = main.font
@@ -308,7 +377,7 @@ func item_of(item: Dictionary) -> void:
 	label.outline_modulate = Look.GROUND
 	label.outline_size = 8
 	label.position = Vector3(at.x, lift + size_m.y + 0.12, at.y)
-	building.add_child(label)
+	add(label)
 
 
 # ---- The view ----
@@ -330,10 +399,8 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	var dragging: bool = not drag.is_empty() or main.plan_view.drag.get("kind", "") not in ["", "nothing", "palette"]
-	if dirty and (not dragging or Time.get_ticks_msec() - built_at > 50):
+	if dirty:
 		build()
-		built_at = Time.get_ticks_msec()
 	var wish := Vector3.ZERO
 	var key := func(keys: Array) -> float: return 1.0 if keys.any(func(one: Key) -> bool: return held.get(one, false)) else 0.0
 	wish.z = key.call([KEY_S, KEY_DOWN]) - key.call([KEY_W, KEY_UP])

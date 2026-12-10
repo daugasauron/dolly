@@ -20,11 +20,14 @@
     {"id": "r2", "name": "Bedroom", "points": [[420, 0], [700, 0], [700, 300], [420, 300]]}
   ],
   "items": [
-    {"id": "i1", "name": "Sofa", "at": [200, 420], "size": [210, 90, 80], "rotation": 0},
-    {"id": "i2", "name": "Table", "at": [200, 200], "size": [140, 80, 75], "rotation": 0},
-    {"id": "i3", "name": "Bed", "at": [560, 130], "size": [160, 200, 50], "rotation": 90},
-    {"id": "i4", "name": "Wardrobe", "at": [660, 240], "size": [100, 60, 210], "rotation": 270},
-    {"id": "i5", "name": "Kitchen counter", "at": [560, 470], "size": [240, 60, 90], "rotation": 0}
+    {"id": "i1", "name": "Sofa", "kind": "sofa", "at": [200, 420], "size": [210, 90, 80], "rotation": 180},
+    {"id": "i2", "name": "Table", "kind": "table", "at": [200, 200], "size": [140, 80, 75], "rotation": 0},
+    {"id": "i3", "name": "Bed", "kind": "bed", "at": [560, 130], "size": [160, 200, 50], "rotation": 90},
+    {"id": "i4", "name": "Wardrobe", "kind": "wardrobe", "at": [660, 240], "size": [100, 60, 210], "rotation": 270},
+    {"id": "i5", "name": "Kitchen counter", "kind": "counter", "at": [560, 470], "size": [240, 60, 90], "rotation": 180},
+    {"id": "i6", "name": "Chair", "kind": "chair", "at": [200, 130], "size": [45, 50, 90], "rotation": 0},
+    {"id": "i7", "name": "Chair", "kind": "chair", "at": [200, 270], "size": [45, 50, 90], "rotation": 180},
+    {"id": "i8", "name": "Plant", "kind": "plant", "at": [370, 450], "size": [50, 50, 120], "rotation": 0}
   ],
   "notes": [],
   "marks": []
