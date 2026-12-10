@@ -106,8 +106,9 @@
   ;; while the older one still maps). READ of handle 0 at offset 0 reads the newest
   ;; frame mapped, waiting while none is, then the same frame. The texture and both
   ;; buffers count in the scope's bytes. Reply: u64 scope, u32 width,height, then
-  ;; at most 240 UTF-8 bytes of provider name (no terminating NUL). Browsers
-  ;; return the fixed name "WebGPU", never the adapter's vendor or description.
+  ;; at most 240 UTF-8 bytes of the device's name (no terminating NUL). Browsers
+  ;; return the adapter's vendor and architecture as the browser tells every page
+  ;; (Firefox tells neither), else "WebGPU"; never its description.
   ;; BATCH body: u32 count,flags then count records, each 8-byte aligned. Flag
   ;; BATCH_CONTINUE (FEATURE_EXPLICIT) keeps the batch's encoder, and a pass open
   ;; in it, for the scope's next BATCH; SUBMIT ends it. Other flags are zero.

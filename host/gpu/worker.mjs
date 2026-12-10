@@ -184,7 +184,7 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxComputeWorkgroupSizeY", "maxComputeWorkgroupSizeZ", "maxComputeWorkgroupsPerDimension",
   "maxStorageBuffersInVertexStage", "maxStorageBuffersInFragmentStage", "maxStorageTexturesInVertexStage",
   "maxStorageTexturesInFragmentStage"];
-let maxBuffer = 0, capabilities, limits;
+let maxBuffer = 0, capabilities, limits, adapterName;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
 let heap, memory, mailbox, control, canvas, context, configured, device, format, pageFrames;
 let queueProgress = { queued: 0, completed: 0 };
@@ -249,6 +249,9 @@ function makeDevice() {
     limits = limitBytes(created);
     device = created;
     const { vendor, architecture, description, isFallbackAdapter } = adapter.info;
+    // A program is told what the browser tells every page (Chrome: vendor and architecture;
+    // Firefox: neither), not the description, which a browser fills for developers.
+    adapterName = [vendor, architecture].filter(Boolean).join(" ") || "WebGPU";
     postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
     queueProgress = { queued: 0, completed: 0 };
     created.lost.then(info => {
@@ -1607,8 +1610,7 @@ async function open(request, scope) {
     query: device.createQuerySet({ type: "timestamp", count: timestampQueries }),
     resolve: device.createBuffer({ size: timestampQueries * 8, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }),
     read: device.createBuffer({ size: timestampQueries * 8, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST }), busy: false }));
-  // A fixed name: the adapter's vendor/description would fingerprint the device.
-  const name = encode.encode("WebGPU"), output = new Uint8Array(16 + name.length), v = new DataView(output.buffer);
+  const name = encode.encode(adapterName).subarray(0, 240), output = new Uint8Array(16 + name.length), v = new DataView(output.buffer);
   v.setBigUint64(0, BigInt(scope.id), true);
   v.setUint32(8, width, true);
   v.setUint32(12, height, true);

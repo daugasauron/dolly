@@ -357,13 +357,20 @@ FILE /tmp/mojo-runtime/gpu.c
     
     static dolly_gpu g;
     static uint64_t next = 1;
+    static char name[241];
     
     static int64_t done(void) { return dolly_gpu_batch(&g) < 0 ? -errno : 0; }
     
     int64_t mojo_gpu_open(void) {
       if (g.scope) return 0;
-      return dolly_gpu_open(&g, 0, 0) < 0 ? -errno : 0;
+      int n = dolly_gpu_open(&g, 0, 0);
+      if (n < 0) return -errno;
+      /* OPEN's reply ends with the device's name, at most 240 bytes. */
+      memcpy(name, g.reply + 16, n - 16 < 240 ? n - 16 : 240);
+      return 0;
     }
+    
+    const char *mojo_gpu_name(void) { return name; }
     
     int64_t mojo_gpu_buffer(uint64_t bytes) {
       uint64_t id = next++;
