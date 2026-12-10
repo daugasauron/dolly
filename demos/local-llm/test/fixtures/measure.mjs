@@ -1,10 +1,12 @@
-// Runs in Janis inside Dolly: one installed model on the GPU at Pi's context size. Measures its
-// load, a long prompt, a generation and a tool call, with /proc/memory while it is loaded and
-// the buffer sizes llama.cpp logged, and writes them to /workspace/measure.json.
+// Runs in Janis inside Dolly: one model on the GPU at Pi's context size, downloaded first as /local
+// does if it is not installed. Measures the download, its load, a long prompt, a generation and a
+// tool call, with /proc/memory after the download and while it is loaded and the buffer sizes
+// llama.cpp logged, and writes them to /workspace/measure.json.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {LocalLlama} from '/usr/lib/dolly-llm/client.mjs';
-import {models} from '/usr/lib/dolly-llm/model.mjs';
-const model=models().find(entry=>entry.id===process.argv[2]);
+import {download,models} from '/usr/lib/dolly-llm/model.mjs';
+const find=()=>models().find(entry=>entry.id===process.argv[2]);
+let model=find();
 let ready='';
 const engine=new LocalLlama(text=>{ready=text;});
 const bash={type:'function',function:{name:'bash',description:'Run a shell command',
@@ -34,6 +36,13 @@ async function complete(request) {
 const user=content=>({role:'user',content});
 const result={model:model.id,bytes:model.bytes};
 try {
+  if(!model.installed) {
+    const started=Date.now();
+    await download(model,text=>console.log(text));
+    result.downloadSeconds=(Date.now()-started)/1000;
+    result.downloadMemory=readFileSync('/proc/memory','utf8');
+    model=find();
+  }
   const started=Date.now();
   await engine.load(model,model.pi.contextWindow);
   result.loadSeconds=(Date.now()-started)/1000;

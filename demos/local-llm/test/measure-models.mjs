@@ -1,17 +1,15 @@
 // Measures the local models on this machine's GPU, one at a time in a fresh Chrome: amy install
-// in pi-local, then fixtures/measure.mjs (load, prompt and generation rates, a tool call, memory)
-// and Pi's agent task (fixtures/agent-proof.mjs), with nvidia-smi's memory sampled throughout.
-// Opt-in, not a suite test: it installs GBs and needs a GPU window.
+// in pi-local for a model with a package, then fixtures/measure.mjs (the download from its source
+// for a model without one, load, prompt and generation rates, a tool call, memory) and Pi's agent
+// task (fixtures/agent-proof.mjs), with nvidia-smi's memory sampled throughout.
+// Opt-in, not a suite test: it downloads GBs, from Hugging Face too, and needs a GPU window.
 //   DISPLAY=:N node demos/local-llm/test/measure-models.mjs ID...
 // DOLLY_LLM_F16=1 starts Chrome with shader-f16 on NVIDIA; DOLLY_LLM_AGENT=0 skips Pi's task.
-// DOLLY_LLM_CURL=1 brings the GGUF staged in .cache with curl instead of amy install: a model
-// measured before (or without) its package is built.
 // Each model's row is appended to build/llm-proof/models.jsonl.
 import {spawn} from 'node:child_process';
-import {createReadStream,readFileSync} from 'node:fs';
-import {appendFile,mkdir,readFile,stat} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {appendFile,mkdir,readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
-import {routeAttributes} from '../../../test/browser.mjs';
 import {startBrowserServer} from '../../../test/browser-server.mjs';
 import {acceptDownload} from '../../browser.mjs';
 
@@ -29,17 +27,8 @@ smi.stdout.on('data',bytes=>{for(const line of String(bytes).trim().split('\n'))
 const mark=()=>{peak=used;return used;};
 await new Promise(resolve=>setTimeout(resolve,1000));
 
-const curl=process.env.DOLLY_LLM_CURL==='1';
-const cached=id=>`${root}.cache/${id}-${JSON.parse(readFileSync(`${root}demos/local-llm/models/${id}.json`,'utf8')).source.sha256}.gguf`;
-const site=await startBrowserServer(root,'pi-local',{responseHeaders:{'content-security-policy':"connect-src 'self'"},
-  async handle(request,response,path,headers) {
-    const id=/^\/fixture\/llm\/([a-z0-9.-]+)\.gguf$/.exec(path)?.[1];
-    if(!curl || !ids.includes(id))return false;
-    response.writeHead(200,{...headers,'content-type':'application/octet-stream','content-length':(await stat(cached(id))).size});
-    if(request.method==='HEAD')response.end();else createReadStream(cached(id)).pipe(response);
-    return true;
-  }});
-const policy={maxRequests:64,rules:[{origin:site.origin,pathPrefix:'/fixture/llm/',methods:['GET'],timeoutMilliseconds:1800000}]};
+const packaged=id=>JSON.parse(readFileSync(`${root}demos/local-llm/models/${id}.json`,'utf8')).packages;
+const site=await startBrowserServer(root,'pi-local');
 try {
   for(const id of ids) {
     const row={id,shaders:f16?'f16 asked':'as the adapter gives',date:new Date().toISOString(),idleMiB:mark()};
@@ -48,7 +37,6 @@ try {
     try {
       const context=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:840}});
       const page=await context.newPage();
-      if(curl)await routeAttributes(page,{policy});
       const text=()=>page.evaluate(()=>__dolly.visibleTerminalText());
       const submit=command=>page.evaluate(command=>__dolly.submit(command),command);
       const until=async(pattern,label,timeout=240000)=>{
@@ -73,11 +61,12 @@ try {
       await put('measure.mjs','/workspace/measure.mjs');await put('agent-proof.mjs','/tmp/agent-proof.mjs');
       row.pageMiB=mark();
       let started=Date.now();
-      row.installStatus=await submit(curl?`curl -fsS ${site.origin}/fixture/llm/${id}.gguf -o /usr/share/dolly/llm/${id}.gguf`:`amy install ${id}`);
-      row.installedBy=curl?"curl":"amy";
-      row.installSeconds=(Date.now()-started)/1000;
-      console.log(id,'installed',row.installStatus,row.installSeconds,'s');
-      if(row.installStatus!==0)throw Error(`amy install ${id}:\n${await text()}`);
+      if(packaged(id)) {
+        row.installStatus=await submit(`amy install ${id}`);
+        row.installSeconds=(Date.now()-started)/1000;
+        console.log(id,'installed',row.installStatus,row.installSeconds,'s');
+        if(row.installStatus!==0)throw Error(`amy install ${id}:\n${await text()}`);
+      }
       mark();
       row.measureStatus=await submit(`janis /workspace/measure.mjs ${id}`);
       row.measurePeakMiB=peak;
@@ -85,7 +74,7 @@ try {
       const path=new URL(`${id}${f16?'-f16':''}-measure.json`,output).pathname;
       await file.saveAs(path);await downloading;await page.waitForTimeout(200);
       row.measure=JSON.parse(await readFile(path,'utf8'));
-      console.log(id,'measured',row.measureStatus,JSON.stringify({load:row.measure.loadSeconds,prompt:row.measure.prompt,generation:row.measure.generation,
+      console.log(id,'measured',row.measureStatus,JSON.stringify({download:row.measure.downloadSeconds,load:row.measure.loadSeconds,prompt:row.measure.prompt,generation:row.measure.generation,
         tool:row.measure.toolCall,result:row.measure.toolResult,error:row.measure.error,gpuMiB:row.measurePeakMiB-row.idleMiB}));
       if(agent && !row.measure.error) {
         mark();row.agent=[];
