@@ -107,3 +107,20 @@ smoothly."
   - Four live sessions cost $0.17.
   - The plan's open questions are notes n1–n6 on the plan.
   - Not merged yet: main's pins need redoing at merge, and its images need a build.
+
+## The owner's feedback on the first version (11 December, 07:40)
+
+"I really like the minimal style! This is what I imagined." For the next version, today, by the
+dedicated agent:
+1. **The pen fails when drawing slowly.** Fast strokes work; slow ones don't. Fix it.
+2. **Pen colours,** so the owner can say "I drew the closet in blue and the balcony in red". The
+   agent must read the colours from the picture.
+3. **Keep Pi whole:** terminal-like, with /model, /login and the rest, as in the Pi images,
+   instead of OpenRouter hard-coded.
+4. **No dragging to raise walls** ("I don't know why anyone would like to drag to raise walls").
+   The most important feature is moving furniture around.
+5. **One button for a file explorer:** see the available files and upload new ones.
+6. **Build the owner's apartment with this tool,** from the videos, pictures and a layout sketch in
+   ~/dev/home-app (private: only OpenRouter may see them; never in git, an image or a site).
+   The next version includes the furniture too.
+7. **One button to toggle an "object view"** of everything that can be placed in the apartment.
