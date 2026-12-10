@@ -8,6 +8,7 @@ extends Control
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const TOP := 0.3 # the share of a wall's height, from its top, that a drag raises or lowers
+static var UNIT := BoxMesh.new()
 
 var main: Node
 var container := SubViewportContainer.new()
@@ -32,6 +33,9 @@ var pickables: Array = [] # {kind, element, transform, half}
 var wall_pieces: Array = [] # [wall, MeshInstance3D]
 var faint := {} # wall id -> whether it is seen through now, which the pointer then passes too
 var held := {} # physical keycode -> whether it is down
+var materials := {}
+var meshes := {}
+var built_at := 0 # msec of the last build: while something is dragged, one each 50 ms
 var drag := {}
 var fingers := {}
 var pinched := 0.0
@@ -118,7 +122,12 @@ func rebuild() -> void:
 	dirty = true
 
 
+## Materials, the unit box and the floors are made once each and shared: a rebuild while
+## something is dragged then makes no new GPU resources.
 func material(colour: Color, glow := false) -> StandardMaterial3D:
+	var key := "%s %s" % [colour.to_html(), glow]
+	if materials.has(key):
+		return materials[key]
 	var made := StandardMaterial3D.new()
 	made.albedo_color = colour
 	made.roughness = 0.85
@@ -128,19 +137,19 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 		made.emission_enabled = true
 		made.emission = Look.YELLOW
 		made.emission_energy_multiplier = 0.35
+	materials[key] = made
 	return made
 
 
-## A box of a size in metres, placed by a transform; pickable as an element of the plan.
+## A box of a size in metres, placed by a transform; pickable as an element of the plan. Every box
+## is the one unit cube, scaled.
 func box(size_m: Vector3, place: Transform3D, colour: Color, kind: String, element: Dictionary, glow := false) -> MeshInstance3D:
 	if size_m.x <= 0.001 or size_m.y <= 0.001 or size_m.z <= 0.001:
 		return null
-	var mesh := BoxMesh.new()
-	mesh.size = size_m
 	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
+	instance.mesh = UNIT
 	instance.material_override = material(colour, glow)
-	instance.transform = place
+	instance.transform = Transform3D(place.basis * Basis.from_scale(size_m), place.origin)
 	building.add_child(instance)
 	if kind != "":
 		pickables.append({"kind": kind, "element": element, "transform": place, "half": size_m / 2.0})
@@ -158,12 +167,12 @@ func see_through() -> void:
 		var across := (b - a).orthogonal()
 		var between := signf((eye - a).dot(across)) != signf((aim - a).dot(across)) and eye.distance_to(aim) > 0.3
 		faint[wall.get("id")] = between
-		var made: StandardMaterial3D = (piece[1] as MeshInstance3D).material_override
-		var alpha := 0.18 if between else 1.0
-		if made.albedo_color.a != alpha:
-			made.albedo_color.a = alpha
-			made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if between else BaseMaterial3D.TRANSPARENCY_DISABLED
-			(piece[1] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if between else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var instance: MeshInstance3D = piece[1]
+		var colour: Color = piece[2]
+		var wanted := material(Color(colour, 0.18)) if between else material(colour, piece[3])
+		if instance.material_override != wanted:
+			instance.material_override = wanted
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if between else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func build() -> void:
@@ -190,16 +199,19 @@ func floor_of(room: Dictionary, index: int) -> void:
 	var points := PackedVector2Array()
 	for point: Variant in room.get("points", []):
 		points.append(Plan.v2(point) / 100.0)
-	var triangles := Geometry2D.triangulate_polygon(points)
-	if triangles.is_empty():
-		return
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	for corner in triangles:
-		tool.add_vertex(Vector3(points[corner].x, 0.002 * (index % 3), points[corner].y))
+	var key := "%s %d" % [points, index % 3]
+	if not meshes.has(key):
+		var triangles := Geometry2D.triangulate_polygon(points)
+		if triangles.is_empty():
+			return
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_normal(Vector3.UP)
+		for corner in triangles:
+			tool.add_vertex(Vector3(points[corner].x, 0.002 * (index % 3), points[corner].y))
+		meshes[key] = tool.commit()
 	var instance := MeshInstance3D.new()
-	instance.mesh = tool.commit()
+	instance.mesh = meshes[key]
 	var colour: Color = Look.FLOORS[index % Look.FLOORS.size()]
 	instance.material_override = material(colour.lightened(0.18))
 	(instance.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -250,7 +262,7 @@ func wall_of(wall: Dictionary) -> void:
 		var middle: Vector3 = frame_of["start"] + frame_of["along"] * (from + to) / 2.0 + Vector3.UP * (bottom + top) / 2.0
 		var made := box(Vector3(to - from, top - bottom, thick), Transform3D(frame_of["basis"], middle), tint, kind, element, chosen and kind == "wall")
 		if made != null:
-			wall_pieces.append([wall, made])
+			wall_pieces.append([wall, made, tint, chosen and kind == "wall"])
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
@@ -319,8 +331,10 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if dirty:
+	var dragging: bool = not drag.is_empty() or main.plan_view.drag.get("kind", "") not in ["", "nothing", "palette"]
+	if dirty and (not dragging or Time.get_ticks_msec() - built_at > 50):
 		build()
+		built_at = Time.get_ticks_msec()
 	var wish := Vector3.ZERO
 	var key := func(keys: Array) -> float: return 1.0 if keys.any(func(one: Key) -> bool: return held.get(one, false)) else 0.0
 	wish.z = key.call([KEY_S, KEY_DOWN]) - key.call([KEY_W, KEY_UP])

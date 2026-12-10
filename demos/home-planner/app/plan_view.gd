@@ -110,6 +110,9 @@ func hit(point: Vector2) -> Dictionary:
 		for index in corners.size():
 			if to_screen(corners[index]).distance_to(point) < 9.0:
 				return {"kind": "size", "element": selected, "fixed": corners[(index + 2) % 4]}
+	for note: Dictionary in main.plan.list("notes"):
+		if to_screen(Plan.v2(note.get("at"))).distance_to(point) < 10.0:
+			return {"kind": "note", "element": note}
 	for opening: Dictionary in main.plan.list("openings"):
 		var middle := opening_middle(opening)
 		if middle == Vector2.INF:
@@ -250,7 +253,7 @@ func hover(point: Vector2) -> void:
 		return
 	var under := hit(point)
 	mouse_default_cursor_shape = {"nothing": Control.CURSOR_ARROW, "item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE,
-		"corner": Control.CURSOR_CROSS, "wall": Control.CURSOR_MOVE, "turn": Control.CURSOR_POINTING_HAND, "size": Control.CURSOR_FDIAGSIZE}[under["kind"]]
+		"corner": Control.CURSOR_CROSS, "wall": Control.CURSOR_MOVE, "turn": Control.CURSOR_POINTING_HAND, "size": Control.CURSOR_FDIAGSIZE, "note": Control.CURSOR_MOVE}[under["kind"]]
 
 
 func press(point: Vector2) -> void:
@@ -280,7 +283,7 @@ func press(point: Vector2) -> void:
 	var element: Dictionary = under.get("element", {})
 	main.select(str(element.get("id", "")))
 	match under["kind"]:
-		"item":
+		"item", "note":
 			drag["was"] = Plan.v2(element.get("at"))
 		"wall":
 			drag["was"] = wall_line(element)
@@ -325,7 +328,7 @@ func move(point: Vector2) -> void:
 			if point.distance_to(drag["last"]) > 3.0:
 				stroke.append(Plan.pair(at))
 				drag["erase"] = {}
-		"item":
+		"item", "note":
 			drag["element"]["at"] = Plan.pair(drag["was"] + shift)
 			main.edited(false)
 		"turn":
@@ -405,7 +408,7 @@ func release(point: Vector2) -> void:
 			if choice != "":
 				add(choice, at)
 			return
-		"item", "opening", "wall", "corner", "turn", "size":
+		"item", "opening", "wall", "corner", "turn", "size", "note":
 			if trash_rect().has_point(point) and kind not in ["turn", "size"]:
 				main.plan.remove(drag["element"])
 				main.select("")
@@ -421,7 +424,7 @@ func palette_at_close() -> void:
 
 
 func cancel() -> void:
-	if drag.get("kind") in ["item", "opening", "wall", "corner", "turn", "size"]:
+	if drag.get("kind") in ["item", "opening", "wall", "corner", "turn", "size", "note"]:
 		main.reload()
 	drag = {}
 	stroke = []
@@ -502,18 +505,25 @@ func _draw() -> void:
 		draw_room_name(rooms[index], font)
 	for item: Dictionary in main.plan.list("items"):
 		draw_item(item, font)
+	# A note is its "?"; its text shows while it is selected or the pointer is on it.
 	for note: Dictionary in main.plan.list("notes"):
 		var at := to_screen(Plan.v2(note.get("at")))
+		var open: bool = note.get("id") == main.selected or at.distance_to(get_local_mouse_position()) < 10.0
+		draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), Look.YELLOW if open else Look.PANEL)
 		draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), Look.YELLOW, false, 1.5)
-		draw_string(font, at + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.YELLOW)
-		if scale_px > 0.35:
-			draw_string(font, at + Vector2(12, 5), str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 260, 11, Look.YELLOW)
+		draw_string(font, at + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.GROUND if open else Look.YELLOW)
+		if open:
+			var lines := font.get_multiline_string_size(str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13)
+			var box := Rect2(at + Vector2(12, -8), lines + Vector2(12, 8))
+			draw_rect(box, Color(Look.PANEL, 0.95))
+			draw_rect(box, Look.YELLOW, false, 1.0)
+			draw_multiline_string(font, box.position + Vector2(6, 17), str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13, -1, Look.YELLOW)
 	for mark: Dictionary in main.plan.list("marks"):
 		if mark.get("view") == "plan":
 			draw_stroke(mark.get("points", []))
 	draw_stroke(stroke)
 	draw_selection(font)
-	if drag.get("kind") in ["item", "opening", "wall", "corner"]:
+	if drag.get("kind") in ["item", "opening", "wall", "corner", "note"]:
 		var bin := trash_rect()
 		var over := bin.has_point(drag.get("last", Vector2.ZERO))
 		draw_rect(bin, Color(Look.PEN, 0.35) if over else Color(Look.PANEL, 0.85))
@@ -612,16 +622,21 @@ func draw_room_name(room: Dictionary, font: Font) -> void:
 	var polygon := PackedVector2Array()
 	for point: Variant in points:
 		polygon.append(Plan.v2(point))
-	var middle := Vector2.ZERO
-	for point in polygon:
-		middle += point
-	middle /= polygon.size()
 	var area := 0.0
 	for index in polygon.size():
 		area += polygon[index].cross(polygon[(index + 1) % polygon.size()])
-	var at := to_screen(middle)
-	draw_string(font, at + Vector2(-80, -2), str(room.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color(Look.TEXT, 0.8))
-	draw_string(font, at + Vector2(-80, 13), "%.1f m²" % (absf(area) / 20000.0), HORIZONTAL_ALIGNMENT_CENTER, 160, 11, Look.GREY)
+	# In the room's top left corner, smaller where the room is narrow, as far as it fits.
+	var box := Rect2(polygon[0], Vector2.ZERO)
+	for point in polygon:
+		box = box.expand(point)
+	var wide := box.size.x * scale_px - 8.0
+	var name := str(room.get("name", ""))
+	var size := 13 if font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x < wide else 10
+	if wide < 24.0 or box.size.y * scale_px < 30.0:
+		return
+	var at := to_screen(box.position) + Vector2(5, size + 4)
+	draw_string(font, at, name, HORIZONTAL_ALIGNMENT_LEFT, wide, size, Color(Look.TEXT, 0.8))
+	draw_string(font, at + Vector2(0, 13), "%.1f m²" % (absf(area) / 20000.0), HORIZONTAL_ALIGNMENT_LEFT, wide, 10, Look.GREY)
 
 
 func draw_item(item: Dictionary, font: Font) -> void:
@@ -634,9 +649,12 @@ func draw_item(item: Dictionary, font: Font) -> void:
 	screen.append(screen[0])
 	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
 	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
-	if minf(size_cm.x, size_cm.y) * scale_px > 26.0:
+	# Its name where it fits across the piece as it lies.
+	var across := size_cm.x * scale_px if fposmod(Plan.number(item, "rotation", 0.0) + 45.0, 180.0) < 90.0 else size_cm.y * scale_px
+	var name := str(item.get("name", ""))
+	if minf(size_cm.x, size_cm.y) * scale_px > 14.0 and font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x < across - 4.0:
 		var at := to_screen(Plan.v2(item.get("at")))
-		draw_string(font, at + Vector2(-size_cm.x * scale_px / 2.0, 4), str(item.get("name", "")), HORIZONTAL_ALIGNMENT_CENTER, size_cm.x * scale_px, 11, Look.TEXT)
+		draw_string(font, at + Vector2(-across / 2.0, 4), name, HORIZONTAL_ALIGNMENT_CENTER, across, 11, Look.TEXT)
 
 
 func draw_stroke(points: Array) -> void:

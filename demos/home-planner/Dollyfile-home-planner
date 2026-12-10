@@ -33,8 +33,8 @@ SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
 SOURCE /dist/static/home-planner/main.gd de8c6baf26f5ac6817a31a8330e2b74465fc22554387a52f312ab6c7c5d4ed76 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 246d469f4b62d97df3902cd787393391142e7806cc8702acf6a9814cb87c2125 /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 7c04647140a2d155c4527ff25d3c3ab67bad860257d8c243f97c8cd38b14334a /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 892f6233c9f1537e123d09b4e719f96556fdf1aab848263ea39d7cf9754c3ce7 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd 5f4c5726e05dd6c90801a7d5ec06041b9ea83a0b4a89814670941d540fd3213a /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd 5f8a401af67ffa04bf00df6afdea8ce3088c51db03b858f0f488bca8171448f2 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd 22463a2698a1e1f5b6896e68644aa20ae99c40114a8b62bfef29ec5c37d23cca /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 36917f37fc5757108a378befdebadfa172b9abbba66216d73630d5a50adb38af /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/example.json 68d7a8850030be495cd2e96893d27aedd0319077abfa09f44c8c3b95a6348c68 /usr/share/home-planner/app/example.json
@@ -93,8 +93,9 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     When you have done what a mark asked, remove it (`plan rm m3`). Say what you changed in a
     sentence or two: the person reads you beside the plan. Name the sizes you are unsure of, and put
     a note on the plan where a measurement would settle one. A file only the person has (a plan, a
-    photo, a video of the home) comes with the upload tool, into ~/plans; the walkthrough skill turns
-    a video into a plan.
+    photo, a video of the home) comes with the upload tool, into ~/plans: give a plan a path ending in
+    .json, and the app shows it at once. The walkthrough skill turns a video into a plan. Sizes on
+    the plan are what matter: name a piece by what it is, with its true size.
 
 # Pi's way from a walkthrough video to a first plan: the video uploaded, its frames by ffmpeg,
 # read as images by the model, the plan written as the planner's file.
