@@ -23,3 +23,23 @@ flowchart LR
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
   instead of the page: a window on the X desktop.
 - No adapter: `OPEN` fails with `ENODEV`.
+
+## Enabling WebGPU
+
+Firefox on Linux needs `dom.webgpu.enabled` in `about:config`; Chrome on Linux
+needs `--enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan`.
+
+The page asks for `powerPreference: "high-performance"`, and on a machine with
+two GPUs Firefox gives it the discrete one. A page that asks for nothing, and
+`about:support`'s "WebGPU Default Adapter", get Vulkan's first device instead,
+often the integrated GPU. Firefox hides the adapter's name, and no
+`about:config` preference chooses it.
+
+- Check: while a GPU program runs, `nvidia-smi` lists Firefox as `C+G` (`G`
+  alone is its compositor).
+- Switch every page: start Firefox with `MESA_VK_DEVICE_SELECT=VENDOR:DEVICE`,
+  the GPU's IDs from `lspci -nn` (`10de:2f04`); a final `!` hides the other
+  GPUs. The snap passes it through. To keep it, copy
+  `/var/lib/snapd/desktop/applications/firefox_firefox.desktop` to
+  `~/.local/share/applications/` and start each `Exec=` line with
+  `env MESA_VK_DEVICE_SELECT=10de:2f04`.
