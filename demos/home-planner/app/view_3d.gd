@@ -16,7 +16,6 @@ var viewport := SubViewport.new()
 var overlay := Control.new()
 var camera := Camera3D.new()
 var building := Node3D.new()
-var framed_path := ""
 
 # The view: what it looks at, from which way and how far; the shown values ease to them.
 var target := Vector3.ZERO

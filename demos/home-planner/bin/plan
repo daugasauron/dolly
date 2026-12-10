@@ -76,10 +76,12 @@ function value(raw) {
   return raw;
 }
 
-function fields(words) {
+function fields(words, walls = []) {
   const result = {};
   for (const word of words) {
     const split = word.indexOf("=");
+    // A door or window's wall may be named alone: plan add door w3 at=120.
+    if (split < 1 && walls.some(wall => wall.id === word)) { result.wall = word; continue; }
     if (split < 1) throw new Error(`${word}: expected KEY=VALUE`);
     result[word.slice(0, split)] = value(word.slice(split + 1));
   }
@@ -216,7 +218,7 @@ async function main([command = "show", ...rest]) {
     const [kind, ...words] = rest;
     const list = KINDS[kind];
     if (!list) throw new Error(`${kind}: add wall, door, window, opening, room, item or note`);
-    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}), ...fields(words) };
+    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}), ...fields(words, list === "openings" ? plan.walls : []) };
     if (list === "openings" && !plan.walls.some(wall => wall.id === element.wall)) throw new Error(`a ${kind} needs wall=ID of a wall`);
     if (list === "openings") element.sill ??= kind === "window" ? 90 : 0;
     if (list === "openings") element.height ??= kind === "window" ? 120 : 205;

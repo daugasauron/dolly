@@ -31,17 +31,17 @@ INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b46377
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd de8c6baf26f5ac6817a31a8330e2b74465fc22554387a52f312ab6c7c5d4ed76 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd cb6cabe8ba8c2150defd74a05613f4d5477a1d446c9e0a31814fc2b5f2913c00 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 246d469f4b62d97df3902cd787393391142e7806cc8702acf6a9814cb87c2125 /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 5f4c5726e05dd6c90801a7d5ec06041b9ea83a0b4a89814670941d540fd3213a /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 5f8a401af67ffa04bf00df6afdea8ce3088c51db03b858f0f488bca8171448f2 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd e413816d2f97b1caa912220861e70fa30bb2da8839a043ba60987c3de7da9a86 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd ed5a3bc54db7ebde57b4cfef2ee4926410a25221e7c5e849e808e0416fc64d0d /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd 22463a2698a1e1f5b6896e68644aa20ae99c40114a8b62bfef29ec5c37d23cca /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 36917f37fc5757108a378befdebadfa172b9abbba66216d73630d5a50adb38af /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/example.json 68d7a8850030be495cd2e96893d27aedd0319077abfa09f44c8c3b95a6348c68 /usr/share/home-planner/app/example.json
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools, and follow, which feeds Pi the app's commands.
-SOURCE /dist/static/home-planner/plan f3ed99baf3503b0256b87f0bec06d7e6ae9aa06be43ec751c4dad9c3d029d42d /usr/bin/plan
+SOURCE /dist/static/home-planner/plan c7c227b93d1241c39a242699fde6d5b57eb3fbfb85b9eb20149e8b1eb5961bb1 /usr/bin/plan
 SOURCE /dist/static/home-planner/follow b49f3ad933a5513b928264f2694250e95390529557899d431b846b4ced1ff8b9 /usr/bin/follow
 FILE /usr/bin/plan
 FILE /usr/bin/follow
@@ -91,7 +91,8 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     shot` makes a new picture: read the PNG it names to check what you did.
     
     When you have done what a mark asked, remove it (`plan rm m3`). Say what you changed in a
-    sentence or two: the person reads you beside the plan. Name the sizes you are unsure of, and put
+    sentence or two: the person reads you beside the plan. Ask what you need to know in your
+    answer, in a line; the person answers in the field under it. Name the sizes you are unsure of, and put
     a note on the plan where a measurement would settle one. A file only the person has (a plan, a
     photo, a video of the home) comes with the upload tool, into ~/plans: give a plan a path ending in
     .json, and the app shows it at once. The walkthrough skill turns a video into a plan. Sizes on

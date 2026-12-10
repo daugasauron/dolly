@@ -14,7 +14,6 @@ const EXAMPLE_LINE := Rect2(8, 8, 560, 32)
 var main: Node
 var origin := Vector2(40, 40) # where the plan's 0, 0 is on the screen
 var scale_px := 0.5 # pixels a centimetre
-var framed_path := ""
 
 var drag := {} # what the pointer moves: kind, element, start points
 var fingers := {} # touches: index -> where

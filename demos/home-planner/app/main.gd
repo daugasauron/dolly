@@ -29,7 +29,6 @@ var agent := Agent.new()
 var pen_button := Button.new()
 var watched := 0.0
 var served_shot := ""
-var pending_save := false
 
 
 func _ready() -> void:
