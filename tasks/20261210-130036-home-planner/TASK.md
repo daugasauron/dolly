@@ -23,6 +23,9 @@ the new app to be fullscreen instead of a pi windows and an app window. Park the
 this new project in a dedicated subagent. It can take the video/pictures I've sent as input. Work on
 this overnight."
 
+Then: "Also I want the 3d part to be controllable by like wasd and mouse scroll etc to move around
+smoothly."
+
 ## What it is
 
 - **One fullscreen app,** straight to the page on display@0, not an X desktop of separate windows:

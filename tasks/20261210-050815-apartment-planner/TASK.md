@@ -1,6 +1,6 @@
 # Apartment planner: plan furniture in a 3D model of the apartment; step 1, the 3D view (3D New Era AI ported)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: demo,port,rust,graphics
 
@@ -182,3 +182,16 @@ https://github.com/3dneweraai/3d-new-era-ai, read 10 December:
   Dolly's filesystem.
 - Nothing is sent to its telemetry or cloud.
 - A browser test covers this, 10 of 10 alone per browser.
+
+## Closed 10 December 2026: parked, not done
+
+The owner, about 22:00: "I'm kind of done with this. I don't like the newera app. Too many buttons
+and stuff. ... Park the thing and start on this new project in a dedicated subagent."
+- What was done stays in main:
+  - the editor built in Dolly (7fb831a0f);
+  - Pi connected through OpenRouter (537b69352);
+  - amy, nena, ffmpeg and the walkthrough skill (765be632d);
+  - the open HTTP policy and the model fixes (on port/newera, merged if its series passed).
+- The owner's apartment reconstruction (v1 to v3) stays in work/apartment-private/ (private).
+- The goal continues in tasks/20261210-130036-home-planner: one fullscreen app, the agent on the
+  left, the plan over 3D, drawing on both.
