@@ -18,6 +18,7 @@ var path := ""
 var shown_text := ""
 var history: Array[String] = []
 var selected := ""
+var flashed := {} # element id -> seconds it stays lit after another program changed it
 var pen := false
 var font: Font
 var hint := "Drag what you see to move it · wheel or two fingers to zoom · long press or right button to add"
@@ -127,6 +128,7 @@ func _process(delta: float) -> void:
 	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - pen_button.size.x - 12, 12)
 	if pen_button.position != corner:
 		pen_button.position = corner
+	fade(delta)
 	watched += delta
 	if watched > 0.4:
 		watched = 0.0
@@ -174,6 +176,8 @@ func watch() -> void:
 		var next := Plan.new()
 		if next.read(text):
 			var moved: bool = entry[1] != path
+			if not moved:
+				flash(plan, next)
 			plan = next
 			path = entry[1]
 			shown_text = text
@@ -259,6 +263,34 @@ func select(id: String) -> void:
 	selected = id
 	plan_view.redraw()
 	view_3d.rebuild()
+
+
+## Whether an element shows lit: selected, or just changed by another program (the agent).
+func lit(id: Variant) -> bool:
+	return id != null and str(id) != "" and (str(id) == selected or flashed.has(str(id)))
+
+
+## The elements another program changed or added, lit for two seconds.
+func flash(before: RefCounted, after: RefCounted) -> void:
+	for name: String in Plan.LISTS:
+		if name == "marks":
+			continue
+		for element: Dictionary in after.list(name):
+			var id := str(element.get("id", ""))
+			var was: Dictionary = before.find(id)
+			if id != "" and (was.is_empty() or Plan.inline(was) != Plan.inline(element)):
+				flashed[id] = 2.0
+
+
+func fade(delta: float) -> void:
+	if flashed.is_empty():
+		return
+	for id: String in flashed.keys():
+		flashed[id] -= delta
+		if flashed[id] <= 0.0:
+			flashed.erase(id)
+			plan_view.redraw()
+			view_3d.rebuild()
 
 
 func say(text: String) -> void:

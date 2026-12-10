@@ -548,7 +548,7 @@ func _draw() -> void:
 	# A note is its "?"; its text shows while it is selected or the pointer is on it.
 	for note: Dictionary in main.plan.list("notes"):
 		var at := to_screen(Plan.v2(note.get("at")))
-		var open: bool = note.get("id") == main.selected or at.distance_to(get_local_mouse_position()) < 10.0
+		var open: bool = main.lit(note.get("id")) or at.distance_to(get_local_mouse_position()) < 10.0
 		draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), Look.YELLOW if open else Look.PANEL)
 		draw_rect(Rect2(at - Vector2(8, 8), Vector2(16, 16)), Look.YELLOW, false, 1.5)
 		draw_string(font, at + Vector2(-4, 5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Look.GROUND if open else Look.YELLOW)
@@ -613,7 +613,7 @@ func draw_wall(wall: Dictionary) -> void:
 			gaps.append(Vector2(at - width / 2.0, at + width / 2.0))
 	gaps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var start := 0.0
-	var colour := Look.YELLOW if wall.get("id") == main.selected else Look.TEXT
+	var colour := Look.YELLOW if main.lit(wall.get("id")) else Look.TEXT
 	for gap: Vector2 in gaps + [Vector2(length, length)]:
 		if gap.x > start:
 			var a := ends[0] + along * start
@@ -633,7 +633,7 @@ func draw_opening(opening: Dictionary) -> void:
 	var half := along.orthogonal() * Plan.number(wall, "thickness", 10.0) / 2.0
 	var a := middle - along * width / 2.0
 	var b := middle + along * width / 2.0
-	var chosen: bool = opening.get("id") == main.selected
+	var chosen: bool = main.lit(opening.get("id"))
 	match opening.get("type", "door"):
 		"window":
 			var colour := Look.YELLOW if chosen else Look.GLASS
@@ -690,7 +690,7 @@ func draw_item_fill(item: Dictionary) -> void:
 
 func draw_item_lines(item: Dictionary) -> void:
 	var screen := item_outline(item)
-	var chosen: bool = item.get("id") == main.selected
+	var chosen: bool = main.lit(item.get("id"))
 	screen.append(screen[0])
 	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
 	draw_kind(item)

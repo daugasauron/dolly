@@ -254,7 +254,7 @@ func see_through() -> void:
 
 func lit(element: Dictionary) -> bool:
 	var id := str(element.get("id", ""))
-	return id != "" and (id == main.selected or id == str(hovered.get("element", {}).get("id", "")))
+	return id != "" and (main.lit(id) or id == str(hovered.get("element", {}).get("id", "")))
 
 
 func build() -> void:
