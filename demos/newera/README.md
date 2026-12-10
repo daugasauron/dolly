@@ -23,6 +23,23 @@ empty project; quitting it leaves a shell where the same command opens it again,
 a plan or a model from the computer and `download` sends a file back. Its `~/Models` holds
 Wayfair's Damask chair (CC BY 4.0, by Eric Chadwick) from Khronos's glTF sample assets, to import.
 
+In Chrome and Firefox on an NVIDIA GPU (2026-12-10) the page shows the editor 1.5 to 2.5 s after
+the image's page loads. Its walls tool draws a room's walls and its rooms tool finds the room;
+a piece of the catalog placed in it is dragged elsewhere; Plan › Import 3D model brings
+`~/Models`' chair through zenity's dialog, and the 3D view's cutaway shows both; Ctrl+S saves
+the project through zenity. In the shell, `newera mcp --standalone` reads the saved project and
+answers over stdio: four walls, a room, the bed where it was dragged, the chair's model
+([test](test/newera-gpu-browser.mjs), 10 of 10 alone in each browser). Cargo compiles the
+package in 11 minutes in the image build (`-j 2`), at 5.9 GiB; the package's snapshot is 72 MB,
+`newera-editor`'s 106 MB.
+
+Not kept between launches: settings, which eframe keeps where egui knows a data folder, and it
+knows none on Emscripten. So the editor speaks the language `LANG` names, and asks at each launch
+how to connect an AI to it (Escape closes that). Its links (Help, the connection dialog) open
+nothing, as Dolly gives programs no browser. Upstream's importer does not read
+`KHR_texture_transform` and the sheen and specular extensions the chair uses, and says so; the
+chair imports with its textures.
+
 ## Left out on Dolly
 
 Nothing of the editor reaches 3D New Era AI's services, or any other: the images declare no
