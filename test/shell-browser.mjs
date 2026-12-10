@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { browserTest, runSteps, workbench } from "./browser.mjs";
+import { browserTest, compose, runSteps, workbench } from "./browser.mjs";
 import shell from "./cases/shell.json" with { type: "json" };
 
 // Everyday shell and tool behavior with the toolchain's tools, typed input included.
@@ -65,12 +65,12 @@ await browserTest("shell", { image: "system", server: { fixtures: shell.fixtures
   assert.equal(recorded.curl[0].header, "yes");
   assert.deepEqual(recorded.git, { method: "GET", protocol: "version=2", service: "git-upload-pack" });
 
-  // An IME composition that straddles the 88-byte input packet boundary.
+  // An input method's composition, its text straddling the 88-byte input packet boundary.
   const prefix = "printf '%s' '";
   const composed = "a".repeat(88 - prefix.length) + "\uFEFFあ😀";
+  await page.locator("#keyboard").focus();
   assert.equal(await result(async () => {
-    await page.evaluate(data => document.querySelector("#keyboard").dispatchEvent(new CompositionEvent("compositionend", { data })),
-      `${prefix}${composed}' > composed.txt`);
+    await compose(page, `${prefix}${composed}' > composed.txt`, ["にほんご", "日本語"]);
     await page.keyboard.press("Enter");
   }), 0);
   assert.equal(await submit(`test "$(wc -c < composed.txt)" -eq ${Buffer.byteLength(composed)}`), 0);

@@ -2,7 +2,7 @@
 // text and key input, clicks, pointer presence and blur. Usage: node demos/sdl2/test/sdl2-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
-import { demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
+import { compose, demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
 
 for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2", timeout: 600_000,
   server: { fixtures: { "sdl2-probe.c": "demos/sdl2/test/fixtures/sdl2-probe.c" } } }, async ({ server, open }) => {
@@ -59,12 +59,15 @@ for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2",
   for (const [name, code, modifiers] of [["d", "KeyD", 2], ["k", "KeyK", 4], ["Dead", "Quote", 0], ["ArrowLeft", "ArrowLeft", 0]]) {
     if (cdp || name !== "Dead") await key({ key: name, code, modifiers });
   }
+  // An input method's composition, in the textarea the bar's Keyboard focuses on a phone: a key
+  // pressed while composing types nothing, and the program reads the text it ends with alone.
+  await page.locator("#keyboard").focus();
   await page.evaluate(() => {
     const keyboard = document.querySelector("#keyboard");
     keyboard.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", isComposing: true, bubbles: true }));
     keyboard.dispatchEvent(new KeyboardEvent("keyup", { key: "e", code: "KeyE", isComposing: true, bubbles: true }));
-    keyboard.dispatchEvent(new CompositionEvent("compositionend", { data: "日本語" }));
   });
+  await compose(page, "日本語", ["にほんご", "日本"]);
   assert.equal(await page.evaluate(() => __dolly.input(" ✓")), true);
   await page.keyboard.press("Escape");
   assert.equal(await probe.done, 0);
