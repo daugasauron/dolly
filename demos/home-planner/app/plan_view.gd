@@ -1,16 +1,12 @@
 extends Control
 ## The plan from above. A drag moves what it starts on: a piece, a door or window along its wall,
 ## a wall's corner, a wall sideways; on nothing it moves the plan. The wheel or two fingers zoom.
-## With the pen on, a drag draws a mark and a tap on a mark takes it away. A long press, or the
-## right button, on nothing opens a small palette to add a box, a door, a window or a wall; while a
-## thing is dragged, a bin shows to drop it in.
+## With the pen on, a drag draws a mark and a tap on a mark takes it away. While a thing is
+## dragged, a bin shows to drop it in. The Objects view adds things (objects.gd).
 
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const Furniture := preload("res://furniture.gd")
-const HOLD := 0.45 # seconds without moving that open the palette
-const CHOICES := ["Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant", "Box", "Door", "Window", "Wall"]
-const FURNITURE := 8 # the choices that are furniture
 const WHEEL := 1.045 # nearer by this for a line of the wheel (a mouse's notch is 3 or 4)
 const SNAP := 8.0 # centimetres within which a moved piece's side settles flush against a wall
 const GUIDES := 400.0 # centimetres within which a moved piece shows how far it stands from a wall
@@ -22,9 +18,6 @@ var scale_px := 0.5 # pixels a centimetre
 var drag := {} # what the pointer moves: kind, element, start points
 var fingers := {} # touches: index -> where
 var pinched := 0.0
-var pressed_at := Vector2.ZERO
-var held := 0.0 # how long the pointer has stayed down on nothing
-var palette_at := Vector2.INF # where the palette opened, in the plan
 var stroke: Array = [] # the mark being drawn
 
 
@@ -70,15 +63,6 @@ func zoom_at(point: Vector2, factor: float) -> void:
 	scale_px = clampf(scale_px * factor, 0.04, 8.0)
 	origin = point - before * scale_px
 	redraw()
-
-
-func _process(delta: float) -> void:
-	if drag.get("kind") == "nothing" and palette_at == Vector2.INF and not main.pen:
-		held += delta
-		if held > HOLD and pressed_at.distance_to(drag["last"]) < 8.0:
-			palette_at = to_plan(pressed_at)
-			drag = {"kind": "palette"}
-			redraw()
 
 
 # ---- Hits ----
@@ -195,12 +179,7 @@ func _gui_input(event: InputEvent) -> void:
 					press(button.position)
 				else:
 					release(button.position)
-			MOUSE_BUTTON_RIGHT:
-				if button.pressed and not main.pen:
-					palette_at = to_plan(button.position)
-					drag = {"kind": "palette", "clicked": true}
-					redraw()
-			MOUSE_BUTTON_MIDDLE:
+			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				drag = {"kind": "nothing", "last": button.position} if button.pressed else {}
 		accept_event()
 	elif event is InputEventMouseMotion:
@@ -271,8 +250,8 @@ func keyed(key: InputEventKey) -> void:
 
 
 func hover(point: Vector2) -> void:
-	# A note opens and the palette's choices light under the pointer.
-	if not main.plan.list("notes").is_empty() or palette_at != Vector2.INF:
+	# A note opens under the pointer.
+	if not main.plan.list("notes").is_empty():
 		redraw()
 	if main.pen:
 		mouse_default_cursor_shape = Control.CURSOR_CROSS
@@ -285,19 +264,9 @@ func hover(point: Vector2) -> void:
 func press(point: Vector2) -> void:
 	grab_focus()
 	main.get_viewport().gui_release_focus()
-	if drag.get("kind") == "palette":
-		# The right button's palette: the next press picks a choice, or closes it.
-		var choice := palette_choice(point)
-		var at := palette_at
-		palette_at_close()
-		if choice != "":
-			add(choice, at)
-		return
 	if main.showing_example() and example_line().has_point(point):
 		main.open_upload()
 		return
-	pressed_at = point
-	held = 0.0
 	if main.pen:
 		var mark := mark_at(point)
 		drag = {"kind": "pen", "erase": mark, "last": point, "inked": point}
@@ -348,9 +317,6 @@ func move(point: Vector2) -> void:
 	match kind:
 		"nothing":
 			origin += point - drag["last"]
-			held = 0.0 if point.distance_to(pressed_at) > 8.0 else held
-		"palette":
-			pass
 		"pen":
 			# From the last point inked, not the last event's: a slow hand moves a pixel an event.
 			if point.distance_to(drag["inked"]) > 3.0:
@@ -430,27 +396,11 @@ func release(point: Vector2) -> void:
 				main.plan.remove(drag["erase"])
 				main.edited(true)
 			stroke = []
-		"palette":
-			# A long press's palette: the finger is let go on a choice, or anywhere else for none.
-			if drag.has("clicked"):
-				return
-			var choice := palette_choice(point)
-			var at := palette_at
-			palette_at_close()
-			if choice != "":
-				add(choice, at)
-			return
 		"item", "opening", "wall", "corner", "turn", "size", "note":
 			if trash_rect().has_point(point) and kind not in ["turn", "size"]:
 				main.plan.remove(drag["element"])
 				main.select("")
 			main.edited(true)
-	drag = {}
-	redraw()
-
-
-func palette_at_close() -> void:
-	palette_at = Vector2.INF
 	drag = {}
 	redraw()
 
@@ -463,31 +413,7 @@ func cancel() -> void:
 	redraw()
 
 
-# ---- The palette ----
-
-## The palette above the point it opened at: the furniture in a row, then a box, a door, a window
-## and a wall.
-func palette_boxes() -> Array[Rect2]:
-	var boxes: Array[Rect2] = []
-	var at := to_screen(palette_at)
-	var wide := 84.0
-	for index in CHOICES.size():
-		var row := 0 if index < FURNITURE else 1
-		var count := FURNITURE if row == 0 else CHOICES.size() - FURNITURE
-		var column := index if row == 0 else index - FURNITURE
-		var left := clampf(at.x - wide * count / 2.0, 4.0, maxf(size.x - wide * count, 4.0))
-		var top := clampf(at.y - 106.0, 4.0, maxf(size.y - 92.0, 4.0))
-		boxes.append(Rect2(left + column * wide, top + row * 44.0, wide - 4.0, 40.0))
-	return boxes
-
-
-func palette_choice(point: Vector2) -> String:
-	var boxes := palette_boxes()
-	for index in boxes.size():
-		if boxes[index].grow(4.0).has_point(point):
-			return CHOICES[index]
-	return ""
-
+# ---- Adding ----
 
 func nearest_wall(at: Vector2) -> Dictionary:
 	var nearest := {}
@@ -515,7 +441,7 @@ func add(choice: String, at: Vector2) -> void:
 		"Door", "Window":
 			var wall := nearest_wall(at)
 			if wall.is_empty():
-				main.say("A door or a window goes on a wall: open the palette nearer one.")
+				main.say("A door or a window goes on a wall: let it go nearer one.")
 				return
 			added = {"type": choice.to_lower(), "wall": wall["id"], "at": 0, "width": 80 if choice == "Door" else 120,
 				"height": 205 if choice == "Door" else 120, "sill": 0 if choice == "Door" else 90}
@@ -580,15 +506,13 @@ func _draw() -> void:
 		draw_rect(bin, Color(Look.pen("red"), 0.35) if over else Color(Look.PANEL, 0.85))
 		draw_rect(bin, Look.pen("red") if over else Look.GREY, false, 1.5)
 		draw_string(font, bin.position + Vector2(0, 38), "remove", HORIZONTAL_ALIGNMENT_CENTER, bin.size.x, 12, Look.TEXT)
-	if palette_at != Vector2.INF:
-		var boxes := palette_boxes()
-		for index in boxes.size():
-			var over := boxes[index].has_point(drag.get("last", Vector2.INF)) or boxes[index].has_point(get_local_mouse_position())
-			draw_rect(boxes[index], Look.YELLOW if over else Look.PANEL)
-			draw_rect(boxes[index], Look.YELLOW, false, 1.0)
-			draw_string(font, boxes[index].position + Vector2(0, 26), CHOICES[index], HORIZONTAL_ALIGNMENT_CENTER, boxes[index].size.x, 14, Look.GROUND if over else Look.TEXT)
 	if main.hint != "":
 		draw_string(font, Vector2(14, size.y - 14), main.hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 13, Look.GREY)
+	if main.told != "":
+		var wide := minf(font.get_string_size(main.told, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20.0, size.x - 120.0)
+		var box := Rect2(Vector2(8, size.y - 64), Vector2(wide, 26))
+		draw_rect(box, Color(Look.PANEL, 0.92))
+		draw_string(font, box.position + Vector2(10, 18), main.told, HORIZONTAL_ALIGNMENT_LEFT, wide - 20.0, 13, Look.YELLOW)
 	if main.showing_example():
 		draw_rect(example_line(), Color(Look.PANEL, 0.9))
 		draw_string(font, example_line().position + Vector2(10, 21), "An example plan: click here to open yours, or ask the agent",

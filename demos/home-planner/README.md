@@ -6,40 +6,44 @@ to move it, in either view, and draw with the pen to show the agent what is wron
 
 ## Images
 
-- `home-planner`: the planner and its agent (Pi through OpenRouter), on gpu@0.
+- `home-planner`: the planner and its agent (Pi, in its own terminal), on gpu@0.
+- `pi-pane`: Pi's terminal for a pane of the planner, drawn as Dolly's terminal draws.
 
 ## Using it
 
-- The agent asks for your OpenRouter key first; it stays in the tab. `/opus` and `/sonnet` in the
-  agent's field switch the model (Claude Sonnet 5.5 by default), `/stop` stops it.
+- The agent is Pi itself, in its own terminal on the left, as in Dolly's Pi images: `/login`
+  takes a provider's key (`/login openrouter`), `/model` chooses the model, Escape stops a turn.
+  A click on the pane gives it the keys.
 - Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
   on nothing it moves the plan. A piece moved shows how far it stands from the walls around it,
-  and within 8 cm of a wall it settles flush against it. The wheel or two fingers zoom. A long press or the right button
-  opens a palette: a sofa, bed, table, chair, wardrobe, desk, counter or plant
-  ([`furniture.gd`](app/furniture.gd): a few low-poly parts each, at a usual size), a box, a door,
-  a window or a wall; a dragged thing can be dropped in the bin that shows. A selected piece turns
-  by its round handle, or by R, and its corners size it; Delete removes it. A double click on nothing
-  brings the whole plan back in view, in either view.
+  and within 8 cm of a wall it settles flush against it. The wheel or two fingers zoom. A dragged
+  thing can be dropped in the bin that shows. A selected piece turns by its round handle, or by R,
+  and its corners size it; Delete removes it. A double click on nothing brings the whole plan back
+  in view, in either view.
+- Three buttons at the plan's top right. Files: what the app sees in `~/plans` (plans, uploaded
+  photos, videos, a sketch), Upload for a new one, a plan's line to show it, a picture's to see
+  it, Save to keep a file. Objects: everything that can be placed, a sofa, bed, table, chair,
+  wardrobe, desk, counter or plant ([`furniture.gd`](app/furniture.gd): a few low-poly parts each,
+  at a usual size), a box, a door, a window or a wall, dragged onto the plan or into the 3D view.
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
   plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
   wheel or a pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down
   and up, all eased. A finger on nothing turns the view, two fingers slide it. The keys come to
-  the 3D view while the pointer is over it or it was clicked last, never from the agent's field.
+  the 3D view while the pointer is over it or it was clicked last, never from Pi's pane.
   Walls are moved in the plan; the agent changes their heights.
-- Pen: the one button. With it on, a drag draws on the plan or on the walls and floor in 3D, in
-  the colour chosen beside it (red, blue or green: "the closet in blue"), and a tap on a mark
-  takes it away. Each thing said to the agent goes with a picture of both views as
-  you see them, your marks on them.
-- What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` in the
-  agent's field, undoes the last change, the agent's too.
-- The plan lives in the tab: a reload starts from the example again. Ask the agent to download it
-  to keep it; the page offers it in its bottom left corner.
+- Pen: with it on, a drag draws on the plan or on the walls and floor in 3D, in the colour chosen
+  under it (red, blue or green: "the closet in blue"), and a tap on a mark takes it away. Each
+  thing said to the agent goes with a picture of both views as you see them, your marks on them.
+- What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` said to
+  Pi, undoes the last change, the agent's too.
+- The plan lives in the tab: a reload starts from the example again. Save it in Files, or ask the
+  agent to; the page offers it in its bottom left corner.
 
 ## How it works
 
 - The app is a Godot project of scripts ([`app/`](app)) that `godot` runs from its folder:
   [`main.gd`](app/main.gd) lays out the panes and keeps the file, [`plan_view.gd`](app/plan_view.gd)
-  and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) talks to Pi.
+  and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) is Pi's pane.
 - The plan is a JSON file in centimetres ([`plan.gd`](app/plan.gd) describes it): walls with
   their heights, doors and windows on walls, rooms, items (generic furniture, or named boxes),
   notes and the pen's marks. The app shows the newest plan in `~/plans`, writes what you change to it, and shows at
@@ -49,9 +53,13 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   `rm`) and asks the app for a picture (`plan shot`), which Pi's read tool sends to the model; Pi
   also edits the file as a file. ffmpeg cuts frames from an uploaded video (the walkthrough
   skill).
-- Pi runs in its RPC mode (`home-agent`). Godot's pipes to a process fork, which Dolly has not, so
-  the app appends Pi's commands to a file that [`follow`](bin/follow) feeds Pi's standard input,
-  and reads Pi's events from the file its output goes to.
+- Pi runs on a pseudo-terminal of [`pi-pane`](bin/pi-pane.c)'s, whose screen is Dolly's own
+  terminal: Ghostty's terminal library drawn by the page's display driver
+  ([`programs/ghostty/display.c`](../../programs/ghostty/display.c), compiled into it). pi-pane
+  writes its frames to a file the app shows in the left pane, and reads the pane's size, keys and
+  pointer from a file the app appends to (Godot's pipes to a process fork, which Dolly has not).
+- Pi's extension [`home-planner.js`](pi/home-planner.js) sends a picture of both views and the
+  app's words on them (the file, what is selected, the marks' colours) with what you type.
 - The image has no HTTP rows: the page's policy is the open one.
 - On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 58
   to 59 frames a second, Chrome 55 to 60 under Xvfb (45 on a machine under load; 44 with the sun's

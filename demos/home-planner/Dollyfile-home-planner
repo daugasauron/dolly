@@ -14,10 +14,10 @@ REQUIRES HOST upload@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
 
-# Plan a home with an agent, in one window on the page: the agent (Pi) on the left; on the right
-# the plan from above and, under it, in 3D, both drawn by Godot on gpu@0. Things are dragged, walls
-# raised and lowered, and the pen draws on both views to show the agent what is wrong: each thing
-# said to it goes with a picture of both. The plan is a JSON file in ~/plans, which the `plan`
+# Plan a home with an agent, in one window on the page: Pi in its own terminal on the left; on the
+# right the plan from above and, under it, in 3D, both drawn by Godot on gpu@0. Furniture is
+# dragged, and the pen draws on both views to show the agent what is wrong: each thing said to it
+# goes with a picture of both. The plan is a JSON file in ~/plans, which the `plan`
 # command reads and changes and the app reloads as it changes. No HTTP rows: the page's policy is
 # the open one (the owner, 10 December 2026).
 
@@ -26,28 +26,28 @@ INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
 INSTALL /demos/godot/Dollyfile-godot 750e9006951a365ee5febb3c40b9c050ace0bf915429cc2ff69b1b3d6c961856
 INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
+INSTALL /demos/home-planner/Dollyfile-pi-pane a5a585ee38f4fbc282ba8a6f5be00a8761325132b551f010fdf4c3d5859bd5c5
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b4637782a40f4e46088d192c14eb2
 
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd b5584b40a33293163fa6df1ee6be42c4c0ecccd489dcfd1effe8b04e56c4bcb5 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd dd49ae0e4374cece2f52fccc53d16b841d8f6b8730328eeacc534788745e0843 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 67b7ae603e0a60b47027b83b5cb363a89f5e9b5a10e9b4eca23312ecb3599c10 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/plan_view.gd f18cd39f6e4f135430f2a92163df787003869f7f4b2c4b16a1e393410f02891d /usr/share/home-planner/app/plan_view.gd
 SOURCE /dist/static/home-planner/view_3d.gd dcbe04cecd1a31458b17911d0fb91924874e897c63c87cdc9014524766aa0cd7 /usr/share/home-planner/app/view_3d.gd
-SOURCE /dist/static/home-planner/agent.gd d74e1c32193532ebef2c131fc2bddfa48d331f3e9dd12f204508f2fa8ec99634 /usr/share/home-planner/app/agent.gd
+SOURCE /dist/static/home-planner/agent.gd c8e665dd799243507dcef36f3b176143b74389bf0e7e2e5caacce9d85ec89295 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
+SOURCE /dist/static/home-planner/objects.gd 8787ce885dd410d6a8bb3e323798456b516464e4c707a38ae54bebbe66edcffc /usr/share/home-planner/app/objects.gd
+SOURCE /dist/static/home-planner/files.gd 80bb918a51a2caf29c9f5e4cd3db50f1e0a34851b585737c8f6423391607fa93 /usr/share/home-planner/app/files.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 FOLDER /usr/share/home-planner/app
 
-# The agent's tools, and follow, which feeds Pi the app's commands.
+# The agent's tool.
 SOURCE /dist/static/home-planner/plan 7e37942c3dd0781faea68a2abaaea6e282f70f77fdf3fd55ade86ae6a016cc75 /usr/bin/plan
-SOURCE /dist/static/home-planner/follow b49f3ad933a5513b928264f2694250e95390529557899d431b846b4ced1ff8b9 /usr/bin/follow
 FILE /usr/bin/plan
-FILE /usr/bin/follow
 EXPORTS TOOL plan
-EXPORTS TOOL follow
 
 FILE /usr/bin/home-planner
     #!/bin/slop
@@ -56,12 +56,11 @@ FILE /usr/bin/home-planner
     godot --path /usr/share/home-planner/app "$@"
 EXPORTS TOOL home-planner
 
-# Pi in its RPC mode for the app: its commands from the file the app appends to, its events to the
-# file the app reads, what it says of itself to agent.log.
+# Pi as the app's pane runs it (pi-pane), in ~/plans: its own terminal, its own /login and /model.
 FILE /usr/bin/home-agent
     #!/bin/slop
     cd /home/dolly/plans
-    follow /tmp/home-planner/to-agent.jsonl | pi --mode rpc --offline --provider openrouter --model "${1:-anthropic/claude-sonnet-5.5}" > /tmp/home-planner/from-agent.jsonl 2> /tmp/home-planner/agent.log
+    pi "$@"
 EXPORTS TOOL home-agent
 
 # ---- Pi ----
@@ -131,29 +130,9 @@ FILE /home/dolly/.pi/agent/skills/walkthrough/SKILL.md
        shot` against the frames.
     7. Put a note where a size is a guess, and say which two or three measurements would settle it.
 
-# The models, as Pi asks OpenRouter for them: Claude Sonnet 5.5 (the default) and Opus 5.5 through
-# OpenRouter's chat completions, thinking on; both read images.
-FILE /home/dolly/.pi/agent/models.json
-    { "providers": { "openrouter": { "apiKey": "$OPENROUTER_API_KEY", "models": [
-      { "id": "anthropic/claude-sonnet-5.5", "name": "Anthropic: Claude Sonnet 5.5", "api": "openai-completions",
-        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
-        "contextWindow": 1000000, "maxTokens": 32000,
-        "cost": { "input": 2, "output": 10, "cacheRead": 0.1, "cacheWrite": 2.5 },
-        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
-        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } },
-      { "id": "anthropic/claude-opus-5.5", "name": "Anthropic: Claude Opus 5.5", "api": "openai-completions",
-        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
-        "contextWindow": 1000000, "maxTokens": 32000,
-        "cost": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 },
-        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
-        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } } ] } } }
-
-# Pi's settings: Slop is its shell, images go as they are (Photon cannot resize them here), a
-# request with no answer for 90 s is tried again, thinking low.
-FILE /home/dolly/.pi/agent/settings.json
-    { "enableInstallTelemetry": false, "images": { "autoResize": false }, "shellPath": "/bin/slop",
-      "theme": "dolly", "quietStartup": true, "httpIdleTimeoutMs": 90000, "defaultThinkingLevel": "low",
-      "enabledModels": ["openrouter/anthropic/claude-sonnet-5.5", "openrouter/anthropic/claude-opus-5.5"] }
+# The picture of both views with each thing the person types (pi/home-planner.js).
+SOURCE /dist/static/home-planner/home-planner.js 560466ef87261a6cb3342ee9d6739564643504fc98cecf801848ebee08103da8 /home/dolly/.pi/agent/extensions/home-planner.js
+FILE /home/dolly/.pi/agent/extensions/home-planner.js
 
 # ---- The start ----
 

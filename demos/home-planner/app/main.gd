@@ -1,16 +1,20 @@
 extends Control
 ## Home planner: the agent on the left; on the right the plan from above and, under it, in 3D.
 ## The plan is a file, the newest plan in ~/plans: what the views change is written to it, and
-## what changes it (the agent's commands, an upload) is shown at once. The one button is the pen.
+## what changes it (the agent's commands, an upload) is shown at once. Three buttons: Files (what
+## the app sees, and uploads), Objects (what can be placed) and the pen, in colours.
 ## The agent asks for a picture of both views through a file (`plan shot`), and each thing said to
-## it goes with one.
+## it goes with one (Pi's home-planner extension asks the same way).
 
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const PlanView := preload("res://plan_view.gd")
 const View3D := preload("res://view_3d.gd")
 const Agent := preload("res://agent.gd")
+const Objects := preload("res://objects.gd")
+const Files := preload("res://files.gd")
 const SHOT_REQUEST := "/tmp/home-planner/shot.request"
+const UNDO_REQUEST := "/tmp/home-planner/undo.request" # "undo" said to Pi, for a screen without keys
 
 var plans := OS.get_environment("HOME").path_join("plans")
 var plan := Plan.new()
@@ -21,9 +25,11 @@ var selected := ""
 var flashed := {} # element id -> seconds it stays lit after another program changed it
 var pen := false
 var pen_colour := "red" # a name of Look.PENS
-var swatches := HBoxContainer.new() # the pen's colours, beside it while it is on
+var swatches := VBoxContainer.new() # the pen's colours, under it while it is on
 var font: Font
-var hint := "Drag what you see to move it · wheel or two fingers to zoom · long press or right button to add"
+var hint := "Drag furniture to move it · drag the floor to slide the plan · wheel or two fingers to zoom · Objects to add"
+var told := "" # what the app tells the person, over the plan for a few seconds
+var told_for := 0.0
 var hint3d := "Drag furniture to move it · right button to look round · W A S D to move · wheel to go in"
 
 var plan_view := PlanView.new()
@@ -33,6 +39,10 @@ var agent_panel := PanelContainer.new()
 var view_3d := View3D.new()
 var agent := Agent.new()
 var pen_button := Button.new()
+var files_button := Button.new()
+var objects_button := Button.new()
+var objects := Objects.new()
+var files := Files.new()
 var watched := 0.0
 var served_shot := ""
 
@@ -75,16 +85,31 @@ func _ready() -> void:
 	plan_box.resized.connect(plan_view.redraw)
 	view_3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(view_3d)
-	pen_button.text = "Pen"
-	pen_button.toggle_mode = true
-	pen_button.focus_mode = Control.FOCUS_NONE
-	pen_button.custom_minimum_size = Vector2(72, 40)
-	pen_button.tooltip_text = "Draw on the plan and the 3D view to show the agent what is wrong"
+	for made: Array in [[files_button, "Files", "The files the app sees, and uploads"],
+			[objects_button, "Objects", "What can be placed: drag one into the plan or the 3D view"],
+			[pen_button, "Pen", "Draw on the plan and the 3D view to show the agent what is wrong"]]:
+		var button: Button = made[0]
+		button.text = made[1]
+		button.tooltip_text = made[2]
+		button.toggle_mode = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(80, 40)
+		add_child(button)
 	pen_button.toggled.connect(func(on: bool) -> void:
 		pen = on
 		swatches.visible = on
 		plan_view.redraw())
-	add_child(pen_button)
+	for panel: Array in [[files_button, files, objects_button], [objects_button, objects, files_button]]:
+		var button: Button = panel[0]
+		var shown: Control = panel[1]
+		var other: Button = panel[2]
+		shown.set("main", self)
+		shown.visible = false
+		add_child(shown)
+		button.toggled.connect(func(on: bool) -> void:
+			shown.visible = on
+			if on:
+				other.button_pressed = false)
 	swatches.visible = false
 	swatches.add_theme_constant_override("separation", 6)
 	for colour: String in Look.PENS:
@@ -170,18 +195,35 @@ func make_theme() -> Theme:
 
 
 func _process(delta: float) -> void:
-	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - pen_button.size.x - 12, 12)
-	if pen_button.position != corner:
-		pen_button.position = corner
-	var beside := corner + Vector2(-swatches.size.x - 8, 6)
-	if swatches.position != beside:
-		swatches.position = beside
+	# The buttons in a row at the plan's top right; the pen's colours under it, a panel under them.
+	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12, 12)
+	for button: Button in [pen_button, objects_button, files_button]:
+		corner.x -= button.size.x
+		if button.position != corner:
+			button.position = corner
+		corner.x -= 6
+	var under := pen_button.position + Vector2((pen_button.size.x - swatches.size.x) / 2.0, pen_button.size.y + 6)
+	if swatches.position != under:
+		swatches.position = under
+	for panel: Control in [files, objects]:
+		var below := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12 - pen_button.size.x - 6 - panel.size.x, 58)
+		if panel.position != below:
+			panel.position = below
 	fade(delta)
+	if told_for > 0.0:
+		told_for -= delta
+		if told_for <= 0.0:
+			told = ""
+			plan_view.redraw()
 	watched += delta
 	if watched > 0.4:
 		watched = 0.0
 		watch()
 		serve_shot()
+		if FileAccess.file_exists(UNDO_REQUEST):
+			DirAccess.remove_absolute(UNDO_REQUEST)
+			undo()
+			say("Undone: the plan as it was before the last change.")
 
 
 ## The 3D view's keys while the pointer is over it, unless a text field has them; every key let go.
@@ -209,7 +251,7 @@ func read_text(file_path: String) -> String:
 
 ## The newest plan in ~/plans; the example when there is none.
 func watch() -> void:
-	if plan_view.drag.get("kind", "") not in ["", "nothing", "palette"] or view_3d.drag.get("kind", "") not in ["", "turn", "pan"]:
+	if plan_view.drag.get("kind", "") not in ["", "nothing"] or view_3d.drag.get("kind", "") not in ["", "turn", "pan"]:
 		return
 	var found: Array = []
 	for name in DirAccess.get_files_at(plans):
@@ -234,7 +276,7 @@ func watch() -> void:
 				selected = ""
 				plan_view.frame()
 				view_3d.frame()
-				agent.note("Showing %s" % path.replace(OS.get_environment("HOME"), "~"))
+				say("Showing %s" % path.replace(OS.get_environment("HOME"), "~"))
 			plan_view.redraw()
 			view_3d.rebuild()
 			return
@@ -250,7 +292,7 @@ func write(file_path: String, text: String) -> void:
 	var part := file_path + ".part"
 	var file := FileAccess.open(part, FileAccess.WRITE)
 	if file == null:
-		agent.note("Could not save %s: %s" % [file_path, error_string(FileAccess.get_open_error())])
+		say("Could not save %s: %s" % [file_path, error_string(FileAccess.get_open_error())])
 		return
 	file.store_string(text)
 	file.close()
@@ -341,14 +383,26 @@ func fade(delta: float) -> void:
 			view_3d.rebuild()
 
 
+## A plan chosen in the files: written again, it is the newest, which the app and `plan` show.
+func show_plan(file_path: String) -> void:
+	var text := read_text(file_path)
+	if not Plan.new().read(text):
+		say("%s is not a plan the app reads." % file_path.get_file())
+		return
+	write(file_path, text)
+	watch()
+
+
 func say(text: String) -> void:
-	agent.note(text)
+	told = text
+	told_for = 5.0
+	plan_view.redraw()
 
 
-## Whether the keys go into a text field, the agent's.
+## Whether the keys go to the agent's pane (or a text field).
 func typing() -> bool:
 	var focused := get_viewport().gui_get_focus_owner()
-	return focused is LineEdit or focused is TextEdit
+	return focused == agent or focused is LineEdit or focused is TextEdit
 
 
 func showing_example() -> bool:
@@ -358,7 +412,7 @@ func showing_example() -> bool:
 ## The page's dialog for a plan of the person's: it lands in ~/plans, the newest, and shows.
 func open_upload() -> void:
 	OS.create_process("/bin/upload", [plans + "/"])
-	agent.note("Choose your plan (a .json file) in the page's dialog.")
+	say("Choose your plan (a .json file) in the page's dialog.")
 
 
 ## What goes with the person's words: the plan's file, what is selected, the marks.
@@ -405,6 +459,11 @@ func serve_shot() -> void:
 	if target == "":
 		return
 	var png: PackedByteArray = await picture()
+	# What goes with the picture, for Pi's extension to say with the person's words.
+	var said := FileAccess.open(target + ".txt", FileAccess.WRITE)
+	if said != null:
+		said.store_string(context())
+		said.close()
 	var part := target + ".part"
 	var file := FileAccess.open(part, FileAccess.WRITE)
 	if file != null:

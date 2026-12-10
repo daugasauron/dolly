@@ -1,0 +1,129 @@
+extends Control
+## The files the app sees, which the Files button shows: what is in ~/plans, a line each (plans,
+## and what was uploaded: photos, videos, a sketch). Upload brings a new one in through the page's
+## dialog. A plan's line shows that plan; a picture's shows it under the list; Save offers a file
+## to the browser to keep (the page asks where).
+
+const Look := preload("res://look.gd")
+const ROW := 26.0
+const WIDE := 320.0
+
+var main: Node
+var entries: Array = [] # [path, name, bytes], newest first
+var preview: ImageTexture
+var previewed := ""
+var listed := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visibility_changed.connect(func() -> void:
+		if visible:
+			refresh())
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	listed += delta
+	if listed > 1.0:
+		refresh()
+
+
+## What ~/plans holds, and a folder's files beside it (the frames of a video), newest first.
+func refresh() -> void:
+	listed = 0.0
+	var found: Array = []
+	var folders := [main.plans]
+	for folder: String in DirAccess.get_directories_at(main.plans):
+		if not folder.begins_with("."):
+			folders.append(main.plans.path_join(folder))
+	for folder: String in folders:
+		for name in DirAccess.get_files_at(folder):
+			if name.begins_with(".") or name.ends_with(".part"):
+				continue
+			var full: String = folder.path_join(name)
+			var file := FileAccess.open(full, FileAccess.READ)
+			var bytes := 0 if file == null else file.get_length()
+			found.append([FileAccess.get_modified_time(full), full, full.trim_prefix(main.plans + "/"), bytes])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var next: Array = found.map(func(entry: Array) -> Array: return entry.slice(1))
+	if next != entries:
+		entries = next
+		size = Vector2(WIDE, minf(ROW * (entries.size() + 1) + 16.0 + (200.0 if preview != null else 0.0), get_parent_area_size().y - 80.0))
+		queue_redraw()
+
+
+func upload_rect() -> Rect2:
+	return Rect2(Vector2(8, 6), Vector2(WIDE - 16, ROW - 4))
+
+
+func row_rect(index: int) -> Rect2:
+	return Rect2(Vector2(8, 6 + ROW * (index + 1)), Vector2(WIDE - 16, ROW - 2))
+
+
+func save_rect(index: int) -> Rect2:
+	var row := row_rect(index)
+	return Rect2(row.end - Vector2(44, row.size.y), Vector2(44, row.size.y))
+
+
+func _gui_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+		if event is InputEventMouseMotion:
+			queue_redraw()
+		return
+	accept_event()
+	if upload_rect().has_point(button.position):
+		OS.create_process("/bin/upload", [main.plans + "/"])
+		main.say("Choose a file in the page's dialog: it goes into ~/plans.")
+		return
+	for index in entries.size():
+		if not row_rect(index).has_point(button.position):
+			continue
+		var path: String = entries[index][0]
+		if save_rect(index).has_point(button.position):
+			OS.create_process("/bin/download", [path])
+			main.say("The page offers %s, at its bottom left." % path.get_file())
+		elif path.ends_with(".json"):
+			main.show_plan(path)
+		elif path.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp"]:
+			var image := Image.load_from_file(path)
+			preview = null if image == null else ImageTexture.create_from_image(image)
+			previewed = path
+			size.y = minf(ROW * (entries.size() + 1) + 16.0 + 200.0, get_parent_area_size().y - 80.0)
+		queue_redraw()
+		return
+
+
+func _draw() -> void:
+	var font: Font = main.font
+	draw_rect(Rect2(Vector2.ZERO, size), Color(Look.PANEL, 0.96))
+	draw_rect(Rect2(Vector2.ZERO, size), Look.LINE, false, 1.0)
+	var pointer := get_local_mouse_position()
+	var upload := upload_rect()
+	draw_rect(upload, Look.YELLOW if upload.has_point(pointer) else Look.GROUND)
+	draw_rect(upload, Look.YELLOW, false, 1.0)
+	draw_string(font, upload.position + Vector2(10, 16), "Upload a file (a plan, photos, a video, a sketch)", HORIZONTAL_ALIGNMENT_LEFT, upload.size.x - 20.0, 12,
+		Look.GROUND if upload.has_point(pointer) else Look.YELLOW)
+	var bottom := size.y - (210.0 if preview != null else 8.0)
+	for index in entries.size():
+		var row := row_rect(index)
+		if row.end.y > bottom:
+			break
+		var entry: Array = entries[index]
+		var shown: bool = entry[0] == main.path or entry[0] == previewed
+		if row.has_point(pointer) or shown:
+			draw_rect(row, Color(Look.YELLOW, 0.14))
+		var bytes: int = entry[2]
+		var amount := "%d KB" % ceili(bytes / 1024.0) if bytes < 1048576 else "%.1f MB" % (bytes / 1048576.0)
+		draw_string(font, row.position + Vector2(6, 17), entry[1], HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 120.0, 12, Look.YELLOW if shown else Look.TEXT)
+		draw_string(font, row.position + Vector2(row.size.x - 112, 17), amount, HORIZONTAL_ALIGNMENT_RIGHT, 60, 11, Look.GREY)
+		var save := save_rect(index)
+		draw_string(font, save.position + Vector2(0, 17), "Save", HORIZONTAL_ALIGNMENT_CENTER, save.size.x, 11,
+			Look.YELLOW if save.has_point(pointer) else Look.GREY)
+	if preview != null:
+		var room := Rect2(Vector2(8, size.y - 206), Vector2(WIDE - 16, 198))
+		var fit := minf(room.size.x / preview.get_width(), room.size.y / preview.get_height())
+		var shown_size := Vector2(preview.get_width(), preview.get_height()) * fit
+		draw_texture_rect(preview, Rect2(room.position + (room.size - shown_size) / 2.0, shown_size), false)

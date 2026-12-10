@@ -1,15 +1,17 @@
 // The home planner on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome
-// on Vulkan, or the installed Firefox (docs/gpu.md). The app fills the page: the agent on the
-// left, the plan above the 3D view on the right. The model is this test's: the page relays
-// OpenRouter's origin to this test's server (docs/http.md), so no request leaves. Asked to open the
-// plan, the model calls Pi's upload tool, and the plan the test gives the page's dialog is shown.
-// Then the person: a drag moves the box in the plan, the right button's palette adds a sofa, the
-// pen draws on both views, fast and slowly, in red and blue. Asked what is in the plan, the
+// on Vulkan, or the installed Firefox (docs/gpu.md). The app fills the page: Pi in its own
+// terminal on the left, the plan above the 3D view on the right. In Pi, /login openrouter takes
+// the key and /model chooses Claude; the model is this test's: the page relays OpenRouter's origin
+// to this test's server (docs/http.md), so no request leaves, and the test answers as OpenRouter's
+// Messages API does. Asked to open the plan, the model calls Pi's upload tool, and the plan the
+// test gives the page's dialog is shown.
+// Then the person: a drag moves the box in the plan, a sofa dragged from the Objects view lands
+// on the floor, the pen draws on both views, fast and slowly, in red and blue. Asked what is in the plan, the
 // model's `plan` sees all of it, and the picture that went with the question shows the marks. The
 // left button moves the box in 3D. Asked to fix the marks, the model sees the box where it went,
 // raises a wall, adds a chair and takes the marks away with `plan`, then reads a new picture
 // (`plan shot`): the app has reloaded the file. In 3D the left button on nothing leaves the view,
-// the right one turns it, W moves it while it has the keys; typing in the agent's field does not.
+// the right one turns it, W moves it while it has the keys; typing in Pi's pane does not.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -42,12 +44,17 @@ const plan = {
   notes: [], marks: [],
 };
 
-const textOf = content => typeof content === "string" ? content : content.map(part => part.text ?? "").join("");
-const imagesOf = content => typeof content === "string" ? [] : content.filter(part => part.type === "image_url").map(part => part.image_url.url);
+// Requests and answers as Anthropic's Messages API has them, which Pi speaks to OpenRouter for Claude.
+const MESSAGES = "/fixture/openrouter/openrouter.ai/api/v1/messages";
+const blocks = content => typeof content === "string" ? [{ type: "text", text: content }] : content ?? [];
+const textOf = content => blocks(content).map(part => part.text ?? "").join("");
+const imagesOf = content => blocks(content).flatMap(part => part.type === "image" ? [`data:${part.source.media_type};base64,${part.source.data}`]
+  : part.type === "tool_result" ? imagesOf(part.content) : []);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
   [OPEN, LIST, FIX].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
-const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
+const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).flatMap(message => message.role === "user"
+  ? blocks(message.content).filter(part => part.type === "tool_result").map(part => textOf(part.content)) : []);
 
 // The model's next call for what the person said last, one after another, then a word.
 function next(payload) {
@@ -60,12 +67,17 @@ function next(payload) {
 }
 function answer(payload) {
   const call = next(payload);
-  const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-home", object: "chat.completion.chunk",
-    created: 0, model: "anthropic/claude-sonnet-5.5", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
-  return (call
-    ? chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${payload.messages.length}`, type: "function",
-      function: { name: call[0], arguments: JSON.stringify(call[1]) } }] }) + chunk({}, "tool_calls")
-    : chunk({ role: "assistant", content: "Done." }) + chunk({}, "stop")) + "data: [DONE]\n\n";
+  const event = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+  return event("message_start", { message: { id: "msg_home", type: "message", role: "assistant", model: "anthropic/claude-sonnet-5.5",
+      content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } } }) +
+    (call
+      ? event("content_block_start", { index: 0, content_block: { type: "tool_use", id: `toolu_${payload.messages.length}`, name: call[0], input: {} } }) +
+        event("content_block_delta", { index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(call[1]) } })
+      : event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }) +
+        event("content_block_delta", { index: 0, delta: { type: "text_delta", text: "Done." } })) +
+    event("content_block_stop", { index: 0 }) +
+    event("message_delta", { delta: { stop_reason: call ? "tool_use" : "end_turn", stop_sequence: null }, usage: { output_tokens: 5 } }) +
+    event("message_stop", {});
 }
 
 for (const name of browsers) {
@@ -75,18 +87,18 @@ for (const name of browsers) {
   const planUploaded = new Promise(resolve => { uploaded = resolve; });
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "home-planner", {
     async handle(request, response, path, headers) {
-      if (path.startsWith("/fixture/") && path !== "/fixture/openrouter/openrouter.ai/api/v1/chat/completions") {
+      if (path.startsWith("/fixture/") && path !== MESSAGES) {
         others.push(`${request.method} ${path}`);
         response.writeHead(404, headers);
         response.end();
         return true;
       }
-      if (path !== "/fixture/openrouter/openrouter.ai/api/v1/chat/completions" || request.method !== "POST") return false;
+      if (path !== MESSAGES || request.method !== "POST") return false;
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString();
       const payload = JSON.parse(body);
-      requests.push({ authorization: request.headers.authorization, body, payload });
+      requests.push({ authorization: request.headers.authorization ?? request.headers["x-api-key"], body, payload });
       // The upload's dialog is modal: the model asks for the plan once the test is ready to give it.
       if (next(payload)?.[0] === "upload") await planUploaded;
       response.writeHead(200, { ...headers, "content-type": "text/event-stream; charset=utf-8" });
@@ -107,7 +119,7 @@ for (const name of browsers) {
     // The test's own pixel work runs in a page of its own, whose busy main thread is not the app's.
     const lab = await browser.newPage();
     await routeAttributes(page, { relays: [
-      { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization"] },
+      { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization", "x-api-key"] },
       { origin: "https://pi.dev", through: `${server.origin}/fixture/pi/` },
     ] });
     page.setDefaultTimeout(0);
@@ -151,24 +163,46 @@ for (const name of browsers) {
     await page.waitForFunction(() => window.__dolly?.gpu?.active && __dolly.gpu.stats.frames > 60, null, { polling: 250, timeout: 400_000 });
     await sleep(3000);
     const shown = (Date.now() - started) / 1000;
-    // The three panes: the agent's dark panel on the left, the example plan's walls on the right
-    // above, its 3D view under it.
-    const left = await count({ x: 20, y: 200, width: 380, height: 500 }, "r < 40 && g < 40 && b < 40");
-    assert.ok(left.share > 0.9, `the agent's pane on the left: ${JSON.stringify(left)}`);
+    // The three panes: Pi's terminal on the left, its text on Dolly's ground, the example plan's
+    // walls on the right above, its 3D view under it.
+    const left = await count({ x: 20, y: 20, width: 380, height: 860 }, "r < 40 && g < 40 && b < 40");
+    assert.ok(left.share > 0.8, `Pi's pane on the left: ${JSON.stringify(left)}`);
+    // Pi's words, once it has started.
+    await until(async () => (await count({ x: 20, y: 20, width: 380, height: 860 }, "r > 150 && g > 140 && b > 120")).found > 200,
+      "Pi's words in its pane", 120_000);
     const above = await count({ x: 520, y: 20, width: 1060, height: 400 }, WALL);
     assert.ok(above.found > 500, `the plan's walls above on the right: ${JSON.stringify(above)}`);
     const below = await count({ x: 520, y: 480, width: 1060, height: 380 }, SOMETHING);
     assert.ok(below.share > 0.05, `the 3D view below on the right: ${JSON.stringify(below)}`);
     await page.screenshot({ path: `build/home-planner-${name}-start.png` });
 
-    // The key, at the field the app opens with, and the person's words after it.
+    // The person's words into Pi's pane, which a click gives the keys; Pi's own /login and /model.
+    const pane = { x: 220, y: 450 };
     const say = async text => {
-      await page.mouse.click(200, 872);
+      await page.mouse.click(pane.x, pane.y);
       await sleep(300);
       await typeKeys(page, text);
+      await sleep(500);
+      // A command's completions close first, so that Enter sends what was typed.
+      if (text.startsWith("/")) {
+        await page.keyboard.press("Escape");
+        await sleep(300);
+      }
       await page.keyboard.press("Enter");
     };
-    await say(key);
+    await say("/login openrouter");
+    await sleep(2000);
+    // Its methods: OpenRouter's sign-in, then an API key.
+    await page.keyboard.press("ArrowDown");
+    await sleep(300);
+    await page.keyboard.press("Enter");
+    await sleep(1500);
+    await typeKeys(page, key);
+    await page.keyboard.press("Enter");
+    await sleep(2000);
+    await say("/model openrouter/anthropic/claude-sonnet-5.5");
+    await sleep(2000);
+    await page.screenshot({ path: `build/home-planner-${name}-model.png` });
     const prompt = async (text, calls) => {
       const before = requests.length;
       await say(text);
@@ -260,19 +294,30 @@ for (const name of browsers) {
     await page.mouse.up();
     await sleep(800);
 
-    // A sofa from the palette the right button opens on the floor: its first choice, of eight
-    // 84-pixel boxes centred over the point.
-    const spot = { x: room.left + (room.right - room.left) * 0.27, y: room.top + (room.bottom - room.top) * 0.74 };
-    await page.mouse.click(spot.x, spot.y, { button: "right" });
+    // A sofa, dragged from the Objects view onto the floor: the view's first tile. The buttons
+    // stand at the plan's top right, 80 pixels each and 6 apart: Files, Objects, Pen; the view
+    // under them, left of the pen's column, two tiles of 68 by 60 a row, 6 apart.
+    const objects = { x: 1600 - 12 - 80 - 6 - 40, y: 32 };
+    await page.mouse.click(objects.x, objects.y);
     await sleep(500);
-    await page.mouse.click(spot.x - 336 + 40, spot.y - 106 + 20);
+    const shelf = { x: 1600 - 12 - 80 - 6 - (2 * 68 + 3 * 6), y: 58 };
+    const spot = { x: room.left + (room.right - room.left) * 0.27, y: room.top + (room.bottom - room.top) * 0.74 };
+    await page.mouse.move(shelf.x + 6 + 34, shelf.y + 6 + 30);
+    await page.mouse.down();
+    for (let step = 1; step <= 16; step++) {
+      await page.mouse.move(shelf.x + 40 + (spot.x - shelf.x - 40) * step / 16, shelf.y + 36 + (spot.y - shelf.y - 36) * step / 16);
+      await sleep(25);
+    }
+    await page.mouse.up();
+    await sleep(500);
+    await page.mouse.click(objects.x, objects.y);
     await sleep(800);
 
     // The pen: a red ring round the plan's top left corner, drawn fast; a blue line drawn slowly,
-    // a pixel at a time; a red stroke over the 3D view. Its colours sit left of it while it is on:
-    // red, blue, green, 28 pixels each and 6 apart.
-    const pen = { x: 1600 - 12 - 36, y: 12 + 20 };
-    const swatch = index => ({ x: 1600 - 12 - 72 - 8 - 96 + index * 34 + 14, y: 12 + 6 + 14 });
+    // a pixel at a time; a red stroke over the 3D view.
+    // The pen's colours stand under it while it is on: red, blue, green, 28 pixels each, 6 apart.
+    const pen = { x: 1600 - 12 - 40, y: 12 + 20 };
+    const swatch = index => ({ x: pen.x, y: 12 + 40 + 6 + 14 + index * 34 });
     await page.mouse.click(pen.x, pen.y);
     await sleep(300);
     const corner = { x: room.left, y: room.top };
@@ -371,14 +416,14 @@ for (const name of browsers) {
     assert.match(fixed.results[0], /w2: .*"height": 300/, fixed.results[0]);
     assert.match(fixed.results[0], /removed m\d+ m\d+/, fixed.results[0]);
     assert.match(fixed.results[0], /i3: \{"id": "i3", "name": "Chair", "kind": "chair"/, fixed.results[0]);
-    const read = JSON.stringify(fixed.last.messages.slice(-2));
-    const after = read.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)?.[0];
-    assert.ok(after, `the new picture goes to the model as an image: ${read.slice(0, 300)}`);
+    const read = fixed.last.messages.slice(-2);
+    const after = read.flatMap(message => message.role === "user" ? imagesOf(message.content) : [])[0];
+    assert.ok(after, `the new picture goes to the model as an image: ${JSON.stringify(read).slice(0, 300)}`);
     const unmarked = await count(after, RED);
     assert.ok(unmarked.found < 20, `the app reloaded the file: no marks in the new picture (${JSON.stringify(unmarked)})`);
     await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
 
-    // W moves the 3D view while it has the keys; typed into the agent's field, it does not.
+    // W moves the 3D view while it has the keys; typed into Pi's pane, it does not.
     // The left button on nothing in 3D leaves the view; the right one turns it.
     const empty = { x: view.x + 20, y: view.y + 20 };
     const before3d = await settled();
@@ -402,17 +447,27 @@ for (const name of browsers) {
     const walked = await settled();
     const moved3d = await changed(still, walked);
     assert.ok(moved3d > 0.05, `W moves the 3D view: ${moved3d}`);
-    await page.mouse.click(200, 872);
+    await page.mouse.click(pane.x, pane.y);
     const field = await settled();
     await page.keyboard.down("w");
     await sleep(900);
     await page.keyboard.up("w");
     await typeKeys(page, "asd");
     const kept = await changed(field, await settled());
-    assert.ok(kept < 0.01, `keys typed into the agent's field leave the 3D view: ${kept}`);
+    assert.ok(kept < 0.01, `keys typed into Pi's pane leave the 3D view: ${kept}`);
+
+    // Files: the plans in ~/plans, newest first, under the Upload line; the example's line (the
+    // second) shows the example again, its bedroom's green floor beside the living room.
+    const filesButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 40, y: 32 };
+    await page.mouse.click(filesButton.x, filesButton.y);
+    await sleep(1500);
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 26 * 2 + 12);
+    await sleep(2500);
+    const bedroom = await count({ x: 480, y: 0, width: 700, height: 440 }, "Math.abs(r - 47) < 4 && Math.abs(g - 58) < 4 && Math.abs(b - 54) < 4");
+    assert.ok(bedroom.found > 1000, `the example's line in Files shows the example: ${JSON.stringify(bedroom)}`);
 
     for (const { authorization, body } of requests) {
-      assert.equal(authorization, `Bearer ${key}`);
+      assert.ok([key, `Bearer ${key}`].includes(authorization), "the key goes in its header (x-api-key, as Anthropic's API has it)");
       assert.ok(!body.includes(key), "no request's body holds the key");
     }
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);

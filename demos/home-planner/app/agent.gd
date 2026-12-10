@@ -1,251 +1,201 @@
-extends VBoxContainer
-## The agent, on the left: Pi in its RPC mode (pi --mode rpc), started by home-agent. The app
-## appends Pi's commands, one JSON line each, to a file that `follow` feeds Pi's standard input,
-## and reads Pi's events from the file its standard output goes to: Godot's pipes to a process
-## fork, which Dolly has not. Each thing the person says goes with a picture of the plan and the
-## 3D view as they see them, their pen marks on both.
+extends Control
+## The agent, on the left: Pi itself, its own terminal (/login, /model and the rest), as in
+## Dolly's Pi images. pi-pane runs Pi on a pseudo-terminal and draws its screen as Dolly's
+## terminal does (Ghostty's terminal library and the page's display driver); this pane shows its
+## frames and gives it the pane's size, keys and pointer, a record a line in a file pi-pane reads
+## (Godot's pipes to a process fork, which Dolly has not). Pi's home-planner extension sends a
+## picture of both views with each thing the person says.
 
-const Look := preload("res://look.gd")
-const TO_AGENT := "/tmp/home-planner/to-agent.jsonl"
-const FROM_AGENT := "/tmp/home-planner/from-agent.jsonl"
-const MODELS := {"/sonnet": "anthropic/claude-sonnet-5.5", "/opus": "anthropic/claude-opus-5.5"}
-static var BOLD := RegEx.create_from_string("\\*\\*(.+?)\\*\\*")
-static var CODE := RegEx.create_from_string("`([^`]+)`")
-static var HEADING := RegEx.create_from_string("(?m)^#{1,4} +(.+)$")
-static var BULLET := RegEx.create_from_string("(?m)^[-*] ")
+const PANE := "/tmp/home-planner/pane"
+## Browser key codes (KeyboardEvent.code) of Godot's physical keys, as the terminal knows them.
+const CODES := {
+	KEY_ENTER: "Enter", KEY_KP_ENTER: "NumpadEnter", KEY_ESCAPE: "Escape", KEY_BACKSPACE: "Backspace",
+	KEY_TAB: "Tab", KEY_SPACE: "Space", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft",
+	KEY_RIGHT: "ArrowRight", KEY_HOME: "Home", KEY_END: "End", KEY_PAGEUP: "PageUp",
+	KEY_PAGEDOWN: "PageDown", KEY_DELETE: "Delete", KEY_INSERT: "Insert", KEY_MINUS: "Minus",
+	KEY_EQUAL: "Equal", KEY_BRACKETLEFT: "BracketLeft", KEY_BRACKETRIGHT: "BracketRight",
+	KEY_BACKSLASH: "Backslash", KEY_SEMICOLON: "Semicolon", KEY_APOSTROPHE: "Quote",
+	KEY_QUOTELEFT: "Backquote", KEY_COMMA: "Comma", KEY_PERIOD: "Period", KEY_SLASH: "Slash",
+	KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_META: "MetaLeft",
+}
+## Browser key names (KeyboardEvent.key) of the keys that type no character.
+const NAMES := {
+	KEY_ENTER: "Enter", KEY_KP_ENTER: "Enter", KEY_ESCAPE: "Escape", KEY_BACKSPACE: "Backspace",
+	KEY_TAB: "Tab", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft",
+	KEY_RIGHT: "ArrowRight", KEY_HOME: "Home", KEY_END: "End", KEY_PAGEUP: "PageUp",
+	KEY_PAGEDOWN: "PageDown", KEY_DELETE: "Delete", KEY_INSERT: "Insert", KEY_SHIFT: "Shift",
+	KEY_CTRL: "Control", KEY_ALT: "Alt", KEY_META: "Meta",
+}
 
 var main: Node
-var transcript := RichTextLabel.new()
-var input := LineEdit.new()
-var status := Label.new()
-var entries: Array = [] # {who: you|agent|tool|note, text}
-var shown_dirty := false
 var pid := -1
-var read_at := 0
-var partial := PackedByteArray()
-var busy := false
-var model := "anthropic/claude-sonnet-5.5"
-var sent := 0
-var polled := 0.0
+var texture: ImageTexture
+var frame := PackedByteArray()
+var frame_size := Vector2i.ZERO
+var sequence := -1
+var told_size := Vector2i.ZERO
+var held := 0 # the browser's number of the mouse button down over the pane, plus one
+var copying := 0.0 # seconds left to look for a selection made by the last drag
+var copied := ""
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 0)
-	var head := HBoxContainer.new()
-	var title := Label.new()
-	title.text = "  Agent"
-	title.add_theme_color_override("font_color", Look.YELLOW)
-	head.add_child(title)
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	status.add_theme_color_override("font_color", Look.GREY)
-	head.add_child(status)
-	head.custom_minimum_size = Vector2(0, 30)
-	add_child(head)
-	transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	transcript.bbcode_enabled = true
-	transcript.scroll_following = true
-	transcript.selection_enabled = true
-	transcript.focus_mode = Control.FOCUS_CLICK
-	transcript.add_theme_constant_override("line_separation", 3)
-	var margin := MarginContainer.new()
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side: String in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 12)
-	margin.add_child(transcript)
-	add_child(margin)
-	input.custom_minimum_size = Vector2(0, 44)
-	input.text_submitted.connect(submitted)
-	input.keep_editing_on_text_submit = true
-	add_child(input)
-	if OS.get_environment("OPENROUTER_API_KEY") != "":
-		start()
-	else:
-		input.secret = true
-		input.placeholder_text = "Your OpenRouter key (not shown), then Enter"
-		note("Paste your OpenRouter key below to start the agent. It stays in this tab.")
-	input.call_deferred("grab_focus")
+	focus_mode = Control.FOCUS_ALL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_IBEAM
+	clip_contents = true
+	DirAccess.make_dir_recursive_absolute(PANE)
+	start()
+	call_deferred("grab_focus")
 
 
-func note(text: String) -> void:
-	entries.append({"who": "note", "text": text})
-	shown_dirty = true
-
-
+## Pi in the pane, again after it ended: a key or a click there starts it.
 func start() -> void:
-	input.secret = false
-	input.placeholder_text = "Ask, or say what is wrong (draw it with the pen)"
-	DirAccess.make_dir_recursive_absolute(TO_AGENT.get_base_dir())
-	FileAccess.open(TO_AGENT, FileAccess.WRITE).close()
-	FileAccess.open(FROM_AGENT, FileAccess.WRITE).close()
-	read_at = 0
-	partial.clear()
-	pid = OS.create_process("/usr/bin/home-agent", [model])
-	status.text = "starting…  " if pid > 0 else "the agent did not start  "
-	if pid <= 0:
-		note("The agent could not start: /usr/bin/home-agent.")
+	FileAccess.open(PANE + "/input", FileAccess.WRITE).close()
+	told_size = Vector2i.ZERO
+	pid = OS.create_process("/usr/bin/pi-pane", [PANE, "/usr/bin/home-agent"])
 
 
-func submitted(text: String) -> void:
-	text = text.strip_edges()
-	input.clear()
-	if text == "":
-		return
-	# The app's own undo, Ctrl+Z's, for a screen without keys.
-	if text.to_lower() in ["undo", "/undo"]:
-		main.undo()
-		note("Undone: the plan as it was before the last change.")
-		return
-	if OS.get_environment("OPENROUTER_API_KEY") == "":
-		if text.begins_with("sk-") or text.length() > 20:
-			OS.set_environment("OPENROUTER_API_KEY", text)
-			note("Key taken. Starting the agent… Draw with the Pen on the plan or in 3D to show it what you mean, then say it here.")
-			start()
-		else:
-			note("That does not look like an OpenRouter key (sk-or-…).")
-		return
-	if pid <= 0:
-		start()
-	if MODELS.has(text):
-		model = MODELS[text]
-		command({"type": "set_model", "provider": "openrouter", "modelId": model})
-		note("Model: %s" % model.get_slice("/", 1))
-		return
-	if text == "/stop":
-		command({"type": "abort"})
-		return
-	entries.append({"who": "you", "text": text})
-	shown_dirty = true
-	var picture: PackedByteArray = await main.picture()
-	var prompt := {"type": "prompt", "message": "%s\n\n(%s)" % [text, main.context()],
-		"images": [{"type": "image", "data": Marshalls.raw_to_base64(picture), "mimeType": "image/png"}]}
-	if busy:
-		prompt["streamingBehavior"] = "steer"
-	command(prompt)
+func running() -> bool:
+	return pid > 0 and OS.is_process_running(pid)
 
 
-func command(record: Dictionary) -> void:
-	sent += 1
-	record["id"] = "app-%d" % sent
-	var file := FileAccess.open(TO_AGENT, FileAccess.READ_WRITE)
+func send(fields: Array) -> void:
+	var file := FileAccess.open(PANE + "/input", FileAccess.READ_WRITE)
 	if file == null:
-		note("Could not write to the agent: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.seek_end()
-	file.store_string(JSON.stringify(record) + "\n")
-	file.close()
+	file.store_string("\t".join(fields.map(func(field: Variant) -> String: return str(field))) + "\n")
+
+
+## The window's pixels to one of the pane's units: the pane's frames are drawn at the screen's
+## own size, so their letters are sharp.
+func scale() -> float:
+	var window := get_window()
+	var base := Vector2(window.content_scale_size)
+	return minf(window.size.x / base.x, window.size.y / base.y) if base.x > 0.0 and base.y > 0.0 else 1.0
 
 
 func _process(delta: float) -> void:
-	# The agent's file and process ten times a second: each look is a few calls into the kernel.
-	polled += delta
-	if pid > 0 and polled > 0.1:
-		polled = 0.0
-		read_events()
-		if not OS.is_process_running(pid):
-			pid = 0
-			busy = false
-			status.text = "stopped  "
-			note("The agent stopped: say something to start it again.")
-	if shown_dirty:
-		shown_dirty = false
-		show_entries()
+	var pixels := Vector2i((size * scale()).round())
+	if running() and pixels != told_size and pixels.x > 0 and pixels.y > 0:
+		told_size = pixels
+		send(["size", pixels.x, pixels.y])
+	read_frame()
+	if copying > 0.0:
+		copying -= delta
+		copy()
 
 
-func read_events() -> void:
-	var file := FileAccess.open(FROM_AGENT, FileAccess.READ)
-	if file == null:
+## Text selected in the pane goes on the clipboard, as selecting copies in X's terminals.
+func copy() -> void:
+	var file := FileAccess.open(PANE + "/selection", FileAccess.READ)
+	var text := "" if file == null else file.get_as_text()
+	if text.strip_edges() == "" or text == copied:
 		return
-	var length := file.get_length()
-	if length <= read_at:
+	copied = text
+	copying = 0.0
+	DisplayServer.clipboard_set(text)
+	main.say("Copied what you selected in Pi's pane.")
+
+
+## pi-pane's newest frame, when it is one not shown yet: the rows from the first that changed.
+func read_frame() -> void:
+	var file := FileAccess.open(PANE + "/frame", FileAccess.READ)
+	if file == null or file.get_length() < 16:
 		return
-	file.seek(read_at)
-	partial.append_array(file.get_buffer(length - read_at))
-	read_at = length
-	file.close()
-	while true:
-		var end := partial.find(10)
-		if end < 0:
-			break
-		var line := partial.slice(0, end).get_string_from_utf8()
-		partial = partial.slice(end + 1)
-		var record: Variant = JSON.parse_string(line)
-		if record is Dictionary:
-			event(record)
+	var header := file.get_buffer(16)
+	var width := header.decode_u32(0)
+	var height := header.decode_u32(4)
+	var number := header.decode_u32(8)
+	if number == sequence or width == 0 or height == 0 or file.get_length() < 16 + width * height * 4:
+		return
+	sequence = number
+	var first := mini(header.decode_u32(12), height)
+	if Vector2i(width, height) != frame_size:
+		first = 0
+	var stride := width * 4
+	file.seek(16 + first * stride)
+	var rows := file.get_buffer((height - first) * stride)
+	frame = rows if first == 0 else frame.slice(0, first * stride) + rows
+	var image := Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, frame)
+	if texture == null or Vector2i(width, height) != frame_size:
+		texture = ImageTexture.create_from_image(image)
+	else:
+		texture.update(image)
+	frame_size = Vector2i(width, height)
+	queue_redraw()
 
 
-func last(who: String) -> Dictionary:
-	if not entries.is_empty() and entries[-1]["who"] == who:
-		return entries[-1]
-	entries.append({"who": who, "text": ""})
-	return entries[-1]
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("262626"))
+	if texture != null:
+		draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(frame_size) / scale()), false)
 
 
-func event(record: Dictionary) -> void:
-	match record.get("type", ""):
-		"response":
-			if not record.get("success", true):
-				note("The agent: %s" % record.get("error", "refused"))
-			elif record.get("command") == "get_state" or status.text.begins_with("starting"):
-				status.text = "%s  " % model.get_slice("/", 1)
-		"agent_start":
-			busy = true
-			status.text = "working…  "
-		"agent_settled":
-			busy = false
-			status.text = "%s  " % model.get_slice("/", 1)
-		"message_update":
-			var update: Dictionary = record.get("assistantMessageEvent", {})
-			if update.get("type") == "text_delta":
-				last("agent")["text"] += str(update.get("delta", ""))
-				shown_dirty = true
-		"tool_execution_start":
-			entries.append({"who": "tool", "text": tool_line(str(record.get("toolName", "")), record.get("args", {}))})
-			shown_dirty = true
-		"tool_execution_end":
-			if record.get("isError", false):
-				note("(that step failed)")
-		"message_end":
-			var message: Dictionary = record.get("message", {})
-			if message.get("role") == "assistant" and message.get("stopReason") == "error":
-				note("The model: %s" % str(message.get("errorMessage", "an error")))
-	if status.text.begins_with("starting"):
-		status.text = "%s  " % model.get_slice("/", 1)
+func modifiers(event: InputEventWithModifiers) -> int:
+	return int(event.shift_pressed) | int(event.ctrl_pressed) << 1 | int(event.alt_pressed) << 2 | int(event.meta_pressed) << 3
 
 
-func tool_line(name: String, args: Variant) -> String:
-	if not args is Dictionary:
-		return name
-	match name:
-		"bash":
-			return "$ " + str(args.get("command", "")).strip_edges()
-		"read", "write", "edit":
-			return "%s %s" % [name, args.get("path", "")]
-		"upload":
-			return "upload: %s" % args.get("reason", "")
-	return name
+func _gui_input(event: InputEvent) -> void:
+	if not running():
+		if (event is InputEventKey and event.pressed) or (event is InputEventMouseButton and event.pressed):
+			start()
+			accept_event()
+		return
+	var key := event as InputEventKey
+	if key != null:
+		typed(key)
+		accept_event()
+		return
+	var button := event as InputEventMouseButton
+	if button != null:
+		grab_focus()
+		var at := (button.position * scale()).round()
+		match button.button_index:
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if button.pressed:
+					var lines := 3000.0 * maxf(button.factor, 1.0)
+					send(["wheel", roundi(-lines if button.button_index == MOUSE_BUTTON_WHEEL_UP else lines), at.x, at.y])
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
+				var number: int = {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}[button.button_index]
+				held = number + 1 if button.pressed else 0
+				send(["pointer", 1 if button.pressed else 0, number, modifiers(button), at.x, at.y])
+				if not button.pressed and number == 0:
+					copying = 1.0
+		accept_event()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and held > 0:
+		var at := (motion.position * scale()).round()
+		send(["pointer", 2, held - 1, modifiers(motion), at.x, at.y])
+		accept_event()
 
 
-## The model's Markdown, as far as a reader beside the plan needs it: bold, code, headings, lists.
-func marked_down(text: String) -> String:
-	var yellow := Look.YELLOW.to_html(false)
-	text = BOLD.sub(text, "[b]$1[/b]", true)
-	text = CODE.sub(text, "[color=#%s]$1[/color]" % yellow, true)
-	text = HEADING.sub(text, "[b]$1[/b]", true)
-	return BULLET.sub(text, "• ", true)
-
-
-func show_entries() -> void:
-	var lines: PackedStringArray = []
-	for entry: Dictionary in entries:
-		var text := str(entry["text"]).replace("[", "[lb]")
-		match entry["who"]:
-			"you":
-				lines.append("[color=#%s]› %s[/color]" % [Look.YELLOW.to_html(false), text])
-			"agent":
-				lines.append(marked_down(text.strip_edges()))
-			"tool":
-				lines.append("[color=#%s]  %s[/color]" % [Look.GREY.to_html(false), text.left(160)])
-			"note":
-				lines.append("[color=#%s]%s[/color]" % [Look.GREY.to_html(false), text])
-	transcript.text = "\n\n".join(lines)
+## A key as the browser would have named it, for the terminal to encode as Pi asked; a character
+## with no key (pasted, or composed) as text.
+func typed(key: InputEventKey) -> void:
+	var physical := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	if physical == KEY_NONE:
+		if key.pressed and key.unicode > 0:
+			send(["text", String.chr(key.unicode).to_utf8_buffer().hex_encode()])
+		return
+	var code: String = CODES.get(physical, "")
+	if code == "" and physical >= KEY_A and physical <= KEY_Z:
+		code = "Key" + OS.get_keycode_string(physical)
+	elif code == "" and physical >= KEY_0 and physical <= KEY_9:
+		code = "Digit" + OS.get_keycode_string(physical)
+	elif code == "" and physical >= KEY_F1 and physical <= KEY_F12:
+		code = OS.get_keycode_string(physical)
+	var name: String = NAMES.get(physical, "")
+	if name == "":
+		if key.unicode > 0:
+			name = String.chr(key.unicode)
+		elif code.begins_with("Key"):
+			name = code.substr(3) if key.shift_pressed else code.substr(3).to_lower()
+		elif code == "Space":
+			name = " "
+		else:
+			name = code
+	var action := 0 if not key.pressed else 2 if key.echo else 1
+	send(["key", action, modifiers(key), name, code])
