@@ -122,6 +122,67 @@ benefits of wayland actually be? ... Does it make sense to port as a comparison?
 - **A port as a prototype only if the comparison favors (a).** Then the smallest compositor that
   shows GPU surfaces end to end.
 
+## A simple Dolly window system, the owner's direction (10 December 2026)
+
+"Are there other alternatives? How hard is it to build a new one? I'm leaning towards the GPU model,
+but I want to keep things SIMPLE. It feels like wayland have added so much stuff. Each app has a
+buffer of pixels, there are some windows with open/close/minimize, some generic taskbar and thats
+it? The focus for me is simplicity in the unix spirit."
+
+**Other systems, for reference:**
+- Plan 9's rio and /dev/draw: windows are files, served by a small file server. The closest to the
+  Unix spirit.
+- SerenityOS's WindowServer: shared bitmaps and a small protocol (Ladybird's own heritage).
+- Haiku's app_server.
+- Arcan: powerful, not simple.
+- DirectFB: dead.
+- Wayland compositors (weston, cage, sway, smithay's) and X11.
+
+**What Dolly already has:**
+- display@0 shows one program at a time (the display lease).
+- Dolly-owned backends draw to it from GTK 4, Qt (Ladybird), SDL2, Godot, Blender (GHOST), Wine,
+  winit (the Craft apps, newera), Ghostty and the X server itself.
+- So the step to a window system is from one lease to many windows. Apps don't change; their Dolly
+  backends do.
+
+**The sketch: windows as files (rio-like), mechanism separate from policy:**
+- Opening `/dev/win/new` gives a window directory `/dev/win/N/`:
+  - `ctl`: write `title …`, `size W H`, `close`, `minimize`, `raise`; read the state;
+  - `frame`: write a frame of pixels with optional damage rectangles, or name a gpu@0 texture the
+    window shows (GPU-resident apps render straight into it);
+  - `events`: read keys, pointer in window coordinates, focus, resize and close requests;
+  - popups and menus as child windows placed relative to their parent (GTK menus, tooltips).
+- Any program in any language uses plain file I/O. There is no protocol library.
+- **Mechanism (the kernel and the page):** the windows, their z-order, composing visible windows on
+  the GPU with decorations, presenting, and routing input to the focused window.
+- **Policy (a small guest program, the window manager):** the taskbar, placement, focus and
+  minimize, by writing `ctl` files. It is replaceable, as a Unix window manager is.
+- **The compositor's work is the kernel library's first use:** scale, composite, decorations,
+  shadows.
+- **The X server becomes one client:** one window that shows its whole screen, so IceWM and every
+  X app keep working inside it. Rootless later, if wanted.
+
+**Left out on purpose:**
+- drag and drop between apps;
+- several outputs, fractional scaling;
+- client-side decorations (decorations are the compositor's, uniform);
+- subsurfaces other than popups;
+- any capture protocol: the userspace is one trust domain.
+
+**What irreducibly remains for real toolkits,** and is kept minimal: popups, resize negotiation,
+focus, the clipboard (clipboard@0 exists) and IME text (input@0 has it).
+
+**How hard, to be checked by the investigation:**
+- A prototype of a few days: the windows as files, page-side composition, decorations, a taskbar,
+  and two or three apps through their backends.
+- A migration of weeks: every backend, GPU textures as window contents, the X server as a client.
+- A core change: display@0's contract and the kernel's files. display.h is installed by the base
+  toolchains, so about 295 images rebuild. It is designed once, with the owner deciding its shape,
+  and lands in one batch.
+
+The comparison in question 3 weighs this, as (c) made concrete, against Wayland (a) and X11 kept
+(b).
+
 ## Done when
 
 - The measurements, the survey, the design with the contracts it would change and what each
