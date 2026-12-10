@@ -5,6 +5,7 @@
 // Usage: [DOLLY_BROWSER=firefox] [DOLLY_WINDOW=1] node demos/desktop/test/desktop-latency.mjs
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint } from "../../browser.mjs";
+import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 // Starts the page's clock; the display's frames stop it. The input follows at
@@ -66,6 +67,7 @@ for (const browser of browsers) await demoTest("desktop latency", { image: "desk
   webgpu: process.env.DOLLY_WINDOW ? "window" : false }, async ({ open }) => {
   const { page } = await open({ prompt: null, policy: { rules: [] }, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
+  await closeStartBrowser(page, browser);
   await delay(6000);
   const say = (what, value) => console.log(`desktop ${browser}: ${what}: ${ms(value)}`);
   await page.mouse.move(...await at(page, 800, 700));

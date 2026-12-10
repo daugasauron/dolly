@@ -10,6 +10,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], normalText = [0x77, 0x73, 0x6c];
@@ -121,6 +122,7 @@ for (const browser of browsers) await demoTest("desktop category apps", { image:
     null, { timeout: 120_000, polling: 100 });
   const taskbar = async () => await near(page, programs, accent) > 300 && await near(page, clock, accent) > 100;
   await until(taskbar, 240, () => "no taskbar");
+  await closeStartBrowser(page, browser);
 
   // amy-gui alone, maximized by its title bar's button: the window list holds it alone.
   step = "amy-gui";

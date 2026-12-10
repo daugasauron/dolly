@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, shellPrompt } from "../../browser.mjs";
 import { phone, phoneContext } from "../../../test/browser.mjs";
+import { closeStartBrowser } from "./gpu-desktop.mjs";
 
 const accent = [0xf2, 0xd4, 0x5c];
 // Pixels of the frame's box [x, y, width, height] near the accent.
@@ -75,6 +76,7 @@ for (const browser of browsers) await demoTest("desktop phone", { image: "deskto
   // IceWM's taskbar with the first workspace's button, and the wallpaper's moon, in the accent.
   await until(async () => await accentNear(page, [0, 0, 400, 24]) > 200 && await accentNear(page, [1140, 200, 90, 90]) > 1500, 240,
     () => "no taskbar and wallpaper");
+  await closeStartBrowser(page, browser, async point => tap(await shown(page, point)));
   // Fingers [a, b] moving from spread to spread around a CSS point, and by shift.
   const pinch = async (around, from, to, shift = [0, 0]) => {
     const at = (spread, part) => [[around[0] - spread / 2 + shift[0] * part, around[1] + shift[1] * part],

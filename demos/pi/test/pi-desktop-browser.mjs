@@ -9,7 +9,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
 import { composed } from "../../../test/browser.mjs";
-import { accent, click, evidence, focusedFrame, ghostty, near, sleep, taskbar, type, until } from "../../desktop/test/gpu-desktop.mjs";
+import { accent, click, closeStartBrowser, evidence, focusedFrame, ghostty, near, sleep, taskbar, type, until } from "../../desktop/test/gpu-desktop.mjs";
 
 let pageOrigin;
 const cors = request => ({ "access-control-allow-origin": pageOrigin, vary: "origin", "access-control-allow-methods": "POST",
@@ -64,6 +64,7 @@ for (const browser of browsers) await demoTest("pi desktop", { image: "desktop",
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
     null, { timeout: 300_000, polling: 100 });
   await until(page, name, () => taskbar(page), 240, "the desktop's taskbar");
+  await closeStartBrowser(page, name);
   await click(page, [1000, 450]);
   // Ghostty, focused at the screen's top left under the taskbar (IceWM's placement): what is typed goes to Pi.
   await ghostty(page, name);

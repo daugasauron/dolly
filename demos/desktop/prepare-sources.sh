@@ -1,4 +1,9 @@
 # Sourced by scripts/prepare-image-sources.sh.
+# The release the desktop is built for (page/version.mjs): Ladybird's home page is its demos page.
+if has_image desktop; then
+  sed -n 's/^export const DOLLY_VERSION = "\(.*\)";$/\1/p' page/version.mjs > "${staging}/release"
+  copy_static "${staging}/release" desktop/release
+fi
 # Release archives as published; the xz and tar packages read them in Dolly.
 if has_image libxft; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh libxft)" desktop/libXft-2.3.9.tar.xz

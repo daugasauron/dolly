@@ -1,12 +1,14 @@
 // The desktop on a real WebGPU adapter (Chrome on Vulkan, or the installed Firefox, docs/gpu.md),
 // on the private X display DISPLAY names, for the tests of gpu@0 programs in X windows: the page
-// opened and its taskbar up, and what those tests read off the screen and type into it.
+// opened and its taskbar up, and what those tests read off the screen and type into it. And what
+// every test of the desktop does about Ladybird, which the desktop opens as it starts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { chromium } from "playwright-core";
-import { launchInstalledFirefox } from "../../../test/browser.mjs";
+import { launchInstalledFirefox, snapshotDisplay } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
+import { DOLLY_VERSION } from "../../../page/version.mjs";
 
 export const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // A failure's screenshot, named for the test and the browser: the GPU stage runs them all, and a
@@ -111,8 +113,8 @@ export async function click(page, [x, y]) {
 }
 // The focused window's frame, drawn in the accent: its top border's left end, row and right end (a
 // run of at least 400 pixels whose left end goes on down 200 more) and its left border's lowest
-// row, or null.
-export const focusedFrame = page => snapshotShown(page).then(() => page.evaluate(([r, g, b]) => {
+// row, or null. Read in displaySnapshot.
+const frameIn = page => page.evaluate(([r, g, b]) => {
   const data = displaySnapshot.getContext("2d").getImageData(0, 0, 1600, 900).data;
   const isAccent = (x, y) => { const i = (y * 1600 + x) * 4; return Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 40; };
   for (let y = 31; y < 700; y++) {
@@ -126,7 +128,8 @@ export const focusedFrame = page => snapshotShown(page).then(() => page.evaluate
     }
   }
   return null;
-}, accent));
+}, accent);
+export const focusedFrame = page => snapshotShown(page).then(() => frameIn(page));
 // That frame, its close button on the screen, looked for up to 30 s: a window that has just drawn
 // may not be framed and focused yet (Firefox, rounds 019v and 10 of 0.1.10: Xonotic's after its
 // fullscreen replay, framed in the screenshot taken just after 10 s of looking).
@@ -214,6 +217,31 @@ export async function ghostty(page, name) {
 }
 export const gpuFrames = page => page.evaluate(() => __dolly.gpu.stats?.frames ?? 0);
 
+// Ladybird's home page, which the desktop opens it at as it starts: the demos page of the release
+// the image is built for. A test that looks at it serves it as one colour (serveDemosPage, from
+// when `served` resolves), whether or not the release is published.
+export const demosPage = `https://slopshare.dev/v${DOLLY_VERSION}/agents/`, demosColour = [0x20, 0xb0, 0xa0];
+export const serveDemosPage = (page, served = Promise.resolve()) => page.route(demosPage, async route => {
+  await served;
+  await route.fulfill({ contentType: "text/html", headers: { "access-control-allow-origin": "*" },
+    body: '<!DOCTYPE html><body style="margin: 0; background: #20b0a0">' });
+});
+// Ladybird's window at the desktop's start, once IceWM has framed and focused it (in the X server's
+// frame: a phone's view of it may be zoomed): its frame, as focusedFrame gives it.
+const framed = page => snapshotDisplay(page).then(() => frameIn(page));
+export async function startBrowser(page, name) {
+  let frame = null;
+  await until(page, name, async () => frame = await framed(page), 240, "the desktop opened no Ladybird");
+  return frame;
+}
+// That window closed by its title bar's close button, so that a test goes on from the desktop as
+// it is without it. PRESS is a click there, or a phone's tap.
+export async function closeStartBrowser(page, name, press = point => click(page, point)) {
+  const frame = await startBrowser(page, name);
+  await press([frame[2] - 12, frame[1] + 10]);
+  await until(page, name, async () => await framed(page) === null, 60, "Ladybird's close button did not close it");
+}
+
 // The desktop in the browser named, on a real adapter, its taskbar up, for the test (given the page
 // and the browser); its WebGPU and page errors collected; the server and browser closed after it.
 export async function desktop(name, test) {
@@ -234,6 +262,7 @@ export async function desktop(name, test) {
     await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
       null, { timeout: 120_000, polling: 100 });
     await until(page, name, () => taskbar(page), 120, "the desktop's taskbar");
+    await closeStartBrowser(page, name);
     // A press on the wallpaper, as a user's first: the page's keys are then the desktop's. Without
     // it the first chord was lost now and then (Ctrl+Alt+Enter, Ctrl+Alt+P, in both browsers).
     await click(page, [1000, 450]);

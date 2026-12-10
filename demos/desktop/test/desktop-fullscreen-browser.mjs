@@ -1,4 +1,4 @@
-// Fullscreen on the desktop: Ladybird, showing a page whose box moves without end, goes fullscreen
+// Fullscreen on the desktop: Ladybird, which the desktop opens as it starts, showing a page whose box moves without end, goes fullscreen
 // with Ctrl+Alt+Shift+F: its window covers the screen, the taskbar too, and fullscreen-bar's note
 // says how to leave. The pointer at the top edge brings the bar, whose press leaves fullscreen; the
 // chord enters and leaves again. Mousepad does the same. The frames presented each second, in a
@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
+import { demosColour, serveDemosPage, startBrowser } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 const accent = [0xf2, 0xd4, 0x5c], orange = [0xe0, 0x60, 0x10];
@@ -62,7 +63,7 @@ async function framesPerSecond(page) {
 for (const browser of browsers) await demoTest("desktop fullscreen", { image: "desktop", timeout: 900_000, browser, server: { handle: serveSite } },
   async ({ open, server }) => {
     await mkdir(evidence, { recursive: true });
-    const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 } });
+    const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 }, setup: page => serveDemosPage(page) });
     shown = page;
     await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
     const taskbar = async () => await near(page, programs, accent) > 300 && await near(page, clock, accent) > 100;
@@ -71,13 +72,11 @@ for (const browser of browsers) await demoTest("desktop fullscreen", { image: "d
 
     // Ladybird, maximized, at the moving page.
     await page.mouse.move(...await at(page, 800, 700));
-    // Its window: the taskbar's button for it comes; maximized, its home page, slopshare.dev, whose
-    // ground fills the page under IceWM's title bar and Ladybird's bars.
-    const tasks = [522, 0, 1078, 24], buttons = await near(page, tasks, accent);
-    await page.keyboard.press("Control+Alt+b");
-    await until(async () => await near(page, tasks, accent) > buttons + 150, 240, () => "Ctrl+Alt+B opened no window");
+    // Its window, framed and focused; maximized, its home page (served as one colour) fills the page
+    // under IceWM's title bar and Ladybird's bars, as no window of its own size does.
+    await startBrowser(page, browser);
     await page.keyboard.press("Control+Alt+f");
-    await until(async () => await near(page, [0, 164, 1600, 736], [0x26, 0x26, 0x26], 8) > 600_000, 240, () => "Ladybird did not show its home page");
+    await until(async () => await near(page, [0, 164, 1600, 736], demosColour, 8) > 1_000_000, 240, () => "Ladybird did not show its home page maximized");
     await delay(2000);
     await page.keyboard.press("Control+l");
     await delay(500);

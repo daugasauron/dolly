@@ -34,7 +34,7 @@ Open `/desktop/`; build with `npm run image -- desktop`.
 | | |
 | --- | --- |
 | Ctrl+Alt+Enter, the taskbar's `Ghostty` | Ghostty |
-| Ctrl+Alt+B, the taskbar's `Ladybird` | Ladybird, at its home page, slopshare.dev |
+| Ctrl+Alt+B, the taskbar's `Ladybird` | Ladybird, at its home page: the demos page of the release the image is built for, where the desktop opens it |
 | the taskbar's `PCManFM` and `Mousepad` | PCManFM and Mousepad, which the image holds |
 | a double click on a desktop icon | starts it |
 | Ctrl+Alt+R | dmenu, the launcher: type a part of an application's name, Enter starts it |
@@ -122,8 +122,8 @@ same greys, with a small yellow moon.
 ## Limits
 
 - IceWM's session manager, `icewm-session`, is not built (it supervises its
-  programs through `fork`): the image's start-up script starts PCManFM's desktop and
-  `icewm`. Restarting IceWM from its menu, which a change of theme does, is
+  programs through `fork`): the image's start-up script starts PCManFM's desktop,
+  `icewm` and Ladybird. Restarting IceWM from its menu, which a change of theme does, is
   not offered.
 - The clock shows the browser's time zone (the runtime's, with the rules of
   `tzdata`); `export TZ=Asia/Tokyo` before `icewm` in `/etc/dolly/init.slop`
