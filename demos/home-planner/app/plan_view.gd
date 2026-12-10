@@ -527,10 +527,20 @@ func _draw() -> void:
 		draw_wall(wall)
 	for opening: Dictionary in main.plan.list("openings"):
 		draw_opening(opening)
+	# Like with like, fills, then lines, then words: each run is one batch for the GPU.
+	var items: Array = main.plan.list("items")
+	for item: Dictionary in items:
+		draw_item_fill(item)
+	for item: Dictionary in items:
+		draw_item_lines(item)
+	for mark: Dictionary in main.plan.list("marks"):
+		if mark.get("view") == "plan":
+			draw_stroke(mark.get("points", []))
+	draw_stroke(stroke)
 	for index in rooms.size():
 		draw_room_name(rooms[index], font)
-	for item: Dictionary in main.plan.list("items"):
-		draw_item(item, font)
+	for item: Dictionary in items:
+		draw_item_name(item, font)
 	# A note is its "?"; its text shows while it is selected or the pointer is on it.
 	for note: Dictionary in main.plan.list("notes"):
 		var at := to_screen(Plan.v2(note.get("at")))
@@ -544,10 +554,6 @@ func _draw() -> void:
 			draw_rect(box, Color(Look.PANEL, 0.95))
 			draw_rect(box, Look.YELLOW, false, 1.0)
 			draw_multiline_string(font, box.position + Vector2(6, 17), str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13, -1, Look.YELLOW)
-	for mark: Dictionary in main.plan.list("marks"):
-		if mark.get("view") == "plan":
-			draw_stroke(mark.get("points", []))
-	draw_stroke(stroke)
 	draw_selection(font)
 	if drag.get("kind") in ["item", "opening", "wall", "corner", "note"]:
 		var bin := trash_rect()
@@ -575,14 +581,16 @@ func draw_grid() -> void:
 	while step < 14.0:
 		step *= 5.0
 	var first := Vector2(fposmod(origin.x, step), fposmod(origin.y, step))
+	var lines := PackedVector2Array()
 	var x := first.x
 	while x < size.x:
-		draw_line(Vector2(x, 0), Vector2(x, size.y), Look.LINE, 1.0)
+		lines.append_array([Vector2(x, 0), Vector2(x, size.y)])
 		x += step
 	var y := first.y
 	while y < size.y:
-		draw_line(Vector2(0, y), Vector2(size.x, y), Look.LINE, 1.0)
+		lines.append_array([Vector2(0, y), Vector2(size.x, y)])
 		y += step
+	draw_multiline(lines, Look.LINE, 1.0)
 
 
 ## A wall as a band of its thickness, with gaps where its doors and windows are.
@@ -665,16 +673,26 @@ func draw_room_name(room: Dictionary, font: Font) -> void:
 	draw_string(font, at + Vector2(0, 13), "%.1f m²" % (absf(area) / 20000.0), HORIZONTAL_ALIGNMENT_LEFT, wide, 10, Look.GREY)
 
 
-func draw_item(item: Dictionary, font: Font) -> void:
-	var corners := item_corners(item)
+func item_outline(item: Dictionary) -> PackedVector2Array:
 	var screen := PackedVector2Array()
-	for corner in corners:
+	for corner in item_corners(item):
 		screen.append(to_screen(corner))
+	return screen
+
+
+func draw_item_fill(item: Dictionary) -> void:
+	draw_colored_polygon(item_outline(item), Color(Look.piece(str(item.get("name", ""))), 0.35))
+
+
+func draw_item_lines(item: Dictionary) -> void:
+	var screen := item_outline(item)
 	var chosen: bool = item.get("id") == main.selected
-	draw_colored_polygon(screen, Color(Look.piece(str(item.get("name", ""))), 0.35))
 	screen.append(screen[0])
 	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
 	draw_kind(item)
+
+
+func draw_item_name(item: Dictionary, font: Font) -> void:
 	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
 	# Its name where it fits across the piece as it lies.
 	var across := size_cm.x * scale_px if fposmod(Plan.number(item, "rotation", 0.0) + 45.0, 180.0) < 90.0 else size_cm.y * scale_px
