@@ -69,9 +69,10 @@ In a session of these steps (10 December 2026, Chrome) Pi drew the walls, rooms,
 windows in one step each, furnished the bedroom and found the bed's foot 27 cm from the wall (a
 208 cm bed in a 235 cm room); when the bed was dragged into the door's swing it moved it partway
 back and the nightstands with it, and said why; then it furnished the kitchen and the living room:
-19 requests, 34 tool calls, 0.40 dollars. Pi's prompt shows 3 s after the page in Chrome and 20 s
-in Firefox ([test](test/newera-pi-browser.mjs), the model mocked: the page relays openrouter.ai
-to the test's server, and one tool call makes a room that Ctrl+Z in the editor takes back).
+19 requests, 34 tool calls, 0.40 dollars. Pi's key prompt shows 3.4 to 5.9 s after the page loads
+in Chrome and 8 to 26 s in Firefox ([test](test/newera-pi-browser.mjs), 10 of 10 alone in each
+browser, the model mocked: the page relays openrouter.ai to the test's server, and one tool call
+makes a room that Ctrl+Z in the editor takes back).
 
 ## Left out on Dolly
 
