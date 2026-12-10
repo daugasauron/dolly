@@ -101,7 +101,6 @@ typedef struct {
 typedef struct {
   int descriptor;
   Sha256 sha;
-  size_t length;
 } Download;
 
 
@@ -163,7 +162,6 @@ static size_t write_download(const void *bytes, size_t length, void *context) {
     remaining -= (size_t)written;
   }
   sha256_update(&download->sha, bytes, length);
-  download->length += length;
   return length;
 }
 
@@ -191,20 +189,6 @@ static int copy_stream(FILE *input, const char *destination, size_t remaining) {
   }
   if (close(output) != 0 && result == 0) result = -errno;
   return result;
-}
-
-// WasmFS can assign a preloaded directory and a newly created file to
-// different internal backends, and its rename wrapper is not reliable across
-// that boundary. Verification has already completed and recipe execution is
-// synchronous, so publish by copying only within Dolly's in-Wasm filesystem.
-static int publish_download(const char *temporary, const char *destination, size_t length) {
-  FILE *input = fopen(temporary, "rb");
-  if (input == NULL) return -errno;
-  int status = copy_stream(input, destination, length);
-  if (fclose(input) != 0 && status == 0) status = -errno;
-  if (status == 0) (void)unlink(temporary);
-  else unlink(destination);
-  return status;
 }
 
 // Image and module names: [a-z][a-z0-9]*(-[a-z0-9]+|\.[0-9]+)*, at most 32
@@ -446,24 +430,18 @@ static int fetch_source(const char *url, const char *expected, const char *desti
   }
   int status = mkdir_parents(destination, 0);
   if (status != 0) return status;
-  const size_t temporary_length = strlen(destination) + 13;
-  char *temporary = malloc(temporary_length);
-  if (temporary == NULL) return -ENOMEM;
-  snprintf(temporary, temporary_length, "%s.dolly-part", destination);
-  unlink(temporary);
-  Download download = {.descriptor = open(temporary, O_WRONLY | O_CREAT | O_EXCL, 0666)};
-  if (download.descriptor < 0) {
-    status = -errno;
-    goto done;
-  }
-  sha256_init(&download.sha);
+  // The input is the page's file, read in place: the destination is written once, its digest
+  // taken as it is written, and removed if it is not the pinned one. A file of N bytes holds
+  // N bytes of kernel memory, not 2N (a copy beside it made a model of 8 GB the largest).
   char input[sizeof(sources_dir) + 66];
   snprintf(input, sizeof(input), "%s/%s", sources_dir, expected);
   printf("dollyfile: SOURCE %s -> %s\n", url, destination);
   fflush(stdout);
+  Download download = {.descriptor = open(destination, O_WRONLY | O_CREAT | O_TRUNC, 0666)};
+  if (download.descriptor < 0) return -errno;
+  sha256_init(&download.sha);
   status = copy_input(input, &download);
   if (close(download.descriptor) != 0 && status == 0) status = -errno;
-  download.descriptor = -1;
   if (status == -ENOENT) fprintf(stderr, "dollyfile: SOURCE %s: the page handed over no file for it\n", url);
   else if (status != 0) fprintf(stderr, "dollyfile: SOURCE %s: %s (%d)\n", url, strerror(-status), status);
   if (status == 0) {
@@ -477,17 +455,7 @@ static int fetch_source(const char *url, const char *expected, const char *desti
       status = -EBADMSG;
     }
   }
-  if (status == 0) {
-    status = publish_download(temporary, destination, download.length);
-    if (status != 0) {
-      fprintf(stderr, "dollyfile: could not publish %s: %s (%d)\n",
-              destination, strerror(-status), status);
-    }
-  }
-done:
-  if (download.descriptor >= 0) close(download.descriptor);
-  if (status != 0) unlink(temporary);
-  free(temporary);
+  if (status != 0) unlink(destination);
   return status;
 }
 
