@@ -22,9 +22,9 @@ main; its merge rebuilds fullscreen-bar and desktop.
 - desktop-clipboard, -games, -donna, -airtime, -blender, -donna-wine, -zero-ad: 10 in each browser,
   gpu-ten/'s 1 or 2 and gpu-fixed/'s. Clipboard in Chromium failed once in gpu-fixed/ (run 10, load
   9 to 20 from other work on the machine): Pi's xdotool command typed into Ghostty arrived as
-  "clickkkk", a key repeated, and the rest went astray; a later key's release, not a lost key, as
-  under that load X repeats a held key. It then passed 10 of 10 in each browser (gpu-rerun/, load
-  up to 32).
+  "clickkkk", a key repeated, and the rest went astray: most likely a key's release came late
+  under that load and X repeated the key as held (not proven). It then passed 10 of 10 in each
+  browser (gpu-rerun/, load up to 32).
 - desktop-xonotic: failed once in Firefox (gpu-fixed/, run 3): "Ghostty's window". Ghostty opened
   beside amy-gui's window, which was still open: the test's Ctrl+Alt+W for amy-gui, pressed as soon
   as Xonotic's window had gone, closed nothing, most likely before IceWM had given amy-gui the
