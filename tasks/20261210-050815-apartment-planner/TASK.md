@@ -6,7 +6,18 @@
 
 ## State (10 December 2026)
 
-Open: base chosen, port not started. It is queued in lane A, after firefox-webgpu-adapter.
+Open: base chosen, and approved by the owner on 10 December ("I like the 3D New Era AI"). A
+dedicated agent ports it, from 14:20 on 10 December. Its tree is work/newera, branch port/newera,
+on round 11a's images (92d244444), and the demo goes in demos/newera/. It works until a demo is
+served locally on 127.0.0.1:9079. Round 11b waits for that demo.
+
+Credit (the owner, 10 December): "I want to make sure to give credit and include links to the
+main site everywhere it's used though (at least by default)". Every place Dolly uses it names 3D
+New Era AI and links https://3dneweraai.com:
+- the demo's README and docs/licences.md;
+- the image's or package's description and the launcher entry;
+- a visible line on the page that shows the editor (trusted page markup, never a guest value);
+- upstream's own about box, kept.
 
 ## The owner's goal (10 December 2026)
 
