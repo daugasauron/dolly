@@ -1,0 +1,53 @@
+DOLLY 8
+PACKAGE newera
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST gpu@0
+REQUIRES HOST threads@0
+REQUIRES HOST clipboard@0
+
+# 3D New Era AI (https://3dneweraai.com), a home design editor: walls, rooms, doors and windows,
+# furniture from its catalog at true size, and OBJ, glTF and GLB models, in a floor plan and a 3D
+# view. Compiled by Cargo from the pinned sources, offline, without its crash reports, usage notes,
+# update check or the assistant's sign-in and credits. The editor draws on the page through
+# Dolly's platforms in winit (display@0, input@0) and wgpu (gpu@0) (demos/craft); its file dialogs
+# are the zenity package's, and copy and paste are the page's clipboard (clipboard@0). Where
+# DISPLAY names an X server (the desktop's) its window is one of that server's (x11-window).
+FROM /demos/rust/Dollyfile-rust-build 35d85bf1d1f38a114fd0252608045607622dbfed5ce6e00311a8fffd781bddf9
+USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
+USE /Dollyfile-libdolly-clipboard 85c517a859eb9f25c639e4f53f6b5245c6a21ed54ac87e3a9ec87ad8c9a6b2d9
+USE /demos/x11/Dollyfile-x11-window 251a6b369363e5e44efa57582cb18b3dd2b40e932c4d8cd52da504ffec70cf4e
+# The X client libraries x11-window links, for the link alone; the binary keeps their licences.
+USE /demos/x11/Dollyfile-x11-libs d12c3290cc9f616d775870f327813d6872133847f6962bef79919a40a387b9a0
+USE /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
+USE /Dollyfile-libdolly-input 838a67fc32755e496d5f2f44347f77043b9441acf1b35b5f74f424a4fdd9939e
+INSTALL /demos/craft/Dollyfile-zenity b19602511c0d60c418288b543b5f111433d5d00e63ba4beb2eba6dbc461f38da
+REQUIRES TOOL cargo
+REQUIRES TOOL cat
+REQUIRES TOOL gzip
+REQUIRES TOOL tar
+REQUIRES TOOL mkdir
+REQUIRES TOOL mv
+REQUIRES TOOL cp
+REQUIRES TOOL rm
+
+SOURCE /dist/static/newera/sources-00.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/newera-sources-00.part
+SLOP cat /tmp/newera-sources-00.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/newera-sources-00.part
+SLOP CWD /tmp/newera-sources/newera cargo build -j 2 --offline -p newera --bin newera --target-dir /tmp/newera-build
+SLOP mv /tmp/newera-build/debug/newera /usr/bin
+SLOP mkdir -p /usr/share/licenses/newera /usr/share/dolly/builds /usr/share/man/cat1
+SLOP newera --help > /usr/share/man/cat1/newera.1
+SLOP cp /tmp/newera-sources/newera/Cargo.lock /usr/share/dolly/builds/newera.lock
+SLOP CWD /tmp/newera-sources/newera cp LICENSE-MIT LICENSE-APACHE /usr/share/licenses/newera
+SLOP rm -rf /tmp/newera-sources /tmp/newera-build
+SLOP /usr/bin/newera --version
+EXPORTS TOOL newera
+FILE /usr/bin/newera
+FILE /usr/share/man/cat1/newera.1
+FILE /usr/share/dolly/builds/newera.lock
+FOLDER /usr/share/licenses/newera
+FOLDER /usr/share/licenses/libX11
+FOLDER /usr/share/licenses/libxcb
+FOLDER /usr/share/licenses/libXau
