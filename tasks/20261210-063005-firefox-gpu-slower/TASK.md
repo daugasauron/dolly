@@ -4,9 +4,140 @@
 - PRIORITY: 190
 - TAGS: firefox,gpu,performance,0.1.11
 
-## State (10 December 2026)
+## State (10 December 2026, 17:20)
 
-Open. Lane A works on it from 15:35 on 10 December.
+Measured and attributed on round 11a's images; gpu@0's part fixed on `feature/firefox-gpu`. Left:
+the rerun on round 11b's catalog (below), then close.
+
+Firefox runs Dolly's GPU work on the RTX 5070 and loses time in two places:
+
+1. **The GPU runs the same shaders slower in Firefox (Firefox's).** The local model is the
+   workload where Firefox is "a lot slower": prompts 3.4 times, generation 1.8 times. GPU
+   timestamps put all of it on the GPU, and a WGSL probe shows Firefox's shader compiler making
+   matmul kernels 1.5 to 9 times slower.
+2. **gpu@0's completion waits (Dolly's, fixed).** Each WAIT or map waited at least 2 ms in
+   Firefox, a process exit 100 to 200 ms. Now about 1 ms and 2 ms.
+
+Elsewhere Firefox was as fast or faster under Xvfb: Godot, the desktop GPU window, Mojo's matmul.
+
+Table: Xvfb `:151`, Chrome 156 (Vulkan) and the snap Firefox 159.0.1, RTX 5070 shared with lane B's
+tests, runs interleaved. Each cell is a median, with the number of runs in brackets. "Before" is
+the worker round 11a serves (main's); "after" is the branch's, served in front of it.
+
+| Workload | Measure | Chrome before | Chrome after | Firefox before | Firefox after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| gpu@0 | WAIT after a small dispatch, ms | 0.21 (7) | 0.15 (6) | 2.24 (7) | 1.09 (6) |
+| gpu@0 | WAIT on a finished queue, ms | 0.13 (7) | 0.12 (6) | 1.86 (7) | 1.08 (6) |
+| gpu@0 | dispatch, copy, MAP_READ and READ, ms | 0.32 (7) | 0.37 (6) | 2.44 (7) | 1.08 (6) |
+| gpu@0 | BATCH of a dispatch and SUBMIT, ms | 0.11 (7) | 0.07 (6) | 0.30 (7) | 0.08 (6) |
+| gpu@0 | CLOSE (a process's exit), ms | 0.85 (7) | 0.96 (6) | 136 (7) | 2.0 (6) |
+| gpu@0 | 1280x720 surface on the page, frames/s | 56.7 (7) | 50.7 (6) | 59.4 (7) | 59.6 (6) |
+| gpu@0 | offscreen surface, each frame read back, frames/s | 344 (7) | 273 (6) | 405 (7) | 366 (6) |
+| Mojo | 1024x1024 matmul, launch and synchronize, ms | 8.0 (6) | 7.3 (4) | 5.9 (6) | 4.5 (4) |
+| Mojo | small kernel, launch and synchronize, ms | 0.47 (6) | 0.47 (4) | 2.36 (6) | 1.39 (4) |
+| Mojo | small kernel, launch and `to_host`, ms | 1.92 (6) | 1.49 (4) | 2.75 (6) | 1.41 (4) |
+| pi-local, qwen3.5-2b | prompt of 5,316 tokens, tokens/s | 641 (3) | 646 (1) | 188 (3) | 190 (1) |
+| pi-local, qwen3.5-2b | generation of 256 tokens, tokens/s | 68.4 (3) | 53.2 (1) | 37.8 (3) | 39.1 (1) |
+| Godot voxel-flyover | `--autopilot 30`: frames/s, median and p95 frame ms | 49.2, 18.5, 34.9 (2) | - | 58.5, 16.8, 21.4 (2) | - |
+| desktop: gpu-window in an X window | gpu@0 frames/s, ms a frame | 25.9, 39.0 (1) | - | 43.7, 23.9 (1) | - |
+
+- The "after" rows with Chrome's lower frame rates came at 07:33-07:36 UTC, when Chrome's
+  display-paced surface also fell to 40-55 frames/s, which the change cannot touch: load from the
+  shared GPU. The offscreen rate ranges 195-640 frames/s within one label.
+- The model, Godot and the desktop window have no "after" with the branch's code: round 11a's
+  server stopped first. An earlier variant with the same 1 ms cadence (an `Atomics.waitAsync`
+  pause) gave:
+  - Chrome 633 and 71.8 tokens/s (2 runs, labels `poll1` and `after`);
+  - Firefox 197 and 41.1 (3 runs, `poll1`, `nosub` and `chf16`, whose changes are Chrome's only);
+  - the desktop window 29.1 frames/s in Chrome and 51.3 in Firefox (1 run each).
+
+Causes:
+
+- **Completion waits (Dolly's, fixed).** Firefox settles `onSubmittedWorkDone` and `mapAsync` at
+  its queue's next submission (wgpu-core's `queue_submit` polls the device), or else on its 100 ms
+  timer (`WebGPUParent.cpp`: `POLL_TIME_MS`, `wgpu_server_poll_all_devices`; bug 1870699).
+  `worker.mjs`'s `settled()` set 33 timers per pending promise, at 2, 5, ..., 98 ms. So:
+  - a WAIT or map waited 2 ms at least;
+  - a GPU job over 98 ms waited for Firefox's timer;
+  - each SUBMIT's timers cost the worker 0.22 ms (BATCH 0.30 ms, 0.08 without).
+
+  Now one poller serves every pending promise: an empty submission each 1.3 ms while any is
+  pending. Each timer is set from a `MessageChannel` message, because:
+  - chained timers wait 4.2 ms in both browsers;
+  - Firefox ends an `Atomics.waitAsync` under 1 ms at once (3-30 µs a loop: a spin);
+  - with an `Atomics.waitAsync` pause, or a submission at once, Chrome's maps took 0.6-1.1 ms in
+    most runs instead of 0.25-0.45.
+
+  Measured on `timer-probe.mjs` and the `costs` runs (`late`, `relay`, `nosubmit`, `relaylate`).
+- **CLOSE (Dolly's, fixed).** `retire()` awaited `onSubmittedWorkDone` twice without `settled()`:
+  Firefox's timer twice, 108-202 ms per process with a GPU scope.
+- **Shader execution (Firefox's).** `llm-phases.mjs`, with every pass timed (`phases.py`,
+  `results/llm-phases-prof1.txt`):
+
+  | Phase | Chrome wall | Chrome GPU | Firefox wall | Firefox GPU |
+  | --- | ---: | ---: | ---: | ---: |
+  | Prompt, 5,310 tokens | 8.4 s | 7.6 s | 27.4 s | 27.0 s |
+  | Generation, 256 tokens | 3.9 s | 2.4 s | 6.9 s | 5.4 s |
+
+  The time outside the GPU is about the same in both, 1.4 and 1.5 s. Ruled out:
+  - shader-f16, which Firefox grants and Chrome on NVIDIA does not. Firefox without it: 139 and
+    42 tokens/s. Chrome with Dawn's `vulkan_enable_f16_on_nvidia`: 531 and 72.
+  - subgroups, which Firefox 159 does not implement (`Adapter.cpp`). Chrome without them: 663
+    and 69.
+
+  `wgsl-probe.mjs` runs the same kernels in both browsers, timed by timestamp queries, 2-3 runs
+  each (`results/wgsl-probe.txt`). Workgroup memory's zero-initialisation costs nothing
+  measurable. The 1024x1024 matmul kernels:
+
+  | Kernel | Chrome | Firefox |
+  | --- | ---: | ---: |
+  | One output a thread, from storage | 1.0 ms | 2.1-2.3 ms |
+  | 16x16 tiles in workgroup memory | 0.76 ms | 1.15-1.26 ms |
+  | 4x4 outputs a thread, accumulators in a `var array<vec4f, 4>` | 0.15 ms | 1.39 ms |
+  | The same with four variables | 0.16 ms | 0.30 ms |
+
+- **Presentation** cost Firefox nothing here: frames are paced at 59.4-59.6 a second, and it
+  drew Godot and the desktop window faster than Chrome. The owner's display (Xorg on the RTX
+  5070, where Firefox may present through DMABuf instead of a readback) was not measured: `:1` is
+  the owner's.
+
+Only Firefox can fix:
+- its WGSL code generation: the local model's 3.4 and 1.8 times;
+- completions that settle only at a submission or on a 100 ms timer: about 1 ms a wait with
+  gpu@0's poller, against 0.15-0.3 ms in Chrome;
+- the missing `subgroups` feature, which cost nothing measurable here.
+
+Measured, not taken: an empty submission at once in WAIT (`worker-waitnow.mjs`) brought
+Firefox's WAIT to 0.08-0.14 ms and Mojo's launch and synchronize to 0.19-0.22 ms. It also slowed
+Chrome's maps to 1.05 ms (2 of 2 runs, as every variant that submitted at once did), and why is
+not known.
+
+Tests:
+- `test/gpu-render-browser.mjs`: its boundary proof now requires a CLOSE under 50 ms. With main's
+  worker, Firefox failed it ("GPU close took 202 ms"). With the branch's worker it passed 10 of 10
+  in each browser, 16:37-17:01 (`tests/ten.log`).
+- `test/gpu-explicit-browser.mjs` passed once in each browser.
+
+Both ran against round 11a's catalog through `test-proxy.mjs`, which serves the branch's
+`host/gpu/` and test fixtures, and `test-register.mjs`, which gives the unchanged tests its
+origin.
+
+Left, on round 11b's catalog:
+- the table again, `before` against the branch;
+- the model, Godot and the desktop window "after";
+- the tests 10 of 10 per browser;
+- whether Chrome's map delay after an immediate submission is worth a WAIT at once.
+
+`work/firefox-gpu/dist` holds symlinks, one per file, into `work/night-1201/dist`, for the tests'
+catalog. Nothing writes through them.
+
+Evidence is in `work/evidence-2026-12-10/firefox-gpu/`:
+- `bench.mjs`, `series.sh`, `matrix.sh`: the workloads in both browsers;
+- `gpu-costs.c`, `gpubench.mojo`, `llm-phases.mjs`, `measure-11a.mjs`: what runs in the session;
+- `proxy.mjs` and the `worker-*.mjs` variants, `instrument.py` (the profiling worker);
+- `table.py` (`results/table-2026-12-10.md`), `phases.py`;
+- `wgsl-probe.mjs`, `timer-probe.mjs`;
+- `results/*.jsonl` (each run's row), `tests/`.
 
 ## Known
 
