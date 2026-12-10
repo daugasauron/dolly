@@ -66,14 +66,14 @@ for (const name of browsers) {
     const zenity = () => until(async () => (await shownColor(page, 1000, 490)).every(value => value < 40), "zenity's window");
     // Text in a box of the display: some of its pixels light.
     const lit = (x, y, width) => async () => (await shownShades(page, { x, y, width, height: 14 })).light > 0.02;
-    // A click on zenity's listing that does what it should, made again when it did not (at most
-    // twice, each counted): egui hit-tests a click against the frame before it, so one that comes
-    // as the listing changes can miss.
-    let again = 0;
+    // An action on zenity's listing that does what it should, made again when it did not (at most
+    // twice, each named in the passed line). egui counts a click that comes within 0.3 s of the one
+    // before as the second of a double click, so clicks wait that long.
+    const again = [];
     const clickUntil = async (click, done, what) => {
       for (let tries = 0; ; tries++) {
         await click();
-        try { return await until(done, what, 5000); } catch (error) { if (tries === 2) throw error; again++; }
+        try { return await until(done, what, 5000); } catch (error) { if (tries === 2) throw error; again.push(what); }
       }
     };
     const drag = async (from, to) => {
@@ -99,13 +99,13 @@ for (const name of browsers) {
     await page.keyboard.press("w");
     for (const corner of [[517, 180], [837, 180], [837, 420], [517, 420], [517, 180]]) {
       await page.mouse.click(...corner);
-      await sleep(300);
+      await sleep(400);
     }
     await page.mouse.dblclick(517, 180);
-    await sleep(500);
+    await sleep(600);
     await page.keyboard.press("r");
     await page.mouse.dblclick(677, 300);
-    await sleep(500);
+    await sleep(600);
     // The catalog's Bedroom, its single bed, a click in the room's left half places it there; with
     // Select (V) it is dragged 2 m into the right half.
     await page.keyboard.press("v");
@@ -125,7 +125,9 @@ for (const name of browsers) {
     await zenity();
     await sleep(500);
     await clickUntil(() => page.mouse.click(72, 18), lit(12, 43, 50), "~'s Models/");
+    await sleep(600);
     await clickUntil(() => page.mouse.dblclick(40, 50), lit(100, 43, 70), "the chair's file");
+    await sleep(600);
     await clickUntil(() => page.mouse.click(80, 50),
       async () => { const [red, , blue] = await shownColor(page, 120, 44); return blue > red + 40; }, "the chair chosen");
     await page.mouse.click(1567, 854);
@@ -192,7 +194,7 @@ for (const name of browsers) {
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`newera-gpu: ${name} passed (shown in ${shown.toFixed(1)} s, ${frames} frames; ` +
-      `bed at ${bed.at}, chair at ${chair.at}, room ${area} m², ${again} clicks again)`);
+      `bed at ${bed.at}, chair at ${chair.at}, room ${area} m², again: ${again.join(", ") || "none"})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/newera-failed-${name}.png` }).catch(() => {});
     if (saving) await writeFile(`build/newera-failed-${name}-saving.png`, saving);
