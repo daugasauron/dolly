@@ -31,7 +31,7 @@ INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b46377
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd b33aac1029d34f039123dc3c8783c205eb26b991309dfab270f669d51c307ed2 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd 25a9c3203f54d010b42a859f38109e824aced3d98a0b681d78a8fe57e35b8ba7 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 43bb4638be0819bf2532cff100b91dac48aa99608521aaf1e8be7ebe7a49b1e5 /usr/share/home-planner/app/plan_view.gd
 SOURCE /dist/static/home-planner/view_3d.gd 861e6b66bfa5e51f3b976989b2b500ad57f3fdbf7add7cb89b6d1e7c210d5c88 /usr/share/home-planner/app/view_3d.gd
@@ -98,7 +98,8 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     answer, in a line; the person answers in the field under it. Name the sizes you are unsure of, and put
     a note on the plan where a measurement would settle one. A file only the person has (a plan, a
     photo, a video of the home) comes with the upload tool, into ~/plans: give a plan a path ending in
-    .json, and the app shows it at once. The walkthrough skill turns a video into a plan. Sizes on
+    .json, and the app shows it at once. ~/plans/example.json is the app's example, not theirs: when
+    they speak of their plan while it shows, ask for theirs with the upload tool. The walkthrough skill turns a video into a plan. Sizes on
     the plan are what matter: name a piece by what it is, with its true size.
 
 # Pi's way from a walkthrough video to a first plan: the video uploaded, its frames by ffmpeg,

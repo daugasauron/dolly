@@ -333,6 +333,8 @@ func open_upload() -> void:
 ## What goes with the person's words: the plan's file, what is selected, the marks.
 func context() -> String:
 	var said := "The picture shows the plan (top) and the 3D view (bottom) as I see them; the plan is %s" % path.replace(OS.get_environment("HOME"), "~")
+	if showing_example():
+		said += ", the app's example, not mine (mine comes with the upload tool)"
 	var chosen: Dictionary = plan.find(selected)
 	if not chosen.is_empty():
 		said += "; selected: %s %s" % [plan.list_of(chosen).trim_suffix("s"), selected]
