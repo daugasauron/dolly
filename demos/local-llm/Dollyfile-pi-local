@@ -32,7 +32,7 @@ INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c296331
 # Pi with its provider of the models it runs in the tab (pi-dolly and
 # dolly-llama), and the bundled Qwen3.5-2B, which Pi's settings here choose,
 # with a context its compaction keeps within.
-INSTALL /demos/local-llm/Dollyfile-pi-llm 77bf9d96f4ad12e53a6a72401bc07f61e8e321225fc21b305f701e9db55425db
+INSTALL /demos/local-llm/Dollyfile-pi-llm 9dd1dc91180b5a63d25114bccd16ff2716cd2bfba4b1f02dade6243f94fc8d16
 INSTALL /demos/local-llm/Dollyfile-qwen3.5-2b 86534c0fbf55d2f4e2a9c29faf0c5a5bf7e19b6a6b155b23a9108bbc1c93127d
 FILE /home/dolly/.pi/agent/settings.json
     {"enableInstallTelemetry":false,"images":{"autoResize":false},"shellPath":"/bin/slop","theme":"dolly","tuiMode":"regular","defaultProvider":"webgpu","defaultModel":"qwen3.5-2b","defaultThinkingLevel":"off","compaction":{"reserveTokens":4096,"keepRecentTokens":6144}}

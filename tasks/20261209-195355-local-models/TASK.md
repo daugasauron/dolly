@@ -82,7 +82,35 @@ for round 11b.
     measured; its IQ2_XXS and IQ1_S kernels on the f32 path are where to look.
   - The first try of `gemma4-12b` (09:15-09:30, before `ea4314519`) ended with EIO after about
     14 minutes; the second, the same file over the same Wi-Fi, completed. `ea4314519` makes such
-    a break say how far it came; nothing resumes it (below).
+    a break say how far it came; `feature/local-resume` resumes it (below).
+
+**A broken download resumes** (`feature/local-resume`, 10 December 2026, 15:13; evidence in
+`work/evidence-2026-12-10/local-resume/`, round 11a's images with this branch's llama-cpp,
+llama, janis, pi, pi-dolly, pi-llm and pi-local):
+
+- A break (EIO) keeps `ID.gguf.part`. `download` asks for the rest with `Range: bytes=N-` and
+  appends only a 206 whose `content-range` is `bytes N-(size-1)/size`; a 200 starts the file
+  over; any other answer is reported and the file removed. A break is retried three times, 2, 4
+  and 6 s apart, the status line saying how far it came; then the error says so, and choosing
+  the model again continues it. The SHA-256 check and the rename are unchanged.
+- No authority added: `range` is one of the ordinary request headers the page's broker forwards
+  (`page/http-policy.mjs`), and Hugging Face's CDN exposes `content-range`
+  (`access-control-expose-headers: *`, curl).
+- `local-source-browser.mjs` breaks the good fixture's first response after 16 MiB of its 32
+  and answers ranges with 206. `/local` installs it with exactly two responses, the second from
+  the file's end for exactly the rest, and the digest checks out: 10 of 10 in Chrome 156
+  headless (36-42 s) and 10 of 10 in the installed Firefox 159.0.1 in a window on :151
+  (38-74 s), each alone, 14:53-15:11. A copy that logs the responses showed the second from
+  byte 16,777,216 in both browsers (`served-*.log`).
+- The test now clears the screen before its second Pi. The first Pi's hint stayed visible, so
+  under load (13-15) `/local` was typed while the new Pi was still starting, and Pi puts a
+  command back then ("Startup is still in progress"): 4 of 4 Chrome runs failed so before the
+  fix (`stale-hint/`), 0 of 20 after.
+- `local-llm-browser.mjs` once in each browser on :151: the start screen, the bundled model's
+  inference, reuse, cancellation, session restore, fresh boot and Pi's first task passed in
+  both. Both runs were stopped at the second model: `lfm3`'s package is not in round 11a's
+  images and was not built here (the lane's builds were kept to pi-local's closure), so `/local`
+  could not install it. Its install goes through `amy`, not `download`.
 
 Tests (`work/evidence-2026-12-10/local-models-hf/`, each run alone):
 - `local-source-browser.mjs` (new): a fixture stands in for Hugging Face, `/repo/resolve/pin/model.gguf`
@@ -108,11 +136,9 @@ Tests (`work/evidence-2026-12-10/local-models-hf/`, each run alone):
 
 Left:
 - f16 (Chrome with `vulkan_enable_f16_on_nvidia`) and Firefox for the new models: not measured.
-- A download that breaks off starts over (the first Gemma try, one break in four large
-  downloads); resuming is not written. It would work: Dolly's curl in pi-local asked
-  huggingface.co for `Range: bytes=1000000-1999999` and got 206 with that `content-range` after
-  the redirect, in Chrome 156 and Firefox 155 (`range-probe.mjs`, `range-probe.log`).
 - Why Qwen3.8-27B generates 4 tokens/s.
+- A real break resumed from Hugging Face: not seen yet. The fixture and the range probe
+  (`range-probe.mjs`: 206 with its `content-range` after the redirect) stand for it.
 - Round 11b builds these images with `17ffef013`; the series above ran on round 11a's images
   with this branch's rebuilds.
 
