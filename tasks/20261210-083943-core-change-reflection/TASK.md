@@ -112,6 +112,13 @@ round's commit, and core/next starts from it.
    release unless the owner says otherwise. No series of re-confirming rounds: the fixed-point
    round is planned with the batch that causes it.
 
+## Queued for core/next
+
+- Since 81d6853b6 the page produces no EDQUOT. Still to remove:
+  - the EDQUOT mapping in host/http/http.h and host/http/libcurl.c (seed-reaching);
+  - dolly-http-0.wat's comment line;
+  - amy.c's reload message for a quota refusal.
+
 ## The owner's words (10 December 2026)
 
 - "How does a rebuild still take 8-9 hours??? thats crazy"
