@@ -15,6 +15,74 @@ impact is weighed before it is made, never for convenience, a core fix's cause i
 changes are batched into a round of verified work. The reflection itself (the classification and
 the rest) is still to do.
 
+## The reflection (10 December 2026, 18:00)
+
+Evidence: work/evidence-2026-12-10/core-reflection/: core-changes.tsv (119 commits since v0.1.9,
+classified) and summary.md. Lane A's identity analysis is in rebuild-only-changed.
+
+**Numbers:**
+- 11 full rebuilds in 9 days since v0.1.9: about 75 h of image stages before 11b, plus the release's
+  reruns (18 h of suites, 24.5 h of GPU stages).
+- 119 core commits:
+
+  | class | commits |
+  | --- | ---: |
+  | gap | 61 (39 from the two owner-set projects, arch-06's libc and the limits) |
+  | late-bug | 27 |
+  | release | 12 |
+  | convenience | 10 |
+  | refactor | 8 |
+
+- 60 commits reached the seed.
+- 11b's first 59 unchanged images: 49 byte-identical to 11a. The rest differ only in /bin/dollyfile
+  and the seed compiler.
+
+**Root causes:**
+1. **The seed reaches too far, by construction.**
+   - Every host module's header is copied into the seed, though libc compiles four. That is how
+     amy's progress counter (packages.h) rebuilt all 336 images.
+   - Slop and the commands are compiled in system-build, which 302 of 340 images descend from.
+   - So a three-line edit in one of these files costs a full round.
+2. **A libc or compiler change costs two rounds**, the second for the seed compiler's fixed point.
+   Rounds 4, 6, 9 and 11b are mostly that. No commit and no decision weighed it.
+3. **The core's own tests don't run real programs before a round, so rounds search instead of
+   confirm.**
+   - 27 late bugs. libc-test passed while round 1 found CPython spinning for 2 h 19 min, sessions
+     dying at start and Lua unable to load a library.
+   - A function signature changed without a version bump (upload). A read loop contradicted its
+     comment (found by a benchmark).
+4. **Polish and convenience entered the core one change at a time**, each from an audit, a demo,
+   a video or a quick merge:
+   - cc -static's three lines;
+   - amy's counter;
+   - AltGr's four commits over five days;
+   - gpu@0's four commits in one day whose net is the first;
+   - the device name for a caption.
+5. **The coordinator, me**, merged core changes as they came, started rounds for few changes, and
+   reported their impact afterwards. A seed change on main also makes every agent's targeted build
+   rebuild everything, so lanes had to work from old images and stop for rounds.
+
+**Rules, proposed** (the first is in force since c3beaec0a):
+1. AGENTS.md "Changing the core": weigh impact first, never for convenience, find a core fix's
+   cause, batch.
+2. **A seed-reaching change never lands on main alone.** It waits on one branch, core/next, until
+   the next round's batch. Main stays buildable on the last round's images, so every agent's
+   targeted build stays cheap.
+3. **Every core commit's message says what it rebuilds:** "Rebuilds: every image", "N images" or
+   "none". A libc or compiler change adds "two rounds". scripts/core-impact.sh BASE prints it for
+   a branch, and I run it before every merge.
+4. **Before a seed-reaching change joins core/next, it passes a core smoke** in a slim tree:
+   targeted builds and runs of the real programs that found the late bugs (CPython, Lua, a
+   session's start, a C++ program, Slop's tests). The round then confirms.
+5. **Core findings from audits and demos go into the core queue and are judged together**, not
+   fixed one by one the day they're found.
+6. **Shrink the seed's reach (structural):**
+   - B, module headers out of the seed (decided, lane A, with the next batch);
+   - which commands need not be in system-build, as amy and curl already are not.
+7. **A round runs only for a large batch whose every change was verified**, at most once per
+   release unless the owner says otherwise. No series of re-confirming rounds: the fixed-point
+   round is planned with the batch that causes it.
+
 ## The owner's words (10 December 2026)
 
 - "How does a rebuild still take 8-9 hours??? thats crazy"
