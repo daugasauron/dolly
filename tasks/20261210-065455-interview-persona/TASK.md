@@ -28,6 +28,20 @@ submitted markdown/stats report could be cheated. The answer, given in the sessi
 - Allowing the assistant and grading its use removes the largest cheat.
 - The report is evidence for a human follow-up, not a verdict.
 
+## The role
+
+The owner, 10 December: the target is a "senior software engineer" role. That sets the depth
+throughout:
+- The chains go past the definition into trade-offs and real systems. For example:
+  - virtual memory, then page faults, TLB misses, overcommit and the OOM killer;
+  - HTTP/1.1 against HTTP/2, then head-of-line blocking, why HTTP/3 moved to QUIC, and what a
+    proxy or load balancer changes.
+- Other chains in the same spirit: concurrency, databases (indexes, isolation levels), debugging
+  in production, a small system design question.
+- The practical step is an engineer's day, not a puzzle: read the logs, find the cause (an
+  Exception from a race, a resource leak or a bad config), fix it, and say why.
+- The report scores depth, reasoning and how the assistant was used, for a senior's bar.
+
 ## The persona
 
 `demos/personas/interview/`, packaged like the other four (`demos/personas/README.md`): an npm
