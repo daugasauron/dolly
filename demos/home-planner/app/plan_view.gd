@@ -33,6 +33,14 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 
+## Drawn again, into the plan's picture (main.gd keeps it in a SubViewport drawn only when asked).
+func redraw() -> void:
+	queue_redraw()
+	var port := get_viewport() as SubViewport
+	if port != null:
+		port.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func to_screen(point: Vector2) -> Vector2:
 	return origin + point * scale_px
 
@@ -48,14 +56,14 @@ func frame() -> void:
 	var box: Rect2 = main.plan.bounds()
 	scale_px = minf(size.x / box.size.x, size.y / box.size.y) * 0.92
 	origin = size / 2.0 - box.get_center() * scale_px
-	queue_redraw()
+	redraw()
 
 
 func zoom_at(point: Vector2, factor: float) -> void:
 	var before := to_plan(point)
 	scale_px = clampf(scale_px * factor, 0.04, 8.0)
 	origin = point - before * scale_px
-	queue_redraw()
+	redraw()
 
 
 func _process(delta: float) -> void:
@@ -64,7 +72,7 @@ func _process(delta: float) -> void:
 		if held > HOLD and pressed_at.distance_to(drag["last"]) < 8.0:
 			palette_at = to_plan(pressed_at)
 			drag = {"kind": "palette"}
-			queue_redraw()
+			redraw()
 
 
 # ---- Hits ----
@@ -181,7 +189,7 @@ func _gui_input(event: InputEvent) -> void:
 				if button.pressed and not main.pen:
 					palette_at = to_plan(button.position)
 					drag = {"kind": "palette", "clicked": true}
-					queue_redraw()
+					redraw()
 			MOUSE_BUTTON_MIDDLE:
 				drag = {"kind": "nothing", "last": button.position} if button.pressed else {}
 		accept_event()
@@ -196,7 +204,7 @@ func _gui_input(event: InputEvent) -> void:
 		zoom_at(magnify.position, magnify.factor)
 	elif event is InputEventPanGesture:
 		origin -= (event as InputEventPanGesture).delta * 8.0
-		queue_redraw()
+		redraw()
 	elif event is InputEventKey and event.pressed:
 		keyed(event as InputEventKey)
 
@@ -227,13 +235,16 @@ func dragged(event: InputEventScreenDrag) -> void:
 		if pinched > 0.0 and apart > 1.0:
 			zoom_at(middle, apart / pinched)
 		pinched = apart
-		queue_redraw()
+		redraw()
 	else:
 		fingers[event.index] = event.position
 		move(event.position)
 
 
 func keyed(key: InputEventKey) -> void:
+	# The plan's picture has a focus of its own: keys typed into the agent's field come here too.
+	if main.typing():
+		return
 	var selected: Dictionary = main.plan.find(main.selected)
 	match key.keycode:
 		KEY_DELETE, KEY_BACKSPACE:
@@ -250,6 +261,9 @@ func keyed(key: InputEventKey) -> void:
 
 
 func hover(point: Vector2) -> void:
+	# A note opens and the palette's choices light under the pointer.
+	if not main.plan.list("notes").is_empty() or palette_at != Vector2.INF:
+		redraw()
 	if main.pen:
 		mouse_default_cursor_shape = Control.CURSOR_CROSS
 		return
@@ -260,6 +274,7 @@ func hover(point: Vector2) -> void:
 
 func press(point: Vector2) -> void:
 	grab_focus()
+	main.get_viewport().gui_release_focus()
 	if drag.get("kind") == "palette":
 		# The right button's palette: the next press picks a choice, or closes it.
 		var choice := palette_choice(point)
@@ -368,7 +383,7 @@ func move(point: Vector2) -> void:
 				end[0][end[1]] = Plan.pair(end[2] + by)
 			main.edited(false)
 	drag["last"] = point
-	queue_redraw()
+	redraw()
 
 
 ## A door or window along its wall, or onto another wall it is brought to.
@@ -416,13 +431,13 @@ func release(point: Vector2) -> void:
 				main.select("")
 			main.edited(true)
 	drag = {}
-	queue_redraw()
+	redraw()
 
 
 func palette_at_close() -> void:
 	palette_at = Vector2.INF
 	drag = {}
-	queue_redraw()
+	redraw()
 
 
 func cancel() -> void:
@@ -430,7 +445,7 @@ func cancel() -> void:
 		main.reload()
 	drag = {}
 	stroke = []
-	queue_redraw()
+	redraw()
 
 
 # ---- The palette ----

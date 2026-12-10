@@ -24,6 +24,7 @@ var hint := "Drag what you see to move it · wheel or two fingers to zoom · lon
 var hint3d := "Drag to look round · W A S D to move · wheel to go in · drag a wall's top to raise it"
 
 var plan_view := PlanView.new()
+var plan_box := SubViewportContainer.new()
 var view_3d := View3D.new()
 var agent := Agent.new()
 var pen_button := Button.new()
@@ -52,10 +53,22 @@ func _ready() -> void:
 	var right := VSplitContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sides.add_child(right)
+	# The plan is drawn into a picture of its own, again only when it changes (plan_view.redraw):
+	# the page's frames then carry its one picture, not its every line and word.
+	plan_box.stretch = true
+	plan_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var plan_port := SubViewport.new()
+	plan_port.render_target_update_mode = SubViewport.UPDATE_ONCE
+	plan_port.handle_input_locally = true
+	plan_box.add_child(plan_port)
+	plan_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plan_port.add_child(plan_view)
+	right.add_child(plan_box)
+	plan_box.resized.connect(plan_view.redraw)
+	view_3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(view_3d)
 	for view: Control in [plan_view, view_3d]:
 		view.set("main", self)
-		view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		right.add_child(view)
 	pen_button.text = "Pen"
 	pen_button.toggle_mode = true
 	pen_button.focus_mode = Control.FOCUS_NONE
@@ -63,7 +76,7 @@ func _ready() -> void:
 	pen_button.tooltip_text = "Draw on the plan and the 3D view to show the agent what is wrong"
 	pen_button.toggled.connect(func(on: bool) -> void:
 		pen = on
-		plan_view.queue_redraw())
+		plan_view.redraw())
 	add_child(pen_button)
 	DirAccess.make_dir_recursive_absolute(plans)
 	DirAccess.make_dir_recursive_absolute(SHOT_REQUEST.get_base_dir())
@@ -111,7 +124,7 @@ func make_theme() -> Theme:
 
 
 func _process(delta: float) -> void:
-	var corner := plan_view.get_global_rect().position + Vector2(plan_view.size.x - pen_button.size.x - 12, 12)
+	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - pen_button.size.x - 12, 12)
 	if pen_button.position != corner:
 		pen_button.position = corner
 	watched += delta
@@ -126,9 +139,8 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or view_3d.has_focus():
 		return
-	var focused := get_viewport().gui_get_focus_owner()
 	var over := view_3d.get_global_rect().has_point(view_3d.get_global_mouse_position())
-	if not key.pressed or (over and not (focused is LineEdit or focused is TextEdit)):
+	if not key.pressed or (over and not typing()):
 		view_3d.key_event(key)
 
 
@@ -171,7 +183,7 @@ func watch() -> void:
 				plan_view.frame()
 				view_3d.frame()
 				agent.note("Showing %s" % path.replace(OS.get_environment("HOME"), "~"))
-			plan_view.queue_redraw()
+			plan_view.redraw()
 			view_3d.rebuild()
 			return
 		if entry[1] == path:
@@ -221,14 +233,14 @@ func undo() -> void:
 		plan = previous
 		write(path, text)
 		shown_text = text
-		plan_view.queue_redraw()
+		plan_view.redraw()
 		view_3d.rebuild()
 
 
 ## A view changed the plan: the other is drawn again, and at the drag's end the file is written.
 func edited(final: bool) -> void:
 	hint = ""
-	plan_view.queue_redraw()
+	plan_view.redraw()
 	view_3d.rebuild()
 	if final:
 		save()
@@ -239,18 +251,24 @@ func reload() -> void:
 	var again := Plan.new()
 	if again.read(shown_text):
 		plan = again
-	plan_view.queue_redraw()
+	plan_view.redraw()
 	view_3d.rebuild()
 
 
 func select(id: String) -> void:
 	selected = id
-	plan_view.queue_redraw()
+	plan_view.redraw()
 	view_3d.rebuild()
 
 
 func say(text: String) -> void:
 	agent.note(text)
+
+
+## Whether the keys go into a text field, the agent's.
+func typing() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused is LineEdit or focused is TextEdit
 
 
 func showing_example() -> bool:
@@ -284,7 +302,7 @@ func picture() -> PackedByteArray:
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	var ratio := Vector2(image.get_size()) / get_viewport_rect().size
-	var top := plan_view.get_global_rect()
+	var top := plan_box.get_global_rect()
 	var bottom := view_3d.get_global_rect()
 	var area := top.merge(bottom)
 	var pixels := Rect2i(Vector2i(area.position * ratio), Vector2i(area.size * ratio)).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
