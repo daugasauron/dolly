@@ -9,6 +9,12 @@
 Open. Filed by the owner's request, after round 11b had started on two days of merges that again
 included core changes, so every image rebuilds.
 
+The first rule is in force. The owner agreed with the analysis ("Put this in AGENTS.md or something,
+this is incredibly important"): AGENTS.md's "Changing the core" (c3beaec0a). Each core change's
+impact is weighed before it is made, never for convenience, a core fix's cause is found, and core
+changes are batched into a round of verified work. The reflection itself (the classification and
+the rest) is still to do.
+
 ## The owner's words (10 December 2026)
 
 - "How does a rebuild still take 8-9 hours??? thats crazy"
