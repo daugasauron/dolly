@@ -9,7 +9,9 @@
 Open: base chosen, and approved by the owner on 10 December ("I like the 3D New Era AI"). A
 dedicated agent ports it, from 14:20 on 10 December. Its tree is work/newera, branch port/newera,
 on round 11a's images (92d244444), and the demo goes in demos/newera/. It works until a demo is
-served locally on 127.0.0.1:9079. Round 11b waits for that demo.
+served locally on 127.0.0.1:9079. It is an agent of its own beside the two lanes (the owner:
+the new project must not take a lane from the work in progress), and round 11b does not wait for
+it: before 11b starts, its tree keeps links only to the 11a images it needs.
 
 Credit (the owner, 10 December): "I want to make sure to give credit and include links to the
 main site everywhere it's used though (at least by default)". Every place Dolly uses it names 3D
