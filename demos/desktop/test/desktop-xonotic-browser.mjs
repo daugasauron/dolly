@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
-import { accent, afterX, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, ghostty, gpuFrames,
+import { accent, afterX, at, categoriesTab, categoryRow, changed, click, clickIn, closeByTitleBar, desktop, evidence, focusedFrame, ghostty, gpuFrames,
   gpuBoxShown, install, keep, near, seesGpuBox, sleep, taskbar, type, until, windowFrame } from "./gpu-desktop.mjs";
 
 const benchmark = /(\d+) frames ([\d.]+) seconds ([\d.]+) fps/;
@@ -35,8 +35,12 @@ for (const name of browsers) await desktop(name, async page => {
   await page.screenshot({ path: `${evidence}${name}-xonotic-menu.png` });
   await page.keyboard.press("Control+Alt+w");
   await until(page, name, async () => (await changed(page)).pixels < 450_000, 60, "Xonotic's window did not close");
+  // amy-gui's next, once IceWM has given it the focus back: pressed sooner, Ctrl+Alt+W closed
+  // nothing (Firefox, 10 December), and Ghostty then opened where amy-gui left it room, not
+  // where the test reads it.
+  await windowFrame(page, name, "amy-gui");
   await page.keyboard.press("Control+Alt+w");
-  await sleep(2000);
+  await until(page, name, async () => await focusedFrame(page) === null, 30, "Ctrl+Alt+W did not close amy-gui");
 
   // The match and its replays, from Ghostty, one command each, typed once the one before has
   // quit: each ends by clearing Ghostty and filling it with a colour of its own, which the test
