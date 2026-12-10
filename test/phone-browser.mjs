@@ -3,24 +3,26 @@
 // context with a touchscreen's PointerEvents dispatched on the canvas.
 // - At the shell, a tap gives the phone's keyboard the focus. What that keyboard writes reaches
 //   the shell's line as it is typed: letters inserted without a key event, as Gboard writes them,
-//   and a word it replaces (autocorrect). The bar has the keys a phone's keyboard lacks: Tab
-//   completes, the arrows move, Ctrl with the keyboard's c interrupts.
+//   a word it replaces (autocorrect), characters a US keyboard lacks and an input method's
+//   composition. The bar has the keys a phone's keyboard lacks: Tab completes, the arrows move,
+//   Ctrl with the keyboard's c interrupts.
 // - On a frame a program holding the lease draws, larger than the canvas as the X server's is
 //   (test/fixtures/phone.c): a tap is the primary button where it landed, a finger held still the
 //   secondary, a drag the primary's from where it began. Two fingers apart zoom the page's view of
 //   the frame around them and a tap then lands on the frame's pixel shown under it, which stays in
-//   view when the page gets shorter, as the phone's keyboard makes it. The bar's
-//   Keyboard focuses the phone's keyboard, whose text the program reads as a US keyboard's keys,
-//   and Esc and Ctrl are keys too. The view is the whole frame again when the program ends.
+//   view when the page gets shorter, as the phone's keyboard makes it. The bar's Keyboard focuses
+//   the phone's keyboard, whose text the program reads as a US keyboard's keys, as text what that
+//   keyboard lacks, a composition once it ends; Esc and Ctrl are keys too. The view is the whole
+//   frame again when the program ends.
 // Usage: node test/phone-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
-import { browserTest, composed, phone, phoneContext, putFixture } from "./browser.mjs";
+import { browserTest, compose, composed, phone, phoneContext, putFixture } from "./browser.mjs";
 
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name, open }) => {
   const image = await composed(["display", "input"], ["libdolly-display", "libdolly-input"], { base: "system" });
-  const { page, submit, text, waitForText } = await open({ ...image, context: phoneContext(name) });
+  const { page, submit, text, result, waitForText } = await open({ ...image, context: phoneContext(name) });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   const { cdp, fingers, tap, press, insert } = await phone(name, page);
@@ -73,9 +75,16 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   await insert("ech");
   await press("Tab");
   await waitForLine("dolly:/workspace$ echo");
+  // Characters a US keyboard lacks, and an input method's composition.
+  assert.equal(await result(async () => {
+    await insert(" é😀");
+    await compose(page, "日本語", ["にほんご"]);
+    await insert(" > /tmp/typed");
+    await page.keyboard.press("Enter");
+  }), 0, await text());
+  assert.equal(await submit("test \"$(cat /tmp/typed)\" = é😀日本語"), 0, await text());
 
   // A program holding the lease, with a frame of 1600 by 900.
-  await page.keyboard.press("Enter");
   await putFixture(submit, "/tmp/phone.c", "test/fixtures/phone.c");
   assert.equal(await submit("cc /tmp/phone.c -ldolly-display -ldolly-input -o /tmp/phone"), 0, await text());
   const running = submit("/tmp/phone 1600 900");
@@ -120,6 +129,8 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   await press("Keyboard");
   assert.equal(await page.evaluate(() => document.activeElement.id), "keyboard");
   await insert("Hi");
+  await insert("é😀");
+  await compose(page, "日本語", ["にほんご"]);
   await press("Esc");
   await press("Ctrl");
   await insert("a");
@@ -140,5 +151,6 @@ await browserTest("phone", { image: "system", timeout: 400_000 }, async ({ name,
   pointers.forEach((line, index) => assert.ok(near(line, expected[index]), `${line} is not ${expected[index]}\n${output}`));
   assert.deepEqual(records.filter(line => line.startsWith("KEY ")), ["KEY ShiftLeft 1", "KEY KeyH 1", "KEY KeyI 0", "KEY Escape 0",
     "KEY ControlLeft 2", "KEY KeyA 2"], output);
+  assert.deepEqual(records.filter(line => line.startsWith('TEXT "')), ["é", "😀", "日", "本", "語"].map(text => `TEXT "${text}"`), output);
   assert.deepEqual(errors, []);
 });

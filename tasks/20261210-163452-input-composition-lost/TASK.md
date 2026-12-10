@@ -4,6 +4,75 @@
 - PRIORITY: 400
 - TAGS: bug,input,regression,0.1.11
 
+## State (11 December 2026, 03:40)
+
+Done on fix/input-composition (work/laneb-input): 97dc7fa4b the fix and its tests, 79fde2c94,
+dade42984 photocraft-touch. Page-side only: `scripts/core-impact.sh main HEAD` prints "Rebuilds:
+none". Every test below passed 10 of 10, each run alone, on dade42984 (02:19 to 03:39). Left: the
+merge, and on it the docs/display.md line and X's text path in the next round's batch (below).
+
+| test | Chromium | Firefox |
+| --- | --- | --- |
+| test/shell-browser.mjs | 10/10 | 10/10 |
+| demos/sdl2/test/sdl2-browser.mjs | 10/10 | 10/10 |
+| test/phone-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-phone-browser.mjs | 10/10 | 10/10 |
+| test/touch-browser.mjs | 10/10 | 10/10 |
+| demos/photocraft/test/photocraft-touch-browser.mjs (GPU, :154) | 10/10 | (Chrome only) |
+
+Logs: work/laneb-input/build/evidence/input-composition/ten/ (TEST-BROWSER-N.log, summary.txt;
+the runners series.sh and photocraft.sh beside them). Images: round 11b's, from work/night-1201.
+
+## Cause
+
+Two things, both in host/input/input.mjs since b2ca6f95b/97750e13f:
+- A key event without a code that types a character was dropped always (the rule for Firefox's
+  phone keyboard, whose letters also reach the textarea). Without the textarea's focus, as for a
+  program holding the lease after a press on its frame, its text reached nothing: the probe's 😀
+  (Chrome's key event with text and no code; Firefox's dispatched one). Before, it went as a key
+  whose `key` is its text, which SDL's backend and the terminal type.
+- The page stopped reading `compositionend`'s data: it reads the textarea's changes. The tests'
+  bare `compositionend`, which changes no textarea, typed nothing. A real input method writes its
+  composition into the focused textarea, which the page did type, but each step as it came: for a
+  program holding the lease, SDL read the steps as committed text (TEXTINPUT) with Backspace keys
+  between them, and X, which reads keys alone, had its line Backspaced for text it never got.
+
+How a lease holder got text before (b2ca6f95b^): each key's `key` (SDL types a one-character key
+not composing), and `compositionend`'s data as a text record. X: keys only, both then and now.
+
+## Fix
+
+- A key without a code is the textarea's only while the textarea has the focus; elsewhere it is a
+  key, as before phone-controls.
+- A program holding the lease reads a composition once it ends: the textarea's input while
+  composing is not typed for it, and `compositionend` types the change. The shell still gets a
+  composition as it is typed (its line editor takes the steps and Backspaces exactly). The phone
+  keyboard's letters (Gboard's insertText in Chrome, Firefox's code-less keys) do not compose, so
+  they still type at once.
+- Tests drive an input method as the browsers make one (`compose` in test/browser.mjs: Chrome's
+  `Input.imeSetComposition` steps and `Input.insertText`; in Firefox Playwright's insertText, a
+  TextInputProcessor composition): shell-browser's packet-boundary case, sdl2-browser's 日本語 in
+  the textarea the bar's Keyboard focuses, and phone-browser now types é, 😀 and a composition at
+  the shell and to the lease holder (TEXT records, no Backspace keys).
+- X: Xsdl has no text path (it reads SDL_KEYDOWN alone), so é, emoji and CJK do not reach X
+  clients, as before phone-controls. Giving it one changes Xsdl and rebuilds what pins
+  xorg-server: not page-side; the lead files it as its own task, for the next round's batch.
+- PhotoCraft (round 11b's GPU stage, demos/photocraft/test/photocraft-touch-browser.mjs:54, "a bar
+  without a program's buttons"): the test's expectation is outdated, not the page. photocraft-photos
+  declares no touch@0 (its REQUIRES HOST lines), so it never holds touch@0's lease and reads no
+  fingers itself; it holds the input lease and the page's fingers are its pointer. phone-controls
+  gives such a program, the X desktop's way, the bar's keys and Keyboard on a hoverless touchscreen
+  (its task's claim that PhotoCraft holds touch@0's lease was wrong). The assertion dates from
+  22e4fe3d9, "the page's Paste only beside a program's buttons": its point was no Paste beside no
+  buttons. It now expects the phone's keys and Keyboard, and no Paste; PhotoCraft's fields take the
+  bar's Ctrl and the phone keyboard's text as an X window's do.
+- docs/display.md is a dolly-docs SOURCE, so its line waits for the next round's batch. It says
+  "The phone's keyboard: its text arrives as it is typed (autocorrect's too), for a program holding
+  the lease as a US keyboard's keys", which leaves out the rest; it becomes: "The phone's keyboard
+  or an input method: its text arrives as it is typed (autocorrect's too), for a program holding
+  the lease as a US keyboard's keys and as text what that keyboard lacks, a composition once it
+  ends."
+
 ## Seen (round 11b's suites, 11 December)
 
 The suite logs are in work/night-1201/build/round/suites.log.
@@ -30,6 +99,9 @@ picker would lose its text the same way, so this is a real regression, not a tes
 phone-controls' ten-run series covered phone-browser, desktop-phone-browser and touch-browser, but
 not the existing tests of the same input path, shell-browser's IME case and sdl2-browser's input
 probe. Every test that exercises the changed code runs before a merge.
+
+Fix: docs/development.md's "What to run after a change" names the tests that type through
+host/input/input.mjs, each to run alone in each browser before a merge of an input change.
 
 ## Done when
 

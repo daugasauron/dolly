@@ -29,6 +29,10 @@ flowchart TD
   the same `image inputs`.
 - Browser tests run headless in Chrome and Firefox (`test/*-browser.mjs`,
   `demos/*/test/`); never on the display of someone's desktop.
+- A change to the page's input (`host/input/input.mjs`) runs, before a merge, the
+  tests that drive it, each alone in each browser: `shell-browser`,
+  `input-keys-browser`, `phone-browser`, `touch-browser`, `pointer-browser`,
+  `demos/sdl2/test/sdl2-browser`, `demos/desktop/test/desktop-phone-browser`.
 
 ## What rebuilds an image
 
