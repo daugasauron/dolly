@@ -181,7 +181,11 @@ func _gui_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				zoom_at(button.position, 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
-				if button.pressed:
+				# A double click on nothing brings the whole plan back in view.
+				if button.double_click and not main.pen and hit(button.position)["kind"] == "nothing":
+					drag = {}
+					frame()
+				elif button.pressed:
 					press(button.position)
 				else:
 					release(button.position)

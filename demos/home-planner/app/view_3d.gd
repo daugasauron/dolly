@@ -138,6 +138,16 @@ func frame() -> void:
 	shown_distance = distance
 
 
+## The whole plan in view again, the eye easing there from where it is.
+func reframe() -> void:
+	var was := [shown_target, shown_yaw, shown_pitch, shown_distance]
+	frame()
+	shown_target = was[0]
+	shown_yaw = was[1]
+	shown_pitch = was[2]
+	shown_distance = was[3]
+
+
 # ---- Building ----
 
 func rebuild() -> void:
@@ -595,7 +605,11 @@ func _gui_input(event: InputEvent) -> void:
 			MOUSE_BUTTON_WHEEL_DOWN:
 				zoom_by(1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
-				if button.pressed:
+				# A double click on nothing brings the whole plan back in view, eased.
+				if button.double_click and not main.pen and pick(button.position, ["top", "wall", "item", "opening"]).is_empty():
+					drag = {}
+					reframe()
+				elif button.pressed:
 					press(button.position, button.shift_pressed)
 				else:
 					release()

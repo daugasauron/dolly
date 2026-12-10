@@ -17,7 +17,8 @@ raise or lower it, and draw with the pen on either view to show the agent what i
   opens a palette: a sofa, bed, table, chair, wardrobe, desk, counter or plant
   ([`furniture.gd`](app/furniture.gd): a few low-poly parts each, at a usual size), a box, a door,
   a window or a wall; a dragged thing can be dropped in the bin that shows. A selected piece turns
-  by its round handle, or by R, and its corners size it; Delete removes it.
+  by its round handle, or by R, and its corners size it; Delete removes it. A double click on nothing
+  brings the whole plan back in view, in either view.
 - 3D: a drag on nothing turns the view, the right button or two fingers move it, the wheel or a
   pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down and up, all
   eased. The keys come to the 3D view while the pointer is over it or it was clicked last, never
