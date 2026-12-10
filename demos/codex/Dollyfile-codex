@@ -25,10 +25,10 @@ REQUIRES TOOL rm
 REQUIRES TOOL protox
 
 SOURCE /dist/static/codex/sources-00.part 1ca442e0a777d38e9458a840670fe1b482071f494b03b307756a749f14f6f5e2 /tmp/codex-sources-00.part
-SOURCE /dist/static/codex/sources-01.part 4fc033ffae56dfb4a500eafb71c0082e651a0c0c5d5013d5d69bf271e13e4dc5 /tmp/codex-sources-01.part
-SOURCE /dist/static/codex/sources-02.part c486953c1e12c851033ce653679c06f8406de3374b9a7fd8b40d18b3a09ad685 /tmp/codex-sources-02.part
-SOURCE /dist/static/codex/sources-03.part 1c205da66aed80277964d0c177122e5eb1d00605d135583e9c4ace3eaebc009f /tmp/codex-sources-03.part
-SOURCE /dist/static/codex/sources-04.part b8ae4d1ac934bed7d48eb4a8568d1b526facd76fd152ca2895cf3f01d780814f /tmp/codex-sources-04.part
+SOURCE /dist/static/codex/sources-01.part 1d5c4e2e64310f3d1e439edcd5befc8e429a358292cd42989b1726ee04f30ad8 /tmp/codex-sources-01.part
+SOURCE /dist/static/codex/sources-02.part 935c2e91922dc22238ccfadeb3cbaaadc37f48e5740b810c73289e907e4bf30f /tmp/codex-sources-02.part
+SOURCE /dist/static/codex/sources-03.part a1706ae642ec8282215106d1b016664c5a1c85ed3db150f4c79f9b3a9a0bd29a /tmp/codex-sources-03.part
+SOURCE /dist/static/codex/sources-04.part 7ffcfde4c7b64c2c811d00b2541e98b01b643edb13905c173bde02d9acf494f2 /tmp/codex-sources-04.part
 SOURCE /dist/static/codex/no-js.c 5b2a995a8f36f4917f40f39af9806be9d4646d90850585fbc8bd904ff18c45fd /tmp/codex-no-js.c
 SLOP cat /tmp/codex-sources-00.part /tmp/codex-sources-01.part /tmp/codex-sources-02.part /tmp/codex-sources-03.part /tmp/codex-sources-04.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/codex-sources-00.part /tmp/codex-sources-01.part /tmp/codex-sources-02.part /tmp/codex-sources-03.part /tmp/codex-sources-04.part
