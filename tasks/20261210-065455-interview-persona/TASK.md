@@ -63,9 +63,16 @@ service.
    - The bank holds each question with the points a good answer covers. This is a demo: in the
      tab, the points are the candidate's to read (see above).
 3. **The practical step.**
-   - A small service (Python or another language Dolly has) fails.
-   - Its log holds an Exception; the candidate finds it, fixes the bug in the editor, and the
-     service's tests pass.
+   - A small service (Python or another language Dolly has) fails. Its log holds an Exception.
+   - Its existing tests pass: none covers the bug. A test that covered it would have caught it
+     (the owner, 10 December).
+   - The clean way, and what the step asks for:
+     1. find the Exception in the log, and its cause;
+     2. write a test that reproduces the failure, and see it fail;
+     3. fix the code;
+     4. see the new test and the old ones pass.
+   - The report records the order from the events: the new test's failing run before the fix,
+     then its passing run. A fix with no test, or a test written after the fix, shows as such.
    - The assistant may help. Its use is part of what is recorded.
 4. **The report.**
    - The page sends events as they happen to a local fixture service that stands in for the
@@ -87,7 +94,7 @@ service.
   (work/videos-2026-12-06-sandboxes, work/videos-2026-12-06/README.md):
   - the editor chosen and the dotfiles made;
   - two question chains, one with follow-ups;
-  - the Exception found and fixed;
+  - the Exception found, a test that reproduces it failing, the fix, and the test passing;
   - the report at the end.
 - No key in any frame or log.
 
@@ -95,6 +102,6 @@ service.
 
 - The persona builds and runs with `npm install`, `npm run build` and `npm start`, as the others
   do, and demos/personas/README.md lists it.
-- A browser test covers setup, one chain with a follow-up, the fix and the report, 10 of 10 alone
-  per browser (the model mocked where the persona tests do so).
+- A browser test covers setup, one chain with a follow-up, the reproducing test, the fix and the
+  report, 10 of 10 alone per browser (the model mocked where the persona tests do so).
 - The video is in a work/videos-DATE/ folder with its READY.log line.
