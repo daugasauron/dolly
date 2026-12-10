@@ -1,8 +1,8 @@
 # Firefox's boot stops for good in some loads under a busy machine
 
-- STATUS: CLOSED
-- PRIORITY: 200
-- TAGS: bug,firefox,performance
+- STATUS: OPEN
+- PRIORITY: 330
+- TAGS: bug,firefox,performance,flaky,0.1.11
 
 ## State (2026-12-05, 12:45)
 
@@ -49,3 +49,11 @@ undefined, no console message: the step where this task's loads stopped. Chrome,
 the same night, never stopped. 60 starts by a probe of only the start (load 5 to 14) stopped none.
 The logs, a screenshot and the probe: `work/evidence-2026-12-10/home-planner/` (`boot-stall-*`,
 `hp-start.mjs`).
+
+## Reopened, 11 December 2026
+
+Reopened under the owner's rule that there are no flaky tests. It now stops a demo's test, as it
+stopped newera's on 10 December (Firefox 8 of 10, two stalls at load 18–26). It stops at "Dolly
+runtime loaded", before the image runs, which is the runtime's start in the page and Worker, the
+core's. Find the cause with the page's and the Worker's state at a stall, reproduced under a
+measured load. A fix that reaches the seed goes to core/next with an impact note.
