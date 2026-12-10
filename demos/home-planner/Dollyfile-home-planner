@@ -99,8 +99,10 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     a note on the plan where a measurement would settle one. A file only the person has (a plan, a
     photo, a video of the home) comes with the upload tool, into ~/plans: give a plan a path ending in
     .json, and the app shows it at once. ~/plans/example.json is the app's example, not theirs: when
-    they speak of their plan while it shows, ask for theirs with the upload tool. The walkthrough skill turns a video into a plan. Sizes on
-    the plan are what matter: name a piece by what it is, with its true size.
+    they speak of their plan while it shows, ask for theirs with the upload tool. The plan lives in
+    this tab only, and a reload of the page loses it: `download ~/plans/NAME.json` offers it to their
+    browser to keep, when they ask or before they leave. The walkthrough skill turns a video into a
+    plan. Sizes on the plan are what matter: name a piece by what it is, with its true size.
 
 # Pi's way from a walkthrough video to a first plan: the video uploaded, its frames by ffmpeg,
 # read as images by the model, the plan written as the planner's file.

@@ -29,6 +29,8 @@ raise or lower it, and draw with the pen on either view to show the agent what i
   you see them, your marks on them.
 - What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` in the
   agent's field, undoes the last change, the agent's too.
+- The plan lives in the tab: a reload starts from the example again. Ask the agent to download it
+  to keep it; the page offers it in its bottom left corner.
 
 ## How it works
 
