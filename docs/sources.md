@@ -73,4 +73,5 @@ runs the bootstrap only on a site that has none for its seed.
 - The image build ID covers the seed and the process-side contracts: a
   kernel-only change reuses every image. The runtime build ID adds the kernel;
   sessions require it ([`scripts/write-build-id.mjs`](../scripts/write-build-id.mjs)).
-- `npm run image -- system-build --reproducible` checks two cold builds match.
+- `npm run image -- system-build --reproducible` checks two cold builds match, the
+  second on another day and in another time zone.
