@@ -4,10 +4,30 @@
 - PRIORITY: 300
 - TAGS: build,reproducibility,0.1.11
 
-## State (2026-12-11 01:10, lane A, branch fix/reproducible-images)
+## State (2026-12-11 05:00, lane A, branch fix/reproducible-images)
 
-Causes found in the recipes and upstream sources; fixes committed (`a5f88829c`, pins `48786aa4c`),
-not yet built:
+Fixed per recipe and verified (`a5f88829c`, pins `48786aa4c` and `6352b8d7e`); left: merging, and
+the 23 dependents rebuild with libjpeg-turbo's new pin in the next round.
+
+Verified in work/repro-build (fix/reproducible-images-build, 11b's images), each image built
+twice, the second time 397 days, 1 h, 1 min and 1 s later on the build's clock and 26 hours east
+(Etc/GMT+12, then Pacific/Kiritimati): libjpeg-turbo, zip, unzip, geany, wabt,
+wordcraft-handbook, qtbase, contourpy, zig-llvm, codex and blender came out byte-identical
+(snapshot digests 6d6b9bc6, 4ff8dc1c, 03459019, 1466529c, 0976f291, 5352d11f, e870aacc,
+72d685e3, 4fed9e5a, c662f19c, 0f7bd050). In them: "build 19800102", "Jan  2 1980", a man page
+footer without a date, 1980-01-02T00:00:00Z in the handbook, gzip MTIME 0, `/tmp/contourpy-1.4.0`,
+Zig manifests with inode and time 0, codex's `leftright`, NumPy .pyc dated 315619200.
+geany, qtbase and blender were built against the cascade the fixed libjpeg-turbo rebuilt, which a
+third pass on the moved clock rebuilt byte-identical too: libtiff, gtk-build, openimageio,
+blender-deps, gtk3, gtk-runtime, librsvg2.40, shared-mime-info, adwaita-icon-theme-legacy. Of the
+34, the other 20 (codex-agent, qt-check and libjpeg's linkers) were not rebuilt: what differed in
+them was codex's binary, QtCore's gzip header or libjpeg's string. zig-llvm's browser test passes in Chrome and Firefox against the
+rebuilt package: Zig compiles neither its maker nor its translator again.
+
+The check, end to end: `npm run image -- ps --reproducible` passes; a probe image whose step
+writes `ctime(time(NULL))` into a kept file fails with "cold-2 snapshot differs from cold-1".
+
+Causes and fixes:
 
 | Images | Cause | Fix |
 | --- | --- | --- |
@@ -41,8 +61,10 @@ headers finds only the causes above: libjpeg's string in its 22 linkers and in d
 and desktop; QtCore's gzip header in qt-check and Ladybird (its Qt build); zip, unzip, geany,
 wabt; NumPy's .pyc in blender and blender-flyover. Nothing month-level.
 
-Left: targeted builds of each image twice with different clocks (after round 11b), and a core
-proposal (the engine setting `SOURCE_DATE_EPOCH` for every build step).
+A core alternative is on `core/source-date-epoch` (`bb774ffd4`): the engine sets
+`SOURCE_DATE_EPOCH=315619200` for every build step and five recipes drop their own. It rebuilds
+every image and is unverified. Per the coordinator (11 December): the per-recipe fixes alone make
+the 34 reproducible, so they are preferred.
 
 ## Seen (rebuild-only-changed, 11 December)
 
