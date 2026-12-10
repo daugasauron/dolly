@@ -184,9 +184,11 @@ for (const name of browsers) {
       buffer: Buffer.from(JSON.stringify(plan, null, 2)) });
     await until(async () => requests.length >= before + 2, "the model's request after the upload");
     assert.match(toolResults(requests.at(-1).payload)[0], /test-plan\.json/, "the plan is uploaded");
-    // The test room's walls, framed in the plan's pane: their box on the screen.
-    let room;
+    // The test room's walls, framed in the plan's pane: their box on the screen, the same twice
+    // (the example's, 715 by 515, has nearly its shape).
+    let room, last;
     await until(async () => {
+      last = room;
       room = await lab.evaluate(async png => {
         const image = new Image();
         image.src = `data:image/png;base64,${png}`;
@@ -205,7 +207,8 @@ for (const name of browsers) {
         return { left: left + 500, right: right + 500, top, bottom };
       }, (await page.screenshot({ clip: { x: 500, y: 0, width: 1100, height: 440 } })).toString("base64"));
       // 410 by 310 centimetres, the walls' outer edges.
-      return room.right > room.left && Math.abs((room.right - room.left) / (room.bottom - room.top) - 410 / 310) < 0.08;
+      return room.right > room.left && Math.abs((room.right - room.left) / (room.bottom - room.top) - 410 / 310) < 0.03 &&
+        JSON.stringify(room) === JSON.stringify(last);
     }, "the uploaded plan in the plan's pane", 30_000);
     const perCm = (room.right - room.left) / 410;
     const middle = { x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 };

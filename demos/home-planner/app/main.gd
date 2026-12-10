@@ -134,8 +134,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key.pressed and key.keycode == KEY_Z and key.ctrl_pressed:
 		undo()
-	elif key.pressed and key.keycode == KEY_P and key.alt_pressed:
-		pen_button.button_pressed = not pen_button.button_pressed
 
 
 # ---- The plan's file ----
