@@ -1,8 +1,8 @@
 # Home planner
 
 Plan a home with an agent, in one window: the agent on the left; on the right the plan from
-above and, under it, the same plan in 3D (on an upright screen, a phone's, the agent is under them). Drag what you see to move it, pull a wall's top in 3D to
-raise or lower it, and draw with the pen on either view to show the agent what is wrong.
+above and, under it, the same plan in 3D (on an upright screen, a phone's, the agent is under them). Drag furniture
+to move it, in either view, and draw with the pen to show the agent what is wrong.
 
 ## Images
 
@@ -13,19 +13,22 @@ raise or lower it, and draw with the pen on either view to show the agent what i
 - The agent asks for your OpenRouter key first; it stays in the tab. `/opus` and `/sonnet` in the
   agent's field switch the model (Claude Sonnet 5.5 by default), `/stop` stops it.
 - Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
-  on nothing it moves the plan. The wheel or two fingers zoom. A long press or the right button
+  on nothing it moves the plan. A piece moved shows how far it stands from the walls around it,
+  and within 8 cm of a wall it settles flush against it. The wheel or two fingers zoom. A long press or the right button
   opens a palette: a sofa, bed, table, chair, wardrobe, desk, counter or plant
   ([`furniture.gd`](app/furniture.gd): a few low-poly parts each, at a usual size), a box, a door,
   a window or a wall; a dragged thing can be dropped in the bin that shows. A selected piece turns
   by its round handle, or by R, and its corners size it; Delete removes it. A double click on nothing
   brings the whole plan back in view, in either view.
-- 3D: a drag on nothing turns the view, the right button or two fingers move it, the wheel or a
-  pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down and up, all
-  eased. The keys come to the 3D view while the pointer is over it or it was clicked last, never
-  from the agent's field. A drag on a wall's top raises or lowers it; on a piece or a wall, it
-  moves it.
-- Pen: the one button. With it on, a drag draws on the plan or on the walls and floor in 3D, and a
-  tap on a mark takes it away. Each thing said to the agent goes with a picture of both views as
+- 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
+  plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
+  wheel or a pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down
+  and up, all eased. A finger on nothing turns the view, two fingers slide it. The keys come to
+  the 3D view while the pointer is over it or it was clicked last, never from the agent's field.
+  Walls are moved in the plan; the agent changes their heights.
+- Pen: the one button. With it on, a drag draws on the plan or on the walls and floor in 3D, in
+  the colour chosen beside it (red, blue or green: "the closet in blue"), and a tap on a mark
+  takes it away. Each thing said to the agent goes with a picture of both views as
   you see them, your marks on them.
 - What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` in the
   agent's field, undoes the last change, the agent's too.

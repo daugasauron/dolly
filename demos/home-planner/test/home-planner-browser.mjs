@@ -3,12 +3,13 @@
 // left, the plan above the 3D view on the right. The model is this test's: the page relays
 // OpenRouter's origin to this test's server (docs/http.md), so no request leaves. Asked to open the
 // plan, the model calls Pi's upload tool, and the plan the test gives the page's dialog is shown.
-// Then the person: a drag moves the box in the plan, the right button's palette adds a sofa, a drag
-// on the far wall's top in 3D raises it, the pen draws on both views; W moves the 3D view while it
-// has the keys, and typing in the agent's field does not. Asked what is in the plan, the model's
-// `plan` sees all of it, and the picture that went with the question shows the marks. Asked to fix
-// them, it raises a wall, adds a chair and takes the marks away with `plan`, then reads a new
-// picture (`plan shot`): the app has reloaded the file.
+// Then the person: a drag moves the box in the plan, the right button's palette adds a sofa, the
+// pen draws on both views, fast and slowly, in red and blue. Asked what is in the plan, the
+// model's `plan` sees all of it, and the picture that went with the question shows the marks. The
+// left button moves the box in 3D. Asked to fix the marks, the model sees the box where it went,
+// raises a wall, adds a chair and takes the marks away with `plan`, then reads a new picture
+// (`plan shot`): the app has reloaded the file. In 3D the left button on nothing leaves the view,
+// the right one turns it, W moves it while it has the keys; typing in the agent's field does not.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -53,7 +54,7 @@ function next(payload) {
   const said = lastSaid(payload), results = toolResults(payload);
   const steps = said.startsWith(OPEN) ? [["upload", { reason: "Your plan", path: "test-plan.json" }]]
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
-    : [["bash", { command: "plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
+    : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
 }
@@ -143,7 +144,7 @@ for (const name of browsers) {
       }, [url, test, clip]);
     }
     // The pen's red, the walls' light colour, and anything but the ground.
-    const RED = "r > 200 && g < 110 && b < 90", WALL = "r > 215 && g > 210 && b > 195", SOMETHING = "Math.abs(r - 38) + Math.abs(g - 38) + Math.abs(b - 38) > 60";
+    const RED = "r > 200 && g < 110 && b < 90", BLUE = "r < 110 && g > 110 && g < 175 && b > 220", WALL = "r > 215 && g > 210 && b > 195", SOMETHING = "Math.abs(r - 38) + Math.abs(g - 38) + Math.abs(b - 38) > 60";
 
     const started = Date.now();
     await page.goto(server.origin + "/home-planner/");
@@ -218,105 +219,6 @@ for (const name of browsers) {
     const perCm = (room.right - room.left) / 410;
     const middle = { x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 };
 
-    // The box, dragged 120 pixels to the right.
-    await page.mouse.move(middle.x, middle.y);
-    await page.mouse.down();
-    for (let step = 1; step <= 12; step++) {
-      await page.mouse.move(middle.x + step * 10, middle.y);
-      await sleep(30);
-    }
-    await page.mouse.up();
-    await sleep(800);
-
-    // A sofa from the palette the right button opens on the floor: its first choice, of eight
-    // 84-pixel boxes centred over the point.
-    const spot = { x: room.left + (room.right - room.left) * 0.27, y: room.top + (room.bottom - room.top) * 0.74 };
-    await page.mouse.click(spot.x, spot.y, { button: "right" });
-    await sleep(500);
-    await page.mouse.click(spot.x - 336 + 40, spot.y - 106 + 20);
-    await sleep(800);
-
-    // The far wall's top in 3D: the highest of what the 3D view shows above its middle, dragged up.
-    const column = { x: Math.round(middle.x), y: 456, width: 1, height: 430 };
-    const shades = await lab.evaluate(async png => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      context.drawImage(image, 0, 0);
-      return Array.from(context.getImageData(0, 0, 1, image.height).data);
-    }, (await page.screenshot({ clip: column })).toString("base64"));
-    let wallTop = -1;
-    for (let y = 0; y < shades.length / 4; y++) {
-      const [r, g, b] = shades.slice(y * 4, y * 4 + 3);
-      if (Math.abs(r - 38) + Math.abs(g - 38) + Math.abs(b - 38) > 60) { wallTop = column.y + y; break; }
-    }
-    assert.ok(wallTop > 0, "the far wall shows in 3D");
-    await page.mouse.move(column.x, wallTop + 4);
-    await sleep(300);
-    await page.mouse.down();
-    for (let step = 1; step <= 8; step++) {
-      await page.mouse.move(column.x, wallTop + 4 - step * 6);
-      await sleep(40);
-    }
-    await page.mouse.up();
-    await sleep(800);
-
-    // The pen: a ring round the plan's top left corner, a stroke over the 3D view.
-    const pen = { x: 1600 - 12 - 36, y: 12 + 20 };
-    await page.mouse.click(pen.x, pen.y);
-    await sleep(300);
-    const corner = { x: room.left, y: room.top };
-    await page.mouse.move(corner.x + 30, corner.y);
-    await page.mouse.down();
-    for (let step = 1; step <= 24; step++) {
-      await page.mouse.move(corner.x + 30 * Math.cos(step / 24 * 2 * Math.PI), corner.y + 30 * Math.sin(step / 24 * 2 * Math.PI));
-      await sleep(20);
-    }
-    await page.mouse.up();
-    await page.mouse.move(middle.x - 60, 700);
-    await page.mouse.down();
-    for (let step = 1; step <= 12; step++) {
-      await page.mouse.move(middle.x - 60 + step * 10, 700 + (step % 2) * 14);
-      await sleep(20);
-    }
-    await page.mouse.up();
-    await page.mouse.click(pen.x, pen.y);
-    await sleep(800);
-    const marked = await count({ x: 480, y: 0, width: 1120, height: 900 }, RED);
-    assert.ok(marked.found > 100, `the marks show: ${JSON.stringify(marked)}`);
-    await page.screenshot({ path: `build/home-planner-${name}-marked.png` });
-
-    // What the model's `plan` sees: the box moved, the wall raised, both marks; and the picture.
-    const listed = await prompt(LIST, 1);
-    const shown3 = await count(listed.picture, RED);
-    assert.ok(shown3.found > 100, `the picture with the question shows the marks: ${JSON.stringify(shown3)}`);
-    const listing = listed.results[0];
-    assert.match(listing, /test-plan\.json \(Test room\)/, listing);
-    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),150/)?.[1]);
-    const moved = 120 / perCm;
-    assert.ok(Math.abs(boxAt - (200 + moved)) < moved * 0.3, `the box moved some ${moved.toFixed(0)} cm: ${listing}`);
-    const raised = Number(listing.match(/w1 {2}0,0 -> 400,0 {2}400 long, (\d+) high/)?.[1]);
-    assert.ok(raised > 260, `the far wall raised: ${listing}`);
-    assert.match(listing, /m\d+ {2}plan, \d+ points/, listing);
-    assert.match(listing, /m\d+ {2}3d, \d+ points/, listing);
-    assert.match(listing, /i2 {2}Sofa {2}at \d+,\d+ {2}210 x 90 x 80 {2}rotation 0 kind="sofa"/, listing);
-
-    // The fix through `plan`, and the new picture the model reads: no marks, the file reloaded.
-    const fixed = await prompt(FIX, 3);
-    assert.ok((await count(fixed.picture, RED)).found > 100, "the picture with the request shows the marks");
-    assert.match(fixed.results[0], /w2: .*"height": 300/, fixed.results[0]);
-    assert.match(fixed.results[0], /removed m\d+ m\d+/, fixed.results[0]);
-    assert.match(fixed.results[0], /i3: \{"id": "i3", "name": "Chair", "kind": "chair"/, fixed.results[0]);
-    const read = JSON.stringify(fixed.last.messages.slice(-2));
-    const after = read.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)?.[0];
-    assert.ok(after, `the new picture goes to the model as an image: ${read.slice(0, 300)}`);
-    const unmarked = await count(after, RED);
-    assert.ok(unmarked.found < 20, `the app reloaded the file: no marks in the new picture (${JSON.stringify(unmarked)})`);
-    await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
-
-    // W moves the 3D view while it has the keys; typed into the agent's field, it does not.
     const view = { x: 500, y: 470, width: 1080, height: 400 };
     const look = async () => `data:image/png;base64,${(await page.screenshot({ clip: view })).toString("base64")}`;
     // The share of pixels that two looks differ in.
@@ -348,6 +250,150 @@ for (const name of browsers) {
       }
       throw new Error("the 3D view never came to rest");
     };
+    // The box, dragged 120 pixels to the right.
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step++) {
+      await page.mouse.move(middle.x + step * 10, middle.y);
+      await sleep(30);
+    }
+    await page.mouse.up();
+    await sleep(800);
+
+    // A sofa from the palette the right button opens on the floor: its first choice, of eight
+    // 84-pixel boxes centred over the point.
+    const spot = { x: room.left + (room.right - room.left) * 0.27, y: room.top + (room.bottom - room.top) * 0.74 };
+    await page.mouse.click(spot.x, spot.y, { button: "right" });
+    await sleep(500);
+    await page.mouse.click(spot.x - 336 + 40, spot.y - 106 + 20);
+    await sleep(800);
+
+    // The pen: a red ring round the plan's top left corner, drawn fast; a blue line drawn slowly,
+    // a pixel at a time; a red stroke over the 3D view. Its colours sit left of it while it is on:
+    // red, blue, green, 28 pixels each and 6 apart.
+    const pen = { x: 1600 - 12 - 36, y: 12 + 20 };
+    const swatch = index => ({ x: 1600 - 12 - 72 - 8 - 96 + index * 34 + 14, y: 12 + 6 + 14 });
+    await page.mouse.click(pen.x, pen.y);
+    await sleep(300);
+    const corner = { x: room.left, y: room.top };
+    await page.mouse.move(corner.x + 30, corner.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 24; step++) {
+      await page.mouse.move(corner.x + 30 * Math.cos(step / 24 * 2 * Math.PI), corner.y + 30 * Math.sin(step / 24 * 2 * Math.PI));
+      await sleep(20);
+    }
+    await page.mouse.up();
+    await page.mouse.click(swatch(1).x, swatch(1).y);
+    await sleep(300);
+    const slow = { x: room.left + (room.right - room.left) * 0.55, y: room.top + (room.bottom - room.top) * 0.25 };
+    await page.mouse.move(slow.x, slow.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 80; step++) {
+      await page.mouse.move(slow.x + step, slow.y + Math.round(step / 8));
+      await sleep(25);
+    }
+    await page.mouse.up();
+    await page.mouse.click(swatch(0).x, swatch(0).y);
+    await sleep(300);
+    await page.mouse.move(middle.x - 60, 700);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step++) {
+      await page.mouse.move(middle.x - 60 + step * 10, 700 + (step % 2) * 14);
+      await sleep(20);
+    }
+    await page.mouse.up();
+    await page.mouse.click(pen.x, pen.y);
+    await sleep(800);
+    const marked = await count({ x: 480, y: 0, width: 1120, height: 900 }, RED);
+    assert.ok(marked.found > 100, `the marks show: ${JSON.stringify(marked)}`);
+    const blue = await count({ x: 480, y: 0, width: 1120, height: 440 }, BLUE);
+    assert.ok(blue.found > 100, `the slow blue line shows: ${JSON.stringify(blue)}`);
+    await page.screenshot({ path: `build/home-planner-${name}-marked.png` });
+
+    // What the model's `plan` sees: the box moved, the marks in their colours; and the picture.
+    const listed = await prompt(LIST, 1);
+    const shown3 = await count(listed.picture, RED);
+    assert.ok(shown3.found > 100, `the picture with the question shows the marks: ${JSON.stringify(shown3)}`);
+    const listing = listed.results[0];
+    assert.match(listing, /test-plan\.json \(Test room\)/, listing);
+    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),150/)?.[1]);
+    const moved = 120 / perCm;
+    assert.ok(Math.abs(boxAt - (200 + moved)) < moved * 0.3, `the box moved some ${moved.toFixed(0)} cm: ${listing}`);
+    assert.match(listing, /m\d+ {2}red, plan, \d+ points/, listing);
+    assert.match(listing, /m\d+ {2}red, 3d, \d+ points/, listing);
+    const slowPoints = Number(listing.match(/m\d+ {2}blue, plan, (\d+) points/)?.[1]);
+    assert.ok(slowPoints >= 10, `the slow line is a mark of its points: ${listing}`);
+    assert.match(listing, /i2 {2}Sofa {2}at \d+,\d+ {2}210 x 90 x 80 {2}rotation 0 kind="sofa"/, listing);
+
+    // The box moved in 3D with the left button: where it is, by what changes when it is chosen in
+    // the plan (nothing chosen, then the box); the lower half of that, under its name.
+    await page.mouse.click(room.left + (room.right - room.left) * 0.9, room.top + (room.bottom - room.top) * 0.12);
+    const plain = await settled();
+    await page.mouse.click(middle.x + 120, middle.y);
+    const chosen = await settled();
+    const box3d = await lab.evaluate(async ([a, b]) => {
+      const pixels = async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return [context.getImageData(0, 0, image.width, image.height).data, image.width];
+      };
+      const [[one, width], [two]] = await Promise.all([pixels(a), pixels(b)]);
+      const differ = [];
+      for (let i = 0; i < one.length; i += 4) {
+        if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 40) differ.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+      }
+      const ys = differ.map(([, y]) => y);
+      const half = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const lower = differ.filter(([, y]) => y >= half);
+      return { found: differ.length, x: lower.reduce((sum, [x]) => sum + x, 0) / lower.length, y: lower.reduce((sum, [, y]) => sum + y, 0) / lower.length };
+    }, [plain, chosen]);
+    assert.ok(box3d.found > 200, `the box chosen shows in 3D: ${JSON.stringify(box3d)}`);
+    const grab = { x: view.x + box3d.x, y: view.y + box3d.y };
+    await page.mouse.move(grab.x, grab.y);
+    await sleep(300);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step++) {
+      await page.mouse.move(grab.x + step * 5, grab.y);
+      await sleep(30);
+    }
+    await page.mouse.up();
+    await sleep(800);
+
+    // The fix through `plan`, and the new picture the model reads: no marks, the file reloaded.
+    const fixed = await prompt(FIX, 3);
+    const box3dAt = Number(fixed.results[0].match(/i1 {2}Box {2}at (-?\d+),/)?.[1]);
+    assert.ok(Math.abs(box3dAt - boxAt) > 20, `the box moved in 3D, from ${boxAt}: ${fixed.results[0]}`);
+    assert.ok((await count(fixed.picture, RED)).found > 100, "the picture with the request shows the marks");
+    assert.match(fixed.results[0], /w2: .*"height": 300/, fixed.results[0]);
+    assert.match(fixed.results[0], /removed m\d+ m\d+/, fixed.results[0]);
+    assert.match(fixed.results[0], /i3: \{"id": "i3", "name": "Chair", "kind": "chair"/, fixed.results[0]);
+    const read = JSON.stringify(fixed.last.messages.slice(-2));
+    const after = read.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)?.[0];
+    assert.ok(after, `the new picture goes to the model as an image: ${read.slice(0, 300)}`);
+    const unmarked = await count(after, RED);
+    assert.ok(unmarked.found < 20, `the app reloaded the file: no marks in the new picture (${JSON.stringify(unmarked)})`);
+    await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
+
+    // W moves the 3D view while it has the keys; typed into the agent's field, it does not.
+    // The left button on nothing in 3D leaves the view; the right one turns it.
+    const empty = { x: view.x + 20, y: view.y + 20 };
+    const before3d = await settled();
+    await page.mouse.move(empty.x, empty.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 10; step++) { await page.mouse.move(empty.x + step * 12, empty.y + step * 4); await sleep(30); }
+    await page.mouse.up();
+    const leftDrag = await changed(before3d, await settled());
+    assert.ok(leftDrag < 0.01, `the left button on nothing does not turn the 3D view: ${leftDrag}`);
+    await page.mouse.move(empty.x, empty.y);
+    await page.mouse.down({ button: "right" });
+    for (let step = 1; step <= 10; step++) { await page.mouse.move(empty.x + step * 12, empty.y); await sleep(30); }
+    await page.mouse.up({ button: "right" });
+    const rightDrag = await changed(before3d, await settled());
+    assert.ok(rightDrag > 0.05, `the right button turns the 3D view: ${rightDrag}`);
     await page.mouse.click(1560, 880);
     const still = await settled();
     await page.keyboard.down("w");
@@ -372,7 +418,7 @@ for (const name of browsers) {
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`home-planner: ${name} passed (the app in ${shown.toFixed(1)} s; ${requests.length} model requests; ` +
-      `the box moved to x ${boxAt}, the wall raised to ${raised} cm; W changed ${(moved3d * 100).toFixed(0)}% of the 3D view, ` +
+      `the box moved to x ${boxAt} in the plan and ${box3dAt} in 3D; the slow line ${slowPoints} points; the right button turned ${(rightDrag * 100).toFixed(0)}%; W changed ${(moved3d * 100).toFixed(0)}% of the 3D view, ` +
       `typing ${(kept * 100).toFixed(1)}%; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});

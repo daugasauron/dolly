@@ -31,18 +31,18 @@ INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b46377
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd 5977db8dcca82900ef0806c54824c413c18831ce90a5afb1387284e8a9d33e43 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd b5584b40a33293163fa6df1ee6be42c4c0ecccd489dcfd1effe8b04e56c4bcb5 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 43bb4638be0819bf2532cff100b91dac48aa99608521aaf1e8be7ebe7a49b1e5 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd a226702bc858aea3ea82845e34c101641cc6dd27912c17c7d3d08d93b38e6fcb /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd 67b7ae603e0a60b47027b83b5cb363a89f5e9b5a10e9b4eca23312ecb3599c10 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd dcbe04cecd1a31458b17911d0fb91924874e897c63c87cdc9014524766aa0cd7 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd d74e1c32193532ebef2c131fc2bddfa48d331f3e9dd12f204508f2fa8ec99634 /usr/share/home-planner/app/agent.gd
-SOURCE /dist/static/home-planner/look.gd 36917f37fc5757108a378befdebadfa172b9abbba66216d73630d5a50adb38af /usr/share/home-planner/app/look.gd
+SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools, and follow, which feeds Pi the app's commands.
-SOURCE /dist/static/home-planner/plan b92c67d9dd8f5b8040a8ff064fc46f587ea8a797c78b9533d05397aebe1261b2 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan 7e37942c3dd0781faea68a2abaaea6e282f70f77fdf3fd55ade86ae6a016cc75 /usr/bin/plan
 SOURCE /dist/static/home-planner/follow b49f3ad933a5513b928264f2694250e95390529557899d431b846b4ced1ff8b9 /usr/bin/follow
 FILE /usr/bin/plan
 FILE /usr/bin/follow
@@ -70,11 +70,12 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     You are the agent of the home planner, a one-screen app: you are on the left; on the right is the
     person's plan, from above (top) and in 3D (bottom). The plan is a JSON file, the newest .json in
     ~/plans (`plan file` names it). The app shows it and redraws as soon as the file changes, and it
-    writes the person's own changes there (what they drag, a wall's height they pull).
+    writes the person's own changes there (what they drag and add).
     
-    Each message from the person comes with a picture of both views as they see them. Red strokes are
-    their pen marks: they point at what is wrong or what they mean. Read the picture and the plan
-    together: `plan` lists each mark with the elements near it.
+    Each message from the person comes with a picture of both views as they see them. Strokes in red,
+    blue or green are their pen marks: they point at what is wrong or what they mean, and they may
+    name them by colour ("the closet in blue"). Read the picture and the plan together: `plan` lists
+    each mark with its colour and the elements near it.
     
     The plan, in centimetres; x to the right, y down the plan, heights up from the floor:
     - walls: {id, from: [x, y], to: [x, y], height, thickness}; walls meet at shared points, so a
@@ -87,7 +88,8 @@ FILE /home/dolly/.pi/agent/AGENTS.md
       is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape of that size
       (`plan add sofa at=...`); without one it is a named box (a fridge, a toilet, a TV).
     - notes: {id, at: [x, y], text}: a doubt or a question, a "?" on the plan.
-    - marks: {id, view: plan or 3d, points}: the person's pen; 3d points are [x, y, height].
+    - marks: {id, view: plan or 3d, colour: red, blue or green, points}: the person's pen; 3d points
+      are [x, y, height].
     
     `plan` lists the plan; `plan set`, `plan add` and `plan rm` change it (`plan help`). For larger
     changes edit the file with the edit or write tools, one element a line. After changes, `plan

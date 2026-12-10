@@ -12,6 +12,8 @@ const HOLD := 0.45 # seconds without moving that open the palette
 const CHOICES := ["Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant", "Box", "Door", "Window", "Wall"]
 const FURNITURE := 8 # the choices that are furniture
 const WHEEL := 1.045 # nearer by this for a line of the wheel (a mouse's notch is 3 or 4)
+const SNAP := 8.0 # centimetres within which a moved piece's side settles flush against a wall
+const GUIDES := 400.0 # centimetres within which a moved piece shows how far it stands from a wall
 
 var main: Node
 var origin := Vector2(40, 40) # where the plan's 0, 0 is on the screen
@@ -298,7 +300,7 @@ func press(point: Vector2) -> void:
 	held = 0.0
 	if main.pen:
 		var mark := mark_at(point)
-		drag = {"kind": "pen", "erase": mark, "last": point}
+		drag = {"kind": "pen", "erase": mark, "last": point, "inked": point}
 		stroke = [Plan.pair(to_plan(point))]
 		return
 	var under := hit(point)
@@ -350,10 +352,15 @@ func move(point: Vector2) -> void:
 		"palette":
 			pass
 		"pen":
-			if point.distance_to(drag["last"]) > 3.0:
+			# From the last point inked, not the last event's: a slow hand moves a pixel an event.
+			if point.distance_to(drag["inked"]) > 3.0:
 				stroke.append(Plan.pair(at))
+				drag["inked"] = point
 				drag["erase"] = {}
-		"item", "note":
+		"item":
+			drag["element"]["at"] = Plan.pair(settled(drag["element"], drag["was"] + shift))
+			main.edited(false)
+		"note":
 			drag["element"]["at"] = Plan.pair(drag["was"] + shift)
 			main.edited(false)
 		"turn":
@@ -417,7 +424,7 @@ func release(point: Vector2) -> void:
 	match kind:
 		"pen":
 			if stroke.size() > 1:
-				main.plan.add("marks", {"view": "plan", "points": stroke})
+				main.plan.add("marks", {"view": "plan", "colour": main.pen_colour, "points": stroke})
 				main.edited(true)
 			elif not (drag["erase"] as Dictionary).is_empty():
 				main.plan.remove(drag["erase"])
@@ -543,8 +550,8 @@ func _draw() -> void:
 		draw_item_lines(item)
 	for mark: Dictionary in main.plan.list("marks"):
 		if mark.get("view") == "plan":
-			draw_stroke(mark.get("points", []))
-	draw_stroke(stroke)
+			draw_stroke(mark.get("points", []), mark.get("colour"))
+	draw_stroke(stroke, main.pen_colour)
 	for index in rooms.size():
 		draw_room_name(rooms[index], font)
 	for item: Dictionary in items:
@@ -563,11 +570,15 @@ func _draw() -> void:
 			draw_rect(box, Look.YELLOW, false, 1.0)
 			draw_multiline_string(font, box.position + Vector2(6, 17), str(note.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13, -1, Look.YELLOW)
 	draw_selection(font)
+	if main.view_3d.moving().get("kind") == "item":
+		draw_guides(main.view_3d.moving()["element"], font)
+	if drag.get("kind") == "item":
+		draw_guides(drag["element"], font)
 	if drag.get("kind") in ["item", "opening", "wall", "corner", "note"]:
 		var bin := trash_rect()
 		var over := bin.has_point(drag.get("last", Vector2.ZERO))
-		draw_rect(bin, Color(Look.PEN, 0.35) if over else Color(Look.PANEL, 0.85))
-		draw_rect(bin, Look.PEN if over else Look.GREY, false, 1.5)
+		draw_rect(bin, Color(Look.pen("red"), 0.35) if over else Color(Look.PANEL, 0.85))
+		draw_rect(bin, Look.pen("red") if over else Look.GREY, false, 1.5)
 		draw_string(font, bin.position + Vector2(0, 38), "remove", HORIZONTAL_ALIGNMENT_CENTER, bin.size.x, 12, Look.TEXT)
 	if palette_at != Vector2.INF:
 		var boxes := palette_boxes()
@@ -734,13 +745,87 @@ func draw_kind(item: Dictionary) -> void:
 		draw_polyline(outline, colour, 1.0)
 
 
-func draw_stroke(points: Array) -> void:
+func draw_stroke(points: Array, colour: Variant) -> void:
 	if points.size() < 2:
 		return
 	var screen := PackedVector2Array()
 	for point: Variant in points:
 		screen.append(to_screen(Plan.v2(point)))
-	draw_polyline(screen, Look.PEN, 3.0, true)
+	draw_polyline(screen, Look.pen(colour), 3.0, true)
+
+
+## A piece's half extents along the plan's walls: how far it reaches along a unit direction.
+func reach(item: Dictionary, along: Vector2) -> float:
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	var size_cm: Array = item.get("size", [60, 60, 60])
+	return absf(float(size_cm[0]) / 2.0 * Vector2.RIGHT.rotated(turn).dot(along)) + \
+		absf(float(size_cm[1]) / 2.0 * Vector2.DOWN.rotated(turn).dot(along))
+
+
+## Where a piece moved to `at` settles: a side within SNAP of a wall's face goes flush against it,
+## and in a corner against both walls, as furniture stands in a room.
+func settled(item: Dictionary, at: Vector2) -> Vector2:
+	var first := Vector2.ZERO
+	for pass_index in 2:
+		var best := {}
+		for wall: Dictionary in main.plan.list("walls"):
+			var ends := wall_line(wall)
+			var length := ends[0].distance_to(ends[1])
+			if length < 1.0:
+				continue
+			var along := (ends[1] - ends[0]) / length
+			var across := along.orthogonal()
+			if pass_index == 1 and absf(across.dot(first)) > 0.5:
+				continue
+			var on := (at - ends[0]).dot(along)
+			var beside := reach(item, along)
+			if on + beside < 0.0 or on - beside > length:
+				continue
+			var side := (at - ends[0]).dot(across)
+			var gap := absf(side) - Plan.number(wall, "thickness", 10.0) / 2.0 - reach(item, across)
+			if absf(gap) < SNAP and absf(gap) < best.get("gap", INF):
+				best = {"gap": absf(gap), "by": across * signf(side) * -gap, "across": across}
+		if best.is_empty():
+			break
+		at += best["by"]
+		first = best["across"]
+	return at
+
+
+## How far a piece stands from the walls on each of its four sides, up to GUIDES: lines in the
+## plan's centimetres, [from, to], for the plan and the 3D view to draw while it moves.
+func guides(item: Dictionary) -> Array:
+	var found := []
+	var at := Plan.v2(item.get("at"))
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	for side: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		var way := side.rotated(turn)
+		var start := at + way * reach(item, way)
+		var nearest := GUIDES
+		for wall: Dictionary in main.plan.list("walls"):
+			var ends := wall_line(wall)
+			var met: Variant = Geometry2D.segment_intersects_segment(start, start + way * GUIDES * 2.0, ends[0], ends[1])
+			var facing := absf(way.dot((ends[1] - ends[0]).normalized().orthogonal()))
+			if met == null or facing < 0.3:
+				continue
+			var far := start.distance_to(met) - Plan.number(wall, "thickness", 10.0) / 2.0 / facing
+			if far > -1.0 and far < nearest:
+				nearest = far
+		if nearest < GUIDES:
+			found.append([start, start + way * maxf(nearest, 0.0)])
+	return found
+
+
+## The guides as lines with their centimetres, in the plan.
+func draw_guides(item: Dictionary, font: Font) -> void:
+	for guide: Array in guides(item):
+		var from := to_screen(guide[0])
+		var to := to_screen(guide[1])
+		draw_line(from, to, Look.YELLOW, 1.0)
+		var label := "%d" % roundi((guide[0] as Vector2).distance_to(guide[1]))
+		var middle := (from + to) / 2.0
+		draw_rect(Rect2(middle - Vector2(17, 9), Vector2(34, 17)), Color(Look.PANEL, 0.9))
+		draw_string(font, middle + Vector2(-17, 4), label, HORIZONTAL_ALIGNMENT_CENTER, 34, 12, Look.YELLOW)
 
 
 func draw_selection(font: Font) -> void:

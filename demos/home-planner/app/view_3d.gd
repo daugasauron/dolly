@@ -8,7 +8,6 @@ extends Control
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const Furniture := preload("res://furniture.gd")
-const TOP := 0.3 # the share of a wall's height, from its top, that a drag raises or lowers
 const WHEEL := 0.955 # the distance's share left by a line of the wheel (a mouse's notch is 3 or 4)
 static var UNIT := BoxMesh.new()
 
@@ -410,10 +409,6 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 	instance.material_override = material(colour, chosen)
 	add(instance)
 	making["pieces"].append([wall, instance, colour, chosen])
-	# The top, to raise or lower it: the whole wall's length.
-	making["pickables"].append({"kind": "top", "element": wall,
-		"transform": Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * length / 2.0 + Vector3.UP * height * (1.0 - TOP / 2.0)),
-		"half": Vector3(length / 2.0, height * TOP / 2.0, thick / 2.0 + 0.01)})
 
 
 func item_of(item: Dictionary) -> void:
@@ -561,9 +556,6 @@ func pick(point: Vector2, kinds: Array) -> Dictionary:
 			continue
 		var world: Vector3 = place * (met as Vector3)
 		var far := world.distance_to(rays[0])
-		# The top of a wall is chosen before the wall it is part of.
-		if pickable["kind"] == "top":
-			far -= 0.05
 		if far < nearest:
 			nearest = far
 			best = pickable.duplicate()
@@ -615,18 +607,20 @@ func _gui_input(event: InputEvent) -> void:
 				zoom_by(1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				# A double click on nothing brings the whole plan back in view, eased.
-				if button.double_click and not main.pen and pick(button.position, ["top", "wall", "item", "opening"]).is_empty():
+				if button.double_click and not main.pen and pick(button.position, ["wall", "item", "opening"]).is_empty():
 					drag = {}
 					reframe()
 				elif button.pressed:
-					press(button.position, button.shift_pressed)
+					press(button.position, false)
 				else:
 					release()
+			# The right button turns the view, the middle one (or Shift with the right) slides it.
 			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				if button.pressed:
 					grab_focus()
-					drag = {"kind": "pan", "last": button.position}
-				else:
+					var slides := button.button_index == MOUSE_BUTTON_MIDDLE or button.shift_pressed
+					drag = {"kind": "pan" if slides else "turn", "last": button.position}
+				elif drag.get("kind") in ["pan", "turn"]:
 					drag = {}
 		accept_event()
 	elif event is InputEventMouseMotion:
@@ -648,9 +642,9 @@ func touched(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		fingers[event.index] = event.position
 		if fingers.size() == 1:
-			press(event.position, false)
+			press(event.position, true)
 		else:
-			if drag.get("kind") in ["item", "opening", "wall", "top"]:
+			if drag.get("kind") in ["item", "opening"]:
 				main.reload()
 			drag = {}
 			stroke = []
@@ -679,25 +673,35 @@ func dragged(event: InputEventScreenDrag) -> void:
 
 
 func hover(point: Vector2) -> void:
-	var met := {} if main.pen else pick(point, ["top", "wall", "item", "opening"])
+	var met := {} if main.pen else movable(pick(point, ["wall", "item", "opening"]))
 	var was: Dictionary = hovered.get("element", {})
 	hovered = met
 	if met.get("element", {}) != was:
 		rebuild()
-	mouse_default_cursor_shape = Control.CURSOR_CROSS if main.pen else {"": Control.CURSOR_ARROW, "top": Control.CURSOR_VSIZE,
-		"wall": Control.CURSOR_MOVE, "item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE}[met.get("kind", "")]
+	mouse_default_cursor_shape = Control.CURSOR_CROSS if main.pen else {"": Control.CURSOR_ARROW,
+		"item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE}[met.get("kind", "")]
 
 
-func press(point: Vector2, shift: bool) -> void:
+## What a drag in 3D moves: a piece, or a door or window along its wall. A wall in front hides
+## what is behind it; walls are moved in the plan.
+func movable(met: Dictionary) -> Dictionary:
+	return {} if met.get("kind") == "wall" else met
+
+
+## The left button or a finger: the pen draws; on a piece, or a door or window, it is chosen and
+## moved. A finger on nothing turns the view, which the mouse's right button does.
+func press(point: Vector2, finger: bool) -> void:
 	grab_focus()
 	if main.pen:
 		drag = {"kind": "pen", "last": point, "erase": mark_at(point)}
 		var first := surface_point(point)
 		stroke = [] if first.is_empty() else [first]
 		return
-	var met := {} if shift else pick(point, ["top", "wall", "item", "opening"])
+	var met := pick(point, ["wall", "item", "opening"])
+	main.select(str(met.get("element", {}).get("id", "")))
+	met = movable(met)
 	if met.is_empty():
-		drag = {"kind": "pan" if shift else "turn", "last": point}
+		drag = {"kind": "turn", "last": point} if finger else {}
 		return
 	var element: Dictionary = met["element"]
 	main.select(str(element.get("id", "")))
@@ -707,12 +711,6 @@ func press(point: Vector2, shift: bool) -> void:
 		"item":
 			drag["was"] = Plan.v2(element.get("at"))
 			drag["from"] = floor_at(point, (met["at"] as Vector3).y)
-		"top":
-			drag["was"] = Plan.number(element, "height", 240.0)
-		"wall":
-			drag["was"] = [Plan.v2(element.get("from")), Plan.v2(element.get("to"))]
-			drag["from"] = floor_at(point, (met["at"] as Vector3).y)
-			drag["joined"] = main.plan_view.joined(element)
 
 
 func move(point: Vector2, relative: Vector2) -> void:
@@ -732,30 +730,7 @@ func move(point: Vector2, relative: Vector2) -> void:
 			var now := floor_at(point, (drag["at"] as Vector3).y)
 			if now != Vector3.INF and drag["from"] != Vector3.INF:
 				var by: Vector3 = (now - drag["from"]) * 100.0
-				drag["element"]["at"] = Plan.pair(drag["was"] + Vector2(by.x, by.z))
-				main.edited(false)
-		"top":
-			var met := wall_plane_at(point, drag["element"])
-			var grabbed: Vector3 = drag["at"]
-			var height: float = drag["was"]
-			if met != Vector3.INF:
-				height = drag["was"] + (met.y - grabbed.y) * 100.0
-			else:
-				drag["was"] -= relative.y * distance * 0.2
-				height = drag["was"]
-			drag["element"]["height"] = clampf(snappedf(height, 1.0), 10.0, 800.0)
-			main.edited(false)
-		"wall":
-			var now := floor_at(point, (drag["at"] as Vector3).y)
-			if now != Vector3.INF and drag["from"] != Vector3.INF:
-				var ends: Array = drag["was"]
-				var across: Vector2 = ((ends[1] as Vector2) - ends[0]).normalized().orthogonal()
-				var shift := Vector2(now.x - drag["from"].x, now.z - drag["from"].z) * 100.0
-				var by := across * shift.dot(across)
-				drag["element"]["from"] = Plan.pair(ends[0] + by)
-				drag["element"]["to"] = Plan.pair(ends[1] + by)
-				for end: Array in drag["joined"]:
-					end[0][end[1]] = Plan.pair(end[2] + by)
+				drag["element"]["at"] = Plan.pair(main.plan_view.settled(drag["element"], drag["was"] + Vector2(by.x, by.z)))
 				main.edited(false)
 		"opening":
 			var met := wall_plane_at(point, main.plan.wall_of(drag["element"]))
@@ -768,13 +743,13 @@ func release() -> void:
 	match drag.get("kind", ""):
 		"pen":
 			if stroke.size() > 1:
-				main.plan.add("marks", {"view": "3d", "points": stroke})
+				main.plan.add("marks", {"view": "3d", "colour": main.pen_colour, "points": stroke})
 				main.edited(true)
 			elif not (drag["erase"] as Dictionary).is_empty():
 				main.plan.remove(drag["erase"])
 				main.edited(true)
 			stroke = []
-		"item", "top", "wall", "opening":
+		"item", "opening":
 			main.edited(true)
 	drag = {}
 
@@ -802,36 +777,41 @@ func to_view(point: Array) -> Vector2:
 	return camera.unproject_position(at) * size / Vector2(viewport.size)
 
 
+## What a drag of this view moves now, for the plan to show the same guides.
+func moving() -> Dictionary:
+	return drag if drag.get("kind") in ["item", "opening"] else {}
+
+
 func draw_overlay() -> void:
 	for mark: Dictionary in main.plan.list("marks"):
 		if mark.get("view") == "3d":
-			draw_mark(mark.get("points", []))
-	draw_mark(stroke)
-	var top: Dictionary = drag if drag.get("kind") == "top" else hovered if hovered.get("kind") == "top" else {}
-	if not top.is_empty():
-		var wall: Dictionary = top["element"]
-		var height := Plan.number(wall, "height", 240.0)
-		var from := Plan.v2(wall.get("from"))
-		var to := Plan.v2(wall.get("to"))
-		var a := to_view([from.x, from.y, height])
-		var b := to_view([to.x, to.y, height])
-		if a != Vector2.INF and b != Vector2.INF:
-			overlay.draw_line(a, b, Look.YELLOW, 3.0, true)
-			var middle := (a + b) / 2.0
-			overlay.draw_string(main.font, middle + Vector2(-60, -10), "%d cm high" % roundi(height), HORIZONTAL_ALIGNMENT_CENTER, 120, 13, Look.YELLOW)
+			draw_mark(mark.get("points", []), mark.get("colour"))
+	draw_mark(stroke, main.pen_colour)
+	# A piece moved shows how far it stands from the walls, at its floor.
+	if drag.get("kind") == "item":
+		var lift := Plan.number(drag["element"], "elevation", 0.0) + 2.0
+		for guide: Array in main.plan_view.guides(drag["element"]):
+			var from := to_view([guide[0].x, guide[0].y, lift])
+			var to := to_view([guide[1].x, guide[1].y, lift])
+			if from == Vector2.INF or to == Vector2.INF:
+				continue
+			overlay.draw_line(from, to, Look.YELLOW, 2.0, true)
+			var middle := (from + to) / 2.0
+			overlay.draw_rect(Rect2(middle - Vector2(17, 9), Vector2(34, 17)), Color(Look.PANEL, 0.9))
+			overlay.draw_string(main.font, middle + Vector2(-17, 4), "%d" % roundi((guide[0] as Vector2).distance_to(guide[1])), HORIZONTAL_ALIGNMENT_CENTER, 34, 12, Look.YELLOW)
 	if main.hint3d != "":
 		overlay.draw_string(main.font, Vector2(14, size.y - 14), main.hint3d, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 13, Look.GREY)
 
 
-func draw_mark(points: Array) -> void:
+func draw_mark(points: Array, colour: Variant) -> void:
 	var line := PackedVector2Array()
 	for point: Variant in points:
 		var at := to_view(point)
 		if at == Vector2.INF:
 			if line.size() > 1:
-				overlay.draw_polyline(line, Look.PEN, 3.0, true)
+				overlay.draw_polyline(line, Look.pen(colour), 3.0, true)
 			line = PackedVector2Array()
 			continue
 		line.append(at)
 	if line.size() > 1:
-		overlay.draw_polyline(line, Look.PEN, 3.0, true)
+		overlay.draw_polyline(line, Look.pen(colour), 3.0, true)

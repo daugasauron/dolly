@@ -183,11 +183,11 @@ function show(path, plan) {
   }
   if (plan.notes.length) lines.push("notes:");
   for (const note of plan.notes) lines.push(`  ${note.id}  at ${point(note.at)}: ${note.text ?? ""}`);
-  if (plan.marks.length) lines.push("marks (the person's pen, red in the picture; 3d points are x,y,height):");
+  if (plan.marks.length) lines.push("marks (the person's pen, in its colour in the picture; 3d points are x,y,height):");
   for (const mark of plan.marks) {
     const points = mark.points ?? [];
     const xs = points.map(p => number(p[0])), ys = points.map(p => number(p[1]));
-    lines.push(`  ${mark.id}  ${mark.view ?? "plan"}, ${points.length} points over x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}` +
+    lines.push(`  ${mark.id}  ${mark.colour ?? "red"}, ${mark.view ?? "plan"}, ${points.length} points over x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}` +
       (mark.view === "3d" ? `, height ${Math.min(...points.map(p => number(p[2])))}..${Math.max(...points.map(p => number(p[2])))}` : "") +
       `; near ${near(plan, mark).join(", ") || "nothing"}`);
   }

@@ -1,5 +1,5 @@
 extends RefCounted
-## Dolly's look: its ground, its text, one yellow, flat and square; the pen's red.
+## Dolly's look: its ground, its text, one yellow, flat and square; the pen's colours.
 
 const GROUND := Color("262626")
 const PANEL := Color("1d1d1c")
@@ -7,7 +7,8 @@ const TEXT := Color("e8e3d7")
 const YELLOW := Color("f2d45c")
 const GREY := Color("77736c")
 const LINE := Color("3a3835")
-const PEN := Color("ff4632")
+## The pen's colours, by the names the person and the agent use for them.
+const PENS := {"red": Color("ff4632"), "blue": Color("3d8bff"), "green": Color("2fc45a")}
 const GLASS := Color("8fc6e8")
 const FONT_FILES := ["/usr/share/fonts/IosevkaTerm-SemiBold.ttf"]
 
@@ -19,6 +20,10 @@ const PIECES := [Color("b89c6e"), Color("8ba3a0"), Color("a7867a"), Color("8f9a6
 
 static func piece(name: String) -> Color:
 	return PIECES[absi(name.to_lower().hash()) % PIECES.size()]
+
+
+static func pen(name: Variant) -> Color:
+	return PENS.get(str(name), PENS["red"])
 
 
 static func font() -> Font:

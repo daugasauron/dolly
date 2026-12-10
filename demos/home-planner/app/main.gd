@@ -20,9 +20,11 @@ var history: Array[String] = []
 var selected := ""
 var flashed := {} # element id -> seconds it stays lit after another program changed it
 var pen := false
+var pen_colour := "red" # a name of Look.PENS
+var swatches := HBoxContainer.new() # the pen's colours, beside it while it is on
 var font: Font
 var hint := "Drag what you see to move it · wheel or two fingers to zoom · long press or right button to add"
-var hint3d := "Drag to look round · W A S D to move · wheel to go in · drag a wall's top to raise it"
+var hint3d := "Drag furniture to move it · right button to look round · W A S D to move · wheel to go in"
 
 var plan_view := PlanView.new()
 var plan_box := SubViewportContainer.new()
@@ -80,8 +82,23 @@ func _ready() -> void:
 	pen_button.tooltip_text = "Draw on the plan and the 3D view to show the agent what is wrong"
 	pen_button.toggled.connect(func(on: bool) -> void:
 		pen = on
+		swatches.visible = on
 		plan_view.redraw())
 	add_child(pen_button)
+	swatches.visible = false
+	swatches.add_theme_constant_override("separation", 6)
+	for colour: String in Look.PENS:
+		var swatch := Button.new()
+		swatch.name = colour
+		swatch.focus_mode = Control.FOCUS_NONE
+		swatch.custom_minimum_size = Vector2(28, 28)
+		swatch.tooltip_text = "Draw in %s" % colour
+		swatch.pressed.connect(func() -> void:
+			pen_colour = colour
+			paint_swatches())
+		swatches.add_child(swatch)
+	add_child(swatches)
+	paint_swatches()
 	DirAccess.make_dir_recursive_absolute(plans)
 	DirAccess.make_dir_recursive_absolute(SHOT_REQUEST.get_base_dir())
 	watch()
@@ -103,6 +120,17 @@ func arrange() -> void:
 	sides.vertical = upright
 	sides.move_child(agent_panel, 1 if upright else 0)
 	agent_panel.custom_minimum_size = Vector2(0, 180) if upright else Vector2(300, 0)
+
+
+## The pen's colours as squares of them, the one it draws in framed yellow.
+func paint_swatches() -> void:
+	for swatch: Button in swatches.get_children():
+		var box := StyleBoxFlat.new()
+		box.bg_color = Look.pen(swatch.name)
+		box.border_color = Look.YELLOW if swatch.name == pen_colour else Look.GROUND
+		box.set_border_width_all(3)
+		for state: String in ["normal", "hover", "pressed", "focus"]:
+			swatch.add_theme_stylebox_override(state, box)
 
 
 func make_theme() -> Theme:
@@ -145,6 +173,9 @@ func _process(delta: float) -> void:
 	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - pen_button.size.x - 12, 12)
 	if pen_button.position != corner:
 		pen_button.position = corner
+	var beside := corner + Vector2(-swatches.size.x - 8, 6)
+	if swatches.position != beside:
+		swatches.position = beside
 	fade(delta)
 	watched += delta
 	if watched > 0.4:
@@ -342,7 +373,8 @@ func context() -> String:
 			said += " (%s)" % chosen["name"]
 	var marks: Array = plan.list("marks")
 	if not marks.is_empty():
-		said += "; my pen marks are red: %s" % ", ".join(marks.map(func(mark: Dictionary) -> String: return str(mark.get("id"))))
+		said += "; my pen marks: %s" % ", ".join(marks.map(func(mark: Dictionary) -> String:
+			return "%s %s" % [mark.get("id"), mark.get("colour", "red")]))
 	return said
 
 
