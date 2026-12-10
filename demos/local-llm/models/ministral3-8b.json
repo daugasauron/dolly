@@ -5,7 +5,6 @@
     "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761",
     "license": "Apache-2.0-LICENSE"
   },
-  "packages": ["ministral3-8b"],
   "files": {"ministral3-8b.gguf": 5198911904},
   "gpu": {"f16": 6.9, "f32": 10.0},
   "pi": {

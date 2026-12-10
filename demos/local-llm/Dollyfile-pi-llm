@@ -18,7 +18,7 @@ INSTALL /demos/local-llm/Dollyfile-llama 1b6def9b9bf0f8662a2bc84d6363f3d8af67232
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar ac6be2a300ae16ae6b25e676c8b27ebceacb9850133668d7914f00acf5ed3f76 /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar 43894c92e8fba837baf62b75dabf0016127b24df72c8fe9c476763f863cab157 /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm
@@ -28,7 +28,6 @@ EXPORTS FILE local-model-provider /home/dolly/.pi/agent/extensions/local-model-p
 # publisher's repository through http@0 (posix's sha256sum checks it), under
 # the licence in /usr/lib/dolly-llm/licenses.
 FILE /usr/share/dolly/llm/gemma4-12b.json
-FILE /usr/share/dolly/llm/lfm2.5.json
 FILE /usr/share/dolly/llm/lfm3.json
 FILE /usr/share/dolly/llm/minicpm5-2b.json
 FILE /usr/share/dolly/llm/ministral3-8b.json

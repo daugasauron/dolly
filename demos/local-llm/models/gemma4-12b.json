@@ -5,7 +5,6 @@
     "sha256": "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b",
     "license": "Apache-2.0-LICENSE"
   },
-  "packages": ["gemma4-12b"],
   "files": {"gemma4-12b.gguf": 6975879296},
   "gpu": {"f16": 7.5, "f32": 8.5},
   "pi": {
