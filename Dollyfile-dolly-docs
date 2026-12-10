@@ -13,7 +13,7 @@ SOURCE /docs/host-modules.md 8310e8fdc376c616861e9bbc88307ae296ecc2f6ac8c14829c1
 SOURCE /docs/browser-boundary.md d1cb2867426b2f7158c193cc944e85feb9f3d078051c20f91b8d0ab362650ae3 /usr/share/doc/dolly/docs/browser-boundary.md
 SOURCE /docs/http.md f77cb66cce2f5346104475ab8bce1688d5db6794bde38691394149d954e5d3f7 /usr/share/doc/dolly/docs/http.md
 SOURCE /docs/display.md 6da3c56564b6060c84d3985e6aae934aeb944b6ba416adc610153bbfaa60d45e /usr/share/doc/dolly/docs/display.md
-SOURCE /docs/gpu.md a217411de199aff06dce58b8bfd41f1ee22e39c1e3c749f454886f1cbc99077a /usr/share/doc/dolly/docs/gpu.md
+SOURCE /docs/gpu.md bbdef604bd7e47f09542362feb0ea7208548ff535a7c2da85651d77783d44527 /usr/share/doc/dolly/docs/gpu.md
 SOURCE /docs/audio.md 0f76492be40df450a1719067f207b65d001bceee4359fefa4fd2920d93956edd /usr/share/doc/dolly/docs/audio.md
 SOURCE /docs/slop.md 3e8e8ca288e214e54d1ee3ff19a48d26706e790dd19b192bba3f0dd4954f4734 /usr/share/doc/dolly/docs/slop.md
 SOURCE /docs/dollyfile.md 6107522ab6236d9237e5fb9e9a3f1be0cb1ee2318676cd8113e190879ec84454 /usr/share/doc/dolly/docs/dollyfile.md
@@ -24,7 +24,7 @@ SOURCE /host/README.md 574266cffeafe0a69bde0037a8074af3b135851c4466ed4e6f9ddd427
 SOURCE /abi/dolly-process-0.wat 73d1085f8ef8b13de035bc8beeba4172915e34b51fc3f952b17b9544ad0e14ae /usr/share/doc/dolly/abi/dolly-process-0.wat
 SOURCE /abi/dolly-browser-0.wat 63fa41ef84bd1f47469d4a0a5b76c27f57f64fb84b1504ef5f2c2da81e415f70 /usr/share/doc/dolly/abi/dolly-browser-0.wat
 SOURCE /host/http/dolly-http-0.wat d50e1d28e593a80e72fcb59eb38718f60d3b6a4ef25ae776dc95288bab62cee4 /usr/share/doc/dolly/host/http/dolly-http-0.wat
-SOURCE /host/gpu/dolly-gpu-0.wat 8f5fafb69a72354bca052ca3718fe41ca2c36b42dc0c1248b016c60cef531c0f /usr/share/doc/dolly/host/gpu/dolly-gpu-0.wat
+SOURCE /host/gpu/dolly-gpu-0.wat 6574ddc12454abc52b798754e67022d6d4fb35f58663452624242140d1e93e96 /usr/share/doc/dolly/host/gpu/dolly-gpu-0.wat
 SOURCE /abi/dolly-process-gate-0.wat 60080aa6cdadd061684202fb7fccca3e21f6c6087dcd1165afe74ed955bf1c5f /usr/share/doc/dolly/abi/dolly-process-gate-0.wat
 SOURCE /host/dso/dolly-dso-0.wat 98e7444737826b2eba219869d06ef033f20ef618746e23f6973b29f4b3fa481c /usr/share/doc/dolly/host/dso/dolly-dso-0.wat
 SOURCE /host/threads/dolly-threads-0.wat b900fd7380154710aad9bfe76cd4ee69a73de31a7265b5cb81f1008e1e19d003 /usr/share/doc/dolly/host/threads/dolly-threads-0.wat
