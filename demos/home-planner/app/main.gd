@@ -254,6 +254,16 @@ func say(text: String) -> void:
 	agent.note(text)
 
 
+func showing_example() -> bool:
+	return path.get_file() == "example.json"
+
+
+## The page's dialog for a plan of the person's: it lands in ~/plans, the newest, and shows.
+func open_upload() -> void:
+	OS.create_process("/bin/upload", [plans + "/"])
+	agent.note("Choose your plan (a .json file) in the page's dialog.")
+
+
 ## What goes with the person's words: the plan's file, what is selected, the marks.
 func context() -> String:
 	var said := "The picture shows the plan (top) and the 3D view (bottom) as I see them; the plan is %s" % path.replace(OS.get_environment("HOME"), "~")

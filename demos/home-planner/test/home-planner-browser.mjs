@@ -101,6 +101,8 @@ for (const name of browsers) {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const outside = [], errors = [];
     const page = await context.newPage();
+    // The test's own pixel work runs in a page of its own, whose busy main thread is not the app's.
+    const lab = await browser.newPage();
     await routeAttributes(page, { relays: [
       { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization"] },
       { origin: "https://pi.dev", through: `${server.origin}/fixture/pi/` },
@@ -121,7 +123,7 @@ for (const name of browsers) {
     // Pixels of a part of the page (or of an image's data URL) that a test of their colour picks.
     async function count(source, test, clip) {
       const url = typeof source === "string" ? source : `data:image/png;base64,${(await page.screenshot({ clip: source })).toString("base64")}`;
-      return page.evaluate(async ([url, test, clip]) => {
+      return lab.evaluate(async ([url, test, clip]) => {
         const image = new Image();
         image.src = url;
         await image.decode();
@@ -185,7 +187,7 @@ for (const name of browsers) {
     // The test room's walls, framed in the plan's pane: their box on the screen.
     let room;
     await until(async () => {
-      room = await page.evaluate(async png => {
+      room = await lab.evaluate(async png => {
         const image = new Image();
         image.src = `data:image/png;base64,${png}`;
         await image.decode();
@@ -220,7 +222,7 @@ for (const name of browsers) {
 
     // The far wall's top in 3D: the highest of what the 3D view shows above its middle, dragged up.
     const column = { x: Math.round(middle.x), y: 456, width: 1, height: 430 };
-    const shades = await page.evaluate(async png => {
+    const shades = await lab.evaluate(async png => {
       const image = new Image();
       image.src = `data:image/png;base64,${png}`;
       await image.decode();
@@ -300,7 +302,7 @@ for (const name of browsers) {
     const view = { x: 500, y: 470, width: 1080, height: 400 };
     const look = async () => `data:image/png;base64,${(await page.screenshot({ clip: view })).toString("base64")}`;
     // The share of pixels that two looks differ in.
-    const changed = (a, b) => page.evaluate(async ([a, b]) => {
+    const changed = (a, b) => lab.evaluate(async ([a, b]) => {
       const pixels = async url => {
         const image = new Image();
         image.src = url;

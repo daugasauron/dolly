@@ -9,6 +9,7 @@ const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const HOLD := 0.45 # seconds without moving that open the palette
 const CHOICES := ["Box", "Door", "Window", "Wall"]
+const EXAMPLE_LINE := Rect2(8, 8, 560, 32)
 
 var main: Node
 var origin := Vector2(40, 40) # where the plan's 0, 0 is on the screen
@@ -102,8 +103,13 @@ func hit(point: Vector2) -> Dictionary:
 	var at := to_plan(point)
 	var reach := 9.0 / scale_px
 	var selected: Dictionary = main.plan.find(main.selected)
-	if main.plan.list_of(selected) == "items" and turn_handle(selected).distance_to(point) < 12.0:
-		return {"kind": "turn", "element": selected}
+	if main.plan.list_of(selected) == "items":
+		if turn_handle(selected).distance_to(point) < 12.0:
+			return {"kind": "turn", "element": selected}
+		var corners := item_corners(selected)
+		for index in corners.size():
+			if to_screen(corners[index]).distance_to(point) < 9.0:
+				return {"kind": "size", "element": selected, "fixed": corners[(index + 2) % 4]}
 	for opening: Dictionary in main.plan.list("openings"):
 		var middle := opening_middle(opening)
 		if middle == Vector2.INF:
@@ -244,7 +250,7 @@ func hover(point: Vector2) -> void:
 		return
 	var under := hit(point)
 	mouse_default_cursor_shape = {"nothing": Control.CURSOR_ARROW, "item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE,
-		"corner": Control.CURSOR_CROSS, "wall": Control.CURSOR_MOVE, "turn": Control.CURSOR_POINTING_HAND}[under["kind"]]
+		"corner": Control.CURSOR_CROSS, "wall": Control.CURSOR_MOVE, "turn": Control.CURSOR_POINTING_HAND, "size": Control.CURSOR_FDIAGSIZE}[under["kind"]]
 
 
 func press(point: Vector2) -> void:
@@ -256,6 +262,9 @@ func press(point: Vector2) -> void:
 		palette_at_close()
 		if choice != "":
 			add(choice, at)
+		return
+	if main.showing_example() and EXAMPLE_LINE.has_point(point):
+		main.open_upload()
 		return
 	pressed_at = point
 	held = 0.0
@@ -324,6 +333,18 @@ func move(point: Vector2) -> void:
 			var way := at - Plan.v2(item.get("at"))
 			item["rotation"] = fposmod(snappedf(rad_to_deg(way.angle()) + 90.0, 15.0), 360.0)
 			main.edited(false)
+		"size":
+			# The corner held follows the pointer; the opposite one stays.
+			var item: Dictionary = drag["element"]
+			var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+			var fixed: Vector2 = drag["fixed"]
+			var span := (at - fixed).rotated(-turn)
+			var size_cm: Array = (item.get("size", [60, 60, 60]) as Array).duplicate()
+			size_cm[0] = maxf(snappedf(absf(span.x), 1.0), 10.0)
+			size_cm[1] = maxf(snappedf(absf(span.y), 1.0), 10.0)
+			item["size"] = size_cm
+			item["at"] = Plan.pair(fixed + (Vector2(size_cm[0] * signf(span.x), size_cm[1] * signf(span.y)) / 2.0).rotated(turn))
+			main.edited(false)
 		"opening":
 			slide(drag["element"], at)
 			main.edited(false)
@@ -384,8 +405,8 @@ func release(point: Vector2) -> void:
 			if choice != "":
 				add(choice, at)
 			return
-		"item", "opening", "wall", "corner", "turn":
-			if trash_rect().has_point(point) and kind != "turn":
+		"item", "opening", "wall", "corner", "turn", "size":
+			if trash_rect().has_point(point) and kind not in ["turn", "size"]:
 				main.plan.remove(drag["element"])
 				main.select("")
 			main.edited(true)
@@ -400,7 +421,7 @@ func palette_at_close() -> void:
 
 
 func cancel() -> void:
-	if drag.get("kind") in ["item", "opening", "wall", "corner", "turn"]:
+	if drag.get("kind") in ["item", "opening", "wall", "corner", "turn", "size"]:
 		main.reload()
 	drag = {}
 	stroke = []
@@ -507,6 +528,10 @@ func _draw() -> void:
 			draw_string(font, boxes[index].position + Vector2(0, 26), CHOICES[index], HORIZONTAL_ALIGNMENT_CENTER, boxes[index].size.x, 14, Look.GROUND if over else Look.TEXT)
 	if main.hint != "":
 		draw_string(font, Vector2(14, size.y - 14), main.hint, HORIZONTAL_ALIGNMENT_LEFT, size.x - 120, 13, Look.GREY)
+	if main.showing_example():
+		draw_rect(EXAMPLE_LINE, Color(Look.PANEL, 0.9))
+		draw_string(font, EXAMPLE_LINE.position + Vector2(10, 21), "An example plan: click here to open yours, or ask the agent",
+			HORIZONTAL_ALIGNMENT_LEFT, EXAMPLE_LINE.size.x - 20, 14, Look.YELLOW)
 
 
 func draw_grid() -> void:
@@ -633,6 +658,8 @@ func draw_selection(font: Font) -> void:
 			var handle := turn_handle(selected)
 			draw_line(to_screen(Plan.v2(selected.get("at"))), handle, Look.YELLOW, 1.0)
 			draw_circle(handle, 6.0, Look.YELLOW)
+			for corner in item_corners(selected):
+				draw_rect(Rect2(to_screen(corner) - Vector2(4, 4), Vector2(8, 8)), Look.YELLOW)
 			var size_cm: Array = selected.get("size", [0, 0, 0])
 			label = "%s  %s × %s × %s cm" % [selected.get("name", ""), Plan.inline(size_cm[0]), Plan.inline(size_cm[1]), Plan.inline(size_cm[2] if size_cm.size() > 2 else 0)]
 			at = to_screen(Plan.v2(selected.get("at")))
