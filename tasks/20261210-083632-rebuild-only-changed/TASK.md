@@ -4,22 +4,32 @@
 - PRIORITY: 310
 - TAGS: build,iteration,images,performance,0.1.11
 
-## State (10 December 2026, 18:05)
+## State (10 December 2026, 18:15)
 
 Open. Lane A works on it on feature/rebuild-only-changed (work/lanea-ident), while round 11b runs.
 
-Decided by the owner, through the coordinator, on lane A's impact note (10 December):
-- **B, yes:** the seed holds only the headers its compiles include. On the branch, unmerged
-  (56478aee1); it rides the next all-image round's batch, after the targeted builds below.
+The owner's direction (10 December, AGENTS.md 447568e52): that a core change rebuilds every image is
+by design, and it stays. The cause to fix is interfaces that are not generic enough, so that apps
+need core changes. This task therefore keeps:
+- throughput: a memory-aware scheduler at six jobs, no design change;
+- the 11a/11b measurement;
+- docs/development.md's "What rebuilds an image", which describes and changes nothing.
+
+The done-when's first point, that a core change rebuilds only the images that read it, no longer
+applies.
+
+Decisions, through the coordinator:
 - **A, no:** the image build ID stays as it is (seed and contracts).
-- **A memory-aware scheduler at six jobs, yes:** tooling. CPU is measured over all of 11b's images
-  stage first.
+- **B, held:** the seed would hold only the headers its compiles include. It treats the cost, not
+  the cause. It is kept unmerged on its own branch, hold/seed-module-headers (7c6b23789), and its
+  proof builds are not run.
+- **The scheduler, yes**, once CPU over all of 11b's images stage is measured.
 - **The VM takes no round images.**
 
 Left:
-- the 11a/11b comparison once 11b's images stage passes;
-- B's targeted builds;
-- the CPU measurement, then the scheduler's commit.
+- the CPU measurement (a read-only sampler on 11b's unit), then the scheduler's commit with its
+  replay estimate;
+- the full 11a/11b comparison when 11b's images stage passes.
 
 ## What an image's identity is, and why a core change reaches all of them
 
@@ -46,7 +56,7 @@ Why one core file reaches every image:
 3. **Every snapshot keeps every recipe of its closure** (`/etc/dolly/recipes/`, `recipes.lock`). A
    recipe change below an image always changes its bytes. Early cutoff on identical bytes can
    only fire for changes outside recipes, which (1) now prevents.
-4. **The seed held every module's header** (`libc/prepare.sh` copied them into
+4. **The seed holds every module's header** (`libc/prepare.sh` copies them into
    `/usr/src/libc/dolly-include`), though its compiles include only those of dso, http, pty,
    sockets, runtime, host, process and threads. So `packages.h` (2cf9fb23f), and before it
    `input-abi.h`, rebuilt everything.
@@ -90,8 +100,8 @@ images stage passes.
 - **Read tracing, not done:** an identity from the files each build actually opens. It would have
   saved nothing in 11a or 11b, since every build reads the engine and Slop and most read the
   compiler and libc. It would help only command-only changes, and it is a kernel change.
-- **B, done on the branch (56478aee1):** `libc/prepare.sh` copies build.sh's seed-include and
-  threads@0's two headers, not every module's.
+- **B, held on hold/seed-module-headers (7c6b23789):** `libc/prepare.sh` copies build.sh's
+  seed-include and threads@0's two headers, not every module's.
   - Checked statically: every one of the 1448 compiles of 11b's `build.list` preprocesses with
     the reduced set in the pinned Emscripten clang for wasm64-unknown-dolly. Without
     `threads-abi.h`, four fail.
@@ -107,7 +117,7 @@ images stage passes.
     - `gpu.h`: 41 images, about 1.5 h;
     - `display.h` and `input.h`: still 296 images, since the `system` toolchain installs
       libdolly-display and libdolly-input.
-  - Targeted builds before the round: a slim tree at 11b's images commit with B, then
+  - Its proof, should it ever be wanted: a slim tree at 11b's images commit with B, then
     `build:runtime` and these 19 images. All must match 11b's snapshot digests:
     - `system-build`, `dollyfile`;
     - the 12 `libdolly-*` packages;
