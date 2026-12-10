@@ -34,7 +34,9 @@ FILE /tmp/zip.mk
     >cc $^ -o $@
     $S/%.o: $S/%.c
     >cc -O2 -std=gnu89 $(CPPFLAGS) -c $< -o $@
-SLOP make -j4 -f /tmp/zip.mk
+# zip -v names the day it was compiled (__DATE__); cc takes SOURCE_DATE_EPOCH's
+# instead, the time every image file has (kernel/system-snapshot.c).
+SLOP SOURCE_DATE_EPOCH=315619200 make -j4 -f /tmp/zip.mk
 SLOP mkdir -p /usr/share/licenses/zip
 SLOP cp /tmp/zip30/LICENSE /usr/share/licenses/zip/LICENSE
 SLOP text-page /tmp/zip30/man/zip.1

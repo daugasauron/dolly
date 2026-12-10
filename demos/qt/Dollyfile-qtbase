@@ -71,7 +71,9 @@ SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DC
   -DFEATURE_glibc_fortify_source=OFF -DFEATURE_libcpp_hardening=OFF \
   -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_fontconfig=ON -DFEATURE_system_harfbuzz=ON \
   -DFEATURE_system_png=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF
-SLOP cmake --build /tmp/qt/build -j4
+# CMake compresses QtCore's MIME database with gzip, whose header holds the time it ran
+# unless SOURCE_DATE_EPOCH is set (QtCompressMimeDatabase.cmake).
+SLOP SOURCE_DATE_EPOCH=315619200 cmake --build /tmp/qt/build -j4
 SLOP cmake --install /tmp/qt/build
 SLOP mkdir -p /usr/share/licenses/qtbase && cp /tmp/qt/qtbase-everywhere-src-6.12.1/LICENSES/* /usr/share/licenses/qtbase/
 SLOP rm -rf /tmp/qt

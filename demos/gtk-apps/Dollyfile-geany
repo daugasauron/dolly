@@ -49,7 +49,9 @@ SLOP CWD /tmp/geany-2.1.0/data/filedefs for type in c cpp; do \
 SLOP CWD /tmp meson setup geany-build geany-2.1.0 --wrap-mode=nodownload --prefix=/usr --libdir=lib \
   --buildtype=release -Ddefault_library=static --prefer-static -Dplugins=false -Dvte=false -Dsocket=false \
   -Dhtml-docs=disabled -Dpdf-docs=disabled -Dapi-docs=disabled -Dc_args=-D_GNU_SOURCE -Dc_link_args=-rdynamic -Dcpp_link_args=-rdynamic
-SLOP meson compile -C /tmp/geany-build && meson install --no-rebuild -C /tmp/geany-build
+# Its About dialog and --version name the day it was compiled (__DATE__); cc takes
+# SOURCE_DATE_EPOCH's instead, the time every image file has (kernel/system-snapshot.c).
+SLOP SOURCE_DATE_EPOCH=315619200 meson compile -C /tmp/geany-build && meson install --no-rebuild -C /tmp/geany-build
 SLOP geany --version | grep -q 'geany 2.1'
 SLOP mkdir -p /usr/share/licenses/geany && cp /tmp/geany-2.1.0/COPYING /tmp/geany-2.1.0/scintilla/License.txt /usr/share/licenses/geany/
 
