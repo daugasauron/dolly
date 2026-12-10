@@ -73,6 +73,14 @@ classified) and summary.md. Lane A's identity analysis is in rebuild-only-change
    reported their impact afterwards. A seed change on main also makes every agent's targeted build
    rebuild everything, so lanes had to work from old images and stop for rounds.
 
+Then, on amy's progress: "Regarding this, I think the interface was good, and then it got improved,
+the ordering here makes sense. What doesn't make sense is that this small change cost the whole app
+10 hours. So yes I agree with the design of bundling core changes together before a rebuild." So the
+packages@0 change was a fair improvement of a good interface. What was wrong was that a small core
+change went into a round on its own. **Agreed by the owner:** rules 2 and 7, bundling core changes
+on core/next and rebuilding only for a large batch. They take effect when 11b ends: main is then the
+round's commit, and core/next starts from it.
+
 **Rules, proposed** (the first is in force since c3beaec0a):
 1. AGENTS.md "Changing the core": weigh impact first, never for convenience, find a core fix's
    cause, batch.
