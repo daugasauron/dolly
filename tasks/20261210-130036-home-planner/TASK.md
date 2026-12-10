@@ -124,3 +124,5 @@ dedicated agent:
    ~/dev/home-app (private: only OpenRouter may see them; never in git, an image or a site).
    The next version includes the furniture too.
 7. **One button to toggle an "object view"** of everything that can be placed in the apartment.
+8. **3D mouse buttons swapped** (07:50): right-drag turns the view; left-click turns nothing, and
+   selects and drags furniture or draws with the pen instead.
