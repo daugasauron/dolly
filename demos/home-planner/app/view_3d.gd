@@ -422,7 +422,7 @@ func _process(delta: float) -> void:
 	wish.y = key.call([KEY_E, KEY_PAGEUP, KEY_SPACE]) - key.call([KEY_Q, KEY_PAGEDOWN, KEY_SHIFT])
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var speed := clampf(distance * 0.6, 1.2, 14.0)
+	var speed := clampf(distance * 0.45, 1.0, 12.0)
 	var wanted := (forward * -wish.z + right * wish.x + Vector3.UP * wish.y).limit_length(1.0) * speed
 	velocity = velocity.lerp(wanted, 1.0 - exp(-delta * 7.0))
 	if velocity.length() > 0.001:

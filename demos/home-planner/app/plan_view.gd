@@ -445,7 +445,9 @@ func palette_boxes() -> Array[Rect2]:
 		var row := 0 if index < FURNITURE else 1
 		var count := FURNITURE if row == 0 else CHOICES.size() - FURNITURE
 		var column := index if row == 0 else index - FURNITURE
-		boxes.append(Rect2(at.x - wide * count / 2.0 + column * wide, at.y - 106.0 + row * 44.0, wide - 4.0, 40.0))
+		var left := clampf(at.x - wide * count / 2.0, 4.0, maxf(size.x - wide * count, 4.0))
+		var top := clampf(at.y - 106.0, 4.0, maxf(size.y - 92.0, 4.0))
+		boxes.append(Rect2(left + column * wide, top + row * 44.0, wide - 4.0, 40.0))
 	return boxes
 
 
