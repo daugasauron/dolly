@@ -13,5 +13,6 @@ if has_image pi-local; then
     demos/local-llm/model.mjs /usr/lib/dolly-llm/model.mjs \
     demos/local-llm/SYSTEM.md /usr/lib/dolly-llm/SYSTEM.md \
     demos/local-llm/models /usr/share/dolly/llm \
+    demos/local-llm/licenses /usr/lib/dolly-llm/licenses \
     demos/local-llm/local-model-provider.js /home/dolly/.pi/agent/extensions/local-model-provider.js
 fi

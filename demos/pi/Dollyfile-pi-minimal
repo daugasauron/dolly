@@ -20,7 +20,7 @@ INSTALL /Dollyfile-dollyfile ba18388d68de9de9abac4bb815111ddf0564b6572a28f6697bb
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
 INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
+INSTALL /demos/pi/Dollyfile-pi-dolly aaa13dd1688a6d26ecd17b0dad49dc563241d6e88a3ed3663c49282ab9cbfb70
 REQUIRES TOOL foreground
 REQUIRES TOOL printf
 REQUIRES TOOL pi

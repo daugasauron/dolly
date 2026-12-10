@@ -12,20 +12,28 @@ REQUIRES HOST upload@0
 # /local installs and switches models, and Pi's /model chooses among them. It
 # installs no model and chooses none: pi-local bundles Qwen3.5-2B and chooses it.
 FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
-INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
-INSTALL /demos/local-llm/Dollyfile-llama 534aba626caa3e824ce021f16fb2d198514680442799fadd81e702d661dfb90b
+INSTALL /demos/pi/Dollyfile-pi-dolly aaa13dd1688a6d26ecd17b0dad49dc563241d6e88a3ed3663c49282ab9cbfb70
+INSTALL /demos/local-llm/Dollyfile-llama 1b6def9b9bf0f8662a2bc84d6363f3d8af67232b3ee2ed4dfa99edb255f4a4e3
 
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 3f0c4b5c48c0b17b1b1f325e22c2ba828e5a2378ebe0dffab4fe216857c1d33b /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar 32b878a650b83a48db488ab04c79f90dda5320fb3a96606c168da9d722c4e99a /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm
 EXPORTS FILE local-model-provider /home/dolly/.pi/agent/extensions/local-model-provider.js
 # /local lists the release's models by their descriptions, each the same file
-# as its model package's.
-FILE /usr/share/dolly/llm/lfm2.5.json
+# as its model package's. It downloads a model with no package from its
+# publisher's repository through http@0 (posix's sha256sum checks it), under
+# the licence in /usr/lib/dolly-llm/licenses.
+FILE /usr/share/dolly/llm/gemma4-12b.json
+FILE /usr/share/dolly/llm/lfm3.json
 FILE /usr/share/dolly/llm/minicpm5-2b.json
+FILE /usr/share/dolly/llm/ministral3-8b.json
 FILE /usr/share/dolly/llm/qwen3.5-2b.json
 FILE /usr/share/dolly/llm/qwen3.5-4b.json
+FILE /usr/share/dolly/llm/qwen3.5-4b-q8.json
+FILE /usr/share/dolly/llm/qwen3.5-9b.json
+FILE /usr/share/dolly/llm/qwen3.5-9b-q8.json
+FILE /usr/share/dolly/llm/qwen3.8-27b.json

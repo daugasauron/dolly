@@ -11,7 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, framePoint, snapshotDisplay } from "../../browser.mjs";
 import { categoryRow } from "./gpu-desktop.mjs";
-import { clickIn, closeByTitleBar, turned, windowFrame } from "./gpu-desktop.mjs";
+import { answering, clickIn, closeByTitleBar, turned, windowFrame } from "./gpu-desktop.mjs";
 
 const evidence = new URL("../../../build/desktop-evidence/", import.meta.url).pathname;
 // ClassiCube's errors, such as a texture it cannot open, are red.
@@ -110,9 +110,8 @@ for (const browser of browsers) await demoTest("desktop games", { image: "deskto
   await until(() => page.evaluate(() => document.pointerLockElement?.id === "display"), 10,
     () => "a click in ClassiCube's world did not capture the pointer");
   const [x, y] = [(cube[0] + cube[2]) / 2, cube[1] + 300], band = [cube[0] + 10, cube[1] + 223, cube[2] - 10, cube[1] + 423];
-  // Firefox's first motion under a new pointer lock is the pointer's jump to its centre.
-  await turned(page, band, [x + 2, y]);
-  const turn = await turned(page, band, [x + 42, y]), after = await turned(page, band, [x + 42, y]);
+  const from = await answering(page, band, [x, y]);
+  const turn = await turned(page, band, [from + 40, y]), after = await turned(page, band, [from + 40, y]);
   if (turn > -12 || turn < -60 || after) throw new Error(`a 40-pixel move turned ClassiCube's view ${-turn} pixels, then ${-after}`);
   report.push(`ClassiCube's view turned ${-turn} pixels by a 40-pixel move`);
   await page.keyboard.press("Control+Alt+Shift+KeyF");
