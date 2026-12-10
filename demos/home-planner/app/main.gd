@@ -111,7 +111,9 @@ func make_theme() -> Theme:
 
 
 func _process(delta: float) -> void:
-	pen_button.position = plan_view.get_global_rect().position + Vector2(plan_view.size.x - pen_button.size.x - 12, 12)
+	var corner := plan_view.get_global_rect().position + Vector2(plan_view.size.x - pen_button.size.x - 12, 12)
+	if pen_button.position != corner:
+		pen_button.position = corner
 	watched += delta
 	if watched > 0.4:
 		watched = 0.0

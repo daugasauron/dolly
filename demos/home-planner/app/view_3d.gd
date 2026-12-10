@@ -11,7 +11,6 @@ const Furniture := preload("res://furniture.gd")
 const TOP := 0.3 # the share of a wall's height, from its top, that a drag raises or lowers
 const WHEEL := 0.955 # the distance's share left by a line of the wheel (a mouse's notch is 3 or 4)
 static var UNIT := BoxMesh.new()
-static var CONE := unit_cone()
 
 var main: Node
 var container := SubViewportContainer.new()
@@ -48,6 +47,8 @@ var pinched := 0.0
 var hovered := {}
 var stroke: Array = []
 var dirty := true
+var built := 0 # builds so far
+var last_seen := [] # what the overlay and the faint walls were last made for
 
 
 func _ready() -> void:
@@ -87,13 +88,20 @@ func _ready() -> void:
 	world.environment = environment
 	viewport.add_child(world)
 	viewport.add_child(building)
-	# A see-through speck under the floor from the start: its shader is ready before the first
-	# window or faint wall needs it.
-	var speck := MeshInstance3D.new()
-	speck.mesh = UNIT
-	speck.material_override = material(Color(Look.GLASS, 0.35))
-	speck.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN)
-	viewport.add_child(speck)
+	# Specks under the floor from the start, one of each kind of mesh and material: their shaders
+	# are ready before the first window, faint wall or selected piece needs one.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	add_box(tool, Vector3.ZERO, Vector3.ONE * 0.001, Transform3D.IDENTITY, Color.WHITE)
+	var made := tool.commit()
+	for pair: Array in [[UNIT, material(Color(Look.GLASS, 0.35))], [made, coloured(false)], [made, material(Color(Look.GROUND, 0.18))],
+			[made, material(Look.GROUND)]]:
+		var speck := MeshInstance3D.new()
+		speck.mesh = pair[0]
+		speck.material_override = pair[1]
+		speck.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN)
+		viewport.add_child(speck)
+		get_tree().create_timer(3.0).timeout.connect(speck.hide)
 
 
 ## The whole plan in view, from the south and above.
@@ -132,16 +140,6 @@ func frame() -> void:
 
 # ---- Building ----
 
-static func unit_cone() -> CylinderMesh:
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.5
-	cone.height = 1.0
-	cone.radial_segments = 8
-	cone.rings = 0
-	return cone
-
-
 func rebuild() -> void:
 	dirty = true
 
@@ -163,18 +161,55 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 	return made
 
 
-## A box of a size in metres, placed by a transform; pickable as an element of the plan. Every box
-## is the one unit cube, scaled.
-func box(size_m: Vector3, place: Transform3D, colour: Color, kind: String, element: Dictionary, glow := false) -> MeshInstance3D:
-	if size_m.x <= 0.001 or size_m.y <= 0.001 or size_m.z <= 0.001:
-		return null
-	var instance := shape(UNIT, size_m, place, colour, glow)
-	if kind != "":
-		making["pickables"].append({"kind": kind, "element": element, "transform": place, "half": size_m / 2.0})
-	return instance
+## The material of the pieces of furniture, each one mesh whose parts carry their colours.
+func coloured(glow: bool) -> StandardMaterial3D:
+	var key := "pieces %s" % glow
+	if not materials.has(key):
+		var made := StandardMaterial3D.new()
+		made.vertex_color_use_as_albedo = true
+		made.albedo_color = Color(1.0, 0.93, 0.62) if glow else Color.WHITE
+		made.roughness = 0.85
+		materials[key] = made
+	return materials[key]
 
 
-## One of the shared unit meshes, scaled to a size in metres and placed.
+## A box between two corners, its faces wound clockwise as Godot's front faces are.
+static func add_box(tool: SurfaceTool, from: Vector3, to: Vector3, place: Transform3D, colour: Color) -> void:
+	var middle := (from + to) / 2.0
+	var half := (to - from).abs() / 2.0
+	tool.set_color(colour)
+	# Each face: its normal and two axes along it whose cross product is the normal.
+	for face: Array in [[Vector3.RIGHT, Vector3.UP, Vector3.BACK], [Vector3.LEFT, Vector3.BACK, Vector3.UP],
+			[Vector3.UP, Vector3.BACK, Vector3.RIGHT], [Vector3.DOWN, Vector3.RIGHT, Vector3.BACK],
+			[Vector3.BACK, Vector3.RIGHT, Vector3.UP], [Vector3.FORWARD, Vector3.UP, Vector3.RIGHT]]:
+		var centre: Vector3 = middle + face[0] * half
+		var u: Vector3 = face[1] * half
+		var v: Vector3 = face[2] * half
+		var corners := [centre - u - v, centre - u + v, centre + u + v, centre + u - v]
+		tool.set_normal((place.basis * face[0]).normalized())
+		for index: int in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(place * corners[index])
+
+
+## A cone of eight sides standing in a box between two corners.
+static func add_cone(tool: SurfaceTool, from: Vector3, to: Vector3, colour: Color) -> void:
+	var middle := (from + to) / 2.0
+	var radius := absf(to.x - from.x) / 2.0
+	var top := Vector3(middle.x, maxf(from.y, to.y), middle.z)
+	var bottom := minf(from.y, to.y)
+	var slope := radius / maxf(top.y - bottom, 0.001)
+	tool.set_color(colour)
+	for side in 8:
+		var a := side / 8.0 * TAU
+		var b := (side + 1) / 8.0 * TAU
+		var m := (a + b) / 2.0
+		tool.set_normal(Vector3(cos(m), slope, -sin(m)).normalized())
+		tool.add_vertex(Vector3(middle.x + cos(a) * radius, bottom, middle.z - sin(a) * radius))
+		tool.add_vertex(top)
+		tool.add_vertex(Vector3(middle.x + cos(b) * radius, bottom, middle.z - sin(b) * radius))
+
+
+## The unit cube, scaled to a size in metres and placed.
 func shape(mesh: Mesh, size_m: Vector3, place: Transform3D, colour: Color, glow := false) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
@@ -214,20 +249,20 @@ func lit(element: Dictionary) -> bool:
 
 func build() -> void:
 	dirty = false
+	built += 1
 	if built_plan != main.plan:
 		built_plan = main.plan
 		for key: String in parts.keys():
 			drop_part(key)
 	var seen := {}
 	var rooms: Array = main.plan.list("rooms")
-	for index in rooms.size():
-		var room: Dictionary = rooms[index]
-		make_part("room %d" % index, Plan.inline(room), floor_of.bind(room, index), seen)
-	if rooms.is_empty():
+	if not rooms.is_empty():
+		make_part("floors", Plan.inline(rooms), floors_of.bind(rooms), seen)
+	else:
 		var box_cm: Rect2 = main.plan.bounds()
 		make_part("floor", str(box_cm), func() -> void:
-			box(Vector3(box_cm.size.x / 100.0, 0.02, box_cm.size.y / 100.0),
-				Transform3D(Basis(), Vector3(box_cm.get_center().x / 100.0, -0.01, box_cm.get_center().y / 100.0)), Look.FLOORS[0], "", {}), seen)
+			shape(UNIT, Vector3(box_cm.size.x / 100.0, 0.02, box_cm.size.y / 100.0),
+				Transform3D(Basis(), Vector3(box_cm.get_center().x / 100.0, -0.01, box_cm.get_center().y / 100.0)), Look.FLOORS[0]), seen)
 	for wall: Dictionary in main.plan.list("walls"):
 		var openings := openings_of(wall)
 		var signature := "%s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit)]
@@ -272,41 +307,33 @@ func openings_of(wall: Dictionary) -> Array:
 	return openings
 
 
-func floor_of(room: Dictionary, index: int) -> void:
-	var points := PackedVector2Array()
-	for point: Variant in room.get("points", []):
-		points.append(Plan.v2(point) / 100.0)
-	var key := "%s %d" % [points, index % 3]
-	if not meshes.has(key):
+## Every room's floor in one mesh, each in its colour, its triangles wound to face up.
+func floors_of(rooms: Array) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for index in rooms.size():
+		var points := PackedVector2Array()
+		for point: Variant in rooms[index].get("points", []):
+			points.append(Plan.v2(point) / 100.0)
 		var triangles := Geometry2D.triangulate_polygon(points)
-		if triangles.is_empty():
-			return
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tool.set_normal(Vector3.UP)
-		for corner in triangles:
-			tool.add_vertex(Vector3(points[corner].x, 0.002 * (index % 3), points[corner].y))
-		meshes[key] = tool.commit()
+		var colour: Color = Look.FLOORS[index % Look.FLOORS.size()]
+		tool.set_color(colour.lightened(0.18))
+		for corner in range(0, triangles.size(), 3):
+			var a := points[triangles[corner]]
+			var b := points[triangles[corner + 1]]
+			var c := points[triangles[corner + 2]]
+			# Clockwise seen from above, y down the plan: a positive cross product.
+			if (b - a).cross(c - a) < 0.0:
+				var swap := b
+				b = c
+				c = swap
+			for at: Vector2 in [a, b, c]:
+				tool.add_vertex(Vector3(at.x, 0.002 * (index % 3), at.y))
 	var instance := MeshInstance3D.new()
-	instance.mesh = meshes[key]
-	var colour: Color = Look.FLOORS[index % Look.FLOORS.size()]
-	instance.material_override = material(colour.lightened(0.18))
-	(instance.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	instance.mesh = tool.commit()
+	instance.material_override = coloured(false)
 	add(instance)
-	var middle := Vector2.ZERO
-	for point in points:
-		middle += point
-	middle /= points.size()
-	var label := Label3D.new()
-	label.text = str(room.get("name", ""))
-	label.font = main.font
-	label.font_size = 40
-	label.pixel_size = 0.004
-	label.modulate = Color(Look.GROUND, 0.75)
-	label.outline_size = 0
-	label.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
-	label.position = Vector3(middle.x, 0.01, middle.y)
-	add(label)
 
 
 ## Where along a wall, in 3D: its start, the way along it and the turn of a box laid along it.
@@ -328,40 +355,47 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 	var thick := maxf(Plan.number(wall, "thickness", 10.0) / 100.0, 0.02)
 	var chosen := lit(wall)
 	var colour := Color("bdb5a6")
-	var piece := func(from: float, to: float, bottom: float, top: float, kind: String, element: Dictionary, tint: Color) -> void:
+	# The wall's solid pieces, around its doors and windows, are one mesh; each is pickable.
+	var solid := SurfaceTool.new()
+	solid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var piece := func(from: float, to: float, bottom: float, top: float) -> void:
 		if to - from < 0.005 or top - bottom < 0.005:
 			return
 		var middle: Vector3 = frame_of["start"] + frame_of["along"] * (from + to) / 2.0 + Vector3.UP * (bottom + top) / 2.0
-		var made := box(Vector3(to - from, top - bottom, thick), Transform3D(frame_of["basis"], middle), tint, kind, element, chosen and kind == "wall")
-		if made != null:
-			making["pieces"].append([wall, made, tint, chosen and kind == "wall"])
+		var size_m := Vector3(to - from, top - bottom, thick)
+		var place := Transform3D(frame_of["basis"], middle)
+		add_box(solid, -size_m / 2.0, size_m / 2.0, place, colour)
+		making["pickables"].append({"kind": "wall", "element": wall, "transform": place, "half": size_m / 2.0})
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
 		var half := Plan.number(opening, "width", 80.0) / 200.0
 		var sill := Plan.number(opening, "sill", 0.0) / 100.0
 		var top := minf(sill + Plan.number(opening, "height", 205.0) / 100.0, height)
-		piece.call(start, at - half, 0.0, height, "wall", wall, colour)
-		piece.call(at - half, at + half, 0.0, sill, "wall", wall, colour)
-		piece.call(at - half, at + half, top, height, "wall", wall, colour)
+		piece.call(start, at - half, 0.0, height)
+		piece.call(at - half, at + half, 0.0, sill)
+		piece.call(at - half, at + half, top, height)
 		var bright := lit(opening)
-		if opening.get("type") == "window":
-			var middle: Vector3 = frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0
-			box(Vector3(half * 2.0, top - sill, 0.02), Transform3D(frame_of["basis"], middle),
-				Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35), "opening", opening)
-		else:
-			# A door: a faint pane in the gap, pickable as the door, and its leaf open square to the
-			# wall from its hinge, as the plan draws its swing.
-			var middle: Vector3 = frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0
-			box(Vector3(half * 2.0, top - sill, 0.01), Transform3D(frame_of["basis"], middle),
-				Color(Look.YELLOW, 0.35) if bright else Color(0.55, 0.45, 0.32, 0.18), "opening", opening)
-			if opening.get("type", "door") == "door":
-				var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
-				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
-				shape(UNIT, Vector3(half * 2.0, top - sill, 0.035), Transform3D(Basis(Vector3.UP, atan2(-swing.z, swing.x)),
-					hinge + swing * half + Vector3.UP * (sill + top) / 2.0), Furniture.WHITE, bright)
+		var gap := Vector3(half * 2.0, top - sill, 0.02)
+		var middle := Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * at + Vector3.UP * (sill + top) / 2.0)
+		# The gap is pickable as the opening; a window's glass shows in it, and any opening's while
+		# it is selected or under the pointer.
+		making["pickables"].append({"kind": "opening", "element": opening, "transform": middle, "half": gap / 2.0})
+		if opening.get("type") == "window" or bright:
+			shape(UNIT, gap, middle, Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35))
+		# A door's leaf, open square to the wall from its hinge, as the plan draws its swing.
+		if opening.get("type", "door") == "door":
+			var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
+			var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
+			shape(UNIT, Vector3(half * 2.0, top - sill, 0.035), Transform3D(Basis(Vector3.UP, atan2(-swing.z, swing.x)),
+				hinge + swing * half + Vector3.UP * (sill + top) / 2.0), Furniture.WHITE, bright)
 		start = maxf(start, at + half)
-	piece.call(start, length, 0.0, height, "wall", wall, colour)
+	piece.call(start, length, 0.0, height)
+	var instance := MeshInstance3D.new()
+	instance.mesh = solid.commit()
+	instance.material_override = material(colour, chosen)
+	add(instance)
+	making["pieces"].append([wall, instance, colour, chosen])
 	# The top, to raise or lower it: the whole wall's length.
 	making["pickables"].append({"kind": "top", "element": wall,
 		"transform": Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * length / 2.0 + Vector3.UP * height * (1.0 - TOP / 2.0)),
@@ -376,11 +410,27 @@ func item_of(item: Dictionary) -> void:
 	var turn := Basis(Vector3.UP, -deg_to_rad(Plan.number(item, "rotation", 0.0)))
 	var origin := Vector3(at.x, lift, at.y)
 	var chosen := lit(item)
-	for part: Array in Furniture.parts(str(item.get("kind", "box")), size_m, Look.piece(str(item.get("name", "")))):
-		var from: Vector3 = part[1]
-		var to: Vector3 = part[2]
-		shape(CONE if part[0] == "cone" else UNIT, (to - from).abs(), Transform3D(turn, origin + turn * ((from + to) / 2.0)), part[3], chosen)
+	var kind := str(item.get("kind", "box"))
+	var colour := Look.piece(str(item.get("name", "")))
+	var key := "%s %s %s" % [kind, size_m, colour.to_html()]
+	if not meshes.has(key):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part: Array in Furniture.parts(kind, size_m, colour):
+			if part[0] == "cone":
+				add_cone(tool, part[1], part[2], part[3])
+			else:
+				add_box(tool, part[1], part[2], Transform3D.IDENTITY, part[3])
+		meshes[key] = tool.commit()
+	var piece := MeshInstance3D.new()
+	piece.mesh = meshes[key]
+	piece.material_override = coloured(chosen)
+	piece.transform = Transform3D(turn, origin)
+	add(piece)
 	making["pickables"].append({"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0})
+	# Its name over it while it is selected or under the pointer.
+	if not chosen:
+		return
 	var label := Label3D.new()
 	label.text = str(item.get("name", ""))
 	label.font = main.font
@@ -435,8 +485,12 @@ func _process(delta: float) -> void:
 	shown_distance = lerpf(shown_distance, distance, 1.0 - exp(-delta * 9.0))
 	camera.position = shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance)
 	camera.look_at(shown_target, Vector3.UP)
-	see_through()
-	overlay.queue_redraw()
+	# What depends on the eye is done again only when it moved or the scene changed.
+	var seen := [camera.transform, size, stroke.size(), drag.get("kind", ""), hovered.get("kind", ""), main.plan.list("marks").size(), main.hint3d, built]
+	if seen != last_seen:
+		last_seen = seen
+		see_through()
+		overlay.queue_redraw()
 
 
 ## In and out: nearer than a metre and a half, it goes on into the plan.
