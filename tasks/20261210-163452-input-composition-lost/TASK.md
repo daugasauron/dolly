@@ -4,11 +4,24 @@
 - PRIORITY: 400
 - TAGS: bug,input,regression,0.1.11
 
-## State (11 December 2026, 01:49)
+## State (11 December 2026, 03:40)
 
-Fix written on fix/input-composition (work/laneb-input), page-side only (`scripts/core-impact.sh main
-HEAD`: rebuilds none); the ten-run series waits for round 11b to end. Left: the series, the commit's
-evidence here, the merge.
+Done on fix/input-composition (work/laneb-input): 97dc7fa4b the fix and its tests, 79fde2c94,
+dade42984 photocraft-touch. Page-side only: `scripts/core-impact.sh main HEAD` prints "Rebuilds:
+none". Every test below passed 10 of 10, each run alone, on dade42984 (02:19 to 03:39). Left: the
+merge, and on it the docs/display.md line and X's text path in the next round's batch (below).
+
+| test | Chromium | Firefox |
+| --- | --- | --- |
+| test/shell-browser.mjs | 10/10 | 10/10 |
+| demos/sdl2/test/sdl2-browser.mjs | 10/10 | 10/10 |
+| test/phone-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-phone-browser.mjs | 10/10 | 10/10 |
+| test/touch-browser.mjs | 10/10 | 10/10 |
+| demos/photocraft/test/photocraft-touch-browser.mjs (GPU, :154) | 10/10 | (Chrome only) |
+
+Logs: work/laneb-input/build/evidence/input-composition/ten/ (TEST-BROWSER-N.log, summary.txt;
+the runners series.sh and photocraft.sh beside them). Images: round 11b's, from work/night-1201.
 
 ## Cause
 
@@ -43,7 +56,7 @@ not composing), and `compositionend`'s data as a text record. X: keys only, both
   the shell and to the lease holder (TEXT records, no Backspace keys).
 - X: Xsdl has no text path (it reads SDL_KEYDOWN alone), so é, emoji and CJK do not reach X
   clients, as before phone-controls. Giving it one changes Xsdl and rebuilds what pins
-  xorg-server: not page-side, reported to the lead, not done here.
+  xorg-server: not page-side; the lead files it as its own task, for the next round's batch.
 - PhotoCraft (round 11b's GPU stage, demos/photocraft/test/photocraft-touch-browser.mjs:54, "a bar
   without a program's buttons"): the test's expectation is outdated, not the page. photocraft-photos
   declares no touch@0 (its REQUIRES HOST lines), so it never holds touch@0's lease and reads no
