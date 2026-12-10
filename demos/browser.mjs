@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { chromium, firefox } from "playwright-core";
 import { startBrowserServer } from "../test/browser-server.mjs";
 import { launchInstalledFirefox, routeAttributes, shellQuote } from "../test/browser.mjs";
-export { compose, shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
+export { shellQuote, snapshotDisplay, waitForDisplay } from "../test/browser.mjs";
 import { siteReference } from "../page/static-asset.mjs";
 
 const projectDir = new URL("..", import.meta.url).pathname;

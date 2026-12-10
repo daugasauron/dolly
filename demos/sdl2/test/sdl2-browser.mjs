@@ -2,7 +2,8 @@
 // text and key input, clicks, pointer presence and blur. Usage: node demos/sdl2/test/sdl2-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
-import { compose, demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
+import { demoTest, framePoint, installProbe, waitForDisplay } from "../../browser.mjs";
+import { compose } from "../../../test/browser.mjs";
 
 for (const browser of browsers) await demoTest("sdl2", { browser, image: "sdl2", timeout: 600_000,
   server: { fixtures: { "sdl2-probe.c": "demos/sdl2/test/fixtures/sdl2-probe.c" } } }, async ({ server, open }) => {
