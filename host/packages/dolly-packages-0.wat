@@ -47,6 +47,9 @@
   (global (export "DOLLY_PACKAGES_KIND_SNAPSHOT") i32 (i32.const 3))
 
   ;; Process operation: a dolly_packages_request (packages.h), then the
-  ;; destination path and the directory; no response.
+  ;; destination path and the directory. The response, once each chunk is in
+  ;; the temporary file, is a dolly_packages_progress: the bytes received and
+  ;; the whole size. Fewer than the size, the process makes the same request
+  ;; again for the next chunk; the size, and the file is at its destination.
   (global (export "DOLLY_PACKAGES_FETCH") i32 (i32.const 134))
 )

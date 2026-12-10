@@ -10,8 +10,9 @@
 
 DOLLY_HOST_REQUIRE(packages, 0, DOLLY_PACKAGES_ABI_DIGEST);
 
-int dolly_packages_fetch(uint32_t kind, const char *directory, const char *pin, const char *destination) {
-  if (destination == NULL) return -EFAULT;
+int dolly_packages_fetch(uint32_t kind, const char *directory, const char *pin, const char *destination,
+                         dolly_packages_progress *progress) {
+  if (destination == NULL || progress == NULL) return -EFAULT;
   // The kernel takes an absolute path: a relative one is the working directory's.
   char absolute[PATH_MAX + 1];
   if (*destination != '/') {
@@ -37,7 +38,9 @@ int dolly_packages_fetch(uint32_t kind, const char *directory, const char *pin, 
   memcpy(packet, &request, sizeof(request));
   memcpy(packet + sizeof(request), destination, destination_size);
   if (directory_size != 0) memcpy(packet + sizeof(request) + destination_size, directory, directory_size);
-  const int64_t result = dolly_process_call(DOLLY_PACKAGES_FETCH, packet, packet_size, NULL, 0);
+  const int64_t result = dolly_process_call(DOLLY_PACKAGES_FETCH, packet, packet_size, progress, sizeof(*progress));
   free(packet);
-  return result < 0 ? (int)result : result == 0 ? 0 : -EIO;
+  if (result < 0) return (int)result;
+  if (result != sizeof(*progress) || progress->received > progress->size) return -EIO;
+  return progress->received < progress->size;
 }

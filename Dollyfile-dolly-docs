@@ -48,6 +48,6 @@ SOURCE /host/download/dolly-download-0.wat 2985f0da851adf19d9834dc75e481bd8b7daf
 SOURCE /host/upload/dolly-upload-0.wat 6771f5080daa60930a5d0e936687697d36a3e04dab46242e03703587e1b6f2bc /usr/share/doc/dolly/host/upload/dolly-upload-0.wat
 SOURCE /host/html/dolly-html-0.wat 5a9b709568f3321a7bf09add3d5109eb054e168c4d32996416a1cf8a0c6c3adf /usr/share/doc/dolly/host/html/dolly-html-0.wat
 SOURCE /host/clipboard/dolly-clipboard-0.wat fbb9676e6074e65a57974128eb8f31401bd00ddb3e57a44eeaa598cabfd1ffcf /usr/share/doc/dolly/host/clipboard/dolly-clipboard-0.wat
-SOURCE /host/packages/dolly-packages-0.wat 5838e9e89cad8a51a0a10e8ffda9f52559342572d7bf1af158564585d0c1d211 /usr/share/doc/dolly/host/packages/dolly-packages-0.wat
+SOURCE /host/packages/dolly-packages-0.wat 65889e3556f1a97c62a2bd72fcb3c949e6d299d015c4f6a54552ae66dd308ba6 /usr/share/doc/dolly/host/packages/dolly-packages-0.wat
 SOURCE /host/snapshot/dolly-snapshot-0.wat 1aa1420c231c00c3269f96239cb3a862b6ca7929af01f55e5559e5fe70a25d09 /usr/share/doc/dolly/host/snapshot/dolly-snapshot-0.wat
 FOLDER /usr/share/doc/dolly

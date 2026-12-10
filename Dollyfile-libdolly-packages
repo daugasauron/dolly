@@ -12,9 +12,9 @@ REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 
-SOURCE /host/packages/packages.h cb87f4aaf6473ee3b2a113565319d361ef29d0ee29ff46229a1cf0cacd80e75d /usr/include/dolly/packages.h
-SOURCE /host/packages/packages-abi.h f251b38bec21cb15f7219832ba512ee70b56bd722e78be1545aa9226a5d49c82 /usr/include/dolly/packages-abi.h
-SOURCE /host/packages/client.c dea55c801f36a942429b82390290246cf3cd81d92cc15da184ea7fff8423d90d /tmp/libdolly-packages/client.c
+SOURCE /host/packages/packages.h 10bb1b22b79df2ec4393e240405148dca5cc0002b437cd84a744a6174f2fc9c3 /usr/include/dolly/packages.h
+SOURCE /host/packages/packages-abi.h 83e08528344af0107776ab0f236237e824e708b53a3e8a2b6010fe2647c12e6d /usr/include/dolly/packages-abi.h
+SOURCE /host/packages/client.c f1950b294f62ac68dab748abf81e9753121a233d32a6f14ee6660c3571d186e3 /tmp/libdolly-packages/client.c
 SLOP cc -O1 -c /tmp/libdolly-packages/client.c -o /tmp/libdolly-packages/client.o
 SLOP ar rcs /usr/lib/dolly/process/libdolly-packages.a /tmp/libdolly-packages/client.o
 
