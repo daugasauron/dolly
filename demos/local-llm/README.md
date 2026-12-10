@@ -32,6 +32,9 @@ any provider's models, and reasoning on or off. Build with
 | Qwen3.5-4B Q8_0 | Hugging Face | 4.48 GB | not run / 5.9 GB | 1 of 1 / not run | 58 / not run |
 | Qwen3.5-9B | Hugging Face | 5.68 GB | not run / 6.5 GB | 1 of 1 / not run | 48 / not run |
 | Ministral 3 8B | Hugging Face | 5.20 GB | not run / 10.0 GB | 1 of 1 / not run | 47 / not run |
+| Gemma 4 12B (Google's Q4_0) | Hugging Face | 6.98 GB | not run / 9.4 GB | 1 of 1 / not run | 35 / not run |
+| Qwen3.8-27B IQ2_XXS | Hugging Face | 7.21 GB | not run / 9.7 GB | 1 of 1 / not run | 4 / not run |
+| Qwen3.5-9B Q8_0 | Hugging Face | 9.53 GB | not run / 9.6 GB | 1 of 1 / not run | 43 / not run |
 
 Q4_K_M weights unless named, 16,384 tokens of context, thinking off, on an
 NVIDIA RTX 5070. GPU memory is Chrome's peak in `nvidia-smi` with one model
@@ -42,10 +45,13 @@ write a C program, compile it, run it and report its output
 4B, measured there with 3-bit weights (Q3_K_S, 33 tokens/s), completes more of
 the longer tasks than the 2B at less than half its speed; its row here is the
 Q4_K_M package, installed with `amy` and asked one question
-([measurements](../../tasks/20261202-231820-limits/TASK.md)). The rows from
-LFM3 on but the 4B's are llama.cpp v1.1.1's, by [`test/measure-models.mjs`](test/measure-models.mjs)
-([measurements](../../tasks/20261209-195355-local-models/TASK.md)); Gemma 4 12B,
-Qwen3.5-9B Q8_0 and Qwen3.8-27B are not measured yet. MiniCPM5-2B came from
+([measurements](../../tasks/20261202-231820-limits/TASK.md)). The rows of
+LFM3 and of the models after Qwen3.5-4B are llama.cpp v1.1.1's, by
+[`test/measure-models.mjs`](test/measure-models.mjs)
+([measurements](../../tasks/20261209-195355-local-models/TASK.md)), those of
+the last three downloaded from Hugging Face by `/local`'s code at 7 to 9 MB/s
+(16 minutes for Gemma 4 12B, 22 for the 9.53 GB Qwen3.5-9B Q8_0, which the
+kernel then holds once: 11.3 GB with pi-local's image). MiniCPM5-2B came from
 Hugging Face in 280 s in Chrome and 197 s in Firefox here, and its SHA-256 took
 15 s more. LFM3 replaced LFM2.5-2.6B: on v1.1.1 each did the task at its first
 attempt (LFM3 twice, LFM2.5 once) at about 110 tokens/s, and LFM2.5 took 1.2 GB
@@ -62,9 +68,8 @@ description, so that `/local` lists them before they are installed, with the
 licence texts they name (`/usr/lib/dolly-llm/licenses`); it installs no model
 and chooses none, and `pi-local` installs `qwen3.5-2b` and chooses it in Pi's
 settings. A small model is a package too, for tests and offline use: it installs
-the same description beside its weights and licence. The others are downloads
-(the owner's choice, 10 December 2026): this site does not redistribute them,
-and `/local` fetches the `source` file through the page's HTTP broker (Janis's
+the same description beside its weights and licence. The others are downloads:
+this site does not redistribute them, and `/local` fetches the `source` file through the page's HTTP broker (Janis's
 `fetch`), writes it as it arrives, and keeps it only if `sha256sum` gives the
 pinned digest ([`model.mjs`](model.mjs)). Adding one is
 [`models/ID.json`](models/) and its `FILE` row in

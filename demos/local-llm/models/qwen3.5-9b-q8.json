@@ -6,7 +6,7 @@
     "license": "Qwen-LICENSE"
   },
   "files": {"qwen3.5-9b-q8.gguf": 9527502048},
-  "gpu": {"f16": 8.7, "f32": 9.5},
+  "gpu": {"f16": 8.7, "f32": 9.6},
   "pi": {
     "contextWindow": 16384,
     "maxTokens": 2048,

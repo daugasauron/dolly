@@ -18,7 +18,7 @@ INSTALL /demos/local-llm/Dollyfile-llama 1b6def9b9bf0f8662a2bc84d6363f3d8af67232
 REQUIRES TOOL tar
 REQUIRES TOOL dolly-llama
 
-SOURCE /dist/static/llama/provider.tar 43894c92e8fba837baf62b75dabf0016127b24df72c8fe9c476763f863cab157 /tmp/llm-provider.tar
+SOURCE /dist/static/llama/provider.tar 32b878a650b83a48db488ab04c79f90dda5320fb3a96606c168da9d722c4e99a /tmp/llm-provider.tar
 SLOP tar -xf /tmp/llm-provider.tar -C /
 
 EXPORTS FOLDER local-llm /usr/lib/dolly-llm
