@@ -14,7 +14,7 @@ import { click, closeStartBrowser, ghostty, taskbar, type, until } from "./gpu-d
 const iroha = "いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけふこえてあさきゆめみしゑひもせす";
 
 for (const browser of browsers) await demoTest("desktop text", { image: "desktop", timeout: 600_000, browser }, async ({ open }) => {
-  const { page, run, prompt } = await open({ prompt: null });
+  const { page, run, prompt } = await open({ prompt: null, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.inputTransport?.leased() && document.querySelector("#display").width === 1600,
     null, { timeout: 120_000, polling: 100 });
   await until(page, browser, () => taskbar(page), 120, "the desktop's taskbar");
