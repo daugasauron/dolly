@@ -3,8 +3,9 @@
 // PointerEvents its touchscreen sends a page. A phone's screen held sideways: a tap takes the
 // board; the left thumb holds the stick up and to the right while another finger drags the view
 // round, so two fingers are down at once, and the board climbs (its nose up, the longer the steeper) and
-// turns; two fingers moving apart zoom in. Then the phone upright: a tap takes the board and the ring at the top right
-// gives it back. No key is pressed but the Q that ends each flight, whose report says what the
+// turns; two fingers moving apart zoom in. Sideways again, the thumb holds the stick all the way up, and the board
+// climbs straight up while a finger drags the view down to the ground under it and round. Then the phone upright: a
+// tap takes the board and the ring at the top right gives it back. No key is pressed but the Q that ends each flight, whose report says what the
 // fingers did (the game counts its touches: none is the page's pointer).
 // Usage: node demos/godot/test/godot-flyover-touch-browser.mjs [chromium|firefox ...]
 import assert from "node:assert/strict";
@@ -59,18 +60,20 @@ for (const name of browsers) {
       }
       const at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
       await play({ fingers, at, unit, sleep, shot: async label => process.env.DOLLY_TOUCH_SHOTS && void await page.screenshot({ path: `${process.env.DOLLY_TOUCH_SHOTS}/${name}-${viewport.width}-${label}.png` }) });
-      await fingers([]);
+      // The Q while the fingers are as the flight left them, which then go up.
       await page.keyboard.press("q");
+      await fingers([]);
       await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
       const report = await page.evaluate(() => __dolly.visibleTerminalText());
       const [, taken] = report.match(/^FLYOVER helm 1 pointer 0 heading (-?\d+) /m) ?? [];
-      const [, helm, high, heading, view, zoom, touches] = report.match(
-        /^FLYOVER flown \d+ clouds \d+ score \d+ helm (\d) high (-?\d+) heading (-?\d+) pitch -?\d+ view (-?\d+) -?\d+ speed \d+ zoom ([\d.]+) touches (\d+)$/m) ?? [];
+      const [, helm, high, heading, pitch, view, under, zoom, touches] = report.match(
+        /^FLYOVER flown \d+ clouds \d+ score \d+ helm (\d) high (-?\d+) heading (-?\d+) pitch (-?\d+) view (-?\d+) (-?\d+) speed \d+ zoom ([\d.]+) touches (\d+)$/m) ?? [];
       assert.deepEqual(errors, []);
       await context.close();
       // The heading's turn since the board was taken, the short way round.
       const turned = ((Number(heading) - Number(taken)) % 360 + 540) % 360 - 180;
-      return { helm: Number(helm), high: Number(high), turned, zoom: Number(zoom), touches: Number(touches), view: Number(view), report };
+      return { helm: Number(helm), high: Number(high), turned, zoom: Number(zoom), touches: Number(touches), view: Number(view),
+        pitch: Number(pitch), under: Number(under), report };
     }
 
     // Sideways: the stick up and to the right for five seconds, and meanwhile a second finger drags the view.
@@ -107,6 +110,31 @@ for (const name of browsers) {
     assert.ok(sideways.helm === 1 && sideways.high > 120 && sideways.turned >= 40 && sideways.turned <= 160 && Math.abs(sideways.view) >= 5 && sideways.zoom < 0.95 && sideways.touches >= 5,
       `fingers fly the board on a phone held sideways: ${sideways.report}`);
 
+    // Sideways, the stick all the way up for four seconds: the board climbs straight up. Then, the thumb still up, a
+    // finger drags down the screen's height (some 3.4 radians: LOOKS for 1,080 pixels a unit) and on across its width
+    // (6.5): one drag, as a second finger's going up ends the thumb's touch too in Chrome's touch events.
+    const climbing = await flight({ width: 844, height: 390 }, async ({ fingers, at, unit, sleep }) => {
+      await sleep(3000);
+      await fingers([at(0.5, 0.5)]);
+      await fingers([]);
+      await sleep(500);
+      const thumb = at(0.2, 0.7), up = [thumb[0], thumb[1] - unit * 0.2];
+      await fingers([thumb]);
+      for (let step = 1; step <= 5; step++) await fingers([[thumb[0], thumb[1] - unit * 0.04 * step]]);
+      await sleep(4000);
+      for (const [from, to] of [[[0.02, 0.05], [0.02, 0.95]], [[0.02, 0.95], [0.98, 0.95]]]) {
+        for (let step = 0; step <= 20; step++) {
+          await fingers([up, at(from[0] + (to[0] - from[0]) * step / 20, from[1] + (to[1] - from[1]) * step / 20)]);
+          await sleep(40);
+        }
+      }
+      await sleep(1000);
+    });
+    // Straight up (89 whole degrees, as it nears 90), the view from the nose to under 80 degrees below level, the
+    // ground under the board, and a full turn round.
+    assert.ok(climbing.helm === 1 && climbing.pitch >= 89 && climbing.pitch - climbing.under <= -80 && climbing.view >= 360,
+      `a finger turns the view down to the ground and round while the board climbs straight up: ${climbing.report}`);
+
     // Upright: a tap takes the board, and the ring gives it back.
     const upright = await flight({ width: 390, height: 844 }, async ({ fingers, at, unit, sleep, shot }) => {
       await sleep(3000);
@@ -119,7 +147,7 @@ for (const name of browsers) {
       await sleep(1000);
     });
     assert.ok(upright.helm === 0 && upright.touches === 2, `the ring gives the board back on a phone held upright: ${upright.report}`);
-    console.log(name, `sideways: high ${sideways.high} turned ${sideways.turned} view ${sideways.view} zoom ${sideways.zoom} touches ${sideways.touches}; upright: touches ${upright.touches}`);
+    console.log(name, `sideways: high ${sideways.high} turned ${sideways.turned} view ${sideways.view} zoom ${sideways.zoom} touches ${sideways.touches}; climbing: pitch ${climbing.pitch} view ${climbing.view} ${climbing.under}; upright: touches ${upright.touches}`);
     console.log(`godot-flyover-touch: ${name} passed`);
   } finally {
     clearTimeout(deadline);

@@ -2,8 +2,8 @@
 // Vulkan, or the installed Firefox (docs/gpu.md). The front page lists godot-voxel-flyover among
 // its applications, and its link starts the game on the page. Enter gives the player the board, a click the game the
 // pointer, and the mouse then turns the view and leaves the heading; L gives the pointer back. A click again, and D
-// turns the board right and W raises its nose to almost straight up, which the Q that leaves the shell prints, with the
-// view. There the game flies itself through a
+// turns the board right and W raises its nose to straight up, while the mouse turns the view down to the ground under
+// it and round, which the Q that leaves the shell prints. There the game flies itself through a
 // morning from before a chain's first cloud and reports: its flyer flew through it, so the ground the
 // script flies over is the ground the shaders draw on the sphere, its frame has the sky along the top
 // and a scene's worth of colours, and few of its frames took over twice the median, fewer over four
@@ -46,8 +46,8 @@ for (const name of browsers) {
     // 300 pixels right, and L gives the pointer back: the game prints the heading and the view at each change of hands.
     const box = await page.locator("#display").boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const capture = async () => {
-      await page.mouse.click(x, y);
+    const capture = async ([left, top] = [x, y]) => {
+      await page.mouse.click(left, top);
       await page.waitForFunction(() => document.pointerLockElement?.id === "display", null, { timeout: 10_000 });
       await sleep(1000);
     };
@@ -66,20 +66,34 @@ for (const name of browsers) {
     await page.keyboard.press("l");
     await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 10_000 });
     await sleep(1500);
-    // A click again, D held for two seconds, and W for three, until the Q.
-    await capture();
+    // A click again, at the page's top left corner, D held for two seconds, then W, which raises the nose to straight
+    // up in some three seconds, held until the Q. Climbing so, the mouse goes down the page and then across it, ten
+    // pixels a frame (Firefox moves it only within the page).
+    const [left, top, bottom, end] = [box.x + 5, box.y + 5, box.y + box.height - 5, box.x + box.width - 5];
+    await capture([left, top]);
     await page.keyboard.down("d");
     await sleep(2000);
     await page.keyboard.up("d");
     await page.keyboard.down("w");
-    await sleep(3000);
+    await sleep(4000);
+    await page.mouse.move(left, top + 2);
+    await sleep(300);
+    for (let at = top + 12; at <= bottom; at += 10) {
+      await page.mouse.move(left, at);
+      await sleep(16);
+    }
+    for (let at = left + 10; at <= end; at += 10) {
+      await page.mouse.move(at, bottom);
+      await sleep(16);
+    }
+    await sleep(1000);
     await page.keyboard.press("q");
     await page.keyboard.up("w");
     await page.evaluate(() => __dolly.waitForInteractiveTerminal(/dolly:[^\n]*\$\s*$/, "shell"));
     const flight = await page.evaluate(() => __dolly.visibleTerminalText());
     const hands = [...flight.matchAll(/^FLYOVER helm (\d) pointer (\d) heading (-?\d+) pitch -?\d+ view (-?\d+) -?\d+$/gm)]
       .map(([, helm, pointer, heading, view]) => ({ helm, pointer, heading: Number(heading), view: Number(view) }));
-    const [, helm, heading, pitch] = flight.match(/^FLYOVER flown \d+ clouds \d+ score \d+ helm (\d) high -?\d+ heading (-?\d+) pitch (-?\d+) view -?\d+ -?\d+ speed \d+ zoom [\d.]+ touches \d+$/m) ?? [];
+    const [, helm, heading, pitch, round, under] = flight.match(/^FLYOVER flown \d+ clouds \d+ score \d+ helm (\d) high -?\d+ heading (-?\d+) pitch (-?\d+) view (-?\d+) (-?\d+) speed \d+ zoom [\d.]+ touches \d+$/m) ?? [];
     const turned = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
     // The view turns 0.0035 radians a pixel of the motion the page is given: 60 degrees for the 300 pixels, less in
     // Firefox, which gave 216 of 240 pixels of moves on 2026-11-18. The heading the mouse leaves as it was.
@@ -87,10 +101,15 @@ for (const name of browsers) {
     assert.ok(taken && freed && freed.view >= 40 && freed.view <= 65 && Math.abs(turned(taken.heading, freed.heading)) <= 2,
       `the mouse turns the view, not the heading: ${flight}`);
     // From the board taken again, D turns the heading right, 0.55 radians a second once the turn is in (some 60 degrees
-    // for the two seconds); W raises the nose to 86 degrees, no further.
+    // for the two seconds); W raises the nose to straight up (89 whole degrees, as it nears 90). There the mouse's
+    // way down the page (3.1 radians) turned the view from the nose to over 70 degrees below level, the ground under
+    // the board, and its way across (5.6 radians) round 270 degrees and more (less in Firefox, as above): a finger
+    // turns it all the way round (godot-flyover-touch-browser.mjs).
     const retaken = hands.slice(hands.indexOf(freed)).find(change => change.helm === "1"), right = retaken && turned(retaken.heading, Number(heading));
-    assert.ok(helm === "1" && right >= 30 && right <= 90 && Number(pitch) >= 80 && Number(pitch) <= 86,
-      `D turns the board and W raises its nose to almost straight up: ${flight}`);
+    assert.ok(helm === "1" && right >= 30 && right <= 90 && Number(pitch) >= 89,
+      `D turns the board and W raises its nose to straight up: ${flight}`);
+    assert.ok(Number(pitch) - Number(under) <= -70 && Number(round) >= 270,
+      `climbing straight up, the mouse turns the view down to the ground and round: ${flight}`);
     assert.equal(await page.evaluate(() => document.pointerLockElement), null, "the pointer is the page's again once the game has quit");
     const run = async command => assert.equal(await page.evaluate(text => __dolly.submit(text), command), 0, command);
     const flown = async options => {
@@ -131,7 +150,7 @@ for (const name of browsers) {
         ...tour.match(/^FLYOVER (seconds|frame|highest) .*$/gm));
     }
     assert.deepEqual(errors, []);
-    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}; clouds ${clouds}`,
+    console.log(name, `view ${freed.view}, heading ${taken.heading} to ${freed.heading}, turned right ${right}, pitch ${pitch}, view there ${round} ${under}; clouds ${clouds}`,
       ...report.match(/^FLYOVER (seconds|frame) .*$/gm));
     console.log(`godot-flyover: ${name} passed`);
   } finally {

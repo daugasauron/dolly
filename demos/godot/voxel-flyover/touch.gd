@@ -5,7 +5,7 @@ extends Control
 ## screen. The controls show once a finger has touched the screen. The first touch takes the
 ## board. Then the left thumb has a stick, which stands where the thumb comes down on the lower
 ## left of the screen: sideways it steers, up it climbs, down it dives, the longer the steeper,
-## to almost straight. A finger anywhere else turns the view, two of them moving apart or
+## to straight. A finger anywhere else turns the view, two of them moving apart or
 ## together zoom, and the ring at the top right gives the board back. Sizes go by the screen's
 ## shorter side, so the controls are a thumb's in portrait and in landscape.
 
