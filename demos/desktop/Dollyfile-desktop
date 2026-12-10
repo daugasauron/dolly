@@ -25,14 +25,14 @@ INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a413
 INSTALL /demos/x11/Dollyfile-xorg-server ef9c06d558fae6616a3a2307908ae07531765b4b7ea3e3d08af8d380a538d7db
 INSTALL /demos/x11/Dollyfile-x11-locale 58650be81c3e6d7bd3c01fbec42a962d273d90e66971aa8a6fb468e702edcbf5
 INSTALL /demos/x11/Dollyfile-x11-clipboard d2a92866ec84d51dce67510ab78adf0aaa47922fe2108efca76474a4eebe156f
-INSTALL /demos/desktop/Dollyfile-fullscreen-bar f48e7425d7890dce1215a3145a124ab5902ff68108a1372a649f60d436fdc7db
+INSTALL /demos/desktop/Dollyfile-fullscreen-bar 1867f59d6c7f1240a2466beefa9b366f4f8cda914b8663a6fb4359bad76580c0
 INSTALL /demos/desktop/Dollyfile-icewm 5b41c6c090f3aa4ebb5a8da22690c45f67c96cf5eb3f1093d84d1663736e94f2
 INSTALL /demos/desktop/Dollyfile-desktop-wallpaper b3706432efa4042d1ab033ae385656982f3d4c1ce74dcaecb820761f167f9179
 INSTALL /demos/desktop/Dollyfile-dmenu 502eb9013f31f692c3d585d13ca58d8977548ad9fc7efc863eeb115a8d650b4f
 INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 2364a7935b0c101f34f96458cf2a6e4176a7472bf04942efa6c774287206674a
 INSTALL /demos/gtk/Dollyfile-gtk-runtime 2be088e1626371662080d132ad969bbffc7481c6eebca868a76c032d40e1329a
 INSTALL /demos/gtk/Dollyfile-desktop-file-utils 30c50ca615d5db24827a9e682ffba057bbadbd307b6c98fd39b7be6aeb3121ce
-INSTALL /demos/desktop/Dollyfile-amy-gui 39aa646b61f23919deaadcf5ccf8f18579f8bd6cf3317bde3e5fcde672d83fbf
+INSTALL /demos/desktop/Dollyfile-amy-gui 152f9d042f51e07f483a1f7d0ccf20cfeb4e7ec8fbf5216f96fb8e7e68d8daf5
 INSTALL /demos/desktop/Dollyfile-system-monitor a2a441284e881cadbe80a8be0d53c46ef921ef5e533fc55637dace0734937f63
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
 INSTALL /demos/gtk-apps/Dollyfile-mousepad 7dba5dbff76d822730280e92d48318ecc121ce1f6d27e5011e5fa94ffe56c77d
@@ -40,7 +40,7 @@ INSTALL /demos/gtk-apps/Dollyfile-pcmanfm f494bc0aa11e42f658907e5c1733edcf85e60e
 INSTALL /demos/gtk-apps/Dollyfile-evince 7bca4059d35018dbc201728d23699b25ee41279cd1d796394138d3ed273d5d3c
 INSTALL /demos/ladybird/Dollyfile-ladybird d81f67a57067e1149ddca3c892c1967ce58c906bd87c018770816e1a74a2a0d5
 INSTALL /demos/gtk/Dollyfile-urw-base35-fonts a976cda9532bb2e8021df0b87e68d147f11aed2ea9eff8d1f66f20daee105dc2
-INSTALL /Dollyfile-amy 714d9d00a0c013b8ee6bdd7623dd02a1a7f85b7170cd8b8b31a0b30ae24002b8
+INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
 INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
 
@@ -1153,13 +1153,15 @@ FILE /home/dolly/Desktop/ladybird.desktop
     Name=Ladybird
     Exec=ladybird
     Icon=org.ladybird.Ladybird
-# Ladybird's home page, which a window or a tab opens with no address given,
-# its bookmarks bar, and IceWM's frame in place of its own title bar, so its
-# border has IceWM's resize cursors as every window's does: its own settings,
-# where its settings page writes them.
+# Ladybird's home page, which the session opens it at and a window or a tab
+# opens with no address given: the demos page of the release this desktop is
+# built for, which prepare-sources.sh stages from page/version.mjs. Its
+# bookmarks bar, and IceWM's frame in place of its own title bar, so its border
+# has IceWM's resize cursors as every window's does: its own settings, where
+# its settings page writes them.
+SOURCE /dist/static/desktop/release 66d60356172ccafdd334fca9bf33243c8409216a733dcde0d66a24fd70ee8132 /tmp/release
+SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
-    {"newTabPageURL": "https://slopshare.dev/", "showBookmarksBar": true,
-     "configVariables": {"ui.window.use_server_side_decorations": true}}
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
 COPY /demos/ladybird/Dollyfile-ladybird-browser c3326fecfe0eb43e7fdb7c4103ab9bdefea7b87f2b9b1709d1734b1a2f70af8c /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
@@ -1191,7 +1193,13 @@ FILE /home/dolly/Desktop/system-monitor.desktop
 # install.
 # The server takes the display, the keyboard and the pointer until it ends
 # (kill $(cat /tmp/.X0-pid) in a terminal); its clients end with it, and
-# this shell's terminal is back.
+# this shell's terminal is back. Ladybird opens with the session, at its home
+# page, a second after IceWM has the screen (icesh check names it): started
+# with IceWM, it put off the desktop's first frame by 0.25 s, and once IceWM had
+# the screen by up to 0.17 s (measured, 10 December). A shell of its own waits for
+# it: this one waits for the server alone, and a Ladybird of its own that ended
+# would stay unreaped, a process the next ladybird takes for one running (its
+# pid file names it).
 FILE /etc/dolly/init.slop
     export DISPLAY=:0
     Xsdl :0 -screen 1600x900 -nolock -dumbSched -s 0 &
@@ -1204,6 +1212,7 @@ FILE /etc/dolly/init.slop
     fullscreen-bar &
     pcmanfm --desktop 2> /tmp/pcmanfm-desktop.log &
     icewm 2> /tmp/icewm.log &
+    slop -c 'until icesh check 2> /dev/null | grep -q IceWM; do sleep 0.2; done; sleep 1; ladybird 2> /tmp/ladybird.log' &
     wait $server
     printf 'The X server has ended.\n'
     /bin/foreground -i /bin/slop

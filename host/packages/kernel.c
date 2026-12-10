@@ -1,7 +1,7 @@
 // packages@0 kernel side: one request at a time, written into a temporary file
 // chunk by chunk as the page answers and renamed to its destination at the end
-// (dolly-packages-0.wat), as upload@0 writes a file the user picked. The
-// mailbox serves one process from its first request until it ends, as an amy
+// (dolly-packages-0.wat), as upload@0 writes a file the user picked; the
+// process hears after each chunk how much of the whole is in. The mailbox serves one process from its first request until it ends, as an amy
 // command fetches a package and then the rows it needs into the same files:
 // another process's request is deferred, retried each scheduling turn, until
 // then.
@@ -102,7 +102,8 @@ static int64_t packages_begin(int pid, const dolly_packages_request *request, co
   return DOLLY_PROCESS_DISPATCH_DEFERRED;
 }
 
-static int64_t packages_fetch(int pid, const dolly_packages_request *request, const char *path, const char *directory) {
+static int64_t packages_fetch(int pid, const dolly_packages_request *request, const char *path, const char *directory,
+                              unsigned char *response) {
   if (atomic_load(&mailbox.enabled) != 1) {
     packages_cancel(pid);
     return -ENOSYS;
@@ -134,7 +135,8 @@ static int64_t packages_fetch(int pid, const dolly_packages_request *request, co
   // The page awaits this word before it sends the next chunk.
   atomic_store(&mailbox.consumed, chunk);
   emscripten_atomic_notify((void *)&mailbox.consumed, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
-  if (!eof && status == 0) return DOLLY_PROCESS_DISPATCH_DEFERRED;
+  const dolly_packages_progress progress = {.received = received, .size = size};
+  if (!eof && status == 0) return dolly_kernel_respond(response, &progress, sizeof(progress));
   if (status == 0) {
     if (close(descriptor) != 0) status = -errno;
     descriptor = -1;
@@ -147,7 +149,7 @@ static int64_t packages_fetch(int pid, const dolly_packages_request *request, co
     }
   }
   packages_cancel(pid);
-  return status;
+  return status != 0 ? status : dolly_kernel_respond(response, &progress, sizeof(progress));
 }
 
 static int64_t packages_call(int pid, int tid, uint32_t operation, unsigned char *packet,
@@ -155,7 +157,7 @@ static int64_t packages_call(int pid, int tid, uint32_t operation, unsigned char
   (void)tid;
   (void)operation;
   dolly_packages_request request;
-  if (request_size < sizeof(request) || response_capacity != 0) return -EINVAL;
+  if (request_size < sizeof(request) || response_capacity != sizeof(dolly_packages_progress)) return -EINVAL;
   memcpy(&request, packet, sizeof(request));
   if (request.reserved != 0 || request.destination_size == 0 || request.destination_size > PATH_MAX ||
       request.directory_size > DOLLY_PACKAGES_DIRECTORY_CAPACITY ||
@@ -169,7 +171,7 @@ static int64_t packages_call(int pid, int tid, uint32_t operation, unsigned char
   memcpy(directory, packet + sizeof(request) + request.destination_size, request.directory_size);
   if (strlen(path) != request.destination_size || path[0] != '/' ||
       memchr(directory, '\0', request.directory_size) != NULL) return -EINVAL;
-  return packages_fetch(pid, &request, path, directory);
+  return packages_fetch(pid, &request, path, directory, packet);
 }
 
 static void packages_release(int pid, int tid) {

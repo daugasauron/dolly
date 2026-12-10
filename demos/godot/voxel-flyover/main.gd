@@ -57,7 +57,8 @@ const YEAR_DAYS := 3.0 # a year's seasons pass in so many days
 const WIND := Vector2(0.93, 0.36) # the way the clouds drift, and the air with them
 const CRUISE := 30.0 # the board's one speed in the air near the ground
 const LOOKS := 0.0035 # radians the view turns for a pixel of the mouse's way
-const STEEPEST := 1.5 # the pitch, up or down: 86 degrees, almost straight
+const STEEPEST := PI / 2.0 # the pitch, up or down: straight
+const STEEPEST_VIEW := 1.5 # the view's pitch, up or down: 86 degrees, short of straight, past which it would turn over
 const PITCHES := 0.9 # radians a second the nose rises or falls at most while a key or the stick is held
 const CEILING := 420.0 # the flight by itself stays under it
 const SOARS_FROM := 420.0 # over this height, the flyover's ceiling, the board is faster the higher it is
@@ -218,6 +219,7 @@ var captured := false # the pointer, which the page gives the game at a click
 var rearm_at := INF # after L, when the pointer is asked for again, to be captured at the next click
 var look := Vector2.ZERO # where the mouse has turned the view: around the flyer, and over it
 var looked := Vector2.ZERO # the view on its way there
+var view_pitch := 0.0 # the view's pitch before the look's: the flight's as the camera follows it, less the dip from high up
 var moved_since := false # the mouse has moved since the pointer was captured
 var pitch := 0.0 # of the heading: up from level, in radians
 var pitching := 0.0 # how fast the pitch changes, in radians a second
@@ -772,7 +774,7 @@ func cross_bodies() -> void:
 	var old := flyer.position
 	flyer.position = Vector3(0.0, other_alt - lowered, 0.0)
 	was = flyer.position
-	pitch = clampf(asin(clampf(nose.y, -1.0, 1.0)), -STEEPEST, STEEPEST)
+	pitch = asin(clampf(nose.y, -1.0, 1.0))
 	heading = atan2(nose.x, -nose.z)
 	seen = (turned * seen).orthonormalized()
 	board_turn = (turned.get_rotation_quaternion() * board_turn).normalized()
@@ -1340,10 +1342,11 @@ func key_axis(negative: Key, positive: Key) -> float:
 
 
 ## The mouse, or a finger on a touchscreen, turns the view around the flyer and over it, by
-## radians; the heading it leaves as it is.
+## radians; the heading it leaves as it is. Over or under the flyer it turns as far as the view may
+## (follow): within STEEPEST_VIEW of level, however steep the flight.
 func turn_view(by: Vector2) -> void:
 	look.x += by.x
-	look.y = clampf(look.y + by.y, -1.2, 1.2)
+	look.y = clampf(look.y + by.y, view_pitch - STEEPEST_VIEW, view_pitch + STEEPEST_VIEW)
 
 
 ## Quits once the mixer has let go of the sounds, which Godot counts as leaked otherwise; no
@@ -1460,8 +1463,8 @@ func fly(delta: float) -> void:
 	var turned_by := 0.0
 	if helm:
 		# The arrows, WASD or the left thumb's stick (touch.gd) steer: sideways they turn the
-		# heading, up and down they raise and lower the nose, the longer the further, to almost
-		# straight up or down. Let go, the board flies level again.
+		# heading, up and down they raise and lower the nose, the longer the further, to straight
+		# up or down. Let go, the board flies level again.
 		var thumb: Vector2 = touch.push()
 		var raised := clampf(Input.get_axis("ui_down", "ui_up") + key_axis(KEY_S, KEY_W) + thumb.y, -1.0, 1.0)
 		turned_by = hand(delta, Input.get_axis("ui_left", "ui_right") + key_axis(KEY_A, KEY_D) + thumb.x, raised * STEEPEST)
@@ -1651,7 +1654,7 @@ func fly_itself(delta: float, alt: float, ground: float, under: float, forward: 
 ## With --chain the corgi flies at the cloud ahead as a player holds the keys: hard over until it
 ## is nearly headed there (hand). The heading's turn this frame is returned.
 func chase(to: Vector3, delta: float) -> float:
-	return hand(delta, wrapf(atan2(to.x, -to.z) - heading, -PI, PI) * 4.0, clampf(asin(clampf(to.normalized().y, -1.0, 1.0)), -STEEPEST, STEEPEST))
+	return hand(delta, wrapf(atan2(to.x, -to.z) - heading, -PI, PI) * 4.0, asin(clampf(to.normalized().y, -1.0, 1.0)))
 
 
 ## With --moon the corgi flies to the moon and back: out toward the moon's middle, as fast as a
@@ -2300,9 +2303,6 @@ func follow(delta: float) -> void:
 	trail = trail.lerp(flyer.position, late)
 	seen = seen.slerp(axes() if helm else Basis(Vector3.UP, -heading), 1.0 - exp(-delta * 2.5) if turning_over() else late).orthonormalized()
 	zoomed = lerpf(zoomed, zoom, 1.0 - exp(-delta * 6.0))
-	# The mouse's view: around the up, and over or under the flyer up to almost straight.
-	var seen_pitch := asin(clampf(-seen.z.y, -1.0, 1.0))
-	var looked_round := Basis(Vector3.UP, -looked.x) * seen * Basis(Vector3.RIGHT, -clampf(looked.y, seen_pitch - 1.5, seen_pitch + 1.5))
 	# From high up the camera looks down: the planet's rim lies under eye level by the dip of
 	# the horizon. Most of the dip is added to the view's pitch, and from space more than
 	# that, toward straight down: the flyer is then seen over the planet, which is near the
@@ -2311,7 +2311,13 @@ func follow(delta: float) -> void:
 	# neither world draws it down there, so it does not turn from the one to the other.
 	var dip := acos(Terrain.radius / (Terrain.radius + maxf(flyer.position.y + lowered, 0.0)))
 	var down := smoothstep(0.03, 0.9, dip) * (1.0 - smoothstep(0.35, 0.5, crossing_share()))
-	var frame := Basis(Vector3(looked_round.x.x, 0.0, looked_round.x.z).normalized(), -dip * 0.9 * down - (PI / 2.0 - dip) * 0.6 * down * down) * looked_round
+	var dipped := dip * 0.9 * down + (PI / 2.0 - dip) * 0.6 * down * down
+	# The mouse's view: around the up, and over or under the flyer as far as STEEPEST_VIEW from
+	# level, the dip included, however steep the flight: climbing straight up, down to the ground
+	# under the flyer and round it, and never over the top, where the view would turn over.
+	view_pitch = asin(clampf(-seen.z.y, -1.0, 1.0)) - dipped
+	var looked_round := Basis(Vector3.UP, -looked.x) * seen * Basis(Vector3.RIGHT, -clampf(looked.y, view_pitch - STEEPEST_VIEW, view_pitch + STEEPEST_VIEW))
+	var frame := Basis(Vector3(looked_round.x.x, 0.0, looked_round.x.z).normalized(), -dipped) * looked_round
 	var place := trail + frame * view * zoomed
 	# The ground and the roofs lift the camera before they are reached, by degrees: the highest
 	# of where the camera is and will be in the next second and a half, and of what stands

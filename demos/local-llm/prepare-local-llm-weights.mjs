@@ -13,7 +13,7 @@ const root=new URL('../../',import.meta.url).pathname,models=resolve(root,'demos
 const [output,...images]=process.argv.slice(2);
 for(const name of readdirSync(models)) {
   const id=name.slice(0,-5),model=JSON.parse(readFileSync(resolve(models,name),'utf8'));
-  if(!model.packages.some(image=>images.includes(image)))continue;
+  if(!model.packages?.some(image=>images.includes(image)))continue;
   const cached=resolve(root,`.cache/${id}-${model.source.sha256}.gguf`);
   await run('bash',[resolve(root,'scripts/fetch-verified-file.sh'),model.source.url,model.source.sha256,cached]);
   const directory=resolve(output,id),[[file,size]]=Object.entries(model.files),staged=resolve(directory,file);
@@ -28,7 +28,7 @@ for(const name of readdirSync(models)) {
   }
   // The staging tree is dist/static hard-linked, whose files sealed releases share: a staged
   // file is replaced, never written in place.
-  for(const [source,target] of [[resolve(models,name),resolve(directory,name)],[resolve(root,'demos/local-llm',model.source.license),resolve(directory,'LICENSE')]]) {
+  for(const [source,target] of [[resolve(models,name),resolve(directory,name)],[resolve(root,'demos/local-llm/licenses',model.source.license),resolve(directory,'LICENSE')]]) {
     await rm(target+'.tmp',{force:true});
     await copyFile(source,target+'.tmp');
     await rename(target+'.tmp',target);

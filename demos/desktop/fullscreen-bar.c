@@ -31,6 +31,16 @@ static GC gc;
 static int width, fullscreen, barShown;
 static time_t noteUntil;
 
+/* The window it watches is another client's, and may be gone before a request about it
+ * arrives (a window closed while active): Xlib's own handler would end the program at that
+ * BadWindow, and the bar with it. Every other error goes to Xlib's handler. */
+static XErrorHandler xlibError;
+
+static int onError(Display *errorDisplay, XErrorEvent *error)
+{
+    return error->error_code == BadWindow ? 0 : xlibError(errorDisplay, error);
+}
+
 static const char barText[] = "Leave fullscreen  (Ctrl+Alt+Shift+F)";
 static const char noteText[] = "Fullscreen. Ctrl+Alt+Shift+F or the top edge of the screen leaves it.";
 
@@ -129,6 +139,7 @@ int main(void)
         fprintf(stderr, "fullscreen-bar: cannot open the display\n");
         return 1;
     }
+    xlibError = XSetErrorHandler(onError);
     root = DefaultRootWindow(display);
     width = DisplayWidth(display, DefaultScreen(display));
     activeAtom = XInternAtom(display, "_NET_ACTIVE_WINDOW", False);

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
-import { accent, at, click, evidence, focusedFrame, near, sleep, taskbar, until } from "./gpu-desktop.mjs";
+import { accent, at, click, closeStartBrowser, evidence, focusedFrame, near, sleep, taskbar, until } from "./gpu-desktop.mjs";
 
 // The accent pixels of the focused monitor's Programs meter, the left half of its first rows under
 // the title bar, once the window is up and two readings agree.
@@ -28,6 +28,7 @@ for (const browser of browsers) await demoTest("system monitor", { image: "deskt
   const { page } = await open({ prompt: null, viewport: { width: 1600, height: 900 } });
   await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600, null, { timeout: 120_000, polling: 100 });
   await until(page, name, () => taskbar(page), 120, "the desktop's taskbar");
+  await closeStartBrowser(page, name);
   await click(page, [1000, 450]);
   await page.keyboard.press("Control+Alt+s");
   const first = await programsMeter(page, name);

@@ -1,0 +1,339 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -133,16 +133,16 @@
+ ]
+ optional = true
+ 
+-[target.'cfg(target_family = "wasm")'.dependencies.js-sys]
++[target.'cfg(target_arch = "wasm32")'.dependencies.js-sys]
+ version = "0.3.46"
+ 
+-[target.'cfg(target_family = "wasm")'.dependencies.wasm-bindgen]
++[target.'cfg(target_arch = "wasm32")'.dependencies.wasm-bindgen]
+ version = "0.2.69"
+ 
+-[target.'cfg(target_family = "wasm")'.dependencies.wasm-bindgen-futures]
++[target.'cfg(target_arch = "wasm32")'.dependencies.wasm-bindgen-futures]
+ version = "0.4.19"
+ 
+-[target.'cfg(target_family = "wasm")'.dependencies.web-sys]
++[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+ version = "0.3.46"
+ features = [
+     "Document",
+--- a/src/backend/dolly.rs
++++ b/src/backend/dolly.rs
+@@ -0,0 +1,143 @@
++//! Dolly: each dialog is the `zenity` command, as Linux's is without its desktop portal. A
++//! dialog program there takes the page from the program that runs it and gives it back.
++
++use std::future::Future;
++use std::path::PathBuf;
++use std::sync::Arc;
++use std::task::{Context, Poll, Wake, Waker};
++
++use log::error;
++
++use super::linux::zenity::{self, ZenityResult};
++use crate::backend::DialogFutureType;
++use crate::message_dialog::MessageDialog;
++use crate::{FileDialog, FileHandle, MessageButtons, MessageDialogResult};
++
++/// Runs a dialog's future on the calling thread, which waits for zenity's.
++fn block_on<F: Future>(future: F) -> F::Output {
++    struct Unpark(std::thread::Thread);
++    impl Wake for Unpark {
++        fn wake(self: Arc<Self>) {
++            self.0.unpark();
++        }
++    }
++    let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
++    let mut context = Context::from_waker(&waker);
++    let mut future = std::pin::pin!(future);
++    loop {
++        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
++            return output;
++        }
++        std::thread::park();
++    }
++}
++
++fn answer<T>(what: &str, result: ZenityResult<T>) -> Option<T> {
++    result.map_err(|err| error!("Failed to {what} with zenity: {err}")).ok()
++}
++
++fn some<T>(paths: Vec<T>) -> Option<Vec<T>> {
++    (!paths.is_empty()).then_some(paths)
++}
++
++/// zenity's `--filename` takes a path, so the dialog opens in the directory it was given: a name
++/// in it, or the directory itself with a trailing `/`.
++fn in_directory(mut dialog: FileDialog) -> FileDialog {
++    if let Some(directory) = dialog.starting_directory.take() {
++        let name = dialog.file_name.take().unwrap_or_default();
++        dialog.file_name = Some(format!("{}/{name}", directory.display()));
++    }
++    dialog
++}
++
++use crate::backend::FilePickerDialogImpl;
++impl FilePickerDialogImpl for FileDialog {
++    fn pick_file(self) -> Option<PathBuf> {
++        answer("pick a file", block_on(zenity::pick_file(&in_directory(self)))).flatten()
++    }
++
++    fn pick_files(self) -> Option<Vec<PathBuf>> {
++        answer("pick files", block_on(zenity::pick_files(&in_directory(self)))).and_then(some)
++    }
++}
++
++use crate::backend::AsyncFilePickerDialogImpl;
++impl AsyncFilePickerDialogImpl for FileDialog {
++    fn pick_file_async(self) -> DialogFutureType<Option<FileHandle>> {
++        Box::pin(async move {
++            answer("pick a file", zenity::pick_file(&in_directory(self)).await).flatten().map(FileHandle::wrap)
++        })
++    }
++
++    fn pick_files_async(self) -> DialogFutureType<Option<Vec<FileHandle>>> {
++        Box::pin(async move {
++            let paths = answer("pick files", zenity::pick_files(&in_directory(self)).await).and_then(some)?;
++            Some(paths.into_iter().map(FileHandle::wrap).collect())
++        })
++    }
++}
++
++use crate::backend::FolderPickerDialogImpl;
++impl FolderPickerDialogImpl for FileDialog {
++    fn pick_folder(self) -> Option<PathBuf> {
++        answer("pick a folder", block_on(zenity::pick_folder(&in_directory(self)))).flatten()
++    }
++
++    fn pick_folders(self) -> Option<Vec<PathBuf>> {
++        answer("pick folders", block_on(zenity::pick_folders(&in_directory(self)))).and_then(some)
++    }
++}
++
++use crate::backend::AsyncFolderPickerDialogImpl;
++impl AsyncFolderPickerDialogImpl for FileDialog {
++    fn pick_folder_async(self) -> DialogFutureType<Option<FileHandle>> {
++        Box::pin(async move {
++            answer("pick a folder", zenity::pick_folder(&in_directory(self)).await).flatten().map(FileHandle::wrap)
++        })
++    }
++
++    fn pick_folders_async(self) -> DialogFutureType<Option<Vec<FileHandle>>> {
++        Box::pin(async move {
++            let paths = answer("pick folders", zenity::pick_folders(&in_directory(self)).await).and_then(some)?;
++            Some(paths.into_iter().map(FileHandle::wrap).collect())
++        })
++    }
++}
++
++use crate::backend::FileSaveDialogImpl;
++impl FileSaveDialogImpl for FileDialog {
++    fn save_file(self) -> Option<PathBuf> {
++        answer("save a file", block_on(zenity::save_file(&in_directory(self)))).flatten()
++    }
++}
++
++use crate::backend::AsyncFileSaveDialogImpl;
++impl AsyncFileSaveDialogImpl for FileDialog {
++    fn save_file_async(self) -> DialogFutureType<Option<FileHandle>> {
++        Box::pin(async move {
++            answer("save a file", zenity::save_file(&in_directory(self)).await).flatten().map(FileHandle::wrap)
++        })
++    }
++}
++
++use crate::backend::MessageDialogImpl;
++impl MessageDialogImpl for MessageDialog {
++    fn show(self) -> MessageDialogResult {
++        block_on(self.show_async())
++    }
++}
++
++use crate::backend::AsyncMessageDialogImpl;
++impl AsyncMessageDialogImpl for MessageDialog {
++    fn show_async(self) -> DialogFutureType<MessageDialogResult> {
++        Box::pin(async move {
++            let result = match &self.buttons {
++                MessageButtons::Ok | MessageButtons::OkCustom(_) => {
++                    zenity::message(&self.level, &self.buttons, &self.title, &self.description).await
++                },
++                _ => zenity::question(&self.buttons, &self.title, &self.description).await,
++            };
++            answer("show a message", result).unwrap_or(MessageDialogResult::Cancel)
++        })
++    }
++}
+--- a/src/backend.rs
++++ b/src/backend.rs
+@@ -1,7 +1,7 @@
+ use crate::message_dialog::MessageDialogResult;
+ use crate::FileHandle;
+ use std::future::Future;
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ use std::path::PathBuf;
+ use std::pin::Pin;
+ 
+@@ -12,9 +12,14 @@
+ mod gtk3;
+ #[cfg(all(rfd_unixlike, feature = "gtk4"))]
+ mod gtk4;
++// Dolly: its dialogs are the zenity command, as Linux's are without a desktop portal.
++#[cfg(target_os = "emscripten")]
++mod dolly;
++#[cfg(target_os = "emscripten")]
++mod linux;
+ #[cfg(target_os = "macos")]
+ mod macos;
+-#[cfg(target_family = "wasm")]
++#[cfg(target_arch = "wasm32")]
+ mod wasm;
+ #[cfg(target_os = "windows")]
+ mod win_cid;
+@@ -26,20 +31,20 @@
+ //
+ 
+ /// Dialog used to pick file/files
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub trait FilePickerDialogImpl {
+     fn pick_file(self) -> Option<PathBuf>;
+     fn pick_files(self) -> Option<Vec<PathBuf>>;
+ }
+ 
+ /// Dialog used to save file
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub trait FileSaveDialogImpl {
+     fn save_file(self) -> Option<PathBuf>;
+ }
+ 
+ /// Dialog used to pick folder
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub trait FolderPickerDialogImpl {
+     fn pick_folder(self) -> Option<PathBuf>;
+     fn pick_folders(self) -> Option<Vec<PathBuf>>;
+@@ -61,9 +66,9 @@
+ //
+ 
+ // Return type of async dialogs:
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub type DialogFutureType<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+-#[cfg(target_family = "wasm")]
++#[cfg(target_arch = "wasm32")]
+ pub type DialogFutureType<T> = Pin<Box<dyn Future<Output = T>>>;
+ 
+ /// Dialog used to pick file/files
+@@ -73,7 +78,7 @@
+ }
+ 
+ /// Dialog used to pick folder
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub trait AsyncFolderPickerDialogImpl {
+     fn pick_folder_async(self) -> DialogFutureType<Option<FileHandle>>;
+     fn pick_folders_async(self) -> DialogFutureType<Option<Vec<FileHandle>>>;
+--- a/src/file_dialog.rs
++++ b/src/file_dialog.rs
+@@ -36,7 +36,7 @@
+ 
+ impl FileDialog {
+     /// New file dialog builder
+-    #[cfg(not(target_family = "wasm"))]
++    #[cfg(not(target_arch = "wasm32"))]
+     pub fn new() -> Self {
+         Default::default()
+     }
+@@ -133,13 +133,13 @@
+     }
+ }
+ 
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ use crate::backend::{FilePickerDialogImpl, FileSaveDialogImpl, FolderPickerDialogImpl};
+ 
+ #[cfg(target_os = "macos")]
+ use crate::backend::FileOrFolderPickerDialogImpl;
+ 
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ impl FileDialog {
+     /// Pick one file
+     pub fn pick_file(self) -> Option<PathBuf> {
+@@ -306,7 +306,7 @@
+ use crate::backend::AsyncFileOrFolderPickerDialogImpl;
+ use crate::backend::AsyncFilePickerDialogImpl;
+ use crate::backend::AsyncFileSaveDialogImpl;
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ use crate::backend::AsyncFolderPickerDialogImpl;
+ 
+ use std::future::Future;
+@@ -322,7 +322,7 @@
+         AsyncFilePickerDialogImpl::pick_files_async(self.file_dialog)
+     }
+ 
+-    #[cfg(not(target_family = "wasm"))]
++    #[cfg(not(target_arch = "wasm32"))]
+     /// Pick one folder
+     ///
+     /// Does not exist in `WASM32`
+@@ -330,7 +330,7 @@
+         AsyncFolderPickerDialogImpl::pick_folder_async(self.file_dialog)
+     }
+ 
+-    #[cfg(not(target_family = "wasm"))]
++    #[cfg(not(target_arch = "wasm32"))]
+     /// Pick multiple folders
+     ///
+     /// Does not exist in `WASM32`
+--- a/src/file_handle/mod.rs
++++ b/src/file_handle/mod.rs
+@@ -5,16 +5,16 @@
+ //!
+ //! It should allow a user to treat web browser files same way as native files
+ 
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ mod native;
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub use native::FileHandle;
+ 
+-#[cfg(target_family = "wasm")]
++#[cfg(target_arch = "wasm32")]
+ mod web;
+-#[cfg(target_family = "wasm")]
++#[cfg(target_arch = "wasm32")]
+ pub use web::FileHandle;
+-#[cfg(target_family = "wasm")]
++#[cfg(target_arch = "wasm32")]
+ pub(crate) use web::WasmFileHandleKind;
+ 
+ #[cfg(test)]
+@@ -27,7 +27,7 @@
+         let _ = FileHandle::read;
+         #[cfg(feature = "file-handle-inner")]
+         let _ = FileHandle::inner;
+-        #[cfg(not(target_family = "wasm"))]
++        #[cfg(not(target_arch = "wasm32"))]
+         let _ = FileHandle::path;
+     }
+ }
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -137,7 +137,7 @@
+ mod file_dialog;
+ mod oneshot;
+ 
+-#[cfg(not(target_family = "wasm"))]
++#[cfg(not(target_arch = "wasm32"))]
+ pub use file_dialog::FileDialog;
+ 
+ pub use file_dialog::AsyncFileDialog;

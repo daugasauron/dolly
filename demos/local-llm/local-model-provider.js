@@ -6,10 +6,12 @@ import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {streamSimple} from '@earendil-works/pi-ai';
 import {getAgentDir} from '@earendil-works/pi-coding-agent';
 import {LocalLlama,checkGpu} from '/usr/lib/dolly-llm/client.mjs';
-import {models} from '/usr/lib/dolly-llm/model.mjs';
+import {download,models} from '/usr/lib/dolly-llm/model.mjs';
 
 const provider='webgpu';
 const gigabytes=bytes=>`${(bytes/1e9).toFixed(1)} GB`;
+// A model with no package is downloaded from its publisher's repository; the licence texts are here.
+const source=model=>new URL(model.source.url).host,licences='/usr/lib/dolly-llm/licenses';
 // llama-server's dialect, as Pi's llama.cpp provider declares it.
 const dialect={supportsStore:false,supportsDeveloperRole:false,supportsReasoningEffort:false,supportsUsageInStreaming:true,
   supportsStrictMode:false,maxTokensField:'max_tokens',thinkingFormat:'qwen-chat-template'};
@@ -129,7 +131,7 @@ export default function(pi) {
     const active=ctx.model?.provider===provider?ctx.model.id:undefined,all=models();
     const rows=all.map(model=>{
       if(gpu.error)return `${model.id} · cannot run: ${gpu.error}`;
-      const state=model.id===active?'in use':model.installed?'installed':`not installed, ${gigabytes(model.bytes)} to download`;
+      const state=model.id===active?'in use':model.installed?'installed':`not installed, ${gigabytes(model.bytes)} to download${model.packages?'':` from ${source(model)}`}`;
       return `${model.id} · ${model.gpu[gpu.shaders]} GB GPU memory · ${state}`;
     });
     const edit=active && `Parameters of ${active}…`,unload=engine.process && `Unload ${engine.loaded.split(' ')[0]} and free its GPU memory`;
@@ -141,15 +143,19 @@ export default function(pi) {
     const model=all[rows.indexOf(choice)];
     if(gpu.error)return ctx.ui.notify(choice,'error');
     if(!model.installed) {
-      if(!await ctx.ui.confirm(`Install ${model.name}?`,`amy install ${model.packages.join(' ')} fetches ${gigabytes(model.bytes)} from this site into the session. A session holding it is too large to save.`))return;
-      for(const [index,name] of model.packages.entries()) {
-        ctx.ui.setStatus('local-model',`Installing ${model.id}: package ${index+1} of ${model.packages.length}, ${gigabytes(model.bytes)} in all…`);
-        const result=await pi.exec('amy',['install',name]);
-        if(result.code===0)continue;
-        ctx.ui.setStatus('local-model',undefined);
-        return ctx.ui.notify(`amy install ${name} failed: ${result.stderr.trim().split('\n').pop()}`,'error');
-      }
-      ctx.ui.setStatus('local-model',undefined);
+      const from=model.packages?`amy install ${model.packages.join(' ')} fetches ${gigabytes(model.bytes)} from this site`
+        :`It downloads ${gigabytes(model.bytes)} from ${source(model)}, under the licence in ${licences}/${model.source.license},`;
+      if(!await ctx.ui.confirm(`Install ${model.name}?`,`${from} into the session. A session holding it is too large to save.`))return;
+      const status=text=>ctx.ui.setStatus('local-model',text);
+      try {
+        if(!model.packages)await download(model,status);
+        for(const [index,name] of (model.packages??[]).entries()) {
+          status(`Installing ${model.id}: package ${index+1} of ${model.packages.length}, ${gigabytes(model.bytes)} in all…`);
+          const result=await pi.exec('amy',['install',name]);
+          if(result.code!==0)throw Error(`amy install ${name} failed: ${result.stderr.trim().split('\n').pop()}`);
+        }
+      } catch(error) {return ctx.ui.notify(error.message,'error');}
+      finally {status(undefined);}
     }
     engine.stop();
     if(!await reload(ctx,model.id))return ctx.ui.notify(`${model.id} did not register; see /model`,'info');

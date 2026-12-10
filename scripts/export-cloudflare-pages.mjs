@@ -25,19 +25,19 @@ export async function refuseExisting(output) {
   }
   throw new Error(`export destination already exists: ${output}`);
 }
-// A published version never changes but by its one allowed addition (docs/development.md): a
-// later deployment adds its showcase, agents/, which it had none of, and the link to it on its
-// page, index.html. PUBLISHED and EXPORTED are its deployment.sha256 before and after.
+// A published version never changes but by its showcase (docs/development.md): a later deployment
+// adds agents/, or adds to it (demo videos, the owner's exception), and the link to it on its page,
+// index.html. PUBLISHED and EXPORTED are its deployment.sha256 before and after.
 export function refuseChange(name, published, exported) {
   const rows = list => new Map(list.trimEnd().split("\n").map(row => [row.slice(66), row.slice(0, 64)]));
   const before = rows(published), after = rows(exported);
-  const own = path => path === "index.html" || path.startsWith("release/");
-  const added = [...after.keys()].filter(path => !before.has(path) && !own(path));
+  const own = path => path === "index.html" || path.startsWith("release/") || path.startsWith("agents/");
+  const showcase = [...after].filter(([path, sha256]) => path.startsWith("agents/") && before.get(path) !== sha256);
   const refused = [...[...before].filter(([path, sha256]) => !own(path) && after.get(path) !== sha256).map(([path]) => `changed ${path}`),
-    ...added.filter(path => !path.startsWith("agents/")).map(path => `added ${path}`)];
-  if (refused.length || !added.length || [...before.keys()].some(path => path.startsWith("agents/"))) {
-    throw new Error(`${name} is already published, and a published version only adds its showcase, agents/: ` +
-      (refused.slice(0, 10).join(", ") || "it has one already, or this adds none"));
+    ...[...after.keys()].filter(path => !before.has(path) && !own(path)).map(path => `added ${path}`)];
+  if (refused.length || !showcase.length) {
+    throw new Error(`${name} is already published, and a published version only adds to its showcase, agents/: ` +
+      (refused.slice(0, 10).join(", ") || "this adds none of it"));
   }
 }
 

@@ -29,7 +29,7 @@ export class LocalLlama {
     await this.exited;
     this.progress('Checking WebGPU…');
     const gpu=this.gpu??=await checkGpu();
-    if(!model.installed)throw Error(`${model.name} is not installed; run /local, or: amy install ${model.packages.join(' ')}`);
+    if(!model.installed)throw Error(`${model.name} is not installed; run /local${model.packages?`, or: amy install ${model.packages.join(' ')}`:''}`);
     this.progress(`Loading ${model.id} on the GPU…`);
     const child=spawn(command,[model.path,String(context)],{stdio:['pipe','pipe','pipe']});
     this.process=child;this.loaded=loaded;

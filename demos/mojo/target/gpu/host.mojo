@@ -215,8 +215,14 @@ struct DeviceContext(ImplicitlyCopyable):
         return self^
 
     def name(self) -> String:
-        """Returns the device's name. Browsers do not tell an adapter's."""
-        return "WebGPU"
+        """Returns the device's name: the adapter's vendor and architecture
+        where the browser tells them (Chrome does, Firefox does not), else
+        "WebGPU"."""
+        return String(
+            unsafe_from_utf8_ptr=external_call[
+                "mojo_gpu_name", Pointer[UInt8, ImmUntrackedOrigin]
+            ]()
+        )
 
     def api(self) -> String:
         """Returns the device API."""

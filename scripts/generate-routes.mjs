@@ -21,7 +21,7 @@ import { imageDescriptions, menuBody, menuGroup, opens, pageRoutes, recordAttrib
 import { bundleProcessWorker } from "./bundle-process-worker.mjs";
 import { hostManifests } from "../host/manifests.mjs";
 import { hostRequirement } from "../host/requirements.mjs";
-import { renderLicencesPage, upstreamInventory } from "./upstreams.mjs";
+import { imageCredits, renderCredits, renderLicencesPage, upstreamInventory } from "./upstreams.mjs";
 import { renderChangelogPage } from "./changelog.mjs";
 import { amyIndex } from "./image-directory.mjs";
 import { recipeRows } from "../site/dollyfile-view.mjs";
@@ -61,8 +61,10 @@ function imagePreloads({ hostRequirements }) {
   return preloads([...new Set([...siteGraph, ...[...names].flatMap(name => providerGraphs.get(name) ?? []), ...runtimeWorkerGraph])]);
 }
 const definitions = await selectImageDefinitions(await discoverImageDefinitions(projectDir));
+// The menu starts with default, else with the first image a build of a few names (its closure's own
+// menu, which serve-checkout.mjs serves).
 const primaryImage = definitions.find(({ image }) => image === "default")?.image ??
-  definitions[0].image;
+  process.env.DOLLY_BUILD_IMAGES?.split(",")[0].trim() ?? definitions[0].image;
 const staticSources = await inspectStaticSources(projectDir, definitions);
 const graphs = await Promise.all(definitions.map(async (definition) => ({
   definition,
@@ -106,6 +108,8 @@ await Promise.all(definitions.map(({ source, parsed }) => {
   return writeFile(resolve(site, `dist/rows/${sha256}.rows`), recipeRows(parsed, sha256));
 }));
 const routes = pageRoutes(definitions.map(({ image }) => ({ image, openable: openable.has(image) })), primaryImage);
+const credits = await imageCredits(projectDir, definitions,
+  new Map(graphs.map(({ definition, graph }) => [definition.image, graph.artifacts.map(reference => reference.image)])));
 for (const route of routes) {
   const output = resolve(site, route.path);
   // An image's own page carries its record (page/images.mjs): it starts the image without the catalog.
@@ -117,7 +121,8 @@ for (const route of routes) {
     .replaceAll("{{DOLLY_IMAGE}}", route.image)
     .replaceAll("{{DOLLY_MODE}}", route.mode)
     .replaceAll("{{DOLLY_LOAD_SESSION}}", String(route.loadSession ?? false))
-    .replaceAll("{{DOLLY_IMAGE_RECORD}}", record ? recordAttribute(record) : ""));
+    .replaceAll("{{DOLLY_IMAGE_RECORD}}", record ? recordAttribute(record) : "")
+    .replaceAll("{{DOLLY_CREDITS}}", renderCredits(credits.get(route.image) ?? [])));
 }
 
 const graphPages = graphs.map(({ definition, graph }) =>

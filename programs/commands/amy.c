@@ -36,6 +36,9 @@ static const char artifacts_dir[] = "/etc/dolly/artifacts";
 static const char files_dir[] = "/etc/dolly/files";
 enum { MAX_INDEX_BYTES = 64 * 1024, MAX_RECEIPT_BYTES = 16 * 1024 * 1024, MAX_SERVER_BYTES = 2048 };
 static char server[MAX_SERVER_BYTES + 1];
+// Whether a package's fetch says how much of it has come as it comes: on a terminal, and
+// elsewhere with install --progress (amy-gui's).
+static int progress_shown;
 
 typedef struct { char *name, *recipe, *sha256, *description, *applications; } Package;
 typedef struct { Package *items; size_t count; char *text; } Packages;
@@ -45,7 +48,8 @@ static void usage(FILE *stream) {
         "       amy info NAME         its description and INSTALL row\n"
         "       amy which COMMAND     the packages whose name or description names COMMAND\n"
         "       amy applications      the packages that bring an application: NAME ENTRY.desktop...\n"
-        "       amy install NAME...   install packages; says what each added\n"
+        "       amy install NAME...   install packages; says what each added, and on a terminal how\n"
+        "                             many megabytes of each have come; --progress first, elsewhere too\n"
         "       amy remove NAME...    remove packages a session installed: their files that no\n"
         "                             other installed package records, and their rows\n"
         "       amy files NAME        installed package NAME's files outside /etc/dolly: SIZE PATH\n"
@@ -72,9 +76,22 @@ static size_t append_text(const void *bytes, size_t length, void *context) {
 static char *read_file(const char *path, size_t *size);
 
 // What packages@0 hands over (KIND, from DIRECTORY at PIN) into PATH, which
-// must not exist; 0 or a negative errno, said on standard error.
+// must not exist; 0 or a negative errno, said on standard error. Of a package
+// (PIN given), a line there says it is fetched, and where progress_shown how
+// many of its snapshot's megabytes are in of the whole, again after each part,
+// which a carriage return puts over it: amy-gui shows the line's last state on
+// the package's tile.
 static int channel(uint32_t kind, const char *directory, const char *pin, const char *path, const char *subject) {
-  const int status = dolly_packages_fetch(kind, directory, pin, path);
+  dolly_packages_progress progress;
+  const int shown = pin != NULL && progress_shown;
+  int status;
+  if (pin != NULL) fprintf(stderr, "amy: fetching %s from %s%s", subject, directory, shown ? "" : "\n");
+  while ((status = dolly_packages_fetch(kind, directory, pin, path, &progress)) >= 0) {
+    if (shown) fprintf(stderr, "\ramy: fetching %s from %s: %.1f/%.1f MB", subject, directory,
+                       progress.received / 1e6, progress.size / 1e6);
+    if (status == 0) break;
+  }
+  if (shown) fputc('\n', stderr);
   if (status == -ENOSYS) fputs("amy: the package service is unavailable: the image must declare REQUIRES HOST packages@0\n", stderr);
   else if (status == -EACCES) fprintf(stderr, "amy: %s: http@0 is not enabled (nena enable http), or this page's HTTP "
                                       "policy does not admit it\n", subject);
@@ -388,7 +405,6 @@ static int fetch_snapshot(const Package *package, const char *path) {
     fprintf(stderr, "amy: %s: %s\n", path, strerror(errno));
     return -1;
   }
-  fprintf(stderr, "amy: fetching %s from %s\n", package->name, server);
   return channel(DOLLY_PACKAGES_KIND_SNAPSHOT, server, package->sha256, path, package->name);
 }
 
@@ -626,7 +642,9 @@ int main(int argc, char **argv) {
   const int describing = argc == 3 && strcmp(command, "info") == 0;
   const int applying = argc == 2 && strcmp(command, "applications") == 0;
   const int naming = argc == 3 && strcmp(command, "files") == 0;
+  const int forced = argc >= 4 && strcmp(command, "install") == 0 && strcmp(argv[2], "--progress") == 0;
   const int installing = argc >= 3 && strcmp(command, "install") == 0;
+  progress_shown = forced || isatty(STDERR_FILENO);
   const int removing = argc >= 3 && strcmp(command, "remove") == 0;
   const int serving = (argc == 2 || argc == 3) && strcmp(command, "server") == 0;
   const int searching = argc == 3 && strcmp(command, "which") == 0;
@@ -689,7 +707,7 @@ int main(int argc, char **argv) {
     printf("%s: %s\nINSTALL %s %s\n%s\n", package->name, package->description, package->recipe, package->sha256,
            find_row(&installed, package->recipe, package->sha256) ? "installed" : "not installed");
   }
-  for (int argument = 2; status == 0 && installing && argument < argc; ++argument) {
+  for (int argument = 2 + forced; status == 0 && installing && argument < argc; ++argument) {
     status = install(&index, argv[argument]);
   }
   free(index.items);

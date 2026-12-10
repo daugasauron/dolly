@@ -74,12 +74,14 @@ fn setStatus(line: []const u8) void {
     status_line[length] = 0;
 }
 
-// Runs `amy FIRST [SECOND]`; its output is read as frames go by.
+// Runs `amy FIRST [SECOND]`; its output is read as frames go by. An install
+// says how much of each package has come as it comes, as on a terminal.
 fn amy(first: [*:0]const u8, second: ?[*:0]const u8) void {
     if (running != 0) return;
     var fds: [2]c_int = undefined;
     if (c.pipe(&fds) != 0) return;
-    var arguments = [_:null]?[*:0]const u8{ "amy", first, second };
+    var arguments = [_:null]?[*:0]const u8{ "amy", first, second, null };
+    if (std.mem.orderZ(u8, first, "install") == .eq) arguments = .{ "amy", first, "--progress", second };
     var actions: c.posix_spawn_file_actions_t = undefined;
     _ = c.posix_spawn_file_actions_init(&actions);
     _ = c.posix_spawn_file_actions_adddup2(&actions, fds[1], 1);
@@ -115,7 +117,8 @@ fn poll() void {
         if (count > 0) {
             output.appendSlice(allocator, bytes[0..@intCast(count)]) catch return;
             const written = std.mem.trimEnd(u8, output.items, "\n");
-            const last = if (std.mem.lastIndexOfScalar(u8, written, '\n')) |newline| newline + 1 else 0;
+            // A line amy writes over with a carriage return shows as it is now.
+            const last = if (std.mem.lastIndexOfAny(u8, written, "\r\n")) |end| end + 1 else 0;
             if (then_list) setStatus(written[last..]);
             continue;
         }
@@ -391,7 +394,7 @@ fn categoryView() void {
                 icon(entry.icon, (actions - 64) / 2);
                 c.igTextColored(if (package.installed) accent else text, "%s", entry.name.ptr);
                 if (busy != null and std.mem.eql(u8, busy.?, package.name)) {
-                    _ = c.igButton(if (package.installed) "removing" else "installing", .{ .x = actions, .y = 0 });
+                    _ = c.igButton(fetched() orelse if (package.installed) "removing" else "installing", .{ .x = actions, .y = 0 });
                 } else if (!package.installed) {
                     if (c.igButton("install", .{ .x = actions, .y = 0 })) {
                         open_after = std.heap.c_allocator.dupe(u8, package.name) catch null;
@@ -425,6 +428,15 @@ fn icon(texture: ?*c.SDL_Texture, indent: f32) void {
     c.igSetCursorPos(.{ .x = origin.x + indent + (64 - size.x) / 2, .y = origin.y + (64 - size.y) / 2 });
     c.igImage(.{ ._TexData = null, ._TexID = @intFromPtr(texture) }, size, .{ .x = 0, .y = 0 }, .{ .x = 1, .y = 1 });
     c.igSetCursorPos(after);
+}
+
+// While amy fetches a package, how many of its megabytes have come: the end of
+// its line in the status line, "12.0/512.0 MB".
+fn fetched() ?[*:0]const u8 {
+    const line = std.mem.sliceTo(&status_line, 0);
+    if (!std.mem.endsWith(u8, line, " MB")) return null;
+    const count = (std.mem.lastIndexOf(u8, line, ": ") orelse return null) + 2;
+    return @ptrCast(&status_line[count]);
 }
 
 // A tile's install or remove: amy runs it, and the tile says so until amy

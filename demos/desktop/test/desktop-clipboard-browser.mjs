@@ -76,8 +76,10 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(1000);
   await type(page, `clear; ${asPi([{ type: "click", x: appArea[0], y: appArea[1] }])}; sleep 1; ` +
     `${asPi([{ type: "key", keys: "ctrl+g" }])}; sleep 1.5; ${asPi([{ type: "type", text: "B60" }, { type: "key", keys: "Return" },
-      { type: "type", text: "0.65" }, { type: "key", keys: "Return" }])}\n`);
-  await sleep(30_000);
+      { type: "type", text: "0.65" }, { type: "key", keys: "Return" }])}; printf '\\033[2J\\033[H\\033[48;2;255;0;255m%320s\\033[0m\\n' ''\n`);
+  // The shell's last command fills Ghostty, whose strip shows left of GridCraft, with a colour: xdotool has typed.
+  await until(page, name, async () => await near(page, [0, 0, 1600, 900], [255, 0, 255]) > 500, 120, "the commands of Pi's desktop tool did not end");
+  await sleep(1000);
   await select("B60");
   assert.equal((await copied("Control+c")).trim(), "0.65", "a value typed as Pi's desktop tool types it");
 

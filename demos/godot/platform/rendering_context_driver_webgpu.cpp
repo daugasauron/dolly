@@ -23,7 +23,6 @@ Error RenderingContextDriverWebGPU::initialize() {
 	dolly_gpu_close(probe);
 	memdelete(probe);
 	ERR_FAIL_COND_V_MSG(!(features & DOLLY_GPU_FEATURE_EXPLICIT), ERR_CANT_CREATE, "gpu@0 lacks its explicit records.");
-	// gpu@0 never names the adapter (it would fingerprint the device).
 	device.name = "WebGPU";
 	device.vendor = Vendor::VENDOR_UNKNOWN;
 	device.type = DEVICE_TYPE_OTHER;
