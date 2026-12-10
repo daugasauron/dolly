@@ -20,20 +20,22 @@ import { DOLLY_PROCESS_ABI_DIGEST } from "../dist/dolly-process-abi.mjs";
 import { imageInputs, imageInputsMatch } from "../page/image-inputs.mjs";
 import { metadataJson, snapshotMetadata } from "./image-directory.mjs";
 import { ensureSnapshotPacks } from "./share-pages-snapshots.mjs";
+import { buildInOrder } from "./image-schedule.mjs";
 
 const projectDir = resolve(import.meta.dirname, "..");
 const planOnly = process.argv[2] === "--plan";
 if (process.argv.length > 3 || (process.argv[2] !== undefined && !planOnly)) {
   throw new Error("usage: build-system-snapshot.mjs [--plan]");
 }
-// Each image build is one headless Chrome whose guest runs up to four processes at
-// once (nproc), so four cores. Its memory peaked at up to 13.2 GiB (codex), and the
-// four heaviest that can build at once at 34.9 GiB together (PSS, measured
-// 2026-11-17, tasks/20261116-140603-buildtime-02): budget 9 GiB each, of the memory the
-// machine has available and this process's cgroup may hold. The cgroup's cap, not what it
-// has left: its page cache counts as used, and the round's staging fills it (one job, 2026-11-17).
-const jobs = Number(process.env.DOLLY_IMAGE_JOBS ?? Math.max(1, Math.min(Math.floor(availableParallelism() / 4),
-  Math.floor(Math.min(freemem(), process.constrainedMemory()) / 9 / 2 ** 30))));
+// Each image build is one headless Chrome whose guest runs up to four processes at once
+// (nproc). Four builds at a time kept 11.3 of uber's 16 threads (8 cores) busy on average over
+// round 11b's images stage (tasks/20261210-083632-rebuild-only-changed). Builds run side by
+// side while the memory each peaked at when it last ran (lastBuild) fits in 85% of what the
+// machine has available and this process's cgroup may hold: its cap, not what it has left,
+// since its page cache counts as used and the round's staging fills it (one job, 2026-11-17).
+// Round 11b's peaks: median 1.4 GiB, 9 in 10 under 3.4 GiB, codex 18.0 GiB.
+const memory = 0.85 * Math.min(freemem(), process.constrainedMemory());
+const jobs = Number(process.env.DOLLY_IMAGE_JOBS ?? Math.max(1, Math.floor(availableParallelism() / 4)));
 if (!Number.isSafeInteger(jobs) || jobs < 1) throw new Error("DOLLY_IMAGE_JOBS must be a positive integer");
 const started = performance.now();
 const loadGraph = createDollyfileGraphLoader(projectDir);
@@ -99,10 +101,12 @@ function runSnapshotBuild(image, output, builder) {
     }
     let peak = 0;
     const sampler = setInterval(async () => { peak = Math.max(peak, await treeMemory(child.pid)); }, 5000);
+    const began = performance.now();
     child.once("error", reject);
     child.once("close", (status, signal) => {
       clearInterval(sampler);
-      const line = `dolly: peak memory ${Math.round(peak / 1024)} MiB, the PSS of the build's Node and Chrome every 5 s`;
+      const line = `dolly: ran ${Math.round((performance.now() - began) / 1000)} s, peak memory ` +
+        `${Math.round(peak / 1024)} MiB, the PSS of the build's Node and Chrome every 5 s`;
       process.stdout.write(`[${image}] ${line}\n`);
       log.end(`${line}\n`);
       if (status === 0) resolveBuild();
@@ -252,43 +256,34 @@ async function produce(image, builder) {
   completed.set(image, packed);
 }
 
-// The longest chain of images each one starts, counted in images: replayed on 0.1.7's
-// build times, starting the ready image with the longest first took a catalog 2.89 h at
-// four builds at a time against 3.05 h in plan order (tasks/20261116-140603-buildtime-02).
-const chain = new Map();
-for (const image of [...images].reverse()) {
-  chain.set(image, 1 + Math.max(0, ...images.filter(other => graphs.get(other).artifacts
-    .some(reference => reference.image === image)).map(other => chain.get(other))));
+// How a build of IMAGE last ran in this tree, from the line runSnapshotBuild ends its log with:
+// its seconds and the memory it peaked at, in bytes. One that never ran here counts 1 s and
+// 9 GiB, one reused nothing.
+async function lastBuild(image) {
+  if (plan.get(image).action === "reuse") return { seconds: 0, peak: 0 };
+  const log = await readFile(resolve(projectDir, `build/image-logs/${image}.log`), "utf8").catch(() => "");
+  const [, seconds = 1, mebibytes = 9 * 1024] = /dolly: (?:ran (\d+) s, )?peak memory (\d+) MiB/.exec(log.slice(-200)) ?? [];
+  return { seconds: Number(seconds), peak: Number(mebibytes) * 2 ** 20 };
 }
 
-// Start each image once its dependencies are complete, at most `jobs` at a
-// time, the longest chain first; a failure skips only the images that depend on it.
+// Start each image once its dependencies are complete, the one that starts the longest chain of
+// last build times first, at most `jobs` at a time and while the last peaks of those running fit
+// in `memory`. Replayed on round 11a's times at four builds at a time, this order took 6.47 h
+// against 6.99 h with the chain counted in images (tasks/20261210-083632-rebuild-only-changed).
 if (!planOnly) {
   await mkdir(resolve(projectDir, "build/image-logs"), { recursive: true });
-  console.log(`dolly: building with ${jobs} concurrent browser${jobs === 1 ? "" : "s"}; logs in build/image-logs/`);
-  const waiting = [...images].sort((left, right) => chain.get(right) - chain.get(left));
-  const running = new Set(), idle = [...Array(jobs).keys()], done = new Set(), failed = [];
-  while (waiting.length || running.size) {
-    for (const image of [...waiting]) {
-      const dependencies = graphs.get(image).artifacts.map(reference => reference.image);
-      const blocked = dependencies.find(dependency => failed.includes(dependency));
-      if (!blocked && (!idle.length || !dependencies.every(dependency => done.has(dependency)))) continue;
-      waiting.splice(waiting.indexOf(image), 1);
-      if (blocked) {
-        console.log(`dolly: skipped ${image}: ${blocked} failed`);
-        failed.push(image);
-        continue;
-      }
-      const builder = idle.shift();
-      const task = produce(image, builder).then(() => done.add(image), error => {
-        console.error(`dolly: ${image} failed: ${error.message}`);
-        failed.push(image);
-      }).finally(() => { running.delete(task); idle.push(builder); });
-      running.add(task);
-    }
-    if (running.size) await Promise.race(running);
-    else if (waiting.length) throw new Error(`dependencies of ${waiting.join(", ")} did not finish`);
+  const last = new Map(await Promise.all(images.map(async image => [image, await lastBuild(image)])));
+  const chain = new Map();
+  for (const image of [...images].reverse()) {
+    chain.set(image, last.get(image).seconds + Math.max(0, ...images.filter(other => graphs.get(other).artifacts
+      .some(reference => reference.image === image)).map(other => chain.get(other))));
   }
+  console.log(`dolly: building with up to ${jobs} concurrent browser${jobs === 1 ? "" : "s"} in ` +
+    `${(memory / 2 ** 30).toFixed(1)} GiB; logs in build/image-logs/`);
+  const failed = await buildInOrder([...images].sort((left, right) => chain.get(right) - chain.get(left)), {
+    dependencies: image => graphs.get(image).artifacts.map(reference => reference.image),
+    build: produce, jobs, memory, peak: image => last.get(image).peak,
+  });
   if (failed.length) {
     console.error(`dolly: ${failed.length} of ${images.length} images failed or were skipped: ${failed.join(", ")}`);
     process.exitCode = 1;

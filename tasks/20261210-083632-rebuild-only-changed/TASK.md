@@ -4,7 +4,7 @@
 - PRIORITY: 310
 - TAGS: build,iteration,images,performance,0.1.11
 
-## State (10 December 2026, 18:15)
+## State (11 December 2026, 00:55)
 
 Open. Lane A works on it on feature/rebuild-only-changed (work/lanea-ident), while round 11b runs.
 
@@ -23,13 +23,17 @@ Decisions, through the coordinator:
 - **B, held:** the seed would hold only the headers its compiles include. It treats the cost, not
   the cause. It is kept unmerged on its own branch, hold/seed-module-headers (7c6b23789), and its
   proof builds are not run.
-- **The scheduler, yes**, once CPU over all of 11b's images stage is measured.
+- **The scheduler, yes**, after the CPU measurement. It is committed on the branch; the measurement
+  and replay are below.
 - **The VM takes no round images.**
 
-Left:
-- the CPU measurement (a read-only sampler on 11b's unit), then the scheduler's commit with its
-  replay estimate;
-- the full 11a/11b comparison when 11b's images stage passes.
+Round 11b's images stage passed at 00:34 on 11 December (424 min), and both are now measured:
+- 293 images with unchanged recipes. 230 are byte-identical. 29 differ only by holding the
+  changed engine and compiler. 34 differ by build-time stamps, a reproducibility finding below.
+- CPU: 11.3 of 16 threads busy at four jobs.
+
+Left: the next round runs at `DOLLY_IMAGE_JOBS=5` with the scheduler, and its images stage is
+measured against 11b's 424 min.
 
 ## What an image's identity is, and why a core change reaches all of them
 
@@ -73,20 +77,44 @@ Since 20 November, commits by seed-reaching class (`git log --no-merges`):
 
 ## Measured: round 11b against 11a
 
-11b rebuilt all 340 images ("seed or image ABI changed"). Its seed differs from 11a's in two ways:
-the seed compiler 11a built (pin 9e34fdb38), and 17ffef013's engine. So far, 59 images with
-unchanged recipes have been compared (work/evidence-2026-12-10/11a-snapshot-json-newera against
-work/night-1201/dist, by `compare.py` and `diffpacks.mjs` in work/evidence-2026-12-10/lanea/):
-- 49 are byte-identical: every package.
-- 10 differ: toolchains (`system-build`, `system-tools`, `system`, `zig-build`, `go-build`,
-  `go-sdk`, `rust-sdk`, `ghostty-build`) and the `cc` and `dollyfile` packages.
-- File by file, they differ in two files only: `/bin/dollyfile` (140588 to 140104 bytes) and
-  `/usr/libexec/dolly/process-bin/compiler` (+32 bytes). libc, libc++, Slop and every command are
-  identical.
+11b rebuilt all 340 images ("seed or image ABI changed"): 424 min, 27.7 h of build work (11a: 397
+min, 336 images, 25.8 h). Its seed differs from 11a's in two files: the seed compiler 11a built
+(pin 9e34fdb38, +32 bytes) and 17ffef013's engine, `/bin/dollyfile` (140588 to 140104 bytes).
+libc, libc++, Slop and every command came out identical.
 
-So 11b spends its 6.6 h reproducing identical package bytes. Under an honest identity it cannot
-skip them: every build executes the two files that changed. The full count follows when 11b's
-images stage passes.
+Compared image by image: work/evidence-2026-12-10/11a-snapshot-json-newera (11a's records)
+against work/night-1201/dist at 00:34 on 11 December, by compare.py, diffpacks.mjs and
+classify.py in work/evidence-2026-12-10/lanea/.
+- 46 images' own recipes changed (2.5 h); 1 image is new.
+- 293 have unchanged recipes:
+  - **230 are byte-identical** (15.3 h of 11b's work).
+  - **29 differ only in the two changed files** they hold (and cc's file list,
+    `/etc/dolly/files/cc`): the toolchains, `cc` and `dollyfile`.
+  - **34 differ in their own output, all but codex (two images, one binary) by a build-time stamp:**
+    - 23 by libjpeg-turbo's build date: "version 3.2.0 (build 20261210)", which its CMake writes
+      into libjpeg.a. These are libjpeg-turbo and every image that links it: the GTK apps,
+      Ladybird, Blender, Xonotic, Pillow, Poppler, Emacs (GTK), OpenImageIO, gtk-build,
+      ladybird-deps and xonotic-build.
+    - `zip`, `unzip`, `geany`: `__DATE__`.
+    - `wabt`: its manual pages' footer, the day mandoc formatted them.
+    - `wordcraft-handbook`: the docx's created and modified times.
+    - `qtbase`, `qt-check`: 3 bytes of libQt6Core.a, a time in seconds; the two builds' values
+      differ by 69205 s.
+    - `contourpy`: pip's random temporary directory in `_build_config.py`.
+    - `zig-llvm`: Zig's cache manifests under `/home/dolly/.cache/zig`, kept in the image.
+    - `codex`, `codex-agent`: 47 bytes, two strings in another order and an `.llvm.N` symbol
+      suffix. Cause not found.
+
+Modulo those stamps, 262 of the 293 reproduced their bytes. 11b's 7 h therefore produced the two
+changed files and, everywhere else, the same images. Under an honest identity none could have been
+skipped: every build runs both files.
+
+The 34 also show that **an image built on another day is not byte-identical**. `npm run image --
+IMAGE --reproducible` compares two builds of one day, so it cannot see this. Fixing them is per
+recipe:
+- `SOURCE_DATE_EPOCH`, which Clang's `__DATE__` and CMake's `TIMESTAMP` read;
+- a fixed date for the manual pages and the docx;
+- no random path, and no cache in the image.
 
 ## Design and decisions
 
@@ -125,23 +153,39 @@ images stage passes.
     - also the root builds without inputs: `ps`, `dolly-docs`, `parakeet`, `amy-categories`,
       `xonotic-data`.
     About 6 min of build work.
-- **Scheduler, not yet committed.** A build starts only when the memory the running builds peaked
-  at last time, its own added, fits in 85% of the unit's memory. The order is the longest chain
-  in last build seconds, not in images. Each image log's last line now records its seconds.
+- **Scheduler, on the branch.** A build starts only while the memory the running builds peaked
+  at when they last ran, plus its own, fits in 85% of what the unit may hold. The order is the
+  longest chain in last build seconds, not in images, and each image log's last line now records
+  its seconds.
   - `scripts/image-schedule.mjs` holds the loop; `test/image-schedule.test.mjs` tests it.
-  - Replayed with that code on 11a's times and peaks, in a 34 GiB budget:
+  - The default stays at a quarter of the threads (4 on uber); a round sets `DOLLY_IMAGE_JOBS`.
+  - Ordering by seconds instead of image count: replayed on 11a's times at four jobs, 6.47 h
+    against 6.99 h.
+  - **CPU measured over 11b's whole images stage**, from a read-only sampler on its cgroup every
+    30 s (work/evidence-2026-12-10/lanea/sample.sh; 407 of its 424 min):
+    - 11.3 of uber's 16 threads busy on average, with 4 builds running 340 min of it;
+    - 2.8 threads a build;
+    - 10 to 14 threads busy 75% of the time;
+    - anonymous memory at most 26.4 GiB.
 
-    | Jobs | Hours |
-    | ---: | ---: |
-    | 4 | 6.47 |
-    | 5 | 5.23 |
-    | 6 | 4.54 |
+    uber is a Ryzen 7 9700X with 8 cores and 2 threads each, so its cores are already mostly busy
+    at four builds.
+  - Memory, round 11b's peaks per build: median 1.4 GiB, p90 3.4 GiB, codex 18.0 GiB. The memory
+    gate keeps codex from sharing the machine with too much.
+  - **Replay** with that scheduler code on 11b's times and peaks, in a 30 GiB budget (85% of the
+    36 GiB available). The slowdown columns assume builds slow down as they share the CPU:
 
-    These hold only if builds keep their times. 11a itself took 6.6 h at four jobs, and
-    the critical path is 3.0 h (Lean).
-  - 11a's peaks: median 1.5 GiB, p90 3.5 GiB, codex 18.1 GiB.
-  - CPU at four jobs: about 9-10 of 16 threads busy over 11b's first 16 minutes. The full stage
-    is being sampled.
+    | Jobs | Builds keep their times | 16 threads shared | Second thread of a core adds a quarter |
+    | ---: | ---: | ---: | ---: |
+    | 4 | 6.96 h | 6.96 h | 6.96 h |
+    | 5 | 5.61 h | 5.61 h | 6.49 h (x1.16) |
+    | 6 | 5.58 h | 5.81 h (x1.06) | 7.39 h (x1.32) |
+
+    11b took 7.07 h at four jobs. Its critical path is 3.36 h, the Lean chain (lean-std 63 min,
+    lean-meta 88 min). Which column holds is not measured. Five jobs gains in every column,
+    from 0.6 to 1.5 h, while six can lose if the second threads add little. **Recommendation:**
+    the next round at `DOLLY_IMAGE_JOBS=5`, its images stage compared with 11b's 424 min; six
+    only if five shows CPU to spare.
 - **VM, no round images:**
   - the critical path stays on uber;
   - a catalog is 19.9 GiB of packs, plus inputs, over about 10 MB/s Wi-Fi;
