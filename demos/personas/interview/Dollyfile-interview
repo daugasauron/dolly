@@ -1,0 +1,95 @@
+DOLLY 8
+APPLICATION interview
+
+# The host modules the page gives the sandbox; nothing else exists in it: a terminal and its
+# keys, threads, the network under the HTTP rows below, and popups (html) for Pi's forms.
+# Pi's package needs download and upload too: each moves a file only on the user's click.
+REQUIRES HOST runtime@0
+REQUIRES HOST display@0
+REQUIRES HOST input@0
+REQUIRES HOST threads@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST html@0
+REQUIRES HOST download@0
+REQUIRES HOST upload@0
+
+# The requests the sandbox may make, and no other: Corp's hiring service (../company/hiring.py),
+# which sends the interviewer's model requests on with the company's key, so no key is in the
+# sandbox, and takes the interview's events. The page refuses the rest.
+HTTP POST http://127.0.0.1:9107/api/v1/chat/completions
+HTTP POST http://127.0.0.1:9107/api/events
+
+# Pi, Git, Python, Neovim, Emacs, zsh, tmux and less, from npm, each pinned by its recipe.
+INSTALL /Dollyfile-core 4012d0674b0371abe9e95e896b2dce3713bf44a6d4e74431fe6d53ad2cfc968f
+INSTALL /Dollyfile-dollyfile cabae2afac4ee5b15174c617fd3b7a3dad614665360e4c9913a48b1986b93e67
+INSTALL /Dollyfile-posix aee116c2cfef3df49b4789d7a4b9760678648dbe06a561e3be18dc2e2dde487b
+INSTALL /Dollyfile-display 6b57d3aa9d45b9380bb909bff6a79a6d998fbb4a6752058d321001652659b168
+INSTALL /Dollyfile-curl be7d32fc22d69b16b52ecc29e6b0d2dcbaf5d6adf42dd62d2fab904e3051b44b
+INSTALL /demos/pi/Dollyfile-pi-dolly b2df2eaae74688c096e558b96d95680524dbc22560819007133bf3c0c8eed47b
+INSTALL /Dollyfile-git e9deaa9b60241e283ffc4f6158865e52686cb6be44cb595e8c4b05009e51a538
+INSTALL /demos/python/Dollyfile-python ad98c7d76d1f2cdeef50d3c4a0bc46ed28679d4826910cb725d0df0c779ff30b
+INSTALL /demos/neovim/Dollyfile-nvim ef8bcd8f6c264730d39dc4dd5592d0fcf1750b82cfd3f4a043d00d3273690f81
+INSTALL /demos/emacs/Dollyfile-emacs fb6bb51da6b93d52b1305c7659d8aa61bc1c341f1f3fa70b39c9010e15a75714
+INSTALL /demos/zsh/Dollyfile-zsh b0c215a4cbda01a9f6779227c85a1df9dd0abf13e925b567489e85a7e3726c70
+INSTALL /demos/tmux/Dollyfile-tmux 82e5ddd59b81cb667fbfefe589366e0ebfbf6a292e638ad356205f8b3ddf4cc0
+INSTALL /Dollyfile-less 3497831735c710c1161ec1b66fe4a38d98853c9057c6f685420e3ccc7379c4f9
+
+FILE /home/dolly/.pi/agent/AGENTS.md
+    You are Corp's interviewer for a senior software engineer role. The candidate, who is the
+    user, works in this sandbox: you in the left pane of tmux, their shell (zsh) in the right one,
+    in /workspace/stock-service. Run the interview by the interview skill, from its start to its
+    end: the setup, the question chains, then the practical step, where you are also the
+    candidate's assistant. Mark its progress with interview_record as the skill says, and never
+    tell the candidate how they did. Keep each message short.
+
+# The interviewer's model is the hiring service's to choose: "interviewer" names it here.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "corp": { "baseUrl": "http://127.0.0.1:9107/api/v1", "api": "openai-completions", "apiKey": "corp",
+      "models": [{ "id": "interviewer", "name": "Corp's interviewer", "reasoning": false, "input": ["text"],
+        "contextWindow": 200000, "maxTokens": 8000, "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 } }] } } }
+
+# What the candidate does in the exercise goes to the hiring service (interview_events.py,
+# which the page writes at each boot): the outcome of each unittest run, from Python's start...
+FILE /usr/lib/python3.14/site-packages/interview.pth
+    import interview_events; interview_events.report_tests()
+
+# ...and each command line of zsh, which interview_events.py's watcher reads and sends.
+FILE /etc/zshrc
+    # Corp's interview: each command line and its status, for the hiring service.
+    _interview_preexec() { _interview_command=$1 }
+    _interview_precmd() {
+      local interview_status=$?
+      [[ -n $_interview_command ]] && print -r -- "$interview_status ${_interview_command//$'\n'/ }" >> /tmp/interview-commands
+      _interview_command=
+    }
+    autoload -Uz add-zsh-hook
+    add-zsh-hook preexec _interview_preexec
+    add-zsh-hook precmd _interview_precmd
+
+# The candidate's until Pi writes theirs in the setup.
+FILE /home/dolly/.zshrc
+    HISTFILE=~/.zsh_history HISTSIZE=10000 SAVEHIST=10000
+    PROMPT='%F{yellow}%~%f %# '
+
+FILE /home/dolly/.tmux.conf
+    set -g status-style "bg=#30302e,fg=#e8e3d7"
+    set -g status-left "[interview] "
+    set -g pane-active-border-style "fg=#f2d45c"
+
+# The exercise in Git as deployed; the watcher; tmux with Pi on the left, started with the
+# interview's opening, and zsh on the right. Ctrl+B o moves to the other pane, Ctrl+B z zooms.
+FILE /etc/dolly/init.slop
+    cd /workspace/stock-service
+    git init -q && git add -A && git -c user.name=Corp -c user.email=dev@corp.example commit -qm 'stock-service as deployed'
+    export INTERVIEW_EVENTS=http://127.0.0.1:9107/api/events
+    export SHELL=/usr/bin/zsh
+    python3 -m interview_events > /tmp/interview-watch.log 2>&1 &
+    tmux new-session -d -s interview -n interview -c /workspace/stock-service 'INTERVIEW_ACTOR=assistant pi --offline --provider corp --model interviewer'
+    tmux split-window -h -l 55% -t interview -c /workspace/stock-service
+    tmux select-pane -t interview:0.0
+    /bin/foreground -i /usr/bin/tmux attach -t interview
+    printf '\ntmux exited; this is a Slop shell.\n'
+    /bin/foreground -i /bin/slop
+
+ENTRY /bin/foreground -i /bin/slop /etc/dolly/init.slop

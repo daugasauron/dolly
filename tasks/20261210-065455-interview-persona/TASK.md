@@ -4,9 +4,86 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (10 December 2026)
+## State (10 December 2026, 18:10)
 
-Open, not started.
+Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
+round 11b holds the machine until tomorrow morning.
+
+- `demos/personas/interview/`: the recipe, the page, Pi's skills (`interview`, with
+  `questions.md`, and `sandbox`), the extension `public/interview.js`, the sandbox's reporter
+  `public/interview_events.py`, the exercise `public/workspace/stock-service/`, and the browser
+  test `test/interview-browser.mjs` (model scripted).
+- `demos/personas/company/hiring.py`: Corp's hiring service on 127.0.0.1:9107. The page is on
+  9106; 9104 was taken on this machine.
+- The exercise: stock-service holds warehouse stock for orders through a pool of 8 keep-alive
+  connections. `reserve()` raises `UnknownSku` before it gives its connection back, and the web
+  shop's stale cart sends a retired SKU. After eight of those requests, every request waits 5 s
+  and fails with `PoolExhausted`, while `/health` stays green. Its 12 tests pass, and none runs
+  the pool dry. The log (2,259 lines, 9 December 13:58-14:47: the first outage, a restart, the
+  second, and a `BrokenPipeError` that has nothing to do with it) was written by running the
+  service's own code on a simulated clock. Its tracebacks are the code's real ones
+  (`work/evidence-2026-12-10/interview/make_log.py`), so a change to the code means writing the
+  log again. The skill holds what a senior's account covers.
+
+Decisions taken:
+- **The model goes through the hiring service.** The page admits two rows and nothing else:
+  `POST 127.0.0.1:9107/api/v1/chat/completions` and `/api/events`. The service adds the
+  company's key (`--key-file`) and replaces the model the request names with its own `--model`.
+  The candidate is not the key's owner, so no key is in the tab. The service is also where a
+  test points the model at a script (`--model-url`). It refuses requests after 600 of them.
+- **Events from the sandbox** go over the `/api/events` row, through http@0. Pi's extension
+  sends its messages with their `interview_record` calls, its tool calls and the form's answers.
+  It posts them one after another, so they arrive in order, and it opens the interview itself,
+  so the opening is not counted as the candidate's. `interview.pth` reports each unittest run
+  inside the exercise: who ran it (`INTERVIEW_ACTOR` is set in Pi's processes), what passed,
+  what failed and why, and the digests of the Python files it ran against. A watcher started at
+  boot sends the files as deployed, each save after that, and the command lines that
+  `/etc/zshrc` writes to a spool. Every time in the report is the service's clock.
+- **Events from the page** (the coordinator approved, 17:45): focus, blur and the size of each
+  paste, never its text. They come from the persona's own `main.mjs`, sent to
+  `/api/page`, a path no HTTP row admits, so the sandbox cannot forge them. Nothing in the core
+  changes. The bar's Paste button fires no paste event, so its pastes are not counted (written in
+  the README).
+- **The service runs no candidate code.** Rerunning the tests on the host would run code that the
+  sandbox wrote, outside the sandbox. Instead the report holds the final diff, for a human to
+  run elsewhere.
+- **The order of the practical step** comes from the test runs. A test the exercise did not come
+  with that fails against the deployed code, then passes with every other test against changed
+  code, reads "Reproduced first". The other cases are "reproduced, not fixed", "test after the
+  fix", "no reproduction", "no new test" and "no test ran". Each was checked with synthetic
+  events.
+
+Checked on this machine without a browser (scripts and the example report are in
+`work/evidence-2026-12-10/interview/`):
+- A mocked interview (`simulate.py`) ran hiring.py, the watcher and the test hook on a copy of
+  the exercise. Its report (`report-simulated.md`) says "Reproduced first", with the diff.
+- The relay streams the answer back in pieces, sends the key and the company's model, answers
+  CORS, and returns 502 when the provider cannot be reached.
+- `interview.js` ran in the real Pi 1.8.0 (`pi_check.py`: npm's package on this machine, RPC
+  mode) through the relay to a scripted model. Pi opened the interview itself, its records came with its messages,
+  in order, and only the candidate's message was reported as a prompt.
+
+Open, outside the persona (need a decision):
+- **Emacs and zsh are not npm packages** (`config/npm-images.txt`). Both are standalone, with no
+  INSTALL rows. The persona's `package.json` and recipe name them, so `npm install` fails until
+  they are published. The 2026-12-01 decision "Emacs only in amy's list" was about the default
+  image.
+- **No language server exists in Dolly** (pylsp or pyright). One would be a new package (pylsp is
+  pure Python: jedi, parso, pluggy), or pip from PyPI with a row for it. The setup tells Pi not
+  to configure one.
+- **The scores are Pi's, in the tab.** `covered`, `missed` and `note` come from the interviewer,
+  and the candidate can see the bank and talk to Pi. A server-side grader with a rubric the tab
+  never sees would mean a model call from the service.
+- **The model** (phase 2): the service's default is `anthropic/claude-sonnet-5.5` (the coder's).
+  For the local model, `--model-url` can name any OpenAI-compatible server, so a llama.cpp
+  server with Qwen on this machine needs no change. pi-local in the tab would need gpu@0 and
+  pi-llm, which are not npm packages. The plan: replay the two chains' vague answers against
+  both models and record whose follow-ups are narrower and right.
+- `!` commands typed into Pi count as Pi's test runs (Pi's environment).
+
+Phase 2, when round 11b's images are served: `npm install` (needs emacs and zsh packed), `npm run
+build`, the test 10 of 10 alone per browser, one live session, the model comparison, then the
+video.
 
 ## The owner's request (10 December 2026)
 
