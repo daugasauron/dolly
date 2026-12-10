@@ -25,7 +25,7 @@ HTTP POST https://openrouter.ai/api/v1/chat/completions authorization
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/newera/Dollyfile-newera 1e3d6e8898df3e91381e419a2f14d894353162b2390fdabc034f5afe23605904
+INSTALL /demos/newera/Dollyfile-newera ae203ca3afd3cb946c93f1a3d678cfa370361d2ea08674a30b749d2ad3b07c5f
 INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
 INSTALL /Dollyfile-amy 714d9d00a0c013b8ee6bdd7623dd02a1a7f85b7170cd8b8b31a0b30ae24002b8
 INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
@@ -115,9 +115,12 @@ FILE /usr/bin/newera-pi
     xdotool search --sync --onlyvisible --class newerapi windowmove 0 30
 EXPORTS TOOL newera-pi
 
-# The editor along the right edge.
+# The editor along the right edge, in ~/plans: its file dialogs start where Pi and the terminal
+# work and uploads land.
 FILE /usr/bin/newera-window
     #!/bin/slop
+    mkdir -p /home/dolly/plans
+    cd /home/dolly/plans
     newera > /tmp/newera.log 2>&1 &
     xdotool search --sync --onlyvisible --name 'New Era AI$' windowsize 1055 870
     # IceWM places the window once it is up, after the first move: a second one, as place-window does.

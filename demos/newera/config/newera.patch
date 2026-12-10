@@ -100,7 +100,21 @@
              ..Self::default()
          }
      }
-@@ -593,7 +594,7 @@ fn count_session(c: &Counted) {
+@@ -369,6 +370,13 @@ pub(crate) fn call_to_action(app: &mut NewEraApp, ui: &mut egui::Ui, narrow: boo
+         ))
+         .clicked()
+     {
++        // On Dolly the agent is Pi, in its terminal beside the editor where newera-pi
++        // is installed: the button raises it, as the Connect your AI dialog's Connect does.
++        #[cfg(target_os = "emscripten")]
++        if crate::ai::installed("newera-pi") {
++            std::thread::spawn(|| std::process::Command::new("newera-pi").status());
++            return;
++        }
+         app.assistant.open = !app.assistant.open;
+     }
+ }
+@@ -593,7 +601,7 @@ fn count_session(c: &Counted) {
      if cfg!(test) {
          return;
      }
