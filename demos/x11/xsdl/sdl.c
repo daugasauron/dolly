@@ -5,7 +5,8 @@
  * red in a pixel's third byte, the visual X clients know (some, IceWM's image
  * loaders among them, write pixels for no other); damage is copied from it to
  * the window's surface, whatever its format, at most once a frame, and SDL's
- * scancodes are the evdev keycodes the default keymap expects. The pointer is
+ * scancodes are the evdev keycodes the default keymap expects, while SDL's text
+ * that keymap lacks goes as xdotool types it. The pointer is
  * SDL's cursor, which the window's system draws and moves: the server draws
  * none into the screen, so a motion alone is no frame. Input is read by a
  * thread that sleeps in SDL's wait and queues events under the input lock, as
@@ -90,6 +91,8 @@ static volatile Bool sdlCaptureLost;
 /* Whether a game has asked for its grab and its window is there, as the
  * server last saw: the input thread reads it to move the pointer (below). */
 static volatile Bool sdlGameAsked;
+/* A byte in this pipe wakes the server to dispatch what the input thread queued. */
+static int sdlWakePipe[2];
 
 static Bool
 sdlScreenInit(KdScreenInfo *screen)
@@ -297,6 +300,8 @@ sdlFrameVisit(WindowPtr pWin, void *data)
  * client asks: otherwise the first key switches it, XKB tells the clients of a
  * new keyboard, and IceWM ungrabs and grabs its keys again, about 140 of them,
  * while a chord that comes meanwhile finds no grab (2 of 31 loads in Firefox). */
+static void sdlFindSpareKeys(XkbDescPtr xkb);
+
 static void
 sdlAdoptKeyboard(void)
 {
@@ -304,6 +309,7 @@ sdlAdoptKeyboard(void)
 
     if (!keyboard || inputInfo.keyboard->last.slave == keyboard)
         return;
+    sdlFindSpareKeys(keyboard->key->xkbInfo->desc);
     XkbCopyDeviceKeymap(inputInfo.keyboard, keyboard);
     inputInfo.keyboard->last.slave = keyboard;
     inputInfo.keyboard->lastSlave = keyboard;
@@ -386,6 +392,162 @@ static const unsigned char evdevKeycodes[SDL_NUM_SCANCODES] = {
     [SDL_SCANCODE_LGUI] = 125, [SDL_SCANCODE_RCTRL] = 97, [SDL_SCANCODE_RSHIFT] = 54,
     [SDL_SCANCODE_RALT] = 100, [SDL_SCANCODE_RGUI] = 126, [SDL_SCANCODE_MODE] = 84,
 };
+
+/* Text the US keymap cannot type (é, an emoji, CJK, an input method's) goes as
+ * xdotool types it: each character's keysym is bound to a spare keycode, which
+ * is pressed and let go. The spare keys have no symbols and lie above SDL's
+ * keys, so that a client looking up a US key's keysym still finds that key.
+ * The input thread gives a character the spare key that has its keysym, or the
+ * one least recently used, and the server binds it as it reads the press
+ * (sdlKeyPress). A client reads a binding when it next looks a key up, from
+ * the server's keymap as it is then: a key gets no other keysym until
+ * SPARE_HOLD after its last use, and a text that needs more keys at once waits
+ * for the clients to read the keys before it. */
+#define SPARE_HOLD 250
+static KeyCode sdlSpareKeys[MAP_LENGTH];
+static volatile int sdlSpareCount;
+/* By keycode, the input thread's: each spare key's keysym, and when it was last typed. */
+static KeySym sdlSpareSyms[MAP_LENGTH];
+static Uint32 sdlSpareUsed[MAP_LENGTH];
+
+static void
+sdlFindSpareKeys(XkbDescPtr xkb)
+{
+    int above = 0, count = 0;
+
+    if (sdlSpareCount)
+        return;
+    for (int scancode = 0; scancode < SDL_NUM_SCANCODES; scancode++)
+        above = max(above, evdevKeycodes[scancode] + 8);
+    for (int key = max(above + 1, xkb->min_key_code); key <= xkb->max_key_code; key++)
+        if (!XkbKeyNumGroups(xkb, key) && !xkb->map->modmap[key])
+            sdlSpareKeys[count++] = key;
+    sdlSpareCount = count;
+}
+
+/* The spare key with the keysym already, or the one least recently used. */
+static KeyCode
+sdlSpareKey(KeySym sym)
+{
+    KeyCode oldest = sdlSpareKeys[0];
+
+    for (int i = 0; i < sdlSpareCount; i++) {
+        KeyCode key = sdlSpareKeys[i];
+
+        if (sdlSpareSyms[key] == sym)
+            return key;
+        if (sdlSpareUsed[key] < sdlSpareUsed[oldest])
+            oldest = key;
+    }
+    return oldest;
+}
+
+/* The character UTF-8 text starts with, which it is moved past. */
+static Uint32
+sdlCharacter(const unsigned char **text)
+{
+    const unsigned char *at = *text;
+    int length = *at < 0xc0 ? 1 : *at < 0xe0 ? 2 : *at < 0xf0 ? 3 : 4;
+    Uint32 character = length == 1 ? *at : *at & (0x7f >> length);
+
+    for (int i = 1; i < length; i++) {
+        if ((at[i] & 0xc0) != 0x80)
+            length = i;
+        else
+            character = character << 6 | (at[i] & 0x3f);
+    }
+    *text = at + length;
+    return character;
+}
+
+/* On the input thread. A keysym is Latin-1's character, or 0x1000000 above any other. */
+static void
+sdlTypeText(const char *text)
+{
+    for (const unsigned char *at = (const unsigned char *) text; *at;) {
+        Uint32 character = sdlCharacter(&at), since;
+        KeySym sym = character < 0x100 ? character : 0x1000000 | character;
+        KeyCode key;
+
+        if (!sdlKeyboard || !sdlSpareCount || character < 0x20 || (character >= 0x7f && character < 0xa0))
+            continue;
+        key = sdlSpareKey(sym);
+        since = SDL_GetTicks() - sdlSpareUsed[key];
+        if (sdlSpareSyms[key] != sym && sdlSpareSyms[key] && since < SPARE_HOLD) {
+            input_unlock();
+            (void) !write(sdlWakePipe[1], "", 1);
+            SDL_Delay(SPARE_HOLD - since);
+            input_lock();
+        }
+        sdlSpareSyms[key] = sym;
+        sdlSpareUsed[key] = SDL_GetTicks();
+        KdEnqueueKeyboardEvent(sdlKeyboard, key, FALSE);
+        KdEnqueueKeyboardEvent(sdlKeyboard, key, TRUE);
+    }
+}
+
+/* On the server's thread, as it reads a key's press: a spare key's keysym is
+ * first bound on SDL's keyboard and the core keyboard, with and without Shift. */
+static void
+sdlKeyPress(int screen, InternalEvent *event, DeviceIntPtr dev)
+{
+    KeyCode key = event->device_event.detail.key;
+    KeySym sym = sdlSpareSyms[key], syms[] = { sym, sym };
+    KeySymsRec map = { .map = syms, .minKeyCode = key, .maxKeyCode = key, .mapWidth = 2 };
+    DeviceIntPtr keyboards[] = { dev, inputInfo.keyboard };
+
+    if (sym && sdlKeyboard && dev == sdlKeyboard->dixdev) {
+        for (int i = 0; i < 2; i++) {
+            XkbDescPtr xkb = keyboards[i]->key->xkbInfo->desc;
+
+            if (!XkbKeyNumGroups(xkb, key) || XkbKeySym(xkb, key, 0) != sym)
+                XkbApplyMappingChange(keyboards[i], &map, key, 1, NULL, serverClient);
+        }
+    }
+    dev->public.processInputProc(event, dev);
+}
+
+/* A key's text, which Dolly's SDL sends right after its press: the next of the
+ * keys and buttons, if that is text. */
+static Bool
+sdlKeyText(SDL_Event *text)
+{
+    return SDL_PeepEvents(text, 1, SDL_PEEKEVENT, SDL_KEYDOWN, SDL_MOUSEWHEEL) == 1 && text->type == SDL_TEXTINPUT &&
+        SDL_PeepEvents(text, 1, SDL_GETEVENT, SDL_TEXTINPUT, SDL_TEXTINPUT) == 1;
+}
+
+static Bool
+sdlUsText(const char *text)
+{
+    return text[0] >= ' ' && text[0] <= '~' && !text[1];
+}
+
+/* A key goes as its keycode, for the US keymap to type, if it types a
+ * printable ASCII character without AltGr, makes a chord (Ctrl, Alt or the
+ * logo key held), or is no character's (Enter, an arrow). A character's key
+ * that types other text goes as that text (é on a layout's key), and one that
+ * typed nothing in the page not at all: a dead key, a key an input method took. */
+static void
+sdlKeyDown(const SDL_Keysym *keysym)
+{
+    unsigned char code = evdevKeycodes[keysym->scancode];
+    Bool character = keysym->sym >= ' ' && keysym->sym <= '~' && !(keysym->mod & (KMOD_CTRL | KMOD_GUI));
+    SDL_Event text;
+    Bool typed;
+
+    if (!sdlKeyboard || !code)
+        return;
+    typed = character && sdlKeyText(&text);
+    if (character && !(keysym->mod & KMOD_ALT)) {
+        if (!typed)
+            return;
+        if ((keysym->mod & KMOD_MODE) || !sdlUsText(text.text.text)) {
+            sdlTypeText(text.text.text);
+            return;
+        }
+    }
+    KdEnqueueKeyboardEvent(sdlKeyboard, code + 8, FALSE);
+}
 
 /* Where the page's pointer was last told, or -1. While a game has asked for its
  * grab, motion goes to the server as a delta from it, so that it moves the
@@ -497,10 +659,15 @@ sdlQueueEvents(SDL_Event event)
             }
             break;
         case SDL_KEYDOWN:
+            sdlKeyDown(&event.key.keysym);
+            break;
         case SDL_KEYUP:
+            /* The release of a key sdlKeyDown did not press, the server ignores. */
             if (sdlKeyboard && evdevKeycodes[event.key.keysym.scancode])
-                KdEnqueueKeyboardEvent(sdlKeyboard, evdevKeycodes[event.key.keysym.scancode] + 8,
-                                       event.type == SDL_KEYUP);
+                KdEnqueueKeyboardEvent(sdlKeyboard, evdevKeycodes[event.key.keysym.scancode] + 8, TRUE);
+            break;
+        case SDL_TEXTINPUT:
+            sdlTypeText(event.text.text);
             break;
         }
     } while (SDL_PollEvent(&event));
@@ -508,9 +675,6 @@ sdlQueueEvents(SDL_Event event)
         sdlMove(&dx, &dy);
     return TRUE;
 }
-
-/* A byte in this pipe wakes the server to dispatch what the thread queued. */
-static int sdlWakePipe[2];
 
 static void *
 sdlInputThread(void *arg)
@@ -1045,6 +1209,7 @@ InitInput(int argc, char **argv)
         sdlCursorEvent = sdlCaptureEvent + 1;
     }
     mieqSetHandler(ET_ButtonPress, sdlButtonPress);
+    mieqSetHandler(ET_KeyPress, sdlKeyPress);
     if (!grabPointer) {
         grabPointer = ProcVector[X_GrabPointer];
         ProcVector[X_GrabPointer] = sdlGrabPointer;
