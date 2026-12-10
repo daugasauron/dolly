@@ -53,6 +53,7 @@ const display = new Map([
   ["local-llm/test/local-llm-browser.mjs", both],
   ["mojo/test/mojo-browser.mjs", both],
   ["newera/test/newera-gpu-browser.mjs", both],
+  ["newera/test/newera-pi-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", both],
   ["photocraft/test/photocraft-touch-browser.mjs", "a GPU window on a hardware adapter, in Chrome"],
   ["slopyard/test/slopyard-browser.mjs", "a GPU window"],

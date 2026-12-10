@@ -32,9 +32,9 @@ REQUIRES TOOL mv
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/newera/sources-00.part e9356915b8fcf5545a1fa6c73423f27127281ecaf1542ba107bdbd2144ec041b /tmp/newera-sources-00.part
-SOURCE /dist/static/newera/sources-01.part 08571446bc2803f5a97ac4182497e1a2334a74ce34cfb378f6c056886bc9daee /tmp/newera-sources-01.part
-SOURCE /dist/static/newera/sources-02.part c56a32d3f7dd634f18ad1a6fffdaea97378619cf3138fc2bf947a17d92a083d3 /tmp/newera-sources-02.part
+SOURCE /dist/static/newera/sources-00.part 75af9b9dc4bf97e56fdae17c2d0327053cb259cd94ed7e8ef41cecaef911ce05 /tmp/newera-sources-00.part
+SOURCE /dist/static/newera/sources-01.part ef89ac33f3ce88a3c1b79d6f24adc48a9474e46f6cf6bef628a1098a012e0e26 /tmp/newera-sources-01.part
+SOURCE /dist/static/newera/sources-02.part dd7a65c7556137a5d2b7265a3245caf4180ffe9e756ca014ed356188d26a7459 /tmp/newera-sources-02.part
 SLOP cat /tmp/newera-sources-00.part /tmp/newera-sources-01.part /tmp/newera-sources-02.part | gzip -dc - | tar -xf - -C /
 SLOP rm /tmp/newera-sources-00.part /tmp/newera-sources-01.part /tmp/newera-sources-02.part
 SLOP CWD /tmp/newera-sources/newera cargo build -j 2 --offline -p newera --bin newera --target-dir /tmp/newera-build
