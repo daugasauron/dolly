@@ -93,6 +93,35 @@ by every layer that needs them, rather than replacing programs:
    textures resident on the GPU and presented directly, on one SDL game, against today's path; and
    a throughput microbenchmark of batched primitives.
 
+## Wayland as the surface protocol (the owner, 10 December 2026)
+
+"Speaking of wayland, a while ago I chose X11 over wayland. Now at this point what would the
+benefits of wayland actually be? ... Does it make sense to port as a comparison?"
+
+- **Why X11 was chosen** (sockets-module, 7 October): an X server needs only a byte stream and
+  `poll`. Wayland also needs:
+  - descriptor passing over sockets (SCM_RIGHTS);
+  - memory that two processes both see (wl_shm), where Dolly's `mmap` copies and each process
+    has its own Wasm memory (docs/process-model.md);
+  - `epoll`, `timerfd` and `eventfd`.
+- **Wayland's model is the model this investigation describes:** clients render into their own
+  buffers, the compositor composes them with damage regions and frame callbacks, and the server
+  draws nothing. Its linux-dmabuf protocol shares GPU buffers by handle, which needs no shared CPU
+  memory: gpu@0 surfaces shared through kernel handles would be exactly that.
+- **To compare, as part of question 3:**
+  - (a) Wayland with GPU surfaces by handle, wl_shm only as a copy-on-commit fallback, X clients
+    through Xwayland;
+  - (b) X11 kept, with Composite and a Dolly GPU driver (an EXA- or glamor-like path on the
+    kernels);
+  - (c) a Dolly-native surface contract reached through toolkits' own backends (SDL, GTK, Skia).
+- **For each:**
+  - the core changes it needs, and what they rebuild;
+  - which compositor or server would carry it (weston, a wlroots one such as cage, a smithay
+    one, or Xorg);
+  - which apps it serves without changes.
+- **A port as a prototype only if the comparison favors (a).** Then the smallest compositor that
+  shows GPU surfaces end to end.
+
 ## Done when
 
 - The measurements, the survey, the design with the contracts it would change and what each
