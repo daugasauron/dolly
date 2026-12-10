@@ -3,11 +3,12 @@
 // left, the plan above the 3D view on the right. The model is this test's: the page relays
 // OpenRouter's origin to this test's server (docs/http.md), so no request leaves. Asked to open the
 // plan, the model calls Pi's upload tool, and the plan the test gives the page's dialog is shown.
-// Then the person: a drag moves the box in the plan, a drag on the far wall's top in 3D raises it,
-// the pen draws on both views; W moves the 3D view while it has the keys, and typing in the agent's
-// field does not. Asked what is in the plan, the model's `plan` sees all of it, and the picture
-// that went with the question shows the marks. Asked to fix them, it raises a wall and takes the
-// marks away with `plan`, then reads a new picture (`plan shot`): the app has reloaded the file.
+// Then the person: a drag moves the box in the plan, the right button's palette adds a sofa, a drag
+// on the far wall's top in 3D raises it, the pen draws on both views; W moves the 3D view while it
+// has the keys, and typing in the agent's field does not. Asked what is in the plan, the model's
+// `plan` sees all of it, and the picture that went with the question shows the marks. Asked to fix
+// them, it raises a wall, adds a chair and takes the marks away with `plan`, then reads a new
+// picture (`plan shot`): the app has reloaded the file.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -52,7 +53,7 @@ function next(payload) {
   const said = lastSaid(payload), results = toolResults(payload);
   const steps = said.startsWith(OPEN) ? [["upload", { reason: "Your plan", path: "test-plan.json" }]]
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
-    : [["bash", { command: "plan set w2 height=300 && plan rm marks" }], ["bash", { command: "plan shot" }],
+    : [["bash", { command: "plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
 }
@@ -223,6 +224,14 @@ for (const name of browsers) {
     await page.mouse.up();
     await sleep(800);
 
+    // A sofa from the palette the right button opens on the floor: its first choice, of eight
+    // 84-pixel boxes centred over the point.
+    const spot = { x: room.left + (room.right - room.left) * 0.27, y: room.top + (room.bottom - room.top) * 0.74 };
+    await page.mouse.click(spot.x, spot.y, { button: "right" });
+    await sleep(500);
+    await page.mouse.click(spot.x - 336 + 40, spot.y - 106 + 20);
+    await sleep(800);
+
     // The far wall's top in 3D: the highest of what the 3D view shows above its middle, dragged up.
     const column = { x: Math.round(middle.x), y: 456, width: 1, height: 430 };
     const shades = await lab.evaluate(async png => {
@@ -288,12 +297,14 @@ for (const name of browsers) {
     assert.ok(raised > 260, `the far wall raised: ${listing}`);
     assert.match(listing, /m\d+ {2}plan, \d+ points/, listing);
     assert.match(listing, /m\d+ {2}3d, \d+ points/, listing);
+    assert.match(listing, /i2 {2}Sofa {2}at \d+,\d+ {2}210 x 90 x 80 {2}rotation 0 kind="sofa"/, listing);
 
     // The fix through `plan`, and the new picture the model reads: no marks, the file reloaded.
     const fixed = await prompt(FIX, 3);
     assert.ok((await count(fixed.picture, RED)).found > 100, "the picture with the request shows the marks");
     assert.match(fixed.results[0], /w2: .*"height": 300/, fixed.results[0]);
     assert.match(fixed.results[0], /removed m\d+ m\d+/, fixed.results[0]);
+    assert.match(fixed.results[0], /i3: \{"id": "i3", "name": "Chair", "kind": "chair"/, fixed.results[0]);
     const read = JSON.stringify(fixed.last.messages.slice(-2));
     const after = read.match(/data:image\/png;base64,[A-Za-z0-9+/=]+/)?.[0];
     assert.ok(after, `the new picture goes to the model as an image: ${read.slice(0, 300)}`);
