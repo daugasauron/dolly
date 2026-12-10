@@ -52,6 +52,7 @@ const display = new Map([
   ["godot/test/godot-gpu-browser.mjs", both],
   ["gridcraft/test/gridcraft-gpu-browser.mjs", both],
   ["local-llm/test/local-llm-browser.mjs", both],
+  ["local-llm/test/local-source-browser.mjs", "a GPU window in the installed Firefox"],
   ["mojo/test/mojo-browser.mjs", both],
   ["photocraft/test/photocraft-gpu-browser.mjs", both],
   ["photocraft/test/photocraft-touch-browser.mjs", "a GPU window on a hardware adapter, in Chrome"],
@@ -71,7 +72,7 @@ const longestDisplay = ["desktop/test/desktop-xonotic-browser.mjs", "local-llm/t
 const busy = ["local-llm/test/local-llm-browser.mjs", "godot/test/godot-flyover-browser.mjs", "deep-hedger/test/deep-hedger-browser.mjs",
   "godot/test/godot-flyover-touch-browser.mjs"];
 // Display tests that also run here, on their software path alone.
-const withoutDisplayToo = ["desktop/test/desktop-category-apps-browser.mjs", "xonotic/test/xonotic-browser.mjs"];
+const withoutDisplayToo = ["desktop/test/desktop-category-apps-browser.mjs", "local-llm/test/local-source-browser.mjs", "xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
   ["ladybird/test/ladybird-sites-browser.mjs", "twenty-three sites of the internet to answer, each in two browsers: it is run on demand"],
   ["zero-ad/test/0ad-large-match-browser.mjs", "a GPU window for thirty minutes: it is run on demand"],

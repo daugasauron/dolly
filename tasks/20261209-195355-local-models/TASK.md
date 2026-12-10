@@ -14,20 +14,107 @@ GitHub raw (40 GB of git history a version), GitHub Releases (no CORS header, me
 Face (CORS and ranges, measured). The owner: "a lot of commercial company proxies block
 huggingface so it's a bit annoying but I guess it's fine."
 
-## State (10 December 2026, 06:00)
+## State (10 December 2026, 13:20)
 
-`feature/local-models-build` (`work/models-build`, on round 11a's images at `92d244444`) holds
-llama.cpp v1.1.1 (`c4c8f92bc` picked), the seven recipes and two fixes v1.1.1 needed (below).
-llama-cpp, llama, pi-llm, pi-local, minicpm5-2b and the `lfm3` package are built there; four
-models are measured (below) and fit. `17ffef013` (one copy of a `SOURCE` file, seed source)
-stays on `feature/local-models` for round 11b: it rebuilds every image.
+`feature/models-hf` (`work/models-hf`, main `9f0cacb92` on round 11a's images) implements the
+owner's decision. Its images: llama-cpp, llama, pi, pi-dolly, pi-llm, pi-local and lfm3 rebuilt
+there (llama.cpp v1.1.1); the rest are round 11a's. `17ffef013` stays on `feature/local-models`
+for round 11b.
 
-Left, waiting for disk (the coordinator stopped downloads at 35 GB free, 05:33):
-- Measure `gemma4-12b` (6.98 GB), `qwen3.8-27b` (7.21 GB) and, after a round with `17ffef013`,
-  `qwen3.5-9b-q8` (9.53 GB): `measure-models.mjs`, by curl, one at a time, the GGUF removed after.
-- Build the six packages not built (`qwen3.5-4b-q8`, `qwen3.5-9b`, `ministral3-8b`, `gemma4-12b`,
-  `qwen3.8-27b`, `qwen3.5-9b-q8`), and measure f16 (Chrome with shader-f16) and Firefox.
-- Keep the models that answer usefully (all four so far); `lfm3` against `lfm2.5`.
+- **`/local` downloads a model without a package** (`model.mjs`'s `download`): Janis's `fetch`
+  through http@0, the file written to `/usr/share/dolly/llm/ID.gguf.part` as it arrives with
+  "Downloading ID from HOST: N of M MB" in Pi's status line every 0.5 s, then `sha256sum`
+  (posix's): a wrong digest removes the file and names both digests; EIO before any byte says
+  the host cannot be reached and that a proxy or firewall may block it; EIO after some says how
+  far it came. Only then is the file renamed into place, so the kernel holds it once. The row in
+  `/local` and its question name the host and the licence's file, which pi-llm now ships
+  (`demos/local-llm/licenses/` to `/usr/lib/dolly-llm/licenses`).
+- **The HTTP policy is unchanged.** pi-local declares no `HTTP` rows and the site's routes set no
+  policy, so its page admits any HTTP(S) URL and follows a redirect the guest asks to follow
+  (`page/http-policy.mjs`: `followRedirects: true` only without a policy; Janis's `fetch`
+  defaults to "follow"); the site's CSP has `connect-src *`. `huggingface.co` answers 302 to
+  `us.aws.cdn.hf.co`; both send `access-control-allow-origin` (`*` at the CDN, for the redirect's
+  null origin), measured with curl and by the real installs below, whose only hosts were those
+  two. An embedding whose policy has rules refuses that redirect (explicit rules refuse
+  redirects), so there only the packaged models install: written in the README, no authority
+  added, `docs/browser-boundary.md` untouched.
+- **The catalog**: packages `qwen3.5-2b` (bundled in pi-local) and `lfm3` (local-llm-browser's
+  second model). The recipes of `qwen3.5-4b`, `minicpm5-2b`, `qwen3.5-4b-q8`, `qwen3.5-9b`,
+  `qwen3.5-9b-q8`, `qwen3.8-27b`, `gemma4-12b`, `ministral3-8b` and `lfm2.5` are gone, with their
+  upstreams rows and the domain's list; the descriptions stay, without `packages`, but lfm2.5's.
+  `docs/licences.md`: the downloaded weights are not redistributed (a row like Claude Code's).
+- **LFM3 against LFM2.5** (`measure-models.mjs`, Chrome, f32, RTX 5070; `lfm/` in the evidence):
+
+  | Model | File | Install (amy) | Load | GPU MiB | Kernel GB | Prompt tokens/s | Generated tokens/s | Pi's task |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+  | `lfm3` | 1.10 GB | 26.0 s, 25.9 s | 1.4 s | 2,147, 2,170 | 2.86 | 734 (4,523) | 113, 111 | first attempt, twice (9 s) |
+  | `lfm2.5` | 1.67 GB | 41.6 s | 2.0 s | 3,345 | 3.44 | 452 (4,522) | 110 | first attempt, once (14 s) |
+
+  Equal on the task, so the smaller, faster one that can stop reasoning stays: `lfm3`.
+- **Real Hugging Face through `/local`**, `minicpm5-2b` (1,561,318,368 bytes) in pi-local
+  (`real-hf/`): Chrome 156 headless (software adapter) 280 s of download and 15 s of SHA-256;
+  Firefox 159.0.1 in a window 197 s and 14 s. Kernel memory after, in both: 3.32 GB, of which
+  files 3.20 GB (pi-local's 1.64 GB and the model's 1.56 GB): the file is held once.
+- **The models still owed**, each downloaded from Hugging Face into pi-local's session by
+  `measure.mjs` with `model.mjs`'s `download` (the `/local` code; nothing on this machine's disk),
+  then measured by `measure-models.mjs`, Chrome 156 in a window on :148, f32, 16,384 tokens
+  (`big/` in the evidence, the Wi-Fi's receive rate in `big/rx-rate.log`):
+
+  | Model | File | Download | Load | GPU MiB (idle 268) | Kernel / engine GB | Prompt tokens/s | Generated tokens/s | Tool call | Pi's task |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+  | `gemma4-12b` | 6.98 GB | 961 s | 6.7 s | 9,674 | 8.74 / 2.61 | 98 (5,017) | 35 | malformed arguments | first attempt, 41 s |
+  | `qwen3.8-27b` | 7.21 GB | 987 s | 6.3 s | 9,958 | 8.97 / 1.52 | 44 (5,316) | 4.0 | yes | first attempt, 150 s |
+  | `qwen3.5-9b-q8` | 9.53 GB | 1,314 s | 8.8 s | 9,871 (idle 276) | 11.29 / 3.34 | 156 (5,316) | 43 | yes | first attempt, 36 s |
+
+  - All three fit, at 9.4, 9.7 and 9.6 GiB (estimated 8.5, 9.4 and 9.5), now their
+    descriptions' `gpu.f32`.
+  - **The 9.53 GB file in the kernel**: 11,289,955,352 bytes of kernel memory after the download,
+    of which files 11,168,946,903 (pi-local's image and the 9,527,502,048-byte model): the file
+    once. As a package built before `17ffef013` it needed two copies (about 19.2 GB, over the
+    16 GiB a kernel has); downloaded, nothing doubles it, and the 9.6 GiB of GPU memory binds
+    first on this card. A tab could hold a GGUF of about 15 GB beside pi-local's image (16 GiB
+    less the 128 MiB reserve, the image's 1.64 GB and 0.12 GB of the kernel's own).
+  - Gemma 4's required tool call (`tool_choice: required`, `measure.mjs`) came out as one bash
+    call whose arguments repeat `end_command` keys: llama.cpp's Gemma 4 grammar with a forced
+    call. Pi's own loop, which never forces one, ran the task.
+  - Qwen3.8-27B in 2 bits answers usefully (the count, the tool call, the task), at 4 tokens/s
+    against Qwen3.5-9B Q4_K_M's 48: three times the parameters, twelve times slower. Why is not
+    measured; its IQ2_XXS and IQ1_S kernels on the f32 path are where to look.
+  - The first try of `gemma4-12b` (09:15-09:30, before `ea4314519`) ended with EIO after about
+    14 minutes; the second, the same file over the same Wi-Fi, completed. `ea4314519` makes such
+    a break say how far it came; nothing resumes it (below).
+
+Tests (`work/evidence-2026-12-10/local-models-hf/`, each run alone):
+- `local-source-browser.mjs` (new): a fixture stands in for Hugging Face, `/repo/resolve/pin/model.gguf`
+  answering 302 to another host (`localhost` for `127.0.0.1`), both with
+  `access-control-allow-origin: *`, 32 MiB sent 256 KiB every 50 ms. In pi-local's Pi, `/local`
+  installs it (the count rises through at least three values to the total, the file then has
+  its size), refuses a description with a wrong digest (the digest received is named, no file
+  stays) and names a host where nothing listens; no `.part` stays. On the final image, 10 of 10
+  in Chrome 156 headless (its software adapter; 30-32 s each) and 10 of 10 in the installed
+  Firefox 159.0.1 in a window on :148 (32-42 s; headless Firefox has no adapter, and the
+  installed one's only with `gfx.webgpu.ignore-blocklist`, `probe-ff.mjs`), so demoTest's
+  `webgpu: "window"` now opens the installed Firefox in a window. Before the last image (only
+  the GPU figures differ) 10 of 10 again in each (`src-ten-chrome`, `src-ten-firefox`).
+- `local-llm-browser.mjs` (second model `lfm3`, installed and chosen with `/local`, then Pi's
+  file task on it): on the final image 10 of 10 in Chrome 156 (166-191 s) and 10 of 10 in the
+  installed Firefox 159.0.1 (218-234 s), on :148 under the GPU lock, 11:39-13:18 (`llm-ten/`).
+- `amy-browser.mjs` (local-llm's cases, pi-llm with its licences): passed once in each browser.
+- `models.test.mjs` 10 of 10; `demos/packages.test.mjs` (main fails it since the
+  local-models merge: seven packages no test names; here only `qwen3.5-2b`, which pi-local
+  builds with, and `lfm3`, which local-llm-browser installs, remain), `test/upstreams.test.mjs`,
+  `test/platform-documents.test.mjs`, `test/dollyfile-graph.test.mjs` passed, also on this
+  branch merged with main `a6a52e829` (a clean merge, tried in a scratch worktree).
+
+Left:
+- f16 (Chrome with `vulkan_enable_f16_on_nvidia`) and Firefox for the new models: not measured.
+- A download that breaks off starts over (the first Gemma try, one break in four large
+  downloads); resuming is not written. It would work: Dolly's curl in pi-local asked
+  huggingface.co for `Range: bytes=1000000-1999999` and got 206 with that `content-range` after
+  the redirect, in Chrome 156 and Firefox 155 (`range-probe.mjs`, `range-probe.log`).
+- Why Qwen3.8-27B generates 4 tokens/s.
+- Round 11b builds these images with `17ffef013`; the series above ran on round 11a's images
+  with this branch's rebuilds.
 
 ## Order
 
@@ -43,8 +130,9 @@ Left, waiting for disk (the coordinator stopped downloads at 35 GB free, 05:33):
 ## Done when
 
 - llama.cpp at its latest release, the existing models' tests passing.
-- Each new model a package (`amy install NAME`), Pi's provider listing it, its load time, memory,
-  tokens per second on uber's GPU and a tool-using answer in Pi measured and recorded here.
+- Each new model listed by `/local`, which downloads it from its Hugging Face source (the small
+  ones are packages, `amy install NAME`), its load time, memory, tokens per second on uber's GPU
+  and a tool-using answer in Pi measured and recorded here.
 - The largest size that works and what stops the next one recorded here.
 
 ## Measured (10 December 2026, 05:43-05:51)
@@ -349,18 +437,13 @@ Tests:
   llama.cpp update reruns the table.
 - `fixtures/local-llm.mjs`: record the load time (spawn to the ready event) in
   `local-llm-proof.json` beside the timings it already keeps.
-- `local-llm-browser.mjs`: unchanged. Its second model stays `minicpm5-2b`, and
-  `DOLLY_LLM_SECOND` already takes any of the new ids.
-- `models.test.mjs` and `amy-cases.json`: unchanged. The first already checks each new
-  description; installing GBs is not for the default suite.
+- `local-llm-browser.mjs`: its second model is `lfm3` since the owner's decision (10 December),
+  the only other package.
+- `models.test.mjs`: a description without `packages` is one file with a SHA-256.
 
 ## Not settled
 
-- Whether Qwen3.8-27B in 2 bits answers usefully, and whether Ministral 3 8B fits 16,384 tokens on
-  the f32 path without flash attention (estimated at 9.9 of about 11.4 GiB).
-- Which models the site publishes. The seven add about 80 GB and 3,850 files a version, against
-  Pages' 20,000 files over all kept versions. A model's weights could be published once (not
-  also as `dist/static` parts for a rebuild); the owner's choice.
+- Whether Qwen3.8-27B in 2 bits answers usefully.
 - The sandboxed page's 32 GiB of grown memories with Pi and a 9-10 GB model.
-- `17ffef013` passes the `dollyfile-cases` browser suite and a package over 8.4 GB in a full
-  round.
+- `17ffef013` passes the `dollyfile-cases` browser suite in a full round (no package is over
+  8.4 GB any more: the largest is pi-local's bundled 1.4 GB).
