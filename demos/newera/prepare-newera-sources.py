@@ -17,8 +17,14 @@ def adapt(newera):
     target = skills.resolve()
     skills.unlink()
     shutil.copytree(target, skills)
-    if (config / "newera.patch").exists():
-        apply(newera, config / "newera.patch")
+    # Dolly takes the browser build of the telemetry (no Sentry, no pings, no update check) and of
+    # the assistant's crate (no HTTP transport): every cfg that names wasm32 there names Dolly too.
+    for crate in ["newera-telemetry", "newera-agent"]:
+        for path in [newera / "crates" / crate / "Cargo.toml", *sorted((newera / "crates" / crate / "src").rglob("*.rs"))]:
+            path.write_text(path.read_text().replace(
+                'target_arch = "wasm32"', 'any(target_arch = "wasm32", target_os = "emscripten")'))
+    apply(newera, config / "newera.patch")
 
 
-stage("newera", adapt, Path(__file__))
+# A model to import: Wayfair's Damask chair from the glTF sample assets (CC BY 4.0).
+stage("newera", adapt, Path(__file__), files=["chair"])

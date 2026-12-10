@@ -33,8 +33,10 @@ REQUIRES TOOL cp
 REQUIRES TOOL rm
 
 SOURCE /dist/static/newera/sources-00.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/newera-sources-00.part
-SLOP cat /tmp/newera-sources-00.part | gzip -dc - | tar -xf - -C /
-SLOP rm /tmp/newera-sources-00.part
+SOURCE /dist/static/newera/sources-01.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/newera-sources-01.part
+SOURCE /dist/static/newera/sources-02.part 0000000000000000000000000000000000000000000000000000000000000000 /tmp/newera-sources-02.part
+SLOP cat /tmp/newera-sources-00.part /tmp/newera-sources-01.part /tmp/newera-sources-02.part | gzip -dc - | tar -xf - -C /
+SLOP rm /tmp/newera-sources-00.part /tmp/newera-sources-01.part /tmp/newera-sources-02.part
 SLOP CWD /tmp/newera-sources/newera cargo build -j 2 --offline -p newera --bin newera --target-dir /tmp/newera-build
 SLOP mv /tmp/newera-build/debug/newera /usr/bin
 SLOP mkdir -p /usr/share/licenses/newera /usr/share/dolly/builds /usr/share/man/cat1

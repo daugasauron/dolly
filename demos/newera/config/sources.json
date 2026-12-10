@@ -4,5 +4,10 @@
     "sha256": "73bf933e48a860d4c00ccd3e8e58991db6a27592dc455ad6529e6bf817d4e614",
     "directory": "3d-new-era-ai-b8909f8d3f553e1605e266dc52ad098659c00ef3"
   },
-  "git": []
+  "git": [],
+  "chair": {
+    "name": "chair-damask-purplegold.glb",
+    "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/ChairDamaskPurplegold/glTF-Binary/ChairDamaskPurplegold.glb",
+    "sha256": "9862ff753f25ca6738bf5924afbfde01b794fae73db3f94bcd8cdc7cc570d9bb"
+  }
 }
