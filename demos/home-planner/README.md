@@ -48,9 +48,9 @@ raise or lower it, and draw with the pen on either view to show the agent what i
   the app appends Pi's commands to a file that [`follow`](bin/follow) feeds Pi's standard input,
   and reads Pi's events from the file its output goes to.
 - The image has no HTTP rows: the page's policy is the open one.
-- On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 59
-  frames a second; Chrome 50 to 60 on a loaded machine under Xvfb (44 with the sun's shadows,
-  which are off). The plan is drawn into a picture of its own only when it changes, a drag remakes
+- On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 58
+  to 59 frames a second, Chrome 55 to 60 under Xvfb (45 on a machine under load; 44 with the sun's
+  shadows, which are off). The plan is drawn into a picture of its own only when it changes, a drag remakes
   only what it moves, a piece of furniture is one mesh, and no shader is made after the start.
 
 Test: `node demos/home-planner/test/home-planner-browser.mjs`, the model mocked.

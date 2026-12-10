@@ -102,6 +102,10 @@ func _ready() -> void:
 		speck.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.DOWN)
 		viewport.add_child(speck)
 		get_tree().create_timer(3.0).timeout.connect(speck.hide)
+	var name_speck := name_label("Ag", Look.YELLOW, Vector3.DOWN)
+	name_speck.pixel_size = 0.00001
+	viewport.add_child(name_speck)
+	get_tree().create_timer(3.0).timeout.connect(name_speck.hide)
 
 
 ## The whole plan in view, from the south and above.
@@ -441,17 +445,22 @@ func item_of(item: Dictionary) -> void:
 	# Its name over it while it is selected or under the pointer.
 	if not chosen:
 		return
+	add(name_label(str(item.get("name", "")), Look.YELLOW, Vector3(at.x, lift + size_m.y + 0.12, at.y)))
+
+
+## A piece's name over it, facing the eye.
+func name_label(text: String, colour: Color, at: Vector3) -> Label3D:
 	var label := Label3D.new()
-	label.text = str(item.get("name", ""))
+	label.text = text
 	label.font = main.font
 	label.font_size = 44
 	label.pixel_size = 0.0045
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.modulate = Look.YELLOW if chosen else Look.TEXT
+	label.modulate = colour
 	label.outline_modulate = Look.GROUND
 	label.outline_size = 8
-	label.position = Vector3(at.x, lift + size_m.y + 0.12, at.y)
-	add(label)
+	label.position = at
+	return label
 
 
 # ---- The view ----

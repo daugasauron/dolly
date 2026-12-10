@@ -57,6 +57,8 @@ func _ready() -> void:
 	sides.add_child(right)
 	get_viewport().size_changed.connect(arrange)
 	arrange()
+	for view: Control in [plan_view, view_3d]:
+		view.set("main", self)
 	# The plan is drawn into a picture of its own, again only when it changes (plan_view.redraw):
 	# the page's frames then carry its one picture, not its every line and word.
 	plan_box.stretch = true
@@ -71,8 +73,6 @@ func _ready() -> void:
 	plan_box.resized.connect(plan_view.redraw)
 	view_3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(view_3d)
-	for view: Control in [plan_view, view_3d]:
-		view.set("main", self)
 	pen_button.text = "Pen"
 	pen_button.toggle_mode = true
 	pen_button.focus_mode = Control.FOCUS_NONE

@@ -31,10 +31,10 @@ INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b46377
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd 25a9c3203f54d010b42a859f38109e824aced3d98a0b681d78a8fe57e35b8ba7 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd 5977db8dcca82900ef0806c54824c413c18831ce90a5afb1387284e8a9d33e43 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 43bb4638be0819bf2532cff100b91dac48aa99608521aaf1e8be7ebe7a49b1e5 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 861e6b66bfa5e51f3b976989b2b500ad57f3fdbf7add7cb89b6d1e7c210d5c88 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/view_3d.gd a226702bc858aea3ea82845e34c101641cc6dd27912c17c7d3d08d93b38e6fcb /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd d74e1c32193532ebef2c131fc2bddfa48d331f3e9dd12f204508f2fa8ec99634 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 36917f37fc5757108a378befdebadfa172b9abbba66216d73630d5a50adb38af /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
