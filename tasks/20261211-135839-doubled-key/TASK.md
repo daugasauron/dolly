@@ -16,7 +16,7 @@ then the merge.
 
 Headless, Chrome and Firefox, typed as local-llm types (`#keyboard` focused, `keyboard.type` with a
 10 ms delay), on round 11f's images (work/evidence-2026-12-11/doubled-key/, the experiments in
-work/laneb-key/build/exp/):
+work/evidence-2026-12-11/doubled-key/exp/):
 - Pi's editor on pi-local, "/local" then Enter, the editor checked to hold exactly "/local" before
   Enter, the list's title ("Local models ·") after it, Escape and an empty editor: 1,200 rounds
   under round 11g's load (load average 24 to 42, hunt2.txt), 250 quiet. All as typed.
