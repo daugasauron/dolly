@@ -4,7 +4,7 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (10 December 2026, 18:23)
+## State (11 December 2026, 12:25)
 
 Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
 round 11b holds the machine until tomorrow morning.
@@ -92,13 +92,42 @@ The coordinator's decisions (18:20) on what phase 1 left open, and what was done
   around it.
 - `!` commands typed into Pi count as Pi's test runs (Pi's environment): accepted as is.
 
-Phase 2, when round 11b's images are served:
-1. Build `python-lsp-server` on them and run the python-lsp-server part of python-data-browser.
-2. Pack emacs, zsh and python-lsp-server with the rest into a local registry, and in the persona
-   run `npm install`, `npx dolly-build add interview` and `npm run build`.
-3. Run the persona test 10 of 10 alone per browser.
-4. One live session, then the model comparison.
-5. The video.
+### Phase 2 (11 December 2026, 12:25)
+
+This phase ran on round 11c's images, in `work/laneb-interview2` on `build/interview-persona`. That
+branch is 6ce63bde5, the round's pins, with this branch merged in, so that nothing it already
+built was rebuilt; it is not for main. Its CPUs were 8-15. Evidence is in
+`work/evidence-2026-12-10/interview/`.
+
+1. **python-lsp-server built** in 41 s (17 MB). Its pins already matched the round's recipes.
+   The python-lsp-server block of python-data-browser passed in Chrome (9 s) and Firefox (21 s).
+   The test now checks the session's exit status alone: the text it matched also appears in the
+   command that writes the script.
+2. **Packed and installed.** 108 packages were packed at 0.1.11 (1.6 GB) and served on
+   127.0.0.1:9108 by the unit `interview-npm-registry`. In the persona, `npm install` and
+   `npx dolly-build add interview` ran (the recipe at the new pins, package.json at 0.1.11),
+   then `npm run build`, which wrote a 158 MB site. The pins are on this branch (9f38ee144).
+3. **The persona test, 10 of 10 alone in each browser** (`ten-runs-summary.txt`): Chrome 34-37 s
+   a run, Firefox 36-41 s. Each run passed setup, the chain and its follow-up, Neovim's pylsp,
+   the failing reproducing test, Pi's fix, the passing run and the report. After the escape fix
+   below, one more run in each browser passed. The report of a Chrome run is
+   `report-browser-chrome.md`.
+
+Found and fixed on the way:
+- **Neovim did not attach pylsp.** Neovim starts a language server detached (setsid) by default,
+  and Dolly refuses that with ENOTSUP, which is accurate: Dolly has no process sessions. With
+  `detached = false` in `vim.lsp.config`, now in the skill and the test, the client initializes
+  in about 3 s. Emacs's eglot connects to pylsp unchanged and completes (checked in Chrome).
+- **The report carried a terminal's colours**: Python 3.14 colours a failing test's traceback for
+  a terminal. hiring.py now strips escape sequences and control characters from the sandbox's
+  text, and the test checks that none is left.
+
+Left:
+- The model comparison with local Qwen: held by the coordinator until the GPU is quiet after
+  round 11d (a model already on disk, or one download of at most about 10 GB; no model file
+  committed).
+- The live session and the video: they wait for a renewed OpenRouter key (it expired at 08:17
+  on 11 December).
 
 ## The owner's request (10 December 2026)
 
