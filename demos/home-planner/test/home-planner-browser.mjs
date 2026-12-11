@@ -505,6 +505,14 @@ for (const name of browsers) {
     await sleep(800);
     const relisted = await prompt(LIST, 1);
     assert.match(relisted.results[0], /i\d+ {2}Plant {2}at -?\d+,-?\d+ {2}50 x 50 x 120 {2}rotation 0 kind="plant"/, relisted.results[0]);
+    // "undo" said to Pi undoes the plant, as Ctrl+Z would: no model request.
+    const plants = listing => (listing.match(/kind="plant"/g) ?? []).length;
+    const asked = requests.length;
+    await say("undo");
+    await sleep(2500);
+    assert.equal(requests.length, asked, "undo goes to the app, not the model");
+    const undone = await prompt(LIST, 1);
+    assert.equal(plants(undone.results[0]), plants(relisted.results[0]) - 1, `undo took the plant away: ${undone.results[0]}`);
 
     for (const { authorization, body } of requests) {
       assert.ok([key, `Bearer ${key}`].includes(authorization), "the key goes in its header (x-api-key, as Anthropic's API has it)");
