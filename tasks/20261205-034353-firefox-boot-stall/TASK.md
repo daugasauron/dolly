@@ -4,12 +4,17 @@
 - PRIORITY: 330
 - TAGS: bug,firefox,performance,flaky,0.1.11
 
-## State (2026-12-11, 10:30, lane A, `fix/firefox-boot-stall` in `work/lanea-boot`)
+## State (2026-12-11, 11:30, lane A, `fix/firefox-boot-stall` in `work/lanea-boot`)
 
-Cause found and fixed on the branch (`6a3b20d86`, host module JavaScript and a test: it rebuilds
-nothing). Under the same loads, no stop in 200 starts and 5,000 gpu@0 switches after the fix,
-against 4 stops in 193 starts and 5 in 5 switch runs before. Left: the start-related browser tests
-10 times alone in each browser (running), then the merge.
+Cause found and fixed on the branch, ready to merge: `6a3b20d86` (the fix and its test),
+`565a60b62` (the GPU Worker takes only the page's message; the GPU boundary fixture speaks the new
+protocol), `b2722608c` (a comment). Host module JavaScript and tests: it rebuilds nothing
+(`scripts/core-impact.sh main HEAD`: none). Under the same loads, no stop in 200 starts and 5,000
+gpu@0 switches after the fix, against 4 stops in 193 starts and 5 in 5 switch runs before. The
+start-related browser tests passed 10 of 10 alone in each browser on `565a60b62`, CPUs 8-15, no
+load added: `nested-worker` (new), `memory-growth-notify`, `boundary`, `host-compute`, `nena`, and
+`gpu-render` in the installed browsers on Xvfb `:151` (`ten.log`). Close once the merge's round runs
+the suite with the fix.
 
 **Cause.** The runtime Worker still made two Workers of its own: runtime@0's memory grower
 (`host/runtime/grower.mjs`), which then waits in `Atomics.wait` for good, and gpu@0's GPU Worker
