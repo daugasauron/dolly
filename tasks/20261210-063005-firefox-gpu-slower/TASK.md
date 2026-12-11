@@ -4,14 +4,54 @@
 - PRIORITY: 190
 - TAGS: firefox,gpu,performance,0.1.11
 
-## State (11 December 2026, 11:50)
+## State (11 December 2026, 22:00)
 
-Measured and attributed on round 11a's images, 10 December. gpu@0's part is fixed on
-`feature/firefox-gpu`, which is rebased onto main `f5c7e1c7c` (firefox-boot-stall's signalling)
-and tested again there. `scripts/core-impact.sh`: none.
+`feature/firefox-gpu` (on main `8759bee12`) now carries only CLOSE's fix. Firefox's process exits
+with a GPU scope take 3-8 ms instead of 146-196, and Chrome is unchanged. The test requires a CLOSE
+under 50 ms. Ready for the batch round: gpu-render and gpu-explicit passed 10 of 10 per browser
+(below).
+`scripts/core-impact.sh`: none.
 
-Left: the Chrome-against-Firefox re-measure on a quiet GPU, after round 11d's GPU stage. Then
-close.
+The shared completion poller of 10 December is no longer on the branch. Re-measured on main's
+request word (f5c7e1c7c), it slowed Chrome, so the branch's `settled()` is main's again:
+per-promise timers, the first at 2 ms.
+
+Left: Firefox's completion waits.
+- About 2.2 ms a WAIT or map, against Chrome's 0.2.
+- 0.26 ms of timers a SUBMIT.
+- Measured: a poller shared by all pending completions halves the waits and removes the timers'
+  cost, but must not touch completions Chrome settles by itself.
+- To be found on a quiet GPU. Tonight's GPU carried the coordinator's local-llm series and lane B's
+  X series, and the same worker's readback varied from 0.2 to 2.5 ms in Chrome.
+
+Re-measure, 11 December 21:22-22:00: round 11e's images in work/lanea-gpu, served on 9281, each
+worker in front of it (`work/evidence-2026-12-11/firefox-gpu/`, `results/table-2026-12-11-costs.md`).
+- Chrome 156 and Firefox 159.0.1 on :151, holding the locks of :151 and :149.
+- Workers interleaved run by run, so each saw the same background.
+- Labels: `main` = before, vbefore, sbefore, cbefore; `poller` = after, vafter, safter;
+  `closeonly` = ccloseonly, now the branch.
+
+| Measure | Chrome main | Chrome poller | Chrome close only | Firefox main | Firefox poller | Firefox close only |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CLOSE, ms | 1.69 (10) | 0.76 (5) | 0.87 (3) | 158 (9) | 2.0 (5) | 4.1 (3) |
+| dispatch, copy, MAP_READ and READ, ms | 0.23 (10) | 1.01 (5) | 0.28 (3) | 2.36 (9) | 1.06 (5) | 2.38 (3) |
+| WAIT after a small dispatch, ms | 0.19 (10) | 0.13 (5) | 0.21 (3) | 2.22 (9) | 1.08 (5) | 2.26 (3) |
+| BATCH of a dispatch and SUBMIT, ms | 0.09 (10) | 0.05 (5) | 0.10 (3) | 0.28 (9) | 0.06 (5) | 0.30 (3) |
+| Mojo: small kernel, launch and synchronize, ms | 0.63 (12) | 3.09 (4) | 0.83 (6) | 2.30 (12) | 1.16 (4) | 2.30 (6) |
+| Mojo: small kernel, launch and `to_host`, ms | 2.26 (12) | 4.28 (4) | 2.26 (6) | 2.99 (12) | 1.32 (4) | 3.03 (6) |
+
+What else was measured on the poller:
+- Chrome's map took 0.64-1.06 ms in 5 of 5 runs. On main it took 0.17-0.31 ms in 8 of 10 runs;
+  the other two, 2.3 and 2.5 ms, came with the background.
+- Variants did not keep Chrome's maps:
+  - the poller's timers set without a message (`worker-chain.mjs`);
+  - empty submissions only for completions pending a millisecond (`worker-stale.mjs`).
+- Per-promise timers from 1 ms (`worker-steps*.mjs`) kept Chrome as on main in their first runs.
+  They cost Firefox 0.2-0.36 ms a SUBMIT, with no other change measured.
+- The model, Godot and the desktop window were not re-measured: the background left this table's
+  sub-millisecond effects readable only where they were large.
+
+The rest of this section is 10 December's, with the poller.
 
 Firefox runs Dolly's GPU work on the RTX 5070 and loses time in two places:
 
@@ -19,14 +59,16 @@ Firefox runs Dolly's GPU work on the RTX 5070 and loses time in two places:
    workload where Firefox is "a lot slower": prompts 3.4 times, generation 1.8 times. GPU
    timestamps put all of it on the GPU, and a WGSL probe shows Firefox's shader compiler making
    matmul kernels 1.5 to 9 times slower.
-2. **gpu@0's completion waits (Dolly's, fixed).** Each WAIT or map waited at least 2 ms in
-   Firefox, a process exit 100 to 200 ms. Now about 1 ms and 2 ms.
+2. **gpu@0's completion waits (Dolly's).** Each WAIT or map waited at least 2 ms in Firefox, a
+   process exit 100 to 200 ms. With the poller: about 1 ms and 2 ms. The branch now keeps the exit's
+   fix only (above).
 
 Elsewhere Firefox was as fast or faster under Xvfb: Godot, the desktop GPU window, Mojo's matmul.
 
 Table: Xvfb `:151`, Chrome 156 (Vulkan) and the snap Firefox 159.0.1, RTX 5070 shared with lane B's
 tests, runs interleaved. Each cell is a median, with the number of runs in brackets. "Before" is
-the worker round 11a serves (main's); "after" is the branch's, served in front of it.
+the worker round 11a serves (main's); "after" is the branch's then, with the poller, served in front
+of it.
 
 | Workload | Measure | Chrome before | Chrome after | Firefox before | Firefox after |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -117,7 +159,11 @@ Chrome's maps to 1.05 ms (2 of 2 runs, as every variant that submitted at once d
 not known.
 
 Tests: `test/gpu-render-browser.mjs`'s boundary proof now requires a CLOSE under 50 ms.
-- On the rebased branch (`b297fc85b`, 11 December, `tests/ten-slim.log`):
+- With the branch's present worker (main's plus CLOSE's settled waits, `10182c000`, 11 December):
+  `gpu-render-browser` and `gpu-explicit-browser` each passed 10 of 10 alone per browser,
+  21:45-22:08. Ran in work/lanea-gpu with round 11e's images, on :151, holding the locks of :151
+  and :149 (`work/evidence-2026-12-11/firefox-gpu/ten.log`).
+- With the poller, on the branch rebased onto f5c7e1c7c (`b297fc85b`, `tests/ten-slim.log`):
   - Firefox failed it once with main's `worker.mjs` ("GPU close took 199 ms", the log's first
     line);
   - with the branch's worker, `gpu-render-browser` and `gpu-explicit-browser` each passed 10 of
@@ -128,14 +174,8 @@ Tests: `test/gpu-render-browser.mjs`'s boundary proof now requires a CLOSE under
 - Before the rebase (10 December), the same: 10 of 10 in each browser against round 11a's
   catalog (`tests/ten.log`), and Firefox failed with main's worker at 202 ms.
 
-Left, on a quiet GPU after round 11d's GPU stage:
-- the table again, `before` against the branch;
-- the model, Godot and the desktop window "after";
-- Chrome's maps under the new signalling. The worker now always has an `Atomics.waitAsync`
-  pending, and a pending one with a timeout slowed Chrome's maps on 10 December.
-- whether Chrome's map delay after an immediate submission is worth a WAIT at once.
-
-Evidence is in `work/evidence-2026-12-10/firefox-gpu/`:
+Evidence is in `work/evidence-2026-12-10/firefox-gpu/` (11 December's in
+`work/evidence-2026-12-11/firefox-gpu/`):
 - `bench.mjs`, `series.sh`, `matrix.sh`: the workloads in both browsers;
 - `gpu-costs.c`, `gpubench.mojo`, `llm-phases.mjs`, `measure-11a.mjs`: what runs in the session;
 - `proxy.mjs` and the `worker-*.mjs` variants, `instrument.py` (the profiling worker);
