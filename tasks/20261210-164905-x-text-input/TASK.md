@@ -4,7 +4,7 @@
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
-## State (11 December 2026, 08:51)
+## State (12 December 2026, 00:04)
 
 Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
 the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
@@ -29,8 +29,27 @@ summary.txt; runner run.sh and series.sh beside it). From about 07:50 lane A's l
 
 desktop-packages' one failure (Chromium run 1, 08:26, load average about 40): "the categories tab
 did not come back" within 60 s of a click on amy-gui's tab, no key involved; its next run took
-477 s. The GPU tests that type into X (desktop-clipboard, desktop-xonotic) were not run: :154 went
-to the xonotic hunt. Not measured: whether the 250 ms hold is needed (the iroha passes with it).
+477 s. Not measured: whether the 250 ms hold is needed (the iroha passes with it).
+
+The GPU tests that type into X, ten runs per browser, 21:25 to 00:03, on fix/x-text-input-run
+(work/laneb-xonotic: round 11c's pins, the xonotic test fix 97cfec293 and this branch; xorg-server
+and desktop rebuilt, byte-identical to the 06:00 build), Chromium on :154 and Firefox on :150 at the
+same time, one test at a time on each (work/evidence-2026-12-11/x-text-input/gpu/, summary.txt with
+the load and lane A's units, gpu-series.sh beside it):
+
+| test | Chromium | Firefox |
+| --- | --- | --- |
+| demos/desktop/test/desktop-clipboard-browser.mjs | 10/10 | 10/10 |
+| demos/desktop/test/desktop-xonotic-browser.mjs | 9/10 | 10/10 |
+
+desktop-xonotic's failure (Chromium run 5, 22:31, load average 11, lane A's GPU stage beside):
+"Xonotic: no focused window" at the last match, which its command asks in a 1024x768 window
+(`+vid_fullscreen 0 +vid_width 1024 +vid_height 768`). The failure's screenshot
+(desktop-xonotic-chromium-failed.png, in work/laneb-xonotic/build/desktop-evidence/) shows the match
+fullscreen at 1600x900, the size the earlier match saved in config.cfg, with the command's two bots
+on stormkeep: the shell ran the command, and the three video settings did not take. Cause not
+found. The command is ASCII typed with Shift, which this branch sends as before; not seen in the 26
+runs on 11c's images without it.
 
 ## Change (demos/x11/xsdl/sdl.c)
 
