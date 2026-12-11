@@ -1,0 +1,2259 @@
+2026-12-09 13:58:02,114 INFO stock.app stock-service on :8000, warehouse wms.internal:8080, pool of 8
+2026-12-09 13:58:07,781 INFO stock.app GET /stock/MUG-WHITE-350 200 27ms
+2026-12-09 13:58:09,364 INFO stock.app POST /reservations 201 24ms
+2026-12-09 13:58:12,114 INFO stock.app GET /health 200 0ms
+2026-12-09 13:58:12,508 INFO stock.app GET /stock/CANDLE-3 200 27ms
+2026-12-09 13:58:15,636 INFO stock.app POST /reservations 201 46ms
+2026-12-09 13:58:19,648 INFO stock.app POST /reservations 201 49ms
+2026-12-09 13:58:22,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:58:22,878 INFO stock.app POST /reservations 201 14ms
+2026-12-09 13:58:26,267 INFO stock.app GET /stock/LAMP-STEEL 200 59ms
+2026-12-09 13:58:31,511 INFO stock.app GET /stock/VASE-TALL 200 9ms
+2026-12-09 13:58:32,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:58:38,003 INFO stock.app POST /reservations 201 32ms
+2026-12-09 13:58:40,249 INFO stock.app POST /reservations 201 11ms
+2026-12-09 13:58:42,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:58:44,735 INFO stock.app POST /reservations 201 37ms
+2026-12-09 13:58:48,150 INFO stock.app GET /stock/CANDLE-3 200 37ms
+2026-12-09 13:58:50,721 INFO stock.app POST /reservations 201 54ms
+2026-12-09 13:58:52,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:58:52,731 INFO stock.app POST /reservations 201 48ms
+2026-12-09 13:58:54,861 INFO stock.app GET /stock/PLATE-SET-4 200 36ms
+2026-12-09 13:58:59,594 INFO stock.app POST /reservations 201 8ms
+2026-12-09 13:59:02,114 INFO stock.app GET /health 200 0ms
+2026-12-09 13:59:05,840 INFO stock.app GET /stock/MUG-BLUE-350 200 35ms
+2026-12-09 13:59:11,998 INFO stock.app POST /reservations 201 35ms
+2026-12-09 13:59:12,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:59:17,669 INFO stock.app POST /reservations 201 24ms
+2026-12-09 13:59:22,115 INFO stock.app GET /health 200 1ms
+2026-12-09 13:59:22,668 INFO stock.app GET /stock/VASE-TALL 200 51ms
+2026-12-09 13:59:25,285 INFO stock.app GET /stock/LAMP-STEEL 200 35ms
+2026-12-09 13:59:29,569 INFO stock.app POST /reservations 201 33ms
+2026-12-09 13:59:32,116 INFO stock.app GET /health 200 2ms
+2026-12-09 13:59:32,905 INFO stock.app POST /reservations 201 26ms
+2026-12-09 13:59:35,548 INFO stock.app POST /reservations 201 39ms
+2026-12-09 13:59:38,555 INFO stock.app POST /reservations 201 30ms
+2026-12-09 13:59:42,116 INFO stock.app GET /health 200 2ms
+2026-12-09 13:59:45,043 INFO stock.app GET /stock/MUG-WHITE-350 200 40ms
+2026-12-09 13:59:49,248 INFO stock.app GET /stock/VASE-TALL 200 57ms
+2026-12-09 13:59:52,114 INFO stock.app GET /health 200 0ms
+2026-12-09 13:59:52,947 INFO stock.app POST /reservations 201 55ms
+2026-12-09 13:59:58,369 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:00:02,116 INFO stock.app GET /health 200 2ms
+2026-12-09 14:00:03,425 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:00:07,909 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:00:10,159 INFO stock.app POST /reservations 201 13ms
+2026-12-09 14:00:12,013 INFO stock.app POST /reservations 201 35ms
+2026-12-09 14:00:12,114 INFO stock.app GET /health 200 0ms
+2026-12-09 14:00:15,547 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:00:18,617 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:00:22,114 INFO stock.app GET /health 200 0ms
+2026-12-09 14:00:23,716 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:00:27,496 INFO stock.app GET /stock/LAMP-STEEL 200 29ms
+2026-12-09 14:00:32,114 INFO stock.app GET /health 200 0ms
+2026-12-09 14:00:33,062 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:00:36,525 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:00:42,114 INFO stock.app GET /health 200 0ms
+2026-12-09 14:00:42,962 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:00:45,769 INFO stock.app GET /stock/MUG-BLUE-350 200 42ms
+2026-12-09 14:00:48,904 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:00:52,116 INFO stock.app GET /health 200 2ms
+2026-12-09 14:00:52,894 INFO stock.app GET /stock/CANDLE-3 200 33ms
+2026-12-09 14:00:58,340 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:01:02,115 INFO stock.app GET /health 200 1ms
+2026-12-09 14:01:02,155 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:01:07,723 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:01:12,115 INFO stock.app GET /health 200 1ms
+2026-12-09 14:01:12,724 INFO stock.app POST /reservations 201 36ms
+2026-12-09 14:01:18,888 INFO stock.app POST /reservations 201 18ms
+2026-12-09 14:01:22,116 INFO stock.app GET /health 200 2ms
+2026-12-09 14:01:24,485 INFO stock.app GET /stock/LAMP-STEEL 200 25ms
+2026-12-09 14:01:30,514 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:01:32,115 INFO stock.app GET /health 200 1ms
+2026-12-09 14:01:33,791 INFO stock.app GET /stock/MUG-BLUE-350 200 37ms
+2026-12-09 14:01:39,559 INFO stock.app GET /stock/CANDLE-3 200 8ms
+----------------------------------------
+Exception occurred during processing of request from ('10.0.3.17', 51544)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 496, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 484, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/srv/stock-service/stock/app.py", line 63, in answer
+    self.end_headers()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 598, in end_headers
+    self.flush_headers()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 602, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+2026-12-09 14:01:45,306 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:01:49,561 INFO stock.app GET /health 200 2ms
+2026-12-09 14:01:49,759 INFO stock.app POST /reservations 201 36ms
+2026-12-09 14:01:53,849 INFO stock.app GET /stock/VASE-TALL 200 27ms
+2026-12-09 14:01:59,560 INFO stock.app GET /health 200 1ms
+2026-12-09 14:01:59,815 INFO stock.app POST /reservations 201 16ms
+2026-12-09 14:02:03,098 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:02:05,969 INFO stock.app POST /reservations 201 61ms
+2026-12-09 14:02:09,559 INFO stock.app GET /health 200 0ms
+2026-12-09 14:02:09,848 INFO stock.app POST /reservations 201 46ms
+2026-12-09 14:02:15,138 INFO stock.app POST /reservations 201 36ms
+2026-12-09 14:02:19,559 INFO stock.app GET /health 200 0ms
+2026-12-09 14:02:20,159 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:02:26,611 INFO stock.app GET /stock/VASE-TALL 200 44ms
+2026-12-09 14:02:29,016 INFO stock.app GET /stock/MUG-BLUE-350 200 13ms
+2026-12-09 14:02:29,559 INFO stock.app GET /health 200 0ms
+2026-12-09 14:02:30,935 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:02:33,632 INFO stock.app POST /reservations 201 18ms
+2026-12-09 14:02:38,475 INFO stock.app POST /reservations 201 23ms
+2026-12-09 14:02:39,559 INFO stock.app GET /health 200 0ms
+2026-12-09 14:02:42,129 INFO stock.app POST /reservations 201 20ms
+2026-12-09 14:02:46,655 INFO stock.app GET /stock/MUG-WHITE-350 200 43ms
+2026-12-09 14:02:49,560 INFO stock.app GET /health 200 1ms
+2026-12-09 14:02:52,740 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:02:54,988 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:02:59,560 INFO stock.app GET /health 200 1ms
+2026-12-09 14:03:00,089 INFO stock.app GET /stock/MUG-BLUE-350 200 32ms
+2026-12-09 14:03:06,244 INFO stock.app POST /reservations 201 39ms
+2026-12-09 14:03:09,794 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:03:12,334 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:03:14,465 WARNING stock.app unknown sku MUG-RED-350 (order W-48242)
+2026-12-09 14:03:14,465 INFO stock.app POST /reservations 404 48ms
+2026-12-09 14:03:16,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:03:20,765 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:03:23,645 WARNING stock.app unknown sku MUG-RED-350 (order W-48244)
+2026-12-09 14:03:23,645 INFO stock.app POST /reservations 404 37ms
+2026-12-09 14:03:26,244 INFO stock.app GET /health 200 0ms
+2026-12-09 14:03:29,725 INFO stock.app GET /stock/MUG-WHITE-350 200 39ms
+2026-12-09 14:03:32,970 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:03:36,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:03:38,287 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:03:42,670 INFO stock.app POST /reservations 201 16ms
+2026-12-09 14:03:46,246 INFO stock.app GET /health 200 2ms
+2026-12-09 14:03:47,258 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:03:50,849 WARNING stock.app unknown sku MUG-RED-350 (order W-48249)
+2026-12-09 14:03:50,849 INFO stock.app POST /reservations 404 43ms
+2026-12-09 14:03:54,797 WARNING stock.app unknown sku MUG-RED-350 (order W-48250)
+2026-12-09 14:03:54,797 INFO stock.app POST /reservations 404 42ms
+2026-12-09 14:03:56,244 INFO stock.app GET /health 200 0ms
+2026-12-09 14:03:58,098 INFO stock.app GET /stock/CANDLE-3 200 19ms
+2026-12-09 14:04:04,487 WARNING stock.app unknown sku MUG-RED-350 (order W-48251)
+2026-12-09 14:04:04,487 INFO stock.app POST /reservations 404 49ms
+2026-12-09 14:04:06,246 INFO stock.app GET /health 200 2ms
+2026-12-09 14:04:10,940 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:04:13,078 INFO stock.app GET /stock/MUG-RED-350 404 14ms
+2026-12-09 14:04:14,778 INFO stock.app GET /stock/MUG-RED-350 404 19ms
+2026-12-09 14:04:16,246 INFO stock.app GET /health 200 2ms
+2026-12-09 14:04:17,909 INFO stock.app POST /reservations 201 59ms
+2026-12-09 14:04:23,173 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:04:26,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:04:29,346 INFO stock.app GET /stock/MUG-BLUE-350 200 14ms
+2026-12-09 14:04:32,230 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:04:34,637 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:04:36,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:04:37,847 INFO stock.app POST /reservations 201 46ms
+2026-12-09 14:04:41,882 WARNING stock.app unknown sku MUG-RED-350 (order W-48258)
+2026-12-09 14:04:41,882 INFO stock.app POST /reservations 404 17ms
+2026-12-09 14:04:46,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:04:46,401 WARNING stock.app unknown sku MUG-RED-350 (order W-48259)
+2026-12-09 14:04:46,401 INFO stock.app POST /reservations 404 37ms
+2026-12-09 14:04:48,259 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:04:50,114 INFO stock.app GET /stock/PLATE-SET-4 200 59ms
+2026-12-09 14:04:55,039 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:04:56,246 INFO stock.app GET /health 200 2ms
+2026-12-09 14:04:59,948 INFO stock.app GET /stock/BOWL-STONE 200 22ms
+2026-12-09 14:05:04,113 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:05:06,244 INFO stock.app GET /health 200 0ms
+2026-12-09 14:05:06,727 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:05:12,537 INFO stock.app GET /stock/CANDLE-3 200 22ms
+2026-12-09 14:05:15,485 INFO stock.app POST /reservations 201 10ms
+2026-12-09 14:05:16,245 INFO stock.app GET /health 200 1ms
+2026-12-09 14:05:21,506 WARNING stock.app unknown sku MUG-RED-350 (order W-48265)
+2026-12-09 14:05:21,506 INFO stock.app POST /reservations 404 19ms
+2026-12-09 14:05:26,244 INFO stock.app GET /health 200 0ms
+2026-12-09 14:05:32,451 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:05:32,451 INFO stock.app POST /reservations 500 5006ms
+2026-12-09 14:05:38,566 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:05:38,566 INFO stock.app POST /reservations 500 5004ms
+2026-12-09 14:05:44,161 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:05:44,161 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:05:51,060 ERROR stock.app GET /stock/BOWL-STONE failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:05:51,060 INFO stock.app GET /stock/BOWL-STONE 500 5002ms
+2026-12-09 14:05:57,398 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:05:57,398 INFO stock.app POST /reservations 500 5004ms
+2026-12-09 14:06:02,633 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:02,633 INFO stock.app POST /reservations 500 5001ms
+2026-12-09 14:06:08,361 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:08,361 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:06:16,111 ERROR stock.app GET /stock/MUG-BLUE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:16,111 INFO stock.app GET /stock/MUG-BLUE-350 500 5004ms
+2026-12-09 14:06:21,571 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:21,571 INFO stock.app POST /reservations 500 5004ms
+2026-12-09 14:06:24,161 INFO stock.app GET /health 200 0ms
+2026-12-09 14:06:29,373 ERROR stock.app GET /stock/BOWL-STONE failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:29,373 INFO stock.app GET /stock/BOWL-STONE 500 5001ms
+2026-12-09 14:06:35,840 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:35,840 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:06:47,173 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:47,173 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:06:56,475 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:06:56,475 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:07:02,055 ERROR stock.app GET /stock/LAMP-OAK failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:02,055 INFO stock.app GET /stock/LAMP-OAK 500 5007ms
+2026-12-09 14:07:04,161 INFO stock.app GET /health 200 0ms
+2026-12-09 14:07:09,847 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:09,847 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:07:17,066 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:17,066 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:07:22,729 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:22,729 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:07:24,162 INFO stock.app GET /health 200 1ms
+2026-12-09 14:07:32,581 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:32,581 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:07:37,706 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:37,706 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:07:43,116 ERROR stock.app GET /stock/BOWL-STONE failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:43,116 INFO stock.app GET /stock/BOWL-STONE 500 5007ms
+2026-12-09 14:07:44,162 INFO stock.app GET /health 200 1ms
+2026-12-09 14:07:52,607 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:52,607 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:07:58,994 ERROR stock.app GET /stock/MUG-WHITE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:07:58,994 INFO stock.app GET /stock/MUG-WHITE-350 500 5004ms
+2026-12-09 14:08:05,790 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:05,790 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:08:13,473 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:13,473 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:08:14,161 INFO stock.app GET /health 200 0ms
+2026-12-09 14:08:21,830 ERROR stock.app GET /stock/PLATE-SET-4 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:21,830 INFO stock.app GET /stock/PLATE-SET-4 500 5003ms
+2026-12-09 14:08:24,163 INFO stock.app GET /health 200 2ms
+2026-12-09 14:08:30,365 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:30,365 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:08:38,826 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:38,826 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:08:44,332 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:44,332 INFO stock.app POST /reservations 500 5006ms
+2026-12-09 14:08:50,292 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:50,292 INFO stock.app POST /reservations 500 5001ms
+2026-12-09 14:08:55,307 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:08:55,307 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:09:00,501 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:00,501 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:09:06,975 ERROR stock.app GET /stock/LAMP-OAK failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:06,975 INFO stock.app GET /stock/LAMP-OAK 500 5009ms
+2026-12-09 14:09:12,925 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:12,925 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:09:18,978 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:18,978 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:09:24,599 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:24,599 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:09:30,955 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:30,955 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:09:36,422 ERROR stock.app GET /stock/CANDLE-3 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:36,422 INFO stock.app GET /stock/CANDLE-3 500 5006ms
+2026-12-09 14:09:42,310 ERROR stock.app GET /stock/PLATE-SET-4 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:42,310 INFO stock.app GET /stock/PLATE-SET-4 500 5001ms
+2026-12-09 14:09:44,163 INFO stock.app GET /health 200 2ms
+2026-12-09 14:09:49,208 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:49,208 INFO stock.app POST /reservations 500 5004ms
+2026-12-09 14:09:56,748 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:09:56,748 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:10:05,140 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:05,140 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:10:13,073 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:13,073 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:10:18,560 ERROR stock.app GET /stock/PLATE-SET-4 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:18,560 INFO stock.app GET /stock/PLATE-SET-4 500 5009ms
+2026-12-09 14:10:24,396 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:24,396 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:10:31,520 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:31,520 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:10:37,937 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:37,937 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:10:46,792 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:46,792 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:10:52,980 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:52,980 INFO stock.app POST /reservations 500 5001ms
+2026-12-09 14:10:54,163 INFO stock.app GET /health 200 2ms
+2026-12-09 14:10:59,260 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:10:59,260 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:11:05,535 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:05,535 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:11:12,231 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:12,231 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:11:14,161 INFO stock.app GET /health 200 0ms
+2026-12-09 14:11:20,770 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:20,770 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:11:26,013 ERROR stock.app GET /stock/PLATE-SET-4 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:26,013 INFO stock.app GET /stock/PLATE-SET-4 500 5001ms
+2026-12-09 14:11:31,660 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:31,660 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:11:37,966 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:37,966 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:11:43,384 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:43,384 INFO stock.app POST /reservations 500 5006ms
+2026-12-09 14:11:49,017 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:49,017 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:11:54,524 ERROR stock.app GET /stock/MUG-BLUE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:11:54,524 INFO stock.app GET /stock/MUG-BLUE-350 500 5003ms
+2026-12-09 14:12:00,266 ERROR stock.app GET /stock/MUG-BLUE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:12:00,266 INFO stock.app GET /stock/MUG-BLUE-350 500 5002ms
+2026-12-09 14:12:07,383 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:12:07,383 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:12:17,041 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:12:17,041 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:12:22,722 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:12:22,722 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:12:29,246 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:12:29,246 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:12:31,552 INFO stock.app stock-service on :8000, warehouse wms.internal:8080, pool of 8
+2026-12-09 14:12:38,060 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:12:40,517 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:12:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:12:42,769 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:12:46,381 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:12:50,786 INFO stock.app GET /stock/VASE-TALL 200 43ms
+2026-12-09 14:12:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:12:56,504 INFO stock.app GET /stock/BOWL-STONE 200 24ms
+2026-12-09 14:13:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:13:02,732 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:13:05,167 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:13:11,286 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:13:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:13:15,026 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:13:20,642 INFO stock.app GET /stock/BOWL-STONE 200 18ms
+2026-12-09 14:13:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:13:23,996 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:13:25,606 INFO stock.app POST /reservations 201 60ms
+2026-12-09 14:13:30,038 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:13:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:13:34,665 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:13:36,237 INFO stock.app GET /stock/CANDLE-3 200 56ms
+2026-12-09 14:13:40,717 INFO stock.app POST /reservations 201 10ms
+2026-12-09 14:13:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:13:44,107 INFO stock.app GET /stock/LAMP-OAK 200 16ms
+2026-12-09 14:13:46,872 INFO stock.app GET /stock/LAMP-STEEL 200 19ms
+2026-12-09 14:13:51,561 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:13:53,956 INFO stock.app POST /reservations 201 36ms
+2026-12-09 14:14:00,066 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:14:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:14:03,445 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:14:05,119 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:14:08,027 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:14:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:14:14,469 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:14:19,430 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:14:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:14:22,573 INFO stock.app GET /stock/PLATE-SET-4 200 22ms
+2026-12-09 14:14:28,915 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:14:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:14:35,016 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:14:41,090 INFO stock.app GET /stock/PLATE-SET-4 200 23ms
+2026-12-09 14:14:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:14:45,766 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:14:49,023 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:14:50,686 INFO stock.app GET /stock/CANDLE-3 200 48ms
+2026-12-09 14:14:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:14:57,171 INFO stock.app GET /stock/LAMP-OAK 200 59ms
+2026-12-09 14:15:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:15:02,690 INFO stock.app GET /stock/MUG-WHITE-350 200 39ms
+2026-12-09 14:15:07,175 INFO stock.app GET /stock/LAMP-STEEL 200 46ms
+2026-12-09 14:15:09,381 INFO stock.app GET /stock/MUG-BLUE-350 200 16ms
+2026-12-09 14:15:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:15:15,007 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:15:16,930 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:15:21,013 INFO stock.app POST /reservations 201 35ms
+2026-12-09 14:15:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:15:23,028 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:15:26,508 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:15:30,983 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:15:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:15:35,802 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:15:38,526 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:15:41,270 INFO stock.app GET /stock/LAMP-OAK 200 36ms
+2026-12-09 14:15:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:15:44,323 INFO stock.app GET /stock/VASE-TALL 200 24ms
+2026-12-09 14:15:50,473 INFO stock.app GET /stock/BOWL-STONE 200 46ms
+2026-12-09 14:15:51,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:15:53,873 INFO stock.app GET /stock/MUG-WHITE-350 200 28ms
+2026-12-09 14:15:58,217 INFO stock.app GET /stock/MUG-BLUE-350 200 48ms
+2026-12-09 14:16:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:16:03,340 INFO stock.app GET /stock/LAMP-STEEL 200 29ms
+2026-12-09 14:16:07,072 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:16:11,347 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:16:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:16:17,480 INFO stock.app POST /reservations 201 55ms
+2026-12-09 14:16:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:16:22,436 INFO stock.app GET /stock/MUG-WHITE-350 200 43ms
+2026-12-09 14:16:27,884 INFO stock.app POST /reservations 201 40ms
+2026-12-09 14:16:31,501 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:16:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:16:37,450 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:16:40,612 INFO stock.app GET /stock/CANDLE-3 200 21ms
+2026-12-09 14:16:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:16:46,542 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:16:48,672 INFO stock.app GET /stock/PLATE-SET-4 200 12ms
+2026-12-09 14:16:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:16:54,068 INFO stock.app GET /stock/VASE-TALL 200 56ms
+2026-12-09 14:16:55,989 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:17:01,412 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:17:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:17:06,480 INFO stock.app POST /reservations 201 41ms
+2026-12-09 14:17:10,116 INFO stock.app POST /reservations 201 22ms
+2026-12-09 14:17:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:17:12,361 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:17:14,227 INFO stock.app GET /stock/MUG-BLUE-350 200 12ms
+2026-12-09 14:17:17,026 INFO stock.app GET /stock/MUG-BLUE-350 200 16ms
+2026-12-09 14:17:20,870 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:17:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:17:24,415 INFO stock.app POST /reservations 201 61ms
+2026-12-09 14:17:27,126 INFO stock.app GET /stock/MUG-BLUE-350 200 36ms
+2026-12-09 14:17:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:17:31,621 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:17:34,095 INFO stock.app GET /stock/LAMP-OAK 200 61ms
+2026-12-09 14:17:40,448 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:17:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:17:45,215 INFO stock.app GET /stock/VASE-TALL 200 45ms
+2026-12-09 14:17:48,807 INFO stock.app GET /stock/MUG-BLUE-350 200 18ms
+2026-12-09 14:17:50,943 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:17:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:17:53,507 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:17:56,722 INFO stock.app POST /reservations 201 46ms
+2026-12-09 14:17:59,990 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:18:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:18:04,370 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:18:07,580 INFO stock.app GET /stock/LAMP-STEEL 200 17ms
+2026-12-09 14:18:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:18:12,086 INFO stock.app POST /reservations 201 8ms
+2026-12-09 14:18:16,875 INFO stock.app POST /reservations 201 57ms
+2026-12-09 14:18:20,168 INFO stock.app GET /stock/CANDLE-3 200 18ms
+2026-12-09 14:18:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:18:23,989 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:18:26,724 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:18:28,281 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:18:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:18:32,785 INFO stock.app POST /reservations 201 41ms
+2026-12-09 14:18:36,821 INFO stock.app GET /stock/PLATE-SET-4 200 40ms
+2026-12-09 14:18:39,361 INFO stock.app GET /stock/CANDLE-3 200 46ms
+2026-12-09 14:18:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:18:43,225 INFO stock.app GET /stock/MUG-BLUE-350 200 12ms
+2026-12-09 14:18:45,146 INFO stock.app GET /stock/CANDLE-3 200 19ms
+2026-12-09 14:18:48,920 INFO stock.app POST /reservations 201 23ms
+2026-12-09 14:18:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:18:53,393 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:18:55,675 INFO stock.app POST /reservations 201 44ms
+2026-12-09 14:18:58,339 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:18:59,950 INFO stock.app GET /stock/MUG-WHITE-350 200 55ms
+2026-12-09 14:19:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:19:05,214 INFO stock.app GET /stock/LAMP-OAK 200 26ms
+2026-12-09 14:19:07,333 INFO stock.app POST /reservations 201 44ms
+2026-12-09 14:19:10,262 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:19:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:19:14,270 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:19:18,140 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:19:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:19:24,102 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:19:26,804 INFO stock.app POST /reservations 201 22ms
+2026-12-09 14:19:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:19:31,763 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:19:36,403 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:19:38,181 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:19:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:19:44,123 INFO stock.app GET /stock/MUG-WHITE-350 200 13ms
+2026-12-09 14:19:49,756 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:19:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:19:54,825 INFO stock.app GET /stock/VASE-TALL 200 53ms
+2026-12-09 14:20:00,378 INFO stock.app POST /reservations 201 41ms
+2026-12-09 14:20:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:20:05,097 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:20:10,031 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:20:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:20:12,586 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:20:18,584 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:20:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:20:23,320 INFO stock.app GET /stock/LAMP-STEEL 200 37ms
+2026-12-09 14:20:26,563 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:20:31,102 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:20:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:20:33,439 INFO stock.app GET /stock/LAMP-OAK 200 37ms
+2026-12-09 14:20:37,492 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:20:39,207 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:20:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:20:42,929 INFO stock.app POST /reservations 201 13ms
+2026-12-09 14:20:48,042 INFO stock.app POST /reservations 201 40ms
+2026-12-09 14:20:51,086 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:20:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:20:56,616 INFO stock.app POST /reservations 201 61ms
+2026-12-09 14:20:59,051 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:21:00,839 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:21:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:21:05,458 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:21:10,907 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:21:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:21:13,289 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:21:15,883 INFO stock.app GET /stock/MUG-BLUE-350 200 43ms
+2026-12-09 14:21:20,427 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:21:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:21:25,489 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:21:29,917 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:21:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:21:34,643 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:21:36,643 INFO stock.app GET /stock/PLATE-SET-4 200 16ms
+2026-12-09 14:21:39,101 INFO stock.app GET /stock/MUG-WHITE-350 200 27ms
+2026-12-09 14:21:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:21:41,775 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:21:45,199 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:21:48,572 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:21:50,479 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:21:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:21:53,931 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:21:56,333 INFO stock.app GET /stock/MUG-WHITE-350 200 28ms
+2026-12-09 14:22:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:22:02,051 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:22:06,358 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:22:09,703 INFO stock.app GET /stock/MUG-BLUE-350 200 44ms
+2026-12-09 14:22:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:22:16,189 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:22:19,343 INFO stock.app GET /stock/PLATE-SET-4 200 50ms
+2026-12-09 14:22:21,007 INFO stock.app GET /stock/BOWL-STONE 200 52ms
+2026-12-09 14:22:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:22:23,999 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:22:27,563 INFO stock.app GET /stock/BOWL-STONE 200 34ms
+2026-12-09 14:22:31,508 INFO stock.app POST /reservations 201 44ms
+2026-12-09 14:22:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:22:34,517 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:22:36,852 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:22:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:22:43,252 INFO stock.app GET /stock/MUG-BLUE-350 200 29ms
+2026-12-09 14:22:46,235 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:22:47,796 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:22:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:22:52,314 INFO stock.app GET /stock/MUG-WHITE-350 200 31ms
+2026-12-09 14:22:55,563 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:23:01,209 INFO stock.app GET /stock/MUG-BLUE-350 200 43ms
+2026-12-09 14:23:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:23:04,381 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:23:06,013 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:23:08,189 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:23:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:23:13,214 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:23:18,675 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:23:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:23:24,392 INFO stock.app GET /stock/CANDLE-3 200 20ms
+2026-12-09 14:23:27,535 INFO stock.app POST /reservations 201 10ms
+2026-12-09 14:23:30,018 INFO stock.app GET /stock/BOWL-STONE 200 20ms
+2026-12-09 14:23:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:23:32,759 INFO stock.app POST /reservations 201 40ms
+2026-12-09 14:23:39,124 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:23:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:23:43,592 INFO stock.app POST /reservations 201 46ms
+2026-12-09 14:23:45,074 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:23:47,776 INFO stock.app GET /stock/BOWL-STONE 200 51ms
+2026-12-09 14:23:50,158 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:23:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:23:55,111 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:23:59,657 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:24:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:24:05,280 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:24:08,433 INFO stock.app POST /reservations 201 55ms
+2026-12-09 14:24:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:24:13,534 INFO stock.app POST /reservations 201 18ms
+2026-12-09 14:24:16,170 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:24:19,525 INFO stock.app POST /reservations 201 59ms
+2026-12-09 14:24:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:24:25,717 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:24:28,831 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:24:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:24:34,114 INFO stock.app POST /reservations 201 23ms
+2026-12-09 14:24:36,510 INFO stock.app GET /stock/LAMP-OAK 200 45ms
+2026-12-09 14:24:39,144 INFO stock.app GET /stock/CANDLE-3 200 22ms
+2026-12-09 14:24:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:24:45,624 INFO stock.app POST /reservations 201 35ms
+2026-12-09 14:24:47,519 INFO stock.app GET /stock/CANDLE-3 200 30ms
+2026-12-09 14:24:49,062 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:24:50,879 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:24:51,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:24:54,403 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:24:58,361 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:25:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:25:03,715 INFO stock.app POST /reservations 201 18ms
+2026-12-09 14:25:06,607 INFO stock.app GET /stock/MUG-BLUE-350 200 29ms
+2026-12-09 14:25:09,619 INFO stock.app GET /stock/MUG-WHITE-350 200 15ms
+2026-12-09 14:25:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:25:14,615 INFO stock.app GET /stock/LAMP-STEEL 200 34ms
+2026-12-09 14:25:16,521 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:25:18,496 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:25:20,750 INFO stock.app POST /reservations 201 59ms
+2026-12-09 14:25:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:25:23,120 INFO stock.app GET /stock/MUG-WHITE-350 200 23ms
+2026-12-09 14:25:27,158 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:25:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:25:33,637 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:25:39,794 INFO stock.app GET /stock/LAMP-OAK 200 27ms
+2026-12-09 14:25:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:25:45,039 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:25:50,720 INFO stock.app POST /reservations 201 46ms
+2026-12-09 14:25:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:25:56,555 INFO stock.app GET /stock/VASE-TALL 200 26ms
+2026-12-09 14:26:00,742 INFO stock.app GET /stock/BOWL-STONE 200 55ms
+2026-12-09 14:26:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:26:03,177 INFO stock.app GET /stock/LAMP-STEEL 200 15ms
+2026-12-09 14:26:07,976 INFO stock.app GET /stock/PLATE-SET-4 200 9ms
+2026-12-09 14:26:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:26:11,871 INFO stock.app GET /stock/CANDLE-3 200 23ms
+2026-12-09 14:26:17,207 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:26:20,883 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:26:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:26:23,782 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:26:27,099 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:26:28,624 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:26:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:26:33,640 INFO stock.app GET /stock/BOWL-STONE 200 40ms
+2026-12-09 14:26:35,766 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:26:39,519 INFO stock.app POST /reservations 201 18ms
+2026-12-09 14:26:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:26:43,039 INFO stock.app GET /stock/LAMP-STEEL 200 16ms
+2026-12-09 14:26:48,044 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:26:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:26:53,567 INFO stock.app GET /stock/VASE-TALL 200 49ms
+2026-12-09 14:26:58,387 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:27:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:27:02,041 INFO stock.app GET /stock/LAMP-STEEL 200 15ms
+2026-12-09 14:27:05,577 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:27:09,563 INFO stock.app GET /stock/MUG-BLUE-350 200 16ms
+2026-12-09 14:27:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:27:12,485 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:27:18,751 INFO stock.app POST /reservations 201 35ms
+2026-12-09 14:27:20,300 INFO stock.app POST /reservations 201 44ms
+2026-12-09 14:27:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:27:24,863 INFO stock.app GET /stock/MUG-WHITE-350 200 52ms
+2026-12-09 14:27:30,967 INFO stock.app GET /stock/MUG-WHITE-350 200 37ms
+2026-12-09 14:27:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:27:35,607 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:27:39,486 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:27:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:27:41,815 INFO stock.app GET /stock/VASE-TALL 200 15ms
+2026-12-09 14:27:45,750 INFO stock.app GET /stock/CANDLE-3 200 27ms
+2026-12-09 14:27:49,588 INFO stock.app POST /reservations 201 57ms
+2026-12-09 14:27:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:27:54,473 INFO stock.app GET /stock/LAMP-OAK 200 22ms
+2026-12-09 14:27:56,473 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:27:59,385 INFO stock.app POST /reservations 201 59ms
+2026-12-09 14:28:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:28:03,778 INFO stock.app GET /stock/LAMP-STEEL 200 41ms
+2026-12-09 14:28:09,707 INFO stock.app GET /stock/PLATE-SET-4 200 26ms
+2026-12-09 14:28:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:28:11,983 INFO stock.app POST /reservations 201 57ms
+2026-12-09 14:28:15,483 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:28:17,169 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:28:20,351 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:28:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:28:25,565 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:28:31,374 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:28:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:28:35,117 INFO stock.app POST /reservations 201 60ms
+2026-12-09 14:28:38,258 INFO stock.app GET /stock/MUG-BLUE-350 200 22ms
+2026-12-09 14:28:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:28:42,516 INFO stock.app GET /stock/LAMP-STEEL 200 50ms
+2026-12-09 14:28:44,681 INFO stock.app GET /stock/VASE-TALL 200 54ms
+2026-12-09 14:28:47,664 INFO stock.app GET /stock/LAMP-OAK 200 31ms
+2026-12-09 14:28:50,261 INFO stock.app GET /stock/MUG-BLUE-350 200 49ms
+2026-12-09 14:28:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:28:52,906 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:28:59,395 INFO stock.app POST /reservations 201 13ms
+2026-12-09 14:29:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:03,924 INFO stock.app POST /reservations 201 11ms
+2026-12-09 14:29:07,176 INFO stock.app GET /stock/LAMP-OAK 200 56ms
+2026-12-09 14:29:10,086 INFO stock.app GET /stock/LAMP-OAK 200 27ms
+2026-12-09 14:29:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:16,059 INFO stock.app GET /stock/MUG-BLUE-350 200 21ms
+2026-12-09 14:29:18,877 INFO stock.app GET /stock/CANDLE-3 200 17ms
+2026-12-09 14:29:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:24,443 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:29:29,174 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:29:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:33,884 INFO stock.app POST /reservations 201 61ms
+2026-12-09 14:29:37,572 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:29:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:42,187 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:29:48,440 INFO stock.app GET /stock/BOWL-STONE 200 24ms
+2026-12-09 14:29:50,256 INFO stock.app GET /stock/LAMP-OAK 200 33ms
+2026-12-09 14:29:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:29:54,400 INFO stock.app GET /stock/LAMP-OAK 200 48ms
+2026-12-09 14:30:00,149 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:30:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:30:01,720 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:30:06,307 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:30:09,507 INFO stock.app GET /stock/VASE-TALL 200 31ms
+2026-12-09 14:30:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:30:15,824 INFO stock.app GET /stock/LAMP-STEEL 200 28ms
+2026-12-09 14:30:18,651 INFO stock.app GET /stock/LAMP-STEEL 200 21ms
+2026-12-09 14:30:20,586 INFO stock.app GET /stock/LAMP-STEEL 200 16ms
+2026-12-09 14:30:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:30:25,076 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:30:31,019 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:30:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:30:36,743 INFO stock.app GET /stock/PLATE-SET-4 200 26ms
+2026-12-09 14:30:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:30:43,166 INFO stock.app GET /stock/LAMP-OAK 200 21ms
+2026-12-09 14:30:48,188 INFO stock.app GET /stock/VASE-TALL 200 50ms
+2026-12-09 14:30:50,171 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:30:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:30:56,367 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:30:59,842 INFO stock.app GET /stock/MUG-BLUE-350 200 37ms
+2026-12-09 14:31:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:31:01,896 INFO stock.app GET /stock/LAMP-OAK 200 15ms
+2026-12-09 14:31:07,960 INFO stock.app POST /reservations 201 23ms
+2026-12-09 14:31:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:31:14,426 INFO stock.app GET /stock/MUG-BLUE-350 200 18ms
+2026-12-09 14:31:16,165 INFO stock.app POST /reservations 201 36ms
+2026-12-09 14:31:18,677 INFO stock.app GET /stock/LAMP-OAK 200 58ms
+2026-12-09 14:31:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:31:22,284 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:31:28,093 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:31:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:31:33,393 INFO stock.app GET /stock/LAMP-STEEL 200 12ms
+2026-12-09 14:31:39,850 INFO stock.app GET /stock/MUG-WHITE-350 200 23ms
+2026-12-09 14:31:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:31:44,276 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:31:46,394 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:31:51,310 INFO stock.app GET /stock/LAMP-STEEL 200 19ms
+2026-12-09 14:31:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:31:53,400 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:31:55,919 INFO stock.app GET /stock/LAMP-OAK 200 49ms
+2026-12-09 14:31:58,851 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:32:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:32:02,588 INFO stock.app POST /reservations 201 57ms
+2026-12-09 14:32:05,551 INFO stock.app POST /reservations 201 44ms
+2026-12-09 14:32:10,587 INFO stock.app GET /stock/PLATE-SET-4 200 11ms
+2026-12-09 14:32:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:32:16,284 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:32:18,539 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:32:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:32:24,559 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:32:28,532 INFO stock.app POST /reservations 201 13ms
+2026-12-09 14:32:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:32:34,175 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:32:36,585 INFO stock.app GET /stock/CANDLE-3 200 48ms
+2026-12-09 14:32:38,548 INFO stock.app POST /reservations 201 57ms
+2026-12-09 14:32:41,565 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:32:45,188 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:32:47,384 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:32:50,597 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:32:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:32:53,678 INFO stock.app GET /stock/CANDLE-3 200 36ms
+2026-12-09 14:32:58,031 INFO stock.app GET /stock/CANDLE-3 200 46ms
+2026-12-09 14:33:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:33:04,297 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:33:07,309 INFO stock.app POST /reservations 201 41ms
+2026-12-09 14:33:09,801 INFO stock.app GET /stock/BOWL-STONE 200 33ms
+2026-12-09 14:33:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:33:12,919 INFO stock.app POST /reservations 201 20ms
+2026-12-09 14:33:15,744 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:33:19,976 INFO stock.app POST /reservations 201 56ms
+2026-12-09 14:33:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:33:23,483 INFO stock.app GET /stock/LAMP-OAK 200 41ms
+2026-12-09 14:33:26,875 INFO stock.app GET /stock/BOWL-STONE 200 28ms
+2026-12-09 14:33:31,562 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:33:34,075 INFO stock.app POST /reservations 201 25ms
+2026-12-09 14:33:37,607 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:33:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:33:43,096 INFO stock.app GET /stock/LAMP-OAK 200 45ms
+2026-12-09 14:33:44,727 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:33:50,075 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:33:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:33:53,676 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:33:58,971 INFO stock.app GET /stock/BOWL-STONE 200 28ms
+2026-12-09 14:34:00,556 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:34:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:34:02,279 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:34:06,096 INFO stock.app GET /stock/MUG-BLUE-350 200 47ms
+2026-12-09 14:34:08,759 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:34:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:34:12,267 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:34:16,871 INFO stock.app POST /reservations 201 16ms
+2026-12-09 14:34:20,742 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:34:21,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:34:24,651 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:34:28,154 INFO stock.app GET /stock/LAMP-OAK 200 10ms
+2026-12-09 14:34:31,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:34:33,767 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:34:40,048 INFO stock.app GET /stock/CANDLE-3 200 26ms
+2026-12-09 14:34:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:34:45,255 INFO stock.app GET /stock/LAMP-OAK 200 14ms
+2026-12-09 14:34:51,108 INFO stock.app GET /stock/PLATE-SET-4 200 8ms
+2026-12-09 14:34:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:34:54,570 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:34:58,208 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:35:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:35:02,309 INFO stock.app GET /stock/LAMP-OAK 200 52ms
+2026-12-09 14:35:06,600 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:35:10,685 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:35:11,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:35:14,915 INFO stock.app POST /reservations 201 41ms
+2026-12-09 14:35:17,860 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:35:21,258 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:35:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:35:24,636 INFO stock.app GET /stock/LAMP-STEEL 200 21ms
+2026-12-09 14:35:27,893 INFO stock.app GET /stock/CANDLE-3 200 13ms
+2026-12-09 14:35:29,430 INFO stock.app POST /reservations 201 27ms
+2026-12-09 14:35:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:35:32,338 INFO stock.app GET /stock/CANDLE-3 200 21ms
+2026-12-09 14:35:34,777 INFO stock.app POST /reservations 201 29ms
+2026-12-09 14:35:38,875 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:35:41,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:35:44,793 INFO stock.app GET /stock/BOWL-STONE 200 20ms
+2026-12-09 14:35:50,485 INFO stock.app GET /stock/CANDLE-3 200 10ms
+2026-12-09 14:35:51,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:35:53,853 INFO stock.app POST /reservations 201 10ms
+2026-12-09 14:35:56,412 INFO stock.app GET /stock/MUG-WHITE-350 200 29ms
+2026-12-09 14:35:59,187 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:36:01,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:36:02,454 INFO stock.app POST /reservations 201 15ms
+2026-12-09 14:36:07,546 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:36:09,932 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:36:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:36:15,589 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:36:20,584 INFO stock.app GET /stock/BOWL-STONE 200 20ms
+2026-12-09 14:36:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:36:25,451 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:36:31,170 INFO stock.app POST /reservations 201 59ms
+2026-12-09 14:36:31,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:36:35,273 INFO stock.app GET /stock/MUG-BLUE-350 200 17ms
+2026-12-09 14:36:40,242 INFO stock.app POST /reservations 201 37ms
+2026-12-09 14:36:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:36:42,765 INFO stock.app POST /reservations 201 43ms
+2026-12-09 14:36:44,891 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:36:48,966 INFO stock.app POST /reservations 201 19ms
+2026-12-09 14:36:51,256 INFO stock.app GET /stock/BOWL-STONE 200 13ms
+2026-12-09 14:36:51,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:36:53,376 INFO stock.app GET /stock/VASE-TALL 200 31ms
+2026-12-09 14:36:55,377 INFO stock.app POST /reservations 201 55ms
+2026-12-09 14:37:01,277 INFO stock.app GET /stock/LAMP-STEEL 200 13ms
+2026-12-09 14:37:01,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:37:03,231 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:37:08,946 INFO stock.app POST /reservations 201 22ms
+2026-12-09 14:37:11,155 INFO stock.app GET /stock/VASE-TALL 200 27ms
+2026-12-09 14:37:11,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:37:12,869 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:37:15,687 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:37:17,978 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:37:20,391 INFO stock.app GET /stock/LAMP-STEEL 200 17ms
+2026-12-09 14:37:21,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:37:25,905 INFO stock.app GET /stock/VASE-TALL 200 56ms
+2026-12-09 14:37:31,424 INFO stock.app POST /reservations 201 35ms
+2026-12-09 14:37:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:37:33,603 INFO stock.app POST /reservations 201 38ms
+2026-12-09 14:37:38,924 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:37:40,711 INFO stock.app POST /reservations 201 20ms
+2026-12-09 14:37:41,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:37:46,964 INFO stock.app GET /stock/MUG-BLUE-350 200 18ms
+2026-12-09 14:37:51,258 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:37:51,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:37:52,913 INFO stock.app GET /stock/MUG-BLUE-350 200 50ms
+2026-12-09 14:37:57,628 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:38:01,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:38:03,408 INFO stock.app GET /stock/PLATE-SET-4 200 33ms
+2026-12-09 14:38:09,690 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:38:11,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:38:14,248 INFO stock.app POST /reservations 201 49ms
+2026-12-09 14:38:16,403 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:38:21,270 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:38:21,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:38:25,771 INFO stock.app GET /stock/MUG-BLUE-350 200 20ms
+2026-12-09 14:38:27,378 INFO stock.app GET /stock/MUG-BLUE-350 200 37ms
+2026-12-09 14:38:31,554 INFO stock.app GET /health 200 2ms
+2026-12-09 14:38:31,827 INFO stock.app POST /reservations 201 47ms
+2026-12-09 14:38:36,918 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:38:41,512 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:38:41,552 INFO stock.app GET /health 200 0ms
+2026-12-09 14:38:43,625 INFO stock.app GET /stock/VASE-TALL 200 60ms
+2026-12-09 14:38:48,386 INFO stock.app GET /stock/PLATE-SET-4 200 53ms
+2026-12-09 14:38:51,158 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:38:51,553 INFO stock.app GET /health 200 1ms
+2026-12-09 14:38:56,568 INFO stock.app POST /reservations 201 61ms
+2026-12-09 14:39:03,020 INFO stock.app GET /stock/BOWL-STONE 200 58ms
+2026-12-09 14:39:04,897 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:39:09,970 INFO stock.app POST /reservations 201 42ms
+2026-12-09 14:39:13,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:39:15,017 INFO stock.app GET /stock/MUG-WHITE-350 200 46ms
+2026-12-09 14:39:17,951 WARNING stock.app unknown sku MUG-RED-350 (order W-48584)
+2026-12-09 14:39:17,951 INFO stock.app POST /reservations 404 25ms
+2026-12-09 14:39:20,034 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:39:23,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:39:23,103 INFO stock.app POST /reservations 201 31ms
+2026-12-09 14:39:27,908 INFO stock.app GET /stock/LAMP-OAK 200 12ms
+2026-12-09 14:39:31,758 INFO stock.app POST /reservations 201 9ms
+2026-12-09 14:39:33,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:39:34,918 INFO stock.app GET /stock/MUG-WHITE-350 200 34ms
+2026-12-09 14:39:38,244 INFO stock.app GET /stock/BOWL-STONE 200 11ms
+2026-12-09 14:39:43,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:39:44,038 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:39:49,877 INFO stock.app GET /stock/CANDLE-3 200 19ms
+2026-12-09 14:39:52,395 INFO stock.app POST /reservations 201 33ms
+2026-12-09 14:39:53,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:39:55,922 INFO stock.app GET /stock/LAMP-STEEL 200 59ms
+2026-12-09 14:39:59,083 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:40:00,685 INFO stock.app GET /stock/VASE-TALL 200 36ms
+2026-12-09 14:40:03,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:40:04,289 INFO stock.app GET /stock/MUG-BLUE-350 200 10ms
+2026-12-09 14:40:08,564 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:40:13,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:40:14,270 INFO stock.app POST /reservations 201 34ms
+2026-12-09 14:40:15,875 INFO stock.app GET /stock/PLATE-SET-4 200 8ms
+2026-12-09 14:40:21,847 INFO stock.app GET /stock/MUG-BLUE-350 200 28ms
+2026-12-09 14:40:23,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:40:27,711 INFO stock.app POST /reservations 201 26ms
+2026-12-09 14:40:31,589 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:40:33,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:40:34,751 INFO stock.app GET /stock/MUG-BLUE-350 200 10ms
+2026-12-09 14:40:37,572 INFO stock.app POST /reservations 201 22ms
+2026-12-09 14:40:42,052 INFO stock.app GET /stock/LAMP-STEEL 200 37ms
+2026-12-09 14:40:43,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:40:47,970 INFO stock.app POST /reservations 201 17ms
+2026-12-09 14:40:53,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:40:53,067 INFO stock.app POST /reservations 201 21ms
+2026-12-09 14:40:55,702 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:40:58,088 INFO stock.app POST /reservations 201 60ms
+2026-12-09 14:41:02,100 INFO stock.app POST /reservations 201 24ms
+2026-12-09 14:41:03,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:41:05,191 INFO stock.app POST /reservations 201 53ms
+2026-12-09 14:41:09,035 INFO stock.app POST /reservations 201 13ms
+2026-12-09 14:41:11,135 INFO stock.app POST /reservations 201 32ms
+2026-12-09 14:41:12,803 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:41:13,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:41:15,496 WARNING stock.app unknown sku MUG-RED-350 (order W-48605)
+2026-12-09 14:41:15,496 INFO stock.app POST /reservations 404 46ms
+2026-12-09 14:41:17,111 INFO stock.app POST /reservations 201 60ms
+2026-12-09 14:41:21,603 WARNING stock.app unknown sku MUG-RED-350 (order W-48607)
+2026-12-09 14:41:21,603 INFO stock.app POST /reservations 404 54ms
+2026-12-09 14:41:23,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:41:27,394 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:41:29,975 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:41:33,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:41:36,447 INFO stock.app POST /reservations 201 30ms
+2026-12-09 14:41:40,598 INFO stock.app GET /stock/VASE-TALL 200 60ms
+2026-12-09 14:41:43,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:41:46,238 INFO stock.app POST /reservations 201 8ms
+2026-12-09 14:41:51,716 INFO stock.app POST /reservations 201 50ms
+2026-12-09 14:41:53,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:41:54,714 INFO stock.app GET /stock/MUG-WHITE-350 200 57ms
+2026-12-09 14:41:57,534 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:41:59,269 WARNING stock.app unknown sku MUG-RED-350 (order W-48614)
+2026-12-09 14:41:59,269 INFO stock.app POST /reservations 404 24ms
+2026-12-09 14:42:03,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:42:04,215 INFO stock.app GET /stock/CANDLE-3 200 20ms
+2026-12-09 14:42:10,481 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:42:13,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:42:16,328 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:42:20,685 WARNING stock.app unknown sku MUG-RED-350 (order W-48617)
+2026-12-09 14:42:20,685 INFO stock.app POST /reservations 404 46ms
+2026-12-09 14:42:23,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:42:24,974 INFO stock.app GET /stock/CANDLE-3 200 23ms
+2026-12-09 14:42:28,790 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:42:33,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:42:34,711 INFO stock.app POST /reservations 201 39ms
+2026-12-09 14:42:38,946 WARNING stock.app unknown sku MUG-RED-350 (order W-48620)
+2026-12-09 14:42:38,946 INFO stock.app POST /reservations 404 51ms
+2026-12-09 14:42:41,450 INFO stock.app POST /reservations 201 10ms
+2026-12-09 14:42:43,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:42:47,257 INFO stock.app GET /stock/MUG-WHITE-350 200 26ms
+2026-12-09 14:42:53,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:42:53,645 INFO stock.app POST /reservations 201 48ms
+2026-12-09 14:42:55,444 WARNING stock.app unknown sku MUG-RED-350 (order W-48623)
+2026-12-09 14:42:55,444 INFO stock.app POST /reservations 404 61ms
+2026-12-09 14:43:01,502 INFO stock.app POST /reservations 201 28ms
+2026-12-09 14:43:03,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:43:03,629 INFO stock.app POST /reservations 201 22ms
+2026-12-09 14:43:06,432 INFO stock.app POST /reservations 201 45ms
+2026-12-09 14:43:11,871 INFO stock.app POST /reservations 201 58ms
+2026-12-09 14:43:13,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:43:13,973 INFO stock.app GET /stock/CANDLE-3 200 43ms
+2026-12-09 14:43:18,581 INFO stock.app GET /stock/MUG-BLUE-350 200 48ms
+2026-12-09 14:43:23,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:43:23,475 INFO stock.app POST /reservations 201 14ms
+2026-12-09 14:43:29,186 INFO stock.app POST /reservations 201 51ms
+2026-12-09 14:43:33,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:43:34,368 INFO stock.app GET /stock/MUG-BLUE-350 200 27ms
+2026-12-09 14:43:40,654 INFO stock.app GET /stock/MUG-WHITE-350 200 8ms
+2026-12-09 14:43:43,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:43:43,403 INFO stock.app GET /stock/CANDLE-3 200 8ms
+2026-12-09 14:43:48,353 INFO stock.app POST /reservations 201 54ms
+2026-12-09 14:43:53,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:43:53,208 INFO stock.app POST /reservations 201 52ms
+2026-12-09 14:43:56,376 INFO stock.app POST /reservations 201 40ms
+2026-12-09 14:44:01,638 INFO stock.app GET /stock/MUG-BLUE-350 200 50ms
+2026-12-09 14:44:03,020 INFO stock.app GET /health 200 0ms
+2026-12-09 14:44:03,648 INFO stock.app GET /stock/MUG-BLUE-350 200 61ms
+2026-12-09 14:44:06,493 INFO stock.app POST /reservations 201 12ms
+2026-12-09 14:44:12,239 INFO stock.app GET /stock/BOWL-STONE 200 17ms
+2026-12-09 14:44:13,021 INFO stock.app GET /health 200 1ms
+2026-12-09 14:44:16,665 INFO stock.app POST /reservations 201 8ms
+2026-12-09 14:44:20,838 WARNING stock.app unknown sku MUG-RED-350 (order W-48635)
+2026-12-09 14:44:20,838 INFO stock.app POST /reservations 404 55ms
+2026-12-09 14:44:23,022 INFO stock.app GET /health 200 2ms
+2026-12-09 14:44:29,861 ERROR stock.app GET /stock/CANDLE-3 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:44:29,861 INFO stock.app GET /stock/CANDLE-3 500 5008ms
+2026-12-09 14:44:36,857 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:44:36,857 INFO stock.app POST /reservations 500 5001ms
+2026-12-09 14:44:45,242 ERROR stock.app GET /stock/MUG-RED-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:44:45,242 INFO stock.app GET /stock/MUG-RED-350 500 5005ms
+2026-12-09 14:44:50,339 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:44:50,339 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:44:56,540 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:44:56,540 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:45:04,109 ERROR stock.app GET /stock/MUG-WHITE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:04,109 INFO stock.app GET /stock/MUG-WHITE-350 500 5008ms
+2026-12-09 14:45:13,863 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:13,863 INFO stock.app POST /reservations 500 5006ms
+2026-12-09 14:45:22,090 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:22,090 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:45:28,265 ERROR stock.app GET /stock/MUG-WHITE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:28,265 INFO stock.app GET /stock/MUG-WHITE-350 500 5006ms
+2026-12-09 14:45:36,429 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:36,429 INFO stock.app POST /reservations 500 5009ms
+2026-12-09 14:45:44,516 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:44,516 INFO stock.app POST /reservations 500 5006ms
+2026-12-09 14:45:53,170 ERROR stock.app GET /stock/MUG-WHITE-350 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:53,170 INFO stock.app GET /stock/MUG-WHITE-350 500 5001ms
+2026-12-09 14:45:53,863 INFO stock.app GET /health 200 0ms
+2026-12-09 14:45:59,174 ERROR stock.app GET /stock/CANDLE-3 failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:45:59,174 INFO stock.app GET /stock/CANDLE-3 500 5006ms
+2026-12-09 14:46:03,863 INFO stock.app GET /health 200 0ms
+2026-12-09 14:46:09,235 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:09,235 INFO stock.app POST /reservations 500 5008ms
+2026-12-09 14:46:17,083 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:17,083 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:46:22,237 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:22,237 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:46:23,863 INFO stock.app GET /health 200 0ms
+2026-12-09 14:46:29,280 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:29,280 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:46:36,411 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:36,411 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:46:43,970 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:43,970 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:46:49,163 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:49,163 INFO stock.app POST /reservations 500 5004ms
+2026-12-09 14:46:54,819 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:46:54,819 INFO stock.app POST /reservations 500 5003ms
+2026-12-09 14:47:03,941 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:03,941 INFO stock.app POST /reservations 500 5005ms
+2026-12-09 14:47:10,404 ERROR stock.app GET /stock/VASE-TALL failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:10,404 INFO stock.app GET /stock/VASE-TALL 500 5009ms
+2026-12-09 14:47:15,869 ERROR stock.app GET /stock/LAMP-STEEL failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 28, in handle
+    return 200, {"sku": sku, "available": inventory.available(sku)}
+                                          ~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 18, in available
+    with self.pool.connection() as warehouse:
+         ~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/srv/stock-service/stock/pool.py", line 30, in connection
+    connection = self.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:15,869 INFO stock.app GET /stock/LAMP-STEEL 500 5004ms
+2026-12-09 14:47:22,743 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:22,743 INFO stock.app POST /reservations 500 5002ms
+2026-12-09 14:47:23,864 INFO stock.app GET /health 200 1ms
+2026-12-09 14:47:29,901 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:29,901 INFO stock.app POST /reservations 500 5007ms
+2026-12-09 14:47:39,201 ERROR stock.app POST /reservations failed
+Traceback (most recent call last):
+  File "/srv/stock-service/stock/app.py", line 55, in answer
+    status, value = handle(self.inventory, self.command, self.path, body)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/app.py", line 39, in handle
+    return 201, {"order": order, "holds": inventory.reserve(order, lines)}
+                                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/srv/stock-service/stock/inventory.py", line 26, in reserve
+    warehouse = self.pool.acquire()
+  File "/srv/stock-service/stock/pool.py", line 23, in acquire
+    raise PoolExhausted(f"no free warehouse connection after {self.timeout:g} s") from None
+stock.pool.PoolExhausted: no free warehouse connection after 5 s
+2026-12-09 14:47:39,201 INFO stock.app POST /reservations 500 5003ms

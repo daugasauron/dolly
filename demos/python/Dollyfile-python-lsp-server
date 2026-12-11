@@ -1,0 +1,51 @@
+DOLLY 8
+PACKAGE python-lsp-server
+REQUIRES HOST runtime@0
+REQUIRES HOST dso@0
+REQUIRES HOST http@0
+REQUIRES HOST threads@0
+
+# pylsp, the Python language server that an editor's client starts (Neovim's, Emacs's eglot):
+# completion, hover, definitions and renames by Jedi, diagnostics by pyflakes, from the wheels
+# PyPI publishes. Its metadata asks for ujson and black as well: python-lsp-jsonrpc falls back
+# to the json module without ujson, and pylsp runs black only where it finds the command.
+FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
+INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
+REQUIRES TOOL pip
+
+SOURCE /dist/static/python-data/python_lsp_server-1.15.0-py3-none-any.whl d6ac11b467021310498f2dffb2edf09629bbcfe0d3073156db2337334a60463f /tmp/python_lsp_server-1.15.0-py3-none-any.whl
+SOURCE /dist/static/python-data/python_lsp_jsonrpc-1.1.2-py3-none-any.whl 7339c2e9630ae98903fdaea1ace8c47fba0484983794d6aafd0bd8989be2b03c /tmp/python_lsp_jsonrpc-1.1.2-py3-none-any.whl
+SOURCE /dist/static/python-data/jedi-0.20.2-py2.py3-none-any.whl cd9f187fc3e25f7ebe0f512b436369db1f9d8b7c242a0b23159a7c0fd012fb1b /tmp/jedi-0.20.2-py2.py3-none-any.whl
+SOURCE /dist/static/python-data/parso-0.8.8-py2.py3-none-any.whl 240c5454e1bd2bcde472260640c1bd2ca64ca208f9e774296275fe9ee231b98c /tmp/parso-0.8.8-py2.py3-none-any.whl
+SOURCE /dist/static/python-data/pluggy-1.7.0-py3-none-any.whl 7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec /tmp/pluggy-1.7.0-py3-none-any.whl
+SOURCE /dist/static/python-data/docstring_to_markdown-0.17-py3-none-any.whl fd7d5094aa83943bf5f9e1a13701866b7c452eac19765380dead666e36d3711c /tmp/docstring_to_markdown-0.17-py3-none-any.whl
+SOURCE /dist/static/python-data/importlib_metadata-8.9.0-py3-none-any.whl e0f761b6ea91ced3b0844c14c9d955224d538105921f8e6754c00f6ca79fba7f /tmp/importlib_metadata-8.9.0-py3-none-any.whl
+SOURCE /dist/static/python-data/zipp-4.1.2-py3-none-any.whl b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d /tmp/zipp-4.1.2-py3-none-any.whl
+SOURCE /dist/static/python-data/typing_extensions-4.16.0-py3-none-any.whl 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 /tmp/typing_extensions-4.16.0-py3-none-any.whl
+SOURCE /dist/static/python-data/pyflakes-3.2.0-py2.py3-none-any.whl 84b5be138a2dfbb40689ca07e2152deb896a65c3a3e24c251c5c62489568074a /tmp/pyflakes-3.2.0-py2.py3-none-any.whl
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp \
+  python-lsp-server==1.15.0 python-lsp-jsonrpc==1.1.2 jedi==0.20.2 parso==0.8.8 pluggy==1.7.0 docstring-to-markdown==0.17 \
+  importlib-metadata==8.9.0 zipp==4.1.2 typing-extensions==4.16.0 pyflakes==3.2.0
+
+FOLDER /usr/lib/python3.14/site-packages/pylsp
+FOLDER /usr/lib/python3.14/site-packages/python_lsp_server-1.15.0.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pylsp_jsonrpc
+FOLDER /usr/lib/python3.14/site-packages/python_lsp_jsonrpc-1.1.2.dist-info
+FOLDER /usr/lib/python3.14/site-packages/jedi
+FOLDER /usr/lib/python3.14/site-packages/jedi-0.20.2.dist-info
+FOLDER /usr/lib/python3.14/site-packages/parso
+FOLDER /usr/lib/python3.14/site-packages/parso-0.8.8.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pluggy
+FOLDER /usr/lib/python3.14/site-packages/pluggy-1.7.0.dist-info
+FOLDER /usr/lib/python3.14/site-packages/docstring_to_markdown
+FOLDER /usr/lib/python3.14/site-packages/docstring_to_markdown-0.17.dist-info
+FOLDER /usr/lib/python3.14/site-packages/importlib_metadata
+FOLDER /usr/lib/python3.14/site-packages/importlib_metadata-8.9.0.dist-info
+FOLDER /usr/lib/python3.14/site-packages/zipp
+FOLDER /usr/lib/python3.14/site-packages/zipp-4.1.2.dist-info
+FILE /usr/lib/python3.14/site-packages/typing_extensions.py
+FOLDER /usr/lib/python3.14/site-packages/typing_extensions-4.16.0.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pyflakes
+FOLDER /usr/lib/python3.14/site-packages/pyflakes-3.2.0.dist-info
+FILE /usr/bin/pylsp
+FILE /usr/bin/pyflakes

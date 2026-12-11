@@ -115,3 +115,12 @@ Left: the next round's GPU stage confirms it. Paths for the coordinator to remov
 - the route pages copied from night-1201: index.html, amy-index.txt, custom/rebuild, desktop,
   godot-voxel-flyover, xonotic-build;
 - work/lanea-gpu/build (desktop evidence, Firefox profiles).
+
+## Round 11f (19:43 to 21:21): local-llm
+
+On 6a5222274 (the flyover alone, last): seed to suites passed, the flyover passed; the GPU stage
+failed only local-llm-browser. In Chromium, Pi's turn on first.txt ran 600 s: qwen3.5-2b wrote the
+file, then showed it with show_html (174 tokens out), and show_html waits until the user closes its
+popup; the test never closed one. The test now closes a popup during a turn, as its user
+(830c39a14, merged into round/seed-10 as 6bdf76113). Ten runs alone on :148:
+work/evidence-2026-12-11/local-llm-ten/. The next round is tonight's batch round.

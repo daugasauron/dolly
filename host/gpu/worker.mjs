@@ -399,7 +399,7 @@ function retire(scope) {
   scope.lost = true;
   hideSurface(scope);
   scope.retiring = (async () => {
-    try { if (scope.device) await scope.device.queue.onSubmittedWorkDone(); } catch {}
+    try { if (scope.device) await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); } catch {}
     for (const r of scope.objects.values()) {
       r.value?.destroy?.();
       usedBytes -= r.size;
@@ -414,7 +414,7 @@ function retire(scope) {
     // first allocations failed (round 10 of 0.1.10: a refused context's 11 GB held, the next model
     // out of memory; with it, freed within a second, measured with nvidia-smi).
     try {
-      if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await scope.device.queue.onSubmittedWorkDone(); }
+      if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); }
     } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
     parent.postMessage({ type: "complete" });
