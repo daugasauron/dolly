@@ -40,7 +40,7 @@ try {
         super(...args);
         this.addEventListener('message',({data})=>{
           // The provider reports each frame it presents: the page times them.
-          if(data.type==='gpu-status' && data.active && data.stats)
+          if(data?.type==='gpu-status' && data.active && data.stats)
             frameSamples.push({time:performance.now(),packets:data.stats.packets,bytes:data.stats.packetBytes,provider:data.stats.batchWallMilliseconds});
         });
       }
