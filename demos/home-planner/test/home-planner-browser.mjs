@@ -11,7 +11,9 @@
 // left button moves the box in 3D. Asked to fix the marks, the model sees the box where it went,
 // raises a wall, adds a chair and takes the marks away with `plan`, then reads a new picture
 // (`plan shot`): the app has reloaded the file. In 3D the left button on nothing leaves the view,
-// the right one turns it, W moves it while it has the keys; typing in Pi's pane does not.
+// the right one turns it, W moves it while it has the keys; typing in Pi's pane does not. Files
+// shows another plan and offers one to save; a plant from Objects let go on the 3D view's floor is
+// in what `plan` lists.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -469,6 +471,7 @@ for (const name of browsers) {
     await typeKeys(page, "asd");
     const kept = await changed(field, await settled());
     assert.ok(kept < 0.01, `keys typed into Pi's pane leave the 3D view: ${kept}`);
+    for (const _ of "wasd") await page.keyboard.press("Backspace");
 
     // Files: the plans in ~/plans, newest first, under the Upload line; the example's line (the
     // second) shows the example again, its bedroom's green floor beside the living room.
@@ -479,6 +482,29 @@ for (const name of browsers) {
     await sleep(2500);
     const bedroom = await count({ x: 480, y: 0, width: 700, height: 440 }, "Math.abs(r - 47) < 4 && Math.abs(g - 58) < 4 && Math.abs(b - 54) < 4");
     assert.ok(bedroom.found > 1000, `the example's line in Files shows the example: ${JSON.stringify(bedroom)}`);
+    // Its Save, on the first line (the example, now the newest): the page offers the file.
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 8 + 304 - 22, 58 + 6 + 26 + 12);
+    await page.locator("#downloads li").first().waitFor({ timeout: 30_000 });
+    await page.mouse.click(filesButton.x, filesButton.y);
+    await sleep(800);
+
+    // A plant from the Objects view, let go on the 3D view's floor: `plan` lists it.
+    await page.mouse.click(objects.x, objects.y);
+    await sleep(500);
+    const plantTile = { x: shelf.x + 6 + 68 + 6 + 34, y: shelf.y + 6 + 3 * 66 + 30 };
+    const floor = { x: 1040, y: 720 };
+    await page.mouse.move(plantTile.x, plantTile.y);
+    await page.mouse.down();
+    for (let step = 1; step <= 16; step++) {
+      await page.mouse.move(plantTile.x + (floor.x - plantTile.x) * step / 16, plantTile.y + (floor.y - plantTile.y) * step / 16);
+      await sleep(25);
+    }
+    await page.mouse.up();
+    await sleep(500);
+    await page.mouse.click(objects.x, objects.y);
+    await sleep(800);
+    const relisted = await prompt(LIST, 1);
+    assert.match(relisted.results[0], /i\d+ {2}Plant {2}at -?\d+,-?\d+ {2}50 x 50 x 120 {2}rotation 0 kind="plant"/, relisted.results[0]);
 
     for (const { authorization, body } of requests) {
       assert.ok([key, `Bearer ${key}`].includes(authorization), "the key goes in its header (x-api-key, as Anthropic's API has it)");

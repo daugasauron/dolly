@@ -104,7 +104,7 @@ func _draw() -> void:
 	var upload := upload_rect()
 	draw_rect(upload, Look.YELLOW if upload.has_point(pointer) else Look.GROUND)
 	draw_rect(upload, Look.YELLOW, false, 1.0)
-	draw_string(font, upload.position + Vector2(10, 16), "Upload a file (a plan, photos, a video, a sketch)", HORIZONTAL_ALIGNMENT_LEFT, upload.size.x - 20.0, 12,
+	draw_string(font, upload.position + Vector2(10, 16), "Upload: a plan, photos, a video, a sketch", HORIZONTAL_ALIGNMENT_LEFT, upload.size.x - 20.0, 12,
 		Look.GROUND if upload.has_point(pointer) else Look.YELLOW)
 	var bottom := size.y - (210.0 if preview != null else 8.0)
 	for index in entries.size():

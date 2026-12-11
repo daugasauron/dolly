@@ -40,7 +40,7 @@ SOURCE /dist/static/home-planner/agent.gd c8e665dd799243507dcef36f3b176143b74389
 SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
 SOURCE /dist/static/home-planner/objects.gd 8787ce885dd410d6a8bb3e323798456b516464e4c707a38ae54bebbe66edcffc /usr/share/home-planner/app/objects.gd
-SOURCE /dist/static/home-planner/files.gd 80bb918a51a2caf29c9f5e4cd3db50f1e0a34851b585737c8f6423391607fa93 /usr/share/home-planner/app/files.gd
+SOURCE /dist/static/home-planner/files.gd caf5653df2b6ab327fe5f286bab150dcb24eb6764f5c22abd9d9494706ce054f /usr/share/home-planner/app/files.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 FOLDER /usr/share/home-planner/app
 
