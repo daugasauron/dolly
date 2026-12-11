@@ -207,7 +207,7 @@ try {
   // The command says how it is used and what packages there are, each in a message of its own.
   const refused = command => npm(piApp, command).then(() => assert.fail(`${command} succeeded`), error => error.stderr);
   assert.match(await refused("npx dolly-build --help"), /^dolly-build: usage: [^\n]*\n[^\n]*\n[^\n]*\n$/);
-  assert.match(await refused("npx dolly-build init my-pi git emacs"), /^dolly-build: emacs: no such package\. The packages: .*\bnvim\b.*\n$/);
+  assert.match(await refused("npx dolly-build init my-pi git no-such-package"), /^dolly-build: no-such-package: no such package\. The packages: .*\bnvim\b.*\n$/);
   // init installs what it names and lacks: nothing but dolly-build was installed.
   await npm(piApp, scaffold);
   await npm(piApp, addCommand);
