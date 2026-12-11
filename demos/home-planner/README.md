@@ -12,8 +12,9 @@ to move it, in either view, and draw with the pen to show the agent what is wron
 ## Using it
 
 - The agent is Pi itself, in its own terminal on the left, as in Dolly's Pi images: `/login`
-  takes a provider's key (`/login openrouter`), `/model` chooses the model, Escape stops a turn.
-  A click on the pane gives it the keys.
+  takes a provider's key (`/login openrouter`; Ctrl+Shift+V pastes it), `/model` chooses the
+  model, Escape stops a turn. A click on the pane gives it the keys; Ctrl+- and Ctrl+= make its
+  text smaller and larger; what is selected in it is copied.
 - Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
   on nothing it moves the plan. A piece moved shows how far it stands from the walls around it,
   and within 8 cm of a wall it settles flush against it; the wheel turns it while it is held, 15°
