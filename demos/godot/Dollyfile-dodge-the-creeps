@@ -15,7 +15,7 @@ REQUIRES HOST clipboard@0
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 INSTALL /demos/godot/Dollyfile-godot 745291a540537d6364bd2abc0f59c4ca2f7ad7373d2bc861be7879796a15d9b1
 USE /demos/godot/Dollyfile-godot-editor ec54a0a0592908e4e5b69badedfc5cf95fc0779739e94552478da6f7aaf5650b
-USE /demos/tools/Dollyfile-unzip 43c9487c3bb9768f04e1b323e5188590ba17b49d7022d224b6b39ae8d298b5c2
+USE /demos/tools/Dollyfile-unzip cc587c7a4aed836cdc4a945ffcbc91080c31231e130b686784b2d15c579e004c
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor
