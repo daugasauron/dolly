@@ -59,11 +59,12 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
           }
         };
         const key=async value=>{await page.locator('#keyboard').focus();await page.keyboard.press(value);};
-        // Pi's editor, the rows between its rules without whitespace (it wraps long lines). What is typed
-        // there is sent once the editor shows it, else the test says what the editor holds (local-llm run
-        // 9 of 11 December: /local reached the model as /llocal, and nothing said where the l doubled).
+        // Pi's editor: the rows between the screen's last two rules (its tool calls' boxes above draw
+        // the same), without whitespace (it wraps). What is typed there is sent once the editor shows it,
+        // else the test says what the editor holds (run 9 of 11 December: /local reached the model as
+        // /llocal, and nothing said where the l doubled).
         const editor=async()=>{const rows=(await text()).split('\n'),rules=rows.flatMap((row,index)=>/^─{20}/.test(row)?[index]:[]);
-          return rules.length>=2?rows.slice(rules[0]+1,rules[1]).join('').replace(/\s/g,''):null;};
+          return rules.length>=2?rows.slice(rules.at(-2)+1,rules.at(-1)).join('').replace(/\s/g,''):null;};
         const type=async(value,{inEditor=true}={})=>{
           await page.locator('#keyboard').focus();await page.keyboard.type(value,{delay:10});
           for(const end=Date.now()+30000;inEditor&&await editor()!==value.replace(/\s/g,'');await page.waitForTimeout(100))
