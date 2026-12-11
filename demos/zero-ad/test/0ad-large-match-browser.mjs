@@ -37,7 +37,7 @@ try {
       constructor(...args) {
         super(...args);
         this.addEventListener('message',({data})=>{
-          if(data.type!=='gpu-status' || !data.active || !data.stats) return;
+          if(data?.type!=='gpu-status' || !data.active || !data.stats) return;
           frameTimes.push(performance.now());
           if(markFrames) {performance.mark('dolly-frame');performance.clearMarks('dolly-frame');}
         });

@@ -38,7 +38,7 @@ await browserTest("snapshot stream", { server: { sourceOverrides } }, async ({ b
       globalThis.Worker = class extends Worker {
         constructor(...args) {
           super(...args);
-          this.addEventListener("message", ({ data }) => { if (data.type === "ready") streamReady = true; });
+          this.addEventListener("message", ({ data }) => { if (data?.type === "ready") streamReady = true; });
         }
       };
     });
