@@ -124,3 +124,13 @@ file, then showed it with show_html (174 tokens out), and show_html waits until 
 popup; the test never closed one. The test now closes a popup during a turn, as its user
 (830c39a14, merged into round/seed-10 as 6bdf76113). Ten runs alone on :148:
 work/evidence-2026-12-11/local-llm-ten/. The next round is tonight's batch round.
+
+## Round 11g (00:05 to ...): python-lsp-server
+
+On 582a7516c (the batch): seed to lint passed; suites failed only python-data-browser's
+python-lsp-server in Chromium, its session at 900 s (Firefox 12.5 s). The fixture's session waited for
+the completion answer, then for the diagnostics. pylsp lints on a 0.5 s timer thread after didOpen,
+so a completion slower than that (Chromium under the round's load) put the diagnostics first; the
+fixture dropped them and then waited forever. Reproduced on the host with the same wheels and the
+debounce at zero: the old fixture hangs every time. The fixture now takes the two in either order
+(host: 10 of 10 with the debounce at zero, 10 of 10 with the default).

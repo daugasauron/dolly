@@ -43,9 +43,16 @@ assert "completionProvider" in until(lambda message: message.get("id") == answer
 send("initialized", {}, request=False)
 send("textDocument/didOpen", {"textDocument": {"uri": uri, "languageId": "python", "version": 1, "text": text}}, request=False)
 answer = send("textDocument/completion", {"textDocument": {"uri": uri}, "position": {"line": 2, "character": 7}})
-labels = [item["label"] for item in until(lambda message: message.get("id") == answer)["result"]["items"]]
+# The diagnostics come from a lint that pylsp starts on a timer after didOpen: before or after the answer.
+completions = diagnostics = None
+while completions is None or diagnostics is None:
+    message = receive()
+    if message.get("id") == answer:
+        completions = message["result"]["items"]
+    elif message.get("method") == "textDocument/publishDiagnostics":
+        diagnostics = message["params"]["diagnostics"]
+labels = [item["label"] for item in completions]
 assert any(label.startswith("dumps") for label in labels), labels
-diagnostics = until(lambda message: message.get("method") == "textDocument/publishDiagnostics")["params"]["diagnostics"]
 assert any("undefined_name" in diagnostic["message"] for diagnostic in diagnostics), diagnostics
 send("shutdown", None)
 send("exit", None, request=False)
