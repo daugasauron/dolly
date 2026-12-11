@@ -26,17 +26,17 @@ INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
 INSTALL /demos/godot/Dollyfile-godot 750e9006951a365ee5febb3c40b9c050ace0bf915429cc2ff69b1b3d6c961856
 INSTALL /demos/pi/Dollyfile-pi-dolly ee0d66ffc3770367611263d9fd9287cfe7f3e3743da0972015e8285d3abc7bc7
-INSTALL /demos/home-planner/Dollyfile-pi-pane a5a585ee38f4fbc282ba8a6f5be00a8761325132b551f010fdf4c3d5859bd5c5
+INSTALL /demos/home-planner/Dollyfile-pi-pane c7079b7ca5ae5d913af1e51e88c16c39685781e79955255eaa612067ca8257f5
 INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b4637782a40f4e46088d192c14eb2
 
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd dd49ae0e4374cece2f52fccc53d16b841d8f6b8730328eeacc534788745e0843 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd 7fb101747b189915d0e2359156c05b73ebfb4622c06def78d937e01b584afa7f /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd a7f5bcd30cd2e8d4d74bd9d51af3aa1937401ab297e6cf6aabe8b0c17bd68f06 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd e40372c1f045c252ad091e5f5f293d32984bbb2276c4e88f30941e7e540598e6 /usr/share/home-planner/app/view_3d.gd
-SOURCE /dist/static/home-planner/agent.gd c8e665dd799243507dcef36f3b176143b74389bf0e7e2e5caacce9d85ec89295 /usr/share/home-planner/app/agent.gd
+SOURCE /dist/static/home-planner/plan_view.gd d177fc00cb6ff18673fa2f456c99b314723ad9c99f8ad064dbb85b9518c01c7f /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd 8f8bbcb70716481b5906808551765c2ebc8f487d5f2563f70ce9668766bbdad2 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/agent.gd 473124d65fa8af7bf50ef5f6de93f15c2619c96e7c606c39342699314f2c7992 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
 SOURCE /dist/static/home-planner/objects.gd 8787ce885dd410d6a8bb3e323798456b516464e4c707a38ae54bebbe66edcffc /usr/share/home-planner/app/objects.gd

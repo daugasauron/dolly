@@ -21,6 +21,6 @@ REQUIRES TOOL cc
 SOURCE /dist/static/default/ghostty/display.c a7e79a8cf1eeae5538e673eb66c644e7466a5d9a03bf621d2c32c090be2f1a4b /tmp/pi-pane/display.c
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/pi-pane/stb_truetype.h
 SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/pi-pane/stb_image.h
-SOURCE /dist/static/home-planner/pi-pane.c a2b63eab108c56f882b0b276872b8e2f0b7b118d0743c0cb96b8e8c937dbac8d /tmp/pi-pane/pi-pane.c
+SOURCE /dist/static/home-planner/pi-pane.c 5c92cf22cc173acd5562171afdf8a09c69ca88720ec14d772b0b45f8e28cce8e /tmp/pi-pane/pi-pane.c
 SLOP cc -O2 -I /tmp/pi-pane -I /usr/lib/pi-pane /tmp/pi-pane/pi-pane.c -L /usr/lib/pi-pane -lghostty-vt -o /usr/bin/pi-pane
 EXPORTS TOOL pi-pane

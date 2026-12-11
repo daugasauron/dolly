@@ -235,7 +235,7 @@ func dragged(event: InputEventScreenDrag) -> void:
 
 
 func keyed(key: InputEventKey) -> void:
-	# The plan's picture has a focus of its own: keys typed into the agent's field come here too.
+	# The plan's picture has a focus of its own: keys typed into Pi's pane come here too.
 	if main.typing():
 		return
 	var selected: Dictionary = main.plan.find(main.selected)

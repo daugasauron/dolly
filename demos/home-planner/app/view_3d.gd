@@ -465,7 +465,7 @@ func eye_offset(of_yaw: float, of_pitch: float, of_distance: float) -> Vector3:
 
 
 ## A key this view takes: its own while it has the focus, and those main.gd passes it while the
-## pointer is over it and no text field has the focus. A key let go always comes.
+## pointer is over it and Pi's pane has not the keys. A key let go always comes.
 func key_event(event: InputEventKey) -> void:
 	if not event.echo:
 		held[event.physical_keycode] = event.pressed

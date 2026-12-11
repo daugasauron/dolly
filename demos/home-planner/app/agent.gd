@@ -99,23 +99,24 @@ func copy() -> void:
 	main.say("Copied what you selected in Pi's pane.")
 
 
-## pi-pane's newest frame, when it is one not shown yet: the rows from the first that changed.
+## pi-pane's newest frame, when it is one not shown yet: the rows from the first that changed when
+## the frame before it is the one shown, else all of them.
 func read_frame() -> void:
 	var file := FileAccess.open(PANE + "/frame", FileAccess.READ)
-	if file == null or file.get_length() < 16:
+	if file == null or file.get_length() < 20:
 		return
-	var header := file.get_buffer(16)
+	var header := file.get_buffer(20)
 	var width := header.decode_u32(0)
 	var height := header.decode_u32(4)
 	var number := header.decode_u32(8)
-	if number == sequence or width == 0 or height == 0 or file.get_length() < 16 + width * height * 4:
+	if number == sequence or width == 0 or height == 0 or file.get_length() < 20 + width * height * 4:
 		return
-	sequence = number
 	var first := mini(header.decode_u32(12), height)
-	if Vector2i(width, height) != frame_size:
+	if Vector2i(width, height) != frame_size or header.decode_u32(16) != sequence:
 		first = 0
+	sequence = number
 	var stride := width * 4
-	file.seek(16 + first * stride)
+	file.seek(20 + first * stride)
 	var rows := file.get_buffer((height - first) * stride)
 	frame = rows if first == 0 else frame.slice(0, first * stride) + rows
 	var image := Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, frame)

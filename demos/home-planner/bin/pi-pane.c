@@ -3,8 +3,9 @@
 // library and the page's display driver (programs/ghostty/display.c), compiled in, render it
 // into frames. The app shows them and gives this the keys, pointer and size of its pane.
 //
-// DIR/frame is the newest frame: a header of four 32-bit words (width, height, sequence, the
-// first row that changed) and RGBA rows, replaced whole by a rename; DIR/selection the text
+// DIR/frame is the newest frame: a header of five 32-bit words (width, height, its sequence, the
+// first row that changed since the frame written before it, and that frame's sequence) and its
+// RGBA rows, replaced whole by a rename; DIR/selection the text
 // selected on the screen, as the terminal copies it. DIR/input is what the app
 // appends, a record a line, fields split by tabs:
 //   size W H                  the pane, in pixels
@@ -51,7 +52,7 @@ static uint32_t selected_length;
 static off_t input_read;
 static unsigned char record[RECORD_CAPACITY];
 static size_t record_size;
-static uint32_t shown_sequence, shown_width, shown_height;
+static uint32_t shown_sequence, shown_width, shown_height, written_sequence;
 static unsigned char *shown; // the last frame written, to find its first changed row
 
 static double now(void) {
@@ -202,10 +203,10 @@ static void write_frame(void) {
   if (first == height) return;
   const int file = open(part_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
   if (file < 0) return;
-  const uint32_t header[4] = {width, height, sequence, first};
+  const uint32_t header[5] = {width, height, sequence, first, written_sequence};
   const int whole = write(file, header, sizeof header) == (ssize_t)sizeof header && write(file, pixels, bytes) == (ssize_t)bytes;
   close(file);
-  if (whole) rename(part_path, frame_path);
+  if (whole && rename(part_path, frame_path) == 0) written_sequence = sequence;
 }
 
 // The selection, when it changed, for the app to put on the clipboard.

@@ -226,7 +226,7 @@ func _process(delta: float) -> void:
 			say("Undone: the plan as it was before the last change.")
 
 
-## The 3D view's keys while the pointer is over it, unless a text field has them; every key let go.
+## The 3D view's keys while the pointer is over it, unless Pi's pane has them; every key let go.
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or view_3d.has_focus():
