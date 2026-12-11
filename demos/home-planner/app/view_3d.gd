@@ -601,10 +601,14 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		match button.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				zoom_by(pow(WHEEL, button.factor))
-			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_by(1.0 / pow(WHEEL, button.factor))
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				var up := button.button_index == MOUSE_BUTTON_WHEEL_UP
+				if drag.get("kind") == "item":
+					# Once a notch: the wheel's press, not its release.
+					if button.pressed:
+						main.plan_view.turn_by(drag["element"], -15.0 if up else 15.0)
+				else:
+					zoom_by(pow(WHEEL, button.factor) if up else 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				# A double click on nothing brings the whole plan back in view, eased.
 				if button.double_click and not main.pen and pick(button.position, ["wall", "item", "opening"]).is_empty():

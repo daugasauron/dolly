@@ -16,7 +16,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   A click on the pane gives it the keys.
 - Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
   on nothing it moves the plan. A piece moved shows how far it stands from the walls around it,
-  and within 8 cm of a wall it settles flush against it. The wheel or two fingers zoom. A dragged
+  and within 8 cm of a wall it settles flush against it; the wheel turns it while it is held, 15°
+  a notch, in 3D too. Otherwise the wheel or two fingers zoom. A dragged
   thing can be dropped in the bin that shows. A selected piece turns by its round handle, or by R,
   and its corners size it; Delete removes it. A double click on nothing brings the whole plan back
   in view, in either view.

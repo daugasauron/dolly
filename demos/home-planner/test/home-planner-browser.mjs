@@ -176,6 +176,49 @@ for (const name of browsers) {
     assert.ok(below.share > 0.05, `the 3D view below on the right: ${JSON.stringify(below)}`);
     await page.screenshot({ path: `build/home-planner-${name}-start.png` });
 
+    const view = { x: 500, y: 470, width: 1080, height: 400 };
+    const look = async () => `data:image/png;base64,${(await page.screenshot({ clip: view })).toString("base64")}`;
+    // The share of pixels that two looks differ in.
+    const changed = (a, b) => lab.evaluate(async ([a, b]) => {
+      const pixels = async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      };
+      const [one, two] = await Promise.all([pixels(a), pixels(b)]);
+      let differ = 0;
+      for (let i = 0; i < one.length; i += 4) {
+        if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 40) differ++;
+      }
+      return differ / (one.length / 4);
+    }, [a, b]);
+    // The view once it has eased to a stop.
+    const settled = async () => {
+      let last = await look();
+      for (let tries = 0; tries < 20; tries++) {
+        await sleep(500);
+        const now = await look();
+        if (await changed(last, now) < 0.002) return now;
+        last = now;
+      }
+      throw new Error("the 3D view never came to rest");
+    };
+    // Pi's pane once it has drawn what a key brought: the same twice, half a second apart.
+    const paneLook = async () => `data:image/png;base64,${(await page.screenshot({ clip: { x: 0, y: 0, width: 460, height: 900 } })).toString("base64")}`;
+    const paneSettled = async () => {
+      await sleep(800);
+      let last = await paneLook();
+      for (let tries = 0; tries < 40; tries++) {
+        await sleep(500);
+        const now = await paneLook();
+        if (await changed(last, now) < 0.0005) return;
+        last = now;
+      }
+    };
     // The person's words into Pi's pane, which a click gives the keys; Pi's own /login and /model.
     const pane = { x: 220, y: 450 };
     const say = async text => {
@@ -191,17 +234,17 @@ for (const name of browsers) {
       await page.keyboard.press("Enter");
     };
     await say("/login openrouter");
-    await sleep(2000);
+    await paneSettled();
     // Its methods: OpenRouter's sign-in, then an API key.
     await page.keyboard.press("ArrowDown");
     await sleep(300);
     await page.keyboard.press("Enter");
-    await sleep(1500);
+    await paneSettled();
     await typeKeys(page, key);
     await page.keyboard.press("Enter");
-    await sleep(2000);
+    await paneSettled();
     await say("/model openrouter/anthropic/claude-sonnet-5.5");
-    await sleep(2000);
+    await paneSettled();
     await page.screenshot({ path: `build/home-planner-${name}-model.png` });
     const prompt = async (text, calls) => {
       const before = requests.length;
@@ -253,44 +296,15 @@ for (const name of browsers) {
     const perCm = (room.right - room.left) / 410;
     const middle = { x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 };
 
-    const view = { x: 500, y: 470, width: 1080, height: 400 };
-    const look = async () => `data:image/png;base64,${(await page.screenshot({ clip: view })).toString("base64")}`;
-    // The share of pixels that two looks differ in.
-    const changed = (a, b) => lab.evaluate(async ([a, b]) => {
-      const pixels = async url => {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        context.drawImage(image, 0, 0);
-        return context.getImageData(0, 0, image.width, image.height).data;
-      };
-      const [one, two] = await Promise.all([pixels(a), pixels(b)]);
-      let differ = 0;
-      for (let i = 0; i < one.length; i += 4) {
-        if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 40) differ++;
-      }
-      return differ / (one.length / 4);
-    }, [a, b]);
-    // The view once it has eased to a stop.
-    const settled = async () => {
-      let last = await look();
-      for (let tries = 0; tries < 20; tries++) {
-        await sleep(500);
-        const now = await look();
-        if (await changed(last, now) < 0.002) return now;
-        last = now;
-      }
-      throw new Error("the 3D view never came to rest");
-    };
-    // The box, dragged 120 pixels to the right.
+    // The box, dragged 120 pixels to the right, and turned a notch of the wheel while held.
     await page.mouse.move(middle.x, middle.y);
     await page.mouse.down();
     for (let step = 1; step <= 12; step++) {
       await page.mouse.move(middle.x + step * 10, middle.y);
       await sleep(30);
     }
+    await page.mouse.wheel(0, -100);
+    await sleep(300);
     await page.mouse.up();
     await sleep(800);
 
@@ -361,7 +375,7 @@ for (const name of browsers) {
     assert.ok(shown3.found > 100, `the picture with the question shows the marks: ${JSON.stringify(shown3)}`);
     const listing = listed.results[0];
     assert.match(listing, /test-plan\.json \(Test room\)/, listing);
-    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),150/)?.[1]);
+    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),150 {2}80 x 80 x 80 {2}rotation 345/)?.[1]);
     const moved = 120 / perCm;
     assert.ok(Math.abs(boxAt - (200 + moved)) < moved * 0.3, `the box moved some ${moved.toFixed(0)} cm: ${listing}`);
     assert.match(listing, /m\d+ {2}red, plan, \d+ points/, listing);

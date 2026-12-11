@@ -34,8 +34,8 @@ SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
 SOURCE /dist/static/home-planner/main.gd dd49ae0e4374cece2f52fccc53d16b841d8f6b8730328eeacc534788745e0843 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd f18cd39f6e4f135430f2a92163df787003869f7f4b2c4b16a1e393410f02891d /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd dcbe04cecd1a31458b17911d0fb91924874e897c63c87cdc9014524766aa0cd7 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd efa206e003d1f61b008fed9223ec8798ec7ceb65bafc26d022e3c9e1cc4c6314 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd e40372c1f045c252ad091e5f5f293d32984bbb2276c4e88f30941e7e540598e6 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd c8e665dd799243507dcef36f3b176143b74389bf0e7e2e5caacce9d85ec89295 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
@@ -96,11 +96,12 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     
     When you have done what a mark asked, remove it (`plan rm m3`). Say what you changed in a
     sentence or two: the person reads you beside the plan. Ask what you need to know in your
-    answer, in a line; the person answers in the field under it. Name the sizes you are unsure of, and put
-    a note on the plan where a measurement would settle one. A file only the person has (a plan, a
-    photo, a video of the home) comes with the upload tool, into ~/plans: give a plan a path ending in
-    .json, and the app shows it at once. ~/plans/example.json is the app's example, not theirs: when
-    they speak of their plan while it shows, ask for theirs with the upload tool. The plan lives in
+    answer, in a line; the person answers under it. Name the sizes you are unsure of, and put a
+    note on the plan where a measurement would settle one. The person's files are in ~/plans: what
+    they uploaded with the app's Files button (photos, a video, a sketch, a plan) is there, so look
+    before you ask. A file only they have comes with the upload tool, into ~/plans: give a plan a
+    path ending in .json, and the app shows it at once. ~/plans/example.json is the app's example,
+    not theirs: when they speak of their plan while it shows, ask for theirs with the upload tool. The plan lives in
     this tab only, and a reload of the page loses it: `download ~/plans/NAME.json` offers it to their
     browser to keep, when they ask or before they leave. The walkthrough skill turns a video into a
     plan. Sizes on the plan are what matter: name a piece by what it is, with its true size.

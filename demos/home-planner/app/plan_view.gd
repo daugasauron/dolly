@@ -166,10 +166,14 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
 		match button.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				zoom_at(button.position, pow(WHEEL, button.factor))
-			MOUSE_BUTTON_WHEEL_DOWN:
-				zoom_at(button.position, 1.0 / pow(WHEEL, button.factor))
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				var up := button.button_index == MOUSE_BUTTON_WHEEL_UP
+				if drag.get("kind") == "item":
+					# Once a notch: the wheel's press, not its release.
+					if button.pressed:
+						turn_by(drag["element"], -15.0 if up else 15.0)
+				else:
+					zoom_at(button.position, pow(WHEEL, button.factor) if up else 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				# A double click on nothing brings the whole plan back in view.
 				if button.double_click and not main.pen and hit(button.position)["kind"] == "nothing":
@@ -676,6 +680,12 @@ func draw_stroke(points: Array, colour: Variant) -> void:
 	for point: Variant in points:
 		screen.append(to_screen(Plan.v2(point)))
 	draw_polyline(screen, Look.pen(colour), 3.0, true)
+
+
+## A piece held in a drag turns by the wheel, 15° a notch, in the plan and in 3D.
+func turn_by(item: Dictionary, degrees: float) -> void:
+	item["rotation"] = fposmod(snappedf(Plan.number(item, "rotation", 0.0) + degrees, 15.0), 360.0)
+	main.edited(false)
 
 
 ## A piece's half extents along the plan's walls: how far it reaches along a unit direction.
