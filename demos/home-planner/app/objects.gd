@@ -103,12 +103,15 @@ func draw_tile(box: Rect2, choice: String, chosen: bool) -> void:
 		"Wall":
 			draw_rect(Rect2(middle + Vector2(-24, 4), Vector2(48, 7)), Look.TEXT)
 		_:
+			# As the plan draws the piece: its fill, its edge, its kind's parts.
 			var size_cm: Array = Furniture.KINDS.get(kind, [60, 60, 75])
 			var scale := 36.0 / maxf(float(size_cm[0]), float(size_cm[1]))
-			var outline := Vector2(float(size_cm[0]), float(size_cm[1])) * scale
-			if kind == "plant":
-				draw_circle(middle, outline.x / 2.0, Furniture.LEAVES)
-			else:
-				draw_rect(Rect2(middle - outline / 2.0, outline), Look.piece(choice) if kind == "box" else Color(Look.TEXT, 0.35))
-				draw_rect(Rect2(middle - outline / 2.0, outline), Look.TEXT, false, 1.0)
+			var body := Vector2(float(size_cm[0]), float(size_cm[1])) * scale
+			draw_rect(Rect2(middle - body / 2.0, body), Look.fill(choice))
+			draw_rect(Rect2(middle - body / 2.0, body), Look.EDGE, false, 1.2)
+			for outline in Furniture.from_above(kind, size_cm):
+				var shown := PackedVector2Array()
+				for point in outline:
+					shown.append(middle + point * scale)
+				draw_polyline(shown, Look.KIND, 1.0)
 	draw_string(main.font, box.position + Vector2(0, box.size.y - 8), choice, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 12, Look.TEXT)

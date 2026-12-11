@@ -34,12 +34,12 @@ SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
 SOURCE /dist/static/home-planner/main.gd 7fb101747b189915d0e2359156c05b73ebfb4622c06def78d937e01b584afa7f /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd d177fc00cb6ff18673fa2f456c99b314723ad9c99f8ad064dbb85b9518c01c7f /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/plan_view.gd 3c8e70f2f4e11a6f197fff35e613a2959df238a1ace9c8165ad0117c4220d102 /usr/share/home-planner/app/plan_view.gd
 SOURCE /dist/static/home-planner/view_3d.gd 8f8bbcb70716481b5906808551765c2ebc8f487d5f2563f70ce9668766bbdad2 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd 473124d65fa8af7bf50ef5f6de93f15c2619c96e7c606c39342699314f2c7992 /usr/share/home-planner/app/agent.gd
-SOURCE /dist/static/home-planner/look.gd bfb09aea264f9c517e539b17c45a5ab62cb0ea05e12e832722be06a605ef314c /usr/share/home-planner/app/look.gd
-SOURCE /dist/static/home-planner/furniture.gd fda71a3c8d1cc0ee4acd904a40a3838515ccb14be268d4a9fe74e330f006286b /usr/share/home-planner/app/furniture.gd
-SOURCE /dist/static/home-planner/objects.gd 8787ce885dd410d6a8bb3e323798456b516464e4c707a38ae54bebbe66edcffc /usr/share/home-planner/app/objects.gd
+SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
+SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd
+SOURCE /dist/static/home-planner/objects.gd ebab39db1418d836d36bd0b84e8ae631d2cd9f6fe86f4f9ce96f3173fbd006b0 /usr/share/home-planner/app/objects.gd
 SOURCE /dist/static/home-planner/files.gd caf5653df2b6ab327fe5f286bab150dcb24eb6764f5c22abd9d9494706ce054f /usr/share/home-planner/app/files.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 FOLDER /usr/share/home-planner/app

@@ -628,14 +628,14 @@ func item_outline(item: Dictionary) -> PackedVector2Array:
 
 
 func draw_item_fill(item: Dictionary) -> void:
-	draw_colored_polygon(item_outline(item), Color(Look.piece(str(item.get("name", ""))), 0.35))
+	draw_colored_polygon(item_outline(item), Look.fill(str(item.get("name", ""))))
 
 
 func draw_item_lines(item: Dictionary) -> void:
 	var screen := item_outline(item)
 	var chosen: bool = main.lit(item.get("id"))
 	screen.append(screen[0])
-	draw_polyline(screen, Look.YELLOW if chosen else Color(Look.YELLOW, 0.75), 2.0 if chosen else 1.2)
+	draw_polyline(screen, Look.YELLOW if chosen else Look.EDGE, 2.0 if chosen else 1.2)
 	draw_kind(item)
 
 
@@ -652,25 +652,13 @@ func draw_item_name(item: Dictionary, font: Font) -> void:
 ## A piece's kind from above, as its 3D parts marked for the plan show it: a sofa's back and arms,
 ## a bed's pillows, a plant's leaves.
 func draw_kind(item: Dictionary) -> void:
-	var size_cm: Array = item.get("size", [60, 60, 60])
-	var size_m := Vector3(float(size_cm[0]), float(size_cm[2]) if size_cm.size() > 2 else 60.0, float(size_cm[1])) / 100.0
 	var at := Plan.v2(item.get("at"))
 	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
-	var colour := Color(Look.YELLOW, 0.6)
-	for part: Array in Furniture.parts(str(item.get("kind", "box")), size_m, Look.TEXT):
-		if not part[4]:
-			continue
-		var from: Vector2 = Vector2(part[1].x, part[1].z) * 100.0
-		var to: Vector2 = Vector2(part[2].x, part[2].z) * 100.0
-		var outline := PackedVector2Array()
-		if part[0] == "cone":
-			for step in 13:
-				var way := Vector2.RIGHT.rotated(step / 12.0 * TAU)
-				outline.append(to_screen(at + ((from + to) / 2.0 + way * (to - from) / 2.0).rotated(turn)))
-		else:
-			for corner: Vector2 in [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y), from]:
-				outline.append(to_screen(at + corner.rotated(turn)))
-		draw_polyline(outline, colour, 1.0)
+	for outline in Furniture.from_above(str(item.get("kind", "box")), item.get("size", [60, 60, 60])):
+		var screen := PackedVector2Array()
+		for point in outline:
+			screen.append(to_screen(at + point.rotated(turn)))
+		draw_polyline(screen, Look.KIND, 1.0)
 
 
 func draw_stroke(points: Array, colour: Variant) -> void:

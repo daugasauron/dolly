@@ -71,3 +71,24 @@ static func legs(w: float, d: float, top: float, thick: float) -> Array:
 		for z: float in [-d + 0.03, d - 0.03 - thick]:
 			made.append(["box", Vector3(x, 0, z), Vector3(x + thick, top, z + thick), DARK, false])
 	return made
+
+
+## A piece from above, as the plan and the object view draw it: the outlines of its parts marked
+## for the plan (a sofa's back and arms, a bed's pillows, a plant's leaves), in centimetres about
+## its middle, its front down.
+static func from_above(kind: String, size_cm: Array) -> Array[PackedVector2Array]:
+	var size_m := Vector3(float(size_cm[0]), float(size_cm[2]) if size_cm.size() > 2 else 60.0, float(size_cm[1])) / 100.0
+	var outlines: Array[PackedVector2Array] = []
+	for part: Array in parts(kind, size_m, Color.WHITE):
+		if not part[4]:
+			continue
+		var from: Vector2 = Vector2(part[1].x, part[1].z) * 100.0
+		var to: Vector2 = Vector2(part[2].x, part[2].z) * 100.0
+		var outline := PackedVector2Array()
+		if part[0] == "cone":
+			for step in 13:
+				outline.append((from + to) / 2.0 + Vector2.RIGHT.rotated(step / 12.0 * TAU) * (to - from) / 2.0)
+		else:
+			outline.append_array([from, Vector2(to.x, from.y), to, Vector2(from.x, to.y), from])
+		outlines.append(outline)
+	return outlines
