@@ -44,7 +44,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
 
 - The app is a Godot project of scripts ([`app/`](app)) that `godot` runs from its folder:
   [`main.gd`](app/main.gd) lays out the panes and keeps the file, [`plan_view.gd`](app/plan_view.gd)
-  and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) is Pi's pane.
+  and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) is Pi's pane,
+  [`files.gd`](app/files.gd) and [`objects.gd`](app/objects.gd) are the Files and Objects views.
 - The plan is a JSON file in centimetres ([`plan.gd`](app/plan.gd) describes it): walls with
   their heights, doors and windows on walls, rooms, items (generic furniture, or named boxes),
   notes and the pen's marks. The app shows the newest plan in `~/plans`, writes what you change to it, and shows at
