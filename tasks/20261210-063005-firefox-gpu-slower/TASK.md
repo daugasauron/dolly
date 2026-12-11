@@ -4,10 +4,14 @@
 - PRIORITY: 190
 - TAGS: firefox,gpu,performance,0.1.11
 
-## State (10 December 2026, 17:20)
+## State (11 December 2026, 11:50)
 
-Measured and attributed on round 11a's images; gpu@0's part fixed on `feature/firefox-gpu`. Left:
-the rerun on round 11b's catalog (below), then close.
+Measured and attributed on round 11a's images, 10 December. gpu@0's part is fixed on
+`feature/firefox-gpu`, which is rebased onto main `f5c7e1c7c` (firefox-boot-stall's signalling)
+and tested again there. `scripts/core-impact.sh`: none.
+
+Left: the Chrome-against-Firefox re-measure on a quiet GPU, after round 11d's GPU stage. Then
+close.
 
 Firefox runs Dolly's GPU work on the RTX 5070 and loses time in two places:
 
@@ -112,24 +116,24 @@ Firefox's WAIT to 0.08-0.14 ms and Mojo's launch and synchronize to 0.19-0.22 ms
 Chrome's maps to 1.05 ms (2 of 2 runs, as every variant that submitted at once did), and why is
 not known.
 
-Tests:
-- `test/gpu-render-browser.mjs`: its boundary proof now requires a CLOSE under 50 ms. With main's
-  worker, Firefox failed it ("GPU close took 202 ms"). With the branch's worker it passed 10 of 10
-  in each browser, 16:37-17:01 (`tests/ten.log`).
-- `test/gpu-explicit-browser.mjs` passed once in each browser.
+Tests: `test/gpu-render-browser.mjs`'s boundary proof now requires a CLOSE under 50 ms.
+- On the rebased branch (`b297fc85b`, 11 December, `tests/ten-slim.log`):
+  - Firefox failed it once with main's `worker.mjs` ("GPU close took 199 ms", the log's first
+    line);
+  - with the branch's worker, `gpu-render-browser` and `gpu-explicit-browser` each passed 10 of
+    10 alone per browser, 11:37-11:50.
+- These ran on Xvfb `:151` under `work/gpu-151.lock`, in the installed Chrome 156 and Firefox
+  159.0.1. The tree was the slim `work/lanea-gpu-test`, with round 11c's images from
+  `work/night-1201`, and its route pages copied from there.
+- Before the rebase (10 December), the same: 10 of 10 in each browser against round 11a's
+  catalog (`tests/ten.log`), and Firefox failed with main's worker at 202 ms.
 
-Both ran against round 11a's catalog through `test-proxy.mjs`, which serves the branch's
-`host/gpu/` and test fixtures, and `test-register.mjs`, which gives the unchanged tests its
-origin.
-
-Left, on round 11b's catalog:
+Left, on a quiet GPU after round 11d's GPU stage:
 - the table again, `before` against the branch;
 - the model, Godot and the desktop window "after";
-- the tests 10 of 10 per browser;
+- Chrome's maps under the new signalling. The worker now always has an `Atomics.waitAsync`
+  pending, and a pending one with a timeout slowed Chrome's maps on 10 December.
 - whether Chrome's map delay after an immediate submission is worth a WAIT at once.
-
-`work/firefox-gpu/dist` holds symlinks, one per file, into `work/night-1201/dist`, for the tests'
-catalog. Nothing writes through them.
 
 Evidence is in `work/evidence-2026-12-10/firefox-gpu/`:
 - `bench.mjs`, `series.sh`, `matrix.sh`: the workloads in both browsers;
