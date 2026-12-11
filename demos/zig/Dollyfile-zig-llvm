@@ -72,14 +72,16 @@ FILE /usr/share/man/cat1/zig.1
 # translation itself in a cache of its own. A session needs the manifests (h),
 # builtin modules (b) and outputs (o): Zig reads a cached source (z) only for a
 # file of the same inode, which an installed file is not, and the objects
-# (_zcu.o) went into the links. A manifest records each source's time, which
-# would be the build's: the lib's are its base's restore, the builtin modules'
-# their writing. Both get the one every image file has in a session
-# (kernel/system-snapshot.c, 1980-01-02): the lib's first, the builtin modules'
-# after a first run that writes them, and the setup runs again from them.
-SLOP find /usr/lib/zig -exec touch -t 198001020000 {} +
+# (_zcu.o) went into the links. A manifest records each source's time and
+# inode, which would be the build's: the inode is where this build's kernel put
+# the file, which a session's never matches. Zig records neither for a file
+# whose time has not yet passed (Cache.zig, isProblematicTimestamp) and checks
+# it by its contents instead, as a session checks every source. The lib's
+# sources are dated in the future first, the builtin modules after a first run
+# that writes them, and the setup runs again from them.
+SLOP find /usr/lib/zig -exec touch -t 209901010000 {} +
 SLOP CWD /tmp : > zig-setup.h && zig init --help > /dev/null && zig translate-c --cache-dir zig-setup zig-setup.h > /dev/null
-SLOP find /home/dolly/.cache/zig/b -exec touch -t 198001020000 {} + && rm -r /home/dolly/.cache/zig/h /home/dolly/.cache/zig/o /tmp/zig-setup
+SLOP find /home/dolly/.cache/zig/b -exec touch -t 209901010000 {} + && rm -r /home/dolly/.cache/zig/h /home/dolly/.cache/zig/o /tmp/zig-setup
 SLOP CWD /tmp zig init --help > /dev/null && zig translate-c --cache-dir zig-setup zig-setup.h > /dev/null
 SLOP rm -r /home/dolly/.cache/zig/z /home/dolly/.cache/zig/tmp /home/dolly/.cache/zig/o/*/*_zcu.o
 FOLDER /home/dolly/.cache/zig

@@ -31,7 +31,7 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps afb873ba03b2f4127975b969675a1e79b5157d7bed5f7dbb09f33cd3341ab0e2
+FROM /demos/blender/Dollyfile-blender-deps 9864cecdb3cb7e3b4e83a56b9c78d4d2f7922bb276c7cd8dd9f4236f2bd1e923
 INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
 USE /demos/godot/Dollyfile-spirv-wgsl 5750201e0b9d1bb0d08d60e42a6adae7134f2adda5b26eb0c3ac65c2fae18019
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
@@ -85,6 +85,10 @@ SLOP time cmake -S /tmp/blender/source -B /tmp/blender/build \
   -DWITH_DOC_MANPAGE=OFF -DWITH_CPU_CHECK=OFF -DWITH_GTESTS=OFF
 SLOP time make -C /tmp/blender/build -j4
 SLOP cmake --install /tmp/blender/build
+# Python writes each module's time into the .pyc it compiles, and the checks below
+# compile Blender's and NumPy's: their sources take the time every image file has in
+# a session (kernel/system-snapshot.c), so that the .pyc hold no build's time and are current.
+SLOP find /usr/share/blender -exec touch -d 1980-01-02T00:00:00Z {} +
 
 # Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
 # Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.

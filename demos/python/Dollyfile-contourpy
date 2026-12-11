@@ -12,16 +12,19 @@ INSTALL /demos/python/Dollyfile-numpy fa2b0300b3c8527a69be8df34359287bb7d1ee943b
 USE /demos/python/Dollyfile-meson-python 8092c7f05bbd9b6ed8f4d956c127533397072b28ef42022743e6b35fe4d77e23
 USE /demos/python/Dollyfile-pybind11 07d2e3ce116a5e0500a145a997be48d418477228e81f12278a96c5955988d578
 REQUIRES TOOL cc
+REQUIRES TOOL gzip
 REQUIRES TOOL meson
 REQUIRES TOOL ninja
 REQUIRES TOOL pip
+REQUIRES TOOL tar
 
 SOURCE /dist/static/python-data/contourpy-1.4.0.tar.gz 20156f5a1ac4f8ce02656e39a61e82164a3d359796dc8026f75b062783d500e1 /tmp/contourpy-1.4.0.tar.gz
 # Its default werror=true fails on what Clang 24 reports in pybind11's headers
-# (-Wunused-template). It writes the directory it is built in into
-# contourpy.util.build_config(): built in a directory named here, where pip and
-# meson-python name theirs at random.
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dwerror=false --config-settings=build-dir=/tmp/contourpy-build --find-links /tmp contourpy==1.4.0
+# (-Wunused-template). It writes the directories it is built from and in into
+# contourpy.util.build_config(): both are named here, where pip unpacks an
+# archive and meson-python builds in directories named at random.
+SLOP gzip -dc /tmp/contourpy-1.4.0.tar.gz | tar -xf - -C /tmp
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dwerror=false --config-settings=build-dir=/tmp/contourpy-build /tmp/contourpy-1.4.0
 
 FOLDER /usr/lib/python3.14/site-packages/contourpy
 FOLDER /usr/lib/python3.14/site-packages/contourpy-1.4.0.dist-info
