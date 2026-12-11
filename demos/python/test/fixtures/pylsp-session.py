@@ -1,6 +1,6 @@
 """A language server session with pylsp over its standard streams, as an editor's client has it:
 initialize, a document opened, completion at a cursor (jedi) and the document's diagnostics
-(pyflakes). Prints PYLSP-OK when each answers as it should.
+(pyflakes). Exits with status 0 when each answers as it should.
 
     python3 pylsp-session.py [COMMAND...]   (default: pylsp)
 """
@@ -50,4 +50,4 @@ assert any("undefined_name" in diagnostic["message"] for diagnostic in diagnosti
 send("shutdown", None)
 send("exit", None, request=False)
 server.wait(30)
-print("PYLSP-OK")
+print("pylsp answered: completion and a diagnostic")
