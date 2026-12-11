@@ -163,6 +163,14 @@ Tests: `test/gpu-render-browser.mjs`'s boundary proof now requires a CLOSE under
   `gpu-render-browser` and `gpu-explicit-browser` each passed 10 of 10 alone per browser,
   21:45-22:08. Ran in work/lanea-gpu with round 11e's images, on :151, holding the locks of :151
   and :149 (`work/evidence-2026-12-11/firefox-gpu/ten.log`).
+- The GPU stage's whole display list on the branch (`761aae900`), 22:10-23:21, round 11e's images, on
+  :151 and :149 (`gpu-stage.log`): 26 passed, 3 failed. None is the branch's:
+  - desktop-donna-wine and desktop-games: work/lanea-gpu's dist lacked images their runs open (Wine,
+    for `donna run wine`; ClassiCube's tile, "amy: classicube-game: not installed"). With them
+    linked, each passed once in both browsers (`rerun-*.log`).
+  - godot-flyover: Chromium had 436 frames over twice the median (median 13.2 ms, p95 32.1), the
+    pattern of rounds 11b-11e. Lane B's X series ran desktop-xonotic on :150 and :154 the whole time
+    (`laneb-xt-gpu-150`, `-154` from 21:24). Firefox's flight had 7.
 - With the poller, on the branch rebased onto f5c7e1c7c (`b297fc85b`, `tests/ten-slim.log`):
   - Firefox failed it once with main's `worker.mjs` ("GPU close took 199 ms", the log's first
     line);
