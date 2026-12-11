@@ -59,7 +59,17 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
           }
         };
         const key=async value=>{await page.locator('#keyboard').focus();await page.keyboard.press(value);};
-        const type=async value=>{await page.locator('#keyboard').focus();await page.keyboard.type(value,{delay:10});await page.keyboard.press('Enter');};
+        // Pi's editor, the rows between its rules without whitespace (it wraps long lines). What is typed
+        // there is sent once the editor shows it, else the test says what the editor holds (local-llm run
+        // 9 of 11 December: /local reached the model as /llocal, and nothing said where the l doubled).
+        const editor=async()=>{const rows=(await text()).split('\n'),rules=rows.flatMap((row,index)=>/^─{20}/.test(row)?[index]:[]);
+          return rules.length>=2?rows.slice(rules[0]+1,rules[1]).join('').replace(/\s/g,''):null;};
+        const type=async(value,{inEditor=true}={})=>{
+          await page.locator('#keyboard').focus();await page.keyboard.type(value,{delay:10});
+          for(const end=Date.now()+30000;inEditor&&await editor()!==value.replace(/\s/g,'');await page.waitForTimeout(100))
+            assert.ok(Date.now()<end,`${image} ${name}: Pi's editor holds ${JSON.stringify(await editor())} after ${JSON.stringify(value)} was typed:\n${await text()}`);
+          await page.keyboard.press('Enter');
+        };
         const boot=async label=>{
           await page.waitForFunction(()=>['ready','failed'].includes(document.documentElement.dataset.dollyStatus),null,{timeout:240000});
           assert.equal(await page.evaluate(()=>document.documentElement.dataset.dollyStatus),'ready',await page.locator('#bootstrap-log').textContent());
@@ -174,7 +184,7 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
           await type('/local');await until(/Local models/,'/local');
           await choose('Parameters of');await until(new RegExp(`${name} =`),'parameters');
           await choose(`${name} =`);await until(new RegExp(`${name} for`),`${name} question`);
-          await type(value);await until(new RegExp(`${name} = ${value}`),`changed ${name}`);
+          await type(value,{inEditor:false});await until(new RegExp(`${name} = ${value}`),`changed ${name}`);
         };
         await parameter('temperature','0.35');
         await page.screenshot({path:new URL(`${name}-${image}-parameters.png`,output).pathname});
