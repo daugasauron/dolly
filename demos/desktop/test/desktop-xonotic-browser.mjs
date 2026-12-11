@@ -63,8 +63,12 @@ for (const name of browsers) await desktop(name, async page => {
     // sampled once its frame changed 400,000 pixels, fullscreen too: the world's dark ceiling and
     // shadows are near the desktop's colours, and fullscreen frames of it changed as few as 773,000
     // of 1,440,000 (9 December, Chromium: 21 such looks, each the world, under the 900,000 this asked).
-    const samples = [], frames = [], looks = [];
-    let flat = false;
+    // A look is the game's only if gpu@0 drew a frame after it: a stage's last may come once its
+    // window has closed, the desktop under it shown flat until its programs draw again, before
+    // Ghostty's colour ends the stage (round 11c, Chromium: a replay's last, 841,405 pixels of 666
+    // colours; work/evidence-2026-12-11/xonotic-hunt/end-3, gpu@0's count unchanged at that read).
+    const frames = [], looks = [];
+    let flat = false, sampled = 0;
     for (const started = performance.now(); !await condition(); await sleep(2000)) {
       if (performance.now() - started > seconds * 1000) {
         await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
@@ -74,16 +78,20 @@ for (const name of browsers) await desktop(name, async page => {
       const now = await changed(page);
       frames.push([performance.now(), await gpuFrames(page)]);
       const shown = await gpuBoxShown(page);
-      looks.push(`${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}`);
-      if (fullscreen && !seesGpuBox(name)) { if (shown) samples.push("shown"); }
-      else if (now.pixels > 400_000) samples.push(now.colours);
-      else if (fullscreen && samples.length && !flat) {
+      const look = { text: `${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}` };
+      looks.push(look);
+      if (fullscreen && !seesGpuBox(name)) { if (shown) look.sample = "shown"; }
+      else if (now.pixels > 400_000) look.sample = now.colours;
+      else if (fullscreen && sampled && !flat) {
         flat = true;
         const png = await page.evaluate(() => displaySnapshot.toDataURL());
         await writeFile(`${evidence}${name}-xonotic-${stage}-flat.png`, Buffer.from(png.split(",")[1], "base64"));
       }
-      if (samples.length === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
+      if (look.sample !== undefined && ++sampled === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
     }
+    const drawn = await gpuFrames(page);
+    looks.forEach((look, index) => { look.drawnAfter = (frames[index + 1]?.[1] ?? drawn) > frames[index][1]; });
+    const samples = looks.filter(look => look.sample !== undefined && look.drawnAfter);
     // A replay is the engine's benchmark, whose frames its log counts (below), and Firefox may draw
     // one so fast that it is over before it is looked at (rounds 019v, 019y, 019z).
     if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, looks, rate: 0 });
@@ -109,14 +117,15 @@ for (const name of browsers) await desktop(name, async page => {
   await run("xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live", colours.fullscreen);
   await play("replay-fullscreen", true, ended(colours.fullscreen), 900);
   for (const [stage, { samples, looks, rate }] of Object.entries(stages)) {
-    const played = samples.slice(-5);
-    console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} of ${looks.length} looks sampled, the last ones in ${played.join(" ")} colours; ` +
-      `${rate.toFixed(1)} frames a second at its end`);
+    const played = samples.slice(-5), flat = played.filter(({ sample }) => sample !== "shown" && sample <= 1000);
+    console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} of ${looks.length} looks sampled, the last ones in ` +
+      `${played.map(({ sample }) => sample).join(" ")} colours; ${rate.toFixed(1)} frames a second at its end`);
     // A match: most of its last five (Firefox's drawing stalls at times: round 019x, 9.3 frames a
     // second in the window, two of the five nearly flat). A replay: every one seen, however few.
-    const shows = colours => colours === "shown" || colours > 1000;
-    assert.ok(stage.startsWith("replay") ? played.every(shows) : played.length === 5 && played.filter(shows).length >= 3,
-      `${stage}: its frames show the world, not a flat surface; its looks: ${looks.join(", ")}`);
+    assert.ok(stage.startsWith("replay") ? !flat.length : played.length === 5 && flat.length <= 2,
+      `${stage}: its frames show the world, not a flat surface (${played.length} sampled last, flat: ` +
+      `${flat.map(({ text }) => text).join("; ") || "none"}); its looks: ` +
+      looks.map(({ text, drawnAfter }) => drawnAfter ? text : `${text}, no frame after it`).join("; "));
   }
 
   // A match in a window, left as a player leaves it: a click in it, then its title bar's button.
@@ -134,14 +143,22 @@ for (const name of browsers) await desktop(name, async page => {
     await until(page, name, async () => !await locked(page), 10, "Escape did not give the pointer back");
   }
   await closeByTitleBar(page, name, await windowFrame(page, name, "Xonotic"), "Xonotic in a match");
-  // The engine's logs, read by the page's shell once the X server has ended.
+  // The engine's logs, read by the page's shell once the X server has ended, each check with its
+  // log and the shell's screen should it fail.
   const logs = "/home/dolly/.xonotic/data";
-  const { status, screen } = await afterX(page,
-    `grep -q 'dpgpurast: drawing on gpu@0' ${logs}/live.log && grep -q 'SpawnServer: stormkeep' ${logs}/live.log && ` +
-    `grep -q 'is now playing' ${logs}/live.log && ` +
-    `test "$(grep -c '\\[BOT\\].* connected' ${logs}/live.log)" -ge 4 && grep -h ' frames ' ${logs}/window.log ${logs}/full.log`);
-  assert.equal(status, 0);
-  const rates = screen.split("\n").map(line => line.match(benchmark)).filter(Boolean);
+  const shell = async (what, command) => {
+    const { status, screen } = await page.evaluate(async command =>
+      ({ status: await __dolly.submit(command), screen: await __dolly.visibleTerminalText() }), command);
+    assert.equal(status, 0, `${what}: ${command} ended with ${status}\n${screen}`);
+    return screen;
+  };
+  const { status, screen } = await afterX(page, `ls -l ${logs}/live.log ${logs}/window.log ${logs}/full.log`);
+  assert.equal(status, 0, `the engine's logs, the match's live.log and the replays' window.log and full.log:\n${screen}`);
+  await shell("live.log: the match drawn on gpu@0, on stormkeep, with the player", `grep -q 'dpgpurast: drawing on gpu@0' ${logs}/live.log && ` +
+    `grep -q 'SpawnServer: stormkeep' ${logs}/live.log && grep -q 'is now playing' ${logs}/live.log`);
+  await shell("live.log: four bots", `test "$(grep -c '\\[BOT\\].* connected' ${logs}/live.log)" -ge 4`);
+  const rates = (await shell("window.log and full.log: the replays' frame rates", `grep -h ' frames ' ${logs}/window.log ${logs}/full.log`))
+    .split("\n").map(line => line.match(benchmark)).filter(Boolean);
   assert.equal(rates.length, 2, "both replays printed their frame rates");
   console.log(`desktop xonotic ${name}: opened from its tile ${opened} s after the press; a bot match on stormkeep with 4 bots, ` +
     `in a window and fullscreen; replayed at ${rates[0][3]} fps in a 1024x768 window and ${rates[1][3]} fps fullscreen at 1600x900 ` +
