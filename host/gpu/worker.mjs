@@ -1672,11 +1672,11 @@ async function execute(request, scope, parsed) {
   } finally { scope.busy = false; }
 }
 
-self.onmessage = ({ data }) => {
+self.addEventListener("message", ({ data }) => {
   ({ port: parent, canvas } = data);
   parent.onmessage = serve;
-};
-postMessage(null);
+}, { once: true });
+postMessage({ type: "loaded" });
 
 function serve(event) {
   const m = event.data;
