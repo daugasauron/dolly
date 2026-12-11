@@ -7,7 +7,8 @@
 // runs instead the tests that need a GPU window, those of `display` below, one
 // at a time on each X display named, the longest first (`longestDisplay`), each
 // under flock(1) on its display's FILE when given, so that nothing else uses
-// that display while it runs; those of `busy` on the first display alone.
+// that display while it runs; those of `busy` on the first display alone, and those of `quiet` on
+// it after all the others.
 //
 // The tests run `limit` side by side, those of `longest` first and in its order,
 // since the run is as long as its longest test; they were measured so. Those of
@@ -71,8 +72,11 @@ const longestDisplay = ["desktop/test/desktop-xonotic-browser.mjs", "local-llm/t
 // These keep the GPU busy (42 to 67% of it through round 10o's runs; no other test over 7%, but
 // godot-flyover-touch's 25%): one at a time, on the first display. Two at once starved
 // godot-flyover's flight of frames (9 December 2026: its nose rose 70 degrees in 3 s, not 80).
-const busy = ["local-llm/test/local-llm-browser.mjs", "godot/test/godot-flyover-browser.mjs", "deep-hedger/test/deep-hedger-browser.mjs",
-  "godot/test/godot-flyover-touch-browser.mjs"];
+const busy = ["local-llm/test/local-llm-browser.mjs", "deep-hedger/test/deep-hedger-browser.mjs", "godot/test/godot-flyover-touch-browser.mjs"];
+// godot-flyover counts the frames that took over twice the median (at most 300 of some 1,700).
+// Beside desktop-xonotic and desktop-zero-ad on the other displays, Chrome's were 235 to 419
+// (rounds 11b to 11e); with nothing beside it, at most 19. It runs last, alone.
+const quiet = ["godot/test/godot-flyover-browser.mjs"];
 // Display tests that also run here, on their software path alone.
 const withoutDisplayToo = ["desktop/test/desktop-category-apps-browser.mjs", "local-llm/test/local-source-browser.mjs", "xonotic/test/xonotic-browser.mjs"];
 const onDemand = new Map([
@@ -110,7 +114,7 @@ started.sort((left, right) => place(left) - place(right));
 const locks = options.lock?.split(",") ?? [];
 const statuses = await runSideBySide(started.map(test => root + test), options.display
   ? { slots: options.display.split(",").map((name, index) => ({ env: { ...environment, DISPLAY: name }, prefix: locks[index] ? ["flock", locks[index]] : [] })),
-    busy: busy.map(test => root + test) }
+    busy: busy.map(test => root + test), alone: quiet.map(test => root + test) }
   : { limit, alone: alone.map(test => root + test), env: environment });
 for (const [index, test] of started.entries()) (statuses[index] === 0 ? passed : statuses[index] === 77 ? skipped : failed).push(test);
 console.log(`demo browser tests${options.display ? ` on ${options.display}` : ""}: ${passed.length} passed, ` +
