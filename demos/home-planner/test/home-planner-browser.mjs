@@ -257,7 +257,7 @@ for (const name of browsers) {
       const pictures = imagesOf(first.messages[lastPrompt(first)].content);
       assert.equal(pictures.length, 1, "a picture of both views goes with the words");
       await sleep(1500);
-      return { picture: pictures[0], results: toolResults(requests.at(-1).payload), last: requests.at(-1).payload };
+      return { picture: pictures[0], said: lastSaid(first), results: toolResults(requests.at(-1).payload), last: requests.at(-1).payload };
     };
 
     // The plan, by Pi's upload tool and the page's dialog.
@@ -373,6 +373,8 @@ for (const name of browsers) {
 
     // What the model's `plan` sees: the box moved, the marks in their colours; and the picture.
     const listed = await prompt(LIST, 1);
+    // The words that went with it name the marks by their colours.
+    assert.match(listed.said, /my pen marks: m\d+ red, m\d+ blue, m\d+ red/, listed.said);
     const shown3 = await count(listed.picture, RED);
     assert.ok(shown3.found > 100, `the picture with the question shows the marks: ${JSON.stringify(shown3)}`);
     const listing = listed.results[0];
