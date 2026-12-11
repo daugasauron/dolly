@@ -186,7 +186,9 @@ const reportedLimits = ["maxTextureDimension1D", "maxTextureDimension2D", "maxTe
   "maxStorageTexturesInFragmentStage"];
 let maxBuffer = 0, capabilities, limits, adapterName;
 const slots = Array(A.DOLLY_GPU_SLOTS).fill(null), generations = slots.map(() => 0);
-let heap, memory, mailbox, control, canvas, context, configured, device, format, pageFrames;
+// The page makes this Worker and, once it has loaded, sends it the canvas and the port of the
+// runtime Worker, its parent in all but name (gpu.mjs), which configures it and asks for its work.
+let parent, heap, memory, mailbox, control, asked, canvas, context, configured, device, format, pageFrames;
 let queueProgress = { queued: 0, completed: 0 };
 let usedBytes = 0, serial = Promise.resolve(), initializing;
 // The scopes with a surface, in the order they opened it: the page shows the last one's, and the
@@ -231,7 +233,7 @@ function limitBytes(created) {
 async function getDevice() {
   if (device) return device;
   try { return await makeDevice(); }
-  catch (error) { postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
+  catch (error) { parent.postMessage({ type: "status", unavailable: String(error.message ?? error).slice(0, 2048) }); throw error; }
 }
 function makeDevice() {
   return initializing ??= (async () => {
@@ -252,14 +254,14 @@ function makeDevice() {
     // A program is told what the browser tells every page (Chrome: vendor and architecture;
     // Firefox: neither), not the description, which a browser fills for developers.
     adapterName = [vendor, architecture].filter(Boolean).join(" ") || "WebGPU";
-    postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
+    parent.postMessage({ type: "status", info: { vendor, architecture, description, isFallbackAdapter, f16: created.features.has("shader-f16") } });
     queueProgress = { queued: 0, completed: 0 };
     created.lost.then(info => {
       if (device !== created) return;
       device = null;
       // The page counts no more frames: a batch waiting for one to be shown goes on.
       for (const scope of slots) if (scope) { scope.lost = true; for (const shown of scope.shows.splice(0)) shown(); }
-      postMessage({ type: "status", active: false, error: `GPU device lost: ${info.message}` });
+      parent.postMessage({ type: "status", active: false, error: `GPU device lost: ${info.message}` });
     });
     return created;
   })().finally(() => { initializing = null; });
@@ -380,7 +382,7 @@ function hideSurface(scope) {
   surfaces.splice(surfaces.indexOf(scope), 1);
   for (const waiting of scope.shows.splice(0)) waiting();
   const below = surfaces.at(-1);
-  if (shown) postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
+  if (shown) parent.postMessage(below ? { type: "status", active: true, ...below.size } : { type: "status", active: false });
 }
 // SHOW: an offscreen surface shown on the page while its program asks (its window covers the
 // screen with nothing over it), over the display as an open surface is, its frames no longer kept
@@ -415,7 +417,7 @@ function retire(scope) {
       if (scope.device) { scope.device.queue.submit([scope.device.createCommandEncoder().finish()]); await scope.device.queue.onSubmittedWorkDone(); }
     } catch {}
     if (slots[scope.index] === scope) slots[scope.index] = null;
-    postMessage({ type: "complete" });
+    parent.postMessage({ type: "complete" });
   })();
   return scope.retiring;
 }
@@ -742,14 +744,14 @@ operation(A.DOLLY_GPU_SUBMIT, { bytes: 8,
     // An offscreen frame is counted as a shown one is, for the page's measures; nothing is shown.
     if (scope.offscreen && !shown) {
       stats.frames++;
-      postMessage({ type: "status", stats: { ...stats, allocatedBytes: usedBytes } });
+      parent.postMessage({ type: "status", stats: { ...stats, allocatedBytes: usedBytes } });
       return;
     }
     present(scope, completed);
     scope.size = { width: texture.width, height: texture.height, canvasWidth: canvasWidth(texture.width) };
     if (surfaces.at(-1) === scope) {
       stats.frames++;
-      postMessage({ type: "status", active: true, ...scope.size, stats: { ...stats, allocatedBytes: usedBytes } });
+      parent.postMessage({ type: "status", active: true, ...scope.size, stats: { ...stats, allocatedBytes: usedBytes } });
     }
   } });
 
@@ -1576,7 +1578,7 @@ function validated(scope, scopes) {
   const settled = scopes.then(([oom, validation]) => {
     const error = oom ? [E.ENOMEM, oom.message] : validation ? [E.EINVAL, validation.message] : null;
     if (!error || scope.lost) return;
-    postMessage({ type: "status", error: error[1].slice(0, 2048) });
+    parent.postMessage({ type: "status", error: error[1].slice(0, 2048) });
     scope.invalid ??= error;
   }, () => {}).finally(() => scope.validations.splice(scope.validations.indexOf(settled), 1));
   scope.validations.push(settled);
@@ -1590,7 +1592,7 @@ function publish(request, error, data = new Uint8Array()) {
   Atomics.store(words, 3, error);
   Atomics.store(words, 4, data.length);
   Atomics.store(words, 0, 1);
-  postMessage({ type: "complete" });
+  parent.postMessage({ type: "complete" });
 }
 async function open(request, scope) {
   scope.device = await getDevice();
@@ -1664,30 +1666,46 @@ async function execute(request, scope, parsed) {
     }
     publish(request, 0, output);
   } catch (error) {
-    if (!error.reported) postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
+    if (!error.reported) parent.postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
     if (request.op === A.DOLLY_GPU_OPEN) await retire(scope);
     publish(request, error.errno ?? E.EIO);
   } finally { scope.busy = false; }
 }
 
-// A request names its packet in shared memory, which is copied before it is checked; address 0
-// cancels the scope that `bytes` names.
-self.onmessage = event => {
+self.addEventListener("message", ({ data }) => {
+  ({ port: parent, canvas } = data);
+  parent.onmessage = serve;
+}, { once: true });
+postMessage({ type: "loaded" });
+
+function serve(event) {
   const m = event.data;
   if (m.type === "configure") {
-    heap = m.memory; memory = heap.buffer; mailbox = m.mailbox; canvas = m.canvas; control = new Int32Array(m.control);
+    heap = m.memory; memory = heap.buffer; mailbox = m.mailbox; control = new Int32Array(m.control); asked = new BigInt64Array(m.control);
     pageFrames = m.shown ? new Int32Array(m.shown) : null;
     ensure(memory instanceof SharedArrayBuffer && Number.isSafeInteger(mailbox) && mailbox > 0 && mailbox % 64 === 0 &&
       mailbox <= memory.byteLength - slots.length * (64 + A.DOLLY_GPU_REPLY_BYTES), "Invalid GPU mailbox");
-    postMessage({ type: "ready" });
+    parent.postMessage({ type: "ready" });
     makeDevice().catch(() => {});
-    return;
+    listen();
   }
-  if (m.type !== "request") return;
+}
+
+// A request rings the control's first word (bridge.mjs): answered here, it is 0 again.
+function listen() {
+  const waiting = Atomics.waitAsync(control, 0, 0);
+  (waiting.async ? waiting.value : Promise.resolve()).then(() => {
+    if (Atomics.load(control, 0) === 1) answer(Number(asked[1]), Number(asked[2]));
+    listen();
+  });
+}
+
+// A request names its packet in shared memory, which is copied before it is checked; address 0
+// cancels the scope that `size` names.
+function answer(address, size) {
   memory = heap.buffer;
   let status = 0;
   try {
-    const address = Number(m.address), size = Number(m.bytes);
     if (address === 0) {
       ensure(Number.isSafeInteger(size) && size > 0 && size <= 0xffffffff, "Invalid scope cancellation");
       const scope = slots[(size - 1) % slots.length];
@@ -1719,9 +1737,9 @@ self.onmessage = event => {
       serial = serial.then(() => execute(request, scope, parsed)).catch(error => {
         publish(request, E.EIO);
         scope.busy = false;
-        postMessage({ type: "status", error: String(error).slice(0, 2048) });
+        parent.postMessage({ type: "status", error: String(error).slice(0, 2048) });
       });
     }
   } catch (error) { status = -(error.errno ?? E.EINVAL); }
   finally { Atomics.store(control, 1, status); Atomics.store(control, 0, 0); Atomics.notify(control, 0); }
-};
+}

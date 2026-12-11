@@ -195,9 +195,11 @@ export async function checkKernelBounds(assetRoot) {
   const { DOLLY_ERRNO: errno } = await import(asset("page/process-constants.mjs"));
   const module = await WebAssembly.compileStreaming(fetch(asset("dist/dolly.wasm")));
   const sent = [];
-  // The runtime alone: every other module's import answers ENOSYS.
+  // The runtime alone: every other module's import answers ENOSYS. Its page side, here in this
+  // Worker, makes the Worker that grows kernel memory.
   const registry = await hostRegistry([asset("host/runtime/module.json")]);
-  const host = await registry.createHost("worker", ["runtime@0"], { send: message => sent.push(message) });
+  const page = await registry.createHost("browser", ["runtime@0"], { send() {} });
+  const host = await registry.createHost("worker", ["runtime@0"], { send: message => { sent.push(message); void page.handle(message); } });
   try {
     await host.kernel.growing;
     const kernel = (await WebAssembly.instantiate(module, host.imports(module))).exports;
@@ -233,7 +235,7 @@ export async function checkKernelBounds(assetRoot) {
     rejects(() => kernel.dolly_assert_fail(0n, 0n, 0, 0n), /RuntimeError/);
     check(sent.slice(messages).map(message => new TextDecoder().decode(message.bytes)).join("")
       .includes("assertion failed"), "a kernel abort left no boot text");
-  } finally { host.dispose(); }
+  } finally { host.dispose(); page.dispose(); }
 }
 
 async function checkAdmissionQueue(broker, errno, brokerUrl) {

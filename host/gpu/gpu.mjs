@@ -63,8 +63,8 @@ function indicate(page, info, unavailable) {
 }
 
 export function browser(page) {
-  const { mount } = page;
-  let box, canvas, surface, fitted;
+  const { mount, send } = page;
+  let box, canvas, surface, fitted, provider;
   if (mount) {
     // Over the terminal, in the frame's cell of Dolly's element (page/browser.mjs): beside a smaller
     // surface, its letterbox is the terminal's background, as display@0's is, and the page's view
@@ -91,21 +91,36 @@ export function browser(page) {
       width: `${canvasWidth * scale}px`, height: `${height * scale}px`, clipPath: `inset(0 ${(canvasWidth - width) * scale}px 0 0)` });
   }
   return {
-    configuration: { canvas: surface }, transfers: surface ? [surface] : [],
+    configuration: { shown: Boolean(surface) },
     page: { get gpu() { return status; } },
     get surfaceSize() { return status.active ? { width: status.width, height: status.height } : undefined; },
-    // The provider reports the adapter of each device it creates, or why it has none.
-    messages: { "gpu-status"({ info, unavailable, ...message }) {
-      if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
-      status = { ...status, ...message };
-      if (message.active) delete status.error;
-      if (box && message.active !== undefined) {
-        box.hidden = !message.active;
-        fit();
-      }
-      if (message.error) console.warn("Dolly GPU:", message.error);
-    } },
-    dispose() { box?.remove(); },
+    messages: {
+      // The GPU Worker (worker.mjs), made here from its own file as the runtime Worker's others are
+      // (host/runtime/runtime.mjs pageWorkers), once the runtime Worker starts the module: loaded,
+      // it takes the port that Worker sent and the canvas; one that failed says so on the port, or later by message.
+      "gpu-start"({ port }) {
+        provider?.terminate();
+        provider = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module", name: "dolly-gpu" });
+        provider.onmessage = () => { provider.postMessage({ port, canvas: surface }, surface ? [port, surface] : [port]); port = null; };
+        provider.onerror = event => {
+          event.preventDefault();
+          const message = event.message || "GPU provider worker failed";
+          if (port) port.postMessage({ type: "failed", message }); else send({ type: "gpu-failed", message });
+        };
+      },
+      // The provider reports the adapter of each device it creates, or why it has none.
+      "gpu-status"({ info, unavailable, ...message }) {
+        if (info || unavailable) Object.assign(message, indicate(page, info, unavailable));
+        status = { ...status, ...message };
+        if (message.active) delete status.error;
+        if (box && message.active !== undefined) {
+          box.hidden = !message.active;
+          fit();
+        }
+        if (message.error) console.warn("Dolly GPU:", message.error);
+      },
+    },
+    dispose() { provider?.terminate(); box?.remove(); },
     // Disabled while the page goes on: a session without gpu@0 shows no adapter.
     disabled() {
       document.querySelector("#gpu-status")?.remove();
@@ -118,9 +133,9 @@ export function worker({ send, configuration, get }) {
   let bridge, animation = 0;
   // This Worker's animation frames, counted while a program draws: the GPU Worker retires a
   // presented frame at one of them, so a surface goes at the display's rate. The page's would
-  // make Chrome hold its pointer and wheel events for a frame; Chrome gives the GPU Worker,
-  // nested in this one, none.
-  const shown = configuration.canvas && new Int32Array(new SharedArrayBuffer(4));
+  // make Chrome hold its pointer and wheel events for a frame; Chrome gave the GPU Worker none
+  // when this one made it.
+  const shown = configuration.shown && new Int32Array(new SharedArrayBuffer(4));
   const count = () => { Atomics.add(shown, 0, 1); Atomics.notify(shown, 0); animation = requestAnimationFrame(count); };
   const counting = active => {
     if (shown && active && !animation) animation = requestAnimationFrame(count);
@@ -131,8 +146,12 @@ export function worker({ send, configuration, get }) {
       if (!bridge) return -E.ENOSYS;
       return bridge.dispatch({ address, bytes });
     } },
+    messages: { "gpu-failed": ({ message }) => bridge?.stop(message) },
+    // The page makes the GPU Worker (browser above) and hands it the other end of the port.
     async start({ kernel, memory }) {
-      bridge = await createGpuBridge(memory, Number(kernel.dolly_gpu_mailbox_address()), configuration.canvas, shown?.buffer,
+      const { port1, port2 } = new MessageChannel();
+      send({ type: "gpu-start", port: port2 }, [port2]);
+      bridge = await createGpuBridge(memory, Number(kernel.dolly_gpu_mailbox_address()), port1, shown?.buffer,
         () => get("runtime").serviceDeferred(), status => { counting(status.active); send({ ...status, type: "gpu-status" }); });
     },
     dispose() { counting(false); bridge?.dispose(); bridge = null; },

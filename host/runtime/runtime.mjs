@@ -95,7 +95,7 @@ class TerminalMailbox {
 // Worker, which decides on what it holds then. And the Workers the runtime
 // Worker's processes run in, which the page makes for it (pageWorkers below).
 export function browser({ ask, send }) {
-  let foreground = { pid: 0, interrupt: 0 };
+  let foreground = { pid: 0, interrupt: 0 }, grower;
   const terminal = {
     foregroundPid: () => foreground.pid,
     foregroundInterruptKey: () => foreground.interrupt,
@@ -122,17 +122,30 @@ export function browser({ ask, send }) {
         workers.get(id)?.terminate();
         workers.delete(id);
       },
+      // The Worker that grows the kernel's memory (grower.mjs, worker() below), from its own file:
+      // loaded, it takes the port the runtime Worker sent; one that failed to load says so there.
+      "grower-start"({ port }) {
+        grower?.terminate();
+        grower = new Worker(new URL("./grower.mjs", import.meta.url), { type: "module", name: "dolly-memory" });
+        grower.onmessage = () => { grower.postMessage(port, [port]); port = null; };
+        grower.onerror = event => { event.preventDefault(); port?.postMessage({ failed: event.message || "the memory Worker failed" }); };
+      },
     },
-    dispose() { for (const worker of workers.values()) worker.terminate(); },
+    dispose() {
+      grower?.terminate();
+      for (const worker of workers.values()) worker.terminate();
+    },
   };
 }
 
 // A Worker the page makes for this one, which reaches it on the port the page
 // sends it first: in Firefox 159, new Worker() in a Worker whose other Workers
-// were ending waited for good, one launch in a few under load; the page's
-// never did. A process's, a thread's, a module holder and packages@0's are
-// the page's. It has a Worker's postMessage,
-// terminate and events.
+// were ending or waiting waited for good, one launch in a few under load; the
+// page's never did. The runtime Worker makes none: a process's, a thread's, a
+// module holder, packages@0's, the memory grower and gpu@0's are the page's.
+// The runtime Worker keeps one end of each port: Firefox 159 lost a message
+// between two Workers each sent an end of a new channel by the page.
+// It has a Worker's postMessage, terminate and events.
 function pageWorkers(send) {
   const workers = new Map();
   let last = 0;
@@ -156,20 +169,20 @@ function pageWorkers(send) {
 
 export function worker({ send, runtimeBase, abi, service }) {
   const memory = new WebAssembly.Memory({ initial: 1024n, maximum: 262144n, shared: true, address: "i64" });
-  // The kernel's memory grows in a Worker of its own (grower.mjs) while this
-  // one waits. Chrome counts a shared memory as external memory of the isolate
+  // The kernel's memory grows in a Worker of its own (grower.mjs), which the
+  // page makes (browser above) and this one reaches on a port, while this one
+  // waits. Chrome counts a shared memory as external memory of the isolate
   // that grows it; past twice its heap limit it then collects between every
   // message of this one, and every system call takes fifteen times as long.
   // A process's memory never reaches this Worker (process-supervisor.mjs).
-  const growerUrl = new URL("./grower.mjs", import.meta.url);
-  const grower = new Worker(growerUrl, { type: "module", name: "dolly-memory" });
+  const { port1: grower, port2 } = new MessageChannel();
   const control = new SharedArrayBuffer(16), values = new BigInt64Array(control), word = new Int32Array(control);
   // Once the grower holds the memory and waits on the word.
   const growing = new Promise((resolve, reject) => {
-    grower.onmessage = resolve;
-    grower.onerror = event => reject(new Error(event.message || "the memory Worker failed"));
+    grower.onmessage = ({ data }) => data?.failed ? reject(new Error(data.failed)) : resolve();
   });
   grower.postMessage({ memory, control });
+  send({ type: "grower-start", port: port2 }, [port2]);
   // Asked for now, the process Worker's files are here when the restored image starts its first program.
   const processFiles = DollyProcessSupervisor.files(runtimeBase);
   processFiles.catch(() => {});
@@ -290,6 +303,6 @@ export function worker({ send, runtimeBase, abi, service }) {
     leaseBridge(lease, mailbox, send) {
       return createLeaseBridge(lease, memory, mailbox, send, () => supervisor?.serviceDeferred());
     },
-    dispose() { supervisor?.dispose(); grower.terminate(); },
+    dispose() { supervisor?.dispose(); grower.close(); },
   };
 }
