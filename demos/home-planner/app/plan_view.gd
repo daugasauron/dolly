@@ -27,9 +27,9 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 
-## The example's line, which opens the page's dialog for a plan: clear of the pen's button.
+## The example's line, which opens the page's dialog for a plan: clear of the three buttons.
 func example_line() -> Rect2:
-	return Rect2(8, 8, minf(560.0, size.x - 110.0), 32)
+	return Rect2(8, 8, minf(560.0, size.x - 290.0), 32)
 
 
 ## Drawn again, into the plan's picture (main.gd keeps it in a SubViewport drawn only when asked).
