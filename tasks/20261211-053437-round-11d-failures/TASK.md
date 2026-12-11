@@ -51,3 +51,67 @@ load, then fixes the pacing or the schedule.
 Round 11e started on 67bcabd4f at 16:26 (work/night-2026-12-09/round11e.sh, unit dolly-round-11e,
 build/round-11e.log). If speech or the flyover fail in it again, the cause is load in the round and
 is fixed in the round's schedule or the test, not rerun.
+
+## The flyover beside the stage's other displays (lane A, 18:41)
+
+Cause: in the stage, the flyover's Chromium run comes beside the GPU tests of the other two displays.
+The boot-stall merge did not cause it. Fixed in the schedule (`fix/flyover-pacing`, `48a5c8626`): in
+`demos/run-browser-tests.mjs` the flyover leaves `busy` for a new `quiet` list, which runs last on the
+first display, with nothing beside it.
+
+What ran beside it: the stage's log gives each test's length, and the slots run in order. Over the
+flyover's minutes (413-569 s of 11e's demo tests) the other displays ran:
+- desktop-xonotic on :149, 1,450-1,700 s long from the stage's start, so beside the flyover in every
+  round since 11b;
+- desktop-zero-ad on :150, from 367 s, after xonotic-browser.
+
+A/B on round 11e's images (work/lanea-gpu, round 11e's dist hard-linked for the images used, the
+round's pinned recipes in the working tree), host/ as at `d72082bbf` (A, f5c7e1c7c^1) or `711a42d12`
+(B, main). Chromium alone (`DOLLY_BROWSER=chromium`) on :148 under work/gpu.lock, the others under
+gpu-149.lock and gpu-150.lock. Frames over twice the median of the checked flight:
+
+| Load | A | B |
+| --- | --- | --- |
+| xonotic-browser on :149 and desktop-zero-ad on :150, all started together (`run.sh`) | 1 | 2 |
+| The stage's timing (`run3.sh`): desktop-xonotic at 0 s, desktop-zero-ad at 367 s, the flyover at 413 s | 376, 422 (median 14.4 and 13.7 ms, p95 32-33) | 434, 441 (median 12.9 and 13.1 ms, p95 32) |
+
+- In the rounds: A 235 (11b) and 268 (11c); B 419 (11d) and 363 (11e).
+- B's values sit somewhat above A's, but both fail by the same margin and the same shape: a median
+  below a frame's 16.7 ms and p95 at two frames, so frames come in pairs.
+- The machine was not busy meanwhile:
+  - GPU use 15-17 % on average (`nvidia-smi` every second);
+  - load average 3-4, at most 7, on 16 cores (`runs3/*-gpu.csv`, `*-load.txt`).
+- Without zero-ad's game and desktop-xonotic's later replays, the flight was even. The first
+  `run2.sh` series had desktop-xonotic at its match only, and zero-ad's tile never installed:
+  10 frames. So the cause is the other Chromes' frames on the same GPU, not resources running out.
+  Firefox's flight came later in the same minutes and stayed at 6-8.
+
+Evidence is in work/evidence-2026-12-11/flyover-pacing/:
+- `run.sh`, `run2.sh`, `run3.sh`, with runs.log, runs2.log and runs3.log;
+- each run's logs in runs/ and runs3/.
+
+Light-load lines in runs.log give the 100 s tour's frame times; the checked flights were 1 and 2.
+
+The fix:
+- **Schedule.** `run-browser-tests.mjs` passes `quiet` to `runSideBySide` as `alone`, which runs
+  after every slot has ended, on the first display under its lock.
+  - A check of `test/side-by-side.mjs` with stand-in tests (three slots, busy and alone) started
+    the alone one after the longest other had ended.
+  - The stage grows by the flyover's length (156-418 s in rounds 11b-11e).
+  - `busy` keeps local-llm, deep-hedger and flyover-touch on the first display, in the same order.
+  - flyover-touch checks no frame times; the tour inside the flyover test, which runs in Chrome
+    only, is not checked either.
+- **Ten runs as it now runs** (`quiet.sh`): the flyover on :148 holding the locks of :149 and :150
+  too, Chromium, on 11e's images with the branch, 18:50 to 19:42: 10 of 10 passed (`quiet.log`).
+  - Each checked flight had a median of 16.6-16.7 ms, p95 17.8-18.0 and 1 frame over twice the
+    median.
+  - The 100 s tour had 0-2.
+
+Left: the next round's GPU stage confirms it. Paths for the coordinator to remove after the merge
+(nothing was deleted):
+- work/lanea-gpu/dist: hard links into round 11e's dist for 12 images, which pin about 10 GB once a
+  round replaces them;
+- work/lanea-gpu/.cache/xonotic (a symlink);
+- the route pages copied from night-1201: index.html, amy-index.txt, custom/rebuild, desktop,
+  godot-voxel-flyover, xonotic-build;
+- work/lanea-gpu/build (desktop evidence, Firefox profiles).
