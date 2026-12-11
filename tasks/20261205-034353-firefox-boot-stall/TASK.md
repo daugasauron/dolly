@@ -4,6 +4,69 @@
 - PRIORITY: 330
 - TAGS: bug,firefox,performance,flaky,0.1.11
 
+## State (2026-12-11, 10:30, lane A, `fix/firefox-boot-stall` in `work/lanea-boot`)
+
+Cause found and fixed on the branch (`6a3b20d86`, host module JavaScript and a test: it rebuilds
+nothing). Under the same loads, no stop in 200 starts and 5,000 gpu@0 switches after the fix,
+against 4 stops in 193 starts and 5 in 5 switch runs before. Left: the start-related browser tests
+10 times alone in each browser (running), then the merge.
+
+**Cause.** The runtime Worker still made two Workers of its own: runtime@0's memory grower
+(`host/runtime/grower.mjs`), which then waits in `Atomics.wait` for good, and gpu@0's GPU Worker
+(`host/gpu/bridge.mjs`). In Firefox 159, `new Worker()` in a Worker can wait for good while
+another Worker it made waits or ends (tasks/20261117-090000-dh-34): at the stop, the runtime
+Worker is inside `new Worker()` of the GPU Worker and its thread runs nothing again.
+
+**Evidence** (probes, logs, the bench and the temporary marks' patch:
+`work/evidence-2026-12-11/firefox-boot-stall/`). `boot-probe.mjs` starts `gridcraft-sales` (gpu@0)
+in a fresh installed Firefox (159.0.1, Xvfb `:151`) and reads marks the runtime Worker posts at
+each boot step (temporary). Every stop's last marks were `start gpu`, `gpu: new Worker`, then
+nothing; two pings the page sent the runtime Worker 60 s later went unanswered; every Firefox
+thread slept on a futex, none used CPU. `toggle-probe.mjs` makes the same hang in seconds:
+`nena enable gpu` and `nena disable gpu` in a loop in `default` make and end a GPU Worker in the
+runtime Worker each time. Outside Dolly (`spawn-run.mjs`, no load added on CPUs 8-15), a
+Worker that made Workers one after another and ended each, beside another it had made that waited
+in `Atomics.wait`, stopped at the 62nd in one of two tries; with no waiter, or none ended, each
+made its 300. The runs before 08:33 shared the whole machine with other lanes' tests
+(its load average); from 08:35 the load and Firefox share CPUs 8-15 alone (taskset: this user
+manager has no cpuset controller, so `AllowedCPUs` does nothing), and the load recorded is the
+threads runnable there.
+
+| Before the fix | Probe | Runs | Stopped |
+| --- | --- | --- | --- |
+| whole machine, 16 busy loops at nice 10, load 20-31 | start | 40 | 1 |
+| whole machine, 16 busy loops at nice 0, load 28-41 | start | 40 | 1 |
+| whole machine, 32 busy loops at nice 0, load 42-55 (stopped at 33 for the other lanes) | start | 33 | 1 |
+| CPUs 8-15, 16 busy loops, 17-30 runnable there | start | 40 | 1 |
+| CPUs 8-15, 24 busy loops, 26-44 runnable there | start | 40 | 0 |
+| CPUs 8-15, 16 busy loops, 17-24 runnable there | 1,000 gpu@0 switches | 5 | 5 (after about 10 to 40 s) |
+
+| After the fix (`6a3b20d86`), CPUs 8-15 | Probe | Runs | Stopped |
+| --- | --- | --- | --- |
+| 16 busy loops, 17-43 runnable there | start | 100 | 0 |
+| 24 busy loops, 26-47 runnable there | start | 100 | 0 |
+| 16 busy loops, 19-26 runnable there | 1,000 gpu@0 switches | 5 | 0 (214-235 s each) |
+
+A stop is a start not "ready" in 60 s, or a switch loop with no new mark of the runtime Worker in
+30 s (before the fix every one stopped at `gpu: new Worker` with its pings unanswered;
+`probe-after-toggle-16n0.jsonl`'s first six records are the first version's refusals and a run
+judged by its total time). The start
+took as long after as before: a median of 3.6 s against 3.9 s with 16 loops, 4.6 s either way with
+24.
+
+**Fix.** The page makes both Workers, as it makes process and thread Workers, from their own
+files: the runtime Worker sends the page one end of a new channel (`grower-start`,
+`gpu-start`), and the page hands it to the Worker once that has loaded, or says on it that the
+Worker failed to load. The runtime Worker keeps the other end: a first version where the page
+sent both ends of a channel it made, one to each Worker, lost the GPU Worker's configure message
+at the 7th of 30 switches in Firefox; with one end kept, 900 of 900 passed. A GPU request now
+rings a word of the control buffer (address and size beside it) instead of a message: a round
+trip took 3.7 µs in Firefox and 4.0 µs in Chrome, against 6.6 and 5.0 µs as a message to a
+nested Worker and 20 and 5.9 µs on a port (`bench-run.mjs`, 20,000 each, CPUs 8-15 idle).
+`test/nested-worker-browser.mjs` (new) makes the runtime Worker's `Worker` throw and boots
+`default`, then switches gpu@0 on twice: it fails before the fix ("the runtime Worker made a
+Worker") and passes after, in Chrome and Firefox.
+
 ## State (2026-12-05, 12:45)
 
 Reproduced only under load; not investigated further.
