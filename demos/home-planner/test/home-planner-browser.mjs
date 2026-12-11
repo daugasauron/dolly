@@ -1,7 +1,8 @@
 // The home planner on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome
 // on Vulkan, or the installed Firefox (docs/gpu.md). The app fills the page: Pi in its own
 // terminal on the left, the plan above the 3D view on the right. In Pi, /login openrouter takes
-// the key and /model chooses Claude; the model is this test's: the page relays OpenRouter's origin
+// the key and /model chooses Claude from Pi's own catalog, though OpenRouter would list no model
+// for the key (as it did for the owner's); the model is this test's: the page relays OpenRouter's origin
 // to this test's server (docs/http.md), so no request leaves, and the test answers as OpenRouter's
 // Messages API does. Asked to open the plan, the model calls Pi's upload tool, and the plan the
 // test gives the page's dialog is shown.
@@ -91,6 +92,13 @@ for (const name of browsers) {
     async handle(request, response, path, headers) {
       if (path.startsWith("/fixture/") && path !== MESSAGES) {
         others.push(`${request.method} ${path}`);
+        // The models a key may use, as OpenRouter lists them for the owner's key on 11 December:
+        // none of Pi's. Pi narrowing its catalog to this list leaves no model at all.
+        if (path === "/fixture/openrouter/openrouter.ai/api/v1/models/user") {
+          response.writeHead(200, { ...headers, "content-type": "application/json" });
+          response.end(JSON.stringify({ data: [] }));
+          return true;
+        }
         response.writeHead(404, headers);
         response.end();
         return true;
@@ -248,6 +256,8 @@ for (const name of browsers) {
     await say("/model openrouter/anthropic/claude-sonnet-5.5");
     await paneSettled();
     await page.screenshot({ path: `build/home-planner-${name}-model.png` });
+    // Pi keeps its own catalog, whatever OpenRouter lists for a key: it never asks.
+    assert.ok(!others.some(line => line.includes("/models/user")), `Pi asks OpenRouter for no key's model list: ${others}`);
     const prompt = async (text, calls) => {
       const before = requests.length;
       await say(text);
@@ -268,6 +278,7 @@ for (const name of browsers) {
     await page.locator("#file-upload input").setInputFiles({ name: "test-plan.json", mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(plan, null, 2)) });
     await until(async () => requests.length >= before + 2, "the model's request after the upload");
+    assert.equal(requests[before].payload.model, "anthropic/claude-sonnet-5.5", "the model /model chose answers");
     assert.match(toolResults(requests.at(-1).payload)[0], /test-plan\.json/, "the plan is uploaded");
     // The test room's walls, framed in the plan's pane: their box on the screen, the same twice
     // (the example's, 715 by 515, has nearly its shape).

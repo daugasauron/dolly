@@ -57,10 +57,13 @@ FILE /usr/bin/home-planner
 EXPORTS TOOL home-planner
 
 # Pi as the app's pane runs it (pi-pane), in ~/plans: its own terminal, its own /login and /model.
+# --offline keeps Pi's own model catalog: online, Pi narrows OpenRouter's to the models its
+# /models/user lists for the key, and for the owner's key (11 December) that list held none of
+# them, so /login left no model at all. Model requests still go out.
 FILE /usr/bin/home-agent
     #!/bin/slop
     cd /home/dolly/plans
-    pi "$@"
+    pi --offline "$@"
 EXPORTS TOOL home-agent
 
 # ---- Pi ----
