@@ -10,7 +10,7 @@ const shipped = {
   fd: ["/usr/bin/fd", "/usr/share/dolly/builds/fd.lock", "/usr/share/licenses/fd/LICENSE-MIT",
     "/usr/share/licenses/fd/LICENSE-APACHE"],
   pi: ["/usr/bin/pi", "/usr/lib/node_modules/@earendil-works/pi-coding-agent/package.json",
-    "/usr/lib/node_modules/@earendil-works/pi-mcp/LICENSES/modelcontextprotocol-typescript-sdk.txt"],
+    "/usr/lib/node_modules/@earendil-works/pi-mcp/THIRD_PARTY_NOTICES/modelcontextprotocol-typescript-sdk.txt"],
 };
 
 test("images ship Pi's tools with their licenses exactly when their recipes export them", async () => {

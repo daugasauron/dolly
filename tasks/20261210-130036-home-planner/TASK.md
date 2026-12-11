@@ -88,3 +88,41 @@ smoothly."
     through a small `follow` helper.
 - Overnight, the agent continues with smooth drags and 3D navigation (frame times measured),
   about 8 generic furniture shapes, and a re-check of the owner's list. It reports by 07:30.
+- 11 December, 06:06. The night's work is done on feature/home-planner 37e88fd73, served at
+  http://127.0.0.1:9081/home-planner/. No core changes.
+  - Smooth at 59–60 fps in Chrome and 58–59 in Firefox on gpu@0 at 1600x900. The longest gap
+    between frames went from 1012 to 40 ms, and a drag shows at once.
+    - The fixes: every shader made at start, no shadows, the 3D scene updated piece by piece, and
+      the plan drawn as one picture.
+    - At 1920x1080, Chrome on Xvfb holds 30–42 fps; an empty WebGPU page there manages 31.
+  - Eight generic furniture kinds (sofa, bed, table, chair, wardrobe, desk, counter, plant), in the
+    palette and in `plan add KIND`.
+  - Also added:
+    - the agent's changes light up yellow;
+    - `undo` works as a word;
+    - a phone layout puts the agent under the views;
+    - asking to keep the plan offers it as a download.
+  - Mocked test 20/20 on the last build. Earlier, Firefox stalled 3 of about 75 times under load:
+    task firefox-boot-stall, reopened.
+  - Four live sessions cost $0.17.
+  - The plan's open questions are notes n1–n6 on the plan.
+  - Not merged yet: main's pins need redoing at merge, and its images need a build.
+
+## The owner's feedback on the first version (11 December, 07:40)
+
+"I really like the minimal style! This is what I imagined." For the next version, today, by the
+dedicated agent:
+1. **The pen fails when drawing slowly.** Fast strokes work; slow ones don't. Fix it.
+2. **Pen colours,** so the owner can say "I drew the closet in blue and the balcony in red". The
+   agent must read the colours from the picture.
+3. **Keep Pi whole:** terminal-like, with /model, /login and the rest, as in the Pi images,
+   instead of OpenRouter hard-coded.
+4. **No dragging to raise walls** ("I don't know why anyone would like to drag to raise walls").
+   The most important feature is moving furniture around.
+5. **One button for a file explorer:** see the available files and upload new ones.
+6. **Build the owner's apartment with this tool,** from the videos, pictures and a layout sketch in
+   ~/dev/home-app (private: only OpenRouter may see them; never in git, an image or a site).
+   The next version includes the furniture too.
+7. **One button to toggle an "object view"** of everything that can be placed in the apartment.
+8. **3D mouse buttons swapped** (07:50): right-drag turns the view; left-click turns nothing, and
+   selects and drags furniture or draws with the pen instead.
