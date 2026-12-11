@@ -196,6 +196,8 @@ for (const name of browsers) {
     // The alias Pi's .zshrc defines ran the tests: the shell started again with it.
     assert.deepEqual((await events()).filter(event => event.kind === "command" && event.command === "t").map(event => event.status), [1, 0]);
     assert.match(report, /with self\.pool\.connection\(\) as warehouse:/);
+    // The failing run's reason as text: Python colours it for the terminal it ran in.
+    assert.doesNotMatch(report, /\x1b/);
     // Every model request went through the service, as the model it names.
     assert.equal(stats.pi.modelRequests, requests.length);
     assert.ok(requests.every(({ name }) => name === "scripted-interviewer"));
