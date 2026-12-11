@@ -251,6 +251,13 @@ func keyed(key: InputEventKey) -> void:
 				selected["rotation"] = fposmod(Plan.number(selected, "rotation", 0.0) + 90.0, 360.0)
 				main.edited(true)
 				accept_event()
+		# The arrows nudge a chosen piece a centimetre, or ten with Shift, for the last bit of a fit.
+		KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
+			if main.plan.list_of(selected) == "items":
+				var way: Vector2 = {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: Vector2.UP, KEY_DOWN: Vector2.DOWN}[key.keycode]
+				selected["at"] = Plan.pair(Plan.v2(selected.get("at")) + way * (10.0 if key.shift_pressed else 1.0))
+				main.edited(true)
+				accept_event()
 
 
 func hover(point: Vector2) -> void:

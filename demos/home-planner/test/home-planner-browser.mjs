@@ -298,7 +298,7 @@ for (const name of browsers) {
     const perCm = (room.right - room.left) / 410;
     const middle = { x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 };
 
-    // The box, dragged 120 pixels to the right, and turned a notch of the wheel while held.
+    // The box, dragged 120 pixels to the right, turned a notch of the wheel while held, nudged.
     await page.mouse.move(middle.x, middle.y);
     await page.mouse.down();
     for (let step = 1; step <= 12; step++) {
@@ -308,6 +308,8 @@ for (const name of browsers) {
     await page.mouse.wheel(0, -100);
     await sleep(300);
     await page.mouse.up();
+    // Shift and an arrow nudge it ten centimetres down the plan.
+    await page.keyboard.press("Shift+ArrowDown");
     await sleep(800);
 
     // A sofa, dragged from the Objects view onto the floor: the view's first tile. The buttons
@@ -379,7 +381,7 @@ for (const name of browsers) {
     assert.ok(shown3.found > 100, `the picture with the question shows the marks: ${JSON.stringify(shown3)}`);
     const listing = listed.results[0];
     assert.match(listing, /test-plan\.json \(Test room\)/, listing);
-    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),150 {2}80 x 80 x 80 {2}rotation 345/)?.[1]);
+    const boxAt = Number(listing.match(/i1 {2}Box {2}at (-?\d+),160 {2}80 x 80 x 80 {2}rotation 345/)?.[1]);
     const moved = 120 / perCm;
     assert.ok(Math.abs(boxAt - (200 + moved)) < moved * 0.3, `the box moved some ${moved.toFixed(0)} cm: ${listing}`);
     assert.match(listing, /m\d+ {2}red, plan, \d+ points/, listing);

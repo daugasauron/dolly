@@ -20,7 +20,7 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   and within 8 cm of a wall it settles flush against it; the wheel turns it while it is held, 15°
   a notch, in 3D too. Otherwise the wheel or two fingers zoom. A dragged
   thing can be dropped in the bin that shows. A selected piece turns by its round handle, or by R,
-  and its corners size it; Delete removes it. A double click on nothing brings the whole plan back
+  and its corners size it; the arrows nudge it a centimetre (ten with Shift); Delete removes it. A double click on nothing brings the whole plan back
   in view, in either view.
 - Three buttons at the plan's top right. Files: what the app sees in `~/plans` (plans, uploaded
   photos, videos, a sketch), Upload for a new one, a plan's line to show it, a picture's to see
