@@ -75,15 +75,24 @@ sourceOverrides.set("/dist/dolly-process-worker.mjs", `${await readFile(new URL(
 // The page's state, and the reason it ended where it did.
 const state = page => page.evaluate(() => [document.documentElement.dataset.dollyStatus,
   (document.querySelector("#bootstrap-log")?.textContent ?? "").split("FATAL\n").at(-1).trim().slice(0, 200)]);
+// Seconds since the browser's run began.
+let began = 0;
+const elapsed = () => `${((performance.now() - began) / 1000).toFixed(0)} s`;
 // SURFACE attacked for SECONDS in PAGE while the page's own traffic goes on (keys, a resize):
 // whether the kernel's attack ended (an import may hold the runtime Worker) and the page's state.
-async function attack(page, surface, seed, seconds) {
+// A page that crashes or closes meanwhile names the surface and when.
+const attack = (page, surface, seed, seconds) => attackSurface(page, surface, seed, seconds).catch(error => {
+  throw new Error(`${surface}, at ${elapsed()}: ${error.message}`, { cause: error });
+});
+async function attackSurface(page, surface, seed, seconds) {
   const ended = page.evaluate(({ surface, listeners, marker, seed, seconds }) => new Promise(resolve => {
     const channel = new BroadcastChannel("dolly-hostile-kernel");
     channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data.accepted ?? {}); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
     setTimeout(() => resolve(false), (seconds + 10) * 1000);
   }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds });
+  // Awaited below: a page that crashes before then fails the keys' waits instead.
+  ended.catch(() => {});
   // Processes start while their answers are attacked.
   const starting = ["process:answers", "all"].includes(surface);
   for (let step = 0; step < seconds * 4; step += 1) {
@@ -98,6 +107,7 @@ async function attack(page, surface, seed, seconds) {
 
 await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, server: { sourceOverrides }, launch },
   async ({ name, browser, server, open }) => {
+    began = performance.now();
     const devtools = name === "chromium" ? await devtoolsRecorder() : null;
     const origin = server.origin, outcomes = [];
     // A session of default with every module nena gives, its ledger begun once it is up.
@@ -148,6 +158,7 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       if (surface === "records:console") {
         await current.page.evaluate(async () => { globalThis.hostileConsole = await __dolly.openConsole({ argv: ["/bin/slop"] }); });
       }
+      console.log(`hostile kernel (${name}): ${surface} at ${elapsed()}`);
       // A GPU conversation waits for each answer: it takes longer.
       const { through, accepted, state: [status, reason] } = await attack(current.page, surface, index + 1, surface === "records:gpu" ? 8 : 2);
       // The page holds about a window of a console's output however much the kernel has (console.mjs).

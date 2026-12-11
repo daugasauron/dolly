@@ -19,7 +19,7 @@ for (const browser of browsers) await demoTest("rust", { image: "rust-tools", ti
   } } },
 async ({ server, open }) => {
   // rust-tools holds no curl, which fetches the fixtures.
-  const { submit, waitText } = await open({ ...await composed([], ["curl"], { base: "rust-tools" }), policy: { maxRequests: 256, rules: [
+  const { submit, waitText } = await open({ ...await composed([], ["curl"], { base: "rust-tools" }), policy: { rules: [
     { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },
     { origin: server.origin, pathPrefix: "/fixture/cargo-git/", methods: ["POST"] },
     ...["/tokio/stream", "/tokio/slow"].map(path => ({ origin: server.origin, path, methods: ["GET"] })),

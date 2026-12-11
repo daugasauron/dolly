@@ -9,6 +9,116 @@
 Open. Filed by the owner's request, after round 11b had started on two days of merges that again
 included core changes, so every image rebuilds.
 
+The first rule is in force. The owner agreed with the analysis ("Put this in AGENTS.md or something,
+this is incredibly important"): AGENTS.md's "Changing the core" (c3beaec0a). Each core change's
+impact is weighed before it is made, never for convenience, a core fix's cause is found, and core
+changes are batched into a round of verified work. The reflection itself (the classification and
+the rest) is still to do.
+
+## The reflection (10 December 2026, 18:00)
+
+Evidence: work/evidence-2026-12-10/core-reflection/: core-changes.tsv (119 commits since v0.1.9,
+classified) and summary.md. Lane A's identity analysis is in rebuild-only-changed.
+
+**Numbers:**
+- 11 full rebuilds in 9 days since v0.1.9: about 75 h of image stages before 11b, plus the release's
+  reruns (18 h of suites, 24.5 h of GPU stages).
+- 119 core commits:
+
+  | class | commits |
+  | --- | ---: |
+  | gap | 61 (39 from the two owner-set projects, arch-06's libc and the limits) |
+  | late-bug | 27 |
+  | release | 12 |
+  | convenience | 10 |
+  | refactor | 8 |
+
+- 60 commits reached the seed.
+- 11b's first 59 unchanged images: 49 byte-identical to 11a. The rest differ only in /bin/dollyfile
+  and the seed compiler.
+
+**Root causes:**
+1. **The core's interfaces are not generic enough, so apps change the core for simple things.**
+   The owner, 10 December, about 18:10: "I agree in general with your analysis but I disagree with this framing. Yes,
+   this is by design. Yes that means everything needs to be rebuilt. The problem here is not the
+   design, it's that the interface is not generic enough, meaning apps feel like they need to change
+   the core for simple things. I don't have to patch the linux kernel to make a loading bar show up
+   in my app..."
+   - That a seed change rebuilds every image is by design and stays.
+   - What went wrong: packages@0's fetch was one call that returned when the whole file was in. A
+     stream (a descriptor that yields bytes as they arrive) would have given amy its counter with
+     no core change.
+   - The same holds for others:
+     - the upload's file name changed a function's signature;
+     - gpu@0 gained the device's name for one caption;
+     - `cc` grew flags one audit finding at a time;
+     - AltGr took four commits.
+   - Each was an app's case put into an interface that should have been general from the start.
+2. **A libc or compiler change costs two rounds**, the second for the seed compiler's fixed point.
+   Rounds 4, 6, 9 and 11b are mostly that. No commit and no decision weighed it.
+3. **The core's own tests don't run real programs before a round, so rounds search instead of
+   confirm.**
+   - 27 late bugs. libc-test passed while round 1 found CPython spinning for 2 h 19 min, sessions
+     dying at start and Lua unable to load a library.
+   - A function signature changed without a version bump (upload). A read loop contradicted its
+     comment (found by a benchmark).
+4. **Polish and convenience entered the core one change at a time**, each from an audit, a demo,
+   a video or a quick merge:
+   - cc -static's three lines;
+   - amy's counter;
+   - AltGr's four commits over five days;
+   - gpu@0's four commits in one day whose net is the first;
+   - the device name for a caption.
+5. **The coordinator, me**, merged core changes as they came, started rounds for few changes, and
+   reported their impact afterwards. A seed change on main also makes every agent's targeted build
+   rebuild everything, so lanes had to work from old images and stop for rounds.
+
+Then, on amy's progress: "Regarding this, I think the interface was good, and then it got improved,
+the ordering here makes sense. What doesn't make sense is that this small change cost the whole app
+10 hours. So yes I agree with the design of bundling core changes together before a rebuild." So the
+packages@0 change was a fair improvement of a good interface. What was wrong was that a small core
+change went into a round on its own. **Agreed by the owner:** rules 2 and 7, bundling core changes
+on core/next and rebuilding only for a large batch. They take effect when 11b ends: main is then the
+round's commit, and core/next starts from it.
+
+**Rules, proposed** (the first is in force since c3beaec0a):
+1. AGENTS.md "Changing the core": weigh impact first, never for convenience, find a core fix's
+   cause, batch.
+2. **A seed-reaching change never lands on main alone.** It waits on one branch, core/next, until
+   the next round's batch. Main stays buildable on the last round's images, so every agent's
+   targeted build stays cheap.
+3. **Every core commit's message says what it rebuilds:** "Rebuilds: every image", "N images" or
+   "none". A libc or compiler change adds "two rounds". scripts/core-impact.sh BASE prints it for
+   a branch, and I run it before every merge.
+4. **Before a seed-reaching change joins core/next, it passes a core smoke** in a slim tree:
+   targeted builds and runs of the real programs that found the late bugs (CPython, Lua, a
+   session's start, a C++ program, Slop's tests). The round then confirms.
+5. **Core findings from audits and demos go into the core queue and are judged together**, not
+   fixed one by one the day they're found.
+6. **Make the interfaces generic (the owner's framing).** Review each host contract and the
+   commands' and libc's surface against what apps asked for since v0.1.9. Where a class of need
+   reached the core, generalize the interface once, so the next app needs nothing:
+   - packages@0 and other transfers as streams or descriptors;
+   - files with standard metadata;
+   - the driver accepting the standard flag set;
+   - input carrying full key state.
+
+   The API's shape is a user-led design decision (AGENTS.md): each generalization is proposed to
+   the owner, batched, and lands in one round. In AGENTS.md since 18:11.
+
+   Narrowing the seed's reach (B, module headers out of the seed; the base toolchains' contents)
+   treats the cost, not the cause. It is held, not merged.
+7. **A round runs only for a large batch whose every change was verified**, at most once per
+   release unless the owner says otherwise. No series of re-confirming rounds: the fixed-point
+   round is planned with the batch that causes it.
+
+## Queued for core/next
+
+- Since 81d6853b6 the page produces no EDQUOT. Still to remove:
+  - the EDQUOT mapping in host/http/http.h and host/http/libcurl.c (seed-reaching);
+  - dolly-http-0.wat's comment line;
+  - amy.c's reload message for a quota refusal.
+
 ## The owner's words (10 December 2026)
 
 - "How does a rebuild still take 8-9 hours??? thats crazy"

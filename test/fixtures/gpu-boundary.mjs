@@ -1,17 +1,22 @@
 const check=(value,message)=>{if(!value)throw Error(message);};
 
-function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
+async function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.url), surface=true, placeholder=false) {
   // The mailbox's 8 slots of 64 bytes and a 256 KiB reply end past 2 MiB; packets go after them.
   const heap=new WebAssembly.Memory({initial:64n,maximum:96n,shared:true,address:"i64"});
   let memory=heap.buffer, address=3*1024*1024;
-  const control=new Int32Array(new SharedArrayBuffer(8));
+  const control=new Int32Array(new SharedArrayBuffer(32)),request=new BigInt64Array(control.buffer);
   const mailbox=64, reply=new Int32Array(memory,mailbox,16);
   const worker=new Worker(workerUrl,{type:"module"});
+  // The runtime Worker's end of the port, which configures the provider and hears its status (bridge.mjs).
+  const {port1:port,port2}=new MessageChannel();
   // A canvas the page shows, as the display's (gpu.mjs): its frames are presented, so the
   // texture it lends expires at its next animation frame.
   const canvas=placeholder?document.body.appendChild(document.createElement("canvas")).transferControlToOffscreen()
     :surface?new OffscreenCanvas(64,64):undefined;
-  worker.postMessage({type:"configure",memory:heap,mailbox,control:control.buffer,canvas},canvas?[canvas]:[]);
+  // As the page (gpu.mjs): once the Worker has loaded, the canvas and the other end of the port.
+  await new Promise(resolve=>worker.addEventListener("message",resolve,{once:true}));
+  worker.postMessage({port:port2,canvas},canvas?[port2,canvas]:[port2]);
+  port.postMessage({type:"configure",memory:heap,mailbox,control:control.buffer});
   let sequence=0,scope=1;
   function packet(op,body=[]) {
     const bytes=new Uint8Array(32+body.length),v=new DataView(bytes.buffer);
@@ -30,8 +35,8 @@ function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.ur
     for(const r of records){body.set(r.bytes,at);at+=r.bytes.length;}return packet(2,body);
   }
   async function send(bytes, mutate) {
-    new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);Atomics.store(control,0,1);
-    worker.postMessage({type:"request",address,bytes:bytes.length});
+    new Uint8Array(memory,address,bytes.length).set(bytes);Atomics.store(reply,0,0);
+    request[1]=BigInt(address);request[2]=BigInt(bytes.length);Atomics.store(control,0,1);Atomics.notify(control,0);
     const admission=Atomics.waitAsync(control,0,1,5000);await admission.value;
     check(Atomics.load(control,0)===0,"GPU admission timed out");
     if(Atomics.load(control,1)<0)return -Atomics.load(control,1);
@@ -40,13 +45,13 @@ function gpuFixture(workerUrl=new URL("../../host/gpu/worker.mjs",import.meta.ur
     while(!Atomics.load(reply,0) && performance.now()<end)await new Promise(r=>setTimeout(r,1));
     check(Atomics.load(reply,0)===1,"GPU completion timed out");return Atomics.load(reply,3);
   }
-  return {worker,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
+  return {worker,port,get memory(){return memory;},mailbox,get address(){return address;},packet,record,batch,send,
     setScope:id=>{scope=id;}, grow(){heap.grow(32n);memory=heap.buffer;address=5*1024*1024;}};
 }
 
 export async function gpuBoundaryProof({surface=true}={}) {
   const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
-  const fixture=gpuFixture(undefined,surface);
+  const fixture=await gpuFixture(undefined,surface);
   const {worker,mailbox,packet,record,batch,send,setScope}=fixture;
   let {memory,address}=fixture;
   try {
@@ -166,7 +171,7 @@ export async function gpuBoundaryProof({surface=true}={}) {
 
 export async function gpuRetirementProof() {
   const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
-  const {worker,memory,mailbox,packet,record,batch,send,setScope}=gpuFixture(
+  const {worker,memory,mailbox,packet,record,batch,send,setScope}=await gpuFixture(
     new URL("./gpu-retirement-worker.mjs",import.meta.url));
   const create=id=>{
     const r=record(1,32,id);r.v.setBigUint64(16,16n,true);r.v.setUint32(24,8,true);return r;
@@ -223,7 +228,7 @@ export async function gpuSubmissionProof() {
   return {boundedSubmissions:true,oldestCompletionUnblocks:true,surfaceSubmissions:true};
 }
 async function queuedSubmissionsProof(size) {
-  const {worker,packet,record,batch,send}=gpuFixture(
+  const {worker,packet,record,batch,send}=await gpuFixture(
     new URL("./gpu-retirement-worker.mjs",import.meta.url));
   let submitted=0,held=0,finished=false;
   worker.addEventListener("message",({data})=>{
@@ -263,9 +268,9 @@ async function queuedSubmissionsProof(size) {
 // each spans the canvas's animation frames, and none may submit a texture that expired then.
 export async function gpuSurfaceFrameProof() {
   const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
-  const {worker,packet,record,batch,send}=gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url),true,true);
+  const {worker,port,packet,record,batch,send}=await gpuFixture(new URL("./gpu-retirement-worker.mjs",import.meta.url),true,true);
   const errors=[];
-  worker.addEventListener("message",({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);});
+  port.onmessage=({data})=>{if(data.type==="status"&&data.error)errors.push(data.error);};
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const [width,height]=[320,240];
   const pass=record(40,104,0);

@@ -20,7 +20,7 @@ await browserTest("host modules", { image: "system", server: { sourceOverrides, 
   timeout: 300_000 }, async ({ server, open }) => {
   const loaderFetches = () => server.requests.get("/dist/dolly-process-dso.mjs") ?? 0;
   const { page, submit, text } = await open({ ...await workbench(),
-    policy: { maxRequests: 200, rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
+    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
   });
   // Counted once the route's build, whose steps may load it, is done.
   const loaderFetchesBefore = loaderFetches();

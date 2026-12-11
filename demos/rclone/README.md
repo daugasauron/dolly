@@ -84,10 +84,6 @@ path and the WebDAV headers a hardened rule would remove. Without
 }
 ```
 
-The policy's `maxRequests` (256 unless it says) counts the requests of the
-page's whole life: a bisync without changes makes one for each directory,
-so the ten-second loop over three directories makes 18 a minute.
-
 ## The port
 
 [`rclone.go`](rclone.go) is upstream's `rclone.go` with the local and WebDAV

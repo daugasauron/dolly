@@ -351,14 +351,10 @@ test("HTTP admission rejects occupied slots and cancels the exact handle", async
   assert.equal(await f.dispatch(message), -errno.EINVAL);
 });
 
-test("HTTP terminal errors distinguish quota, timeout, cancellation, and opaque transport failures", async () => {
+test("HTTP terminal errors distinguish timeout, cancellation, and opaque transport failures", async () => {
   const f = fixture({}, async () => { throw new TypeError("opaque browser rejection"); });
   await bounded(f.request());
   assert.equal(f.load(DOLLY_HTTP_WORD_ERROR), errno.EIO);
-  f.broker.policy.maxRequests = 1;
-  await bounded(f.request({}, 2));
-  assert.equal(f.load(DOLLY_HTTP_WORD_ERROR), errno.EDQUOT);
-  f.broker.policy.maxRequests = 100;
   f.broker.fetchRequest = async () => new Response("cancel me");
   const cancelled = f.request({}, 3);
   // The kernel admits the cancellation, then ends the handle and idles the slot
@@ -457,17 +453,16 @@ test("cancelling one request leaves the other stream and its deadline independen
   assert.equal(Buffer.concat(records.filter(x => x.kind === 3).map(x => x.bytes)).toString(), "peer response");
 });
 
-test("concurrent requests share quota and each stalled reader has a deadline", async () => {
+test("concurrent requests each have a deadline for a stalled reader", async () => {
   let calls = 0;
   const f = fixture({ timeoutMilliseconds: 25 }, async () => { calls++; return new Response("body"); });
-  f.broker.policy.maxRequests = 1;
   const first = channel(f, 1), second = channel(f, 2);
   assert.equal(await f.dispatch(admission(first, {}, 1)), 0);
   assert.equal(await f.dispatch(admission(second, {}, 2)), 0);
   await bounded(settled(f));
-  assert.equal(calls, 1);
-  assert.equal(second.load(DOLLY_HTTP_WORD_ERROR), errno.EDQUOT);
+  assert.equal(calls, 2);
   assert.equal(first.load(DOLLY_HTTP_WORD_ERROR), errno.ETIMEDOUT);
+  assert.equal(second.load(DOLLY_HTTP_WORD_ERROR), errno.ETIMEDOUT);
   assert.equal(f.broker.active, false);
 });
 

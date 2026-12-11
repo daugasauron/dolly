@@ -281,6 +281,17 @@ export async function phone(name, page) {
   };
 }
 
+// An input method's composition into the focused element, as the browser makes one: Chromium's
+// shows each of STEPS before TEXT ends it (CDP); Firefox's, which Playwright commits at once
+// (insertText is a TextInputProcessor's composition there), shows only TEXT.
+export async function compose(page, text, steps = []) {
+  if (page.context().browser().browserType().name() !== "chromium") return page.keyboard.insertText(text);
+  const cdp = await page.context().newCDPSession(page);
+  for (const step of steps) await cdp.send("Input.imeSetComposition", { text: step, selectionStart: step.length, selectionEnd: step.length });
+  await cdp.send("Input.insertText", { text });
+  await cdp.detach();
+}
+
 export async function browserTest(label, { image = "default", server: serverOptions, timeout = 120_000, launch = {} } = {}, test) {
   const names = process.argv.slice(2);
   if (!names.length) names.push("chromium", "firefox");

@@ -29,7 +29,6 @@ timeout. **That does not prevent exfiltration.** An embedding restricts it:
 
 ```js
 boot(element, { images, image, modules, http: { policy: {
-  maxRequests: 64,
   rules: [{ origin: "https://openrouter.ai", path: "/api/v1/chat/completions",
             methods: ["POST"], credentialHeaders: ["authorization"] }],
 } } });
@@ -46,7 +45,6 @@ boot(element, { images, image, modules, http: { policy: {
 | Error | |
 | --- | --- |
 | `EACCES` | The policy refused it |
-| `EDQUOT` | Past the quota |
 | `E2BIG` | Over a size cap (URL 8 KiB, headers 64 KiB, body 64 MiB) |
 | `ETIMEDOUT` | Nothing arrived for the timeout |
 | `EIO` | The browser could not fetch: no CORS headers, DNS, TLS, offline |

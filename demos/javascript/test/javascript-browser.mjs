@@ -70,8 +70,7 @@ const fixtures = Object.fromEntries(["janis-files.mjs", "janis-process.mjs", "ja
   .map(name => [name, `demos/javascript/test/fixtures/${name}`]));
 const bundleFixtures = { "rollup.tar": bundle.tree, ...Object.fromEntries(bundle.files.map(path => [path.split("/").at(-1), path])) };
 for (const browser of browsers) await demoTest("javascript", { image: "typescript", timeout: 600_000, browser, server: { handle, fixtures: { ...fixtures, ...bundleFixtures } } }, async ({ server, open }) => {
-  const { page, submit, run, start, waitText } = await open({ ...await installProbe("curl", "typescript"), policy: { maxRequests: 256,
-    rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"] }] } });
+  const { page, submit, run, start, waitText } = await open({ ...await installProbe("curl", "typescript"), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET", "POST"] }] } });
   const scratch = "/tmp/dolly-javascript-test";
   await run(`mkdir ${scratch} && cd ${scratch} && for name in ${Object.keys(fixtures).join(" ")}; do curl -fsS ${server.origin}/fixture/$name -o $name || exit 1; done`);
   for (const [command, status = 0] of [

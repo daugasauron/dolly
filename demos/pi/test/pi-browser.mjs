@@ -71,7 +71,7 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
   "pi-sessions.mjs": "demos/pi/test/fixtures/pi-sessions.mjs",
   "utf8-writer.c": "demos/javascript/test/fixtures/utf8-writer.c",
 } } }, async ({ server, open }) => {
-  const policy = { maxRequests: 256, rules: [
+  const policy = { rules: [
     { origin: "https://auth.openai.com", path: "/oauth/token", methods: ["POST"] },
     { origin: server.origin, pathPrefix: "/fixture/pi/", methods: ["POST"], credentialHeaders: ["authorization"] },
     { origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] },

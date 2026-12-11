@@ -292,7 +292,7 @@ class HttpTransfer {
       let rule;
       try { rule = this.broker.policy.authorize(target, upperMethod, headers, body?.byteLength ?? 0); }
       catch (error) {
-        if (error instanceof HttpError && [errno.EACCES, errno.EDQUOT].includes(error.errno)) {
+        if (error instanceof HttpError && error.errno === errno.EACCES) {
           this.broker.refused?.({ method: upperMethod, target, reason: error.message });
         }
         throw error;

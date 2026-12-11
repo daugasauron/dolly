@@ -68,7 +68,7 @@ await browserTest("audio", { image: "system", server: { fixtures } }, async ({ b
 
   const errors = [];
   const { page, submit, text } = await open({
-    policy: { maxRequests: 3, rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
+    policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] },
     ...await workbench(["audio"], ["libdolly-audio"], { setup: page => {
       page.on("pageerror", error => errors.push(error.message));
       return Promise.all([page.addInitScript(meter), page.addInitScript(countCaptures)]);

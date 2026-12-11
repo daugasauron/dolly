@@ -29,7 +29,6 @@ test("a timeout longer than a browser timer can wait is refused with the policy"
 
 test("the browser HTTP policy owns destination authority while credentials stay in Wasm", () => {
   const policy = new DollyHttpPolicy({
-    maxRequests: 2,
     rules: [{
       origin: "https://models.example",
       pathPrefix: "/v1/",
@@ -68,15 +67,6 @@ test("the browser HTTP policy owns destination authority while credentials stay 
       0,
     ),
     { errno: DOLLY_ERRNO.EACCES },
-  );
-  assert.throws(
-    () => policy.authorize(
-      new URL("https://models.example/v1/chat/completions"),
-      "POST",
-      new Headers(),
-      0,
-    ),
-    { errno: DOLLY_ERRNO.EDQUOT },
   );
   assert.equal(isDollyCredentialHeader("Authorization"), true);
   assert.equal(isDollyCredentialHeader("content-type"), false);
@@ -122,7 +112,7 @@ test("exact HTTP policy paths cannot be widened by a matching prefix", () => {
 });
 
 test("path prefixes match whole segments and reject encoded separators", () => {
-  const policy = new DollyHttpPolicy({ maxRequests: 100, rules: [{ origin: "https://models.example", pathPrefix: "/v1", methods: ["GET"] }] });
+  const policy = new DollyHttpPolicy({ rules: [{ origin: "https://models.example", pathPrefix: "/v1", methods: ["GET"] }] });
   const allowed = path => {
     try { policy.authorize(new URL(path, "https://models.example"), "GET", new Headers(), 0); return true; }
     catch { return false; }

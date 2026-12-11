@@ -145,6 +145,29 @@ Prefer simple serial semantics over multiprocessing or performance machinery.
   may name demos. Each demo owns its recipes, sources, staging hook, tests and
   docs in `demos/DEMO/`.
 
+# Changing the core
+
+The core should change less as it gets better. A change that reaches the seed (libc,
+Slop, the commands, the Dollyfile engine, a host contract a seed source includes)
+rebuilds every image, a round of hours. That is by design. A host module's page side
+rebuilds nothing, but it is the contract every program builds against.
+
+- An app that needs a core change for something simple shows an interface that is not
+  generic enough. A loading bar needs no kernel patch on Linux: a program reads a
+  stream and counts the bytes. Make the interface general (files, descriptors,
+  streams, standard flags and metadata), so the next app needs nothing. Leave the
+  app's case in the app.
+- Weigh a core change's impact before making it: what it rebuilds, why it cannot
+  live outside the core (in a package, a demo, a tool or an embedding page), and
+  what it is batched with. Prefer outside.
+- A feature, demo or video never changes the core for convenience. Closing a real
+  gap in the core's contract is a deliberate design decision.
+- Needing a core fix means something earlier failed. Find what, such as a missing
+  test or an unclear contract, and fix that too.
+- Core changes wait and land together, in a round that carries a large batch.
+  Verify every change in the batch first with targeted builds and its own tests.
+  The round confirms; it does not search.
+
 # Porting rules
 
 - Do not claim Linux or AMD64 to pass detection. Use upstream's portable paths

@@ -21,13 +21,12 @@ for (const browser of browsers) await demoTest("codex", { browser, image: "codex
     await terminal.prompt(recoveryPrompt, entry);
     return terminal;
   };
-  const tui = await shell({ policy: { maxRequests: 256,
-    rules: [{ origin: server.origin, path: "/demo/v1/responses", methods: ["POST"] }] } });
+  const tui = await shell({ policy: { rules: [{ origin: server.origin, path: "/demo/v1/responses", methods: ["POST"] }] } });
   await runCodexTui(tui.page, server.origin);
   responses.verify();
   await tui.page.close();
 
-  const device = await shell({ policy: { maxRequests: 256, rules: codexLoginRules },
+  const device = await shell({ policy: { rules: codexLoginRules },
     setup: page => page.addInitScript(codexLoginFetch, server.origin) });
   await runCodexLogin(device.page, login);
   login.verify();

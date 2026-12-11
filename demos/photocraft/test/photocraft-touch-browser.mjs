@@ -1,11 +1,13 @@
 // PhotoCraft on a touchscreen with no fine pointer, 900 by 900, on gpu@0 on a real adapter in
 // Chrome, on the private X display DISPLAY names (docs/gpu.md). Its window keeps the size it took
-// at the start, and the page shows no bar: PhotoCraft shows no buttons, and Paste comes only beside
-// a program's. A tap lands on the window's pixel under the finger: one on a field of the colour
-// panel focuses the field, whose Ctrl+A and Ctrl+C then give the browser's clipboard its text: the
-// hex field's 000000, then the red field's 0. Firefox through WebDriver BiDi has no touch to give;
-// the bar over gpu@0 is test/pointer-browser.mjs's. The page is narrower than half the display, where the X server's pointer rests: a window
-// under it is told a mouse is there, as a laptop's.
+// at the start. The page's bar has the keys a phone's keyboard lacks and Keyboard, as for any
+// program holding the input lease that reads no fingers itself (touch@0, not among its modules),
+// and no Paste, which comes only beside a program's buttons. A tap lands on the window's pixel
+// under the finger: one on a field of the colour panel focuses the field, whose Ctrl+A and Ctrl+C
+// then give the browser's clipboard its text: the hex field's 000000, then the red field's 0.
+// Firefox through WebDriver BiDi has no touch to give; the bar over gpu@0 is
+// test/pointer-browser.mjs's. The page is narrower than half the display, where the X server's
+// pointer rests: a window under it is told a mouse is there, as a laptop's.
 // Usage: node demos/photocraft/test/photocraft-touch-browser.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -51,7 +53,8 @@ try {
   assert.equal(await copied(), "000000", "the hex field");
   await tap(red);
   assert.equal(await copied(), "0", "the red field");
-  assert.equal(await page.locator("#buttons").isHidden(), true, "a bar without a program's buttons");
+  assert.deepEqual(await page.locator("#buttons button").evaluateAll(nodes => nodes.filter(node => node.checkVisibility())
+    .map(node => node.textContent)), ["Esc", "Tab", "Ctrl", "←", "↑", "↓", "→", "Keyboard"], "the phone's keys, no Paste");
   assert.deepEqual(errors, []);
   console.log("photocraft-touch: chromium passed");
 } finally {

@@ -41,7 +41,7 @@ try {
   for (const endpoint of room.endpoints) {
     const page = await browser.newPage({viewport:{width:1024,height:768}}); pages.push(page);
     page.on("pageerror", error => console.error(error.message));
-    await routeAttributes(page, {policy: {maxRequests: 50000, rules: [
+    await routeAttributes(page, {policy: {rules: [
       {origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"]},
       {origin: relayOrigin, pathPrefix: endpoint.path, methods: ["POST"]}
     ]}});

@@ -398,9 +398,11 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     // is the embedding's; with nothing focused (the body) it is the guest's.
     if (!started || (event.target !== document.body && !mount.contains(event.target))) return;
     // The phone's keyboard's key events have no code (Firefox's on Android, Chrome's 229s): what
-    // it types reaches the textarea, whose text goes to the guest, and the events around its
-    // replacements (Firefox's Process) are its own; a key it names (Enter, Backspace) is that key.
-    if (!event.code && !/^(Enter|Backspace|Tab|Escape|Delete|Home|End|Page(Up|Down)|Arrow(Left|Right|Up|Down))$/.test(event.key)) return;
+    // it types reaches the focused textarea, whose text goes to the guest, and the events around
+    // its replacements (Firefox's Process) are its own; a key it names (Enter, Backspace) is that
+    // key. Without the textarea's focus a key without a code (an emoji a tool types) is a key.
+    if (!event.code && document.activeElement === keyboard &&
+        !/^(Enter|Backspace|Tab|Escape|Delete|Home|End|Page(Up|Down)|Arrow(Left|Right|Up|Down))$/.test(event.key)) return;
     if (event.type === "keydown" && event.key === "Escape" && document.pointerLockElement === canvas) {
       document.exitPointerLock();
       event.preventDefault();
@@ -732,13 +734,15 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // What the phone's keyboard or another input method writes in the textarea, which holds the
   // text typed since the last key: each change goes to the guest as it is typed, as the
   // Backspaces and text that make the guest's line the same (autocorrect's replacements too).
-  // Gboard writes each letter so, without a key event.
+  // Gboard writes each letter so, without a key event. A program holding the lease reads a
+  // composition (an input method's, an emoji picker's) once it ends, as SDL's text input is
+  // committed text: not its steps, nor the Backspaces between them.
   let typed = [];
   function forget() {
     keyboard.value = "";
     typed = [];
   }
-  keyboard.addEventListener("input", () => {
+  function typeChanges() {
     const now = [...keyboard.value];
     let kept = 0;
     while (kept < typed.length && kept < now.length && typed[kept] === now[kept]) kept++;
@@ -746,7 +750,11 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
     typed = now;
     for (let count = 0; count < erased; count++) tapKey("Backspace", "Backspace");
     typeText(now.slice(kept).join(""));
+  }
+  keyboard.addEventListener("input", event => {
+    if (!event.isComposing || !leased()) typeChanges();
   });
+  keyboard.addEventListener("compositionend", typeChanges);
   // The terminal reads text; a program holding the lease, and the bar's Ctrl, read keys: each
   // character's key on a US keyboard, as the X server reads them, or text where it has none. A
   // line break (Enter in Firefox's textarea) is the Enter key, after which the textarea starts over.
