@@ -38,6 +38,16 @@ On 11d's images with main's c6bc22be6 merged (round/seed-10 at 67bcabd4f), each 
 each, no sound lost), the flyover 10 of 10 (2 to 9 frames over twice the median). 0ad-large-match
 (on demand, thirty minutes) was not run.
 
+## Round 11e: the flyover again (17:33)
+
+Suites passed (50 min, speech included); the GPU stage's Chromium flyover failed again: median 14.6,
+p95 33.5, 363 frames over twice the median (limit 300). The Chromium count across rounds' GPU stages:
+10o 1 to 19 (the GPU tests on one display), 11b 235 and 11c 268 (passed), 11d 419, 11e 363; Firefox
+6 to 8 throughout; alone 2 to 9. Since 0.1.11 the stage runs on three displays (6e4c10ac7): the flyover
+in the `busy` lane on :148 beside xonotic-browser, desktop-xonotic and desktop-zero-ad. Lane A
+(work/lanea-gpu, fix/flyover-pacing) measures host/ before and after the boot-stall merge under that
+load, then fixes the pacing or the schedule.
+
 Round 11e started on 67bcabd4f at 16:26 (work/night-2026-12-09/round11e.sh, unit dolly-round-11e,
 build/round-11e.log). If speech or the flyover fail in it again, the cause is load in the round and
 is fixed in the round's schedule or the test, not rerun.
