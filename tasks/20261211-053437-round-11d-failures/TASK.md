@@ -31,7 +31,13 @@ In the round the sentence was transcribed whole, then speech-to-text said "(0.8 
 lost: the model fell behind)": microphone@0's ring overflowed before the program read it. It
 passed in the seven rounds before (18.6 to 21.8 s). Alone: 3 of 3 passed.
 
-## Next
+## Ten runs alone (15:24 to 16:25)
 
-0ad-graphics and snapshot-stream ten runs alone on 11d's images with the fix; flyover and speech
-seven more each, for ten. Then round 11e on main merged into round/seed-10 (no image rebuilds).
+On 11d's images with main's c6bc22be6 merged (round/seed-10 at 67bcabd4f), each run alone on :148:
+0ad-graphics 10 of 10 (85 s each), snapshot-stream 10 of 10, Firefox speech 10 of 10 (18.8 s
+each, no sound lost), the flyover 10 of 10 (2 to 9 frames over twice the median). 0ad-large-match
+(on demand, thirty minutes) was not run.
+
+Round 11e started on 67bcabd4f at 16:26 (work/night-2026-12-09/round11e.sh, unit dolly-round-11e,
+build/round-11e.log). If speech or the flyover fail in it again, the cause is load in the round and
+is fixed in the round's schedule or the test, not rerun.
