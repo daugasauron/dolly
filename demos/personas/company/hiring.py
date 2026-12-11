@@ -148,9 +148,15 @@ def count(number, noun, nouns=None):
     return f"{number} {noun if number == 1 else nouns or noun + 's'}"
 
 
+def plain(text):
+    """TEXT without a terminal's escape sequences (Python 3.14 colours a traceback for a terminal)
+    and other control characters."""
+    return re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]", "", str(text))
+
+
 def md(text):
     """TEXT on one line, none of it Markdown's markup."""
-    return re.sub(r"([\\`*_\[\]<>!#|~])", r"\\\1", " ".join(str(text).split()))
+    return re.sub(r"([\\`*_\[\]<>!#|~])", r"\\\1", " ".join(plain(text).split()))
 
 
 def fenced(text, language=""):
@@ -257,7 +263,7 @@ class Interview:
                 f"-{sum(line.startswith('-') for line in changed)}")
 
     def test(self, event):
-        failed = {str(test): str(why) for test, why in dict(event.get("failed") or {}).items()}
+        failed = {str(test): plain(why) for test, why in dict(event.get("failed") or {}).items()}
         passed = [str(test) for test in event.get("passed") or []]
         against = "deployed" if code(dict(event.get("files") or {})) == self.deployed else "changed"
         who = "pi" if event.get("actor") == "assistant" else "candidate"
