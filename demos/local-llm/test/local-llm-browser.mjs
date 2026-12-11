@@ -137,6 +137,9 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
             await type(`Create /workspace/${file} containing the word dolly, then show it with cat.`);
             await until(/Working/,'working model',60000);
             for(let quiet=0,end=Date.now()+600000;quiet<4;await page.waitForTimeout(500)) {
+              // The model may show the file with show_html, which waits until the user closes its
+              // popup (round 11f: the turn waited ten minutes): the user closes it.
+              await page.locator('#html-popup').getByRole('button',{name:'Close'}).click({timeout:100}).catch(()=>{});
               quiet=/Working/.test(await text().catch(()=>'Working'))?0:quiet+1;
               assert.ok(Date.now()<end,`${image} ${name}: the turn on ${file} did not end:\n${await text().catch(()=>'')}`);
             }
