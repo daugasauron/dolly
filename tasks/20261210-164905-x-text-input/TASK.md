@@ -4,7 +4,7 @@
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
-## State (12 December 2026, 00:04)
+## State (12 December 2026, 06:40)
 
 Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
 the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
@@ -50,6 +50,28 @@ fullscreen at 1600x900, the size the earlier match saved in config.cfg, with the
 on stormkeep: the shell ran the command, and the three video settings did not take. Cause not
 found. The command is ASCII typed with Shift, which this branch sends as before; not seen in the 26
 runs on 11c's images without it.
+
+## desktop-xonotic's Chromium run 5: what has been ruled out (12 December)
+
+The branch was held out of round 11g until that failure is explained. Not yet explained; ruled out
+so far (work/evidence-2026-12-11/xonotic-vid/, experiments in work/laneb-xonotic/build/exp/):
+
+- A mistyped command line: the last match's command typed as the test types it (gpu-desktop's
+  `type`, a key every 20 ms) into Ghostty on the branch's desktop, headless, under round 11g's load
+  (load average 25 to 42): 350 of 350 lines as typed (Chromium 200, Firefox 150; about 45,000 keys).
+- Keys the branch drops (a printable press without text) or types as text: Xsdl instrumented
+  (uncommitted, each such key logged): one key sent while composing showed as the one drop; 100
+  command lines typed beside it, none dropped and none typed as text.
+- An engine startup race: Xonotic started as the last match starts (its default fullscreen, a
+  config of 1600x900, the command line windowed 1024x768), each start's mode read from its
+  vid_restart line: 25 of 25 windowed on the page's display, 12 of 12 on the X desktop without a GPU
+  (one typed loop, no typing between starts).
+- The run's one key-related candidate: Xonotic's default vid_fullscreen is 1 (xonotic-client.cfg),
+  so one lost key of "+vid_fullscreen 0" ('+', the space or '0') gives a fullscreen match at the
+  desktop's 1600x900 (vid_desktopfullscreen 1), as run 5 showed.
+
+Next: desktop-xonotic ten runs per browser on :154 with the instrumented Xsdl (a recurrence's log
+says whether a key was dropped), then ten per browser on the uninstrumented build, its gate.
 
 ## Change (demos/x11/xsdl/sdl.c)
 
