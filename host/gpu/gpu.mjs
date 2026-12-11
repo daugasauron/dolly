@@ -133,8 +133,8 @@ export function worker({ send, configuration, get }) {
   let bridge, animation = 0;
   // This Worker's animation frames, counted while a program draws: the GPU Worker retires a
   // presented frame at one of them, so a surface goes at the display's rate. The page's would
-  // make Chrome hold its pointer and wheel events for a frame; Chrome gives the GPU Worker,
-  // nested in this one, none.
+  // make Chrome hold its pointer and wheel events for a frame; Chrome gave the GPU Worker none
+  // when this one made it.
   const shown = configuration.shown && new Int32Array(new SharedArrayBuffer(4));
   const count = () => { Atomics.add(shown, 0, 1); Atomics.notify(shown, 0); animation = requestAnimationFrame(count); };
   const counting = active => {
