@@ -37,7 +37,7 @@ fi
 python_data=false
 for image in numpy python-tzdata python-dateutil pandas pyparsing cycler fonttools kiwisolver contourpy pillow \
     matplotlib seaborn markupsafe jinja2 et-xmlfile openpyxl tabulate packaging pyproject-metadata meson-python cython \
-    pybind11 setuptools setuptools-scm cppy versioneer scipy blender; do
+    pybind11 setuptools setuptools-scm cppy versioneer scipy blender python-lsp-server; do
   if has_image "${image}"; then python_data=true; fi
 done
 if "${python_data}"; then
@@ -72,6 +72,16 @@ setuptools_scm setuptools_scm-9.2.2-py3-none-any.whl
 cppy cppy-1.3.1-py3-none-any.whl
 versioneer versioneer-0.29-py3-none-any.whl
 mpl_qhull qhull-8.0.2.tar.gz
+python_lsp_server python_lsp_server-1.15.0-py3-none-any.whl
+python_lsp_jsonrpc python_lsp_jsonrpc-1.1.2-py3-none-any.whl
+jedi jedi-0.20.2-py2.py3-none-any.whl
+parso parso-0.8.8-py2.py3-none-any.whl
+pluggy pluggy-1.7.0-py3-none-any.whl
+docstring_to_markdown docstring_to_markdown-0.17-py3-none-any.whl
+importlib_metadata importlib_metadata-8.9.0-py3-none-any.whl
+zipp zipp-4.1.2-py3-none-any.whl
+typing_extensions typing_extensions-4.16.0-py3-none-any.whl
+pyflakes pyflakes-3.2.0-py2.py3-none-any.whl
 FILES
 fi
 if has_image scipy; then

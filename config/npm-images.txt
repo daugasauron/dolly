@@ -46,9 +46,12 @@ contourpy
 pillow
 matplotlib
 seaborn
+python-lsp-server
 nvim
+emacs
 less
 tmux
+zsh
 clip
 jq
 sqlite

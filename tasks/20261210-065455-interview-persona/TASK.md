@@ -4,9 +4,130 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (10 December 2026)
+## State (11 December 2026, 12:25)
 
-Open, not started.
+Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
+round 11b holds the machine until tomorrow morning.
+
+- `demos/personas/interview/`: the recipe, the page, Pi's skills (`interview`, with
+  `questions.md`, and `sandbox`), the extension `public/interview.js`, the sandbox's reporter
+  `public/interview_events.py`, the exercise `public/workspace/stock-service/`, and the browser
+  test `test/interview-browser.mjs` (model scripted).
+- `demos/personas/company/hiring.py`: Corp's hiring service on 127.0.0.1:9107. The page is on
+  9106; 9104 was taken on this machine.
+- The exercise: stock-service holds warehouse stock for orders through a pool of 8 keep-alive
+  connections. `reserve()` raises `UnknownSku` before it gives its connection back, and the web
+  shop's stale cart sends a retired SKU. After eight of those requests, every request waits 5 s
+  and fails with `PoolExhausted`, while `/health` stays green. Its 12 tests pass, and none runs
+  the pool dry. The log (2,259 lines, 9 December 13:58-14:47: the first outage, a restart, the
+  second, and a `BrokenPipeError` that has nothing to do with it) was written by running the
+  service's own code on a simulated clock. Its tracebacks are the code's real ones
+  (`work/evidence-2026-12-10/interview/make_log.py`), so a change to the code means writing the
+  log again. The skill holds what a senior's account covers.
+
+Decisions taken:
+- **The model goes through the hiring service.** The page admits two rows and nothing else:
+  `POST 127.0.0.1:9107/api/v1/chat/completions` and `/api/events`. The service adds the
+  company's key (`--key-file`) and replaces the model the request names with its own `--model`.
+  The candidate is not the key's owner, so no key is in the tab. The service is also where a
+  test points the model at a script (`--model-url`). It refuses requests after 600 of them.
+- **Events from the sandbox** go over the `/api/events` row, through http@0. Pi's extension
+  sends its messages with their `interview_record` calls, its tool calls and the form's answers.
+  It posts them one after another, so they arrive in order, and it opens the interview itself,
+  so the opening is not counted as the candidate's. `interview.pth` reports each unittest run
+  inside the exercise: who ran it (`INTERVIEW_ACTOR` is set in Pi's processes), what passed,
+  what failed and why, and the digests of the Python files it ran against. A watcher started at
+  boot sends the files as deployed, each save after that, and the command lines that
+  `/etc/zshrc` writes to a spool. Every time in the report is the service's clock.
+- **Events from the page** (the coordinator approved, 17:45): focus, blur and the size of each
+  paste, never its text. They come from the persona's own `main.mjs`, sent to
+  `/api/page`, a path no HTTP row admits, so the sandbox cannot forge them. Nothing in the core
+  changes. The bar's Paste button fires no paste event, so its pastes are not counted (written in
+  the README).
+- **The service runs no candidate code.** Rerunning the tests on the host would run code that the
+  sandbox wrote, outside the sandbox. Instead the report holds the final diff, for a human to
+  run elsewhere.
+- **The order of the practical step** comes from the test runs. A test the exercise did not come
+  with that fails against the deployed code, then passes with every other test against changed
+  code, reads "Reproduced first". The other cases are "reproduced, not fixed", "test after the
+  fix", "no reproduction", "no new test" and "no test ran". Each was checked with synthetic
+  events.
+
+Checked on this machine without a browser (scripts and the example report are in
+`work/evidence-2026-12-10/interview/`):
+- A mocked interview (`simulate.py`) ran hiring.py, the watcher and the test hook on a copy of
+  the exercise. Its report (`report-simulated.md`) says "Reproduced first", with the diff.
+- The relay streams the answer back in pieces, sends the key and the company's model, answers
+  CORS, and returns 502 when the provider cannot be reached.
+- `interview.js` ran in the real Pi 1.8.0 (`pi_check.py`: npm's package on this machine, RPC
+  mode) through the relay to a scripted model. Pi opened the interview itself, its records came with its messages,
+  in order, and only the candidate's message was reported as a prompt.
+
+The coordinator's decisions (18:20) on what phase 1 left open, and what was done at 18:23:
+- **Emacs and zsh go to npm.** `config/npm-images.txt` lists both. Until 0.1.11 is on npm they come
+  from a local registry, as the first persona sandboxes did (`work/personas/npm`, packed from
+  `work/sandbox-pkg`); the README says how.
+- **A language server: the `python-lsp-server` package** (`demos/python/`). It holds pylsp 1.15.0
+  and the pure-Python wheels it imports, from PyPI, installed by pip: python-lsp-jsonrpc, Jedi,
+  parso, pluggy, docstring-to-markdown, importlib_metadata 8.9 (10.x needs lazy-importer), zipp,
+  typing_extensions, and pyflakes for diagnostics. ujson and black are left out: the json module
+  stands in for ujson, and pylsp runs black only when it finds the command. On this machine's
+  Python 3.14, those ten wheels, installed with `--no-deps`, passed
+  `demos/python/test/fixtures/pylsp-session.py`: Jedi completed `json.du` to `dumps`, and
+  pyflakes flagged an undefined name. The package is listed for npm and for the site, its pins
+  are in `source-pins.sh`, its upstreams and licences are recorded (docstring-to-markdown is
+  LGPL-2.1-or-later and ships as its own source), and `python-data-browser.mjs` installs it and
+  runs that session. It is not built yet (phase 2, on round 11b's images).
+  - The skill writes the setup for both editors. Neovim uses `vim.lsp.config`/`vim.lsp.enable`
+    with completion on `LspAttach`. Emacs uses `eglot-ensure` on `python-base-mode-hook`.
+  - The persona test checks Neovim with Pi's `init.lua`: `nvim --headless` on a Python file
+    waits until pylsp is initialized. With the host's Neovim 0.12 the check passes with pylsp on
+    PATH and fails without it.
+- **Scoring stays in the tab for the demo.** The README now gives the real deployment's design:
+  the server grades against a rubric the tab never sees and reruns the tests in a sandbox of its
+  own. The service never runs the candidate's code on the host.
+- **The model:** `anthropic/claude-sonnet-5.5` through OpenRouter by default. The comparison with
+  the local Qwen goes through `--model-url` in phase 2. ~/.openrouter expires at 08:17 on
+  11 December: without a valid key when one is needed, tell the coordinator and do not work
+  around it.
+- `!` commands typed into Pi count as Pi's test runs (Pi's environment): accepted as is.
+
+### Phase 2 (11 December 2026, 12:25)
+
+This phase ran on round 11c's images, in `work/laneb-interview2` on `build/interview-persona`. That
+branch is 6ce63bde5, the round's pins, with this branch merged in, so that nothing it already
+built was rebuilt; it is not for main. Its CPUs were 8-15. Evidence is in
+`work/evidence-2026-12-10/interview/`.
+
+1. **python-lsp-server built** in 41 s (17 MB). Its pins already matched the round's recipes.
+   The python-lsp-server block of python-data-browser passed in Chrome (9 s) and Firefox (21 s).
+   The test now checks the session's exit status alone: the text it matched also appears in the
+   command that writes the script.
+2. **Packed and installed.** 108 packages were packed at 0.1.11 (1.6 GB) and served on
+   127.0.0.1:9108 by the unit `interview-npm-registry`. In the persona, `npm install` and
+   `npx dolly-build add interview` ran (the recipe at the new pins, package.json at 0.1.11),
+   then `npm run build`, which wrote a 158 MB site. The pins are on this branch (9f38ee144).
+3. **The persona test, 10 of 10 alone in each browser** (`ten-runs-summary.txt`): Chrome 34-37 s
+   a run, Firefox 36-41 s. Each run passed setup, the chain and its follow-up, Neovim's pylsp,
+   the failing reproducing test, Pi's fix, the passing run and the report. After the escape fix
+   below, one more run in each browser passed. The report of a Chrome run is
+   `report-browser-chrome.md`.
+
+Found and fixed on the way:
+- **Neovim did not attach pylsp.** Neovim starts a language server detached (setsid) by default,
+  and Dolly refuses that with ENOTSUP, which is accurate: Dolly has no process sessions. With
+  `detached = false` in `vim.lsp.config`, now in the skill and the test, the client initializes
+  in about 3 s. Emacs's eglot connects to pylsp unchanged and completes (checked in Chrome).
+- **The report carried a terminal's colours**: Python 3.14 colours a failing test's traceback for
+  a terminal. hiring.py now strips escape sequences and control characters from the sandbox's
+  text, and the test checks that none is left.
+
+Left:
+- The model comparison with local Qwen: held by the coordinator until the GPU is quiet after
+  round 11d (a model already on disk, or one download of at most about 10 GB; no model file
+  committed).
+- The live session and the video: they wait for a renewed OpenRouter key (it expired at 08:17
+  on 11 December).
 
 ## The owner's request (10 December 2026)
 
