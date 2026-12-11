@@ -17,7 +17,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   text smaller and larger; what is selected in it is copied.
 - Plan: a drag moves a piece, a door or window along its wall, a wall sideways or a wall's corner;
   on nothing it moves the plan. A piece moved shows how far it stands from the walls around it,
-  and within 8 cm of a wall it settles flush against it; the wheel turns it while it is held, 15°
+  and within 8 cm of a wall it settles flush against it; pushed into a wall it stops at the wall
+  until its middle is past it; the wheel turns it while it is held, 15°
   a notch, in 3D too. Otherwise the wheel or two fingers zoom. A dragged
   thing can be dropped in the bin that shows. A selected piece turns by its round handle, or by R,
   and its corners size it; the arrows nudge it a centimetre (ten with Shift); Delete removes it. A double click on nothing brings the whole plan back

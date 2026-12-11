@@ -692,7 +692,8 @@ func reach(item: Dictionary, along: Vector2) -> float:
 
 
 ## Where a piece moved to `at` settles: a side within SNAP of a wall's face goes flush against it,
-## and in a corner against both walls, as furniture stands in a room.
+## and in a corner against both walls, as furniture stands in a room. Pushed into a wall, it stops
+## at the face, until its middle is past the wall: then it stands on the other side.
 func settled(item: Dictionary, at: Vector2) -> Vector2:
 	var first := Vector2.ZERO
 	for pass_index in 2:
@@ -712,7 +713,7 @@ func settled(item: Dictionary, at: Vector2) -> Vector2:
 				continue
 			var side := (at - ends[0]).dot(across)
 			var gap := absf(side) - Plan.number(wall, "thickness", 10.0) / 2.0 - reach(item, across)
-			if absf(gap) < SNAP and absf(gap) < best.get("gap", INF):
+			if gap < SNAP and gap > -reach(item, across) and absf(gap) < best.get("gap", INF):
 				best = {"gap": absf(gap), "by": across * signf(side) * -gap, "across": across}
 		if best.is_empty():
 			break
