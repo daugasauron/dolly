@@ -56,7 +56,7 @@ const turns = [
       { question: "Keys in the shell?", choices: ["vi", "Emacs"] }, { question: "Theme?", choices: ["dark", "light"] },
       { question: "Which languages do you work in?" }, { question: "Your shell habits: aliases, prompt, anything you always set?" }] }]],
     [["write", { path: "/home/dolly/.config/nvim/init.lua", content: "vim.opt.number = true\nvim.cmd.colorscheme('habamax')\n" +
-      "vim.lsp.config('pylsp', { cmd = { 'pylsp' }, filetypes = { 'python' }, root_markers = { '.git' } })\nvim.lsp.enable('pylsp')\n" }],
+      "vim.lsp.config('pylsp', { cmd = { 'pylsp' }, filetypes = { 'python' }, root_markers = { '.git' }, detached = false })\nvim.lsp.enable('pylsp')\n" }],
      ["write", { path: "/home/dolly/.zshrc", content: "bindkey -v\nalias t='python3 -m unittest'\nPROMPT='%~ %# '\n" }],
      ["write", { path: "/home/dolly/.tmux.conf", content: "set -g mode-keys vi\nset -g status-left '[interview] '\n" }]],
     [["bash", { command: "tmux source-file ~/.tmux.conf && tmux respawn-pane -k -t '{right}'" }]],

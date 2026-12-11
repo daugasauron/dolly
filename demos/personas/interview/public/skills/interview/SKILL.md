@@ -22,8 +22,9 @@ a chain's points: if they ask, the hiring team reads the report.
    - Neovim 0.12: `~/.config/nvim/init.lua`. Options (numbers, indentation per language with
      FileType autocommands, search, undo file), a leader and a few keymaps, and a colorscheme
      Neovim ships (`ls /usr/share/nvim/runtime/colors`). pylsp through the built-in client:
-     `vim.lsp.config("pylsp", { cmd = { "pylsp" }, filetypes = { "python" }, root_markers = { ".git" } })`,
-     `vim.lsp.enable("pylsp")`, completion as they type with `vim.lsp.completion.enable` in an
+     `vim.lsp.config("pylsp", { cmd = { "pylsp" }, filetypes = { "python" }, root_markers = { ".git" }, detached = false })`
+     (Dolly has no process sessions: a server started detached, Neovim's default, fails with
+     ENOTSUP), `vim.lsp.enable("pylsp")`, completion as they type with `vim.lsp.completion.enable` in an
      `LspAttach` autocommand, and `vim.diagnostic.config({ virtual_text = true })`. Tell them
      Neovim's own keys: K hover, Ctrl-] definition, grn rename, grr references, ]d the next
      diagnostic.
