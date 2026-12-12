@@ -10,7 +10,10 @@ REQUIRES HOST runtime@0
 # a pipe onto 0 or 1, close, exec the tool or _exit: vfork children, and
 # -Dfork=vfork makes them so. tar waits for the compressor it writes through
 # (sbase-tar-wait.patch): upstream's exits first, and a command after it may
-# read the archive before xz has written it.
+# read the archive before xz has written it. It reads whole blocks
+# (sbase-tar-whole-blocks.patch): upstream takes one read for a block, and a
+# pipe gives what its writer has written so far (bzip2 -d writes 5000 bytes
+# at a time), so a block split between two writes put it out of step.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
 INSTALL /Dollyfile-gzip f439d45201864605b6cf7c240ba6cd14523098945d3547af429d28893f290843
 INSTALL /demos/tools/Dollyfile-bzip2 452eeb2053f0c210c9526bcdb9195499b49fbc6a56b0c8c3f62932fac8d98d0b
@@ -36,6 +39,8 @@ SOURCE /dist/static/tools/sbase-tar-end-blocks.patch d5c1739a448a2046e7f10fa3dcd
 SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-end-blocks.patch
 SOURCE /dist/static/tools/sbase-tar-wait.patch 2dd66d9ee61ebd16c1c4bf007d8ac76ba152765864c97414254615ac82b83019 /tmp/sbase-tar-wait.patch
 SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-wait.patch
+SOURCE /dist/static/tools/sbase-tar-whole-blocks.patch 372e80cc96664eee678b83b8e403434d30efbe556d82d74fda22a93d11f1bf7b /tmp/sbase-tar-whole-blocks.patch
+SLOP patch -p1 -d /tmp/sbase -i /tmp/sbase-tar-whole-blocks.patch
 
 FILE /tmp/sbase/dolly.mk
     .RECIPEPREFIX := >
