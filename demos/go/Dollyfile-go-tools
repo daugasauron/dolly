@@ -11,8 +11,8 @@ REQUIRES HOST threads@0
 
 # An interactive shell: system with the go and esbuild packages.
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-INSTALL /demos/go/Dollyfile-go 2835f7732b381c0dcfe8df708c4fc914bcedf657b5153686694370ae7d63b783
-INSTALL /demos/go/Dollyfile-esbuild b398643157841e01739f57f1b781cd2795fb6f7558527c1e9abbd078687debb3
+INSTALL /demos/go/Dollyfile-go 1ae8074f6e6cd6ddece00dee65465cb609d3b06c26a4138d6ba50c770bb62184
+INSTALL /demos/go/Dollyfile-esbuild c655a85972faf3f0d595a24a7b72b178712a2f1bc1aa9a32d6d877ceae344a89
 # download and upload, which move files in and out of its shell (transfer).
 INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a
 
