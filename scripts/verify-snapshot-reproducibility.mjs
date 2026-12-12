@@ -10,7 +10,15 @@ import { pathToFileURL } from "node:url";
 import { discoverImageDefinitions } from "./image-definitions.mjs";
 import { decodeSystemSnapshot } from "./system-snapshot-format.mjs";
 
-function build({ projectDir, image, output, profile }) {
+// The second build runs on another day, in another time zone: a year, a month,
+// a day, an hour, a minute and a second later, and 26 hours east. A build that
+// keeps when or where it ran comes out different.
+const builds = [
+  { label: "cold-1", clockShift: 0, timeZone: "Etc/GMT+12" },
+  { label: "cold-2", clockShift: ((365 + 31 + 1) * 86_400 + 3661) * 1000, timeZone: "Pacific/Kiritimati" },
+];
+
+function build({ projectDir, image, output, profile, clockShift, timeZone }) {
   return new Promise((resolveBuild, reject) => {
     // Always launch a browser build. Its server hides packaged snapshots:
     // it builds every image it reads.
@@ -18,7 +26,7 @@ function build({ projectDir, image, output, profile }) {
       resolve(projectDir, "scripts/build-snapshot-browser.mjs"), image, output, "--unpackaged",
     ], {
       cwd: projectDir,
-      env: { ...process.env, DOLLY_BROWSER_PROFILE: profile },
+      env: { ...process.env, DOLLY_BROWSER_PROFILE: profile, DOLLY_BUILD_CLOCK_SHIFT: String(clockShift), TZ: timeZone },
       stdio: "inherit",
     });
     child.once("error", reject);
@@ -68,10 +76,10 @@ export async function verifyReproducibility({ projectDir, image, runBuild = buil
   const first = resolve(scratch, "cold-1.snapshot");
   try {
     let baseline;
-    for (const label of ["cold-1", "cold-2"]) {
+    for (const { label, clockShift, timeZone } of builds) {
       const output = resolve(scratch, `${label}.snapshot`);
-      console.log(`dolly: running ${image} ${label} browser build`);
-      await runBuild({ projectDir, image, output, profile: resolve(scratch, `profile-${label}`) });
+      console.log(`dolly: running ${image} ${label} browser build, its clock ${clockShift} ms on, in ${timeZone}`);
+      await runBuild({ projectDir, image, output, profile: resolve(scratch, `profile-${label}`), clockShift, timeZone });
       decodeSystemSnapshot(await readFile(output));
       const current = { size: (await stat(output)).size, digest: await sha256(output) };
       if (baseline && (baseline.size !== current.size || baseline.digest !== current.digest)) {
@@ -82,7 +90,7 @@ export async function verifyReproducibility({ projectDir, image, runBuild = buil
       baseline ??= current;
       console.log(`dolly: ${label}: ${current.size} bytes (${current.digest})`);
     }
-    console.log(`dolly: ${image}: two isolated cold builds are byte-identical`);
+    console.log(`dolly: ${image}: two isolated cold builds, on different days and in different time zones, are byte-identical`);
     return baseline;
   } finally {
     await rm(scratch, { recursive: true, force: true });

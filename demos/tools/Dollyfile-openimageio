@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # HEIF, WebP, GIF, JPEG 2000 or OpenGL.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 INSTALL /demos/tools/Dollyfile-openexr 58342a5086145f1df3e1574e1613797351ffc044b0dc47ad882466987bc805c5
-INSTALL /demos/tools/Dollyfile-libtiff c7d66d5707a835ffad88ebf8ca6def8e90e45743a8e81029d82bfecec6ecfc3f
+INSTALL /demos/tools/Dollyfile-libtiff d8a94515aba944bec81cfecfca868b1820901ebd2b84d87240279d838ae193f2
 INSTALL /demos/tools/Dollyfile-libpng 7f3a28f0e83f5cf009bcf7a48f2489cf18c41e0509f8f22ab27d758ceb622006
 INSTALL /demos/tools/Dollyfile-pugixml 789bdf51c1a9aa1801c0f2cb55f3c974f7b2e3a47859c3a9d6b13de89ce0dee6
 INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2

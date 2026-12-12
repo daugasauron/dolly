@@ -12,18 +12,18 @@ REQUIRES HOST threads@0
 # archive, built by upstream's Meson; with the xkbcomp it runs for its keymap
 # and the keyboard descriptions xkbcomp reads; over the libmd (its SHA-1) and
 # libxfont2 packages.
-FROM /demos/x11/Dollyfile-x11-build f3b91f22d2bfd017e59ee0801dd5ef26eb7aab01c9582128a4242bcd462f2450
+FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
 USE /demos/tools/Dollyfile-meson 5bea32004af36d6e7404f82b0fd7df71097572a1432ba1ff3e18c539fbc5fd19
 USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
 USE /demos/sdl2/Dollyfile-sdl2 a72b586909e1648e835af3ed012d5ce3f45b55dd3dbe54a1e32fdd628684fea6
-USE /demos/x11/Dollyfile-pixman 7d586038b1523a122f26565d27f34bb1492948dd852b7bef8b025f7fa2aefbed
-USE /demos/x11/Dollyfile-libxkbfile 3cd9d421d54233627b9d8fe9d0b68a726f374f1686f7a33bcc16e6bdb88f9a95
+USE /demos/x11/Dollyfile-pixman 4243ccae7348f9abb206f5863febcec7d4aa1d040b567af079595614941b10dc
+USE /demos/x11/Dollyfile-libxkbfile 60738543c5908b5cc67830001ab71776944211865c9f52e1b2453bc135ff95f9
 USE /demos/x11/Dollyfile-libmd 09d6c039d6e6b7484a12ee668d47e9304e505b0701e5da10f2363eaeff24ea47
-USE /demos/x11/Dollyfile-libxfont2 d5011b99549fe13869e09472df6f17f776279e9d96cf39651ee60961da21c9a1
+USE /demos/x11/Dollyfile-libxfont2 0d4d89f728ea93b10eaa1a965249110667bb279a5a1d96ff834520d423ce31ff
 USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
 USE /demos/tools/Dollyfile-yacc d6fb85b08a56c74e3b755b2c0e725386b7f9e2ec13d5fa955c8969fcb20532a1
-INSTALL /demos/x11/Dollyfile-xkbcomp ff8c1cd12dc7f3529d0e5fb35bbe23187c1dd725b9654d907a70118aec2ddb95
-INSTALL /demos/x11/Dollyfile-xkeyboard-config e18a60bd3ee044609ee33973ed2f54ee937465bd6b2f0ed576af06747d752a69
+INSTALL /demos/x11/Dollyfile-xkbcomp f8b0a38da84ac730797e198cefb1441bf8a0bc9f6c99ca7a2b79513320bffec0
+INSTALL /demos/x11/Dollyfile-xkeyboard-config 4df3557caafda66cbd93fc347f2b029b93a6c6dc03f0fe7f2120cb4e46465c63
 REQUIRES HEADER sdl2
 REQUIRES LIB SDL2
 REQUIRES LIB z

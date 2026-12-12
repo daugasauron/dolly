@@ -37,7 +37,9 @@ FILE /tmp/unzip.mk
     >cc $^ -o $@
     $S/%.o: $S/%.c
     >cc -O2 -std=gnu89 -include unistd.h $(CPPFLAGS) -c $< -o $@
-SLOP make -j4 -f /tmp/unzip.mk
+# unzip -v names the day it was compiled (__DATE__); cc takes SOURCE_DATE_EPOCH's
+# instead, the time every image file has (kernel/system-snapshot.c).
+SLOP SOURCE_DATE_EPOCH=315619200 make -j4 -f /tmp/unzip.mk
 SLOP ln -s unzip /usr/bin/zipinfo
 SLOP mkdir -p /usr/share/licenses/unzip
 SLOP cp /tmp/unzip60/LICENSE /usr/share/licenses/unzip/LICENSE

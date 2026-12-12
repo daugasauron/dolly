@@ -32,6 +32,9 @@ for (const scenario of ["same", "changed", "malformed", "failed"]) {
         assert.equal(calls.length, 2);
         assert.notEqual(calls[0].output, calls[1].output);
         assert.notEqual(calls[0].profile, calls[1].profile);
+        // The second build is on another day, in another time zone.
+        assert.ok(calls[1].clockShift - calls[0].clockShift > 24 * 3600 * 1000);
+        assert.notEqual(calls[0].timeZone, calls[1].timeZone);
       } else {
         await assert.rejects(proof, scenario === "changed" ? /cold-2 snapshot differs/ :
           scenario === "malformed" ? /snapshot header/ : /browser failed/);

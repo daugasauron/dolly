@@ -23,10 +23,10 @@ import { siteReference, sitePath } from "../page/static-asset.mjs";
 // path, served in addition); sourceOverrides (URL path -> body, may change
 // while serving: fixtures, image metadata, and adapter mocks imported before
 // the GPU Worker, never a trusted module's own code); responseHeaders (added
-// to every response); handle(request,
+// to every response); scriptPrefix (served before every JavaScript file); handle(request,
 // response, path, headers), which returns true when it answered the request.
 export async function startCheckoutServer(projectDir, image = "default",
-  { port = 0, files: extraFiles = new Map(), sourceOverrides = new Map(), responseHeaders = {}, handle } = {}) {
+  { port = 0, files: extraFiles = new Map(), sourceOverrides = new Map(), responseHeaders = {}, scriptPrefix = "", handle } = {}) {
   await bundleProcessWorker(projectDir);
   const rebuild = image ? `npm run image -- ${image}` : "npm run image -- IMAGE";
   await Promise.all(["dolly-images.json", "dolly.wasm", "dolly.data", ...image ? [`dolly-${image}-system-snapshot.json`] : []]
@@ -136,6 +136,12 @@ export async function startCheckoutServer(projectDir, image = "default",
       if (sourceOverrides.has(path)) {
         response.writeHead(200, { ...headers, "content-type": type });
         response.end(request.method === "HEAD" ? undefined : sourceOverrides.get(path));
+        return;
+      }
+      if (scriptPrefix && type.startsWith("text/javascript")) {
+        const script = scriptPrefix + await readFile(resolve(projectDir, relative), "utf8");
+        response.writeHead(200, { ...headers, "content-type": type });
+        response.end(request.method === "HEAD" ? undefined : script);
         return;
       }
       const stream = createReadStream(resolve(projectDir, relative));

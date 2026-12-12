@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # are C of 1990, which -std=gnu89 compiles. zip -T starts unzip, so unzip
 # comes with it.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-INSTALL /demos/tools/Dollyfile-unzip 43c9487c3bb9768f04e1b323e5188590ba17b49d7022d224b6b39ae8d298b5c2
+INSTALL /demos/tools/Dollyfile-unzip cc587c7a4aed836cdc4a945ffcbc91080c31231e130b686784b2d15c579e004c
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
@@ -34,7 +34,9 @@ FILE /tmp/zip.mk
     >cc $^ -o $@
     $S/%.o: $S/%.c
     >cc -O2 -std=gnu89 $(CPPFLAGS) -c $< -o $@
-SLOP make -j4 -f /tmp/zip.mk
+# zip -v names the day it was compiled (__DATE__); cc takes SOURCE_DATE_EPOCH's
+# instead, the time every image file has (kernel/system-snapshot.c).
+SLOP SOURCE_DATE_EPOCH=315619200 make -j4 -f /tmp/zip.mk
 SLOP mkdir -p /usr/share/licenses/zip
 SLOP cp /tmp/zip30/LICENSE /usr/share/licenses/zip/LICENSE
 SLOP text-page /tmp/zip30/man/zip.1

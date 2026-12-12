@@ -6,8 +6,11 @@
 // profile's image cache. --unpackaged hides packaged snapshots: every
 // dependency must be rebuilt, since a build never takes an image another build
 // left in that cache (site/image-build.mjs).
+// DOLLY_BUILD_CLOCK_SHIFT moves the build's wall clock by that many milliseconds,
+// as a build on another day sees it: every script served first moves Date.now,
+// which the kernel's clock and each process's read.
 // usage: build-snapshot-browser.mjs IMAGE OUTPUT [--unpackaged]
-// env: DOLLY_BROWSER_PROFILE (.cache/snapshot-browser-profile)
+// env: DOLLY_BROWSER_PROFILE (.cache/snapshot-browser-profile), DOLLY_BUILD_CLOCK_SHIFT (0)
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
@@ -46,7 +49,11 @@ async function handle(request, response, path, headers) {
   return true;
 }
 
-const server = await startCheckoutServer(projectDir, null, { port, handle });
+const clockShift = Number(process.env.DOLLY_BUILD_CLOCK_SHIFT ?? 0);
+if (!Number.isSafeInteger(clockShift)) throw new Error("DOLLY_BUILD_CLOCK_SHIFT is a number of milliseconds");
+const scriptPrefix = clockShift === 0 ? "" :
+  `{ const now = Date.now; if (!now.shifted) Date.now = Object.assign(() => now() + ${clockShift}, { shifted: true }); }\n`;
+const server = await startCheckoutServer(projectDir, null, { port, handle, scriptPrefix });
 let context;
 try {
   console.log(`dolly: building ${image} in Chrome at ${server.origin} with profile ${profile}`);

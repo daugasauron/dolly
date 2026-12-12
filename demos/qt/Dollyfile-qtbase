@@ -15,9 +15,9 @@ REQUIRES HOST threads@0
 # dolly, and without it the X server DISPLAY names, else the page. qtbase-dolly.patch names
 # Dolly in Qt's list of systems, where Qt stops with an #error, and the dolly plugin in its list
 # of platforms; dolly-clang is the mkspec, Qt's POSIX one with Clang's flags.
-FROM /demos/gtk/Dollyfile-gtk-build 38566524e582a7f361d38d48926cafb81e5f7dd30bef34de0d83e0c1f25ae517
-INSTALL /demos/x11/Dollyfile-xcb-util e469b8eb198b74b181654a8e66625f51c6be9caa8a76ae66ae0ffc962c50fac3
-INSTALL /demos/x11/Dollyfile-libxkbcommon 90cc0b9b69ed6df2a8b88596c10af6cd9ba4a0bf629dfb59179068c5ee4686fb
+FROM /demos/gtk/Dollyfile-gtk-build 5ac87be80377b613103ce4dd02f524907b14c51416c72c1ded8245e1922ad31f
+INSTALL /demos/x11/Dollyfile-xcb-util ce2f4b778258658545ad0aa6da81db48c7c09bde33348a052430251e88e691fa
+INSTALL /demos/x11/Dollyfile-libxkbcommon 233f8c798a8bcec77d7aed06910c438b381dc3d5a8fed9f84ee57829087e5a52
 INSTALL /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
 INSTALL /Dollyfile-libdolly-input 838a67fc32755e496d5f2f44347f77043b9441acf1b35b5f74f424a4fdd9939e
 INSTALL /Dollyfile-libdolly-clipboard 85c517a859eb9f25c639e4f53f6b5245c6a21ed54ac87e3a9ec87ad8c9a6b2d9
@@ -71,7 +71,9 @@ SLOP cmake -S /tmp/qt/qtbase-everywhere-src-6.12.1 -B /tmp/qt/build -G Ninja -DC
   -DFEATURE_glibc_fortify_source=OFF -DFEATURE_libcpp_hardening=OFF \
   -DFEATURE_system_zlib=ON -DFEATURE_system_freetype=ON -DFEATURE_fontconfig=ON -DFEATURE_system_harfbuzz=ON \
   -DFEATURE_system_png=ON -DFEATURE_system_pcre2=OFF -DFEATURE_system_doubleconversion=OFF
-SLOP cmake --build /tmp/qt/build -j4
+# CMake compresses QtCore's MIME database with gzip, whose header holds the time it ran
+# unless SOURCE_DATE_EPOCH is set (QtCompressMimeDatabase.cmake).
+SLOP SOURCE_DATE_EPOCH=315619200 cmake --build /tmp/qt/build -j4
 SLOP cmake --install /tmp/qt/build
 SLOP mkdir -p /usr/share/licenses/qtbase && cp /tmp/qt/qtbase-everywhere-src-6.12.1/LICENSES/* /usr/share/licenses/qtbase/
 SLOP rm -rf /tmp/qt

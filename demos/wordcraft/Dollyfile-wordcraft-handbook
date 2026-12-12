@@ -15,12 +15,20 @@ REQUIRES HOST download@0
 INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
 INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
 INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/wordcraft/Dollyfile-wordcraft 485ef998f4bf964267058e2b7689ae565112cfac495492349a0f45cf5cceaf1e
+INSTALL /demos/wordcraft/Dollyfile-wordcraft a322db9eaa9f98950081ff8389854338fb151d2b7d4165a53b84262e3612c01c
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a
+# zip and unzip: a document is a ZIP archive, and the sample's properties are written back with them.
+INSTALL /demos/tools/Dollyfile-zip 6b0a7c3ae1855fb3d4ade7ebafe5d293ce6735a1db43445e8bd556da77c2c4b3
 REQUIRES TOOL wordcraft-cli
 SLOP mkdir -p /home/dolly/Documents && wordcraft-cli run --template sample --save /home/dolly/Documents/handbook.docx
+# WordCraft writes the time it saves a document into its properties, as Word does: the sample's
+# are the time every image file has (kernel/system-snapshot.c).
+SLOP CWD /tmp unzip -q -d handbook /home/dolly/Documents/handbook.docx docProps/core.xml && mkdir -p docProps && \
+  sed 's/>[0-9-]*T[0-9:]*Z</>1980-01-02T00:00:00Z</g' handbook/docProps/core.xml > docProps/core.xml && \
+  touch -t 198001020000 docProps/core.xml && zip -q -X /home/dolly/Documents/handbook.docx docProps/core.xml
+SLOP wordcraft-cli text /home/dolly/Documents/handbook.docx | grep -q '^The Open Studio Handbook$'
 FILE /home/dolly/Documents/handbook.docx
 
 FILE /etc/dolly/init.slop

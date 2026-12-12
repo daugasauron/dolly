@@ -13,11 +13,11 @@ REQUIRES HOST threads@0
 # between agents, rts-viewer shows one.
 FROM /demos/pi/Dollyfile-pi-runtime 3eb502bcc49b12796ead80f52bd91fb9cfc89658cafbeb09040c3e2e37b5f51e
 USE /demos/sdl2/Dollyfile-sdl2 a72b586909e1648e835af3ed012d5ce3f45b55dd3dbe54a1e32fdd628684fea6
-COPY /demos/rts/Dollyfile-rts-build 4e776b02154676fa0a40d7d4c364e931c4939f9183503d2a030fa8ba780be9f3 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
-COPY /demos/rts/Dollyfile-rts-build 4e776b02154676fa0a40d7d4c364e931c4939f9183503d2a030fa8ba780be9f3 /usr/share/7kaa /usr/share/7kaa
-COPY /demos/rts/Dollyfile-rts-build 4e776b02154676fa0a40d7d4c364e931c4939f9183503d2a030fa8ba780be9f3 /usr/src/7kaa /usr/src/7kaa
-COPY /demos/rts/Dollyfile-rts-build 4e776b02154676fa0a40d7d4c364e931c4939f9183503d2a030fa8ba780be9f3 /usr/src/dolly/rts /usr/src/dolly/rts
-COPY /demos/rts/Dollyfile-rts-build 4e776b02154676fa0a40d7d4c364e931c4939f9183503d2a030fa8ba780be9f3 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
+COPY /demos/rts/Dollyfile-rts-build 6cd302b47e36692d4c0f2cebe0e3aaa2dab53f971c84ee2e26f4fad1435dfdb6 /usr/bin/seven-kingdoms /usr/bin/seven-kingdoms
+COPY /demos/rts/Dollyfile-rts-build 6cd302b47e36692d4c0f2cebe0e3aaa2dab53f971c84ee2e26f4fad1435dfdb6 /usr/share/7kaa /usr/share/7kaa
+COPY /demos/rts/Dollyfile-rts-build 6cd302b47e36692d4c0f2cebe0e3aaa2dab53f971c84ee2e26f4fad1435dfdb6 /usr/src/7kaa /usr/src/7kaa
+COPY /demos/rts/Dollyfile-rts-build 6cd302b47e36692d4c0f2cebe0e3aaa2dab53f971c84ee2e26f4fad1435dfdb6 /usr/src/dolly/rts /usr/src/dolly/rts
+COPY /demos/rts/Dollyfile-rts-build 6cd302b47e36692d4c0f2cebe0e3aaa2dab53f971c84ee2e26f4fad1435dfdb6 /usr/share/licenses/7kaa /usr/share/licenses/7kaa
 EXPORTS TOOL seven-kingdoms
 REQUIRES HEADER cpp
 REQUIRES HEADER quickjs-runner

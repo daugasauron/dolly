@@ -18,6 +18,8 @@ REQUIRES TOOL   cmake
 REQUIRES TOOL   cp
 REQUIRES TOOL   grep
 REQUIRES TOOL   make
+REQUIRES TOOL   mkdir
+REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
@@ -44,7 +46,11 @@ EXPORTS TOOL wasm-strip
 EXPORTS TOOL wasm-validate
 FILE /usr/share/licenses/wabt/LICENSE
 FILE /usr/share/licenses/wabt/picosha2-LICENSE
-SLOP text-page /usr/share/man/man1/wat2wasm.1 /usr/share/man/man1/wasm2wat.1 /usr/share/man/man1/wasm-objdump.1 /usr/share/man/man1/wasm-strip.1 /usr/share/man/man1/wasm-validate.1
+# Upstream dates its pages $Mdocdate$, a keyword its repository never expands,
+# which mandoc formats as the day it runs: they are formatted with no date.
+SLOP mkdir -p /tmp/wabt/man && for page in wat2wasm wasm2wat wasm-objdump wasm-strip wasm-validate; do \
+  sed 's/^\.Dd \$Mdocdate\$$/.Dd/' /usr/share/man/man1/$page.1 > /tmp/wabt/man/$page.1 || exit 1; done
+SLOP text-page /tmp/wabt/man/wat2wasm.1 /tmp/wabt/man/wasm2wat.1 /tmp/wabt/man/wasm-objdump.1 /tmp/wabt/man/wasm-strip.1 /tmp/wabt/man/wasm-validate.1
 FILE /usr/share/man/cat1/wat2wasm.1
 FILE /usr/share/man/cat1/wasm2wat.1
 FILE /usr/share/man/cat1/wasm-objdump.1
