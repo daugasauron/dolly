@@ -1,0 +1,32 @@
+--- a/tar.c
++++ b/tar.c
+@@ -149,19 +149,22 @@
+ 	return fds[0];
+ }
+ 
++/* A pipe gives what its writer has written so far: a block may come in parts. */
+ static ssize_t
+ eread(int fd, void *buf, size_t n)
+ {
+ 	ssize_t r;
++	size_t got = 0;
+ 
+-again:
+-	r = read(fd, buf, n);
+-	if (r < 0) {
+-		if (errno == EINTR)
+-			goto again;
+-		eprintf("read:");
++	while (got < n && (r = read(fd, (char *)buf + got, n - got))) {
++		if (r < 0) {
++			if (errno == EINTR)
++				continue;
++			eprintf("read:");
++		}
++		got += r;
+ 	}
+-	return r;
++	return got;
+ }
+ 
+ static ssize_t
