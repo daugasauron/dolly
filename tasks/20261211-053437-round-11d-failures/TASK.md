@@ -186,3 +186,17 @@ Ten runs each beside 12 busy loops (work/evidence-2026-12-12/fixes-11k-ten/summa
   prompt wait unmet; a menu item (wine_dolly_start_program) did not. Open question for the Wine
   desktop: does a program opened from a shortcut outlive the desktop's shut down? d2a92b3a7 starts
   WineMine by a click on its menu item instead.
+- Wine with d2a92b3a7 (WineMine by a click on its menu item): 9 of 10; run 7 lost NetSurf's Start
+  menu key n, opened inline with the fixed 700 ms wait that 019j's fix left in eight places.
+  2b576ab12 makes one helper wait for the menu in all of them: 8 of 10. Run 9: Notepad's taskbar
+  button, clicked after WineMine's drag, never made Notepad active (WineMine active, its own button
+  listed). Run 8: GIMP's second start came before the first GIMP had exited ("It is running: ... a
+  program runs once at a time"). The steps fixed passed in every run beside the loops.
+
+## Next
+
+Round 11l (main 9ef80f470 merged) confirms the batch at the round's own load, the lanes' builds and
+tests paused from its lint stage to its end. The Wine test beside 12 busy loops (8 of 10) still has
+timing races: the taskbar click after a drag, GIMP's second start before the first exited, and fixed
+700 ms waits for the program menus (the desktop's, NetSurf's and Notepad's Edit menus). Each waits
+for what it needs, measured beside the loops: a lane's item after the round.
