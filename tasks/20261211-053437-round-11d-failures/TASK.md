@@ -152,3 +152,51 @@ three tests, under load from two agents' builds and tests (about 18 on 16 thread
   (evidence in work/evidence-2026-12-12/amy-tar/).
 
 Both test fixes: 9e0b70932. Ten runs each: work/evidence-2026-12-12/fixes-11h-ten/.
+npm and hostile-kernel passed 10 of 10 each alone (12 December, 09:30 to 12:45).
+
+## Rounds 11i to 11k (12 December, 12:46 to ...): the Go seed, hostile kernel, Wine
+
+11i (4d644e3ff: 11h's batch, the tar fix, lane A's verified upgrades) passed images in 172 min and
+stopped at the compiler stage: Go 1.27.5 changed the Go seed. A compiler upgrade takes three passes:
+11j's seed, built by 11i's, differed again; 11k's compiler stage reached the fixed point (2e374c483).
+11k's suites failed on two tests, both only under the round's load (lane A building beside it):
+- hostile-kernel-browser, Firefox: "no process was attacked". The fixture ends process:answers once
+  a process was attacked, but the test's driver typed its commands for 2 s and gave up 12 s later;
+  Firefox reached the stage at 360 s (156 s alone) and started no process in time. The driver now
+  types them until the fixture reports the stage done (5432b69bb). That was not the cause: beside 12
+  busy loops the stage then never ended (two runs, 1200 s each). Firefox's stages from the nena
+  mailbox on each took the driver's 12.5 s fallback: an early attack (one of the six that hold the
+  Worker in every run) had held the runtime Worker, and under load its page still said ready when
+  asked, so the test kept the page and attacked a Worker that took nothing more: every later surface
+  untested, no process for process:answers. Alone, those six end failed in time and get a new
+  session. A surface whose attack held the Worker is now followed by a new session (fe771999d).
+- wine-browser, Chromium: WineMine never came back; its key w went into Notepad with the Start menu
+  open and Notepad's caption active (build/wine-evidence/failure-desktop.png). WineMine hides before
+  it gives the foreground back to Notepad: the menu opened between the two and lost the foreground.
+  The step now waits for Notepad's active caption first (834b079ba).
+Both on fix/round-11k-tests; ten runs each beside 12 busy loops: work/evidence-2026-12-12/fixes-11k-ten/.
+
+Ten runs each beside 12 busy loops (work/evidence-2026-12-12/fixes-11k-ten/summary.txt):
+- hostile-kernel with fe771999d: 10 of 10 (472 to 491 s).
+- Wine with 834b079ba: 8 of 10. Run 5 lost the Start menu's key to Notepad after Notepad was active
+  again; run 2's second click on Notepad's taskbar button came within a fixed 800 ms, before Notepad
+  had the foreground, and brought it forward instead of minimizing it. 1d71aaa32 waits for Notepad's
+  caption there, and started WineMine from its desktop shortcut: 0 of 10, all at the end. WineMine,
+  opened from a shortcut (wine_dolly_open_file) and still open at shut down, left the shell's
+  prompt wait unmet; a menu item (wine_dolly_start_program) did not. Open question for the Wine
+  desktop: does a program opened from a shortcut outlive the desktop's shut down? d2a92b3a7 starts
+  WineMine by a click on its menu item instead.
+- Wine with d2a92b3a7 (WineMine by a click on its menu item): 9 of 10; run 7 lost NetSurf's Start
+  menu key n, opened inline with the fixed 700 ms wait that 019j's fix left in eight places.
+  2b576ab12 makes one helper wait for the menu in all of them: 8 of 10. Run 9: Notepad's taskbar
+  button, clicked after WineMine's drag, never made Notepad active (WineMine active, its own button
+  listed). Run 8: GIMP's second start came before the first GIMP had exited ("It is running: ... a
+  program runs once at a time"). The steps fixed passed in every run beside the loops.
+
+## Next
+
+Round 11l (main 9ef80f470 merged) confirms the batch at the round's own load, the lanes' builds and
+tests paused from its lint stage to its end. The Wine test beside 12 busy loops (8 of 10) still has
+timing races: the taskbar click after a drag, GIMP's second start before the first exited, and fixed
+700 ms waits for the program menus (the desktop's, NetSurf's and Notepad's Edit menus). Each waits
+for what it needs, measured beside the loops: a lane's item after the round.
