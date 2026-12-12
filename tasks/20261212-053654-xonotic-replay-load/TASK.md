@@ -4,7 +4,7 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (12 December 2026, 15:13)
+## State (12 December 2026, 18:40)
 
 The change is on fix/xonotic-stall (lane B, work/laneb-stall). Next: desktop-xonotic ten runs per
 browser alone on :154 once round 11i has ended, quiet, then beside busy loops on CPUs 0-7 sized so the
@@ -25,6 +25,10 @@ fix/x-text-input's gate (tasks/20261210-164905-x-text-input), desktop-xonotic on
   from 4 on): gpu@0 drew through all of replay-window's 600 s, 182 looks, 8.4 frames a second on
   average (1.4 to 20.4), none without a frame but the first 3 s from its command. The replay was
   slow, not stalled. Runs 3 and 4 passed (replays at 15.9 and 22.3 fps).
+- Chromium ended 8 of 10, both failures this one. Firefox run 2 failed it too at 18:39, beside
+  dolly-fixes-11k-ten's 12 busy loops on every CPU (load 20 at its start): gpu@0 drew through all
+  600 s, 211 looks, 11.0 frames a second on average (1.0 to 16.7), none without a frame but the first
+  3 s. Firefox run 1, quiet, had replayed the window at 35.9 fps.
 
 A replay is the engine's benchmark (`-benchmark`): it draws the recording's frames as fast as the
 machine lets it, so its length follows the load; the match stages are the game's own clock (defers
