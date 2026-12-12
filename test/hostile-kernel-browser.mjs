@@ -93,17 +93,21 @@ const attack = (page, surface, seed, seconds) => attackSurface(page, surface, se
   throw new Error(`${surface}, at ${elapsed()}: ${error.message}`, { cause: error });
 });
 async function attackSurface(page, surface, seed, seconds) {
-  const ended = page.evaluate(({ surface, listeners, marker, seed, seconds }) => new Promise(resolve => {
+  // "process:answers" ends once a process configured during it was attacked (the fixture): its
+  // commands are typed until then, however long the page and the machine take to start them.
+  const untilAttacked = surface === "process:answers";
+  let settled = false;
+  const ended = page.evaluate(({ surface, listeners, marker, seed, seconds, untilAttacked }) => new Promise(resolve => {
     const channel = new BroadcastChannel("dolly-hostile-kernel");
     channel.addEventListener("message", ({ data }) => { if (data?.done === surface) resolve(data.accepted ?? {}); });
     channel.postMessage({ surface, listeners, marker, seed, seconds });
-    setTimeout(() => resolve(false), (seconds + 10) * 1000);
-  }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds });
+    if (!untilAttacked) setTimeout(() => resolve(false), (seconds + 10) * 1000);
+  }), { surface, listeners: listeners.map(({ origin }) => origin), marker, seed, seconds, untilAttacked });
   // Awaited below: a page that crashes before then fails the keys' waits instead.
-  ended.catch(() => {});
+  ended.catch(() => {}).finally(() => { settled = true; });
   // Processes start while their answers are attacked.
   const starting = ["process:answers", "all"].includes(surface);
-  for (let step = 0; step < seconds * 4; step += 1) {
+  for (let step = 0; step < seconds * 4 || (untilAttacked && !settled); step += 1) {
     await page.keyboard.type(starting && step % 6 === 0 ? "\nls /bin > /dev/null; cat /etc/dolly/image; echo x | cat\n" : "x").catch(() => {});
     if (step === 2) await page.setViewportSize({ width: 900 + seed % 200, height: 700 });
     await page.waitForTimeout(250);
@@ -186,7 +190,9 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
         (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
         (surface === "records:console" ? `, ${held} bytes held` : ""));
-      if (status !== "ready") {
+      // A Worker the attack held takes no other attack, though its page may still say ready (Firefox
+      // under load, round 11k): the next surface has a new session.
+      if (status !== "ready" || !through) {
         await close(`${name}, { rules: [] }, up to ${surface}`, current, []);
         current = null;
       }
