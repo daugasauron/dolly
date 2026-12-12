@@ -4,13 +4,23 @@
 - PRIORITY: 420
 - TAGS: bug,input,regression,0.1.11
 
-## State (12 December 2026, 00:58)
+## State (12 December 2026, 13:54)
 
-Not reproduced, cause not found. On fix/doubled-key (lane B, work/laneb-key): local-llm's `type()`
-now sends Enter only once Pi's editor shows the text typed (whitespace removed, as the editor wraps),
-and fails naming what the editor holds, so a recurrence says whether the key doubled before Enter.
-Left: that change ten runs alone on :148 under work/gpu.lock once round 11g's GPU stage has ended;
-then the merge.
+Not reproduced, cause not found. Ready to merge: fix/doubled-key (a339193f4, 0e677839b, 0d303899b)
+makes local-llm's `type()` send Enter only once Pi's editor shows the text typed (whitespace removed,
+as the editor wraps), between the screen's last two rules, and fail naming what the editor holds, so
+a recurrence says whether the key doubled before Enter.
+
+Ten runs of local-llm-browser on round 11g's images with the change, both browsers each
+(work/evidence-2026-12-12/local-llm-doubled-key/again-run-N.log, again-summary.txt): 10 of 10, runs
+1 to 4 on :148, 5 to 10 on :154 (12:46 to 13:54 beside round 11i's images stage, load average about
+25). Run 4's summary line is missing: its runner was paused for a quiet window and ended; its log
+has both browsers' passes.
+
+The first ten (again on :148, 06:35) failed 7 of 7 at the first `/local`: the check read the
+screen's first two rules, which after the first task are a bash tool call's box. My experiments had
+run Pi without tools, so the check never ran past a first prompt before its commit; the fix reads the
+last two rules, checked on the fourteen failing screens first.
 
 ## Hunt (lane B, 11 and 12 December)
 
