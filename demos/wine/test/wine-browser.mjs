@@ -792,6 +792,12 @@ async function run(page, prompt, start, waitText) {
   await delay(500);
   await page.keyboard.press("Alt+F4");
   await pixelIs(page, 660, 350, black, true);
+  // WineMine hides before it gives the foreground back to Notepad: a Start menu opened between the two
+  // lost the foreground and its key to Notepad (round 11k, Chromium). Notepad's caption is blue again.
+  await until(() => snapshotDisplay(page).then(() => page.evaluate(() => {
+    const [red, , blue] = displaySnapshot.getContext("2d").getImageData(400, 10, 1, 1).data;
+    return blue - red > 40;
+  })), "Notepad active again, WineMine closed");
   await startMenu("w");
   await pixelIs(page, 860, 350, black);       // it comes back where it was closed
   await page.screenshot({ path: `${evidence}desktop-2.png` });
