@@ -45,7 +45,7 @@ the load and lane A's units, gpu-series.sh beside it):
 desktop-xonotic's failure (Chromium run 5, 22:31, load average 11, lane A's GPU stage beside):
 "Xonotic: no focused window" at the last match, which its command asks in a 1024x768 window
 (`+vid_fullscreen 0 +vid_width 1024 +vid_height 768`). The failure's screenshot
-(desktop-xonotic-chromium-failed.png, in work/laneb-xonotic/build/desktop-evidence/) shows the match
+(desktop-xonotic-chromium-failed.png, kept in work/evidence-2026-12-12/laneb-xonotic/desktop-evidence/) shows the match
 fullscreen at 1600x900, the size the earlier match saved in config.cfg, with the command's two bots
 on stormkeep: the shell ran the command, and the three video settings did not take. Cause not
 found. The command is ASCII typed with Shift, which this branch sends as before; not seen in the 26
@@ -54,7 +54,7 @@ runs on 11c's images without it.
 ## desktop-xonotic's Chromium run 5: what has been ruled out (12 December)
 
 The branch was held out of round 11g until that failure is explained. Not yet explained; ruled out
-so far (work/evidence-2026-12-11/xonotic-vid/, experiments in work/laneb-xonotic/build/exp/):
+so far (work/evidence-2026-12-11/xonotic-vid/, experiments in work/evidence-2026-12-12/laneb-xonotic/exp/):
 
 - A mistyped command line: the last match's command typed as the test types it (gpu-desktop's
   `type`, a key every 20 ms) into Ghostty on the branch's desktop, headless, under round 11g's load
@@ -86,7 +86,8 @@ says whether a key was dropped), then ten per browser on the uninstrumented buil
   window at 14.8 fps, against 15 to 35 (mostly 25 to 35) at load 2 to 15 the night before. Lead: a
   replay, the engine's benchmark, slows with the load past the stage's fixed limit; not measured
   whether run 2's frames kept coming. A replay involves no keys.
-- From run 4 on, the gate's runs carry an uncommitted diagnostic in work/laneb-xonotic's test: a
+- From run 4 on, the gate's runs carry an uncommitted diagnostic in work/laneb-xonotic's test
+  (work/evidence-2026-12-12/xonotic-gate/diagnostic.patch): a
   stage that does not end lists gpu@0's frames a second between looks and its looks (pass and fail
   unchanged; run 3 had already loaded the test without it).
 - Next: if the frames keep coming, a stage ends in failure only when gpu@0 draws no frame for a set
