@@ -28,7 +28,7 @@ REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/ocaml/ocaml.tar.gz d573bb0955d5ca0c04b9cdf62ec67ce471d62615b7299726e5224faa1c2a8357 /tmp/ocaml.tar.gz
+SOURCE /dist/static/ocaml/ocaml.tar.gz ad16ce65c9111daa1d7509a6cd73af1c9b2657af3c7dce6842b305235a7f69e8 /tmp/ocaml.tar.gz
 SLOP gzip -dc /tmp/ocaml.tar.gz | tar -xf - -C /
 SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/ocaml/build-aux/
 # Threads link with -pthread. Bytecode only: there is no native code

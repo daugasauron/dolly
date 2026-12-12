@@ -40,7 +40,7 @@ INSTALL /demos/tools/Dollyfile-openimageio c26e5fb205669b7769df4a10f8b267981c7b5
 INSTALL /demos/tools/Dollyfile-robin-map f46108dd114a230d60db82858466dca0f48de25fe8ca2178702e6ab07592b863
 INSTALL /demos/tools/Dollyfile-onetbb 98e6ba2dc7a744c766250e1ba31282937f8c5fc9e09b61eb12b0d35913143499
 INSTALL /demos/tools/Dollyfile-eigen 384337ac4ee0074b2ba1c0f315f16e5737e8363e27e4878b0225a855b3b27c52
-INSTALL /demos/gtk/Dollyfile-libepoxy ce0a0bfcbd28d5a24fd6ba0e0610008a5a69f0931f8d8e657f91be8ccf56aafa
+INSTALL /demos/gtk/Dollyfile-libepoxy 242c4905e86de188e6d43afcb6ab6c0fc9b662a3e0e35dd2626dc5b8834d9171
 INSTALL /demos/tools/Dollyfile-glslang ad6ae5318cb76c8e05d7e193917898e19326a6731eb762bc347e896851bc044c
 INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
 # What the python package links and does not bring: libpython's modules need them.

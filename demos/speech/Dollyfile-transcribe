@@ -17,7 +17,7 @@ REQUIRES TOOL tar
 REQUIRES TOOL mkdir
 REQUIRES TOOL cp
 
-SOURCE /dist/static/speech/source.tar da5d07ef53db3cf0f2147db7488a06e76b17e0698f23825ebd62752a14dae4ac /tmp/speech-source.tar
+SOURCE /dist/static/speech/source.tar fd45523a60d84605729586cf5e607aed0d4e94419f4db7da69ef3358deaba8a5 /tmp/speech-source.tar
 SLOP tar -xf /tmp/speech-source.tar -C /
 # ggml's precompiled header is not built by cc.
 SLOP cmake -S /tmp/transcribe -B /tmp/transcribe/build \
