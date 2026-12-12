@@ -38,6 +38,18 @@ const dark = (page, x, y, width, height) => snapshotDisplay(page).then(() => pag
 // Where the page shows the middle of a frame pixel.
 const at = (page, x, y) => framePoint(page, x + 0.5, y + 0.5);
 const click = async (page, x, y) => page.mouse.click(...await at(page, x, y));
+// The Start menu's key once the menu shows (its face beside its first item, where the desktop or a
+// window was): pressed after a fixed wait, the key went to the window before the menu (round 019j,
+// Firefox, and beside busy loops after round 11k).
+async function startMenuKey(page, height, key) {
+  const beside = [122, height - 175];
+  const covered = await snapshotDisplay(page).then(() => page.evaluate(([x, y, colour]) =>
+    [...displaySnapshot.getContext("2d").getImageData(x, y, 1, 1).data].slice(0, 3).join() === colour.join(), [...beside, face]));
+  await click(page, 30, height - 14);
+  if (covered) await delay(700);
+  else await pixelIs(page, ...beside, face);
+  await page.keyboard.press(key);
+}
 
 // NetSurf's pages: demos/wine/test/fixtures/netsurf, each request for them noted, and one address
 // that redirects to the second page from a directory below.
@@ -178,9 +190,7 @@ async function terminal(page, prompt, start, waitText) {
   await until(async () => (await sampleText()).count > 40, "the sample from the desktop again");
   await closeSample();
 
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("c");
+  await startMenuKey(page, height, "c");
   await pixelIs(page, 400, 300, black);
   await until(async () => await lit() > 300, "cmd's prompt");
   await toConsole();
@@ -269,9 +279,7 @@ async function terminal(page, prompt, start, waitText) {
   await delay(800);                                             // the desktop reads its folder four times a second
   await page.mouse.dblclick(...await at(page, 36, 320));
   await edited("the program from its new shortcut");
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("c");
+  await startMenuKey(page, height, "c");
   await pixelIs(page, 400, 300, black);
   await until(async () => await lit() > 300, "the second prompt");
   await toConsole();
@@ -281,9 +289,7 @@ async function terminal(page, prompt, start, waitText) {
   await page.screenshot({ path: `${evidence}desktop-folder.png` });
   await page.mouse.dblclick(...await at(page, 36, 320));
   await edited("the program copied to the desktop");
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("u");
+  await startMenuKey(page, height, "u");
   await prompt(shellPrompt);
   await waitText(/the Wine desktop was shut down/);
 
@@ -308,9 +314,7 @@ async function gimp(page, prompt, start) {
   const toolbox = [150, 600], tip = [((width - 566) >> 1) + 300, ((height - 139) >> 1) + 80];
   const stroke = () => dark(page, 34, 79, 412, 292);            // inside the layer's dashed boundary
   const startIt = async () => {
-    await click(page, 30, height - 14);
-    await delay(700);
-    await page.keyboard.press("g");
+    await startMenuKey(page, height, "g");
     const pressed = Date.now();
     await pixelIs(page, ...toolbox, grey);
     const shown = Date.now() - pressed;
@@ -365,9 +369,7 @@ async function gimp(page, prompt, start) {
   // saved 4001, measured), however the pointer leaves the canvas.
   await until(async () => Math.abs(await stroke() - painted) <= 1, "the saved stroke in the image opened again");
   await quit();
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("u");
+  await startMenuKey(page, height, "u");
   await prompt(shellPrompt);
   assert.equal(await start("test -s /tmp/stroke.xcf").done, 0, "the image was saved as a file");
   console.log(`wine: GIMP showed its toolbox ${started} ms after the Start menu's key; a paintbrush stroke of ${painted} dark pixels was saved as XCF and came back in a second run`);
@@ -380,9 +382,7 @@ async function netsurf(page, prompt, start, waitText, server) {
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   const [, height] = await frameSize(page);
   await pixelIs(page, 640, height - 6, face);
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("s");
+  await startMenuKey(page, height, "s");
   await pixelIs(page, 600, 58, white);        // its address bar, in the toolbar of a window at 0,0
   await delay(1500);                          // (its home page is the site's, which these rules do not admit)
 
@@ -463,9 +463,7 @@ async function netsurf(page, prompt, start, waitText, server) {
   await delay(700);
   await page.keyboard.press("c");
   await delay(700);
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("n");
+  await startMenuKey(page, height, "n");
   await pixelIs(page, 100, 300, white);
   await click(page, 100, 300);
   await click(page, 46, 34);
@@ -483,9 +481,7 @@ async function netsurf(page, prompt, start, waitText, server) {
 
   await page.keyboard.press("Alt+F4");
   await delay(1000);
-  await click(page, 30, height - 14);
-  await delay(700);
-  await page.keyboard.press("u");
+  await startMenuKey(page, height, "u");
   await prompt(shellPrompt);
   const log = await waitText(/the Wine desktop was shut down/);
   // The error page for the home page these rules do not admit, for the redirect, and for the other origin.
@@ -503,17 +499,7 @@ async function site(page, prompt, start, waitText, server) {
   const dark = [0x26, 0x26, 0x26], purple = [0x60, 0x20, 0x80];
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   const [, height] = await frameSize(page);
-  // The Start menu's key once the menu shows (its face beside its first item, where the desktop or a
-  // window was): pressed while it opens, the key went to the window before it (round 019j, Firefox).
-  const startMenu = async key => {
-    const beside = [122, height - 175];
-    const covered = await snapshotDisplay(page).then(() => page.evaluate(([x, y, colour]) =>
-      [...displaySnapshot.getContext("2d").getImageData(x, y, 1, 1).data].slice(0, 3).join() === colour.join(), [...beside, face]));
-    await click(page, 30, height - 14);
-    if (covered) await delay(700);
-    else await pixelIs(page, ...beside, face);
-    await page.keyboard.press(key);
-  };
+  const startMenu = key => startMenuKey(page, height, key);
   // No run of this test asks an outside site: NetSurf's home page, the owner's choice of one, is set to
   // site:/#pages in its Choices file before it starts, from the shell the desktop leaves: the landing
   // page at its row of links, which the userspaces above put below the window's height otherwise.
@@ -618,17 +604,7 @@ async function run(page, prompt, start, waitText) {
   await page.waitForFunction(() => __dolly.transport.graphicsActive(), null, { timeout: 120_000 });
   const [width, height] = await frameSize(page);
   // Start menu: the key of a program's name starts it.
-  // The Start menu's key once the menu shows (its face beside its first item, where the desktop or a
-  // window was): pressed while it opens, the key went to the window before it (round 019j, Firefox).
-  const startMenu = async key => {
-    const beside = [122, height - 175];
-    const covered = await snapshotDisplay(page).then(() => page.evaluate(([x, y, colour]) =>
-      [...displaySnapshot.getContext("2d").getImageData(x, y, 1, 1).data].slice(0, 3).join() === colour.join(), [...beside, face]));
-    await click(page, 30, height - 14);
-    if (covered) await delay(700);
-    else await pixelIs(page, ...beside, face);
-    await page.keyboard.press(key);
-  };
+  const startMenu = key => startMenuKey(page, height, key);
 
   // The desktop: its colour, and the taskbar along the bottom.
   await pixelIs(page, width >> 1, height >> 1, desktop);
