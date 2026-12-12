@@ -4,7 +4,7 @@
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
-## State (12 December 2026, 14:36)
+## State (13 December 2026, 02:16)
 
 Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
 the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
@@ -90,8 +90,15 @@ says whether a key was dropped), then ten per browser on the uninstrumented buil
   (work/evidence-2026-12-12/xonotic-gate/diagnostic.patch): a
   stage that does not end lists gpu@0's frames a second between looks and its looks (pass and fail
   unchanged; run 3 had already loaded the test without it).
-- Next: if the frames keep coming, a stage ends in failure only when gpu@0 draws no frame for a set
-  time (a stall), on its own branch from main with its own ten runs per browser, under load too.
+- The gate ended at 02:15 on 13 December (work/evidence-2026-12-12/xonotic-gate/, notes.txt):
+  Chromium 8 of 10, Firefox 6 of 8 counted (runs 5 and 6, which passed, ran beside
+  dolly-fixes-11k-ten's busy loops and were ruled out by the coordinator). The four failures are
+  the test harness's fixed limits, none in keys or Xsdl: replay-window's 600 s with the replay still
+  drawing (Chromium runs 2 and 5, Firefox run 2: 8.4 and 11.0 frames a second through all 600 s,
+  measured by the diagnostic), and desktop()'s 240 s wait for the page's boot (Firefox run 3, load
+  26.6 beside those loops). Firefox runs 7 to 10, quiet, passed in 684 to 712 s.
+- Those limits are replaced on fix/xonotic-stall (tasks/20261212-053654-xonotic-replay-load), which
+  has its own series; this branch's gate is to be judged with it.
 
 ## Change (demos/x11/xsdl/sdl.c)
 
