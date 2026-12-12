@@ -200,3 +200,12 @@ tests paused from its lint stage to its end. The Wine test beside 12 busy loops 
 timing races: the taskbar click after a drag, GIMP's second start before the first exited, and fixed
 700 ms waits for the program menus (the desktop's, NetSurf's and Notepad's Edit menus). Each waits
 for what it needs, measured beside the loops: a lane's item after the round.
+
+## Round 11l (12 December 23:48 to 13 December 01:28): local-llm, Pi's agent run hung
+
+11l (e01b4e4e1: 11k's batch, its two test fixes and fix/doubled-key; nothing rebuilt) passed seed,
+images, compiler, lint and suites (hostile-kernel 456 s, Wine 251 s). The GPU stage failed one test of
+29: local-llm in Chromium, where `timeout 600 pi --mode json -p ...` (Pi's agent loop on qwen3.5-2b)
+ended 124 at 600 s; the step takes 12 to 17 s in Chromium in every round since 10m. The images are
+11k's, whose GPU stage passed. Pi's events stayed in the page's filesystem: bffd27ac8 shows their
+end when the run fails. Ten runs on 11l's images: work/evidence-2026-12-13/llm-11l-ten/.
