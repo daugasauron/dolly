@@ -175,3 +175,14 @@ stopped at the compiler stage: Go 1.27.5 changed the Go seed. A compiler upgrade
   it gives the foreground back to Notepad: the menu opened between the two and lost the foreground.
   The step now waits for Notepad's active caption first (834b079ba).
 Both on fix/round-11k-tests; ten runs each beside 12 busy loops: work/evidence-2026-12-12/fixes-11k-ten/.
+
+Ten runs each beside 12 busy loops (work/evidence-2026-12-12/fixes-11k-ten/summary.txt):
+- hostile-kernel with fe771999d: 10 of 10 (472 to 491 s).
+- Wine with 834b079ba: 8 of 10. Run 5 lost the Start menu's key to Notepad after Notepad was active
+  again; run 2's second click on Notepad's taskbar button came within a fixed 800 ms, before Notepad
+  had the foreground, and brought it forward instead of minimizing it. 1d71aaa32 waits for Notepad's
+  caption there, and started WineMine from its desktop shortcut: 0 of 10, all at the end. WineMine,
+  opened from a shortcut (wine_dolly_open_file) and still open at shut down, left the shell's
+  prompt wait unmet; a menu item (wine_dolly_start_program) did not. Open question for the Wine
+  desktop: does a program opened from a shortcut outlive the desktop's shut down? d2a92b3a7 starts
+  WineMine by a click on its menu item instead.
