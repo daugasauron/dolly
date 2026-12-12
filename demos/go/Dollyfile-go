@@ -35,7 +35,7 @@ EXPORTS ENV GOTOOLCHAIN local
 EXPORTS ENV GOFLAGS -p=4
 EXPORTS FOLDER go-root /usr/lib/go
 FILE /usr/share/man/cat1/go.1
-    go: the Go toolchain (Go 1.27.3) for GOOS=dolly GOARCH=wasm64, built inside
+    go: the Go toolchain (Go 1.27.5) for GOOS=dolly GOARCH=wasm64, built inside
     Dolly from its pinned sources.
     
       go build              compiles a package and its dependencies

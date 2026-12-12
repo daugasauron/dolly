@@ -1,6 +1,6 @@
 # Go
 
-Go built inside Dolly: Go's own toolchain (gc, Go 1.27.3), ported as `GOOS=dolly
+Go built inside Dolly: Go's own toolchain (gc, Go 1.27.5), ported as `GOOS=dolly
 GOARCH=wasm64`, rebuilds itself and its standard library here from the previous
 round's build of it, the seed, and builds Go programs that run as Dolly commands.
 
@@ -22,8 +22,8 @@ source lacks: the runtime headers in `pkg/include` and six `z*.go` sources.
 [`pin-seed.mjs`](pin-seed.mjs) archives and pins it in
 [`source-pins.sh`](source-pins.sh) (`DOLLY_GO_SEED_*`), and the GitHub release
 carries ([sources](../../docs/sources.md#the-rust-and-go-seeds)). Beside it,
-`go-sdk` holds the GOROOT's sources: Go 1.27.3 with
-[`go-1.27.3-dolly.patch`](go-1.27.3-dolly.patch), and the identities of the
+`go-sdk` holds the GOROOT's sources: Go 1.27.5 with
+[`go-1.27.5-dolly.patch`](go-1.27.5-dolly.patch), and the identities of the
 process contract and `http@0` that the linker writes into executables
 ([`prepare-go-source.sh`](prepare-go-source.sh)), so a patch or contract
 change reaches the build without a new seed. Go is written in Go, so the first
