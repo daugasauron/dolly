@@ -792,14 +792,16 @@ async function run(page, prompt, start, waitText) {
   await click(page, 140, height - 14);
   await pixelIs(page, 100, 100, white);
 
-  // WineMine: a click on its field, closed with Alt+F4, started again from its shortcut. A Start menu
-  // opened as WineMine closed lost the foreground, and its key, to Notepad (round 11k, Chromium, and
-  // once in ten runs beside busy loops, after Notepad was active again): a double click needs none.
+  // WineMine: a click on its field, closed with Alt+F4, started again by a click on the Start menu's
+  // third item. A Start menu opened as WineMine closed lost the foreground, and its key, to Notepad
+  // (round 11k, Chromium, and once in ten runs beside busy loops): a click needs no foreground.
   await click(page, 880, 430);
   await delay(500);
   await page.keyboard.press("Alt+F4");
   await pixelIs(page, 660, 350, black, true);
-  await page.mouse.dblclick(...await at(page, 36, 620));
+  await click(page, 30, height - 14);
+  await pixelIs(page, 122, height - 175, face);
+  await click(page, 40, height - 150);
   await pixelIs(page, 860, 350, black);       // it comes back where it was closed
   await page.screenshot({ path: `${evidence}desktop-2.png` });
 
