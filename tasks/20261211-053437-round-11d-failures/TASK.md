@@ -152,3 +152,20 @@ three tests, under load from two agents' builds and tests (about 18 on 16 thread
   (evidence in work/evidence-2026-12-12/amy-tar/).
 
 Both test fixes: 9e0b70932. Ten runs each: work/evidence-2026-12-12/fixes-11h-ten/.
+npm and hostile-kernel passed 10 of 10 each alone (12 December, 09:30 to 12:45).
+
+## Rounds 11i to 11k (12 December, 12:46 to ...): the Go seed, hostile kernel, Wine
+
+11i (4d644e3ff: 11h's batch, the tar fix, lane A's verified upgrades) passed images in 172 min and
+stopped at the compiler stage: Go 1.27.5 changed the Go seed. A compiler upgrade takes three passes:
+11j's seed, built by 11i's, differed again; 11k's compiler stage reached the fixed point (2e374c483).
+11k's suites failed on two tests, both only under the round's load (lane A building beside it):
+- hostile-kernel-browser, Firefox: "no process was attacked". The fixture ends process:answers once
+  a process was attacked, but the test's driver typed its commands for 2 s and gave up 12 s later;
+  Firefox reached the stage at 360 s (156 s alone) and started no process in time. The driver now
+  types them until the fixture reports the stage done (5432b69bb).
+- wine-browser, Chromium: WineMine never came back; its key w went into Notepad with the Start menu
+  open and Notepad's caption active (build/wine-evidence/failure-desktop.png). WineMine hides before
+  it gives the foreground back to Notepad: the menu opened between the two and lost the foreground.
+  The step now waits for Notepad's active caption first (834b079ba).
+Both on fix/round-11k-tests; ten runs each beside 12 busy loops: work/evidence-2026-12-12/fixes-11k-ten/.
