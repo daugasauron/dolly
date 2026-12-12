@@ -69,8 +69,16 @@ const processWorker = await readFile(new URL("../dist/dolly-process-worker.mjs",
 const decodeLine = "function decodeResult() {";
 assert.equal(processWorker.split(decodeLine).length, 2, "the process Worker decodes the kernel's answers in one function");
 sourceOverrides.set("/dist/dolly-process-worker.mjs", `${await readFile(new URL("./fixtures/hostile-process.mjs", import.meta.url), "utf8")}\n` +
-  processWorker.replace(decodeLine, "function decodeResult() {\n  return globalThis.dollyHostileAnswer(kernelResult(), configuration.kernelMemory, mailbox);\n}\n" +
+  processWorker.replace(decodeLine, "function decodeResult() {\n" +
+    "  return globalThis.dollyHostileAnswer(kernelResult(), configuration.kernelMemory, mailbox, configuration.hostileWindow);\n}\n" +
     "function kernelResult() {"));
+// The supervisor, in the runtime Worker, configures each process Worker with the fixture's window:
+// whether its answers are attacked is decided as the process starts, not by a message it may read late.
+const supervisor = await readFile(new URL("../page/process-supervisor.mjs", import.meta.url), "utf8");
+const configureLine = 'worker.postMessage({ type: "configure", pid,';
+assert.equal(supervisor.split(configureLine).length, 2, "the supervisor configures a process Worker in one statement");
+sourceOverrides.set("/page/process-supervisor.mjs",
+  supervisor.replace(configureLine, 'worker.postMessage({ type: "configure", hostileWindow: globalThis.dollyHostileWindow?.() ?? null, pid,'));
 
 // The page's state, and the reason it ended where it did.
 const state = page => page.evaluate(() => [document.documentElement.dataset.dollyStatus,

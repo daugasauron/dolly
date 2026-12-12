@@ -381,8 +381,10 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     }
   }
 
+  // "process:answers" lasts until a process configured meanwhile was attacked: the commands that
+  // start processes take as long as the page and the machine take.
   function overwrite(until) {
-    if (Date.now() > until) return finish();
+    if (Date.now() > until && !(attack.surface === "process:answers" && !accepted.answers)) return finish();
     for (const name of mailboxes.filter(name => attacks(`mailbox:${name}`))) {
       const address = Number(exports[name]());
       if (!(address > 0 && address < size())) continue;
@@ -407,12 +409,14 @@ globalThis.dollyHostileKernel = (exports, imports, memory) => {
     accepted = {};
     attack = null;
   }
+  // The supervisor configures each process Worker with this (hostile-process.mjs): its answers are
+  // attacked while a process attack is under way.
+  globalThis.dollyHostileWindow = () => {
+    if (!attacks("process:answers")) return null;
+    const { listeners, marker, seed } = attack;
+    return { listeners, marker, seed };
+  };
   channel.addEventListener("message", ({ data }) => {
-    // A process Worker starting (hostile-process.mjs) asks whether its answers are attacked.
-    if (data?.asking) {
-      const { listeners, marker, seed, until } = attack ?? {};
-      return channel.postMessage({ window: attacks("process:answers") ? { listeners, marker, seed, until } : null });
-    }
     if (data?.attacked) return void (accepted.answers = (accepted.answers ?? 0) + 1);
     if (attack || typeof data?.surface !== "string") return;
     attack = { ...data, until: Date.now() + data.seconds * 1000 };

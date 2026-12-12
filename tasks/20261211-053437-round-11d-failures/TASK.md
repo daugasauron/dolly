@@ -134,3 +134,21 @@ so a completion slower than that (Chromium under the round's load) put the diagn
 fixture dropped them and then waited forever. Reproduced on the host with the same wheels and the
 debounce at zero: the old fixture hangs every time. The fixture now takes the two in either order
 (host: 10 of 10 with the debounce at zero, 10 of 10 with the default).
+
+## Round 11h (07:08 to ...): npm, hostile kernel, amy's tar
+
+On d58794f11 (11g's batch with the pylsp fix, Rebuilds: none): seed to lint passed; suites failed
+three tests, under load from two agents' builds and tests (about 18 on 16 threads).
+
+- npm-browser (both rounds, missed in 11g's triage, which read only the demos' summary line):
+  `dolly-build init my-pi git emacs` was to be refused, but config/npm-images.txt publishes emacs
+  since the interview persona (8f82b9f7c). The test now names a package that does not exist.
+- hostile-kernel-browser, Chromium: "no process was attacked" (6 in 11g). A process Worker asked
+  the runtime Worker's fixture on a BroadcastChannel whether its answers were attacked and ran its
+  program, synchronously, with whatever answer had arrived: under load, none had, though both
+  command lines ran. The supervisor now gives each process the window in its configuration
+  (served with the test's override), and "process:answers" lasts until a process was attacked.
+- amy-browser (demos/tools), Chromium: the tar case's chain exited 1. Investigated separately
+  (evidence in work/evidence-2026-12-12/amy-tar/).
+
+Both test fixes: 9e0b70932. Ten runs each: work/evidence-2026-12-12/fixes-11h-ten/.
