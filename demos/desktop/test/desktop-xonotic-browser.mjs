@@ -57,7 +57,13 @@ for (const name of browsers) await desktop(name, async page => {
   const ended = colour => async () => await near(page, [0, 0, 1600, 900], colour) > 10_000;
   const colours = { match: [255, 0, 255], window: [255, 0, 128], fullscreen: [128, 0, 255] };
   const stages = {};
-  const play = async (stage, fullscreen, condition, seconds, key) => {
+  // A stage lasts as long as its game: a replay is the engine's benchmark, drawn as fast as the
+  // machine lets it, and beside round 11i's images stage (load average 25) the window's ran past the
+  // 600 s it was given, still drawing (12 December, gate run 2). A stage fails only once gpu@0 has
+  // drawn no frame for this long (2.4 s from a replay's command to its first frame, quiet; the
+  // longest wait each stage had is in its line below).
+  const stall = 120_000;
+  const play = async (stage, fullscreen, condition, key) => {
     // Each look too, so a stage with too few samples says why, and the first look after the world
     // showed that is not sampled is kept, a reload's black before it being no flaw. A look is
     // sampled once its frame changed 400,000 pixels, fullscreen too: the world's dark ceiling and
@@ -67,41 +73,52 @@ for (const name of browsers) await desktop(name, async page => {
     // window has closed, the desktop under it shown flat until its programs draw again, before
     // Ghostty's colour ends the stage (round 11c, Chromium: a replay's last, 841,405 pixels of 666
     // colours; work/evidence-2026-12-11/xonotic-hunt/end-3, gpu@0's count unchanged at that read).
-    const frames = [], looks = [];
-    let flat = false, sampled = 0;
-    for (const started = performance.now(); !await condition(); await sleep(2000)) {
-      if (performance.now() - started > seconds * 1000) {
-        await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
-        throw new Error(`${stage}: it did not end`);
+    const frames = [], looks = [], started = performance.now();
+    let flat = false, sampled = 0, lastFrame = started, longestWait = 0;
+    // A stage that fails says how gpu@0 drew through it, the page's overall deadline (the desktop's
+    // browser closed) included.
+    const story = () => `gpu@0's frames a second between looks: ${frames.slice(1).map(([time, count], index) =>
+      `${((time - started) / 1000).toFixed(0)} s ${((count - frames[index][1]) / ((time - frames[index][0]) / 1000)).toFixed(1)}/s`).join(", ")}; ` +
+      `its looks: ${looks.map(({ text }) => text).join("; ")}`;
+    try {
+      for (; !await condition(); await sleep(2000)) {
+        if (key) await page.keyboard.press(key);
+        const now = await changed(page);
+        frames.push([performance.now(), await gpuFrames(page)]);
+        if (frames.length > 1 && frames.at(-1)[1] > frames.at(-2)[1]) lastFrame = frames.at(-1)[0];
+        longestWait = Math.max(longestWait, frames.at(-1)[0] - lastFrame);
+        if (frames.at(-1)[0] - lastFrame > stall) {
+          await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
+          throw new Error(`gpu@0 drew no frame for ${stall / 1000} s`);
+        }
+        const shown = await gpuBoxShown(page);
+        const look = { text: `${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}` };
+        looks.push(look);
+        if (fullscreen && !seesGpuBox(name)) { if (shown) look.sample = "shown"; }
+        else if (now.pixels > 400_000) look.sample = now.colours;
+        else if (fullscreen && sampled && !flat) {
+          flat = true;
+          const png = await page.evaluate(() => displaySnapshot.toDataURL());
+          await writeFile(`${evidence}${name}-xonotic-${stage}-flat.png`, Buffer.from(png.split(",")[1], "base64"));
+        }
+        if (look.sample !== undefined && ++sampled === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
       }
-      if (key) await page.keyboard.press(key);
-      const now = await changed(page);
-      frames.push([performance.now(), await gpuFrames(page)]);
-      const shown = await gpuBoxShown(page);
-      const look = { text: `${((performance.now() - started) / 1000).toFixed(0)} s ${now.pixels} pixels ${now.colours} colours${shown ? "" : " hidden"}` };
-      looks.push(look);
-      if (fullscreen && !seesGpuBox(name)) { if (shown) look.sample = "shown"; }
-      else if (now.pixels > 400_000) look.sample = now.colours;
-      else if (fullscreen && sampled && !flat) {
-        flat = true;
-        const png = await page.evaluate(() => displaySnapshot.toDataURL());
-        await writeFile(`${evidence}${name}-xonotic-${stage}-flat.png`, Buffer.from(png.split(",")[1], "base64"));
-      }
-      if (look.sample !== undefined && ++sampled === 8) await page.screenshot({ path: `${evidence}${name}-xonotic-${stage}.png` });
+    } catch (error) {
+      throw new Error(`${stage}: ${error.message}; ${story()}`);
     }
     const drawn = await gpuFrames(page);
     looks.forEach((look, index) => { look.drawnAfter = (frames[index + 1]?.[1] ?? drawn) > frames[index][1]; });
     const samples = looks.filter(look => look.sample !== undefined && look.drawnAfter);
     // A replay is the engine's benchmark, whose frames its log counts (below), and Firefox may draw
     // one so fast that it is over before it is looked at (rounds 019v, 019y, 019z).
-    if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, looks, rate: 0 });
+    if (!frames.length && stage.startsWith("replay")) return void (stages[stage] = { samples, looks, rate: 0, longestWait });
     if (!frames.length) {
       // Hunt of 9 December, Firefox: the match's window "opened" and the taskbar was gone at once.
       await page.screenshot({ path: `${evidence}${name}-xonotic-failed.png` });
       throw new Error(`${stage}: it had ended when it was first looked at`);
     }
     const last = frames.at(-1), from = frames.findLast(([time]) => time <= last[0] - 10_000) ?? frames[0];
-    stages[stage] = { samples, looks, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000) };
+    stages[stage] = { samples, looks, rate: (last[1] - from[1]) / ((last[0] - from[0]) / 1000), longestWait };
   };
   await run("xonotic +sv_public 0 +maxplayers 8 +bot_number 4 +minplayers 0 +g_warmup 0 +cl_welcome 0 +log_file live.log " +
     "+record live stormkeep +defer 120 \"vid_fullscreen 1; vid_width 1600; vid_height 900; vid_restart\" " +
@@ -110,16 +127,17 @@ for (const name of browsers) await desktop(name, async page => {
   // The window's stage ends when gpu@0 shows its box, which it does only for a window covering the
   // screen. Not when the taskbar is gone: about a second after Xonotic starts, Firefox stalls 10 s,
   // then draws a frame or two without it (9 December: 1 of 10 probes, and the hunt's Firefox run 4).
-  await play("match-window", false, () => gpuBoxShown(page), 300, "Space");
-  await play("match-fullscreen", true, ended(colours.match), 300, "Space");
+  await play("match-window", false, () => gpuBoxShown(page), "Space");
+  await play("match-fullscreen", true, ended(colours.match), "Space");
   await run("xonotic +vid_fullscreen 0 +vid_width 1024 +vid_height 768 +log_file window.log -benchmark live", colours.window);
-  await play("replay-window", false, ended(colours.window), 600);
+  await play("replay-window", false, ended(colours.window));
   await run("xonotic +vid_fullscreen 1 +vid_width 1600 +vid_height 900 +log_file full.log -benchmark live", colours.fullscreen);
-  await play("replay-fullscreen", true, ended(colours.fullscreen), 900);
-  for (const [stage, { samples, looks, rate }] of Object.entries(stages)) {
+  await play("replay-fullscreen", true, ended(colours.fullscreen));
+  for (const [stage, { samples, looks, rate, longestWait }] of Object.entries(stages)) {
     const played = samples.slice(-5), flat = played.filter(({ sample }) => sample !== "shown" && sample <= 1000);
     console.log(`desktop xonotic ${name}: ${stage}, ${samples.length} of ${looks.length} looks sampled, the last ones in ` +
-      `${played.map(({ sample }) => sample).join(" ")} colours; ${rate.toFixed(1)} frames a second at its end`);
+      `${played.map(({ sample }) => sample).join(" ")} colours; ${rate.toFixed(1)} frames a second at its end; ` +
+      `the longest wait for a frame ${(longestWait / 1000).toFixed(0)} s`);
     // A match: most of its last five (Firefox's drawing stalls at times: round 019x, 9.3 frames a
     // second in the window, two of the five nearly flat). A replay: every one seen, however few.
     assert.ok(stage.startsWith("replay") ? !flat.length : played.length === 5 && flat.length <= 2,
