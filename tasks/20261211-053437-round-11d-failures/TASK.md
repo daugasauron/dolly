@@ -163,7 +163,13 @@ stopped at the compiler stage: Go 1.27.5 changed the Go seed. A compiler upgrade
 - hostile-kernel-browser, Firefox: "no process was attacked". The fixture ends process:answers once
   a process was attacked, but the test's driver typed its commands for 2 s and gave up 12 s later;
   Firefox reached the stage at 360 s (156 s alone) and started no process in time. The driver now
-  types them until the fixture reports the stage done (5432b69bb).
+  types them until the fixture reports the stage done (5432b69bb). That was not the cause: beside 12
+  busy loops the stage then never ended (two runs, 1200 s each). Firefox's stages from the nena
+  mailbox on each took the driver's 12.5 s fallback: an early attack (one of the six that hold the
+  Worker in every run) had held the runtime Worker, and under load its page still said ready when
+  asked, so the test kept the page and attacked a Worker that took nothing more: every later surface
+  untested, no process for process:answers. Alone, those six end failed in time and get a new
+  session. A surface whose attack held the Worker is now followed by a new session (fe771999d).
 - wine-browser, Chromium: WineMine never came back; its key w went into Notepad with the Start menu
   open and Notepad's caption active (build/wine-evidence/failure-desktop.png). WineMine hides before
   it gives the foreground back to Notepad: the menu opened between the two and lost the foreground.
