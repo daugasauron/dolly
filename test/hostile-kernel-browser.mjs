@@ -190,7 +190,9 @@ await browserTest("hostile kernel", { image: "default", timeout: 1_200_000, serv
       outcomes.push(`${surface}: ${status}${status === "failed" ? ` (${reason})` : ""}${through ? "" : ", the attack held the Worker"}` +
         (/^(?:records|process):/.test(surface) ? `, ${taken} taken` : "") + (kind ? `, ${judged} refused` : "") +
         (surface === "records:console" ? `, ${held} bytes held` : ""));
-      if (status !== "ready") {
+      // A Worker the attack held takes no other attack, though its page may still say ready (Firefox
+      // under load, round 11k): the next surface has a new session.
+      if (status !== "ready" || !through) {
         await close(`${name}, { rules: [] }, up to ${surface}`, current, []);
         current = null;
       }
