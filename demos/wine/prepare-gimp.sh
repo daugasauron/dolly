@@ -16,7 +16,9 @@ paths=(glib/glib glib/gobject glib/gmodule glib/COPYING atk/atk atk/COPYING pang
   gimp/libgimpmodule gimp/libgimpthumb gimp/libgimpwidgets gimp/libgimp gimp/cursors gimp/themes/Default
   gimp/data/brushes gimp/data/gradients gimp/data/palettes gimp/data/patterns gimp/data/images gimp/etc gimp/menus
   gimp/tips/gimp-tips.xml gimp/regexrepl gimp/COPYING gimp/LICENSE gimp/AUTHORS)
-recipe_hash="$(sha256sum "${demo_dir}/gimp-dolly.patch" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)"
+# Keyed by every release's pin, as by the patch and this script.
+recipe_hash="$({ sha256sum "${demo_dir}/gimp-dolly.patch" "${BASH_SOURCE[0]}"
+  for release in "${releases[@]}"; do hash="DOLLY_${release%%:*}_SHA256"; echo "${!hash}"; done; } | sha256sum | cut -d' ' -f1)"
 output="${project_dir}/build/generated/gimp-${DOLLY_GIMP_VERSION}-${recipe_hash:0:16}"
 if [[ ! -d "${output}" ]]; then
   mkdir -p "${project_dir}/build/generated"

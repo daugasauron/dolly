@@ -50,7 +50,7 @@ C_SRCS := $(GLIB_UNITS:%=glib/glib/%.c) $(GOBJECT_UNITS:%=glib/gobject/%.c) glib
     $(call sources,atk/atk/*.c) $(PANGO_UNITS:%=pango/pango/%.c) pango/modules/basic/basic-win32.c \
     pango/modules/basic/basic-fc.c $(PIXBUF_UNITS:%=gtk/gdk-pixbuf/%.c) $(GDK_UNITS:%=gtk/gdk/%.c) \
     $(GDK_WIN32_UNITS:%=gtk/gdk/win32/%.c) $(call sources,gtk/gtk/*.c gtk/gtk/xdgmime/*.c libart_lgpl/*.c \
-    expat/lib/xml*.c fontconfig/src/*.c gimp/libgimpbase/*.c gimp/libgimpcolor/*.c gimp/libgimpmath/*.c \
+    expat/lib/xml*.c expat/lib/xcs.c expat/lib/random_getrandom.c fontconfig/src/*.c gimp/libgimpbase/*.c gimp/libgimpcolor/*.c gimp/libgimpmath/*.c \
     gimp/libgimpmodule/*.c gimp/libgimpthumb/*.c gimp/libgimpwidgets/*.c gimp/app/*.c gimp/app/*/*.c) \
     gimp/regexrepl/regex.c main.c
 # Included by another source; the Windows file system (the C library's files are Unix ones), X11's

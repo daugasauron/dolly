@@ -64,7 +64,7 @@
    }
 @@ -588,10 +589,11 @@
    disable.ss_sp = NULL;  /* not required but avoids a valgrind false alarm */
-   disable.ss_size = SIGSTKSZ; /* macOS wants a valid size here */
+   disable.ss_size = caml_sigstksz(); /* macOS wants a valid size here */
    if (sigaltstack(&disable, &stk) < 0) {
 -    caml_fatal_error("Failed to reset signal stack (err %d)", errno);
 +    if (errno != ENOSYS)

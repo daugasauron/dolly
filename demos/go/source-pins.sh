@@ -7,11 +7,11 @@ DOLLY_GO_SEED_SHA256=ffc66cedf60518313775bef8b0ddf646ec8aeeaa7fd4e2fff0bf20a6079
 # Go: the release's source, patched for GOOS=dolly GOARCH=wasm64 (demos/go), and upstream's
 # linux/amd64 toolchain of the same release, which vendors Go programs' modules and
 # cross-builds the tools rclone's staging lists files with (build-go-toolchain.sh).
-DOLLY_GO_VERSION=1.27.3
-DOLLY_GO_URL='https://go.dev/dl/go1.27.3.src.tar.gz'
-DOLLY_GO_SHA256=6e7749035cf360f06b2575d162ea79df9fda8ef671889e5c375f8e50777f26bb
-DOLLY_GO_HOST_URL='https://go.dev/dl/go1.27.3.linux-amd64.tar.gz'
-DOLLY_GO_HOST_SHA256=65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40
+DOLLY_GO_VERSION=1.27.5
+DOLLY_GO_URL='https://go.dev/dl/go1.27.5.src.tar.gz'
+DOLLY_GO_SHA256=72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779
+DOLLY_GO_HOST_URL='https://go.dev/dl/go1.27.5.linux-amd64.tar.gz'
+DOLLY_GO_HOST_SHA256=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 # esbuild, the JavaScript and TypeScript bundler, built by the go package; its one module
 # dependency (golang.org/x/sys) is vendored at staging and checked against its go.sum.
 DOLLY_ESBUILD_VERSION=0.28.2
