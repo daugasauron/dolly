@@ -114,7 +114,9 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
           // A 2B model sometimes errs on its own; a harness fault fails every attempt.
           for(let attempt=1;;attempt++) {
             const agent=Date.now();
-            assert.equal(await submit(`timeout 600 pi --mode json -p '${task}' > /tmp/agent.jsonl`),0,await text());
+            // A run that fails shows where Pi was: the end of its events.
+            const ran=await submit(`timeout 600 pi --mode json -p '${task}' > /tmp/agent.jsonl`);
+            if(ran!==0) { await submit('tail -c 1500 /tmp/agent.jsonl; echo'); assert.fail(`pi exited ${ran}\n${await text()}`); }
             const status=await submit('janis /tmp/agent-proof.mjs /tmp/agent.jsonl');
             console.log(name,'agent task attempt',attempt,(Date.now()-agent)/1000,'s:',(await text()).match(/AGENT-PROOF-\S+.*/)?.[0]);
             assert.equal(await submit('rm -f /workspace/hello /workspace/hello.c /workspace/a.out'),0);
