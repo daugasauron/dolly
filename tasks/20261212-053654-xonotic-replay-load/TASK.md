@@ -4,10 +4,11 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (12 December 2026, 14:40)
+## State (12 December 2026, 15:13)
 
 The change is on fix/xonotic-stall (lane B, work/laneb-stall). Next: desktop-xonotic ten runs per
-browser alone on :154, quiet and beside a round's load; until then not ready to merge.
+browser alone on :154 once round 11i has ended, quiet, then beside busy loops on CPUs 0-7 sized so the
+window's replay runs at or below the gate's 14.8 fps; until then not ready to merge.
 
 ## Seen
 
@@ -19,6 +20,11 @@ fix/x-text-input's gate (tasks/20261210-164905-x-text-input), desktop-xonotic on
 - Chromium run 2 failed at 14:24 after 895 s: `replay-window: it did not end`, the stage's fixed
   600 s. Its screenshot shows the replay still drawing the match, the match's clock at 13:50. The
   message said nothing more: not whether gpu@0's frames kept coming.
+
+- Chromium run 5 failed the same way at 15:11 after 903 s, with the rates message (the gate's runs
+  from 4 on): gpu@0 drew through all of replay-window's 600 s, 182 looks, 8.4 frames a second on
+  average (1.4 to 20.4), none without a frame but the first 3 s from its command. The replay was
+  slow, not stalled. Runs 3 and 4 passed (replays at 22.3 and 15.9 fps).
 
 A replay is the engine's benchmark (`-benchmark`): it draws the recording's frames as fast as the
 machine lets it, so its length follows the load; the match stages are the game's own clock (defers
@@ -41,7 +47,6 @@ stages to their ends, longest wait 0 s.
 
 ## Completion
 
-- Gate runs 4 and later (an uncommitted copy of the rates message in work/laneb-xonotic): whether a
-  stage that did not end was still drawing.
+- Gate runs 4 and later: whether a stage that did not end was still drawing (run 5: drawing).
 - desktop-xonotic ten of ten per browser alone on :154, part of them beside a round's load, with
   each stage's longest wait recorded here.
