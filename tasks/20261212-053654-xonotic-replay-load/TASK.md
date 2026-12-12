@@ -24,7 +24,7 @@ fix/x-text-input's gate (tasks/20261210-164905-x-text-input), desktop-xonotic on
 - Chromium run 5 failed the same way at 15:11 after 903 s, with the rates message (the gate's runs
   from 4 on): gpu@0 drew through all of replay-window's 600 s, 182 looks, 8.4 frames a second on
   average (1.4 to 20.4), none without a frame but the first 3 s from its command. The replay was
-  slow, not stalled. Runs 3 and 4 passed (replays at 22.3 and 15.9 fps).
+  slow, not stalled. Runs 3 and 4 passed (replays at 15.9 and 22.3 fps).
 
 A replay is the engine's benchmark (`-benchmark`): it draws the recording's frames as fast as the
 machine lets it, so its length follows the load; the match stages are the game's own clock (defers
