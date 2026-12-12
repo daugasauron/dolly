@@ -63,6 +63,15 @@
  #include "al/filter.h"
  #include "al/source.h"
  #include "alc/events.h"
+@@ -1781,7 +1782,7 @@
+          * configuration in aluInitEffectPanning.
+          */
+         std::ranges::for_each(context->mEffectSlotClusters
+-            | std::views::transform(&ContextBase::EffectSlotCluster::operator*)
++            | std::views::transform([](ContextBase::EffectSlotCluster &cluster) -> auto& { return *cluster; })
+             | std::views::join, [](EffectSlotBase &slot)
+         {
+             slot.mWetBuffer.clear();
 @@ -3503,6 +3504,11 @@
      if(samples < 0 || (samples > 0 && buffer == nullptr)) [[unlikely]]
          return dev->setError(ALC_INVALID_VALUE);

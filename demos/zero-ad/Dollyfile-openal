@@ -2,8 +2,10 @@ DOLLY 8
 PACKAGE openal
 REQUIRES HOST runtime@0
 
-# OpenAL Soft from upstream's release with openal-dolly.patch (a serial mixer),
-# built by its CMake project, for programs the cc and cmake packages build; it
+# OpenAL Soft from upstream's release with openal-dolly.patch (a serial mixer,
+# and a lambda for the address of unique_ptr's operator*, which the standard does
+# not let a program take and which Dolly's libc++ does not deduce), built by its
+# CMake project, for programs the cc and cmake packages build; it
 # installs neither. It has no playback backend: a program renders through a
 # loopback device and plays the samples itself (<dolly/audio.h>, audio@0), as
 # 0 A.D. does, so the library asks for no host module.
