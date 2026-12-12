@@ -242,6 +242,27 @@ export async function closeStartBrowser(page, name, press = point => click(page,
   await until(page, name, async () => await framed(page) === null, 60, "Ladybird's close button did not close it");
 }
 
+// A step of the desktop's start, a look a second until CONDITION: how long it took and the longest the
+// page's status and boot log stood still meanwhile; past SECONDS, a screenshot and what they showed.
+async function booted(page, name, what, condition, seconds) {
+  const started = performance.now();
+  let shown, changed = started, still = 0;
+  for (;;) {
+    const now = performance.now();
+    const look = await page.evaluate(() => `${document.documentElement.dataset.dollyStatus}\n${document.querySelector("#bootstrap-log")?.textContent ?? ""}`);
+    if (look !== shown) [shown, changed] = [look, now];
+    still = Math.max(still, now - changed);
+    const result = { seconds: Math.round((now - started) / 1000), still: Math.round(still / 1000), shown };
+    if (await condition()) return result;
+    if (now - started > seconds * 1000) {
+      await page.screenshot({ path: failed(name) });
+      throw new Error(`${name}: ${what} did not end in ${seconds} s; the page's status and boot log were last changed ` +
+        `${Math.round((now - changed) / 1000)} s before, still for ${result.still} s at most; the status and the log's end:\n${shown.slice(-1500)}`);
+    }
+    await sleep(1000);
+  }
+}
+
 // The desktop in the browser named, on a real adapter, its taskbar up, for the test (given the page
 // and the browser); its WebGPU and page errors collected; the server and browser closed after it.
 export async function desktop(name, test) {
@@ -257,11 +278,14 @@ export async function desktop(name, test) {
     page.on("console", message => { if (message.text().startsWith("Dolly GPU:")) errors.push(message.text()); });
     await page.addInitScript(policy => { globalThis.DOLLY_HTTP_POLICY = policy; }, { rules: [] });
     await page.goto(`${server.origin}/desktop/`);
-    await page.waitForFunction(() => ["ready", "failed"].includes(document.documentElement.dataset.dollyStatus), null, { timeout: 240_000 });
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.dollyStatus), "ready");
-    await page.waitForFunction(() => __dolly.transport.graphicsActive() && document.querySelector("#display").width === 1600,
-      null, { timeout: 120_000, polling: 100 });
-    await until(page, name, () => taskbar(page), 120, "the desktop's taskbar");
+    const status = () => page.evaluate(() => document.documentElement.dataset.dollyStatus);
+    const ready = await booted(page, name, "the page's boot", async () => ["ready", "failed"].includes(await status()), 240);
+    assert.equal(await status(), "ready", `${name}: the page's boot failed:\n${ready.shown.slice(-1500)}`);
+    const graphics = await booted(page, name, "the desktop's display",
+      () => page.evaluate(() => globalThis.__dolly?.transport.graphicsActive() && document.querySelector("#display").width === 1600), 120);
+    const bar = await booted(page, name, "the desktop's taskbar", () => taskbar(page), 120);
+    console.log(`desktop ${name}: ready in ${ready.seconds} s, its status and boot log still for ${ready.still} s at most; ` +
+      `its display ${graphics.seconds} s later (still ${graphics.still} s), its taskbar ${bar.seconds} s after that (still ${bar.still} s)`);
     await closeStartBrowser(page, name);
     // A press on the wallpaper, as a user's first: the page's keys are then the desktop's. Without
     // it the first chord was lost now and then (Ctrl+Alt+Enter, Ctrl+Alt+P, in both browsers).

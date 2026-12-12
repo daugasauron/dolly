@@ -4,7 +4,7 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (12 December 2026, 18:40)
+## State (12 December 2026, 18:48)
 
 The change is on fix/xonotic-stall (lane B, work/laneb-stall). Next: desktop-xonotic ten runs per
 browser alone on :154 once round 11i has ended, quiet, then beside busy loops on CPUs 0-7 sized so the
@@ -48,6 +48,28 @@ machine would be.
 Checked against a stand-in page (gpu-desktop.mjs replaced, scratch only): frames stopping after the
 third look failed match-window with the stall message, rates and looks; frames flowing ran all four
 stages to their ends, longest wait 0 s.
+
+## The desktop's start (gpu-desktop.mjs desktop())
+
+The gate's Firefox run 3 failed at 18:43 before Xonotic: the page's boot did not reach ready or
+failed in desktop()'s fixed 240 s (load 26.6, dolly-fixes-11k-ten's 12 busy loops on every CPU and
+lane A). It left no screenshot and no page text, so slow and stuck could not be told apart.
+
+First step (this branch): the three waits of the desktop's start (the page's boot, 240 s; its
+display, 120 s; its taskbar, 120 s) look once a second at the page's status and boot log
+(#bootstrap-log). Past its limit a wait takes a screenshot and says how long the status and log had
+stood still and what they showed; each start prints how long its steps took and the longest the
+status and log stood still in each. Checked against a stand-in page (scratch only). Next: boots
+measured quiet and beside busy loops; if the boot log is a usable sign of progress, the three waits
+fail on its standing still, not on a fixed time, like the stages.
+
+Tests that call desktop() (all once per browser on this branch before the merge, desktop-xonotic
+ten quiet and ten loaded per browser): desktop-airtime, desktop-blender, desktop-clipboard,
+desktop-donna-wine, desktop-gpu-window, desktop-xonotic, desktop-zero-ad. Tests that import other
+helpers of gpu-desktop.mjs, unchanged here, once per browser too: desktop-browser,
+desktop-category-apps (Chrome only in the suite), desktop-donna, desktop-fullscreen, desktop-games,
+desktop-latency (prints, judges nothing), desktop-packages, desktop-phone, desktop-window,
+system-monitor, pi-desktop.
 
 ## Completion
 
