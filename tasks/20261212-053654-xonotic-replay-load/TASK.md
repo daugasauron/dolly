@@ -48,5 +48,8 @@ stages to their ends, longest wait 0 s.
 ## Completion
 
 - Gate runs 4 and later: whether a stage that did not end was still drawing (run 5: drawing).
-- desktop-xonotic ten of ten per browser alone on :154, part of them beside a round's load, with
-  each stage's longest wait recorded here.
+- desktop-xonotic ten of ten per browser alone on :154, quiet and beside the busy loops, with each
+  run's length, its window replay's fps and each stage's longest wait recorded here.
+- If any run gets past 25 of its 30 minutes, the page's 30-minute deadline is the next fixed limit:
+  replaced on this branch by a stall rule for the whole run (not a larger number), then the series
+  again.
