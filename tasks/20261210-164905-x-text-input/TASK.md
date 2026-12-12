@@ -4,7 +4,7 @@
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
-## State (12 December 2026, 06:40)
+## State (12 December 2026, 14:36)
 
 Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
 the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
@@ -72,6 +72,25 @@ so far (work/evidence-2026-12-11/xonotic-vid/, experiments in work/laneb-xonotic
 
 Next: desktop-xonotic ten runs per browser on :154 with the instrumented Xsdl (a recurrence's log
 says whether a key was dropped), then ten per browser on the uninstrumented build, its gate.
+
+## The instrumented series and the gate (12 December)
+
+- Instrumented Xsdl (the patch in work/evidence-2026-12-12/xonotic-instrumented/, never committed):
+  desktop-xonotic Chromium 9 of 9 and Firefox 4 of 4 on :154 and :148 (then stopped for a quiet
+  window), every run's Xsdl log 0 dropped keys and 0 characters typed as text.
+- The gate, the plain branch rebuilt in work/laneb-xonotic (byte-identical to the 06:00 build:
+  desktop ee6a9d39), desktop-xonotic ten per browser on :154 from 13:54 beside round 11i's images
+  stage (load average about 20 to 25; work/evidence-2026-12-12/xonotic-gate/): Chromium run 1
+  passed; run 2 failed at 14:24, "replay-window: it did not end" (its 600 s limit). The failure's
+  screenshot shows the replay still drawing the match, its clock at 13:50; run 1 had replayed the
+  window at 14.8 fps, against 15 to 35 (mostly 25 to 35) at load 2 to 15 the night before. Lead: a
+  replay, the engine's benchmark, slows with the load past the stage's fixed limit; not measured
+  whether run 2's frames kept coming. A replay involves no keys.
+- From run 4 on, the gate's runs carry an uncommitted diagnostic in work/laneb-xonotic's test: a
+  stage that does not end lists gpu@0's frames a second between looks and its looks (pass and fail
+  unchanged; run 3 had already loaded the test without it).
+- Next: if the frames keep coming, a stage ends in failure only when gpu@0 draws no frame for a set
+  time (a stall), on its own branch from main with its own ten runs per browser, under load too.
 
 ## Change (demos/x11/xsdl/sdl.c)
 
