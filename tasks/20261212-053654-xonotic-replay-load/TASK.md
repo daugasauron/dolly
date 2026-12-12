@@ -4,7 +4,7 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (12 December 2026, 18:48)
+## State (13 December 2026, 02:24)
 
 The change is on fix/xonotic-stall (lane B, work/laneb-stall). Next: desktop-xonotic ten runs per
 browser alone on :154 once round 11i has ended, quiet, then beside busy loops on CPUs 0-7 sized so the
@@ -59,9 +59,14 @@ First step (this branch): the three waits of the desktop's start (the page's boo
 display, 120 s; its taskbar, 120 s) look once a second at the page's status and boot log
 (#bootstrap-log). Past its limit a wait takes a screenshot and says how long the status and log had
 stood still and what they showed; each start prints how long its steps took and the longest the
-status and log stood still in each. Checked against a stand-in page (scratch only). Next: boots
-measured quiet and beside busy loops; if the boot log is a usable sign of progress, the three waits
-fail on its standing still, not on a fixed time, like the stages.
+status and log stood still in each. Checked against a stand-in page (scratch only).
+
+Measured (13 December, work/evidence-2026-12-12/xonotic-stall/boot.txt, the start alone, five per
+browser each way, pinned to CPUs 0-7): ready in 2 to 9 s quiet and 4 to 13 s beside 16 busy loops
+on CPUs 0-7 (load up to 28), the status and boot log never still for more than 3 s, the display
+within 1 s, the taskbar within 12 s. A start barely slows with the load, unlike a replay: the three
+waits stay fixed, as hang detectors at 18 times the slowest start or more (coordinator). Run 3's
+240 s was a hang: tasks/20261212-172244-firefox-boot-hang.
 
 Tests that call desktop() (all once per browser on this branch before the merge, desktop-xonotic
 ten quiet and ten loaded per browser): desktop-airtime, desktop-blender, desktop-clipboard,
