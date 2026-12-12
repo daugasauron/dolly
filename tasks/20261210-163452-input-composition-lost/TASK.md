@@ -1,6 +1,6 @@
 # Input: composed text and characters beyond a US keyboard lost since phone-controls (round 11b: shell-browser, sdl2-browser)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: bug,input,regression,0.1.11
 
@@ -114,3 +114,7 @@ host/input/input.mjs, each to run alone in each browser before a merge of an inp
 - shell-browser, sdl2-browser, phone-browser, desktop-phone-browser and touch-browser each pass 10 of
   10 alone per browser.
 - The fix is page-side only, so no round is needed. Check it with `scripts/core-impact.sh`.
+
+## Closed, 13 December 2026
+
+The fix (97dc7fa4b, 79fde2c94, dade42984) went in with round 11g's batch; round 11m (e2a047a0a, main 288974750) passed its suites and GPU stage, shell-browser and sdl2-browser included. X's text path stays with task x-text-input.

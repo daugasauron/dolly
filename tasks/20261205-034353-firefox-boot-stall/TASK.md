@@ -1,6 +1,6 @@
 # Firefox's boot stops for good in some loads under a busy machine
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 330
 - TAGS: bug,firefox,performance,flaky,0.1.11
 
@@ -125,3 +125,7 @@ stopped newera's on 10 December (Firefox 8 of 10, two stalls at load 18–26). I
 runtime loaded", before the image runs, which is the runtime's start in the page and Worker, the
 core's. Find the cause with the page's and the Worker's state at a stall, reproduced under a
 measured load. A fix that reaches the seed goes to core/next with an impact note.
+
+## Closed, 13 December 2026
+
+The fix (6a3b20d86, 565a60b62) went in with round 11g's batch; round 11m (e2a047a0a, main 288974750) ran the suite with it and passed every stage. Lane B's desktop-xonotic gate saw one Firefox boot hang beside 12 busy loops on 12 December (tasks/20261212-172244-firefox-boot-hang, on fix/xonotic-stall), on a tree without this fix; its stall series runs with it.

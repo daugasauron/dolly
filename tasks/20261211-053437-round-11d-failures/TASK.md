@@ -1,6 +1,6 @@
 # Round 11d's three failures: Firefox speech lost sound, Chromium flyover frames uneven, 0 A.D.'s test read a null message
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 400
 - TAGS: bug,test,round,0.1.11
 
@@ -209,3 +209,7 @@ images, compiler, lint and suites (hostile-kernel 456 s, Wine 251 s). The GPU st
 ended 124 at 600 s; the step takes 12 to 17 s in Chromium in every round since 10m. The images are
 11k's, whose GPU stage passed. Pi's events stayed in the page's filesystem: bffd27ac8 shows their
 end when the run fails. Ten runs on 11l's images: work/evidence-2026-12-13/llm-11l-ten/.
+
+## Closed, 13 December 2026
+
+Every failure from rounds 11d to 11l is fixed, each test ten times alone first: round 11m (e2a047a0a) passed every stage, suites in 49 min and GPU in 43 min, and is main as 288974750. Wine's remaining races beside 12 busy loops (the Next section) are recorded there; they did not appear at a round's load.
