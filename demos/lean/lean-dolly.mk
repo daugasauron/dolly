@@ -12,7 +12,7 @@ SOURCE ?= /tmp/lean
 STAGE ?= 0
 OUT ?= $(SOURCE)/build/stage$(STAGE)
 CPP := $(SOURCE)/$(if $(filter 0,$(STAGE)),stage0/src,src)
-VERSION = $(shell sed -n 's/^set.LEAN_VERSION_$(1) \([0-9]*\)[ )].*/\1/p' $(CPP)/CMakeLists.txt)
+VERSION = $(shell sed -n 's/^set.LEAN_VERSION_$(1) \([0-9]*\)[^0-9].*/\1/p' $(CPP)/CMakeLists.txt)
 VERSION_STRING := $(call VERSION,MAJOR).$(call VERSION,MINOR).$(call VERSION,PATCH)
 
 # What CMake computes for a Unix that is neither Linux nor Darwin, in a
