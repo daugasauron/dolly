@@ -4,11 +4,15 @@
 - PRIORITY: 360
 - TAGS: browser,firefox,bug,0.1.11
 
-## State (13 December 2026, 02:24)
+## State (13 December 2026, 04:30)
 
-Seen once; not reproduced, cause unknown. Its next occurrence is reported by desktop()'s boot wait
-(fix/xonotic-stall, tasks/20261212-053654-xonotic-replay-load): a screenshot and the page's status
-and boot log, with how long they had stood still.
+Most likely the known stall of tasks/20261205-034353-firefox-boot-stall (the runtime Worker hung in
+`new Worker()` of gpu@0's Worker on a busy machine), whose fix (6a3b20d86, 565a60b62; closed after
+round 11m) the gate's tree lacked: it is not in fix/x-text-input-run, and it is in
+fix/xonotic-stall-run and fix/xonotic-stall, where the 20 boot probes below all passed. To close as
+that task's case once fix/xonotic-stall's series (tasks/20261212-053654-xonotic-replay-load), which
+has the fix, shows no boot hang; to stay open if one appears there. desktop()'s boot wait reports an
+occurrence: a screenshot and the page's status and boot log, with how long they had stood still.
 
 ## Seen
 
