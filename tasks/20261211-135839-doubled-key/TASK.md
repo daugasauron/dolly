@@ -4,23 +4,47 @@
 - PRIORITY: 420
 - TAGS: bug,input,regression,0.1.11
 
-## State (12 December 2026, 13:54)
+## State (13 December 2026, 19:12)
 
-Not reproduced, cause not found. Ready to merge: fix/doubled-key (a339193f4, 0e677839b, 0d303899b)
-makes local-llm's `type()` send Enter only once Pi's editor shows the text typed (whitespace removed,
-as the editor wraps), between the screen's last two rules, and fail naming what the editor holds, so
-a recurrence says whether the key doubled before Enter.
+Not reproduced, cause not found, after the page's main thread was slowed in the browser (lane B,
+13 December, below). Ready to merge: fix/doubled-key-race, test only. local-llm's editor check also
+names the key and text records the page sent for what it typed, so a recurrence says whether the
+page sent the key twice or a layer below it did. local-llm-browser 10 of 10 alone on :154, both
+browsers each run (17:39 to 19:11, round 11m's images, load average 12 to 29 with lane A's loaded
+series on CPUs 8-15; work/evidence-2026-12-13/doubled-key-race/local-llm/). The earlier
+fix/doubled-key (merged) makes type() send Enter only once Pi's editor shows the text typed, and fail
+naming what the editor holds. Open until a recurrence names its layer.
 
-Ten runs of local-llm-browser on round 11g's images with the change, both browsers each
-(work/evidence-2026-12-12/local-llm-doubled-key/again-run-N.log, again-summary.txt): 10 of 10, runs
-1 to 4 on :148, 5 to 10 on :154 (12:46 to 13:54 beside round 11i's images stage, load average about
-25). Run 4's summary line is missing: its runner was paused for a quiet window and ended; its log
-has both browsers' passes.
+## Slowed in the browser (lane B, 13 December)
 
-The first ten (again on :148, 06:35) failed 7 of 7 at the first `/local`: the check read the
-screen's first two rules, which after the first task are a bash tool call's box. My experiments had
-run Pi without tools, so the check never ran past a first prompt before its commit; the fix reads the
-last two rules, checked on the fourteen failing screens first.
+Headless, on round 11m's images from a tree off main (work/laneb-dk), typed as local-llm types
+(`#keyboard` focused, `keyboard.type` with a 10 ms delay), with Chrome's CPU throttling
+(`Emulation.setCPUThrottlingRate`, 20 times) or, in both browsers, a 40 ms busy slice in every 50 ms
+of the page's main thread (work/evidence-2026-12-13/doubled-key-race/, the experiments in exp/):
+
+- The page's records (`race.mjs`, the runtime Worker's `postMessage` wrapped): "/local" and Enter,
+  300 rounds each way, Chrome throttled, Chrome sliced, Firefox sliced. Every round one press and one
+  release per key and no text: the keydown path sends a key and prevents its default in one
+  synchronous handler, and a prevented keydown inserts nothing, so `typeChanges` never runs for it.
+- The bytes (`race-kitty.mjs`, a janis reader with Pi's kitty flags 7 and a child process alive
+  throughout, so janis reads its terminal 10 ms at a time as Pi did while local-llm's engine ran):
+  300 rounds each, Chrome quiet, throttled and sliced, Firefox quiet and sliced. All as typed.
+- Pi's editor on pi-local (`race-pi.mjs`): 40 rounds each way, the editor checked to hold "/local";
+  40 each typing the next "/local" as soon as Escape was pressed; and run 9's own sequence, 100 rounds
+  each of five ways with and without a child of Pi's alive (`! sleep 100000`): /local, the model in
+  use taken from its list, so /local stops the engine, reloads the model and says "Using ...", and
+  the next "/local" typed as soon as it does. All as typed.
+
+Read, not the cause: Ghostty's key encoding (programs/ghostty/display.c), the kernel's terminal read
+and the pty (kernel/pty.c), the input module's ring and decode (host/input/kernel.c), the supervisor's
+deferred calls and signals (page/process-supervisor.mjs: answers matched by sequence, a retry of an
+answered call refused). One fragility found: pi-tui's printable decoding (`decodeKittyPrintable`)
+does not look at kitty's event type, so a release or repeat sequence that passed its release filter
+(`isKeyRelease`, a match on ":3u") would type its character again; no such sequence was seen. Left as it is, neither reported upstream
+nor patched in Pi (coordinator, 13 December): the editor check's records will show if it is ever the
+cause.
+
+Not tried: run 9's own conditions, headful Chrome on X11 with the model loaded on a real GPU.
 
 ## Hunt (lane B, 11 and 12 December)
 
