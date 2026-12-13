@@ -14,4 +14,6 @@ if has_image pi-dolly; then
   copy_static demos/pi/settings.json default/pi/settings.json
   copy_static demos/pi/dolly-theme.json default/pi/dolly-theme.json
   copy_static demos/pi/skills/dolly/SKILL.md default/pi/dolly-skill.md
+  node demos/pi/openrouter-claude.mjs "$(node demos/pi/prepare-pi-npm.mjs)" > "${staging}/pi-models.json"
+  copy_static "${staging}/pi-models.json" default/pi/models.json
 fi
