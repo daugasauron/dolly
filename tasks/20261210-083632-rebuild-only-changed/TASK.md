@@ -82,7 +82,7 @@ min, 336 images, 25.8 h). Its seed differs from 11a's in two files: the seed com
 (pin 9e34fdb38, +32 bytes) and 17ffef013's engine, `/bin/dollyfile` (140588 to 140104 bytes).
 libc, libc++, Slop and every command came out identical.
 
-Compared image by image: work/evidence-2026-12-10/11a-snapshot-json-newera (11a's records)
+Compared image by image: 11a's snapshot records
 against work/night-1201/dist at 00:34 on 11 December, by compare.py, diffpacks.mjs and
 classify.py in work/evidence-2026-12-10/lanea/.
 - 46 images' own recipes changed (2.5 h); 1 image is new.

@@ -30,7 +30,6 @@ README. Demos may use each other; the core never uses a demo.
 - [local-llm](local-llm/README.md): llama.cpp and model packages for Pi.
 - [mojo](mojo/README.md): the Mojo compiler built inside Dolly, as the package `mojo`; its programs run there, with kernels on WebGPU where `gpu@0` is enabled.
 - [neovim](neovim/README.md): Neovim with Lua and Tree-sitter parsers.
-- [newera](newera/README.md): 3D New Era AI, a home design editor in Rust built inside Dolly by Cargo, drawn on `gpu@0`, as a package.
 - [ocaml](ocaml/README.md): OCaml 5.5, bytecode, built inside Dolly from upstream's bootstrap compiler, as a package.
 - [photocraft](photocraft/README.md): PhotoCraft, an image editor in Rust built inside Dolly by Cargo, drawn on `gpu@0` or in a window on the desktop, as a package.
 - [pi](pi/README.md): the Pi coding agent.

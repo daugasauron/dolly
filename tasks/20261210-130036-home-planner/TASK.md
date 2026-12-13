@@ -1,4 +1,4 @@
-# Home planner: a one-screen app, agent on the left, floor plan over 3D on the right, draw on both to show the agent, drag and raise things; replaces newera
+# Home planner: a one-screen app, agent on the left, floor plan over 3D on the right, draw on both to show the agent, drag and raise things
 
 - STATUS: OPEN
 - PRIORITY: 200
@@ -6,12 +6,11 @@
 
 ## State (10 December 2026)
 
-Open. A dedicated agent works on it overnight, from 22:05 on 10 December. 3D New Era AI (newera,
-apartment-planner) is parked.
+Open. A dedicated agent works on it overnight, from 22:05 on 10 December. The earlier app was dropped (owner, 13 December).
 
 ## The owner (10 December 2026, about 22:00)
 
-"I'm kind of done with this. I don't like the newera app. Too many buttons and stuff. I don't want
+"I'm kind of done with this. I don't like the [earlier] app. Too many buttons and stuff. I don't want
 people to have to learn how to use the app. I want it to be more like "iphone" - one button. I like
 the top/bottom view of floorplan and 3d view, and the agent on the left. The main thing I want is to
 be able to draw, on both the floor plan and the 3d area. I like to be able to drag things around,
@@ -47,12 +46,12 @@ smoothly."
 
 ## Inputs
 
-- The owner's apartment: the walkthrough video, the three study-chair photos, and newera's v3
-  (`apartment.newera` and its plan, 3D and design scripts). All of it is in
-  work/apartment-private/. It is private:
-  - OpenRouter may see it (the owner, 10 December), no other outside service;
-  - never in git, an image, a package or a site;
-  - it reaches the app through the session's upload.
+- The owner's apartment: the walkthrough video, the three study-chair photos, and an earlier plan
+  (v3, with its 3D and design scripts). All of it is in
+  work/apartment-private/ and ~/dev/home-app. The owner, 13 December: agents may look at all of it;
+  nothing of the layout goes into git, nor a published image, package or site. The result is seen at
+  a URL, from a separate Dollyfile outside git that keeps the apartment's state, later hosted on the
+  family wiki (~/family, another session's project).
 - The owner's corrections, as ground truth:
   - the area by the toilet and shoe closet is the kitchen;
   - the living room and study were rotated in v1 and v2;
