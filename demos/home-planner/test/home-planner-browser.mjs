@@ -15,7 +15,8 @@
 // the right one turns it, W moves it while it has the keys; typing in Pi's pane does not. Files
 // shows another plan and offers one to save; a plant from Objects let go on the 3D view's floor is
 // in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D; Render
-// brings Blender into the session and covers the 3D view with its picture.
+// brings Blender into the session and covers the 3D view with its picture; Blender then makes a
+// washing machine to measure.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -34,7 +35,8 @@ async function typeKeys(page, text) {
 }
 
 const key = "sk-or-v1-home-planner-test-placeholder";
-const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.";
+const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
+  MADE = "Make a washing machine.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -92,7 +94,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -103,6 +105,7 @@ function next(payload) {
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
     : said.startsWith(REAL) ? [["write", { path: "/home/dolly/items/catalog.json", content: MODEL.catalog }],
       ["bash", { command: "plan add item model=test_cube at=200,150" }]]
+    : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -609,6 +612,9 @@ for (const name of browsers) {
     await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2);
     const back = await changed(scene, await settled());
     assert.ok(back < 0.05, `a click on the picture shows the 3D view again: ${back}`);
+    // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
+    const made = await prompt(MADE, 1);
+    assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);
 
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);

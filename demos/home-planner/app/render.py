@@ -1,8 +1,8 @@
 # The plan as Blender sees it, rendered by Cycles: blender -b --factory-startup --python render.py --
 # SCENE.json OUT.png. SCENE holds the plan, the 3D view's camera (metres, in the app's space: x right,
-# y up, z down the plan) and the picture's size and samples. Floors and walls get plain materials,
-# windows glass; a piece with a real model gets its glTF from ~/.cache/models, others a box.
-import bpy, json, math, os, sys, time
+# y up, z down the plan), each piece's model (its file, scale and turn) and the picture's size and
+# samples. Floors and walls get plain materials, windows glass; a piece without a model, a box.
+import bpy, json, math, sys, time
 from mathutils import Vector
 
 scene_path, out = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -96,20 +96,19 @@ for wall in plan.get("walls", []):
         start = max(start, right)
     piece(start, length, 0, height)
 
-# Pieces: the real model at its real size, the base of its middle where it stands; others a box.
-home = os.environ.get("HOME", "/home/dolly")
+# Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
+# its middle where it stands; others a box.
 for item in plan.get("items", []):
     width, depth, tall = [v / 100 for v in (item.get("size") or [60, 60, 60])[:3]]
     x, y = item["at"][0] / 100, item["at"][1] / 100
     lift = item.get("elevation", 0) / 100
     turn = -math.radians(item.get("rotation", 0))
-    folder = os.path.join(home, ".cache", "models", item.get("model") or "-")
-    found = [name for name in os.listdir(folder) if name.endswith(".gltf")] if os.path.isdir(folder) else []
-    if not found:
+    model = setup.get("models", {}).get(item["id"])
+    if not model:
         box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, PIECE)
         continue
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(folder, found[0]))
+    bpy.ops.import_scene.gltf(filepath=model["path"])
     parts = [o for o in bpy.data.objects if o not in before]
     corners = [o.matrix_world @ Vector(c) for o in parts if o.type == "MESH" for c in o.bound_box]
     low = Vector([min(c[i] for c in corners) for i in range(3)])
@@ -120,10 +119,10 @@ for item in plan.get("items", []):
         if part.parent is None:
             part.parent = holder
             part.location -= Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
-    # Its real size, keeping its proportions, times the piece's scale.
-    holder.scale = (item.get("scale", 1),) * 3
-    # The app turns a piece clockwise on the plan; on Blender's z, looking down, that is clockwise too.
-    holder.rotation_euler = (0, 0, turn)
+    # Its real size, keeping its proportions; turned as the plan turns the piece, clockwise looking
+    # down, after the model's own turn to face the way a piece does.
+    holder.scale = (model.get("scale", 1),) * 3
+    holder.rotation_euler = (0, 0, turn - math.radians(model.get("turn", 0)))
     holder.location = to_blender(x, lift, y)
 
 # Daylight: the sky, and the sun from the windows' side, high and to the south.

@@ -281,7 +281,7 @@ func build() -> void:
 		var signature := "%s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit)]
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	for item: Dictionary in main.plan.list("items"):
-		var model_here: bool = main.models.loaded.has(str(item.get("model", "")))
+		var model_here: bool = item.has("model") and main.models.loaded.has(main.models.key(str(item.get("model")), item.get("size", [60, 60, 60])))
 		make_part("item " + str(item.get("id")), "%s %s %s" % [Plan.inline(item), lit(item), model_here], item_of.bind(item), seen)
 	for key: String in parts.keys():
 		if not seen.has(key):
@@ -424,12 +424,16 @@ func item_of(item: Dictionary) -> void:
 	# A real model at its real size, keeping its proportions (times the piece's scale), the base of
 	# its middle where the piece stands; selected, a faint yellow box round it.
 	var model := str(item.get("model", ""))
-	var copy: Node3D = main.models.copy(model) if model != "" else null
+	var copy: Node3D = main.models.copy(model, size_cm) if model != "" else null
 	if copy != null:
-		var box: AABB = main.models.bounds[model]
+		# The catalog's scale brings a model made in other units to its real size; its turn makes
+		# its front face the way a piece's does.
+		var entry: Dictionary = main.models.entry(model)
+		var box: AABB = main.models.bounds[main.models.key(model, size_cm)]
 		var base := Vector3(box.get_center().x, box.position.y, box.get_center().z)
-		var scale := Plan.number(item, "scale", 1.0)
-		copy.transform = Transform3D(turn * Basis.from_scale(Vector3.ONE * scale), origin) * Transform3D(Basis(), -base)
+		var scale := Plan.number(item, "scale", 1.0) * Plan.number(entry, "scale", 1.0)
+		var own := Basis(Vector3.UP, -deg_to_rad(Plan.number(entry, "turn", 0.0)))
+		copy.transform = Transform3D(turn * own * Basis.from_scale(Vector3.ONE * scale), origin) * Transform3D(Basis(), -base)
 		add(copy)
 		if chosen:
 			shape(UNIT, size_m, Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), Color(Look.YELLOW, 0.22))

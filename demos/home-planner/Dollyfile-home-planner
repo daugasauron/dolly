@@ -42,28 +42,31 @@ SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
 SOURCE /dist/static/home-planner/main.gd 25f8bb3b0f0b1360a7111e094ef4b7fb1846c96fa190910dffae280de7a0b29a /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd 8d0aa6229dd18d01dd470e9d108f245e7e2c5755415098959d0fa05cb50b5e93 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 04bd192a7467aabdb9d757b79851aa9befe415901eae0f19b520ab369d7d4b10 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd 8b6d7b5a93ccb8af5f958513ac6c8135af4701934f0f6e47f37b8a24edddf94d /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd 2c927ddf28cc8336d65350a151b66f49d021c12f5d51528058407431c00c4820 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd a9a3aa00ac40e5edfecd8d105cdcf2e4db56232df5a5475a18d9024208bdfce6 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd
-SOURCE /dist/static/home-planner/objects.gd ebab39db1418d836d36bd0b84e8ae631d2cd9f6fe86f4f9ce96f3173fbd006b0 /usr/share/home-planner/app/objects.gd
+SOURCE /dist/static/home-planner/objects.gd 7fafd3590a226b6cef87e4eec7ffa09bf72be5916d5a50224c2733b370329237 /usr/share/home-planner/app/objects.gd
 SOURCE /dist/static/home-planner/files.gd caf5653df2b6ab327fe5f286bab150dcb24eb6764f5c22abd9d9494706ce054f /usr/share/home-planner/app/files.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 # Real furniture: the catalog of glTF models (CC0, each file pinned by its SHA-256), which `models`
 # brings into the session as a piece first names one, and the app's loader of them.
-SOURCE /dist/static/home-planner/catalog.json b7100a8548546bbbca12caa7de47ed2317275406df09831c2aa1709def4dfdf5 /usr/share/home-planner/app/catalog.json
-SOURCE /dist/static/home-planner/models.gd af6d876e4c8218672c7327f7425041d3b34162736cb9f4c2ec55d9eb81ae5f8c /usr/share/home-planner/app/models.gd
+SOURCE /dist/static/home-planner/catalog.json e31c1ae387338f1f8df7c0eca01f431ff92e17ce93d732226d829a2008f59596 /usr/share/home-planner/app/catalog.json
+SOURCE /dist/static/home-planner/models.gd 955d7d727837822b4758f60a080c1210539c229bfbf4bbcf1ddb69f0d5dc43ac /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py ae57b451a08cd08631bbb64ff9bbc10622240658e45de1e2019c2cd37b8ebdea /usr/share/home-planner/app/render.py
-SOURCE /dist/static/home-planner/renders.gd 5e27449d102243c3cd55e2714ae271ff26282c900f0a71e78b6f49d47312637d /usr/share/home-planner/app/renders.gd
+SOURCE /dist/static/home-planner/render.py fb8dcfd68602c436c53aadd4ccc4f68c535816dd8d87fe1490cb6f9e433bc6e0 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/renders.gd 78f0e7383732e3025df074a972dce7d6566eaf07a38b8585f238401900acf265 /usr/share/home-planner/app/renders.gd
+# The pieces the catalog makes to measure (counters, a fridge, a washing machine, a TV, sofas,
+# beds), which Blender builds at a piece's size (models get).
+SOURCE /dist/static/home-planner/pieces.py b438d7f3963963c6000bea69423ca1ca62bd4cda9b8fccb431f212666f4073d5 /usr/share/home-planner/app/pieces.py
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan 3d1b1957f1a412fce12b7d0404c095cbe401df21a5716d6932254242eef840d8 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan ee17e7b72abcad736dc510be7b8675e3951892c865bd9b8434450d792a11f3e8 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
-SOURCE /dist/static/home-planner/models 72aad844dff66f966a1d43190750f657b1234d6c51e0430520c7d72d4eaec9e0 /usr/bin/models
+SOURCE /dist/static/home-planner/models 3e64b14dad0f63e2c6d5104d3f4fc3bc125c0bd32569d71c08cc0d63466d4231 /usr/bin/models
 FILE /usr/bin/models
 EXPORTS TOOL models
 
@@ -135,6 +138,9 @@ FILE /home/dolly/.pi/agent/AGENTS.md
       at is its middle, rotation in degrees, clockwise; at rotation 0 its front faces down the plan.
       model names a real model, which the 3D view shows: use one wherever one fits (`models search
       chair`, then `plan set i4 model=dining_chair_02`, which gives the piece the model's real size).
+      Kitchen counters, a fridge, a washing machine, a TV, sofas (a corner sofa too) and beds are
+      made to measure at the piece's size (`plan set i5 model=kitchen_counter_sink_hob
+      size=290,60,90`); the first such piece brings Blender into the session, a minute or two.
       Without one, kind is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape
       of that size (`plan add sofa at=...`), and without a kind it is a named box.
     - notes: {id, at: [x, y], text}: a doubt or a question, a "?" on the plan.

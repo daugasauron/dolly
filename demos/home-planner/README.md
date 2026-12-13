@@ -26,15 +26,19 @@ to move it, in either view, and draw with the pen to show the agent what is wron
 - Four buttons at the plan's top right. Render: a realistic picture of the 3D view, by Blender
   (below). Files: what the app sees in `~/plans` (plans, uploaded
   photos, videos, a sketch), Upload for a new one, a plan's line to show it, a picture's to see
-  it, Save to keep a file. Objects: everything that can be placed, a sofa, bed, table, chair,
-  wardrobe, desk, counter or plant ([`furniture.gd`](app/furniture.gd): a few low-poly parts each,
-  at a usual size), a box, a door, a window or a wall, dragged onto the plan or into the 3D view.
+  it, Save to keep a file. Objects: everything that can be placed, dragged onto the plan or into
+  the 3D view: on the left the real models (the wheel scrolls them), on the right a sofa, bed,
+  table, chair, wardrobe, desk, counter or plant ([`furniture.gd`](app/furniture.gd): a few
+  low-poly parts each, at a usual size), a box, a door, a window or a wall.
 - Real models: a piece that names one (`plan set i4 model=sofa_02`; `models search chair` lists
   them) shows it in 3D at its real size, keeping its proportions (`scale=` makes it larger or
-  smaller); the plan draws its footprint. The models are Poly Haven's (CC0), listed with each
-  file's SHA-256 in [`catalog.json`](app/catalog.json), with the person's own in
-  `~/items/catalog.json`; each comes into the session through the page's HTTP broker the first
-  time a piece names it.
+  smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
+  of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
+  kitchen counters with or without a sink and a hob, a fridge, a washing machine, a flat TV, sofas
+  (an L-shaped corner sofa too) and beds, which Blender builds at the piece's size
+  ([`pieces.py`](app/pieces.py)). [`catalog.py`](catalog.py) writes the catalog again. The person's own models
+  are in `~/items/catalog.json`. A model comes into the session the first time a piece names it,
+  Poly Haven's through the page's HTTP broker.
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, the
   walls in front cut low, 960 by 540 at 64 samples; the picture covers the 3D view until clicked.
   The first render brings Blender into the session (`amy install blender`).

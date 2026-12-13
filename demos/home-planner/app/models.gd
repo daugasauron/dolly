@@ -1,26 +1,93 @@
 extends Node
-## Real furniture: the glTF models pieces name ("model"). The `models` command brings each into
-## ~/.cache/models, run once for each model the app lacks; each is loaded once, and the 3D view
-## places copies of it, drawing a piece's generic shape until its model is here.
+## Real furniture: the glTF models pieces name ("model"), from the app's catalog and the person's
+## own (~/items/catalog.json). The `models` command brings each into ~/.cache/models, run once for
+## each model the app lacks; one the catalog makes to measure (a counter, a fridge) is made at the
+## piece's size. Each is loaded once, and the 3D view places copies, drawing a piece's generic shape
+## until its model is here.
 
+const ITEMS := "items/catalog.json"
 var main: Node
-var loaded := {} # model id -> the loaded scene, which copies are made of
-var bounds := {} # model id -> AABB in metres in its scene's space: the base of its middle goes where the piece stands
-var asked := {} # model id -> the pid of its `models get`, or -1 once it failed
+var entries := {} # model id -> its catalog entry
+var loaded := {} # key -> the loaded scene, which copies are made of
+var bounds := {} # key -> AABB in metres in its scene's space: the base of its middle goes where the piece stands
+var asked := {} # key -> the pid of its `models get`, 0 while it waits its turn, -1 once it failed
+var arguments := {} # key -> its `models get`'s arguments
+var making := "" # the key being made to measure: one at a time, the first bringing Blender in
 var waiting := 0.0
 
 
-func folder(id: String) -> String:
-	return OS.get_environment("HOME").path_join(".cache/models").path_join(id)
+func _ready() -> void:
+	read_catalogs()
 
 
-## A copy of a model to place, or null while it is not here yet: the first ask fetches it.
-func copy(id: String) -> Node3D:
-	if loaded.has(id):
-		return loaded[id].duplicate()
-	if not asked.has(id):
-		asked[id] = OS.create_process("/usr/bin/models", ["get", id])
+func read_catalogs() -> void:
+	for path: String in ["res://catalog.json", OS.get_environment("HOME").path_join(ITEMS)]:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Dictionary:
+			for entry: Dictionary in parsed.get("models", []):
+				entries[str(entry.get("id"))] = entry
+
+
+## A model's catalog entry, the person's own read again for one added since.
+func entry(id: String) -> Dictionary:
+	if not entries.has(id):
+		read_catalogs()
+	return entries.get(id, {})
+
+
+## Where a model is kept: by its id, or for one made to measure by its id and the piece's size.
+func key(id: String, size_cm: Array) -> String:
+	if not entry(id).has("generator"):
+		return id
+	return "%s@%dx%dx%d" % [id, roundi(float(size_cm[0])), roundi(float(size_cm[1])), roundi(float(size_cm[2]))]
+
+
+func folder(of_key: String) -> String:
+	return OS.get_environment("HOME").path_join(".cache/models").path_join(of_key)
+
+
+## A copy of a model to place, or null while it is not here yet: the first ask fetches or makes it.
+func copy(id: String, size_cm: Array) -> Node3D:
+	var at := key(id, size_cm)
+	if loaded.has(at):
+		return loaded[at].duplicate()
+	if not asked.has(at):
+		asked[at] = 0
+		arguments[at] = ["get", id, "%s,%s,%s" % size_cm.slice(0, 3)]
 	return null
+
+
+## The `models get`s waiting to start: a fetch at once, one piece made to measure at a time.
+func start_waiting() -> void:
+	if making != "" and not (asked.get(making, -1) > 0 and OS.is_process_running(asked[making])):
+		making = ""
+	for at: String in asked.keys():
+		if asked[at] != 0:
+			continue
+		var made := at.contains("@")
+		if made and making != "":
+			continue
+		asked[at] = OS.create_process("/usr/bin/models", arguments[at])
+		if made:
+			making = at
+
+
+## The model's file, for Blender, once it is here; "" before.
+func path(id: String, size_cm: Array) -> String:
+	var at := key(id, size_cm)
+	return model_file(folder(at)) if loaded.has(at) else ""
+
+
+## Its glTF or GLB, in its folder or one below (a person's item keeps its file in a folder of its own).
+static func model_file(place: String) -> String:
+	for name in DirAccess.get_files_at(place):
+		if name.ends_with(".gltf") or name.ends_with(".glb"):
+			return place.path_join(name)
+	for inner in DirAccess.get_directories_at(place):
+		for name in DirAccess.get_files_at(place.path_join(inner)):
+			if name.ends_with(".glb"):
+				return place.path_join(inner).path_join(name)
+	return ""
 
 
 func _process(delta: float) -> void:
@@ -28,32 +95,33 @@ func _process(delta: float) -> void:
 	if waiting > 0.0:
 		return
 	waiting = 0.25
-	for id: String in asked.keys():
-		if loaded.has(id) or asked[id] == -1:
+	start_waiting()
+	for at: String in asked.keys():
+		if loaded.has(at) or asked[at] <= 0:
 			continue
-		var place := folder(id)
+		var place := folder(at)
 		# Whether it runs, before whether it is done: one that ends between the two is not a failure.
-		var running := OS.is_process_running(asked[id])
+		var running := OS.is_process_running(asked[at])
 		if FileAccess.file_exists(place.path_join("ready")):
-			open(id)
+			open(at)
 		elif FileAccess.file_exists(place.path_join("failed")) or not running:
-			asked[id] = -1
+			asked[at] = -1
 			var why := FileAccess.get_file_as_string(place.path_join("failed")).strip_edges()
-			main.say("The model %s did not come%s" % [id, ": " + why if why != "" else "."])
+			main.say("The model %s did not come%s" % [at, ": " + why if why != "" else "."])
 
 
-func open(id: String) -> void:
-	var place := folder(id)
+func open(at: String) -> void:
+	var place := folder(at)
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
-	var found := Array(DirAccess.get_files_at(place)).filter(func(name: String) -> bool: return name.ends_with(".gltf"))
-	if found.is_empty() or document.append_from_file(place.path_join(found[0]), state, 0, place) != OK:
-		asked[id] = -1
-		main.say("The model %s could not be read." % id)
+	var file := model_file(place)
+	if file == "" or document.append_from_file(file, state, 0, place) != OK:
+		asked[at] = -1
+		main.say("The model %s could not be read." % at)
 		return
 	var scene := document.generate_scene(state) as Node3D
-	loaded[id] = scene
-	bounds[id] = measure(scene, scene.transform.affine_inverse())
+	loaded[at] = scene
+	bounds[at] = measure(scene, scene.transform.affine_inverse())
 	main.view_3d.rebuild()
 
 

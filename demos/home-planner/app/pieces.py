@@ -1,0 +1,206 @@
+# Furniture made to measure, which no catalog has at every size: kitchen counters, a fridge, a
+# washing machine, a flat TV, sofas and beds. blender -b --factory-startup --python pieces.py --
+# KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in centimetres; a counter takes the options
+# sink and hob, a TV stand, a sofa corner and seat=CM. The glTF has the catalog's axes: metres, y
+# up, its front towards +z, the base of its middle at 0.
+import bpy, math, sys
+from mathutils import Vector
+
+kind, width, depth, height, out, *options = sys.argv[sys.argv.index("--") + 1:]
+W, D, H = (float(value) / 100 for value in (width, depth, height))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def material(name, colour, roughness, metallic=0.0):
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    shader = made.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*colour, 1)
+    shader.inputs["Roughness"].default_value = roughness
+    shader.inputs["Metallic"].default_value = metallic
+    return made
+
+
+WHITE = material("Lacquer", (0.86, 0.86, 0.84), 0.35)
+WOOD = material("Oak", (0.55, 0.36, 0.2), 0.45)
+STEEL = material("Steel", (0.75, 0.75, 0.76), 0.25, 1.0)
+DARK = material("Dark glass", (0.02, 0.02, 0.025), 0.08)
+PLINTH = material("Plinth", (0.12, 0.12, 0.12), 0.6)
+RING = material("Ring", (0.25, 0.25, 0.26), 0.3, 1.0)
+
+
+def box(centre, size, mat, bevel=0.002):
+    """A box in glTF's axes (x across, y up, z towards the front), its edges bevelled a little."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(centre[0], -centre[2], centre[1]))
+    made = bpy.context.object
+    made.scale = (size[0], size[2], size[1])
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        modifier = made.modifiers.new("Bevel", "BEVEL")
+        modifier.width = bevel
+        modifier.segments = 2
+    made.data.materials.append(mat)
+    return made
+
+
+def cylinder(centre, radius, length, mat, axis="z", vertices=32):
+    """A cylinder along glTF's axis, its middle at centre."""
+    rotation = {"x": (0, math.pi / 2, 0), "y": (0, 0, 0), "z": (math.pi / 2, 0, 0)}[axis]
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=length,
+                                        location=(centre[0], -centre[2], centre[1]), rotation=rotation)
+    made = bpy.context.object
+    made.data.materials.append(mat)
+    return made
+
+
+def handle(x, y, front, length, vertical=False):
+    """A bar handle on two stand-offs, standing off a door's face at front."""
+    size = (0.012, length, 0.012) if vertical else (length, 0.012, 0.012)
+    box((x, y, front + 0.03), size, STEEL, 0.004)
+    for offset in (-length / 2 + 0.01, length / 2 - 0.01):
+        at = (x, y + offset, front + 0.015) if vertical else (x + offset, y, front + 0.015)
+        box(at, (0.01, 0.01, 0.03), STEEL, 0)
+
+
+def counter():
+    plinth, top = 0.1, 0.035
+    body = H - plinth - top
+    front = D / 2 - 0.02  # the doors' faces, under the worktop's overhang
+    box((0, plinth / 2, -0.05), (W, plinth, D - 0.1), PLINTH, 0)
+    box((0, plinth + body / 2, -0.01), (W, body, D - 0.04), WHITE)
+    # Doors about 60 cm each, a gap between, a handle near each top.
+    count = max(1, round(W / 0.6))
+    door = W / count
+    for index in range(count):
+        x = -W / 2 + door * (index + 0.5)
+        box((x, plinth + body / 2, front + 0.009), (door - 0.004, body - 0.006, 0.018), WHITE, 0.003)
+        handle(x, plinth + body - 0.06, front + 0.018, min(0.32, door * 0.6))
+    box((0, H - top / 2, 0), (W, top, D), WOOD, 0.004)
+    if "sink" in options:
+        # A steel basin set into the worktop, its tap behind it.
+        sink = min(0.75, W * 0.4)
+        x = -W / 2 + max(sink / 2 + 0.1, W * 0.3)
+        box((x, H + 0.002, 0.02), (sink, 0.004, D * 0.55), STEEL, 0.006)
+        box((x, H - 0.08, 0.02), (sink - 0.04, 0.16, D * 0.55 - 0.04), DARK, 0)
+        cylinder((x, H + 0.13, -D / 2 + 0.1), 0.013, 0.26, STEEL, "y")
+        cylinder((x, H + 0.255, -D / 2 + 0.17), 0.011, 0.15, STEEL, "z")
+    if "hob" in options:
+        # A black glass hob, four rings drawn on it.
+        hob = min(0.6, W * 0.35)
+        x = W / 2 - max(hob / 2 + 0.1, W * 0.25)
+        box((x, H + 0.003, 0.0), (hob, 0.006, D * 0.85), DARK, 0.002)
+        for dx in (-hob / 4, hob / 4):
+            for dz in (-D * 0.2, D * 0.2):
+                cylinder((x + dx, H + 0.0065, dz), 0.09, 0.001, RING, "y")
+                cylinder((x + dx, H + 0.007, dz), 0.085, 0.001, DARK, "y")
+
+
+def fridge():
+    front = D / 2 - 0.03
+    box((0, H / 2, -0.015), (W, H, D - 0.03), WHITE, 0.01)
+    split = H * 0.38  # the smaller freezer under, the fridge over
+    for low, high in ((0.02, split - 0.006), (split + 0.006, H - 0.01)):
+        box((0, (low + high) / 2, front + 0.015), (W - 0.01, high - low, 0.03), WHITE, 0.008)
+    handle(W / 2 - 0.07, split + 0.3, front + 0.03, 0.4, vertical=True)
+    handle(W / 2 - 0.07, split - 0.15, front + 0.03, 0.22, vertical=True)
+
+
+def washer():
+    front = D / 2
+    box((0, H / 2, 0), (W, H, D), WHITE, 0.012)
+    # The control strip along the top, a dial at its right, a drawer at its left.
+    box((0, H - 0.07, front + 0.004), (W - 0.02, 0.1, 0.008), WHITE, 0.003)
+    cylinder((W * 0.25, H - 0.07, front + 0.015), 0.03, 0.02, STEEL, "z")
+    box((-W * 0.28, H - 0.07, front + 0.01), (W * 0.3, 0.07, 0.01), WHITE, 0.003)
+    # The porthole: a chrome ring round dark glass.
+    centre = (0, (H - 0.13) / 2 + 0.03)
+    cylinder((centre[0], centre[1], front + 0.012), W * 0.32, 0.024, STEEL, "z", 48)
+    cylinder((centre[0], centre[1], front + 0.026), W * 0.25, 0.01, DARK, "z", 48)
+
+
+FABRIC = material("Fabric", (0.42, 0.42, 0.4), 0.9)
+LEGS = material("Legs", (0.08, 0.07, 0.06), 0.5)
+
+
+def cushion(centre, size):
+    """A soft cushion: a box with deep, round edges."""
+    made = box(centre, size, FABRIC, min(size) * 0.28)
+    made.modifiers["Bevel"].segments = 4
+    return made
+
+
+def sofa():
+    # A sofa W long and H high. With the option corner, an L: its long side along its back and, at
+    # its left, a part that comes forward to the piece's depth D, its seats SEAT deep (seat=CM, 92
+    # by default); without, a straight sofa D deep, an arm at each end.
+    corner = "corner" in options
+    depth = next((float(option.split("=")[1]) / 100 for option in options if option.startswith("seat=")), 0.92) if corner else D
+    seat, back_depth, arm, legs = 0.44, 0.2, 0.18, 0.1
+    frame = seat - legs - 0.12
+    left, right, back, front = -W / 2, W / 2, -D / 2, D / 2
+    # The long part, from the corner (or the left arm) to the right arm: frame, seats, backs.
+    start = left + (depth if corner else arm)
+    box(((start + right - arm) / 2, legs + frame / 2, back + depth / 2), (right - arm - start, frame, depth), FABRIC, 0.02)
+    count = max(1, round((right - arm - start) / 0.7))
+    width = (right - arm - start) / count
+    for index in range(count):
+        x = start + width * (index + 0.5)
+        cushion((x, seat - 0.06, back + back_depth + (depth - back_depth) / 2), (width - 0.01, 0.16, depth - back_depth))
+        cushion((x, seat + (H - seat) / 2, back + back_depth / 2), (width - 0.01, H - seat, back_depth))
+    for x in ([right - arm / 2] if corner else [right - arm / 2, left + arm / 2]):
+        box((x, legs + (H * 0.78 - legs) / 2, back + depth / 2), (arm, H * 0.78 - legs, depth), FABRIC, 0.04)
+    if corner:
+        # The corner and the part coming forward: its seats, its back along the left.
+        x = left + back_depth + (depth - back_depth) / 2
+        box((left + depth / 2, legs + frame / 2, 0), (depth, frame, D), FABRIC, 0.02)
+        cushion((x, seat - 0.06, back + back_depth + (depth - back_depth) / 2), (depth - back_depth, 0.16, depth - back_depth))
+        cushion((x, seat - 0.06, (back + depth + front) / 2), (depth - back_depth, 0.16, front - back - depth - 0.01))
+        cushion((left + depth / 2, seat + (H - seat) / 2, back + back_depth / 2), (depth, H - seat, back_depth))
+        cushion((left + back_depth / 2, seat + (H - seat) / 2, (back + back_depth + front) / 2), (back_depth, H - seat, front - back - back_depth))
+    ends = [(left + 0.06, back + 0.06), (right - 0.06, back + 0.06), (right - 0.06, back + depth - 0.06)]
+    ends += [(left + 0.06, front - 0.06), (left + depth - 0.06, front - 0.06)] if corner else [(left + 0.06, back + depth - 0.06)]
+    for x, z in ends:
+        cylinder((x, legs / 2, z), 0.02, legs, LEGS, "y", 12)
+
+
+LINEN = material("Linen", (0.8, 0.79, 0.76), 0.95)
+DUVET = material("Duvet", (0.55, 0.6, 0.66), 0.95)
+
+
+def bed():
+    # A bed W wide and D long, its headboard H high at its back: a frame on low legs, a mattress, a
+    # duvet over its foot, pillows at its head.
+    legs, frame, mattress = 0.08, 0.2, 0.22
+    back, front = -D / 2, D / 2
+    box((0, legs + frame / 2, 0.04), (W, frame, D - 0.08), FABRIC, 0.015)
+    box((0, H / 2, back + 0.04), (W + 0.04, H, 0.08), FABRIC, 0.03)
+    top = legs + frame
+    box((0, top + mattress / 2, 0.05), (W - 0.06, mattress, D - 0.16), LINEN, 0.05)
+    duvet = (D - 0.16) * 0.66
+    box((0, top + mattress + 0.03, front - 0.08 - duvet / 2 + 0.03), (W - 0.02, 0.08, duvet + 0.06), DUVET, 0.035)
+    pillows = 2 if W > 1.2 else 1
+    for index in range(pillows):
+        x = (index + 0.5 - pillows / 2) * (W - 0.2) / pillows
+        cushion((x, top + mattress + 0.07, back + 0.24), ((W - 0.3) / pillows, 0.14, 0.4))
+    for x in (-W / 2 + 0.06, W / 2 - 0.06):
+        for z in (back + 0.12, front - 0.06):
+            cylinder((x, legs / 2, z), 0.025, legs, LEGS, "y", 12)
+
+
+def tv():
+    # A flat panel W wide at 16:9; on a floor stand (the option stand) H is the whole height, else it
+    # stands on a small foot, on whatever it stands on.
+    panel_height = W * 9 / 16 + 0.02
+    bottom = H - panel_height if "stand" in options else 0.06
+    box((0, bottom + panel_height / 2, 0), (W, panel_height, 0.045), DARK, 0.004)
+    box((0, bottom + panel_height / 2, 0.0226), (W - 0.02, panel_height - 0.02, 0.002), DARK, 0)
+    if "stand" in options:
+        box((0, 0.015, 0), (min(W * 0.45, 0.6), 0.03, D), DARK, 0.006)
+        box((0, (bottom + 0.15) / 2, -0.04), (0.08, bottom + 0.15, 0.05), STEEL, 0.004)
+    else:
+        box((0, 0.03, 0), (W * 0.3, 0.06, min(D, 0.22)), DARK, 0.004)
+
+
+{"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed}[kind]()
+bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)
+print(f"pieces: {kind} {width}x{depth}x{height} {' '.join(options)} -> {out}")

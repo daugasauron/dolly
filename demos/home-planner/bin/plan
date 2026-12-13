@@ -41,7 +41,8 @@ const number = value => typeof value === "number" ? value : 0;
 const round = value => Math.round(value * 10) / 10;
 
 // A piece that names a real model (`models`) takes the model's real size, times its scale, which
-// keeps the model's proportions; and its kind (sofa, chair…) for the plan's outline.
+// keeps the model's proportions, or keeps its own for one made to measure; its kind (sofa,
+// chair…) for the plan's outline; and the model's height off the floor (a hanging lamp's).
 const CATALOGS = ["/usr/share/home-planner/app/catalog.json", join(home, "items", "catalog.json")];
 function modelled(element, given) {
   if (!given.model && given.scale === undefined) return element;
@@ -49,8 +50,10 @@ function modelled(element, given) {
   const model = CATALOGS.filter(existsSync).flatMap(path => JSON.parse(readFileSync(path, "utf8")).models)
     .find(entry => entry.id === element.model);
   if (!model) throw new Error(`no model ${element.model}: \`models search\` lists them`);
-  element.size = model.size.map(length => round(length * (typeof element.scale === "number" ? element.scale : 1)));
+  if (model.generator) element.size = given.size ?? element.size ?? model.size;
+  else element.size = model.size.map(length => round(length * (typeof element.scale === "number" ? element.scale : 1)));
   if (!given.kind && FURNITURE[model.category]) element.kind = model.category;
+  if (model.elevation !== undefined) element.elevation ??= model.elevation;
   element.name ??= model.name;
   return element;
 }

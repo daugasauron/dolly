@@ -31,7 +31,16 @@ func ask(to := "") -> void:
 	DirAccess.make_dir_recursive_absolute(PLACE)
 	target = to if to != "" else PLACE.path_join("render-%d.png" % Time.get_unix_time_from_system())
 	var view: Node = main.view_3d
-	var scene := {"plan": JSON.parse_string(main.plan.text()), "size": SIZE, "samples": SAMPLES,
+	# Each piece's model as the 3D view has it: its file, its scale and its turn.
+	var models := {}
+	for item: Dictionary in main.plan.list("items"):
+		var model := str(item.get("model", ""))
+		var file: String = main.models.path(model, item.get("size", [60, 60, 60])) if model != "" else ""
+		if file != "":
+			var entry: Dictionary = main.models.entry(model)
+			models[str(item.get("id"))] = {"path": file, "turn": entry.get("turn", 0),
+				"scale": float(item.get("scale", 1.0)) * float(entry.get("scale", 1.0))}
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": SIZE, "samples": SAMPLES,
 		"camera": {"position": vector(view.camera.position), "target": vector(view.shown_target), "fov": view.camera.fov}}
 	var scene_path := PLACE.path_join("scene.json")
 	var file := FileAccess.open(scene_path, FileAccess.WRITE)

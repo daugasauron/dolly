@@ -440,6 +440,16 @@ func nearest_wall(at: Vector2) -> Dictionary:
 
 func add(choice: String, at: Vector2) -> void:
 	var added := {}
+	# A real model ("model:" and its id): its name and real size, its kind for the outline.
+	if choice.begins_with("model:"):
+		var entry: Dictionary = main.models.entry(choice.trim_prefix("model:"))
+		var piece := {"name": entry.get("name", "Model"), "model": entry.get("id"), "at": Plan.pair(at),
+			"size": entry.get("size", [60, 60, 60]).duplicate(), "rotation": 0}
+		if Furniture.KINDS.has(entry.get("category")):
+			piece["kind"] = entry.get("category")
+		if entry.has("elevation"):
+			piece["elevation"] = entry.get("elevation")
+		added = main.plan.add("items", piece)
 	match choice:
 		"Sofa", "Bed", "Table", "Chair", "Wardrobe", "Desk", "Counter", "Plant":
 			added = main.plan.add("items", {"name": choice, "kind": choice.to_lower(), "at": Plan.pair(at),
