@@ -85,3 +85,12 @@ a time, dpgpurast first; 2b with the next batch that touches gpu.h; not 3.
 
 The cause found and fixed, or shown to be the browser's own under CPU starvation beyond what the
 tests ask for (then said so where the tests' load is set).
+
+## Decision (coordinator, 13 December)
+
+Option 1 with 2a, for the next batch: one "GPU device lost" notice, then quiet failures; a request on
+a lost scope fails with ENODEV, stated in docs/gpu.md as "the device and its objects are gone; CLOSE
+and OPEN again". Page side and docs only, rebuilds nothing. 2b (the same in gpu.h) waits for a batch
+that changes gpu.h anyway. Not option 3: a reopen already recovers, and ending the program loses the
+user's work. Lane B implements it, with a test that loses the device (destroy()) and checks one
+notice, ENODEV on the next request, and a program that reopens drawing again.
