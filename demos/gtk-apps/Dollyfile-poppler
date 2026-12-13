@@ -30,7 +30,7 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 REQUIRES TOOL xz
 
-SOURCE /dist/static/gtk-apps/poppler-26.11.0.tar.xz 41c32680160addf5a8dd7a830e4869c01e9f6bee1abb91e44fabd1ba9d7828fb /tmp/poppler.tar.xz
+SOURCE /dist/static/gtk-apps/poppler-26.12.0.tar.xz 41c32680160addf5a8dd7a830e4869c01e9f6bee1abb91e44fabd1ba9d7828fb /tmp/poppler.tar.xz
 SLOP CWD /tmp xz -dc poppler.tar.xz | tar -xf -
 # CMake finds FreeType, fontconfig and cairo as archives, without the libraries
 # those need in a static link (Brotli, expat, pixman, X): pkg-config names
@@ -39,15 +39,15 @@ SLOP CWD /tmp xz -dc poppler.tar.xz | tar -xf -
 # clang -fno-check-new, which Dolly's c++ does not take (it is what clang does
 # without it): -pthread, which every object of a GLib program needs, goes in
 # its place.
-SLOP CWD /tmp/poppler-26.11.0/cmake/modules sed 's/add_compile_options("-fno-check-new")/add_compile_options("-pthread")/' PopplerMacros.cmake > PopplerMacros.new && \
+SLOP CWD /tmp/poppler-26.12.0/cmake/modules sed 's/add_compile_options("-fno-check-new")/add_compile_options("-pthread")/' PopplerMacros.cmake > PopplerMacros.new && \
   mv PopplerMacros.new PopplerMacros.cmake
 # Object's constructor takes an array's unique_ptr by value where Array is
 # only declared, which libc++ refuses (it asserts the type is complete where
 # the parameter is destroyed): by reference, as its constructor for a
 # dictionary takes one.
-SLOP CWD /tmp/poppler-26.11.0/poppler sed 's/explicit Object(std::unique_ptr<Array> arrayA)/explicit Object(std::unique_ptr<Array> \&\&arrayA)/' Object.h > Object.new && \
+SLOP CWD /tmp/poppler-26.12.0/poppler sed 's/explicit Object(std::unique_ptr<Array> arrayA)/explicit Object(std::unique_ptr<Array> \&\&arrayA)/' Object.h > Object.new && \
   mv Object.new Object.h
-SLOP cmake -G Ninja -S /tmp/poppler-26.11.0 -B /tmp/poppler-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+SLOP cmake -G Ninja -S /tmp/poppler-26.12.0 -B /tmp/poppler-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DENABLE_BOOST=OFF -DENABLE_QT5=OFF -DENABLE_QT6=OFF -DENABLE_CPP=OFF -DENABLE_GLIB=ON -DENABLE_UTILS=ON \
   -DENABLE_GOBJECT_INTROSPECTION=OFF -DENABLE_LIBOPENJPEG=OFF -DENABLE_LCMS=OFF -DENABLE_LIBCURL=OFF \
@@ -75,7 +75,7 @@ FILE /tmp/poppler-check.pdf
 SLOP pdftotext /tmp/poppler-check.pdf - | grep -q Dolly
 SLOP pdftoppm -png -r 72 /tmp/poppler-check.pdf /tmp/poppler-check && test -s /tmp/poppler-check-1.png
 
-SLOP mkdir -p /usr/share/licenses/poppler && cp /tmp/poppler-26.11.0/COPYING /tmp/poppler-26.11.0/README-XPDF /usr/share/licenses/poppler/
+SLOP mkdir -p /usr/share/licenses/poppler && cp /tmp/poppler-26.12.0/COPYING /tmp/poppler-26.12.0/README-XPDF /usr/share/licenses/poppler/
 EXPORTS TOOL pdftoppm
 EXPORTS TOOL pdftocairo
 EXPORTS TOOL pdftotext

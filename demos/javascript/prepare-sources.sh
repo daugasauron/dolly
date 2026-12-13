@@ -32,7 +32,7 @@ if has_image typescript; then
   copy_static demos/javascript/tsc.c default/commands/tsc.c
   copy_static demos/javascript/tsc-dolly.mjs default/runtimes/tsc-dolly.mjs
   typescript_archive="$(demos/javascript/fetch-typescript.sh)"
-  copy_static "${typescript_archive}" default/typescript-5.9.3.tgz
+  copy_static "${typescript_archive}" default/typescript-6.0.3.tgz
 fi
 if has_image janis-install; then
   copy_static demos/javascript/janis-install.c default/commands/janis-install.c

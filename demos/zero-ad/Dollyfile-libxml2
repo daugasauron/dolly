@@ -3,7 +3,7 @@ PACKAGE libxml2
 REQUIRES HOST runtime@0
 
 # libxml2 from upstream's release archive, unchanged, built by its CMake project
-# with zlib and without threads, iconv, LZMA, HTTP, Python or its programs, for
+# with zlib and without threads, iconv, HTTP, Python or its programs (2.15 has no LZMA), for
 # programs the cc package builds.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
@@ -22,13 +22,13 @@ SLOP cmake -S /tmp/libxml2 -B /tmp/libxml2-build -DCMAKE_SYSTEM_NAME=Dolly -DCMA
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DLIBXML2_WITH_PYTHON=OFF -DLIBXML2_WITH_TESTS=OFF -DLIBXML2_WITH_PROGRAMS=OFF -DLIBXML2_WITH_THREADS=OFF \
-  -DLIBXML2_WITH_LZMA=OFF -DLIBXML2_WITH_HTTP=OFF -DLIBXML2_WITH_ICONV=OFF -DLIBXML2_WITH_ZLIB=ON
+  -DLIBXML2_WITH_HTTP=OFF -DLIBXML2_WITH_ICONV=OFF -DLIBXML2_WITH_ZLIB=ON
 SLOP cmake --build /tmp/libxml2-build -j4
 SLOP cmake --install /tmp/libxml2-build
 
 EXPORTS LIB    xml2          /usr/lib/libxml2.a
 EXPORTS HEADER libxml2       /usr/include/libxml2
-EXPORTS FOLDER libxml2-cmake /usr/lib/cmake/libxml2-2.13.5
+EXPORTS FOLDER libxml2-cmake /usr/lib/cmake/libxml2
 FILE /usr/lib/pkgconfig/libxml-2.0.pc
 FILE /usr/share/licenses/libxml2/Copyright
 SLOP rm -rf /tmp/libxml2 /tmp/libxml2-build /tmp/libxml2.tar.gz

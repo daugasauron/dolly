@@ -38,11 +38,11 @@ REQUIRES TOOL patch
 REQUIRES TOOL tar
 REQUIRES TOOL xz
 
-SOURCE /dist/static/gtk-apps/evince-48.1.tar.xz 7d8b9a6fa3a05d3f5b9048859027688c73a788ff6e923bc3945126884943fa10 /tmp/evince.tar.xz
+SOURCE /dist/static/gtk-apps/evince-48.5.tar.xz 7d8b9a6fa3a05d3f5b9048859027688c73a788ff6e923bc3945126884943fa10 /tmp/evince.tar.xz
 SOURCE /dist/static/gtk-apps/evince-dolly.patch be6aa35aad6c2286cfc34503cf1a66bf04bd34dbf298730892c697821496f668 /tmp/evince-dolly.patch
 SLOP CWD /tmp xz -dc evince.tar.xz | tar -xf -
-SLOP patch -p1 -d /tmp/evince-48.1 -i /tmp/evince-dolly.patch
-SLOP CWD /tmp meson setup evince-build evince-48.1 --wrap-mode=nodownload --prefix=/usr --libdir=lib --datadir=share/evince \
+SLOP patch -p1 -d /tmp/evince-48.5 -i /tmp/evince-dolly.patch
+SLOP CWD /tmp meson setup evince-build evince-48.5 --wrap-mode=nodownload --prefix=/usr --libdir=lib --datadir=share/evince \
   --buildtype=release -Ddefault_library=static --prefer-static -Dviewer=true -Dpreviewer=false -Dthumbnailer=false \
   -Dnautilus=false -Dcomics=disabled -Ddjvu=disabled -Ddvi=disabled -Dpdf=enabled -Dps=disabled -Dtiff=disabled \
   -Dxps=disabled -Dgtk_doc=false -Duser_doc=false -Dintrospection=false -Ddbus=false -Dkeyring=disabled \
@@ -60,12 +60,12 @@ FILE /tmp/evince-launch.c
       return 127;
     }
 SLOP mkdir -p /usr/libexec && mv /usr/bin/evince /usr/libexec/evince && cc -O2 /tmp/evince-launch.c -o /usr/bin/evince
-SLOP evince --version | grep -q 48.1
+SLOP evince --version | grep -q 48.5
 
 SLOP mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps /usr/share/licenses/evince
 SLOP cp /usr/share/evince/applications/org.gnome.Evince.desktop /usr/share/applications/ && \
   cp /usr/share/evince/icons/hicolor/scalable/apps/org.gnome.Evince.svg /usr/share/icons/hicolor/scalable/apps/ && \
-  cp /tmp/evince-48.1/COPYING /usr/share/licenses/evince/ && cp /usr/share/licenses/poppler/COPYING /usr/share/licenses/evince/poppler-COPYING && \
+  cp /tmp/evince-48.5/COPYING /usr/share/licenses/evince/ && cp /usr/share/licenses/poppler/COPYING /usr/share/licenses/evince/poppler-COPYING && \
   cp /usr/share/licenses/libhandy/COPYING /usr/share/licenses/evince/libhandy-COPYING
 
 EXPORTS TOOL evince

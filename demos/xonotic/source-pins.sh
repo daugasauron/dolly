@@ -9,9 +9,9 @@ DOLLY_XONOTIC_SOURCE_URL='https://dl.xonotic.org/xonotic-0.8.6-source.zip'
 DOLLY_XONOTIC_SOURCE_SHA256=8b92ac781cff4ae89c121a23eacd7dec05a2aabedaccc23a19d1a0958b4012a8
 
 # Ogg and Vorbis, linked into Xonotic's client and 0 A.D.'s engine for their Ogg Vorbis sounds.
-DOLLY_LIBOGG_VERSION=1.3.5
-DOLLY_LIBOGG_URL='https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.gz'
-DOLLY_LIBOGG_SHA256=0eb4b4b9420a0f51db142ba3f9c64b333f826532dc0f48c6410ae51f4799b664
+DOLLY_LIBOGG_VERSION=1.3.6
+DOLLY_LIBOGG_URL='https://downloads.xiph.org/releases/ogg/libogg-1.3.6.tar.gz'
+DOLLY_LIBOGG_SHA256=83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638
 DOLLY_LIBVORBIS_VERSION=1.3.7
 DOLLY_LIBVORBIS_URL='https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz'
 DOLLY_LIBVORBIS_SHA256=0e982409a9c3fc82ee06e08205b1355e5c6aa4c36bca58146ef399621b0ce5ab

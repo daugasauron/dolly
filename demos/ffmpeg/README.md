@@ -1,6 +1,6 @@
 # FFmpeg
 
-FFmpeg 9.0.2 from upstream's release archive, unchanged, configured by its
+FFmpeg 9.1 from upstream's release archive, unchanged, configured by its
 own `configure` under Slop and built by its Makefiles inside Dolly, as the
 `ffmpeg` package: `amy install ffmpeg`.
 

@@ -12,13 +12,14 @@ SOURCE ?= /tmp/lean
 STAGE ?= 0
 OUT ?= $(SOURCE)/build/stage$(STAGE)
 CPP := $(SOURCE)/$(if $(filter 0,$(STAGE)),stage0/src,src)
-VERSION = $(shell sed -n 's/^set.LEAN_VERSION_$(1) \([0-9]*\) .*/\1/p' $(CPP)/CMakeLists.txt)
+VERSION = $(shell sed -n 's/^set.LEAN_VERSION_$(1) \([0-9]*\)[^0-9].*/\1/p' $(CPP)/CMakeLists.txt)
 VERSION_STRING := $(call VERSION,MAJOR).$(call VERSION,MINOR).$(call VERSION,PATCH)
 
 # What CMake computes for a Unix that is neither Linux nor Darwin, in a
 # Release build without GMP, mimalloc or mmap: Lean's bignums are its own,
 # Dolly's allocator serves, and Dolly's mmap copies the file, which reading
-# it does with less memory. Threads get Emscripten's stack instead of 1 GiB:
+# it does with less memory. Without CaDiCaL, as upstream's Emscripten build: runtime/cadical
+# compiles its stubs, which report it unavailable. Threads get Emscripten's stack instead of 1 GiB:
 # a thread's stack is in the process's own memory. -fstack-clash-protection is
 # not given: Dolly's compiler has no stack probes and refuses it.
 CXXFLAGS := -std=c++20 -O3 -DNDEBUG -DLEAN_MULTI_THREAD -ffp-contract=off -D__CLANG__ \
@@ -39,12 +40,11 @@ CFLAGS := -I$(OUT)/include -O3 -DNDEBUG $(LEANC_FLAGS) -DLEAN_EXPORTING -pthread
 RUNTIME := debug thread mpz utf8 object apply exception interrupt memory stackinfo compact \
   init_module io hash byteslice platform alloc allocprof sharecommon stack_overflow process \
   object_ref mpn mutex libuv uv/net_addr uv/event_loop uv/timer uv/tcp uv/udp uv/dns uv/system \
-  uv/signal openssl
-UTIL := name name_set escaped ascii lbool init_module list_fn timeit timer name_generator kvmap \
-  map_foreach options option_declarations
+  uv/signal openssl cadical
+UTIL := name escaped init_module timeit name_generator kvmap options option_declarations
 KERNEL := level expr expr_eq_fn for_each_fn replace_fn abstract instantiate local_ctx declaration \
-  environment type_checker init_module expr_cache quot inductive trace
-LIBRARY := expr_lt bin_app constants module dynlib num util print init_module profiling time_task \
+  environment type_checker init_module quot inductive trace
+LIBRARY := expr_lt constants module dynlib util print init_module profiling time_task \
   formatter elab_environment init_attribute llvm ir_interpreter instantiate_mvars
 CONSTRUCTIONS := cases_on init_module util
 LEANCPP := $(addprefix util/,$(UTIL)) $(addprefix kernel/,$(KERNEL)) $(addprefix library/,$(LIBRARY)) \

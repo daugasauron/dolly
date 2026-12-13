@@ -13,7 +13,9 @@ REQUIRES HOST threads@0
 # it where it is linked); the gtk3 package's pkg-config file names it. Slop
 # does not run the two configure scripts: the config.h files say what they
 # would find here. librsvg's error handler for libxml2 takes the error without
-# the const that libxml2 has given it since: clang is told to let that pass.
+# the const that libxml2 has given it since: clang is told to let that pass. Its
+# headers had the parser's types through libxml/SAX.h, which libxml2 2.14 left
+# empty: each file is compiled with libxml/parser.h included first.
 FROM /demos/gtk/Dollyfile-gtk-build 5ac87be80377b613103ce4dd02f524907b14c51416c72c1ded8245e1922ad31f
 USE /demos/zero-ad/Dollyfile-libxml2 c3196b85a5cc27dfb918176a891d8980b526847a14594fe2ce9ac212f93ab7af
 REQUIRES TOOL ar
@@ -51,7 +53,7 @@ SLOP CWD /tmp/rsvg/librsvg-2.40.21 for file in librsvg-features rsvg-css rsvg-de
   rsvg-base-file-util rsvg-filter rsvg-marker rsvg-mask rsvg-shapes rsvg-structure rsvg-styles rsvg-text rsvg-cond \
   rsvg-base librsvg-enum-types rsvg-cairo-draw rsvg-cairo-render rsvg-cairo-clip rsvg rsvg-gobject rsvg-file-util \
   rsvg-size-callback rsvg-xml gdk-pixbuf-loader/io-svg; do \
-  cc -O2 -pthread -Wno-incompatible-function-pointer-types -DHAVE_CONFIG_H -DRSVG_COMPILATION -DGDK_PIXBUF_ENABLE_BACKEND '-DG_LOG_DOMAIN="librsvg"' -I. -I/tmp/rsvg/include \
+  cc -O2 -pthread -Wno-incompatible-function-pointer-types -include libxml/parser.h -DHAVE_CONFIG_H -DRSVG_COMPILATION -DGDK_PIXBUF_ENABLE_BACKEND '-DG_LOG_DOMAIN="librsvg"' -I. -I/tmp/rsvg/include \
     -Dfill_vtable=_gdk_pixbuf__svg_fill_vtable -Dfill_info=_gdk_pixbuf__svg_fill_info \
     $(pkg-config --cflags gdk-pixbuf-2.0 pangocairo cairo-png gio-2.0 libxml-2.0) -c $file.c -o $file.o || exit 1; done
 SLOP CWD /tmp/rsvg/librsvg-2.40.21 ar rcs /usr/lib/librsvg-2.a *.o gdk-pixbuf-loader/io-svg.o

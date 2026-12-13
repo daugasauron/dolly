@@ -11,7 +11,7 @@ a shared coastal scrapyard where two teams compete to deliver cargo.
 - `slopyard-build`: where Slopyard's tests compile, with the game and its sources.
 - `slopyard-box3d`: Box3D with its SIMD paths and pthreads, as Slopyard links it.
 - `gamedev-sdk`: the `raylib`, `box3d` and `transfer` packages and Box3D's sources.
-- `raylib`: raylib 6.0 with its software renderer and a Dolly platform backend.
+- `raylib`: raylib 6.2 with its software renderer and a Dolly platform backend.
 - `box3d`: libbox3d, the Box3D physics library.
 - `lua5.5`: Lua 5.5: `lua5.5`, `luac5.5` and its library, beside Lua 5.1.
 

@@ -5,7 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 
-# raylib 6.0 from upstream's source, unchanged, with its software renderer and
+# raylib 6.2 from upstream's source, unchanged, with its software renderer and
 # Dolly's platform backend (rcore_dolly.c, compiled into raylib's rcore.c as
 # its custom platform): InitWindow shows the frames through display@0, keys,
 # text, the pointer and the wheel come from input@0, fingers from touch@0, and

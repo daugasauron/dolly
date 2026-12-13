@@ -7,7 +7,7 @@ REQUIRES HOST http@0
 REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
-# Build-only: the libraries Blender 5.3.0 links, each a package at the version
+# Build-only: the libraries Blender 5.3.1 links, each a package at the version
 # Blender pins (build_files/build_environment/cmake/versions.cmake there).
 # - Blender's own: Imath, OpenEXR (over libdeflate and OpenJPH), OpenColorIO
 #   (over yaml-cpp, pystring and minizip-ng), OpenImageIO (over pugixml and

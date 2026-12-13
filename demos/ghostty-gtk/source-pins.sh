@@ -1,8 +1,8 @@
 # The ghostty-gtk demo's upstream source pins, sourced by config/source-pins.sh.
 
-DOLLY_MESA_VERSION=26.2.5
-DOLLY_MESA_URL='https://archive.mesa3d.org/mesa-26.2.5.tar.xz'
-DOLLY_MESA_SHA256=794b3d1729075dae7ebd47c7283b7ca0cdb5dec668f7f11cc0a5d82f6138a0a5
+DOLLY_MESA_VERSION=26.3.1
+DOLLY_MESA_URL='https://archive.mesa3d.org/mesa-26.3.1.tar.xz'
+DOLLY_MESA_SHA256=4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
 
 # Ghostty's GTK application (demos/ghostty-gtk): Ghostty's signed 1.4.0
 # release tarball, the application's newest release (PACKAGING.md; minisign key

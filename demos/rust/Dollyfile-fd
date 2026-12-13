@@ -15,7 +15,9 @@ REQUIRES TOOL rm
 # laid out as Cargo's directory source.
 SOURCE /dist/static/rust/fd.tar.gz 57b1cda6d264048bf288f64b8b9576c1bbee0725c8381d188521a9f922d0b28d /tmp/fd.tar.gz
 SLOP gzip -dc /tmp/fd.tar.gz | tar -xf - -C /
-SLOP CWD /tmp/fd/source cargo build -j 4 --offline --bin fd --target-dir /tmp/fd/build
+# Without fd's default use-jemalloc feature (default again since 10.5.2): jemalloc
+# has no wasm64 port, and Dolly's allocator serves. Completions are kept.
+SLOP CWD /tmp/fd/source cargo build -j 4 --offline --bin fd --no-default-features --features completions --target-dir /tmp/fd/build
 SLOP cp /tmp/fd/build/debug/fd /usr/bin/fd
 SLOP mkdir -p /usr/share/licenses/fd /usr/share/dolly/builds
 SLOP cp /tmp/fd/source/LICENSE-MIT /usr/share/licenses/fd/LICENSE-MIT

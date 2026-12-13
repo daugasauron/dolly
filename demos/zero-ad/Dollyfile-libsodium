@@ -40,7 +40,7 @@ EXPORTS HEADER sodium.h /usr/include/sodium.h
 FILE /usr/lib/pkgconfig/libsodium.pc
     Name: libsodium
     Description: A modern and easy-to-use crypto library
-    Version: 1.0.20
+    Version: 1.0.22
     Libs: -lsodium
 FILE /usr/share/licenses/libsodium/LICENSE
 SLOP rm -rf /tmp/libsodium /tmp/libsodium.tar.gz
