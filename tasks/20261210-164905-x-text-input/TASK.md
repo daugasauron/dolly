@@ -8,7 +8,7 @@
 
 Done on fix/x-text-input (work/laneb-x), not merged: c20e88b7b the change and its test, 38df19e32
 the pins, 8e794dcdf the test's viewport. `scripts/core-impact.sh main HEAD`: "Rebuilds: its
-images" (xorg-server, desktop, newera-pi and what reaches them; classroom and office INSTALL an
+images" (xorg-server, desktop and what reaches them; classroom and office INSTALL an
 older xorg-server pin, 82e005cc, on main already). Built in work/laneb-xbuild (branch
 fix/x-text-input-build: round 11c's pinned state 6ce63bde5 merged under it, whose images it holds;
 not for main): xorg-server in 94 s, desktop in 253 s.
