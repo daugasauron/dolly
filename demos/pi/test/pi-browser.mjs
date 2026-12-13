@@ -1,11 +1,14 @@
 // Pi in the pi-agent image: package and model commands, rg and fd, its tools over
-// Slop, the OpenRouter and Codex logins, session resume, and the TUI against a
-// scripted streaming provider. Usage: node demos/pi/test/pi-browser.mjs
+// Slop, the OpenRouter and Codex logins, session resume, the TUI against a
+// scripted streaming provider, and each Claude model on OpenRouter through a
+// stand-in that answers CORS as OpenRouter does. Usage: node demos/pi/test/pi-browser.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { browsers } from "../../browsers.mjs";
 import { delay, demoTest, recoveryPrompt, shellQuote } from "../../browser.mjs";
 import { runFd, runRipgrep } from "../../rust/test/fixtures/rust-tools.mjs";
+import { routeAttributes } from "../../../test/browser.mjs";
 
 const credential = "Bearer sandbox-placeholder";
 // The fixture model calls these tools, a response each, then answers. The last
@@ -65,6 +68,39 @@ async function provider(request, response, path, headers) {
   stream.phase = "done";
   return true;
 }
+
+// OpenRouter as a page meets it, on an origin of its own: preflights answered with the request
+// headers openrouter.ai allowed on 13 December 2026, which leave out the Messages API's
+// (anthropic-version, anthropic-dangerous-direct-browser-access), and chat completions answered.
+const openRouterHeaders = "Authorization,User-Agent,X-Api-Key,X-CSRF-Token,X-Requested-With,Accept,Accept-Version," +
+  "Content-Length,Content-Encoding,Content-MD5,Content-Type,Date,X-Api-Version,HTTP-Referer,X-Windowai-Title," +
+  "X-Openrouter-Title,X-Title,X-Openrouter-Categories,X-Openrouter-App-Visibility,X-Session-Id,X-Openrouter-Trace," +
+  "X-Stainless-Lang,X-Stainless-Package-Version,X-Stainless-OS,X-Stainless-Arch,X-Stainless-Runtime," +
+  "X-Stainless-Runtime-Version,X-Stainless-Retry-Count,X-Stainless-Timeout,X-Stainless-Helper-Method,Protection-Key," +
+  "Idempotency-Key,Payment-Authorization,PAYMENT-SIGNATURE,traceparent,tracestate,b3";
+const claudeRequests = [];
+const openRouter = createServer(async (request, response) => {
+  const cors = { "access-control-allow-origin": "*" };
+  if (request.method === "OPTIONS") {
+    response.writeHead(204, { ...cors, "access-control-allow-methods": "GET,OPTIONS,PATCH,DELETE,POST,PUT",
+      "access-control-allow-headers": openRouterHeaders, vary: "Access-Control-Request-Headers" }).end();
+    return;
+  }
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  if (request.method !== "POST" || request.url !== "/openrouter.ai/api/v1/chat/completions") {
+    response.writeHead(404, cors).end();
+    return;
+  }
+  const { model } = JSON.parse(Buffer.concat(chunks).toString());
+  claudeRequests.push({ model, authorization: request.headers.authorization });
+  const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-claude", object: "chat.completion.chunk",
+    created: 0, model, choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+  response.writeHead(200, { ...cors, "content-type": "text/event-stream" });
+  response.end(chunk({ role: "assistant", content: "DOLLY-CLAUDE-OK" }) + chunk({}, "stop") + "data: [DONE]\n\n");
+});
+await new Promise(listening => openRouter.listen(0, "127.0.0.1", listening));
+const openRouterOrigin = `http://127.0.0.1:${openRouter.address().port}`;
 
 for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeout: 900_000, browser, server: { handle: provider, fixtures: {
   "pi-tools.mjs": "demos/pi/test/fixtures/pi-tools.mjs",
@@ -274,4 +310,25 @@ for (const browser of browsers) await demoTest("pi", { image: "pi-agent", timeou
     "printf 'new\\377\\n' | cmp - /workspace/pi-latin1.txt",
     "test \"$(cat /workspace/pi-order.txt)\" = two",
   ]) await run(command);
+
+  // Each Claude model Pi lists for OpenRouter answers in a page in development mode, which keeps
+  // every request header Pi sends: the relay takes OpenRouter's requests to the stand-in above.
+  claudeRequests.length = 0;
+  const claude = await open({ prompt: piStarted, setup: page => routeAttributes(page,
+    { relays: [{ origin: "https://openrouter.ai", through: `${openRouterOrigin}/`, credentialHeaders: ["authorization"] }] }) });
+  await claude.page.keyboard.press("Control+d");
+  await claude.prompt(recoveryPrompt, claude.pid);
+  const key = "sk-or-v1-dolly-claude-test";
+  await claude.run(`OPENROUTER_API_KEY=${key} pi --offline --list-models openrouter | ` +
+    "awk '$2 ~ /anthropic\\/claude/ && $2 !~ /:batch$/ { print $2 }' > /tmp/claude.txt");
+  await claude.run(`for model in $(cat /tmp/claude.txt); do OPENROUTER_API_KEY=${key} pi --no-session --provider openrouter ` +
+    "--model $model -p 'Say ok.' | grep -q DOLLY-CLAUDE-OK || echo $model >> /tmp/claude-failed.txt; done");
+  if (await claude.submit("test -e /tmp/claude-failed.txt") === 0) {
+    await claude.run("clear; cat /tmp/claude-failed.txt");
+    assert.fail(`Claude models that did not answer:\n${await claude.text()}`);
+  }
+  const answered = new Set(claudeRequests.map(({ model }) => model));
+  assert.ok(answered.size > 0 && claudeRequests.every(({ authorization }) => authorization === `Bearer ${key}`), "no Claude model answered");
+  await claude.run(`test "$(wc -l < /tmp/claude.txt)" -eq ${answered.size}`);
 });
+openRouter.close();
