@@ -4,7 +4,7 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (11 December 2026, 12:25)
+## State (13 December 2026, 12:21)
 
 Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
 round 11b holds the machine until tomorrow morning.
@@ -163,9 +163,32 @@ done in the shell with two questions to Pi. The log and events are in `live-1/`.
 
 Left:
 - The model comparison with local Qwen: held by the coordinator until the GPU is quiet.
-- The video: rehearse, then record on the coordinator's go (the machine is loaded until late
-  afternoon). Its folder is `work/videos-2026-12-13-interview/` (the rig from `work/personas/rig`,
-  Xvfb :155, and the scene `scenes/interview.mjs`).
+- The video's review: the owner looks at it first (not published or deployed).
+
+### The video (13 December 2026, 12:21)
+
+`/home/daug/dev/dolly/work/videos-2026-12-13-interview/interview.mp4`, 3:42, 7.7 MB, with its line
+in that folder's `READY.log`. How it was recorded and cut is in the folder's `README.md`.
+- It was recorded on Xvfb :155 with the coder persona's rig. The interviewer was the real
+  `anthropic/claude-sonnet-5.5`: 51 model requests, $0.36 with the relay's prompt caching.
+  The candidate was scripted at a person's pace.
+- It shows:
+  - the recipe's two HTTP rows, both to the hiring service, and hiring.py with the key from a
+    file;
+  - Pi asking about the environment and writing init.lua with pylsp, .zshrc and .tmux.conf;
+  - virtual memory and HTTP/1.1 against HTTP/2, each a vague answer and a follow-up;
+  - two more chains at 8x;
+  - the incident: `INCIDENT.md`, the log's PoolExhausted traceback, Neovim with pylsp's hover,
+    a pasted reproducing test that fails, Pi's fix on request, the tests passing and the
+    candidate's account;
+  - the report.
+- Only those two chains are sped up, and the report's summary is held at half speed; the rest
+  is real speed, cut between steps, with the speeds in the captions.
+- The cut ends at the candidate's account. In the take, Pi asked its last two questions in forms,
+  which the scene filled with a placeholder; the scene now answers forms as it answers in the
+  conversation.
+- OpenRouter: the live session, the rehearsal and two takes, $3.03 of the $5 (the account went
+  from $1.34 to $4.36).
 
 ### Try it (for the owner)
 
