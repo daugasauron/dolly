@@ -127,6 +127,7 @@ MADE = [
     made("toilet", "Toilet", "toilet", [40, 70, 80], "toilet"),
     made("table_to_measure", "Table, any size", "table", [120, 75, 75], "table"),
     made("round_table", "Round table, any size", "table", [60, 60, 70], "table", ["round"]),
+    made("curtain", "Curtain, any size", "curtain", [70, 12, 230], "curtain"),
 ]
 
 # Textures for renders (Poly Haven, CC0), by what each covers: a floor, tiles, a wall. The 1k JPEGs

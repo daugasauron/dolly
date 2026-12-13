@@ -18,8 +18,9 @@
 // brings Blender into the session and covers the 3D view with its picture; Blender then makes a
 // washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
 // models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
-// Asked for the room as one stands in it, the model renders a camera at eye level: the picture
-// fills the 3D view, the floor material of the person's own catalog on the floor.
+// Asked for the room as one stands in it, the model renders a camera at eye level at the final
+// quality: the picture fills the 3D view, the floor material of the person's own catalog on the
+// floor.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -146,7 +147,7 @@ function next(payload) {
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
-    : said.startsWith(STAND) ? [["bash", { command: "plan render from=40,270 to=330,60,40" }]]
+    : said.startsWith(STAND) ? [["bash", { command: "plan render from=40,270 to=330,60,40 quality=final" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -673,12 +674,13 @@ for (const name of browsers) {
     const seen = await prompt(SEEN, 1);
     assert.match(seen.results[0], /green_sofa {2}sofa {2}200x90x80 {2}Green sofa \(made to measure\): in your items as green_sofa/, seen.results[0]);
     await until(async () => (await count(view, "g > 110 && g > r + 40 && g > b + 40")).found > 200, "the green sofa in the 3D view");
-    // As one standing in the room sees it: Blender renders the camera the model names, at eye
-    // level, filling the 3D view, the floor material of the person's own catalog on the floor
-    // (this server has none of the image catalog's textures); a click shows the view again.
+    // As one standing in the room sees it, a picture to keep: Blender renders the camera the model
+    // names, at eye level, with twice the samples, filling the 3D view, the floor material of the
+    // person's own catalog on the floor (this server has none of the image catalog's textures); a
+    // click shows the view again.
     const room3d = await settled();
     const stand = await prompt(STAND, 1, 300_000);
-    assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, stand.results[0]);
+    assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 64 samples/, stand.results[0]);
     await until(async () => await changed(room3d, await look()) > 0.5, "the eye-level picture over the 3D view", 60_000);
     const orange = await count(view, "r > 170 && r - g > 70 && r - b > 90");
     assert.ok(orange.found > 5000, `the floor photo on the floor: ${JSON.stringify(orange)}`);

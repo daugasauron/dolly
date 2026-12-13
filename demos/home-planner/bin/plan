@@ -33,10 +33,11 @@ plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window
                         plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
-plan render [FILE] [from=X,Y[,H] to=X,Y[,H]]
+plan render [FILE] [from=X,Y[,H] to=X,Y[,H]] [quality=final]
                         a realistic picture by Blender, which the app shows: from the 3D view's
-                        camera, or from X,Y on the plan at H cm (160) towards X,Y at H (100);
-                        under a minute, a minute or two the first time
+                        camera, or from X,Y on the plan at H cm (160) towards X,Y at H (75);
+                        about a minute, a minute or two the first time; quality=final, for a
+                        picture to keep, takes twice the samples and about twice as long
 Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
 and shown in the app; the person's Ctrl+Z there undoes it.`;
 
@@ -239,9 +240,9 @@ async function render(words) {
   const directory = "/tmp/home-planner";
   mkdirSync(join(directory, "render"), { recursive: true });
   const id = `${Date.now()}-${process.pid}`;
-  const camera = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$/.test(word));
+  const named = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$|^quality=final$/.test(word));
   const path = words.find(word => !word.includes("=")) ?? join(directory, "render", `render-${id}.png`);
-  writeFileSync(join(directory, "render.request.part"), `${[id, path, ...camera].join(" ")}\n`);
+  writeFileSync(join(directory, "render.request.part"), `${[id, path, ...named].join(" ")}\n`);
   renameSync(join(directory, "render.request.part"), join(directory, "render.request"));
   for (let waited = 0; waited < 1_800_000; waited += 1000) {
     if (existsSync(path)) {

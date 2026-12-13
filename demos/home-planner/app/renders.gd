@@ -28,7 +28,8 @@ func _ready() -> void:
 
 
 ## A render from the 3D view's camera, or from a camera `plan render` names: "from=X,Y[,H]" and
-## "to=X,Y[,H]", the plan's centimetres and heights (the eye's 160 cm, what it looks at 100 cm).
+## "to=X,Y[,H]", the plan's centimetres and heights (the eye's 160 cm, what it looks at 75 cm);
+## "quality=final" takes twice the samples, for a picture to keep.
 func ask(to := "", named := PackedStringArray()) -> void:
 	if running != -1:
 		main.say("A render is running already.")
@@ -52,9 +53,10 @@ func ask(to := "", named := PackedStringArray()) -> void:
 			camera["position"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 160.0) / 100.0, point[1] / 100.0]
 			camera["exact"] = true # its heights as named, not a standing person's
 		elif point.size() >= 2 and word.begins_with("to="):
-			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 100.0) / 100.0, point[1] / 100.0]
+			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 75.0) / 100.0, point[1] / 100.0]
+	var samples := SAMPLES * (2 if "quality=final" in named else 1)
 	var size := [WIDE, roundi(WIDE * view.size.y / maxf(view.size.x, 1.0))]
-	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": size, "samples": SAMPLES, "camera": camera}
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": size, "samples": samples, "camera": camera}
 	var scene_path := PLACE.path_join("scene.json")
 	var file := FileAccess.open(scene_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(scene))

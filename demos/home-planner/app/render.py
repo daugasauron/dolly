@@ -94,6 +94,7 @@ def floor_of(room):
 
 
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
+FRAME = material("Window frame", (0.85, 0.85, 0.83), 0.4)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
 LEAVES = material("Leaves", (0.1, 0.22, 0.08), 0.8)
 POT = material("Pot", (0.45, 0.2, 0.12), 0.7)
@@ -142,12 +143,12 @@ for wall in plan.get("walls", []):
     thick = wall.get("thickness", 10) / 100
     ux, uy = (bx - ax) / 100 / length, (by - ay) / 100 / length
     turn = math.atan2(uy, ux)  # about Blender's z, which is the app's y turned: plan y is Blender -y
-    def piece(start, end, bottom, top, mat=WALL):
+    def piece(start, end, bottom, top, mat=WALL, deep=0.01):
         if end - start < 0.005 or top - bottom < 0.005:
             return
         middle = (start + end) / 2
         centre = (ax / 100 + ux * middle, (bottom + top) / 2, ay / 100 + uy * middle)
-        box(wall["id"], centre, (end - start, top - bottom, thick if mat is WALL else 0.01), -turn, mat)
+        box(wall["id"], centre, (end - start, top - bottom, thick if mat is WALL else deep), -turn, mat)
     openings = sorted((o for o in plan.get("openings", []) if o.get("wall") == wall["id"]), key=lambda o: o.get("at", 0))
     start = 0.0
     for opening in openings:
@@ -160,6 +161,12 @@ for wall in plan.get("walls", []):
         piece(left, right, top, height)
         if opening.get("type") == "window":
             piece(left, right, sill, top, GLASS)
+            # Its frame, 5 cm wide around the pane, and a bar down the middle of a wide one.
+            bars = [(left, left + 0.05), (right - 0.05, right)] + ([((left + right) / 2 - 0.025, (left + right) / 2 + 0.025)] if right - left > 1.2 else [])
+            for a, b in bars:
+                piece(a, b, sill + 0.05, top - 0.05, FRAME, 0.07)  # between the sill and the head, not into them
+            piece(left, right, sill, sill + 0.05, FRAME, 0.07)
+            piece(left, right, top - 0.05, top, FRAME, 0.07)
         start = max(start, right)
     piece(start, length, 0, height)
 
@@ -245,6 +252,29 @@ scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.75, 0.82, 0.95, 1)
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.2
+if inside:
+    # Seen through a window, the outside: a blue sky over a hazy horizon and the ground below it,
+    # darker than the light it gives the room, so the window shows more than white.
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    height = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(nodes.new("ShaderNodeTexCoord").outputs["Generated"], height.inputs["Vector"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.47, (0.16, 0.17, 0.14, 1)
+    ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.75, (0.18, 0.32, 0.65, 1)
+    horizon = ramp.color_ramp.elements.new(0.505)
+    horizon.color = (0.62, 0.7, 0.8, 1)
+    remap = nodes.new("ShaderNodeMath")
+    remap.operation, remap.inputs[1].default_value, remap.inputs[2].default_value = "MULTIPLY_ADD", 0.5, 0.5
+    links.new(height.outputs["Z"], remap.inputs[0])
+    links.new(remap.outputs["Value"], ramp.inputs["Fac"])
+    outside = nodes.new("ShaderNodeBackground")
+    links.new(ramp.outputs["Color"], outside.inputs["Color"])
+    outside.inputs["Strength"].default_value = 0.8
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs["Fac"])
+    links.new(nodes["Background"].outputs["Background"], mix.inputs[1])
+    links.new(outside.outputs["Background"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], nodes["World Output"].inputs["Surface"])
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
 sun.data.energy = 3.5
 sun.data.angle = math.radians(4)
@@ -257,8 +287,9 @@ scene.collection.objects.link(camera)
 scene.camera = camera
 eye, aim = list(view["position"]), list(view["target"])
 if inside and not view.get("exact"):
-    # In a room, a person's eye: 1.6 m up, looking the same way at what stands 1 m up.
-    eye[1], aim[1] = 1.6, 1.0
+    # In a room, a person's eye: 1.6 m up, looking the same way, a little down, at what stands
+    # 0.75 m up, which shows the floor.
+    eye[1], aim[1] = 1.6, 0.75
 camera.location = to_blender(*eye)
 camera.rotation_euler = (to_blender(*aim) - camera.location).to_track_quat("-Z", "Y").to_euler()
 if inside:
@@ -287,6 +318,7 @@ scene.render.resolution_x, scene.render.resolution_y = setup.get("size", [960, 5
 scene.render.resolution_percentage = 100
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
+scene.view_settings.exposure = -0.3 if inside else 0.0  # a room a little darker than its windows
 scene.render.filepath = out
 built = time.time()
 bpy.ops.render.render(write_still=True)

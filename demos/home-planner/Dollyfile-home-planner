@@ -52,23 +52,23 @@ SOURCE /dist/static/home-planner/files.gd 69b348cb077ca50c02ce0f985a0ee19f1ebaa2
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 # Real furniture: the catalog of glTF models (CC0, each file pinned by its SHA-256), which `models`
 # brings into the session as a piece first names one, and the app's loader of them.
-SOURCE /dist/static/home-planner/catalog.json 428910745f94be687584fbb485030e6556af8c38ae7e237f41586676ec3d731d /usr/share/home-planner/app/catalog.json
+SOURCE /dist/static/home-planner/catalog.json 58ff7a1a4a7dd0a5a62c1f0b7fad6969a1370b2c33650fb31aaae028209bd2d5 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 28465bc065a664053181f997b3a629a370129438e21037020d68c515108d011e /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py 9b68e4d2e69f3c11ef25cd495e86bae43461d3ec9a977e1c7719d725231d8122 /usr/share/home-planner/app/render.py
-SOURCE /dist/static/home-planner/renders.gd 7735efdb25cb1b2444d5bc8ad515969a69a6475ea24964af786649eb753b8283 /usr/share/home-planner/app/renders.gd
+SOURCE /dist/static/home-planner/render.py c75766e02caee7808b4d54f3ba0214063763cafb791c323c71ffd9c85879a0a4 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/renders.gd 99ce94ffb095d97797eccb5d54b7f60d1b0242d08a08d7d0e6fdaa1c30b99e51 /usr/share/home-planner/app/renders.gd
 # The pieces the catalog makes to measure (counters, a fridge, a washing machine, a TV, sofas,
 # beds), which Blender builds at a piece's size (models get).
-SOURCE /dist/static/home-planner/pieces.py ed69c1755db4e9e4545167e066b52065db465e113f5ad12483c5da5c694846b7 /usr/share/home-planner/app/pieces.py
+SOURCE /dist/static/home-planner/pieces.py f7fafd9355d534e5197fa9de384bc75744d2ee1efe4c93754774fb39f57bf276 /usr/share/home-planner/app/pieces.py
 # A person's 3D file that is not GLB (glTF, OBJ, FBX) made one, for `models add`.
 SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c32a500a2408189bf9c212bc3d3e7 /usr/share/home-planner/app/convert.py
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan f21107033b9c05b8e42a8e43702886400e75502d9d3a70e505c056a484674318 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan e8a333ce6fe9e59f8292dc1c042e03bcd2e36c2e676a6fa5cf14e80397718987 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
-SOURCE /dist/static/home-planner/models a07ba3f252f4544bd794b2f3259ffb510a2661cb147a88825af824e6ac9aa5ba /usr/bin/models
+SOURCE /dist/static/home-planner/models 46fc6f092f3e29628a2a9408c5bc8abaea017ce9cdded32b3d14a1ea608e3d5b /usr/bin/models
 FILE /usr/bin/models
 EXPORTS TOOL models
 
@@ -156,16 +156,16 @@ FILE /home/dolly/.pi/agent/AGENTS.md
       Without a 3D file, from photos, a screenshot or PDF of the shop's page, or the person's words:
       read the name, the dimensions as stated (W×D×H, with their units), the colour and the
       material, then `models make "NAME" kind=sofa size=W,D,H colour=#RRGGBB material=fabric`
-      (kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet or table), with options
-      as the catalog's (corner, seat=CM, round) and, for what sets the thing apart (its legs, its
-      arms, buttons),
-      script=FILE: Blender Python run after it is made, with box(centre, size, material),
-      cushion(centre, size) and cylinder(centre, radius, length, material, axis) in metres, the
-      piece's axes x across, y up, z to its front, and W, D, H. A thing of another kind: the
-      catalog's nearest, at the stated size. `plan render from=X,Y to=X,Y` shows the person a
-      view of your choosing, as one standing there sees it. A room's floor in renders is the
-      wood floor, tiles in a room named wet (kitchen, bath, entrance); `plan set r2 floor=tiles`
-      or a material's id (`models search material`) changes it.
+      (kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet, table or curtain), with
+      options as the catalog's (corner, seat=CM, round) and, for what sets the thing apart (its
+      legs, its arms, buttons), script=FILE: Blender Python run after it is made, with
+      box(centre, size, material), cushion(centre, size) and cylinder(centre, radius, length,
+      material, axis) in metres, the piece's axes x across, y up, z to its front, and W, D, H. A
+      thing of another kind: the catalog's nearest, at the stated size. `plan render from=X,Y
+      to=X,Y` shows the person a view of your choosing, as one standing there sees it, in about a
+      minute; add quality=final for a picture the person keeps (twice as long). A room's floor in
+      renders is the wood floor, tiles in a room named wet (kitchen, bath, entrance); `plan set r2
+      floor=tiles` or a material's id (`models search material`) changes it.
       Without one, kind is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape
       of that size (`plan add sofa at=...`), and without a kind it is a named box.
     - notes: {id, at: [x, y], text}: a doubt or a question, a "?" on the plan.

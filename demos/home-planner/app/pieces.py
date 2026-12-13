@@ -246,6 +246,24 @@ def table():
             box((x, (H - top) / 2, z), (0.045, H - top, 0.045), WHITE, 0.002)
 
 
+CLOTH = material("Curtain", (0.72, 0.68, 0.6), 0.95)
+
+
+def curtain():
+    # A curtain W wide gathered in soft folds about 12 cm apart, D deep, hanging H from its rod.
+    folds = max(2, round(W / 0.12))
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=folds * 8, y_subdivisions=2, size=1)
+    cloth = bpy.context.object
+    for vertex in cloth.data.vertices:
+        across, up = vertex.co.x + 0.5, vertex.co.y + 0.5
+        # Blender's axes: x across, -y towards the front, z up.
+        vertex.co = (W * (across - 0.5), -(D / 2 - 0.01) * math.sin(2 * math.pi * folds * across), (H - 0.03) * up)
+    cloth.modifiers.new("Cloth", "SOLIDIFY").thickness = 0.004
+    bpy.ops.object.shade_smooth()
+    cloth.data.materials.append(CLOTH)
+    cylinder((0, H - 0.015, 0), 0.012, W + 0.06, STEEL, "x", 16)
+
+
 def tv():
     # A flat panel W wide at 16:9; on a floor stand (the option stand) H is the whole height, else it
     # stands on a small foot, on whatever it stands on.
@@ -267,7 +285,7 @@ def tv():
 FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "metal": (0.25, 1.0), "lacquer": (0.35, 0.0)}
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
-        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE}[kind]
+        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH}[kind]
 shader = main.node_tree.nodes["Principled BSDF"]
 if "colour" in given:
     value = given["colour"].lstrip("#")
@@ -277,7 +295,7 @@ if "colour" in given:
 if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
- "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table}[kind]()
+ "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

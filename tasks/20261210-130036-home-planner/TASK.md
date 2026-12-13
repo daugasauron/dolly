@@ -4,9 +4,15 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (13 December 2026)
+## State (13 December 2026, 20:03)
 
-Open. A dedicated agent works on it on feature/home-planner (worktree work/home-planner). The earlier app was dropped (owner, 13 December).
+Open, paused (the owner is out of tokens for the week). On feature/home-planner (worktree work/home-planner), not merged. The earlier app was dropped (owner, 13 December).
+
+Resume here:
+- Works, each step looped 20 of 20 or as noted. Real models in 3D (Poly Haven, CC0, pinned). Made-to-measure pieces. A shop's 3D file uploaded into the person's items (9a573763a). Things made from photos and dimensions (6053ece8d). Blender renders filling the 3D view, as photographs at eye level from inside a room, with textures (91a42c863, 19 of 20: one Firefox run lost to the host's OOM killer, tasks/20261213-102559-firefox-render-memory-runaway).
+- Unverified: the polish commit after 91a42c863. It adds the outside seen through framed windows, curtains, the eye looking a little down, `quality=final`, and the potted plant in place of the cone (in the apartment's plan). Its loop was cut for the round and the pause: 8 of 10 passes in Chrome, 0 of 10 in Firefox. Measured on /home/ at low load: eye level 34 s, `quality=final` 58 s, the cutaway 21 s.
+- The open layout questions are the five notes on the apartment's plan, shown in the app, and in work/apartment-private/home/README.md: one measured length to fix the scale, and four placements to confirm. Nothing of the layout goes into git.
+- Next: finish the polish loop (work/home-planner/build/hp-runs.sh in a unit with `-p MemoryMax=12G -p MemorySwapMax=0`, with build/hp-guard.sh against a round's lint; 2 more in Chrome, 10 in Firefox). Then the merge decisions for the coordinator: the branch, and the home image (local only, work/apartment-private).
 
 What to try: http://127.0.0.1:9081/home/ is the owner's apartment, with no upload (a local image from work/apartment-private, never packaged or published; its README says how it is rebuilt). http://127.0.0.1:9081/home-planner/ is the app empty. In either, Pi takes the OpenRouter key by `/login openrouter` and a paste. Then:
 - Ask for furniture: the catalog has Poly Haven's models (CC0) and pieces made to measure.
