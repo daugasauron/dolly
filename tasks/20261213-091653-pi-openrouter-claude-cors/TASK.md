@@ -9,7 +9,7 @@
 In Pi 1.8's model catalog, Claude on OpenRouter goes through OpenRouter's Messages API
 (`/api/v1/messages`), which needs the `anthropic-version` header. OpenRouter's CORS answer does not
 allow that header, so the browser refuses every such request before it is sent (net::ERR_FAILED):
-Claude through OpenRouter cannot answer in any page. Seen on the home planner's newera-pi image on
+Claude through OpenRouter cannot answer in any page. Seen on the home planner's Pi on
 9081 with a valid key ($0 spent: nothing reached OpenRouter). Not yet checked on pi-dolly and the
 other Pi images, which most likely hit the same wall.
 

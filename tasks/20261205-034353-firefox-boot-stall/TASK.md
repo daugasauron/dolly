@@ -121,7 +121,7 @@ The logs, a screenshot and the probe: `work/evidence-2026-12-10/home-planner/` (
 ## Reopened, 11 December 2026
 
 Reopened under the owner's rule that there are no flaky tests. It now stops a demo's test, as it
-stopped newera's on 10 December (Firefox 8 of 10, two stalls at load 18–26). It stops at "Dolly
+stopped another demo's on 10 December (Firefox 8 of 10, two stalls at load 18–26). It stops at "Dolly
 runtime loaded", before the image runs, which is the runtime's start in the page and Worker, the
 core's. Find the cause with the page's and the Worker's state at a stall, reproduced under a
 measured load. A fix that reaches the seed goes to core/next with an impact note.
