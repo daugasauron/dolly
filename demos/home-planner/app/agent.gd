@@ -146,7 +146,10 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key != null:
-		typed(key)
+		if not pasting(key):
+			typed(key)
+		elif key.pressed and not key.echo:
+			send(["paste", DisplayServer.clipboard_get().to_utf8_buffer().hex_encode()])
 		accept_event()
 		return
 	var button := event as InputEventMouseButton
@@ -171,6 +174,15 @@ func _gui_input(event: InputEvent) -> void:
 		var at := (motion.position * scale()).round()
 		send(["pointer", 2, held - 1, modifiers(motion), at.x, at.y])
 		accept_event()
+
+
+## A paste's chord: Ctrl+Shift+V, Ctrl+V or Shift+Insert. The page puts what the browser pasted on
+## the clipboard (clipboard@0) and sends the program the chord alone, so the pane pastes the
+## clipboard to Pi; as a key, Pi's prompts would get nothing (an API key saved empty).
+func pasting(key: InputEventKey) -> bool:
+	var physical := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+	return (physical == KEY_V and key.ctrl_pressed and not key.alt_pressed and not key.meta_pressed) or \
+		(physical == KEY_INSERT and key.shift_pressed and not key.ctrl_pressed and not key.alt_pressed)
 
 
 ## A key as the browser would have named it, for the terminal to encode as Pi asked; a character

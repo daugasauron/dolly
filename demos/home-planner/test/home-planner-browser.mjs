@@ -1,7 +1,7 @@
 // The home planner on gpu@0, on a real adapter, on the private X display DISPLAY names: Chrome
 // on Vulkan, or the installed Firefox (docs/gpu.md). The app fills the page: Pi in its own
 // terminal on the left, the plan above the 3D view on the right. In Pi, /login openrouter takes
-// the key and /model chooses Claude from Pi's own catalog, though OpenRouter would list no model
+// the key, pasted as a person pastes it, and /model's picker chooses Claude from Pi's own catalog, though OpenRouter would list no model
 // for the key (as it did for the owner's); the model is this test's: the page relays OpenRouter's origin
 // to this test's server (docs/http.md), so no request leaves, and the test answers as OpenRouter's
 // chat completions do, which Pi asks for Claude (the planner's models.json). Asked to open the plan, the model calls Pi's upload tool, and the plan the
@@ -117,6 +117,8 @@ for (const name of browsers) {
   const said = []; // the page's console, printed when the test fails
   try {
     const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    // The test writes the key to paste on the clipboard; Chrome asks leave for that write.
+    if (name !== "firefox") await context.grantPermissions(["clipboard-write"], { origin: server.origin });
     const outside = [], errors = [];
     const page = await context.newPage();
     // The test's own pixel work runs in a page of its own, whose busy main thread is not the app's.
@@ -237,17 +239,30 @@ for (const name of browsers) {
       }
       await page.keyboard.press("Enter");
     };
+    // The person's paste: the key on the clipboard (written within a click, as Firefox asks), then
+    // Ctrl+Shift+V, which the browser makes a paste event for the page.
+    const paste = async text => {
+      await page.mouse.click(pane.x, pane.y);
+      await page.evaluate(text => navigator.clipboard.writeText(text), text);
+      await page.keyboard.press("Control+Shift+V");
+    };
     await say("/login openrouter");
     await paneSettled();
-    // Its methods: OpenRouter's sign-in, then an API key.
+    // Its methods: OpenRouter's sign-in, then an API key, pasted.
     await page.keyboard.press("ArrowDown");
     await sleep(300);
     await page.keyboard.press("Enter");
     await paneSettled();
-    await typeKeys(page, key);
+    await paste(key);
+    await sleep(500);
     await page.keyboard.press("Enter");
     await paneSettled();
-    await say("/model openrouter/anthropic/claude-sonnet-5.5");
+    // /model's picker lists the models of the providers signed in to: Sonnet 5.5 among them.
+    await say("/model");
+    await paneSettled();
+    await typeKeys(page, "sonnet-5.5");
+    await paneSettled();
+    await page.keyboard.press("Enter");
     await paneSettled();
     await page.screenshot({ path: `build/home-planner-${name}-model.png` });
     // Pi keeps its own catalog, whatever OpenRouter lists for a key: it never asks.
