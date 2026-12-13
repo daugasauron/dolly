@@ -66,6 +66,25 @@ FILE /usr/bin/home-agent
     pi --offline "$@"
 EXPORTS TOOL home-agent
 
+# Claude through OpenRouter's chat completions: Pi's catalog asks OpenRouter's Messages API for it,
+# whose anthropic-version header OpenRouter's CORS does not allow, so a browser refuses every such
+# request (13 December). The models are Pi's, with the endpoint a page can reach; the key is the
+# one /login stores.
+FILE /home/dolly/.pi/agent/models.json
+    { "providers": { "openrouter": { "models": [
+      { "id": "anthropic/claude-sonnet-5.5", "name": "Anthropic: Claude Sonnet 5.5", "api": "openai-completions",
+        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
+        "contextWindow": 1000000, "maxTokens": 128000,
+        "cost": { "input": 2, "output": 10, "cacheRead": 0.1, "cacheWrite": 2.5 },
+        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
+        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } },
+      { "id": "anthropic/claude-opus-5.5", "name": "Anthropic: Claude Opus 5.5", "api": "openai-completions",
+        "baseUrl": "https://openrouter.ai/api/v1", "reasoning": true, "input": ["text", "image"],
+        "contextWindow": 1000000, "maxTokens": 128000,
+        "cost": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 },
+        "thinkingLevelMap": { "off": null, "minimal": null, "low": "low", "medium": "medium", "high": "high" },
+        "compat": { "thinkingFormat": "openrouter", "cacheControlFormat": "anthropic" } } ] } } }
+
 # ---- Pi ----
 
 FILE /home/dolly/.pi/agent/AGENTS.md

@@ -4,7 +4,7 @@
 // the key and /model chooses Claude from Pi's own catalog, though OpenRouter would list no model
 // for the key (as it did for the owner's); the model is this test's: the page relays OpenRouter's origin
 // to this test's server (docs/http.md), so no request leaves, and the test answers as OpenRouter's
-// Messages API does. Asked to open the plan, the model calls Pi's upload tool, and the plan the
+// chat completions do, which Pi asks for Claude (the planner's models.json). Asked to open the plan, the model calls Pi's upload tool, and the plan the
 // test gives the page's dialog is shown.
 // Then the person: a drag moves the box in the plan, a sofa dragged from the Objects view lands
 // on the floor, the pen draws on both views, fast and slowly, in red and blue. Asked what is in the plan, the
@@ -47,17 +47,15 @@ const plan = {
   notes: [], marks: [],
 };
 
-// Requests and answers as Anthropic's Messages API has them, which Pi speaks to OpenRouter for Claude.
-const MESSAGES = "/fixture/openrouter/openrouter.ai/api/v1/messages";
-const blocks = content => typeof content === "string" ? [{ type: "text", text: content }] : content ?? [];
-const textOf = content => blocks(content).map(part => part.text ?? "").join("");
-const imagesOf = content => blocks(content).flatMap(part => part.type === "image" ? [`data:${part.source.media_type};base64,${part.source.data}`]
-  : part.type === "tool_result" ? imagesOf(part.content) : []);
+// Requests and answers as OpenRouter's chat completions have them.
+const CHAT = "/fixture/openrouter/openrouter.ai/api/v1/chat/completions";
+const parts = content => typeof content === "string" ? [{ type: "text", text: content }] : content ?? [];
+const textOf = content => parts(content).map(part => part.text ?? "").join("");
+const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
   [OPEN, LIST, FIX].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
-const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).flatMap(message => message.role === "user"
-  ? blocks(message.content).filter(part => part.type === "tool_result").map(part => textOf(part.content)) : []);
+const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
 // The model's next call for what the person said last, one after another, then a word.
 function next(payload) {
@@ -70,17 +68,12 @@ function next(payload) {
 }
 function answer(payload) {
   const call = next(payload);
-  const event = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
-  return event("message_start", { message: { id: "msg_home", type: "message", role: "assistant", model: "anthropic/claude-sonnet-5.5",
-      content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } } }) +
-    (call
-      ? event("content_block_start", { index: 0, content_block: { type: "tool_use", id: `toolu_${payload.messages.length}`, name: call[0], input: {} } }) +
-        event("content_block_delta", { index: 0, delta: { type: "input_json_delta", partial_json: JSON.stringify(call[1]) } })
-      : event("content_block_start", { index: 0, content_block: { type: "text", text: "" } }) +
-        event("content_block_delta", { index: 0, delta: { type: "text_delta", text: "Done." } })) +
-    event("content_block_stop", { index: 0 }) +
-    event("message_delta", { delta: { stop_reason: call ? "tool_use" : "end_turn", stop_sequence: null }, usage: { output_tokens: 5 } }) +
-    event("message_stop", {});
+  const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "chatcmpl-home", object: "chat.completion.chunk",
+    created: 0, model: "anthropic/claude-sonnet-5.5", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+  return (call
+    ? chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_${payload.messages.length}`, type: "function",
+      function: { name: call[0], arguments: JSON.stringify(call[1]) } }] }) + chunk({}, "tool_calls")
+    : chunk({ role: "assistant", content: "Done." }) + chunk({}, "stop")) + "data: [DONE]\n\n";
 }
 
 for (const name of browsers) {
@@ -90,7 +83,7 @@ for (const name of browsers) {
   const planUploaded = new Promise(resolve => { uploaded = resolve; });
   const server = await startBrowserServer(new URL("../../..", import.meta.url).pathname, "home-planner", {
     async handle(request, response, path, headers) {
-      if (path.startsWith("/fixture/") && path !== MESSAGES) {
+      if (path.startsWith("/fixture/") && path !== CHAT) {
         others.push(`${request.method} ${path}`);
         // The models a key may use, as OpenRouter lists them for the owner's key on 11 December:
         // none of Pi's. Pi narrowing its catalog to this list leaves no model at all.
@@ -103,12 +96,12 @@ for (const name of browsers) {
         response.end();
         return true;
       }
-      if (path !== MESSAGES || request.method !== "POST") return false;
+      if (path !== CHAT || request.method !== "POST") return false;
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
       const body = Buffer.concat(chunks).toString();
       const payload = JSON.parse(body);
-      requests.push({ authorization: request.headers.authorization ?? request.headers["x-api-key"], body, payload });
+      requests.push({ authorization: request.headers.authorization, body, payload });
       // The upload's dialog is modal: the model asks for the plan once the test is ready to give it.
       if (next(payload)?.[0] === "upload") await planUploaded;
       response.writeHead(200, { ...headers, "content-type": "text/event-stream; charset=utf-8" });
@@ -129,7 +122,7 @@ for (const name of browsers) {
     // The test's own pixel work runs in a page of its own, whose busy main thread is not the app's.
     const lab = await browser.newPage();
     await routeAttributes(page, { relays: [
-      { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization", "x-api-key"] },
+      { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization"] },
       { origin: "https://pi.dev", through: `${server.origin}/fixture/pi/` },
     ] });
     page.setDefaultTimeout(0);
@@ -217,15 +210,16 @@ for (const name of browsers) {
       }
       throw new Error("the 3D view never came to rest");
     };
-    // Pi's pane once it has drawn what a key brought: the same twice, half a second apart.
+    // Pi's pane once it has drawn what a key brought: the same for a second and a half (a loaded
+    // machine is slow to draw Pi's choices).
     const paneLook = async () => `data:image/png;base64,${(await page.screenshot({ clip: { x: 0, y: 0, width: 460, height: 900 } })).toString("base64")}`;
     const paneSettled = async () => {
-      await sleep(800);
-      let last = await paneLook();
-      for (let tries = 0; tries < 40; tries++) {
+      await sleep(1500);
+      let last = await paneLook(), same = 0;
+      for (let tries = 0; tries < 60 && same < 3; tries++) {
         await sleep(500);
         const now = await paneLook();
-        if (await changed(last, now) < 0.0005) return;
+        same = await changed(last, now) < 0.0005 ? same + 1 : 0;
         last = now;
       }
     };
@@ -530,7 +524,7 @@ for (const name of browsers) {
     assert.equal(plants(undone.results[0]), plants(relisted.results[0]) - 1, `undo took the plant away: ${undone.results[0]}`);
 
     for (const { authorization, body } of requests) {
-      assert.ok([key, `Bearer ${key}`].includes(authorization), "the key goes in its header (x-api-key, as Anthropic's API has it)");
+      assert.equal(authorization, `Bearer ${key}`);
       assert.ok(!body.includes(key), "no request's body holds the key");
     }
     assert.deepEqual(errors, [], `${name}: no WebGPU or page errors`);
