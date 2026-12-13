@@ -1,6 +1,6 @@
 # X desktop: text beyond a US keyboard (é, emoji, CJK, an IME's) never reaches X clients; Xsdl reads only key scancodes
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 250
 - TAGS: x11,desktop,input
 
@@ -147,3 +147,7 @@ task says so); it is a gap, not that regression.
 
 Changing Xsdl rebuilds xorg-server and every image that pins it: the desktop images, the personas and
 the SDL/X stack. That is a demo rebuild, not a seed change. Batch it with the next round.
+
+## Closed, 14 December 2026
+
+fix/x-text-input's gate was accepted (every failure a fixed harness limit, since replaced by fix/xonotic-stall; no lost key), and round 11n passed every stage with it (main c9fb364ae).

@@ -1,6 +1,6 @@
 # cyndi: SciPy's import failed in Firefox on every retry ("cannot import name 'SparseABC'")
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 350
 - TAGS: bug,flaky,test,python,0.1.11
 
@@ -51,3 +51,7 @@ Evidence: `work/evidence-2026-12-13/cyndi-scipy-import/` (`series.log`, `probe-4
 
 The cause is measured and fixed, and cyndi-browser passes ten times alone and ten beside busy loops
 per browser.
+
+## Closed, 14 December 2026
+
+The fix (a cell waits for the pip line's install; the kernel check without fixed sleeps) passed 20 of 20 alone and 20 of 20 beside busy loops, and round 11n passed every stage with it (main c9fb364ae).
