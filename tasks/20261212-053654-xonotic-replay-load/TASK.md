@@ -4,11 +4,11 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (13 December 2026, 16:04)
+## State (13 December 2026, 16:47)
 
-The series passed (below): desktop-xonotic 10 of 10 per browser quiet and 10 of 10 per browser beside
-16 busy loops on CPUs 0-7. Next: the 18 tests that import gpu-desktop.mjs once per browser (running,
-work/evidence-2026-12-12/xonotic-stall/once.txt); not ready to merge until they pass.
+Ready to merge: the series and the once-per-browser runs passed (below). Done on fix/xonotic-stall
+(work/laneb-stall); verified on fix/xonotic-stall-run (work/laneb-stall-run: round 11i's pins and
+images with this branch's test commits), not to be merged.
 
 ## Seen
 
@@ -94,6 +94,16 @@ Chromium run 3 (stopped for round 11m's window), loaded Chromium runs 4 to 7 the
 lane A's loaded series as well, load 30 to 50: run 6 lost its WebGPU device,
 tasks/20261213-005832-chromium-device-lost-load; run 7 failed to take a screenshot in Chrome).
 Firefox's 10 to 13 s waits are its pause after Xonotic starts.
+
+## Once per browser (13 December, work/evidence-2026-12-12/xonotic-stall/once.txt)
+
+Every test that imports gpu-desktop.mjs, once in each browser on :154 after the series, quiet (load
+2 to 7): all passed, desktop-category-apps in Firefox skipped by its own design (exit 77, "needs
+Chrome on the GPU"; the suite runs it in Chrome only). Those calling desktop() started ready in 2 to
+3 s: desktop-airtime, desktop-blender, desktop-clipboard, desktop-donna-wine, desktop-gpu-window,
+desktop-zero-ad (and desktop-xonotic, the series). The others: desktop-browser, desktop-category-apps
+(Chromium), desktop-donna, desktop-fullscreen, desktop-games, desktop-latency, desktop-packages,
+desktop-phone, desktop-window, system-monitor, pi-desktop.
 
 ## Completion
 
