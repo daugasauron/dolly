@@ -32,7 +32,8 @@ flowchart TD
 - A change to the page's input (`host/input/input.mjs`) runs, before a merge, the
   tests that drive it, each alone in each browser: `shell-browser`,
   `input-keys-browser`, `phone-browser`, `touch-browser`, `pointer-browser`,
-  `demos/sdl2/test/sdl2-browser`, `demos/desktop/test/desktop-phone-browser`.
+  `demos/sdl2/test/sdl2-browser`, `demos/desktop/test/desktop-phone-browser`,
+  `demos/desktop/test/desktop-text-browser`.
 
 ## What rebuilds an image
 

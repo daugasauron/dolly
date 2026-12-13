@@ -1,13 +1,13 @@
 {
   "ripgrep": {
-    "url": "https://codeload.github.com/BurntSushi/ripgrep/tar.gz/refs/tags/15.1.0",
-    "sha256": "046fa01a216793b8bd2750f9d68d4ad43986eb9c0d6122600f993906012972e8",
-    "directory": "ripgrep-15.1.0"
+    "url": "https://codeload.github.com/BurntSushi/ripgrep/tar.gz/refs/tags/16.0.0",
+    "sha256": "17e7a1a0db80ed9618a0963c7ae4aecb8fce25c70cf7ebed514daf2b38a0d153",
+    "directory": "ripgrep-16.0.0"
   },
   "protox": {
-    "url": "https://static.crates.io/crates/protox/protox-0.9.1.crate",
-    "sha256": "4f25a07a73c6717f0b9bbbd685918f5df9815f7efba450b83d9c9dea41f0e3a1",
-    "directory": "protox-0.9.1"
+    "url": "https://static.crates.io/crates/protox/protox-0.10.0.crate",
+    "sha256": "f43240d7f22cf77d1625885e547acf874dd63cd2790f29f4a38e86256f41996f",
+    "directory": "protox-0.10.0"
   },
   "codex": {
     "url": "https://codeload.github.com/openai/codex/tar.gz/3d2ee51ca2d5db578f328aa75e20aa22c0197c9a",
@@ -15,9 +15,9 @@
     "directory": "codex-3d2ee51ca2d5db578f328aa75e20aa22c0197c9a"
   },
   "fd": {
-    "url": "https://codeload.github.com/sharkdp/fd/tar.gz/refs/tags/v10.5.0",
-    "sha256": "e6d9e90730bf316101691e49d59cc02565278dc3779d33a77423801569484851",
-    "directory": "fd-10.5.0"
+    "url": "https://codeload.github.com/sharkdp/fd/tar.gz/refs/tags/v10.5.2",
+    "sha256": "8991b6504cac33c00528050622dfe3f2a0db1be1a6faf99f69b46d1a8f737dc5",
+    "directory": "fd-10.5.2"
   },
   "cargo": {
     "url": "https://codeload.github.com/rust-lang/cargo/tar.gz/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d",
@@ -25,13 +25,13 @@
     "directory": "cargo-797e8a9bca276c1c9f9f738d2a20f484fa4eea9d"
   },
   "cbindgen": {
-    "url": "https://codeload.github.com/mozilla/cbindgen/tar.gz/refs/tags/0.26.0",
-    "sha256": "b45e1a64875b615702a86ac3084ef69ae32926241cd2b687a30c12474be15105",
-    "directory": "cbindgen-0.26.0"
+    "url": "https://codeload.github.com/mozilla/cbindgen/tar.gz/refs/tags/0.29.4",
+    "sha256": "9b5757e915cf8be523d3aca282b9b5651bafa112e14bf1ba488562ba282807d6",
+    "directory": "cbindgen-0.29.4"
   },
   "naga": {
-    "url": "https://static.crates.io/crates/naga-cli/naga-cli-30.0.1.crate",
-    "sha256": "45283c11b8b1da1936214eefc9caf9c1bc74ae5c090023eaea84ba317a194c8c",
-    "directory": "naga-cli-30.0.1"
+    "url": "https://static.crates.io/crates/naga-cli/naga-cli-31.0.1.crate",
+    "sha256": "ed47d7828abc152e46ce1d3f82384aa32e4ff1fc1d497455bb7edd93bf7011b0",
+    "directory": "naga-cli-31.0.1"
   }
 }

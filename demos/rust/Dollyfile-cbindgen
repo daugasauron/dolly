@@ -14,7 +14,7 @@ REQUIRES TOOL rm
 # The tool SpiderMonkey's configure requires. The archive holds cbindgen's
 # source at its pinned tag and its locked crates, checksum-verified, laid out
 # as Cargo's directory source.
-SOURCE /dist/static/rust/cbindgen.tar.gz 3e8adce53fe8c2cfbdacd6e9608874ce11bbdb1c998c877e9461e6ba13c9ac64 /tmp/cbindgen.tar.gz
+SOURCE /dist/static/rust/cbindgen.tar.gz a48b924d513ee5aff422b083390887b575208b0293c866a7e45fd04eb3be7f8c /tmp/cbindgen.tar.gz
 SLOP gzip -dc /tmp/cbindgen.tar.gz | tar -xf - -C /
 SLOP CWD /tmp/cbindgen/source cargo build -j 4 --offline --bin cbindgen --target-dir /tmp/cbindgen/build
 SLOP cp /tmp/cbindgen/build/debug/cbindgen /usr/bin/cbindgen

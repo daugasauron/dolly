@@ -17,6 +17,10 @@ Open, not investigated.
 - **Possibly related,** desktop-opens-ladybird (lane B, 10 December): Pi's `xdotool` command typed
   into Ghostty arrived as "clickkkk" once, in Chromium under load (a key release late, then X's
   autorepeat?). Not reproduced in 10 of 10 runs afterwards.
+- **A lead for "clickkkk"** (lane B, x-text-input, 11 December, read, not tested): XKB's
+  RepeatKeys is on by default (xorg-server's xkb/xkbInit.c:500), so the server repeats a held key
+  itself after 660 ms, whatever presses arrive; Xsdl forwards the browser's repeats as well. An
+  xdotool release processed late under load would repeat the key so.
 - **The owner's rule** (memory, native terminal keys): keys to a focused terminal act as natively.
   A lost first key breaks that.
 

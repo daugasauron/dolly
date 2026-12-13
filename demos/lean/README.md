@@ -1,13 +1,13 @@
 # Lean
 
-Lean 4.35 from upstream's release, bootstrapped inside Dolly from the C in
+Lean 4.36 from upstream's release, bootstrapped inside Dolly from the C in
 its `stage0/`, as the `lean` package: `amy install lean`, then `lean` to
 check a file or run one with `--run`, and `lake` to make and build a
 package, whose programs `cc` compiles from the C Lean emits.
 
 ## Images
 
-- `lean`: Lean 4.35: `lean`, `lake` and `leanc` with Lean's libraries.
+- `lean`: Lean 4.36: `lean`, `lake` and `leanc` with Lean's libraries.
 - `lean-std`: Lean's `Init` and `Std` libraries, which the `lean` package installs.
 - `lean-meta`: Lean's `Lean` library: the compiler and elaborator `import Lean` reads.
 - `lean-stage0`: the first lean of the bootstrap, built from upstream's stage0 C.
@@ -82,7 +82,8 @@ in `stage0/src`:
 - `lean --plugin` and `--load-dynlib`, and Lake's `precompileModules` and
   shared `extern_lib`s, would load shared objects through `dso@0`: the lean
   test tries none.
-- `bv_decide` runs CaDiCaL and Lake's artifact cache runs leantar, which the
-  release downloads or builds beside Lean; neither is built here.
+- `bv_decide` calls CaDiCaL, which the release links into Lean's runtime; built
+  without it, as upstream's Emscripten build is, the runtime reports it
+  unavailable. Lake's artifact cache runs leantar, which is not built here.
 - A Lake dependency fetched with Git needs `amy install git`, and its host
   must send CORS headers ([HTTP](../../docs/http.md)).

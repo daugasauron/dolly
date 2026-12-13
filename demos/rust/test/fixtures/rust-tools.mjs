@@ -47,7 +47,7 @@ export async function runRipgrep(submit) {
   try {
     await run(`cd ${root}; printf 'needle one\\nother\\n日本語 needle\\n' > first.txt`);
     await run("printf 'ignored needle\\n' > ignored.txt; printf 'ignored.txt\\n' > .ignore; printf 'hidden needle\\n' > .hidden");
-    await run("rg --version | grep -q 'ripgrep 15.1.0'");
+    await run("rg --version | grep -q 'ripgrep 16.0.0'");
     await run('test "$(rg --files .)" = ./first.txt');
     await run('test "$(rg --mmap -n 日本語 first.txt)" = "3:日本語 needle"');
     await run('test "$(rg --no-mmap -c needle first.txt)" = 2');
@@ -86,7 +86,7 @@ export async function runFd(submit) {
   try {
     await run(`cd ${root}; printf 'hello\\n' > tree/first.txt; touch tree/nested/日本語.txt tree/.hidden.txt tree/ignored.txt`);
     await run("printf 'ignored.txt\\n' > tree/.gitignore; touch pruned/child/leaf blocked/STOP blocked/child/leaf");
-    await run("fd --version | grep -q 'fd 10.5.0'");
+    await run("fd --version | grep -q 'fd 10.5.2'");
     await run('test "$(fd --color=never --no-require-git -t f -e txt . tree | wc -l)" = 2');
     await run('test "$(fd --color=never --hidden --no-ignore -t f -e txt . tree | wc -l)" = 4');
     await run('test "$(fd --color=never --glob 日本語.txt tree)" = tree/nested/日本語.txt');

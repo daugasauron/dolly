@@ -9,7 +9,7 @@ REQUIRES HOST dso@0
 REQUIRES HOST http@0
 REQUIRES HOST threads@0
 
-# Blender 5.3.0 from upstream's release archive, built by its own CMake
+# Blender 5.3.1 from upstream's release archive, built by its own CMake
 # project inside Dolly: its window on the page, and `blender -b` with its
 # Python (the python package's CPython 3.14) and Cycles on the CPU.
 # blender-dolly.patch names Dolly's files to the build and adds their enum
@@ -31,7 +31,7 @@ REQUIRES HOST threads@0
 #   extension modules linked so too: Blender's NumPy (below).
 # - Brotli for FreeType, which Blender puts on the link line only with its
 #   precompiled libraries.
-FROM /demos/blender/Dollyfile-blender-deps 36ce1448f395f1ce8ca95c13abd80a5dc2b0027a17c49f18f138c636b48a79de
+FROM /demos/blender/Dollyfile-blender-deps 5a8596fc982318d9e693ab3792f82f2f250ea478f742e49a2a2e77416c508b63
 INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
 USE /demos/godot/Dollyfile-spirv-wgsl 5750201e0b9d1bb0d08d60e42a6adae7134f2adda5b26eb0c3ac65c2fae18019
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
@@ -65,7 +65,7 @@ SLOP mkdir -p /usr/share/blender/5.3/scripts/modules
 SLOP CWD /tmp/numpy/root/usr/lib/python3.14/site-packages cp -R numpy numpy-2.5.4.dist-info /usr/share/blender/5.3/scripts/modules
 SLOP rm -rf /tmp/numpy
 
-SOURCE /dist/static/blender/blender.tar.gz 9dd6bbc893b959b80b10ab8c2776b6e71a92ef5f9687c03b1cc0b0ae6ae3fc24 /tmp/blender.tar.gz
+SOURCE /dist/static/blender/blender.tar.gz 45579d61a622a98182b548c757fcb9d8fbdb47d9207d7e2bec02077c949ff499 /tmp/blender.tar.gz
 SLOP gzip -dc /tmp/blender.tar.gz | tar -xf - -C /
 SLOP rm /tmp/blender.tar.gz
 SLOP CWD /tmp/blender/source patch -p1 -i /tmp/blender/blender-dolly.patch
@@ -93,7 +93,7 @@ SLOP find /usr/share/blender -exec touch -d 1980-01-02T00:00:00Z {} +
 # Its Python with NumPy, the default scene, and that scene rendered by Cycles to a PNG. What
 # Blender prints is shown whether it ends or not, and one that runs past the bound fails the build.
 SLOP CWD /tmp timeout 600 blender -b --python-expr 'import bpy, sys, numpy; print("check", bpy.app.version_string, sys.platform, numpy.__version__, [o.name for o in bpy.data.objects])' > /tmp/blender/check.out 2>&1; status=$?; cat /tmp/blender/check.out; test $status = 0
-SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.0 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
+SLOP CWD /tmp test "$(grep check /tmp/blender/check.out)" = "check 5.3.1 dolly 2.5.4 ['Camera', 'Cube', 'Light']"
 FILE /tmp/blender/render.py
     import bpy
     scene = bpy.context.scene

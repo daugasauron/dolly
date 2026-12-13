@@ -25,10 +25,10 @@ REQUIRES HOST threads@0
 # run in the child between fork and exec and has GLib close the child's other
 # descriptors there, and Dolly has no fork; without the two GLib starts the
 # program by posix_spawn (its own descriptors are closed on exec).
-FROM /demos/gtk/Dollyfile-gtk-build 5ac87be80377b613103ce4dd02f524907b14c51416c72c1ded8245e1922ad31f
-USE /demos/gtk/Dollyfile-gtk3 ca67b8df79879e8307f429afbe3224683414b901b186b3d615fee2e93258d414
-USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 2bf8dba9fa00d1e84a9acb6a068bb391e1280ad266cf8059a9672be24de69dbd
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 9e98132eb72ad9de398b092807bbda647f6b08a94d993d646a209eae6e2f7d22
+FROM /demos/gtk/Dollyfile-gtk-build 85d84ab64082114f5454348cb22354a4d9a7e54c42f9bc8c556b1083510720c2
+USE /demos/gtk/Dollyfile-gtk3 bac72f2f888f6a79fccf71437b8af294cd3be076ebdbab689d4aafde6191041c
+USE /demos/gtk/Dollyfile-adwaita-icon-theme-legacy 6d910e049abd4ffc3cb467ed4b82cf5d56b1b8f41eaaebdf97ce2b8b43cee94b
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 05dd1161b194bcc71bffd783b4804a8cf30d4664918f929a8362efd27169be11
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL glib-genmarshal
@@ -42,20 +42,20 @@ REQUIRES TOOL sed
 REQUIRES TOOL tar
 
 SOURCE /dist/static/gtk-apps/menu-cache-1.1.1.tar.gz e8af90467df271c3c8700c840ca470ca2915699c6f213c502a87d74608748f08 /tmp/pcmanfm/menu-cache.tar.gz
-SOURCE /dist/static/gtk-apps/libfm-1.4.0.tar.gz 7d7b616411992389a4b7f35796109d605f30bc2ceab84d4081d1665254ebbf82 /tmp/pcmanfm/libfm.tar.gz
+SOURCE /dist/static/gtk-apps/libfm-1.4.1.tar.gz 1dff59162eb1ca5d1a6b945de4d0bdf2256a5264f54c9225b8599adce45dcb05 /tmp/pcmanfm/libfm.tar.gz
 SOURCE /dist/static/gtk-apps/pcmanfm-1.4.0.tar.gz cda4f5ad7e049dcdf3b051b9de4c779adcd55bd720e9c96c45275389aa84264e /tmp/pcmanfm/pcmanfm.tar.gz
 SOURCE /dist/static/gtk-apps/libfm-dolly.patch 08e75a0edc8c0589c2d7149ddd694d25c0d5712cda1be88da9196f7b14539ec6 /tmp/pcmanfm/libfm-dolly.patch
 SOURCE /dist/static/gtk-apps/pcmanfm-dolly.patch 1c7c07b200af12dcef5b106a41a52a1255be20c5dcb4f496fd0a52fa2050e195 /tmp/pcmanfm/pcmanfm-dolly.patch
 SOURCE /dist/static/gtk-apps/menu-cache-dolly.patch db190864efc3f0f1751d2c35f6c61d47b5c9fd56f7c96de74e0e70080d33c6ca /tmp/pcmanfm/menu-cache-dolly.patch
 SLOP CWD /tmp/pcmanfm for archive in *.tar.gz; do gzip -dc $archive | tar -xf -; done
-SLOP patch -p1 -d /tmp/pcmanfm/libfm-1.4.0 -i /tmp/pcmanfm/libfm-dolly.patch
+SLOP patch -p1 -d /tmp/pcmanfm/libfm-1.4.1 -i /tmp/pcmanfm/libfm-dolly.patch
 SLOP patch -p1 -d /tmp/pcmanfm/pcmanfm-1.4.0 -i /tmp/pcmanfm/pcmanfm-dolly.patch
 SLOP patch -p1 -d /tmp/pcmanfm/menu-cache-1.1.1 -i /tmp/pcmanfm/menu-cache-dolly.patch
 
-FILE /tmp/pcmanfm/libfm-1.4.0/config.h
+FILE /tmp/pcmanfm/libfm-1.4.1/config.h
     #define PACKAGE "libfm"
-    #define PACKAGE_VERSION "1.4.0"
-    #define VERSION "1.4.0"
+    #define PACKAGE_VERSION "1.4.1"
+    #define VERSION "1.4.1"
     #define GETTEXT_PACKAGE "libfm"
     #define HAVE_DECL_ENVIRON 1
     #define HAVE_LIBINTL_H 1
@@ -75,9 +75,9 @@ FILE /tmp/pcmanfm/pcmanfm-1.4.0/config.h
 # The headers upstream's configure writes, the marshallers its Makefile
 # generates, and libfm's headers under the name PCManFM includes them by.
 SLOP CWD /tmp/pcmanfm sed 's/@MC_VERSION_M[A-Z]*@/1/' menu-cache-1.1.1/libmenu-cache/menu-cache.h.in > menu-cache-1.1.1/libmenu-cache/menu-cache.h && \
-  sed -e 's/@FM_VERSION_MAJOR@/1/' -e 's/@FM_VERSION_MINOR@/4/' -e 's/@FM_VERSION_MICRO@/0/' libfm-1.4.0/src/fm-version.h.in > libfm-1.4.0/src/fm-version.h && \
-  mkdir include && ln -s /tmp/pcmanfm/libfm-1.4.0/src include/libfm
-SLOP CWD /tmp/pcmanfm/libfm-1.4.0/src glib-genmarshal --header --prefix=fm_marshal base/fm-marshal.list > base/fm-marshal.h && \
+  sed -e 's/@FM_VERSION_MAJOR@/1/' -e 's/@FM_VERSION_MINOR@/4/' -e 's/@FM_VERSION_MICRO@/1/' libfm-1.4.1/src/fm-version.h.in > libfm-1.4.1/src/fm-version.h && \
+  mkdir include && ln -s /tmp/pcmanfm/libfm-1.4.1/src include/libfm
+SLOP CWD /tmp/pcmanfm/libfm-1.4.1/src glib-genmarshal --header --prefix=fm_marshal base/fm-marshal.list > base/fm-marshal.h && \
   glib-genmarshal --body --prefix=fm_marshal base/fm-marshal.list > base/fm-marshal.c && \
   glib-genmarshal --header --prefix=fm_marshal gtk/fm-gtk-marshal.list > gtk/fm-gtk-marshal.h && \
   glib-genmarshal --body --prefix=fm_marshal gtk/fm-gtk-marshal.list > gtk/fm-gtk-marshal.c
@@ -88,7 +88,7 @@ FILE /tmp/pcmanfm/pcmanfm.mk
     MAKEFLAGS += -r
     T := /tmp/pcmanfm
     MC := $(T)/menu-cache-1.1.1/libmenu-cache
-    FM := $(T)/libfm-1.4.0/src
+    FM := $(T)/libfm-1.4.1/src
     PC := $(T)/pcmanfm-1.4.0/src
     CFLAGS := -O2 -pthread -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64 $(shell pkg-config --cflags gtk+-3.0) \
       -I$(MC) -I$(FM) -I$(FM)/base -I$(FM)/job -I$(FM)/gtk -I$(T)/include -DPACKAGE_LOCALE_DIR='"/usr/share/locale"'
@@ -111,7 +111,7 @@ FILE /tmp/pcmanfm/pcmanfm.mk
     $(MC)/menu-cache.o: $(MC)/menu-cache.c
     >cc $(CFLAGS) -I$(T)/menu-cache-1.1.1 -DMENUCACHE_LIBEXECDIR='"/usr/libexec/menu-cache"' -c $< -o $@
     $(FM)/%.o: $(FM)/%.c
-    >cc $(CFLAGS) -DHAVE_CONFIG_H -I$(T)/libfm-1.4.0 -DPACKAGE_DATA_DIR='"/usr/share/libfm"' -DPACKAGE_MODULES_DIR='"/usr/lib/libfm/modules"' \
+    >cc $(CFLAGS) -DHAVE_CONFIG_H -I$(T)/libfm-1.4.1 -DPACKAGE_DATA_DIR='"/usr/share/libfm"' -DPACKAGE_MODULES_DIR='"/usr/lib/libfm/modules"' \
        -DPACKAGE_UI_DIR='"/usr/share/libfm/ui"' -DPACKAGE_THEME_DIR='"/usr/share/libfm/images"' -c $< -o $@
     $(PC)/%.o: $(PC)/%.c
     >cc $(CFLAGS) -DHAVE_CONFIG_H -I$(T)/pcmanfm-1.4.0 -DPACKAGE_DATA_DIR='"/usr/share/pcmanfm"' -DPACKAGE_MODULES_DIR='"/usr/lib/pcmanfm"' \
@@ -126,7 +126,7 @@ SLOP make -k -j4 -f /tmp/pcmanfm/pcmanfm.mk
 SLOP mkdir -p /usr/share/libfm/ui /usr/share/libfm/images /usr/share/pcmanfm/ui /etc/xdg/libfm /etc/xdg/pcmanfm/default \
   /usr/share/applications /usr/share/icons/hicolor/48x48/apps /usr/share/licenses/pcmanfm /usr/share/licenses/libfm \
   /usr/share/licenses/menu-cache
-SLOP CWD /tmp/pcmanfm/libfm-1.4.0/data for file in ui/*.glade; do name=${file#ui/}; cp $file /usr/share/libfm/ui/${name%.glade}.ui; done && \
+SLOP CWD /tmp/pcmanfm/libfm-1.4.1/data for file in ui/*.glade; do name=${file#ui/}; cp $file /usr/share/libfm/ui/${name%.glade}.ui; done && \
   cp ui/choose-icon.ui /usr/share/libfm/ui/ && cp images/unknown.png images/folder.png /usr/share/libfm/images/ && \
   cp archivers.list terminals.list /usr/share/libfm/ && cp libfm.conf /etc/xdg/libfm/ && cp ../COPYING /usr/share/licenses/libfm/
 SLOP CWD /tmp/pcmanfm/pcmanfm-1.4.0/data for file in ui/*.glade; do name=${file#ui/}; cp $file /usr/share/pcmanfm/ui/${name%.glade}.ui; done && \

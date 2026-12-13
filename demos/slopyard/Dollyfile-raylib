@@ -5,7 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST touch@0
 
-# raylib 6.0 from upstream's source, unchanged, with its software renderer and
+# raylib 6.2 from upstream's source, unchanged, with its software renderer and
 # Dolly's platform backend (rcore_dolly.c, compiled into raylib's rcore.c as
 # its custom platform): InitWindow shows the frames through display@0, keys,
 # text, the pointer and the wheel come from input@0, fingers from touch@0, and
@@ -27,7 +27,7 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/gamedev/raylib.tar b16dd083b9205e14f8b79a1d91c934b579c9a92bcb4e3af0e374f3e71dcf82d3 /tmp/raylib.tar
+SOURCE /dist/static/gamedev/raylib.tar 3467a69a0f4eeed94bc026fc5927647e99cf2a4367d2372f9c3432a5f7cd8e27 /tmp/raylib.tar
 FILE /usr/src/dolly/raylib/raylib.mk
     CC := cc
     AR := ar

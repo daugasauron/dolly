@@ -7,7 +7,8 @@ if has_image openal; then
     "${openal_dir}/COPYING" /usr/share/licenses/OpenAL/COPYING \
     "${openal_dir}/BSD-3Clause" /usr/share/licenses/OpenAL/BSD-3Clause \
     "${openal_dir}/LICENSE-pffft" /usr/share/licenses/OpenAL/LICENSE-pffft \
-    "${openal_dir}/fmt-11.1.1/LICENSE" /usr/share/licenses/OpenAL/fmt
+    "${openal_dir}/fmt-11.2.0/LICENSE" /usr/share/licenses/OpenAL/fmt \
+    "${openal_dir}/gsl/LICENSE" /usr/share/licenses/OpenAL/gsl
 fi
 if has_image zero-ad-deps || has_image zero-ad-engine || has_image spidermonkey ||
    has_image libxml2 || has_image libsodium || has_image enet ||
@@ -42,14 +43,14 @@ if has_image zero-ad-data; then
 fi
 if has_image libxml2; then
   node scripts/build-source-tar.mjs "${static_dir}/libxml2/source.tar.gz" \
-    "${zad_dir}/libxml2-2.13.5" /tmp/libxml2 \
-    "${zad_dir}/libxml2-2.13.5/Copyright" /usr/share/licenses/libxml2/Copyright
+    "${zad_dir}/libxml2-2.15.4" /tmp/libxml2 \
+    "${zad_dir}/libxml2-2.15.4/Copyright" /usr/share/licenses/libxml2/Copyright
 fi
 if has_image libsodium; then
   node scripts/build-source-tar.mjs "${static_dir}/libsodium/source.tar.gz" \
-    "${zad_dir}/libsodium-1.0.20/src/libsodium" /tmp/libsodium/src/libsodium \
-    "${zad_dir}/libsodium-1.0.20/builds/msvc/version.h" /tmp/libsodium/builds/msvc/version.h \
-    "${zad_dir}/libsodium-1.0.20/LICENSE" /usr/share/licenses/libsodium/LICENSE
+    "${zad_dir}/libsodium-1.0.22/src/libsodium" /tmp/libsodium/src/libsodium \
+    "${zad_dir}/libsodium-1.0.22/builds/msvc/version.h" /tmp/libsodium/builds/msvc/version.h \
+    "${zad_dir}/libsodium-1.0.22/LICENSE" /usr/share/licenses/libsodium/LICENSE
 fi
 if has_image boost-headers; then
   node scripts/build-source-tar.mjs "${static_dir}/boost-headers/source.tar.gz" \

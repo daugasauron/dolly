@@ -56,7 +56,7 @@ for (const browser of browsers) {
   await demoTest("blender", { image: "default", timeout: 900_000, browser }, async ({ open }) => {
     const { run } = await open();
     await run("amy install blender");
-    await run("blender --version | grep -q '^Blender 5.3.0'");
+    await run("blender --version | grep -q '^Blender 5.3.1'");
     await run(`mkdir /tmp/blender-test && cd /tmp/blender-test && ${writeCommand("scene.py", scene)} && ` +
       "blender -b --python-exit-code 1 --python scene.py | grep -q '^scene ok'");
     await run(`cd /tmp/blender-test && ${writeCommand("render.py", render)} && ` +

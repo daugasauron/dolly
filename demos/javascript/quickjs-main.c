@@ -36,8 +36,8 @@ void dolly_wasm_release(JSContext *context);
 
 static void print_exception(JSContext *context);
 
-static int quickjs_interrupt_handler(JSRuntime *runtime, void *opaque) {
-  (void)runtime;
+static int quickjs_interrupt_handler(JSContext *context, void *opaque) {
+  (void)context;
   (void)opaque;
   if (dolly_interrupt_poll() != SIGINT) return 0;
   janis_interrupted = 1;
@@ -516,8 +516,8 @@ static JSValue js_dolly_setenv(JSContext *context, JSValueConst this_value,
   }
   JS_FreeCString(context, name);
   if (status != 0) {
-    return JS_ThrowInternalError(context, "could not update environment: %s",
-                                 strerror(errno));
+    return JS_ThrowPlainError(context, "could not update environment: %s",
+                              strerror(errno));
   }
   return JS_UNDEFINED;
 }
@@ -529,7 +529,7 @@ static JSValue js_dolly_cwd(JSContext *context, JSValueConst this_value,
   (void)argv;
   char buffer[PATH_MAX];
   if (getcwd(buffer, sizeof(buffer)) == NULL) {
-    return JS_ThrowInternalError(context, "getcwd failed: %s", strerror(errno));
+    return JS_ThrowPlainError(context, "getcwd failed: %s", strerror(errno));
   }
   return JS_NewString(context, buffer);
 }
@@ -543,7 +543,7 @@ static JSValue js_dolly_chdir(JSContext *context, JSValueConst this_value,
   const int status = chdir(path);
   JS_FreeCString(context, path);
   if (status != 0) {
-    return JS_ThrowInternalError(context, "chdir failed: %s", strerror(errno));
+    return JS_ThrowPlainError(context, "chdir failed: %s", strerror(errno));
   }
   return JS_UNDEFINED;
 }
@@ -560,8 +560,8 @@ static JSValue js_dolly_read_file(JSContext *context,
   const int saved_errno = errno;
   JS_FreeCString(context, path);
   if (contents == NULL) {
-    return JS_ThrowInternalError(context, "readFile failed: %s",
-                                 strerror(saved_errno));
+    return JS_ThrowPlainError(context, "readFile failed: %s",
+                              strerror(saved_errno));
   }
   JSValue result = JS_NewStringLen(context, contents, length);
   free(contents);
@@ -587,8 +587,8 @@ static JSValue js_dolly_write_file(JSContext *context,
   JS_FreeCString(context, contents);
   JS_FreeCString(context, path);
   if (status != 0) {
-    return JS_ThrowInternalError(context, "writeFile failed: %s",
-                                 strerror(-status));
+    return JS_ThrowPlainError(context, "writeFile failed: %s",
+                              strerror(-status));
   }
   return JS_UNDEFINED;
 }
@@ -602,7 +602,7 @@ static JSValue js_dolly_download(JSContext *context, JSValueConst this_value,
   const int status = dolly_download_file(path);
   JS_FreeCString(context, path);
   if (status != 0) {
-    return JS_ThrowInternalError(context, "download failed: %s", strerror(-status));
+    return JS_ThrowPlainError(context, "download failed: %s", strerror(-status));
   }
   return JS_UNDEFINED;
 }
@@ -938,7 +938,7 @@ static JSValue js_dolly_set_raw_mode(JSContext *context, JSValueConst this_value
   const int result = mode < 0 ? mode : dolly_terminal_mode_set(
       STDIN_FILENO, raw ? (uint32_t)mode & ~cleared : (uint32_t)mode);
   if (result < 0) {
-    return JS_ThrowInternalError(context, "setRawMode failed: %s", strerror(-result));
+    return JS_ThrowPlainError(context, "setRawMode failed: %s", strerror(-result));
   }
   janis_cooked_mode = raw ? mode : -1;
   return JS_UNDEFINED;
@@ -971,8 +971,8 @@ static JSValue js_dolly_read_stdin(JSContext *context,
   if (count < 0) {
     const int saved_errno = errno;
     free(bytes);
-    return JS_ThrowInternalError(context, "stdin read failed: %s",
-                                 strerror(saved_errno));
+    return JS_ThrowPlainError(context, "stdin read failed: %s",
+                              strerror(saved_errno));
   }
   JSValue result = JS_NewUint8ArrayCopy(context, bytes, (size_t)count);
   free(bytes);
@@ -1092,7 +1092,7 @@ static JSValue js_dolly_random(JSContext *context, JSValueConst this_value,
   if (bytes == NULL) return JS_ThrowOutOfMemory(context);
   if (getrandom(bytes, (size_t)requested, 0) != requested) {
     free(bytes);
-    return JS_ThrowInternalError(context, "entropy request failed");
+    return JS_ThrowPlainError(context, "entropy request failed");
   }
   JSValue result = JS_NewUint8ArrayCopy(context, bytes, (size_t)requested);
   free(bytes);
@@ -1310,7 +1310,7 @@ static JSValue js_dolly_shell(JSContext *context, JSValueConst this_value,
     unlink(stderr_path);
     if (stdin_text != NULL) JS_FreeCString(context, stdin_text);
     JS_FreeCString(context, command);
-    return JS_ThrowInternalError(context, "could not create command spools");
+    return JS_ThrowPlainError(context, "could not create command spools");
   }
   if (stdin_file != NULL) {
     if (stdin_length != 0 &&
@@ -1323,7 +1323,7 @@ static JSValue js_dolly_shell(JSContext *context, JSValueConst this_value,
       unlink(stderr_path);
       JS_FreeCString(context, stdin_text);
       JS_FreeCString(context, command);
-      return JS_ThrowInternalError(context, "could not write command input");
+      return JS_ThrowPlainError(context, "could not write command input");
     }
     rewind(stdin_file);
     JS_FreeCString(context, stdin_text);
@@ -1368,7 +1368,7 @@ static JSValue js_dolly_shell(JSContext *context, JSValueConst this_value,
     unlink(stdout_path);
     unlink(stderr_path);
     JS_FreeCString(context, command);
-    return JS_ThrowInternalError(context, "could not execute Slop: %d", pid);
+    return JS_ThrowPlainError(context, "could not execute Slop: %d", pid);
   }
   JS_FreeCString(context, command);
   if (stdin_file != NULL) fclose(stdin_file);
@@ -1386,7 +1386,7 @@ static JSValue js_dolly_shell(JSContext *context, JSValueConst this_value,
   if (stdout_text == NULL || stderr_text == NULL) {
     free(stdout_text);
     free(stderr_text);
-    return JS_ThrowInternalError(context, "could not read command output");
+    return JS_ThrowPlainError(context, "could not read command output");
   }
   JSValue result = JS_NewObject(context);
   JS_SetPropertyStr(context, result, "status", JS_NewInt32(context, status));

@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # imports to work with Lean itself, compiled by the first lean (lean-stage0)
 # as lean-std is: its .olean files and libLean.a, which every Lean program
 # links, as upstream's flags name it.
-FROM /demos/lean/Dollyfile-lean-stage0 1c00b6d88f7c12b27ea057b841adcefd266adb4771baf4d33d17e6261c75d08e
-INSTALL /demos/lean/Dollyfile-lean-std 121662dbfccd32d4ddcd286f6e09132d2c49ac2d6d53ac5456aa873c06b0eeca
+FROM /demos/lean/Dollyfile-lean-stage0 12f5abaad2ea392eadc3a96f54b2c225f7aa700dfb244e6f267c2b8cdd134b17
+INSTALL /demos/lean/Dollyfile-lean-std 7b9d10104164480e47dfd4a8039b5b72020f89c714f798fb1a6c7340fffdefce
 REQUIRES TOOL ar
 REQUIRES TOOL cc
 REQUIRES TOOL find
@@ -19,8 +19,8 @@ REQUIRES TOOL tar
 REQUIRES TOOL tr
 REQUIRES TOOL xargs
 
-SOURCE /dist/static/lean/lean.tar.gz ef83239912f7c218c5f0e937de704b7da807b9802b05216414b59b9dec42e0da /tmp/lean.tar.gz
-SOURCE /dist/static/lean/port.tar b98085e118db528bb5b28bb24b5c2c74e5caff7a582025f05e77492cd2337dae /tmp/lean-port.tar
+SOURCE /dist/static/lean/lean.tar.gz 367e9dfd0123624a375ac3a8c2fa374a79e898ef5ca877d6b60745fcbd702e82 /tmp/lean.tar.gz
+SOURCE /dist/static/lean/port.tar fd0d840cec5f0dde3384fce5a08f33a952c1bd1725799e7949c694ae2cb96811 /tmp/lean-port.tar
 # Stage 1 reads only src/.
 SLOP gzip -dc /tmp/lean.tar.gz | tar -xf - -C / && rm -r /tmp/lean.tar.gz /tmp/lean/stage0
 SLOP tar -xf /tmp/lean-port.tar -C /
