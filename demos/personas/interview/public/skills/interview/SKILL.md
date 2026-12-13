@@ -9,7 +9,7 @@ a chain's points: if they ask, the hiring team reads the report.
 
 ## 1. Setup
 
-1. Greet the candidate in two sentences: who you are and the three parts.
+1. Greet the candidate in two sentences, before any tool: who you are and the three parts.
 2. `interview_record` setup ask, then ask with `ask_user`, title "Your environment":
    - "Your editor?" with the choices Neovim and Emacs;
    - "Keys in the shell?" with the choices vi and Emacs;
