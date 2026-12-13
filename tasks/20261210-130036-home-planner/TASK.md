@@ -4,9 +4,20 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (10 December 2026)
+## State (13 December 2026)
 
-Open. A dedicated agent works on it overnight, from 22:05 on 10 December. The earlier app was dropped (owner, 13 December).
+Open. A dedicated agent works on it on feature/home-planner (worktree work/home-planner). The earlier app was dropped (owner, 13 December).
+
+What to try: http://127.0.0.1:9081/home/ is the owner's apartment, with no upload (a local image from work/apartment-private, never packaged or published; its README says how it is rebuilt). http://127.0.0.1:9081/home-planner/ is the app empty. In either, Pi takes the OpenRouter key by `/login openrouter` and a paste. Then:
+- Ask for furniture: the catalog has Poly Haven's models (CC0) and pieces made to measure.
+- Upload a shop's GLB through Files and ask Pi to add it at the shop's size.
+- Give Pi photos and dimensions of a thing to buy and ask for it made to measure.
+- Render shows the 3D view by Blender; `plan render from=X,Y to=X,Y` shows a room as one standing there sees it.
+- The first render brings Blender into the session (239 MB, about a minute).
+
+The open layout questions are notes on the apartment's plan itself, shown in the app, not here: nothing of the layout goes into git.
+
+The worktree's dist/ hard-links about 5.2 GB of images built in work/night-1201, the ones this branch does not rebuild. Deleting either tree's copy leaves the other's. A build that writes a linked file in place changes both, so the links go (a plain copy, or a rebuild here) before either tree rebuilds those images.
 
 ## The owner (10 December 2026, about 22:00)
 

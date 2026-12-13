@@ -1,8 +1,9 @@
 # Furniture made to measure, which no catalog has at every size: kitchen counters, a fridge, a
-# washing machine, a flat TV, sofas and beds. blender -b --factory-startup --python pieces.py --
-# KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in centimetres; a counter takes the options
-# sink and hob, a TV stand, a sofa corner and seat=CM. The glTF has the catalog's axes: metres, y
-# up, its front towards +z, the base of its middle at 0.
+# washing machine, a flat TV, sofas, beds, wardrobes, a bathtub, a toilet and tables. blender -b
+# --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
+# centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
+# table round. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
+# its middle at 0.
 import bpy, math, sys
 from mathutils import Vector
 
@@ -230,6 +231,21 @@ def toilet():
     box((0, H - (H - 0.42) / 2, -D / 2 + tank / 2), (W, H - 0.42 + 0.42 * 0.6, tank), WHITE, 0.03)
 
 
+def table():
+    # A table: its top on four legs set in from its corners; round (the option) on one pedestal.
+    top = 0.03
+    if "round" in options:
+        cylinder((0, H - top / 2, 0), W / 2, top, WHITE, "y", 48).scale = (1, D / W, 1)
+        cylinder((0, (H - top) / 2, 0), 0.035, H - top, WHITE, "y", 16)
+        cylinder((0, 0.01, 0), min(W, D) * 0.3, 0.02, WHITE, "y", 32)
+        return
+    box((0, H - top / 2, 0), (W, top, D), WHITE, 0.003)
+    box((0, H - top - 0.04, 0), (W - 0.12, 0.08, D - 0.12), WHITE, 0.002)
+    for x in (-W / 2 + 0.05, W / 2 - 0.05):
+        for z in (-D / 2 + 0.05, D / 2 - 0.05):
+            box((x, (H - top) / 2, z), (0.045, H - top, 0.045), WHITE, 0.002)
+
+
 def tv():
     # A flat panel W wide at 16:9; on a floor stand (the option stand) H is the whole height, else it
     # stands on a small foot, on whatever it stands on.
@@ -251,7 +267,7 @@ def tv():
 FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "metal": (0.25, 1.0), "lacquer": (0.35, 0.0)}
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
-        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE}[kind]
+        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE}[kind]
 shader = main.node_tree.nodes["Principled BSDF"]
 if "colour" in given:
     value = given["colour"].lstrip("#")
@@ -261,7 +277,7 @@ if "colour" in given:
 if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
- "wardrobe": wardrobe, "tub": tub, "toilet": toilet}[kind]()
+ "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

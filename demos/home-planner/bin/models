@@ -17,16 +17,18 @@ models search WORDS…    the models whose id, name or category has every word: 
 models info ID          one model: its size, source, licence, author and files
 models get ID [W,D,H]   bring it into ~/.cache/models (checked), or make one made to measure at that
                         size, and print its glTF's path
+models materials        bring in the textures renders lay on floors and walls (JSON, for render.py);
+                        a room's floor names one: \`plan set r2 floor=tiles\`, or a material's id
 models add FILE [name=… category=… size=W,D,H]
                         a 3D file of the person's (GLB, glTF, OBJ or FBX: a shop's model of a thing
                         they may buy) into their items, ~/items; size= is the shop's, in cm, which
                         it is scaled to, keeping its proportions
 models make NAME kind=… size=W,D,H [colour=#RRGGBB material=… options=… script=FILE from=…]
                         one of theirs without a 3D file, made to measure from photos and the shop's
-                        words: kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub or
-                        toilet; material fabric,
-                        leather, wood, metal or lacquer; options as the catalog's (corner,
-                        seat=CM, sink, hob, stand); script, Blender Python run after it is made
+                        words: kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet
+                        or table; material fabric, leather, wood, metal or lacquer; options as
+                        the catalog's (corner, seat=CM, sink, hob, stand, round); script, Blender
+                        Python run after it is made
 A piece shows a model with \`plan set i4 model=sofa_02\`: it takes the model's real size, or keeps
 its own for one made to measure.`;
 
@@ -139,7 +141,8 @@ function bounds(json) {
 }
 
 async function get(model, folder) {
-  const main = model.files.find(file => /\.(gltf|glb)$/.test(file.path)).path;
+  // A material's textures are kept as they come, for Blender, which reads JPEG.
+  const main = model.category === "material" ? "" : model.files.find(file => /\.(gltf|glb)$/.test(file.path)).path;
   const gltf = join(folder, main);
   if (existsSync(join(folder, "ready"))) return gltf;
   for (const file of model.files) {
@@ -153,6 +156,10 @@ async function get(model, folder) {
     renameSync(`${target}.part`, target);
   }
   // Godot here reads PNG and WebP, not JPEG: each JPEG texture becomes a PNG the glTF names instead.
+  if (!main) {
+    writeFileSync(join(folder, "ready"), "");
+    return folder;
+  }
   if (main.endsWith(".glb")) {
     writeFileSync(gltf, pngImages(readFileSync(gltf), folder));
     writeFileSync(join(folder, "ready"), "");
@@ -222,7 +229,7 @@ function add(file, given) {
 // a kind Blender makes (pieces.py) at the stated size, in the photos' colour and material, with the
 // agent's Blender Python for what sets it apart.
 const MAKES = { sofa: "sofa", bed: "bed", counter: "counter", tv: "tv", fridge: "fridge", washer: "washer",
-  wardrobe: "wardrobe", tub: "tub", toilet: "toilet" };
+  wardrobe: "wardrobe", tub: "tub", toilet: "toilet", table: "table" };
 function make(name, given) {
   if (!MAKES[given.kind]) throw new Error(`kind= is ${Object.keys(MAKES).join(", ")}; for another thing, a 3D file (models add) or the catalog's nearest`);
   if (!given.size || given.size.length !== 3) throw new Error("size=W,D,H, in cm, as the shop states it");
@@ -264,6 +271,23 @@ if (command === undefined) {
 } else if (command === "info" && rest.length === 1) {
   const { folder, ...model } = find(rest[0]);
   console.log(JSON.stringify({ ...model, files: model.files?.map(file => file.path) }, null, 1));
+} else if (command === "materials") {
+  // The textures a render lays on floors and walls, brought in, by what each covers; the person's
+  // own over the catalog's. One not brought leaves its surfaces a plain colour.
+  const covers = {};
+  for (const model of all().filter(model => model.category === "material")) {
+    const folder = join(cache, model.id);
+    try {
+      await get(model, folder);
+    } catch (error) {
+      console.error(`models: ${model.id} not brought, a plain colour instead: ${error.message ?? error}`);
+      continue;
+    }
+    // Its colour photo, and its normal and roughness maps where it has them (a photo alone does).
+    const map = part => model.files.filter(file => file.map === part).map(file => join(folder, file.path))[0];
+    covers[model.use] = covers[model.id] = { diff: map("diff"), nor: map("nor"), rough: map("rough"), size: model.size[0] };
+  }
+  console.log(JSON.stringify(covers));
 } else if (command === "make" && rest.length >= 1) {
   const given = Object.fromEntries(rest.slice(1).map(word => [word.slice(0, word.indexOf("=")), word.slice(word.indexOf("=") + 1)]));
   if (given.size) given.size = given.size.split(",").map(Number);

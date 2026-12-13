@@ -1,11 +1,15 @@
 # The plan as Blender sees it, rendered by Cycles: blender -b --factory-startup --python render.py --
-# SCENE.json OUT.png. SCENE holds the plan, the 3D view's camera (metres, in the app's space: x right,
-# y up, z down the plan), each piece's model (its file, scale and turn) and the picture's size and
-# samples. Floors and walls get plain materials, windows glass; a piece without a model, a box.
+# SCENE.json OUT.png [MATERIALS.json]. SCENE holds the plan, the 3D view's camera (metres, in the
+# app's space: x right, y up, z down the plan), each piece's model (its file, scale and turn) and the
+# picture's size and samples. Floors and walls get the catalog's textures, windows glass; a piece
+# without a model, a box.
 import bpy, json, math, sys, time
 from mathutils import Vector
 
-scene_path, out = sys.argv[sys.argv.index("--") + 1:][:2]
+arguments = sys.argv[sys.argv.index("--") + 1:]
+scene_path, out = arguments[:2]
+# The catalog's textures (models materials), by what they cover: floor, tiles, wall.
+textures = json.load(open(arguments[2])) if len(arguments) > 2 else {}
 setup = json.load(open(scene_path))
 plan = setup["plan"]
 started = time.time()
@@ -26,7 +30,9 @@ def material(name, colour, roughness=0.8, glass=False):
     shader.inputs["Base Color"].default_value = (*colour, 1)
     shader.inputs["Roughness"].default_value = roughness
     if glass:
-        shader.inputs["Transmission Weight"].default_value = 1.0
+        # A thin pane: mostly see-through, as a cut-out is, which lets the sky's light through to the
+        # room directly (Cycles' refracting glass would block it from all but bounced paths).
+        shader.inputs["Alpha"].default_value = 0.12
         shader.inputs["Roughness"].default_value = 0.02
     return made
 
@@ -43,10 +49,54 @@ def box(name, centre, size, turn, mat):
     return made
 
 
-FLOOR = material("Floor", (0.55, 0.42, 0.3), 0.55)
-WALL = material("Wall", (0.86, 0.84, 0.8), 0.9)
+def textured(name, texture, colour, roughness):
+    """A material of photographed textures (Poly Haven's, or the person's own photo), laid in world
+    space at their real size on every side; without them, a plain colour."""
+    if not texture:
+        return material(name, colour, roughness)
+    made = material(name, colour, roughness)
+    nodes, links = made.node_tree.nodes, made.node_tree.links
+    shader = nodes["Principled BSDF"]
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (100 / texture["size"],) * 3
+    links.new(nodes.new("ShaderNodeNewGeometry").outputs["Position"], mapping.inputs["Vector"])
+    def image(path, colour_data):
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(path)
+        node.projection, node.projection_blend = "BOX", 0.2
+        if not colour_data:
+            node.image.colorspace_settings.name = "Non-Color"
+        links.new(mapping.outputs["Vector"], node.inputs["Vector"])
+        return node
+    links.new(image(texture["diff"], True).outputs["Color"], shader.inputs["Base Color"])
+    if texture.get("rough"):
+        links.new(image(texture["rough"], False).outputs["Color"], shader.inputs["Roughness"])
+    if texture.get("nor"):
+        normal = nodes.new("ShaderNodeNormalMap")
+        links.new(image(texture["nor"], False).outputs["Color"], normal.inputs["Color"])
+        links.new(normal.outputs["Normal"], shader.inputs["Normal"])
+    return made
+
+
+WALL = textured("Wall", textures.get("wall"), (0.86, 0.84, 0.8), 0.9)
+FLOORS = {}
+# A room's floor is what it names (floor=tiles, or a material's id); else tiles in a room whose name
+# says it is wet, the wood floor in the rest.
+WET = ("kitchen", "bath", "wash", "toilet", "wc", "shower", "laundry", "entrance", "genkan", "balcony", "utility")
+
+
+def floor_of(room):
+    name = room.get("floor") or ("tiles" if any(word in room.get("name", "").lower() for word in WET) else "floor")
+    if name not in FLOORS:
+        plain = (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12)
+        FLOORS[name] = textured(f"Floor {name}", textures.get(name), plain, 0.45)
+    return FLOORS[name]
+
+
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
+LEAVES = material("Leaves", (0.1, 0.22, 0.08), 0.8)
+POT = material("Pot", (0.45, 0.2, 0.12), 0.7)
 
 # Floors: each room's outline, or the plan's extent.
 rooms = plan.get("rooms") or []
@@ -55,17 +105,34 @@ for room in rooms:
     mesh = bpy.data.meshes.new(room.get("name", "Room"))
     mesh.from_pydata(points, [], [list(range(len(points)))])
     floor = bpy.data.objects.new(room.get("name", "Room"), mesh)
-    floor.data.materials.append(FLOOR)
+    floor.data.materials.append(floor_of(room))
     scene.collection.objects.link(floor)
 
-# Walls: solid between and around their openings; windows hold glass. A wall between the eye and
-# what it looks at is cut low, as the 3D view shows it faint, so that the rooms behind it show.
+def in_room(x, y):
+    """Whether a point (metres on the plan) is on some room's floor."""
+    for room in rooms:
+        points, crossings = [(px / 100, py / 100) for px, py in room["points"]], 0
+        for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+            if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                crossings += 1
+        if crossings % 2:
+            return True
+    return False
+
+
+# An eye in a room, under the walls' tops, stands there: the picture is a photograph taken there.
+# From elsewhere it is the 3D view's cutaway.
 view = setup["camera"]
 eye, aim = (view["position"][0], view["position"][2]), (view["target"][0], view["target"][2])
+tops = max([wall.get("height", 240) for wall in plan.get("walls", [])] or [240]) / 100
+inside = view["position"][1] < tops and in_room(*eye)
+
+# Walls: solid between and around their openings; windows hold glass. In the cutaway, a wall between
+# the eye and what it looks at is cut low, as the 3D view shows it faint, so the rooms behind show.
 def between(a, b):
     across = (-(b[1] - a[1]), b[0] - a[0])
     side = lambda point: (point[0] - a[0]) * across[0] + (point[1] - a[1]) * across[1]
-    return (side(eye) > 0) != (side(aim) > 0) and math.dist(eye, aim) > 0.3
+    return not inside and (side(eye) > 0) != (side(aim) > 0) and math.dist(eye, aim) > 0.3
 for wall in plan.get("walls", []):
     (ax, ay), (bx, by) = wall["from"], wall["to"]
     length = math.hypot(bx - ax, by - ay) / 100
@@ -104,6 +171,13 @@ for item in plan.get("items", []):
     lift = item.get("elevation", 0) / 100
     turn = -math.radians(item.get("rotation", 0))
     model = setup.get("models", {}).get(item["id"])
+    if not model and item.get("kind") == "plant":
+        # A plant without a model: green, a cone on a pot, as the 3D view draws it.
+        bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=min(width, depth) / 2, depth=tall * 0.8,
+                                        location=to_blender(x, lift + tall * 0.6, y))
+        bpy.context.object.data.materials.append(LEAVES)
+        box("Pot", (x, lift + tall * 0.1, y), (min(width, depth) * 0.6, tall * 0.2, min(width, depth) * 0.6), turn, POT)
+        continue
     if not model:
         box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, PIECE)
         continue
@@ -125,6 +199,46 @@ for item in plan.get("items", []):
     holder.rotation_euler = (0, 0, turn - math.radians(model.get("turn", 0)))
     holder.location = to_blender(x, lift, y)
 
+# The photograph's light: ceilings over the rooms, daylight coming in through the windows (each a
+# portal, which leads the sky's light in) and a soft warm fill under each ceiling.
+if inside:
+    CEILING = material("Ceiling", (0.9, 0.9, 0.88), 0.9)
+    for room in rooms:
+        points = [to_blender(x / 100, tops, y / 100) for x, y in room["points"]]
+        mesh = bpy.data.meshes.new("Ceiling")
+        mesh.from_pydata(points, [], [list(reversed(range(len(points))))])
+        ceiling = bpy.data.objects.new("Ceiling", mesh)
+        ceiling.data.materials.append(CEILING)
+        scene.collection.objects.link(ceiling)
+        xs, ys = [x for x, _ in room["points"]], [y for _, y in room["points"]]
+        lamp = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "AREA"))
+        lamp.data.size = max(0.5, min(max(xs) - min(xs), max(ys) - min(ys)) / 200)
+        lamp.data.energy = 6 * (max(xs) - min(xs)) * (max(ys) - min(ys)) / 10000
+        lamp.data.color = (1.0, 0.93, 0.85)
+        lamp.location = to_blender((min(xs) + max(xs)) / 200, tops - 0.02, (min(ys) + max(ys)) / 200)
+        scene.collection.objects.link(lamp)
+    walls = {wall["id"]: wall for wall in plan.get("walls", [])}
+    for opening in plan.get("openings", []):
+        wall = walls.get(opening.get("wall"))
+        if opening.get("type") != "window" or not wall:
+            continue
+        (ax, ay), (bx, by) = [(p[0] / 100, p[1] / 100) for p in (wall["from"], wall["to"])]
+        length = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        at = opening.get("at", 0) / 100
+        cx, cy = ax + ux * at, ay + uy * at
+        nx, ny = -uy, ux
+        if not in_room(cx + nx * 0.3, cy + ny * 0.3):
+            nx, ny = -nx, -ny  # the room's side
+        sill, high = opening.get("sill", 0) / 100, opening.get("height", 140) / 100
+        portal = bpy.data.objects.new("Window light", bpy.data.lights.new("Window light", "AREA"))
+        portal.data.shape, portal.data.size, portal.data.size_y = "RECTANGLE", opening.get("width", 100) / 100, high
+        portal.data.cycles.is_portal = True
+        portal.location = to_blender(cx - nx * 0.1, sill + high / 2, cy - ny * 0.1)
+        # An area light shines down its own -z: turned to face into the room.
+        portal.rotation_euler = to_blender(nx, 0, ny).to_track_quat("-Z", "Y").to_euler()
+        scene.collection.objects.link(portal)
+
 # Daylight: the sky, and the sun from the windows' side, high and to the south.
 world = bpy.data.worlds.new("Sky")
 scene.world = world
@@ -141,10 +255,17 @@ scene.collection.objects.link(sun)
 camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
 scene.collection.objects.link(camera)
 scene.camera = camera
-camera.location = to_blender(*view["position"])
-camera.rotation_euler = (to_blender(*view["target"]) - camera.location).to_track_quat("-Z", "Y").to_euler()
-camera.data.sensor_fit = "VERTICAL"
-camera.data.angle = math.radians(view.get("fov", 42))
+eye, aim = list(view["position"]), list(view["target"])
+if inside and not view.get("exact"):
+    # In a room, a person's eye: 1.6 m up, looking the same way at what stands 1 m up.
+    eye[1], aim[1] = 1.6, 1.0
+camera.location = to_blender(*eye)
+camera.rotation_euler = (to_blender(*aim) - camera.location).to_track_quat("-Z", "Y").to_euler()
+if inside:
+    camera.data.lens = 20  # a full frame's 20 mm across the pane's wide picture: a small room whole
+else:
+    camera.data.sensor_fit = "VERTICAL"
+    camera.data.angle = math.radians(view.get("fov", 42))
 camera.data.clip_end = 400
 
 scene.render.engine = "CYCLES"
@@ -154,6 +275,14 @@ scene.cycles.samples = setup.get("samples", 16)
 import _cycles
 scene.cycles.use_denoising = setup.get("denoise", True) and _cycles.with_openimagedenoise
 scene.cycles.sample_clamp_indirect = 10
+# A room needs few bounces: light from a window, off a wall or two, through a pane. After the
+# first, ambient occlusion stands for the rest (Cycles' fast GI), and no caustics: an eye-level
+# room at 32 samples in about a third of the time 48 took, and as clean once smoothed.
+scene.cycles.max_bounces, scene.cycles.diffuse_bounces, scene.cycles.glossy_bounces = 6, 3, 2
+scene.cycles.transmission_bounces, scene.cycles.transparent_max_bounces = 4, 4
+scene.cycles.use_fast_gi, scene.cycles.fast_gi_method, scene.cycles.ao_bounces_render = True, "REPLACE", 1
+world.light_settings.distance = 3.0
+scene.cycles.caustics_reflective = scene.cycles.caustics_refractive = False
 scene.render.resolution_x, scene.render.resolution_y = setup.get("size", [960, 540])
 scene.render.resolution_percentage = 100
 scene.render.film_transparent = False
@@ -162,5 +291,5 @@ scene.render.filepath = out
 built = time.time()
 bpy.ops.render.render(write_still=True)
 print(f"render: scene in {built - started:.1f} s, Cycles in {time.time() - built:.1f} s, "
-      f"{scene.render.resolution_x}x{scene.render.resolution_y}, {scene.cycles.samples} samples, "
-      f"denoised {scene.cycles.use_denoising}")
+      f"{scene.render.resolution_x}x{scene.render.resolution_y}, {scene.cycles.samples} samples"
+      + (", denoised" if scene.cycles.use_denoising else ""))

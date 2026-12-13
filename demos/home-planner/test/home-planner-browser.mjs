@@ -18,6 +18,8 @@
 // brings Blender into the session and covers the 3D view with its picture; Blender then makes a
 // washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
 // models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
+// Asked for the room as one stands in it, the model renders a camera at eye level: the picture
+// fills the 3D view, the floor material of the person's own catalog on the floor.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -37,7 +39,8 @@ async function typeKeys(page, text) {
 
 const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
-  MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.";
+  MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
+  STAND = "Show me the room as I would stand in it.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -68,11 +71,16 @@ function cubeModel() {
       { bufferView: 3, componentType: 5123, count: 36, type: "SCALAR" }] });
   const jpeg = Buffer.from("/9j/4AAQSkZJRgABAgAAAQABAAD//gARTGF2YzU4LjEzNC4xMDAA/9sAQwAIBAQEBAQFBQUFBQUGBgYGBgYGBgYGBgYGBwcHCAgIBwcHBgYHBwgICAgJCQkICAgICQkKCgoMDAsLDg4OEREU/8QASwABAQAAAAAAAAAAAAAAAAAAAAUBAQAAAAAAAAAAAAAAAAAAAAcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAIAAgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCQAVDW/9k=", "base64");
   const files = new Map([["cube.gltf", Buffer.from(gltf)], ["cube.bin", bin], ["textures/cube.jpg", jpeg]]);
+  const pinned = ([path, bytes]) => ({ path, url: `https://dl.polyhaven.org/file/test/${path}`,
+    sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length });
+  // A floor material in the person's own catalog, which renders lay on floors: a colour photo alone,
+  // orange, 1 m across.
+  const floor = Buffer.from("/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAAAQEBAAAAAAAAAAAAAAAAAAAABxABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAgACAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AKANi0//2Q==", "base64");
   const catalog = JSON.stringify({ models: [{ id: "test_cube", name: "Test cube", category: "box", size: [80, 80, 80],
-    licence: "CC0-1.0", author: "The test", source: "https://dl.polyhaven.org/file/test/",
-    files: [...files].map(([path, bytes]) => ({ path, url: `https://dl.polyhaven.org/file/test/${path}`,
-      sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length })) }] });
-  return { files, catalog };
+    licence: "CC0-1.0", author: "The test", source: "https://dl.polyhaven.org/file/test/", files: [...files].map(pinned) },
+  { id: "test_floor", name: "Test floor", category: "material", use: "floor", size: [100, 100], licence: "CC0-1.0",
+    author: "The test", source: "https://dl.polyhaven.org/file/test/", files: [{ ...pinned(["floor.jpg", floor]), map: "diff" }] }] });
+  return { files, catalog, served: new Map([...files, ["floor.jpg", floor]]) };
 }
 const MODEL = cubeModel();
 
@@ -124,7 +132,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -138,6 +146,7 @@ function next(payload) {
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
+    : said.startsWith(STAND) ? [["bash", { command: "plan render from=40,270 to=330,60,40" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -168,7 +177,7 @@ for (const name of browsers) {
           response.end(JSON.stringify({ data: [] }));
           return true;
         }
-        const modelFile = MODEL.files.get(path.replace("/fixture/models/dl.polyhaven.org/file/test/", ""));
+        const modelFile = MODEL.served.get(path.replace("/fixture/models/dl.polyhaven.org/file/test/", ""));
         if (modelFile) {
           response.writeHead(200, { ...headers, "content-type": "application/octet-stream" });
           response.end(modelFile);
@@ -350,10 +359,10 @@ for (const name of browsers) {
     await page.screenshot({ path: `build/home-planner-${name}-model.png` });
     // Pi keeps its own catalog, whatever OpenRouter lists for a key: it never asks.
     assert.ok(!others.some(line => line.includes("/models/user")), `Pi asks OpenRouter for no key's model list: ${others}`);
-    const prompt = async (text, calls) => {
+    const prompt = async (text, calls, timeout) => {
       const before = requests.length;
       await say(text);
-      await until(async () => requests.length >= before + calls + 1, `the model's last request after "${text}"`);
+      await until(async () => requests.length >= before + calls + 1, `the model's last request after "${text}"`, timeout);
       const first = requests[before].payload;
       assert.ok(lastSaid(first).startsWith(text), `the person's words reach the model whole: ${lastSaid(first)}`);
       const pictures = imagesOf(first.messages[lastPrompt(first)].content);
@@ -664,6 +673,18 @@ for (const name of browsers) {
     const seen = await prompt(SEEN, 1);
     assert.match(seen.results[0], /green_sofa {2}sofa {2}200x90x80 {2}Green sofa \(made to measure\): in your items as green_sofa/, seen.results[0]);
     await until(async () => (await count(view, "g > 110 && g > r + 40 && g > b + 40")).found > 200, "the green sofa in the 3D view");
+    // As one standing in the room sees it: Blender renders the camera the model names, at eye
+    // level, filling the 3D view, the floor material of the person's own catalog on the floor
+    // (this server has none of the image catalog's textures); a click shows the view again.
+    const room3d = await settled();
+    const stand = await prompt(STAND, 1, 300_000);
+    assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 32 samples/, stand.results[0]);
+    await until(async () => await changed(room3d, await look()) > 0.5, "the eye-level picture over the 3D view", 60_000);
+    const orange = await count(view, "r > 170 && r - g > 70 && r - b > 90");
+    assert.ok(orange.found > 5000, `the floor photo on the floor: ${JSON.stringify(orange)}`);
+    assert.ok(others.includes("GET /fixture/models/dl.polyhaven.org/file/test/floor.jpg"), `the app brought the floor photo: ${others}`);
+    await page.screenshot({ path: `build/home-planner-${name}-standing.png` });
+    await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2);
 
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);

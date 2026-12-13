@@ -5,8 +5,11 @@ extends TextureRect
 
 const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH [from=… to=…]", which `plan render` waits for
 const PLACE := "/tmp/home-planner/render"
-const SIZE := [960, 540]
-const SAMPLES := 64 # Dolly's Blender has no denoiser: 16 are grainy, 64 fair, 128 clean (13 s and 22 s natively)
+const WIDE := 1280 # the picture's width; its height the 3D view's shape gives, which it fills
+# Dolly's Blender has no denoiser: render-scene smooths the 32 samples' grain with ffmpeg. An
+# eye-level room at 1280 by 508 took 17 s natively on four threads; at 48 samples, 39 s natively
+# and 2 minutes in Dolly.
+const SAMPLES := 32
 
 var main: Node
 var running := -1 # the pid of render-scene while one runs
@@ -47,9 +50,11 @@ func ask(to := "", named := PackedStringArray()) -> void:
 		var point := word.get_slice("=", 1).split_floats(",")
 		if point.size() >= 2 and word.begins_with("from="):
 			camera["position"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 160.0) / 100.0, point[1] / 100.0]
+			camera["exact"] = true # its heights as named, not a standing person's
 		elif point.size() >= 2 and word.begins_with("to="):
 			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 100.0) / 100.0, point[1] / 100.0]
-	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": SIZE, "samples": SAMPLES, "camera": camera}
+	var size := [WIDE, roundi(WIDE * view.size.y / maxf(view.size.x, 1.0))]
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": size, "samples": SAMPLES, "camera": camera}
 	var scene_path := PLACE.path_join("scene.json")
 	var file := FileAccess.open(scene_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(scene))

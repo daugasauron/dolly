@@ -39,7 +39,7 @@ func tile(index: int) -> Rect2:
 
 ## The models, the person's own first, then by kind and name.
 func models() -> Array:
-	var listed: Array = main.models.entries.values()
+	var listed: Array = main.models.entries.values().filter(func(entry: Dictionary) -> bool: return entry.get("category") != "material")
 	listed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return [0 if a.get("own", false) else 1, str(a.get("category")), str(a.get("name"))] < [0 if b.get("own", false) else 1, str(b.get("category")), str(b.get("name"))])
 	return listed

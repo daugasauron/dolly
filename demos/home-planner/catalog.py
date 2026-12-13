@@ -125,7 +125,31 @@ MADE = [
     made("wardrobe", "Wardrobe or built-in closet", "wardrobe", [100, 60, 210], "wardrobe"),
     made("bathtub", "Bathtub", "tub", [150, 75, 55], "tub"),
     made("toilet", "Toilet", "toilet", [40, 70, 80], "toilet"),
+    made("table_to_measure", "Table, any size", "table", [120, 75, 75], "table"),
+    made("round_table", "Round table, any size", "table", [60, 60, 70], "table", ["round"]),
 ]
-models = [entry(spec) for spec in POLYHAVEN] + MADE
+
+# Textures for renders (Poly Haven, CC0), by what each covers: a floor, tiles, a wall. The 1k JPEGs
+# of its colour, normal (OpenGL) and roughness, and the size in cm that one copy of it covers.
+TEXTURES = ["laminate_floor_02:floor:Light oak floor", "interior_tiles:tiles:Beige tiles", "painted_plaster_wall:wall:Painted plaster"]
+
+
+def texture(spec):
+    asset, use, name = spec.split(":")
+    info = json.loads(get(f"https://api.polyhaven.com/info/{asset}"))
+    files = json.loads(get(f"https://api.polyhaven.com/files/{asset}"))
+    made = []
+    for key, part in (("Diffuse", "diff"), ("nor_gl", "nor"), ("Rough", "rough")):
+        url = files[key]["1k"]["jpg"]["url"]
+        target = os.path.join(CACHE, asset, os.path.basename(url))
+        if not os.path.exists(target):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as handle:
+                handle.write(get(url))
+        data = open(target, "rb").read()
+        made.append({"path": os.path.basename(url), "url": url, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "map": part})
+    return {"id": asset, "name": name, "category": "material", "use": use, "size": [round(info["dimensions"][0] / 10)] * 2,
+            "licence": "CC0-1.0", "author": ", ".join(info["authors"]), "source": f"https://polyhaven.com/a/{asset}", "files": made}
+models = [entry(spec) for spec in POLYHAVEN] + MADE + [texture(spec) for spec in TEXTURES]
 with open(os.path.join(HERE, "app", "catalog.json"), "w") as catalog:
     catalog.write('{"models": [\n' + ",\n".join(json.dumps(model) for model in models) + "\n]}\n")
