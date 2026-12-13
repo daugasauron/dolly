@@ -22,7 +22,7 @@ REQUIRES TOOL ar
 REQUIRES TOOL tar
 REQUIRES TOOL rm
 
-SOURCE /dist/static/openal/source.tar e11cc1b7572297fa95d400c886831cf88740f2fb934edd16f1d2572d5974bba6 /tmp/openal/source.tar
+SOURCE /dist/static/openal/source.tar 477e5c340567d9c42c7391f9167ae5e4aa8b4148e6e552f47c0825623c4c5209 /tmp/openal/source.tar
 SLOP tar -xf /tmp/openal/source.tar -C /
 # The mixer is serial (openal-dolly.patch) and 0 A.D. is not a threaded process: Threads::Threads
 # is libc's (CMAKE_HAVE_LIBC_PTHREAD), so FindThreads adds no -pthread.

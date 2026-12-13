@@ -16,7 +16,7 @@ REQUIRES HOST upload@0
 # showing it: Pi's own /login shows a key as it is typed. models.json sends
 # Claude on OpenRouter over chat completions (openrouter-claude.mjs): the
 # Messages API's headers do not pass OpenRouter's CORS answer.
-INSTALL /demos/pi/Dollyfile-pi 6b59c15d247a38d3b31fdfe06f9900118bba4016f21dfd99c5e00b75511ceaef
+INSTALL /demos/pi/Dollyfile-pi a50366b0248b0a72c3910772817251fb81bc09fb79528935d86d7997582a6f5a
 INSTALL /demos/closed-source-agent/Dollyfile-secretenv 82ef028e025033f84a2977998508c85182d276bef0558b69c5440e0f8c7ad816
 INSTALL /Dollyfile-html f7d2348160ad5bd94a936833ff6a5ccd5d7d810a041ef609ec7a1120d7dcd64e
 INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a

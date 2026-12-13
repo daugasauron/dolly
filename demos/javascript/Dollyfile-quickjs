@@ -25,7 +25,7 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 REQUIRES TOOL   wasm-opt
 
-SOURCE /dist/static/default/quickjs.tar 9fd1cf2a32d292362acf460b48b2332e1e4a8dd49e603b62ad9ba87bc1205af8 /tmp/quickjs.tar
+SOURCE /dist/static/default/quickjs.tar 924469b36d52d71b02324b950eefe4af0ab5435ccdde412e62c58f4937d97d14 /tmp/quickjs.tar
 SLOP tar -xf /tmp/quickjs.tar -C /
 
 FILE /tmp/quickjs.mk

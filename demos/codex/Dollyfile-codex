@@ -8,9 +8,9 @@ REQUIRES HOST threads@0
 # that seeds CODEX_HOME and the search tools Codex runs. The lock file is kept
 # as the build's record.
 FROM /demos/rust/Dollyfile-rust-build 35d85bf1d1f38a114fd0252608045607622dbfed5ce6e00311a8fffd781bddf9
-USE /demos/rust/Dollyfile-protox a33ae84212e85ff0380432cbc8350b96081454763d31e0db7017473cd1480b54
-INSTALL /demos/rust/Dollyfile-ripgrep ff3c31f11c85df37aab1dca7ecc55079a749778aab8bca87d587c894689bda1e
-INSTALL /demos/rust/Dollyfile-fd 20b36dab537b28415288608a2f68fc91ab85e0b237d3b08dc5835d47b2f8588c
+USE /demos/rust/Dollyfile-protox feebc4d2f5c679162a340dd9ef8f3ec44542d50a0bfebcb42fc423c43cbf8df4
+INSTALL /demos/rust/Dollyfile-ripgrep d833452b19fb3a22537c117fd3a1327de1f8b50dc63f285bb46cdcbf2dc44f97
+INSTALL /demos/rust/Dollyfile-fd 7252a72d76ce9e99f7d5191873bcba0ee455cd7b8460fa8efcff4e2c6e8ba3a0
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES TOOL cargo

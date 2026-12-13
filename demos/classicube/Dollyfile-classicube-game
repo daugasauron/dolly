@@ -24,7 +24,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL cp
 REQUIRES TOOL rm
 
-SOURCE /dist/static/classicube/source.tar.gz 496fb67f9e0279bbac828cf2bb3dc6c3975048c3ab844376500e058c51d6f15c /tmp/classicube/source.tar.gz
+SOURCE /dist/static/classicube/source.tar.gz 6729f442596df7c5fcdcabe5b5a84942843c3e5cd2d2f9ec1fc7522fd17edc29 /tmp/classicube/source.tar.gz
 SLOP gzip -dc /tmp/classicube/source.tar.gz | tar -xf - -C /
 SLOP make -f /usr/src/dolly/classicube/Makefile
 SLOP rm -rf /tmp/classicube

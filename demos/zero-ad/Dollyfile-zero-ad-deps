@@ -13,14 +13,14 @@ REQUIRES HOST threads@0
 # beside Dolly's (sdl2-x11); pkgconf for its premake scripts.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-INSTALL /demos/zero-ad/Dollyfile-openal 92e29a00ba0719fd555048713b1116539ce6f8049ce0f6c8cbf888364d06b310
+INSTALL /demos/zero-ad/Dollyfile-openal fcc747a5b882a470de00e74dce80035e270ed5d449317ec28da39e0233c697b2
 INSTALL /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
 INSTALL /demos/tools/Dollyfile-freetype 055c7f2a94b63fd470b53fc00792a7ea885055b0bce561618c26cacd4a7a8e02
-INSTALL /demos/xonotic/Dollyfile-libvorbis c4bc2a4b9b4eab5cb5801f31fff3c06f171c531c596eec42ff7e492e6854bb3e
+INSTALL /demos/xonotic/Dollyfile-libvorbis 309557bea491fd626269ab909b84d1b0bd3cd9f828fc994f3dea4e17154be64b
 INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2
 INSTALL /demos/zero-ad/Dollyfile-enet 0f785862ab45b5096f5c9a182c546a158e509f001888a28fc8069c49f1eb9391
-INSTALL /demos/zero-ad/Dollyfile-libxml2 c3196b85a5cc27dfb918176a891d8980b526847a14594fe2ce9ac212f93ab7af
-INSTALL /demos/zero-ad/Dollyfile-libsodium 79000e513acfd70537683dfaf6584e32b191491aa598a8ba87f7d69edf6c03ab
+INSTALL /demos/zero-ad/Dollyfile-libxml2 172e6310022406445d6db14fc8f1246a809c0a10d618d6d05820a175f2036d30
+INSTALL /demos/zero-ad/Dollyfile-libsodium b743becc520c0f490d32900bd290b878266404e73e6b624f86a019d74caf3a77
 INSTALL /demos/zero-ad/Dollyfile-boost-headers c32b002e55cdfe40cfa94b6128860a8e19cbbe8ac3a5d45fedb0af1a8a7a5727
 INSTALL /demos/zero-ad/Dollyfile-icu 78931ed329797f0574f5ac8ecf856f740f9951c083a4601a23db72c4b8f75ec7
 INSTALL /demos/sdl2/Dollyfile-sdl2-x11 1d2307a2d4293cb14af141aa77f3f7726cec9867e32352c7223e6dde0a2a1198
@@ -50,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey 9e9459bfdcb400ff016f1fe88c509d0a365b83412665dd225c635c638a8aa5e2
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 6414e8c3d09ab92795830759bd7c8104674d8c885d19332a2eecf4f0b8e06094
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

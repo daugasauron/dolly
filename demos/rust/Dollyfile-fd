@@ -13,7 +13,7 @@ REQUIRES TOOL rm
 
 # The archive holds upstream source and its locked crates, checksum-verified,
 # laid out as Cargo's directory source.
-SOURCE /dist/static/rust/fd.tar.gz 57b1cda6d264048bf288f64b8b9576c1bbee0725c8381d188521a9f922d0b28d /tmp/fd.tar.gz
+SOURCE /dist/static/rust/fd.tar.gz 3926354f8771fa48bb0cb49681bcb56cc5ebd2ece8d4808bba8c4746fb2b82ed /tmp/fd.tar.gz
 SLOP gzip -dc /tmp/fd.tar.gz | tar -xf - -C /
 # Without fd's default use-jemalloc feature (default again since 10.5.2): jemalloc
 # has no wasm64 port, and Dolly's allocator serves. Completions are kept.

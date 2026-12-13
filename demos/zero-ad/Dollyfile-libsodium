@@ -17,7 +17,7 @@ REQUIRES TOOL make
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/libsodium/source.tar.gz 5d2562c59d8a5e817f0e1e7ff11e5a0a279c58edbda1d2a4d3521948ed937de0 /tmp/libsodium.tar.gz
+SOURCE /dist/static/libsodium/source.tar.gz be27849533ce14561a95e1e63560ac7cae9b2c8e89ee1e5cfedfbb4ce5f6b03f /tmp/libsodium.tar.gz
 SLOP gzip -dc /tmp/libsodium.tar.gz | tar -xf - -C /
 FILE /tmp/libsodium/Makefile
     SODIUM := /tmp/libsodium/src/libsodium

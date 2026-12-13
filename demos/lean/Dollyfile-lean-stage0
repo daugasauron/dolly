@@ -29,8 +29,8 @@ REQUIRES TOOL sed
 REQUIRES TOOL stack-wrap
 REQUIRES TOOL tar
 
-SOURCE /dist/static/lean/lean.tar.gz ef83239912f7c218c5f0e937de704b7da807b9802b05216414b59b9dec42e0da /tmp/lean.tar.gz
-SOURCE /dist/static/lean/port.tar b98085e118db528bb5b28bb24b5c2c74e5caff7a582025f05e77492cd2337dae /tmp/lean-port.tar
+SOURCE /dist/static/lean/lean.tar.gz 367e9dfd0123624a375ac3a8c2fa374a79e898ef5ca877d6b60745fcbd702e82 /tmp/lean.tar.gz
+SOURCE /dist/static/lean/port.tar fd0d840cec5f0dde3384fce5a08f33a952c1bd1725799e7949c694ae2cb96811 /tmp/lean-port.tar
 SLOP gzip -dc /tmp/lean.tar.gz | tar -xf - -C / && rm /tmp/lean.tar.gz
 SLOP tar -xf /tmp/lean-port.tar -C /
 SLOP CWD /tmp/lean/stage0 patch -p1 < ../dolly/lean-dolly.patch
