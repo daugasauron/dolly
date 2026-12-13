@@ -122,12 +122,47 @@ Found and fixed on the way:
   a terminal. hiring.py now strips escape sequences and control characters from the sandbox's
   text, and the test checks that none is left.
 
+### The live session (13 December 2026, 11:21-11:25)
+
+This session used round 11m's images, packed into the local registry on 9108
+(`work/laneb-interview2/build/interview-npm-11m`), and main's persona built in
+`work/laneb-interview`. hiring.py ran with the renewed key and
+`anthropic/claude-sonnet-5.5`. The candidate was scripted (`live_session.mjs` in the
+evidence directory): vague first answers, better ones after a follow-up, and the practical step
+done in the shell with two questions to Pi. The log and events are in `live-1/`.
+
+- The real model ran the whole interview in 3 min 34 s and 50 model requests, $1.78 by
+  OpenRouter's usage accounting (the account went from $1.34 to $3.01).
+  - The setup form, then the dotfiles (init.lua with pylsp, zsh, tmux) and the shell started
+    again.
+  - Four chains: virtual memory, HTTP, debugging, concurrency. Each had a follow-up after the
+    vague first answer and deeper questions after good ones. It noticed answers that were off
+    the question or repeated, and asked again.
+  - The practical step: Pi explained which paths of `reserve()` release the connection, and on
+    request fixed it with the context manager and the holds cancelled. The candidate's test
+    failed against the deployed code, then passed against the fix. Pi asked what else the
+    candidate would change, recorded the step and ended.
+  - The report read "Reproduced first", with the covered and missed points of each chain.
+- What the real model exposed, fixed on `feature/interview-live`:
+  - The model recorded a chain done after opening the next one (an invalid record call, then
+    the done in a retry). The report showed a chain "None" and lost the next question from its
+    chain. A done now closes only the open chain, and a record without a chain or step is
+    ignored. The live report renders right again (`live-1/report-rerendered.md`).
+  - Cost. Every request sent the whole conversation at full price, 5,000 to 24,000 tokens in.
+    For Anthropic models the relay now marks the system prompt and the candidate's last message
+    as cache breakpoints. Measured (`cache_check.py`): $0.0087 for the first request, then
+    $0.0005 for each request after it in the conversation.
+  - Each model request now has its cost, tokens and finish reason in the events, from
+    OpenRouter's usage accounting. The report gives the total. The finish reason marks the end of
+    the interviewer's turn, which the scripted candidate and the video wait for.
+  - The model opened with the form and greeted only after the dotfiles; the skill now asks for
+    the greeting before any tool.
+
 Left:
-- The model comparison with local Qwen: held by the coordinator until the GPU is quiet after
-  round 11d (a model already on disk, or one download of at most about 10 GB; no model file
-  committed).
-- The live session and the video: they wait for a renewed OpenRouter key (it expired at 08:17
-  on 11 December).
+- The model comparison with local Qwen: held by the coordinator until the GPU is quiet.
+- The video: rehearse, then record on the coordinator's go (the machine is loaded until late
+  afternoon).
+- The "try it" recipe for the owner (below, once the fixes are merged).
 
 ## The owner's request (10 December 2026)
 
