@@ -25,7 +25,7 @@ The stage ends when Ghostty shows the colour printed after the replay has quit. 
 the replay's window closed and before that colour showed is the desktop under the window, shown flat
 until its programs draw again, not a frame of the game. An experiment read the X frame as often as
 it could while a short demo replayed, with gpu@0's frame count
-(work/evidence-2026-12-11/xonotic-hunt/end-3, the script was work/laneb-xonotic/build/exp/xonotic-end.mjs).
+(work/evidence-2026-12-11/xonotic-hunt/end-3, the script is kept as work/evidence-2026-12-12/laneb-xonotic/exp/xonotic-end.mjs).
 Its last read, at 41.4 s, had 119 colours, and gpu@0's count stood at 773, as at the read before.
 The screenshot taken just after it shows the window gone and the colour shown.
 
