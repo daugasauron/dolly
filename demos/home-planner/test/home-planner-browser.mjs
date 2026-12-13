@@ -14,7 +14,8 @@
 // (`plan shot`): the app has reloaded the file. In 3D the left button on nothing leaves the view,
 // the right one turns it, W moves it while it has the keys; typing in Pi's pane does not. Files
 // shows another plan and offers one to save; a plant from Objects let go on the 3D view's floor is
-// in what `plan` lists.
+// in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D; Render
+// brings Blender into the session and covers the 3D view with its picture.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -597,6 +598,18 @@ for (const name of browsers) {
     const undone = await prompt(LIST, 1);
     assert.equal(plants(undone.results[0]), plants(relisted.results[0]) - 1, `undo took the plant away: ${undone.results[0]}`);
 
+    // Render: Blender comes into the session from this server's package index (amy install
+    // blender) and renders the 3D view's camera; its picture covers the 3D view until clicked.
+    const scene = await settled();
+    const renderAsked = Date.now();
+    await page.mouse.click(1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, 32);
+    await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 300_000);
+    const rendered = (Date.now() - renderAsked) / 1000;
+    await page.screenshot({ path: `build/home-planner-${name}-render.png` });
+    await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2);
+    const back = await changed(scene, await settled());
+    assert.ok(back < 0.05, `a click on the picture shows the 3D view again: ${back}`);
+
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);
       assert.ok(!body.includes(key), "no request's body holds the key");
@@ -605,7 +618,7 @@ for (const name of browsers) {
     assert.deepEqual(outside, [], `${name}: nothing leaves the page's origin`);
     console.log(`home-planner: ${name} passed (the app in ${shown.toFixed(1)} s; ${requests.length} model requests; ` +
       `the box moved to x ${boxAt} in the plan and ${box3dAt} in 3D; the slow line ${slowPoints} points; the right button turned ${(rightDrag * 100).toFixed(0)}%; W changed ${(moved3d * 100).toFixed(0)}% of the 3D view, ` +
-      `typing ${(kept * 100).toFixed(1)}%; ${others.length} others: ${others.join(", ")})`);
+      `typing ${(kept * 100).toFixed(1)}%; Blender's picture in ${rendered.toFixed(0)} s; ${others.length} others: ${others.join(", ")})`);
   } catch (error) {
     await browser.contexts()[0]?.pages()[0]?.screenshot({ path: `build/home-planner-failed-${name}.png` }).catch(() => {});
     const state = await browser.contexts()[0]?.pages()[0]?.evaluate(() => ({ status: document.documentElement.dataset.dollyStatus,
