@@ -281,7 +281,8 @@ func build() -> void:
 		var signature := "%s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit)]
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	for item: Dictionary in main.plan.list("items"):
-		make_part("item " + str(item.get("id")), "%s %s" % [Plan.inline(item), lit(item)], item_of.bind(item), seen)
+		var model_here: bool = main.models.loaded.has(str(item.get("model", "")))
+		make_part("item " + str(item.get("id")), "%s %s %s" % [Plan.inline(item), lit(item), model_here], item_of.bind(item), seen)
 	for key: String in parts.keys():
 		if not seen.has(key):
 			drop_part(key)
@@ -419,6 +420,21 @@ func item_of(item: Dictionary) -> void:
 	var turn := Basis(Vector3.UP, -deg_to_rad(Plan.number(item, "rotation", 0.0)))
 	var origin := Vector3(at.x, lift, at.y)
 	var chosen := lit(item)
+	making["pickables"].append({"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0})
+	# A real model at its real size, keeping its proportions (times the piece's scale), the base of
+	# its middle where the piece stands; selected, a faint yellow box round it.
+	var model := str(item.get("model", ""))
+	var copy: Node3D = main.models.copy(model) if model != "" else null
+	if copy != null:
+		var box: AABB = main.models.bounds[model]
+		var base := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		var scale := Plan.number(item, "scale", 1.0)
+		copy.transform = Transform3D(turn * Basis.from_scale(Vector3.ONE * scale), origin) * Transform3D(Basis(), -base)
+		add(copy)
+		if chosen:
+			shape(UNIT, size_m, Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), Color(Look.YELLOW, 0.22))
+			add(name_label(str(item.get("name", "")), Look.YELLOW, Vector3(at.x, lift + size_m.y + 0.12, at.y)))
+		return
 	var kind := str(item.get("kind", "box"))
 	var colour := Look.piece(str(item.get("name", "")))
 	var key := "%s %s %s" % [kind, size_m, colour.to_html()]
@@ -436,7 +452,6 @@ func item_of(item: Dictionary) -> void:
 	piece.material_override = coloured(chosen)
 	piece.transform = Transform3D(turn, origin)
 	add(piece)
-	making["pickables"].append({"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0})
 	# Its name over it while it is selected or under the pointer.
 	if not chosen:
 		return

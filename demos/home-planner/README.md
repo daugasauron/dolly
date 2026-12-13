@@ -23,11 +23,21 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   thing can be dropped in the bin that shows. A selected piece turns by its round handle, or by R,
   and its corners size it; the arrows nudge it a centimetre (ten with Shift); Delete removes it. A double click on nothing brings the whole plan back
   in view, in either view.
-- Three buttons at the plan's top right. Files: what the app sees in `~/plans` (plans, uploaded
+- Four buttons at the plan's top right. Render: a realistic picture of the 3D view, by Blender
+  (below). Files: what the app sees in `~/plans` (plans, uploaded
   photos, videos, a sketch), Upload for a new one, a plan's line to show it, a picture's to see
   it, Save to keep a file. Objects: everything that can be placed, a sofa, bed, table, chair,
   wardrobe, desk, counter or plant ([`furniture.gd`](app/furniture.gd): a few low-poly parts each,
   at a usual size), a box, a door, a window or a wall, dragged onto the plan or into the 3D view.
+- Real models: a piece that names one (`plan set i4 model=sofa_02`; `models search chair` lists
+  them) shows it in 3D at its real size, keeping its proportions (`scale=` makes it larger or
+  smaller); the plan draws its footprint. The models are Poly Haven's (CC0), listed with each
+  file's SHA-256 in [`catalog.json`](app/catalog.json), with the person's own in
+  `~/items/catalog.json`; each comes into the session through the page's HTTP broker the first
+  time a piece names it.
+- Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, the
+  walls in front cut low, 960 by 540 at 64 samples; the picture covers the 3D view until clicked.
+  The first render brings Blender into the session (`amy install blender`).
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
   plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
   wheel or a pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down
@@ -49,7 +59,7 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   and [`view_3d.gd`](app/view_3d.gd) draw and edit, [`agent.gd`](app/agent.gd) is Pi's pane,
   [`files.gd`](app/files.gd) and [`objects.gd`](app/objects.gd) are the Files and Objects views.
 - The plan is a JSON file in centimetres ([`plan.gd`](app/plan.gd) describes it): walls with
-  their heights, doors and windows on walls, rooms, items (generic furniture, or named boxes),
+  their heights, doors and windows on walls, rooms, items (real models, generic furniture, or named boxes),
   notes and the pen's marks. The app shows the newest plan in `~/plans`, writes what you change to it, and shows at
   once what changes it. An uploaded plan is the newest; the example is written there at the first
   start, and a click on its line opens the page's dialog for yours.
@@ -64,6 +74,15 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   pointer from a file the app appends to (Godot's pipes to a process fork, which Dolly has not).
 - Pi's extension [`home-planner.js`](pi/home-planner.js) sends a picture of both views and the
   app's words on them (the file, what is selected, the marks' colours) with what you type.
+- Models: [`models`](bin/models) brings a model's files into `~/.cache/models`, checks each
+  against its SHA-256 and turns JPEG textures into PNG (this Godot has no JPEG decoder);
+  [`models.gd`](app/models.gd) loads each once with Godot's glTF importer, and the 3D view places
+  copies. Renders: [`renders.gd`](app/renders.gd) writes the plan and the camera, and
+  `render-scene` runs `blender -b` on [`render.py`](app/render.py), which builds floors, walls with
+  their openings and glass, the models (boxes for the rest), the sky and the sun. Blender here is
+  upstream's lite build: no denoiser, so samples alone smooth the picture (natively, 13 s at 64
+  samples on four threads for the example; in Dolly about 1.6 times that, as the blender demo
+  measured Cycles).
 - The image has no HTTP rows: the page's policy is the open one.
 - On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 58
   to 59 frames a second, Chrome 55 to 60 under Xvfb (45 on a machine under load; 44 with the sun's

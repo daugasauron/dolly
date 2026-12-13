@@ -13,6 +13,8 @@ const View3D := preload("res://view_3d.gd")
 const Agent := preload("res://agent.gd")
 const Objects := preload("res://objects.gd")
 const Files := preload("res://files.gd")
+const Models := preload("res://models.gd")
+const Renders := preload("res://renders.gd")
 const SHOT_REQUEST := "/tmp/home-planner/shot.request"
 const UNDO_REQUEST := "/tmp/home-planner/undo.request" # "undo" said to Pi, for a screen without keys
 
@@ -43,6 +45,9 @@ var files_button := Button.new()
 var objects_button := Button.new()
 var objects := Objects.new()
 var files := Files.new()
+var models := Models.new()
+var renders := Renders.new()
+var render_button := Button.new()
 var watched := 0.0
 var served_shot := ""
 
@@ -60,6 +65,8 @@ func _ready() -> void:
 	agent_panel.size_flags_stretch_ratio = 0.42
 	agent_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	agent_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	models.main = self
+	add_child(models)
 	agent.main = self
 	agent_panel.add_child(agent)
 	sides.add_child(agent_panel)
@@ -85,13 +92,17 @@ func _ready() -> void:
 	plan_box.resized.connect(plan_view.redraw)
 	view_3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(view_3d)
-	for made: Array in [[files_button, "Files", "The files the app sees, and uploads"],
+	renders.main = self
+	view_3d.add_child(renders)
+	render_button.pressed.connect(renders.ask)
+	for made: Array in [[render_button, "Render", "A realistic picture of the 3D view, rendered by Blender"],
+			[files_button, "Files", "The files the app sees, and uploads"],
 			[objects_button, "Objects", "What can be placed: drag one into the plan or the 3D view"],
 			[pen_button, "Pen", "Draw on the plan and the 3D view to show the agent what is wrong"]]:
 		var button: Button = made[0]
 		button.text = made[1]
 		button.tooltip_text = made[2]
-		button.toggle_mode = true
+		button.toggle_mode = button != render_button
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = Vector2(80, 40)
 		add_child(button)
@@ -197,7 +208,7 @@ func make_theme() -> Theme:
 func _process(delta: float) -> void:
 	# The buttons in a row at the plan's top right; the pen's colours under it, a panel under them.
 	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12, 12)
-	for button: Button in [pen_button, objects_button, files_button]:
+	for button: Button in [pen_button, objects_button, files_button, render_button]:
 		corner.x -= button.size.x
 		if button.position != corner:
 			button.position = corner

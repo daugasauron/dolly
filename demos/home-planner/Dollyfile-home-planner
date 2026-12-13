@@ -13,6 +13,10 @@ REQUIRES HOST html@0
 REQUIRES HOST upload@0
 REQUIRES HOST download@0
 REQUIRES HOST http@0
+# Blender comes with the first render (amy install blender): packages@0 brings it, and its Python
+# loads its extension modules with dso@0.
+REQUIRES HOST packages@0
+REQUIRES HOST dso@0
 
 # Plan a home with an agent, in one window on the page: Pi in its own terminal on the left; on the
 # right the plan from above and, under it, in 3D, both drawn by Godot on gpu@0. Furniture is
@@ -31,26 +35,46 @@ INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 91fed34f45301459e25624f07404d8e9a51b46377
 # The recipe engine, which a recipe built FROM this image resumes: a home of its own is this
 # planner with its plan in ~/plans.
 INSTALL /Dollyfile-dollyfile ba18388d68de9de9abac4bb815111ddf0564b6572a28f6697bbcc86f80412d84
+INSTALL /Dollyfile-amy 714d9d00a0c013b8ee6bdd7623dd02a1a7f85b7170cd8b8b31a0b30ae24002b8
 
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd 7fb101747b189915d0e2359156c05b73ebfb4622c06def78d937e01b584afa7f /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd 25f8bb3b0f0b1360a7111e094ef4b7fb1846c96fa190910dffae280de7a0b29a /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 8d0aa6229dd18d01dd470e9d108f245e7e2c5755415098959d0fa05cb50b5e93 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 8f8bbcb70716481b5906808551765c2ebc8f487d5f2563f70ce9668766bbdad2 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/view_3d.gd 04bd192a7467aabdb9d757b79851aa9befe415901eae0f19b520ab369d7d4b10 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd a9a3aa00ac40e5edfecd8d105cdcf2e4db56232df5a5475a18d9024208bdfce6 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd
 SOURCE /dist/static/home-planner/objects.gd ebab39db1418d836d36bd0b84e8ae631d2cd9f6fe86f4f9ce96f3173fbd006b0 /usr/share/home-planner/app/objects.gd
 SOURCE /dist/static/home-planner/files.gd caf5653df2b6ab327fe5f286bab150dcb24eb6764f5c22abd9d9494706ce054f /usr/share/home-planner/app/files.gd
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
+# Real furniture: the catalog of glTF models (CC0, each file pinned by its SHA-256), which `models`
+# brings into the session as a piece first names one, and the app's loader of them.
+SOURCE /dist/static/home-planner/catalog.json b7100a8548546bbbca12caa7de47ed2317275406df09831c2aa1709def4dfdf5 /usr/share/home-planner/app/catalog.json
+SOURCE /dist/static/home-planner/models.gd af6d876e4c8218672c7327f7425041d3b34162736cb9f4c2ec55d9eb81ae5f8c /usr/share/home-planner/app/models.gd
+# Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
+SOURCE /dist/static/home-planner/render.py ae57b451a08cd08631bbb64ff9bbc10622240658e45de1e2019c2cd37b8ebdea /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/renders.gd 5e27449d102243c3cd55e2714ae271ff26282c900f0a71e78b6f49d47312637d /usr/share/home-planner/app/renders.gd
 FOLDER /usr/share/home-planner/app
 
-# The agent's tool.
-SOURCE /dist/static/home-planner/plan 7e37942c3dd0781faea68a2abaaea6e282f70f77fdf3fd55ade86ae6a016cc75 /usr/bin/plan
+# The agent's tools.
+SOURCE /dist/static/home-planner/plan 3d1b1957f1a412fce12b7d0404c095cbe401df21a5716d6932254242eef840d8 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
+SOURCE /dist/static/home-planner/models 72aad844dff66f966a1d43190750f657b1234d6c51e0430520c7d72d4eaec9e0 /usr/bin/models
+FILE /usr/bin/models
+EXPORTS TOOL models
+
+# render-scene SCENE OUT: the app's scene rendered by Blender's Cycles on the CPU. Blender comes
+# into the session the first time, as a person would install it.
+FILE /usr/bin/render-scene
+    #!/bin/slop
+    set -e
+    command -v blender > /dev/null || amy install blender
+    blender -b --factory-startup --python /usr/share/home-planner/app/render.py -- "$1" "$2"
+EXPORTS TOOL render-scene
 
 FILE /usr/bin/home-planner
     #!/bin/slop
@@ -107,17 +131,21 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     - openings: {id, type: door, window or opening, wall, at, width, height, sill}; on a wall, at is
       the distance from the wall's from end to the opening's middle.
     - rooms: {id, name, points: [[x, y], ...]}: a floor's outline.
-    - items: {id, name, kind, at: [x, y], size: [width, depth, height], rotation, elevation}: at is
-      its middle, rotation in degrees, clockwise; at rotation 0 its front faces down the plan. kind
-      is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape of that size
-      (`plan add sofa at=...`); without one it is a named box (a fridge, a toilet, a TV).
+    - items: {id, name, kind, model, at: [x, y], size: [width, depth, height], rotation, elevation}:
+      at is its middle, rotation in degrees, clockwise; at rotation 0 its front faces down the plan.
+      model names a real model, which the 3D view shows: use one wherever one fits (`models search
+      chair`, then `plan set i4 model=dining_chair_02`, which gives the piece the model's real size).
+      Without one, kind is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape
+      of that size (`plan add sofa at=...`), and without a kind it is a named box.
     - notes: {id, at: [x, y], text}: a doubt or a question, a "?" on the plan.
     - marks: {id, view: plan or 3d, colour: red, blue or green, points}: the person's pen; 3d points
       are [x, y, height].
     
     `plan` lists the plan; `plan set`, `plan add` and `plan rm` change it (`plan help`). For larger
     changes edit the file with the edit or write tools, one element a line. After changes, `plan
-    shot` makes a new picture: read the PNG it names to check what you did.
+    shot` makes a new picture: read the PNG it names to check what you did. `plan render` makes a
+    realistic one, by Blender from the 3D view's camera, which the app shows too (minutes; the
+    first brings Blender into the session).
     
     When you have done what a mark asked, remove it (`plan rm m3`). Say what you changed in a
     sentence or two: the person reads you beside the plan. Ask what you need to know in your

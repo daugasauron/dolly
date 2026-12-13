@@ -28,13 +28,32 @@ plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window
                         plan add item name=Fridge at=60,40 size=65,65,180   (size: width, depth, height)
                         plan add note at=300,200 text="Not sure of this wall"
                         A piece's front faces down the plan at rotation 0; rotation turns it clockwise.
+                        model=ID shows a piece as a real model (\`models\` lists them), at its real size,
+                        scale=1.1 larger, keeping its proportions:
+                        plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
+plan render [FILE]      a realistic picture from the 3D view's camera, rendered by Blender (minutes the first time)
 Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
 and shown in the app; the person's Ctrl+Z there undoes it.`;
 
 const number = value => typeof value === "number" ? value : 0;
 const round = value => Math.round(value * 10) / 10;
+
+// A piece that names a real model (`models`) takes the model's real size, times its scale, which
+// keeps the model's proportions; and its kind (sofa, chair…) for the plan's outline.
+const CATALOGS = ["/usr/share/home-planner/app/catalog.json", join(home, "items", "catalog.json")];
+function modelled(element, given) {
+  if (!given.model && given.scale === undefined) return element;
+  if (!element.model) return element;
+  const model = CATALOGS.filter(existsSync).flatMap(path => JSON.parse(readFileSync(path, "utf8")).models)
+    .find(entry => entry.id === element.model);
+  if (!model) throw new Error(`no model ${element.model}: \`models search\` lists them`);
+  element.size = model.size.map(length => round(length * (typeof element.scale === "number" ? element.scale : 1)));
+  if (!given.kind && FURNITURE[model.category]) element.kind = model.category;
+  element.name ??= model.name;
+  return element;
+}
 
 function inline(value) {
   if (Array.isArray(value)) return `[${value.map(inline).join(", ")}]`;
@@ -208,9 +227,29 @@ async function shot(target) {
   throw new Error("the app did not answer: is it running?");
 }
 
+// The app renders as its Render button does, then shows the picture; this waits for it.
+async function render(target) {
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "render"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const path = target ?? join(directory, "render", `render-${id}.png`);
+  writeFileSync(join(directory, "render.request.part"), `${id} ${path}\n`);
+  renameSync(join(directory, "render.request.part"), join(directory, "render.request"));
+  for (let waited = 0; waited < 1_800_000; waited += 1000) {
+    if (existsSync(path)) {
+      const log = readFileSync(`${path}.log`, "utf8");
+      return `${path}: the 3D view rendered by Blender; read it to see it\n${log.match(/^render: .*$/m)?.[0] ?? ""}`;
+    }
+    if (existsSync(`${path}.failed`)) throw new Error(`the render failed: ${readFileSync(`${path}.failed`, "utf8")}`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error("no picture after 30 minutes");
+}
+
 async function main([command = "show", ...rest]) {
   if (command === "help" || command === "--help") return HELP;
   if (command === "shot") return shot(rest[0]);
+  if (command === "render") return render(rest[0]);
   const path = planFile();
   const plan = parse(path);
   if (command === "file") return path;
@@ -218,7 +257,8 @@ async function main([command = "show", ...rest]) {
   if (command === "set") {
     const [id, ...words] = rest;
     const [, element] = find(plan, id);
-    Object.assign(element, fields(words));
+    const given = fields(words);
+    modelled(Object.assign(element, given), given);
     save(path, plan);
     return `${id}: ${inline(element)}`;
   }
@@ -237,6 +277,7 @@ async function main([command = "show", ...rest]) {
     if (list === "walls") element.height ??= Math.max(0, ...plan.walls.map(wall => number(wall.height))) || 240;
     if (list === "walls") element.thickness ??= 10;
     if (list === "items") element.rotation ??= 0;
+    if (list === "items") modelled(element, given);
     plan[list].push(element);
     save(path, plan);
     return `${element.id}: ${inline(element)}`;

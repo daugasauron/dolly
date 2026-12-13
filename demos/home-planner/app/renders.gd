@@ -1,0 +1,78 @@
+extends TextureRect
+## Blender's picture of the plan from the 3D view's camera. The Render button or `plan render` asks
+## for one: the app writes the scene (the plan, the camera, the size) and runs render-scene, which
+## brings Blender into the session the first time; the picture then covers the 3D view until clicked.
+
+const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH", which `plan render` waits for
+const PLACE := "/tmp/home-planner/render"
+const SIZE := [960, 540]
+const SAMPLES := 64 # Dolly's Blender has no denoiser: 16 are grainy, 64 fair, 128 clean (13 s and 22 s natively)
+
+var main: Node
+var running := -1 # the pid of render-scene while one runs
+var target := ""
+var started := 0
+var served := ""
+var looked := 0.0
+
+
+func _ready() -> void:
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func ask(to := "") -> void:
+	if running != -1:
+		main.say("A render is running already.")
+		return
+	DirAccess.make_dir_recursive_absolute(PLACE)
+	target = to if to != "" else PLACE.path_join("render-%d.png" % Time.get_unix_time_from_system())
+	var view: Node = main.view_3d
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "size": SIZE, "samples": SAMPLES,
+		"camera": {"position": vector(view.camera.position), "target": vector(view.shown_target), "fov": view.camera.fov}}
+	var scene_path := PLACE.path_join("scene.json")
+	var file := FileAccess.open(scene_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(scene))
+	file.close()
+	running = OS.create_process("/bin/slop", ["-c", "render-scene %s %s > %s.log 2>&1" % [scene_path, target, target]])
+	started = Time.get_ticks_msec()
+	main.say("Rendering with Blender's Cycles; the first render brings Blender into the session.")
+
+
+static func vector(at: Vector3) -> Array:
+	return [at.x, at.y, at.z]
+
+
+func _process(delta: float) -> void:
+	looked += delta
+	if looked < 0.5:
+		return
+	looked = 0.0
+	var request: String = main.read_text(REQUEST).strip_edges()
+	if request != "" and request != served:
+		served = request
+		ask(request.get_slice(" ", 1))
+	if running == -1 or OS.is_process_running(running):
+		return
+	running = -1
+	var seconds := (Time.get_ticks_msec() - started) / 1000
+	if FileAccess.file_exists(target):
+		texture = ImageTexture.create_from_image(Image.load_from_file(target))
+		visible = true
+		main.say("Rendered by Blender in %d s. Click the picture to go back to the 3D view." % seconds)
+	else:
+		var lines: PackedStringArray = main.read_text(target + ".log").strip_edges().split("\n")
+		main.say("The render failed: %s" % lines[-1])
+		var failed := FileAccess.open(target + ".failed", FileAccess.WRITE)
+		if failed != null:
+			failed.store_string(lines[-1])
+			failed.close()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		visible = false
+		accept_event()

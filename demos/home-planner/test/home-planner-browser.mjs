@@ -17,6 +17,7 @@
 // in what `plan` lists.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { chromium } from "playwright-core";
 import { launchInstalledFirefox, routeAttributes } from "../../../test/browser.mjs";
 import { startBrowserServer } from "../../../test/browser-server.mjs";
@@ -32,7 +33,44 @@ async function typeKeys(page, text) {
 }
 
 const key = "sk-or-v1-home-planner-test-placeholder";
-const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.";
+const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.";
+
+// A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
+// texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
+function cubeModel() {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (const normal of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+    const u = normal[1] === 0 ? [normal[2], 0, -normal[0]] : [1, 0, 0];
+    const v = [normal[1] * u[2] - normal[2] * u[1], normal[2] * u[0] - normal[0] * u[2], normal[0] * u[1] - normal[1] * u[0]];
+    const first = positions.length / 3;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      positions.push(...[0, 1, 2].map(axis => 0.4 * (normal[axis] + a * u[axis] + b * v[axis]) + (axis === 1 ? 0.4 : 0)));
+      normals.push(...normal);
+      uvs.push((a + 1) / 2, (b + 1) / 2);
+    }
+    indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const parts = [new Float32Array(positions), new Float32Array(normals), new Float32Array(uvs), new Uint16Array(indices)];
+  const bin = Buffer.concat(parts.map(part => Buffer.from(part.buffer)));
+  let offset = 0;
+  const views = parts.map(part => { const view = { buffer: 0, byteOffset: offset, byteLength: part.byteLength }; offset += part.byteLength; return view; });
+  const gltf = JSON.stringify({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: "Cube" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0 }, doubleSided: true }],
+    textures: [{ source: 0 }], images: [{ uri: "textures/cube.jpg", mimeType: "image/jpeg" }],
+    buffers: [{ uri: "cube.bin", byteLength: bin.length }], bufferViews: views,
+    accessors: [{ bufferView: 0, componentType: 5126, count: 24, type: "VEC3", min: [-0.4, 0, -0.4], max: [0.4, 0.8, 0.4] },
+      { bufferView: 1, componentType: 5126, count: 24, type: "VEC3" }, { bufferView: 2, componentType: 5126, count: 24, type: "VEC2" },
+      { bufferView: 3, componentType: 5123, count: 36, type: "SCALAR" }] });
+  const jpeg = Buffer.from("/9j/4AAQSkZJRgABAgAAAQABAAD//gARTGF2YzU4LjEzNC4xMDAA/9sAQwAIBAQEBAQFBQUFBQUGBgYGBgYGBgYGBgYGBwcHCAgIBwcHBgYHBwgICAgJCQkICAgICQkKCgoMDAsLDg4OEREU/8QASwABAQAAAAAAAAAAAAAAAAAAAAUBAQAAAAAAAAAAAAAAAAAAAAcQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAIAAgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCQAVDW/9k=", "base64");
+  const files = new Map([["cube.gltf", Buffer.from(gltf)], ["cube.bin", bin], ["textures/cube.jpg", jpeg]]);
+  const catalog = JSON.stringify({ models: [{ id: "test_cube", name: "Test cube", category: "box", size: [80, 80, 80],
+    licence: "CC0-1.0", author: "The test", source: "https://dl.polyhaven.org/file/test/",
+    files: [...files].map(([path, bytes]) => ({ path, url: `https://dl.polyhaven.org/file/test/${path}`,
+      sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length })) }] });
+  return { files, catalog };
+}
+const MODEL = cubeModel();
 const plan = {
   name: "Test room",
   walls: [
@@ -53,7 +91,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -62,6 +100,8 @@ function next(payload) {
   const said = lastSaid(payload), results = toolResults(payload);
   const steps = said.startsWith(OPEN) ? [["upload", { reason: "Your plan", path: "test-plan.json" }]]
     : said.startsWith(LIST) ? [["bash", { command: "plan" }]]
+    : said.startsWith(REAL) ? [["write", { path: "/home/dolly/items/catalog.json", content: MODEL.catalog }],
+      ["bash", { command: "plan add item model=test_cube at=200,150" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -90,6 +130,12 @@ for (const name of browsers) {
         if (path === "/fixture/openrouter/openrouter.ai/api/v1/models/user") {
           response.writeHead(200, { ...headers, "content-type": "application/json" });
           response.end(JSON.stringify({ data: [] }));
+          return true;
+        }
+        const modelFile = MODEL.files.get(path.replace("/fixture/models/dl.polyhaven.org/file/test/", ""));
+        if (modelFile) {
+          response.writeHead(200, { ...headers, "content-type": "application/octet-stream" });
+          response.end(modelFile);
           return true;
         }
         response.writeHead(404, headers);
@@ -126,6 +172,7 @@ for (const name of browsers) {
     await routeAttributes(page, { relays: [
       { origin: "https://openrouter.ai", through: `${server.origin}/fixture/openrouter/`, credentialHeaders: ["authorization"] },
       { origin: "https://pi.dev", through: `${server.origin}/fixture/pi/` },
+      { origin: "https://dl.polyhaven.org", through: `${server.origin}/fixture/models/` },
     ] });
     page.setDefaultTimeout(0);
     page.on("pageerror", error => errors.push(error.message));
@@ -462,6 +509,18 @@ for (const name of browsers) {
     const unmarked = await count(after, RED);
     assert.ok(unmarked.found < 20, `the app reloaded the file: no marks in the new picture (${JSON.stringify(unmarked)})`);
     await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
+
+    // A real model: the model writes the person's own catalog, a piece names its cube, and the app
+    // brings the cube's files from the catalog's server, checks them, turns its JPEG into PNG and
+    // shows the cube in 3D, magenta as its texture.
+    const real = await prompt(REAL, 2);
+    assert.match(real.results[1], /"model": "test_cube".*"size": \[80, 80, 80\]/, real.results[1]);
+    await until(async () => (await count(view, "r > 110 && g < 80 && b > 110 && Math.abs(r - b) < 70")).found > 300,
+      "the real model in the 3D view");
+    for (const file of MODEL.files.keys()) {
+      assert.ok(others.includes(`GET /fixture/models/dl.polyhaven.org/file/test/${file}`), `the app brought ${file}: ${others}`);
+    }
+    await page.screenshot({ path: `build/home-planner-${name}-real.png` });
 
     // W moves the 3D view while it has the keys; typed into Pi's pane, it does not.
     // The left button on nothing in 3D leaves the view; the right one turns it.
