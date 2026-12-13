@@ -157,12 +157,43 @@ done in the shell with two questions to Pi. The log and events are in `live-1/`.
     the interviewer's turn, which the scripted candidate and the video wait for.
   - The model opened with the form and greeted only after the dotfiles; the skill now asks for
     the greeting before any tool.
+- The persona test, on that build with these fixes: 10 of 10 alone in each browser, 11:29-11:44
+  (`ten-runs-live/summary.txt`; Chrome 41-58 s a run, Firefox 43-55 s, with lane B's 16 busy
+  loops on CPUs 0-7).
 
 Left:
 - The model comparison with local Qwen: held by the coordinator until the GPU is quiet.
 - The video: rehearse, then record on the coordinator's go (the machine is loaded until late
-  afternoon).
-- The "try it" recipe for the owner (below, once the fixes are merged).
+  afternoon). Its folder is `work/videos-2026-12-13-interview/` (the rig from `work/personas/rig`,
+  Xvfb :155, and the scene `scenes/interview.mjs`).
+
+### Try it (for the owner)
+
+Until 0.1.11 is on npm, the persona's packages come from a local registry. Round 11m's images
+are packed in `work/laneb-interview2/build/interview-npm-11m` (1.6 GB); keep that directory.
+From a fresh checkout of main:
+
+```sh
+DOLLY_PORT=9108 node scripts/npm-registry.mjs /home/daug/dev/dolly/work/laneb-interview2/build/interview-npm-11m &
+cd demos/personas/interview
+npm_config_registry=http://127.0.0.1:9108/ npm install
+npm run build                       # a few minutes the first time
+python3 ../company/hiring.py ../company/state/owner-1 --key-file ~/.openrouter &
+npm start
+```
+
+- The interview is at http://127.0.0.1:9106/, and the report, written as you go, is at
+  http://127.0.0.1:9107/.
+- Pi greets you and opens a form: your editor (Neovim or Emacs), keys, theme, languages and shell
+  habits. It writes your dotfiles and starts your shell again.
+- Answer its questions in the left pane (Pi), and type Enter to send.
+- For the incident, click the right pane (zsh; Ctrl+B z zooms it) and read `INCIDENT.md`. Then:
+  1. Find the Exception in the log.
+  2. Write a test that reproduces it, and run `python3 -m unittest`.
+  3. Fix the code, yourself or by asking Pi.
+  4. Run the tests again, and tell Pi when you are done.
+- `../company/state/owner-1` holds the events and the report. Give each candidate a new name
+  there.
 
 ## The owner's request (10 December 2026)
 
