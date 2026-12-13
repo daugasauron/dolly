@@ -16,7 +16,8 @@
 // shows another plan and offers one to save; a plant from Objects let go on the 3D view's floor is
 // in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D; Render
 // brings Blender into the session and covers the 3D view with its picture; Blender then makes a
-// washing machine to measure.
+// washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
+// models at the shop's size, and shows in 3D.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -36,7 +37,7 @@ async function typeKeys(page, text) {
 
 const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
-  MADE = "Make a washing machine.";
+  MADE = "Make a washing machine.", MINE = "Add the chair I may buy.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -74,6 +75,35 @@ function cubeModel() {
   return { files, catalog };
 }
 const MODEL = cubeModel();
+
+// A shop's model of a chair the person may buy, as they upload it: one GLB, made in centimetres, its
+// texture a cyan JPEG inside it; the shop says it is 80 cm each way.
+function shopModel() {
+  const { files } = MODEL;
+  const gltf = JSON.parse(files.get("cube.gltf"));
+  const positions = new Float32Array(files.get("cube.bin").buffer.slice(files.get("cube.bin").byteOffset, files.get("cube.bin").byteOffset + 24 * 12)).map(value => value * 100);
+  const rest = files.get("cube.bin").subarray(24 * 12);
+  const jpeg = Buffer.from("/9j/4AAQSkZJRgABAgAAAQABAAD//gARTGF2YzU4LjEzNC4xMDAA/9sAQwAIBAQEBAQFBQUFBQUGBgYGBgYGBgYGBgYGBwcHCAgIBwcHBgYHBwgICAgJCQkICAgICQkKCgoMDAsLDg4OEREU/8QATAABAQAAAAAAAAAAAAAAAAAAAAUBAQEAAAAAAAAAAAAAAAAAAAYHEAEAAAAAAAAAAAAAAAAAAAAAEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgACAAIAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AugEyHv/Z", "base64");
+  const geometry = Buffer.concat([Buffer.from(positions.buffer), rest]);
+  const padded = Buffer.concat([geometry, Buffer.alloc((4 - geometry.length % 4) % 4)]);
+  const bin = Buffer.concat([padded, jpeg, Buffer.alloc((4 - jpeg.length % 4) % 4)]);
+  gltf.buffers = [{ byteLength: bin.length }];
+  gltf.bufferViews.push({ buffer: 0, byteOffset: padded.length, byteLength: jpeg.length });
+  gltf.images = [{ bufferView: gltf.bufferViews.length - 1, mimeType: "image/jpeg" }];
+  gltf.accessors[0].min = [-40, 0, -40];
+  gltf.accessors[0].max = [40, 80, 40];
+  const json = Buffer.from(JSON.stringify(gltf));
+  const text = Buffer.concat([json, Buffer.alloc((4 - json.length % 4) % 4, 0x20)]);
+  const header = Buffer.alloc(12), jsonHead = Buffer.alloc(8), binHead = Buffer.alloc(8);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(12 + 8 + text.length + 8 + bin.length, 8);
+  jsonHead.writeUInt32LE(text.length, 0);
+  jsonHead.writeUInt32LE(0x4e4f534a, 4);
+  binHead.writeUInt32LE(bin.length, 0);
+  binHead.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jsonHead, text, binHead, bin]);
+}
 const plan = {
   name: "Test room",
   walls: [
@@ -94,7 +124,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -106,6 +136,7 @@ function next(payload) {
     : said.startsWith(REAL) ? [["write", { path: "/home/dolly/items/catalog.json", content: MODEL.catalog }],
       ["bash", { command: "plan add item model=test_cube at=200,150" }]]
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
+    : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -615,6 +646,18 @@ for (const name of browsers) {
     // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
     const made = await prompt(MADE, 1);
     assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);
+    // The person's own: a shop's GLB of a chair, uploaded through Files; the model adds it to their
+    // items (~/items) at the shop's size and places it, and it shows in 3D, cyan as its texture.
+    await page.mouse.click(filesButton.x, filesButton.y);
+    await sleep(800);
+    await page.mouse.click(1600 - 12 - 80 - 6 - 320 + 100, 58 + 6 + 11);
+    await page.locator("#file-upload[open]").waitFor({ timeout: 60_000 });
+    await page.locator("#file-upload input").setInputFiles({ name: "shop-chair.glb", mimeType: "model/gltf-binary", buffer: shopModel() });
+    await sleep(2500);
+    await page.mouse.click(filesButton.x, filesButton.y);
+    const mine = await prompt(MINE, 1);
+    assert.match(mine.results[0], /shop_chair {2}chair {2}80x80x80 {2}Shop chair: in your items as shop_chair/, mine.results[0]);
+    await until(async () => (await count(view, "r < 90 && g > 150 && b > 150")).found > 200, "the person's chair in the 3D view");
 
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);

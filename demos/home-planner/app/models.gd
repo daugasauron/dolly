@@ -25,6 +25,7 @@ func read_catalogs() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			for entry: Dictionary in parsed.get("models", []):
+				entry["own"] = path.ends_with(ITEMS) # the person's own, which the object view lists first
 				entries[str(entry.get("id"))] = entry
 
 

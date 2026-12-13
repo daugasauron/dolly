@@ -1,8 +1,9 @@
 extends Control
 ## The files the app sees, which the Files button shows: what is in ~/plans, a line each (plans,
-## and what was uploaded: photos, videos, a sketch). Upload brings a new one in through the page's
-## dialog. A plan's line shows that plan; a picture's shows it under the list; Save offers a file
-## to the browser to keep (the page asks where).
+## and what was uploaded: photos, videos, a sketch, a shop's 3D file of a thing the person may buy:
+## its GLB, which IKEA's 3D viewer offers, or glTF, OBJ or FBX). Upload brings a new one in through
+## the page's dialog. A plan's line shows that plan; a picture's shows it under the list; Save
+## offers a file to the browser to keep (the page asks where).
 
 const Look := preload("res://look.gd")
 const ROW := 26.0
@@ -104,7 +105,7 @@ func _draw() -> void:
 	var upload := upload_rect()
 	draw_rect(upload, Look.YELLOW if upload.has_point(pointer) else Look.GROUND)
 	draw_rect(upload, Look.YELLOW, false, 1.0)
-	draw_string(font, upload.position + Vector2(10, 16), "Upload: a plan, photos, a video, a sketch", HORIZONTAL_ALIGNMENT_LEFT, upload.size.x - 20.0, 12,
+	draw_string(font, upload.position + Vector2(10, 16), "Upload: a plan, photos, a sketch, a shop's GLB", HORIZONTAL_ALIGNMENT_LEFT, upload.size.x - 20.0, 12,
 		Look.GROUND if upload.has_point(pointer) else Look.YELLOW)
 	var bottom := size.y - (210.0 if preview != null else 8.0)
 	for index in entries.size():

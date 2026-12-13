@@ -1,7 +1,8 @@
 extends Control
 ## The object view, which the Objects button shows: everything that can be placed. On the right a
 ## tile each for the generic shapes, a door, a window and a wall, its shape from above; on the left
-## the real models, the catalog's and the person's own, a line each, which the wheel scrolls. One
+## the real models, the person's own first (marked) and then the catalog's, a line each, which the
+## wheel scrolls. One
 ## dragged onto the plan or into the 3D view places one there, where it is let go; a door or a
 ## window on the wall nearest.
 
@@ -36,11 +37,11 @@ func tile(index: int) -> Rect2:
 	return Rect2(Vector2(LIST + GAP + GAP + (index % COLUMNS) * (TILE.x + GAP), GAP + (index / COLUMNS) * (TILE.y + GAP)), TILE)
 
 
-## The models, by kind and then name.
+## The models, the person's own first, then by kind and name.
 func models() -> Array:
 	var listed: Array = main.models.entries.values()
 	listed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return [str(a.get("category")), str(a.get("name"))] < [str(b.get("category")), str(b.get("name"))])
+		return [0 if a.get("own", false) else 1, str(a.get("category")), str(a.get("name"))] < [0 if b.get("own", false) else 1, str(b.get("category")), str(b.get("name"))])
 	return listed
 
 
@@ -126,7 +127,9 @@ func _draw() -> void:
 		var box := row(index)
 		var chosen := carried == "model:%s" % entry.get("id")
 		draw_rect(box, Color(Look.YELLOW, 0.25) if chosen else Look.GROUND)
-		draw_string(main.font, box.position + Vector2(4, 15), str(entry.get("name")), HORIZONTAL_ALIGNMENT_LEFT, LIST - 70, 12, Look.TEXT)
+		if entry.get("own", false):
+			draw_rect(Rect2(box.position, Vector2(3, box.size.y)), Look.YELLOW)
+		draw_string(main.font, box.position + Vector2(6, 15), str(entry.get("name")), HORIZONTAL_ALIGNMENT_LEFT, LIST - 72, 12, Look.TEXT)
 		var size_cm: Array = entry.get("size", [])
 		draw_string(main.font, box.position + Vector2(LIST - 70, 15), "%dx%d" % [size_cm[0], size_cm[1]] if size_cm.size() > 1 else "",
 			HORIZONTAL_ALIGNMENT_RIGHT, 60, 11, Look.GREY)

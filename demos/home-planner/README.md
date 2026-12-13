@@ -36,9 +36,14 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob, a fridge, a washing machine, a flat TV, sofas
   (an L-shaped corner sofa too) and beds, which Blender builds at the piece's size
-  ([`pieces.py`](app/pieces.py)). [`catalog.py`](catalog.py) writes the catalog again. The person's own models
-  are in `~/items/catalog.json`. A model comes into the session the first time a piece names it,
-  Poly Haven's through the page's HTTP broker.
+  ([`pieces.py`](app/pieces.py)). [`catalog.py`](catalog.py) writes the catalog again. A model
+  comes into the session the first time a piece names it, Poly Haven's through the page's HTTP
+  broker.
+- Things you may buy: upload the shop's 3D file through Files (its GLB, which IKEA's 3D viewer
+  offers, or glTF, OBJ or FBX; not USDZ, which this Blender cannot read) and ask the agent to add
+  it: `models add ~/plans/FILE name=… category=… size=W,D,H` puts it in your own items,
+  `~/items/catalog.json`, at the size the shop states, by one scale that keeps its proportions (a
+  model made in centimetres or inches). The Objects view lists your items first, marked.
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, the
   walls in front cut low, 960 by 540 at 64 samples; the picture covers the 3D view until clicked.
   The first render brings Blender into the session (`amy install blender`).
