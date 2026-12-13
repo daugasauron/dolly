@@ -187,6 +187,49 @@ def bed():
             cylinder((x, legs / 2, z), 0.025, legs, LEGS, "y", 12)
 
 
+def wardrobe():
+    # A wardrobe or a built-in closet: tall doors about 50 cm each, a handle near each one's middle
+    # edge, on a plinth.
+    plinth = 0.08
+    box((0, plinth / 2, -0.02), (W - 0.02, plinth, D - 0.06), PLINTH, 0)
+    box((0, plinth + (H - plinth) / 2, -0.01), (W, H - plinth, D - 0.02), WHITE, 0.004)
+    count = max(1, round(W / 0.5))
+    door = W / count
+    for index in range(count):
+        x = -W / 2 + door * (index + 0.5)
+        box((x, plinth + (H - plinth) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - 0.01, 0.02), WHITE, 0.003)
+        edge = x + (door / 2 - 0.05) * (1 if index % 2 == 0 else -1)
+        handle(edge, plinth + (H - plinth) * 0.5, D / 2, 0.3, vertical=True)
+
+
+def tub():
+    # A bathtub: its basin cut out of a rounded white shell.
+    shell = box((0, H / 2, 0), (W, H, D), WHITE, 0.04)
+    shell.modifiers["Bevel"].segments = 4
+    basin = box((0, H / 2 + 0.06, 0), (W - 0.14, H, D - 0.14), WHITE, 0.08)
+    basin.modifiers["Bevel"].segments = 6
+    bpy.context.view_layer.objects.active = basin
+    bpy.ops.object.modifier_apply(modifier="Bevel")
+    cut = shell.modifiers.new("Basin", "BOOLEAN")
+    cut.operation = "DIFFERENCE"
+    cut.object = basin
+    bpy.context.view_layer.objects.active = shell
+    bpy.ops.object.modifier_apply(modifier="Bevel")
+    bpy.ops.object.modifier_apply(modifier="Basin")
+    bpy.data.objects.remove(basin)
+    cylinder((-W / 2 + 0.15, H - 0.03, -D / 2 + 0.04), 0.012, 0.1, STEEL, "z")
+
+
+def toilet():
+    # A toilet, its front the bowl's: a pedestal, the bowl, its seat and lid, the tank at its back.
+    tank = 0.18
+    box((0, 0.2, -D / 2 + tank + 0.14), (W * 0.55, 0.4, 0.3), WHITE, 0.05)
+    bowl = cylinder((0, 0.37, -D / 2 + tank + 0.2), W / 2, 0.08, WHITE, "y", 40)
+    bowl.scale = (1, D * 0.45 / (W / 2) * 0.55, 1)
+    box((0, 0.42, -D / 2 + tank + 0.2), (W - 0.02, 0.02, D - tank - 0.06), WHITE, 0.03)
+    box((0, H - (H - 0.42) / 2, -D / 2 + tank / 2), (W, H - 0.42 + 0.42 * 0.6, tank), WHITE, 0.03)
+
+
 def tv():
     # A flat panel W wide at 16:9; on a floor stand (the option stand) H is the whole height, else it
     # stands on a small foot, on whatever it stands on.
@@ -201,6 +244,25 @@ def tv():
         box((0, 0.03, 0), (W * 0.3, 0.06, min(D, 0.22)), DARK, 0.004)
 
 
-{"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed}[kind]()
+# A thing seen in photos: colour=#RRGGBB and material=fabric, leather, wood, metal or lacquer give
+# the piece's main material (a counter's doors, a sofa's or a bed's fabric) its colour and its
+# finish; script=PATH is Blender Python run after it is built, with these functions and W, D and H
+# at hand, for what sets the thing apart (its legs, its arms, buttoned cushions).
+FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "metal": (0.25, 1.0), "lacquer": (0.35, 0.0)}
+given = dict(option.split("=", 1) for option in options if "=" in option)
+main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
+        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE}[kind]
+shader = main.node_tree.nodes["Principled BSDF"]
+if "colour" in given:
+    value = given["colour"].lstrip("#")
+    # The photo's colour, in sRGB, as the linear colour Blender's shader takes.
+    srgb = [int(value[index:index + 2], 16) / 255 for index in (0, 2, 4)]
+    shader.inputs["Base Color"].default_value = (*[c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb], 1)
+if given.get("material") in FINISHES:
+    shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
+{"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
+ "wardrobe": wardrobe, "tub": tub, "toilet": toilet}[kind]()
+if "script" in given:
+    exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)
 print(f"pieces: {kind} {width}x{depth}x{height} {' '.join(options)} -> {out}")

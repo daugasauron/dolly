@@ -3,7 +3,7 @@ extends TextureRect
 ## for one: the app writes the scene (the plan, the camera, the size) and runs render-scene, which
 ## brings Blender into the session the first time; the picture then covers the 3D view until clicked.
 
-const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH", which `plan render` waits for
+const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH [from=… to=…]", which `plan render` waits for
 const PLACE := "/tmp/home-planner/render"
 const SIZE := [960, 540]
 const SAMPLES := 64 # Dolly's Blender has no denoiser: 16 are grainy, 64 fair, 128 clean (13 s and 22 s natively)
@@ -24,7 +24,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func ask(to := "") -> void:
+## A render from the 3D view's camera, or from a camera `plan render` names: "from=X,Y[,H]" and
+## "to=X,Y[,H]", the plan's centimetres and heights (the eye's 160 cm, what it looks at 100 cm).
+func ask(to := "", named := PackedStringArray()) -> void:
 	if running != -1:
 		main.say("A render is running already.")
 		return
@@ -40,8 +42,14 @@ func ask(to := "") -> void:
 			var entry: Dictionary = main.models.entry(model)
 			models[str(item.get("id"))] = {"path": file, "turn": entry.get("turn", 0),
 				"scale": float(item.get("scale", 1.0)) * float(entry.get("scale", 1.0))}
-	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": SIZE, "samples": SAMPLES,
-		"camera": {"position": vector(view.camera.position), "target": vector(view.shown_target), "fov": view.camera.fov}}
+	var camera := {"position": vector(view.camera.position), "target": vector(view.shown_target), "fov": view.camera.fov}
+	for word: String in named:
+		var point := word.get_slice("=", 1).split_floats(",")
+		if point.size() >= 2 and word.begins_with("from="):
+			camera["position"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 160.0) / 100.0, point[1] / 100.0]
+		elif point.size() >= 2 and word.begins_with("to="):
+			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 100.0) / 100.0, point[1] / 100.0]
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": SIZE, "samples": SAMPLES, "camera": camera}
 	var scene_path := PLACE.path_join("scene.json")
 	var file := FileAccess.open(scene_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(scene))
@@ -63,7 +71,7 @@ func _process(delta: float) -> void:
 	var request: String = main.read_text(REQUEST).strip_edges()
 	if request != "" and request != served:
 		served = request
-		ask(request.get_slice(" ", 1))
+		ask(request.get_slice(" ", 1), request.split(" ").slice(2))
 	if running == -1 or OS.is_process_running(running):
 		return
 	running = -1

@@ -30,5 +30,8 @@
 {"id": "corner_sofa", "name": "Corner sofa (L, the long side at its back)", "category": "sofa", "size": [250, 200, 82], "generator": "sofa", "options": ["corner"], "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
 {"id": "sofa_to_measure", "name": "Sofa", "category": "sofa", "size": [210, 90, 80], "generator": "sofa", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
 {"id": "double_bed", "name": "Double bed", "category": "bed", "size": [160, 210, 100], "generator": "bed", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
-{"id": "single_bed", "name": "Single bed", "category": "bed", "size": [90, 205, 90], "generator": "bed", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"}
+{"id": "single_bed", "name": "Single bed", "category": "bed", "size": [90, 205, 90], "generator": "bed", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
+{"id": "wardrobe", "name": "Wardrobe or built-in closet", "category": "wardrobe", "size": [100, 60, 210], "generator": "wardrobe", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
+{"id": "bathtub", "name": "Bathtub", "category": "tub", "size": [150, 75, 55], "generator": "tub", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"},
+{"id": "toilet", "name": "Toilet", "category": "toilet", "size": [40, 70, 80], "generator": "toilet", "licence": "CC0-1.0", "author": "Home planner (pieces.py)"}
 ]}

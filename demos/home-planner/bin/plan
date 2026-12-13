@@ -33,7 +33,10 @@ plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window
                         plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
-plan render [FILE]      a realistic picture from the 3D view's camera, rendered by Blender (minutes the first time)
+plan render [FILE] [from=X,Y[,H] to=X,Y[,H]]
+                        a realistic picture by Blender, which the app shows: from the 3D view's
+                        camera, or from X,Y on the plan at H cm (160) towards X,Y at H (100);
+                        under a minute, a minute or two the first time
 Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
 and shown in the app; the person's Ctrl+Z there undoes it.`;
 
@@ -230,13 +233,15 @@ async function shot(target) {
   throw new Error("the app did not answer: is it running?");
 }
 
-// The app renders as its Render button does, then shows the picture; this waits for it.
-async function render(target) {
+// The app renders as its Render button does, from the 3D view's camera or one named (from=X,Y[,H]
+// to=X,Y[,H]), then shows the picture; this waits for it.
+async function render(words) {
   const directory = "/tmp/home-planner";
   mkdirSync(join(directory, "render"), { recursive: true });
   const id = `${Date.now()}-${process.pid}`;
-  const path = target ?? join(directory, "render", `render-${id}.png`);
-  writeFileSync(join(directory, "render.request.part"), `${id} ${path}\n`);
+  const camera = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$/.test(word));
+  const path = words.find(word => !word.includes("=")) ?? join(directory, "render", `render-${id}.png`);
+  writeFileSync(join(directory, "render.request.part"), `${[id, path, ...camera].join(" ")}\n`);
   renameSync(join(directory, "render.request.part"), join(directory, "render.request"));
   for (let waited = 0; waited < 1_800_000; waited += 1000) {
     if (existsSync(path)) {
@@ -252,7 +257,7 @@ async function render(target) {
 async function main([command = "show", ...rest]) {
   if (command === "help" || command === "--help") return HELP;
   if (command === "shot") return shot(rest[0]);
-  if (command === "render") return render(rest[0]);
+  if (command === "render") return render(rest);
   const path = planFile();
   const plan = parse(path);
   if (command === "file") return path;

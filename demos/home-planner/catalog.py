@@ -122,6 +122,9 @@ MADE = [
     made("sofa_to_measure", "Sofa", "sofa", [210, 90, 80], "sofa"),
     made("double_bed", "Double bed", "bed", [160, 210, 100], "bed"),
     made("single_bed", "Single bed", "bed", [90, 205, 90], "bed"),
+    made("wardrobe", "Wardrobe or built-in closet", "wardrobe", [100, 60, 210], "wardrobe"),
+    made("bathtub", "Bathtub", "tub", [150, 75, 55], "tub"),
+    made("toilet", "Toilet", "toilet", [40, 70, 80], "toilet"),
 ]
 models = [entry(spec) for spec in POLYHAVEN] + MADE
 with open(os.path.join(HERE, "app", "catalog.json"), "w") as catalog:

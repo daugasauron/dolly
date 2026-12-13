@@ -35,8 +35,9 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob, a fridge, a washing machine, a flat TV, sofas
-  (an L-shaped corner sofa too) and beds, which Blender builds at the piece's size
-  ([`pieces.py`](app/pieces.py)). [`catalog.py`](catalog.py) writes the catalog again. A model
+  (an L-shaped corner sofa too), beds, wardrobes, a bathtub and a toilet, which Blender builds at
+  the piece's size ([`pieces.py`](app/pieces.py)). [`catalog.py`](catalog.py) writes the catalog
+  again. A model
   comes into the session the first time a piece names it, Poly Haven's through the page's HTTP
   broker.
 - Things you may buy: upload the shop's 3D file through Files (its GLB, which IKEA's 3D viewer
@@ -44,8 +45,14 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   it: `models add ~/plans/FILE name=… category=… size=W,D,H` puts it in your own items,
   `~/items/catalog.json`, at the size the shop states, by one scale that keeps its proportions (a
   model made in centimetres or inches). The Objects view lists your items first, marked.
+  Without a 3D file, photos, a screenshot or PDF of the shop's page, or the dimensions and
+  materials in words do: the agent reads them and makes it to measure (`models make "NAME"
+  kind=sofa size=W,D,H colour=#RRGGBB material=leather`, of the made-to-measure pieces' kinds),
+  and may add Blender Python for what sets the thing apart (`script=FILE`: its legs, arms or
+  buttons).
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, the
   walls in front cut low, 960 by 540 at 64 samples; the picture covers the 3D view until clicked.
+  The agent may name another camera: `plan render from=X,Y to=X,Y`, as one standing there sees it.
   The first render brings Blender into the session (`amy install blender`).
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
   plan; the right button turns the view, the middle one (or Shift and the right) slides it, the

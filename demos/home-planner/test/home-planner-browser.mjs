@@ -17,7 +17,7 @@
 // in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D; Render
 // brings Blender into the session and covers the 3D view with its picture; Blender then makes a
 // washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
-// models at the shop's size, and shows in 3D.
+// models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -37,7 +37,7 @@ async function typeKeys(page, text) {
 
 const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
-  MADE = "Make a washing machine.", MINE = "Add the chair I may buy.";
+  MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -124,7 +124,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -137,6 +137,7 @@ function next(payload) {
       ["bash", { command: "plan add item model=test_cube at=200,150" }]]
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
+    : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -658,6 +659,11 @@ for (const name of browsers) {
     const mine = await prompt(MINE, 1);
     assert.match(mine.results[0], /shop_chair {2}chair {2}80x80x80 {2}Shop chair: in your items as shop_chair/, mine.results[0]);
     await until(async () => (await count(view, "r < 90 && g > 150 && b > 150")).found > 200, "the person's chair in the 3D view");
+    // Without a 3D file: the model makes the sofa in the person's photos to the shop's size, in its
+    // colour and material; Blender makes it, and it shows green in 3D.
+    const seen = await prompt(SEEN, 1);
+    assert.match(seen.results[0], /green_sofa {2}sofa {2}200x90x80 {2}Green sofa \(made to measure\): in your items as green_sofa/, seen.results[0]);
+    await until(async () => (await count(view, "g > 110 && g > r + 40 && g > b + 40")).found > 200, "the green sofa in the 3D view");
 
     for (const { authorization, body } of requests) {
       assert.equal(authorization, `Bearer ${key}`);
