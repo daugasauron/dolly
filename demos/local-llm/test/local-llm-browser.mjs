@@ -44,6 +44,13 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
       try {
         const context=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:840}});
         const page=await context.newPage(),errors=[],requests=[];
+        // The key and text records the page sends its runtime, which type() names when Pi's editor
+        // holds other text: whether the page sent a key twice, or a layer below it did.
+        await page.addInitScript(()=>{const post=Worker.prototype.postMessage;globalThis.typedRecords=[];
+          Worker.prototype.postMessage=function(message,...rest){
+            if(['input-key','input-text','input-interrupt-key','input-paste'].includes(message?.type))
+              globalThis.typedRecords.push([message.type,message.key??message.text,message.action]);
+            return post.call(this,message,...rest);};});
         page.on('pageerror',error=>errors.push(String(error)));
         page.on('request',request=>requests.push(request.url()));
         const text=()=>page.evaluate(()=>__dolly.visibleTerminalText());
@@ -66,9 +73,11 @@ for(const image of (process.env.DOLLY_LLM_IMAGES??'pi-local').split(',')) {
         const editor=async()=>{const rows=(await text()).split('\n'),rules=rows.flatMap((row,index)=>/^─{20}/.test(row)?[index]:[]);
           return rules.length>=2?rows.slice(rules.at(-2)+1,rules.at(-1)).join('').replace(/\s/g,''):null;};
         const type=async(value,{inEditor=true}={})=>{
+          await page.evaluate(()=>{globalThis.typedRecords=[];});
           await page.locator('#keyboard').focus();await page.keyboard.type(value,{delay:10});
           for(const end=Date.now()+30000;inEditor&&await editor()!==value.replace(/\s/g,'');await page.waitForTimeout(100))
-            assert.ok(Date.now()<end,`${image} ${name}: Pi's editor holds ${JSON.stringify(await editor())} after ${JSON.stringify(value)} was typed:\n${await text()}`);
+            assert.ok(Date.now()<end,`${image} ${name}: Pi's editor holds ${JSON.stringify(await editor())} after ${JSON.stringify(value)} was typed; `+
+              `the page sent ${JSON.stringify(await page.evaluate(()=>globalThis.typedRecords))}:\n${await text()}`);
           await page.keyboard.press('Enter');
         };
         const boot=async label=>{
