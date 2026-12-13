@@ -3,8 +3,9 @@
 Runs cells and checks each message the kernel sends: output, values, errors with
 the file's lines, tables and their rows, figures, an interrupt that keeps the
 variables, the PEP 723 block, the files download offers, pip installing a wheel the check makes, which
-imports with no restart, and pip refused PyPI: run it on a page whose HTTP
-policy does not admit pypi.org (cyndi-browser.mjs's). Prints KERNEL-CHECK-OK.
+a cell sent during the install waits for and imports with no restart, and pip refused PyPI:
+run it on a page whose HTTP policy does not admit pypi.org (cyndi-browser.mjs's). Prints
+KERNEL-CHECK-OK.
 """
 import os, subprocess, sys, time, zipfile
 
@@ -88,7 +89,12 @@ seen, status = run("def (", 20)
 assert status == 1 and "SyntaxError" in texts(seen, "error") and "line 20" in texts(seen, "error"), seen
 seen, status = run('import os\nos.write(1, b"raw\\n")\nos.system("echo from-a-child")\nshow("shown")\nprint("after");')
 assert status == 0 and texts(seen, "value") == "'shown'", seen
-time.sleep(0.5)  # Output that bypasses sys.stdout comes back as it is read.
+# Output that bypasses sys.stdout comes back as it is read: before the cell's end or after it.
+raw = texts(seen, "out")
+while "raw\n" not in raw or "from-a-child\n" not in raw:
+    kind, number, _, payload = message()
+    assert (kind, number) == ("out", cells), (kind, number)
+    raw += payload.decode()
 seen, status = run("input()")
 assert status == 1 and "EOFError" in texts(seen, "error"), seen
 
@@ -162,17 +168,15 @@ assert rows(table, 0, 10, 0) == ""
 
 started = time.monotonic()
 request("pip", 0, f"--no-index --find-links {directory}/wheels checkwheel")
-printed = []
-while (got := message())[0] != "pipdone":
-    printed.append(got)
-assert got[2] == ["0"], (got, printed)
-assert ("require", 0, [], b'"checkwheel"\n') in printed, printed
-# pip's warnings of no ssl module, at most one line that explains them.
-said = b"".join(payload for kind, _, _, payload in printed if kind == "pip")
-assert b"truststore" not in said and b"TLS/SSL" not in said and said.count(b"ssl module") <= 1, said
-timings.append(f"pip {time.monotonic() - started:.2f}")
+# A cell sent while the install runs waits for its end, then imports what it installed.
 seen, status = run("import checkwheel\ncheckwheel.VALUE")
-assert texts(seen, "value") == "7", seen
+timings.append(f"pip {time.monotonic() - started:.2f}")
+assert [arguments for kind, arguments, _ in seen if kind == "pipdone"] == [["0"]], seen
+assert ("require", [], b'"checkwheel"\n') in seen, seen
+# pip's warnings of no ssl module, at most one line that explains them.
+said = b"".join(payload for kind, _, payload in seen if kind == "pip")
+assert b"truststore" not in said and b"TLS/SSL" not in said and said.count(b"ssl module") <= 1, said
+assert status == 0 and texts(seen, "value") == "7", seen
 wheel("2.0", 8)
 request("pip", 0, f"--no-index --find-links {directory}/wheels --upgrade checkwheel")
 while (got := message())[0] != "pipdone":

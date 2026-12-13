@@ -320,6 +320,9 @@ def run(number, source, line, shown):
     cell, running, width = number, True, shown
     started, status = time.monotonic(), 0
     try:
+        # A cell waits for the pip line's install: its imports would read the files amy and pip
+        # are still writing and keep the modules they half loaded (SciPy's, failing on each retry).
+        not_installing.wait()
         # Lines are FILE's, in tracebacks too, as it was saved for the run.
         source = "\n" * (line - 1) + source
         linecache.checkcache(path)
@@ -356,7 +359,8 @@ def serve():
 
 # pip.
 
-installing = False
+not_installing = threading.Event()
+not_installing.set()
 # Options of pip install that take a value, which is no requirement.
 valued = {"-r", "--requirement", "-c", "--constraint", "-e", "--editable", "-t", "--target", "--platform",
           "--python-version", "--implementation", "--abi", "--root", "--prefix", "--src", "--upgrade-strategy",
@@ -464,7 +468,6 @@ def amy_python_package(name):
 
 
 def pip(arguments):
-    global installing
     try:
         words = shlex.split(arguments)
         wanted = requirements(words)
@@ -497,7 +500,7 @@ def pip(arguments):
     except Exception as error:
         send("pipdone", 0, f"pip install: {error}", 1)
     finally:
-        installing = False
+        not_installing.set()
 
 
 # PEP 723: the script block's dependencies.
@@ -542,7 +545,6 @@ def missing():
 # Requests.
 
 def read_requests():
-    global installing
     while header := requests.readline():
         kind, number, size, *arguments = header.split()
         number, payload = int(number), requests.read(int(size))
@@ -556,8 +558,8 @@ def read_requests():
         elif kind == b"interrupt" and running:
             import _thread
             _thread.interrupt_main()
-        elif kind == b"pip" and not installing:
-            installing = True
+        elif kind == b"pip" and not_installing.is_set():
+            not_installing.clear()
             threading.Thread(target=pip, args=(payload.decode(),), daemon=True).start()
         elif kind == b"forget":
             tables.clear()

@@ -35,7 +35,8 @@ flowchart LR
   (Dolly ends a process that does not take a signal within 500 ms).
 - The pip line takes `pip install`'s arguments. A name in amy's index that is one of its Python
   packages installs with `amy install` first (SciPy, built in Dolly), then pip; the new module
-  imports with no restart, and the requirement joins the file's PEP 723 block. A file opened with
+  imports with no restart, and the requirement joins the file's PEP 723 block. A cell run during
+  an install waits for it to end. A file opened with
   requirements not installed shows them, with an Install button. The installed button lists every
   installed distribution and its version, with a filter.
 - Installed packages, files and data survive a reload once the session is saved (Ctrl+Shift+S, the
