@@ -88,7 +88,12 @@ seen, status = run("def (", 20)
 assert status == 1 and "SyntaxError" in texts(seen, "error") and "line 20" in texts(seen, "error"), seen
 seen, status = run('import os\nos.write(1, b"raw\\n")\nos.system("echo from-a-child")\nshow("shown")\nprint("after");')
 assert status == 0 and texts(seen, "value") == "'shown'", seen
-time.sleep(0.5)  # Output that bypasses sys.stdout comes back as it is read.
+# Output that bypasses sys.stdout comes back as it is read: before the cell's end or after it.
+raw = texts(seen, "out")
+while "raw\n" not in raw or "from-a-child\n" not in raw:
+    kind, number, _, payload = message()
+    assert (kind, number) == ("out", cells), (kind, number)
+    raw += payload.decode()
 seen, status = run("input()")
 assert status == 1 and "EOFError" in texts(seen, "error"), seen
 
