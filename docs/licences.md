@@ -64,7 +64,6 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 | LFM Open License v1.0 weights | LFM3-1.7B by Liquid AI | Redistribution with the licence text and Liquid AI's notices; commercial use is licensed only below 10 million US dollars of annual revenue | `lfm3` keeps the licence's text (the same as LFM2.5's, which the owner accepted on 2026-10-23); Dolly is free and earns nothing; nothing checks it against the pinned Hugging Face revision |
 | CC-BY-4.0 weights | Parakeet TDT-CTC 110M by NVIDIA (GGUF by transcribe.cpp's authors) | Credit, the licence, and a note of changes | `speech-to-text` and `voice` keep the licence's text and a `NOTICE` naming NVIDIA and the conversion; nothing checks the conversion against the pinned Hugging Face revision |
 | Apache-2.0 weights, downloaded | The models Pi's `/local` downloads (`demos/local-llm/models` without `packages`): nothing. Each comes from its publisher's Hugging Face repository at a pinned revision into the user's session, after `/local` names its licence; no file of them is in the repository, an image or a site | None for a download; the user takes the licence | `pi-llm` ships the licence texts the descriptions name (`/usr/lib/dolly-llm/licenses`) |
-| CC-BY-4.0 models | Chair Damask Purplegold, (c) 2021 Wayfair, by Eric Chadwick, from Khronos's glTF sample assets, in `newera-editor` | Credit, a link to the licence, a note of changes | Unmodified; the GLB names its author and licence in its own `asset.copyright`, and `/licences/` credits it |
 | Anthropic Commercial Terms | Claude Code: nothing. The `closed-source-agent` image downloads 2.1.112 from the npm registry into the user's session after a notice; no file of it is in the repository, an image or a site | Unmodified binary, every built-in sign-in method kept, no paid or intermediated usage, no use of the names as a product name | Met by construction; **Owner**: acceptance of the Commercial Terms |
 
 ## Combined binaries
@@ -152,13 +151,6 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
   into the binary: mostly MIT OR Apache-2.0; no crate is GPL-only (`self_cell`
   offers Apache-2.0, `r-efi` MIT). The compiled MPL-2.0 crates (`symphonia*`,
   `option-ext`) stay file-level copyleft; their source is served.
-- `newera`, [3D New Era AI](https://3dneweraai.com)'s editor (MIT OR Apache-2.0), is one
-  executable of its crates and the 313 crates.io crates it compiles for Dolly's target: MIT,
-  Apache-2.0, BSD, ISC, Zlib, Unicode-3.0 and the like, permissive throughout (one offers
-  Apache-2.0 OR GPL-2.0-only, taken under Apache-2.0); egui's default fonts are under OFL-1.1 and
-  the Ubuntu Font Licence. Its licences and each crate's are in `/usr/share/licenses/newera`; its
-  source is served with Dolly's changes (`demos/newera/config/newera.patch`), and its route
-  credits it with a link to 3dneweraai.com.
 - Donna (MIT, `donna/LICENSE` in the served `donna/donna.tar.gz`) links
   wasmtime and its other vendored crates (Apache-2.0 WITH LLVM-exception,
   MIT OR Apache-2.0 and other permissive terms) and, statically, GTK 4 with

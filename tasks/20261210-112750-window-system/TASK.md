@@ -40,7 +40,7 @@ Any program in any language uses plain file I/O. There is no protocol library.
 
 **Apps don't change.** Their Dolly backends do, from holding the display lease to opening windows.
 Those backends draw to display@0 today: GTK 4, Qt (Ladybird), SDL2, Godot, Blender (GHOST), Wine,
-winit (the Craft apps, newera), Ghostty.
+winit (the Craft apps), Ghostty.
 
 **The X server becomes one client:** one window showing its whole screen, so IceWM and every X
 app keep working inside it.

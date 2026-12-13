@@ -4,7 +4,7 @@
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
 
-## State (11 December 2026, 12:25)
+## State (13 December 2026, 12:21)
 
 Phase 1 is written on `feature/interview-persona` (`work/laneb-interview`). No image is built yet:
 round 11b holds the machine until tomorrow morning.
@@ -122,12 +122,101 @@ Found and fixed on the way:
   a terminal. hiring.py now strips escape sequences and control characters from the sandbox's
   text, and the test checks that none is left.
 
+### The live session (13 December 2026, 11:21-11:25)
+
+This session used round 11m's images, packed into the local registry on 9108
+(`work/laneb-interview2/build/interview-npm-11m`), and main's persona built in
+`work/laneb-interview`. hiring.py ran with the renewed key and
+`anthropic/claude-sonnet-5.5`. The candidate was scripted (`live_session.mjs` in the
+evidence directory): vague first answers, better ones after a follow-up, and the practical step
+done in the shell with two questions to Pi. The log and events are in `live-1/`.
+
+- The real model ran the whole interview in 3 min 34 s and 50 model requests, $1.78 by
+  OpenRouter's usage accounting (the account went from $1.34 to $3.01).
+  - The setup form, then the dotfiles (init.lua with pylsp, zsh, tmux) and the shell started
+    again.
+  - Four chains: virtual memory, HTTP, debugging, concurrency. Each had a follow-up after the
+    vague first answer and deeper questions after good ones. It noticed answers that were off
+    the question or repeated, and asked again.
+  - The practical step: Pi explained which paths of `reserve()` release the connection, and on
+    request fixed it with the context manager and the holds cancelled. The candidate's test
+    failed against the deployed code, then passed against the fix. Pi asked what else the
+    candidate would change, recorded the step and ended.
+  - The report read "Reproduced first", with the covered and missed points of each chain.
+- What the real model exposed, fixed on `feature/interview-live`:
+  - The model recorded a chain done after opening the next one (an invalid record call, then
+    the done in a retry). The report showed a chain "None" and lost the next question from its
+    chain. A done now closes only the open chain, and a record without a chain or step is
+    ignored. The live report renders right again (`live-1/report-rerendered.md`).
+  - Cost. Every request sent the whole conversation at full price, 5,000 to 24,000 tokens in.
+    For Anthropic models the relay now marks the system prompt and the candidate's last message
+    as cache breakpoints. Measured (`cache_check.py`): $0.0087 for the first request, then
+    $0.0005 for each request after it in the conversation.
+  - Each model request now has its cost, tokens and finish reason in the events, from
+    OpenRouter's usage accounting. The report gives the total. The finish reason marks the end of
+    the interviewer's turn, which the scripted candidate and the video wait for.
+  - The model opened with the form and greeted only after the dotfiles; the skill now asks for
+    the greeting before any tool.
+- The persona test, on that build with these fixes: 10 of 10 alone in each browser, 11:29-11:44
+  (`ten-runs-live/summary.txt`; Chrome 41-58 s a run, Firefox 43-55 s, with lane B's 16 busy
+  loops on CPUs 0-7).
+
 Left:
-- The model comparison with local Qwen: held by the coordinator until the GPU is quiet after
-  round 11d (a model already on disk, or one download of at most about 10 GB; no model file
-  committed).
-- The live session and the video: they wait for a renewed OpenRouter key (it expired at 08:17
-  on 11 December).
+- The model comparison with local Qwen: held by the coordinator until the GPU is quiet.
+- The video's review: the owner looks at it first (not published or deployed).
+
+### The video (13 December 2026, 12:21)
+
+`/home/daug/dev/dolly/work/videos-2026-12-13-interview/interview.mp4`, 3:42, 7.7 MB, with its line
+in that folder's `READY.log`. How it was recorded and cut is in the folder's `README.md`.
+- It was recorded on Xvfb :155 with the coder persona's rig. The interviewer was the real
+  `anthropic/claude-sonnet-5.5`: 51 model requests, $0.36 with the relay's prompt caching.
+  The candidate was scripted at a person's pace.
+- It shows:
+  - the recipe's two HTTP rows, both to the hiring service, and hiring.py with the key from a
+    file;
+  - Pi asking about the environment and writing init.lua with pylsp, .zshrc and .tmux.conf;
+  - virtual memory and HTTP/1.1 against HTTP/2, each a vague answer and a follow-up;
+  - two more chains at 8x;
+  - the incident: `INCIDENT.md`, the log's PoolExhausted traceback, Neovim with pylsp's hover,
+    a pasted reproducing test that fails, Pi's fix on request, the tests passing and the
+    candidate's account;
+  - the report.
+- Only those two chains are sped up, and the report's summary is held at half speed; the rest
+  is real speed, cut between steps, with the speeds in the captions.
+- The cut ends at the candidate's account. In the take, Pi asked its last two questions in forms,
+  which the scene filled with a placeholder; the scene now answers forms as it answers in the
+  conversation.
+- OpenRouter: the live session, the rehearsal and two takes, $3.03 of the $5 (the account went
+  from $1.34 to $4.36).
+
+### Try it (for the owner)
+
+Until 0.1.11 is on npm, the persona's packages come from a local registry. Round 11m's images
+are packed in `work/laneb-interview2/build/interview-npm-11m` (1.6 GB); keep that directory.
+From a fresh checkout of main:
+
+```sh
+DOLLY_PORT=9108 node scripts/npm-registry.mjs /home/daug/dev/dolly/work/laneb-interview2/build/interview-npm-11m &
+cd demos/personas/interview
+npm_config_registry=http://127.0.0.1:9108/ npm install
+npm run build                       # a few minutes the first time
+python3 ../company/hiring.py ../company/state/owner-1 --key-file ~/.openrouter &
+npm start
+```
+
+- The interview is at http://127.0.0.1:9106/, and the report, written as you go, is at
+  http://127.0.0.1:9107/.
+- Pi greets you and opens a form: your editor (Neovim or Emacs), keys, theme, languages and shell
+  habits. It writes your dotfiles and starts your shell again.
+- Answer its questions in the left pane (Pi), and type Enter to send.
+- For the incident, click the right pane (zsh; Ctrl+B z zooms it) and read `INCIDENT.md`. Then:
+  1. Find the Exception in the log.
+  2. Write a test that reproduces it, and run `python3 -m unittest`.
+  3. Fix the code, yourself or by asking Pi.
+  4. Run the tests again, and tell Pi when you are done.
+- `../company/state/owner-1` holds the events and the report. Give each candidate a new name
+  there.
 
 ## The owner's request (10 December 2026)
 

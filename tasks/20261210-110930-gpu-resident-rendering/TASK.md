@@ -141,7 +141,7 @@ it? The focus for me is simplicity in the unix spirit."
 **What Dolly already has:**
 - display@0 shows one program at a time (the display lease).
 - Dolly-owned backends draw to it from GTK 4, Qt (Ladybird), SDL2, Godot, Blender (GHOST), Wine,
-  winit (the Craft apps, newera), Ghostty and the X server itself.
+  winit (the Craft apps), Ghostty and the X server itself.
 - So the step to a window system is from one lease to many windows. Apps don't change; their Dolly
   backends do.
 

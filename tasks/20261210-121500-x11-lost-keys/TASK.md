@@ -10,10 +10,10 @@ Open, not investigated.
 
 ## Seen
 
-- **newera-pi** (apartment-planner, 10 December): on the X desktop, the first keystroke after a
+- **A Pi image on the X desktop** (10 December): on the X desktop, the first keystroke after a
   click that moves focus to Pi's Ghostty window is lost. So are keys typed while Ghostty starts.
-  The live request reached the model as "raw a small apartment" ("d" lost). The newera tests and
-  the live script now wait before typing, which hides it.
+  The live request reached the model as "raw a small apartment" ("d" lost). The tests of that
+  image waited before typing, which hid it.
 - **Possibly related,** desktop-opens-ladybird (lane B, 10 December): Pi's `xdotool` command typed
   into Ghostty arrived as "clickkkk" once, in Chromium under load (a key release late, then X's
   autorepeat?). Not reproduced in 10 of 10 runs afterwards.
@@ -35,7 +35,7 @@ Open, not investigated.
    the X server's driver), write an impact note first and batch it (AGENTS.md, "Changing the
    core").
 4. A browser test that clicks into a window and types immediately, and fails on a lost key: 10 of
-   10 alone per browser. Then remove the newera tests' waits.
+   10 alone per browser.
 
 ## Done when
 

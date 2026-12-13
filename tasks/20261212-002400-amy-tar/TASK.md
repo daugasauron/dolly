@@ -1,6 +1,6 @@
 # Round 11h: amy's tar case failed; sbase's tar read a block from a pipe in one read
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: bug,packages,tests,0.1.11
 
@@ -67,3 +67,7 @@ work/evidence-2026-12-12/amy-tar/:
 - `amy-check/`: amy-browser with the new step passed once in each browser (71 s, 86 s).
 - `amy-10x/`: amy-browser 10 of 10 in Chromium (50.2 to 50.8 s) and Firefox (59.1 to 60.8 s),
   each run both browsers, 09:44 to 10:03 with the machine quiet (load about 1).
+
+## Closed, 13 December 2026
+
+Round 11m (e2a047a0a, merged into main as 288974750) passed every stage; its suites ran demos/tools/test/amy-browser.mjs with the whole-blocks tar (exit 0, 166 s).

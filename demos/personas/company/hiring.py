@@ -88,8 +88,11 @@ class Hiring(Handler):
             return self.reply(429, "application/json", '{"error": {"message": "this interview used its model requests"}}')
         try:
             request = json.loads(self.rfile.read(length))
-            request["model"] = arguments.model
-        except (ValueError, TypeError):
+            # OpenRouter's usage accounting: the answer ends with its tokens and cost.
+            request.update(model=arguments.model, usage={"include": True})
+            if arguments.model.startswith("anthropic/"):
+                cache_prefix(request["messages"])
+        except (ValueError, TypeError, AttributeError, KeyError):
             return self.reply(400, "text/plain", "not a JSON request\n")
         headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {KEY}"} if KEY else {})}
         started = time.monotonic()
@@ -105,13 +108,45 @@ class Hiring(Handler):
         self.send_header("Content-Type", response.headers.get("Content-Type", "application/json"))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        size = 0
+        size, usage, finish = 0, {}, None
         for line in response:
             self.wfile.write(line)
             self.wfile.flush()
             size += len(line)
-        record({"kind": "model", "status": response.status, "seconds": round(time.monotonic() - started, 1), "bytes": size},
-               "service")
+            if b'"usage"' in line or b'"finish_reason"' in line:
+                chunk = json_of(line)
+                usage = chunk["usage"] if isinstance(chunk.get("usage"), dict) else usage
+                finish = next((choice["finish_reason"] for choice in chunk.get("choices") or []
+                               if isinstance(choice, dict) and choice.get("finish_reason")), finish)
+        # Whether the answer ended the interviewer's turn ("stop") or asked for tools, and its cost.
+        record({"kind": "model", "status": response.status, "seconds": round(time.monotonic() - started, 1), "bytes": size,
+                "finish": finish, "cost": usage.get("cost"), "tokensIn": usage.get("prompt_tokens"),
+                "tokensOut": usage.get("completion_tokens")}, "service")
+
+
+def cache_prefix(messages):
+    """Marks the system prompt and the candidate's last message as cache breakpoints (Anthropic's
+    prompt caching, through OpenRouter): each request of the interview then reads the
+    conversation before them from the cache, at a tenth of the price."""
+    roles = [message.get("role") if isinstance(message, dict) else None for message in messages]
+    marked = [messages[index] for index, role in enumerate(roles) if role in ("system", "developer")][:1]
+    marked += [messages[index] for index, role in enumerate(roles) if role == "user"][-1:]
+    for message in marked:
+        content = message.get("content")
+        if isinstance(content, str):
+            message["content"] = content = [{"type": "text", "text": content}]
+        texts = [part for part in content or [] if isinstance(part, dict) and part.get("type") == "text"]
+        if texts:
+            texts[-1]["cache_control"] = {"type": "ephemeral"}
+
+
+def json_of(line):
+    """A line of the provider's answer, a stream's event or the whole answer, as a JSON object."""
+    try:
+        value = json.loads(line.decode("utf-8", "replace").strip().removeprefix("data:"))
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
 def record(event, source):
@@ -195,6 +230,7 @@ class Interview:
         self.restarts, self.chains, self.current, self.between = -1, {}, None, []
         self.runs, self.tools, self.forms, self.pastes, self.timeline = [], [], [], [], []
         self.commands = self.edits = self.models = self.left = 0
+        self.cost = 0.0
         self.away, blurred = 0.0, None
         for event in events:
             at, kind = event["at"], event["kind"]
@@ -229,6 +265,7 @@ class Interview:
                 who, what = "pi", f"{md(event.get('tool'))} {md(str(event.get('target'))[:160])}" + (" (failed)" if event.get("error") else "")
             elif kind == "model":
                 self.models += 1
+                self.cost += event.get("cost") or 0
             elif kind == "blur":
                 self.left += 1
                 blurred, who, what = at, "page", "the tab loses the focus"
@@ -272,7 +309,12 @@ class Interview:
                      + (f" ({md('; '.join(f'{test}: {why}' for test, why in failed.items()))})" if failed else ""))
 
     def mark(self, at, entry):
-        chain, step = str(entry.get("chain")), str(entry.get("step"))
+        """A record of the interviewer's. A model may record a chain done after it opened the next
+        one, in one message: only the open chain's done closes it. A call without a chain or
+        step is the tool's error, not a record."""
+        chain, step = entry.get("chain"), entry.get("step")
+        if not isinstance(chain, str) or not chain or step not in ("ask", "follow-up", "deeper", "done"):
+            return
         state = self.chains.setdefault(chain, {"asked": at, "done": None, "follow-up": 0, "deeper": 0,
                                                "covered": [], "missed": [], "note": "", "messages": []})
         if step in ("follow-up", "deeper"):
@@ -280,7 +322,10 @@ class Interview:
         if step == "done":
             state.update(done=at, covered=[str(point) for point in entry.get("covered") or []],
                          missed=[str(point) for point in entry.get("missed") or []], note=str(entry.get("note") or ""))
-        self.current = None if step == "done" else chain
+        if step != "done":
+            self.current = chain
+        elif self.current == chain:
+            self.current = None
         self.timeline.append((at, "pi", f"records {md(chain)}: {md(step)}"))
 
     def say(self, at, who, text):
@@ -354,7 +399,8 @@ def write_report(interview):
                       "messagesToPi": in_practical.count("Candidate"),
                       "piTools": [f"{tool['tool']} {tool['target']}" for tool in interview.tools if tool["chain"] == "practical"]},
         "candidate": {"messagesToPi": said.count("Candidate"), "commands": interview.commands, "edits": interview.edits},
-        "pi": {"messages": said.count("Pi"), "tools": len(interview.tools), "modelRequests": interview.models},
+        "pi": {"messages": said.count("Pi"), "tools": len(interview.tools), "modelRequests": interview.models,
+               "modelCost": round(interview.cost, 4)},
         "page": {"leftTheTab": interview.left, "awaySeconds": round(interview.away), "pastes": len(interview.pastes),
                  "pastedCharacters": sum(paste.get("chars", 0) for paste in interview.pastes)},
     }
@@ -367,7 +413,7 @@ def write_report(interview):
         "## Summary", "", "| | |", "| --- | --- |",
         f"| Interview | {clock(started)} to {clock(last)}, {duration(seconds(started, last))}"
         + (f"; the sandbox started again {count(interview.restarts, 'time')}" if interview.restarts > 0 else "") + " |",
-        f"| Setup | {md(stats['setup']['note']) or '-'}; Pi wrote {md(', '.join(written)) or 'nothing'} |",
+        f"| Setup | {md(stats['setup']['note'].rstrip('.')) or '-'}; Pi wrote {md(', '.join(written)) or 'nothing'} |",
         f"| Questions | {count(len(questions), 'chain')}, {points} of "
         f"{points + sum(len(state['missed']) for state in questions.values())} points covered, "
         f"{count(sum(state['follow-up'] for state in questions.values()), 'follow-up')} needed, "
@@ -375,7 +421,8 @@ def write_report(interview):
         f"| Practical | {md(order)} |",
         f"| Test runs | {runs['candidate']} by the candidate, {runs['pi']} by Pi |",
         f"| Pi as assistant | {count(stats['candidate']['messagesToPi'], 'message')} to it, {stats['practical']['messagesToPi']} "
-        f"in the practical step; {count(len(interview.tools), 'tool call')}, {count(interview.models, 'model request')} |",
+        f"in the practical step; {count(len(interview.tools), 'tool call')}, "
+        f"{count(interview.models, 'model request')} (${interview.cost:.2f}) |",
         f"| The page | left {count(interview.left, 'time')}, {duration(interview.away)} away; "
         f"{count(len(interview.pastes), 'paste')}, {count(stats['page']['pastedCharacters'], 'character')} |", "",
         "## Setup", "", transcript(setup["messages"] if setup else []), "",
