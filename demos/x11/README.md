@@ -66,7 +66,15 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   ended, at most 250 ms after it began, and the client is then sent
   `_NET_WM_FRAME_DRAWN`, as a compositor does. SDL's events are read when the
   server wakes, at least every 8 ms, and SDL's scancodes become the evdev
-  keycodes of the default keymap (`us`, `pc105`). The server's keyboard takes
+  keycodes of the default keymap (`us`, `pc105`). Text that keymap cannot type
+  (é, an emoji, CJK, an input method's composition) goes as xdotool types it:
+  each character's keysym is bound to a spare keycode, one of about twenty
+  without symbols above SDL's keys, which is pressed and let go. A key whose
+  text in the page is such text goes as that text, and a character's key that
+  typed nothing there (a dead key, a key an input method took) goes not at all.
+  A client reads a binding when it next looks a key up, so a key keeps its
+  keysym for 250 ms at least: more new characters at once wait that long for
+  each twenty. The server's keyboard takes
   SDL's, with its keymap, before any client connects. Otherwise the first key
   made XKB announce a new keyboard, and IceWM grabbed its keys again while a
   chord came, which went unseen. The pointer is SDL's
@@ -134,8 +142,8 @@ its own serves, so the Craft apps copy and paste as X programs do, and
 
 - One screen of 1600x900, depth 24, which the page scales to the canvas. No
   GLX, DRI, MIT-SHM, XDMCP or TCP: clients connect at `/tmp/.X11-unix/X0`.
-- Keys are keys: X maps them with its own US layout, whatever the page's
-  layout types.
+- A key that types a US keyboard's character is a key: X maps it with its own
+  US layout, whatever the page's layout types (a German page's Z is X's Y).
 - Fonts are the server's built-in `fixed` and `cursor`; twm's Helvetica falls
   back to `fixed`.
 - Xlib's locale data is the `x11-locale` package, which the desktop installs: without it,
