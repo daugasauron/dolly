@@ -18,14 +18,64 @@ anthropic/claude-sonnet-5.5 and claude-opus-5.5 OpenRouter's chat completions en
 Authorization through CORS, with Pi's own prices and context. Other Claude ids in Pi's list (Haiku,
 Fable, the "latest" aliases) still go through the Messages API and fail the same way.
 
-## Next
+## Measured (lane A, 13 December 2026)
 
-Check pi-dolly and the other Pi images in a real browser (the refusal happens before any request, so
-it costs nothing). If they fail, decide where the general fix lives: one models.json the Pi images
-share, every Claude id OpenRouter lists on chat completions, or Pi's own OpenRouter provider. A
-browser test whose mock enforces OpenRouter's CORS answer keeps it from coming back.
+Real browser, real openrouter.ai, a placeholder key (nothing billed), pi-dolly on round 11m's images
+(`work/evidence-2026-12-13/pi-openrouter-claude-cors/`, `probe-*.log`):
+
+- In a page's development mode (no HTTP policy, every request header kept, as the local servers
+  run), Chrome refuses each Claude request at the preflight: "Request header field
+  anthropic-dangerous-direct-browser-access is not allowed by Access-Control-Allow-Headers"
+  (`/api/v1/messages?beta=true`, net::ERR_FAILED). OpenRouter's preflight allows neither that header
+  nor `anthropic-version` or `anthropic-beta`. A model Pi asks over chat completions
+  (openai/gpt-5-mini) reached OpenRouter (401 for the placeholder).
+- Under a hardened policy whose rule names Authorization and X-Api-Key, the broker drops the other
+  headers and the Claude request reached OpenRouter's Messages API (401). Whether OpenRouter
+  answers a real key there without `anthropic-version` is not measured.
+- Pi 1.8 has no provider-level setting that moves a built-in model to another API: models.json's
+  provider `api` applies only to the models it defines, and `modelOverrides` take no `api` or
+  `baseUrl` (pi-coding-agent's provider-composer.js).
+
+## Fix (fix/pi-openrouter-claude)
+
+- `demos/pi/openrouter-claude.mjs` writes Pi's models.json from the pinned pi-ai's catalog: the 20
+  Claude models it sends to OpenRouter's Messages API (the "~…-latest" aliases among them) on
+  chat completions, with Pi's own name, prices, limits and thinking levels, and the compat Pi gives
+  Claude there (its ":batch" models'). Pi's preparation runs it; pi-dolly, which every Pi image of
+  the catalog installs, puts it at `~/.pi/agent/models.json`. A later Pi version's catalog
+  regenerates it.
+- pi-browser: a stand-in for OpenRouter on an origin of its own answers preflights with the headers
+  openrouter.ai allowed on 13 December; a page in development mode relays OpenRouter to it, and
+  every Claude model `pi --list-models openrouter` lists (":batch" aside) has to answer. On round
+  11m's pi-agent, without the fix, all 20 failed (`negative-11m-chromium.log`); with it, pi-browser
+  passed 10 of 10 in each browser (13 December, 13:53-14:49, in lane A's build tree on round 11h's
+  images with the upgrades of steps 1 and 2, where pi-dolly and pi-agent were built; `fixed/`).
+- Rebuilds pi-dolly and the catalog images that install it: pi-agent, pi-minimal, pi-runtime,
+  pi-desktop, pi-llm, pi-local, classicube-agent, dollyfile-studio, rts-arena, seven-kingdoms,
+  slopyard.
+
+## Left: the personas, at the release that bumps their dependencies
+
+The personas are npm projects that dolly-build builds from published packages, not catalog
+images. Four of them write their own `~/.pi/agent/models.json`, which takes the place of
+pi-dolly's (Pi reads only that file), and route only Claude Sonnet 5.5 over chat completions; their
+other Claude models fail the same way. Decision (13 December): at the release whose bump moves
+them to a pi-dolly with this file, they drop their models.json and inherit pi-dolly's; their
+answer caps (8000 tokens, classroom 4000) go. Delete the `FILE /home/dolly/.pi/agent/models.json`
+block and its comment from:
+
+- `demos/personas/analyst/Dollyfile-analyst`
+- `demos/personas/classroom/Dollyfile-classroom`
+- `demos/personas/coder/Dollyfile-coder`
+- `demos/personas/office/Dollyfile-office`
+
+Not before the bump: on 0.1.10's pi-dolly, without the file, their default model would fail too.
+The interview persona needs nothing: its Pi uses only its corp provider (hiring.py's chat
+completions), with no OpenRouter sign-in. A merge at preparation does not reach the personas, and
+dolly-build has no step that could merge (`persona-attempt/`).
 
 ## Done when
 
 Every Claude model Pi lists for OpenRouter answers in Chrome and Firefox in every Pi image, and a
-test whose mock refuses the Messages API's headers like OpenRouter does passes.
+test whose mock refuses the Messages API's headers like OpenRouter does passes; the four personas
+have dropped their models.json at their bump.
