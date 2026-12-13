@@ -1,10 +1,10 @@
 # Firefox: the desktop page's boot hung under load (gate run 3, 12 December), not reaching ready or failed in 240 s
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 360
 - TAGS: browser,firefox,bug,0.1.11
 
-## State (13 December 2026, 04:30)
+## State (13 December 2026, 16:04)
 
 Most likely the known stall of tasks/20261205-034353-firefox-boot-stall (the runtime Worker hung in
 `new Worker()` of gpu@0's Worker on a busy machine), whose fix (6a3b20d86, 565a60b62; closed after
@@ -45,3 +45,11 @@ detectors (coordinator, 13 December).
 
 The cause found from an occurrence's report, and fixed, or the hang shown to be gone; until an
 occurrence, nothing to act on.
+
+## Closed (13 December 2026)
+
+As firefox-boot-stall's case: on fix/xonotic-stall-run, which has that task's fix (6a3b20d86,
+565a60b62), no Firefox boot hung in 30 starts: 10 boot probes (5 quiet, 5 beside 16 busy loops) and
+the stall series' 20 Firefox runs (10 quiet, 10 beside 16 busy loops on CPUs 0-7, load 21 to 26),
+each start ready in 2 to 9 s (work/evidence-2026-12-12/xonotic-stall/boot.txt and summary.txt).
+desktop()'s boot wait still reports any later hang with a screenshot and the page's state.

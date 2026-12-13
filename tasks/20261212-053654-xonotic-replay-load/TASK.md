@@ -4,11 +4,11 @@
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
 
-## State (13 December 2026, 02:24)
+## State (13 December 2026, 16:04)
 
-The change is on fix/xonotic-stall (lane B, work/laneb-stall). Next: desktop-xonotic ten runs per
-browser alone on :154 once round 11i has ended, quiet, then beside busy loops on CPUs 0-7 sized so the
-window's replay runs at or below the gate's 14.8 fps; until then not ready to merge.
+The series passed (below): desktop-xonotic 10 of 10 per browser quiet and 10 of 10 per browser beside
+16 busy loops on CPUs 0-7. Next: the 18 tests that import gpu-desktop.mjs once per browser (running,
+work/evidence-2026-12-12/xonotic-stall/once.txt); not ready to merge until they pass.
 
 ## Seen
 
@@ -75,6 +75,25 @@ helpers of gpu-desktop.mjs, unchanged here, once per browser too: desktop-browse
 desktop-category-apps (Chrome only in the suite), desktop-donna, desktop-fullscreen, desktop-games,
 desktop-latency (prints, judges nothing), desktop-packages, desktop-phone, desktop-window,
 system-monitor, pi-desktop.
+
+## The series (13 December, work/evidence-2026-12-12/xonotic-stall/summary.txt, notes.txt)
+
+desktop-xonotic on fix/xonotic-stall-run (round 11i's images and pins with this branch's test),
+alone on :154, pinned to CPUs 0-7 (Playwright's browser log from loaded Chromium run 4 on):
+
+| | runs | each run | window replay | load | longest wait for a frame per stage (match-window, match-fullscreen, replay-window, replay-fullscreen) |
+|---|---|---|---|---|---|
+| quiet Chromium | 10 of 10 | 730 to 841 s | 24.5 to 33.7 fps | 2 to 23 | 0, 1, 0, 0 s |
+| quiet Firefox | 10 of 10 | 673 to 725 s | 52.4 to 60.5 fps | 2 to 4 | 0, 0, 10, 0 s |
+| Chromium, 16 busy loops | 10 of 10 | 990 to 1081 s | 9.6 to 11.6 fps | 9 to 35 | 3, 2, 4, 3 s |
+| Firefox, 16 busy loops | 10 of 10 | 989 to 1122 s | 11.1 to 13.1 fps | 21 to 26 | 2, 0, 13, 3 s |
+
+Every loaded replay at or below the gate's 14.8 fps (8 loops gave 16.1, a probe, not counted). No
+run reached 25 of its 30 minutes, so the page's deadline stays. Not results, and redone: quiet
+Chromium run 3 (stopped for round 11m's window), loaded Chromium runs 4 to 7 the first time (beside
+lane A's loaded series as well, load 30 to 50: run 6 lost its WebGPU device,
+tasks/20261213-005832-chromium-device-lost-load; run 7 failed to take a screenshot in Chrome).
+Firefox's 10 to 13 s waits are its pause after Xonotic starts.
 
 ## Completion
 
