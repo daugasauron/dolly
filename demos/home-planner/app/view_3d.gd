@@ -302,7 +302,8 @@ func build() -> void:
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	for item: Dictionary in main.plan.list("items"):
 		var model_here: bool = item.has("model") and main.models.loaded.has(main.models.key(str(item.get("model")), item.get("size", [60, 60, 60])))
-		make_part("item " + str(item.get("id")), "%s %s %s" % [Plan.inline(item), lit(item), model_here], item_of.bind(item), seen)
+		var finish_here: bool = main.models.tile(str(item.get("finish", ""))) != null
+		make_part("item " + str(item.get("id")), "%s %s %s %s" % [Plan.inline(item), lit(item), model_here, finish_here], item_of.bind(item), seen)
 	for key: String in parts.keys():
 		if not seen.has(key):
 			drop_part(key)
@@ -516,7 +517,9 @@ func item_of(item: Dictionary) -> void:
 		meshes[key] = tool.commit()
 	var piece := MeshInstance3D.new()
 	piece.mesh = meshes[key]
-	piece.material_override = coloured(chosen)
+	# Its "finish" (a tile: a beam, a shelf) where it has one and the tile is here.
+	var tile: Material = main.models.tile(str(item.get("finish", ""))) if not chosen else null
+	piece.material_override = tile if tile != null else coloured(chosen)
 	piece.transform = Transform3D(turn, origin)
 	add(piece)
 	# Its name over it while it is selected or under the pointer.

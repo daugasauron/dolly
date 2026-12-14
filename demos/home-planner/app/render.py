@@ -107,6 +107,10 @@ def floor_of(room):
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
 FRAME = material("Window frame", (0.85, 0.85, 0.83), 0.4)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
+# A lamp's glow, where one is seen: warm white light of its own.
+GLOW = material("Glow", (1.0, 0.85, 0.65), 0.5)
+GLOW.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.85, 0.65, 1)
+GLOW.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 8
 LEAVES = material("Leaves", (0.1, 0.22, 0.08), 0.8)
 POT = material("Pot", (0.45, 0.2, 0.12), 0.7)
 
@@ -256,8 +260,16 @@ for item in plan.get("items", []):
         bpy.context.object.data.materials.append(LEAVES)
         box("Pot", (x, lift + tall * 0.1, y), (min(width, depth) * 0.6, tall * 0.2, min(width, depth) * 0.6), turn, POT)
         continue
+    # A piece without a model: a box, of its "finish" (a tile or #RRGGBB: a beam, a shelf) or plain;
+    # a lamp's (kind lamp: a downlight, a fitting) glows, and lights the room under it.
     if not model:
-        box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, PIECE)
+        lamp = item.get("kind") == "lamp"
+        box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, GLOW if lamp else surface(item["finish"], (0.6, 0.6, 0.6), 0.8) if item.get("finish") else PIECE)
+        if lamp:
+            bulb = bpy.data.objects.new("Bulb", bpy.data.lights.new("Bulb", "POINT"))
+            bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = 25, 0.03, (1.0, 0.8, 0.58)
+            bulb.location = to_blender(x, lift - 0.03, y)
+            scene.collection.objects.link(bulb)
         continue
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=model["path"])
@@ -276,6 +288,15 @@ for item in plan.get("items", []):
     holder.scale = (model.get("scale", 1),) * 3
     holder.rotation_euler = (0, 0, turn - math.radians(model.get("turn", 0)))
     holder.location = to_blender(x, lift, y)
+    # A lamp is lit: a warm bulb in its shade, near the top of one that stands, near the bottom of
+    # one that hangs from the ceiling (its top there).
+    if model.get("lamp"):
+        height = (high.z - low.z) * model.get("scale", 1)
+        hanging = lift + height >= tops - 0.05
+        bulb = bpy.data.objects.new("Bulb", bpy.data.lights.new("Bulb", "POINT"))
+        bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = 25, 0.03, (1.0, 0.8, 0.58)
+        bulb.location = to_blender(x, lift + (min(0.12, height * 0.3) if hanging else height * 0.8), y)
+        scene.collection.objects.link(bulb)
 
 # The photograph's light: ceilings over the rooms, daylight coming in through the windows (each a
 # portal, which leads the sky's light in) and a soft warm fill under each ceiling.

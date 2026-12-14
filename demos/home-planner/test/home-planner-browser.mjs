@@ -49,7 +49,7 @@ const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
   STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?",
-  HOW = "How does the render light a room?";
+  HOW = "How does the render light a room?", PAINT = "Paint the box green.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -141,7 +141,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -158,6 +158,7 @@ function next(payload) {
     : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan render from=40,270 to=330,60,40 quality=final" }]]
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
+    : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -699,6 +700,11 @@ for (const name of browsers) {
     assert.match(shut.results[0], /o1 {2}door on w4 .* open=false/, shut.results[0]);
     await page.mouse.click(door.x, door.y);
     await sleep(800);
+    // A piece without a model wears the finish the model gives it (a tile or a colour): the box green.
+    await prompt(PAINT, 1);
+    await until(async () => (await count(view, "g > 120 && g > r + 50 && g > b + 50")).found > 500, "the box in its green finish in 3D", 30_000);
+    await say("undo");
+    await sleep(2500);
     await page.mouse.click(pane.x, pane.y);
     const field = await settled();
     await page.keyboard.down("w");

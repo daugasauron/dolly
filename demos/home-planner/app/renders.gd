@@ -64,7 +64,7 @@ func ask(to := "", named := PackedStringArray()) -> void:
 	DirAccess.make_dir_recursive_absolute(PLACE)
 	target = to if to != "" else PLACE.path_join("render-%d.png" % Time.get_unix_time_from_system())
 	var view: Node = main.view_3d
-	# Each piece's model as the 3D view has it: its file, its scale and its turn.
+	# Each piece's model as the 3D view has it: its file, its scale and its turn; a lamp, lit.
 	var models := {}
 	for item: Dictionary in main.plan.list("items"):
 		var model := str(item.get("model", ""))
@@ -72,7 +72,7 @@ func ask(to := "", named := PackedStringArray()) -> void:
 		if file != "":
 			var entry: Dictionary = main.models.entry(model)
 			models[str(item.get("id"))] = {"path": file, "turn": entry.get("turn", 0),
-				"scale": float(item.get("scale", 1.0)) * float(entry.get("scale", 1.0))}
+				"scale": float(item.get("scale", 1.0)) * float(entry.get("scale", 1.0)), "lamp": entry.get("category") == "lamp"}
 	var camera := {"position": vector(view.camera.position), "target": vector(view.shown_target), "fov": view.camera.fov}
 	for word: String in named:
 		var point := word.get_slice("=", 1).split_floats(",")
