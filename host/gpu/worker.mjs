@@ -272,7 +272,8 @@ function makeDevice() {
 function configureCanvas() {
   ensure(canvas, "GPU presentation requires the display provider", E.ENOSYS);
   if (configured === device) return;
-  context = canvas.getContext("webgpu");
+  // Made once and configured again for a new device: Firefox refuses a second getContext.
+  context ??= canvas.getContext("webgpu");
   ensure(context, "WebGPU canvas unavailable", E.ENOSYS);
   context.configure({ device, format, alphaMode: "opaque", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC |
     GPUTextureUsage.COPY_DST });
