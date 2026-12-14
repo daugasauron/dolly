@@ -17,7 +17,7 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
 INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
 INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
-INSTALL /demos/ladybird/Dollyfile-ladybird c3a33dcd5c7f58d8272f115dcb4774daecd61354801b037f48c6823affecfc30
+INSTALL /demos/ladybird/Dollyfile-ladybird 8e775b09b757c3844602751b6725ea3ca0d71636605f7d61b1a0f4a98a1c01ea
 REQUIRES TOOL ladybird
 
 FILE /home/dolly/.config/Ladybird/Settings.json

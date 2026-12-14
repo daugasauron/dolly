@@ -13,11 +13,11 @@ REQUIRES HOST threads@0
 # copied beside the sources here, so that this build compiles C and dumps.
 # The source is the emacs package's, which its configure configures here for
 # GTK, with the libraries of gtk-build and gtk3.
-FROM /demos/gtk/Dollyfile-gtk-build 2a3ff46c775263e9d94d28c1c97d84914adcef1c4e51b05a041bdbf4faaeb6a2
+FROM /demos/gtk/Dollyfile-gtk-build 50b3888441d986e768fbfced2b90298f05d38d912acabf94b089ec10151d3ccb
 USE /Dollyfile-gnu-config db98db9ff10f4abfe3845daddead14e93e95c7fd8ab01ccbdba6af4c90f82f61
-USE /demos/gtk/Dollyfile-gtk3 ff734eda6d8310b233edf5587c212d9cd827e49f37671c53aeb5d48fbe580c59
+USE /demos/gtk/Dollyfile-gtk3 3150718f49bc925c3da94a67f337a86eaeafaf4407f22517759695972aa4e637
 INSTALL /demos/emacs/Dollyfile-emacs 39e5591b5b834c0be5d5d4d4da23c9fb8ab868596b0cf67e9e9b41bba512b867
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 66997a979b22497d0d5f4d4f6217f80af8812c0c9c42b060651df3348dac050d
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 9e08c68508a086d0a621a5656b3c124b2d24d665f8242809f4f0bfa40a84bc7e
 REQUIRES TOOL ar
 REQUIRES TOOL awk
 REQUIRES TOOL cat

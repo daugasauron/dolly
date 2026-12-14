@@ -15,12 +15,12 @@ REQUIRES HOST download@0
 INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
 INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
 INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
-INSTALL /demos/wordcraft/Dollyfile-wordcraft a7c56428f076d0acece038d05ec7fcec80241aab2193d4bb8c9980edc02869fd
+INSTALL /demos/wordcraft/Dollyfile-wordcraft a022b25f2e62ac9888ce88349ef1439e582675ce7d8ce9e83ff5eae6aa7ae2ee
 # The shell it leaves takes documents from the computer and gives them back (transfer:
 # upload, download).
 INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
 # zip and unzip: a document is a ZIP archive, and the sample's properties are written back with them.
-INSTALL /demos/tools/Dollyfile-zip 0bd5fe699e62196a905fbeca7d4e79349e583038d2997e4d071af6089a521fe0
+INSTALL /demos/tools/Dollyfile-zip d8dceb94f73b20440279cd5828c9c78e441cef369cc6b329a5e21fc54d40e08b
 REQUIRES TOOL wordcraft-cli
 SLOP mkdir -p /home/dolly/Documents && wordcraft-cli run --template sample --save /home/dolly/Documents/handbook.docx
 # WordCraft writes the time it saves a document into its properties, as Word does: the sample's

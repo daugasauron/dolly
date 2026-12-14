@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # upstream's release archive, unchanged, built by its CMake project over the
 # zlib package alone (no encryption, no other compressors and no iconv), for
 # programs the cc package builds.
-FROM /demos/cmake/Dollyfile-cmake-build a43f10d07299e2a1ad23acfc5b3cea771de3409ab0c04416235de9ad85575374
+FROM /demos/cmake/Dollyfile-cmake-build 78ebddc765f0ea3bb1cf3104d53e4beafc8ce4f91e12f8be358b6defe1921164
 INSTALL /Dollyfile-zlib 368cdeba9e5b82d434b6fda2b73e314f506c9af482902606fd247c4c8ddb6b85
 REQUIRES HEADER libc
 REQUIRES HEADER zlib

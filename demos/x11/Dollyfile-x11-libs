@@ -9,9 +9,9 @@ REQUIRES HOST runtime@0
 # stack. Static libraries with their headers, X.Org's protocol headers and the
 # pkg-config files of both. xcb and ICE reach the X server through the libc's
 # local sockets.
-FROM /demos/tools/Dollyfile-tools-build 056ea0beb06bfc830c90d86278b7b964ad7ac158e2dff485f18300f3f8474465
-USE /demos/python/Dollyfile-python 418e71fc23885fb927c0905bb06ce6556a95a166a08b6374c6e8b1b9f3ce3df7
-USE /demos/tools/Dollyfile-tar 9456e887ef7a3c17f53034f057242f97a3dcc3fe4390725c08e61d01af5bee26
+FROM /demos/tools/Dollyfile-tools-build a4e20a9e795a6f0279502eec16ae256a3087345d3cd5dc940ba43dc2336f84fd
+USE /demos/python/Dollyfile-python 43fa93ffbe6f62b68931b74525c692b622f5294b25aeb6db514349637b93e3f4
+USE /demos/tools/Dollyfile-tar f7315f98900d0f9152908c8579540c07f93ebe6a922dd2256fd8235469aa176e
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar

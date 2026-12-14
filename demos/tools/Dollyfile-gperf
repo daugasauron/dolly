@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # function generator (fontconfig's build runs it). Its library is plain C
 # and C++, written in C++14; Slop does not run its configure, so config.h
 # says what it would find.
-FROM /demos/tools/Dollyfile-tools-build 056ea0beb06bfc830c90d86278b7b964ad7ac158e2dff485f18300f3f8474465
+FROM /demos/tools/Dollyfile-tools-build a4e20a9e795a6f0279502eec16ae256a3087345d3cd5dc940ba43dc2336f84fd
 
 REQUIRES HEADER libc
 REQUIRES HEADER cpp

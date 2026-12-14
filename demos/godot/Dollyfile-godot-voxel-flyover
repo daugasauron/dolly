@@ -14,7 +14,7 @@ REQUIRES HOST clipboard@0
 INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
 INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
 INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
-INSTALL /demos/godot/Dollyfile-voxel-flyover a4936db77c68f4aeb44a0c89b44424b94e04e9563c108cdcbb5b149d48cddfe2
+INSTALL /demos/godot/Dollyfile-voxel-flyover 07003910fdfb59b20c3c4166bbe2b769a71543914d8729ae54d60fe5ab89f9f7
 REQUIRES TOOL voxel-flyover
 
 FILE /etc/dolly/init.slop

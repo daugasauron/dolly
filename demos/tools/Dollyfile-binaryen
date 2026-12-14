@@ -11,7 +11,7 @@ REQUIRES HOST runtime@0
 # wrote its stack arithmetic for wasm32 only, and binaryen-spill-wasm64.patch
 # writes it at the memory's address type. It runs on one thread, as
 # BINARYEN_CORES says: the package is not threaded.
-FROM /demos/tools/Dollyfile-tools-build 056ea0beb06bfc830c90d86278b7b964ad7ac158e2dff485f18300f3f8474465
+FROM /demos/tools/Dollyfile-tools-build a4e20a9e795a6f0279502eec16ae256a3087345d3cd5dc940ba43dc2336f84fd
 
 REQUIRES HEADER libc
 REQUIRES HEADER cpp

@@ -9,7 +9,7 @@ REQUIRES HOST threads@0
 # buttons and speech in the place of a keyboard, for a terminal program.
 FROM /Dollyfile-system 4a8c0f7d1ea344f59a1a617f9cb9609cccd63abfae13e3795236de8398b9a91c
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe e9a91552d15e0ef7a9f071443a8a00a6cdfacde8dbf3e15029e7372b529bae27
+USE /demos/speech/Dollyfile-transcribe f296e23cc70afc6d545ce20836e4bc39aed45f3ab730e22e4b482ddd769c686e
 USE /Dollyfile-libdolly-microphone a31698319c0d1ef1b545f827d96b20dd023f3b68630a02e54982874d3b6a2061
 USE /Dollyfile-libdolly-touch 1ceba050b648e036bed0a530672f639a88afe946e6954e664ff14dbabaa0265d
 REQUIRES TOOL cc

@@ -17,8 +17,8 @@ INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605f
 INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
 # download and upload, which the game runs to export and import designs (transfer).
 INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
-INSTALL /demos/pi/Dollyfile-pi-dolly 111bd6a1ba56c2ecaa8ab60775eb3d2f4a9bc82f681c90e6b8d2312698e9cff0
-INSTALL /demos/slopyard/Dollyfile-slopyard-game 7ff0fd2a7e7e67b5a746cf295151703dbc61f7475192630cdc266df5c361e2e3
+INSTALL /demos/pi/Dollyfile-pi-dolly 9de04758ed63f63fc4636101149ab25883eba870a54f534c86eb6c0ccb17a732
+INSTALL /demos/slopyard/Dollyfile-slopyard-game f6e16c74bfd8f9726988e8ea999bed31470c2dff1344a982fffbfaed93f9920f
 
 FILE /etc/dolly/init.slop
     /bin/foreground /usr/bin/slopyard

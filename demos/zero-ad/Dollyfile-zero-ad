@@ -20,7 +20,7 @@ INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d686
 INSTALL /Dollyfile-curl e7462086306abfef5120e1719e0487cde1db5ad3fef7845f614dad26a2b21099
 INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
 # The game, which a desktop session installs as well.
-INSTALL /demos/zero-ad/Dollyfile-zero-ad-game 854b4c9c2b31235a4b9dac71b8a8c83d322b1611c5bbe48d94d08c458c7e2cd5
+INSTALL /demos/zero-ad/Dollyfile-zero-ad-game 5ecd291215643e976fbc4e16b9861e7824e4a435bfb7bab6f2acff764a1c2759
 SLOP /usr/bin/zero-ad -version
 
 FILE /etc/dolly/init.slop
