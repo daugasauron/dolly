@@ -192,6 +192,30 @@ int main(int argc, char **argv) {
     if (tcflush(0, TCIFLUSH) != 0) status = 32;
     return dolly_terminal_mode_set(0, (unsigned)saved) != 0 ? 33 : status;
   }
+  if (argc > 1 && strcmp(argv[1], "wheel") == 0) {
+    // Asks for buttons only (no motion) in SGR form, reads the first report, a wheel step down,
+    // and prints its cell.
+    const int saved = dolly_terminal_mode_get(0);
+    if (saved < 0 || dolly_terminal_mode_set(0, 0) != 0) return 1;
+    fputs("\033[?1000h\033[?1006hDOLLY-WHEEL-READY\r\n", stdout);
+    fflush(stdout);
+    char report[32];
+    size_t length = 0;
+    int byte, status = 0;
+    do {
+      byte = dolly_terminal_read_raw_timeout(20000);
+      if (byte < 0 || length == sizeof(report) - 1) { status = 40; break; }
+      report[length++] = (char)byte;
+    } while (byte != 'M' && byte != 'm');
+    report[length] = 0;
+    unsigned button = 0, x = 0, y = 0;
+    if (status == 0 && (sscanf(report, "\033[<%u;%u;%uM", &button, &x, &y) != 3 || button != 65)) status = 41;
+    fputs("\033[?1006l\033[?1000l", stdout);
+    printf("DOLLY-WHEEL %u;%u\r\n", x, y);
+    fflush(stdout);
+    if (tcflush(0, TCIFLUSH) != 0) status = 42;
+    return dolly_terminal_mode_set(0, (unsigned)saved) != 0 ? 43 : status;
+  }
   if (argc > 1 && strcmp(argv[1], "alternate") == 0) {
     // A full-screen program: at its first key it leaves the alternate screen and exits.
     const int saved = dolly_terminal_mode_get(0);
