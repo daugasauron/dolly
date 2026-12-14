@@ -5,6 +5,7 @@
  * go in one write, its draws and the SUBMIT that presents them in one packet. */
 #include "compose.h"
 
+#include <dolly/display.h>
 #include <dolly/gpu.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -17,6 +18,9 @@
 enum { UNIFORM = 64, STORAGE = 128, COPY_DST = 8, SLOT = 256, DRAW = 64 };
 
 static dolly_gpu gpu;
+/* Composing on the CPU: the display lease's generation and the frame begun, else 0. */
+static uint64_t software;
+static dolly_display_frame frame;
 /* gpu@0's objects, each numbered above the last made. */
 static uint64_t next_object = 1, pipeline, uniforms, blank, *rect_groups;
 static uint32_t screen_width, screen_height, window_slots, rect_slots, rect_groups_made, rects_drawn;
@@ -121,9 +125,13 @@ static void slots(uint32_t windows_wanted, uint32_t rects_wanted) {
   uniform_bytes = grow(uniform_bytes, (size_t)(window_slots + rect_slots) * SLOT);
 }
 
-int compose_open(uint32_t width, uint32_t height) {
+int compose_open(uint32_t width, uint32_t height, uint64_t display) {
   screen_width = width, screen_height = height;
-  if (dolly_gpu_open(&gpu, width, height) < 16) return -1;
+  if (dolly_gpu_open(&gpu, width, height) < 16) {
+    if (errno != ENODEV && errno != ENOSYS) return -1;
+    software = display;
+    return 0;
+  }
   dolly_gpu_begin(&gpu);
   const uint64_t shader = next_object++;
   dolly_gpu_shader(&gpu, shader, program);
@@ -134,14 +142,21 @@ int compose_open(uint32_t width, uint32_t height) {
   return 0;
 }
 
-void compose_close(void) { dolly_gpu_close(&gpu); }
+void compose_close(void) {
+  if (!software) dolly_gpu_close(&gpu);
+}
 void compose_resize(uint32_t width, uint32_t height) { screen_width = width, screen_height = height; }
 uint32_t compose_width(void) { return screen_width; }
 uint32_t compose_height(void) { return screen_height; }
 
 static void allocate(compose_window *w, uint32_t width, uint32_t height) {
-  release_later(w->pixels);
   w->width = width, w->height = height;
+  w->rows[0] = 0, w->rows[1] = height;
+  if (software) {
+    if (w->frame >= 0 && (w->cpu = realloc(w->cpu, (size_t)width * height * 4)) == NULL) fail("compose: memory");
+    return;
+  }
+  release_later(w->pixels);
   w->pixels = next_object++;
   room(32);
   dolly_gpu_buffer(&gpu, w->pixels, (uint64_t)width * height * 4, STORAGE | COPY_DST);
@@ -149,6 +164,12 @@ static void allocate(compose_window *w, uint32_t width, uint32_t height) {
 }
 
 static void enter(compose_window *w, uint32_t width, uint32_t height) {
+  if (software) {
+    allocate(w, width, height);
+    windows = grow(windows, (window_count + 1) * sizeof(*windows));
+    windows[window_count++] = w;
+    return;
+  }
   /* The lowest slot no other window has. */
   for (int taken = 1; taken; ++w->slot) {
     taken = 0;
@@ -185,15 +206,15 @@ void compose_panel_write(compose_window *w, const uint32_t *pixels) {
 void compose_window_resize(compose_window *w, uint32_t width, uint32_t height) {
   if (width == w->width && height == w->height) return;
   allocate(w, width, height);
-  window_group(w);
+  if (!software) window_group(w);
 }
 
 void compose_window_close(compose_window *w) {
   size_t i = 0;
   while (windows[i] != w) ++i;
   windows[i] = windows[--window_count];
-  release_later(w->pixels);
-  release_later(w->group);
+  if (!software) release_later(w->pixels), release_later(w->group);
+  free(w->cpu);
   if (w->frame >= 0) close(w->frame);
 }
 
@@ -202,6 +223,18 @@ void compose_damage(compose_window *w, uint32_t top, uint32_t rows) {
   if (top >= bottom) return;
   if (w->rows[1] == 0) w->rows[0] = top, w->rows[1] = bottom;
   else w->rows[0] = top < w->rows[0] ? top : w->rows[0], w->rows[1] = bottom > w->rows[1] ? bottom : w->rows[1];
+}
+
+/* The rows of a window's frame that changed, into its pixels in memory; a panel's are its own. */
+static void read_rows(compose_window *w) {
+  const size_t row = (size_t)w->width * 4;
+  if (w->frame >= 0) {
+    const ssize_t got = pread(w->frame, (char *)w->cpu + w->rows[0] * row, (w->rows[1] - w->rows[0]) * row,
+                              (off_t)w->rows[0] * (off_t)row);
+    if (got > 0) uploaded += (uint64_t)got;
+  }
+  w->rows[1] = 0;
+  w->uploaded = 1;
 }
 
 /* The rows of a window's frame that changed, into its buffer. */
@@ -229,6 +262,17 @@ static void upload(compose_window *w) {
 
 void compose_begin(void) {
   started = now();
+  if (software) {
+    dolly_display_surface surface;
+    for (size_t i = 0; i < window_count; ++i) {
+      windows[i]->uploaded = 0;
+      if (windows[i]->rows[1]) read_rows(windows[i]);
+    }
+    if ((frame.width != screen_width || frame.height != screen_height) &&
+        dolly_display_set_size(software, screen_width, screen_height, &surface) != 0) fail("compose: display size");
+    if (dolly_display_begin_frame(software, &frame) != 0) fail("compose: display frame");
+    return;
+  }
   for (size_t i = 0; i < release_count; ++i) {
     room(16);
     u64(dolly_gpu_record(&gpu, DOLLY_GPU_RELEASE, 16), 8, releases[i]);
@@ -257,7 +301,42 @@ static void draw(compose_window *window, uint32_t rect, uint32_t slot, int x, in
   memcpy(uniform + 48, screen, sizeof(screen));
 }
 
+/* The part of a rectangle on the frame: its left, top, right and bottom; empty where right <= left. */
+static void clip(int x, int y, uint32_t width, uint32_t height, int box[4]) {
+  box[0] = x < 0 ? 0 : x, box[1] = y < 0 ? 0 : y;
+  box[2] = x + (int)width > (int)frame.width ? (int)frame.width : x + (int)width;
+  box[3] = y + (int)height > (int)frame.height ? (int)frame.height : y + (int)height;
+}
+
+static void software_rect(int x, int y, uint32_t width, uint32_t height, const float colour[4]) {
+  int box[4];
+  clip(x, y, width, height, box);
+  const uint32_t pixel = 0xff000000u | (uint32_t)(colour[2] * 255 + .5f) << 16 | (uint32_t)(colour[1] * 255 + .5f) << 8 |
+                         (uint32_t)(colour[0] * 255 + .5f);
+  for (int row = box[1]; row < box[3]; ++row) {
+    uint32_t *line = (uint32_t *)(frame.pixels + (size_t)row * frame.stride);
+    for (int column = box[0]; column < box[2]; ++column) line[column] = pixel;
+  }
+}
+
+/* A window's pixels, scaled to the rectangle, the nearest for each. */
+static void software_pixels(const compose_window *w, int x, int y, uint32_t width, uint32_t height) {
+  const uint32_t *source = w->frame >= 0 ? w->cpu : w->source;
+  int box[4];
+  clip(x, y, width, height, box);
+  if (source == NULL) return;
+  for (int row = box[1]; row < box[3]; ++row) {
+    uint32_t *line = (uint32_t *)(frame.pixels + (size_t)row * frame.stride);
+    const uint32_t *from = source + (size_t)((uint64_t)(row - y) * w->height / height) * w->width;
+    for (int column = box[0]; column < box[2]; ++column) line[column] = from[(uint64_t)(column - x) * w->width / width];
+  }
+}
+
 void compose_rect(int x, int y, uint32_t width, uint32_t height, const float colour[4]) {
+  if (software) {
+    software_rect(x, y, width, height, colour);
+    return;
+  }
   if (rects_drawn == rect_slots) {
     /* More than any frame before: the passes so far keep their slots. */
     slots(window_slots, rect_slots + 1);
@@ -267,10 +346,23 @@ void compose_rect(int x, int y, uint32_t width, uint32_t height, const float col
 }
 
 void compose_pixels(compose_window *w, int x, int y, uint32_t width, uint32_t height) {
+  if (software) {
+    software_pixels(w, x, y, width, height);
+    return;
+  }
   draw(w, 0, w->slot, x, y, width, height, w->width, w->height, NULL);
 }
 
 void compose_end(void) {
+  if (software) {
+    /* Paced as a program on the display is: a frame shown each animation frame. */
+    static uint32_t sequence;
+    if (dolly_display_present(software, frame.buffer_index) != 0) fail("compose: display present");
+    dolly_display_wait_frame(software, &sequence, 100);
+    if ((frames & (frames + 1)) == 0) frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
+    frame_times[frames++] = now() - started;
+    return;
+  }
   const size_t uniform_size = (size_t)(window_slots + rect_slots) * SLOT;
   if (sizeof(gpu.packet) - gpu.length < 32 + uniform_size + pass_count * 64 + 64 ||
       gpu.count + pass_count + 2 > DOLLY_GPU_MAX_COMMANDS) batch();

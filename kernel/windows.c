@@ -65,13 +65,8 @@ static int make_file(const char *path, ino_t *node) {
 }
 
 int dolly_windows_boot(void) {
-  /* WasmFS makes /dev read-only: open for the one directory of the kernel's own. */
-  struct stat devices;
-  if (stat("/dev", &devices) != 0 || chmod("/dev", 0755) != 0) return -errno;
-  const int made = mkdir("/dev/win", 0755) == 0 || errno == EEXIST ? 0 : -errno;
-  chmod("/dev", devices.st_mode & 07777);
-  if (made != 0) return made;
-  int status = make_file("/dev/win/new", &new_node);
+  int status = dolly_kernel_make_device("/dev/win", 1, NULL);
+  if (status == 0) status = make_file("/dev/win/new", &new_node);
   return status != 0 ? status : make_file("/dev/win/wm", &manager_node);
 }
 

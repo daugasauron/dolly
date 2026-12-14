@@ -12,6 +12,7 @@
 #include <dolly/touch.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -307,7 +308,10 @@ int main(int argc, char **argv) {
   if (status == 0) status = dolly_input_acquire(&input);
   if (status == 0) status = dolly_touch_acquire(&fingers);
   if (status != 0) return fprintf(stderr, "phone-shell: display, input and touch: %s\n", strerror(-status)), 1;
-  if (compose_open(display.width, display.height) != 0) return perror("phone-shell: gpu"), 1;
+  /* The leases' records from descriptors, to wait on with /dev/win/wm. */
+  const int keys = open("/dev/input", O_RDONLY | O_CLOEXEC), touches = open("/dev/touch", O_RDONLY | O_CLOEXEC);
+  if (keys < 0 || touches < 0) return perror("phone-shell: /dev/input and /dev/touch"), 1;
+  if (compose_open(display.width, display.height, display.generation) != 0) return perror("phone-shell: gpu"), 1;
   if (text_open() != 0) fputs("phone-shell: no font: tiles go without labels\n", stderr);
   tile_panels = calloc((size_t)command_count + 1, sizeof(*tile_panels));
   tile_pixels = calloc((size_t)command_count + 1, sizeof(*tile_pixels));
@@ -316,16 +320,25 @@ int main(int argc, char **argv) {
   printf("phone-shell: %ux%u, %d programs\n", display.width, display.height, command_count);
   fflush(stdout);
   while (!launched || running > 0) {
-    read_manager(manager);
-    dolly_touch_record records[64];
-    const int n = dolly_touch_read(fingers, records, 64, dirty ? 0 : 4);
-    for (int i = 0; i < n; ++i) touch(&records[i]);
-    dolly_input_event event;
-    while (dolly_input_next_event(input, &event, 0) == 1) key(&event);
+    /* Idle, it waits for a window's change, a finger or a key; a second at most, for its apps' ends. */
+    struct pollfd ready[] = {{.fd = manager, .events = POLLIN}, {.fd = touches, .events = POLLIN}, {.fd = keys, .events = POLLIN}};
+    poll(ready, 3, dirty ? 0 : 1000);
+    if (ready[1].revents & POLLIN) {
+      dolly_touch_record records[64];
+      const ssize_t n = read(touches, records, sizeof(records));
+      for (ssize_t i = 0; i < n / (ssize_t)sizeof(*records); ++i) touch(&records[i]);
+    }
+    if (ready[2].revents & POLLIN) {
+      dolly_input_event events[64];
+      const ssize_t n = read(keys, events, sizeof(events));
+      for (ssize_t i = 0; i < n / (ssize_t)sizeof(*events); ++i) key(&events[i]);
+    }
     read_manager(manager);
     if (dirty) compose();
     while (waitpid(-1, &status, WNOHANG) > 0) --running;
   }
+  close(keys);
+  close(touches);
   compose_report("phone-shell");
   compose_close();
   dolly_touch_release(fingers);

@@ -253,9 +253,9 @@ int dolly_kernel_boot_environment(void) {
       return 1;
     }
   }
-  const int windows = dolly_windows_boot();
-  if (windows != 0) {
-    fprintf(stderr, "dolly: /dev/win: %s\n", strerror(-windows));
+  const int devices = dolly_kernel_devices_boot();
+  if (devices != 0) {
+    fprintf(stderr, "dolly: /dev: %s\n", strerror(-devices));
     return 1;
   }
   // What every process starts from, before the image's own environment

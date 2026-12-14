@@ -1,5 +1,5 @@
-// Windows as files (kernel/windows.c) under wm (demos/windows/wm.c), on gpu@0 with a real adapter:
-// two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
+// Windows as files (kernel/windows.c) under wm (demos/windows/wm.c), on gpu@0 with a real adapter,
+// and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
 // window; the close boxes end both programs, and wm with them. A window's frames are paced by the
 // manager's (WIN_EVENT_FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/windows-browser.mjs
@@ -19,8 +19,9 @@ const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 
-for (const browser of browsers) await demoTest("windows", { image: "system", server: { fixtures }, webgpu: "window",
-  browser, launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
+for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "windows" : "windows on the CPU",
+  { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
+    timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await workbench(["gpu"], ["libdolly-gpu"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
@@ -32,14 +33,15 @@ for (const browser of browsers) await demoTest("windows", { image: "system", ser
   const ended = submit("/tmp/ws/wm '/tmp/ws/window one ff4040 480 320 /tmp/ws/one.log' " +
     "'until test -e /dev/win/1; do sleep 1; done; exec /tmp/ws/window two 4060ff 480 320 /tmp/ws/two.log'");
   ended.catch(() => {});
-  await page.waitForFunction(() => !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 30,
-    null, { timeout: 60_000, polling: 100 });
-  // A point of the frame (the gpu@0 surface, the display's size) on the page.
-  const at = (x, y) => page.evaluate(([x, y]) => {
-    const canvas = document.querySelector("#gpu-display"), bounds = canvas.parentElement.getBoundingClientRect();
-    const { width, height } = __dolly.gpu, scale = Math.min(bounds.width / width, bounds.height / height);
+  await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 30
+    : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 30, adapter, { timeout: 60_000, polling: 100 });
+  // A point of the frame (gpu@0's surface, or the display's frame, the same size) on the page.
+  const at = (x, y) => page.evaluate(([x, y, adapter]) => {
+    const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
+    const bounds = (adapter ? canvas.parentElement : canvas).getBoundingClientRect();
+    const { width, height } = adapter ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
     return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
-  }, [x, y]);
+  }, [x, y, adapter]);
   const colour = async (x, y) => {
     const [left, top] = await at(x, y);
     const png = (await page.screenshot({ clip: { x: left, y: top, width: 1, height: 1 } })).toString("base64");
@@ -83,7 +85,7 @@ for (const browser of browsers) await demoTest("windows", { image: "system", ser
   await page.mouse.click(...await at(...closeBox(moved)));
   await page.mouse.click(...await at(...closeBox(two)));
   assert.equal(await ended, 0, await text());
-  console.log(`windows ${browser}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
+  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
   // Each log after a line the command itself does not hold.
   assert.equal(await submit("printf '%s%s\\n' LOG ONE; cat /tmp/ws/one.log; printf '%s%s\\n' LOG TWO; cat /tmp/ws/two.log"), 0);
   const [first, second] = (await text()).split("LOGONE\n").at(-1).split("LOGTWO\n");
@@ -95,6 +97,6 @@ for (const browser of browsers) await demoTest("windows", { image: "system", ser
   assert.ok(lines(second).includes(`press ${size.width - 10} 200`), second);
   const frames = log => Number(lines(log).find(line => line.startsWith("frames "))?.slice(7));
   const shown = log => lines(log).find(line => line.startsWith("shown after"));
-  console.log(`windows ${browser}: frames shown, one ${frames(first)} (${shown(first)}), two ${frames(second)} (${shown(second)})`);
+  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: frames shown, one ${frames(first)} (${shown(first)}), two ${frames(second)} (${shown(second)})`);
   assert.ok(frames(first) > 30 && frames(second) > 30, `${first}\n${second}`);
 });

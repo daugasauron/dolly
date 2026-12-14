@@ -1,6 +1,7 @@
 /* What the window managers draw with (wm.c, phone-shell.c): each window's frame file read where it
  * changed into a buffer of its own on gpu@0, and a frame of rectangles in order, each one colour
- * or a window's pixels scaled to it, presented on gpu@0's surface. */
+ * or a window's pixels scaled to it, presented on gpu@0's surface. Without an adapter the same,
+ * on the CPU into the display's frames. */
 #include <stdint.h>
 
 typedef struct {
@@ -12,10 +13,12 @@ typedef struct {
   int uploaded;     /* Rows uploaded since the frame before. */
   uint32_t slot;    /* Its uniforms' place, among the windows'. */
   uint64_t pixels, group;
+  uint32_t *cpu; /* Its pixels, where the CPU composes. */
 } compose_window;
 
-/* The surface, as large as the screen; 0 or -1 with errno. */
-int compose_open(uint32_t width, uint32_t height);
+/* The surface, as large as the screen, gpu@0's; without it the frames of the display lease
+ * DISPLAY (its generation). 0, or -1 with errno. */
+int compose_open(uint32_t width, uint32_t height, uint64_t display);
 void compose_close(void);
 void compose_resize(uint32_t width, uint32_t height);
 uint32_t compose_width(void), compose_height(void);

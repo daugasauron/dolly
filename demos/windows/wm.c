@@ -8,6 +8,7 @@
 #include <dolly/input.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -302,21 +303,29 @@ int main(int argc, char **argv) {
   int status = dolly_display_acquire(&display);
   if (status == 0) status = dolly_input_acquire(&input);
   if (status != 0) return fprintf(stderr, "wm: display and input: %s\n", strerror(-status)), 1;
-  if (compose_open(display.width, display.height) != 0) return perror("wm: gpu"), 1;
+  /* The input lease's records from a descriptor, to wait on with /dev/win/wm. */
+  const int keys = open("/dev/input", O_RDONLY | O_CLOEXEC);
+  if (keys < 0) return perror("wm: /dev/input"), 1;
+  if (compose_open(display.width, display.height, display.generation) != 0) return perror("wm: gpu"), 1;
   if (text_open() != 0) fputs("wm: no font: titles go without text\n", stderr);
   int children = 0;
   for (int i = 1; i < argc; ++i) children += start(argv[i]) > 0;
   printf("wm: %ux%u, %d programs\n", display.width, display.height, children);
   fflush(stdout);
   while (children > 0) {
-    read_manager(manager);
-    dolly_input_event event;
-    /* input@0 is no descriptor to wait on with /dev/win/wm: idle, it is read every 4 ms. */
-    for (double wait = dirty ? 0 : 4; dolly_input_next_event(input, &event, wait) == 1; wait = 0) route(&event);
+    /* Idle, it waits for a window's change or a record; a second at most, for its programs' ends. */
+    struct pollfd ready[] = {{.fd = manager, .events = POLLIN}, {.fd = keys, .events = POLLIN}};
+    poll(ready, 2, dirty ? 0 : 1000);
+    if (ready[1].revents & POLLIN) {
+      dolly_input_event events[64];
+      const ssize_t n = read(keys, events, sizeof(events));
+      for (ssize_t i = 0; i < n / (ssize_t)sizeof(*events); ++i) route(&events[i]);
+    }
     read_manager(manager);
     if (dirty) compose();
     while (waitpid(-1, &status, WNOHANG) > 0) --children;
   }
+  close(keys);
   compose_report("wm");
   compose_close();
   dolly_input_release(input);
