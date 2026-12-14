@@ -4,13 +4,14 @@
 - PRIORITY: 280
 - TAGS: bug,reproducibility,build,0.1.11
 
-## State (15 December 2026, 02:55)
+## State (15 December 2026, 03:00)
 
 Found by lane A after upgrade step 3 (flex 2.6.4 to 2.7.18, demos/tools/source-pins.sh). Round
 11p accepts it: its night-1201 tree reuses Mesa and Wine trees made by flex 2.6.4. From step 3's
 merge (d074a7303) until the fix lands and a round restages, main's Mesa and Wine source
-archives are not reproducible from a clean checkout. The fix (below) is on branch fix/staging-generator-keys, for the round after
-11p; its stage-twice-from-scratch check is still to run.
+archives are not reproducible from a clean checkout. The fix (below) is on branch
+fix/staging-generator-keys 26dfb50d5, for the round after 11p; staged twice from scratch, it
+gave the same bytes both times (Verified, below). Left: merge it and let a round restage.
 
 ## Found
 
@@ -59,6 +60,19 @@ Each script adds its generators' binaries to its key, as generate-awk.sh does, s
 that changes gives a new tree. Impact: no core file. The next round restages Mesa and Wine with
 flex 2.7.18, so their archives change and Mesa, Wine and the images above them (the GTK stack,
 the desktop, Wine's apps) rebuild once; NetSurf restages to the same bytes if gperf is unchanged.
+
+## Verified (15 December, 02:53)
+
+Lane A's step 3 tree at d074a7303 with 26dfb50d5 applied: each script run, its tree deleted, run
+again (work/lanea-pkgs/stage-twice.sh, log work/evidence-2026-12-15/staging-flex-key.log). Both
+runs gave the same tree digest (sha256 over the sorted files' sha256), and Mesa's archive the
+restaged-from-scratch digest above both times:
+
+| Script | Tree | Digest, runs 1 and 2 |
+|---|---|---|
+| prepare-mesa.sh | mesa-4e4e438eac7b840a-78052676690ff50c | bfc03977c78ae6e5…; mesa.tar.gz e35dffee4aa7e054… |
+| prepare-wine.sh | wine-4.0.4-47c279f6ca945816 | 2b09dd3c81149bfd… |
+| prepare-netsurf.sh | netsurf-3.11-458d7a4d9e53e34a | 689143e5ec27cee0… |
 
 ## Done when
 
