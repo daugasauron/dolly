@@ -89,7 +89,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   heights given. The 3D view shows it, the render too.
 - A click on a door opens or shuts it, in the plan and in 3D; a sliding one slides. The plan
   keeps it ("open"), and the render shows it so: a door's "panels" (2, 4 or 6) raise its
-  leaf's panels on both faces, its "finish" (a tile or #RRGGBB) makes it oak or steel.
+  leaf's panels on both faces, its "finish" (a tile or #RRGGBB) makes it oak or steel. A
+  window's "blocks" (their size in cm) makes it glass blocks: frosted, in a grid of joints.
 - A piece without a model may wear a tile, its "finish" (`plan set i3 finish=paint_white`: a beam,
   a shelf), in 3D and in renders. Renders light the lamps: a catalog lamp has a warm bulb in its
   shade, and a piece of kind lamp without a model (a downlight, a fitting) glows and lights the

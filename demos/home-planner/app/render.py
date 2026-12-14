@@ -109,6 +109,9 @@ def floor_of(room):
 
 
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
+# Glass blocks': light through, nothing seen through.
+FROSTED = material("Frosted glass", (0.86, 0.9, 0.9), 0.45)
+FROSTED.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
 FRAME = material("Window frame", (0.85, 0.85, 0.83), 0.4)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
 # A bulb's power (W), more in the evening, when the lamps light the rooms.
@@ -212,7 +215,15 @@ for wall in plan.get("walls", []):
         piece(start, left, 0, height)
         piece(left, right, 0, sill)
         piece(left, right, top, height)
-        if opening.get("type") == "window":
+        if opening.get("type") == "window" and opening.get("blocks"):
+            # Glass blocks ("blocks": their size in cm): frosted, in a grid of 1 cm joints.
+            piece(left, right, sill, top, FROSTED, 0.08)
+            size = opening["blocks"] / 100
+            for index in range(1, int((right - left) / size + 0.5)):
+                piece(left + index * size - 0.005, left + index * size + 0.005, sill, top, FRAME, 0.085)
+            for index in range(1, int((top - sill) / size + 0.5)):
+                piece(left, right, sill + index * size - 0.005, sill + index * size + 0.005, FRAME, 0.085)
+        elif opening.get("type") == "window":
             piece(left, right, sill, top, GLASS)
             # Its frame, 5 cm wide around the pane, and a bar down the middle of a wide one.
             bars = [(left, left + 0.05), (right - 0.05, right)] + ([((left + right) / 2 - 0.025, (left + right) / 2 + 0.025)] if right - left > 1.2 else [])
