@@ -9,7 +9,8 @@ import { demoTest } from "../../browser.mjs";
 import { workbench } from "../../../test/browser.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { "wm.c": "demos/windows/wm.c", "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+const fixtures = { "wm.c": "demos/windows/wm.c", "compose.c": "demos/windows/compose.c", "compose.h": "demos/windows/compose.h",
+  "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
 // wm's frame (wm.c): a title bar of 22 pixels over a window, a border of 2, the close box 14
 // pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
 const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
@@ -22,9 +23,9 @@ for (const browser of browsers) await demoTest("windows", { image: "system", ser
   const { page, submit, text } = await open({ ...await workbench(["gpu"], ["libdolly-gpu"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
-  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${get("wm.c", "/tmp/ws/wm.c")} && ${get("win.h", "/tmp/ws/win.h")} && ` +
+  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${["wm.c", "compose.c", "compose.h", "win.h"].map(name => get(name, `/tmp/ws/${name}`)).join(" && ")} && ` +
     `${get("window.c", "/tmp/ws/test/window.c")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/wm.c -ldolly-gpu -ldolly-input -ldolly-display -o /tmp/ws/wm && " +
+  assert.equal(await submit("cc /tmp/ws/wm.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -o /tmp/ws/wm && " +
     "cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
   // The second window once the first is there, so that each has its place.
   const ended = submit("/tmp/ws/wm '/tmp/ws/window one ff4040 480 320 /tmp/ws/one.log' " +

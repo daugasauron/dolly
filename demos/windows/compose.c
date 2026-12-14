@@ -1,0 +1,287 @@
+/* The window managers' drawing on gpu@0 (compose.h). One pipeline draws every rectangle: its
+ * uniforms say where, and whether it is a colour or the pixels of the buffer its group binds,
+ * scaled to it. Each window has a buffer and a group over its uniforms' slot; the rectangles of
+ * colour have slots and groups of their own, as many as a frame has drawn. A frame's uniforms
+ * go in one write, its draws and the SUBMIT that presents them in one packet. */
+#include "compose.h"
+
+#include <dolly/gpu.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+enum { UNIFORM = 64, STORAGE = 128, COPY_DST = 8, SLOT = 256, DRAW = 64 };
+
+static dolly_gpu gpu;
+/* gpu@0's objects, each numbered above the last made. */
+static uint64_t next_object = 1, pipeline, uniforms, blank, *rect_groups;
+static uint32_t screen_width, screen_height, window_slots, rect_slots, rect_groups_made, rects_drawn;
+static compose_window **windows;
+static size_t window_count;
+static uint64_t *releases;
+static size_t release_count;
+/* A draw of the frame: a window's, or the rectangle of colour numbered so. Its group is looked
+ * up as the frame ends, after any growth of the slots. */
+typedef struct {
+  compose_window *window;
+  uint32_t rect;
+} pass;
+static pass *passes;
+static size_t pass_count;
+static unsigned char *uniform_bytes;
+/* What composing took: frames, the bytes of rows uploaded, each frame's milliseconds. */
+static uint64_t frames, uploaded;
+static double *frame_times, started;
+
+static const char *program =
+    "struct Draw { rect: vec4f, source: vec2f, stride: u32, colour: u32, fill: vec4f, screen: vec2f };\n"
+    "@group(0) @binding(0) var<uniform> d: Draw;\n"
+    "@group(0) @binding(1) var<storage, read> pixels: array<u32>;\n"
+    "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n"
+    "  let corner = array<vec2f, 6>(vec2f(0, 0), vec2f(1, 0), vec2f(0, 1), vec2f(0, 1), vec2f(1, 0), vec2f(1, 1))[i];\n"
+    "  let p = (d.rect.xy + corner * d.rect.zw) / d.screen;\n"
+    "  return vec4f(p.x * 2 - 1, 1 - p.y * 2, 0, 1);\n"
+    "}\n"
+    "@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {\n"
+    "  if (d.colour == 1u) { return d.fill; }\n"
+    "  let at = min(vec2u((p.xy - d.rect.xy) * d.source / d.rect.zw), vec2u(d.source) - 1u);\n"
+    "  return vec4f(unpack4x8unorm(pixels[at.y * d.stride + at.x]).rgb, 1);\n"
+    "}\n";
+
+static void u32(void *p, size_t at, uint32_t v) { memcpy((char *)p + at, &v, 4); }
+static void u64(void *p, size_t at, uint64_t v) { memcpy((char *)p + at, &v, 8); }
+
+static double now(void) {
+  struct timespec time;
+  clock_gettime(CLOCK_MONOTONIC, &time);
+  return time.tv_sec * 1e3 + time.tv_nsec / 1e6;
+}
+
+static void fail(const char *what) {
+  perror(what);
+  exit(1);
+}
+
+static void *grow(void *p, size_t bytes) {
+  p = realloc(p, bytes);
+  if (p == NULL) fail("compose: memory");
+  return p;
+}
+
+static void batch(void) {
+  if (dolly_gpu_batch(&gpu) < 0) fail("compose: gpu batch");
+  dolly_gpu_begin(&gpu);
+}
+
+/* Room for a record of BYTES, the packet sent first if need be. */
+static void room(size_t bytes) {
+  if (gpu.length + ((bytes + 7) & ~(size_t)7) > sizeof(gpu.packet) || gpu.count == DOLLY_GPU_MAX_COMMANDS) batch();
+}
+
+static void release_later(uint64_t object) {
+  if (object == 0) return;
+  releases = grow(releases, (release_count + 1) * sizeof(*releases));
+  releases[release_count++] = object;
+}
+
+static uint64_t group(uint32_t slot, uint64_t buffer, uint64_t bytes) {
+  const uint64_t id = next_object++;
+  room(32 + 48);
+  void *p = dolly_gpu_record(&gpu, DOLLY_GPU_BIND_GROUP, 32 + 48);
+  u64(p, 8, id), u64(p, 16, pipeline), u32(p, 24, 2);
+  u64(p, 32, uniforms), u64(p, 40, (uint64_t)slot * SLOT), u64(p, 48, DRAW);
+  u64(p, 56, buffer), u64(p, 64, 0), u64(p, 72, bytes);
+  return id;
+}
+
+static void window_group(compose_window *w) {
+  release_later(w->group);
+  w->group = group(w->slot, w->pixels, (uint64_t)w->width * w->height * 4);
+}
+
+/* The uniform buffer with room for every window and as many rectangles, the groups made again. */
+static void slots(uint32_t windows_wanted, uint32_t rects_wanted) {
+  if (windows_wanted <= window_slots && rects_wanted <= rect_slots) return;
+  /* The rectangles' uniforms follow the windows': a frame begun keeps their places. */
+  if (windows_wanted > window_slots) window_slots = windows_wanted * 2;
+  if (rects_wanted > rect_slots) rect_slots = rects_wanted * 2;
+  release_later(uniforms);
+  uniforms = next_object++;
+  room(32);
+  dolly_gpu_buffer(&gpu, uniforms, (uint64_t)(window_slots + rect_slots) * SLOT, UNIFORM | COPY_DST);
+  for (uint32_t i = 0; i < rect_groups_made; ++i) release_later(rect_groups[i]);
+  rect_groups_made = rect_slots;
+  rect_groups = grow(rect_groups, rect_slots * sizeof(*rect_groups));
+  for (uint32_t i = 0; i < rect_slots; ++i) rect_groups[i] = group(window_slots + i, blank, 16);
+  for (size_t i = 0; i < window_count; ++i) window_group(windows[i]);
+  uniform_bytes = grow(uniform_bytes, (size_t)(window_slots + rect_slots) * SLOT);
+}
+
+int compose_open(uint32_t width, uint32_t height) {
+  screen_width = width, screen_height = height;
+  if (dolly_gpu_open(&gpu, width, height) < 16) return -1;
+  dolly_gpu_begin(&gpu);
+  const uint64_t shader = next_object++;
+  dolly_gpu_shader(&gpu, shader, program);
+  dolly_gpu_pipeline(&gpu, pipeline = next_object++, shader, "vs", "fs", 0);
+  dolly_gpu_buffer(&gpu, blank = next_object++, 16, STORAGE | COPY_DST);
+  slots(8, 32);
+  batch();
+  return 0;
+}
+
+void compose_close(void) { dolly_gpu_close(&gpu); }
+void compose_resize(uint32_t width, uint32_t height) { screen_width = width, screen_height = height; }
+uint32_t compose_width(void) { return screen_width; }
+uint32_t compose_height(void) { return screen_height; }
+
+static void allocate(compose_window *w, uint32_t width, uint32_t height) {
+  release_later(w->pixels);
+  w->width = width, w->height = height;
+  w->pixels = next_object++;
+  room(32);
+  dolly_gpu_buffer(&gpu, w->pixels, (uint64_t)width * height * 4, STORAGE | COPY_DST);
+  w->rows[0] = 0, w->rows[1] = height;
+}
+
+void compose_window_open(compose_window *w, uint64_t id, uint32_t width, uint32_t height) {
+  char path[64];
+  memset(w, 0, sizeof(*w));
+  w->id = id;
+  snprintf(path, sizeof(path), "/dev/win/%llu/frame", (unsigned long long)id);
+  w->frame = open(path, O_RDONLY | O_CLOEXEC);
+  /* The lowest slot no other window has. */
+  for (int taken = 1; taken; ++w->slot) {
+    taken = 0;
+    for (size_t i = 0; i < window_count; ++i) taken |= windows[i]->slot == w->slot;
+    if (!taken) break;
+  }
+  windows = grow(windows, (window_count + 1) * sizeof(*windows));
+  windows[window_count++] = w;
+  allocate(w, width, height);
+  if (w->slot >= window_slots) slots(w->slot + 1, rect_slots);
+  else window_group(w);
+}
+
+void compose_window_resize(compose_window *w, uint32_t width, uint32_t height) {
+  if (width == w->width && height == w->height) return;
+  allocate(w, width, height);
+  window_group(w);
+}
+
+void compose_window_close(compose_window *w) {
+  size_t i = 0;
+  while (windows[i] != w) ++i;
+  windows[i] = windows[--window_count];
+  release_later(w->pixels);
+  release_later(w->group);
+  close(w->frame);
+}
+
+void compose_damage(compose_window *w, uint32_t top, uint32_t rows) {
+  uint32_t bottom = rows > w->height - (top < w->height ? top : w->height) ? w->height : top + rows;
+  if (top >= bottom) return;
+  if (w->rows[1] == 0) w->rows[0] = top, w->rows[1] = bottom;
+  else w->rows[0] = top < w->rows[0] ? top : w->rows[0], w->rows[1] = bottom > w->rows[1] ? bottom : w->rows[1];
+}
+
+/* The rows of a window's frame that changed, into its buffer. */
+static void upload(compose_window *w) {
+  const size_t row = (size_t)w->width * 4;
+  for (uint32_t top = w->rows[0]; top < w->rows[1];) {
+    if (sizeof(gpu.packet) - gpu.length < 32 + 8 + row || gpu.count == DOLLY_GPU_MAX_COMMANDS) batch();
+    size_t rows = (sizeof(gpu.packet) - gpu.length - 32 - 8) / row;
+    if (rows > w->rows[1] - top) rows = w->rows[1] - top;
+    const size_t bytes = rows * row;
+    void *p = dolly_gpu_record(&gpu, DOLLY_GPU_WRITE_BUFFER, 32 + bytes);
+    u64(p, 8, w->pixels), u64(p, 16, (uint64_t)top * row), u32(p, 24, 32), u32(p, 28, (uint32_t)bytes);
+    const ssize_t read = pread(w->frame, (char *)p + 32, bytes, (off_t)top * (off_t)row);
+    const size_t got = read > 0 ? (size_t)read : 0;
+    if (got < bytes) memset((char *)p + 32 + got, 0, bytes - got);
+    top += (uint32_t)rows;
+    uploaded += bytes;
+  }
+  w->rows[1] = 0;
+  w->uploaded = 1;
+}
+
+void compose_begin(void) {
+  started = now();
+  for (size_t i = 0; i < release_count; ++i) {
+    room(16);
+    u64(dolly_gpu_record(&gpu, DOLLY_GPU_RELEASE, 16), 8, releases[i]);
+  }
+  release_count = 0;
+  for (size_t i = 0; i < window_count; ++i) {
+    windows[i]->uploaded = 0;
+    if (windows[i]->rows[1]) upload(windows[i]);
+  }
+  rects_drawn = 0;
+}
+
+static void draw(compose_window *window, uint32_t rect, uint32_t slot, int x, int y, uint32_t width, uint32_t height,
+                 uint32_t source_width, uint32_t source_height, const float *colour) {
+  static size_t pass_capacity;
+  if (pass_count == pass_capacity) passes = grow(passes, (pass_capacity = pass_capacity * 2 + 16) * sizeof(*passes));
+  passes[pass_count++] = (pass){window, rect};
+  unsigned char *uniform = uniform_bytes + (size_t)slot * SLOT;
+  const float place[6] = {(float)x, (float)y, (float)width, (float)height, (float)source_width, (float)source_height};
+  const float screen[2] = {(float)screen_width, (float)screen_height};
+  memset(uniform, 0, DRAW);
+  memcpy(uniform, place, sizeof(place));
+  u32(uniform, 24, source_width);
+  u32(uniform, 28, colour != NULL);
+  if (colour) memcpy(uniform + 32, colour, 16);
+  memcpy(uniform + 48, screen, sizeof(screen));
+}
+
+void compose_rect(int x, int y, uint32_t width, uint32_t height, const float colour[4]) {
+  if (rects_drawn == rect_slots) {
+    /* More than any frame before: the passes so far keep their slots. */
+    slots(window_slots, rect_slots + 1);
+  }
+  draw(NULL, rects_drawn, window_slots + rects_drawn, x, y, width, height, 1, 1, colour);
+  ++rects_drawn;
+}
+
+void compose_pixels(compose_window *w, int x, int y, uint32_t width, uint32_t height) {
+  draw(w, 0, w->slot, x, y, width, height, w->width, w->height, NULL);
+}
+
+void compose_end(void) {
+  const size_t uniform_size = (size_t)(window_slots + rect_slots) * SLOT;
+  if (sizeof(gpu.packet) - gpu.length < 32 + uniform_size + pass_count * 64 + 64 ||
+      gpu.count + pass_count + 2 > DOLLY_GPU_MAX_COMMANDS) batch();
+  void *p = dolly_gpu_record(&gpu, DOLLY_GPU_WRITE_BUFFER, 32 + uniform_size);
+  u64(p, 8, uniforms), u32(p, 24, 32), u32(p, 28, (uint32_t)uniform_size);
+  memcpy((char *)p + 32, uniform_bytes, uniform_size);
+  static const float clear[4] = {0, 0, 0, 1};
+  for (size_t i = 0; i < pass_count; ++i) {
+    p = dolly_gpu_record(&gpu, DOLLY_GPU_RENDER, 64);
+    const uint64_t draw_group = passes[i].window ? passes[i].window->group : rect_groups[passes[i].rect];
+    u64(p, 8, pipeline), u64(p, 16, draw_group), u32(p, 24, 6), u32(p, 28, 1);
+    u32(p, 32, screen_width), u32(p, 36, screen_height), u32(p, 56, i == 0);
+    memcpy((char *)p + 40, clear, 16);
+  }
+  pass_count = 0;
+  dolly_gpu_submit(&gpu);
+  batch();
+  if ((frames & (frames + 1)) == 0) frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
+  frame_times[frames++] = now() - started;
+}
+
+static int by_value(const void *a, const void *b) {
+  const double x = *(const double *)a, y = *(const double *)b;
+  return (x > y) - (x < y);
+}
+
+void compose_report(const char *name) {
+  if (frames == 0) return;
+  qsort(frame_times, frames, sizeof(*frame_times), by_value);
+  printf("%s: %llu frames, %llu bytes of rows uploaded, composing took %.2f ms (median), %.2f ms (95th percentile)\n", name,
+         (unsigned long long)frames, (unsigned long long)uploaded, frame_times[frames / 2], frame_times[frames * 95 / 100]);
+}

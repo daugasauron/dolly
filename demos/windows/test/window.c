@@ -1,6 +1,7 @@
 /* A window of /dev/win for the window system's tests: a field of one colour, a white bar that
  * moves down one row each frame the manager says is shown (WIN_EVENT_FRAME), and a mark for each
- * key. Each event is a line of LOG: "key KEY", "press X Y", "focus 0|1", "frames N" when it closes.
+ * key; the size the manager asks for (SURFACE). Each event is a line of LOG: "key KEY",
+ * "press X Y", "focus 0|1", "size W H", "back", "shown 0|1", "frames N" when it closes.
  * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG */
 #include <dolly/input.h>
 #include <fcntl.h>
@@ -42,6 +43,16 @@ static void show(uint32_t top, uint32_t rows) {
   damaged = now();
 }
 
+/* The window at a size: its frame, all of one colour, named as damage. */
+static void resize(uint32_t new_width, uint32_t new_height) {
+  width = new_width, height = new_height;
+  pixels = realloc(pixels, (size_t)width * height * 4);
+  if (pixels == NULL) perror("window"), exit(1);
+  dprintf(ctl, "size %u %u\n", width, height);
+  fill(0, height, colour);
+  show(0, height);
+}
+
 int main(int argc, char **argv) {
   if (argc != 6) return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG\n", stderr), 2;
   colour = 0xff000000u | (uint32_t)strtoul(argv[2], NULL, 16);
@@ -56,16 +67,14 @@ int main(int argc, char **argv) {
   if (n <= 0) return perror("window: ctl"), 1;
   state[n] = 0;
   const unsigned long long id = strtoull(state, NULL, 10);
-  dprintf(ctl, "title %s\nsize %u %u\n", argv[1], width, height);
+  dprintf(ctl, "title %s\n", argv[1]);
   char path[64];
   snprintf(path, sizeof(path), "/dev/win/%llu/frame", id);
   frame = open(path, O_WRONLY);
   snprintf(path, sizeof(path), "/dev/win/%llu/events", id);
   const int events = open(path, O_RDONLY);
-  pixels = malloc((size_t)width * height * 4);
-  if (frame < 0 || events < 0 || pixels == NULL) return perror("window: files"), 1;
-  fill(0, height, colour);
-  show(0, height);
+  if (frame < 0 || events < 0) return perror("window: files"), 1;
+  resize(width, height);
   uint32_t bar = 0, marks = 0, frames = 0;
   dolly_input_event event;
   while (read(events, &event, sizeof(event)) == (ssize_t)sizeof(event)) {
@@ -76,7 +85,7 @@ int main(int argc, char **argv) {
       ++frames;
       fill(bar, 1, colour);
       show(bar, 1);
-      bar = (bar + 1) % (height - 16);
+      bar = (bar + 1) % (height > 16 ? height - 16 : 1);
       fill(bar, 1, 0xffffffffu);
       show(bar, 1);
     } else if (event.type == DOLLY_INPUT_EVENT_KEY && event.action != DOLLY_KEY_ACTION_RELEASE) {
@@ -90,9 +99,22 @@ int main(int argc, char **argv) {
     } else if (event.type == DOLLY_INPUT_EVENT_POINTER && event.action == DOLLY_POINTER_ACTION_PRESS) {
       fprintf(log, "press %d %d\n", event.x, event.y);
       fflush(log);
-    } else if (event.type == DOLLY_INPUT_EVENT_FOCUS) {
-      fprintf(log, "focus %u\n", event.action);
+    } else if (event.type == DOLLY_INPUT_EVENT_FOCUS || event.type == WIN_EVENT_SHOWN) {
+      fprintf(log, "%s %u\n", event.type == WIN_EVENT_SHOWN ? "shown" : "focus", event.action);
       fflush(log);
+    } else if (event.type == WIN_EVENT_INSETS) {
+      int32_t insets[4];
+      memcpy(insets, event.data, sizeof(insets));
+      fprintf(log, "insets %d %d %d %d\n", insets[0], insets[1], insets[2], insets[3]);
+      fflush(log);
+    } else if (event.type == WIN_EVENT_BACK) {
+      fprintf(log, "back\n");
+      fflush(log);
+    } else if (event.type == DOLLY_INPUT_EVENT_SURFACE && event.x > 0 && event.y > 0) {
+      fprintf(log, "size %d %d\n", event.x, event.y);
+      fflush(log);
+      resize((uint32_t)event.x, (uint32_t)event.y);
+      bar = marks = 0;
     }
   }
   fprintf(log, "frames %u\n", frames);
