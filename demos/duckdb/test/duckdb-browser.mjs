@@ -1,6 +1,6 @@
 // DuckDB in default, as a person installs it: SQL straight over files. A CSV of orders and a JSON
 // array of customers are joined with a Parquet file of products, which DuckDB writes from a CSV
-// and whose footer's schema it reads back.
+// and whose footer's schema it reads back; a SQLite database is attached and joined too.
 // Usage: [DOLLY_BROWSER=firefox] node demos/duckdb/test/duckdb-browser.mjs
 import { browsers } from "../../browsers.mjs";
 import { demoTest, writeCommand } from "../../browser.mjs";
@@ -22,6 +22,13 @@ for (const browser of browsers) {
     // The Parquet file's schema, as its footer says it.
     await run(`cd /tmp/data && ${lines(sql("select name, type from parquet_schema('products.parquet') " +
       "where name <> 'duckdb_schema' order by name"), ["id,BYTE_ARRAY", "name,BYTE_ARRAY", "price,DOUBLE"])}`);
+    // A SQLite database, attached: its table joined with the CSV.
+    await run("amy install sqlite");
+    await run(`cd /tmp/data && sqlite3 shop.sqlite "create table discount(customer text, percent integer); ` +
+      `insert into discount values ('c1', 10), ('c2', 0), ('c3', 50)" && ` +
+      lines(sql("attach 'shop.sqlite' as shop (type sqlite); select o.customer, sum(o.quantity) * (100 - d.percent) / 100 " +
+        "from 'orders.csv' o join shop.discount d using (customer) group by o.customer, d.percent order by o.customer"),
+      ["c1,4.5", "c2,5.0", "c3,2.5"]));
     // The three files in one query: what each city's customers spent.
     await run(`cd /tmp/data && ${lines(sql("select c.city, sum(o.quantity * p.price) from 'orders.csv' o " +
       "join 'customers.json' c on c.id = o.customer join 'products.parquet' p on p.id = o.product " +

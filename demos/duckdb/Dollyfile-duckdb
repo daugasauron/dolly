@@ -5,7 +5,7 @@ REQUIRES HOST threads@0
 
 # DuckDB from its release's sources, unchanged, built by its own CMake project: the duckdb shell
 # with the extensions upstream links into it (core functions, Parquet, JSON and ICU's dates and
-# collations). Told:
+# collations) and its SQLite reader, from that extension's repository. Told:
 # - no extension loading (ENABLE_EXTENSION_LOAD=OFF): a session has no sockets to fetch one, and
 #   upstream's builds are another machine's code;
 # - no jemalloc, which has no wasm64 port: musl's malloc;
@@ -26,18 +26,22 @@ REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL test
 
-SOURCE /dist/static/duckdb/duckdb.tar.gz f5ea6daf773b3cbb6261f8380cf4b4b887b2545bcc9cdb1784205b9b002bcbea /tmp/duckdb.tar.gz
+SOURCE /dist/static/duckdb/duckdb.tar.gz 4246261ae7c4a93db9c15a422a489002e05e54a4d6262ea56257b75221a70b93 /tmp/duckdb.tar.gz
 SLOP gzip -dc /tmp/duckdb.tar.gz | tar -xf - -C /
 FILE /tmp/duckdb-dolly/dolly-sched-getcpu.c
     #include <errno.h>
     int sched_getcpu(void) { errno = ENOSYS; return -1; }
 SLOP cc -O2 -c /tmp/duckdb-dolly/dolly-sched-getcpu.c -o /tmp/duckdb-dolly/dolly-sched-getcpu.o
+# The SQLite reader (ATTACH 'file.sqlite', sqlite_scan), from its own repository, linked in.
+FILE /tmp/duckdb-dolly/extensions.cmake
+    duckdb_extension_load(sqlite_scanner SOURCE_DIR /tmp/duckdb-ext/sqlite_scanner)
+    duckdb_extension_statically_link(sqlite_scanner)
 SLOP time cmake -S /tmp/duckdb -B /tmp/duckdb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   "-DCMAKE_EXE_LINKER_FLAGS=-pthread /tmp/duckdb-dolly/dolly-sched-getcpu.o" \
   -DOVERRIDE_GIT_DESCRIBE=v2.0.1 -DGIT_COMMIT_HASH=8d78114e90a53823803660bf821f6073ac87da8c \
   -DBUILD_SHELL=ON -DBUILD_UNITTESTS=OFF -DENABLE_SANITIZER=OFF -DENABLE_UBSAN=OFF \
-  -DENABLE_EXTENSION_LOAD=OFF -DENABLE_JEMALLOC=OFF
+  -DENABLE_EXTENSION_LOAD=OFF -DENABLE_JEMALLOC=OFF -DDUCKDB_EXTENSION_CONFIGS=/tmp/duckdb-dolly/extensions.cmake
 SLOP time cmake --build /tmp/duckdb-build -j8 --target shell
 SLOP cp /tmp/duckdb-build/duckdb /usr/bin/duckdb
 SLOP test "$(duckdb -csv -noheader -c "select 6 * 7")" = 42
@@ -47,4 +51,4 @@ SLOP mkdir -p /usr/share/man/cat1 && NO_COLOR=1 duckdb -help > /usr/share/man/ca
 EXPORTS TOOL duckdb
 FILE /usr/share/man/cat1/duckdb.1
 FOLDER /usr/share/licenses/duckdb
-SLOP rm -rf /tmp/duckdb /tmp/duckdb-build /tmp/duckdb-dolly /tmp/duckdb.tar.gz
+SLOP rm -rf /tmp/duckdb /tmp/duckdb-build /tmp/duckdb-dolly /tmp/duckdb-ext /tmp/duckdb.tar.gz

@@ -10,5 +10,10 @@ if has_image duckdb; then
   for licence in "${duckdb_dir}"/third_party/*/LICENSE "${duckdb_dir}"/tools/shell/linenoise/LICENSE; do
     duckdb_parts+=("${licence}" "/usr/share/licenses/duckdb/${licence#"${duckdb_dir}/"}")
   done
+  # The SQLite reader, built in as Parquet is: its repository and its database-connector submodule.
+  sqlite_dir="$(bash scripts/fetch-pinned-source.sh duckdb_sqlite)"
+  duckdb_parts+=("${sqlite_dir}" /tmp/duckdb-ext/sqlite_scanner
+    "$(bash scripts/fetch-pinned-source.sh duckdb_dbconnector)" /tmp/duckdb-ext/sqlite_scanner/database-connector
+    "${sqlite_dir}/LICENSE" /usr/share/licenses/duckdb/sqlite_scanner/LICENSE)
   node scripts/build-source-tar.mjs "${static_dir}/duckdb/duckdb.tar.gz" "${duckdb_parts[@]}"
 fi
