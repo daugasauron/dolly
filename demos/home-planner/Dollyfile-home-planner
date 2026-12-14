@@ -55,7 +55,7 @@ SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196
 SOURCE /dist/static/home-planner/catalog.json 99e5c7027c3df87238d93dfb90b847ae18d523964596a29bc67b3ce6a038aaa7 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 162ebd120d1c0cd5e8e8185069f5399175c9363dcce065922f496521de845237 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py b64b89f284c2a8028d29bfdc661ef62ee2763628cb507e404adcae73752733d4 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/render.py def71d6a8d878e1297d6bfa5e29f987c15082e52d08491268b2ce5ca0146b547 /usr/share/home-planner/app/render.py
 SOURCE /dist/static/home-planner/renders.gd 07268b6c700d3d8d34a89a4974415614f5cd2f75fad12e12c15c02895fcb58bc /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
@@ -71,7 +71,7 @@ FOLDER /usr/share/home-planner/app
 SOURCE /dist/static/home-planner/plan 46c7431be0b89a2377b93f5b3344c6e0e9d5bf7fc1cd217e6760dc1cf1028d98 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
-SOURCE /dist/static/home-planner/models c9f5afdcda15f9f951879b21e69151f1bf289a6236f19e63b653429f8253384a /usr/bin/models
+SOURCE /dist/static/home-planner/models cd9de1cbed68c1e4f7cdb5b99a6c5146b932ff516b578c7da8c5881faccc2ad1 /usr/bin/models
 FILE /usr/bin/models
 EXPORTS TOOL models
 
@@ -183,7 +183,8 @@ FILE /home/dolly/.pi/agent/AGENTS.md
       finish=brick_wall_02`), or bands of walls ("wall_bands" of a room, "bands" of a wall:
       [{"from": 0, "to": 90, "finish": …}] in the file, a dado, a splashback). A photo of a surface
       becomes a tile: `models add ~/plans/PHOTO.jpg name=… category=material size=CM`. A door
-      is open or shut (`plan set o3 open=false`); one with "sliding": true slides.
+      is open or shut (`plan set o3 open=false`); one with "sliding": true slides; "panels" (2,
+      4 or 6) panel it, "finish" (a tile or #RRGGBB) covers its leaf.
       Without one, kind is sofa, bed, table, chair, wardrobe, desk, counter or plant, a simple shape
       of that size (`plan add sofa at=...`), and without a kind it is a named box, which a
       "finish" (a tile or #RRGGBB) covers: a beam, a shelf. Renders light lamps: a model of the

@@ -331,7 +331,7 @@ if (command === undefined) {
   const plan = rest[0] ? JSON.parse(readFileSync(rest[0], "utf8")).plan ?? {} : null;
   const named = plan ? new Set([...(plan.rooms ?? []).flatMap(room => [room.floor, room.ceiling, room.walls, ...(room.wall_bands ?? []).map(band => band.finish)]),
     ...(plan.walls ?? []).flatMap(wall => [wall.finish, ...(wall.bands ?? []).map(band => band.finish)]),
-    ...(plan.items ?? []).map(item => item.finish)]) : null;
+    ...[...(plan.items ?? []), ...(plan.openings ?? [])].map(element => element.finish)]) : null;
   const covers = {};
   for (const model of all().filter(model => model.category === "material" && (!named || model.use || named.has(model.id)))) {
     const folder = join(cache, model.id);

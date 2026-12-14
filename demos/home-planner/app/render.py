@@ -223,8 +223,40 @@ for wall in plan.get("walls", []):
     piece(start, length, 0, height)
 
 # Doors' leaves as the plan has them: open (square to the wall, to the side the plan draws its
-# swing) or shut ("open": false); a sliding one ("sliding") in its opening or slid beside it.
+# swing) or shut ("open": false); a sliding one ("sliding") in its opening or slid beside it;
+# panelled ("panels": 2, 4 or 6) or flush.
 DOOR = material("Door", (0.86, 0.86, 0.84), 0.5)
+
+
+def panels(count, width, height):
+    """A panelled door's panels ("panels": 2, 4 or 6, as doors are made), each (left, right, bottom,
+    top) in metres on its leaf from its bottom corner at the hinge: in two columns (one for 1 or
+    3), the rows' heights as a six-panel door's (a short top, a tall middle) or a four-panel's."""
+    columns = 1 if count in (1, 3) else 2
+    rows = max(1, count // columns)
+    weights = {3: [1.6, 2.2, 1.0], 2: [1.0, 1.7]}.get(rows, [1.0] * rows)
+    stile, rail, bottom_rail, top_rail = 0.11, 0.09, 0.2, 0.11
+    across = (width - 2 * stile - (columns - 1) * rail) / columns
+    tall = height - bottom_rail - top_rail - (rows - 1) * rail
+    made, low = [], bottom_rail
+    for weight in weights:
+        high = low + tall * weight / sum(weights)
+        made += [(stile + column * (across + rail), stile + column * (across + rail) + across, low, high) for column in range(columns)]
+        low = high + rail
+    return made
+
+
+def leaf(hinge, way, width, bottom, top, count, made):
+    """A door's leaf from its hinge along `way`, of its material, and its panels raised on both faces."""
+    turn = -math.atan2(way[1], way[0])
+    box("Door", (hinge[0] + way[0] * width / 2, (bottom + top) / 2, hinge[1] + way[1] * width / 2), (width, top - bottom, 0.035), turn, made)
+    for left, right, low, high in panels(count, width, top - bottom) if count else []:
+        for face in (1, -1):
+            middle, off = (left + right) / 2, face * 0.0205
+            centre = (hinge[0] + way[0] * middle - way[1] * off, bottom + (low + high) / 2, hinge[1] + way[1] * middle + way[0] * off)
+            box("Panel", centre, (right - left, high - low, 0.006), turn, made)
+
+
 walls_by_id = {wall["id"]: wall for wall in plan.get("walls", [])}
 for opening in plan.get("openings", []):
     wall = walls_by_id.get(opening.get("wall"))
@@ -240,15 +272,17 @@ for opening in plan.get("openings", []):
     sill = opening.get("sill", 0) / 100
     top = sill + opening.get("height", 205) / 100
     open_ = opening.get("open", True) is not False
+    # Its leaf white, or its "finish" (a tile or #RRGGBB: a steel front door, an oak one).
+    made = surface(opening["finish"], (0.86, 0.86, 0.84), 0.5) if opening.get("finish") else DOOR
     if opening.get("sliding"):
         aside, front = (2 * half if open_ else 0), wall.get("thickness", 10) / 200 + 0.03
-        centre = (ax + ux * (at - aside) + nx * front, (sill + top) / 2, ay + uy * (at - aside) + ny * front)
-        box("Door", centre, (2 * half, top - sill, 0.035), -math.atan2(uy, ux), DOOR)
+        start = at - half - aside
+        leaf((ax + ux * start + nx * front, ay + uy * start + ny * front), (ux, uy), 2 * half, sill, top, opening.get("panels", 0), made)
         continue
     side = 1 if opening.get("side", "left") == "left" else -1
     hinge = (ax + ux * (at - half), ay + uy * (at - half))
     way = (-nx * side, -ny * side) if open_ else (ux, uy)
-    box("Door", (hinge[0] + way[0] * half, (sill + top) / 2, hinge[1] + way[1] * half), (2 * half, top - sill, 0.035), -math.atan2(way[1], way[0]), DOOR)
+    leaf(hinge, way, 2 * half, sill, top, opening.get("panels", 0), made)
 
 # Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
 # its middle where it stands; others a box.
