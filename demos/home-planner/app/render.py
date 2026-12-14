@@ -4,7 +4,7 @@
 # picture's size and samples. Floors and walls get the catalog's textures, windows glass; a piece
 # without a model, a box.
 import bpy, json, math, re, sys, time
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 arguments = sys.argv[sys.argv.index("--") + 1:]
 scene_path, out = arguments[:2]
@@ -45,8 +45,9 @@ def box(name, centre, size, turn, mat):
     bpy.ops.mesh.primitive_cube_add(size=1)
     made = bpy.context.object
     made.name = name
-    made.scale = (size[0], size[2], size[1])
-    made.rotation_euler = (0, 0, turn)
+    # Its size and turn in its mesh, its own axes the world's: a tile's box projection goes by the
+    # mesh's own normals, which a turned object would turn away from the world's coordinates.
+    made.data.transform(Matrix.Rotation(turn, 4, "Z") @ Matrix.Diagonal((size[0], size[2], size[1], 1)))
     made.location = to_blender(*centre)
     made.data.materials.append(mat)
     return made
