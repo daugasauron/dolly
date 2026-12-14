@@ -14,7 +14,8 @@
 // raises a wall, adds a chair and takes the marks away with `plan`, then reads a new picture
 // (`plan shot`): the app has reloaded the file. The eraser takes one of two new strokes, Clear all
 // the other. In 3D the left button on nothing leaves the view, the right one turns it, W moves it
-// while it has the keys, E and Q raise and lower the eye and back; typing in Pi's pane does not.
+// while it has the keys, E and Q raise and lower the eye and back; the person's floor photo from
+// the Tiles view laid on the floor shows in 3D; typing in Pi's pane does not.
 // Files shows another plan and offers one to save; a plant from Objects let go on the 3D view's
 // floor is in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D,
 // and clicked in Objects shows its card, turning, whose Add to plan places another; Render
@@ -25,7 +26,7 @@
 // models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
 // Asked for the room as one stands in it, the model renders a camera at eye level at the final
 // quality: the picture fills the 3D view, the floor material of the person's own catalog on the
-// floor.
+// floor, the blue finish the model gave three walls on them.
 // Usage: [DOLLY_BROWSER=firefox] node demos/home-planner/test/home-planner-browser.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -153,7 +154,7 @@ function next(payload) {
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
-    : said.startsWith(STAND) ? [["bash", { command: "plan render from=40,270 to=330,60,40 quality=final" }]]
+    : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan render from=40,270 to=330,60,40 quality=final" }]]
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
@@ -673,6 +674,22 @@ for (const name of browsers) {
     await sleep(2500);
     const lowered = await changed(walked, await settled());
     assert.ok(lowered < 0.01, `Q lowers it as much again: ${lowered}`);
+    // Tiles: the first in the Tiles view (left of Render), the person's own floor photo, laid by a
+    // click on the room's floor in the plan: the 3D view brings it and shows it there; undo takes
+    // it away.
+    const tilesButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 80 - 6 - 40, y: 32 };
+    await page.mouse.click(tilesButton.x, tilesButton.y);
+    await sleep(800);
+    await page.mouse.click(1600 - 12 - 80 - 6 - 330 + 80, 58 + 10 + 31 + 6 + 31 + 6 + 16);
+    await sleep(500);
+    await page.mouse.click(room.left + (room.right - room.left) * 0.12, room.top + (room.bottom - room.top) * 0.3);
+    await until(async () => (await count(view, "r > 120 && r - g > 50 && r - b > 70")).found > 2000, "the floor photo on the floor in 3D", 60_000);
+    await page.screenshot({ path: `build/home-planner-${name}-tiled.png` });
+    await page.mouse.click(tilesButton.x, tilesButton.y);
+    const tiled = await prompt(LIST, 1);
+    assert.match(tiled.results[0], /r1 {2}Room .* floor="test_floor"/, tiled.results[0]);
+    await say("undo");
+    await sleep(2500);
     await page.mouse.click(pane.x, pane.y);
     const field = await settled();
     await page.keyboard.down("w");
@@ -807,6 +824,9 @@ for (const name of browsers) {
     const stand = await prompt(STAND, 1, 300_000);
     assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 64 samples/, stand.results[0]);
     await until(async () => await changed(room3d, await look()) > 0.5, "the eye-level picture over the 3D view", 60_000);
+    // The walls' finish, blue, which the model gave three of them before the render.
+    const finished = await count(view, "b > 150 && r < 90 && g < 140");
+    assert.ok(finished.found > 3000, `the wall's finish in the picture: ${JSON.stringify(finished)}`);
     const orange = await count(view, "r > 170 && r - g > 70 && r - b > 90");
     assert.ok(orange.found > 5000, `the floor photo on the floor: ${JSON.stringify(orange)}`);
     assert.ok(others.includes("GET /fixture/models/dl.polyhaven.org/file/test/floor.jpg"), `the app brought the floor photo: ${others}`);

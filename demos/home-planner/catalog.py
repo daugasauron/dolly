@@ -3,7 +3,7 @@
 # POLYHAVEN, each one's 1k glTF files with their SHA-256 and size, its authors, and its real size in
 # centimetres from the glTF's bounds; then the pieces the app makes to measure (MADE). The files go
 # to build/catalog-cache/ to be measured. Usage: python3 demos/home-planner/catalog.py
-import hashlib, json, os, urllib.request
+import hashlib, json, math, os, subprocess, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "..", "..", "build", "catalog-cache")
@@ -130,13 +130,50 @@ MADE = [
     made("curtain", "Curtain, any size", "curtain", [70, 12, 230], "curtain"),
 ]
 
-# Textures for renders (Poly Haven, CC0), by what each covers: a floor, tiles, a wall. The 1k JPEGs
-# of its colour, normal (OpenGL) and roughness, and the size in cm that one copy of it covers.
-TEXTURES = ["laminate_floor_02:floor:Light oak floor", "interior_tiles:tiles:Beige tiles", "painted_plaster_wall:wall:Painted plaster"]
+# Tiles: the surfaces a floor, a wall, a band of one or a ceiling takes (Poly Haven's textures, CC0):
+# the 1k JPEGs of its colour, normal (OpenGL) and roughness, and the size in cm one copy covers.
+# ID:surface:name[:use]; a use makes it the default of those surfaces (rooms' floors, wet rooms'
+# tiles, walls) where the plan names none.
+TEXTURES = ["laminate_floor_02:floor:Light oak floor:floor", "interior_tiles:floor:Beige tiles:tiles",
+            "painted_plaster_wall:wall:Painted plaster:wall", "herringbone_parquet:floor:Herringbone parquet",
+            "dark_wooden_planks:floor:Dark wood planks", "oak_veneer_01:floor:Oak boards", "marble_01:any:Beige stone slabs",
+            "terracotta_floor_tiles:floor:Terracotta tiles", "grey_plaster:wall:Grey plaster", "brick_wall_02:wall:Red brick"]
+# Paints: a colour, for any surface.
+PAINTS = [("paint_white", "White", "#f1efe9"), ("paint_warm_white", "Warm white", "#e9e2d4"),
+          ("paint_greige", "Greige", "#cfc6b8"), ("paint_sage", "Sage green", "#b0bea5"),
+          ("paint_pale_blue", "Pale blue", "#c5d3de"), ("paint_charcoal", "Charcoal", "#3d3d3d")]
+
+# Tiles and boards drawn by `models get`: ID, name, a tile's width and height (cm), its bond
+# (running, stack or checker), colours and grout.
+PATTERNS = [("tiles_white_subway", "White subway tiles", [15, 7.5], "running", "#f2f1ec", None, "#cdc9c0"),
+            ("tiles_white_square", "White square tiles", [10, 10], "stack", "#f0efea", None, "#bdb9b0"),
+            ("tiles_grey_large", "Large grey tiles", [60, 30], "stack", "#9c9a95", None, "#7c7a75"),
+            ("tiles_black_white", "Black and white checker", [30, 30], "checker", "#ece9e2", "#2a2a2a", "#9a968e"),
+            ("boards_white_shiplap", "White shiplap boards", [120, 15], "running", "#efede7", None, "#b9b5ac"),
+            ("boards_white_beadboard", "White beadboard", [10, 120], "stack", "#f1efe9", None, "#c4c0b7")]
+
+
+def pattern(spec):
+    id, name, tile, bond, colour, colour2, grout = spec
+    # The square it repeats in: a whole number of tiles each way (a running bond's rows in pairs, a
+    # checker's tiles too), a metre or more, so that the tiles' shades do not repeat in stripes.
+    across, down = round(tile[0] * 10) * (2 if bond == "checker" else 1), round(tile[1] * 10) * (1 if bond == "stack" else 2)
+    period = math.lcm(across, down)
+    side = period * math.ceil(1000 / period) / 10
+    side = int(side) if side == int(side) else side
+    return {"id": id, "name": name, "category": "material", "surface": "any", "swatch": colour, "size": [side, side],
+            "pattern": {"tile": tile, "bond": bond, "colour": colour, **({"colour2": colour2} if colour2 else {}), "grout": grout},
+            "licence": "CC0-1.0", "author": "Home planner", "files": [{"path": "pattern.png", "map": "diff"}, {"path": "pattern_rough.png", "map": "rough"}]}
+
+
+def paint(spec):
+    id, name, colour = spec
+    return {"id": id, "name": f"Paint, {name.lower()}", "category": "material", "surface": "any", "colour": colour,
+            "size": [100, 100], "licence": "CC0-1.0", "author": "Home planner", "files": []}
 
 
 def texture(spec):
-    asset, use, name = spec.split(":")
+    asset, surface, name, *use = spec.split(":")
     info = json.loads(get(f"https://api.polyhaven.com/info/{asset}"))
     files = json.loads(get(f"https://api.polyhaven.com/files/{asset}"))
     made = []
@@ -149,8 +186,13 @@ def texture(spec):
                 handle.write(get(url))
         data = open(target, "rb").read()
         made.append({"path": os.path.basename(url), "url": url, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "map": part})
-    return {"id": asset, "name": name, "category": "material", "use": use, "size": [round(info["dimensions"][0] / 10)] * 2,
-            "licence": "CC0-1.0", "author": ", ".join(info["authors"]), "source": f"https://polyhaven.com/a/{asset}", "files": made}
-models = [entry(spec) for spec in POLYHAVEN] + MADE + [texture(spec) for spec in TEXTURES]
+    # Its swatch: the colour photo's mean colour, which the Tiles view shows until the maps are here.
+    mean = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(CACHE, asset, made[0]["path"]), "-vf", "scale=1:1:flags=area",
+                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    return {"id": asset, "name": name, "category": "material", "surface": surface, **({"use": use[0]} if use else {}),
+            "swatch": "#%02x%02x%02x" % tuple(mean[:3]),
+            "size": [round(info["dimensions"][0] / 10)] * 2, "licence": "CC0-1.0", "author": ", ".join(info["authors"]),
+            "source": f"https://polyhaven.com/a/{asset}", "files": made}
+models = [entry(spec) for spec in POLYHAVEN] + MADE + [texture(spec) for spec in TEXTURES] + [pattern(spec) for spec in PATTERNS] + [paint(spec) for spec in PAINTS]
 with open(os.path.join(HERE, "app", "catalog.json"), "w") as catalog:
     catalog.write('{"models": [\n' + ",\n".join(json.dumps(model) for model in models) + "\n]}\n")

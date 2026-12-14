@@ -31,6 +31,15 @@ func read(text: String) -> bool:
 	return true
 
 
+## The room whose floor holds a point (cm), or {}.
+func room_at(point: Vector2) -> Dictionary:
+	for room: Dictionary in data["rooms"]:
+		var outline := PackedVector2Array((room.get("points", []) as Array).map(func(at: Variant) -> Vector2: return v2(at)))
+		if outline.size() >= 3 and Geometry2D.is_point_in_polygon(point, outline):
+			return room
+	return {}
+
+
 func list(name: String) -> Array:
 	return data[name]
 

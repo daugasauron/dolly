@@ -14,6 +14,7 @@ var asked := {} # key -> the pid of its `models get`, 0 while it waits its turn,
 var arguments := {} # key -> its `models get`'s arguments
 var making := "" # the key being made to measure: one at a time, the first bringing Blender in
 var begun := {} # key -> when its `models get` started (msec), for the busy line
+var tiles := {} # tile id -> its material for the 3D view
 var waiting := 0.0
 
 
@@ -79,7 +80,7 @@ func start_waiting() -> void:
 func working() -> Array:
 	var lines := []
 	for at: String in asked.keys():
-		if loaded.has(at) or asked[at] == -1:
+		if loaded.has(at) or tiles.has(at) or asked[at] == -1:
 			continue
 		var made := at.contains("@")
 		var named := "%s at %s cm" % [at.get_slice("@", 0), at.get_slice("@", 1)] if made else at
@@ -91,6 +92,65 @@ func working() -> Array:
 			doing = "Installing Blender (the first time, about a minute), then m" + doing.substr(1)
 		lines.append({"text": doing, "done": -1.0, "since": begun.get(at, -1)})
 	return lines
+
+
+## A tile's material for the 3D view (a floor's, a wall's): a paint's colour or #RRGGBB at once, a
+## texture's maps once `models get` has brought them (PNG beside its JPEGs); null before, or for none.
+## A use's name (tiles, floor, wall) is the tile the catalog gives it.
+func tile(id: String) -> Material:
+	if id == "" or tiles.has(id):
+		return tiles.get(id)
+	var found := {} if id.begins_with("#") else entry(id)
+	for each: Dictionary in entries.values():
+		if found.is_empty() and each.get("use") == id:
+			found = each
+	var colour := id if id.begins_with("#") else str(found.get("colour", ""))
+	if colour != "":
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(colour)
+		paint.roughness = 0.85
+		tiles[id] = paint
+		return paint
+	if found.get("category") != "material":
+		tiles[id] = null
+		return null
+	var at := str(found.get("id"))
+	if at != id:
+		var made := tile(at)
+		if made != null:
+			tiles[id] = made
+		return made
+	if not asked.has(at):
+		asked[at] = 0
+		arguments[at] = ["get", at]
+	return null
+
+
+func make_tile(at: String) -> void:
+	var found := entry(at)
+	var made := StandardMaterial3D.new()
+	made.roughness = 0.8
+	for file: Dictionary in found.get("files", []):
+		var png := folder(at).path_join(str(file.get("path")).get_basename() + ".png")
+		var image := Image.load_from_file(png) if FileAccess.file_exists(png) else null
+		if image == null:
+			continue
+		var texture := ImageTexture.create_from_image(image)
+		match str(file.get("map")):
+			"diff":
+				made.albedo_texture = texture
+			"nor":
+				made.normal_enabled = true
+				made.normal_texture = texture
+			"rough":
+				made.roughness = 1.0
+				made.roughness_texture = texture
+	# Laid in the world at its real size, on every side.
+	made.uv1_triplanar = true
+	made.uv1_world_triplanar = true
+	made.uv1_scale = Vector3.ONE * 100.0 / maxf(float((found.get("size", [100]) as Array)[0]), 1.0)
+	tiles[at] = made
+	main.view_3d.rebuild()
 
 
 ## The model's file, for Blender, once it is here; "" before.
@@ -118,13 +178,16 @@ func _process(delta: float) -> void:
 	waiting = 0.25
 	start_waiting()
 	for at: String in asked.keys():
-		if loaded.has(at) or asked[at] <= 0:
+		if loaded.has(at) or tiles.has(at) or asked[at] <= 0:
 			continue
 		var place := folder(at)
 		# Whether it runs, before whether it is done: one that ends between the two is not a failure.
 		var running := OS.is_process_running(asked[at])
 		if FileAccess.file_exists(place.path_join("ready")):
-			open(at)
+			if entry(at).get("category") == "material":
+				make_tile(at)
+			else:
+				open(at)
 		elif FileAccess.file_exists(place.path_join("failed")) or not running:
 			asked[at] = -1
 			var why := FileAccess.get_file_as_string(place.path_join("failed")).strip_edges()

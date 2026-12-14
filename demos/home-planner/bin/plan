@@ -17,6 +17,7 @@ const plans = join(home, "plans");
 const HELP = `plan                    the plan: walls, doors and windows, rooms, items, notes, the person's marks
 plan file               the plan's file (the newest plan in ~/plans, or $PLAN)
 plan set ID KEY=VALUE…  change an element: plan set w3 height=260; plan set i2 at=310,450 rotation=90
+                        plan set r1 floor=herringbone_parquet walls=paint_sage
 plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, note,
                         a piece of furniture (sofa, bed, table, chair, wardrobe, desk, counter,
                         plant: a generic shape at its usual size), or item (a named box):
@@ -189,23 +190,27 @@ function inside(polygon, x, y) {
   return within;
 }
 
+// What else an element has, past the fields its line gives: a wall's finish and bands, a door's
+// open, a room's floor and ceiling.
+function extra(element, given) {
+  return Object.entries(element).filter(([key]) => !given.includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
+}
+
 function show(path, plan) {
   const lines = [`${path}${plan.name ? ` (${plan.name})` : ""}: ${LISTS.map(list => `${plan[list].length} ${list}`).join(", ")}`];
   const walls = new Map(plan.walls.map(wall => [wall.id, wall]));
   if (plan.walls.length) lines.push("walls (from -> to, then its length, height and thickness):");
-  for (const wall of plan.walls) lines.push(`  ${wall.id}  ${point(wall.from)} -> ${point(wall.to)}  ${length(wall.from ?? [0, 0], wall.to ?? [0, 0])} long, ${round(number(wall.height))} high, ${round(number(wall.thickness))} thick`);
+  for (const wall of plan.walls) lines.push(`  ${wall.id}  ${point(wall.from)} -> ${point(wall.to)}  ${length(wall.from ?? [0, 0], wall.to ?? [0, 0])} long, ${round(number(wall.height))} high, ${round(number(wall.thickness))} thick${extra(wall, ["id", "from", "to", "height", "thickness"])}`);
   if (plan.openings.length) lines.push("openings (on a wall, at = from the wall's start to the middle):");
   for (const opening of plan.openings) {
     const wall = walls.get(opening.wall);
-    const extra = Object.entries(opening).filter(([key]) => !["id", "type", "wall", "at", "width", "height", "sill"].includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
-    lines.push(`  ${opening.id}  ${opening.type ?? "door"} on ${opening.wall}${wall ? "" : " (no such wall)"} at ${round(number(opening.at))}, ${round(number(opening.width))} wide, ${round(number(opening.height))} high, sill ${round(number(opening.sill))}${extra}`);
+    lines.push(`  ${opening.id}  ${opening.type ?? "door"} on ${opening.wall}${wall ? "" : " (no such wall)"} at ${round(number(opening.at))}, ${round(number(opening.width))} wide, ${round(number(opening.height))} high, sill ${round(number(opening.sill))}${extra(opening, ["id", "type", "wall", "at", "width", "height", "sill"])}`);
   }
   if (plan.rooms.length) lines.push("rooms:");
-  for (const room of plan.rooms) lines.push(`  ${room.id}  ${room.name ?? ""}  ${area(room.points ?? []).toFixed(1)} m²  ${(room.points ?? []).map(point).join(" ")}`);
+  for (const room of plan.rooms) lines.push(`  ${room.id}  ${room.name ?? ""}  ${area(room.points ?? []).toFixed(1)} m²  ${(room.points ?? []).map(point).join(" ")}${extra(room, ["id", "name", "points"])}`);
   if (plan.items.length) lines.push("items (at = the middle; size = width, depth, height; rotation in degrees, clockwise):");
   for (const item of plan.items) {
-    const extra = Object.entries(item).filter(([key]) => !["id", "name", "at", "size", "rotation"].includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
-    lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra}`);
+    lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra(item, ["id", "name", "at", "size", "rotation"])}`);
   }
   if (plan.notes.length) lines.push("notes:");
   for (const note of plan.notes) lines.push(`  ${note.id}  at ${point(note.at)}: ${note.text ?? ""}`);

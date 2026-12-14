@@ -158,6 +158,8 @@ func _process(delta: float) -> void:
 	var request: String = main.read_text(REQUEST).strip_edges()
 	if request != "" and request != served:
 		served = request
+		# The plan as its file has it now: `plan set … && plan render` renders the change.
+		main.watch()
 		ask(request.get_slice(" ", 1), request.split(" ").slice(2))
 	if running == -1 or OS.is_process_running(running):
 		return

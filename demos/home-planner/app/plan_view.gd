@@ -132,12 +132,19 @@ func hit(point: Vector2) -> Dictionary:
 		for end: String in ["from", "to"]:
 			if Plan.v2(wall.get(end)).distance_to(at) < reach * 1.4:
 				return {"kind": "corner", "element": wall, "point": Plan.v2(wall.get(end))}
+	var wall := wall_at(point)
+	return {"kind": "wall", "element": wall} if not wall.is_empty() else {"kind": "nothing"}
+
+
+## The wall under a point of the screen, or {}.
+func wall_at(point: Vector2) -> Dictionary:
+	var at := to_plan(point)
 	for wall: Dictionary in main.plan.list("walls"):
 		var ends := wall_line(wall)
 		var closest := Geometry2D.get_closest_point_to_segment(at, ends[0], ends[1])
-		if closest.distance_to(at) < Plan.number(wall, "thickness", 10.0) / 2.0 + reach:
-			return {"kind": "wall", "element": wall}
-	return {"kind": "nothing"}
+		if closest.distance_to(at) < Plan.number(wall, "thickness", 10.0) / 2.0 + 9.0 / scale_px:
+			return wall
+	return {}
 
 
 func mark_at(point: Vector2) -> Dictionary:
@@ -295,6 +302,10 @@ func press(point: Vector2) -> void:
 	if main.erasing():
 		drag = {"kind": "erase", "erased": false}
 		erase_at(point)
+		return
+	# A tile chosen: laid on the wall clicked, or on the room's floor or ceiling.
+	if main.tile != "":
+		main.lay_tile(wall_at(point), main.plan.room_at(to_plan(point)))
 		return
 	if main.pen:
 		var mark := mark_at(point)

@@ -78,19 +78,30 @@ def textured(name, texture, colour, roughness):
     return made
 
 
+SURFACES = {}
+def surface(name, plain, roughness):
+    """A tile's material: a paint's colour or #RRGGBB, a texture's maps, else plain."""
+    if name not in SURFACES:
+        cover = textures.get(name) or {}
+        colour = str(name) if str(name).startswith("#") else cover.get("colour")
+        if colour:
+            srgb = [int(colour[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+            linear = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb)
+            SURFACES[name] = material(f"Tile {name}", linear, 0.85)
+        else:
+            SURFACES[name] = textured(f"Tile {name}", cover or None, plain, roughness)
+    return SURFACES[name]
+
+
 WALL = textured("Wall", textures.get("wall"), (0.86, 0.84, 0.8), 0.9)
-FLOORS = {}
-# A room's floor is what it names (floor=tiles, or a material's id); else tiles in a room whose name
-# says it is wet, the wood floor in the rest.
+# A room's floor is the tile it names; else tiles in a room whose name says it is wet, the wood
+# floor in the rest.
 WET = ("kitchen", "bath", "wash", "toilet", "wc", "shower", "laundry", "entrance", "genkan", "balcony", "utility")
 
 
 def floor_of(room):
     name = room.get("floor") or ("tiles" if any(word in room.get("name", "").lower() for word in WET) else "floor")
-    if name not in FLOORS:
-        plain = (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12)
-        FLOORS[name] = textured(f"Floor {name}", textures.get(name), plain, 0.45)
-    return FLOORS[name]
+    return surface(name, (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12), 0.45)
 
 
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
@@ -109,16 +120,20 @@ for room in rooms:
     floor.data.materials.append(floor_of(room))
     scene.collection.objects.link(floor)
 
-def in_room(x, y):
-    """Whether a point (metres on the plan) is on some room's floor."""
+def room_at(x, y):
+    """The room whose floor holds a point (metres on the plan), or None."""
     for room in rooms:
         points, crossings = [(px / 100, py / 100) for px, py in room["points"]], 0
         for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
             if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
                 crossings += 1
         if crossings % 2:
-            return True
-    return False
+            return room
+    return None
+
+
+def in_room(x, y):
+    return room_at(x, y) is not None
 
 
 # An eye in a room, under the walls' tops, stands there: the picture is a photograph taken there.
@@ -134,6 +149,12 @@ def between(a, b):
     across = (-(b[1] - a[1]), b[0] - a[0])
     side = lambda point: (point[0] - a[0]) * across[0] + (point[1] - a[1]) * across[1]
     return not inside and (side(eye) > 0) != (side(aim) > 0) and math.dist(eye, aim) > 0.3
+
+
+def finish(name):
+    return surface(name, (0.86, 0.84, 0.8), 0.9)
+
+
 for wall in plan.get("walls", []):
     (ax, ay), (bx, by) = wall["from"], wall["to"]
     length = math.hypot(bx - ax, by - ay) / 100
@@ -143,12 +164,34 @@ for wall in plan.get("walls", []):
     thick = wall.get("thickness", 10) / 100
     ux, uy = (bx - ax) / 100 / length, (by - ay) / 100 / length
     turn = math.atan2(uy, ux)  # about Blender's z, which is the app's y turned: plan y is Blender -y
+    # Each face its dressing: a finish ("finish": a tile or #RRGGBB) and bands over it ("bands":
+    # [{"from": cm, "to": cm, "finish": …}], a later over an earlier: a dado, a splashback). The
+    # wall's own where it has them, else those of the room the face looks into ("walls",
+    # "wall_bands"); a wall whose faces differ is two halves, one for each.
+    own = bool(wall.get("finish") or wall.get("bands"))
+    def dressing(middle, side):
+        owner = wall if own else room_at(ax / 100 + ux * middle - uy * side * (thick / 2 + 0.05), ay / 100 + uy * middle + ux * side * (thick / 2 + 0.05)) or {}
+        whole, bands = owner.get("finish" if own else "walls"), owner.get("bands" if own else "wall_bands", [])
+        return (finish(whole) if whole else WALL), tuple((band.get("from", 0) / 100, band.get("to", 0) / 100, finish(band["finish"])) for band in bands if band.get("finish"))
+    def layers(bottom, top, whole, bands):
+        cuts = sorted({bottom, top} | {edge for low, high, _ in bands for edge in (low, high) if bottom < edge < top})
+        for low, high in zip(cuts, cuts[1:]):
+            yield low, high, ([used for b_low, b_high, used in bands if b_low <= low and high <= b_high] or [whole])[-1]
     def piece(start, end, bottom, top, mat=WALL, deep=0.01):
         if end - start < 0.005 or top - bottom < 0.005:
             return
         middle = (start + end) / 2
-        centre = (ax / 100 + ux * middle, (bottom + top) / 2, ay / 100 + uy * middle)
-        box(wall["id"], centre, (end - start, top - bottom, thick if mat is WALL else deep), -turn, mat)
+        if mat is not WALL:
+            centre = (ax / 100 + ux * middle, (bottom + top) / 2, ay / 100 + uy * middle)
+            box(wall["id"], centre, (end - start, top - bottom, deep), -turn, mat)
+            return
+        faces = [dressing(middle, 1), dressing(middle, -1)]
+        for side, (whole, bands) in [(0, faces[0])] if faces[0] == faces[1] else [(1, faces[0]), (-1, faces[1])]:
+            for low, high, used in layers(bottom, top, whole, bands):
+                if high - low >= 0.005:
+                    off = side * thick / 4
+                    centre = (ax / 100 + ux * middle - uy * off, (low + high) / 2, ay / 100 + uy * middle + ux * off)
+                    box(wall["id"], centre, (end - start, high - low, thick / 2 if side else thick), -turn, used)
     openings = sorted((o for o in plan.get("openings", []) if o.get("wall") == wall["id"]), key=lambda o: o.get("at", 0))
     start = 0.0
     for opening in openings:
@@ -215,7 +258,7 @@ if inside:
         mesh = bpy.data.meshes.new("Ceiling")
         mesh.from_pydata(points, [], [list(reversed(range(len(points))))])
         ceiling = bpy.data.objects.new("Ceiling", mesh)
-        ceiling.data.materials.append(CEILING)
+        ceiling.data.materials.append(surface(room["ceiling"], (0.9, 0.9, 0.88), 0.9) if room.get("ceiling") else CEILING)
         scene.collection.objects.link(ceiling)
         xs, ys = [x for x, _ in room["points"]], [y for _, y in room["points"]]
         lamp = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "AREA"))

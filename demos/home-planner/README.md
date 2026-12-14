@@ -58,9 +58,10 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   room (the 3D view's camera brought down into one, or the agent's `plan render from=X,Y
   to=X,Y`) it is a photograph at eye level, at the 3D view's eye height with a wide
   lens: ceilings, daylight through the framed windows with the sky and the ground outside, a soft
-  warm fill, the floor and wall textures (`plan set r2 floor=tiles` chooses a room's floor). About
-  a minute; `quality=final` takes twice the samples and twice as long, for a picture to keep. The
-  first render brings Blender into the session (`amy install blender`).
+  warm fill, the tiles of floors, walls and ceilings (the Tiles view's, or the plan's: `plan set
+  r2 floor=tiles`, `plan set w3 finish=#e8e4dc`, a wall's "bands" in the file). About a minute;
+  `quality=final` takes twice the samples and twice as long, for a picture to keep. The first
+  render brings Blender into the session (`amy install blender`).
 - While the app works, a line over the 3D view says on what, how far and for how long: a render
   (its step, then Cycles' samples, with Cancel), a model coming or being made, Blender's first
   install.
@@ -77,6 +78,13 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   Eraser beside the colours takes away each mark it is drawn over; Clear all takes every mark
   (Ctrl+Z brings them back). Each thing said to the agent goes with a picture of both views as
   you see them, your marks on them.
+- Tiles (left of Render): the surfaces of floors, walls and ceilings, Poly Haven's textures (CC0,
+  pinned like the models), tiles that `models get` draws to their size and bond (subway,
+  square, checker), paints, and the person's photos of a surface (`models add PHOTO
+  category=material size=CM`). One chosen, a click on the plan or in 3D lays it on a room's
+  floor, its walls (each face that looks into the room), one wall (both its faces) or its
+  ceiling, as the view's choice says; on walls, over their height or on a band between the
+  heights given. The 3D view shows it, the render too.
 - A model clicked in the Objects view shows its card: the model turning in a small view (brought
   or made first, which the busy line shows), its name, kind, real size, source, licence and
   author, the size of one made to measure (typed before it is added), and Add to plan. A piece

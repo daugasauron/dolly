@@ -32,7 +32,7 @@ var shown_distance := 12.0
 var velocity := Vector3.ZERO
 
 var pickables: Array = [] # {kind, element, transform, half}
-var wall_pieces: Array = [] # [wall, MeshInstance3D]
+var wall_pieces: Array = [] # [wall, MeshInstance3D, its material, its faint material]
 var faint := {} # wall id -> whether it is seen through now, which the pointer then passes too
 var held := {} # physical keycode -> whether it is down
 var materials := {}
@@ -178,6 +178,17 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 	return made
 
 
+## A material seen through: the walls between the eye and what it looks at.
+func faint_of(shown: Material) -> Material:
+	var key := "faint %s" % shown.get_instance_id()
+	if not materials.has(key):
+		var made := shown.duplicate() as StandardMaterial3D
+		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		made.albedo_color = Color(made.albedo_color, 0.18)
+		materials[key] = made
+	return materials[key]
+
+
 ## The material of the pieces of furniture, each one mesh whose parts carry their colours.
 func coloured(glow: bool) -> StandardMaterial3D:
 	var key := "pieces %s" % glow
@@ -253,8 +264,7 @@ func see_through() -> void:
 		var between := signf((eye - a).dot(across)) != signf((aim - a).dot(across)) and eye.distance_to(aim) > 0.3
 		faint[wall.get("id")] = between
 		var instance: MeshInstance3D = piece[1]
-		var colour: Color = piece[2]
-		var wanted := material(Color(colour, 0.18)) if between else material(colour, piece[3])
+		var wanted: Material = piece[3] if between else piece[2]
 		if instance.material_override != wanted:
 			instance.material_override = wanted
 
@@ -274,7 +284,8 @@ func build() -> void:
 	var seen := {}
 	var rooms: Array = main.plan.list("rooms")
 	if not rooms.is_empty():
-		make_part("floors", Plan.inline(rooms), floors_of.bind(rooms), seen)
+		var floors_here := rooms.map(func(room: Dictionary) -> bool: return main.models.tile(str(room.get("floor", ""))) != null)
+		make_part("floors", Plan.inline(rooms) + str(floors_here), floors_of.bind(rooms), seen)
 	else:
 		var box_cm: Rect2 = main.plan.bounds()
 		make_part("floor", str(box_cm), func() -> void:
@@ -282,7 +293,12 @@ func build() -> void:
 				Transform3D(Basis(), Vector3(box_cm.get_center().x / 100.0, -0.01, box_cm.get_center().y / 100.0)), Look.FLOORS[0]), seen)
 	for wall: Dictionary in main.plan.list("walls"):
 		var openings := openings_of(wall)
-		var signature := "%s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit)]
+		# Its faces may wear the rooms' walls: a change to a room's, or a tile come, makes it again.
+		var finishes: Array = [wall.get("finish", "")] + (wall.get("bands", []) as Array).map(func(band: Dictionary) -> Variant: return band.get("finish", ""))
+		for room: Dictionary in main.plan.list("rooms"):
+			finishes += [room.get("walls", "")] + (room.get("wall_bands", []) as Array).map(func(band: Dictionary) -> Variant: return band.get("finish", ""))
+		var tiles_here := finishes.map(func(id: Variant) -> bool: return main.models.tile(str(id)) != null)
+		var signature := "%s %s %s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit), finishes, tiles_here]
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
 	for item: Dictionary in main.plan.list("items"):
 		var model_here: bool = item.has("model") and main.models.loaded.has(main.models.key(str(item.get("model")), item.get("size", [60, 60, 60])))
@@ -325,12 +341,12 @@ func openings_of(wall: Dictionary) -> Array:
 	return openings
 
 
-## Every room's floor in one mesh, each in its colour, its triangles wound to face up.
+## Each room's floor: its tile, where it names one and the tile is here; else its colour.
 func floors_of(rooms: Array) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
 	for index in rooms.size():
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_normal(Vector3.UP)
 		var points := PackedVector2Array()
 		for point: Variant in rooms[index].get("points", []):
 			points.append(Plan.v2(point) / 100.0)
@@ -348,10 +364,11 @@ func floors_of(rooms: Array) -> void:
 				c = swap
 			for at: Vector2 in [a, b, c]:
 				tool.add_vertex(Vector3(at.x, 0.002 * (index % 3), at.y))
-	var instance := MeshInstance3D.new()
-	instance.mesh = tool.commit()
-	instance.material_override = coloured(false)
-	add(instance)
+		var instance := MeshInstance3D.new()
+		instance.mesh = tool.commit()
+		var tile: Material = main.models.tile(str(rooms[index].get("floor", "")))
+		instance.material_override = tile if tile != null else coloured(false)
+		add(instance)
 
 
 ## Where along a wall, in 3D: its start, the way along it and the turn of a box laid along it.
@@ -373,17 +390,46 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 	var thick := maxf(Plan.number(wall, "thickness", 10.0) / 100.0, 0.02)
 	var chosen := lit(wall)
 	var colour := Color("bdb5a6")
-	# The wall's solid pieces, around its doors and windows, are one mesh; each is pickable.
-	var solid := SurfaceTool.new()
-	solid.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The wall's solid pieces, around its doors and windows, one mesh for each tile they wear. Each
+	# face is dressed in a finish and bands (from a height to a height) over it: the wall's own
+	# where it has them, else those of the room it looks into ("walls", "wall_bands"); a wall whose
+	# faces differ is two halves, one each. Each piece is pickable.
+	var own := str(wall.get("finish", "")) != "" or not (wall.get("bands", []) as Array).is_empty()
+	var dressing := func(at: float, side: float) -> Array:
+		var owner: Dictionary = wall
+		if not own:
+			var point: Vector3 = frame_of["start"] + frame_of["along"] * at + frame_of["across"] * side * (thick / 2.0 + 0.05)
+			owner = main.plan.room_at(Vector2(point.x, point.z) * 100.0)
+		return [str(owner.get("finish" if own else "walls", "")), (owner.get("bands" if own else "wall_bands", []) as Array).map(func(band: Dictionary) -> Array:
+			return [Plan.number(band, "from", 0.0) / 100.0, Plan.number(band, "to", 0.0) / 100.0, str(band.get("finish", ""))])]
+	var tools := {}
 	var piece := func(from: float, to: float, bottom: float, top: float) -> void:
 		if to - from < 0.005 or top - bottom < 0.005:
 			return
-		var middle: Vector3 = frame_of["start"] + frame_of["along"] * (from + to) / 2.0 + Vector3.UP * (bottom + top) / 2.0
-		var size_m := Vector3(to - from, top - bottom, thick)
-		var place := Transform3D(frame_of["basis"], middle)
-		add_box(solid, -size_m / 2.0, size_m / 2.0, place, colour)
-		making["pickables"].append({"kind": "wall", "element": wall, "transform": place, "half": size_m / 2.0})
+		var faces := [dressing.call((from + to) / 2.0, 1.0), dressing.call((from + to) / 2.0, -1.0)]
+		for side: Array in ([[0.0, faces[0]]] if faces[0] == faces[1] else [[1.0, faces[0]], [-1.0, faces[1]]]):
+			var bands: Array = side[1][1]
+			var cuts := [bottom, top]
+			for band: Array in bands:
+				for edge: float in [band[0], band[1]]:
+					if edge > bottom and edge < top and not cuts.has(edge):
+						cuts.append(edge)
+			cuts.sort()
+			for index in cuts.size() - 1:
+				var low: float = cuts[index]
+				var high: float = cuts[index + 1]
+				var finish: String = side[1][0]
+				for band: Array in bands:
+					if band[0] <= low and high <= band[1]:
+						finish = band[2]
+				if not tools.has(finish):
+					tools[finish] = SurfaceTool.new()
+					tools[finish].begin(Mesh.PRIMITIVE_TRIANGLES)
+				var middle: Vector3 = frame_of["start"] + frame_of["along"] * (from + to) / 2.0 + Vector3.UP * (low + high) / 2.0 + frame_of["across"] * float(side[0]) * thick / 4.0
+				var size_m := Vector3(to - from, high - low, thick / 2.0 if side[0] != 0.0 else thick)
+				var place := Transform3D(frame_of["basis"], middle)
+				add_box(tools[finish], -size_m / 2.0, size_m / 2.0, place, colour)
+				making["pickables"].append({"kind": "wall", "element": wall, "transform": place, "half": size_m / 2.0})
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
@@ -409,11 +455,14 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 				hinge + swing * half + Vector3.UP * (sill + top) / 2.0), Furniture.WHITE, bright)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height)
-	var instance := MeshInstance3D.new()
-	instance.mesh = solid.commit()
-	instance.material_override = material(colour, chosen)
-	add(instance)
-	making["pieces"].append([wall, instance, colour, chosen])
+	for finish: String in tools:
+		var tile: Material = main.models.tile(finish)
+		var shown: Material = material(colour, chosen) if chosen or tile == null else tile
+		var instance := MeshInstance3D.new()
+		instance.mesh = tools[finish].commit()
+		instance.material_override = shown
+		add(instance)
+		making["pieces"].append([wall, instance, shown, faint_of(shown)])
 
 
 func item_of(item: Dictionary) -> void:
@@ -736,6 +785,14 @@ func press(point: Vector2, finger: bool) -> void:
 	if main.erasing():
 		drag = {"kind": "erase", "erased": false}
 		erase_at(point)
+		return
+	# A tile chosen: laid on the wall clicked, or on the room's floor or ceiling clicked.
+	# A tile chosen: laid on the wall clicked, or on the room there (where the click met a wall, the
+	# room on this side of it).
+	if main.tile != "":
+		var met := pick(point, ["wall"])
+		var here: Vector3 = floor_at(point) if met.is_empty() else met["at"] + (camera.global_position - met["at"]).normalized() * 0.1
+		main.lay_tile(met.get("element", {}), main.plan.room_at(Vector2(here.x, here.z) * 100.0) if here != Vector3.INF else {})
 		return
 	if main.pen:
 		drag = {"kind": "pen", "last": point, "erase": mark_at(point)}

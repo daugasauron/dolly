@@ -17,6 +17,7 @@ const Models := preload("res://models.gd")
 const Renders := preload("res://renders.gd")
 const Busy := preload("res://busy.gd")
 const Details := preload("res://details.gd")
+const Tiles := preload("res://tiles.gd")
 const SHOT_REQUEST := "/tmp/home-planner/shot.request"
 const UNDO_REQUEST := "/tmp/home-planner/undo.request" # "undo" said to Pi, for a screen without keys
 
@@ -29,6 +30,7 @@ var selected := ""
 var flashed := {} # element id -> seconds it stays lit after another program changed it
 var pen := false
 var pen_colour := "red" # a name of Look.PENS
+var tile := "" # the tile a click lays, chosen in the Tiles view
 var swatches := VBoxContainer.new() # the pen's colours, under it while it is on
 var font: Font
 var hint := "Drag furniture to move it · drag the floor to slide the plan · wheel or two fingers to zoom · Objects to add"
@@ -51,6 +53,8 @@ var models := Models.new()
 var renders := Renders.new()
 var busy := Busy.new()
 var details := Details.new()
+var tiles_panel := Tiles.new()
+var tiles_button := Button.new()
 var render_button := Button.new()
 var watched := 0.0
 var served_shot := ""
@@ -101,7 +105,8 @@ func _ready() -> void:
 	busy.main = self
 	view_3d.add_child(busy)
 	render_button.pressed.connect(renders.ask)
-	for made: Array in [[render_button, "Render", "A realistic picture of the 3D view, rendered by Blender"],
+	for made: Array in [[tiles_button, "Tiles", "Floors, walls and ceilings: wood, tiles, plaster, paint, your photos"],
+			[render_button, "Render", "A realistic picture of the 3D view, rendered by Blender"],
 			[files_button, "Files", "The files the app sees, and uploads"],
 			[objects_button, "Objects", "What can be placed: drag one into the plan or the 3D view"],
 			[pen_button, "Pen", "Draw on the plan and the 3D view to show the agent what is wrong"]]:
@@ -116,17 +121,20 @@ func _ready() -> void:
 		pen = on
 		swatches.visible = on
 		plan_view.redraw())
-	for panel: Array in [[files_button, files, objects_button], [objects_button, objects, files_button]]:
+	# One panel at a time under the buttons: Files, Objects or Tiles.
+	var panels := [[files_button, files], [objects_button, objects], [tiles_button, tiles_panel]]
+	for panel: Array in panels:
 		var button: Button = panel[0]
 		var shown: Control = panel[1]
-		var other: Button = panel[2]
 		shown.set("main", self)
 		shown.visible = false
 		add_child(shown)
 		button.toggled.connect(func(on: bool) -> void:
 			shown.visible = on
 			if on:
-				other.button_pressed = false
+				for other: Array in panels:
+					if other[0] != button:
+						other[0].button_pressed = false
 				# Files stands where a piece's card does.
 				if shown == files:
 					details.close())
@@ -199,6 +207,29 @@ func paint_swatches() -> void:
 		swatch.add_theme_color_override("font_color", Look.YELLOW)
 
 
+## The chosen tile laid where a click was, as the Tiles view's target is: on the room's floor or
+## ceiling there, on its walls (every face that looks into it), or on the one wall there (both its
+## faces); on walls, whole or the band between the heights given.
+func lay_tile(wall: Dictionary, room: Dictionary) -> void:
+	var target: String = tiles_panel.target()
+	var called: String = models.entry(tile).get("name", tile)
+	var band: Array = tiles_panel.band()
+	var owner: Dictionary = wall if target == "wall" else room
+	if owner.is_empty():
+		say("For %s, click %s." % [target, "a wall" if target == "wall" else "inside a room"])
+		return
+	var keys := {"wall": ["finish", "bands"], "walls": ["walls", "wall_bands"]}
+	if target in keys and not band.is_empty():
+		var bands: Array = owner.get(keys[target][1], [])
+		bands.append({"from": band[0], "to": band[1], "finish": tile})
+		owner[keys[target][1]] = bands
+	else:
+		owner[keys[target][0] if target in keys else target] = tile
+	edited(true)
+	var band_said := "" if band.is_empty() or target not in keys else ", from %d to %d cm" % [band[0], band[1]]
+	say("%s: the %s of %s%s." % [called, target, owner.get("name", owner.get("id")), band_said])
+
+
 ## Whether the pen takes marks away instead of drawing.
 func erasing() -> bool:
 	return pen and pen_colour == "eraser"
@@ -256,7 +287,7 @@ func make_theme() -> Theme:
 func _process(delta: float) -> void:
 	# The buttons in a row at the plan's top right; the pen's colours under it, a panel under them.
 	var corner := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12, 12)
-	for button: Button in [pen_button, objects_button, files_button, render_button]:
+	for button: Button in [pen_button, objects_button, files_button, render_button, tiles_button]:
 		corner.x -= button.size.x
 		if button.position != corner:
 			button.position = corner
@@ -269,7 +300,7 @@ func _process(delta: float) -> void:
 	var card := Vector2(beside, plan_box.get_global_rect().position.y + 58)
 	if details.position != card:
 		details.position = card
-	for panel: Control in [files, objects]:
+	for panel: Control in [files, objects, tiles_panel]:
 		var below := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12 - pen_button.size.x - 6 - panel.size.x, 58)
 		if panel.position != below:
 			panel.position = below

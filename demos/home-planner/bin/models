@@ -5,7 +5,7 @@
 // JPEG textures into PNG, which the app's Godot reads; a model the catalog makes to measure (a
 // counter, a fridge) Blender makes at the size asked. The app runs it for a piece that names a model.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 
@@ -17,12 +17,16 @@ models search WORDS…    the models whose id, name or category has every word: 
 models info ID          one model: its size, source, licence, author and files
 models get ID [W,D,H]   bring it into ~/.cache/models (checked), or make one made to measure at that
                         size, and print its glTF's path
-models materials        bring in the textures renders lay on floors and walls (JSON, for render.py);
-                        a room's floor names one: \`plan set r2 floor=tiles\`, or a material's id
+models materials [SCENE] the tiles (category material: textures and paints) a render lays on floors,
+                        walls and ceilings, brought in (JSON, for render.py); with a render's scene,
+                        those its plan names. A room's floor or ceiling names one (\`plan set r2
+                        floor=herringbone_parquet\`), a wall its finish (\`plan set w3 finish=ID\`)
 models add FILE [name=… category=… size=W,D,H]
                         a 3D file of the person's (GLB, glTF, OBJ or FBX: a shop's model of a thing
                         they may buy) into their items, ~/items; size= is the shop's, in cm, which
-                        it is scaled to, keeping its proportions
+                        it is scaled to, keeping its proportions. A photo (JPEG or PNG) of a surface
+                        becomes a tile of theirs: size=CM is the width one copy covers, surface=
+                        floor, wall or any
 models make NAME kind=… size=W,D,H [colour=#RRGGBB material=… options=… script=FILE from=…]
                         one of theirs without a 3D file, made to measure from photos and the shop's
                         words: kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet,
@@ -47,12 +51,39 @@ function fail(message) {
   process.exit(1);
 }
 
-// A program's run, its last line said if it fails.
-function run(command, args) {
-  const result = spawnSync(command, args, { encoding: "utf8" });
+// A program's run, its last line said if it fails; input, what it reads.
+function run(command, args, input) {
+  const result = spawnSync(command, args, { encoding: "utf8", input });
   if (result.status !== 0) {
     const said = `${result.stderr ?? ""}\n${result.stdout ?? ""}`.trim().split("\n").at(-1);
     throw new Error(`${command} failed: ${said || result.error?.message || result.status}`);
+  }
+}
+
+// ---- Tiles ----
+
+// A pattern of tiles (a catalog entry's "pattern": tile=[W, H] cm, bond running, stack or checker,
+// colour, colour2 a checker's other, grout, joint cm): the square it repeats in (the entry's size),
+// drawn as pattern.png, each tile a shade apart, and how rough tiles and grout are, pattern_rough.png.
+function drawPattern(model, folder) {
+  const { tile: [w, h], bond = "stack", joint = 0.2 } = model.pattern;
+  const side = model.size[0], pixels = 1024, columns = Math.round(side / w);
+  const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const [colour, other, grout] = [model.pattern.colour, model.pattern.colour2 ?? model.pattern.colour, model.pattern.grout ?? "#c8c4bc"].map(rgb);
+  const diff = Buffer.alloc(pixels * pixels * 3), rough = Buffer.alloc(pixels * pixels);
+  for (let py = 0; py < pixels; py++) for (let px = 0; px < pixels; px++) {
+    const x = (px + 0.5) / pixels * side, y = (py + 0.5) / pixels * side;
+    const row = Math.floor(y / h), shifted = x + (bond === "running" && row % 2 ? w / 2 : 0), column = Math.floor(shifted / w);
+    const u = shifted - column * w, v = y - row * h;
+    const between = Math.min(u, w - u, v, h - v) < joint / 2;
+    const wrapped = column % columns;
+    const shade = 1 + 0.05 * (Math.abs(Math.sin(row * 12.9898 + wrapped * 78.233) * 43758.5453) % 1 - 0.5);
+    const base = between ? grout : bond === "checker" && (row + wrapped) % 2 ? other : colour;
+    for (let c = 0; c < 3; c++) diff[(py * pixels + px) * 3 + c] = Math.min(255, Math.round(base[c] * (between ? 1 : shade)));
+    rough[py * pixels + px] = between ? 230 : 50;
+  }
+  for (const [pixelsOf, format, file] of [[diff, "rgb24", "pattern.png"], [rough, "gray", "pattern_rough.png"]]) {
+    run("ffmpeg", ["-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", format, "-s", `${pixels}x${pixels}`, "-i", "-", join(folder, file)], pixelsOf);
   }
 }
 
@@ -145,7 +176,9 @@ async function get(model, folder) {
   const main = model.category === "material" ? "" : model.files.find(file => /\.(gltf|glb)$/.test(file.path)).path;
   const gltf = join(folder, main);
   if (existsSync(join(folder, "ready"))) return gltf;
-  for (const file of model.files) {
+  mkdirSync(folder, { recursive: true });
+  if (model.pattern) drawPattern(model, folder);
+  for (const file of model.files.filter(() => !model.pattern)) {
     const target = join(folder, file.path);
     mkdirSync(dirname(target), { recursive: true });
     // A file of the person's own items is in the session already, beside their catalog.
@@ -157,6 +190,10 @@ async function get(model, folder) {
   }
   // Godot here reads PNG and WebP, not JPEG: each JPEG texture becomes a PNG the glTF names instead.
   if (!main) {
+    // A tile's maps as PNG too, for the 3D view.
+    for (const file of model.files.filter(file => /\.jpe?g$/i.test(file.path))) {
+      run("ffmpeg", ["-loglevel", "error", "-y", "-i", join(folder, file.path), join(folder, file.path.replace(/\.jpe?g$/i, ".png"))]);
+    }
     writeFileSync(join(folder, "ready"), "");
     return folder;
   }
@@ -198,6 +235,7 @@ function add(file, given) {
   const id = given.id ?? (name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "item");
   const items = join(home, "items"), folder = join(items, id), target = join(folder, `${id}.glb`);
   mkdirSync(folder, { recursive: true });
+  if (/\.(jpe?g|png)$/i.test(file)) return addTile(file, given, id, name, folder);
   if (/\.glb$/i.test(file)) {
     writeFileSync(target, readFileSync(file));
   } else if (/\.(gltf|obj|fbx)$/i.test(file)) {
@@ -223,6 +261,21 @@ function add(file, given) {
   const off = (given.size ?? []).map((length, axis) => Math.abs(size[axis] - length) > Math.max(2, length * 0.05)
     ? `${["width", "depth", "height"][axis]} ${size[axis]} where ${length} is stated` : "").filter(Boolean);
   return `${line(entry)}: in your items as ${id}${off.length ? `; its proportions give ${off.join(", ")}` : ""}`;
+}
+
+// A photo of a surface (a wallpaper, a floor) as a tile of the person's own: size=CM is the width one
+// copy of it covers, surface= floor, wall or any.
+function addTile(file, given, id, name, folder) {
+  const photo = `${id}${extname(file).toLowerCase()}`;
+  const bytes = readFileSync(file);
+  writeFileSync(join(folder, photo), bytes);
+  const across = Number((given.size ?? [100])[0]) || 100;
+  const entry = { id, name, category: "material", surface: given.surface ?? "any", size: [across, across], licence: "the person's own",
+    source: `uploaded ${basename(file)}`, files: [{ path: `${id}/${photo}`, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length, map: "diff" }] };
+  const catalog = join(home, "items", "catalog.json");
+  const kept = existsSync(catalog) ? JSON.parse(readFileSync(catalog, "utf8")).models.filter(model => model.id !== id) : [];
+  writeFileSync(catalog, '{"models": [\n' + [...kept, entry].map(model => JSON.stringify(model)).join(",\n") + "\n]}\n");
+  return `${id}: a tile of yours, ${across} cm a copy; in the Tiles view, or \`plan set rN floor=${id}\`, \`plan set wN finish=${id}\``;
 }
 
 // One of the person's own without a 3D file: made to measure from what the photos and the shop say,
@@ -274,18 +327,26 @@ if (command === undefined) {
 } else if (command === "materials") {
   // The textures a render lays on floors and walls, brought in, by what each covers; the person's
   // own over the catalog's. One not brought leaves its surfaces a plain colour.
+  // With a render's scene (render-scene's), only the tiles its plan names and the defaults.
+  const plan = rest[0] ? JSON.parse(readFileSync(rest[0], "utf8")).plan ?? {} : null;
+  const named = plan ? new Set([...(plan.rooms ?? []).flatMap(room => [room.floor, room.ceiling, room.walls, ...(room.wall_bands ?? []).map(band => band.finish)]),
+    ...(plan.walls ?? []).flatMap(wall => [wall.finish, ...(wall.bands ?? []).map(band => band.finish)]),
+    ...(plan.items ?? []).map(item => item.finish)]) : null;
   const covers = {};
-  for (const model of all().filter(model => model.category === "material")) {
+  for (const model of all().filter(model => model.category === "material" && (!named || model.use || named.has(model.id)))) {
     const folder = join(cache, model.id);
     try {
-      await get(model, folder);
+      if (!model.colour) await get(model, folder);
     } catch (error) {
       console.error(`models: ${model.id} not brought, a plain colour instead: ${error.message ?? error}`);
       continue;
     }
-    // Its colour photo, and its normal and roughness maps where it has them (a photo alone does).
+    // Its colour photo, and its normal and roughness maps where it has them (a photo alone does);
+    // a paint, its colour.
     const map = part => model.files.filter(file => file.map === part).map(file => join(folder, file.path))[0];
-    covers[model.use] = covers[model.id] = { diff: map("diff"), nor: map("nor"), rough: map("rough"), size: model.size[0] };
+    const cover = model.colour ? { colour: model.colour } : { diff: map("diff"), nor: map("nor"), rough: map("rough"), size: model.size[0] };
+    covers[model.id] = cover;
+    if (model.use) covers[model.use] = cover;
   }
   console.log(JSON.stringify(covers));
 } else if (command === "make" && rest.length >= 1) {
