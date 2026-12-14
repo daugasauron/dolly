@@ -694,19 +694,32 @@ func item_outline(item: Dictionary) -> PackedVector2Array:
 	return screen
 
 
+## Whether a piece is overhead (a beam, a pendant: its bottom 180 cm up or more), which the plan
+## draws faint and dashed, as plans draw what is above the head.
+static func overhead(item: Dictionary) -> bool:
+	return Plan.number(item, "elevation", 0.0) >= 180.0
+
+
 func draw_item_fill(item: Dictionary) -> void:
-	draw_colored_polygon(item_outline(item), Look.fill(str(item.get("name", ""))))
+	if not overhead(item):
+		draw_colored_polygon(item_outline(item), Look.fill(str(item.get("name", ""))))
 
 
 func draw_item_lines(item: Dictionary) -> void:
 	var screen := item_outline(item)
 	var chosen: bool = main.lit(item.get("id"))
 	screen.append(screen[0])
+	if overhead(item) and not chosen:
+		for index in screen.size() - 1:
+			draw_dashed_line(screen[index], screen[index + 1], Color(Look.EDGE, 0.35), 1.0, 4.0)
+		return
 	draw_polyline(screen, Look.YELLOW if chosen else Look.EDGE, 2.0 if chosen else 1.2)
 	draw_kind(item)
 
 
 func draw_item_name(item: Dictionary, font: Font) -> void:
+	if overhead(item):
+		return
 	var size_cm := Plan.v2(item.get("size", [60, 60, 60]))
 	# Its name where it fits across the piece as it lies.
 	var across := size_cm.x * scale_px if fposmod(Plan.number(item, "rotation", 0.0) + 45.0, 180.0) < 90.0 else size_cm.y * scale_px
