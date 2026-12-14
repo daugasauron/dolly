@@ -32,9 +32,6 @@ else
   exit 1
 fi
 
-# Runs one command per stdin line in a single container launch.
-in_container() { "${container[@]}" bash -euc "$(cat)"; }
-
 # Replaces a file only when its bytes change, so unchanged inputs rebuild nothing.
 replace_if_changed() {
   if cmp -s -- "$1" "$2"; then rm -f -- "$1"; else mv -- "$1" "$2"; fi
@@ -66,11 +63,7 @@ rm -f \
 # Every WAT contract: the core ones in abi/ and those host module manifests name.
 mapfile -t contracts < <(printf '%s\n' abi/dolly-kernel-plugin-0.wat abi/dolly-host-0.wat \
   abi/dolly-browser-0.wat; node scripts/host-modules.mjs contracts; node scripts/host-modules.mjs process)
-"${container[@]}" bash -c 'for contract; do
-  /emsdk/upstream/bin/wasm-as "${contract}" --enable-memory64 --enable-reference-types \
-    --enable-threads --enable-multimemory --enable-bulk-memory --enable-bulk-memory-opt \
-    --disable-compact-imports -o "build/$(basename "${contract}" .wat).wasm" || exit
-done' contracts "${contracts[@]}"
+node scripts/wat.mjs build "${contracts[@]}"
 node scripts/generate-abi-constants.mjs
 mapfile -t headers < <(node scripts/host-modules.mjs headers)
 # -p keeps source mtimes so unchanged headers rebuild nothing.
@@ -89,9 +82,8 @@ node scripts/dolly-abi.mjs bind-process-layout \
   include/dolly/process.h
 
 fixtures=(process-minimal process-no-dso process-wrong-call process-wrong-start process-wrong-memory process-wrong-import)
-for fixture in "${fixtures[@]}"; do
-  echo "/emsdk/upstream/bin/wasm-as test/fixtures/${fixture}.wat --enable-memory64 --enable-threads --disable-compact-imports -o build/${fixture}.wasm"
-done | in_container
+fixture_sources=("${fixtures[@]/#/test/fixtures/}")
+node scripts/wat.mjs build "${fixture_sources[@]/%/.wat}"
 for fixture in "${fixtures[@]}"; do
   node scripts/dolly-abi.mjs stamp-process build/dolly-process-0.wasm "build/${fixture}.wasm"
   if [[ "${fixture}" != process-wrong-* ]]; then
@@ -135,7 +127,7 @@ node scripts/dolly-abi.mjs emit-digest-module \
   DOLLY_PROCESS_ABI_DIGEST
 
 # Each module's contract fixtures (manifest `fixtures`), which its tests load.
-while read -r fixtures; do node "${fixtures}" "${container[@]}"; done < <(node scripts/host-modules.mjs fixtures)
+while read -r fixtures; do node "${fixtures}"; done < <(node scripts/host-modules.mjs fixtures)
 
 node scripts/host-modules.mjs kernel-modules > build/generated/dolly-kernel-modules.h.new
 replace_if_changed build/generated/dolly-kernel-modules.h.new build/generated/dolly-kernel-modules.h
