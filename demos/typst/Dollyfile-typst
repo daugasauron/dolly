@@ -1,0 +1,38 @@
+DOLLY 8
+PACKAGE typst
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# Typst's command line from its release, built by Cargo inside Dolly from its sources and locked
+# crates, offline: `typst compile` writes PDF, PNG, SVG and HTML from Typst markup, with the fonts
+# Typst embeds (Libertinus Serif, New Computer Modern, DejaVu Sans Mono) and the system's, among
+# them Noto Sans JP, installed with it for Japanese. typst-features.patch makes the CLI's
+# downloader and file watcher features, on by default upstream and off here: a session has no
+# TLS of its own and no file events. So `typst watch` is refused, and a package (@preview/...)
+# comes from the package path or the cache, where a session can fetch it over http@0 (README).
+FROM /demos/rust/Dollyfile-rust-build 35d85bf1d1f38a114fd0252608045607622dbfed5ce6e00311a8fffd781bddf9
+INSTALL /demos/typst/Dollyfile-noto-sans-jp 2a89b21122bd36804cf81fbbf1892f9a3af65d85cad136bfe9509e554b5a6108
+REQUIRES TOOL cargo
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+# The archive holds upstream source, patched, and its locked crates, as Cargo's directory source.
+SOURCE /dist/static/typst/typst.tar.gz 8ec36331e3c9e1dde522b8b87b35385d2ceca3e83214bb1a65ce834793b4e91e /tmp/typst.tar.gz
+SLOP gzip -dc /tmp/typst.tar.gz | tar -xf - -C /
+SLOP CWD /tmp/typst/source time cargo build -j 4 --offline -p typst-cli --no-default-features \
+  --features embedded-fonts --target-dir /tmp/typst/build
+SLOP cp /tmp/typst/build/debug/typst /usr/bin/typst
+SLOP mkdir -p /usr/share/licenses/typst /usr/share/man/cat1 /usr/share/dolly/builds
+SLOP cp /tmp/typst/source/LICENSE /usr/share/licenses/typst/LICENSE
+SLOP cp /tmp/typst/source/Cargo.lock /usr/share/dolly/builds/typst.lock
+SLOP rm -rf /tmp/typst /tmp/typst.tar.gz
+SLOP typst --version
+SLOP typst help compile > /usr/share/man/cat1/typst.1
+
+EXPORTS TOOL typst
+EXPORTS FOLDER typst-licenses /usr/share/licenses/typst
+FILE /usr/share/dolly/builds/typst.lock
+FILE /usr/share/man/cat1/typst.1

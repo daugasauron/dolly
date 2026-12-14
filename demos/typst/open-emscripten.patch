@@ -1,0 +1,44 @@
+diff -ru a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -54,7 +54,7 @@
+ [target."cfg(all(unix, not(macos)))".dependencies.pathdiff]
+ version = "0.2.0"
+ 
+-[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd", target_os = "openbsd", target_os = "illumos", target_os = "solaris", target_os = "aix", target_os = "hurd"))'.dependencies.is-wsl]
++[target.'cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd", target_os = "openbsd", target_os = "illumos", target_os = "solaris", target_os = "aix", target_os = "hurd", target_os = "emscripten"))'.dependencies.is-wsl]
+ version = "0.4.0"
+ 
+ [target."cfg(unix)".dependencies.libc]
+diff -ru a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -112,7 +112,8 @@
+     target_os = "illumos",
+     target_os = "solaris",
+     target_os = "aix",
+-    target_os = "hurd"
++    target_os = "hurd",
++    target_os = "emscripten"
+ ))]
+ use unix as os;
+ 
+@@ -132,7 +133,8 @@
+     target_os = "haiku",
+     target_os = "redox",
+     target_os = "aix",
+-    target_os = "hurd"
++    target_os = "hurd",
++    target_os = "emscripten"
+ )))]
+ compile_error!("open is not supported on this platform");
+ 
+@@ -397,6 +399,7 @@
+     target_os = "illumos",
+     target_os = "solaris",
+     target_os = "aix",
+-    target_os = "hurd"
++    target_os = "hurd",
++    target_os = "emscripten"
+ ))]
+ mod unix;
