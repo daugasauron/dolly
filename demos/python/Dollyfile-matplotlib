@@ -55,7 +55,8 @@ SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index
 SLOP gzip -dc /tmp/matplotlib-packagecache/qhull-8.0.2.tgz | tar -xf - -C /tmp
 SLOP gzip -dc /tmp/matplotlib-packagecache/libraqm-0.10.5.tar.gz | tar -xf - -C /tmp
 SLOP gzip -dc /tmp/matplotlib-packagecache/sheenbidi-3.0.0.tar.gz | tar -xf - -C /tmp
-SLOP tar -xJf /tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz -C /tmp harfbuzz-14.1.0/COPYING
+# The core's tar reads no xz and extracts whole archives: Python's tarfile takes the one member.
+SLOP python -c 'import tarfile; tarfile.open("/tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz").extract("harfbuzz-14.1.0/COPYING", "/tmp", filter="data")'
 SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng \
   /usr/share/licenses/matplotlib/libraqm /usr/share/licenses/matplotlib/harfbuzz /usr/share/licenses/matplotlib/sheenbidi
 SLOP cp -R /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/matplotlib/
