@@ -1,0 +1,3 @@
+[
+{"name": "DuckDB", "use": "duckdb, SQL over CSV, JSON and Parquet files, as the duckdb package", "licence": "MIT", "repository": "https://github.com/duckdb/duckdb", "pins": ["DUCKDB"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]}
+]
