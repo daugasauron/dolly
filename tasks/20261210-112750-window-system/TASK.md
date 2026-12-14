@@ -136,8 +136,26 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
     `close`), which the manager reads from `/dev/win/wm`.
   These are lines of the existing files, in `kernel/windows.c`.
 
-**v1.1.0 against the skills** (the first CPU benchmark, before the upgrade): lambda arguments must
-be parenthesized and typed (`lambda (i: Int) -> UInt8: …`).
+**aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
+`over` and `mask`, written once over a SIMD width on TileTensors.
+- The CPU launcher (`vectorize`, `unsafe_memcpy` for a row that is copied) and the GPU launcher
+  (one pixel a thread, `enqueue_function`) are both written.
+- The C ABI (`abi.mojo`, `aretha.h`) is written.
+- It was tested natively on Mojo 1.2.0 with MAX 26.7.0 (PyPI, in `work/laneb-mojo-native`), until
+  Dolly's mojo package has them:
+  - the CPU's checks pass;
+  - the GPU (CUDA, an RTX 5070) draws a frame equal to the CPU's in every pixel;
+  - C calls all four operations.
+
+**The skills against the Mojo used**:
+- Lambda arguments must be parenthesized and typed (`lambda (i: Int) -> UInt8: …`), in v1.1.0 and
+  1.2.0. The skills' `lambda i: …` does not parse.
+- A memory copy is `std.memory.unsafe_memcpy(dest=, src=, count=)` in 1.2.0. The GPU's names are
+  `max.gpu` and `max.gpu.host`, as the skills write, in 1.2.0 with MAX; v1.1.0 in Dolly has `gpu`
+  and `gpu.host`.
+- A launcher takes a tensor of any origin (`_`). `enqueue_function` gives the kernel its untracked
+  one. A pixel function is called with its width named (`over[1](…)`): it is not inferred through a
+  `rebind`.
 
 **The first CPU measurement** (15 December, v1.1.0 without `+simd128`, so Mojo's vectors are
 scalarized; median microseconds of a frame over a 1600 by 1000 screen, Chrome headless):
