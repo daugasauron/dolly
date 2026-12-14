@@ -123,6 +123,10 @@ round's commit, and core/next starts from it.
   - the EDQUOT mapping in host/http/http.h and host/http/libcurl.c (seed-reaching);
   - dolly-http-0.wat's comment line;
   - amy.c's reload message for a quota refusal.
+- libc: a `sched_getcpu` that answers ENOSYS. musl's `sched.h` declares it under `_GNU_SOURCE`, the
+  libc leaves it out (omit.txt), so a program that calls it, as DuckDB's scheduler does, fails to
+  link; the porting rules ask an unsupported operation to fail explicitly. DuckDB's recipe carries
+  the shim until then (tasks/20261214-224456-duckdb).
 
 ## The owner's words (10 December 2026)
 
