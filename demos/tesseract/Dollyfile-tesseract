@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # vertical Japanese, with the script and orientation model, in /usr/share/tessdata. Not its
 # training tools, OpenMP, libarchive or libcurl (a session reads its own files).
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
-USE /demos/tesseract/Dollyfile-leptonica 35ed535bcace5506fe603bffb6098aeaf154343748dc3ef30bcb9648abf9e49e
+USE /demos/tesseract/Dollyfile-leptonica a71bf494961633ef6de7b2338fab54bb8334f8adc4d1ec700fafef24ff75ea83
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL cp

@@ -22,7 +22,7 @@ REQUIRES HOST clipboard@0
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 INSTALL /demos/godot/Dollyfile-godot eb6532763fb955bbbf3fecc84c3f5d5bfe8d74d0f8ba283e1267c038eb4a8b09
 USE /demos/godot/Dollyfile-godot-editor 7b162c44de6d3a5e6635a8003efc58df322450add5b7e08490bb089ac576a25f
-USE /demos/blender/Dollyfile-blender 2569a17e4905b1d41c27a3d45c3a9fb1faa42471efd4f24b2b00e5c67bee95d2
+USE /demos/blender/Dollyfile-blender d78584287f5f014432bf90ba724bfa026500235b8b3c2faadf24aea2b5706bd5
 
 REQUIRES TOOL blender
 REQUIRES TOOL cp

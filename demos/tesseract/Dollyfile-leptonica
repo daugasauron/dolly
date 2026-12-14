@@ -8,8 +8,8 @@ REQUIRES HOST runtime@0
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
 INSTALL /demos/tools/Dollyfile-libpng 7f3a28f0e83f5cf009bcf7a48f2489cf18c41e0509f8f22ab27d758ceb622006
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo ac5e51071029d2c6fec26aaa7308f6e65e45ad62d2f28c357eeba177144764df
-INSTALL /demos/tools/Dollyfile-libtiff d8a94515aba944bec81cfecfca868b1820901ebd2b84d87240279d838ae193f2
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo f46b9423d74d05b9274e97396b7a0552425c019f230e7b4ce5ebfc0c774c97ed
+INSTALL /demos/tools/Dollyfile-libtiff f108c685fc006c7e468ecbf0d607616adef99f059ee3d7d22c1e07c01e65c9bf
 REQUIRES HEADER libc
 REQUIRES TOOL cmake
 REQUIRES TOOL gzip
