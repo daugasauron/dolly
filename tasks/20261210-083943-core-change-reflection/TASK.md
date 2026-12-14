@@ -127,6 +127,13 @@ round's commit, and core/next starts from it.
   libc leaves it out (omit.txt), so a program that calls it, as DuckDB's scheduler does, fails to
   link; the porting rules ask an unsupported operation to fail explicitly. DuckDB's recipe carries
   the shim until then (tasks/20261214-224456-duckdb).
+- cc: a `-L` directory is searched after `/usr/lib`. programs/compiler.cpp names `/usr/lib` (and
+  the DSO link the process sysroot too) ahead of the inputs, and lld searches `-L` directories in
+  command-line order; POSIX c99 and Clang search the user's first. A builder holding two libraries
+  of one name links `/usr/lib`'s. imgui-x11 had linked sdl2's libSDL2, without X, for
+  sdl2-x11's: it ran on the page, never as an X client, unseen because nothing ran it. Its recipe
+  names the archive by path until then (lane B, 15 December). The fix: the default directories
+  after the inputs. The test: two archives of one name, `-L`'s is linked.
 
 ## The owner's words (10 December 2026)
 
