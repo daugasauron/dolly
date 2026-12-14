@@ -23,6 +23,9 @@ flowchart LR
 - An offscreen surface's frames come back to the program (`READ` of handle 0)
   instead of the page: a window on the X desktop.
 - No adapter: `OPEN` fails with `ENODEV`.
+- A lost device (the browser's GPU process restarting, a driver reset): the page says so once, and
+  every request of a scope opened on it fails with `ENODEV`, but `CLOSE`, which frees the scope:
+  the device and its objects are gone; `CLOSE` and `OPEN` again, on a new device.
 
 ## Enabling WebGPU
 

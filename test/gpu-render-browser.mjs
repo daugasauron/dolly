@@ -23,6 +23,18 @@ try {
   // system with gpu@0: an image that declares the module.
   const image=await workbench(['gpu'],['libdolly-gpu']);
   await image.setup(page);
+  // The page's GPU Worker from a wrapper whose device the test can lose (gpu-lost-worker.mjs).
+  await page.addInitScript(()=>{
+    if(!location.protocol.startsWith('http'))return;
+    const PageWorker=Worker;
+    globalThis.Worker=class extends PageWorker {
+      constructor(url,options) {
+        const gpu=String(url).endsWith('/host/gpu/worker.mjs');
+        super(gpu?new URL('/test/fixtures/gpu-lost-worker.mjs',location.href):url,options);
+        if(gpu)globalThis.gpuProvider=this;
+      }
+    };
+  });
   await page.goto(server.origin+image.path);
   // The page builds the image first: 30 seconds were too few beside a catalog build (2026-11-17).
   await page.waitForFunction(()=>['ready','failed'].includes(document.documentElement.dataset.dollyStatus),null,{timeout:180_000});
@@ -74,10 +86,25 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   assert.ok(held,'Guest never reached the held render state');
+  // The device lost under the held program (destroyed, as at a GPU process's restart): said once
+  // and no more as its scope ends, and the next program draws on a new device. (gpu-render's own
+  // invalid records are told as ever.)
+  const notices=[];
+  page.on('console',message=>{if(/^Dolly GPU: .*lost/.test(message.text()))notices.push(message.text());});
+  await page.evaluate(()=>gpuProvider.postMessage({type:'test-lose'}));
+  for(let tried=0;!notices.length;tried++) {
+    assert.ok(tried<100,'the lost device was never said');
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
   await page.keyboard.press('Control+c');
   await page.waitForFunction(()=>globalThis.gpuHoldStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
   assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
+  assert.equal(notices.length,1,notices.join('\n'));
+  assert.match(notices[0],/GPU device lost/);
+  const lost=await page.evaluate(async()=>{
+    const {gpuDeviceLostProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuDeviceLostProof();
+  });
   const boundary=await page.evaluate(async()=>{
     const {gpuBoundaryProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuBoundaryProof();
   });
@@ -94,7 +121,7 @@ try {
   assert.equal(await submit('echo GPU_SHELL_RECOVERY > /tmp/gpu-recovery && cat /tmp/gpu-recovery'),0);
   const adapter=await page.evaluate(()=>__dolly.gpu.adapter);
   assert.equal(await page.evaluate(()=>__dolly.gpu.isFallbackAdapter),false);
-  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,boundary,retirement,submission,surfaceFrames}));
+  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,lost,boundary,retirement,submission,surfaceFrames}));
 } finally {
   clearTimeout(deadline);await browser?.close();await server.close();
 }

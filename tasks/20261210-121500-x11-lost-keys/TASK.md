@@ -4,9 +4,48 @@
 - PRIORITY: 260
 - TAGS: bug,x11,desktop,input
 
-## State (10 December 2026)
+## State (15 December 2026)
 
-Open, not investigated.
+Found and fixed on `fix/x11-lost-keys` (lane B): the X server holds the keyboard with the pointer
+while a window manager's click to focus waits.
+- The new test `demos/desktop/test/desktop-focus-keys-browser.mjs` passed 10 of 10 alone per
+  browser, 23:03-23:20 on 14 December (`work/evidence-2026-12-15/window-system/ten.log`, `ten/`).
+- Built in lane B's tree from round 11n's images on :154.
+- The fix rebuilds xorg-server and desktop, which are demo images. Office and classroom pin an
+  older xorg-server recipe.
+- To close once the round has run it.
+
+## Found (lane B, 15 December 2026)
+
+Reproduced without a model (`work/evidence-2026-12-15/window-system/lost-keys.mjs`):
+- two Ghostty windows; a click into one, then a command typed with no pause; then into the other;
+  10 times each;
+- on main's server: 1 of 20 commands lost its first key in Chrome, 8 of 20 in Firefox;
+- each lost key went to the window before: it waited on that window's command line and came out at
+  the start of its next command ("eecho a5"), or at its prompt at the end.
+
+The cause is IceWM's click to focus (`wmcontainer.cc`):
+- `XGrabButton(…, GrabModeSync, GrabModeAsync, …)`: the pointer is frozen from the press until
+  IceWM's `XAllowEvents`, the keyboard is not;
+- IceWM sets the focus before `XAllowEvents`, but the server processes the keys that follow the
+  press before IceWM, a Wasm process of its own, has answered;
+- so they go to the old focus. Linux's X has the same race, lost only to a WM that answers in
+  under a millisecond, before a person's next key.
+
+The fix, in `demos/x11/xorg-server-dolly.patch` (`dix/events.c`, `ActivatePointerGrab`):
+- a passive grab that freezes the pointer also freezes the keyboard
+  (`CheckGrabForSyncs(…, GrabModeSync)`);
+- the server queues the keys and replays them in order when the client lets the pointer go
+  (`ReplayPointer`), which IceWM does after setting the focus;
+- with the fix: 20 of 20 commands whole in each browser, with no pause after the click.
+
+Keys typed while Ghostty starts (`x-desktop.mjs`, k1: typed at once after Ctrl+Alt+Enter) go to the
+window focused then, as on Linux. Here that was the desktop's, which ignores them. IceWM focuses
+Ghostty's window when it maps, seconds later in Dolly. Nothing is changed there: where Linux's X
+sends them is the bar.
+
+The window system (`tasks/20261210-112750-window-system`) cannot have this fault between its
+windows: one process, the manager, orders a press, the focus change and the keys after it.
 
 ## Seen
 

@@ -43,7 +43,8 @@ builds, `dist/static/donna/donna.tar.gz`:
 python3 ~/dev/donna/dolly/build.py source --dolly TREE --work TREE/build/donna-work --out FILE
 ```
 
-`prepare-sources.sh` runs it from `$DONNA_CHECKOUT` (default `~/dev/donna`) when the `donna`
+`prepare-sources.sh` runs it from that commit, fetched from the repository `$DONNA_CHECKOUT`
+(default `~/dev/donna`) into `.cache/donna-COMMIT` whatever that checkout holds, when the `donna`
 image is selected. It needs Cargo on the machine and crates.io, for `cargo vendor`: a bootstrap
 exception, as the archive is made outside Dolly. The archive holds Donna's sources, its crates
 (wasmtime patched for atomics in its interpreter, libc patched as Dolly's Rust SDK patches it)
