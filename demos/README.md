@@ -15,6 +15,7 @@ README. Demos may use each other; the core never uses a demo.
 - [deep-hedger](deep-hedger/README.md): an option-pricing model fitted to a live option chain in Mojo kernels on WebGPU, behind an ImGui program; its theory.
 - [desktop](desktop/README.md): a desktop on the X server that looks like Dolly's terminal: IceWM, Ghostty, dmenu and amy-gui, a window over `amy` in Zig and Dear ImGui.
 - [donna](donna/README.md): Donna, the host of Dolly's interface on wasmtime, built inside Dolly by Cargo: a nested Dolly session in a GTK window on the desktop, as a package.
+- [duckdb](duckdb/README.md): DuckDB, `duckdb`, SQL straight over CSV, JSON and Parquet files, built inside Dolly by its own CMake project, as a package.
 - [emacs](emacs/README.md): GNU Emacs for the terminal, as a package.
 - [ffmpeg](ffmpeg/README.md): FFmpeg, `ffmpeg` and `ffprobe` with its libraries, built inside Dolly by its own configure, as a package.
 - [fingers](fingers/README.md): a figure that fingers on a touchscreen move and zoom, through SDL2's finger events.
