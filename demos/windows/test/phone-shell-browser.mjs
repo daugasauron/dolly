@@ -3,7 +3,9 @@
 // with the gesture bar's inset; a tap in it is its press; a short swipe up from the bottom edge goes
 // home, a long one to the switcher, whose cards show every app live; a card tapped is shown, swiped
 // up it closes its app; a swipe in from the left edge is the app's back; one along the bottom edge
-// is the app before. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
+// is the app before; the browser's Back and the shell's Back on the page's bar are the app's back as
+// well. The page's bar keeps its Keyboard while the shell reads the fingers, so that an
+// app can be typed into on a phone. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -30,6 +32,9 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 0, adapter, { timeout: 60_000, polling: 100 });
+  // The shell's Back on the page's bar, which takes its row below the frame: the frame's size after it.
+  await page.locator("#buttons button", { hasText: /^Back$/ }).waitFor();
+  await sleep(1000);
   // The frame shown (gpu@0's surface, or the display's frame) and a point of it on the page, in CSS pixels.
   const { width, height } = await page.evaluate(adapter => adapter ? { width: __dolly.gpu.width, height: __dolly.gpu.height }
     : { width: document.querySelector("#display").width, height: document.querySelector("#display").height }, adapter);
@@ -39,7 +44,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     const { width, height } = adapter ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
     return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
   }, [x, y, adapter]);
-  const { fingers, tap } = await phone(browser, page);
+  const { fingers, tap, press } = await phone(browser, page);
   const swipe = async (from, to) => {
     const [start, end] = [await at(...from), await at(...to)];
     await fingers("touchStart", [start]);
@@ -78,6 +83,12 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await tap(await at(...tile(0)));
   await shows(...middle, red, "app one, from its tile");
   await tap(await at(...middle));
+  // A finger has been seen: on a phone (Chrome's Pixel 7; Firefox here is a desktop's, with a mouse
+  // that hovers) the page shows its Keyboard beside the shell's Back.
+  if (browser === "chromium") {
+    await press("Keyboard");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "keyboard", "the bar's Keyboard gives the phone's keyboard the focus");
+  }
   await swipe(bottom(16), bottom(200));
   await shows(...middle, home, "the home screen, after a short swipe up");
   await tap(await at(...tile(1)));
@@ -90,6 +101,12 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await tap(await at(...card(1)));
   await shows(...middle, red, "app one, from its card");
   await swipe([4, height / 2], [300, height / 2]);
+  // The browser's Back, once a finger has pressed: the app's back too, and the page stays.
+  const address = page.url();
+  await page.evaluate(() => history.back());
+  await sleep(1000);
+  assert.equal(page.url(), address);
+  await press("Back");
   await swipe([width / 2 - 200, height - 16], [width / 2 + 200, height - 16]);
   await shows(...middle, blue, "app two, the app before, along the bottom edge");
   await swipe(bottom(16), [width / 2, height * 0.4]);
@@ -101,13 +118,17 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   }
   assert.equal(await ended, 0, await text());
   console.log(`phone shell: ${(await text()).match(/phone-shell: \d+ frames[^\n]*/)?.[0]}`);
-  assert.equal(await submit("printf '%s%s\\n' LOG ONE; cat /tmp/ws/one.log; printf '%s%s\\n' LOG TWO; cat /tmp/ws/two.log"), 0);
-  const [first, second] = (await text()).split("LOGONE\n").at(-1).split("LOGTWO\n").map(log => log.trim().split("\n"));
-  assert.ok(first.includes(`size ${width} ${height}`) && first.includes("insets 0 0 0 48"), first.join("\n"));
-  assert.ok(first.some(line => line.startsWith("press ")) && first.includes("back"), first.join("\n"));
-  assert.ok(!second.includes("back") && !second.some(line => line.startsWith("press ")), second.join("\n"));
+  // What the apps' logs hold, a short line each: the phone's terminal is too narrow for the logs.
+  const facts = { size: `-cx 'size ${width} ${height}' one`, insets: "-cx 'insets 0 0 0 48' one", press: "-c '^press ' one",
+    back: "-cx back one", hidden: "-cx 'shown 0' one", twoBack: "-cx back two", twoPress: "-c '^press ' two", twoHidden: "-cx 'shown 0' two" };
+  await submit(Object.entries(facts).map(([name, grep]) => `printf 'F ${name} '; grep ${grep.replace(/ (one|two)$/, " /tmp/ws/$1.log")}`).join("; ") +
+    "; for log in one two; do printf 'F frames-%s ' $log; sed -n 's/^frames //p' /tmp/ws/$log.log; done");
+  const fact = Object.fromEntries([...(await text()).matchAll(/^F ([a-zA-Z-]+) (\d+)$/gm)].map(([, name, value]) => [name, Number(value)]));
+  const logs = JSON.stringify(fact);
+  assert.ok(fact.size >= 1 && fact.insets >= 1 && fact.press >= 1, logs);
+  assert.equal(fact.back, 3, logs);
+  assert.ok(fact.twoBack === 0 && fact.twoPress === 0, logs);
   // Hidden apps were told so; in the switcher both were shown, and drew.
-  assert.ok(first.includes("shown 0") && second.includes("shown 0"), `${first.join("\n")}\n${second.join("\n")}`);
-  const frames = log => Number(log.find(line => line.startsWith("frames "))?.slice(7));
-  assert.ok(frames(first) > 10 && frames(second) > 10, `${first.join("\n")}\n${second.join("\n")}`);
+  assert.ok(fact.hidden >= 1 && fact.twoHidden >= 1, logs);
+  assert.ok(fact["frames-one"] > 10 && fact["frames-two"] > 10, logs);
 });

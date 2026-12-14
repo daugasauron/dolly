@@ -236,8 +236,18 @@ static void pointer(uint32_t action, int x, int y) {
   send_event(front, &event);
 }
 
+/* Back: the app's, or from the switcher home. */
+static void back(void) {
+  if (front) send_simple(front, WIN_EVENT_BACK, 0);
+  else if (switcher) bring(NULL);
+}
+
 static void touch(const dolly_touch_record *record) {
   const int x = record->x, y = record->y, width = (int)compose_width(), height = (int)compose_height();
+  if (record->phase == DOLLY_TOUCH_PRESS) {
+    back(); /* The bar's one button. */
+    return;
+  }
   if (record->phase == DOLLY_TOUCH_DOWN && !finger.down) {
     finger.down = 1, finger.id = (int)record->id, finger.x = x, finger.y = y;
     finger.edge = y >= height - BAR ? BOTTOM : front && (x < EDGE || x >= width - EDGE) ? SIDE : CONTENT;
@@ -292,6 +302,9 @@ static void key(dolly_input_event *event) {
     for (size_t i = 0; i < count; ++i) fit(windows[i]);
     draw_tiles();
     dirty = 1;
+  } else if (event->type == DOLLY_INPUT_EVENT_KEY && event->key_length == 11 && memcmp(event->data, "BrowserBack", 11) == 0) {
+    /* The browser's Back (a phone's back gesture). */
+    if (event->action == DOLLY_KEY_ACTION_PRESS) back();
   } else if ((event->type == DOLLY_INPUT_EVENT_KEY || event->type == DOLLY_INPUT_EVENT_TEXT) && front) {
     send_event(front, event);
   }
@@ -311,6 +324,9 @@ int main(int argc, char **argv) {
   /* The leases' records from descriptors, to wait on with /dev/win/wm. */
   const int keys = open("/dev/input", O_RDONLY | O_CLOEXEC), touches = open("/dev/touch", O_RDONLY | O_CLOEXEC);
   if (keys < 0 || touches < 0) return perror("phone-shell: /dev/input and /dev/touch"), 1;
+  /* Back on the page's bar, beside its Keyboard, for a phone whose own back gesture is the browser's. */
+  const char *const buttons[] = {"Back"};
+  dolly_touch_buttons(fingers, buttons, 1);
   if (compose_open(display.width, display.height, display.generation) != 0) return perror("phone-shell: gpu"), 1;
   if (text_open() != 0) fputs("phone-shell: no font: tiles go without labels\n", stderr);
   tile_panels = calloc((size_t)command_count + 1, sizeof(*tile_panels));

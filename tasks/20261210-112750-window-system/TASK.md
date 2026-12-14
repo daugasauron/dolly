@@ -207,29 +207,49 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
   - **The on-screen keyboard shrinks the canvas**, as the page's
     `interactive-widget=resizes-content` asks: 1079×2063 to 1079×1215 device pixels (innerHeight
     786 to 498 CSS pixels). A lease holder gets that as SURFACE.
-- **Found:**
-  1. While the phone shell holds touch@0, the page's bar shows touch@0's buttons, not its
-     Keyboard. So nothing on the screen opens the keyboard for an app.
-     - Either the page keeps Keyboard beside a holder's buttons (page side, no image rebuild),
-       or a phone shell reads fingers as input@0's pointer and leaves touch@0 to apps.
-  2. SURFACE oscillates on this phone: 1079×2063 and 1082×2066 alternated about a dozen times in
-     a minute in an app's log, each a refit.
-     - The canvas's box moves by a CSS pixel as the frame's size changes, at
-       devicePixelRatio 2.625.
-     - The X desktop never sees it (a fixed 1600×900). A program that follows SURFACE does.
-     - To fix in the page's measurement (input.mjs `pushSurface`), not in programs.
-  3. The second full-screen app could not allocate its first frame of 8.9 MB
-     ("window: Out of memory") on the 4 GB phone.
-     - On the CPU path a full-screen window is held three times: the app's buffer, the kernel's
-       frame file and the manager's copy.
-     - Phones need the GPU path, or a manager that reads the frame file without a copy of its own.
-  4. **Android's gesture navigation could not be tried.** Turning it on aborts this emulator's
-     system server (`hasReadColorBufferDma`, as the touch lab found), as do task snapshots.
-     - On a phone with gesture navigation, Android takes a swipe in from a side edge as its own
-       Back. Chrome lets a page exclude no edge, so the shell's side-edge back would leave the
-       page.
-     - Proposed: the page pushes a history entry and gives its `popstate` to the program as
-       input@0's Back key. Android's own Back gesture then becomes the app's back, on every phone.
+- **Found, and what became of it** (each a test in `phone-shell-browser.mjs`, which passed in both
+  browsers, both ways):
+  1. **Keyboard.** While the shell held touch@0, the page's bar showed only touch@0's buttons, so
+     nothing opened the keyboard for an app.
+     - Now the page shows its Keyboard beside a holder's buttons. A holder that shows none (a
+       game) still gets no bar.
+     - The shell shows one button, Back.
+     - Page side: `host/input/input.mjs`.
+  2. **Back.** On a phone with gesture navigation Android takes side-edge swipes as its own Back,
+     and Chrome lets a page exclude no edge. This emulator aborts when gesture navigation is on, so
+     it was not tried.
+     - Now the browser's Back reaches the lease holder as the key BrowserBack, once for each press
+       on the page. The press adds one history entry, which Back takes again; it goes when the
+       lease ends.
+     - The shell makes it the app's back.
+     - Page side: `host/input/input.mjs`.
+  3. **The corner notes covered the bar.** On the phone, "No GPU …"'s link lay over the bar's
+     buttons, so a tap on Back opened the link.
+     - Now the notes sit in the frame's cell, above the bar: `page/browser.mjs`, one CSS line.
+     - The indicators, gpu-indicator, phone and touch tests pass.
+  4. **SURFACE alternates** at each app switch on the phone: the canvas's box goes from 411 to
+     412 CSS pixels and back within 150 ms (8 times in a minute, `checks4.mjs`), each a refit of
+     the apps.
+     - Earlier runs had three Dolly tabs open, one per `am start`, which made it worse.
+     - Cause not found. Open.
+  5. **Memory.** The CPU path no longer keeps a copy of each window: it reads the rows from the
+     frame file into the frame it composes, so the manager's share of a full-screen window is gone.
+     The failure stays, though:
+     - under the shell on the emulated phone, an app's first frame of 8.5 MB fails to allocate
+       (ENOMEM), with one tab and one app;
+     - the same binary run alone allocated it, and a lone process allocated 1.5 GB in 64 MB steps.
+     So the window system's copies are not the cause. Open: its own task, with these scripts.
+
+**Changes for the owner's decision** (feature/window-system):
+
+| Change | Where | Rebuilds |
+| --- | --- | --- |
+| `/dev/win`: windows as files | `kernel/windows.c`, the open hook in `kernel/process-kernel.c` | none (kernel only) |
+| `/dev/input`, `/dev/touch`: a lease's records from a descriptor `poll` waits on; a module may answer a file of its own in /dev | `dolly_kernel_module.device_file`, `host/input/kernel.c`, `host/touch/kernel.c` | none (kernel only) |
+| Keyboard beside a touch holder's buttons | `host/input/input.mjs` | none (page) |
+| The browser's Back as the lease holder's BrowserBack, once a press | `host/input/input.mjs` | none (page) |
+| The page's corner notes above the bar | `page/browser.mjs` | none (page) |
+| The managers, the composition, the tests | `demos/windows/` | none: no image reads them yet |
 
 **How the rest fits:**
 - **display@0's lease stays** for one program that owns the screen (a game, Godot's editor). A

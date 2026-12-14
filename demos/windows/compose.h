@@ -13,7 +13,6 @@ typedef struct {
   int uploaded;     /* Rows uploaded since the frame before. */
   uint32_t slot;    /* Its uniforms' place, among the windows'. */
   uint64_t pixels, group;
-  uint32_t *cpu; /* Its pixels, where the CPU composes. */
 } compose_window;
 
 /* The surface, as large as the screen, gpu@0's; without it the frames of the display lease

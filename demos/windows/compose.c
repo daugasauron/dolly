@@ -153,7 +153,6 @@ static void allocate(compose_window *w, uint32_t width, uint32_t height) {
   w->width = width, w->height = height;
   w->rows[0] = 0, w->rows[1] = height;
   if (software) {
-    if (w->frame >= 0 && (w->cpu = realloc(w->cpu, (size_t)width * height * 4)) == NULL) fail("compose: memory");
     return;
   }
   release_later(w->pixels);
@@ -214,7 +213,6 @@ void compose_window_close(compose_window *w) {
   while (windows[i] != w) ++i;
   windows[i] = windows[--window_count];
   if (!software) release_later(w->pixels), release_later(w->group);
-  free(w->cpu);
   if (w->frame >= 0) close(w->frame);
 }
 
@@ -225,17 +223,6 @@ void compose_damage(compose_window *w, uint32_t top, uint32_t rows) {
   else w->rows[0] = top < w->rows[0] ? top : w->rows[0], w->rows[1] = bottom > w->rows[1] ? bottom : w->rows[1];
 }
 
-/* The rows of a window's frame that changed, into its pixels in memory; a panel's are its own. */
-static void read_rows(compose_window *w) {
-  const size_t row = (size_t)w->width * 4;
-  if (w->frame >= 0) {
-    const ssize_t got = pread(w->frame, (char *)w->cpu + w->rows[0] * row, (w->rows[1] - w->rows[0]) * row,
-                              (off_t)w->rows[0] * (off_t)row);
-    if (got > 0) uploaded += (uint64_t)got;
-  }
-  w->rows[1] = 0;
-  w->uploaded = 1;
-}
 
 /* The rows of a window's frame that changed, into its buffer. */
 static void upload(compose_window *w) {
@@ -264,9 +251,10 @@ void compose_begin(void) {
   started = now();
   if (software) {
     dolly_display_surface surface;
+    /* The windows' pixels are read from their files as they are drawn: the CPU keeps no copy. */
     for (size_t i = 0; i < window_count; ++i) {
-      windows[i]->uploaded = 0;
-      if (windows[i]->rows[1]) read_rows(windows[i]);
+      windows[i]->uploaded = windows[i]->rows[1] != 0;
+      windows[i]->rows[1] = 0;
     }
     if ((frame.width != screen_width || frame.height != screen_height) &&
         dolly_display_set_size(software, screen_width, screen_height, &surface) != 0) fail("compose: display size");
@@ -319,15 +307,41 @@ static void software_rect(int x, int y, uint32_t width, uint32_t height, const f
   }
 }
 
-/* A window's pixels, scaled to the rectangle, the nearest for each. */
+/* A window's pixels, scaled to the rectangle, the nearest for each. A window's are read from its
+ * frame file: drawn at their size, straight into the frame, in one read where its rows are the
+ * frame's; scaled, a row at a time through a row of the compositor's. */
 static void software_pixels(const compose_window *w, int x, int y, uint32_t width, uint32_t height) {
-  const uint32_t *source = w->frame >= 0 ? w->cpu : w->source;
+  static uint32_t *line_buffer;
+  static size_t line_capacity;
+  const size_t row_bytes = (size_t)w->width * 4;
   int box[4];
   clip(x, y, width, height, box);
-  if (source == NULL) return;
+  if (box[2] <= box[0] || box[3] <= box[1]) return;
+  if (w->frame >= 0 && width == w->width && height == w->height) {
+    const size_t span = (size_t)(box[2] - box[0]) * 4;
+    if (x == 0 && span == row_bytes && frame.stride == row_bytes) {
+      const ssize_t got = pread(w->frame, frame.pixels + (size_t)box[1] * frame.stride, (size_t)(box[3] - box[1]) * row_bytes,
+                                (off_t)(box[1] - y) * (off_t)row_bytes);
+      if (got > 0) uploaded += (uint64_t)got;
+      return;
+    }
+    for (int row = box[1]; row < box[3]; ++row) {
+      const ssize_t got = pread(w->frame, frame.pixels + (size_t)row * frame.stride + (size_t)box[0] * 4, span,
+                                (off_t)(row - y) * (off_t)row_bytes + (off_t)(box[0] - x) * 4);
+      if (got > 0) uploaded += (uint64_t)got;
+    }
+    return;
+  }
+  if (w->frame >= 0 && row_bytes > line_capacity) {
+    line_buffer = realloc(line_buffer, line_capacity = row_bytes);
+    if (line_buffer == NULL) fail("compose: memory");
+  }
   for (int row = box[1]; row < box[3]; ++row) {
     uint32_t *line = (uint32_t *)(frame.pixels + (size_t)row * frame.stride);
-    const uint32_t *from = source + (size_t)((uint64_t)(row - y) * w->height / height) * w->width;
+    const size_t source_row = (size_t)((uint64_t)(row - y) * w->height / height);
+    const uint32_t *from = w->frame < 0 ? (const uint32_t *)w->source + source_row * w->width : line_buffer;
+    if (from == NULL) return;
+    if (w->frame >= 0 && pread(w->frame, line_buffer, row_bytes, (off_t)(source_row * row_bytes)) != (ssize_t)row_bytes) continue;
     for (int column = box[0]; column < box[2]; ++column) line[column] = from[(uint64_t)(column - x) * w->width / width];
   }
 }

@@ -844,7 +844,8 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // The keys a phone's keyboard lacks, on such a device while no program reads the fingers
   // itself: Esc, Tab, Ctrl, which holds for the next key (here or on the phone's keyboard), and
   // the arrows; and, while a program holds the lease, Keyboard, which opens the phone's keyboard
-  // that a tap on the program's frame does not.
+  // that a tap on the program's frame does not; where the program reads the fingers itself, beside
+  // the buttons it shows (a phone's window manager, whose apps type), and with none, not at all.
   const ctrl = focusKeeping("Ctrl", () => setCtrl(!ctrlDown()));
   const ctrlDown = () => ctrl.ariaPressed === "true";
   function setCtrl(down) {
@@ -865,7 +866,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   const showBar = () => {
     const phone = hoverless.matches && touched && !moused, paste = programButtons > 0 && phone;
     pasteButton.hidden = !paste;
-    for (const key of keys) key.hidden = !phone || fingersTaken || (key === keyboardButton && !leased());
+    for (const key of keys) key.hidden = !phone || (key === keyboardButton ? !leased() || (fingersTaken && !programButtons) : fingersTaken);
     bar.style.display = programButtons || paste || (phone && !fingersTaken) ? "flex" : "none";
   };
   bar.append(pasteButton, ...keys);
@@ -882,6 +883,20 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   }
   showBar();
   hoverless.addEventListener("change", showBar, { signal: watching.signal });
+  // The browser's Back (its button, a phone's back gesture) as the key BrowserBack of the program
+  // holding the lease: a press on the page while it holds it adds one history entry, which Back
+  // takes again. One Back for each press, so a Back after it leaves the page as ever.
+  let backEntry = false;
+  window.addEventListener("pointerdown", () => {
+    if (!leased() || backEntry) return;
+    history.pushState(history.state, "");
+    backEntry = true;
+  }, { capture: true, passive: true, signal: watching.signal });
+  window.addEventListener("popstate", () => {
+    if (!backEntry) return;
+    backEntry = false;
+    if (leased()) tapKey("BrowserBack", "BrowserBack");
+  }, { signal: watching.signal });
 
   return {
     page: {
@@ -915,6 +930,8 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
         // again; the view is the whole frame at each change.
         if (leased() !== wasLeased) {
           if (leased()) keyboard.blur();
+          // The lease's Back entry goes with it.
+          else if (backEntry) history.back();
           setView(1, 0, 0);
           showBar();
         }
