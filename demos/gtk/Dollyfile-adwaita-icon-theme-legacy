@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # name them in toolbars, menus and file lists; gtk-runtime installs the theme
 # and makes it GTK's. The files are copied as upstream's Meson would install
 # them; its icon cache is left out.
-FROM /demos/gtk/Dollyfile-gtk-build 50b3888441d986e768fbfced2b90298f05d38d912acabf94b089ec10151d3ccb
+FROM /demos/gtk/Dollyfile-gtk-build 20b04d986d6254ad4046f913faff90f7bcfde2beb1d7c858625fa4f5b36c1637
 REQUIRES TOOL cp
 REQUIRES TOOL mkdir
 REQUIRES TOOL tar

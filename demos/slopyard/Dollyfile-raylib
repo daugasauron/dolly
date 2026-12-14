@@ -12,10 +12,10 @@ REQUIRES HOST touch@0
 # GetTime reads the monotonic clock. <dolly/raylib.h> serves a program that holds the display
 # itself. For programs the cc package builds; <dolly/raylib.h> includes the
 # display and input headers, whose packages come with it.
-FROM /Dollyfile-system 4a8c0f7d1ea344f59a1a617f9cb9609cccd63abfae13e3795236de8398b9a91c
-INSTALL /Dollyfile-libdolly-touch 1ceba050b648e036bed0a530672f639a88afe946e6954e664ff14dbabaa0265d
-INSTALL /Dollyfile-libdolly-display b7a6a18cd19aeaba7f62d32d8ce04ddb33015a4da6e3b7cf8cf84c7d2cb970a7
-INSTALL /Dollyfile-libdolly-input 27edefb65f2d8f72df10de58ff79f82f3343c443e9d8508e6b69b1303c728eef
+FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
+INSTALL /Dollyfile-libdolly-touch 6cf0ddcd3ada694f565e8eff9c1a66ff424ad06dc787c880f322bc72559a55ee
+INSTALL /Dollyfile-libdolly-display 1f8a741d0a2c44b9c1dc6f3fbc8623af102552b88593f9bb41759c00fa697ae2
+INSTALL /Dollyfile-libdolly-input 518b66488136c6b68048dbe5d7b378d0b8671920f02fcd7d5367d4cf5deab007
 REQUIRES HEADER libc
 REQUIRES HEADER display
 REQUIRES HEADER input

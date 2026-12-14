@@ -10,13 +10,13 @@ REQUIRES HOST threads@0
 # desktop portal: an egui program on Dolly's platforms in winit and wgpu, compiled by Cargo,
 # offline, in GridCraft's workspace, whose egui it takes. Where DISPLAY names an X server (the
 # desktop's) its window is one of that server's (x11-window, over Xlib).
-FROM /demos/rust/Dollyfile-rust-build db6ea43a1942d2047facd14dc4798de3a8c45c2a80061295bf1d255a7f3eacb0
-USE /Dollyfile-libdolly-gpu 6c409b6409cbc49286b0a3a30edc4f4b7d060a81935bf77b3a94a0a7843c283d
-USE /demos/x11/Dollyfile-x11-window 456ed1ce6c9269e42793dd30aefd2ce67bb1274c5296876a287b758823488d55
+FROM /demos/rust/Dollyfile-rust-build 0b33e2ef9dd43eb07688952d752334beb8e24dd62c98b3434bf54b0b0e08dbf0
+USE /Dollyfile-libdolly-gpu 6e920c532aaf8bd278a15adeb961e0a8b92bee6b0c25eae13e5ffd2937e4caf0
+USE /demos/x11/Dollyfile-x11-window af7f81eb70ddcb6d26c823b756e51610b2d765961ffc898c85d2717982ad8669
 # The X client libraries x11-window links, for the link alone; the binary keeps their licences.
-USE /demos/x11/Dollyfile-x11-libs d9383f03be5a5f042231c43c5d06bf1576f77171ad511b4536bbc9c82f9b01e6
-USE /Dollyfile-libdolly-display b7a6a18cd19aeaba7f62d32d8ce04ddb33015a4da6e3b7cf8cf84c7d2cb970a7
-USE /Dollyfile-libdolly-input 27edefb65f2d8f72df10de58ff79f82f3343c443e9d8508e6b69b1303c728eef
+USE /demos/x11/Dollyfile-x11-libs 5ef85fe872a0b5988bb79efd6841181bfb2d11bc6ae70b9ca2fb4a0c2ec509fb
+USE /Dollyfile-libdolly-display 1f8a741d0a2c44b9c1dc6f3fbc8623af102552b88593f9bb41759c00fa697ae2
+USE /Dollyfile-libdolly-input 518b66488136c6b68048dbe5d7b378d0b8671920f02fcd7d5367d4cf5deab007
 REQUIRES TOOL cargo
 REQUIRES TOOL cat
 REQUIRES TOOL gzip

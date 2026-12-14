@@ -8,10 +8,10 @@ REQUIRES HOST runtime@0
 # names them. Godot and PhotoCraft draw their X windows through it. A static
 # library over Xlib: a program links it with -lX11 -lxcb -lXau,
 # which come with it, as do the input header its own includes.
-FROM /demos/x11/Dollyfile-x11-build 591de4d2ba5fc32cc9d69985aa9a56feb8c4740a704e0bafb2692fc1d8d24549
-INSTALL /demos/x11/Dollyfile-x11-libs d9383f03be5a5f042231c43c5d06bf1576f77171ad511b4536bbc9c82f9b01e6
-USE /Dollyfile-libdolly-display b7a6a18cd19aeaba7f62d32d8ce04ddb33015a4da6e3b7cf8cf84c7d2cb970a7
-INSTALL /Dollyfile-libdolly-input 27edefb65f2d8f72df10de58ff79f82f3343c443e9d8508e6b69b1303c728eef
+FROM /demos/x11/Dollyfile-x11-build e69b31ccce7eac8227a3956155f0943eb14b42baa69f60987bd2771665ee6e44
+INSTALL /demos/x11/Dollyfile-x11-libs 5ef85fe872a0b5988bb79efd6841181bfb2d11bc6ae70b9ca2fb4a0c2ec509fb
+USE /Dollyfile-libdolly-display 1f8a741d0a2c44b9c1dc6f3fbc8623af102552b88593f9bb41759c00fa697ae2
+INSTALL /Dollyfile-libdolly-input 518b66488136c6b68048dbe5d7b378d0b8671920f02fcd7d5367d4cf5deab007
 REQUIRES HEADER libc
 REQUIRES TOOL ar
 REQUIRES TOOL cc

@@ -12,13 +12,13 @@ REQUIRES HOST download@0
 
 # GridCraft on the page with its Quarterly Sales Dashboard open, a workbook in ~/Documents;
 # quitting it leaves a shell where gridcraft opens workbooks again and gridcraft-cli reads them.
-INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
-INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
-INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
-INSTALL /demos/gridcraft/Dollyfile-gridcraft d8497a8d8a4a3979791bd21138edf739fc89dc59b3ee01fd4e18840de408ce5e
+INSTALL /Dollyfile-core 6bc34a7ec69b9a6199fae4cf8bc41e7701f35ab01491ce89cefb634dacfa4f22
+INSTALL /Dollyfile-posix 8dff7c9793496f676366a0c92f067b00eba87039b46b760fd489fa476bdb2b3b
+INSTALL /Dollyfile-display 300aa0e7eebb633068042b99cdfaa74eea2c2965e3a0f5ab1e7bd8da158b0cb7
+INSTALL /demos/gridcraft/Dollyfile-gridcraft 5e09fd5c7fe0458a142e8414976823bb136bc6b874225dbaa3ba4528c3cbfa8a
 # The shell it leaves takes workbooks from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
+INSTALL /Dollyfile-transfer c02db888888f6aee4b274c184e500e0814dbcebddee09e910aa7dbed568065f2
 REQUIRES TOOL gridcraft-cli
 SLOP mkdir -p /home/dolly/Documents && gridcraft-cli run --sample sales --out /home/dolly/Documents/sales.xlsx --quiet
 FILE /home/dolly/Documents/sales.xlsx

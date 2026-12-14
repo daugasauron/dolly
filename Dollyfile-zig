@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # Zig as zig-build bootstraps it, with its standard library. This zig has only
 # the C backend (-ofmt=c) and no `zig build` or `zig cc`: cc compiles what it
 # emits, so the package brings the compiler.
-FROM /Dollyfile-zig-build 335957c2cde0e9b50aeebef9d1e84dd8187f4e35bd61cf0405950856a58e97c0
-INSTALL /Dollyfile-cc 6d7f0110d882acf995dacb135a3eb89c3526134a6b855b5a441ddeea64cb39be
+FROM /Dollyfile-zig-build 72d84bfab8b03aa13776a49b026a37479a8458fd824e67d3939ccd185a7402e9
+INSTALL /Dollyfile-cc feaad2c677700529d8d0562c962d1beff71e8ae4ee076c08e61618d0d99c361a
 
 EXPORTS TOOL   zig
 EXPORTS FOLDER zig-lib     /usr/lib/zig

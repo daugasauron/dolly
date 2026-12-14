@@ -5,8 +5,8 @@ REQUIRES HOST runtime@0
 # libxml2 from upstream's release archive, unchanged, built by its CMake project
 # with zlib and without threads, iconv, HTTP, Python or its programs (2.15 has no LZMA), for
 # programs the cc package builds.
-FROM /demos/cmake/Dollyfile-cmake-build 78ebddc765f0ea3bb1cf3104d53e4beafc8ce4f91e12f8be358b6defe1921164
-INSTALL /Dollyfile-zlib 368cdeba9e5b82d434b6fda2b73e314f506c9af482902606fd247c4c8ddb6b85
+FROM /demos/cmake/Dollyfile-cmake-build 4194f73206bbdc71a9452f0db6e21193fba5b9807754ab1581e19f376b3f9c2a
+INSTALL /Dollyfile-zlib bef06e68defa7e565227776624d1f6b70a9dbbd46b99141dae97c6f98d53e66a
 REQUIRES HEADER libc
 REQUIRES HEADER zlib
 REQUIRES LIB z

@@ -9,10 +9,10 @@ REQUIRES HOST threads@0
 # compiles the runtime, and upstream's boot/ocamlc builds the compiler, the
 # libraries and the tools; then the compiler builds itself until it
 # reproduces itself. The runtime runs OCaml 5's domains on Dolly's threads.
-FROM /demos/tools/Dollyfile-tools-build a4e20a9e795a6f0279502eec16ae256a3087345d3cd5dc940ba43dc2336f84fd
-USE /Dollyfile-gnu-config db98db9ff10f4abfe3845daddead14e93e95c7fd8ab01ccbdba6af4c90f82f61
+FROM /demos/tools/Dollyfile-tools-build 2e536c8cf8729696fcc204ad0eb7f12a30a71de1bcd6527358016355d311b368
+USE /Dollyfile-gnu-config 9e4c2aec0646056039b0270f20385bc72d16c667d44bc7f8b07ed7e9253257fa
 # A program with C stubs (unix, str, threads) links its runtime with cc.
-INSTALL /Dollyfile-cc 6d7f0110d882acf995dacb135a3eb89c3526134a6b855b5a441ddeea64cb39be
+INSTALL /Dollyfile-cc feaad2c677700529d8d0562c962d1beff71e8ae4ee076c08e61618d0d99c361a
 
 REQUIRES HEADER libc
 REQUIRES TOOL   awk

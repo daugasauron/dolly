@@ -9,8 +9,8 @@ REQUIRES HOST runtime@0
 # 0 to 2, close, exec or exit: vfork children, and -Dfork=vfork makes them so
 # in those two files. It is Git's editor, so it is built where Git is, without
 # the tools Git comes with: ex is vi -e.
-FROM /Dollyfile-system-build 11e3f551ac2c854b13ff81e574a57cf6277799d83f67ff3074080b9ed1656d56
-USE /Dollyfile-gzip aaa70f6d5a1f82d07ce4f0a85cccf22a92b34b5469c8ea29e98d1ff4b259291d
+FROM /Dollyfile-system-build 89f55f56d72622c3c90f5f0fa83eb4bea381bb1be0ee92edbe0a93a21573279b
+USE /Dollyfile-gzip 839df225f1dfb35d91376aa158278a6e17334b692d342b8155c3a2d1fda65a77
 
 REQUIRES HEADER libc
 REQUIRES TOOL   cat
@@ -24,7 +24,7 @@ REQUIRES TOOL   printf
 REQUIRES TOOL   tar
 REQUIRES TOOL   test
 
-SOURCE /dist/static/default/neatvi-21.tar.gz e1d9a89d770aa5bb60da472be1a526eb1d99be9267c4d6067fc625f10efc8fe5 /tmp/neatvi.tar.gz
+SOURCE /dist/static/default/neatvi-21.tar.gz 1b5028d5ef8804871b7af459875a7b8043e96a6496b3943e7cc55fc5b3c0cdf4 /tmp/neatvi.tar.gz
 SLOP gzip -dc /tmp/neatvi.tar.gz | tar -xf - -C /tmp && mv /tmp/neatvi-21 /tmp/neatvi
 
 FILE /tmp/vi.mk

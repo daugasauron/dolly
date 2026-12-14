@@ -11,14 +11,14 @@ REQUIRES HOST threads@0
 # modules SciPy installs as the Python they are, and without its tests (17 MB).
 # scipy-dolly.patch: two declarations wasm-ld links to traps and a test
 # module's rounding directions (its head says why, proposed upstream).
-FROM /Dollyfile-system 4a8c0f7d1ea344f59a1a617f9cb9609cccd63abfae13e3795236de8398b9a91c
-INSTALL /demos/python/Dollyfile-python 43fa93ffbe6f62b68931b74525c692b622f5294b25aeb6db514349637b93e3f4
-INSTALL /demos/python/Dollyfile-numpy 67e89099d27541aa2675ba335dfde632add48a35c830440494586e08ca1d04fd
-USE /demos/python/Dollyfile-meson-python 0543509f404d34b3e9fe0739c9cfb17791c5bbdddb9749e3669b3a5f7babe18f
-USE /demos/python/Dollyfile-cython cd37a53fd21bece9eebb2471531ef40173e0555776a2d94c6a9956ebc0e6117c
-USE /demos/python/Dollyfile-pybind11 fa3cfb539a226c0db1cc5704b9acb4a266c3f0b215eb2b3bf017745b5f5898b9
-USE /demos/python/Dollyfile-openblas be56c778eb0f54c631d187fe66f6d02b2dbec971fb6171f225371059451a8da2
-USE /demos/tools/Dollyfile-pkgconf bcf7d18663b180970a3aa3a101bd3cfc10dad342fa4d71f3c935e68e9f1d079c
+FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
+INSTALL /demos/python/Dollyfile-python b76c0d211ca54556030ce1aa828e1cec7f5eb74e9b3bfca9c6399d0559683fc1
+INSTALL /demos/python/Dollyfile-numpy 78ce418699f8ac9a5b4a3b8fc1bd70cdfff4114cc9a38841c91526be8fe6fdaf
+USE /demos/python/Dollyfile-meson-python 5166a752bcdc1d4d6415f1b20166ab48cc2a1efe16826cc422a2d7c5691d0c60
+USE /demos/python/Dollyfile-cython 9cb520d67eae66836b74938ca742283dbb54f32f9e7a375f4ce9afe36f5768ad
+USE /demos/python/Dollyfile-pybind11 f5ca1f0be1ee73800c1d430254838b8159afafbfa60639c102af1e36cf868ab2
+USE /demos/python/Dollyfile-openblas e14c8fca7c4fa8c416497477e021f121ca3cfdfd7b256cdaf03415e4fdea8f97
+USE /demos/tools/Dollyfile-pkgconf c19170d9a403c41237831d3af895972b3e9a4d0776e1d543cc3152c03b0eef18
 REQUIRES LIB openblas
 REQUIRES TOOL cc
 REQUIRES TOOL cp

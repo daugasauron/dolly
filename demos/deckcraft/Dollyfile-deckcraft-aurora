@@ -12,13 +12,13 @@ REQUIRES HOST download@0
 
 # DeckCraft on the page with its sample, Northern Lights, a presentation in ~/Documents;
 # quitting it leaves a shell where deckcraft opens presentations again and deckcraft-cli reads them.
-INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
-INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
-INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
-INSTALL /demos/deckcraft/Dollyfile-deckcraft c97fafc7efd0be888bef0962e4cecbba1ad551bd30ce056f316adb88e2c2c4df
+INSTALL /Dollyfile-core 6bc34a7ec69b9a6199fae4cf8bc41e7701f35ab01491ce89cefb634dacfa4f22
+INSTALL /Dollyfile-posix 8dff7c9793496f676366a0c92f067b00eba87039b46b760fd489fa476bdb2b3b
+INSTALL /Dollyfile-display 300aa0e7eebb633068042b99cdfaa74eea2c2965e3a0f5ab1e7bd8da158b0cb7
+INSTALL /demos/deckcraft/Dollyfile-deckcraft b543f8d46c097a66c3a1c05185607bb91fbb4b44ec7a30453214c7c9ef8bce2e
 # The shell it leaves takes presentations from the computer and gives them back (transfer:
 # upload, download).
-INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
+INSTALL /Dollyfile-transfer c02db888888f6aee4b274c184e500e0814dbcebddee09e910aa7dbed568065f2
 REQUIRES TOOL deckcraft-cli
 SLOP mkdir -p /home/dolly/Documents && deckcraft-cli run --sample --save /home/dolly/Documents/aurora.pptx
 FILE /home/dolly/Documents/aurora.pptx

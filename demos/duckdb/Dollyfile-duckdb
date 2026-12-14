@@ -15,7 +15,7 @@ REQUIRES HOST threads@0
 # - -pthread, which CMake's FindThreads does not add where the libc holds pthreads: without it
 #   the program is not threaded, starts no worker thread and sizes its memory limit by the
 #   little memory it starts with. So the package needs threads@0.
-FROM /demos/cmake/Dollyfile-cmake-build 78ebddc765f0ea3bb1cf3104d53e4beafc8ce4f91e12f8be358b6defe1921164
+FROM /demos/cmake/Dollyfile-cmake-build 4194f73206bbdc71a9452f0db6e21193fba5b9807754ab1581e19f376b3f9c2a
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cmake

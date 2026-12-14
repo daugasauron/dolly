@@ -2,7 +2,7 @@ DOLLY 8
 TOOLCHAIN zig-build
 REQUIRES HOST runtime@0
 
-FROM /Dollyfile-system-build 11e3f551ac2c854b13ff81e574a57cf6277799d83f67ff3074080b9ed1656d56
+FROM /Dollyfile-system-build 89f55f56d72622c3c90f5f0fa83eb4bea381bb1be0ee92edbe0a93a21573279b
 
 # Zig from its source archive with only Dolly's cc, following upstream
 # bootstrap.c with two substitutions. WAMR runs the zig1.wasm seed instead of

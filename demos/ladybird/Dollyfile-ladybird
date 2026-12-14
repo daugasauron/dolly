@@ -14,11 +14,11 @@ REQUIRES HOST clipboard@0
 # browser's process, their programs linked into it (ladybird-dolly.patch), and RequestServer
 # fetches through Dolly's HTTP broker. `ladybird --headless=screenshot --screenshot-path=FILE URL`
 # draws a page into a PNG.
-FROM /demos/ladybird/Dollyfile-ladybird-deps 814fa8ebb387137b0d6a9f66b3edb978643e48a2afd4e348981661c4954662f3
-USE /demos/rust/Dollyfile-rust bebd33b4e50c00ace71b60d867e01f4dd38a11f3de68d920534fb3599ce50959
-USE /demos/rust/Dollyfile-cargo cb40d233a27819f9c9171d5c4bf74df4fd04f706c6f3b5099c658cdd2b0587a7
-USE /demos/tools/Dollyfile-binaryen 4ab3aceee6eb0c6e9246a6355fd1e93b6c165cdb9c69b93faccde9f574febd20
-USE /demos/qt/Dollyfile-qtbase 0a74e18e23122e099c1ab8f4ac51f564f21cb930dfd8f77f47b54d4be468e885
+FROM /demos/ladybird/Dollyfile-ladybird-deps cf1455deb2b7a1dfc7b508502d8acb08f7ac1b5828d4bac774cd94a85056f6eb
+USE /demos/rust/Dollyfile-rust ce7441eb6abdc294c986189b6fb7a0150c18e181de93dab4891e97c540d11996
+USE /demos/rust/Dollyfile-cargo 07b65d1299ba0e9e24e4713802907e249673ad5795f362c163d4516025c3e227
+USE /demos/tools/Dollyfile-binaryen 0c451df3063fc34b2b700f82da9f0ec335ca20f9767cca38d9e55ab84e0d50bd
+USE /demos/qt/Dollyfile-qtbase 177e46b542912dd3630d5a9d4112ceb1bb9d2e68b62203cabf30a45ed31c4eb0
 
 REQUIRES TOOL c++
 REQUIRES TOOL cargo
@@ -87,14 +87,14 @@ FILE /usr/share/icons/hicolor/256x256/apps/org.ladybird.Ladybird.png
 # none: URW's Nimbus Sans, Nimbus Roman and Nimbus Mono PS, regular and bold, and fontconfig's
 # aliases for the three, in a file of conf.d. fonts.conf is gtk-runtime's, byte for byte, so that
 # either package may be installed last: a session without gtk-runtime has none.
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
-COPY /demos/gtk/Dollyfile-urw-base35-fonts f0d7b296c5b11e2f341ad1cf055cedb89bd2c76aab9d7e73e138ee59c78ee616 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusSans-Regular.otf /usr/share/fonts/urw-base35/NimbusSans-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusSans-Bold.otf /usr/share/fonts/urw-base35/NimbusSans-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf /usr/share/fonts/urw-base35/NimbusRoman-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf /usr/share/fonts/urw-base35/NimbusRoman-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf /usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/licenses/urw-base35-fonts/COPYING /usr/share/licenses/urw-base35-fonts/COPYING
+COPY /demos/gtk/Dollyfile-urw-base35-fonts b03038699cc7c2e8635c9212a8afee921e4063893502f70aff4ee9e63dcff6e1 /usr/share/licenses/urw-base35-fonts/LICENSE /usr/share/licenses/urw-base35-fonts/LICENSE
 FILE /etc/fonts/conf.d/60-ladybird.conf
     <?xml version="1.0"?>
     <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">

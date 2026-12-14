@@ -5,9 +5,9 @@ REQUIRES HOST runtime@0
 # tmux from upstream's release archive over the libevent and libterminfo
 # packages. tmux takes Dolly's port (README.md): a patch and its operating
 # system file.
-FROM /demos/tools/Dollyfile-tools-build a4e20a9e795a6f0279502eec16ae256a3087345d3cd5dc940ba43dc2336f84fd
-USE /demos/tmux/Dollyfile-libevent 262f2abc52403509da81318511344061567815b4448488752fbfe09e3ad28dcb
-USE /demos/tmux/Dollyfile-libterminfo 1571e236f4a45b24177394d405170e42bcf7be8ce17f8ea5fd82606afd56994a
+FROM /demos/tools/Dollyfile-tools-build 2e536c8cf8729696fcc204ad0eb7f12a30a71de1bcd6527358016355d311b368
+USE /demos/tmux/Dollyfile-libevent 9e740740c39cdb91ab8abd56dac3f42e4b44eeb7cfcdb16d16cc837c4de088a2
+USE /demos/tmux/Dollyfile-libterminfo 1c4ada93012e7b6dc81b457128e43b45c0733a82c0cf5b4122a5e2a8b8cbee4b
 
 REQUIRES HEADER libc
 REQUIRES HEADER event

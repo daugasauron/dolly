@@ -354,7 +354,7 @@ SLOP cp /usr/share/man/cat1/slop.1 /usr/share/man/cat1/sh.1
 
 # The One True Awk, as its makefile builds it: maketab writes the table of its
 # grammar's operators.
-SOURCE /dist/static/default/awk.tar f28cae177fa60793a70066d10667e8d06775d979f2262be1c48f8eb941090015 /tmp/awk.tar
+SOURCE /dist/static/default/awk.tar 3d96d0bacf7b70332646abc8f3073060ba5fd5f0f7e5d018b0214fcb9a5a4b36 /tmp/awk.tar
 SLOP tar \
   -xf /tmp/awk.tar \
   -C /

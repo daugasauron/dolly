@@ -10,13 +10,13 @@ REQUIRES HOST http@0
 
 # The 0 A.D. engine (pyrogenesis), built by the Makefiles premake generates from
 # upstream's scripts, with Dolly's c++, and the licences of the libraries it links.
-FROM /demos/zero-ad/Dollyfile-zero-ad-deps 58c5880be07ccdeb7debb3ca0560e24312dc405b7298f92420e6fb3bf9ff1471
-USE /demos/zero-ad/Dollyfile-premake 406586baed9f9970abf3fbbfcf6b3aa6f70aa8a77385a8b2041495cbaf10f8be
-USE /Dollyfile-libdolly-gpu 6c409b6409cbc49286b0a3a30edc4f4b7d060a81935bf77b3a94a0a7843c283d
-USE /Dollyfile-libdolly-audio fcec95152ed02770f82fa735f68d466ae80689b77d5abdddeade60bdaca39b01
-USE /Dollyfile-libdolly-touch 1ceba050b648e036bed0a530672f639a88afe946e6954e664ff14dbabaa0265d
-USE /Dollyfile-libdolly-display b7a6a18cd19aeaba7f62d32d8ce04ddb33015a4da6e3b7cf8cf84c7d2cb970a7
-USE /Dollyfile-libdolly-input 27edefb65f2d8f72df10de58ff79f82f3343c443e9d8508e6b69b1303c728eef
+FROM /demos/zero-ad/Dollyfile-zero-ad-deps 57bea7e05ac50ea3e8de994918cd5e18e227475cc970aae95d785e273426f74b
+USE /demos/zero-ad/Dollyfile-premake 21ae9b399ab5b188314c920fbb1cc87f4fd6130428463bb6d724b1e8dc85135a
+USE /Dollyfile-libdolly-gpu 6e920c532aaf8bd278a15adeb961e0a8b92bee6b0c25eae13e5ffd2937e4caf0
+USE /Dollyfile-libdolly-audio eb827c252e671a00d5633db4c2d3b00b0d26432346b7c922bac9844f8838d8be
+USE /Dollyfile-libdolly-touch 6cf0ddcd3ada694f565e8eff9c1a66ff424ad06dc787c880f322bc72559a55ee
+USE /Dollyfile-libdolly-display 1f8a741d0a2c44b9c1dc6f3fbc8623af102552b88593f9bb41759c00fa697ae2
+USE /Dollyfile-libdolly-input 518b66488136c6b68048dbe5d7b378d0b8671920f02fcd7d5367d4cf5deab007
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL ar

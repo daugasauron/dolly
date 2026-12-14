@@ -16,10 +16,10 @@ REQUIRES HOST upload@0
 # showing it: Pi's own /login shows a key as it is typed. models.json sends
 # Claude on OpenRouter over chat completions (openrouter-claude.mjs): the
 # Messages API's headers do not pass OpenRouter's CORS answer.
-INSTALL /demos/pi/Dollyfile-pi a350ef3e4f6ff6d6f5714c20ad051416ce193e592b0e33b359d50da8c0869a11
-INSTALL /demos/closed-source-agent/Dollyfile-secretenv 8d51b5de754ff41861cef6b0025a1bbcfa39a10fe7e463b2a78872b5143c8127
-INSTALL /Dollyfile-html e1634f461a7ce5bccb9aa115579cf4c8e98094870b4cd141a89bb861f8f9e171
-INSTALL /Dollyfile-transfer f4771e94f184a2c3f29b907adb8cd509d251efdd552f623c06bb051e6c1b50a0
+INSTALL /demos/pi/Dollyfile-pi 6b9ea69af64c0b6d4407736a3bfbc070607b2fb95e2721dd29662431d835ec2e
+INSTALL /demos/closed-source-agent/Dollyfile-secretenv 043fe65cd2e62c161e28c3b4ec2a12f9045437959d769c803301df5a370d07f5
+INSTALL /Dollyfile-html c09a96a18b9291c8e55d8bb761e55a7b7ff27f6e6f51e9622e085cec3f5ed100
+INSTALL /Dollyfile-transfer c02db888888f6aee4b274c184e500e0814dbcebddee09e910aa7dbed568065f2
 INSTALL /Dollyfile-dolly-docs 4bfe00c49955c661ddbc1f8ea3c22e2e8b51e80aafc598dce3e81e85528dd29d
 
 SOURCE /dist/static/default/pi/dolly-tools.js                    c2f856c7df5bfe580c345310cb6f6dc481d8bf94c3aeec6af9672b42d411dc1b /home/dolly/.pi/agent/extensions/dolly-tools.js

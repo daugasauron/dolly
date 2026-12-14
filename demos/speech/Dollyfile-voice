@@ -7,11 +7,11 @@ REQUIRES HOST threads@0
 
 # voice, linked against the transcribe package, with the model it reads:
 # buttons and speech in the place of a keyboard, for a terminal program.
-FROM /Dollyfile-system 4a8c0f7d1ea344f59a1a617f9cb9609cccd63abfae13e3795236de8398b9a91c
+FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
 INSTALL /demos/speech/Dollyfile-parakeet d72034d79192813851cca73e6521be053f72a10295d0a1906184e2fadcc8ba26
-USE /demos/speech/Dollyfile-transcribe f296e23cc70afc6d545ce20836e4bc39aed45f3ab730e22e4b482ddd769c686e
-USE /Dollyfile-libdolly-microphone a31698319c0d1ef1b545f827d96b20dd023f3b68630a02e54982874d3b6a2061
-USE /Dollyfile-libdolly-touch 1ceba050b648e036bed0a530672f639a88afe946e6954e664ff14dbabaa0265d
+USE /demos/speech/Dollyfile-transcribe 03c4fb3994baa7dd6cbe7e0075a80bf16628eee3164ce25e544e2f1bfde060c2
+USE /Dollyfile-libdolly-microphone b5ed1492b954171f1d7b81092f5749c8616c7e53f446e2200efcde3d965be379
+USE /Dollyfile-libdolly-touch 6cf0ddcd3ada694f565e8eff9c1a66ff424ad06dc787c880f322bc72559a55ee
 REQUIRES TOOL cc
 REQUIRES TOOL c++
 REQUIRES TOOL tar
