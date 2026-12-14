@@ -253,6 +253,11 @@ int dolly_kernel_boot_environment(void) {
       return 1;
     }
   }
+  const int windows = dolly_windows_boot();
+  if (windows != 0) {
+    fprintf(stderr, "dolly: /dev/win: %s\n", strerror(-windows));
+    return 1;
+  }
   // What every process starts from, before the image's own environment
   // (load_image_environment). The browser supplies none of it but TZ
   // (dolly_timezone_set): LANG is the value every image was built with,

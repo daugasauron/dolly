@@ -2298,21 +2298,30 @@ static int64_t path_open_packet(dolly_kernel_process *process, uintptr_t request
     close(kernel_fd);
     return open_memory_list(process, request.flags);
   }
-  int stream = standard_stream(kernel_fd);
+  dolly_kernel_socket *window = NULL;
+  const int window_file = dolly_window_open(kernel_fd, request.flags, &window);
+  if (window_file < 0) {
+    close(kernel_fd);
+    return window_file;
+  }
+  int stream = window != NULL ? -1 : standard_stream(kernel_fd);
   dolly_kernel_socket *terminal = NULL;
-  if (stream < 0 && controlling_terminal(kernel_fd)) {
+  if (stream < 0 && window == NULL && controlling_terminal(kernel_fd)) {
     stream = terminal_stream(process);
     if (stream < 0 && (terminal = dolly_kernel_boot_terminal()) == NULL) {
       close(kernel_fd);
       return -ENOMEM;
     }
   }
-  if (stream >= 0 || terminal != NULL) close(kernel_fd);
+  if (stream >= 0 || terminal != NULL || window != NULL) close(kernel_fd);
   if (stream >= 0) {
     result = copy_descriptor(process, process, (uint32_t)stream, (uint32_t)guest_fd);
     if (result != 0) return result;
   } else if (terminal != NULL) {
     place_stream(process, terminal, (uint32_t)guest_fd);
+  } else if (window != NULL) {
+    place_stream(process, window, (uint32_t)guest_fd);
+    dolly_kernel_socket_release(window);
   } else {
     process->fds[guest_fd].file = kernel_fd;
     process->fds[guest_fd].description = ++last_description;

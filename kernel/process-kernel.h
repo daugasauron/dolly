@@ -162,6 +162,12 @@ typedef struct dolly_terminal_input {
 const dolly_terminal_output *dolly_kernel_terminal_output_device(void);
 const dolly_terminal_input *dolly_kernel_terminal_input_device(void);
 
+/* Windows as files, kernel/windows.c: their directory at boot, and the stream
+ * an open of one of their files gives (1, holding it once for the caller to
+ * release when placed), none (0) or a negative errno. */
+int dolly_windows_boot(void);
+int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream);
+
 /* The boot terminal and the page's terminal mailbox, kernel/dolly.c. */
 /* The boot terminal's slave, the page's terminal: its programs' standard
  * streams; NULL without memory. */
