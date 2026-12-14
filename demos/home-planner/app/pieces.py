@@ -1,5 +1,6 @@
 # Furniture made to measure, which no catalog has at every size: kitchen counters, a fridge, a
-# washing machine, a flat TV, sofas, beds, wardrobes, a bathtub, a toilet and tables. blender -b
+# washing machine, a flat TV, sofas, beds, wardrobes, a bathtub, a toilet, tables, curtains and
+# trees (a conifer; decorated, a Christmas tree). blender -b
 # --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
 # centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
 # table round. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
@@ -278,6 +279,43 @@ def tv():
         box((0, 0.03, 0), (W * 0.3, 0.06, min(D, 0.22)), DARK, 0.004)
 
 
+NEEDLES = material("Needles", (0.035, 0.09, 0.04), 0.8)
+BARK = material("Bark", (0.16, 0.09, 0.05), 0.9)
+BAUBLES = [material("Bauble red", (0.5, 0.02, 0.03), 0.2, 0.3), material("Bauble gold", (0.75, 0.5, 0.12), 0.25, 1.0),
+           material("Bauble silver", (0.8, 0.8, 0.82), 0.2, 1.0)]
+
+
+def tree():
+    # A conifer in a stand: a trunk, then tiers of branches narrowing to its tip, each a cone whose
+    # rim is spiked like a fir's boughs; decorated (the option), baubles around each tier and a
+    # gold star on the tip, as a Christmas tree.
+    stand = H * 0.1
+    cylinder((0, stand / 2, 0), min(W, D) * 0.16, stand, PLINTH, "y", 16)
+    cylinder((0, stand + 0.04, 0), 0.025, 0.08, BARK, "y", 8)
+    tiers, bottom, top = 7, stand + 0.06, H - (0.08 if "decorated" in options else 0)
+    for tier in range(tiers):
+        low = bottom + (top - bottom) * tier / tiers * 0.82
+        high = min(top, low + (top - bottom) * 0.3)
+        radius = min(W, D) / 2 * (1 - 0.86 * tier / tiers)
+        bpy.ops.mesh.primitive_cone_add(vertices=28, radius1=radius, radius2=0, depth=high - low, location=(0, 0, (low + high) / 2))
+        cone = bpy.context.object
+        rim = [vertex for vertex in cone.data.vertices if vertex.co.z < 0]
+        for index, vertex in enumerate(rim):
+            if index % 2:
+                vertex.co.x, vertex.co.y = vertex.co.x * 0.72, vertex.co.y * 0.72
+        cone.data.materials.append(NEEDLES)
+        if "decorated" in options:
+            for index in range(9 - tier):
+                turn = index * 2 * math.pi / (9 - tier) + tier * 0.7
+                at = low + (high - low) * 0.18
+                bpy.ops.mesh.primitive_uv_sphere_add(radius=0.022, segments=12, ring_count=8,
+                                                     location=(math.cos(turn) * radius * 0.82, math.sin(turn) * radius * 0.82, at))
+                bpy.context.object.data.materials.append(BAUBLES[(index + tier) % len(BAUBLES)])
+    if "decorated" in options:
+        bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=0.05, radius2=0, depth=0.012, location=(0, 0, H - 0.05), rotation=(math.pi / 2, 0, 0))
+        bpy.context.object.data.materials.append(BAUBLES[1])
+
+
 # A thing seen in photos: colour=#RRGGBB and material=fabric, leather, wood, metal or lacquer give
 # the piece's main material (a counter's doors, a sofa's or a bed's fabric) its colour and its
 # finish; script=PATH is Blender Python run after it is built, with these functions and W, D and H
@@ -285,7 +323,7 @@ def tv():
 FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "metal": (0.25, 1.0), "lacquer": (0.35, 0.0)}
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
-        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH}[kind]
+        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES}[kind]
 shader = main.node_tree.nodes["Principled BSDF"]
 if "colour" in given:
     value = given["colour"].lstrip("#")
@@ -295,7 +333,7 @@ if "colour" in given:
 if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
- "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain}[kind]()
+ "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain, "tree": tree}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

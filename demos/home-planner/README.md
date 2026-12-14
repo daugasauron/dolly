@@ -35,7 +35,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob, a fridge, a washing machine, a flat TV, sofas
-  (an L-shaped corner sofa too), beds, wardrobes, a bathtub, a toilet, tables and curtains, which
+  (an L-shaped corner sofa too), beds, wardrobes, a bathtub, a toilet, tables, curtains and
+  trees (a conifer; decorated, a Christmas tree), which
   Blender builds at the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's
   textures for renders: an oak floor, tiles and painted plaster. [`catalog.py`](catalog.py)
   writes the catalog again. A model comes into the session the first time a piece names it, Poly
@@ -72,7 +73,9 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   wheel (about a tenth a notch, in both views) or a pinch go in and out, W A S D (or the arrows)
   move and Space, Shift go up and down, all eased. Q and E lower and raise the eye 10 cm a press
   (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
-  corner, and Render takes it. A finger on nothing turns the view, two fingers slide it. The keys
+  corner, and Render takes it. Pieces overhead (a beam, a pendant: 180 cm up or more) show only
+  while the eye is under them, as a cut-away from above. A finger on nothing turns the view, two
+  fingers slide it. The keys
   come to the 3D view while the pointer is over it or it was clicked last, never from Pi's pane.
   Walls are moved in the plan; the agent changes their heights.
 - Pen: with it on, a drag draws on the plan or on the walls and floor in 3D, in the colour chosen
@@ -82,7 +85,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   you see them, your marks on them.
 - Tiles (left of Render): the surfaces of floors, walls and ceilings, Poly Haven's textures (CC0,
   pinned like the models), tiles that `models get` draws to their size and bond (subway,
-  square, checker), paints, and the person's photos of a surface (`models add PHOTO
+  square, checker), paints, a mirror (metallic, it renders as one), and the person's photos of a
+  surface (`models add PHOTO
   category=material size=CM`). One chosen, a click on the plan or in 3D lays it on a room's
   floor, its walls (each face that looks into the room), one wall (both its faces) or its
   ceiling, as the view's choice says; on walls, over their height or on a band between the

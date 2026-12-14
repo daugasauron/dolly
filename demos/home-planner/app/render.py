@@ -91,7 +91,9 @@ def surface(name, plain, roughness):
         if colour:
             srgb = [int(colour[index:index + 2], 16) / 255 for index in (1, 3, 5)]
             linear = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb)
-            SURFACES[name] = material(f"Tile {name}", linear, 0.85)
+            made = SURFACES[name] = material(f"Tile {name}", linear, cover.get("roughness") or 0.85)
+            # A metal's sheen (a mirror: metallic, smooth).
+            made.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = cover.get("metallic") or 0
         else:
             SURFACES[name] = textured(f"Tile {name}", cover or None, plain, roughness)
     return SURFACES[name]

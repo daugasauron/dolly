@@ -128,6 +128,8 @@ MADE = [
     made("table_to_measure", "Table, any size", "table", [120, 75, 75], "table"),
     made("round_table", "Round table, any size", "table", [60, 60, 70], "table", ["round"]),
     made("curtain", "Curtain, any size", "curtain", [70, 12, 230], "curtain"),
+    made("conifer", "Conifer, any size", "plant", [60, 60, 150], "tree"),
+    made("christmas_tree", "Christmas tree, decorated, any size", "plant", [60, 60, 135], "tree", ["decorated"]),
 ]
 
 # Tiles: the surfaces a floor, a wall, a band of one or a ceiling takes (Poly Haven's textures, CC0):
@@ -139,10 +141,11 @@ TEXTURES = ["laminate_floor_02:floor:Light oak floor:floor", "interior_tiles:flo
             "dark_wooden_planks:floor:Dark wood planks", "oak_veneer_01:floor:Oak boards", "marble_01:any:Beige stone slabs",
             "terracotta_floor_tiles:floor:Terracotta tiles", "grey_plaster:wall:Grey plaster", "brick_wall_02:wall:Red brick",
             "wooden_floor_01:floor:Golden oak planks"]
-# Paints: a colour, for any surface.
+# Paints: a colour, for any surface; with a metal's sheen and gloss, a mirror.
 PAINTS = [("paint_white", "White", "#f1efe9"), ("paint_warm_white", "Warm white", "#e9e2d4"),
           ("paint_greige", "Greige", "#cfc6b8"), ("paint_sage", "Sage green", "#b0bea5"),
-          ("paint_pale_blue", "Pale blue", "#c5d3de"), ("paint_charcoal", "Charcoal", "#3d3d3d")]
+          ("paint_pale_blue", "Pale blue", "#c5d3de"), ("paint_charcoal", "Charcoal", "#3d3d3d"),
+          ("mirror", "Mirror", "#eef0f2", {"metallic": 1, "roughness": 0.02})]
 
 # Tiles and boards drawn by `models get`: ID, name, a tile's width and height (cm), its bond
 # (running, stack or checker), colours and grout.
@@ -168,9 +171,9 @@ def pattern(spec):
 
 
 def paint(spec):
-    id, name, colour = spec
-    return {"id": id, "name": f"Paint, {name.lower()}", "category": "material", "surface": "any", "colour": colour,
-            "size": [100, 100], "licence": "CC0-1.0", "author": "Home planner", "files": []}
+    id, name, colour, *sheen = spec
+    return {"id": id, "name": name if sheen else f"Paint, {name.lower()}", "category": "material", "surface": "any", "colour": colour,
+            **(sheen[0] if sheen else {}), "size": [100, 100], "licence": "CC0-1.0", "author": "Home planner", "files": []}
 
 
 def texture(spec):

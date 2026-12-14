@@ -282,7 +282,7 @@ function addTile(file, given, id, name, folder) {
 // a kind Blender makes (pieces.py) at the stated size, in the photos' colour and material, with the
 // agent's Blender Python for what sets it apart.
 const MAKES = { sofa: "sofa", bed: "bed", counter: "counter", tv: "tv", fridge: "fridge", washer: "washer",
-  wardrobe: "wardrobe", tub: "tub", toilet: "toilet", table: "table", curtain: "curtain" };
+  wardrobe: "wardrobe", tub: "tub", toilet: "toilet", table: "table", curtain: "curtain", tree: "tree" };
 function make(name, given) {
   if (!MAKES[given.kind]) throw new Error(`kind= is ${Object.keys(MAKES).join(", ")}; for another thing, a 3D file (models add) or the catalog's nearest`);
   if (!given.size || given.size.length !== 3) throw new Error("size=W,D,H, in cm, as the shop states it");
@@ -344,7 +344,7 @@ if (command === undefined) {
     // Its colour photo, and its normal and roughness maps where it has them (a photo alone does);
     // a paint, its colour.
     const map = part => model.files.filter(file => file.map === part).map(file => join(folder, file.path))[0];
-    const cover = model.colour ? { colour: model.colour } : { diff: map("diff"), nor: map("nor"), rough: map("rough"), size: model.size[0] };
+    const cover = model.colour ? { colour: model.colour, metallic: model.metallic, roughness: model.roughness } : { diff: map("diff"), nor: map("nor"), rough: map("rough"), size: model.size[0] };
     covers[model.id] = cover;
     if (model.use) covers[model.use] = cover;
   }

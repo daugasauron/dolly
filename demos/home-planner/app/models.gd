@@ -108,7 +108,8 @@ func tile(id: String) -> Material:
 	if colour != "":
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = Color(colour)
-		paint.roughness = 0.85
+		paint.roughness = float(found.get("roughness", 0.85))
+		paint.metallic = float(found.get("metallic", 0.0))
 		tiles[id] = paint
 		return paint
 	if found.get("category") != "material":
