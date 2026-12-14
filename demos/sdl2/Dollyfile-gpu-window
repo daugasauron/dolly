@@ -10,8 +10,8 @@ REQUIRES HOST gpu@0
 # A window of its own drawn on gpu@0 (gpu-window.c), the check of libdolly-gpu's read-back
 # present: on the desktop SDL's x11 driver puts each frame in an X window; alone, the page shows
 # the surface. One build over sdl2-x11, as amy-gui is.
-FROM /demos/x11/Dollyfile-x11-build 25ccb44b92318b0a91a248a525e687e84354858b205811171f5f6cf08af55788
-USE /demos/sdl2/Dollyfile-sdl2-x11 3488008fac9d31755e20f6c6a032650d24ce69b8a53c51eb4361d14976fa06a2
+FROM /demos/x11/Dollyfile-x11-build 7ea7ca9e378def09b65a7192c71722a19673f6ab5fee5014c6ba64071f866ee6
+USE /demos/sdl2/Dollyfile-sdl2-x11 9af1c269e94bab41b6c902e971964b72bcae4064b336b840362454e70eba79ec
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
 REQUIRES TOOL cc
 SOURCE /dist/static/sdl2/gpu-window.c c73e61f0f8f8cb638fe3380bbfe76d544a3955816048b23b7ed2aa9688cc593c /tmp/gpu-window.c

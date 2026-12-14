@@ -20,7 +20,7 @@ REQUIRES TOOL   rm
 REQUIRES TOOL   sed
 REQUIRES TOOL   tar
 
-SOURCE /dist/static/python/libffi-3.8.3.tar.gz f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc /tmp/libffi.tar.gz
+SOURCE /dist/static/python/libffi-3.8.3.tar.gz ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2 /tmp/libffi.tar.gz
 SLOP gzip -dc /tmp/libffi.tar.gz | tar -xf - -C /tmp
 SOURCE /dist/static/python/runtimes/libffi-dolly.c d5a180a210d829268b9686620fbfa2e5a5e439a2b0fe46ca55b12555f4b6f0d8 /tmp/libffi-3.8.3/src/dolly.c
 SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/libffi-3.8.3/

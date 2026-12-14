@@ -12,7 +12,7 @@ REQUIRES HOST runtime@0
 # server client, which needs TCP. Its headers include X.Org's protocol headers,
 # which come with it in the x11-libs package.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
-INSTALL /demos/x11/Dollyfile-x11-libs 08955104dae5ec684714764f098b8713e976228193957f3dfcf8713e18685d44
+INSTALL /demos/x11/Dollyfile-x11-libs f5476ce425b62b31702f7086a9c91d82c693eb66e55fd2182832998c93517104
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
 REQUIRES HEADER libc
 REQUIRES HEADER zlib
@@ -25,7 +25,7 @@ REQUIRES TOOL mkdir
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/x11/libXfont2-2.0.10.tar.gz 8564b4df365bc5a6cb0c15900dc688f6e8f47b00a8571c6708c916dfb85066ba /tmp/libXfont2.tar.gz
+SOURCE /dist/static/x11/libXfont2-2.0.10.tar.gz f43ccbc4c65f24ee1d5130cf96e0f2146f34c41461d461625804df995809f5e5 /tmp/libXfont2.tar.gz
 SLOP CWD /tmp gzip -dc libXfont2.tar.gz | tar -xf -
 FILE /tmp/libXfont2-2.0.10/libxfont2.mk
     XFONT := /tmp/libXfont2-2.0.10

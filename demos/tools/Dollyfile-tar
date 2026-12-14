@@ -17,7 +17,7 @@ REQUIRES HOST runtime@0
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
 INSTALL /Dollyfile-gzip f439d45201864605b6cf7c240ba6cd14523098945d3547af429d28893f290843
 INSTALL /demos/tools/Dollyfile-bzip2 452eeb2053f0c210c9526bcdb9195499b49fbc6a56b0c8c3f62932fac8d98d0b
-INSTALL /demos/tools/Dollyfile-xz b7935c818f394d17437bdb3ed7eed1af02193b03f44cd4ee8f9affd5280afdee
+INSTALL /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e
 
 REQUIRES HEADER libc
 REQUIRES TOOL   ar

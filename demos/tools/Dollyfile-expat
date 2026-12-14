@@ -14,7 +14,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/expat/source.tar.gz a47298e5f7a6732c23059731fc0d5ebfd82a30c88d2099f24760be94903d99b3 /tmp/expat.tar.gz
+SOURCE /dist/static/expat/source.tar.gz 20024892db9f0f8422fe945f4e3f0306864d57b1a1db9e27995630b6744564f2 /tmp/expat.tar.gz
 SLOP gzip -dc /tmp/expat.tar.gz | tar -xf - -C /
 SLOP cmake -S /tmp/expat -B /tmp/expat-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \

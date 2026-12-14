@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # zlib's Deflate and libjpeg-turbo's JPEG among the codecs it carries.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-INSTALL /demos/tools/Dollyfile-libjpeg-turbo ac5e51071029d2c6fec26aaa7308f6e65e45ad62d2f28c357eeba177144764df
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo f46b9423d74d05b9274e97396b7a0552425c019f230e7b4ce5ebfc0c774c97ed
 REQUIRES HEADER libc
 REQUIRES HEADER jpeglib
 REQUIRES HEADER zlib

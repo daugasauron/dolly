@@ -14,8 +14,8 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
 INSTALL /demos/zero-ad/Dollyfile-openal fcc747a5b882a470de00e74dce80035e270ed5d449317ec28da39e0233c697b2
-INSTALL /demos/tools/Dollyfile-pkgconf 8e2ce4b0eeb0bf8517f3d5c7949eacbf3e6dafba3d05b7cda72961bd29eb9a45
-INSTALL /demos/tools/Dollyfile-freetype 055c7f2a94b63fd470b53fc00792a7ea885055b0bce561618c26cacd4a7a8e02
+INSTALL /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
+INSTALL /demos/tools/Dollyfile-freetype 97d845c081449c4fe34fe494c7326bd314713e88c8e012d4945182a438b23469
 INSTALL /demos/xonotic/Dollyfile-libvorbis 309557bea491fd626269ab909b84d1b0bd3cd9f828fc994f3dea4e17154be64b
 INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2
 INSTALL /demos/zero-ad/Dollyfile-enet 0f785862ab45b5096f5c9a182c546a158e509f001888a28fc8069c49f1eb9391
@@ -23,7 +23,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 172e6310022406445d6db14fc8f1246a809c0a1
 INSTALL /demos/zero-ad/Dollyfile-libsodium b743becc520c0f490d32900bd290b878266404e73e6b624f86a019d74caf3a77
 INSTALL /demos/zero-ad/Dollyfile-boost-headers c32b002e55cdfe40cfa94b6128860a8e19cbbe8ac3a5d45fedb0af1a8a7a5727
 INSTALL /demos/zero-ad/Dollyfile-icu 78931ed329797f0574f5ac8ecf856f740f9951c083a4601a23db72c4b8f75ec7
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 3488008fac9d31755e20f6c6a032650d24ce69b8a53c51eb4361d14976fa06a2
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 9af1c269e94bab41b6c902e971964b72bcae4064b336b840362454e70eba79ec
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -50,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey 58217968580ab90749539354b6ba679857274b087c99f476d46377f6a489b16c
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 5a15e6ee71d3e0516a1ed6fbf50ad7de855963d7390604c57c1e050507879674
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

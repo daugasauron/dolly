@@ -20,7 +20,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/freetype/source.tar.gz 229060bd70268807f773b7020facda27f9d25521fc3703b0332f464663d5f448 /tmp/freetype.tar.gz
+SOURCE /dist/static/freetype/source.tar.gz 55fb7f244e2641218fc038eca5076a88da3753ac6776d5487c94b92adcff1e48 /tmp/freetype.tar.gz
 SLOP gzip -dc /tmp/freetype.tar.gz | tar -xf - -C /
 SLOP cmake -S /tmp/freetype -B /tmp/freetype-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \

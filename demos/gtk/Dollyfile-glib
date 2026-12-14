@@ -12,12 +12,12 @@ REQUIRES HOST threads@0
 # --dolly-cast-emulation (Binaryen's wasm-opt --fpcast-emu after the link),
 # and this package's own programs are passed through it here.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-USE /demos/tools/Dollyfile-meson b2c5f00fdc701e154dfb327c36f767d512decd58ec7c758eb630afde7c4275c5
-USE /demos/tools/Dollyfile-pkgconf 8e2ce4b0eeb0bf8517f3d5c7949eacbf3e6dafba3d05b7cda72961bd29eb9a45
-USE /demos/tools/Dollyfile-xz b7935c818f394d17437bdb3ed7eed1af02193b03f44cd4ee8f9affd5280afdee
-USE /demos/tools/Dollyfile-tar 5ffe1ed297d8ae8db858ef3a845de90c78a6092daa4ce1fb3fbdee1ccba90545
-USE /demos/tools/Dollyfile-binaryen e26b6d3f04090455519f24f1c1744bc1df662dec6025d2eb16309af0dbf270b0
-INSTALL /demos/python/Dollyfile-libffi fa06f44a5e0d1b07ffd0285d90ce6664e797359d9d4fa281ecd49c75a7d8e4ed
+USE /demos/tools/Dollyfile-meson 29d2ae13d548a0b15fb7d51ce16d70fa126fd641b71f458a475a042ee853cf5f
+USE /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
+USE /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e
+USE /demos/tools/Dollyfile-tar bf12d1dea3bb1f3d4f2f94be7af5aa06722892f3c09b83df9b09f2a5b9a68b7a
+USE /demos/tools/Dollyfile-binaryen 8144b77413d1f41c0b10100196afd7b79c4ec03fe4557c07149261662b9c49bc
+INSTALL /demos/python/Dollyfile-libffi 7e2134143db2b4b898ee0fc69ee4be2b5a8a5605992f8633be03be246093e079
 INSTALL /demos/gtk/Dollyfile-pcre2 c65e515f9c2dfaa0399aaab4130054f1bef8c1cfaa686bf7428f88142501bd12
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
 

@@ -13,7 +13,7 @@ REQUIRES HOST threads@0
 # it reads when it runs: the game the slopyard application opens.
 FROM /demos/slopyard/Dollyfile-gamedev-sdk fc8078e9968f7e1df0f291e1b6e5b8c605452b32075ceb9055fb11e7c22d1724
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
-USE /demos/javascript/Dollyfile-janis 616a129983174f1c931af9fce49bf519d7ccccabe2470ff0d9b97f77f545f686
+USE /demos/javascript/Dollyfile-janis b0c69495bdcb3feff890a33f889281fcc63ef61b7917ca6d82a91dcb5fbc6c68
 USE /demos/slopyard/Dollyfile-lua5.5 f7a0b271a5d29b5740aa4071f26ac170ea11ebfff9bf54ec56fcebad369fa275
 USE /demos/slopyard/Dollyfile-slopyard-box3d 49f041fbda95c5ecd7a69ac6561ee5cf41760898513b75337c76d287be5938a3
 REQUIRES TOOL cc

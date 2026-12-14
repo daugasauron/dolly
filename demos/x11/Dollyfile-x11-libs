@@ -10,8 +10,8 @@ REQUIRES HOST runtime@0
 # pkg-config files of both. xcb and ICE reach the X server through the libc's
 # local sockets.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-USE /demos/python/Dollyfile-python cc96eb5133a41d4c24ee522446130708443e7aa149736215af68ec238836df0d
-USE /demos/tools/Dollyfile-tar 5ffe1ed297d8ae8db858ef3a845de90c78a6092daa4ce1fb3fbdee1ccba90545
+USE /demos/python/Dollyfile-python 64998740aeed1ddb2508b65d91183d42c370a3197dac193073442fa7a29a34d7
+USE /demos/tools/Dollyfile-tar bf12d1dea3bb1f3d4f2f94be7af5aa06722892f3c09b83df9b09f2a5b9a68b7a
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar
@@ -30,16 +30,16 @@ SOURCE /dist/static/x11/xtrans-1.6.0.tar.gz 936b74c60b19c317c3f3cb1b114575032528
 SOURCE /dist/static/x11/xcb-proto-1.17.0.tar.gz 392d3c9690f8c8202a68fdb89c16fd55159ab8d65000a6da213f4a1576e97a16 /tmp/x11/xcb-proto.tar.gz
 SOURCE /dist/static/x11/libXau-1.0.12.tar.gz 2402dd938da4d0a332349ab3d3586606175e19cb32cb9fe013c19f1dc922dcee /tmp/x11/libXau.tar.gz
 SOURCE /dist/static/x11/libxcb-1.17.0.tar.gz 2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85 /tmp/x11/libxcb.tar.gz
-SOURCE /dist/static/x11/libX11-1.8.14.tar.gz acf0e7cd7541110e6330ecb539441a2d53061f386ec7be6906dfde0de2598470 /tmp/x11/libX11.tar.gz
+SOURCE /dist/static/x11/libX11-1.8.14.tar.gz ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6 /tmp/x11/libX11.tar.gz
 SOURCE /dist/static/x11/libXext-1.3.7.tar.gz 6564608dc3b816b0cfddf0c7ddc62bc579055dd70b2f28113a618df2acb64189 /tmp/x11/libXext.tar.gz
-SOURCE /dist/static/x11/libXrender-0.9.13.tar.gz 0fff64125819c02d1102b6236f3d7d861a07b5216d8eea336c3811d31494ecf7 /tmp/x11/libXrender.tar.gz
+SOURCE /dist/static/x11/libXrender-0.9.13.tar.gz bf264b683d1e49ff9a6bc03af13baa430a556d943731a2b1ac2439dae4fea205 /tmp/x11/libXrender.tar.gz
 SOURCE /dist/static/x11/libXfixes-6.0.2.tar.gz 041331b8e6e36038b3bf836785b6b175ec8515f964c9e4e3316b3bfed0f53ac7 /tmp/x11/libXfixes.tar.gz
-SOURCE /dist/static/x11/libXi-1.8.4.tar.gz 6648c44127e4585f4e7842c0802d265008fa6f9741df0ea6ee7934a5267adf63 /tmp/x11/libXi.tar.gz
+SOURCE /dist/static/x11/libXi-1.8.4.tar.gz 4d52f03b693cf3b32ae21701310cce34344ec8535f50d1667b1510a7083eca4a /tmp/x11/libXi.tar.gz
 SOURCE /dist/static/x11/libICE-1.1.2.tar.gz 1da62f732f8679c20045708a29372b82dff9e7eceee543ed488b845002b3b0ff /tmp/x11/libICE.tar.gz
 SOURCE /dist/static/x11/libSM-1.2.6.tar.gz 166b4b50d606cdd83f1ddc61b5b9162600034f848b3e32ccbb0e63536b7d6cdd /tmp/x11/libSM.tar.gz
 SOURCE /dist/static/x11/libXt-1.3.1.tar.gz cf2212189869adb94ffd58c7d9a545a369b83d2274930bfbe148da354030b355 /tmp/x11/libXt.tar.gz
 SOURCE /dist/static/x11/libXmu-1.3.1.tar.gz 5c8f44e26ccc9b14188599524e67ce788a205b38e297834babdeb12090be835b /tmp/x11/libXmu.tar.gz
-SOURCE /dist/static/x11/libXpm-3.5.20.tar.gz f241f705c607fba1a53338f7e1c12005d6da326b5cb55a11a10847781b4578c0 /tmp/x11/libXpm.tar.gz
+SOURCE /dist/static/x11/libXpm-3.5.20.tar.gz 736704d843459abbf769560ff8e443a5de4e6023082e7086c9d195253ada17ff /tmp/x11/libXpm.tar.gz
 SOURCE /dist/static/x11/libXaw-1.0.16.tar.gz 012f90adf8739f2f023d63a5fee1528949cf2aba92ef7ac1abcfc2ae9cf28798 /tmp/x11/libXaw.tar.gz
 SOURCE /dist/static/x11/libXrandr-1.5.5.tar.xz 72b922c2e765434e9e9f0960148070bd4504b288263e2868a4ccce1b7cf2767a /tmp/x11/libXrandr.tar.xz
 SOURCE /dist/static/x11/libXcursor-1.2.3.tar.xz fde9402dd4cfe79da71e2d96bb980afc5e6ff4f8a7d74c159e1966afb2b2c2c0 /tmp/x11/libXcursor.tar.xz

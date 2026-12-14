@@ -18,7 +18,7 @@ REQUIRES TOOL   mkdir
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/tools/xz-5.8.5.tar.gz 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9 /tmp/xz.tar.gz
+SOURCE /dist/static/tools/xz-5.8.5.tar.gz 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789 /tmp/xz.tar.gz
 SLOP gzip -dc /tmp/xz.tar.gz | tar -xf - -C /tmp
 
 # Slop does not run upstream's configure, so this says what it would find

@@ -19,8 +19,8 @@ REQUIRES HOST threads@0
 # does not make that the size it leaves fullscreen at. _NET_SUPPORTED lists
 # _NET_WM_FRAME_DRAWN, which Xsdl sends once a frame is shown, so GTK draws its
 # next frame after it.
-FROM /demos/gtk/Dollyfile-gtk-build 2f69c91d4a8ce2e6589c74f5e7057e993f5094f256ccd33260aef0fc54ede939
-USE /demos/desktop/Dollyfile-libxft 062c843a98abe5086b8d72cc865b8bc0b1de0d3cb41b68f96ee309aff5cafa3e
+FROM /demos/gtk/Dollyfile-gtk-build 8148782679dff04baf7b15a8bb254f41a006d9f727225a8516c8180269750be0
+USE /demos/desktop/Dollyfile-libxft 5f221e831a0f64e5d3437599f1fa499fbcd14a9970c162a621eab28975622b41
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp
@@ -33,7 +33,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL sed
 REQUIRES TOOL tar
 
-SOURCE /dist/static/desktop/icewm-4.2.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
+SOURCE /dist/static/desktop/icewm-4.2.0.tar.gz 8f807a87ea6c14633c12738e586da3eac2190700760ae9319037097cf6f98f75 /tmp/icewm.tar.gz
 SOURCE /dist/static/desktop/icewm-dolly.patch 1ddcd8d3b06d05d6ca0cb882e8d600daceb056086fe0a84775144da7ef45916e /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
 SLOP patch -p1 -d /tmp/icewm-4.2.0 -i /tmp/icewm-dolly.patch

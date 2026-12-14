@@ -33,7 +33,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/tools/sqlite-autoconf-3550000.tar.gz 134ec0802dda5795816e25d25872d20b312cb3973438c49b30bc40b7705ea9ed /tmp/sqlite.tar.gz
+SOURCE /dist/static/tools/sqlite-autoconf-3550000.tar.gz 1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8 /tmp/sqlite.tar.gz
 SLOP gzip -dc /tmp/sqlite.tar.gz | tar -xf - -C /tmp
 SOURCE /dist/static/tools/linenoise-2.0.tar.gz 97ad7d4041e11d7fa395819fd773c1892dea89e5292342378a8345692ce89c29 /tmp/linenoise.tar.gz
 SLOP gzip -dc /tmp/linenoise.tar.gz | tar -xf - -C /tmp && mv /tmp/linenoise-2.0 /tmp/linenoise

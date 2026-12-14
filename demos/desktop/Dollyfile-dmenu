@@ -6,8 +6,8 @@ REQUIRES HOST threads@0
 # dmenu from suckless.org's release archive, unchanged: a menu of the lines
 # it reads, narrowed as one types, which prints the line chosen. Its colours
 # and font are options, so its config.h is upstream's default.
-FROM /demos/gtk/Dollyfile-gtk-build 2f69c91d4a8ce2e6589c74f5e7057e993f5094f256ccd33260aef0fc54ede939
-USE /demos/desktop/Dollyfile-libxft 062c843a98abe5086b8d72cc865b8bc0b1de0d3cb41b68f96ee309aff5cafa3e
+FROM /demos/gtk/Dollyfile-gtk-build 8148782679dff04baf7b15a8bb254f41a006d9f727225a8516c8180269750be0
+USE /demos/desktop/Dollyfile-libxft 5f221e831a0f64e5d3437599f1fa499fbcd14a9970c162a621eab28975622b41
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
@@ -16,7 +16,7 @@ REQUIRES TOOL pkg-config
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/desktop/dmenu-5.4.tar.gz 1a8f53e6fd2d749839ec870c5e27b3e14da5c3eeacbfcb945d159e1d5433795f /tmp/dmenu.tar.gz
+SOURCE /dist/static/desktop/dmenu-5.4.tar.gz 8fbace2a0847aa80fe861066b118252dcc7b4ca0a0a8f3a93af02da8fb6cd453 /tmp/dmenu.tar.gz
 SLOP CWD /tmp gzip -dc dmenu.tar.gz | tar -xf -
 SLOP CWD /tmp/dmenu-5.4 cp config.def.h config.h && cc -std=c99 -Os -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
   -D_POSIX_C_SOURCE=200809L -DVERSION='"5.4"' -DXINERAMA $(pkg-config --cflags xft fontconfig xinerama x11) \

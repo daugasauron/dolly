@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 
 # packaging, version and requirement parsing, from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-INSTALL /demos/python/Dollyfile-python cc96eb5133a41d4c24ee522446130708443e7aa149736215af68ec238836df0d
+INSTALL /demos/python/Dollyfile-python 64998740aeed1ddb2508b65d91183d42c370a3197dac193073442fa7a29a34d7
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/packaging-26.4-py3-none-any.whl d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c /tmp/packaging-26.4-py3-none-any.whl
+SOURCE /dist/static/python-data/packaging-26.4-py3-none-any.whl 81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 /tmp/packaging-26.4-py3-none-any.whl
 SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp packaging==26.4
 
 FOLDER /usr/lib/python3.14/site-packages/packaging

@@ -8,9 +8,9 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
 USE /Dollyfile-gnu-config c91d81949528f39d40ebfb00fd9feffe1a1282677425a78eb30409f8d30e4ea8
 USE /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-USE /demos/tools/Dollyfile-sqlite bd0cd3516f78d23b855057a6efaaa172454568c90a885934c28dc18a8df1c2c2
+USE /demos/tools/Dollyfile-sqlite 9c1e3211b6099feae1377e915999ca8cb8d31be6cfe5c4a77f02eb8843630016
 USE /demos/tools/Dollyfile-bzip2 452eeb2053f0c210c9526bcdb9195499b49fbc6a56b0c8c3f62932fac8d98d0b
-USE /demos/tools/Dollyfile-xz b7935c818f394d17437bdb3ed7eed1af02193b03f44cd4ee8f9affd5280afdee
+USE /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e
 # Build the Python runtime and native extension SDK; pip.dm adds pip.
 REQUIRES HEADER curl
 REQUIRES HEADER libc
@@ -36,7 +36,7 @@ REQUIRES TOOL   tar
 REQUIRES TOOL   test
 REQUIRES TOOL   touch
 
-INSTALL /demos/python/Dollyfile-libffi fa06f44a5e0d1b07ffd0285d90ce6664e797359d9d4fa281ecd49c75a7d8e4ed
+INSTALL /demos/python/Dollyfile-libffi 7e2134143db2b4b898ee0fc69ee4be2b5a8a5605992f8633be03be246093e079
 # python links the three USEd libraries statically and carries their licences.
 FILE /usr/share/licenses/sqlite/blessing
 FILE /usr/share/licenses/bzip2/LICENSE
@@ -54,7 +54,7 @@ EXPORTS ENV PYTHONDONTWRITEBYTECODE 1
 # The patched source is configured and compiled here. Dolly-owned adapters
 # remain independent pinned inputs instead of being hidden inside the
 # upstream archive.
-SOURCE /dist/static/python/cpython.tar.gz e120d7d247511280ba0771de539b24834e46b04b274177dfda6661d42b158b4e /tmp/cpython.tar.gz
+SOURCE /dist/static/python/cpython.tar.gz 48db8fd220f917fc7108c207a004a108245507edd699a2d8590e7eeac1322b74 /tmp/cpython.tar.gz
 
 SLOP gzip -dc /tmp/cpython.tar.gz | tar -xf - -C /
 
