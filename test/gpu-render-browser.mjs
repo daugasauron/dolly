@@ -23,6 +23,18 @@ try {
   // system with gpu@0: an image that declares the module.
   const image=await workbench(['gpu'],['libdolly-gpu']);
   await image.setup(page);
+  // The page's GPU Worker from a wrapper whose device the test can lose (gpu-lost-worker.mjs).
+  await page.addInitScript(()=>{
+    if(!location.protocol.startsWith('http'))return;
+    const PageWorker=Worker;
+    globalThis.Worker=class extends PageWorker {
+      constructor(url,options) {
+        const gpu=String(url).endsWith('/host/gpu/worker.mjs');
+        super(gpu?new URL('/test/fixtures/gpu-lost-worker.mjs',location.href):url,options);
+        if(gpu)globalThis.gpuProvider=this;
+      }
+    };
+  });
   await page.goto(server.origin+image.path);
   // The page builds the image first: 30 seconds were too few beside a catalog build (2026-11-17).
   await page.waitForFunction(()=>['ready','failed'].includes(document.documentElement.dataset.dollyStatus),null,{timeout:180_000});
@@ -74,20 +86,19 @@ try {
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   assert.ok(held,'Guest never reached the held render state');
-  await page.keyboard.press('Control+c');
-  await page.waitForFunction(()=>globalThis.gpuHoldStatus!==null);
-  assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
-  assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
-  // The device lost (destroyed at the next command encoder, as at a GPU process's restart): said
-  // once, the program on it fails, and the next one draws on a new device. (gpu-render's own
+  // The device lost under the held program (destroyed, as at a GPU process's restart): said once
+  // and no more as its scope ends, and the next program draws on a new device. (gpu-render's own
   // invalid records are told as ever.)
   const notices=[];
   page.on('console',message=>{if(/^Dolly GPU: .*lost/.test(message.text()))notices.push(message.text());});
-  await page.workers().find(worker=>worker.url().endsWith('/host/gpu/worker.mjs')).evaluate(()=>{
-    const create=GPUDevice.prototype.createCommandEncoder;
-    GPUDevice.prototype.createCommandEncoder=function(...args){GPUDevice.prototype.createCommandEncoder=create;this.destroy();return create.apply(this,args);};
-  });
-  assert.notEqual(await submit('/tmp/gpu-render'),0,'a program drew on a destroyed device');
+  await page.evaluate(()=>gpuProvider.postMessage({type:'test-lose'}));
+  for(let tried=0;!notices.length;tried++) {
+    assert.ok(tried<100,'the lost device was never said');
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  await page.keyboard.press('Control+c');
+  await page.waitForFunction(()=>globalThis.gpuHoldStatus!==null);
+  assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
   assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.equal(notices.length,1,notices.join('\n'));
   assert.match(notices[0],/GPU device lost/);
