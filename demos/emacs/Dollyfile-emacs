@@ -4,8 +4,8 @@ REQUIRES HOST runtime@0
 
 # GNU Emacs 31.1 for the terminal, from the release with emacs-dolly.patch:
 # its configure and Makefiles build it here, and it is dumped.
-FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-USE /Dollyfile-gnu-config c91d81949528f39d40ebfb00fd9feffe1a1282677425a78eb30409f8d30e4ea8
+FROM /Dollyfile-system 4a8c0f7d1ea344f59a1a617f9cb9609cccd63abfae13e3795236de8398b9a91c
+USE /Dollyfile-gnu-config db98db9ff10f4abfe3845daddead14e93e95c7fd8ab01ccbdba6af4c90f82f61
 REQUIRES HEADER libc
 REQUIRES TOOL   cc
 REQUIRES TOOL   ar

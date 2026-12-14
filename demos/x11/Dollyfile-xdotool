@@ -6,9 +6,9 @@ REQUIRES HOST runtime@0
 # it moves and clicks the pointer, types and presses keys through the X server's XTEST extension,
 # and finds, raises, moves and closes windows. libXtst, X.Org's client of XTEST, which x11-libs
 # does not hold, is compiled into it from its own release.
-FROM /demos/x11/Dollyfile-x11-build 7ea7ca9e378def09b65a7192c71722a19673f6ab5fee5014c6ba64071f866ee6
-USE /demos/x11/Dollyfile-libxkbcommon 221aee9ae3fe4c6c075b04db9d501b592e8ace81fd8d58bf753adb05c678515d
-USE /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e
+FROM /demos/x11/Dollyfile-x11-build acbe201120d717e7c77d98c2a94b8f996ec641edfb6f25d6127ac8bfa4ec9128
+USE /demos/x11/Dollyfile-libxkbcommon bdb45001deb5ca4e7608809bf6add36ee4b128f75e0a5ed229fb0962e3d57797
+USE /demos/tools/Dollyfile-xz d6f292e488805f9dca7f11f2fa43c1249052adaf23512a2b9c436b9aec5a0002
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL rm

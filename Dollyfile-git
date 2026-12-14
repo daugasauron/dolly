@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 # git-http package. Git links zlib, which serves the build and is not
 # installed with it. Git runs its asyncs, a side band's reader among them, as
 # threads; without threads it would fork them.
-FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
-USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
+FROM /Dollyfile-system-build 11e3f551ac2c854b13ff81e574a57cf6277799d83f67ff3074080b9ed1656d56
+USE /Dollyfile-zlib 368cdeba9e5b82d434b6fda2b73e314f506c9af482902606fd247c4c8ddb6b85
 # The editor of git commit, rebase -i and tag -a: Git's default, vi.
-INSTALL /Dollyfile-vi b37618821605f5c2b6977ed6de5f05ca65dcc9ebfdbad442661c3a3209f32bf7
+INSTALL /Dollyfile-vi cabfea8624fa58dca04fbf5496d7eee5c62a0bf08cb4aec15a732627d70fa52e
 REQUIRES HEADER libc
 REQUIRES HEADER runtime
 REQUIRES HEADER zlib

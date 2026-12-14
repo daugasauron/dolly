@@ -14,19 +14,19 @@ REQUIRES HOST threads@0
 # libpng with the APNG patch, dav1d, libavif, highway, Little CMS, libjxl and SDL3 (its
 # joystick and gamepad subsystems, which LibWeb's Gamepad API reads) by CMake or Meson; Skia
 # by GN (skia-dolly.patch); ANGLE's headers. browser-deps.slop has the steps.
-FROM /demos/gtk/Dollyfile-gtk-build 8148782679dff04baf7b15a8bb254f41a006d9f727225a8516c8180269750be0
-INSTALL /demos/python/Dollyfile-python 64998740aeed1ddb2508b65d91183d42c370a3197dac193073442fa7a29a34d7
-INSTALL /demos/cmake/Dollyfile-cmake d09e1b6046ecfec35afe3dbf7d79f4deeb5207dba56c565c213303db1eb2f3d6
-INSTALL /demos/chromium/Dollyfile-gn 6bd8772faab9dbda0ad97ee86417d096ad352b67a942fe4d50853e7557187c24
-INSTALL /demos/tools/Dollyfile-brotli 3674cd114b147e099bdb2b9f229015673dde20c62155b57a7d9d75a320b91d89
-INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2
-INSTALL /demos/tmux/Dollyfile-libterminfo ed6faf10720ae657522bae827543d0f470a49d4a83422467b8e06c40fb2f31c8
-INSTALL /demos/tools/Dollyfile-sqlite 9c1e3211b6099feae1377e915999ca8cb8d31be6cfe5c4a77f02eb8843630016
-INSTALL /demos/zero-ad/Dollyfile-libxml2 172e6310022406445d6db14fc8f1246a809c0a10d618d6d05820a175f2036d30
-INSTALL /demos/ffmpeg/Dollyfile-ffmpeg 93162a36113200e229c72514d3fff7513d4233f16b4c6a65dea72798df2b6132
-INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 6b2ffa158e3e6354fa01534f243644127be60bd7ea7e37c6dcd35b17388624b0
-INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-INSTALL /demos/tools/Dollyfile-wasm-sse fc4d35bf86bcfee2574927d4b13bb8f1191ce4f8f8ad896d5072eab04f9b37c4
+FROM /demos/gtk/Dollyfile-gtk-build 2a3ff46c775263e9d94d28c1c97d84914adcef1c4e51b05a041bdbf4faaeb6a2
+INSTALL /demos/python/Dollyfile-python 418e71fc23885fb927c0905bb06ce6556a95a166a08b6374c6e8b1b9f3ce3df7
+INSTALL /demos/cmake/Dollyfile-cmake 38bce29b152327c1c10d6804f24fd2ef8f6a22d0fbff7a8c52693b8b7d50bed7
+INSTALL /demos/chromium/Dollyfile-gn e0fe5351dc7912314dcb094fc201a20aec218880243f78a0d2954c0f3959f1c6
+INSTALL /demos/tools/Dollyfile-brotli 48e2c6be98768d0b56e09523e947d6856de397c2f59cd5aa43b058f2d93e8bab
+INSTALL /demos/tools/Dollyfile-fmt e4dd645a9b3f2ec058663b3e0081c3583210e6fb1a75892e42a963c5b5a7556c
+INSTALL /demos/tmux/Dollyfile-libterminfo 1571e236f4a45b24177394d405170e42bcf7be8ce17f8ea5fd82606afd56994a
+INSTALL /demos/tools/Dollyfile-sqlite d48152ee0e19321a75bf9bb809e7953ffdb18089050588097ff6936ecdece402
+INSTALL /demos/zero-ad/Dollyfile-libxml2 ae94cd168ccb48ddc1dba0fadc410ec4147fac232a08596d75f7d0edc31b32e5
+INSTALL /demos/ffmpeg/Dollyfile-ffmpeg b4e2eb0097081a1ed552735969a3071dba67849fbe3ed7c4bb715a9f5629b9b8
+INSTALL /demos/ghostty-gtk/Dollyfile-libadwaita 9b17223fa7bb60bb4c899972c5a5461dacba95edf5fa4f71d823f7a58b6024a0
+INSTALL /Dollyfile-curl e7462086306abfef5120e1719e0487cde1db5ad3fef7845f614dad26a2b21099
+INSTALL /demos/tools/Dollyfile-wasm-sse 79b3f1526a3c06f6a790898a06051805fb19f681c992ca2e242bf838daa1f78f
 
 REQUIRES TOOL ar
 REQUIRES TOOL c++

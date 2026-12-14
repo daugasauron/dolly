@@ -19,29 +19,29 @@ REQUIRES HOST http@0
 # what makes them one desktop is the configuration below, files in the home
 # directory as a person would write them. Ladybird reaches the network
 # through the page's HTTP broker (http@0).
-INSTALL /Dollyfile-core b36a910a5aaf1aae2235420f24b69b474c2e4d69034737b2142ed5effb1fc3d9
-INSTALL /Dollyfile-posix 26d6928493ad67bfcb645159f7f14a6ff8a3dd469e7bb6ba18e27de13254a809
-INSTALL /Dollyfile-display 3eb1d39ac61d4bd9d7a9a9b45fa152d8916a69e9d120cd453a4135edb5f434f4
-INSTALL /demos/x11/Dollyfile-xorg-server f89c81edb6369efc46939def02800a6cd0aa38510dc3350cc41b95a47515f21e
-INSTALL /demos/x11/Dollyfile-x11-locale 56ae0ac5e4741e234c60b213e98964f9567439d86036aa26b0cc65937f986acb
-INSTALL /demos/x11/Dollyfile-x11-clipboard 27d4b8dfa623ec1ac9a267039fd99e963a41ca869cabf9684c31915f0f1d0a0d
-INSTALL /demos/desktop/Dollyfile-fullscreen-bar becd2dc32123ca0f168ddf35b7a67b7d0aabc5c6b28254564e2d65444dce6115
-INSTALL /demos/desktop/Dollyfile-icewm 1916f504b916c04e9b554e162ac1957b26e3e3cc5e1ca8e64992918cae6227f8
-INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 7bc6391ab2a0901164258ac0ad7dbc433c2182b0d8ea56f53860532051e52b32
-INSTALL /demos/desktop/Dollyfile-dmenu 01e9f42041747dd57021f03696cf4280634691934898cd8ee99f836ef531f997
-INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 823170c5a6b4f95370a3d61f596f396ad5b429b0b7125eb595d97d93f8040e12
-INSTALL /demos/gtk/Dollyfile-gtk-runtime a967e63625f96df5cd0007832794d2ae874b8cb6e06698e262f71efdaf22de4b
-INSTALL /demos/gtk/Dollyfile-desktop-file-utils 90d33ffb881bdaa89f6101668669d9171211f165d17b9139a516e6588420a611
-INSTALL /demos/desktop/Dollyfile-amy-gui d4a6bc198ad97eb83736064b60813fc1d47324ae2b800d9b8171b01c3ede64ab
-INSTALL /demos/desktop/Dollyfile-system-monitor a36336985edad38f2f1a9e2db81e8f796ab2374e0ea92ca4c92d9db4ef6878e2
+INSTALL /Dollyfile-core 149e7688ec95bd681ec65b72b072e8cf0d0862a5451c4f2ce2a7e154bd3ceecf
+INSTALL /Dollyfile-posix bc5a37d207ebdc3dad369f77a45936f00b639c89c18028f475c605fe26fd7547
+INSTALL /Dollyfile-display 4a2899957ee5c86621bb116f11650e28da5298298062f77a3d6860ce7b3d2e70
+INSTALL /demos/x11/Dollyfile-xorg-server 828eec887c55ab0b49a1e44722fb3561cfb7cdbeb2e6246c81ce9f5804569a5c
+INSTALL /demos/x11/Dollyfile-x11-locale e0d262274c435db872dbf37c071edb47b4036ac89f018c4179c5e84267d6d024
+INSTALL /demos/x11/Dollyfile-x11-clipboard 1181493b31ad741d76105ab25478d69a71747fdbd16c939689d48271dc4a7658
+INSTALL /demos/desktop/Dollyfile-fullscreen-bar 6a01fc16bcd9437256816fd1f8d489a36461036ed69a5e45e432c195109fc10d
+INSTALL /demos/desktop/Dollyfile-icewm fcf3fca4afd06701eb155e54b9c3da4c9e11b44b80cf32b6c0640554a6e44576
+INSTALL /demos/desktop/Dollyfile-desktop-wallpaper 78b74ed09aa67a19917400b7e76b0de4e0d19078d7bedfe0c089028ffcfb728b
+INSTALL /demos/desktop/Dollyfile-dmenu ce143b642b1aceb3da7ef8fcb7a5ecb5e4c30035a73d26175d52f5aef80a5b44
+INSTALL /demos/ghostty-gtk/Dollyfile-ghostty-gtk 471fd1a3ea3dae7d03656bb721b3fc05e6e4a6f19009140de01ed11885f8bc74
+INSTALL /demos/gtk/Dollyfile-gtk-runtime 66997a979b22497d0d5f4d4f6217f80af8812c0c9c42b060651df3348dac050d
+INSTALL /demos/gtk/Dollyfile-desktop-file-utils df458e01134f9e4b62c6da01159a760d82de7cf2de5a8c8aa841a5be7cba38c6
+INSTALL /demos/desktop/Dollyfile-amy-gui 6a5c213432730d28cef8bc1e4f2b140a4b35f89fc2bc6e4eaf66c3ef432ff088
+INSTALL /demos/desktop/Dollyfile-system-monitor 42587fc6b1bea52f942e7debd944bf962a398936997957154af2a231629c5233
 INSTALL /demos/desktop/Dollyfile-amy-categories b659df9c2cc256640a060c88259b51238145b61e0e9e64a8d1f50d6b7e9f1e2e
-INSTALL /demos/gtk-apps/Dollyfile-mousepad f932d2639555d9a93deebec0f922451dd6dbdea0e858bab6f517e57bd0ac2d75
-INSTALL /demos/gtk-apps/Dollyfile-pcmanfm e6572153f90a77b7affa7cf48f3f21f64f28169c3fe02daee460423fdeb2f3a5
-INSTALL /demos/gtk-apps/Dollyfile-evince fb7429b1833d0abf56201093da2e6c700f5728bea73296bef25ff2703962744c
-INSTALL /demos/ladybird/Dollyfile-ladybird 441f16bb478145c9a915834cf3fe728b2772bcebd154683b927cf3363e220884
-INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 5376ca4bc706ab3c103ffd6cbff9a79cd27ca59d2af7d6ad211dabc3cd7cad84
-INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd07db3480
-INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c2963317655136b
+INSTALL /demos/gtk-apps/Dollyfile-mousepad 00a4bb39bde1c6ed8bd49ed3115ee09ebf428bd1b27bcc1746201d5998947381
+INSTALL /demos/gtk-apps/Dollyfile-pcmanfm e3332f1e15c3f27822e2acff1eedaff9355c375666a1722f1b1291debcc87ff2
+INSTALL /demos/gtk-apps/Dollyfile-evince ec5b0d7bef53f7580d4a40ffc05f913aee8cd03e86bf4ee107f2eb81cf3dcd9a
+INSTALL /demos/ladybird/Dollyfile-ladybird c3a33dcd5c7f58d8272f115dcb4774daecd61354801b037f48c6823affecfc30
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 5c89ad0fb489314ea351e442827b35289929bc31dd40625054bc1d093d11f99e
+INSTALL /Dollyfile-amy ad4fbadb376737264c24acfbbbe959428c03a45359da1e8e33009c361197f71e
+INSTALL /Dollyfile-nena 5c79f5cfbda79c0ec0dd23ed3bb29dea2013e2fb6fee9ed362854b3b0fbc3302
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
 
 # The look is Dolly's site: its ground, its text, one yellow for titles and
@@ -1163,7 +1163,7 @@ SOURCE /dist/static/desktop/release 66d60356172ccafdd334fca9bf33243c8409216a733d
 SLOP mkdir -p /home/dolly/.config/Ladybird && printf '{"newTabPageURL": "https://slopshare.dev/v%s/agents/", "showBookmarksBar": true,\n "configVariables": {"ui.window.use_server_side_decorations": true}}\n' "$(cat /tmp/release)" > /home/dolly/.config/Ladybird/Settings.json
 FILE /home/dolly/.config/Ladybird/Settings.json
 # Its bookmarks: ladybird-browser's, sites that send CORS headers and load whole.
-COPY /demos/ladybird/Dollyfile-ladybird-browser 933ae5a1f078aa1035428164a143a2022854fca8850627b2a31ef291b9863796 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
+COPY /demos/ladybird/Dollyfile-ladybird-browser 8a3cceed4b90faf8a326ceeed72fe160e50aba6f4b939d797c4ebd5800f72492 /home/dolly/.config/Ladybird/Bookmarks.json /home/dolly/.config/Ladybird/Bookmarks.json
 FILE /home/dolly/Desktop/pcmanfm.desktop
     [Desktop Entry]
     Type=Application
