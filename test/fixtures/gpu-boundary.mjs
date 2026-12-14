@@ -243,7 +243,8 @@ export async function gpuDeviceLostProof() {
     for(const request of [packet(6),batch([buffer(2,9)]),packet(3),packet(4,read)])
       check(await send(request)===E.ENODEV,"A request of a scope on the lost device did not fail ENODEV");
     check(await send(packet(5))===0,"CLOSE of a scope on the lost device failed");
-    setScope(2);
+    // The slot's next scope, as the kernel numbers them (slot = (scope - 1) % 8).
+    setScope(9);
     check(await send(packet(1,new Uint8Array(16)))===0,"OPEN after the loss failed");
     const write=record(2,48,1);write.v.setUint32(24,32,true);write.v.setUint32(28,16,true);
     new Uint32Array(write.bytes.buffer,32,4).set([1,2,3,4]);
