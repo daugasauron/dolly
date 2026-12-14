@@ -6,9 +6,9 @@ REQUIRES HOST threads@0
 # SPIR-V of Vulkan GLSL shaders to WGSL for gpu@0 (spirv-wgsl/spirv_wgsl.h), as Godot's
 # RenderingDevice driver compiles its shaders: Tint, from Dawn, and SPIRV-Tools, built by their
 # CMake, under Dolly's passes (spirv-wgsl/spirv_wgsl.cpp), in one static library.
-FROM /demos/cmake/Dollyfile-cmake-build 4194f73206bbdc71a9452f0db6e21193fba5b9807754ab1581e19f376b3f9c2a
+FROM /demos/cmake/Dollyfile-cmake-build d74effa70ada883c5ce6edbe0709e78147e040e61d46f327caa74ad1c433d820
 # Dawn's CMake requires a Python 3 interpreter.
-USE /demos/python/Dollyfile-python b76c0d211ca54556030ce1aa828e1cec7f5eb74e9b3bfca9c6399d0559683fc1
+USE /demos/python/Dollyfile-python a81bfa6e4db712a0e007ba13ab69ce8f57f819cf73a42802d890dc1944894244
 REQUIRES TOOL cmake
 REQUIRES TOOL make
 REQUIRES TOOL python

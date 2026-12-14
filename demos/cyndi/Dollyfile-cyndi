@@ -24,15 +24,15 @@ REQUIRES HOST download@0
 # terminal library, libghostty-vt, as Dolly's terminal is (kept under /usr/lib/cyndi/ghostty: a
 # COPY lands only where the image keeps files, never in /tmp); Pi finds the cyndi
 # command's skill in ~/.pi/agent/skills.
-FROM /demos/x11/Dollyfile-x11-build e69b31ccce7eac8227a3956155f0943eb14b42baa69f60987bd2771665ee6e44
-USE /demos/sdl2/Dollyfile-sdl2-x11 f9c8acdbf282ebd1bc51158229fadfaa82aeeb1b6a45bb09942f8a7ebf455602
-USE /demos/desktop/Dollyfile-cimgui 989547c806ee74da51f0de1c8711dc5a0bbd8b67aeb83856fec68abe6c9366a2
-USE /demos/zig/Dollyfile-zig-llvm a3a1cec0ec7711d60ce2182383e5738712e39a7d04fc9aada233dde549ef842b
+FROM /demos/x11/Dollyfile-x11-build 2277ade30fc838a41e20f546793f29aa46ffb55d3a51d42de9347f08123e7c26
+USE /demos/sdl2/Dollyfile-sdl2-x11 a3697ba11d22666c1a4000929abf1fb09595085e02f9881f4dcf049023733361
+USE /demos/desktop/Dollyfile-cimgui 9cd71b2974d83ba097424a19121e4e4bf6ef64a83b057e22f32a7cd62cd9df85
+USE /demos/zig/Dollyfile-zig-llvm aa57fb3cffdd213be02e43e89bd72ca5f6a9427e048ae138546b5bf958563889
 USE /Dollyfile-libdolly-clipboard 1a3aa54b7279565292bfc2cf83d7454781961b0ee5162d1004fcd37f1e462164
 COPY /Dollyfile-ghostty-build b72f3d5e6cbb192bada1038d273282594892dd354713b19e2c877d2e4dce61f3 /usr/lib/libghostty-vt.a /usr/lib/cyndi/ghostty/libghostty-vt.a
 COPY /Dollyfile-ghostty-build b72f3d5e6cbb192bada1038d273282594892dd354713b19e2c877d2e4dce61f3 /usr/include/ghostty /usr/lib/cyndi/ghostty/ghostty
 COPY /Dollyfile-ghostty-build b72f3d5e6cbb192bada1038d273282594892dd354713b19e2c877d2e4dce61f3 /usr/share/licenses/ghostty /usr/share/licenses/cyndi/ghostty
-INSTALL /demos/python/Dollyfile-seaborn c77fba6b9fbf73a4814e1315842375c0b33dcfe71c1a328f0ea54aed11363619
+INSTALL /demos/python/Dollyfile-seaborn 9b4e15a2dbb845e662c4f2ca0aea83644fe39b3fbbf960a6a0a8b564bcc66647
 INSTALL /Dollyfile-ninja 9b2037083ac8bc7e20541235dac61559492be26d2d529130e68e6c07ae7d3375
 INSTALL /Dollyfile-transfer c02db888888f6aee4b274c184e500e0814dbcebddee09e910aa7dbed568065f2
 REQUIRES TOOL ar

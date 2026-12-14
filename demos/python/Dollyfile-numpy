@@ -7,9 +7,9 @@ REQUIRES HOST threads@0
 
 # NumPy from its PyPI source release, built by meson-python as upstream builds its wheels.
 FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
-INSTALL /demos/python/Dollyfile-python b76c0d211ca54556030ce1aa828e1cec7f5eb74e9b3bfca9c6399d0559683fc1
-USE /demos/python/Dollyfile-meson-python 5166a752bcdc1d4d6415f1b20166ab48cc2a1efe16826cc422a2d7c5691d0c60
-USE /demos/python/Dollyfile-cython 9cb520d67eae66836b74938ca742283dbb54f32f9e7a375f4ce9afe36f5768ad
+INSTALL /demos/python/Dollyfile-python a81bfa6e4db712a0e007ba13ab69ce8f57f819cf73a42802d890dc1944894244
+USE /demos/python/Dollyfile-meson-python b5e21c9e7f7b423224202ef6c179d86783aa4f3ed8ca225e951c854bf04598b3
+USE /demos/python/Dollyfile-cython e7842320bd8a1520839565ff80a754f6e1f2f3e65f0cab7e8b2923c4c5095c41
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja

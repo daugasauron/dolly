@@ -7,11 +7,11 @@ REQUIRES HOST input@0
 REQUIRES HOST threads@0
 
 FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480d58473132b32d
-INSTALL /Dollyfile-curl 6239bac419134e2b66c971c026b7048cc3404ea369a87293eb29883e3cd6d30c
+INSTALL /Dollyfile-curl d88fbfc362a9fc8e09cc31e63645fe03f2bd0183c9d85eb82c7ae7802e881bd6
 INSTALL /Dollyfile-libdolly-display 1f8a741d0a2c44b9c1dc6f3fbc8623af102552b88593f9bb41759c00fa697ae2
 INSTALL /Dollyfile-libdolly-input 518b66488136c6b68048dbe5d7b378d0b8671920f02fcd7d5367d4cf5deab007
 # FreeType (with its libpng) for gdi32's fonts, as 0 A.D. built them; libpng's headers for NetSurf.
-INSTALL /demos/tools/Dollyfile-freetype 55bc077461d64450b7c1beba123e6a9026fbddfcfdc4719d1e271028a9226c83
+INSTALL /demos/tools/Dollyfile-freetype 7eca39d27aa90ced31dd7c2249317cd155825e7db362c79c0d4ece3a6b0afed1
 REQUIRES HEADER curl
 REQUIRES HEADER zlib
 REQUIRES LIB curl

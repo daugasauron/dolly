@@ -15,8 +15,8 @@ REQUIRES HOST clipboard@0
 # (demos/godot/airtime) is imported and exported here by Godot's editor, and airtime-godot plays
 # the pack with godot, which installs with it. The project installs too, for the editor.
 FROM /Dollyfile-system 918de208bbeedd941b307a2bf66c9208799554efc2bfa4e8ebcee71d1441bd00
-INSTALL /demos/godot/Dollyfile-godot 4c2caf3dc0c450ccb795d099255a0a64b21c44c972c4657d9125cce0cb15ba6d
-USE /demos/godot/Dollyfile-godot-editor 44f8250c49216f4cc55c01978fbab21192c5e42c6ff9040caf5f3ac787f50ddb
+INSTALL /demos/godot/Dollyfile-godot c8cf0d57beb96f5eb5bacabcb484b64ef4107adf705784b695ca680ad883f11a
+USE /demos/godot/Dollyfile-godot-editor 02efa675602724a043daeeec9fe56ccdabbb9a016b38bbc7225639ef0290fe71
 
 REQUIRES TOOL cp
 REQUIRES TOOL godot-editor

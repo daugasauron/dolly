@@ -13,7 +13,7 @@ REQUIRES TOOL   rm
 REQUIRES TOOL   tar
 
 SOURCE /dist/static/default/curl-headers.tar d460a1552f03e02d43fb9ecc525b8cc2ff26511f4268442399e6eb8ce05a82a4 /tmp/curl-headers.tar
-SOURCE /host/http/libcurl.c be75e3cdc8c55e22a5b32b36f41653970ad2a8f2ff3740151bed9ddf96a278e0 /usr/src/dolly/libcurl-fetch.c
+SOURCE /host/http/libcurl.c 2f177160f7be5f9acf62b33769feba8511e21649705fb86d4efcf8874d455f9a /usr/src/dolly/libcurl-fetch.c
 SOURCE /dist/static/default/commands/curl.c  19ef70cb8041a7d53572a90b74cd6a7e1a3138eb6790e24ab9eb15fb694a60eb /usr/src/dolly/commands/curl.c
 SLOP tar \
   -xf /tmp/curl-headers.tar \

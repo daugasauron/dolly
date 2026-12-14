@@ -10,6 +10,6 @@ REQUIRES HOST threads@0
 # which holds CMake's own build.
 FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480d58473132b32d
 INSTALL /demos/cmake/Dollyfile-libuv 71f586b6114a8fff849d691efba619f1c35815af7ba7be3a46f1a0a44e13972f
-INSTALL /demos/cmake/Dollyfile-cmake c0ff393840e2bfbc5d548c73b39d73e99603655222061fcaba2e4dcf4a79b2db
+INSTALL /demos/cmake/Dollyfile-cmake 6f1c319b37d1bafc201c44008dab792b327582690f06f39fc447385cb4d3efe7
 
 ENTRY /bin/foreground -i /bin/slop

@@ -8,7 +8,7 @@ REQUIRES HOST threads@0
 # which it links statically (USE); cmake-build installs it for the CMake builds
 # that start from it.
 FROM /Dollyfile-system-tools 9582b4d3b63384eb7afa55e54346b1a4760652f1d2390ef2480d58473132b32d
-USE /Dollyfile-curl 6239bac419134e2b66c971c026b7048cc3404ea369a87293eb29883e3cd6d30c
+USE /Dollyfile-curl d88fbfc362a9fc8e09cc31e63645fe03f2bd0183c9d85eb82c7ae7802e881bd6
 USE /demos/cmake/Dollyfile-libuv 71f586b6114a8fff849d691efba619f1c35815af7ba7be3a46f1a0a44e13972f
 # Configuring runs the C compiler and building runs make.
 INSTALL /Dollyfile-cc feaad2c677700529d8d0562c962d1beff71e8ae4ee076c08e61618d0d99c361a

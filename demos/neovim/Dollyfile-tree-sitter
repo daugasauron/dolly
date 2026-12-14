@@ -6,7 +6,7 @@ REQUIRES HOST runtime@0
 # generated parsers run on (Neovim's), from upstream's release archive,
 # unchanged, built by its Makefile as a static library for programs the cc
 # package builds; not its command-line generator.
-FROM /demos/cmake/Dollyfile-cmake-build 4194f73206bbdc71a9452f0db6e21193fba5b9807754ab1581e19f376b3f9c2a
+FROM /demos/cmake/Dollyfile-cmake-build d74effa70ada883c5ce6edbe0709e78147e040e61d46f327caa74ad1c433d820
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cp

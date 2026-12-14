@@ -10,7 +10,7 @@ REQUIRES HOST touch@0
 INSTALL /Dollyfile-core 6bc34a7ec69b9a6199fae4cf8bc41e7701f35ab01491ce89cefb634dacfa4f22
 INSTALL /Dollyfile-posix 8dff7c9793496f676366a0c92f067b00eba87039b46b760fd489fa476bdb2b3b
 INSTALL /Dollyfile-display 300aa0e7eebb633068042b99cdfaa74eea2c2965e3a0f5ab1e7bd8da158b0cb7
-INSTALL /demos/fingers/Dollyfile-fingers-build 2340e29d97efc8e8e821838f1428c22b36de25be1f5da09a4f2fa0d9cbc1c6bf
+INSTALL /demos/fingers/Dollyfile-fingers-build aa6b519d88ad7f2ae63b46bb015355dde4c6d88abdbe01d088fdec84e2c5878c
 FILE /etc/dolly/init.slop
     /usr/bin/fingers
     printf '\nDolly: fingers has ended; this is the recovery Slop shell.\n'
