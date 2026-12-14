@@ -1,8 +1,14 @@
 # Interview persona: a coding-test sandbox (Neovim or Emacs, an agent that sets up dotfiles, question chains, a debugging task) and its video
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 180
 - TAGS: demo,pi,agents,recording
+
+## Closed, 15 December 2026
+
+Done: the persona is merged (fb13f192b, the live session's fixes a294e055d), its test 10 of 10 per
+browser, and the video is recorded (c8ce5c00e: work/videos-2026-12-13-interview/interview.mp4, 3:42,
+not published, for the owner to look at). Publishing it is a step of 0.1.11's demos page.
 
 ## State (13 December 2026, 12:21)
 

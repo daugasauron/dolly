@@ -1,8 +1,14 @@
 # Images reproducible across days: no build dates, times or random paths
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: build,reproducibility,0.1.11
+
+## Closed, 15 December 2026
+
+Done: fix/reproducible-images merged for round 11g (582a7516c), 20 images byte-identical across a
+397-day shift and opposite zones, and `npm run image -- ps --reproducible` builds again on another
+day in another zone. Round 11n passed every stage on it (c9fb364ae).
 
 ## Decisions (11 December, 05:20)
 

@@ -1,8 +1,14 @@
 # Round 11c: hostile-kernel-browser crashed Chromium's page (Target crashed)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: bug,tests,boundary,0.1.11
+
+## Closed, 15 December 2026
+
+Not reproduced: 40 attack loops and 10 of 10 whole runs per browser without a crash, and rounds 11d
+to 11n passed the test. It now names the surface and time of a crash (e032495ce), so a recurrence
+opens a new task with that.
 
 ## State (11 December 2026, 07:41 JST)
 

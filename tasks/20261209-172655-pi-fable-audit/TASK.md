@@ -1,8 +1,15 @@
 # Fable in Pi audits Dolly from the inside: what an agent misses, on the desktop
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 295
 - TAGS: pi,agents,audit,0.1.11
+
+## Closed, 15 December 2026
+
+Done: the audit was downloaded from inside Dolly, its points fixed on feature/pi-audit (797258bce)
+and feature/pi-audit-2 (f6479d2f8), the Opus re-check found eleven of eleven fixed, and the rounds
+since built them (11n passed every stage, c9fb364ae). What an agent still lacks is in
+work/backlog-audit-2026-12-15.md.
 
 ## State (9 December 2026)
 

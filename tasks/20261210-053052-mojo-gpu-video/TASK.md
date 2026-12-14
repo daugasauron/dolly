@@ -1,8 +1,14 @@
 # Demo video: Pi on the desktop writes a Mojo program whose kernels run on the GPU through WebGPU, CPU against GPU timed, the device named
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 200
 - TAGS: mojo,gpu,recording,pi,desktop,0.1.11
+
+## Closed, 15 December 2026
+
+Demo video, done: both cuts are in work/videos-2026-12-10/mojo-gpu/ (READY.log). The 11b cut and its
+page text (demos-entry-11b.txt) go on 0.1.11's demos page as a step of that release, not as an open
+task.
 
 ## State (11 December 2026)
 
