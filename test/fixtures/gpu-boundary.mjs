@@ -224,6 +224,40 @@ export async function gpuRetirementProof() {
   } finally {worker.terminate();}
 }
 
+// A lost device (destroyed here): said once; every request of a scope on it but CLOSE fails ENODEV
+// with no notice of its own; CLOSE frees the scope, and one opened again works on a new device.
+export async function gpuDeviceLostProof() {
+  const {DOLLY_ERRNO:E}=await import("../../page/process-constants.mjs");
+  const {worker,port,memory,mailbox,packet,record,batch,send,setScope}=await gpuFixture(
+    new URL("./gpu-lost-worker.mjs",import.meta.url),false);
+  const notices=[];
+  port.onmessage=({data})=>{if(data.type==="status"&&data.error)notices.push(data.error);};
+  const buffer=(id,usage)=>{const r=record(1,32,id);r.v.setBigUint64(16,16n,true);r.v.setUint32(24,usage,true);return r;};
+  const read=new Uint8Array(24);new DataView(read.buffer).setBigUint64(0,2n,true);new DataView(read.buffer).setBigUint64(16,16n,true);
+  try {
+    check(await send(packet(1,new Uint8Array(16)))===0,"Scope open before the loss failed");
+    check(await send(batch([buffer(1,12)]))===0,"A buffer before the loss failed");
+    worker.postMessage({type:"test-lose"});
+    for(const end=performance.now()+10000;!notices.length;await new Promise(resolve=>setTimeout(resolve,10)))
+      check(performance.now()<end,"The loss was never said");
+    for(const request of [packet(6),batch([buffer(2,9)]),packet(3),packet(4,read)])
+      check(await send(request)===E.ENODEV,"A request of a scope on the lost device did not fail ENODEV");
+    check(await send(packet(5))===0,"CLOSE of a scope on the lost device failed");
+    setScope(2);
+    check(await send(packet(1,new Uint8Array(16)))===0,"OPEN after the loss failed");
+    const write=record(2,48,1);write.v.setUint32(24,32,true);write.v.setUint32(28,16,true);
+    new Uint32Array(write.bytes.buffer,32,4).set([1,2,3,4]);
+    const copy=record(9,48,1);copy.v.setBigUint64(16,2n,true);copy.v.setBigUint64(40,16n,true);
+    const map=record(10,32,2);map.v.setBigUint64(24,16n,true);
+    check(await send(batch([buffer(1,12),buffer(2,9),write,copy,record(13,8),map]))===0,"A copy on the new device failed");
+    check(await send(packet(4,read))===0,"A readback on the new device failed");
+    check([...new Uint32Array(memory,mailbox+64,4)].join(",")==="1,2,3,4","The new device copied wrong bytes");
+    check(await send(packet(5))===0,"Close on the new device failed");
+    check(notices.length===1&&notices[0].startsWith("GPU device lost"),`Not one notice of the loss: ${notices.join("; ")}`);
+    return {lostOnce:true,lostRequests:"ENODEV",closedAndReopened:true};
+  } finally {worker.terminate();}
+}
+
 // A scope queues 64 submissions; the next waits for the oldest. A surface's
 // submissions that present nothing count only toward those 64, not its 3 frames.
 export async function gpuSubmissionProof() {

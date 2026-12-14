@@ -1653,8 +1653,10 @@ async function execute(request, scope, parsed) {
   try {
     let output = new Uint8Array();
     if (request.op === A.DOLLY_GPU_OPEN) output = await open(request, scope);
+    // A scope whose device was lost is freed by CLOSE; any other request of it fails (below).
+    else if (scope.device !== device && request.op === A.DOLLY_GPU_CLOSE) await retire(scope);
     else {
-      ensure(!scope.lost && device, "GPU scope lost", E.EIO);
+      ensure(!scope.lost && device && scope.device === device, "GPU scope lost", E.EIO);
       if (request.op === A.DOLLY_GPU_BATCH) await runBatch(scope, parsed, u32(request.v, 36));
       else if (request.op === A.DOLLY_GPU_WAIT) await wait(scope);
       else if (request.op === A.DOLLY_GPU_READ) output = integer(request.v, 32) ? readback(request, scope) : await readFrame(request, scope);
@@ -1666,9 +1668,11 @@ async function execute(request, scope, parsed) {
     }
     publish(request, 0, output);
   } catch (error) {
-    if (!error.reported) parent.postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
+    // The device and its objects are gone (docs/gpu.md): said once, as it was lost (makeDevice).
+    const lost = request.op !== A.DOLLY_GPU_OPEN && scope.device !== device;
+    if (!error.reported && !lost) parent.postMessage({ type: "status", error: String(error.message ?? error).slice(0, 2048) });
     if (request.op === A.DOLLY_GPU_OPEN) await retire(scope);
-    publish(request, error.errno ?? E.EIO);
+    publish(request, lost ? E.ENODEV : error.errno ?? E.EIO);
   } finally { scope.busy = false; }
 }
 

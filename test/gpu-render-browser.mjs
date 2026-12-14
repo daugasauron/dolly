@@ -78,6 +78,21 @@ try {
   await page.waitForFunction(()=>globalThis.gpuHoldStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
   assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
+  // The device lost (destroyed at the next command encoder, as at a GPU process's restart): said
+  // once, the program on it fails, and the next one draws on a new device.
+  const notices=[];
+  page.on('console',message=>{if(message.text().startsWith('Dolly GPU:'))notices.push(message.text());});
+  await page.workers().find(worker=>worker.url().endsWith('/host/gpu/worker.mjs')).evaluate(()=>{
+    const create=GPUDevice.prototype.createCommandEncoder;
+    GPUDevice.prototype.createCommandEncoder=function(...args){GPUDevice.prototype.createCommandEncoder=create;this.destroy();return create.apply(this,args);};
+  });
+  assert.notEqual(await submit('/tmp/gpu-render'),0,'a program drew on a destroyed device');
+  assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
+  assert.equal(notices.length,1,notices.join('\n'));
+  assert.match(notices[0],/GPU device lost/);
+  const lost=await page.evaluate(async()=>{
+    const {gpuDeviceLostProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuDeviceLostProof();
+  });
   const boundary=await page.evaluate(async()=>{
     const {gpuBoundaryProof}=await import('/test/fixtures/gpu-boundary.mjs');return gpuBoundaryProof();
   });
@@ -94,7 +109,7 @@ try {
   assert.equal(await submit('echo GPU_SHELL_RECOVERY > /tmp/gpu-recovery && cat /tmp/gpu-recovery'),0);
   const adapter=await page.evaluate(()=>__dolly.gpu.adapter);
   assert.equal(await page.evaluate(()=>__dolly.gpu.isFallbackAdapter),false);
-  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,boundary,retirement,submission,surfaceFrames}));
+  console.log(JSON.stringify({browser:browser.version(),adapter,compression,guestCompiled:true,freshProcesses:3,interruptRecovery:true,textureDepthIndexed:true,lost,boundary,retirement,submission,surfaceFrames}));
 } finally {
   clearTimeout(deadline);await browser?.close();await server.close();
 }
