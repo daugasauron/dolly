@@ -1,68 +1,22 @@
-The Mojo standard library for Dolly programs and WebGPU kernels.
-Against github.com/modular/modular at the tag mojo/v1.1.0; apply with patch -p1.
-Dolly's values are those a C probe printed when compiled by Dolly's cc.
-
-sys/info.mojo
-  CompilationTarget.is_dolly(), a dolly column in platform_map, is_webgpu()
-  and is_gpu() for the kernel target.
-sys/_libc_errno.mojo
-  Dolly's libc numbers errors as WASI does, so every ErrNo has a dolly value,
-  also those Linux and macOS share. errno is __errno_location, as on Linux.
-io/file.mojo, time/time.mojo, ffi/__init__.mojo, os/os.mojo
-  Open flags, clock ids, dlopen flags, C long and struct dirent are as on
-  Linux. Without these lines a target that is not Linux took macOS's values.
-os/_dolly.mojo (new), os/fstat.mojo, os/path/path.mojo
-  struct stat as Dolly's libc lays it out, through stat and lstat.
-io/file_descriptor.mojo, io/file.mojo, os/os.mojo
-  read, write, lseek and mkdir were called with an Int where C has an int or
-  mode_t.
-  Wasm types every call, so such a call traps; on x86-64 and arm64 the
-  register hid it.
-ffi/__init__.mojo, os/process.mojo, sys/_libc.mojo
-  C's pid_t is 32 bits, not an Int: waitpid trapped. With that,
-  Process.run needs only the environment for posix_spawnp, which Dolly's
-  compiler runtime hands over as KGEN_CompilerRT_Environ.
-testing/assert_aborts.mojo
-  A Mojo abort is a trap, which Dolly reports as exit status 126 and not as
-  a signal.
-math/math.mojo
-  A WebGPU kernel may call libm: the target prints tan, atan, asinh, acosh
-  and atanh as WGSL's builtins and refuses the others by name.
-_gpu/primitives/id.mojo
-  thread_idx, block_idx, block_dim and grid_dim of a WebGPU kernel are calls
-  the target prints as WGSL builtins.
-io/io.mojo, builtin/debug_assert.mojo, os/os.mojo, sys/__init__.mojo
-  WGSL has no output and no variadic call. What a kernel prints is formatted
-  in the kernel, as for Apple's GPUs, and handed to the target as bytes,
-  which become a record of the kernel's log buffer. A failed assert prints
-  its message so; an abort prints as on a CPU, every thread its own.
-builtin/_format_float.mojo
-  WGSL has no 128-bit integer either: a float is printed by the formatter
-  upstream has for Apple's GPUs.
-memory/memory.mojo
-  Bytes are copied and filled through LLVM's intrinsics, which the target
-  prints as loops: upstream's own copy is in vectors of bytes, which WGSL
-  has not.
-
 diff --git a/Mojo/stdlib/std/_gpu/primitives/id.mojo b/Mojo/stdlib/std/_gpu/primitives/id.mojo
-index b91f561..911c4db 100644
+index 8bc4d70..9010d10 100644
 --- a/Mojo/stdlib/std/_gpu/primitives/id.mojo
 +++ b/Mojo/stdlib/std/_gpu/primitives/id.mojo
-@@ -32,7 +32,9 @@ from std.sys.info import (
+@@ -30,7 +30,9 @@ from std.sys.info import (
      is_apple_gpu,
      is_gpu,
      is_nvidia_gpu,
 +    is_webgpu,
  )
 +from std.ffi import external_call
- from std.sys.intrinsics import readfirstlane
- from std.memory import AddressSpace
  
-@@ -55,6 +57,18 @@ def _verify_xyz[dim: StaticString]():
+ 
+ # ===-----------------------------------------------------------------------===#
+@@ -48,6 +50,18 @@ def _verify_xyz[dim: StaticString]():
      ), "the dimension must be x, y, or z"
  
  
-+@always_inline("nodebug")
++@inline(.nodebug)
 +def _webgpu_axis[dim: StaticString]() -> UInt32:
 +    """Returns the axis a WGSL builtin vector is read at: the WebGPU target
 +    prints `__webgpu_NAME(axis)` as that builtin's component."""
@@ -74,10 +28,10 @@ index b91f561..911c4db 100644
 +        return 2
 +
 +
- @always_inline
+ @inline(.always)
  def _get_gcn_idx[offset: Int, dtype: DType]() -> Int:
      var ptr = llvm_intrinsic[
-@@ -231,9 +245,16 @@ struct _ThreadIdx(Defaultable, TrivialRegisterPassable):
+@@ -150,9 +164,16 @@ struct _ThreadIdx(Defaultable, TrivialRegisterPassable):
              The `x`, `y`, or `z` coordinates of a thread within a block.
          """
          _verify_xyz[dim]()
@@ -97,7 +51,7 @@ index b91f561..911c4db 100644
  
  
  comptime thread_idx = _ThreadIdx()
-@@ -276,9 +297,16 @@ struct _BlockIdx(Defaultable, TrivialRegisterPassable):
+@@ -195,9 +216,16 @@ struct _BlockIdx(Defaultable, TrivialRegisterPassable):
              The `x`, `y`, or `z` coordinates of a block within a grid.
          """
          _verify_xyz[dim]()
@@ -117,7 +71,7 @@ index b91f561..911c4db 100644
  
  
  comptime block_idx = _BlockIdx()
-@@ -306,7 +334,11 @@ struct _BlockDim(Defaultable, TrivialRegisterPassable):
+@@ -225,7 +253,11 @@ struct _BlockDim(Defaultable, TrivialRegisterPassable):
          """
          _verify_xyz[dim]()
  
@@ -130,7 +84,7 @@ index b91f561..911c4db 100644
              comptime intrinsic_name = "llvm.nvvm.read.ptx.sreg.ntid." + dim
              var i = llvm_intrinsic[
                  intrinsic_name, Int32, has_side_effect=False
-@@ -366,7 +398,11 @@ struct _GridDim(Defaultable, TrivialRegisterPassable):
+@@ -286,7 +318,11 @@ struct _GridDim(Defaultable, TrivialRegisterPassable):
          """
          _verify_xyz[dim]()
  
@@ -144,7 +98,7 @@ index b91f561..911c4db 100644
              var i = llvm_intrinsic[
                  intrinsic_name, Int32, has_side_effect=False
 diff --git a/Mojo/stdlib/std/builtin/_format_float.mojo b/Mojo/stdlib/std/builtin/_format_float.mojo
-index 2313ee8..a49883f 100644
+index 365e989..6361753 100644
 --- a/Mojo/stdlib/std/builtin/_format_float.mojo
 +++ b/Mojo/stdlib/std/builtin/_format_float.mojo
 @@ -30,7 +30,7 @@ from std.memory import bitcast
@@ -166,7 +120,7 @@ index 2313ee8..a49883f 100644
              var bits = bitcast[.uint32](f32)
              var is_neg = (bits >> 31) != 0
 diff --git a/Mojo/stdlib/std/builtin/debug_assert.mojo b/Mojo/stdlib/std/builtin/debug_assert.mojo
-index a7d01d4..4a9901d 100644
+index 15a0ea0..a36cae0 100644
 --- a/Mojo/stdlib/std/builtin/debug_assert.mojo
 +++ b/Mojo/stdlib/std/builtin/debug_assert.mojo
 @@ -24,6 +24,7 @@ from std.sys import (
@@ -198,10 +152,10 @@ index a7d01d4..4a9901d 100644
  
              _printf[fmt](
 diff --git a/Mojo/stdlib/std/ffi/__init__.mojo b/Mojo/stdlib/std/ffi/__init__.mojo
-index a6ac93a..670682c 100644
+index 883ab68..eb7d871 100644
 --- a/Mojo/stdlib/std/ffi/__init__.mojo
 +++ b/Mojo/stdlib/std/ffi/__init__.mojo
-@@ -125,7 +125,7 @@ comptime c_float = Float32
+@@ -129,7 +129,7 @@ comptime c_float = Float32
  comptime c_double = Float64
  """C `double` type."""
  
@@ -210,7 +164,7 @@ index a6ac93a..670682c 100644
  """C `pid_t` type."""
  
  comptime MAX_PATH = _get_max_path()
-@@ -146,7 +146,9 @@ def _c_long_dtype[unsigned: Bool = False]() -> DType:
+@@ -160,7 +160,9 @@ def _c_long_dtype[unsigned: Bool = False]() -> DType:
      # https://en.wikipedia.org/wiki/64-bit_computing#64-bit_data_models
  
      comptime if is_64bit() and (
@@ -221,7 +175,7 @@ index a6ac93a..670682c 100644
      ):
          # LP64: long is 64-bit on 64-bit systems (e.g. x86_64 or aarch64)
          return DType.uint64 if unsigned else DType.int64
-@@ -180,13 +182,16 @@ struct RTLD:
+@@ -194,13 +196,16 @@ struct RTLD:
      """
      comptime NOW = 2
      """Load library immediately (resolve all symbols on load)."""
@@ -242,7 +196,7 @@ index a6ac93a..670682c 100644
  
  
 diff --git a/Mojo/stdlib/std/io/file.mojo b/Mojo/stdlib/std/io/file.mojo
-index d6ed33f..4c633c9 100644
+index 70ff276..7acf9c3 100644
 --- a/Mojo/stdlib/std/io/file.mojo
 +++ b/Mojo/stdlib/std/io/file.mojo
 @@ -55,19 +55,23 @@ comptime O_RDWR = 0x0002
@@ -273,25 +227,7 @@ index d6ed33f..4c633c9 100644
  ]()
  """Close file descriptor on exec."""
  
-@@ -311,7 +315,7 @@ struct FileHandle(Defaultable, Movable, Writer):
- 
-         var fd = self._get_raw_fd()
-         var bytes_read = external_call["read", c_ssize_t](
--            fd,
-+            c_int(fd),
-             buffer.unsafe_ptr(),
-             len(buffer) * size_of[dtype](),
-         )
-@@ -385,7 +389,7 @@ struct FileHandle(Defaultable, Movable, Writer):
-             # signifies EOF with a result of zero bytes.
-             var chunk_bytes_to_read = len(result) - num_read
-             var chunk_bytes_read = external_call["read", c_ssize_t](
--                fd,
-+                c_int(fd),
-                 result.unsafe_ptr().unsafe_offset(num_read),
-                 chunk_bytes_to_read,
-             )
-@@ -453,7 +457,9 @@ struct FileHandle(Defaultable, Movable, Writer):
+@@ -454,7 +458,9 @@ struct FileHandle(Defaultable, Movable, Writer):
  
          var fd = self._get_raw_fd()
          # lseek returns off_t which is typically Int64 on Unix systems
@@ -302,50 +238,11 @@ index d6ed33f..4c633c9 100644
  
          if pos < 0:
              var err = get_errno()
-@@ -499,7 +505,7 @@ struct FileHandle(Defaultable, Movable, Writer):
- 
-         var fd = self._get_raw_fd()
-         var bytes_written = external_call["write", c_ssize_t](
--            fd, bytes.unsafe_ptr(), len(bytes)
-+            c_int(fd), bytes.unsafe_ptr(), len(bytes)
-         )
- 
-         if bytes_written < 0:
-@@ -589,7 +595,7 @@ struct FileHandle(Defaultable, Movable, Writer):
-         while total_written < len(bytes):
-             var fd = self._get_raw_fd()
-             var bytes_written = external_call["write", c_ssize_t](
--                fd,
-+                c_int(fd),
-                 bytes.unsafe_ptr().unsafe_offset(total_written),
-                 len(bytes) - total_written,
-             )
-@@ -659,7 +665,7 @@ struct FileHandle(Defaultable, Movable, Writer):
-         while total_written < len:
-             var current_ptr = ptr.unsafe_offset(total_written)
-             var bytes_written = external_call["write", c_ssize_t](
--                fd, current_ptr, len - total_written
-+                c_int(fd), current_ptr, len - total_written
-             )
- 
-             if bytes_written < 0:
 diff --git a/Mojo/stdlib/std/io/file_descriptor.mojo b/Mojo/stdlib/std/io/file_descriptor.mojo
-index 6e39f2d..9501360 100644
+index 2696568..1825456 100644
 --- a/Mojo/stdlib/std/io/file_descriptor.mojo
 +++ b/Mojo/stdlib/std/io/file_descriptor.mojo
-@@ -73,9 +73,9 @@ struct FileDescriptor(TrivialRegisterPassable, Writer):
-             bytes: The byte span to write to this file.
-         """
-         var written = external_call["write", c_ssize_t](
--            self.value.__mlir_index__(),
-+            c_int(self.value),
-             bytes.unsafe_ptr(),
--            len(bytes).__mlir_index__(),
-+            len(bytes),
-         )
-         assert written == len(bytes), "expected amount of bytes not written"
- 
-@@ -112,10 +112,12 @@ struct FileDescriptor(TrivialRegisterPassable, Writer):
+@@ -113,10 +113,12 @@ struct RawFileDescriptor(TrivialRegisterPassable, Writer):
          ), "`read_bytes()` is not yet implemented for GPUs."
  
          comptime assert (
@@ -361,10 +258,10 @@ index 6e39f2d..9501360 100644
          if read < 0:
              raise Error("Failed to read bytes.")
 diff --git a/Mojo/stdlib/std/io/io.mojo b/Mojo/stdlib/std/io/io.mojo
-index 625aa5d..abbb486 100644
+index 5117cef..698938d 100644
 --- a/Mojo/stdlib/std/io/io.mojo
 +++ b/Mojo/stdlib/std/io/io.mojo
-@@ -33,6 +33,7 @@ from std.sys import (
+@@ -32,6 +32,7 @@ from std.sys import (
      is_apple_gpu,
      is_gpu,
      is_nvidia_gpu,
@@ -372,11 +269,11 @@ index 625aa5d..abbb486 100644
      stdin,
      stdout,
  )
-@@ -205,6 +206,14 @@ def _printf_cpu[
+@@ -204,6 +205,14 @@ def _printf_cpu[
          )
  
  
-+@always_inline("nodebug")
++@inline(.nodebug)
 +def _webgpu_log(text: Pointer[Byte, _], length: Int):
 +    """Prints `length` bytes from a WebGPU kernel: the target makes them a
 +    record of the kernel's log buffer, which the host prints after the
@@ -384,10 +281,10 @@ index 625aa5d..abbb486 100644
 +    external_call["__webgpu_log", NoneType](text, length)
 +
 +
- @no_inline
+ @inline(.never)
  def _printf[
      fmt: StaticString, *types: AnyType
-@@ -306,6 +315,9 @@ def _printf[
+@@ -305,6 +314,9 @@ def _printf[
          )
      elif not is_gpu():
          _printf_cpu[fmt](*args, file=file)
@@ -397,9 +294,9 @@ index 625aa5d..abbb486 100644
      else:
          # If we aren't targeting either a known GPU vendor, or CPU, issue
          # a target error.
-@@ -446,6 +458,9 @@ def print[
-             _metal_print_write(
-                 StringSlice(unsafe_from_utf8=cstr.as_bytes_with_nul())
+@@ -439,6 +451,9 @@ def print[
+             _ = printf_append_string_n(
+                 msg, cstr.as_bytes_with_nul(), is_last=True
              )
 +        elif is_webgpu():
 +            # Without its terminator.
@@ -408,7 +305,7 @@ index 625aa5d..abbb486 100644
              CompilationTarget.unsupported_target_error[
                  operation=__get_current_function_name()
 diff --git a/Mojo/stdlib/std/math/math.mojo b/Mojo/stdlib/std/math/math.mojo
-index 20c4681..8d48fdf 100644
+index b909e3a..4d80baf 100644
 --- a/Mojo/stdlib/std/math/math.mojo
 +++ b/Mojo/stdlib/std/math/math.mojo
 @@ -26,6 +26,7 @@ from std.sys import (
@@ -419,7 +316,7 @@ index 20c4681..8d48fdf 100644
      llvm_intrinsic,
      simd_width_of,
      size_of,
-@@ -3288,8 +3289,10 @@ def _call_libm[
+@@ -3146,8 +3147,10 @@ def _call_libm[
  ](arg: SIMD[dtype, width]) -> SIMD[
      dtype, width
  ] where dtype.is_floating_point():
@@ -432,10 +329,10 @@ index 20c4681..8d48fdf 100644
  
      comptime if dtype not in [DType.float32, DType.float64]:
 diff --git a/Mojo/stdlib/std/memory/memory.mojo b/Mojo/stdlib/std/memory/memory.mojo
-index 1b4a5be..666bdea 100644
+index c2ca1ec..9eba958 100644
 --- a/Mojo/stdlib/std/memory/memory.mojo
 +++ b/Mojo/stdlib/std/memory/memory.mojo
-@@ -33,6 +33,7 @@ from std.sys import (
+@@ -32,6 +32,7 @@ from std.sys import (
      codegen_unreachable,
      get_defined_string,
      is_gpu,
@@ -443,7 +340,7 @@ index 1b4a5be..666bdea 100644
      llvm_intrinsic,
      simd_byte_width,
      simd_width_of,
-@@ -184,6 +185,11 @@ def _memcpy_impl(
+@@ -183,6 +184,11 @@ def _memcpy_impl(
              offset, src_data.unsafe_load[width=width](offset)
          )
  
@@ -455,7 +352,7 @@ index 1b4a5be..666bdea 100644
      comptime if is_gpu():
          vectorize[simd_byte_width()](n, copy)
  
-@@ -350,6 +356,10 @@ def _memset_impl(ptr: MutPointer[Byte, ...], value: Byte, count: Int):
+@@ -349,6 +355,10 @@ def _memset_impl(ptr: MutPointer[Byte, ...], value: Byte, count: Int):
      def fill[width: Int](offset: Int) {imm}:
          ptr.unsafe_store(offset, SIMD[.uint8, width](value))
  
@@ -564,7 +461,7 @@ index 0000000..0f5c5b3
 +        raise Error("unable to lstat '", path, "'")
 +    return stat^
 diff --git a/Mojo/stdlib/std/os/fstat.mojo b/Mojo/stdlib/std/os/fstat.mojo
-index eb6d1b6..92ae0d8 100644
+index 96a1d23..22b34e4 100644
 --- a/Mojo/stdlib/std/os/fstat.mojo
 +++ b/Mojo/stdlib/std/os/fstat.mojo
 @@ -23,6 +23,8 @@ from std.sys import CompilationTarget
@@ -599,10 +496,10 @@ index eb6d1b6..92ae0d8 100644
      elif CompilationTarget.has_neon():
          return _lstat_linux_arm(fspath^)._to_stat_result()
 diff --git a/Mojo/stdlib/std/os/os.mojo b/Mojo/stdlib/std/os/os.mojo
-index bea7e25..076f41f 100644
+index 471d8ae..c301d66 100644
 --- a/Mojo/stdlib/std/os/os.mojo
 +++ b/Mojo/stdlib/std/os/os.mojo
-@@ -28,7 +28,7 @@ from std.io import FileDescriptor
+@@ -28,7 +28,7 @@ from std.io import RawFileDescriptor
  from std.ffi import c_char, c_int, external_call, get_errno
  from std.reflection import SourceLocation, call_location
  from std._gpu import thread_idx, block_idx
@@ -642,7 +539,7 @@ index bea7e25..076f41f 100644
          var err = get_errno()
          raise Error("Can not create directory: ", fspath, " Err: ", String(err))
 diff --git a/Mojo/stdlib/std/os/path/path.mojo b/Mojo/stdlib/std/os/path/path.mojo
-index ba883ef..b5895f3 100644
+index 6f5fb9d..913d249 100644
 --- a/Mojo/stdlib/std/os/path/path.mojo
 +++ b/Mojo/stdlib/std/os/path/path.mojo
 @@ -28,6 +28,8 @@ from std.sys import CompilationTarget
@@ -656,7 +553,7 @@ index ba883ef..b5895f3 100644
  from .._linux_x86 import _lstat as _lstat_linux_x86
 @@ -46,7 +48,9 @@ from ..os import sep
  
- @always_inline
+ @inline(.always)
  def _get_stat_st_mode(var path: String) raises -> Int:
 -    comptime if CompilationTarget.is_macos():
 +    comptime if CompilationTarget.is_dolly():
@@ -667,7 +564,7 @@ index ba883ef..b5895f3 100644
          return Int(_stat_linux_arm(path^).st_mode)
 @@ -56,7 +60,9 @@ def _get_stat_st_mode(var path: String) raises -> Int:
  
- @always_inline
+ @inline(.always)
  def _get_lstat_st_mode(var path: String) raises -> Int:
 -    comptime if CompilationTarget.is_macos():
 +    comptime if CompilationTarget.is_dolly():
@@ -677,10 +574,10 @@ index ba883ef..b5895f3 100644
      elif CompilationTarget.has_neon():
          return Int(_lstat_linux_arm(path^).st_mode)
 diff --git a/Mojo/stdlib/std/os/process.mojo b/Mojo/stdlib/std/os/process.mojo
-index 188257d..db8bf29 100644
+index 0bb4877..3a10867 100644
 --- a/Mojo/stdlib/std/os/process.mojo
 +++ b/Mojo/stdlib/std/os/process.mojo
-@@ -388,7 +388,9 @@ struct Process:
+@@ -393,7 +393,9 @@ struct Process:
          """
  
          comptime assert (
@@ -692,11 +589,11 @@ index 188257d..db8bf29 100644
          var parts = path.split(sep)
          var file_name = String(parts[len(parts) - 1])
 diff --git a/Mojo/stdlib/std/sys/__init__.mojo b/Mojo/stdlib/std/sys/__init__.mojo
-index 3254305..b857cf3 100644
+index fa85210..c80bdd7 100644
 --- a/Mojo/stdlib/std/sys/__init__.mojo
 +++ b/Mojo/stdlib/std/sys/__init__.mojo
-@@ -39,6 +39,7 @@ from .info import (
-     has_nvidia_gpu_accelerator,
+@@ -38,6 +38,7 @@ from .info import (
+     has_amd_rdna_gpu_accelerator,
      is_amd_gpu,
      is_apple_gpu,
 +    is_webgpu,
@@ -704,10 +601,10 @@ index 3254305..b857cf3 100644
      is_gpu,
      is_little_endian,
 diff --git a/Mojo/stdlib/std/sys/_libc.mojo b/Mojo/stdlib/std/sys/_libc.mojo
-index 187f0be..c5eb95d 100644
+index 5d1a106..e605c61 100644
 --- a/Mojo/stdlib/std/sys/_libc.mojo
 +++ b/Mojo/stdlib/std/sys/_libc.mojo
-@@ -190,6 +190,10 @@ def _get_environ() -> (
+@@ -189,6 +189,10 @@ def _get_environ() -> (
              OptionalPointer[NoneType, MutUntrackedOrigin](),
              "environ".as_c_string_span().ptr(),
          ).value()[]
@@ -719,7 +616,7 @@ index 187f0be..c5eb95d 100644
          CompilationTarget.unsupported_target_error[operation="_get_environ"]()
  
 diff --git a/Mojo/stdlib/std/sys/_libc_errno.mojo b/Mojo/stdlib/std/sys/_libc_errno.mojo
-index 1fb3265..d5af93d 100644
+index 56166b5..d9bf68e 100644
 --- a/Mojo/stdlib/std/sys/_libc_errno.mojo
 +++ b/Mojo/stdlib/std/sys/_libc_errno.mojo
 @@ -16,7 +16,7 @@ from std.sys.info import CompilationTarget, platform_map
@@ -1138,10 +1035,35 @@ index 1fb3265..d5af93d 100644
      comptime EPROCLIM       = Self(pm["EPROCLIM",         macos=67]())
      """Too many processes."""
 diff --git a/Mojo/stdlib/std/sys/info.mojo b/Mojo/stdlib/std/sys/info.mojo
-index 1739a71..fd8084e 100644
+index f7d0849..d4f7c50 100644
 --- a/Mojo/stdlib/std/sys/info.mojo
 +++ b/Mojo/stdlib/std/sys/info.mojo
-@@ -562,6 +562,16 @@ struct CompilationTarget[_mlir_value: _TargetType = _current_target(), //](
+@@ -765,7 +765,23 @@ struct CompilationTarget[_mlir_value: _TargetType = _current_target(), //](
+         Returns:
+             True if the triple target is a GPU and False otherwise.
+         """
+-        return self.is_nvidia_gpu() or self.is_amd_gpu() or self.is_apple_gpu()
++        return (
++            self.is_nvidia_gpu()
++            or self.is_amd_gpu()
++            or self.is_apple_gpu()
++            or self.is_webgpu()
++        )
++
++    # TODO(MOCO-5022): Make these @staticmethod's once side effect bug is fixed
++    @inline(.nodebug)
++    def is_webgpu(self) -> Bool:
++        """Returns True if the target triple is `wasm32-unknown-webgpu`, whose
++        kernels are WGSL, and False otherwise.
++
++        Returns:
++            True if the triple target is WebGPU and False otherwise.
++        """
++        return Self.is_triple["wasm32-unknown-webgpu"]()
+ 
+     # NOTE: Uses a sentinel instead of Optional to avoid recursive elaboration.
+     # TODO(MOCO-5022): Make these @staticmethod's once side effect bug is fixed
+@@ -855,6 +871,16 @@ struct CompilationTarget[_mlir_value: _TargetType = _current_target(), //](
          """
          return Self._os() in ["darwin", "macosx"]
  
@@ -1158,7 +1080,7 @@ index 1739a71..fd8084e 100644
  
  def platform_map[
      T: Copyable,
-@@ -570,6 +580,7 @@ def platform_map[
+@@ -863,6 +889,7 @@ def platform_map[
      *,
      linux: Optional[T] = None,
      macos: Optional[T] = None,
@@ -1166,7 +1088,7 @@ index 1739a71..fd8084e 100644
  ]() -> T:
      """Helper for defining a compile time value depending
      on the current compilation target, raising a compilation
-@@ -580,6 +591,7 @@ def platform_map[
+@@ -873,6 +900,7 @@ def platform_map[
          operation: Optional operation name for error messages.
          linux: The value to use on Linux platforms.
          macos: The value to use on macOS platforms.
@@ -1174,7 +1096,7 @@ index 1739a71..fd8084e 100644
  
      Returns:
          The platform-specific value for the current target.
-@@ -597,6 +609,8 @@ def platform_map[
+@@ -890,6 +918,8 @@ def platform_map[
          return materialize[macos.value()]()
      elif CompilationTarget.is_linux() and linux:
          return materialize[linux.value()]()
@@ -1183,32 +1105,31 @@ index 1739a71..fd8084e 100644
      else:
          CompilationTarget.unsupported_target_error[operation=operation]()
  
-@@ -1250,7 +1264,18 @@ def is_gpu() -> Bool:
-     Returns:
-         True if the triple target is GPU and False otherwise.
-     """
--    return is_nvidia_gpu() or is_amd_gpu() or is_apple_gpu()
-+    return is_nvidia_gpu() or is_amd_gpu() or is_apple_gpu() or is_webgpu()
-+
-+
-+@always_inline("nodebug")
+@@ -1162,6 +1192,18 @@ def is_gpu() -> Bool:
+     return CompilationTarget.current().is_gpu()
+ 
+ 
++@inline(.nodebug)
 +def is_webgpu() -> Bool:
-+    """Returns True if the target triple of the compiler is
-+    `wasm32-unknown-webgpu`, whose kernels are WGSL, and False otherwise.
++    """Checks whether the current compilation target is WebGPU.
++
++    Equivalent to `CompilationTarget.current().is_webgpu()`.
 +
 +    Returns:
-+        True if the triple target is WebGPU and False otherwise.
++        True if the current compilation target is WebGPU (WGSL kernels).
 +    """
-+    return is_triple["wasm32-unknown-webgpu"]()
- 
- 
- @always_inline("nodebug")
++    return CompilationTarget.current().is_webgpu()
++
++
+ @inline(.nodebug)
+ def is_nvidia_gpu[subarch: StaticString = _ANY]() -> Bool:
+     """Checks whether the current compilation target is an NVIDIA GPU.
 diff --git a/Mojo/stdlib/std/testing/assert_aborts.mojo b/Mojo/stdlib/std/testing/assert_aborts.mojo
-index 96a06ca..b1c6433 100644
+index f1c2e42..410964f 100644
 --- a/Mojo/stdlib/std/testing/assert_aborts.mojo
 +++ b/Mojo/stdlib/std/testing/assert_aborts.mojo
-@@ -22,7 +22,7 @@ from std.os.env import getenv, setenv, unsetenv
- from std.os.path import exists
+@@ -22,7 +22,7 @@ from std.os import abort, remove
+ from std.os.env import getenv, setenv, unsetenv
  from std.os.process import Process, ProcessStatus
  from std.reflection import call_location, SourceLocation
 -from std.sys import argv
@@ -1216,7 +1137,7 @@ index 96a06ca..b1c6433 100644
  from std.sys._io import stderr, stdout
  from std.sys._libc import dup2
  from std.sys.compile import SanitizeAddress
-@@ -199,7 +199,12 @@ def _spawn_and_check(
+@@ -222,7 +222,12 @@ def _spawn_and_check(
              t" may be hanging rather than aborting.\nCaptured output:"
              t"\n{captured}"
          )
@@ -1231,10 +1152,10 @@ index 96a06ca..b1c6433 100644
              lambda (s: String) -> String: String(
                  t' (expected substring: "{s}")'
 diff --git a/Mojo/stdlib/std/time/time.mojo b/Mojo/stdlib/std/time/time.mojo
-index 4443a45..7bf4b41 100644
+index fbc16a1..a0b6d59 100644
 --- a/Mojo/stdlib/std/time/time.mojo
 +++ b/Mojo/stdlib/std/time/time.mojo
-@@ -37,9 +37,13 @@ from std.sys._assembly import inlined_assembly
+@@ -35,9 +35,13 @@ from std.sys import (
  
  # Enums used in time.h 's glibc
  comptime _CLOCK_REALTIME = 0
@@ -1251,9 +1172,9 @@ index 4443a45..7bf4b41 100644
  comptime _CLOCK_MONOTONIC_RAW = 4
  
  # Constants
-@@ -80,7 +84,7 @@ def _clock_gettime(clockid: Int) -> _CTimeSpec:
+@@ -74,7 +78,7 @@ def _clock_gettime(clockid: Int) -> _CTimeSpec:
  
- @always_inline
+ @inline(.always)
  def _gettime_as_nsec_unix(clockid: Int) -> Int:
 -    comptime if CompilationTarget.is_linux():
 +    comptime if _LINUX_CLOCKS:

@@ -24,6 +24,7 @@ index 6ca608b..63f98b7 100644
    /// WorkQueue per NUMA node and wraps them in a DelegateThreadPoolWorkQueue.
    bool numaPartitioned = false;
 diff --git a/AsyncRT/lib/Support/Semaphore.cpp b/AsyncRT/lib/Support/Semaphore.cpp
+index 02b2237..9b2fe11 100644
 --- a/AsyncRT/lib/Support/Semaphore.cpp
 +++ b/AsyncRT/lib/Support/Semaphore.cpp
 @@ -20,6 +20,7 @@
@@ -34,32 +35,11 @@ diff --git a/AsyncRT/lib/Support/Semaphore.cpp b/AsyncRT/lib/Support/Semaphore.c
  #include <semaphore.h>
  #endif
  
-diff --git a/Support/include/Support/Log.h b/Support/include/Support/Log.h
---- a/Support/include/Support/Log.h
-+++ b/Support/include/Support/Log.h
-@@ -68,6 +68,7 @@
- #include <thread>
- #include <tuple>
- #include <utility>
-+#include <vector>
- 
- namespace M {
- class Config; // avoids including "Configuration.h"
-@@ -217,7 +218,8 @@
-   // Mojo FFI mirrors Timestamp as Int64. If this fires, the platform's
-   // system_clock uses a different rep type and the Mojo bindings need
-   // revisiting.
--  static_assert(std::is_same_v<Timestamp::clock::duration::rep, int64_t>);
-+  static_assert(std::is_signed_v<Timestamp::clock::duration::rep> &&
-+                sizeof(Timestamp::clock::duration::rep) == sizeof(int64_t));
-   // Four key-value pairs, since a pair occupies two arg slots.
-   Timestamp timestamp;
-   std::string_view fmtString;
 diff --git a/Mojo/tools/mojo/Run/mojo-run.cpp b/Mojo/tools/mojo/Run/mojo-run.cpp
-index 1c05811..74c60c7 100644
+index 0e865e2..e5d2bb2 100644
 --- a/Mojo/tools/mojo/Run/mojo-run.cpp
 +++ b/Mojo/tools/mojo/Run/mojo-run.cpp
-@@ -352,6 +352,14 @@ executeModule(const State &state, AsyncRT::CPUDevice &cpuDevice,
+@@ -350,6 +350,14 @@ executeModule(const State &state, AsyncRT::CPUDevice &cpuDevice,
  /// the source file could be compiled and if it executed without raising an
  /// error, otherwise returns a failure code.
  static int run(const State &subcommandState) {
@@ -74,6 +54,28 @@ index 1c05811..74c60c7 100644
    // Parse arguments.
    State state = subcommandState;
    RunOptTable optionsTable;
+diff --git a/Support/include/Support/Log.h b/Support/include/Support/Log.h
+index 29e1e2d..225c238 100644
+--- a/Support/include/Support/Log.h
++++ b/Support/include/Support/Log.h
+@@ -68,6 +68,7 @@
+ #include <thread>
+ #include <tuple>
+ #include <utility>
++#include <vector>
+ 
+ namespace M {
+ class Config; // avoids including "Configuration.h"
+@@ -217,7 +218,8 @@ struct LogRecord {
+   // Mojo FFI mirrors Timestamp as Int64. If this fires, the platform's
+   // system_clock uses a different rep type and the Mojo bindings need
+   // revisiting.
+-  static_assert(std::is_same_v<Timestamp::clock::duration::rep, int64_t>);
++  static_assert(std::is_signed_v<Timestamp::clock::duration::rep> &&
++                sizeof(Timestamp::clock::duration::rep) == sizeof(int64_t));
+   // Four key-value pairs, since a pair occupies two arg slots.
+   Timestamp timestamp;
+   std::string_view fmtString;
 diff --git a/Support/include/Support/PlatformUtils.h b/Support/include/Support/PlatformUtils.h
 index bdef0d8..90704a7 100644
 --- a/Support/include/Support/PlatformUtils.h

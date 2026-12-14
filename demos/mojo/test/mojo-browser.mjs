@@ -1,8 +1,8 @@
 // The Mojo compiler built inside Dolly (the mojo package), installed into default with gpu@0
 // enabled: it compiles in the session the programs demos/mojo/target cross-compiles,
 // and they run: the standard library, coroutines, kernels that DeviceContext
-// launches on WebGPU and that print, and upstream's own two GPU hellos with
-// the package's name for max's. Usage: node demos/mojo/test/mojo-browser.mjs
+// launches on WebGPU and that print, and upstream's own two GPU hellos as
+// written. Usage: node demos/mojo/test/mojo-browser.mjs
 // Headless Chrome has a software adapter. With a GPU window on DISPLAY, Chrome
 // and the installed Firefox run it on the GPU as well.
 import assert from "node:assert/strict";
@@ -42,7 +42,7 @@ try {
       const run = async (command, status = 0) => assert.equal(await page.evaluate(command => __dolly.submit(command), command), status,
         `${name}: ${command}\n${await page.evaluate(() => __dolly.visibleTerminalText())}\n${await page.evaluate(() => __dolly.gpu.error ?? "")}`);
       await run("nena enable gpu && amy install mojo > /tmp/amy.log 2>&1");
-      await run("mojo --version | grep -q '^Mojo 1\\.1\\.0 ' && mkdir /tmp/mojo-test && cd /tmp/mojo-test");
+      await run("mojo --version | grep -q '^Mojo 1\\.2\\.0 ' && mkdir /tmp/mojo-test && cd /tmp/mojo-test");
       for (const program of programs) {
         await run(`${writeCommand(`${program}.mojo`, sources[program])} && mojo build ${program}.mojo`);
       }
@@ -52,8 +52,7 @@ try {
       await run("./saxpy | grep -qx 'MOJO-GPU webgpu 1000 1998.5'");
       await run("./kernels | grep -qx 'MOJO-KERNELS wrong: 0 0 0 0 4898230'");
       for (const program of upstream) {
-        const source = sources[program].replaceAll(/^from max\.gpu\.host import/gm, "from gpu.host import");
-        await run(`${writeCommand(`${program}.mojo`, source)} && mojo build ${program}.mojo`);
+        await run(`${writeCommand(`${program}.mojo`, sources[program])} && mojo build ${program}.mojo`);
       }
       await run("./hello_writing | grep -qx 'GPU responded: 👋, 🔥'");
       await run("./gpu_hello | grep -qx 'Hello from the GPU'");

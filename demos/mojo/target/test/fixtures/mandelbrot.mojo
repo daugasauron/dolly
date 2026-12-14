@@ -1,5 +1,5 @@
-from gpu import block_dim, block_idx, thread_idx
-from gpu.host import DeviceContext, Dim
+from max.gpu import block_dim, block_idx, thread_idx
+from max.gpu.host import DeviceContext, Dim
 
 comptime WIDTH = 96
 comptime HEIGHT = 40

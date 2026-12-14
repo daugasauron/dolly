@@ -2,7 +2,7 @@
 
 What a Mojo program needs to run here, up to GPU kernels through
 `DeviceContext`. The compiler itself is [the demo around this](../README.md).
-Everything is against the tag `mojo/v1.1.0` of `github.com/modular/modular`.
+Everything is against the tag `mojo/v1.2.0` of `github.com/modular/modular`.
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,9 @@ flowchart LR
   `libmojo-rt.a`, the compiler runtime over libc, and `libmojo-gpu.a`, the
   device side of `DeviceContext` over `gpu@0`. Their sources are the recipe's
   `FILE` bodies.
-- [`gpu/`](gpu): the Mojo package `gpu`: `gpu.host.DeviceContext`, the
-  kernel-side names and `gpu.sync.barrier`. A program imports it with `-I`
-  this directory.
+- [`max/`](max): the Mojo package `max` as far as Dolly has it, `max.gpu`:
+  `max.gpu.host.DeviceContext`, the kernel-side names, `max.gpu.sync.barrier`
+  and `max.gpu.memory.AddressSpace`.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
   [the mojo test](../test/mojo-browser.mjs) compiles and runs.
 
@@ -65,8 +65,8 @@ of it, and its test compiles these fixtures there.
 ## A kernel
 
 ```mojo
-from gpu import global_idx
-from gpu.host import DeviceContext
+from max.gpu import global_idx
+from max.gpu.host import DeviceContext
 
 def saxpy(x: Pointer[Float32, MutAnyOrigin], y: Pointer[Float32, MutAnyOrigin],
           result: Pointer[Float32, MutAnyOrigin], a: Float32, n: Int):
@@ -78,12 +78,13 @@ ctx.enqueue_function[saxpy](x, y, result, Float32(2), n, grid_dim=4, block_dim=2
 ```
 
 Upstream's `DeviceContext` is the package `max` over CUDA, HIP and Metal
-drivers that are not open source, so this one is new, with its names:
-`enqueue_create_buffer`, `enqueue_function`, `synchronize`, and on a buffer
-`enqueue_copy_from`, `enqueue_copy_to`, `enqueue_fill`, `map_to_host`.
-Upstream's two GPU hellos (`gpu_hello.mojo` and `hello_writing.mojo` of its
-documentation) run with `gpu.host` for `max.gpu.host` in their import; its
-other examples index buffers through `layout`, which is in `max`.
+drivers whose runtime is not open source, so this one is new, with its names:
+`enqueue_create_buffer`, `enqueue_copy`, `enqueue_function`, `synchronize`, and
+on a buffer `create_sub_buffer`, `enqueue_copy_from`, `enqueue_copy_to`,
+`enqueue_fill`, `map_to_host`; and Dolly's own `enqueue_present`, which shows a
+buffer of RGBA pixels on the page's canvas. Upstream's two GPU hellos
+(`gpu_hello.mojo` and `hello_writing.mojo` of its documentation) run as written;
+its other examples index buffers through `layout`'s `TileTensor`.
 
 - A kernel is compiled as 32-bit code, so its `Int` is 32 bits wide, like
   WGSL's integers; an `Int` argument that does not fit raises when enqueued.

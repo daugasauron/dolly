@@ -30,11 +30,11 @@ if has_image mojo-llvm; then
   # The one patch of Mojo's LLVM (bazel/public-patches/llvm_source.bzl) outside LLDB and the Bazel overlay.
   copy_static "${mojo_dir}/bazel/public-patches/llvm-machinefunction-sti-ref-to-ptr.patch" mojo/llvm-machinefunction-sti-ref-to-ptr.patch
 fi
-if has_image mojo; then
+if has_image mojo-compiler; then
   mojo_dir="$(bash scripts/fetch-pinned-checkout.sh modular)"
   # The packages of the compiler's closure and the standard library: no tests,
   # docs, examples, other tools or max/. The target's patches (one names
-  # Bazel's list of LLVM backends) and its package gpu.
+  # Bazel's list of LLVM backends).
   mojo_inputs=()
   for path in BUILD.bazel LICENSE bazel/internal/gen_dialect_checksum.py bazel/public-patches/llvm_project.bzl \
       Config Mojo/BUILD.bazel Mojo/include Mojo/lib \
@@ -45,8 +45,13 @@ if has_image mojo; then
   done
   node scripts/build-source-tar.mjs "${static_dir}/mojo/mojo.tar.gz" "${mojo_inputs[@]}" \
     demos/mojo/port /tmp/mojo/port demos/mojo/bazel-to-cmake.py /tmp/mojo/bazel-to-cmake.py \
-    demos/mojo/mojo-dolly.patch /tmp/mojo/mojo-dolly.patch \
-    demos/mojo/target/patches /tmp/mojo/target/patches demos/mojo/target/gpu /tmp/mojo/target/gpu
+    demos/mojo/mojo-dolly.patch /tmp/mojo/mojo-dolly.patch demos/mojo/target/patches /tmp/mojo/target/patches
+fi
+if has_image mojo; then
+  mojo_dir="$(bash scripts/fetch-pinned-checkout.sh modular)"
+  # MAX's packages the mojo package precompiles: max (max.gpu and the rest) and layout.
+  node scripts/build-source-tar.mjs "${static_dir}/mojo/mojo-max.tar.gz" \
+    "${mojo_dir}/max/mojo/max" /tmp/mojo-max/max/mojo/max "${mojo_dir}/max/kernels/src/layout" /tmp/mojo-max/max/kernels/src/layout
 fi
 # The xxhash package's sources: the library's, xxhsum's, its manual page and both licences.
 if has_image xxhash; then
