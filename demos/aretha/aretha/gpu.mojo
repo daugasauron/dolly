@@ -1,7 +1,8 @@
 """The operations of aretha on a GPU: one pixel a thread, the same functions as the CPU's at width 1.
 
-Each launcher enqueues its kernel over the rectangle in blocks of 16 by 16 threads. The tensors
-are device buffers' (`TileTensor(buffer, row_major(height, width))`).
+Each launcher enqueues its kernel over the rectangle in blocks of 16 by 16 threads; a thread whose
+pixel is past the target's edges draws nothing. The tensors are device buffers'
+(`TileTensor(buffer, row_major(height, width))`).
 """
 
 from std.math import ceildiv
@@ -19,6 +20,12 @@ def _grid(rect: Rect) -> Tuple[Int, Int]:
     return (ceildiv(rect.width, _block), ceildiv(rect.height, _block))
 
 
+@always_inline
+def _inside[LT: TensorLayout](target: MutTileTensor[DType.uint32, LT, MutUntrackedOrigin], row: Int, column: Int) -> Bool:
+    comptime assert target.flat_rank == 2
+    return row >= 0 and column >= 0 and row < Int(target.dim[0]()) and column < Int(target.dim[1]())
+
+
 def _fill_kernel[
     LT: TensorLayout
 ](
@@ -32,7 +39,7 @@ def _fill_kernel[
     comptime assert target.flat_rank == 2
     var column = global_idx.x
     var row = global_idx.y
-    if column < Int(width) and row < Int(height):
+    if column < Int(width) and row < Int(height) and _inside(target, Int(y) + row, Int(x) + column):
         target[Int(y) + row, Int(x) + column] = rebind[target.ElementType](colour)
 
 
@@ -49,7 +56,7 @@ def _blit_kernel[
     comptime assert target.flat_rank == 2 and source.flat_rank == 2
     var column = global_idx.x
     var row = global_idx.y
-    if column < Int(width) and row < Int(height):
+    if column < Int(width) and row < Int(height) and _inside(target, Int(y) + row, Int(x) + column):
         var from_row = row * Int(source.dim[0]()) // Int(height)
         var from_column = column * Int(source.dim[1]()) // Int(width)
         target[Int(y) + row, Int(x) + column] = rebind[target.ElementType](source[from_row, from_column])
@@ -68,7 +75,7 @@ def _over_kernel[
     comptime assert target.flat_rank == 2 and source.flat_rank == 2
     var column = global_idx.x
     var row = global_idx.y
-    if column < Int(width) and row < Int(height):
+    if column < Int(width) and row < Int(height) and _inside(target, Int(y) + row, Int(x) + column):
         var at_row = Int(y) + row
         var at_column = Int(x) + column
         var mixed = over_pixels[1](
@@ -91,7 +98,7 @@ def _mask_kernel[
     comptime assert target.flat_rank == 2 and coverage.flat_rank == 2
     var column = global_idx.x
     var row = global_idx.y
-    if column < Int(width) and row < Int(height):
+    if column < Int(width) and row < Int(height) and _inside(target, Int(y) + row, Int(x) + column):
         var at_row = Int(y) + row
         var at_column = Int(x) + column
         var painted = mask_pixels[1](

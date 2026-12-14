@@ -39,6 +39,13 @@ def check() raises:
     cpu.mask(target, Rect(10, 40, 16, 4), TileTensor(glyphs.unsafe_ptr(), row_major(4, 16)).as_imm(), 0xFFF2D45C)
     assert_equal(screen[40 * 64 + 10], 0xFF102030)
     assert_equal(screen[41 * 64 + 10] & 0xFF, mask[1](SIMD[DType.uint8, 1](0), 0xFFF2D45C, 0xFF102030)[0] & 0xFF)
+    # Reaching past the left and bottom edges: the rows and columns inside, from the source's match.
+    cpu.blit(target, Rect(-4, 44, 16, 8), source)
+    assert_equal(screen[44 * 64 + 0], window[0 * 16 + 4])
+    assert_equal(screen[47 * 64 + 11], window[3 * 16 + 15])
+    cpu.fill(target, Rect(60, -3, 10, 5), 0xFF00FF00)
+    assert_equal(screen[0 * 64 + 63], 0xFF00FF00)
+    assert_equal(screen[2 * 64 + 63], 0xFF102030)
     print("aretha cpu: checks passed")
 
 
