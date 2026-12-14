@@ -1,7 +1,7 @@
 # wasm@0: run guest-supplied WebAssembly in the browser's own engine (Ladybird's WebAssembly, Dolly in Ladybird)
 
 - STATUS: OPEN
-- PRIORITY: 300
+- PRIORITY: 150
 - TAGS: design,core,contract,ladybird
 
 ## The owner (14 December 2026)
@@ -31,3 +31,10 @@ synchronously, as syscalls do. Ladybird's LibJS implements `WebAssembly.*` on wa
 Measure what fails in Ladybird-in-Dolly today; a short design note here; a prototype running a small
 module through WebAssembly.compile/instantiate before Dolly itself. Queue: lane B after the window
 system and the phone shell.
+
+## The owner's direction (14 December 2026, later)
+
+"I want to deeply investigate this idea simply because it would be cool to run dolly in ladybird in
+dolly in chrome. But if the architecture becomes too convoluted I prefer scrapping it." Low priority,
+on a lane: lane B, after the window system and the phone shell. The outcome is a feasibility verdict:
+the simplest architecture that works, measured, or a recommendation to scrap it.
