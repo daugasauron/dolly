@@ -10,7 +10,11 @@ Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 De
 - the kernel's `/dev/win`;
 - two managers over it, a desktop's (`wm`) and a phone's (`phone-shell`), both programs on
   today's gpu@0, input@0 and touch@0;
-- browser tests in Chrome and Firefox.
+- browser tests in Chrome and Firefox. `demos/windows/test/windows-browser.mjs` and
+  `phone-shell-browser.mjs` each passed 10 of 10 alone per browser, 22:53-23:20 on 14 December
+  (`work/evidence-2026-12-15/window-system/ten.log`, `ten/`).
+- Screenshots: `shot-wm.png`, `shot-phone-home.png`, `shot-phone-app.png`,
+  `shot-phone-switcher.png` there.
 
 Waiting for the owner: the files' shape is the contract to approve. Not merged. The kernel part
 rebuilds no image (`scripts/core-impact.sh`: none).
@@ -194,20 +198,29 @@ apps"). `demos/windows/phone-shell.c`, the same apps, unchanged:
 - The managers' packets are any program's, bounded and checked by gpu@0.
 - Windows count in kernel memory (`ENOSPC`, `ENOMEM`), their buffers in gpu@0's bytes.
 
-**Gaps found**, each a core change for a batch:
-1. **input@0 and touch@0 are no descriptors**, so a manager cannot wait on them and `/dev/win/wm`
-   at once. It reads input every 4 ms while idle. A pollable descriptor for a lease would fix it.
-2. **The on-screen keyboard's inset**: the page knows it (`visualViewport`) and tells no program,
-   so the shell cannot send it as INSETS. Nor can an app ask for the keyboard (a ctl line the
-   shell would pass to the page's Keyboard button, which needs the user's tap).
+**Gaps found, candidates for the core batch:**
+1. **input@0's and touch@0's leases are no descriptors.**
+   - Today a manager cannot wait on them and on `/dev/win/wm` at once, so it reads input every 4 ms
+     while idle: a wakeup and a call each time, and up to 4 ms before a window's damage is seen.
+   - Choice (a): a pollable descriptor from each lease, a new operation in `input.h` and `touch.h`.
+     Those headers are in the seed and the modules' ABI digests change: every image, one round.
+   - Choice (b), proposed: the lease holder opens `/dev/input` (and `/dev/touch`) and reads the
+     same records from a descriptor that `poll` waits on. Kernel only (host/input/kernel.c,
+     host/touch/kernel.c, the open hook): no image rebuilds.
+2. **The on-screen keyboard.**
+   - No inset is needed. The page's viewport is `interactive-widget=resizes-content`, so the
+     keyboard shrinks the canvas, and the manager gets input@0's SURFACE and fits the app above it.
+     This is read from the code and not yet seen on a phone (the emulator's next run).
+   - An app cannot ask for the keyboard. Browsers open it only from a user's tap, which is the
+     page's Keyboard button today. No core change can do better.
 3. **Titles**: the managers draw no text yet. IosevkaTerm with stb_truetype, as the display
-   library draws it, is the way.
+   library draws it, is the way, in the managers (no core change).
 
 **Next, in order:**
 1. The owner approves the files.
 2. SDL2's driver, so the X desktop runs as one window under `wm`.
 3. GTK 4's and Qt's backends.
-4. The two gaps above, with the kernel part, in one core batch.
+4. Gap 1 (b) with the kernel part, in one core batch.
 5. docs/display.md.
 
 ## Rules it lives under
