@@ -15,7 +15,8 @@
 // (`plan shot`): the app has reloaded the file. The eraser takes one of two new strokes, Clear all
 // the other. In 3D the left button on nothing leaves the view, the right one turns it, W moves it
 // while it has the keys, E and Q raise and lower the eye and back; the person's floor photo from
-// the Tiles view laid on the floor shows in 3D; typing in Pi's pane does not.
+// the Tiles view laid on the floor shows in 3D; a click on a door shuts it and another opens it;
+// typing in Pi's pane does not.
 // Files shows another plan and offers one to save; a plant from Objects let go on the 3D view's
 // floor is in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D,
 // and clicked in Objects shows its card, turning, whose Add to plan places another; Render
@@ -690,6 +691,14 @@ for (const name of browsers) {
     assert.match(tiled.results[0], /r1 {2}Room .* floor="test_floor"/, tiled.results[0]);
     await say("undo");
     await sleep(2500);
+    // A door: a click on it in the plan shuts it, which the plan keeps; another opens it.
+    const door = { x: room.left + 5 * perCm, y: room.top + 155 * perCm }; // o1, on w4 at 150
+    await page.mouse.click(door.x, door.y);
+    await sleep(800);
+    const shut = await prompt(LIST, 1);
+    assert.match(shut.results[0], /o1 {2}door on w4 .* open=false/, shut.results[0]);
+    await page.mouse.click(door.x, door.y);
+    await sleep(800);
     await page.mouse.click(pane.x, pane.y);
     const field = await settled();
     await page.keyboard.down("w");

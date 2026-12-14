@@ -207,6 +207,14 @@ func paint_swatches() -> void:
 		swatch.add_theme_color_override("font_color", Look.YELLOW)
 
 
+## A door opened or shut, by a click on it (its "open"; a click on a window leaves it).
+func toggle_door(opening: Dictionary) -> void:
+	if opening.get("type", "door") != "door":
+		return
+	opening["open"] = opening.get("open", true) == false
+	say("The door is %s now." % ("open" if opening["open"] else "shut"))
+
+
 ## The chosen tile laid where a click was, as the Tiles view's target is: on the room's floor or
 ## ceiling there, on its walls (every face that looks into it), or on the one wall there (both its
 ## faces); on walls, whole or the band between the heights given.

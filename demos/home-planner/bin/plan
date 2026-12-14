@@ -17,7 +17,7 @@ const plans = join(home, "plans");
 const HELP = `plan                    the plan: walls, doors and windows, rooms, items, notes, the person's marks
 plan file               the plan's file (the newest plan in ~/plans, or $PLAN)
 plan set ID KEY=VALUE…  change an element: plan set w3 height=260; plan set i2 at=310,450 rotation=90
-                        plan set r1 floor=herringbone_parquet walls=paint_sage
+                        plan set o2 open=false (a door shut); plan set r1 floor=herringbone_parquet
 plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, note,
                         a piece of furniture (sofa, bed, table, chair, wardrobe, desk, counter,
                         plant: a generic shape at its usual size), or item (a named box):
@@ -108,6 +108,7 @@ function value(raw) {
   if (/^-?\d+(\.\d+)?(,-?\d+(\.\d+)?)+$/.test(raw)) return raw.split(",").map(Number);
   if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
   if (/^[[{]/.test(raw)) try { return JSON.parse(raw); } catch {}
+  if (raw === "true" || raw === "false") return raw === "true";
   return raw;
 }
 

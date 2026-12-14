@@ -213,6 +213,34 @@ for wall in plan.get("walls", []):
         start = max(start, right)
     piece(start, length, 0, height)
 
+# Doors' leaves as the plan has them: open (square to the wall, to the side the plan draws its
+# swing) or shut ("open": false); a sliding one ("sliding") in its opening or slid beside it.
+DOOR = material("Door", (0.86, 0.86, 0.84), 0.5)
+walls_by_id = {wall["id"]: wall for wall in plan.get("walls", [])}
+for opening in plan.get("openings", []):
+    wall = walls_by_id.get(opening.get("wall"))
+    if opening.get("type", "door") != "door" or not wall:
+        continue
+    (ax, ay), (bx, by) = [(point[0] / 100, point[1] / 100) for point in (wall["from"], wall["to"])]
+    length = math.hypot(bx - ax, by - ay)
+    if length < 0.01:
+        continue
+    ux, uy = (bx - ax) / length, (by - ay) / length
+    nx, ny = -uy, ux  # across the wall, as the 3D view's
+    half, at = opening.get("width", 80) / 200, opening.get("at", 0) / 100
+    sill = opening.get("sill", 0) / 100
+    top = sill + opening.get("height", 205) / 100
+    open_ = opening.get("open", True) is not False
+    if opening.get("sliding"):
+        aside, front = (2 * half if open_ else 0), wall.get("thickness", 10) / 200 + 0.03
+        centre = (ax + ux * (at - aside) + nx * front, (sill + top) / 2, ay + uy * (at - aside) + ny * front)
+        box("Door", centre, (2 * half, top - sill, 0.035), -math.atan2(uy, ux), DOOR)
+        continue
+    side = 1 if opening.get("side", "left") == "left" else -1
+    hinge = (ax + ux * (at - half), ay + uy * (at - half))
+    way = (-nx * side, -ny * side) if open_ else (ux, uy)
+    box("Door", (hinge[0] + way[0] * half, (sill + top) / 2, hinge[1] + way[1] * half), (2 * half, top - sill, 0.035), -math.atan2(way[1], way[0]), DOOR)
+
 # Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
 # its middle where it stands; others a box.
 for item in plan.get("items", []):

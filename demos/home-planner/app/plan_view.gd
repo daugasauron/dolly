@@ -449,6 +449,9 @@ func release(point: Vector2) -> void:
 			elif kind == "item" and to_plan(point).distance_to(drag["start"]) < 2.0:
 				# A click on a piece, not a drag: its card.
 				main.details.show_piece(drag["element"])
+			elif kind == "opening" and to_plan(point).distance_to(drag["start"]) < 2.0:
+				# A click on a door, not a drag: it opens or shuts.
+				main.toggle_door(drag["element"])
 			main.edited(true)
 	drag = {}
 	redraw()
@@ -642,13 +645,20 @@ func draw_opening(opening: Dictionary) -> void:
 			draw_line(to_screen(a), to_screen(b), colour, 1.0)
 		"door":
 			var colour := Look.YELLOW if chosen else Look.GREY
-			var swing := along.orthogonal() * width * (1.0 if opening.get("side", "left") == "left" else -1.0)
-			draw_line(to_screen(a), to_screen(a + swing), colour, 1.5)
-			var arc := PackedVector2Array()
-			for step in 13:
-				var turn := step / 12.0 * PI / 2.0
-				arc.append(to_screen(a + (along * width).rotated(turn * signf(along.cross(swing)))))
-			draw_polyline(arc, colour, 1.0)
+			var open: bool = opening.get("open", true) != false
+			if opening.get("sliding", false):
+				# Its panel in front of the wall, in the opening or slid beside it.
+				var aside := along * (width if open else 0.0)
+				draw_line(to_screen(a - aside - half * 1.6), to_screen(b - aside - half * 1.6), colour, 3.0)
+			else:
+				var swing := along.orthogonal() * width * (1.0 if opening.get("side", "left") == "left" else -1.0)
+				# Open, its leaf square to the wall and its swing; shut, the leaf in the opening.
+				draw_line(to_screen(a), to_screen(a + swing if open else b), colour, 1.5 if open else 3.0)
+				var arc := PackedVector2Array()
+				for step in 13:
+					var turn := step / 12.0 * PI / 2.0
+					arc.append(to_screen(a + (along * width).rotated(turn * signf(along.cross(swing)))))
+				draw_polyline(arc, colour if open else Color(colour, 0.35), 1.0)
 		_:
 			draw_line(to_screen(a), to_screen(b), Look.GREY if not chosen else Look.YELLOW, 1.0)
 

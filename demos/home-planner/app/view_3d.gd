@@ -447,12 +447,22 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		making["pickables"].append({"kind": "opening", "element": opening, "transform": middle, "half": gap / 2.0})
 		if opening.get("type") == "window" or bright:
 			shape(UNIT, gap, middle, Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35))
-		# A door's leaf, open square to the wall from its hinge, as the plan draws its swing.
+		# A door's leaf as the plan has it ("open", true unless false): open, square to the wall from
+		# its hinge, to the side the plan draws its swing; shut, in its opening. A sliding one
+		# ("sliding") in front of the wall, in its opening or slid beside it.
 		if opening.get("type", "door") == "door":
-			var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
-			var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
-			shape(UNIT, Vector3(half * 2.0, top - sill, 0.035), Transform3D(Basis(Vector3.UP, atan2(-swing.z, swing.x)),
-				hinge + swing * half + Vector3.UP * (sill + top) / 2.0), Furniture.WHITE, bright)
+			var leaf := Vector3(half * 2.0, top - sill, 0.035)
+			var up := Vector3.UP * (sill + top) / 2.0
+			var open: bool = opening.get("open", true) != false
+			if opening.get("sliding", false):
+				var aside: float = half * 2.0 if open else 0.0
+				var front: Vector3 = frame_of["across"] * (thick / 2.0 + 0.03)
+				shape(UNIT, leaf, Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * (at - aside) + front + up), Furniture.WHITE, bright)
+			else:
+				var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
+				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
+				var way: Vector3 = swing if open else frame_of["along"]
+				shape(UNIT, leaf, Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), hinge + way * half + up), Furniture.WHITE, bright)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height)
 	for finish: String in tools:
@@ -842,6 +852,7 @@ func move(point: Vector2, relative: Vector2) -> void:
 			var met := wall_plane_at(point, main.plan.wall_of(drag["element"]))
 			if met != Vector3.INF:
 				main.plan_view.slide(drag["element"], Vector2(met.x, met.z) * 100.0)
+				drag["moved"] = drag.get("moved", false) or point.distance_to(drag["last"]) > 3.0
 				main.edited(false)
 
 
@@ -862,6 +873,9 @@ func release() -> void:
 			# A click on a piece, not a drag: its card.
 			if drag["kind"] == "item" and not drag.get("moved", false):
 				main.details.show_piece(drag["element"])
+			# A click on a door, not a drag: it opens or shuts.
+			elif drag["kind"] == "opening" and not drag.get("moved", false):
+				main.toggle_door(drag["element"])
 			main.edited(true)
 	drag = {}
 
