@@ -69,7 +69,7 @@ SLOP rm -rf /tmp/cmake
 
 EXPORTS TOOL   cmake
 EXPORTS TOOL   ctest
-EXPORTS FOLDER cmake-data /usr/share/cmake-4.4
+EXPORTS FOLDER cmake-data /usr/share/cmake-4.5
 FILE /usr/share/licenses/cmake/LICENSE.rst
 FILE /usr/share/licenses/libuv/LICENSE
 FILE /usr/share/man/cat1/cmake.1
