@@ -57,15 +57,47 @@ mechanism only, measured, and changes nothing for programs that keep the lease.
 "For the window manager, I've been thinking (it should have been in the task notes) to use mojo.
 Especially since because of the CPU/GPU optional target for it."
 
-The plan (lane B, from 15 December):
-1. A CPU device for Dolly's Mojo `DeviceContext` (`demos/mojo/target/gpu`): the same kernel
-   function run over its grid on the CPU, threaded with threads@0 where there is one. Generic: every
-   Mojo GPU program gets the fallback. Upstream's host path first, if it has one.
-2. The composition's kernels in Mojo (scale, alpha composite, decorations, perhaps the title text,
-   thumbnails): one source, WGSL on gpu@0 with an adapter, the CPU device without. Then the
-   managers in Mojo, if that keeps them small. `kernel/windows.c` stays C.
-3. Measured against today's C: frame time on both paths, code size, build time; then the three
-   tests 10 times alone per browser.
+The owner's shape (15 December, through the coordinator; no threads: "I prefer SIMD/GPU"):
+1. A display library in Mojo: compositing, scaling, blending, decorations, text, thumbnails.
+   Reusable, with a C ABI, so that SDL's C driver and other layers can call it later.
+2. Both window managers in Mojo over it.
+3. Later the other layers (SDL2's renderer first) on the same library.
+
+**The design** (lane B, before the code):
+- **`compose`**, a Mojo package and a static library with a C ABI (`@export("compose_…") def …
+  abi("C")`, and `compose.h`), in `demos/windows/compose/`. Its recipe builds it with the mojo
+  package. An image carries the linked code; only build images carry the compiler.
+- **Its operations**, on 32-bit RGBA pixels. Each is written once, as a row function generic over a
+  SIMD width:
+  - `fill`: a rectangle of one colour;
+  - `blit`: source pixels scaled into a rectangle (nearest first): windows and thumbnails;
+  - `over`: alpha compositing of a source over the destination;
+  - `mask`: a colour through a coverage mask (text's glyphs, decorations' edges).
+  Decorations are fills and masks; a thumbnail is a blit. The glyphs' coverage comes from
+  stb_truetype in C at first.
+- **Two launchers** of the same operation:
+  - GPU: a kernel per operation, one thread a pixel (width 1: the WGSL target has no SIMD
+    vectors), through `DeviceContext.enqueue_function` on gpu@0. Each window's frame is a
+    `DeviceBuffer` that its damaged rows update. The composed screen reaches the canvas by a copy
+    and present of `libmojo-gpu` (new: `mojo_gpu_present`).
+  - CPU: the same function over each row with `vectorize[simd_width_of[…]()]`, one thread. It
+    writes straight into the display lease's frame, reading the windows' rows from their frame
+    files as today.
+- **SIMD on the CPU**: Mojo's Dolly target gets `+simd128` in `compiler.patch` (beside atomics,
+  exception-handling, tail-call), not cc's defaults. `+relaxed-simd` is measured too. Scalar
+  against simd128 is measured on a composite benchmark.
+- **The managers** are Mojo programs over `compose` and the files of `/dev/win`. input@0,
+  touch@0 and display@0 come through their C libraries. `kernel/windows.c` stays C.
+- **Not in Dolly's Mojo**: `TileTensor` (MAX's `layout` package, not shipped). Kernels take
+  `MutPointer`/`ImmPointer` with untracked origins, as Dolly's own fixtures do.
+- **What rebuilds**: the mojo package once (`+simd128`, `mojo_gpu_present`). That is the compiler
+  alone, about 12 minutes; `mojo-llvm` stays. Then `windows-build`, `windows` and
+  `windows-phone`. No core.
+- **Measured against today's C**:
+  - the linked size of the managers and the library;
+  - the frame time on the GPU and on the CPU with and without SIMD;
+  - the build time.
+  Then the three tests, 10 times alone per browser.
 
 ## State (15 December 2026)
 
