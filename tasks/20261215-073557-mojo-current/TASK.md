@@ -1,7 +1,7 @@
 # Mojo: the current release and MAX's layout package, so Modular's official skills apply in Dolly
 
 - STATUS: OPEN
-- PRIORITY: 350
+- PRIORITY: 700
 - TAGS: mojo,packages,building-block
 
 ## Why
@@ -22,3 +22,14 @@ kernels take `MutPointer`/`ImmPointer` (lane B, window-system's Mojo design, 15 
   written, or each difference listed here.
 - Dolly's `gpu` package under the name the skills import, or the difference recorded.
 - The window-system compose library moved to TileTensor if that is simpler.
+
+## The owner (15 December 2026, later)
+
+"Yes this plan is exactly what I imagine. SIMD is incredibly important. Name it aretha. Include the
+max package to get TileTensor and upgrade to latest stable mojo. This is the highest priority project
+for now."
+
+So: the latest stable Mojo with MAX's packages (`layout`, `max.gpu`) is the foundation of aretha,
+Dolly's display library in Mojo (window-system task), and this is the highest-priority project.
+WebAssembly SIMD (+simd128, and relaxed SIMD if it measures well) on Dolly's Mojo CPU target is part
+of it.
