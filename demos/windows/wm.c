@@ -1,43 +1,41 @@
-/* wm: a desktop's window manager over /dev/win (kernel/windows.c). It places each window, frames it
- * with a title bar, composes the windows on gpu@0 (compose.c) and routes input@0's records to them:
- * keys to the focused window, the pointer to the window under it, in the window's own pixels. A
- * press focuses and raises a window; its title bar drags it; the bar's boxes minimize and close
- * it; the taskbar at the bottom lists the windows. Usage: wm COMMAND...: runs each command, and
- * ends when they have all ended. */
+/* wm: a desktop's window manager over /dev/win (kernel/windows.c), and only that. It places each
+ * window, frames it with a title bar, composes the windows on gpu@0 (compose.c) and routes input@0's
+ * records to them: keys to the focused window, the pointer to the window under it, in the window's
+ * own pixels. A press focuses and raises a window; its title bar drags it; the bar's boxes minimize
+ * and close it; a program's request raises it (a taskbar's button). A window of kind dock (the
+ * taskbar) lies along the bottom at the screen's width, above the rest, and takes no focus.
+ * It never starts programs, nor draws a taskbar, a launcher or a clock: those are programs, each a
+ * window. Usage: wm, until it is ended (SIGTERM). */
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "compose.h"
 #include "text.h"
 #include "win.h"
 
-extern char **environ;
-
-enum { TITLE = 22, BORDER = 2, BAR = 28, BUTTON = 160, BOX = 14 };
+enum { TITLE = 22, BORDER = 2, BOX = 14 };
 /* The terminal's colours (docs/display.md): its background, its accent, bright black, its text;
  * and as the words of RGBA pixels. */
-static const float desktop[4] = {0x1c / 255.f, 0x1c / 255.f, 0x1c / 255.f, 1}, bar[4] = {0x26 / 255.f, 0x26 / 255.f, 0x26 / 255.f, 1},
+static const float desktop[4] = {0x1c / 255.f, 0x1c / 255.f, 0x1c / 255.f, 1}, dark[4] = {0x26 / 255.f, 0x26 / 255.f, 0x26 / 255.f, 1},
                    accent[4] = {0xf2 / 255.f, 0xd4 / 255.f, 0x5c / 255.f, 1}, quiet[4] = {0x77 / 255.f, 0x73 / 255.f, 0x6c / 255.f, 1},
                    shade[4] = {0x3a / 255.f, 0x3a / 255.f, 0x3a / 255.f, 1};
 enum { ACCENT = 0xff5cd4f2, QUIET = 0xff6c7377, SHADE = 0xff3a3a3a, TEXT = 0xffd7e3e8, DARK = 0xff262626 };
 
 typedef struct {
   compose_window pixels;
-  int x, y, minimized, events;
+  int x, y, minimized, dock, events;
   char title[256];
-  /* Its title bar and its taskbar button, drawn again when relabelled. */
-  compose_window bar, button;
-  uint32_t *bar_pixels, *button_pixels;
+  /* Its title bar, drawn again when relabelled. */
+  compose_window bar;
+  uint32_t *bar_pixels;
   int relabel;
 } window;
 
@@ -45,6 +43,7 @@ static window **windows; /* Bottom to top. */
 static size_t count;
 static window *focused, *grabbed, *dragged;
 static int drag_x, drag_y, dirty = 1;
+static volatile sig_atomic_t ending;
 
 static window *find(uint64_t id) {
   for (size_t i = 0; i < count; ++i)
@@ -72,7 +71,7 @@ static void raise_window(window *w) {
 }
 
 static void focus(window *w) {
-  if (w == focused) return;
+  if (w == focused || (w && w->dock)) return;
   if (focused) send_simple(focused, DOLLY_INPUT_EVENT_FOCUS, 0), focused->relabel = 1;
   focused = w;
   if (w) send_simple(w, DOLLY_INPUT_EVENT_FOCUS, 1), w->relabel = 1;
@@ -95,19 +94,34 @@ static uint32_t *label(compose_window *panel, uint32_t *old, uint32_t width, uin
 static void relabel(window *w) {
   const int lit = w == focused;
   w->bar_pixels = label(&w->bar, w->bar_pixels, w->pixels.width + 2 * BORDER, TITLE, lit ? ACCENT : SHADE, w->title, lit ? DARK : TEXT);
-  w->button_pixels = label(&w->button, w->button_pixels, BUTTON, BAR - 8, lit ? ACCENT : w->minimized ? SHADE : QUIET, w->title,
-                           lit ? DARK : TEXT);
   w->relabel = 0;
 }
 
 /* The top window shown, for the focus when the focused one goes. */
 static window *top_shown(void) {
   for (size_t i = count; i-- > 0;)
-    if (!windows[i]->minimized) return windows[i];
+    if (!windows[i]->minimized && !windows[i]->dock) return windows[i];
   return NULL;
 }
 
-static void open_window(uint64_t id, uint32_t width, uint32_t height, const char *title) {
+/* The screen's rows above the docks, which the other windows are placed in. */
+static int free_height(void) {
+  int height = (int)compose_height();
+  for (size_t i = 0; i < count; ++i)
+    if (windows[i]->dock) height -= (int)windows[i]->pixels.height;
+  return height;
+}
+
+/* A dock along the bottom at the screen's width, asked to take that width. */
+static void place_dock(window *w) {
+  w->x = 0, w->y = (int)compose_height() - (int)w->pixels.height;
+  if (w->pixels.width != compose_width()) {
+    dolly_input_event event = {.type = DOLLY_INPUT_EVENT_SURFACE, .x = (int32_t)compose_width(), .y = (int32_t)w->pixels.height};
+    send_event(w, &event);
+  }
+}
+
+static void open_window(uint64_t id, uint32_t width, uint32_t height, const char *kind, const char *title) {
   window *w = calloc(1, sizeof(*w));
   window **grown = realloc(windows, (count + 1) * sizeof(*windows));
   if (w == NULL || grown == NULL) perror("wm"), exit(1);
@@ -115,14 +129,19 @@ static void open_window(uint64_t id, uint32_t width, uint32_t height, const char
   char path[64];
   snprintf(path, sizeof(path), "/dev/win/%llu/events", (unsigned long long)id);
   w->events = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
-  /* Cascaded from the top left, a title bar's height apart. */
-  w->x = 40 + (int)(count % 10) * (TITLE + 8), w->y = 40 + TITLE + (int)(count % 10) * (TITLE + 8);
+  /* Cascaded from the top left, a title bar's height apart, by the ordinary windows open. */
+  int place = 0;
+  for (size_t i = 0; i < count; ++i) place += !windows[i]->dock;
+  w->x = 40 + place % 10 * (TITLE + 8), w->y = 40 + TITLE + place % 10 * (TITLE + 8);
+  /* Above the docks, where it fits. */
+  if (w->y + (int)height > free_height()) w->y = TITLE + BORDER;
   snprintf(w->title, sizeof(w->title), "%s", title);
+  w->dock = strcmp(kind, "dock") == 0;
   compose_window_open(&w->pixels, id, width, height);
   compose_panel_open(&w->bar, width + 2 * BORDER, TITLE);
-  compose_panel_open(&w->button, BUTTON, BAR - 8);
   windows[count++] = w;
-  w->relabel = 1;
+  if (w->dock) place_dock(w);
+  w->relabel = !w->dock;
   focus(w);
 }
 
@@ -134,10 +153,8 @@ static void close_window(window *w) {
   if (dragged == w) dragged = NULL;
   compose_window_close(&w->pixels);
   compose_window_close(&w->bar);
-  compose_window_close(&w->button);
   close(w->events);
   free(w->bar_pixels);
-  free(w->button_pixels);
   free(w);
   dirty = 1;
 }
@@ -147,13 +164,18 @@ static void manage(char *line) {
   unsigned long long id;
   unsigned width, height, x, y;
   int title = 0;
+  char kind[16];
   window *w;
-  if (sscanf(line, "new %llu %u %u %n", &id, &width, &height, &title) == 3 && title) {
-    open_window(id, width, height, line + title);
-  } else if (sscanf(line, "ctl %llu %u %u %n", &id, &width, &height, &title) == 3 && title && (w = find(id))) {
+  if (sscanf(line, "new %llu %u %u %15s %n", &id, &width, &height, kind, &title) == 4 && title) {
+    open_window(id, width, height, kind, line + title);
+  } else if (sscanf(line, "ctl %llu %u %u %15s %n", &id, &width, &height, kind, &title) == 4 && title && (w = find(id))) {
     snprintf(w->title, sizeof(w->title), "%s", line + title);
     compose_window_resize(&w->pixels, width, height);
-    w->relabel = 1;
+    w->dock = strcmp(kind, "dock") == 0;
+    if (w->dock) place_dock(w);
+    w->relabel = !w->dock;
+  } else if (sscanf(line, "raise %llu", &id) == 1 && (w = find(id)) && !w->dock) {
+    w->minimized = 0, raise_window(w), focus(w);
   } else if (sscanf(line, "damage %llu %u %u %u %u", &id, &x, &y, &width, &height) == 5 && (w = find(id))) {
     compose_damage(&w->pixels, y, height);
   } else if (sscanf(line, "gone %llu", &id) == 1 && (w = find(id))) {
@@ -177,13 +199,6 @@ static int close_left(const window *w) { return w->x + (int)w->pixels.width - BO
 static int minimize_left(const window *w) { return close_left(w) - BOX - 6; }
 static int box_top(const window *w) { return w->y - TITLE + (TITLE - BOX) / 2; }
 
-/* A window's place on the taskbar: its age among the windows. */
-static int button_left(const window *w) {
-  int place = 0;
-  for (size_t i = 0; i < count; ++i) place += windows[i]->pixels.id < w->pixels.id;
-  return 4 + place * (BUTTON + 4);
-}
-
 static void compose(void) {
   const uint32_t width = compose_width(), height = compose_height();
   for (size_t i = 0; i < count; ++i)
@@ -192,19 +207,17 @@ static void compose(void) {
   compose_rect(0, 0, width, height, desktop);
   for (size_t i = 0; i < count; ++i) {
     window *w = windows[i];
-    if (w->minimized) continue;
+    if (w->minimized || w->dock) continue;
     compose_rect(w->x - BORDER, title_top(w), w->pixels.width + 2 * BORDER, w->pixels.height + TITLE + 2 * BORDER,
                  w == focused ? accent : shade);
     compose_pixels(&w->bar, w->x - BORDER, title_top(w), w->bar.width, w->bar.height);
-    compose_rect(close_left(w), box_top(w), BOX, BOX, w == focused ? bar : quiet);
-    compose_rect(minimize_left(w), box_top(w) + BOX - 4, BOX, 4, w == focused ? bar : quiet);
+    compose_rect(close_left(w), box_top(w), BOX, BOX, w == focused ? dark : quiet);
+    compose_rect(minimize_left(w), box_top(w) + BOX - 4, BOX, 4, w == focused ? dark : quiet);
     compose_pixels(&w->pixels, w->x, w->y, w->pixels.width, w->pixels.height);
   }
-  compose_rect(0, (int)height - BAR, width, BAR, bar);
-  for (size_t i = 0; i < count; ++i) {
-    window *w = windows[i];
-    compose_pixels(&w->button, button_left(w), (int)height - BAR + 4, BUTTON, BAR - 8);
-  }
+  /* The docks above the rest. */
+  for (size_t i = 0; i < count; ++i)
+    if (windows[i]->dock) compose_pixels(&windows[i]->pixels, windows[i]->x, windows[i]->y, windows[i]->pixels.width, windows[i]->pixels.height);
   compose_end();
   /* Each window whose rows are on the screen may draw its next frame. */
   for (size_t i = 0; i < count; ++i)
@@ -212,18 +225,22 @@ static void compose(void) {
   dirty = 0;
 }
 
-/* The window whose frame holds the point, its decorations included, topmost first. */
+static int inside(int x, int y, int left, int top, int width, int height) {
+  return x >= left && x < left + width && y >= top && y < top + height;
+}
+
+/* The window whose frame holds the point, its decorations included, topmost first: a dock first. */
 static window *window_at(int x, int y) {
   for (size_t i = count; i-- > 0;) {
     window *w = windows[i];
-    if (!w->minimized && x >= w->x - BORDER && x < w->x + (int)w->pixels.width + BORDER && y >= title_top(w) &&
+    if (w->dock && inside(x, y, w->x, w->y, (int)w->pixels.width, (int)w->pixels.height)) return w;
+  }
+  for (size_t i = count; i-- > 0;) {
+    window *w = windows[i];
+    if (!w->minimized && !w->dock && x >= w->x - BORDER && x < w->x + (int)w->pixels.width + BORDER && y >= title_top(w) &&
         y < w->y + (int)w->pixels.height + BORDER) return w;
   }
   return NULL;
-}
-
-static int inside(int x, int y, int left, int top, int width, int height) {
-  return x >= left && x < left + width && y >= top && y < top + height;
 }
 
 static void forward(window *w, dolly_input_event *event) {
@@ -234,17 +251,13 @@ static void forward(window *w, dolly_input_event *event) {
 
 static void press(dolly_input_event *event) {
   const int x = event->x, y = event->y;
-  window *w = NULL;
-  if (y >= (int)compose_height() - BAR) {
-    for (size_t i = 0; i < count; ++i)
-      if (inside(x, y, button_left(windows[i]), (int)compose_height() - BAR, BUTTON, BAR)) w = windows[i];
-    if (w == NULL) return;
-    if (w->minimized || w != focused) w->minimized = 0, raise_window(w), focus(w);
-    else w->minimized = 1, focus(top_shown());
-    w->relabel = 1;
+  window *w = window_at(x, y);
+  if (w == NULL) return;
+  if (w->dock) {
+    grabbed = w;
+    forward(w, event);
     return;
   }
-  if ((w = window_at(x, y)) == NULL) return;
   raise_window(w);
   focus(w);
   if (y >= w->y) {
@@ -282,21 +295,23 @@ static void route(dolly_input_event *event) {
     if ((w = grabbed ? grabbed : focused)) forward(w, event);
     break;
   case DOLLY_INPUT_EVENT_SURFACE:
-    if (event->x > 0 && event->y > 0) compose_resize((uint32_t)event->x, (uint32_t)event->y), dirty = 1;
+    if (event->x <= 0 || event->y <= 0) break;
+    compose_resize((uint32_t)event->x, (uint32_t)event->y), dirty = 1;
+    for (size_t i = 0; i < count; ++i)
+      if (windows[i]->dock) place_dock(windows[i]);
     break;
   }
 }
 
-static pid_t start(const char *command) {
-  pid_t pid;
-  char *argv[] = {"/bin/sh", "-c", (char *)command, NULL};
-  return posix_spawn(&pid, argv[0], NULL, NULL, argv, environ) == 0 ? pid : -1;
+static void end(int signal) {
+  (void)signal;
+  ending = 1;
 }
 
-int main(int argc, char **argv) {
+int main(void) {
   signal(SIGPIPE, SIG_IGN);
-  /* Its programs open windows here, as X's see DISPLAY (SDL's Dolly driver, demos/sdl2). */
-  setenv("DOLLY_WINDOWS", "/dev/win", 1);
+  struct sigaction ended = {.sa_handler = end};
+  sigaction(SIGTERM, &ended, NULL);
   const int manager = open("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC);
   if (manager < 0) return perror("wm: /dev/win/wm"), 1;
   /* The display's lease for the screen's size and the terminal's rest; its frames are gpu@0's. */
@@ -310,14 +325,12 @@ int main(int argc, char **argv) {
   if (keys < 0) return perror("wm: /dev/input"), 1;
   if (compose_open(display.width, display.height, display.generation) != 0) return perror("wm: gpu"), 1;
   if (text_open() != 0) fputs("wm: no font: titles go without text\n", stderr);
-  int children = 0;
-  for (int i = 1; i < argc; ++i) children += start(argv[i]) > 0;
-  printf("wm: %ux%u, %d programs\n", display.width, display.height, children);
+  printf("wm: %ux%u\n", display.width, display.height);
   fflush(stdout);
-  while (children > 0) {
-    /* Idle, it waits for a window's change or a record; a second at most, for its programs' ends. */
+  while (!ending) {
+    /* Idle, it waits for a window's change or a record; SIGTERM ends the wait. */
     struct pollfd ready[] = {{.fd = manager, .events = POLLIN}, {.fd = keys, .events = POLLIN}};
-    poll(ready, 2, dirty ? 0 : 1000);
+    if (poll(ready, 2, dirty ? 0 : -1) < 0) continue;
     if (ready[1].revents & POLLIN) {
       dolly_input_event events[64];
       const ssize_t n = read(keys, events, sizeof(events));
@@ -325,7 +338,6 @@ int main(int argc, char **argv) {
     }
     read_manager(manager);
     if (dirty) compose();
-    while (waitpid(-1, &status, WNOHANG) > 0) --children;
   }
   close(keys);
   compose_report("wm");

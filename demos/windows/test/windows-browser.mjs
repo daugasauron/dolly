@@ -1,8 +1,10 @@
 // Windows as files (kernel/windows.c) under wm (demos/windows/wm.c), on gpu@0 with a real adapter,
 // and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
-// window; the close boxes end both programs, and wm with them. A window's frames are paced by the
-// manager's (WIN_EVENT_FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/windows-browser.mjs
+// window; a window minimized by its box comes back by its button on the taskbar (taskbar.c, a
+// program of its own, a dock window); the close boxes end both programs. A session's script
+// starts wm and the programs, and ends wm. A window's frames are paced by the manager's
+// (WIN_EVENT_FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/windows-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -11,11 +13,14 @@ import { workbench } from "../../../test/browser.mjs";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { "wm.c": "demos/windows/wm.c", "compose.c": "demos/windows/compose.c", "compose.h": "demos/windows/compose.h",
   "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h", "stb_truetype.h": "dist/static/default/stb_truetype.h",
-  "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+  "win.h": "demos/windows/win.h", "taskbar.c": "demos/windows/taskbar.c", "window.c": "demos/windows/test/window.c" };
 // wm's frame (wm.c): a title bar of 22 pixels over a window, a border of 2, the close box 14
 // pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
 const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
 const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
+const minimizeBox = ({ x, y }) => [x + size.width - 4 - 14 - 6 - 7, y - 22 + 4 + 7];
+// The taskbar's buttons (taskbar.c): 160 pixels wide, 4 apart, along a bar of 28 at the bottom.
+const button = (index, height) => [4 + index * 164 + 80, height - 14];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 
@@ -25,13 +30,16 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   const { page, submit, text } = await open({ ...await workbench(["gpu"], ["libdolly-gpu"]),
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = (name, path) => `curl -fsS ${server.origin}/fixture/${name} -o ${path}`;
-  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${["wm.c", "compose.c", "compose.h", "text.c", "text.h", "stb_truetype.h", "win.h"].map(name => get(name, `/tmp/ws/${name}`)).join(" && ")} && ` +
+  assert.equal(await submit(`mkdir -p /tmp/ws/test && ${["wm.c", "compose.c", "compose.h", "text.c", "text.h", "stb_truetype.h", "win.h", "taskbar.c"].map(name => get(name, `/tmp/ws/${name}`)).join(" && ")} && ` +
     `${get("window.c", "/tmp/ws/test/window.c")}`), 0, await text());
   assert.equal(await submit("cc /tmp/ws/wm.c /tmp/ws/compose.c /tmp/ws/text.c -ldolly-gpu -ldolly-input -ldolly-display -o /tmp/ws/wm && " +
-    "cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
-  // The second window once the first is there, so that each has its place.
-  const ended = submit("/tmp/ws/wm '/tmp/ws/window one ff4040 480 320 /tmp/ws/one.log' " +
-    "'until test -e /dev/win/1; do sleep 1; done; exec /tmp/ws/window two 4060ff 480 320 /tmp/ws/two.log'");
+    "cc /tmp/ws/taskbar.c /tmp/ws/text.c -o /tmp/ws/taskbar && cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
+  // The session: wm, the second window once the first is there (so that each has its place), the
+  // taskbar; when both windows have closed, the taskbar and wm are ended.
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/wm & wm=$!; " +
+    "/tmp/ws/window one ff4040 480 320 /tmp/ws/one.log & one=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
+    "/tmp/ws/window two 4060ff 480 320 /tmp/ws/two.log & two=$!; until test -e /dev/win/2; do sleep 0.1; done; " +
+    "/tmp/ws/taskbar & bar=$!; wait $one; wait $two; kill $bar $wm; wait $wm");
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 30
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 30, adapter, { timeout: 60_000, polling: 100 });
@@ -80,6 +88,13 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await page.mouse.up();
   const moved = { x: one.x + 300, y: one.y + 100 };
   await shows(moved.x + size.width - 10, moved.y + size.height - 10, red, "window one dragged");
+  // The second minimized by its box, then back by its button on the taskbar, the second there.
+  const desktop = [0x1c, 0x1c, 0x1c], screenHeight = await page.evaluate(adapter => adapter ? __dolly.gpu.height
+    : document.querySelector("#display").height, adapter);
+  await page.mouse.click(...await at(...minimizeBox(two)));
+  await shows(two.x + 10, two.y + 10, desktop, "window two minimized");
+  await page.mouse.click(...await at(...button(1, screenHeight)));
+  await shows(two.x + 10, two.y + 10, blue, "window two raised by the taskbar");
   await sleep(1000);
   // Closed by their close boxes, the top one first: the programs end, then wm.
   await page.mouse.click(...await at(...closeBox(moved)));

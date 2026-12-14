@@ -128,13 +128,28 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - have keyboard shortcuts other than for windows.
 - **Separate programs, each a window like any other**: the taskbar or dock, the phone's home grid
   (a launcher), a clock.
-- **What those need from `/dev/win`**:
-  - a window's kind: `kind dock` (at an edge, above the rest, its area kept clear) or `kind home`
-    (the phone's launcher, shown by the home gesture);
-  - every window's title and state (shown, minimized, focused) readable by any program;
-  - a program's request to the manager, written to a window's `ctl` (`raise`, `minimize`,
-    `close`), which the manager reads from `/dev/win/wm`.
-  These are lines of the existing files, in `kernel/windows.c`.
+- **What those need from `/dev/win`**: two lines of the existing files (`kernel/windows.c`, 80 lines
+  with the request stream). Whatever a program could learn from the files already, it does:
+  - **`kind WORD`**, a program's line to its own window: `dock` or `home` (`normal` otherwise). It
+    is shown in each state line, `ID WIDTH HEIGHT KIND TITLE`. Needed because nothing else tells the
+    manager that a window is the taskbar, to lay it along the bottom undecorated and above the rest,
+    or the launcher, to show it when no app is.
+  - **`raise`**, written to `/dev/win/ID/ctl` opened for writing by any program, read by the
+    manager as `raise ID`. Needed because a taskbar's button must bring back a window the manager
+    minimized, and only the manager can.
+  - **Not added**:
+    - The window list and titles: a program lists `/dev/win` and reads each `ctl`; the taskbar does
+      so every half second.
+    - The windows' state (focused, minimized): the taskbar does without it; a button always
+      raises.
+    - Requests to minimize or close: the windows' own boxes do that.
+- **Done on feature/aretha** (15 December):
+  - wm and phone-shell manage windows only;
+  - `taskbar.c` is a dock window, `launcher.c` the home window;
+  - a session's script starts them (`DOLLY_WINDOWS=/dev/win`), and SIGTERM ends a manager;
+  - windows-browser (a window minimized by its box comes back by the taskbar's button),
+    phone-shell-browser and sdl-windows-browser passed once in Chrome, on the GPU and the CPU;
+  - the try-it images run the same way.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

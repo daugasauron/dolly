@@ -7,8 +7,9 @@ REQUIRES HOST touch@0
 REQUIRES HOST gpu@0
 
 # The window managers over /dev/win (kernel/windows.c): wm, a desktop's, and phone-shell, a
-# phone's. Each starts the programs its arguments name and composes their windows on gpu@0, or
-# into the display's frames where the browser gives no adapter.
+# phone's, which only manage windows, composed on gpu@0, or into the display's frames where the
+# browser gives no adapter; and two programs that are windows of theirs: taskbar, a desktop's
+# dock, and launcher, a phone's home screen.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
 USE /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
@@ -19,12 +20,16 @@ REQUIRES TOOL cc
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/windows/source.tar 1166d50c46ed5281aaf58add793f64e3701ce75543ffa4a4336d8fd93a7af5a1 /tmp/windows.tar
+SOURCE /dist/static/windows/source.tar e54dcffa52a269ad0ddf01a6c790c6d8ee4130191468f5ee781df79d4f9d4536 /tmp/windows.tar
 SLOP tar -xf /tmp/windows.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/windows/stb_truetype.h
 SLOP CWD /tmp/windows cc -O2 wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -o /usr/bin/wm
-SLOP CWD /tmp/windows cc -O2 phone-shell.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch \
+SLOP CWD /tmp/windows cc -O2 phone-shell.c compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch \
   -o /usr/bin/phone-shell
+SLOP CWD /tmp/windows cc -O2 taskbar.c text.c -o /usr/bin/taskbar
+SLOP CWD /tmp/windows cc -O2 launcher.c text.c -o /usr/bin/launcher
 SLOP rm -rf /tmp/windows /tmp/windows.tar
 EXPORTS TOOL wm
 EXPORTS TOOL phone-shell
+EXPORTS TOOL taskbar
+EXPORTS TOOL launcher

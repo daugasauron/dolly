@@ -4,9 +4,10 @@
  * touch@0's fingers that start at an edge: up from the bottom edge, a short swipe goes home and a
  * long one to the switcher; along the bottom edge, the previous or next app; in from a side, back
  * (WIN_EVENT_BACK to the app). Other fingers reach the app as input@0's pointer records, keys as
- * its keys. An app not shown is told so (WIN_EVENT_SHOWN) and gets no frames to pace on.
- * Usage: phone-shell COMMAND...: each a tile of the home screen; it ends when every app it
- * started has ended, once one has. */
+ * its keys. An app not shown is told so (WIN_EVENT_SHOWN) and gets no frames to pace on. The home
+ * screen is the window of kind home, a program (a launcher), shown when no app is; a program's
+ * request raises an app (raise). It only manages windows: it never starts programs, nor draws a
+ * home screen, a launcher or a status bar. Usage: phone-shell, until it is ended (SIGTERM). */
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
@@ -14,50 +15,41 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include "compose.h"
-#include "text.h"
 #include "win.h"
 
-extern char **environ;
-
 /* The bottom edge's gestures start in its band, as tall as the gesture bar; the sides' in theirs. */
-enum { BAR = 48, EDGE = 32, COLUMNS = 3, GAP = 24 };
+enum { BAR = 48, EDGE = 32, GAP = 24 };
 static const float background[4] = {0x1c / 255.f, 0x1c / 255.f, 0x1c / 255.f, 1}, handle[4] = {0xe8 / 255.f, 0xe3 / 255.f, 0xd7 / 255.f, 1},
                    dim[4] = {0x10 / 255.f, 0x10 / 255.f, 0x10 / 255.f, 1};
-/* The home screen's tiles, a colour each as RGBA words: the accent, then others of the terminal's
- * palette; their labels in the terminal's background. */
-static const uint32_t tiles[] = {0xff5cd4f2, 0xfff2a85c, 0xff6cd08c, 0xff6c6ce0};
-enum { LABEL = 0xff262626 };
-
 typedef struct {
   compose_window pixels;
   int events, shown;
   uint64_t used; /* When it was last the app shown: the switcher's and the bottom edge's order. */
 } window;
 
-static window **windows;
+static window **windows; /* The apps. */
 static size_t count;
 static window *front; /* The app shown, or none: the home screen or the switcher. */
-static int switcher, dirty = 1, running, launched;
+static window *home;  /* The home screen's window, a launcher's, if one is open. */
+static int switcher, dirty = 1;
 static uint64_t uses;
-static char **commands;
-static int command_count;
-/* Each command's tile, drawn with its label when the screen's width is known. */
-static compose_window *tile_panels;
-static uint32_t **tile_pixels;
+static volatile sig_atomic_t ending;
 
 static window *find(uint64_t id) {
+  if (home && home->pixels.id == id) return home;
   for (size_t i = 0; i < count; ++i)
     if (windows[i]->pixels.id == id) return windows[i];
   return NULL;
 }
+
+/* What the fingers and keys reach: the app in front, or the home screen without one. */
+static window *target(void) { return front ? front : switcher ? NULL : home; }
 
 static void send_event(window *w, dolly_input_event *event) {
   if (write(w->events, event, sizeof(*event)) != sizeof(*event) && errno != EAGAIN && errno != EPIPE)
@@ -86,6 +78,8 @@ static void show(void) {
     const int shown = switcher || w == front;
     if (shown != w->shown) send_simple(w, WIN_EVENT_SHOWN, w->shown = shown);
   }
+  const int home_shown = !front && !switcher;
+  if (home && home_shown != home->shown) send_simple(home, WIN_EVENT_SHOWN, home->shown = home_shown);
   dirty = 1;
 }
 
@@ -97,16 +91,22 @@ static void bring(window *w) {
   show();
 }
 
-static void open_window(uint64_t id, uint32_t width, uint32_t height) {
+static void open_window(uint64_t id, uint32_t width, uint32_t height, const char *kind) {
   window *w = calloc(1, sizeof(*w));
-  windows = realloc(windows, (count + 1) * sizeof(*windows));
-  if (w == NULL || windows == NULL) perror("phone-shell"), exit(1);
+  if (w == NULL) perror("phone-shell"), exit(1);
   char path[64];
   snprintf(path, sizeof(path), "/dev/win/%llu/events", (unsigned long long)id);
   w->events = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
   compose_window_open(&w->pixels, id, width, height);
-  windows[count++] = w;
   fit(w);
+  if (strcmp(kind, "home") == 0 && home == NULL) {
+    home = w;
+    show();
+    return;
+  }
+  windows = realloc(windows, (count + 1) * sizeof(*windows));
+  if (windows == NULL) perror("phone-shell"), exit(1);
+  windows[count++] = w;
   bring(w);
 }
 
@@ -119,6 +119,14 @@ static int by_use(const void *a, const void *b) {
 static void sort_recent(void) { qsort(windows, count, sizeof(*windows), by_use); }
 
 static void close_window(window *w) {
+  if (w == home) {
+    compose_window_close(&w->pixels);
+    close(w->events);
+    free(w);
+    home = NULL;
+    dirty = 1;
+    return;
+  }
   size_t i = 0;
   while (windows[i] != w) ++i;
   windows[i] = windows[--count];
@@ -134,8 +142,10 @@ static void close_window(window *w) {
 static void manage(char *line) {
   unsigned long long id;
   unsigned width, height, x, y;
+  char kind[16];
   window *w;
-  if (sscanf(line, "new %llu %u %u", &id, &width, &height) == 3) open_window(id, width, height);
+  if (sscanf(line, "new %llu %u %u %15s", &id, &width, &height, kind) == 4) open_window(id, width, height, kind);
+  else if (sscanf(line, "raise %llu", &id) == 1 && (w = find(id)) && w != home) bring(w);
   else if (sscanf(line, "ctl %llu %u %u", &id, &width, &height) == 3 && (w = find(id))) compose_window_resize(&w->pixels, width, height);
   else if (sscanf(line, "damage %llu %u %u %u %u", &id, &x, &y, &width, &height) == 5 && (w = find(id))) compose_damage(&w->pixels, y, height);
   else if (sscanf(line, "gone %llu", &id) == 1 && (w = find(id))) close_window(w);
@@ -151,43 +161,11 @@ static void read_manager(int manager) {
   }
 }
 
-/* The home screen's tile of a command, and the switcher's card of the Nth app by use. */
-static void tile(int index, int *x, int *y, int *size) {
-  *size = ((int)compose_width() - GAP * (COLUMNS + 1)) / COLUMNS;
-  *x = GAP + index % COLUMNS * (*size + GAP), *y = GAP * 4 + index / COLUMNS * (*size + GAP);
-}
-
+/* The switcher's card of the Nth app by use. */
 static void card(int index, int *x, int *y, int *width, int *height) {
   *width = ((int)compose_width() - GAP * 3) / 2;
   *height = *width * (int)compose_height() / (int)compose_width();
   *x = GAP + index % 2 * (*width + GAP), *y = GAP * 2 + index / 2 * (*height + GAP);
-}
-
-/* A tile's label: its command's program and first word after it ("window one"). */
-static void tile_label(const char *command, char *label, size_t capacity) {
-  const char *start = command, *space = strchr(command, ' ');
-  for (const char *at = command; *at && at != space; ++at)
-    if (*at == '/') start = at + 1;
-  const char *second = space ? space + 1 : "", *end = strchr(second, ' ');
-  snprintf(label, capacity, "%.*s %.*s", (int)((space ? space : start + strlen(start)) - start), start,
-           (int)(end ? end - second : (long)strlen(second)), second);
-}
-
-static void draw_tiles(void) {
-  for (int i = 0; i < command_count; ++i) {
-    int x, y, size;
-    tile(i, &x, &y, &size);
-    uint32_t *pixels = malloc((size_t)size * size * 4);
-    if (pixels == NULL) return;
-    for (size_t p = 0; p < (size_t)size * size; ++p) pixels[p] = tiles[i % 4];
-    char label[128];
-    tile_label(commands[i], label, sizeof(label));
-    text_draw(pixels, (uint32_t)size, (uint32_t)size, size / 12, size - size / 4, (float)size / 7, label, LABEL);
-    if (tile_panels[i].width != (uint32_t)size) compose_window_resize(&tile_panels[i], (uint32_t)size, (uint32_t)size);
-    compose_panel_write(&tile_panels[i], pixels);
-    free(tile_pixels[i]);
-    tile_pixels[i] = pixels;
-  }
 }
 
 static void compose(void) {
@@ -203,26 +181,18 @@ static void compose(void) {
       card((int)i, &x, &y, &w, &h);
       compose_pixels(&windows[i]->pixels, x, y, (uint32_t)w, (uint32_t)h);
     }
+  } else if (home) {
+    compose_pixels(&home->pixels, 0, 0, width, height);
   } else {
     compose_rect(0, 0, width, height, background);
-    for (int i = 0; i < command_count; ++i) {
-      int x, y, size;
-      tile(i, &x, &y, &size);
-      compose_pixels(&tile_panels[i], x, y, (uint32_t)size, (uint32_t)size);
-    }
   }
   /* The gesture bar's handle, over whatever is shown. */
   compose_rect((int)width / 2 - 60, (int)height - BAR / 2 - 3, 120, 6, handle);
   compose_end();
   for (size_t i = 0; i < count; ++i)
     if (windows[i]->shown && windows[i]->pixels.uploaded) send_simple(windows[i], WIN_EVENT_FRAME, 0);
+  if (home && home->shown && home->pixels.uploaded) send_simple(home, WIN_EVENT_FRAME, 0);
   dirty = 0;
-}
-
-static pid_t start(const char *command) {
-  pid_t pid;
-  char *argv[] = {"/bin/sh", "-c", (char *)command, NULL};
-  return posix_spawn(&pid, argv[0], NULL, NULL, argv, environ) == 0 ? pid : -1;
 }
 
 /* A finger, the first down until it is up: where it started, and whether the shell took it. */
@@ -233,7 +203,7 @@ enum { CONTENT, BOTTOM, SIDE };
 
 static void pointer(uint32_t action, int x, int y) {
   dolly_input_event event = {.type = DOLLY_INPUT_EVENT_POINTER, .action = action, .x = x, .y = y};
-  send_event(front, &event);
+  if (target()) send_event(target(), &event);
 }
 
 /* Back: the app's, or from the switcher home. */
@@ -251,12 +221,12 @@ static void touch(const dolly_touch_record *record) {
   if (record->phase == DOLLY_TOUCH_DOWN && !finger.down) {
     finger.down = 1, finger.id = (int)record->id, finger.x = x, finger.y = y;
     finger.edge = y >= height - BAR ? BOTTOM : front && (x < EDGE || x >= width - EDGE) ? SIDE : CONTENT;
-    if (front && finger.edge == CONTENT) pointer(DOLLY_POINTER_ACTION_PRESS, x, y);
+    if (target() && finger.edge == CONTENT) pointer(DOLLY_POINTER_ACTION_PRESS, x, y);
     return;
   }
   if (!finger.down || (int)record->id != finger.id) return;
   const int dx = x - finger.x, dy = finger.y - y, ended = record->phase == DOLLY_TOUCH_UP || record->phase == DOLLY_TOUCH_CANCEL;
-  if (finger.edge == CONTENT && front) {
+  if (finger.edge == CONTENT && target()) {
     pointer(ended ? DOLLY_POINTER_ACTION_RELEASE : DOLLY_POINTER_ACTION_DRAG, x, y);
   }
   if (!ended) return;
@@ -286,12 +256,6 @@ static void touch(const dolly_touch_record *record) {
       return;
     }
     bring(NULL);
-  } else if (!front && abs(dx) < 20 && abs(dy) < 20) {
-    for (int i = 0; i < command_count; ++i) {
-      int tx, ty, size;
-      tile(i, &tx, &ty, &size);
-      if (x >= tx && x < tx + size && y >= ty && y < ty + size && start(commands[i]) > 0) ++running, launched = 1;
-    }
   }
 }
 
@@ -300,21 +264,25 @@ static void key(dolly_input_event *event) {
     /* The page turned or resized: every app takes the new screen. */
     compose_resize((uint32_t)event->x, (uint32_t)event->y);
     for (size_t i = 0; i < count; ++i) fit(windows[i]);
-    draw_tiles();
+    if (home) fit(home);
     dirty = 1;
   } else if (event->type == DOLLY_INPUT_EVENT_KEY && event->key_length == 11 && memcmp(event->data, "BrowserBack", 11) == 0) {
     /* The browser's Back (a phone's back gesture). */
     if (event->action == DOLLY_KEY_ACTION_PRESS) back();
-  } else if ((event->type == DOLLY_INPUT_EVENT_KEY || event->type == DOLLY_INPUT_EVENT_TEXT) && front) {
-    send_event(front, event);
+  } else if ((event->type == DOLLY_INPUT_EVENT_KEY || event->type == DOLLY_INPUT_EVENT_TEXT) && target()) {
+    send_event(target(), event);
   }
 }
 
-int main(int argc, char **argv) {
+static void end(int signal) {
+  (void)signal;
+  ending = 1;
+}
+
+int main(void) {
   signal(SIGPIPE, SIG_IGN);
-  /* Its programs open windows here, as X's see DISPLAY (SDL's Dolly driver, demos/sdl2). */
-  setenv("DOLLY_WINDOWS", "/dev/win", 1);
-  commands = argv + 1, command_count = argc - 1;
+  struct sigaction ended = {.sa_handler = end};
+  sigaction(SIGTERM, &ended, NULL);
   const int manager = open("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC);
   if (manager < 0) return perror("phone-shell: /dev/win/wm"), 1;
   dolly_display_surface display;
@@ -330,17 +298,12 @@ int main(int argc, char **argv) {
   const char *const buttons[] = {"Back"};
   dolly_touch_buttons(fingers, buttons, 1);
   if (compose_open(display.width, display.height, display.generation) != 0) return perror("phone-shell: gpu"), 1;
-  if (text_open() != 0) fputs("phone-shell: no font: tiles go without labels\n", stderr);
-  tile_panels = calloc((size_t)command_count + 1, sizeof(*tile_panels));
-  tile_pixels = calloc((size_t)command_count + 1, sizeof(*tile_pixels));
-  for (int i = 0; i < command_count; ++i) compose_panel_open(&tile_panels[i], 1, 1);
-  draw_tiles();
-  printf("phone-shell: %ux%u, %d programs\n", display.width, display.height, command_count);
+  printf("phone-shell: %ux%u\n", display.width, display.height);
   fflush(stdout);
-  while (!launched || running > 0) {
-    /* Idle, it waits for a window's change, a finger or a key; a second at most, for its apps' ends. */
+  while (!ending) {
+    /* Idle, it waits for a window's change, a finger or a key; SIGTERM ends the wait. */
     struct pollfd ready[] = {{.fd = manager, .events = POLLIN}, {.fd = touches, .events = POLLIN}, {.fd = keys, .events = POLLIN}};
-    poll(ready, 3, dirty ? 0 : 1000);
+    if (poll(ready, 3, dirty ? 0 : -1) < 0) continue;
     if (ready[1].revents & POLLIN) {
       dolly_touch_record records[64];
       const ssize_t n = read(touches, records, sizeof(records));
@@ -353,7 +316,6 @@ int main(int argc, char **argv) {
     }
     read_manager(manager);
     if (dirty) compose();
-    while (waitpid(-1, &status, WNOHANG) > 0) --running;
   }
   close(keys);
   close(touches);

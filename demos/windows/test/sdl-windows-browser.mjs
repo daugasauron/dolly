@@ -12,7 +12,7 @@ import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { "wm.c": "demos/windows/wm.c", "phone-shell.c": "demos/windows/phone-shell.c", "compose.c": "demos/windows/compose.c",
   "compose.h": "demos/windows/compose.h", "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h",
-  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h" };
+  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c" };
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 // The example's clear colour, (0.45, 0.55, 0.60), and its windows' background over it.
@@ -20,13 +20,19 @@ const clear = [115, 140, 153], dark = [20, 22, 23];
 // The fold arrow of its "Hello, world!" window, which ImGui places at (60, 60), and a point of that
 // window's background, beside "Another Window": on a phone's screen too.
 const arrow = [71, 69], inside = [350, 135];
+// Each case a session's script: the manager, its programs, and the manager ended once they have.
+const session = programs => `export DOLLY_WINDOWS=/dev/win; ${programs}`;
 const cases = [
   { name: "imgui-demo under wm", shell: "wm", packages: ["imgui"],
-    command: "/tmp/ws/wm imgui-demo 'until test -e /dev/win/1; do sleep 1; done; exec imgui-demo'" },
-  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui"], command: "/tmp/ws/phone-shell imgui-demo" },
+    command: session("/tmp/ws/wm & wm=$!; imgui-demo & a=$!; until test -e /dev/win/1; do sleep 0.1; done; " +
+      "imgui-demo & b=$!; wait $a; wait $b; kill $wm; wait $wm") },
+  // On the phone the launcher starts it (its tile, the first), and a file says it has ended.
+  { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui"],
+    command: session("/tmp/ws/phone-shell & shell=$!; /tmp/ws/launcher 'imgui-demo; touch /tmp/ws/ended' & home=$!; " +
+      "until test -e /tmp/ws/ended; do sleep 0.2; done; kill $home $shell; wait $shell") },
   { name: "X under wm", shell: "wm", packages: ["xorg-server", "imgui-x11"],
-    command: "/tmp/ws/wm 'Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0' " +
-      "'until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 exec imgui-x11'" },
+    command: session("/tmp/ws/wm & wm=$!; Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & x=$!; " +
+      "until test -e /tmp/.X11-unix/X0; do sleep 0.1; done; DISPLAY=:0 imgui-x11 & wait $x; kill $wm; wait $wm") },
 ];
 
 for (const browser of browsers) for (const { name, shell, packages, command } of cases) await demoTest(name,
@@ -37,8 +43,9 @@ for (const browser of browsers) for (const { name, shell, packages, command } of
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`mkdir -p /tmp/ws && ${Object.keys(fixtures).map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`),
     0, await text());
-  assert.equal(await submit(`cd /tmp/ws && cc ${shell}.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display ` +
-    `${shell === "phone-shell" ? "-ldolly-touch " : ""}-o ${shell}; cd /workspace`), 0, await text());
+  assert.equal(await submit(shell === "wm" ? "cd /tmp/ws && cc wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -o wm; cd /workspace"
+    : "cd /tmp/ws && cc phone-shell.c compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -o phone-shell && " +
+      "cc launcher.c text.c -o launcher; cd /workspace"), 0, await text());
   const ended = submit(command);
   ended.catch(() => {});
   await page.waitForFunction(() => !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0,

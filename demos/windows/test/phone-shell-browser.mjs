@@ -1,5 +1,6 @@
 // A phone's window manager over /dev/win (demos/windows/phone-shell.c) on a phone-sized page with
-// touch (Chrome's Pixel 7): a tile of the home screen starts its app, shown at the screen's size
+// touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own and a
+// window of kind home, whose tile starts its app, shown at the screen's size
 // with the gesture bar's inset; a tap in it is its press; a short swipe up from the bottom edge goes
 // home, a long one to the switcher, whose cards show every app live; a card tapped is shown, swiped
 // up it closes its app; a swipe in from the left edge is the app's back; one along the bottom edge
@@ -14,7 +15,7 @@ import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { "phone-shell.c": "demos/windows/phone-shell.c", "compose.c": "demos/windows/compose.c",
   "compose.h": "demos/windows/compose.h", "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h",
-  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c", "window.c": "demos/windows/test/window.c" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
@@ -26,9 +27,15 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
   assert.equal(await submit(`mkdir -p /tmp/ws/test && ${Object.keys(fixtures).map(get).join(" && ")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c /tmp/ws/text.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch " +
-    "-o /tmp/ws/phone-shell && cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
-  const ended = submit("/tmp/ws/phone-shell '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log'");
+  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch " +
+    "-o /tmp/ws/phone-shell && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && cc /tmp/ws/test/window.c -o /tmp/ws/window"),
+    0, await text());
+  // The session: the shell and the launcher; when both apps have closed (each log's last line), they
+  // are ended.
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/phone-shell & shell=$!; " +
+    "/tmp/ws/launcher '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log' & home=$!; " +
+    "until grep -q '^frames' /tmp/ws/one.log 2> /dev/null && grep -q '^frames' /tmp/ws/two.log 2> /dev/null; do sleep 0.2; done; " +
+    "kill $home $shell; wait $shell");
   ended.catch(() => {});
   await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0
     : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 0, adapter, { timeout: 60_000, polling: 100 });
