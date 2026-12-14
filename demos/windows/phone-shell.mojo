@@ -1,0 +1,82 @@
+"""The phone shell in Mojo: a phone's window manager over /dev/win, its files around its desk
+(shell.mojo).
+
+It holds the display's lease, input@0's and touch@0's (their records read from /dev/input and
+/dev/touch), shows Back on the page's bar, reads /dev/win/wm, keeps each window's pixels from its
+frame file's damaged rows, draws with aretha into the display's frames, and writes each window's
+events to its events file. Usage: phone-shell, until SIGTERM ends it.
+"""
+
+from std.ffi import external_call
+from std.memory import Pointer
+from std.sys import size_of
+
+from layout import TileTensor, row_major
+
+from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, wait
+from shell import Shell
+from win import Event, Touch, fields
+
+
+def main() raises:
+    comptime assert size_of[Event]() == 128, "an input@0 record is 128 bytes"
+    comptime assert size_of[Touch]() == 32, "a touch@0 record is 32 bytes"
+    on_signals()
+    var manager = open_file("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+    var display = Display()
+    var input: UInt64 = 0
+    var fingers: UInt64 = 0
+    if (
+        manager < 0
+        or external_call["dolly_input_acquire", Int32](Pointer(to=input)) != 0
+        or external_call["dolly_touch_acquire", Int32](Pointer(to=fingers)) != 0
+    ):
+        raise Error("phone-shell: /dev/win/wm and the input's and touch's leases")
+    var keys = open_file("/dev/input", O_RDONLY | O_CLOEXEC)
+    var touches = open_file("/dev/touch", O_RDONLY | O_CLOEXEC)
+    # Back on the page's bar, beside its Keyboard, for a phone whose own back gesture is the browser's.
+    var back = String("Back\0")
+    var labels = [back.unsafe_ptr()]
+    _ = external_call["dolly_touch_buttons", Int32](fingers, labels.unsafe_ptr(), Int(1))
+    var shell = Shell(Int(display.surface.width), Int(display.surface.height))
+    var files = Files()
+    var lines = List[UInt8](length=65536, fill=0)
+    var records = List[UInt8](length=64 * 128, fill=0)
+    print("phone-shell:", display.surface.width, "x", display.surface.height)
+    while True:
+        # Idle, it waits for a window's change, a key or a finger.
+        var ready = wait(manager, keys, touches, shell.dirty)
+        if ready[1]:
+            var n = external_call["read", Int](touches, records.unsafe_ptr(), len(records))
+            for i in range(max(n, 0) // 32):
+                shell.touch(records.unsafe_ptr().unsafe_offset(i * 32).unsafe_bitcast[Touch]()[].copy())
+        if ready[0]:
+            var n = external_call["read", Int](keys, records.unsafe_ptr(), len(records))
+            for i in range(max(n, 0) // 128):
+                shell.key(records.unsafe_ptr().unsafe_offset(i * 128).unsafe_bitcast[Event]()[].copy())
+        while True:
+            var n = external_call["read", Int](manager, lines.unsafe_ptr(), len(lines))
+            if n <= 0:
+                break
+            for line in StringSlice(unsafe_from_utf8=Span(lines)[:n]).split("\n"):
+                if line.byte_length() == 0:
+                    continue
+                var id = UInt64(atol(fields(line, 2)[0][1]))
+                if line.startswith("damage "):
+                    var at = shell.find(id)
+                    if at >= 0:
+                        read_rows(id, shell.apps[at].width, shell.apps[at].pixels, line)
+                    elif len(shell.home) != 0 and shell.home[0].id == id:
+                        read_rows(id, shell.home[0].width, shell.home[0].pixels, line)
+                    shell.dirty = True
+                    continue
+                if line.startswith("gone "):
+                    files.forget(id)
+                shell.manage(line)
+        if shell.dirty:
+            var frame = display.frame(shell.width, shell.height)
+            if frame.pixels != 0:
+                var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
+                shell.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+                display.present(frame)
+        files.deliver(shell.outbox)

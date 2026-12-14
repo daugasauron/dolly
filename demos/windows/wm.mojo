@@ -1,0 +1,63 @@
+"""The window manager wm in Mojo: a desktop's, over /dev/win, its files around the desk (desk.mojo).
+
+It holds the display's lease for the screen and input@0's for its records (read from /dev/input),
+reads /dev/win/wm, keeps each window's pixels from its frame file's damaged rows, draws the desk
+with aretha into the display's frames, and writes each window's events to its events file.
+Usage: wm, until SIGTERM ends it.
+"""
+
+from std.ffi import external_call
+from std.memory import Pointer
+from std.sys import size_of
+
+from layout import TileTensor, row_major
+
+from desk import Desk
+from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, wait
+from win import Event, fields
+
+
+def main() raises:
+    comptime assert size_of[Event]() == 128, "an input@0 record is 128 bytes"
+    on_signals()
+    var manager = open_file("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+    var display = Display()
+    var input: UInt64 = 0
+    if manager < 0 or external_call["dolly_input_acquire", Int32](Pointer(to=input)) != 0:
+        raise Error("wm: /dev/win/wm and the input's lease")
+    var keys = open_file("/dev/input", O_RDONLY | O_CLOEXEC)
+    var desk = Desk(Int(display.surface.width), Int(display.surface.height))
+    var files = Files()
+    var lines = List[UInt8](length=65536, fill=0)
+    var records = List[UInt8](length=64 * 128, fill=0)
+    print("wm:", display.surface.width, "x", display.surface.height)
+    while True:
+        # Idle, it waits for a window's change or a record.
+        if wait(manager, keys, -1, desk.dirty)[0]:
+            var n = external_call["read", Int](keys, records.unsafe_ptr(), len(records))
+            for i in range(max(n, 0) // 128):
+                desk.route(records.unsafe_ptr().unsafe_offset(i * 128).unsafe_bitcast[Event]()[].copy())
+        while True:
+            var n = external_call["read", Int](manager, lines.unsafe_ptr(), len(lines))
+            if n <= 0:
+                break
+            for line in StringSlice(unsafe_from_utf8=Span(lines)[:n]).split("\n"):
+                if line.byte_length() == 0:
+                    continue
+                var id = UInt64(atol(fields(line, 2)[0][1]))
+                if line.startswith("damage "):
+                    var at = desk.find(id)
+                    if at >= 0:
+                        read_rows(id, desk.windows[at].width, desk.windows[at].pixels, line)
+                        desk.dirty = True
+                    continue
+                if line.startswith("gone "):
+                    files.forget(id)
+                desk.manage(line)
+        if desk.dirty:
+            var frame = display.frame(desk.width, desk.height)
+            if frame.pixels != 0:
+                var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
+                desk.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+                display.present(frame)
+        files.deliver(desk.outbox)
