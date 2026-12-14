@@ -3,7 +3,7 @@
 // with the gesture bar's inset; a tap in it is its press; a short swipe up from the bottom edge goes
 // home, a long one to the switcher, whose cards show every app live; a card tapped is shown, swiped
 // up it closes its app; a swipe in from the left edge is the app's back; one along the bottom edge
-// is the app before. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
+// is the app before. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -17,8 +17,9 @@ const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 
-for (const browser of browsers) await demoTest("phone shell", { image: "system", server: { fixtures }, webgpu: "window", browser,
-  launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
+for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "phone shell" : "phone shell on the CPU",
+  { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
+    timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await workbench(["gpu", "touch"], ["libdolly-gpu", "libdolly-touch"]),
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
@@ -27,15 +28,17 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     "-o /tmp/ws/phone-shell && cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
   const ended = submit("/tmp/ws/phone-shell '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log'");
   ended.catch(() => {});
-  await page.waitForFunction(() => !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0,
-    null, { timeout: 60_000, polling: 100 });
-  const { width, height } = await page.evaluate(() => ({ width: __dolly.gpu.width, height: __dolly.gpu.height }));
-  // A point of the frame (gpu@0's surface) on the page, in CSS pixels.
-  const at = (x, y) => page.evaluate(([x, y]) => {
-    const bounds = document.querySelector("#gpu-display").parentElement.getBoundingClientRect();
-    const { width, height } = __dolly.gpu, scale = Math.min(bounds.width / width, bounds.height / height);
+  await page.waitForFunction(adapter => adapter ? !document.querySelector("#gpu-display").parentElement.hidden && __dolly.gpu.stats?.frames > 0
+    : __dolly.transport.graphicsActive() && Number(document.documentElement.dataset.frameSequence) > 0, adapter, { timeout: 60_000, polling: 100 });
+  // The frame shown (gpu@0's surface, or the display's frame) and a point of it on the page, in CSS pixels.
+  const { width, height } = await page.evaluate(adapter => adapter ? { width: __dolly.gpu.width, height: __dolly.gpu.height }
+    : { width: document.querySelector("#display").width, height: document.querySelector("#display").height }, adapter);
+  const at = (x, y) => page.evaluate(([x, y, adapter]) => {
+    const canvas = document.querySelector(adapter ? "#gpu-display" : "#display");
+    const bounds = (adapter ? canvas.parentElement : canvas).getBoundingClientRect();
+    const { width, height } = adapter ? __dolly.gpu : canvas, scale = Math.min(bounds.width / width, bounds.height / height);
     return [bounds.left + (bounds.width - width * scale) / 2 + x * scale, bounds.top + (bounds.height - height * scale) / 2 + y * scale];
-  }, [x, y]);
+  }, [x, y, adapter]);
   const { fingers, tap } = await phone(browser, page);
   const swipe = async (from, to) => {
     const [start, end] = [await at(...from), await at(...to)];

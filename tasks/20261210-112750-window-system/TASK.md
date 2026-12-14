@@ -173,6 +173,64 @@ apps"). `demos/windows/phone-shell.c`, the same apps, unchanged:
   records instead, with a ctl line (not built).
 - A turn or resize of the page is input@0's SURFACE: every app gets the new size.
 
+**Polled, and on the CPU** (later on 15 December):
+- **Waiting in poll.** A module may answer a file of its own in /dev (`dolly_kernel_module.device_file`).
+  `/dev/input` and `/dev/touch` give the records of the lease their opener holds, from a
+  descriptor `poll` waits on. Both managers now wait on them and `/dev/win/wm` together.
+  - Kernel only, no image rebuilds: Gap 1 (b) below, built.
+  - Measured idle CPU (`idle-cpu.mjs`): the browser's processes over 20 idle seconds, wm with one
+    window that drew once. No difference was measurable: Chrome 0.24-0.30 s reading input every
+    4 ms against 0.20-0.26 s in poll; Firefox 0.34 against 0.31-0.37.
+  - So the gain is not CPU. It is the up to 4 ms a window's change waited while the manager slept
+    in input@0's read, and one wait instead of two.
+- **Composing on the CPU.** Where gpu@0 has no adapter (`ENODEV`), `compose.c` draws the same
+  rectangles into the display lease's frames. Both tests run both ways in both browsers.
+
+**On an emulated phone** (Android 17, its Chrome 145, KVM, three-button navigation: the touch lab's
+AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
+- Setup:
+  - the default image from lane B's tree (adb reverse);
+  - `nena enable gpu touch http`;
+  - the binaries compiled in a desktop session;
+  - fingers through Android's input manager (`input touchscreen`).
+- Chrome on this emulator gives no WebGPU adapter, so this was the CPU path.
+- Results:
+  - **The apps and gestures work** (`phone-1-home.png` to `phone-7-…png`):
+    - home tiles with their labels;
+    - a tile starts its app full screen, with SURFACE and INSETS 0 0 0 48;
+    - a short swipe up goes home, a long one to the switcher;
+    - a card brings its app back; a card swiped up closes it;
+    - a left-edge swipe reached the app as BACK, and the page stayed;
+    - both apps closed and the shell ended 0.
+  - **Touch to frame**: from a gesture's last touch event in the page to the frame it brought,
+    5-180 ms, median 15 ms (14 transitions, `checks.mjs`).
+  - **The on-screen keyboard shrinks the canvas**, as the page's
+    `interactive-widget=resizes-content` asks: 1079×2063 to 1079×1215 device pixels (innerHeight
+    786 to 498 CSS pixels). A lease holder gets that as SURFACE.
+- **Found:**
+  1. While the phone shell holds touch@0, the page's bar shows touch@0's buttons, not its
+     Keyboard. So nothing on the screen opens the keyboard for an app.
+     - Either the page keeps Keyboard beside a holder's buttons (page side, no image rebuild),
+       or a phone shell reads fingers as input@0's pointer and leaves touch@0 to apps.
+  2. SURFACE oscillates on this phone: 1079×2063 and 1082×2066 alternated about a dozen times in
+     a minute in an app's log, each a refit.
+     - The canvas's box moves by a CSS pixel as the frame's size changes, at
+       devicePixelRatio 2.625.
+     - The X desktop never sees it (a fixed 1600×900). A program that follows SURFACE does.
+     - To fix in the page's measurement (input.mjs `pushSurface`), not in programs.
+  3. The second full-screen app could not allocate its first frame of 8.9 MB
+     ("window: Out of memory") on the 4 GB phone.
+     - On the CPU path a full-screen window is held three times: the app's buffer, the kernel's
+       frame file and the manager's copy.
+     - Phones need the GPU path, or a manager that reads the frame file without a copy of its own.
+  4. **Android's gesture navigation could not be tried.** Turning it on aborts this emulator's
+     system server (`hasReadColorBufferDma`, as the touch lab found), as do task snapshots.
+     - On a phone with gesture navigation, Android takes a swipe in from a side edge as its own
+       Back. Chrome lets a page exclude no edge, so the shell's side-edge back would leave the
+       page.
+     - Proposed: the page pushes a history entry and gives its `popstate` to the program as
+       input@0's Back key. Android's own Back gesture then becomes the app's back, on every phone.
+
 **How the rest fits:**
 - **display@0's lease stays** for one program that owns the screen (a game, Godot's editor). A
   manager takes it too, for the screen's size and to rest the terminal. A program sees a manager
