@@ -8,7 +8,9 @@ extends Control
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const Furniture := preload("res://furniture.gd")
-const WHEEL := 0.955 # the distance's share left by a line of the wheel (a mouse's notch is 3 or 4)
+const WHEEL := 0.97 # the distance's share a line of the wheel leaves: a notch (3 or 3.8 lines) about 0.9
+const EYE_LOW := 0.3 # the eye's lowest, over the floor (m)
+const EYE_HIGH := 30.0 # and highest, far over the walls
 static var UNIT := BoxMesh.new()
 
 var main: Node
@@ -45,6 +47,8 @@ var fingers := {}
 var pinched := 0.0
 var hovered := {}
 var stroke: Array = []
+var pointer := Vector2.INF # where the eraser is, drawn as a square
+var height_told := 0.0 # how long the eye's height shows yet, after Q or E
 var dirty := true
 var built := 0 # builds so far
 var last_seen := [] # what the overlay and the faint walls were last made for
@@ -488,6 +492,16 @@ func eye_offset(of_yaw: float, of_pitch: float, of_distance: float) -> Vector3:
 func key_event(event: InputEventKey) -> void:
 	if not event.echo:
 		held[event.physical_keycode] = event.pressed
+	# E raises the eye and Q lowers it, 10 cm a press and a repeat of the key held.
+	if event.pressed and event.physical_keycode in [KEY_E, KEY_Q]:
+		raise_eye(0.1 if event.physical_keycode == KEY_E else -0.1)
+
+
+## The eye up or down, its view's direction kept: from 30 cm over the floor to far over the walls.
+func raise_eye(by: float) -> void:
+	var rise := distance * sin(pitch)
+	target.y = clampf(target.y + rise + by, EYE_LOW, EYE_HIGH) - rise
+	height_told = 1.5
 
 
 func _notification(what: int) -> void:
@@ -502,7 +516,7 @@ func _process(delta: float) -> void:
 	var key := func(keys: Array) -> float: return 1.0 if keys.any(func(one: Key) -> bool: return held.get(one, false)) else 0.0
 	wish.z = key.call([KEY_S, KEY_DOWN]) - key.call([KEY_W, KEY_UP])
 	wish.x = key.call([KEY_D, KEY_RIGHT]) - key.call([KEY_A, KEY_LEFT])
-	wish.y = key.call([KEY_E, KEY_PAGEUP, KEY_SPACE]) - key.call([KEY_Q, KEY_PAGEDOWN, KEY_SHIFT])
+	wish.y = key.call([KEY_PAGEUP, KEY_SPACE]) - key.call([KEY_PAGEDOWN, KEY_SHIFT])
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 	var speed := clampf(distance * 0.45, 1.0, 12.0)
@@ -510,7 +524,7 @@ func _process(delta: float) -> void:
 	velocity = velocity.lerp(wanted, 1.0 - exp(-delta * 7.0))
 	if velocity.length() > 0.001:
 		target += velocity * delta
-		target.y = clampf(target.y, 0.0, 20.0)
+		raise_eye(0.0)
 	var ease := 1.0 - exp(-delta * 12.0)
 	shown_target = shown_target.lerp(target, ease)
 	shown_yaw = lerp_angle(shown_yaw, yaw, ease)
@@ -519,7 +533,9 @@ func _process(delta: float) -> void:
 	camera.position = shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance)
 	camera.look_at(shown_target, Vector3.UP)
 	# What depends on the eye is done again only when it moved or the scene changed.
-	var seen := [camera.transform, size, stroke.size(), drag.get("kind", ""), hovered.get("kind", ""), main.plan.list("marks").size(), main.hint3d, built]
+	height_told -= delta
+	var seen := [camera.transform, size, stroke.size(), drag.get("kind", ""), hovered.get("kind", ""), main.plan.list("marks").size(), main.hint3d, built,
+		height_told > 0.0, pointer]
 	if seen != last_seen:
 		last_seen = seen
 		see_through()
@@ -532,7 +548,6 @@ func zoom_by(factor: float) -> void:
 	if nearer < 1.5 and factor < 1.0:
 		var ahead := (target - camera.position).normalized()
 		target += Vector3(ahead.x, 0.0, ahead.z).normalized() * (distance - nearer) * 2.0
-		target.y = clampf(target.y, 0.0, 20.0)
 	distance = clampf(nearer, 1.5, 150.0)
 
 
@@ -626,7 +641,8 @@ func _gui_input(event: InputEvent) -> void:
 					# Once a notch: the wheel's press, not its release.
 					if button.pressed:
 						main.plan_view.turn_by(drag["element"], -15.0 if up else 15.0)
-				else:
+				# Once a line of the wheel: on its press, not its release as well.
+				elif button.pressed:
 					zoom_by(pow(WHEEL, button.factor) if up else 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				# A double click on nothing brings the whole plan back in view, eased.
@@ -701,7 +717,9 @@ func hover(point: Vector2) -> void:
 	hovered = met
 	if met.get("element", {}) != was:
 		rebuild()
-	mouse_default_cursor_shape = Control.CURSOR_CROSS if main.pen else {"": Control.CURSOR_ARROW,
+	if main.erasing():
+		pointer = point
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if main.erasing() else Control.CURSOR_CROSS if main.pen else {"": Control.CURSOR_ARROW,
 		"item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE}[met.get("kind", "")]
 
 
@@ -715,6 +733,10 @@ func movable(met: Dictionary) -> Dictionary:
 ## moved. A finger on nothing turns the view, which the mouse's right button does.
 func press(point: Vector2, finger: bool) -> void:
 	grab_focus()
+	if main.erasing():
+		drag = {"kind": "erase", "erased": false}
+		erase_at(point)
+		return
 	if main.pen:
 		drag = {"kind": "pen", "last": point, "erase": mark_at(point)}
 		var first := surface_point(point)
@@ -742,6 +764,9 @@ func move(point: Vector2, relative: Vector2) -> void:
 			turn(relative)
 		"pan":
 			pan(relative)
+		"erase":
+			pointer = point
+			erase_at(point)
 		"pen":
 			if point.distance_to(drag["last"]) > 3.0:
 				var here := surface_point(point)
@@ -754,6 +779,7 @@ func move(point: Vector2, relative: Vector2) -> void:
 			if now != Vector3.INF and drag["from"] != Vector3.INF:
 				var by: Vector3 = (now - drag["from"]) * 100.0
 				drag["element"]["at"] = Plan.pair(main.plan_view.settled(drag["element"], drag["was"] + Vector2(by.x, by.z)))
+				drag["moved"] = drag.get("moved", false) or by.length() > 2.0
 				main.edited(false)
 		"opening":
 			var met := wall_plane_at(point, main.plan.wall_of(drag["element"]))
@@ -764,6 +790,9 @@ func move(point: Vector2, relative: Vector2) -> void:
 
 func release() -> void:
 	match drag.get("kind", ""):
+		"erase":
+			if drag["erased"]:
+				main.edited(true)
 		"pen":
 			if stroke.size() > 1:
 				main.plan.add("marks", {"view": "3d", "colour": main.pen_colour, "points": stroke})
@@ -773,11 +802,23 @@ func release() -> void:
 				main.edited(true)
 			stroke = []
 		"item", "opening":
+			# A click on a piece, not a drag: its card.
+			if drag["kind"] == "item" and not drag.get("moved", false):
+				main.details.show_piece(drag["element"])
 			main.edited(true)
 	drag = {}
 
 
 # ---- What is drawn over the view ----
+
+## The eraser at a point: the mark it touches goes, whole.
+func erase_at(point: Vector2) -> void:
+	var mark := mark_at(point)
+	if not mark.is_empty():
+		main.plan.remove(mark)
+		drag["erased"] = true
+	overlay.queue_redraw()
+
 
 ## The mark of the 3D view drawn under a point of it, for the pen's tap to take away.
 func mark_at(point: Vector2) -> Dictionary:
@@ -824,6 +865,14 @@ func draw_overlay() -> void:
 			overlay.draw_string(main.font, middle + Vector2(-17, 4), "%d" % roundi((guide[0] as Vector2).distance_to(guide[1])), HORIZONTAL_ALIGNMENT_CENTER, 34, 12, Look.YELLOW)
 	if main.hint3d != "":
 		overlay.draw_string(main.font, Vector2(14, size.y - 14), main.hint3d, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 13, Look.GREY)
+	if main.erasing() and pointer != Vector2.INF:
+		overlay.draw_rect(Rect2(pointer - Vector2(10, 10), Vector2(20, 20)), Look.YELLOW, false, 2.0)
+	# The eye's height for a moment after Q or E, in the corner.
+	if height_told > 0.0:
+		var box := Rect2(Vector2(size.x - 132, size.y - 64), Vector2(118, 26))
+		overlay.draw_rect(box, Look.PANEL)
+		overlay.draw_rect(box, Look.YELLOW, false, 1.0)
+		overlay.draw_string(main.font, box.position + Vector2(10, 18), "Eye %.2f m" % camera.position.y, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Look.YELLOW)
 
 
 func draw_mark(points: Array, colour: Variant) -> void:

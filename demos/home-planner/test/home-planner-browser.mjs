@@ -6,17 +6,21 @@
 // to this test's server (docs/http.md), so no request leaves, and the test answers as OpenRouter's
 // chat completions do, which Pi asks for Claude (the planner's models.json). Asked to open the plan, the model calls Pi's upload tool, and the plan the
 // test gives the page's dialog is shown.
-// Then the person: a drag moves the box in the plan, a sofa dragged from the Objects view lands
+// Then the person: a notch of the wheel zooms the plan by about a tenth, a drag moves the box in
+// the plan, a sofa dragged from the Objects view lands
 // on the floor, the pen draws on both views, fast and slowly, in red and blue. Asked what is in the plan, the
 // model's `plan` sees all of it, and the picture that went with the question shows the marks. The
 // left button moves the box in 3D. Asked to fix the marks, the model sees the box where it went,
 // raises a wall, adds a chair and takes the marks away with `plan`, then reads a new picture
-// (`plan shot`): the app has reloaded the file. In 3D the left button on nothing leaves the view,
-// the right one turns it, W moves it while it has the keys; typing in Pi's pane does not. Files
-// shows another plan and offers one to save; a plant from Objects let go on the 3D view's floor is
-// in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D; Render
-// brings Blender into the session and covers the 3D view with its picture; Blender then makes a
-// washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
+// (`plan shot`): the app has reloaded the file. The eraser takes one of two new strokes, Clear all
+// the other. In 3D the left button on nothing leaves the view, the right one turns it, W moves it
+// while it has the keys, E and Q raise and lower the eye and back; typing in Pi's pane does not.
+// Files shows another plan and offers one to save; a plant from Objects let go on the 3D view's
+// floor is in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D,
+// and clicked in Objects shows its card, turning, whose Add to plan places another; Render
+// brings Blender into the session and covers the 3D view with its picture, the busy line showing
+// meanwhile; a second render cancelled on that line leaves no picture and no Blender running.
+// Blender then makes a washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
 // models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
 // Asked for the room as one stands in it, the model renders a camera at eye level at the final
 // quality: the picture fills the 3D view, the floor material of the person's own catalog on the
@@ -41,7 +45,7 @@ async function typeKeys(page, text) {
 const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
-  STAND = "Show me the room as I would stand in it.";
+  STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -133,7 +137,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -148,6 +152,7 @@ function next(payload) {
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
     : said.startsWith(STAND) ? [["bash", { command: "plan render from=40,270 to=330,60,40 quality=final" }]]
+    : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -385,9 +390,7 @@ for (const name of browsers) {
     // The test room's walls, framed in the plan's pane: their box on the screen, the same twice
     // (the example's, 715 by 515, has nearly its shape).
     let room, last;
-    await until(async () => {
-      last = room;
-      room = await lab.evaluate(async png => {
+    const walls = async () => lab.evaluate(async png => {
         const image = new Image();
         image.src = `data:image/png;base64,${png}`;
         await image.decode();
@@ -404,12 +407,33 @@ for (const name of browsers) {
         }
         return { left: left + 500, right: right + 500, top, bottom };
       }, (await page.screenshot({ clip: { x: 500, y: 0, width: 1100, height: 440 } })).toString("base64"));
+    await until(async () => {
+      last = room;
+      room = await walls();
       // 410 by 310 centimetres, the walls' outer edges.
       return room.right > room.left && Math.abs((room.right - room.left) / (room.bottom - room.top) - 410 / 310) < 0.03 &&
         JSON.stringify(room) === JSON.stringify(last);
     }, "the uploaded plan in the plan's pane", 30_000);
     const perCm = (room.right - room.left) / 410;
     const middle = { x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 };
+
+    // A notch of the wheel zooms the plan out by about a tenth, about the pointer; one back undoes it.
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.wheel(0, 100);
+    await sleep(800);
+    const zoomed = await walls();
+    const notch = (zoomed.right - zoomed.left) / (room.right - room.left);
+    assert.ok(notch > 0.85 && notch < 0.95, `a notch of the wheel zooms by about a tenth: ${notch}`);
+    // A wheel turned without the pointer moving since does nothing here: a hand moves it a pixel.
+    await page.mouse.move(middle.x + 1, middle.y);
+    await page.mouse.wheel(0, -100);
+    let unzoomed = {};
+    for (let tries = 0; tries < 10 && !(Math.abs(unzoomed.left - room.left) <= 2 && Math.abs(unzoomed.right - room.right) <= 2); tries++) {
+      await sleep(500);
+      unzoomed = await walls();
+    }
+    assert.ok(Math.abs(unzoomed.left - room.left) <= 2 && Math.abs(unzoomed.right - room.right) <= 2,
+      `the notch back undoes it: ${JSON.stringify(room)} then ${JSON.stringify(zoomed)} then ${JSON.stringify(unzoomed)}`);
 
     // The box, dragged 120 pixels to the right, turned a notch of the wheel while held, nudged.
     await page.mouse.move(middle.x, middle.y);
@@ -556,6 +580,35 @@ for (const name of browsers) {
     assert.ok(unmarked.found < 20, `the app reloaded the file: no marks in the new picture (${JSON.stringify(unmarked)})`);
     await page.screenshot({ path: `build/home-planner-${name}-fixed.png` });
 
+    // The eraser and Clear all: two strokes left of the room, the eraser drawn across one takes it
+    // and leaves the other; Clear all takes that one too.
+    const strokeA = { x: 520, y: 140, width: 190, height: 20 }, strokeB = { x: 520, y: 300, width: 190, height: 20 };
+    await page.mouse.click(pen.x, pen.y);
+    await page.mouse.click(swatch(0).x, swatch(0).y);
+    for (const stroke of [strokeA, strokeB]) {
+      await page.mouse.move(530, stroke.y + 10);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step++) { await page.mouse.move(530 + step * 14, stroke.y + 10); await sleep(20); }
+      await page.mouse.up();
+    }
+    await sleep(500);
+    assert.ok((await count(strokeA, RED)).found > 50 && (await count(strokeB, RED)).found > 50, "two strokes drawn");
+    await page.mouse.click(swatch(3).x, swatch(3).y);
+    await page.mouse.move(615, 110);
+    await page.mouse.down();
+    for (let step = 1; step <= 8; step++) { await page.mouse.move(615, 110 + step * 10); await sleep(20); }
+    await page.mouse.up();
+    await sleep(500);
+    const erasedA = (await count(strokeA, RED)).found, leftB = (await count(strokeB, RED)).found;
+    assert.ok(erasedA < 5 && leftB > 50, `the eraser takes the stroke it crosses, not the other: ${erasedA}, ${leftB}`);
+    await page.mouse.click(swatch(4).x, swatch(4).y);
+    await sleep(500);
+    const cleared = (await count(strokeB, RED)).found;
+    assert.ok(cleared < 5, `Clear all takes every mark: ${cleared}`);
+    await page.mouse.click(swatch(0).x, swatch(0).y);
+    await page.mouse.click(pen.x, pen.y);
+    await sleep(300);
+
     // A real model: the model writes the person's own catalog, a piece names its cube, and the app
     // brings the cube's files from the catalog's server, checks them, turns its JPEG into PNG and
     // shows the cube in 3D, magenta as its texture.
@@ -567,6 +620,22 @@ for (const name of browsers) {
       assert.ok(others.includes(`GET /fixture/models/dl.polyhaven.org/file/test/${file}`), `the app brought ${file}: ${others}`);
     }
     await page.screenshot({ path: `build/home-planner-${name}-real.png` });
+    // Clicked in the Objects view, the cube (the person's own, listed first) shows its card beside
+    // it: the cube turning, magenta; Add to plan, at its top, places another.
+    await page.mouse.click(objects.x, objects.y);
+    await sleep(500);
+    await page.mouse.click(1600 - 12 - 80 - 6 - 390 + 6 + 100, 58 + 6 + 20 + 11);
+    const card = { x: 1600 - 12 - 80 - 6 - 390 - 6 - 300, y: 58, width: 300, height: 340 };
+    await until(async () => (await count(card, "r > 110 && g < 80 && b > 110 && Math.abs(r - b) < 70")).found > 200,
+      "the cube turning in its card");
+    await page.screenshot({ path: `build/home-planner-${name}-card.png` });
+    await page.mouse.click(card.x + 60, card.y + 27);
+    await sleep(800);
+    await page.mouse.click(objects.x, objects.y);
+    const cubes = await prompt(LIST, 1);
+    assert.equal((cubes.results[0].match(/Test cube/g) ?? []).length, 2, `Add to plan placed a second cube: ${cubes.results[0]}`);
+    await say("undo");
+    await sleep(2500);
 
     // W moves the 3D view while it has the keys; typed into Pi's pane, it does not.
     // The left button on nothing in 3D leaves the view; the right one turns it.
@@ -592,6 +661,15 @@ for (const name of browsers) {
     const walked = await settled();
     const moved3d = await changed(still, walked);
     assert.ok(moved3d > 0.05, `W moves the 3D view: ${moved3d}`);
+    // E raises the eye 10 cm a press and Q lowers it: five of each, and the view is as it was
+    // once the height shown in the corner has gone.
+    for (const key of "eeeee") { await page.keyboard.press(key); await sleep(150); }
+    const raised = await changed(walked, await settled());
+    assert.ok(raised > 0.02, `E raises the eye: ${raised}`);
+    for (const key of "qqqqq") { await page.keyboard.press(key); await sleep(150); }
+    await sleep(2500);
+    const lowered = await changed(walked, await settled());
+    assert.ok(lowered < 0.01, `Q lowers it as much again: ${lowered}`);
     await page.mouse.click(pane.x, pane.y);
     const field = await settled();
     await page.keyboard.down("w");
@@ -645,15 +723,33 @@ for (const name of browsers) {
 
     // Render: Blender comes into the session from this server's package index (amy install
     // blender) and renders the 3D view's camera; its picture covers the 3D view until clicked.
+    // While it works, the busy line over the 3D view says so (yellow on the panel), until the picture.
     const scene = await settled();
     const renderAsked = Date.now();
-    await page.mouse.click(1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, 32);
+    const renderButton = { x: 1600 - 12 - 80 - 6 - 80 - 6 - 80 - 6 - 40, y: 32 };
+    const busyLine = { x: 481, y: 458, width: 1119, height: 42 }, YELLOW = "r > 200 && g > 180 && b < 140";
+    const busy = async () => (await count(busyLine, YELLOW)).found > 40;
+    await page.mouse.click(renderButton.x, renderButton.y);
+    await until(busy, "the busy line while Blender comes in and renders", 30_000);
+    await page.screenshot({ path: `build/home-planner-${name}-busy.png` });
     await until(async () => await changed(scene, await look()) > 0.3, "Blender's picture over the 3D view", 300_000);
     const rendered = (Date.now() - renderAsked) / 1000;
     await page.screenshot({ path: `build/home-planner-${name}-render.png` });
+    await until(async () => !await busy(), "the busy line gone once the picture shows", 5_000);
     await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2);
     const back = await changed(scene, await settled());
     assert.ok(back < 0.05, `a click on the picture shows the 3D view again: ${back}`);
+    // Render again and cancel it on the busy line: the line goes, no picture comes, and Blender stops.
+    await page.mouse.click(renderButton.x, renderButton.y);
+    await until(busy, "the busy line of the second render", 30_000);
+    await sleep(3000);
+    await page.mouse.click(1600 - 8 - 36, 458 + 21);
+    await until(async () => !await busy(), "the busy line gone after Cancel", 10_000);
+    await sleep(5000);
+    const cancelled = await changed(scene, await settled());
+    assert.ok(cancelled < 0.05, `no picture after Cancel: ${cancelled}`);
+    const programs = await prompt(PROCS, 1);
+    assert.doesNotMatch(programs.results[0], /render\.py|render-scene/, `Cancel stopped Blender: ${programs.results[0]}`);
     // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
     const made = await prompt(MADE, 1);
     assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);

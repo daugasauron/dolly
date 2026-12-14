@@ -15,6 +15,8 @@ const Objects := preload("res://objects.gd")
 const Files := preload("res://files.gd")
 const Models := preload("res://models.gd")
 const Renders := preload("res://renders.gd")
+const Busy := preload("res://busy.gd")
+const Details := preload("res://details.gd")
 const SHOT_REQUEST := "/tmp/home-planner/shot.request"
 const UNDO_REQUEST := "/tmp/home-planner/undo.request" # "undo" said to Pi, for a screen without keys
 
@@ -32,7 +34,7 @@ var font: Font
 var hint := "Drag furniture to move it · drag the floor to slide the plan · wheel or two fingers to zoom · Objects to add"
 var told := "" # what the app tells the person, over the plan for a few seconds
 var told_for := 0.0
-var hint3d := "Drag furniture to move it · right button to look round · W A S D to move · wheel to go in"
+var hint3d := "Drag furniture to move it · right button to look round · W A S D to move · Q E lower and raise the eye · wheel to go in"
 
 var plan_view := PlanView.new()
 var plan_box := SubViewportContainer.new()
@@ -47,6 +49,8 @@ var objects := Objects.new()
 var files := Files.new()
 var models := Models.new()
 var renders := Renders.new()
+var busy := Busy.new()
+var details := Details.new()
 var render_button := Button.new()
 var watched := 0.0
 var served_shot := ""
@@ -94,6 +98,8 @@ func _ready() -> void:
 	right.add_child(view_3d)
 	renders.main = self
 	view_3d.add_child(renders)
+	busy.main = self
+	view_3d.add_child(busy)
 	render_button.pressed.connect(renders.ask)
 	for made: Array in [[render_button, "Render", "A realistic picture of the 3D view, rendered by Blender"],
 			[files_button, "Files", "The files the app sees, and uploads"],
@@ -120,7 +126,10 @@ func _ready() -> void:
 		button.toggled.connect(func(on: bool) -> void:
 			shown.visible = on
 			if on:
-				other.button_pressed = false)
+				other.button_pressed = false
+				# Files stands where a piece's card does.
+				if shown == files:
+					details.close())
 	swatches.visible = false
 	swatches.add_theme_constant_override("separation", 6)
 	for colour: String in Look.PENS:
@@ -128,13 +137,33 @@ func _ready() -> void:
 		swatch.name = colour
 		swatch.focus_mode = Control.FOCUS_NONE
 		swatch.custom_minimum_size = Vector2(28, 28)
+		swatch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		swatch.tooltip_text = "Draw in %s" % colour
 		swatch.pressed.connect(func() -> void:
 			pen_colour = colour
 			paint_swatches())
 		swatches.add_child(swatch)
+	# The eraser takes away each mark the pen passes over; Clear all takes every mark (Ctrl+Z brings
+	# them back, as any change).
+	for made: Array in [["eraser", "Eraser", "Take away the marks you draw over, on the plan and in 3D"],
+			["clear", "Clear all", "Take away every mark, on the plan and in 3D (Ctrl+Z undoes it)"]]:
+		var button := Button.new()
+		button.name = made[0]
+		button.text = made[1]
+		button.tooltip_text = made[2]
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(72, 28)
+		button.pressed.connect(func() -> void:
+			if button.name == "clear":
+				clear_marks()
+			else:
+				pen_colour = "eraser"
+				paint_swatches())
+		swatches.add_child(button)
 	add_child(swatches)
 	paint_swatches()
+	details.main = self
+	add_child(details)
 	DirAccess.make_dir_recursive_absolute(plans)
 	DirAccess.make_dir_recursive_absolute(SHOT_REQUEST.get_base_dir())
 	watch()
@@ -158,15 +187,32 @@ func arrange() -> void:
 	agent_panel.custom_minimum_size = Vector2(0, 180) if upright else Vector2(300, 0)
 
 
-## The pen's colours as squares of them, the one it draws in framed yellow.
+## The pen's colours as squares of them, then the eraser and Clear all; the one in use framed yellow.
 func paint_swatches() -> void:
 	for swatch: Button in swatches.get_children():
 		var box := StyleBoxFlat.new()
-		box.bg_color = Look.pen(swatch.name)
-		box.border_color = Look.YELLOW if swatch.name == pen_colour else Look.GROUND
-		box.set_border_width_all(3)
+		box.bg_color = Look.pen(swatch.name) if swatch.name in Look.PENS else Look.PANEL
+		box.border_color = Look.YELLOW if swatch.name == pen_colour else (Look.GROUND if swatch.name in Look.PENS else Look.LINE)
+		box.set_border_width_all(3 if swatch.name == pen_colour or swatch.name in Look.PENS else 1)
 		for state: String in ["normal", "hover", "pressed", "focus"]:
 			swatch.add_theme_stylebox_override(state, box)
+		swatch.add_theme_color_override("font_color", Look.YELLOW)
+
+
+## Whether the pen takes marks away instead of drawing.
+func erasing() -> bool:
+	return pen and pen_colour == "eraser"
+
+
+func clear_marks() -> void:
+	var marks: Array = plan.list("marks")
+	if marks.is_empty():
+		say("There are no marks to clear.")
+		return
+	for mark: Dictionary in marks.duplicate():
+		plan.remove(mark)
+	edited(true)
+	say("Cleared %d marks. Ctrl+Z brings them back." % marks.size())
 
 
 func make_theme() -> Theme:
@@ -214,8 +260,13 @@ func _process(delta: float) -> void:
 			button.position = corner
 		corner.x -= 6
 	var under := pen_button.position + Vector2((pen_button.size.x - swatches.size.x) / 2.0, pen_button.size.y + 6)
+	under.x = minf(under.x, plan_box.get_global_rect().end.x - 12 - swatches.size.x)
 	if swatches.position != under:
 		swatches.position = under
+	var beside := objects.position.x - 6 - details.size.x if objects.visible else plan_box.get_global_rect().end.x - 12 - details.size.x
+	var card := Vector2(beside, plan_box.get_global_rect().position.y + 58)
+	if details.position != card:
+		details.position = card
 	for panel: Control in [files, objects]:
 		var below := plan_box.get_global_rect().position + Vector2(plan_box.size.x - 12 - pen_button.size.x - 6 - panel.size.x, 58)
 		if panel.position != below:
@@ -362,6 +413,8 @@ func reload() -> void:
 
 func select(id: String) -> void:
 	selected = id
+	if id == "" and not details.piece.is_empty():
+		details.close()
 	plan_view.redraw()
 	view_3d.rebuild()
 

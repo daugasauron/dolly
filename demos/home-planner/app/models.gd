@@ -13,6 +13,7 @@ var bounds := {} # key -> AABB in metres in its scene's space: the base of its m
 var asked := {} # key -> the pid of its `models get`, 0 while it waits its turn, -1 once it failed
 var arguments := {} # key -> its `models get`'s arguments
 var making := "" # the key being made to measure: one at a time, the first bringing Blender in
+var begun := {} # key -> when its `models get` started (msec), for the busy line
 var waiting := 0.0
 
 
@@ -69,8 +70,27 @@ func start_waiting() -> void:
 		if made and making != "":
 			continue
 		asked[at] = OS.create_process("/usr/bin/models", arguments[at])
+		begun[at] = Time.get_ticks_msec()
 		if made:
 			making = at
+
+
+## The models on their way, for the busy line: each one brought or made, or waiting its turn.
+func working() -> Array:
+	var lines := []
+	for at: String in asked.keys():
+		if loaded.has(at) or asked[at] == -1:
+			continue
+		var made := at.contains("@")
+		var named := "%s at %s cm" % [at.get_slice("@", 0), at.get_slice("@", 1)] if made else at
+		var doing := ("Making %s to measure" if made else "Bringing %s") % named
+		if asked[at] == 0:
+			lines.append({"text": doing + ": waiting its turn", "done": -1.0, "since": -1})
+			continue
+		if made and not FileAccess.file_exists("/usr/bin/blender"):
+			doing = "Installing Blender (the first time, about a minute), then m" + doing.substr(1)
+		lines.append({"text": doing, "done": -1.0, "since": begun.get(at, -1)})
+	return lines
 
 
 ## The model's file, for Blender, once it is here; "" before.

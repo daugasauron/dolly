@@ -4,15 +4,15 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (13 December 2026, 20:03)
+## State (14 December 2026, 08:07)
 
-Open, paused (the owner is out of tokens for the week). On feature/home-planner (worktree work/home-planner), not merged. The earlier app was dropped (owner, 13 December).
+Open. On feature/home-planner (worktree work/home-planner), rebased onto main b68d4c83b, not merged. The earlier app was dropped (owner, 13 December).
 
 Resume here:
-- Works, each step looped 20 of 20 or as noted. Real models in 3D (Poly Haven, CC0, pinned). Made-to-measure pieces. A shop's 3D file uploaded into the person's items (9a573763a). Things made from photos and dimensions (6053ece8d). Blender renders filling the 3D view, as photographs at eye level from inside a room, with textures (91a42c863, 19 of 20: one Firefox run lost to the host's OOM killer, tasks/20261213-102559-firefox-render-memory-runaway).
-- Unverified: the polish commit after 91a42c863. It adds the outside seen through framed windows, curtains, the eye looking a little down, `quality=final`, and the potted plant in place of the cone (in the apartment's plan). Its loop was cut for the round and the pause: 8 of 10 passes in Chrome, 0 of 10 in Firefox. Measured on /home/ at low load: eye level 34 s, `quality=final` 58 s, the cutaway 21 s.
-- The open layout questions are the five notes on the apartment's plan, shown in the app, and in work/apartment-private/home/README.md: one measured length to fix the scale, and four placements to confirm. Nothing of the layout goes into git.
-- Next: finish the polish loop (work/home-planner/build/hp-runs.sh in a unit with `-p MemoryMax=12G -p MemorySwapMax=0`, with build/hp-guard.sh against a round's lint; 2 more in Chrome, 10 in Firefox). Then the merge decisions for the coordinator: the branch, and the home image (local only, work/apartment-private).
+- Works: real models in 3D (Poly Haven, CC0, pinned) and pieces made to measure; a shop's 3D file uploaded into the person's items; things made from photos and dimensions; Blender renders filling the 3D view, photographs at eye level from inside a room, with textures, an outside through framed windows, curtains and `quality=final`.
+- New on 14 December (the owner's asks): a busy line over the 3D view while the app works (a render's step, then Cycles' samples, with Cancel; models coming or being made; Blender's first install); Q and E lower and raise the eye 10 cm a press, its height shown in the corner and taken by Render; a wheel notch zooms about a tenth (it zoomed on the wheel's release as well as its press); the pen's Eraser and Clear all; a model's card (a turning preview, its size, source and licence, Add to plan; for a piece, Swap model, Rotate, Delete).
+- The owner's apartment (/home/, local only) is exact from the floor plan's scan where the scan reaches (part of the sheet); its open questions are notes on its plan and in work/apartment-private/home/README.md. Nothing of the layout goes into git.
+- Next: the merge decisions for the coordinator: the branch, and the home image (local only, work/apartment-private).
 
 What to try: http://127.0.0.1:9081/home/ is the owner's apartment, with no upload (a local image from work/apartment-private, never packaged or published; its README says how it is rebuilt). http://127.0.0.1:9081/home-planner/ is the app empty. In either, Pi takes the OpenRouter key by `/login openrouter` and a paste. Then:
 - Ask for furniture: the catalog has Poly Haven's models (CC0) and pieces made to measure.
@@ -23,7 +23,7 @@ What to try: http://127.0.0.1:9081/home/ is the owner's apartment, with no uploa
 
 The open layout questions are notes on the apartment's plan itself, shown in the app, not here: nothing of the layout goes into git.
 
-The worktree's dist/ hard-links about 5.2 GB of images built in work/night-1201, the ones this branch does not rebuild. Deleting either tree's copy leaves the other's. A build that writes a linked file in place changes both, so the links go (a plain copy, or a rebuild here) before either tree rebuilds those images.
+The worktree's dist/ hard-links the images round 11n built in work/night-1201 (build/link-catalog.sh), the ones this branch does not rebuild; its build/rustc-port/llvm-source is a symlink to night-1201's, which the rust demo's source hook reads. The older dist is dist-before-1214. Deleting either tree's copy leaves the other's. A build that writes a linked file in place changes both, so the links go (a plain copy, or a rebuild here) before either tree rebuilds those images.
 
 ## The owner (10 December 2026, about 22:00)
 

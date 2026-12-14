@@ -32,7 +32,7 @@ func _ready() -> void:
 ## "quality=final" takes twice the samples, for a picture to keep.
 func ask(to := "", named := PackedStringArray()) -> void:
 	if running != -1:
-		main.say("A render is running already.")
+		main.say("A render is running already: its line above the 3D view shows how far it is, and cancels it.")
 		return
 	DirAccess.make_dir_recursive_absolute(PLACE)
 	target = to if to != "" else PLACE.path_join("render-%d.png" % Time.get_unix_time_from_system())
@@ -51,7 +51,6 @@ func ask(to := "", named := PackedStringArray()) -> void:
 		var point := word.get_slice("=", 1).split_floats(",")
 		if point.size() >= 2 and word.begins_with("from="):
 			camera["position"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 160.0) / 100.0, point[1] / 100.0]
-			camera["exact"] = true # its heights as named, not a standing person's
 		elif point.size() >= 2 and word.begins_with("to="):
 			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 75.0) / 100.0, point[1] / 100.0]
 	var samples := SAMPLES * (2 if "quality=final" in named else 1)
@@ -68,6 +67,60 @@ func ask(to := "", named := PackedStringArray()) -> void:
 
 static func vector(at: Vector3) -> Array:
 	return [at.x, at.y, at.z]
+
+
+## The running render for the busy line: what it does, as render-scene's log last says ("busy: …"
+## for its steps, "sample N of M" while Cycles renders), how far (0 to 1, or -1), and since when.
+func working() -> Dictionary:
+	if running == -1:
+		return {}
+	var doing := "Rendering: starting Blender"
+	var done := -1.0
+	for line: String in main.read_text(target + ".log").split("\n"):
+		if line.begins_with("busy: "):
+			doing = "Rendering: " + line.trim_prefix("busy: ")
+			done = -1.0
+		elif line.begins_with("sample "):
+			var counts := line.trim_prefix("sample ").split(" of ")
+			doing = "Rendering: sample %s of %s" % [counts[0], counts[-1]]
+			done = float(counts[0]) / maxf(float(counts[-1]), 1.0)
+	return {"text": doing, "done": done, "since": started}
+
+
+## Stops the running render: render-scene and what it runs (Blender, ffmpeg), each by its PID from
+## the process table, the deepest first. `plan render` then reads that it was cancelled.
+func cancel() -> void:
+	if running == -1:
+		return
+	var parents := {}
+	for line: String in main.read_text("/proc/processes").split("\n"):
+		var fields := line.split(" ", false)
+		if fields.size() >= 2:
+			parents[int(fields[0])] = int(fields[1])
+	var doomed: Array[int] = []
+	for pid: int in parents:
+		var up: int = pid
+		while parents.has(up) and up != running:
+			up = parents[up]
+		if up == running:
+			doomed.append(pid)
+	doomed.sort_custom(func(a: int, b: int) -> bool: return depth(a, parents) > depth(b, parents))
+	for pid in doomed:
+		OS.kill(pid)
+	running = -1
+	var failed := FileAccess.open(target + ".failed", FileAccess.WRITE)
+	if failed != null:
+		failed.store_string("cancelled")
+		failed.close()
+	main.say("The render was cancelled.")
+
+
+static func depth(pid: int, parents: Dictionary) -> int:
+	var count := 0
+	while parents.has(pid) and count < 64:
+		pid = parents[pid]
+		count += 1
+	return count
 
 
 func _process(delta: float) -> void:

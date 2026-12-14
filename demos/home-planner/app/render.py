@@ -3,7 +3,7 @@
 # app's space: x right, y up, z down the plan), each piece's model (its file, scale and turn) and the
 # picture's size and samples. Floors and walls get the catalog's textures, windows glass; a piece
 # without a model, a box.
-import bpy, json, math, sys, time
+import bpy, json, math, re, sys, time
 from mathutils import Vector
 
 arguments = sys.argv[sys.argv.index("--") + 1:]
@@ -281,15 +281,11 @@ sun.data.angle = math.radians(4)
 sun.rotation_euler = (math.radians(48), 0, math.radians(30))
 scene.collection.objects.link(sun)
 
-# The camera where the 3D view's is.
+# The camera where the 3D view's is, at its eye's height (Q and E there lower and raise it).
 camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
 scene.collection.objects.link(camera)
 scene.camera = camera
 eye, aim = list(view["position"]), list(view["target"])
-if inside and not view.get("exact"):
-    # In a room, a person's eye: 1.6 m up, looking the same way, a little down, at what stands
-    # 0.75 m up, which shows the floor.
-    eye[1], aim[1] = 1.6, 0.75
 camera.location = to_blender(*eye)
 camera.rotation_euler = (to_blender(*aim) - camera.location).to_track_quat("-Z", "Y").to_euler()
 if inside:
@@ -321,6 +317,14 @@ scene.view_settings.view_transform = "AgX"
 scene.view_settings.exposure = -0.3 if inside else 0.0  # a room a little darker than its windows
 scene.render.filepath = out
 built = time.time()
+# Its progress, a line each sample, for the app's busy line: "sample 12 of 32".
+shown = [""]
+def progress(stats):
+    found = re.search(r"Sample (\d+)/(\d+)", stats)
+    if found and found[0] != shown[0]:
+        shown[0] = found[0]
+        print(f"sample {found[1]} of {found[2]}", flush=True)
+bpy.app.handlers.render_stats.append(progress)
 bpy.ops.render.render(write_still=True)
 print(f"render: scene in {built - started:.1f} s, Cycles in {time.time() - built:.1f} s, "
       f"{scene.render.resolution_x}x{scene.render.resolution_y}, {scene.cycles.samples} samples"

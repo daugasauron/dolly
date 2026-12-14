@@ -103,6 +103,9 @@ func _gui_input(event: InputEvent) -> void:
 ## One of a choice where it is let go: on the plan, or on the floor the 3D view shows there.
 func place(choice: String, point: Vector2) -> void:
 	if get_global_rect().has_point(point):
+		# Let go where it was taken, a model shows its card.
+		if choice.begins_with("model:"):
+			main.details.show_model(choice.trim_prefix("model:"))
 		return
 	var plan_box: Control = main.plan_box
 	if plan_box.get_global_rect().has_point(point):

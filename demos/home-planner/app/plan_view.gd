@@ -7,7 +7,7 @@ extends Control
 const Look := preload("res://look.gd")
 const Plan := preload("res://plan.gd")
 const Furniture := preload("res://furniture.gd")
-const WHEEL := 1.045 # nearer by this for a line of the wheel (a mouse's notch is 3 or 4)
+const WHEEL := 1.03 # nearer by this a line of the wheel: a notch (3 or 3.8 lines) about a tenth
 const SNAP := 8.0 # centimetres within which a moved piece's side settles flush against a wall
 const GUIDES := 400.0 # centimetres within which a moved piece shows how far it stands from a wall
 
@@ -19,6 +19,7 @@ var drag := {} # what the pointer moves: kind, element, start points
 var fingers := {} # touches: index -> where
 var pinched := 0.0
 var stroke: Array = [] # the mark being drawn
+var pointer := Vector2.INF # where the eraser is, drawn as a square
 
 
 func _ready() -> void:
@@ -152,6 +153,15 @@ func mark_at(point: Vector2) -> Dictionary:
 	return {}
 
 
+## The eraser at a point: the mark it touches goes, whole.
+func erase_at(point: Vector2) -> void:
+	var mark := mark_at(point)
+	if not mark.is_empty():
+		main.plan.remove(mark)
+		drag["erased"] = true
+	redraw()
+
+
 func trash_rect() -> Rect2:
 	return Rect2(size - Vector2(84, 84), Vector2(64, 64))
 
@@ -172,7 +182,8 @@ func _gui_input(event: InputEvent) -> void:
 					# Once a notch: the wheel's press, not its release.
 					if button.pressed:
 						turn_by(drag["element"], -15.0 if up else 15.0)
-				else:
+				# Once a line of the wheel: on its press, not its release as well.
+				elif button.pressed:
 					zoom_at(button.position, pow(WHEEL, button.factor) if up else 1.0 / pow(WHEEL, button.factor))
 			MOUSE_BUTTON_LEFT:
 				# A double click on nothing brings the whole plan back in view.
@@ -265,7 +276,10 @@ func hover(point: Vector2) -> void:
 	if not main.plan.list("notes").is_empty():
 		redraw()
 	if main.pen:
-		mouse_default_cursor_shape = Control.CURSOR_CROSS
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if main.erasing() else Control.CURSOR_CROSS
+		if main.erasing():
+			pointer = point
+			redraw()
 		return
 	var under := hit(point)
 	mouse_default_cursor_shape = {"nothing": Control.CURSOR_ARROW, "item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE,
@@ -277,6 +291,10 @@ func press(point: Vector2) -> void:
 	main.get_viewport().gui_release_focus()
 	if main.showing_example() and example_line().has_point(point):
 		main.open_upload()
+		return
+	if main.erasing():
+		drag = {"kind": "erase", "erased": false}
+		erase_at(point)
 		return
 	if main.pen:
 		var mark := mark_at(point)
@@ -328,6 +346,9 @@ func move(point: Vector2) -> void:
 	match kind:
 		"nothing":
 			origin += point - drag["last"]
+		"erase":
+			pointer = point
+			erase_at(point)
 		"pen":
 			# From the last point inked, not the last event's: a slow hand moves a pixel an event.
 			if point.distance_to(drag["inked"]) > 3.0:
@@ -399,6 +420,9 @@ func slide(opening: Dictionary, at: Vector2) -> void:
 func release(point: Vector2) -> void:
 	var kind: String = drag.get("kind", "")
 	match kind:
+		"erase":
+			if drag["erased"]:
+				main.edited(true)
 		"pen":
 			if stroke.size() > 1:
 				main.plan.add("marks", {"view": "plan", "colour": main.pen_colour, "points": stroke})
@@ -411,6 +435,9 @@ func release(point: Vector2) -> void:
 			if trash_rect().has_point(point) and kind not in ["turn", "size"]:
 				main.plan.remove(drag["element"])
 				main.select("")
+			elif kind == "item" and to_plan(point).distance_to(drag["start"]) < 2.0:
+				# A click on a piece, not a drag: its card.
+				main.details.show_piece(drag["element"])
 			main.edited(true)
 	drag = {}
 	redraw()
@@ -499,6 +526,8 @@ func _draw() -> void:
 		if mark.get("view") == "plan":
 			draw_stroke(mark.get("points", []), mark.get("colour"))
 	draw_stroke(stroke, main.pen_colour)
+	if main.erasing() and pointer != Vector2.INF:
+		draw_rect(Rect2(pointer - Vector2(10, 10), Vector2(20, 20)), Look.YELLOW, false, 2.0)
 	for index in rooms.size():
 		draw_room_name(rooms[index], font)
 	for item: Dictionary in items:

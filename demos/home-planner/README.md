@@ -59,15 +59,26 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   warm fill, the floor and wall textures (`plan set r2 floor=tiles` chooses a room's floor). About
   a minute; `quality=final` takes twice the samples and twice as long, for a picture to keep. The
   first render brings Blender into the session (`amy install blender`).
+- While the app works, a line over the 3D view says on what, how far and for how long: a render
+  (its step, then Cycles' samples, with Cancel), a model coming or being made, Blender's first
+  install.
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
   plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
-  wheel or a pinch go in and out, W A S D (or the arrows) move and Q, E (or Space, Shift) go down
-  and up, all eased. A finger on nothing turns the view, two fingers slide it. The keys come to
-  the 3D view while the pointer is over it or it was clicked last, never from Pi's pane.
+  wheel (about a tenth a notch, in both views) or a pinch go in and out, W A S D (or the arrows)
+  move and Space, Shift go up and down, all eased. Q and E lower and raise the eye 10 cm a press
+  (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
+  corner, and Render takes it. A finger on nothing turns the view, two fingers slide it. The keys
+  come to the 3D view while the pointer is over it or it was clicked last, never from Pi's pane.
   Walls are moved in the plan; the agent changes their heights.
 - Pen: with it on, a drag draws on the plan or on the walls and floor in 3D, in the colour chosen
-  under it (red, blue or green: "the closet in blue"), and a tap on a mark takes it away. Each
-  thing said to the agent goes with a picture of both views as you see them, your marks on them.
+  under it (red, blue or green: "the closet in blue"), and a tap on a mark takes it away. The
+  Eraser beside the colours takes away each mark it is drawn over; Clear all takes every mark
+  (Ctrl+Z brings them back). Each thing said to the agent goes with a picture of both views as
+  you see them, your marks on them.
+- A model clicked in the Objects view shows its card: the model turning in a small view (brought
+  or made first, which the busy line shows), its name, kind, real size, source, licence and
+  author, the size of one made to measure (typed before it is added), and Add to plan. A piece
+  clicked in the plan or in 3D shows its card too, with Swap model, Rotate and Delete.
 - What the agent changes lights up yellow for two seconds in both views. Ctrl+Z, or `undo` said to
   Pi, undoes the last change, the agent's too.
 - The plan lives in the tab: a reload starts from the example again. Save it in Files, or ask the
