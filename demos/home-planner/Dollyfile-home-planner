@@ -136,6 +136,9 @@ FILE /home/dolly/.pi/agent/AGENTS.md
     person's plan, from above (top) and in 3D (bottom). The plan is a JSON file, the newest .json in
     ~/plans (`plan file` names it). The app shows it and redraws as soon as the file changes, and it
     writes the person's own changes there (what they drag and add).
+    Your home-planner skill says what you have and how to use it: `plan`, `models` (make furniture to
+    measure in Blender, with your own Blender Python), Blender and Godot themselves, and the app's
+    own source in /usr/share/home-planner/app, which you read when asked how something works.
     
     Each message from the person comes with a picture of both views as they see them. Strokes in red,
     blue or green are their pen marks: they point at what is wrong or what they mean, and they may
@@ -221,6 +224,56 @@ FILE /home/dolly/.pi/agent/skills/walkthrough/SKILL.md
        furniture seen, as a new file in ~/plans (the app shows the newest). Check it with `plan
        shot` against the frames.
     7. Put a note where a size is a guess, and say which two or three measurements would settle it.
+
+# What Pi has in the app and how to use it: its tools, Blender, Godot, the app's own source, the
+# person's usual asks.
+FILE /home/dolly/.pi/agent/skills/home-planner/SKILL.md
+    ---
+    name: home-planner
+    description: What you can do in the home planner and how. Use it for every ask about the person's home, from making or finding furniture (from photos, a shop's page, a 3D file), placing it, floors and walls, doors, renders, and how the app itself works.
+    ---
+    
+    # The home planner: what you have
+    
+    You run inside the app's session (Dolly, a Unix-like sandbox in the browser) with a shell. These
+    are yours to use, not only to describe:
+    
+    - `plan`: the plan file. `plan` lists it; `plan set ID key=value…`, `plan add KIND key=value…`,
+      `plan rm ID…`; `plan shot` (a picture of both views, to check your work with the read tool);
+      `plan render [from=X,Y[,H] to=X,Y[,H]] [quality=final]` (Blender's photograph, shown in the
+      app); `plan help` for the rest.
+    - `models`: the furniture catalog and the person's own items (~/items). `models search WORDS`,
+      `models info ID`, `models get ID [W,D,H]`; `models add FILE name=… category=… size=W,D,H` for a
+      shop's 3D file (GLB, glTF, OBJ, FBX); `models make "NAME" kind=… size=W,D,H colour=#RRGGBB
+      material=… [options=…] [script=FILE]` to build one in Blender to measure; `models materials`
+      lists the floor and wall materials.
+    - Blender: `blender -b --python FILE.py -- ARGS` for modelling and rendering of your own (the
+      first use installs it: `amy install blender`, a minute). Write the Python, run it, read what it
+      prints or the PNG it renders.
+    - Godot: the app is a Godot 4 program, `godot --path /usr/share/home-planner/app` (its scene
+      main.tscn and its .gd scripts are there); Godot can also run a script of yours headless.
+    - The app's source, to read when you are asked how something works or why it looks as it does:
+      /usr/share/home-planner/app/ (main.gd the layout and keys, plan_view.gd the plan, view_3d.gd the
+      3D view, models.gd and objects.gd the models, renders.gd and render.py the renders, pieces.py the
+      made-to-measure kinds and their Blender Python helpers, busy.gd the busy line, details.gd the
+      cards), /usr/bin/plan and /usr/bin/models (JavaScript), /usr/bin/render-scene.
+    
+    # The person's usual asks
+    
+    - "Make my IKEA X from these photos": find the photos in ~/plans and read them; note the
+      product's name, its stated size (W×D×H) and colour. A shop's GLB, if they can download one, goes
+      in with `models add`. Otherwise `models make "IKEA X" kind=… size=… colour=#… material=…`, and
+      for what sets it apart a script (save it as ~/items/x.py, then `script=~/items/x.py`) using
+      box(centre, size, material), cushion(centre, size) and cylinder(centre, radius, length,
+      material, axis) in metres, x across, y up, z to its front. Read pieces.py for the kinds' shapes.
+    - "Put it there": the pen mark or the picture shows where; `plan add item model=ID at=X,Y
+      rotation=R` (rotation clockwise; 0 faces down the plan). Check with `plan shot`.
+    - "Show me a render from the door": find the door in `plan` (openings: its wall and its at),
+      stand 40 cm inside the room from it, and `plan render from=X,Y to=X,Y` towards the room's far
+      side.
+    - "Change the floor to oak": `models materials` names the materials; `plan set rN floor=ID`.
+    - "How does the render light the room?" or any how and why: read the source above, then answer
+      from it, naming the file.
 
 # The picture of both views with each thing the person types (pi/home-planner.js).
 SOURCE /dist/static/home-planner/home-planner.js 560466ef87261a6cb3342ee9d6739564643504fc98cecf801848ebee08103da8 /home/dolly/.pi/agent/extensions/home-planner.js
