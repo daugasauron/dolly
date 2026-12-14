@@ -79,9 +79,10 @@ try {
   assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
   assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
   // The device lost (destroyed at the next command encoder, as at a GPU process's restart): said
-  // once, the program on it fails, and the next one draws on a new device.
+  // once, the program on it fails, and the next one draws on a new device. (gpu-render's own
+  // invalid records are told as ever.)
   const notices=[];
-  page.on('console',message=>{if(message.text().startsWith('Dolly GPU:'))notices.push(message.text());});
+  page.on('console',message=>{if(/^Dolly GPU: .*lost/.test(message.text()))notices.push(message.text());});
   await page.workers().find(worker=>worker.url().endsWith('/host/gpu/worker.mjs')).evaluate(()=>{
     const create=GPUDevice.prototype.createCommandEncoder;
     GPUDevice.prototype.createCommandEncoder=function(...args){GPUDevice.prototype.createCommandEncoder=create;this.destroy();return create.apply(this,args);};
