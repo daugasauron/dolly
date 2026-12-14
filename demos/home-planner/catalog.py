@@ -137,7 +137,8 @@ MADE = [
 TEXTURES = ["laminate_floor_02:floor:Light oak floor:floor", "interior_tiles:floor:Beige tiles:tiles",
             "painted_plaster_wall:wall:Painted plaster:wall", "herringbone_parquet:floor:Herringbone parquet",
             "dark_wooden_planks:floor:Dark wood planks", "oak_veneer_01:floor:Oak boards", "marble_01:any:Beige stone slabs",
-            "terracotta_floor_tiles:floor:Terracotta tiles", "grey_plaster:wall:Grey plaster", "brick_wall_02:wall:Red brick"]
+            "terracotta_floor_tiles:floor:Terracotta tiles", "grey_plaster:wall:Grey plaster", "brick_wall_02:wall:Red brick",
+            "wooden_floor_01:floor:Golden oak planks"]
 # Paints: a colour, for any surface.
 PAINTS = [("paint_white", "White", "#f1efe9"), ("paint_warm_white", "Warm white", "#e9e2d4"),
           ("paint_greige", "Greige", "#cfc6b8"), ("paint_sage", "Sage green", "#b0bea5"),
