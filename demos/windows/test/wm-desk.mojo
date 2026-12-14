@@ -5,7 +5,8 @@ from std.testing import assert_equal, assert_false, assert_true
 
 from layout import TileTensor, row_major
 
-from desk import ACCENT, CLOSE, DESKTOP, FOCUS, POINTER, PRESS, SHADE, SURFACE, Desk, Event
+from desk import ACCENT, DESKTOP, SHADE, Desk
+from win import CLOSE, FOCUS, POINTER, PRESS, SURFACE, Event
 
 
 def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:

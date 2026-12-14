@@ -11,6 +11,8 @@ from layout import Coord, MutTileTensor, TensorLayout, TileTensor, row_major
 import aretha.cpu as cpu
 from aretha import Rect
 
+from win import CLOSE, FOCUS, FRAME, KEY, POINTER, PRESS, RELEASE, SCROLL, SURFACE, TEXT_EVENT, Event, Sent, fields
+
 comptime TITLE = 22
 comptime BORDER = 2
 comptime BOX = 14
@@ -23,51 +25,6 @@ comptime QUIET: UInt32 = 0xFF6C7377
 comptime SHADE: UInt32 = 0xFF3A3A3A
 comptime TEXT: UInt32 = 0xFFD7E3E8
 
-# input@0's record types and actions (dolly/input-abi.h), and the window system's (win.h).
-comptime KEY: UInt32 = 1
-comptime TEXT_EVENT: UInt32 = 2
-comptime FOCUS: UInt32 = 4
-comptime POINTER: UInt32 = 6
-comptime SCROLL: UInt32 = 7
-comptime SURFACE: UInt32 = 12
-comptime RELEASE: UInt32 = 0
-comptime PRESS: UInt32 = 1
-comptime CLOSE: UInt32 = 64
-comptime FRAME: UInt32 = 65
-
-
-@fieldwise_init
-struct Event(Copyable, Movable):
-    """An input@0 record: 128 bytes, as dolly/input.h lays it out."""
-
-    var type: UInt32
-    var action: UInt32
-    var modifiers: UInt32
-    var flags: UInt32
-    var x: Int32
-    var y: Int32
-    var reserved: Array[UInt32, 2]
-    var key_length: UInt16
-    var code_length: UInt16
-    var text_length: UInt16
-    var reserved_length: UInt16
-    var data: Array[UInt8, 88]
-
-    @staticmethod
-    def simple(type: UInt32, action: UInt32 = 0, x: Int = 0, y: Int = 0) -> Self:
-        return Self(
-            type, action, 0, 0, Int32(x), Int32(y), Array[UInt32, 2](fill=0), 0, 0, 0, 0, Array[UInt8, 88](fill=0)
-        )
-
-
-@fieldwise_init
-struct Sent(Copyable, Movable):
-    """An event for a window's events file."""
-
-    var id: UInt64
-    var event: Event
-
-
 @fieldwise_init
 struct Window(Copyable, Movable):
     var id: UInt64
@@ -79,21 +36,6 @@ struct Window(Copyable, Movable):
     var dock: Bool
     var title: String
     var pixels: List[UInt32]
-
-
-def _fields(line: StringSlice, count: Int) -> Tuple[List[String], String]:
-    """The line's first `count` words, and the rest after them (a title, with its spaces)."""
-    var words = List[String]()
-    var start = 0
-    var bytes = line.as_bytes()
-    while len(words) < count and start <= len(bytes):
-        var end = start
-        while end < len(bytes) and bytes[end] != UInt8(ord(" ")):
-            end += 1
-        words.append(String(line[byte=start:end]))
-        start = end + 1
-    var rest = String(line[byte=min(start, len(bytes)):]) if start <= len(bytes) else String()
-    return (words^, rest^)
 
 
 struct Desk(Movable):
@@ -203,9 +145,9 @@ struct Desk(Movable):
 
     def manage(mut self, line: StringSlice) raises:
         """A line of /dev/win/wm."""
-        var head = _fields(line, 1)[0][0]
+        var head = fields(line, 1)[0][0]
         if head == "new" or head == "ctl":
-            var parts = _fields(line, 5)
+            var parts = fields(line, 5)
             var words = parts[0].copy()
             var id = UInt64(atol(words[1]))
             var width = atol(words[2])
@@ -225,13 +167,13 @@ struct Desk(Movable):
             if self.windows[at].dock:
                 self.place_dock(at)
         elif head == "raise":
-            var at = self.find(UInt64(atol(_fields(line, 2)[0][1])))
+            var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
             if at >= 0 and not self.windows[at].dock:
                 self.windows[at].minimized = False
                 at = self.raise_window(at)
                 self.focus(self.windows[at].id)
         elif head == "gone":
-            var at = self.find(UInt64(atol(_fields(line, 2)[0][1])))
+            var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
             if at >= 0:
                 self.close(at)
         self.dirty = True
