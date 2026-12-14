@@ -31,9 +31,3 @@ own load it passed in 11l and 11m. The races left:
 Each step waits for what it needs, and wine-browser passes ten times alone and ten beside 12 busy
 loops per run (both browsers each run); the shortcut question answered, fixed in the desktop if it is
 a defect there.
-
-## Closed, 15 December 2026
-
-Not done: demo only; the Wine test passes at a round's own load (rounds 11l to 11n);
-fix/wine-load-races (alone 10 of 10) left unmerged. If the Wine test fails a round again, make it
-opt-in rather than spend more on it.
