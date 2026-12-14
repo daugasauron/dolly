@@ -11,6 +11,12 @@ const WIDE := 1280 # the picture's width; its height the 3D view's shape gives, 
 # eye-level room at 1280 by 508 took 17 s natively on four threads; at 48 samples, 39 s natively
 # and 2 minutes in Dolly.
 const SAMPLES := 32
+# What OpenImageIO prints as Blender exits: its probe for an AVIF ("heif") reader, which Blender
+# makes when it reads an image's format and this build has none of. Nothing failed: a failed
+# render's last line is never these.
+const HEIF_PROBE := ["OpenImageIO exited with a pending error message that was never",
+	"retrieved via OIIO::geterror(). This was the error message:",
+	"Image \"heif\" does not exist. Also, it is not the name of an image format that OpenImageIO recognizes."]
 
 var main: Node
 var running := -1 # the pid of render-scene while one runs
@@ -175,7 +181,7 @@ func _process(delta: float) -> void:
 		visible = true
 		main.say("Rendered by Blender in %d s. Draw on it with the pen; Back to 3D at its bottom right." % seconds)
 	else:
-		var lines: PackedStringArray = main.read_text(target + ".log").strip_edges().split("\n")
+		var lines := Array(main.read_text(target + ".log").strip_edges().split("\n")).filter(func(line: String) -> bool: return not HEIF_PROBE.has(line))
 		main.say("The render failed: %s" % lines[-1])
 		var failed := FileAccess.open(target + ".failed", FileAccess.WRITE)
 		if failed != null:
