@@ -149,3 +149,5 @@ qt-check
 duckdb
 imagemagick
 libwebp
+leptonica
+tesseract

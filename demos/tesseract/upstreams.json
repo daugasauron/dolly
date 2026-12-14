@@ -1,0 +1,5 @@
+[
+{"name": "Leptonica", "use": "Tesseract's image library: the leptonica package", "licence": "BSD-2-Clause", "repository": "https://github.com/DanBloomberg/leptonica", "pins": ["LEPTONICA"], "sources": ["dist/static/tesseract/leptonica.tar.gz"]},
+{"name": "Tesseract", "use": "OCR: the tesseract package", "licence": "Apache-2.0", "repository": "https://github.com/tesseract-ocr/tesseract", "pins": ["TESSERACT"], "sources": ["dist/static/tesseract/tesseract.tar.gz"]},
+{"name": "tessdata_fast", "use": "Tesseract's English, Japanese and orientation models: the tesseract package", "licence": "Apache-2.0", "repository": "https://github.com/tesseract-ocr/tessdata_fast", "pins": ["TESSDATA", "TESSDATA_ENG", "TESSDATA_JPN", "TESSDATA_JPN_VERT", "TESSDATA_OSD"], "sources": ["dist/static/tesseract/tesseract.tar.gz"]}
+]
