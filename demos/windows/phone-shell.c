@@ -21,6 +21,7 @@
 #include <unistd.h>
 
 #include "compose.h"
+#include "text.h"
 #include "win.h"
 
 extern char **environ;
@@ -29,9 +30,10 @@ extern char **environ;
 enum { BAR = 48, EDGE = 32, COLUMNS = 3, GAP = 24 };
 static const float background[4] = {0x1c / 255.f, 0x1c / 255.f, 0x1c / 255.f, 1}, handle[4] = {0xe8 / 255.f, 0xe3 / 255.f, 0xd7 / 255.f, 1},
                    dim[4] = {0x10 / 255.f, 0x10 / 255.f, 0x10 / 255.f, 1};
-/* The home screen's tiles, a colour each: the accent, then others of the terminal's palette. */
-static const float tiles[][4] = {{0xf2 / 255.f, 0xd4 / 255.f, 0x5c / 255.f, 1}, {0x5c / 255.f, 0xa8 / 255.f, 0xf2 / 255.f, 1},
-                                 {0x8c / 255.f, 0xd0 / 255.f, 0x6c / 255.f, 1}, {0xe0 / 255.f, 0x6c / 255.f, 0x6c / 255.f, 1}};
+/* The home screen's tiles, a colour each as RGBA words: the accent, then others of the terminal's
+ * palette; their labels in the terminal's background. */
+static const uint32_t tiles[] = {0xff5cd4f2, 0xfff2a85c, 0xff6cd08c, 0xff6c6ce0};
+enum { LABEL = 0xff262626 };
 
 typedef struct {
   compose_window pixels;
@@ -46,6 +48,9 @@ static int switcher, dirty = 1, running, launched;
 static uint64_t uses;
 static char **commands;
 static int command_count;
+/* Each command's tile, drawn with its label when the screen's width is known. */
+static compose_window *tile_panels;
+static uint32_t **tile_pixels;
 
 static window *find(uint64_t id) {
   for (size_t i = 0; i < count; ++i)
@@ -157,6 +162,33 @@ static void card(int index, int *x, int *y, int *width, int *height) {
   *x = GAP + index % 2 * (*width + GAP), *y = GAP * 2 + index / 2 * (*height + GAP);
 }
 
+/* A tile's label: its command's program and first word after it ("window one"). */
+static void tile_label(const char *command, char *label, size_t capacity) {
+  const char *start = command, *space = strchr(command, ' ');
+  for (const char *at = command; *at && at != space; ++at)
+    if (*at == '/') start = at + 1;
+  const char *second = space ? space + 1 : "", *end = strchr(second, ' ');
+  snprintf(label, capacity, "%.*s %.*s", (int)((space ? space : start + strlen(start)) - start), start,
+           (int)(end ? end - second : (long)strlen(second)), second);
+}
+
+static void draw_tiles(void) {
+  for (int i = 0; i < command_count; ++i) {
+    int x, y, size;
+    tile(i, &x, &y, &size);
+    uint32_t *pixels = malloc((size_t)size * size * 4);
+    if (pixels == NULL) return;
+    for (size_t p = 0; p < (size_t)size * size; ++p) pixels[p] = tiles[i % 4];
+    char label[128];
+    tile_label(commands[i], label, sizeof(label));
+    text_draw(pixels, (uint32_t)size, (uint32_t)size, size / 12, size - size / 4, (float)size / 7, label, LABEL);
+    if (tile_panels[i].width != (uint32_t)size) compose_window_resize(&tile_panels[i], (uint32_t)size, (uint32_t)size);
+    compose_panel_write(&tile_panels[i], pixels);
+    free(tile_pixels[i]);
+    tile_pixels[i] = pixels;
+  }
+}
+
 static void compose(void) {
   const uint32_t width = compose_width(), height = compose_height();
   compose_begin();
@@ -175,7 +207,7 @@ static void compose(void) {
     for (int i = 0; i < command_count; ++i) {
       int x, y, size;
       tile(i, &x, &y, &size);
-      compose_rect(x, y, (uint32_t)size, (uint32_t)size, tiles[i % 4]);
+      compose_pixels(&tile_panels[i], x, y, (uint32_t)size, (uint32_t)size);
     }
   }
   /* The gesture bar's handle, over whatever is shown. */
@@ -257,6 +289,7 @@ static void key(dolly_input_event *event) {
     /* The page turned or resized: every app takes the new screen. */
     compose_resize((uint32_t)event->x, (uint32_t)event->y);
     for (size_t i = 0; i < count; ++i) fit(windows[i]);
+    draw_tiles();
     dirty = 1;
   } else if ((event->type == DOLLY_INPUT_EVENT_KEY || event->type == DOLLY_INPUT_EVENT_TEXT) && front) {
     send_event(front, event);
@@ -275,6 +308,11 @@ int main(int argc, char **argv) {
   if (status == 0) status = dolly_touch_acquire(&fingers);
   if (status != 0) return fprintf(stderr, "phone-shell: display, input and touch: %s\n", strerror(-status)), 1;
   if (compose_open(display.width, display.height) != 0) return perror("phone-shell: gpu"), 1;
+  if (text_open() != 0) fputs("phone-shell: no font: tiles go without labels\n", stderr);
+  tile_panels = calloc((size_t)command_count + 1, sizeof(*tile_panels));
+  tile_pixels = calloc((size_t)command_count + 1, sizeof(*tile_pixels));
+  for (int i = 0; i < command_count; ++i) compose_panel_open(&tile_panels[i], 1, 1);
+  draw_tiles();
   printf("phone-shell: %ux%u, %d programs\n", display.width, display.height, command_count);
   fflush(stdout);
   while (!launched || running > 0) {

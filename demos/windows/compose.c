@@ -148,12 +148,7 @@ static void allocate(compose_window *w, uint32_t width, uint32_t height) {
   w->rows[0] = 0, w->rows[1] = height;
 }
 
-void compose_window_open(compose_window *w, uint64_t id, uint32_t width, uint32_t height) {
-  char path[64];
-  memset(w, 0, sizeof(*w));
-  w->id = id;
-  snprintf(path, sizeof(path), "/dev/win/%llu/frame", (unsigned long long)id);
-  w->frame = open(path, O_RDONLY | O_CLOEXEC);
+static void enter(compose_window *w, uint32_t width, uint32_t height) {
   /* The lowest slot no other window has. */
   for (int taken = 1; taken; ++w->slot) {
     taken = 0;
@@ -165,6 +160,26 @@ void compose_window_open(compose_window *w, uint64_t id, uint32_t width, uint32_
   allocate(w, width, height);
   if (w->slot >= window_slots) slots(w->slot + 1, rect_slots);
   else window_group(w);
+}
+
+void compose_window_open(compose_window *w, uint64_t id, uint32_t width, uint32_t height) {
+  char path[64];
+  memset(w, 0, sizeof(*w));
+  w->id = id;
+  snprintf(path, sizeof(path), "/dev/win/%llu/frame", (unsigned long long)id);
+  w->frame = open(path, O_RDONLY | O_CLOEXEC);
+  enter(w, width, height);
+}
+
+void compose_panel_open(compose_window *w, uint32_t width, uint32_t height) {
+  memset(w, 0, sizeof(*w));
+  w->frame = -1;
+  enter(w, width, height);
+}
+
+void compose_panel_write(compose_window *w, const uint32_t *pixels) {
+  w->source = pixels;
+  w->rows[0] = 0, w->rows[1] = w->height;
 }
 
 void compose_window_resize(compose_window *w, uint32_t width, uint32_t height) {
@@ -179,7 +194,7 @@ void compose_window_close(compose_window *w) {
   windows[i] = windows[--window_count];
   release_later(w->pixels);
   release_later(w->group);
-  close(w->frame);
+  if (w->frame >= 0) close(w->frame);
 }
 
 void compose_damage(compose_window *w, uint32_t top, uint32_t rows) {
@@ -199,7 +214,10 @@ static void upload(compose_window *w) {
     const size_t bytes = rows * row;
     void *p = dolly_gpu_record(&gpu, DOLLY_GPU_WRITE_BUFFER, 32 + bytes);
     u64(p, 8, w->pixels), u64(p, 16, (uint64_t)top * row), u32(p, 24, 32), u32(p, 28, (uint32_t)bytes);
-    const ssize_t read = pread(w->frame, (char *)p + 32, bytes, (off_t)top * (off_t)row);
+    ssize_t read = (ssize_t)bytes;
+    if (w->frame >= 0) read = pread(w->frame, (char *)p + 32, bytes, (off_t)top * (off_t)row);
+    else if (w->source) memcpy((char *)p + 32, (const char *)w->source + (size_t)top * row, bytes);
+    else read = 0;
     const size_t got = read > 0 ? (size_t)read : 0;
     if (got < bytes) memset((char *)p + 32 + got, 0, bytes - got);
     top += (uint32_t)rows;

@@ -11,7 +11,8 @@ import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const fixtures = { "phone-shell.c": "demos/windows/phone-shell.c", "compose.c": "demos/windows/compose.c",
-  "compose.h": "demos/windows/compose.h", "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+  "compose.h": "demos/windows/compose.h", "text.c": "demos/windows/text.c", "text.h": "demos/windows/text.h",
+  "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
@@ -22,7 +23,7 @@ for (const browser of browsers) await demoTest("phone shell", { image: "system",
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
   assert.equal(await submit(`mkdir -p /tmp/ws/test && ${Object.keys(fixtures).map(get).join(" && ")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch " +
+  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c /tmp/ws/text.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch " +
     "-o /tmp/ws/phone-shell && cc /tmp/ws/test/window.c -o /tmp/ws/window"), 0, await text());
   const ended = submit("/tmp/ws/phone-shell '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log'");
   ended.catch(() => {});

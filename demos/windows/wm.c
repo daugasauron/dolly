@@ -17,20 +17,27 @@
 #include <unistd.h>
 
 #include "compose.h"
+#include "text.h"
 #include "win.h"
 
 extern char **environ;
 
 enum { TITLE = 22, BORDER = 2, BAR = 28, BUTTON = 160, BOX = 14 };
-/* The terminal's colours (docs/display.md): its background, its accent, bright black. */
+/* The terminal's colours (docs/display.md): its background, its accent, bright black, its text;
+ * and as the words of RGBA pixels. */
 static const float desktop[4] = {0x1c / 255.f, 0x1c / 255.f, 0x1c / 255.f, 1}, bar[4] = {0x26 / 255.f, 0x26 / 255.f, 0x26 / 255.f, 1},
                    accent[4] = {0xf2 / 255.f, 0xd4 / 255.f, 0x5c / 255.f, 1}, quiet[4] = {0x77 / 255.f, 0x73 / 255.f, 0x6c / 255.f, 1},
                    shade[4] = {0x3a / 255.f, 0x3a / 255.f, 0x3a / 255.f, 1};
+enum { ACCENT = 0xff5cd4f2, QUIET = 0xff6c7377, SHADE = 0xff3a3a3a, TEXT = 0xffd7e3e8, DARK = 0xff262626 };
 
 typedef struct {
   compose_window pixels;
   int x, y, minimized, events;
   char title[256];
+  /* Its title bar and its taskbar button, drawn again when relabelled. */
+  compose_window bar, button;
+  uint32_t *bar_pixels, *button_pixels;
+  int relabel;
 } window;
 
 static window **windows; /* Bottom to top. */
@@ -65,10 +72,31 @@ static void raise_window(window *w) {
 
 static void focus(window *w) {
   if (w == focused) return;
-  if (focused) send_simple(focused, DOLLY_INPUT_EVENT_FOCUS, 0);
+  if (focused) send_simple(focused, DOLLY_INPUT_EVENT_FOCUS, 0), focused->relabel = 1;
   focused = w;
-  if (w) send_simple(w, DOLLY_INPUT_EVENT_FOCUS, 1);
+  if (w) send_simple(w, DOLLY_INPUT_EVENT_FOCUS, 1), w->relabel = 1;
   dirty = 1;
+}
+
+/* A panel's pixels: one colour, the text at its left, as tall as its height allows. */
+static uint32_t *label(compose_window *panel, uint32_t *old, uint32_t width, uint32_t height, uint32_t fill,
+                       const char *text, uint32_t colour) {
+  uint32_t *pixels = malloc((size_t)width * height * 4);
+  if (pixels == NULL) return old;
+  for (size_t i = 0; i < (size_t)width * height; ++i) pixels[i] = fill;
+  text_draw(pixels, width, height, 8, (int)height / 2 - (int)(height * 2 / 3) / 2, (float)(height * 2 / 3), text, colour);
+  if (panel->width != width || panel->height != height) compose_window_resize(panel, width, height);
+  compose_panel_write(panel, pixels);
+  free(old);
+  return pixels;
+}
+
+static void relabel(window *w) {
+  const int lit = w == focused;
+  w->bar_pixels = label(&w->bar, w->bar_pixels, w->pixels.width + 2 * BORDER, TITLE, lit ? ACCENT : SHADE, w->title, lit ? DARK : TEXT);
+  w->button_pixels = label(&w->button, w->button_pixels, BUTTON, BAR - 8, lit ? ACCENT : w->minimized ? SHADE : QUIET, w->title,
+                           lit ? DARK : TEXT);
+  w->relabel = 0;
 }
 
 /* The top window shown, for the focus when the focused one goes. */
@@ -90,7 +118,10 @@ static void open_window(uint64_t id, uint32_t width, uint32_t height, const char
   w->x = 40 + (int)(count % 10) * (TITLE + 8), w->y = 40 + TITLE + (int)(count % 10) * (TITLE + 8);
   snprintf(w->title, sizeof(w->title), "%s", title);
   compose_window_open(&w->pixels, id, width, height);
+  compose_panel_open(&w->bar, width + 2 * BORDER, TITLE);
+  compose_panel_open(&w->button, BUTTON, BAR - 8);
   windows[count++] = w;
+  w->relabel = 1;
   focus(w);
 }
 
@@ -101,7 +132,11 @@ static void close_window(window *w) {
   if (grabbed == w) grabbed = NULL;
   if (dragged == w) dragged = NULL;
   compose_window_close(&w->pixels);
+  compose_window_close(&w->bar);
+  compose_window_close(&w->button);
   close(w->events);
+  free(w->bar_pixels);
+  free(w->button_pixels);
   free(w);
   dirty = 1;
 }
@@ -117,6 +152,7 @@ static void manage(char *line) {
   } else if (sscanf(line, "ctl %llu %u %u %n", &id, &width, &height, &title) == 3 && title && (w = find(id))) {
     snprintf(w->title, sizeof(w->title), "%s", line + title);
     compose_window_resize(&w->pixels, width, height);
+    w->relabel = 1;
   } else if (sscanf(line, "damage %llu %u %u %u %u", &id, &x, &y, &width, &height) == 5 && (w = find(id))) {
     compose_damage(&w->pixels, y, height);
   } else if (sscanf(line, "gone %llu", &id) == 1 && (w = find(id))) {
@@ -149,6 +185,8 @@ static int button_left(const window *w) {
 
 static void compose(void) {
   const uint32_t width = compose_width(), height = compose_height();
+  for (size_t i = 0; i < count; ++i)
+    if (windows[i]->relabel) relabel(windows[i]);
   compose_begin();
   compose_rect(0, 0, width, height, desktop);
   for (size_t i = 0; i < count; ++i) {
@@ -156,6 +194,7 @@ static void compose(void) {
     if (w->minimized) continue;
     compose_rect(w->x - BORDER, title_top(w), w->pixels.width + 2 * BORDER, w->pixels.height + TITLE + 2 * BORDER,
                  w == focused ? accent : shade);
+    compose_pixels(&w->bar, w->x - BORDER, title_top(w), w->bar.width, w->bar.height);
     compose_rect(close_left(w), box_top(w), BOX, BOX, w == focused ? bar : quiet);
     compose_rect(minimize_left(w), box_top(w) + BOX - 4, BOX, 4, w == focused ? bar : quiet);
     compose_pixels(&w->pixels, w->x, w->y, w->pixels.width, w->pixels.height);
@@ -163,7 +202,7 @@ static void compose(void) {
   compose_rect(0, (int)height - BAR, width, BAR, bar);
   for (size_t i = 0; i < count; ++i) {
     window *w = windows[i];
-    compose_rect(button_left(w), (int)height - BAR + 4, BUTTON, BAR - 8, w == focused ? accent : w->minimized ? shade : quiet);
+    compose_pixels(&w->button, button_left(w), (int)height - BAR + 4, BUTTON, BAR - 8);
   }
   compose_end();
   /* Each window whose rows are on the screen may draw its next frame. */
@@ -201,6 +240,7 @@ static void press(dolly_input_event *event) {
     if (w == NULL) return;
     if (w->minimized || w != focused) w->minimized = 0, raise_window(w), focus(w);
     else w->minimized = 1, focus(top_shown());
+    w->relabel = 1;
     return;
   }
   if ((w = window_at(x, y)) == NULL) return;
@@ -212,7 +252,7 @@ static void press(dolly_input_event *event) {
   } else if (inside(x, y, close_left(w), box_top(w), BOX, BOX)) {
     send_simple(w, WIN_EVENT_CLOSE, 0);
   } else if (inside(x, y, minimize_left(w), box_top(w), BOX, BOX)) {
-    w->minimized = 1;
+    w->minimized = 1, w->relabel = 1;
     focus(top_shown());
   } else {
     dragged = w, drag_x = x - w->x, drag_y = y - w->y;
@@ -263,6 +303,7 @@ int main(int argc, char **argv) {
   if (status == 0) status = dolly_input_acquire(&input);
   if (status != 0) return fprintf(stderr, "wm: display and input: %s\n", strerror(-status)), 1;
   if (compose_open(display.width, display.height) != 0) return perror("wm: gpu"), 1;
+  if (text_open() != 0) fputs("wm: no font: titles go without text\n", stderr);
   int children = 0;
   for (int i = 1; i < argc; ++i) children += start(argv[i]) > 0;
   printf("wm: %ux%u, %d programs\n", display.width, display.height, children);

@@ -6,7 +6,8 @@
 typedef struct {
   uint64_t id;
   uint32_t width, height;
-  int frame;        /* /dev/win/ID/frame, read. */
+  int frame;        /* /dev/win/ID/frame, read; -1 for a panel. */
+  const void *source; /* A panel's pixels, until uploaded. */
   uint32_t rows[2]; /* Rows changed and not yet uploaded, top and bottom; none while bottom is 0. */
   int uploaded;     /* Rows uploaded since the frame before. */
   uint32_t slot;    /* Its uniforms' place, among the windows'. */
@@ -24,6 +25,10 @@ void compose_window_open(compose_window *w, uint64_t id, uint32_t width, uint32_
 void compose_window_resize(compose_window *w, uint32_t width, uint32_t height);
 void compose_window_close(compose_window *w);
 void compose_damage(compose_window *w, uint32_t top, uint32_t rows);
+/* A panel: pixels of the manager's own (a title bar, a label), drawn as a window's are. Its pixels,
+ * all its rows, stay the manager's to keep until the next frame has begun. */
+void compose_panel_open(compose_window *w, uint32_t width, uint32_t height);
+void compose_panel_write(compose_window *w, const uint32_t *pixels);
 
 /* A frame: the windows' changed rows uploaded, then rectangles bottom to top, then presented. A
  * window is drawn once a frame at most. */
