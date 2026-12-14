@@ -232,6 +232,7 @@ def panels(count, width, height):
     """A panelled door's panels ("panels": 2, 4 or 6, as doors are made), each (left, right, bottom,
     top) in metres on its leaf from its bottom corner at the hinge: in two columns (one for 1 or
     3), the rows' heights as a six-panel door's (a short top, a tall middle) or a four-panel's."""
+    count = int(count)  # the app's JSON writes every number as a float
     columns = 1 if count in (1, 3) else 2
     rows = max(1, count // columns)
     weights = {3: [1.6, 2.2, 1.0], 2: [1.0, 1.7]}.get(rows, [1.0] * rows)

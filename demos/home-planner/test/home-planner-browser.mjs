@@ -155,7 +155,7 @@ function next(payload) {
     : said.startsWith(MADE) ? [["bash", { command: "plan add item model=washing_machine at=330,240 && models get washing_machine 60,60,85" }]]
     : said.startsWith(MINE) ? [["bash", { command: "models add /home/dolly/plans/shop-chair.glb name=\"Shop chair\" category=chair size=80,80,80 && plan add item model=shop_chair at=90,220" }]]
     : said.startsWith(SEEN) ? [["bash", { command: "models make \"Green sofa\" kind=sofa size=200,90,80 colour=#30b040 material=fabric && plan add item model=green_sofa at=300,240" }]]
-    : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan render from=40,270 to=330,60,40 quality=final" }]]
+    : said.startsWith(STAND) ? [["bash", { command: "plan set w1 finish=#2060e0 && plan set w2 finish=#2060e0 && plan set w3 finish=#2060e0 && plan set o1 panels=6 && plan render from=40,270 to=330,60,40 quality=final" }]]
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
     : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
@@ -840,7 +840,8 @@ for (const name of browsers) {
     const stand = await prompt(STAND, 1, 300_000);
     assert.match(stand.results[0], /render: scene in [\d.]+ s, Cycles in [\d.]+ s, 1280x\d+, 64 samples/, stand.results[0]);
     await until(async () => await changed(room3d, await look()) > 0.5, "the eye-level picture over the 3D view", 60_000);
-    // The walls' finish, blue, which the model gave three of them before the render.
+    // The walls' finish, blue, which the model gave three of them before the render (and a door its
+    // panels).
     const finished = await count(view, "b > 150 && r < 90 && g < 140");
     assert.ok(finished.found > 3000, `the wall's finish in the picture: ${JSON.stringify(finished)}`);
     const orange = await count(view, "r > 170 && r - g > 70 && r - b > 90");
