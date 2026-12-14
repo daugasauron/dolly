@@ -109,3 +109,22 @@ the package builds.
 
 Part A comes as one package build after `mojo-llvm` (compiler about 15 to 30 minutes); Part B is a
 second compiler build. I'll write here when each lands, with what differs from the skills.
+
+### The plan, changed (lane A, 15 December, 08:05)
+
+aretha's CPU path imports `layout` too, and `layout` imports upstream's `max.gpu` (its host
+types and NVIDIA's modules) throughout. So Dolly's own small `max.gpu` cannot stand beside it:
+the package ships **upstream's `max` and `layout` as they are**, and Dolly supplies what
+upstream's `DeviceContext` calls, the C functions `AsyncRT_DeviceContext_*` (their signatures are
+in upstream's comments; the runtime behind them is not open source), in `libmojo-gpu` over gpu@0.
+Upstream already has the shape this needs for Metal: an encoder that collects each argument's
+buffers beside its bytes, which a WebGPU one follows.
+
+- **Part A** is then the CPU: Mojo 1.2.0, `layout`'s `TileTensor` over host memory, `vectorize`,
+  `+simd128`, the C ABI and `-Xlinker`. aretha's CPU path and `test/cpu.mojo` can build on it.
+- **Part B** is the GPU: `DeviceContext`, buffers, copies, sub-buffers, `enqueue_function` with
+  TileTensors and pointers, and `enqueue_present` (a method Dolly adds to upstream's
+  `DeviceContext`, over `mojo_gpu_present`), as the API above.
+- The build is now two stages: `mojo-compiler` (the compiler and standard library, half an hour)
+  and the `mojo` package over it (MAX's packages and the runtime, minutes), so that Part B's
+  iterations do not rebuild the compiler.
