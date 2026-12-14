@@ -8,7 +8,11 @@
 #include "SDL.h"
 #include "SDL_hints.h"
 #include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
@@ -191,11 +195,11 @@ static float DollyWheelSteps(const dolly_input_event *event)
 }
 
 /* SDL lets go of every key and button whose release it may not see. */
-static void DollyReleaseHeld(DollyVideo *video)
+static void DollyReleaseHeld(SDL_Window *window)
 {
     SDL_ResetKeyboard();
     for (Uint8 button = SDL_BUTTON_LEFT; button <= SDL_BUTTON_X2; ++button)
-        SDL_SendMouseButton(video->window, 0, SDL_RELEASED, button);
+        SDL_SendMouseButton(window, 0, SDL_RELEASED, button);
 }
 
 /* A finger's position as SDL has it, a fraction of the window. */
@@ -235,11 +239,11 @@ static void DollyPumpTouch(DollyVideo *video)
 #endif
 
 /* One input@0 record becomes SDL's events. */
-static void DollyDispatch(DollyVideo *video, const dolly_input_event *event)
+static void DollyDispatch(DollyVideo *video, SDL_Window *window, const dolly_input_event *event)
 {
     switch (event->type) {
     case DOLLY_INPUT_EVENT_KEY:
-        if (event->action != DOLLY_KEY_ACTION_RELEASE) SDL_SetKeyboardFocus(video->window);
+        if (event->action != DOLLY_KEY_ACTION_RELEASE) SDL_SetKeyboardFocus(window);
         SDL_SendKeyboardKey(event->action == DOLLY_KEY_ACTION_RELEASE ? SDL_RELEASED : SDL_PRESSED,
                             DollyScancode(event));
         if (event->action != DOLLY_KEY_ACTION_RELEASE && !(event->flags & DOLLY_INPUT_FLAG_COMPOSING) &&
@@ -274,44 +278,44 @@ static void DollyDispatch(DollyVideo *video, const dolly_input_event *event)
             SDL_BUTTON_RIGHT, SDL_BUTTON_X1, SDL_BUTTON_X2 };
         unsigned button = (event->flags >> 8) & 7;
         if (button >= SDL_arraysize(buttons)) break;
-        if (event->action == DOLLY_POINTER_ACTION_PRESS) SDL_SetKeyboardFocus(video->window);
+        if (event->action == DOLLY_POINTER_ACTION_PRESS) SDL_SetKeyboardFocus(window);
         if (!video->relative)
-            SDL_SendMouseMotion(video->window, 0, SDL_FALSE, event->x, event->y);
+            SDL_SendMouseMotion(window, 0, SDL_FALSE, event->x, event->y);
         if (event->action != DOLLY_POINTER_ACTION_DRAG)
-            SDL_SendMouseButton(video->window, 0,
+            SDL_SendMouseButton(window, 0,
                 event->action == DOLLY_POINTER_ACTION_PRESS ? SDL_PRESSED : SDL_RELEASED, buttons[button]);
         break;
     }
     case DOLLY_INPUT_EVENT_POINTER_MOTION:
         if (video->relative)
-            SDL_SendMouseMotion(video->window, 0, SDL_TRUE, event->x / 1000, event->y / 1000);
+            SDL_SendMouseMotion(window, 0, SDL_TRUE, event->x / 1000, event->y / 1000);
         break;
     case DOLLY_INPUT_EVENT_POINTER_CAPTURE:
         if (!event->action && video->relative) {
             SDL_SetKeyboardFocus(NULL);
-            DollyReleaseHeld(video);
+            DollyReleaseHeld(window);
         }
         break;
     case DOLLY_INPUT_EVENT_SCROLL:
-        SDL_SendMouseWheel(video->window, 0, 0, -DollyWheelSteps(event), SDL_MOUSEWHEEL_NORMAL);
+        SDL_SendMouseWheel(window, 0, 0, -DollyWheelSteps(event), SDL_MOUSEWHEEL_NORMAL);
         break;
     case DOLLY_INPUT_EVENT_FOCUS:
-        SDL_SetKeyboardFocus(event->action ? video->window : NULL);
+        SDL_SetKeyboardFocus(event->action ? window : NULL);
         if (!event->action) {
             SDL_SetMouseFocus(NULL);
-            DollyReleaseHeld(video);
+            DollyReleaseHeld(window);
         }
         break;
     case DOLLY_INPUT_EVENT_DROPPED:
-        DollyReleaseHeld(video);
+        DollyReleaseHeld(window);
         break;
     case DOLLY_INPUT_EVENT_POINTER_PRESENCE:
-        SDL_SetMouseFocus(event->action ? video->window : NULL);
+        SDL_SetMouseFocus(event->action ? window : NULL);
         break;
     case DOLLY_INPUT_EVENT_SURFACE:
         /* The page resized the canvas: a resizable window follows it. */
-        if (SDL_GetWindowFlags(video->window) & SDL_WINDOW_RESIZABLE)
-            SDL_SendWindowEvent(video->window, SDL_WINDOWEVENT_RESIZED, event->x, event->y);
+        if (SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE)
+            SDL_SendWindowEvent(window, SDL_WINDOWEVENT_RESIZED, event->x, event->y);
         break;
     default:
         break;
@@ -330,7 +334,7 @@ static void DollyPumpEvents(_THIS)
             if (result < 0) SDL_SendQuit();
             break;
         }
-        DollyDispatch(video, &event);
+        DollyDispatch(video, video->window, &event);
     }
 }
 
@@ -354,7 +358,7 @@ static int DollyWaitEventTimeout(_THIS, int timeout)
         dolly_input_event event;
         int result = dolly_input_next_event(video->input, &event, sleep);
         if (result < 0) SDL_SendQuit();
-        if (result > 0) DollyDispatch(video, &event);
+        if (result > 0) DollyDispatch(video, video->window, &event);
         if (result) return 1;
         if (video->touch) {
             DollyPumpTouch(video);
@@ -419,6 +423,194 @@ static void DollyWarpMouse(SDL_Window *window, int x, int y)
     if (!video->relative) SDL_SendMouseMotion(window, 0, SDL_FALSE, x, y);
 }
 
+/* Under a window manager (DOLLY_WINDOWS, which wm and the phone shell set for the programs they
+ * start: demos/windows), each SDL window is a window of /dev/win (kernel/windows.c): its
+ * framebuffer's changed rows go to its frame file, its events come from its events file as
+ * input@0's records in the window's pixels. The manager holds the display, the input and the
+ * fingers; the program holds none of them, so several programs, and several windows of one, share
+ * the screen. The records beyond input@0's are demos/windows/win.h's. */
+enum { WIN_EVENT_CLOSE = 64, WIN_EVENT_BACK = 66, WIN_EVENT_SHOWN = 67 };
+static SDL_bool dolly_windows;
+
+typedef struct {
+    int ctl, frame, events;
+    SDL_Surface *pixels;
+} DollyWin;
+
+static void DollyWinTitle(SDL_Window *window)
+{
+    DollyWin *data = window->driverdata;
+    char title[256];
+    /* One line: a control byte would end the command or start another. */
+    SDL_strlcpy(title, window->title ? window->title : "", sizeof(title));
+    for (char *byte = title; *byte; ++byte)
+        if ((unsigned char)*byte < ' ') *byte = ' ';
+    dprintf(data->ctl, "title %s\n", title);
+}
+
+static int DollyWinCreateWindow(_THIS, SDL_Window *window)
+{
+    DollyWin *data = SDL_calloc(1, sizeof(*data));
+    char state[400], path[64];
+    ssize_t length;
+    if (!data) return SDL_OutOfMemory();
+    data->frame = data->events = -1;
+    data->ctl = open("/dev/win/new", O_RDWR | O_CLOEXEC);
+    length = data->ctl < 0 ? -1 : read(data->ctl, state, sizeof(state) - 1);
+    if (length > 0) {
+        state[length] = 0;
+        SDL_snprintf(path, sizeof(path), "/dev/win/%llu/frame", (unsigned long long)SDL_strtoull(state, NULL, 10));
+        data->frame = open(path, O_WRONLY | O_CLOEXEC);
+        SDL_snprintf(path, sizeof(path), "/dev/win/%llu/events", (unsigned long long)SDL_strtoull(state, NULL, 10));
+        data->events = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    }
+    if (data->frame < 0 || data->events < 0) {
+        const int error = errno;
+        if (data->ctl >= 0) close(data->ctl);
+        if (data->frame >= 0) close(data->frame);
+        SDL_free(data);
+        return SDL_SetError("Dolly window: %s", strerror(error));
+    }
+    window->driverdata = data;
+    DollyWinTitle(window);
+    dprintf(data->ctl, "size %d %d\n", window->w, window->h);
+    return 0;
+}
+
+static void DollyWinSetWindowTitle(_THIS, SDL_Window *window)
+{
+    DollyWinTitle(window);
+}
+
+static void DollyWinDestroyFramebuffer(_THIS, SDL_Window *window)
+{
+    DollyWin *data = window->driverdata;
+    SDL_FreeSurface(data->pixels);
+    data->pixels = NULL;
+}
+
+static void DollyWinDestroyWindow(_THIS, SDL_Window *window)
+{
+    DollyWin *data = window->driverdata;
+    if (!data) return;
+    SDL_FreeSurface(data->pixels);
+    close(data->events);
+    close(data->frame);
+    close(data->ctl);
+    SDL_free(data);
+    window->driverdata = NULL;
+}
+
+static int DollyWinCreateFramebuffer(_THIS, SDL_Window *window, Uint32 *format, void **pixels, int *pitch)
+{
+    DollyWin *data = window->driverdata;
+    SDL_FreeSurface(data->pixels);
+    data->pixels = SDL_CreateRGBSurfaceWithFormat(0, window->w, window->h, 32, SDL_PIXELFORMAT_RGBA32);
+    if (!data->pixels) return -1;
+    dprintf(data->ctl, "size %d %d\n", window->w, window->h);
+    *format = data->pixels->format->format;
+    *pixels = data->pixels->pixels;
+    *pitch = data->pixels->pitch;
+    return 0;
+}
+
+/* The rows the rectangles cover, whole: they are the frame file's rows as they are. */
+static int DollyWinUpdateFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *rects, int count)
+{
+    DollyWin *data = window->driverdata;
+    const size_t pitch = (size_t)data->pixels->pitch;
+    for (int i = 0; i < count; ++i) {
+        const int top = SDL_max(rects[i].y, 0), bottom = SDL_min(rects[i].y + rects[i].h, data->pixels->h);
+        if (top >= bottom) continue;
+        if (pwrite(data->frame, (Uint8 *)data->pixels->pixels + top * pitch, (bottom - top) * pitch, (off_t)(top * pitch)) < 0)
+            return SDL_SetError("Dolly window frame: %s", strerror(errno));
+        dprintf(data->ctl, "damage 0 %d %d %d\n", top, data->pixels->w, bottom - top);
+    }
+    return 0;
+}
+
+static void DollyWinDispatch(DollyVideo *video, SDL_Window *window, const dolly_input_event *event)
+{
+    switch (event->type) {
+    case WIN_EVENT_CLOSE:
+        SDL_SendWindowEvent(window, SDL_WINDOWEVENT_CLOSE, 0, 0);
+        break;
+    case WIN_EVENT_SHOWN:
+        SDL_SendWindowEvent(window, event->action ? SDL_WINDOWEVENT_SHOWN : SDL_WINDOWEVENT_HIDDEN, 0, 0);
+        break;
+    case WIN_EVENT_BACK:
+        SDL_SendKeyboardKey(SDL_PRESSED, SDL_SCANCODE_AC_BACK);
+        SDL_SendKeyboardKey(SDL_RELEASED, SDL_SCANCODE_AC_BACK);
+        break;
+    case DOLLY_INPUT_EVENT_POINTER:
+    case DOLLY_INPUT_EVENT_SCROLL:
+        SDL_SetMouseFocus(window);
+        DollyDispatch(video, window, event);
+        break;
+    default:
+        /* Keys, text, focus and the size the manager asks for are as the page's. */
+        DollyDispatch(video, window, event);
+        break;
+    }
+}
+
+static void DollyWinPumpEvents(_THIS)
+{
+    DollyVideo *video = _this->driverdata;
+    for (SDL_Window *window = _this->windows; window; window = window->next) {
+        DollyWin *data = window->driverdata;
+        dolly_input_event events[16];
+        ssize_t length;
+        if (!data) continue;
+        while ((length = read(data->events, events, sizeof(events))) > 0)
+            for (ssize_t i = 0; i < length / (ssize_t)sizeof(*events); ++i) DollyWinDispatch(video, window, &events[i]);
+    }
+}
+
+/* Waits on every window's events. Audio is fed by the pump alone, so with audio open SDL polls. */
+static int DollyWinWaitEventTimeout(_THIS, int timeout)
+{
+    struct pollfd *ready;
+    int count = 0, result;
+    if (SDL_WasInit(SDL_INIT_AUDIO)) return -1;
+    for (SDL_Window *window = _this->windows; window; window = window->next) count += window->driverdata != NULL;
+    ready = SDL_calloc(count ? count : 1, sizeof(*ready));
+    if (!ready) return -1;
+    count = 0;
+    for (SDL_Window *window = _this->windows; window; window = window->next)
+        if (window->driverdata) ready[count++] = (struct pollfd){((DollyWin *)window->driverdata)->events, POLLIN, 0};
+    result = poll(ready, count, timeout);
+    SDL_free(ready);
+    return result > 0;
+}
+
+static int DollyWinVideoInit(_THIS)
+{
+    /* The screen is the manager's; a window takes the size it asks for, or one the manager asks of it. */
+    SDL_DisplayMode mode = { SDL_PIXELFORMAT_RGBA32, 1280, 800, 60, NULL };
+    if (SDL_AddBasicVideoDisplay(&mode) < 0) return -1;
+    SDL_AddDisplayMode(&_this->displays[0], &mode);
+    SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_DEFAULT);
+    SDL_Cursor *cursor = SDL_calloc(1, sizeof(SDL_Cursor));
+    if (cursor) SDL_SetDefaultCursor(cursor);
+    return 0;
+}
+
+static void DollyWinVideoQuit(_THIS)
+{
+}
+
+/* The pointer's shape and capture are the manager's. */
+static int DollyWinShowCursor(SDL_Cursor *cursor)
+{
+    return 0;
+}
+
+static int DollyWinSetRelativeMouseMode(SDL_bool enabled)
+{
+    return enabled ? SDL_Unsupported() : 0;
+}
+
 static void DollyDeleteDevice(SDL_VideoDevice *device)
 {
     SDL_free(device->driverdata);
@@ -436,21 +628,23 @@ static SDL_VideoDevice *DollyCreateDevice(void)
         return NULL;
     }
     device->driverdata = video;
-    device->VideoInit = DollyVideoInit;
-    device->VideoQuit = DollyVideoQuit;
-    device->CreateSDLWindow = DollyCreateWindow;
-    device->DestroyWindow = DollyDestroyWindow;
-    device->CreateWindowFramebuffer = DollyCreateFramebuffer;
-    device->UpdateWindowFramebuffer = DollyUpdateFramebuffer;
-    device->DestroyWindowFramebuffer = DollyDestroyFramebuffer;
-    device->PumpEvents = DollyPumpEvents;
-    device->WaitEventTimeout = DollyWaitEventTimeout;
+    dolly_windows = SDL_getenv("DOLLY_WINDOWS") != NULL;
+    device->VideoInit = dolly_windows ? DollyWinVideoInit : DollyVideoInit;
+    device->VideoQuit = dolly_windows ? DollyWinVideoQuit : DollyVideoQuit;
+    device->CreateSDLWindow = dolly_windows ? DollyWinCreateWindow : DollyCreateWindow;
+    device->SetWindowTitle = dolly_windows ? DollyWinSetWindowTitle : NULL;
+    device->DestroyWindow = dolly_windows ? DollyWinDestroyWindow : DollyDestroyWindow;
+    device->CreateWindowFramebuffer = dolly_windows ? DollyWinCreateFramebuffer : DollyCreateFramebuffer;
+    device->UpdateWindowFramebuffer = dolly_windows ? DollyWinUpdateFramebuffer : DollyUpdateFramebuffer;
+    device->DestroyWindowFramebuffer = dolly_windows ? DollyWinDestroyFramebuffer : DollyDestroyFramebuffer;
+    device->PumpEvents = dolly_windows ? DollyWinPumpEvents : DollyPumpEvents;
+    device->WaitEventTimeout = dolly_windows ? DollyWinWaitEventTimeout : DollyWaitEventTimeout;
     device->SendWakeupEvent = DollySendWakeupEvent;
     device->free = DollyDeleteDevice;
     SDL_GetMouse()->CreateSystemCursor = DollyCreateSystemCursor;
     SDL_GetMouse()->FreeCursor = DollyFreeCursor;
-    SDL_GetMouse()->ShowCursor = DollyShowCursor;
-    SDL_GetMouse()->SetRelativeMouseMode = DollySetRelativeMouseMode;
+    SDL_GetMouse()->ShowCursor = dolly_windows ? DollyWinShowCursor : DollyShowCursor;
+    SDL_GetMouse()->SetRelativeMouseMode = dolly_windows ? DollyWinSetRelativeMouseMode : DollySetRelativeMouseMode;
     SDL_GetMouse()->WarpMouse = DollyWarpMouse;
     return device;
 }
@@ -458,13 +652,14 @@ static SDL_VideoDevice *DollyCreateDevice(void)
 VideoBootStrap DOLLY_bootstrap = { "dolly", "Dolly in-Wasm framebuffer", DollyCreateDevice, NULL };
 
 /* libdolly-gpu's read-back present (dolly/gpu.h, which this file need not include): under
- * another video driver than this one, such as X11's, a program's gpu@0 frames come here and go
- * into its first window through the window's surface. Under this driver the page shows them. */
+ * another video driver than this one, such as X11's, or under a window manager, a program's gpu@0
+ * frames come here and go into its first window through the window's surface. Under this driver
+ * alone the page shows them. */
 int dolly_gpu_window_frame(const void *pixels, Uint32 width, Uint32 height, size_t stride, int bgra)
 {
     SDL_VideoDevice *video = SDL_GetVideoDevice();
     SDL_Window *window = video ? video->windows : NULL;
-    if (!window || SDL_strcmp(video->name, "dolly") == 0) {
+    if (!window || (SDL_strcmp(video->name, "dolly") == 0 && !dolly_windows)) {
         return 0;
     }
     if (pixels) {

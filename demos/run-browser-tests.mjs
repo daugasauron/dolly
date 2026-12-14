@@ -59,6 +59,7 @@ const display = new Map([
   ["photocraft/test/photocraft-touch-browser.mjs", "a GPU window on a hardware adapter, in Chrome"],
   ["slopyard/test/slopyard-browser.mjs", "a GPU window"],
   ["windows/test/phone-shell-browser.mjs", both],
+  ["windows/test/sdl-windows-browser.mjs", both],
   ["windows/test/windows-browser.mjs", both],
   ["wordcraft/test/wordcraft-gpu-browser.mjs", both],
   ["xonotic/test/xonotic-browser.mjs", "a GPU window in Chrome"],

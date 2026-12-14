@@ -312,6 +312,8 @@ static void key(dolly_input_event *event) {
 
 int main(int argc, char **argv) {
   signal(SIGPIPE, SIG_IGN);
+  /* Its programs open windows here, as X's see DISPLAY (SDL's Dolly driver, demos/sdl2). */
+  setenv("DOLLY_WINDOWS", "/dev/win", 1);
   commands = argv + 1, command_count = argc - 1;
   const int manager = open("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC);
   if (manager < 0) return perror("phone-shell: /dev/win/wm"), 1;

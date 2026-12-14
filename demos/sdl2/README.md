@@ -23,6 +23,10 @@ With `sdl2-x11` a program is a window of the X server `DISPLAY` names, or draws 
 one; `SDL_VIDEODRIVER` names `x11` or `dolly`. It sits beside `sdl2` in `/usr/lib/sdl2-x11` and
 `/usr/include/sdl2-x11`.
 
+Under a window manager of [`demos/windows`](../windows), which sets `DOLLY_WINDOWS` for the
+programs it starts, Dolly's driver opens each window as a window of `/dev/win`, any number of
+them, instead of taking the page's display.
+
 `sdl2` compiles the pinned release inside Dolly ([`Dollyfile-sdl2`](Dollyfile-sdl2)) with
 the backend in [`SDL_dollyvideo.c`](SDL_dollyvideo.c) and
 [`sdl2-dolly.patch`](sdl2-dolly.patch). Sound plays through `audio@0` ([`SDL_dollyaudio.c`](SDL_dollyaudio.c)), so every SDL2 program and every image that runs one declares it. SDL is built without threads, by choice: its audio callback runs from the event pump (`SDL_PollEvent`, `SDL_PumpEvents` with a window open) and keeps 100 ms queued; timers (`SDL_AddTimer`) need a thread, and the timer subsystem starts without one.

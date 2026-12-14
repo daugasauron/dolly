@@ -295,6 +295,8 @@ static pid_t start(const char *command) {
 
 int main(int argc, char **argv) {
   signal(SIGPIPE, SIG_IGN);
+  /* Its programs open windows here, as X's see DISPLAY (SDL's Dolly driver, demos/sdl2). */
+  setenv("DOLLY_WINDOWS", "/dev/win", 1);
   const int manager = open("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC);
   if (manager < 0) return perror("wm: /dev/win/wm"), 1;
   /* The display's lease for the screen's size and the terminal's rest; its frames are gpu@0's. */

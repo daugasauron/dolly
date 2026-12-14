@@ -15,6 +15,17 @@ Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 De
   (`work/evidence-2026-12-15/window-system/ten.log`, `ten/`).
 - Screenshots: `shot-wm.png`, `shot-phone-home.png`, `shot-phone-app.png`,
   `shot-phone-switcher.png` there.
+- Existing SDL programs run unchanged under both managers (15 December). SDL2's Dolly driver
+  opens a window of `/dev/win` when `DOLLY_WINDOWS` is set, which `wm` and `phone-shell` set for
+  what they start. `demos/windows/test/sdl-windows-browser.mjs` runs Dear ImGui's upstream SDL2
+  example (`imgui-demo`), and in each case a click or tap folds the example's demo window:
+  - two under `wm`, each closed by its close box;
+  - one under the phone shell at the screen's size, closed from the switcher;
+  - the X server (Xsdl, an SDL program) as one window under `wm`, the same example inside it as
+    an X client (`imgui-x11`), the click passing through both. Its close box ends X.
+  The first two passed in Chrome and Firefox (`sdl-imgui-*.png`), the X case on the CPU path
+  (`sdl-x-under-wm-cpu.png`). The X case in the browsers and the 10 runs wait for the GPU
+  triage of round 11o.
 
 Waiting for the owner: the files' shape is the contract to approve. Not merged. The kernel part
 rebuilds no image (`scripts/core-impact.sh`: none).
@@ -256,8 +267,10 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
   manager takes it too, for the screen's size and to rest the terminal. A program sees a manager
   by its environment, as X programs see `DISPLAY`, and opens a window, or else takes the lease:
   one build, chosen at start (the owner, 23 November).
-- **SDL2**: its Dolly driver writes the window's rows and reads its events, the records it already
-  decodes. Its one-window limit goes.
+- **SDL2** (done): its Dolly driver writes the changed rows to the window's frame file and reads
+  its events, the records it already decodes, plus CLOSE, SHOWN and BACK (SDL's window close,
+  shown/hidden and `AC_BACK`). Under a manager it has no one-window limit. The pointer's shape
+  and relative mode stay the manager's.
 - **The X server** is then one window showing its screen (Xsdl over SDL): IceWM and every X app
   inside it.
 - **GTK 4, Qt, Godot, Wine, winit**: their Dolly backends change the same way, each from lease to
@@ -296,7 +309,7 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
 
 **Next, in order:**
 1. The owner approves the files.
-2. SDL2's driver, so the X desktop runs as one window under `wm`.
+2. The desktop image's X under `wm`: its init starts Xsdl and its clients itself.
 3. GTK 4's and Qt's backends.
 4. Gap 1 (b) with the kernel part, in one core batch.
 5. docs/display.md.
