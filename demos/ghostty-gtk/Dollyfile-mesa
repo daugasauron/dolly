@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # C++: a program links it with c++, -lEGL -lgallium_dri -lz -lm -pthread.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-USE /demos/tools/Dollyfile-meson 5bea32004af36d6e7404f82b0fd7df71097572a1432ba1ff3e18c539fbc5fd19
-USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+USE /demos/tools/Dollyfile-meson 29d2ae13d548a0b15fb7d51ce16d70fa126fd641b71f458a475a042ee853cf5f
+USE /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
 
 REQUIRES TOOL   ar
 REQUIRES TOOL   c++
@@ -26,12 +26,12 @@ REQUIRES TOOL   tar
 
 # The Python modules Mesa's build runs, pure Python as published.
 SOURCE /dist/static/ghostty-gtk/mako-1.4.3-py3-none-any.whl 723296007c870bfd6b3f0c3230dba7198096e5269297ebf5e4eff9e7ffa39d4f /tmp/mesa/mako.whl
-SOURCE /dist/static/ghostty-gtk/packaging-26.3-py3-none-any.whl d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c /tmp/mesa/packaging.whl
-SOURCE /dist/static/ghostty-gtk/markupsafe-3.0.3.tar.gz 722695808f4b6457b320fdc131280796bdceb04ab50fe1795cd540799ebe1698 /tmp/mesa/markupsafe.tar.gz
-SOURCE /dist/static/ghostty-gtk/pyyaml-6.0.3.tar.gz d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f /tmp/mesa/pyyaml.tar.gz
+SOURCE /dist/static/ghostty-gtk/packaging-26.4-py3-none-any.whl 81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 /tmp/mesa/packaging.whl
+SOURCE /dist/static/ghostty-gtk/markupsafe-3.0.4.tar.gz 2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6 /tmp/mesa/markupsafe.tar.gz
+SOURCE /dist/static/ghostty-gtk/pyyaml-6.0.4.tar.gz e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a /tmp/mesa/pyyaml.tar.gz
 SLOP CWD /tmp/mesa gzip -dc markupsafe.tar.gz | tar -xf -
 SLOP CWD /tmp/mesa gzip -dc pyyaml.tar.gz | tar -xf -
-SLOP CWD /tmp/mesa python3 -c "import shutil, sysconfig, zipfile; site = sysconfig.get_paths()['purelib']; [zipfile.ZipFile(wheel).extractall(site) for wheel in ('mako.whl', 'packaging.whl')]; shutil.copytree('markupsafe-3.0.3/src/markupsafe', site + '/markupsafe'); shutil.copytree('pyyaml-6.0.3/lib/yaml', site + '/yaml')"
+SLOP CWD /tmp/mesa python3 -c "import shutil, sysconfig, zipfile; site = sysconfig.get_paths()['purelib']; [zipfile.ZipFile(wheel).extractall(site) for wheel in ('mako.whl', 'packaging.whl')]; shutil.copytree('markupsafe-3.0.4/src/markupsafe', site + '/markupsafe'); shutil.copytree('pyyaml-6.0.4/lib/yaml', site + '/yaml')"
 SLOP python3 -c 'import mako, markupsafe, packaging, yaml'
 
 SOURCE /dist/static/ghostty-gtk/mesa.tar.gz 2a87c8fa4d06ad1f31f61dd0afefed71ed16f0844cb21795a2f234cc7688c3af /tmp/mesa/mesa.tar.gz

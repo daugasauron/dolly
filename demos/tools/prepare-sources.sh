@@ -6,22 +6,22 @@ while read -r tool tool_pin tool_archive; do
     copy_static "$(bash scripts/fetch-pinned-archive.sh "${tool_pin}")" "tools/${tool_archive}"
   fi
 done <<'ARCHIVES'
-sqlite sqlite sqlite-autoconf-3540000.tar.gz
-xz xz xz-5.8.4.tar.gz
+sqlite sqlite sqlite-autoconf-3550000.tar.gz
+xz xz xz-5.8.5.tar.gz
 bzip2 bzip2 bzip2-1.0.8.tar.gz
 zip zip zip30.tar.gz
 unzip unzip unzip60.tar.gz
 pigz pigz pigz-2.8.tar.gz
-lz4 lz4 lz4-1.10.0.tar.gz
-binaryen binaryen binaryen-version_133.tar.gz
+lz4 lz4 lz4-1.11.1.tar.gz
+binaryen binaryen binaryen-version_134.tar.gz
 tree tree unix-tree-2.3.2.tar.gz
 dte dte dte-1.11.1.tar.gz
-base64 base64 base64-0.5.2.tar.gz
+base64 base64 base64-0.6.0.tar.gz
 sqlite linenoise linenoise-2.0.tar.gz
 yacc byacc byacc-20260126.tgz
 flex reflex reflex-20260131.tgz
 meson meson meson-1.12.1-py3-none-any.whl
-scons scons scons-4.10.1-py3-none-any.whl
+scons scons scons-4.11.1-py3-none-any.whl
 ARCHIVES
 # Dolly's patch of Binaryen, which its recipe applies.
 if has_image binaryen; then
@@ -29,7 +29,7 @@ if has_image binaryen; then
 fi
 # SCons' manual page, out of its source archive.
 if has_image scons; then
-  tar -xzOf "$(bash scripts/fetch-pinned-archive.sh scons_man)" scons-4.10.1/scons.1 > build/generated/scons.1
+  tar -xzOf "$(bash scripts/fetch-pinned-archive.sh scons_man)" scons-4.11.1/scons.1 > build/generated/scons.1
   copy_static build/generated/scons.1 tools/scons.1
 fi
 # xxd is one file of Vim's repository, with its manual page.

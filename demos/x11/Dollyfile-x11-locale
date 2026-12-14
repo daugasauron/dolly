@@ -8,7 +8,7 @@ REQUIRES HOST runtime@0
 # (en_US.UTF-8 here) is one Xlib supports, and it opens an input method.
 # The files are made as libX11's Makefile makes them: the C preprocessor
 # and sed over each .pre file.
-FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
+FROM /demos/x11/Dollyfile-x11-build 7ea7ca9e378def09b65a7192c71722a19673f6ab5fee5014c6ba64071f866ee6
 REQUIRES TOOL cat
 REQUIRES TOOL cc
 REQUIRES TOOL cp
@@ -18,7 +18,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL sed
 REQUIRES TOOL tar
 
-SOURCE /dist/static/x11/libX11-1.8.13.tar.gz acf0e7cd7541110e6330ecb539441a2d53061f386ec7be6906dfde0de2598470 /tmp/libX11.tar.gz
+SOURCE /dist/static/x11/libX11-1.8.14.tar.gz ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6 /tmp/libX11.tar.gz
 SLOP CWD /tmp gzip -dc libX11.tar.gz | tar -xf -
 # cpprules.in's rule: preprocess, then XCOMM becomes #, a trailing @@ a
 # backslash, and empty lines go.
@@ -41,10 +41,10 @@ FILE /tmp/x11-locale/build.slop
       done
       if test -f $locale/XI18N_OBJS; then cp $locale/XI18N_OBJS $out/$locale/; fi
     done
-SLOP CWD /tmp/libX11-1.8.13/nls slop /tmp/x11-locale/build.slop
+SLOP CWD /tmp/libX11-1.8.14/nls slop /tmp/x11-locale/build.slop
 SLOP test -s /usr/share/X11/locale/locale.dir && test -s /usr/share/X11/locale/en_US.UTF-8/XLC_LOCALE && test -s /usr/share/X11/locale/C/XLC_LOCALE
-SLOP mkdir -p /usr/share/licenses/x11-locale && cp /tmp/libX11-1.8.13/COPYING /usr/share/licenses/x11-locale/
+SLOP mkdir -p /usr/share/licenses/x11-locale && cp /tmp/libX11-1.8.14/COPYING /usr/share/licenses/x11-locale/
 
 FOLDER /usr/share/X11/locale
 FILE /usr/share/licenses/x11-locale/COPYING
-SLOP rm -rf /tmp/libX11-1.8.13 /tmp/libX11.tar.gz /tmp/x11-locale
+SLOP rm -rf /tmp/libX11-1.8.14 /tmp/libX11.tar.gz /tmp/x11-locale

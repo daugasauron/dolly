@@ -23,10 +23,10 @@ REQUIRES HOST threads@0
 # that are strings). The pictures of the interface go into the program as
 # files, where the makefile converts them to pixel data with a gdk-pixbuf
 # tool Dolly has not; gdk-pixbuf reads either.
-FROM /demos/gtk/Dollyfile-gtk-build 85d84ab64082114f5454348cb22354a4d9a7e54c42f9bc8c556b1083510720c2
-USE /demos/gtk/Dollyfile-gtk3 bac72f2f888f6a79fccf71437b8af294cd3be076ebdbab689d4aafde6191041c
+FROM /demos/gtk/Dollyfile-gtk-build 8148782679dff04baf7b15a8bb254f41a006d9f727225a8516c8180269750be0
+USE /demos/gtk/Dollyfile-gtk3 95c5de92c3b6648db199b099336ebe9d98e10c8aed954500edc42b19b68896d3
 USE /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
-INSTALL /demos/gtk/Dollyfile-gtk-runtime 05dd1161b194bcc71bffd783b4804a8cf30d4664918f929a8362efd27169be11
+INSTALL /demos/gtk/Dollyfile-gtk-runtime a967e63625f96df5cd0007832794d2ae874b8cb6e06698e262f71efdaf22de4b
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL find

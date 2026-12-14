@@ -19,8 +19,8 @@ REQUIRES HOST threads@0
 # does not make that the size it leaves fullscreen at. _NET_SUPPORTED lists
 # _NET_WM_FRAME_DRAWN, which Xsdl sends once a frame is shown, so GTK draws its
 # next frame after it.
-FROM /demos/gtk/Dollyfile-gtk-build 85d84ab64082114f5454348cb22354a4d9a7e54c42f9bc8c556b1083510720c2
-USE /demos/desktop/Dollyfile-libxft 45dd50e44bca2bb245b200f625a37f2dca3191d30824af26317218da32dde1c0
+FROM /demos/gtk/Dollyfile-gtk-build 8148782679dff04baf7b15a8bb254f41a006d9f727225a8516c8180269750be0
+USE /demos/desktop/Dollyfile-libxft 5f221e831a0f64e5d3437599f1fa499fbcd14a9970c162a621eab28975622b41
 REQUIRES TOOL ar
 REQUIRES TOOL c++
 REQUIRES TOOL cp
@@ -33,26 +33,26 @@ REQUIRES TOOL rm
 REQUIRES TOOL sed
 REQUIRES TOOL tar
 
-SOURCE /dist/static/desktop/icewm-4.1.0.tar.gz 3ca0e7c29939e0a3d532dbe6e70a1e3b3bd7ce13fa7194a34ae1fe12a7aded32 /tmp/icewm.tar.gz
+SOURCE /dist/static/desktop/icewm-4.2.0.tar.gz 8f807a87ea6c14633c12738e586da3eac2190700760ae9319037097cf6f98f75 /tmp/icewm.tar.gz
 SOURCE /dist/static/desktop/icewm-dolly.patch 1ddcd8d3b06d05d6ca0cb882e8d600daceb056086fe0a84775144da7ef45916e /tmp/icewm-dolly.patch
 SLOP CWD /tmp gzip -dc icewm.tar.gz | tar -xf -
-SLOP patch -p1 -d /tmp/icewm-4.1.0 -i /tmp/icewm-dolly.patch
+SLOP patch -p1 -d /tmp/icewm-4.2.0 -i /tmp/icewm-dolly.patch
 
 # What src/config.cmake.h.in becomes here: Xft text, the PNG, JPEG and XPM
 # loaders, Shape, RandR and Xinerama; no session management, translations,
 # FriBidi, XRes or sound. BSD's getprogname, which libc lacks, is the name
 # IceWM keeps, as its Hurd build has it.
-FILE /tmp/icewm-4.1.0/src/config.h
+FILE /tmp/icewm-4.2.0/src/config.h
     #ifndef __CONFIG_H__
     #define __CONFIG_H__
     #define PACKAGE "icewm"
     #define PACKAGE_BUGREPORT "https://github.com/ice-wm/icewm/issues"
     #define PACKAGE_NAME "icewm"
     #define PACKAGE_TARNAME "icewm"
-    #define PACKAGE_VERSION "4.1.0"
-    #define PACKAGE_STRING "icewm 4.1.0"
+    #define PACKAGE_VERSION "4.2.0"
+    #define PACKAGE_STRING "icewm 4.2.0"
     #define PACKAGE_URL "https://ice-wm.org"
-    #define VERSION "4.1.0"
+    #define VERSION "4.2.0"
     #define HOSTCPU "wasm64"
     #define HOSTOS "Dolly"
     #define SELECT_TYPE_ARG1 int
@@ -81,7 +81,7 @@ FILE /tmp/icewm-4.1.0/src/config.h
     #define CONFIG_DEFAULT_THEME "icedesert/default.theme"
     #define CONFIG_DEFAULT_BACKGROUND ""
     #endif
-FILE /tmp/icewm-4.1.0/src/dolly.mk
+FILE /tmp/icewm-4.2.0/src/dolly.mk
     .RECIPEPREFIX := >
     .DELETE_ON_ERROR:
     MAKEFLAGS += -r
@@ -114,19 +114,19 @@ FILE /tmp/icewm-4.1.0/src/dolly.mk
     genpref: genpref.o libice.a
     $(programs):
     > c++ -O2 -o $@ $^ $(LIBS)
-SLOP CWD /tmp/icewm-4.1.0/src make -k -j8 -f dolly.mk
-SLOP CWD /tmp/icewm-4.1.0/src cp icewm icewmbg icesh icewmhint icewm-menu-fdo /usr/bin/
+SLOP CWD /tmp/icewm-4.2.0/src make -k -j8 -f dolly.mk
+SLOP CWD /tmp/icewm-4.2.0/src cp icewm icewmbg icesh icewmhint icewm-menu-fdo /usr/bin/
 
 # The files lib/CMakeLists.txt installs: the example configuration, with the
 # default preferences genpref writes, the icons and the themes.
 SLOP mkdir -p /usr/share/icewm/themes /usr/share/licenses/icewm
-SLOP CWD /tmp/icewm-4.1.0/lib for name in keys menu programs toolbar winoptions; do \
-  sed -e 's|@PACKAGE_STRING@|icewm 4.1.0|' -e 's|@LIBDIR@|/usr/share/icewm|' -e 's|@CFGDIR@|/etc/icewm|' -e 's|@XTERMCMD@|xterm|g' \
+SLOP CWD /tmp/icewm-4.2.0/lib for name in keys menu programs toolbar winoptions; do \
+  sed -e 's|@PACKAGE_STRING@|icewm 4.2.0|' -e 's|@LIBDIR@|/usr/share/icewm|' -e 's|@CFGDIR@|/etc/icewm|' -e 's|@XTERMCMD@|xterm|g' \
     $name.in > /usr/share/icewm/$name || exit 1; done
-SLOP CWD /tmp/icewm-4.1.0/src ./genpref -o /usr/share/icewm/preferences -s
-SLOP CWD /tmp/icewm-4.1.0/lib cp -r mailbox taskbar icons ledclock /usr/share/icewm/ && \
+SLOP CWD /tmp/icewm-4.2.0/src ./genpref -o /usr/share/icewm/preferences -s
+SLOP CWD /tmp/icewm-4.2.0/lib cp -r mailbox taskbar icons ledclock /usr/share/icewm/ && \
   for theme in CrystalBlue Helix Infadel2 NanoBlue default icedesert metal2 motif win95; do cp -r themes/$theme /usr/share/icewm/themes/ || exit 1; done
-SLOP cp /tmp/icewm-4.1.0/COPYING /usr/share/licenses/icewm/COPYING
+SLOP cp /tmp/icewm-4.2.0/COPYING /usr/share/licenses/icewm/COPYING
 SLOP cp /usr/share/licenses/libXft/COPYING /usr/share/licenses/icewm/libXft-COPYING
 
 # fontconfig's configuration, which Xft reads, for the fonts an image has in
@@ -160,4 +160,4 @@ FILE /usr/share/man/cat1/icewm.1
     and then /etc/icewm and /usr/share/icewm, which holds the examples and
     /usr/share/icewm/preferences, every option with its default.
     Upstream's manual: https://ice-wm.org/man/
-SLOP rm -rf /tmp/icewm-4.1.0 /tmp/icewm.tar.gz /tmp/icewm-dolly.patch
+SLOP rm -rf /tmp/icewm-4.2.0 /tmp/icewm.tar.gz /tmp/icewm-dolly.patch

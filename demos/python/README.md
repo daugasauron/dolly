@@ -8,32 +8,32 @@ builds, plus stock pip over Dolly's HTTP broker.
 - `python`: `python3` and `pip` (CPython), with the `cc` package for native builds.
 - `libffi`: libffi with Dolly's target: calls and closures through `dso@0`.
 - `python-data`: Python with NumPy, pandas, Matplotlib and seaborn, imported at once.
-- `numpy`: NumPy 2.5.4, the arrays and numerical routines of Python, compiled in Dolly.
-- `pandas`: pandas 3.0.5 with NumPy, python-dateutil, tzdata, Jinja and openpyxl.
-- `matplotlib`: Matplotlib 3.10.9, drawing with Agg into PNG, SVG and PDF files.
+- `numpy`: NumPy 2.5.5, the arrays and numerical routines of Python, compiled in Dolly.
+- `pandas`: pandas 3.1.2 with NumPy, python-dateutil, tzdata, Jinja and openpyxl.
+- `matplotlib`: Matplotlib 3.11.2, drawing with Agg into PNG, SVG and PDF files.
 - `seaborn`: seaborn 0.13.2, statistical plots on pandas and Matplotlib.
 - `python-dateutil`: python-dateutil 4.0.0 with the time zones it reads, for pandas.
 - `python-tzdata`: tzdata 2026.6, the IANA time zones as a Python package.
 - `pyparsing`: pyparsing 3.3.3, Matplotlib's mathtext and fontconfig patterns.
 - `cycler`: cycler 0.12.1, Matplotlib's style cycles.
-- `fonttools`: fontTools 4.68.0, Matplotlib's font subsetting, with `ttx` and `pyftsubset`.
+- `fonttools`: fontTools 4.69.1, Matplotlib's font subsetting, with `ttx` and `pyftsubset`.
 - `kiwisolver`: Kiwi 1.5.1, Matplotlib's constraint solver, compiled in Dolly.
 - `contourpy`: contourpy 1.4.0, Matplotlib's contours, compiled in Dolly.
 - `pillow`: Pillow 13.0.0 with libjpeg-turbo and FreeType, compiled in Dolly.
-- `markupsafe`: MarkupSafe 3.0.3 with its C speedups, Jinja's escaping.
+- `markupsafe`: MarkupSafe 3.0.4 with its C speedups, Jinja's escaping.
 - `jinja2`: Jinja 3.1.6, templates: pandas' Styler.
 - `et-xmlfile`: et_xmlfile 2.0.0, openpyxl's XML writer.
 - `openpyxl`: openpyxl 3.1.5, Excel files for pandas.
 - `tabulate`: tabulate 0.10.0, text tables: pandas' `to_markdown`.
-- `packaging`: packaging 26.3, version and requirement parsing.
+- `packaging`: packaging 26.4, version and requirement parsing.
 - `pyproject-metadata`: pyproject-metadata 0.12.1, for meson-python.
 - `meson-python`: meson-python 0.22.1, the build backend of NumPy, pandas and Matplotlib.
-- `cython`: Cython 3.3.1, which compiles NumPy's and pandas' extensions.
+- `cython`: Cython 3.3.2, which compiles NumPy's and pandas' extensions.
 - `pybind11`: pybind11 3.1.0, the C++ bindings of Matplotlib and contourpy.
 - `setuptools`: setuptools 84.2.1, the build backend of Pillow and kiwisolver.
 - `setuptools-scm`: setuptools-scm 9.2.2, the versions of Matplotlib and kiwisolver.
 - `cppy`: cppy 1.3.1, kiwisolver's C++ helpers.
-- `versioneer`: Versioneer 0.29, pandas' version.
+- `versioneer`: Versioneer 0.30, pandas' version.
 - `openblas`: OpenBLAS's BLAS and LAPACK for wasm64 with its SIMD128 kernels.
 - `scipy`: SciPy 1.18.1 on OpenBLAS, without Fortran (no `scipy.odr`), compiled in Dolly.
 - `python-lsp-server`: pylsp 1.15.0, the Python language server, with Jedi and pyflakes.
@@ -75,8 +75,8 @@ INSTALL /demos/python/Dollyfile-matplotlib SHA256
 | --- | --- |
 | `numpy` 2.5.4 | `python` |
 | `python-dateutil` 4.0.0 | `python-tzdata` |
-| `pandas` 3.0.5 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
-| `matplotlib` 3.10.9, with the `freetype` package's FreeType and its Qhull | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
+| `pandas` 3.1.2 | `numpy`, `python-dateutil`, and for its HTML, Excel and Markdown `jinja2`, `openpyxl`, `tabulate` |
+| `matplotlib` 3.11.2, with the `freetype` package's FreeType, its Qhull and its libraqm (HarfBuzz, SheenBidi) | `numpy`, `python-dateutil`, `pillow`, `kiwisolver`, `contourpy`, `cycler`, `fonttools`, `pyparsing`, `packaging` |
 | `seaborn` 0.13.2 | `pandas`, `matplotlib` |
 | `scipy` 1.18.1, with OpenBLAS in its extensions | `numpy` |
 

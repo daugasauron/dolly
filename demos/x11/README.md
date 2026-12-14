@@ -9,7 +9,7 @@ own under a stock window manager.
 - `xorg-server`: Xsdl, the X server in Dolly's display, with xkbcomp and keyboards.
 - `pixman`: the pixel library the X server draws with.
 - `libxkbfile`: X.Org's library of XKB keymap files.
-- `libxfont2`: libXfont2, the X server's font library: PCF, BDF and SNF fonts.
+- `libxfont2`: libXfont2, the X server's font library: PCF and BDF fonts.
 - `libmd`: libmd, the BSD message digests (MD5, SHA-1, SHA-2, SHA-3).
 - `xkbcomp`: the XKB keymap compiler the X server runs.
 - `xkeyboard-config`: the keyboard descriptions xkbcomp reads, with the evdev rules.
@@ -50,7 +50,7 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   [`Dollyfile-libxkbcommon`](Dollyfile-libxkbcommon) is 1.9.2, the last
   release that Berkeley Yacc builds (1.10 asks for GNU Bison), by its Meson.
   [`Dollyfile-xorg-server`](Dollyfile-xorg-server) builds
-  xorg-server 21.1.25 by upstream's Meson on them.
+  xorg-server 21.1.26 by upstream's Meson on them.
 - The server is Xsdl, the kdrive server in an SDL window, which xorg-server
   had until 2009 (commit 52bc6d94, "kdrive: Purge Xsdl"). [`xsdl/sdl.c`](xsdl/sdl.c)
   is that driver ported to SDL 2 and to today's kdrive, and

@@ -12,8 +12,7 @@ if [[ ! -x "${install_dir}/bin/flex" ]]; then
   tar -xzf "${archive}" --strip-components=1 -C "${build_dir}"
   (
     cd "${build_dir}"
-    # _GNU_SOURCE: flex 2.6.4 calls reallocarray without declaring it on a current glibc.
-    ./configure --prefix="${install_dir}.partial" --disable-nls --disable-shared CFLAGS='-O1 -D_GNU_SOURCE' > configure.log 2>&1
+    ./configure --prefix="${install_dir}.partial" --disable-nls --disable-shared CFLAGS='-O1' > configure.log 2>&1
     make -j"${DOLLY_BUILD_JOBS:-2}" > make.log 2>&1
     make install > install.log 2>&1
   )

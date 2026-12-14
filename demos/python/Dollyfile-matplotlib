@@ -8,21 +8,21 @@ REQUIRES HOST threads@0
 # Matplotlib (Agg) from its PyPI source release, built by meson-python, and the libraries it
 # imports.
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-INSTALL /demos/python/Dollyfile-numpy fa2b0300b3c8527a69be8df34359287bb7d1ee943b4f2d50446b2150fbdc1999
-INSTALL /demos/python/Dollyfile-python-dateutil a09f9d0f20bcbcfe04d69b0f4b672c57fc77a592365365ab50b3001491c0e980
-INSTALL /demos/python/Dollyfile-packaging e15448c4ea038436ace244fb99521f935c5c41ea43b3bd5e20c3f003313dad31
-INSTALL /demos/python/Dollyfile-pyparsing b26df477777ce60de3f6742814b15abf789d7d7627ae068e43b5e25fb8ad4a32
-INSTALL /demos/python/Dollyfile-cycler b713ca4ee20be08d1efd65dcd9c5aab3330b867ab781692b1358e7f5bcf51dc8
-INSTALL /demos/python/Dollyfile-fonttools 71da9b9b3d0a4e296eca4826b6b8e70ee15fce8f578c9ed7f9b135de10a00bae
-INSTALL /demos/python/Dollyfile-kiwisolver 3e556384eca660ce09ac6ff4bcf98b1e893f18d5964bd271d1004ef803422c2d
-INSTALL /demos/python/Dollyfile-contourpy b91628f71f585600ec52cf718d6392d4d0afec869b0fe2d8d5de8fcfb879527b
-INSTALL /demos/python/Dollyfile-pillow ffdfe61f188202e9c044dea926fd96e0c05e6048c8b9d2954eafc840e79ff5eb
-USE /demos/python/Dollyfile-meson-python 8092c7f05bbd9b6ed8f4d956c127533397072b28ef42022743e6b35fe4d77e23
-USE /demos/python/Dollyfile-pybind11 07d2e3ce116a5e0500a145a997be48d418477228e81f12278a96c5955988d578
-USE /demos/python/Dollyfile-setuptools-scm 8e859c7fa6456cb587829138f5979f347b26eeedd05aa4c1d69760b61c4f1aaa
-USE /demos/tools/Dollyfile-freetype 055c7f2a94b63fd470b53fc00792a7ea885055b0bce561618c26cacd4a7a8e02
-USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+INSTALL /demos/python/Dollyfile-python 64998740aeed1ddb2508b65d91183d42c370a3197dac193073442fa7a29a34d7
+INSTALL /demos/python/Dollyfile-numpy 222fce0e607d4f1c4a30eb49d84731d913a6b5c6a845b5721551ffbdc11e7461
+INSTALL /demos/python/Dollyfile-python-dateutil d949f0b8b9244977273ef0b0cd79ae637d3c8fedea3b76dfca51968f6b08b2f1
+INSTALL /demos/python/Dollyfile-packaging 4970cdd7668744d50fbbd46e3524af876c1bc7c65c488f9b95568687300cb827
+INSTALL /demos/python/Dollyfile-pyparsing f1eda4057c2412b2f2be2c733a2fad72532f7e728c60ce21e3e02ca375332f65
+INSTALL /demos/python/Dollyfile-cycler 017980f0fb9dddb1da14ad1b797579202d0aee2a424b7eefd98299604c79583d
+INSTALL /demos/python/Dollyfile-fonttools 11188f5a37e6761919cade79323d1eb1cf5a8acd9d82325198a7c1bb9949fcf9
+INSTALL /demos/python/Dollyfile-kiwisolver a46a65e3a5111c68054e02eaf2624cdf8b2f4430104f08ae38d3bfb0a8606eba
+INSTALL /demos/python/Dollyfile-contourpy 683c7387be6729a1bf4d5175922a3ef86e10f5c949f6fe7bcd331f19d9765a7f
+INSTALL /demos/python/Dollyfile-pillow a6de98906bf09fb5cb0fe3418d36f03a64d73821ab0782025b22d5cbc05db3aa
+USE /demos/python/Dollyfile-meson-python 0b4cd42298454f59a1178f4eb1224979af36afecd0e6e6e2b63dab6355eb941b
+USE /demos/python/Dollyfile-pybind11 743e21be32f6eabdf9d0ef4279a14bd2edaf43ccae9fd78f7499fbd9a27bedaa
+USE /demos/python/Dollyfile-setuptools-scm 36794f926414c714851a2bd4c67aac2f3d97974a64adb0f2ec0399214e7e66ea
+USE /demos/tools/Dollyfile-freetype 97d845c081449c4fe34fe494c7326bd314713e88c8e012d4945182a438b23469
+USE /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
 REQUIRES HEADER freetype2
 REQUIRES HEADER zlib
 REQUIRES LIB freetype
@@ -33,28 +33,41 @@ REQUIRES TOOL gzip
 REQUIRES TOOL meson
 REQUIRES TOOL mkdir
 REQUIRES TOOL ninja
+REQUIRES TOOL patch
 REQUIRES TOOL pip
 REQUIRES TOOL pkg-config
 REQUIRES TOOL tar
 
-SOURCE /dist/static/python-data/matplotlib-3.10.9.tar.gz fd66508e8c6877d98e586654b608a0456db8d7e8a546eb1e2600efd957302358 /tmp/matplotlib-3.10.9.tar.gz
+SOURCE /dist/static/python-data/matplotlib-3.11.2.tar.gz cec596316640f2b394b8f0daa0ea61a8eae82d017b620b9f202befb972a59ea4 /tmp/matplotlib-3.11.2.tar.gz
 SOURCE /dist/static/python-data/qhull-8.0.2.tar.gz 8774e9a12c70b0180b95d6b0b563c5aa4bea8d5960c15e18ae3b6d2521d64f8b /tmp/matplotlib-packagecache/qhull-8.0.2.tgz
+SOURCE /dist/static/python-data/libraqm-0.10.5.tar.gz 7f3dd21b4b3bd28a36f2c911d31d91a9d69341697713923ef1aac65d56ebcafd /tmp/matplotlib-packagecache/libraqm-0.10.5.tar.gz
+SOURCE /dist/static/python-data/harfbuzz-14.1.0.tar.xz ee0eb3a1da2c5a28147f12dff55f6c7d60aeeeb29ac7ef334eabe84c8476c105 /tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz
+SOURCE /dist/static/python-data/sheenbidi-3.0.0.tar.gz 86c56014034739ba39a24c23eb00323b0bf6f737354f665786015fca842af786 /tmp/matplotlib-packagecache/sheenbidi-3.0.0.tar.gz
 # Its own FreeType, 2.6.1, calls its autofitter through a function pointer of another
 # signature (af_dummy_hints_apply takes two parameters, the call passes three), which
 # Wasm traps: it links the freetype package's instead, statically (prefer_static), with
-# the libpng and zlib that one reads. Qhull, which it builds into its extensions, comes
-# from Meson's package cache: its wrap builds it offline, unchanged.
-SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dsystem-freetype=true --config-settings=setup-args=-Dprefer_static=true --find-links /tmp matplotlib==3.10.9
-# Its extensions link FreeType with Brotli, libpng and Qhull, whose licences its wheel does
-# not carry.
+# the libpng and zlib that one reads. Qhull and libraqm (its text layout, with the HarfBuzz
+# and SheenBidi it builds), which it builds into its extensions, come from Meson's package
+# cache: their wraps build them offline, with the patches its release carries (patch).
+SLOP MESON_PACKAGE_CACHE_DIR=/tmp/matplotlib-packagecache pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --config-settings=setup-args=-Dsystem-freetype=true --config-settings=setup-args=-Dprefer_static=true --find-links /tmp matplotlib==3.11.2
+# Its extensions link FreeType with Brotli, libpng, Qhull, libraqm, HarfBuzz and SheenBidi,
+# whose licences its wheel does not carry.
 SLOP gzip -dc /tmp/matplotlib-packagecache/qhull-8.0.2.tgz | tar -xf - -C /tmp
-SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng
+SLOP gzip -dc /tmp/matplotlib-packagecache/libraqm-0.10.5.tar.gz | tar -xf - -C /tmp
+SLOP gzip -dc /tmp/matplotlib-packagecache/sheenbidi-3.0.0.tar.gz | tar -xf - -C /tmp
+# The core's tar reads no xz and extracts whole archives: Python's tarfile takes the one member.
+SLOP python -c 'import tarfile; tarfile.open("/tmp/matplotlib-packagecache/harfbuzz-14.1.0.tar.xz").extract("harfbuzz-14.1.0/COPYING", "/tmp", filter="data")'
+SLOP mkdir -p /usr/share/licenses/matplotlib/qhull /usr/share/licenses/matplotlib/libpng \
+  /usr/share/licenses/matplotlib/libraqm /usr/share/licenses/matplotlib/harfbuzz /usr/share/licenses/matplotlib/sheenbidi
 SLOP cp -R /usr/share/licenses/freetype /usr/share/licenses/brotli /usr/share/licenses/matplotlib/
 SLOP cp /usr/share/licenses/libpng/LICENSE /usr/share/licenses/matplotlib/libpng/LICENSE
 SLOP cp /tmp/qhull-8.0.2/COPYING.txt /usr/share/licenses/matplotlib/qhull/COPYING.txt
+SLOP cp /tmp/libraqm-0.10.5/COPYING /usr/share/licenses/matplotlib/libraqm/COPYING
+SLOP cp /tmp/harfbuzz-14.1.0/COPYING /usr/share/licenses/matplotlib/harfbuzz/COPYING
+SLOP cp /tmp/SheenBidi-3.0.0/LICENSE /usr/share/licenses/matplotlib/sheenbidi/LICENSE
 
 FOLDER /usr/lib/python3.14/site-packages/matplotlib
-FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.10.9.dist-info
+FOLDER /usr/lib/python3.14/site-packages/matplotlib-3.11.2.dist-info
 FOLDER /usr/lib/python3.14/site-packages/mpl_toolkits
 FOLDER /usr/share/licenses/matplotlib
 FILE /usr/lib/python3.14/site-packages/pylab.py
