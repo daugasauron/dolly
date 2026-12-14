@@ -74,6 +74,11 @@ if has_image libpng; then
   node scripts/build-source-tar.mjs "${static_dir}/libpng/source.tar.gz" "${tool_dir}" /tmp/libpng \
     "${tool_dir}/LICENSE" /usr/share/licenses/libpng/LICENSE
 fi
+if has_image libwebp; then
+  tool_dir="$(bash scripts/fetch-pinned-source.sh libwebp)"
+  node scripts/build-source-tar.mjs "${static_dir}/libwebp/source.tar.gz" "${tool_dir}" /tmp/libwebp \
+    "${tool_dir}/COPYING" /usr/share/licenses/libwebp/COPYING "${tool_dir}/PATENTS" /usr/share/licenses/libwebp/PATENTS
+fi
 if has_image freetype; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh freetype)"
   node scripts/build-source-tar.mjs "${static_dir}/freetype/source.tar.gz" "${tool_dir}" /tmp/freetype \

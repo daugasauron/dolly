@@ -33,6 +33,7 @@ the script would find here, in the comments beside its flags.
 - `brotli`: Brotli's decoder and encoder libraries, which FreeType reads WOFF2 with.
 - `libjpeg-turbo`: libjpeg-turbo, the libjpeg API without its x86 and Arm SIMD code.
 - `libtiff`: libtiff with zlib and libjpeg-turbo, a static library.
+- `libwebp`: libwebp, the WebP codec with its mux, demux and SharpYUV, static libraries.
 - `expat`: expat, the XML parser, a static library.
 - `fmt`: {fmt}, the C++ formatting library, a static library.
 - `gperf`: GNU gperf, the perfect hash function generator that fontconfig's build runs.
