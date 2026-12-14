@@ -140,6 +140,14 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - **Not added**:
     - The window list and titles: a program lists `/dev/win` and reads each `ctl`; the taskbar does
       so every half second.
+    - **Not the wm stream either**: `/dev/win/wm` belongs to the manager alone.
+      - It has one opener at a time: a second open fails with EBUSY.
+      - Reading it consumes: a read clears each window's pending marks (new, changed, damage,
+        raise) and the list of the gone. A taskbar reading it would take lines the manager needs.
+      - A feed for the taskbar would mean pending marks per reader in the kernel, or the manager
+        passing changes on, which widens its scope.
+      - The polling is a few small reads twice a second (one `ctl` per window). It was not
+        measured; reading input@0 every 4 ms was not measurable either (idle CPU, above).
     - The windows' state (focused, minimized): the taskbar does without it; a button always
       raises.
     - Requests to minimize or close: the windows' own boxes do that.
