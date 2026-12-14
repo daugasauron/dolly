@@ -3,6 +3,9 @@ take libc's popen and pclose, which spawn the shell.
 A null function the server installs through a cast of NoopDDA(void) is a
 function of the pointer's own type: WebAssembly traps on a call through a
 pointer of another type.
+A passive grab that freezes the pointer freezes the keyboard with it, until
+its client lets the pointer go: the keys typed right after a window manager's
+click to focus reach the window it focuses.
 --- a/os/utils.c
 +++ b/os/utils.c
 @@ -1428,6 +1428,10 @@
@@ -161,3 +164,20 @@ pointer of another type.
      pScreen->MarkWindow = miMarkWindow;
      pScreen->MarkOverlappedWindows = miMarkOverlappedWindows;
      pScreen->MoveWindow = miMoveWindow;
+--- a/dix/events.c
++++ b/dix/events.c
+@@ -1644,8 +1644,13 @@
+     PostNewCursor(mouse);
+     UpdateTouchesForGrab(mouse);
+     UpdateGesturesForGrab(mouse);
++    /* Dolly: a passive grab that freezes the pointer freezes the keyboard
++     * with it, until its client lets the pointer go. A window manager's click
++     * to focus is such a grab: the keys typed right after the click reach the
++     * window it focuses, not the one before, however long the manager takes. */
+     CheckGrabForSyncs(mouse, (Bool) grab->pointerMode,
+-                      (Bool) grab->keyboardMode);
++                      isPassive && grab->pointerMode == GrabModeSync ?
++                      GrabModeSync : (Bool) grab->keyboardMode);
+     if (oldgrab)
+         FreeGrab(oldgrab);
+ }
