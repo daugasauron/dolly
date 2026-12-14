@@ -1,11 +1,11 @@
 """The desk of wm without its files: windows placed, focused, raised and minimized, a dock along
-the bottom, a raise request, a window gone, and the desk drawn."""
+the bottom, a raise request, a window gone, and the desk drawn with a title's glyphs."""
 
 from std.testing import assert_equal, assert_false, assert_true
 
 from layout import TileTensor, row_major
 
-from desk import ACCENT, DESKTOP, SHADE, Desk
+from desk import ACCENT, DESKTOP, SHADE, TEXT, Desk
 from win import CLOSE, FOCUS, POINTER, PRESS, SURFACE, Event
 
 
@@ -58,12 +58,16 @@ def main() raises:
     for i in range(len(desk.windows)):
         for p in range(len(desk.windows[i].pixels)):
             desk.windows[i].pixels[p] = 0xFF000000 | UInt32(desk.windows[i].id * 40)
+    # The third window's title glyphs, solid: its unfocused bar shows the text's colour there.
+    var three = desk.find(4)
+    desk.windows[three].title_mask = List[UInt8](length=(200 + 4) * 22, fill=255)
     var screen = List[UInt32](length=800 * 600, fill=0)
     desk.draw(TileTensor(screen.unsafe_ptr(), row_major(600, 800)))
+    assert_equal(screen[105 * 800 + 280], TEXT)
     assert_equal(screen[5 * 800 + 5], DESKTOP)
     assert_equal(screen[(62 - 1) * 800 + 41], ACCENT)
     assert_equal(screen[(62 + 10) * 800 + 50], 0xFF000000 | 40)
-    assert_equal(screen[(122 - 22 - 2) * 800 + 290], SHADE)
+    assert_equal(screen[140 * 800 + 300], SHADE)
     assert_equal(screen[(600 - 10) * 800 + 10], 0xFF000000 | 120)
     # Gone: the focus to the top window shown.
     desk.manage("gone 1")

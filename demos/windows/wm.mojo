@@ -2,8 +2,8 @@
 
 It holds the display's lease for the screen and input@0's for its records (read from /dev/input),
 reads /dev/win/wm, keeps each window's pixels from its frame file's damaged rows, draws the desk
-with aretha into the display's frames, and writes each window's events to its events file.
-Usage: wm, until SIGTERM ends it.
+with aretha into the display's frames, and writes each window's events to its events file. A
+title's glyphs come from text.c (stb_truetype), linked in. Usage: wm, until SIGTERM ends it.
 """
 
 from std.ffi import external_call
@@ -12,9 +12,22 @@ from std.sys import size_of
 
 from layout import TileTensor, row_major
 
-from desk import Desk
+from desk import BORDER, TITLE, Desk
 from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, wait
 from win import Event, fields
+
+
+def _relabel(mut desk: Desk, index: Int, font: Bool):
+    """The window's title glyphs as coverage over its bar: 14 pixels tall, 8 in from the left."""
+    ref w = desk.windows[index]
+    var width = w.width + 2 * BORDER
+    w.title_mask = List[UInt8](length=width * TITLE, fill=0)
+    if font:
+        var title = w.title + "\0"  # A C string.
+        external_call["text_coverage", NoneType](
+            w.title_mask.unsafe_ptr(), UInt32(width), UInt32(TITLE), Int32(8), Int32(4), Float32(14), title.unsafe_ptr()
+        )
+    w.relabel = False
 
 
 def main() raises:
@@ -30,6 +43,9 @@ def main() raises:
     var files = Files()
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
+    var font = external_call["text_open", Int32]() == 0
+    if not font:
+        print("wm: no font: titles go without text")
     print("wm:", display.surface.width, "x", display.surface.height)
     while True:
         # Idle, it waits for a window's change or a record.
@@ -55,6 +71,9 @@ def main() raises:
                     files.forget(id)
                 desk.manage(line)
         if desk.dirty:
+            for i in range(len(desk.windows)):
+                if desk.windows[i].relabel:
+                    _relabel(desk, i, font)
             var frame = display.frame(desk.width, desk.height)
             if frame.pixels != 0:
                 var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)

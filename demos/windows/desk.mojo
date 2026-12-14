@@ -36,6 +36,10 @@ struct Window(Copyable, Movable):
     var dock: Bool
     var title: String
     var pixels: List[UInt32]
+    # The title's glyphs over its bar, (width + 2 * BORDER) by TITLE bytes of coverage, which the
+    # files' side draws again (text.c) while relabel is set; empty without a font.
+    var title_mask: List[UInt8]
+    var relabel: Bool
 
 
 struct Desk(Movable):
@@ -125,7 +129,7 @@ struct Desk(Movable):
             y = TITLE + BORDER
         var dock = kind == "dock"
         self.windows.append(
-            Window(id, x, y, width, height, False, dock, title^, List[UInt32](length=width * height, fill=0))
+            Window(id, x, y, width, height, False, dock, title^, List[UInt32](length=width * height, fill=0), List[UInt8](), not dock)
         )
         if dock:
             self.place_dock(len(self.windows) - 1)
@@ -159,6 +163,7 @@ struct Desk(Movable):
             if at < 0:
                 return
             self.windows[at].title = parts[1].copy()
+            self.windows[at].relabel = True
             if self.windows[at].width != width or self.windows[at].height != height:
                 self.windows[at].width = width
                 self.windows[at].height = height
@@ -292,6 +297,9 @@ struct Desk(Movable):
                 continue
             var lit = w.id == self.focused
             _fill(screen, clip, Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, w.height + TITLE + 2 * BORDER), ACCENT if lit else SHADE)
+            if len(w.title_mask) == (w.width + 2 * BORDER) * TITLE:
+                var glyphs = TileTensor(w.title_mask.unsafe_ptr(), row_major(TITLE, w.width + 2 * BORDER)).as_imm()
+                cpu.mask(screen, Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), glyphs, DARK if lit else TEXT)
             _fill(screen, clip, Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET)
             _fill(screen, clip, Rect(Self.minimize_left(w), Self.box_top(w) + BOX - 4, BOX, 4), DARK if lit else QUIET)
             _blit(screen, clip, w)
