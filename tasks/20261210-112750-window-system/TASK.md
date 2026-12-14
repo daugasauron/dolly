@@ -52,6 +52,21 @@
 **Recommendation:** approve the files' shape and merge with the next round's batch. It is
 mechanism only, measured, and changes nothing for programs that keep the lease.
 
+## The owner, 15 December 2026, after the prototype
+
+"For the window manager, I've been thinking (it should have been in the task notes) to use mojo.
+Especially since because of the CPU/GPU optional target for it."
+
+The plan (lane B, from 15 December):
+1. A CPU device for Dolly's Mojo `DeviceContext` (`demos/mojo/target/gpu`): the same kernel
+   function run over its grid on the CPU, threaded with threads@0 where there is one. Generic: every
+   Mojo GPU program gets the fallback. Upstream's host path first, if it has one.
+2. The composition's kernels in Mojo (scale, alpha composite, decorations, perhaps the title text,
+   thumbnails): one source, WGSL on gpu@0 with an adapter, the CPU device without. Then the
+   managers in Mojo, if that keeps them small. `kernel/windows.c` stays C.
+3. Measured against today's C: frame time on both paths, code size, build time; then the three
+   tests 10 times alone per browser.
+
 ## State (15 December 2026)
 
 Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 December), below:
