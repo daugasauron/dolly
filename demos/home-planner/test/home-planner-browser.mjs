@@ -803,8 +803,9 @@ for (const name of browsers) {
     const how = await prompt(HOW, 1);
     assert.match(JSON.stringify(how.last.messages[0]), /home-planner[\s\S]*What you can do in the home planner/, "the home-planner skill in Pi's context");
     assert.match(how.results[0], /is_portal/, `the render's source read: ${how.results[0].slice(0, 200)}`);
-    const programs = await prompt(PROCS, 1);
-    assert.doesNotMatch(programs.results[0], /render\.py|render-scene/, `Cancel stopped Blender: ${programs.results[0]}`);
+    // Blender's process goes from the process table a few seconds after Cancel (its Worker is torn
+    // down; longer on a loaded machine).
+    await until(async () => !/render\.py|render-scene/.test((await prompt(PROCS, 1)).results[0]), "Blender stopped after Cancel", 90_000);
     // A piece made to measure: Blender, in the session now, makes the washing machine at its size.
     const made = await prompt(MADE, 1);
     assert.match(made.results[0], /"model": "washing_machine".*"size": \[60, 60, 85\][\s\S]*washing_machine@60x60x85\/washing_machine\.glb/, made.results[0]);
