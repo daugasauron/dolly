@@ -57,7 +57,7 @@ Why each is worth it:
 
 The cache fix first on step 4: every tree links `.cache/fonts` to one directory, and
 fetch-iosevka.sh wrote fixed names there, so a tree on step 4's Iosevka replaced the files a
-round on main's reads (15 December, 03:02 to 03:44; nothing read them meanwhile). Each pin pair
+round on main's reads (15 December, 03:02 to 03:44; round 11p had read its fonts before). Each pin pair
 now has its directory: `.cache/fonts/iosevka-COMMIT-fonttools-VERSION/` (fontTools 4.68.0 and
 4.69.1 subset the page's font differently, 34,160 against 34,612 bytes).
 
