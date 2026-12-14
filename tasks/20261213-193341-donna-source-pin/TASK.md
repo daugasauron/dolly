@@ -26,3 +26,22 @@ DONNA_CHECKOUT pointing at a worktree of the pinned commit (work/donna-43e738a).
 
 A round builds donna from the pinned commit whatever ~/dev/donna holds, and Dolly's donna image is
 on Donna's current main.
+
+## Done (lane A, 14 December 2026; fix/donna-source-pin)
+
+Evidence: `work/evidence-2026-12-15/donna-pin/`.
+
+- The pin has its URL now, `DOLLY_DONNA_URL`, the repository `DONNA_CHECKOUT` (default ~/dev/donna),
+  and `scripts/fetch-pinned-checkout.sh donna` fetches `DOLLY_DONNA_COMMIT` into
+  `.cache/donna-COMMIT`, verified, for demos/donna/prepare-sources.sh and the desktop's Donna icon.
+  With ~/dev/donna on another branch (tasks/platforms-zips), 43e738a fetched clean made 3d89466e,
+  the archive the recipe pinned (`pin-43e738a.log`).
+- The pin is Donna's fix/amy-packages, 17d9587 (552a10f plus the amy and libc fixes). build.py's
+  `cargo update -p libc --precise 0.2.186` failed on 552a10f's Cargo.lock because its Wayland
+  backend asked libc 0.2.191; Donna asks 0.2.186 now. The archive is ae5d6ca4 (`pin-17d9587.log`);
+  Donna's dolly/ (build.py, the icon) is unchanged, so only the donna package rebuilds
+  (`scripts/core-impact.sh`: its images). A --no-ff merge of fix/amy-packages into Donna's main
+  has the same tree: re-pinning the merge commit leaves the archive's SHA-256 as it is.
+- Built in lane A's slim tree on round 11n's images: donna 46.4 MB, 504 s, peak 7.9 GB
+  (`build-donna.log`). Its tests passed in both browsers: amy-browser, and desktop-donna on :151
+  (the nested prompt 14 s after the press in Chromium, 16 s in Firefox) (`tests.log`).

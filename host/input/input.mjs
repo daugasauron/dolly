@@ -727,6 +727,8 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   });
   canvas.addEventListener("wheel", (event) => {
     if (!started) return;
+    // The wheel is reported where the mouse is, which no move may have said yet.
+    if (document.pointerLockElement !== canvas) pushPointer(event, A.DOLLY_POINTER_ACTION_DRAG);
     post({ type: "input-scroll", delta: event.deltaY, unit: event.deltaMode });
     event.preventDefault();
   }, { passive: false });

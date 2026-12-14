@@ -94,3 +94,26 @@ and OPEN again". Page side and docs only, rebuilds nothing. 2b (the same in gpu.
 that changes gpu.h anyway. Not option 3: a reopen already recovers, and ending the program loses the
 user's work. Lane B implements it, with a test that loses the device (destroy()) and checks one
 notice, ENODEV on the next request, and a program that reopens drawing again.
+
+## Done (lane A, 14 December 2026; fix/gpu-device-lost)
+
+Evidence: `work/evidence-2026-12-15/gpu-lost/`. Option 1 with 2a, as decided:
+
+- host/gpu/worker.mjs: a lost device is said once ("GPU device lost: ..."); every request of a scope
+  opened on it fails with ENODEV and no notice of its own, as does one in flight when it was lost;
+  CLOSE of such a scope frees it (0); OPEN makes a new device. docs/gpu.md says so.
+- Found by the test: after a loss Firefox never drew a surface again until the page was reloaded:
+  OPEN asked the canvas for its context a second time, which Firefox refuses ("Cannot update created
+  context to different thread"). The context is made once now and configured again for each device.
+- Tests: `test/fixtures/gpu-lost-worker.mjs` is the GPU Worker with a message that destroys its
+  device (`GPUDevice.destroy()`). `gpuDeviceLostProof` (gpu-boundary.mjs): one notice, ENODEV for
+  INFO, BATCH, WAIT and READ, CLOSE 0, and a copy read back on the new device. gpu-render makes the
+  page's own GPU Worker from that wrapper (an init script wraps `Worker`: Firefox's Playwright
+  evaluates in no Worker), loses the device under `gpu-render --hold`, and checks one notice and that
+  the next gpu-render passes. With main's worker.mjs the test fails (33 "lost" notices in Chromium,
+  `before-fix-chromium.log`).
+- On :151, round 11n's images, alone: gpu-render and gpu-explicit 10 of 10 per browser, gpu-indicator
+  passed (`runs.log`). Page side and docs: rebuilds nothing but the docs package (docs/gpu.md).
+- Left: 2b (the same in gpu.h) waits for a batch that changes gpu.h; programs take up recovery one
+  at a time (dpgpurast's reopen on ENODEV first). The cause of round 11's loss under load is not
+  known; with this, a loss costs one notice and a reopen.

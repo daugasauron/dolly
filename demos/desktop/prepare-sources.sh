@@ -110,8 +110,8 @@ ICONS
     ".cache/0ad/0ad-${DOLLY_0AD_VERSION}-unix-build.tar.xz")" "0ad-${DOLLY_0AD_VERSION}/build/resources/0ad.png" \
     > "${staging}/icons/zero-ad-game.png")
   copy_static "${staging}/icons/zero-ad-game.png" desktop/icons/zero-ad-game.png
-  # Donna's, from its checkout as its own sources are (demos/donna/prepare-sources.sh).
-  copy_static "${DONNA_CHECKOUT:-${HOME}/dev/donna}/dolly/donna.svg" desktop/icons/donna.svg
+  # Donna's, from its pinned commit as its own sources are (demos/donna/prepare-sources.sh).
+  copy_static "$("${project_dir}/scripts/fetch-pinned-checkout.sh" donna)/dolly/donna.svg" desktop/icons/donna.svg
   copy_static demos/desktop/system-monitor/system-monitor.svg desktop/icons/system-monitor.svg
   # Pi's logo drawn from its grid, and Codex's prompt mark: their sources ship no image.
   node demos/desktop/drawn-icons.mjs "${staging}/icons"

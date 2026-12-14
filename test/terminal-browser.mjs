@@ -207,12 +207,14 @@ await browserTest("terminal", { image: "system", server }, async ({ name, server
   await waitForText(/DOLLY-MOUSE-READY/);
   await page.waitForFunction(() => document.querySelector("#display").style.cursor === "default");
   await shiftedMenu();
-  const [x, y] = await page.evaluate(() => {
+  // The page point of a cell's centre, counted from 0.
+  const cellPoint = (column, row) => page.evaluate(([column, row]) => {
     const canvas = document.querySelector("#display"), bounds = canvas.getBoundingClientRect();
     const { paddingX, paddingY, cellWidth, cellHeight } = __dolly.transport.geometry();
-    return [bounds.left + (paddingX + cellWidth * 4.5) * bounds.width / canvas.width,
-      bounds.top + (paddingY + cellHeight * 2.5) * bounds.height / canvas.height];
-  });
+    return [bounds.left + (paddingX + cellWidth * (column + 0.5)) * bounds.width / canvas.width,
+      bounds.top + (paddingY + cellHeight * (row + 0.5)) * bounds.height / canvas.height];
+  }, [column, row]);
+  const [x, y] = await cellPoint(4, 2);
   await page.mouse.move(x, y);
   for (const button of ["left", "right", "middle"]) {
     await page.mouse.down({ button });
@@ -223,6 +225,14 @@ await browserTest("terminal", { image: "system", server }, async ({ name, server
   assert.match(await text(), /DOLLY-MOUSE 5;3/);
   const asked = await page.evaluate(() => menus.splice(0));
   assert.ok(["contextmenu 2 shift false", "contextmenu 2 true", "auxclick 1 true"].every(entry => asked.includes(entry)), asked.join("; "));
+  // A wheel with no move before it, as from a pointer that came in without one, acts where it is.
+  const wheel = start(`${probe} wheel`);
+  await waitForText(/DOLLY-WHEEL-READY/);
+  await page.evaluate(([x, y]) => document.querySelector("#display").dispatchEvent(new WheelEvent("wheel",
+    { clientX: x, clientY: y, deltaY: 3, deltaMode: WheelEvent.DOM_DELTA_LINE, bubbles: true, cancelable: true })),
+  await cellPoint(9, 2));
+  assert.equal(await wheel, 0, await text());
+  assert.match(await text(), /DOLLY-WHEEL 10;3/);
   await page.waitForFunction(() => document.querySelector("#display").style.cursor === "text");
   await page.mouse.click(x, y, { button: "right" });
   await shiftedMenu();

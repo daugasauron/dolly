@@ -110,7 +110,10 @@ X program copies is the browser's. twm, xclock, xeyes and xterm are packages.
   functions the server installs as casts of `NoopDDA(void)` are functions of
   their pointers' types: WebAssembly traps on a call through a pointer of
   another signature (a pointer control, two colormap operations, a resource
-  type, block and wakeup handlers).
+  type, block and wakeup handlers). A passive grab that freezes the pointer freezes the
+  keyboard with it until its client lets the pointer go: after a window manager's click to focus
+  (IceWM's), the keys typed at once reach the window it focuses, as where the manager answers
+  before the next key.
 - [`Dollyfile-xterm`](Dollyfile-xterm): xterm 412 over NetBSD's terminfo,
   without the Tektronix window, graphics or Xft. It runs in its own slave mode
   (`-S`): [`xterm-pty.c`](xterm-pty.c), installed as `xterm`, opens the

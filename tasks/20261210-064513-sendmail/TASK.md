@@ -1,13 +1,17 @@
 # sendmail: send email from Dolly through a mail provider's HTTPS API over http@0 (JMAP, Gmail API, Microsoft Graph)
 
 - STATUS: OPEN
-- PRIORITY: 120
+- PRIORITY: 230
 - TAGS: commands,http,network,programs
 
 ## State (10 December 2026)
 
 Open, not started. The owner asked on 10 December whether Dolly can send email and what the
 lowest-level mechanism would be, then: "Add sendmail as a tatr task."
+
+Ranked up on 15 December (the backlog audit): an agent that can send what it made is the kind of
+composition the owner wants, and it lives in a package over http@0, with no core change. The first
+step, measuring each provider's CORS, decides whether it can be done at all.
 
 ## Known
 

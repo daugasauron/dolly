@@ -1,8 +1,17 @@
 # Local models for Pi: Qwen at several sizes and quantizations, and other open-weight models
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 280
 - TAGS: local-llm,pi,gpu,upstreams,0.1.11
+
+## Closed, 15 December 2026
+
+Done: llama.cpp v1.1.1 (0105da468), `/local` downloads models from Hugging Face with a SHA-256 check
+(72d3240a1) and resumes a broken download (6c1bbeff4); Gemma 4 12B, Qwen3.8-27B and Qwen3.5-9B Q8_0
+are measured above, and the bound is the card's memory (about 9.6 GiB of GPU memory, a 15 GB file in
+the kernel). Not done and not being worked on: f16 and Firefox figures for the large models, and why
+Qwen3.8-27B generates 4 tokens a second. feature/local-models' four unmerged commits are older than
+what was merged.
 
 ## Owner's decision (10 December 2026, 08:05)
 

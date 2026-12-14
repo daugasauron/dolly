@@ -1,8 +1,14 @@
 # Pi: Claude on OpenRouter never answers in the browser (Messages API, anthropic-version refused by CORS)
 
 - STATUS: OPEN
-- PRIORITY: 360
+- PRIORITY: 240
 - TAGS: bug,pi,agents,network,0.1.11
+
+## State (15 December 2026)
+
+Fixed for every Pi image of the catalog: fix/pi-openrouter-claude merged for round 11n (2a8bf914c),
+which passed every stage (c9fb364ae). Left: only the four personas' own models.json, dropped at the
+release that bumps them to this pi-dolly ("Left: the personas" below). Close then.
 
 ## Finding (home planner, 13 December 2026)
 
