@@ -205,9 +205,11 @@ func erasing() -> bool:
 
 
 func clear_marks() -> void:
+	# The rendered picture's drawing goes too, while it shows.
+	var drawn := renders.clear_strokes() if renders.visible else 0
 	var marks: Array = plan.list("marks")
 	if marks.is_empty():
-		say("There are no marks to clear.")
+		say("Cleared the picture's drawing." if drawn > 0 else "There are no marks to clear.")
 		return
 	for mark: Dictionary in marks.duplicate():
 		plan.remove(mark)

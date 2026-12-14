@@ -40,7 +40,7 @@ INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd0
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd e6ba9506b92ad613f62c523c6302212975316c5c7a42fe6166ed059cc0c2e135 /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd 0f95481c24989f385887b0417ec8cbdf740761f620ee7c2e64c05bc619889812 /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 305f01d1f14ca013b055b891c7a6b63bfa03eb8bf08cc4a1ec07d66906a2fe2e /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 33391c0271b438e0775ea9b303b5c679450ebf85509ed15138c9cdfcaca6f8d3 /usr/share/home-planner/app/plan_view.gd
 SOURCE /dist/static/home-planner/view_3d.gd 3b38aa82c8160ee8ec6988887ae725ee8fe1592a940f00cdf8fc37de5a25be38 /usr/share/home-planner/app/view_3d.gd
@@ -56,7 +56,7 @@ SOURCE /dist/static/home-planner/catalog.json 58ff7a1a4a7dd0a5a62c1f0b7fad6969a1
 SOURCE /dist/static/home-planner/models.gd 2256aa3d5c64fa9633d0f78578bd75caca33d67bea11921cb883eddd49fc4ffa /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
 SOURCE /dist/static/home-planner/render.py c1c9e873c7b36ecba1efca69dbe74de2bb072bc5804897527bd9398762c7268e /usr/share/home-planner/app/render.py
-SOURCE /dist/static/home-planner/renders.gd 0a078452dfb548ccf08d2f5d142944ce8cd184e1f1b2fb7135eeeb3dd567b85b /usr/share/home-planner/app/renders.gd
+SOURCE /dist/static/home-planner/renders.gd 062f3836efc558e0b48ced6416d678ae6f004c178897a96a6905d71e9ec2d066 /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
 # The pieces the catalog makes to measure (counters, a fridge, a washing machine, a TV, sofas,

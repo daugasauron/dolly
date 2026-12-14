@@ -52,9 +52,11 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   buttons).
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, 1280
   wide in the 3D view's shape at 32 samples, its grain smoothed by ffmpeg (this Blender has no
-  denoiser); the picture covers the 3D view until clicked. From above, the walls in front are cut
-  low. From inside a room (the 3D view's camera brought down into one, or the agent's `plan render
-  from=X,Y to=X,Y`) it is a photograph at eye level, 1.6 m up looking a little down with a wide
+  denoiser); the picture covers the 3D view, the pen, its eraser and Clear all drawing on it, until
+  Back to 3D at its bottom right (which asks first when the drawing is not saved); Save picture
+  offers it as a PNG, drawing and all. From above, the walls in front are cut low. From inside a
+  room (the 3D view's camera brought down into one, or the agent's `plan render from=X,Y
+  to=X,Y`) it is a photograph at eye level, at the 3D view's eye height with a wide
   lens: ceilings, daylight through the framed windows with the sky and the ground outside, a soft
   warm fill, the floor and wall textures (`plan set r2 floor=tiles` chooses a room's floor). About
   a minute; `quality=final` takes twice the samples and twice as long, for a picture to keep. The

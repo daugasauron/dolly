@@ -19,7 +19,8 @@
 // floor is in what `plan` lists. A real model, from a catalog's server (the test's), shows in 3D,
 // and clicked in Objects shows its card, turning, whose Add to plan places another; Render
 // brings Blender into the session and covers the 3D view with its picture, the busy line showing
-// meanwhile; a second render cancelled on that line leaves no picture and no Blender running.
+// meanwhile; a click leaves the picture, the pen draws on it, and Back to 3D asks before closing
+// it; a second render cancelled on the busy line leaves no picture and no Blender running.
 // Blender then makes a washing machine to measure. A shop's GLB of a chair, uploaded, becomes one of the person's own
 // models at the shop's size, and shows in 3D; a sofa known from photos is made to measure, green.
 // Asked for the room as one stands in it, the model renders a camera at eye level at the final
@@ -736,9 +737,30 @@ for (const name of browsers) {
     const rendered = (Date.now() - renderAsked) / 1000;
     await page.screenshot({ path: `build/home-planner-${name}-render.png` });
     await until(async () => !await busy(), "the busy line gone once the picture shows", 5_000);
+    // A click leaves the picture; the pen draws on it; Back to 3D, at its bottom right, asks first
+    // while the drawing is not saved ("Close it" where it was), then shows the 3D view again.
     await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2);
+    await sleep(800);
+    const stays = await changed(scene, await look());
+    assert.ok(stays > 0.3, `a click leaves the picture: ${stays}`);
+    await page.mouse.click(pen.x, pen.y);
+    await page.mouse.click(swatch(0).x, swatch(0).y);
+    await page.mouse.move(view.x + 300, view.y + 200);
+    await page.mouse.down();
+    for (let step = 1; step <= 12; step++) { await page.mouse.move(view.x + 300 + step * 15, view.y + 200); await sleep(20); }
+    await page.mouse.up();
+    await page.mouse.click(pen.x, pen.y);
+    await sleep(500);
+    const drawnOn = await count(view, RED);
+    assert.ok(drawnOn.found > 50, `the pen draws on the picture: ${JSON.stringify(drawnOn)}`);
+    const backTo3d = { x: 1600 - 10 - 30, y: 900 - 10 - 18 };
+    await page.mouse.click(backTo3d.x, backTo3d.y);
+    await sleep(800);
+    const askedFirst = await changed(scene, await look());
+    assert.ok(askedFirst > 0.3, `Back to 3D asks first, the drawing not saved: ${askedFirst}`);
+    await page.mouse.click(backTo3d.x, backTo3d.y);
     const back = await changed(scene, await settled());
-    assert.ok(back < 0.05, `a click on the picture shows the 3D view again: ${back}`);
+    assert.ok(back < 0.05, `Close it shows the 3D view again: ${back}`);
     // Render again and cancel it on the busy line: the line goes, no picture comes, and Blender stops.
     await page.mouse.click(renderButton.x, renderButton.y);
     await until(busy, "the busy line of the second render", 30_000);

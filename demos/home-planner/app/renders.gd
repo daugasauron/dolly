@@ -3,6 +3,7 @@ extends TextureRect
 ## for one: the app writes the scene (the plan, the camera, the size) and runs render-scene, which
 ## brings Blender into the session the first time; the picture then covers the 3D view until clicked.
 
+const Look := preload("res://look.gd")
 const REQUEST := "/tmp/home-planner/render.request" # "NUMBER PATH [from=… to=…]", which `plan render` waits for
 const PLACE := "/tmp/home-planner/render"
 const WIDE := 1280 # the picture's width; its height the 3D view's shape gives, which it fills
@@ -17,6 +18,14 @@ var target := ""
 var started := 0
 var served := ""
 var looked := 0.0
+# The pen on the picture: its strokes in the picture's pixels, each {colour, points}; the one drawn.
+var strokes: Array = []
+var stroke := {}
+var saved := true # whether the picture as drawn on is saved
+var bar := HBoxContainer.new()
+var question := Label.new()
+var save_button := Button.new()
+var back_button := Button.new()
 
 
 func _ready() -> void:
@@ -25,6 +34,24 @@ func _ready() -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Its buttons at its bottom right: Save picture, and Back to 3D, which asks first when a drawing
+	# on it would be lost.
+	bar.add_theme_constant_override("separation", 6)
+	question.add_theme_color_override("font_color", Look.YELLOW)
+	question.visible = false
+	bar.add_child(question)
+	for made: Array in [[save_button, "Save picture", save_picture], [back_button, "Back to 3D", back]]:
+		var button: Button = made[0]
+		button.text = made[1]
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(made[2])
+		bar.add_child(button)
+	add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_right = -10.0
+	bar.offset_bottom = -10.0
 
 
 ## A render from the 3D view's camera, or from a camera `plan render` names: "from=X,Y[,H]" and
@@ -138,8 +165,11 @@ func _process(delta: float) -> void:
 	var seconds := (Time.get_ticks_msec() - started) / 1000
 	if FileAccess.file_exists(target):
 		texture = ImageTexture.create_from_image(Image.load_from_file(target))
+		strokes.clear()
+		saved = true
+		asking(false)
 		visible = true
-		main.say("Rendered by Blender in %d s. Click the picture to go back to the 3D view." % seconds)
+		main.say("Rendered by Blender in %d s. Draw on it with the pen; Back to 3D at its bottom right." % seconds)
 	else:
 		var lines: PackedStringArray = main.read_text(target + ".log").strip_edges().split("\n")
 		main.say("The render failed: %s" % lines[-1])
@@ -150,6 +180,102 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		visible = false
-		accept_event()
+	# A click leaves the picture; the pen draws on it, the eraser takes a stroke away.
+	var button := event as InputEventMouseButton
+	var motion := event as InputEventMouseMotion
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and main.pen:
+		if button.pressed and main.erasing():
+			erase_at(button.position)
+		elif button.pressed:
+			stroke = {"colour": main.pen_colour, "points": [to_picture(button.position)]}
+		elif not stroke.is_empty():
+			if (stroke["points"] as Array).size() > 1:
+				strokes.append(stroke)
+				saved = false
+			stroke = {}
+		queue_redraw()
+	elif motion != null and motion.button_mask & MOUSE_BUTTON_MASK_LEFT and main.pen:
+		if main.erasing():
+			erase_at(motion.position)
+		elif not stroke.is_empty():
+			stroke["points"].append(to_picture(motion.position))
+		queue_redraw()
+	accept_event()
+
+
+## Where the picture shows in this rectangle, its shape kept, and its scale.
+func shown_rect() -> Rect2:
+	if texture == null:
+		return Rect2(Vector2.ZERO, size)
+	var picture := Vector2(texture.get_size())
+	var scale_by := minf(size.x / picture.x, size.y / picture.y)
+	return Rect2((size - picture * scale_by) / 2.0, picture * scale_by)
+
+
+func to_picture(point: Vector2) -> Vector2:
+	var shown := shown_rect()
+	return (point - shown.position) / shown.size * Vector2(texture.get_size())
+
+
+func to_screen(point: Vector2) -> Vector2:
+	var shown := shown_rect()
+	return shown.position + point / Vector2(texture.get_size()) * shown.size
+
+
+func erase_at(point: Vector2) -> void:
+	for each: Dictionary in strokes.duplicate():
+		if (each["points"] as Array).any(func(at: Vector2) -> bool: return to_screen(at).distance_to(point) < 10.0):
+			strokes.erase(each)
+			saved = false
+
+
+## Every stroke on the picture away (Clear all); how many there were.
+func clear_strokes() -> int:
+	var count := strokes.size()
+	strokes.clear()
+	queue_redraw()
+	return count
+
+
+func _draw() -> void:
+	for each: Dictionary in strokes + ([stroke] if not stroke.is_empty() else []):
+		var points := PackedVector2Array((each["points"] as Array).map(to_screen))
+		if points.size() > 1:
+			draw_polyline(points, Look.pen(each["colour"]), 4.0, true)
+
+
+## The picture with its drawing, as a PNG in ~/plans, offered by the page to keep.
+func save_picture() -> void:
+	var image := Image.load_from_file(target)
+	image.convert(Image.FORMAT_RGBA8)
+	var thick := maxi(3, roundi(4.0 * image.get_width() / maxf(shown_rect().size.x, 1.0)))
+	for each: Dictionary in strokes:
+		var points: Array = each["points"]
+		for index in points.size() - 1:
+			var from: Vector2 = points[index]
+			var to: Vector2 = points[index + 1]
+			for step in maxi(1, ceili(from.distance_to(to))):
+				var at := from.lerp(to, step / maxf(from.distance_to(to), 1.0))
+				image.fill_rect(Rect2i(Vector2i(at) - Vector2i(thick / 2, thick / 2), Vector2i(thick, thick)), Look.pen(each["colour"]))
+	var path: String = main.plans.path_join("render-%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
+	image.save_png(path)
+	OS.create_process("/bin/download", [path])
+	saved = true
+	asking(false)
+	main.say("Saved as %s; the page offers it, at its bottom left." % path.get_file())
+
+
+## Back to the 3D view: at once, or after asking when the drawing on the picture is not saved.
+func back() -> void:
+	if not saved and not strokes.is_empty() and not question.visible:
+		asking(true)
+		return
+	asking(false)
+	strokes.clear()
+	visible = false
+
+
+func asking(on: bool) -> void:
+	question.text = "Close the render? Your drawing on it will be lost." if on else ""
+	question.visible = on
+	back_button.text = "Close it" if on else "Back to 3D"
