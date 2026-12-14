@@ -10,8 +10,8 @@ REQUIRES HOST threads@0
 # C++: a program links it with c++, -lEGL -lgallium_dri -lz -lm -pthread.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-USE /demos/tools/Dollyfile-meson 5bea32004af36d6e7404f82b0fd7df71097572a1432ba1ff3e18c539fbc5fd19
-USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+USE /demos/tools/Dollyfile-meson b2c5f00fdc701e154dfb327c36f767d512decd58ec7c758eb630afde7c4275c5
+USE /demos/tools/Dollyfile-pkgconf 8e2ce4b0eeb0bf8517f3d5c7949eacbf3e6dafba3d05b7cda72961bd29eb9a45
 
 REQUIRES TOOL   ar
 REQUIRES TOOL   c++

@@ -7,10 +7,10 @@ REQUIRES HOST threads@0
 
 # seaborn, statistical plots on pandas and Matplotlib, from the wheel PyPI publishes.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-INSTALL /demos/python/Dollyfile-numpy fa2b0300b3c8527a69be8df34359287bb7d1ee943b4f2d50446b2150fbdc1999
-INSTALL /demos/python/Dollyfile-pandas 0f0639fc89e8a1adeadcbec787ef245b402f9599d45b2c3f0b0627555949abdc
-INSTALL /demos/python/Dollyfile-matplotlib 737f35a5d01b7f7f663e69cb9a95e52fa4d58e38e30fcd8cdff4e5018287981b
+INSTALL /demos/python/Dollyfile-python cc96eb5133a41d4c24ee522446130708443e7aa149736215af68ec238836df0d
+INSTALL /demos/python/Dollyfile-numpy 75b581ba8912dc4e2c0719e438d63d6c17ee4d013747038f425dc46d72bb1dcf
+INSTALL /demos/python/Dollyfile-pandas 71acfb1c620a6d2a9b0695b687a98688e9230e509eaaa3a27175d092c6801d8d
+INSTALL /demos/python/Dollyfile-matplotlib 769a3a3a48ba98af38ec190afce78085df617a9f0dcf65377bd4bc0675bf3eb2
 REQUIRES TOOL pip
 
 SOURCE /dist/static/python-data/seaborn-0.13.2-py3-none-any.whl 636f8336facf092165e27924f223d3c62ca560b1f2bb5dff7ab7fad265361987 /tmp/seaborn-0.13.2-py3-none-any.whl

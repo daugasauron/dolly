@@ -14,7 +14,7 @@ REQUIRES HOST threads@0
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
 INSTALL /demos/zero-ad/Dollyfile-openal fcc747a5b882a470de00e74dce80035e270ed5d449317ec28da39e0233c697b2
-INSTALL /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+INSTALL /demos/tools/Dollyfile-pkgconf 8e2ce4b0eeb0bf8517f3d5c7949eacbf3e6dafba3d05b7cda72961bd29eb9a45
 INSTALL /demos/tools/Dollyfile-freetype 055c7f2a94b63fd470b53fc00792a7ea885055b0bce561618c26cacd4a7a8e02
 INSTALL /demos/xonotic/Dollyfile-libvorbis 309557bea491fd626269ab909b84d1b0bd3cd9f828fc994f3dea4e17154be64b
 INSTALL /demos/tools/Dollyfile-fmt 4525afc7df0d3f8ce7da0c5ca2d4388ab2fe26eae0fdfe87ebd4295d9b7a84b2
@@ -23,7 +23,7 @@ INSTALL /demos/zero-ad/Dollyfile-libxml2 172e6310022406445d6db14fc8f1246a809c0a1
 INSTALL /demos/zero-ad/Dollyfile-libsodium b743becc520c0f490d32900bd290b878266404e73e6b624f86a019d74caf3a77
 INSTALL /demos/zero-ad/Dollyfile-boost-headers c32b002e55cdfe40cfa94b6128860a8e19cbbe8ac3a5d45fedb0af1a8a7a5727
 INSTALL /demos/zero-ad/Dollyfile-icu 78931ed329797f0574f5ac8ecf856f740f9951c083a4601a23db72c4b8f75ec7
-INSTALL /demos/sdl2/Dollyfile-sdl2-x11 1d2307a2d4293cb14af141aa77f3f7726cec9867e32352c7223e6dde0a2a1198
+INSTALL /demos/sdl2/Dollyfile-sdl2-x11 3488008fac9d31755e20f6c6a032650d24ce69b8a53c51eb4361d14976fa06a2
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL cc
@@ -50,7 +50,7 @@ FILE /usr/lib/pkgconfig/libcurl.pc
 SLOP PKG_CONFIG_PATH=/usr/lib/sdl2-x11/pkgconfig pkg-config --exists zlib libcurl icu-i18n libsodium libenet libpng freetype2 vorbisfile fmt libxml-2.0 openal sdl2
 
 # SpiderMonkey: its headers, the two archives, its pkg-config file and licences.
-INSTALL /demos/zero-ad/Dollyfile-spidermonkey 6414e8c3d09ab92795830759bd7c8104674d8c885d19332a2eecf4f0b8e06094
+INSTALL /demos/zero-ad/Dollyfile-spidermonkey 58217968580ab90749539354b6ba679857274b087c99f476d46377f6a489b16c
 
 # Probes for test/0ad-enet-browser.mjs, test/0ad-openal-browser.mjs and
 # test/0ad-spidermonkey-browser.mjs.

@@ -9,10 +9,10 @@ REQUIRES HOST runtime@0
 # -ljs_static -ljsrust -lz.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-USE /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-USE /demos/rust/Dollyfile-cargo b5d282533abf5efab5fcc4461f8ea1e36d57ac969891b70865de3a23b9fb0813
-USE /demos/rust/Dollyfile-cbindgen 4bd6c052b95474a69869f13861192ca165e5c8512f389064eaf899eb5328c67b
-USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+USE /demos/python/Dollyfile-python cc96eb5133a41d4c24ee522446130708443e7aa149736215af68ec238836df0d
+USE /demos/rust/Dollyfile-cargo 9dd19b2373161512fc3d5dd51b73c7dbb937699c6a92f2f526e1b3e5475b847f
+USE /demos/rust/Dollyfile-cbindgen d467883dc711dbd45c2aac172f45321ed9dd508de5ad734c0d49f167f41b7729
+USE /demos/tools/Dollyfile-pkgconf 8e2ce4b0eeb0bf8517f3d5c7949eacbf3e6dafba3d05b7cda72961bd29eb9a45
 REQUIRES HEADER zlib
 REQUIRES LIB z
 REQUIRES TOOL cc

@@ -25,7 +25,7 @@ INSTALL /Dollyfile-nena 430a8ee74471883c06ae86d9348ab0bcede5da6370c910e89c296331
 INSTALL /Dollyfile-transfer 75b72bfc2c3a48660d87883a6c530dab786921697e32fc8253ce58ff1f9d713a
 INSTALL /Dollyfile-html f7d2348160ad5bd94a936833ff6a5ccd5d7d810a041ef609ec7a1120d7dcd64e
 INSTALL /Dollyfile-ps ca50cc0e628e9a4adacf91febd5e26b9ee2825a4e9ab33b9ee41d313b29a291f
-INSTALL /demos/python/Dollyfile-seaborn db2db29e6d1f6677b47a72a2757e84b4d7d7ba6ef1a560aa96f77d9a66b5a008
+INSTALL /demos/python/Dollyfile-seaborn 9c681a63c89dd7463b6571f81f5ad087f60576ed9599fb006613ec57e0d333e4
 REQUIRES TOOL python
 
 # The font list Matplotlib writes on its first import, which takes 6 s, kept

@@ -9,7 +9,7 @@ REQUIRES HOST threads@0
 # its library, without its programs, Python, GPU tests or SIMD. Compiled with
 # -pthread: a program links it so, on threads@0.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
-INSTALL /demos/tools/Dollyfile-expat 8dc4707dda46643b4cc6f5c3c3f62e9a58cdec1b11d5579677b24b41246ae92c
+INSTALL /demos/tools/Dollyfile-expat 31327124e8469588c6751de21e864f9728162e4e68e1939d7ffd7f0d110c6c87
 INSTALL /demos/tools/Dollyfile-yaml-cpp 3cdd81e2afaf1a571a0cd205c7661e570002fcc65db53a19783bc8b770cf1003
 INSTALL /demos/tools/Dollyfile-pystring db50602476aa47cb49ea7f5ea86f488135d48c52eab1ab7dacc089835225b554
 INSTALL /demos/tools/Dollyfile-minizip-ng b48854775a389a49d588c2bd274e1cfe64a2067026cd4da6bf09fbf3eb3afee5
