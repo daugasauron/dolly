@@ -1,8 +1,14 @@
 # Input: a typed key arrived twice under load (local-llm run 9: /local reached Pi as /llocal)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 420
 - TAGS: bug,input,regression,0.1.11
+
+## Closed, 15 December 2026
+
+Not reproduced in 3,640 in-browser rounds; the cause is not found. local-llm's editor check names
+the layer if a key doubles again (fix/doubled-key-race, 1dff7f9be), and rounds 11g to 11n did not
+show it. A recurrence opens a new task with that record.
 
 ## State (13 December 2026, 19:12)
 

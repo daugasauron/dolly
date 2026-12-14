@@ -1,8 +1,14 @@
 # amy on the desktop shows an install's progress: bytes so far of the whole
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 275
 - TAGS: amy,desktop,packages,0.1.11
+
+## Closed, 15 December 2026
+
+Done: feature/amy-progress merged (c2fcf59fc), amy-progress-browser 20 of 20, and the rounds since
+built amy-gui with it (11n, c9fb364ae). The tile's count on the desktop was not looked at by hand;
+it reads the same line the test checks.
 
 ## State (10 December 2026)
 

@@ -1,8 +1,14 @@
 # Wine test: timing races beside busy loops (8 of 10 with 12 loops)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 340
 - TAGS: bug,flaky,test,wine,0.1.11
+
+## Closed, 15 December 2026
+
+Demo-only: the owner, 14 December, Wine "is just a demo thing" and "no one will ever use wine in
+dolly". The Wine test passes at a round's own load (11l to 11n); its races beside busy loops are not
+worth more work. fix/wine-load-races (two races fixed, 9 of 10 loaded) stays unmerged.
 
 ## State
 

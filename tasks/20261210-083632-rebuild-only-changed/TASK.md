@@ -1,8 +1,15 @@
 # A round rebuilds only what changed: image inputs as precise as what each build reads, and early cutoff on identical outputs
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 310
 - TAGS: build,iteration,images,performance,0.1.11
+
+## Closed, 15 December 2026
+
+Done as far as it is wanted: the memory-gated scheduler, the 11a/11b measurement and "What rebuilds
+an image" are merged (6198f842f). That a core change rebuilds every image is by design (the owner);
+the comparison of a round at five jobs with 11b's 424 min was not recorded and nobody works on it.
+Fewer core changes are task core-change-reflection.
 
 ## State (11 December 2026, 00:55)
 

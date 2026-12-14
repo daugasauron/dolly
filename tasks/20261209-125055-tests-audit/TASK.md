@@ -1,8 +1,15 @@
 # Tests: each one earns its time, and testing no longer slows iteration
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 300
 - TAGS: tests,iteration,audit,0.1.11
+
+## Closed, 15 December 2026
+
+Done: audit/tests (a35356ce7) and audit/tests-2 (7fcae172d) are merged, the GPU stage runs on three
+displays in about 40 minutes for 114, and round 11n passed every stage. Left and not being worked
+on: the suites on the build VM during the GPU stage, and a shorter desktop-xonotic, which is a
+game's test.
 
 ## State (9 December 2026, 23:15)
 

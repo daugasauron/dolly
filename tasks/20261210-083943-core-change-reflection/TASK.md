@@ -1,19 +1,24 @@
 # Reflection: why the small core keeps changing, the impact of each change weighed before it is made, and fewer rebuilds
 
 - STATUS: OPEN
-- PRIORITY: 320
+- PRIORITY: 400
 - TAGS: iteration,core,decisions,0.1.11
 
-## State (10 December 2026)
+## State (15 December 2026)
 
-Open. Filed by the owner's request, after round 11b had started on two days of merges that again
-included core changes, so every image rebuilds.
+Open. The reflection is written (below), the owner agreed, and AGENTS.md's "Changing the core"
+(c3beaec0a) is in force: rules 1, 2 and 7. Since then round 11n carried one large verified batch.
 
-The first rule is in force. The owner agreed with the analysis ("Put this in AGENTS.md or something,
-this is incredibly important"): AGENTS.md's "Changing the core" (c3beaec0a). Each core change's
-impact is weighed before it is made, never for convenience, a core fix's cause is found, and core
-changes are batched into a round of verified work. The reflection itself (the classification and
-the rest) is still to do.
+Left, in order:
+- Rule 6, the one that serves the product: review each host contract, the commands and libc's
+  surface against what apps asked of the core since v0.1.9 and against the home planner's
+  workarounds (a pane fed through files because Godot's pipes fork; wheel-before-move), and
+  propose each generalization to the owner as one batch: transfers as streams or descriptors,
+  standard file metadata, the driver's standard flags, full key state.
+- Rule 4: a core smoke of real programs (CPython, Lua, a session's start, a C++ program, Slop's
+  tests) that a seed-reaching change passes before it joins a batch.
+- Rule 3: `scripts/core-impact.sh BASE`, which says what a branch rebuilds.
+- The EDQUOT leftovers queued below.
 
 ## The reflection (10 December 2026, 18:00)
 

@@ -1,8 +1,14 @@
 # desktop-xonotic fails now and then: a replay's last look after its window closed (round 11c), and a log check with status 2 and no screen
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
+
+## Closed, 15 December 2026
+
+Done: fix/xonotic-flaky merged (96a28ba7d), 20 of 20 alone, and the GPU stages of the rounds since
+passed it (11n, c9fb364ae). Cause 2 was not seen again; the test names the failing log check if it
+is.
 
 ## State (11 December 2026, 13:12)
 

@@ -1,8 +1,13 @@
 # desktop-xonotic: a replay under load ran past its stage's fixed 600 s
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 380
 - TAGS: tests,gpu,bug,0.1.11
+
+## Closed, 15 December 2026
+
+Done: fix/xonotic-stall merged (c8f1cdc85), desktop-xonotic 40 of 40 quiet and beside 16 busy loops,
+and round 11n's GPU stage passed it (c9fb364ae).
 
 ## State (13 December 2026, 16:47)
 
