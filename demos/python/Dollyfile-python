@@ -361,13 +361,13 @@ REQUIRES TOOL python
 
 # CPython's bundled pip, installed offline without build-time bytecode.
 SLOP python \
-  /usr/lib/python3.14/ensurepip/_bundled/pip-26.2.1-py3-none-any.whl/pip \
+  /usr/lib/python3.14/ensurepip/_bundled/pip-26.3-py3-none-any.whl/pip \
   install \
   --no-compile \
   --no-index \
   --disable-pip-version-check \
   --root-user-action=ignore \
-  /usr/lib/python3.14/ensurepip/_bundled/pip-26.2.1-py3-none-any.whl
+  /usr/lib/python3.14/ensurepip/_bundled/pip-26.3-py3-none-any.whl
 FOLDER /usr/lib/python3.14/site-packages
 EXPORTS TOOL pip
 EXPORTS TOOL pip3
