@@ -5,7 +5,7 @@ REQUIRES HOST threads@0
 
 # DuckDB from its release's sources, unchanged, built by its own CMake project: the duckdb shell
 # with the extensions upstream links into it (core functions, Parquet, JSON and ICU's dates and
-# collations) and its SQLite reader, from that extension's repository. Told:
+# collations) and its SQLite and Excel readers, from those extensions' repositories. Told:
 # - no extension loading (ENABLE_EXTENSION_LOAD=OFF): a session has no sockets to fetch one, and
 #   upstream's builds are another machine's code;
 # - no jemalloc, which has no wasm64 port: musl's malloc;
@@ -16,26 +16,50 @@ REQUIRES HOST threads@0
 #   the program is not threaded, starts no worker thread and sizes its memory limit by the
 #   little memory it starts with. So the package needs threads@0.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
+INSTALL /demos/tools/Dollyfile-expat 8dc4707dda46643b4cc6f5c3c3f62e9a58cdec1b11d5579677b24b41246ae92c
+REQUIRES HEADER expat
+REQUIRES HEADER zlib
+REQUIRES LIB expat
+REQUIRES LIB z
 REQUIRES HEADER libc
 REQUIRES TOOL cc
 REQUIRES TOOL cmake
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL mkdir
+REQUIRES TOOL patch
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL test
 
-SOURCE /dist/static/duckdb/duckdb.tar.gz 4246261ae7c4a93db9c15a422a489002e05e54a4d6262ea56257b75221a70b93 /tmp/duckdb.tar.gz
+SOURCE /dist/static/duckdb/duckdb.tar.gz adf3777233b3478da83baf9281a9abebbb293ca2aa60ab5ebf11fc57e8ffa74e /tmp/duckdb.tar.gz
 SLOP gzip -dc /tmp/duckdb.tar.gz | tar -xf - -C /
 FILE /tmp/duckdb-dolly/dolly-sched-getcpu.c
     #include <errno.h>
     int sched_getcpu(void) { errno = ENOSYS; return -1; }
 SLOP cc -O2 -c /tmp/duckdb-dolly/dolly-sched-getcpu.c -o /tmp/duckdb-dolly/dolly-sched-getcpu.o
-# The SQLite reader (ATTACH 'file.sqlite', sqlite_scan), from its own repository, linked in.
+# minizip-ng for the Excel reader, as its vcpkg port builds it (-ng names, zlib alone), into the
+# build's /usr where the reader's CMake finds it; the package has it linked in.
+SLOP cmake -S /tmp/minizip-ng -B /tmp/minizip-ng-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DMZ_LIB_SUFFIX=-ng -DMZ_FETCH_LIBS=OFF -DMZ_LIBCOMP=OFF -DMZ_PKCRYPT=OFF -DMZ_WZAES=OFF \
+  -DMZ_OPENSSL=OFF -DMZ_SIGNING=OFF -DMZ_PPMD=OFF -DMZ_LZMA=OFF -DMZ_ZSTD=OFF -DMZ_BZIP2=OFF -DMZ_ICONV=OFF \
+  -DMZ_ZLIB=ON -DMZ_ZLIB_FLAVOR=zlib
+SLOP cmake --build /tmp/minizip-ng-build -j4
+SLOP cmake --install /tmp/minizip-ng-build
+SLOP mkdir -p /usr/share/licenses/duckdb/expat /usr/share/licenses/duckdb/zlib
+SLOP cp /usr/share/licenses/expat/COPYING /usr/share/licenses/duckdb/expat/COPYING
+SLOP cp /usr/share/licenses/zlib/LICENSE /usr/share/licenses/duckdb/zlib/LICENSE
+# The Excel reader names a calendar field ERA, which musl's <langinfo.h> defines as a macro.
+SLOP patch -p1 -d /tmp/duckdb-ext/excel -i /tmp/duckdb-dolly/excel-langinfo-era.patch
+# The SQLite reader (ATTACH 'file.sqlite', sqlite_scan) and the Excel reader and writer
+# (read_xlsx, COPY ... (FORMAT xlsx)), from their own repositories, linked in.
 FILE /tmp/duckdb-dolly/extensions.cmake
     duckdb_extension_load(sqlite_scanner SOURCE_DIR /tmp/duckdb-ext/sqlite_scanner)
     duckdb_extension_statically_link(sqlite_scanner)
+    duckdb_extension_load(excel SOURCE_DIR /tmp/duckdb-ext/excel INCLUDE_DIR /tmp/duckdb-ext/excel/src/excel/include)
+    duckdb_extension_statically_link(excel)
 SLOP time cmake -S /tmp/duckdb -B /tmp/duckdb-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-pthread -DCMAKE_CXX_FLAGS=-pthread \
   "-DCMAKE_EXE_LINKER_FLAGS=-pthread /tmp/duckdb-dolly/dolly-sched-getcpu.o" \
@@ -51,4 +75,4 @@ SLOP mkdir -p /usr/share/man/cat1 && NO_COLOR=1 duckdb -help > /usr/share/man/ca
 EXPORTS TOOL duckdb
 FILE /usr/share/man/cat1/duckdb.1
 FOLDER /usr/share/licenses/duckdb
-SLOP rm -rf /tmp/duckdb /tmp/duckdb-build /tmp/duckdb-dolly /tmp/duckdb-ext /tmp/duckdb.tar.gz
+SLOP rm -rf /tmp/duckdb /tmp/duckdb-build /tmp/duckdb-dolly /tmp/duckdb-ext /tmp/duckdb.tar.gz /tmp/minizip-ng /tmp/minizip-ng-build

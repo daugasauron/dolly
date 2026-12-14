@@ -1,6 +1,7 @@
 // DuckDB in default, as a person installs it: SQL straight over files. A CSV of orders and a JSON
 // array of customers are joined with a Parquet file of products, which DuckDB writes from a CSV
-// and whose footer's schema it reads back; a SQLite database is attached and joined too.
+// and whose footer's schema it reads back; a SQLite database is attached and joined too, and the
+// result is written as an Excel workbook and read back.
 // Usage: [DOLLY_BROWSER=firefox] node demos/duckdb/test/duckdb-browser.mjs
 import { browsers } from "../../browsers.mjs";
 import { demoTest, writeCommand } from "../../browser.mjs";
@@ -33,5 +34,10 @@ for (const browser of browsers) {
     await run(`cd /tmp/data && ${lines(sql("select c.city, sum(o.quantity * p.price) from 'orders.csv' o " +
       "join 'customers.json' c on c.id = o.customer join 'products.parquet' p on p.id = o.product " +
       "group by c.city order by c.city"), ["Leeds,79.0", "Osaka,38.0", "Turin,22.5"])}`);
+    // The same totals as an Excel workbook, which read_xlsx reads back.
+    await run(`cd /tmp/data && ${sql("copy (select c.city, sum(o.quantity * p.price) as spent from 'orders.csv' o " +
+      "join 'customers.json' c on c.id = o.customer join 'products.parquet' p on p.id = o.product " +
+      "group by c.city order by c.city) to 'spent.xlsx' (format xlsx, header true)")} && ` +
+      lines(sql("select city, spent from read_xlsx('spent.xlsx') order by city"), ["Leeds,79.0", "Osaka,38.0", "Turin,22.5"]));
   });
 }

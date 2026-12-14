@@ -1,0 +1,12 @@
+--- a/src/excel/numformat/include/nf_calendar.h
++++ b/src/excel/numformat/include/nf_calendar.h
+@@ -27,6 +27,9 @@
+ #include <algorithm>
+ #include "duckdb/common/vector.hpp"
+ 
++// musl's <langinfo.h>, which the headers above bring in, defines ERA, an nl_langinfo item, as a
++// macro; CalendarFieldIndex::ERA below is another name.
++#undef ERA
+ 
+ namespace duckdb_excel {
+ 

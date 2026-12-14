@@ -9,16 +9,18 @@ and written in place (`select * from 'orders.csv'`), joined and aggregated.
 - `duckdb`: DuckDB's shell, SQL over CSV, JSON and Parquet files.
 
 The shell has the extensions upstream links into it: core functions, Parquet, JSON, and ICU's
-time zones, calendars and collations; and the SQLite reader, from its own repository.
+time zones, calendars and collations; and the SQLite and Excel readers, from their own
+repositories (with minizip-ng and the `expat` and `zlib` packages, linked in).
 
 ## Use
 
 - `duckdb FILE.duckdb` keeps a database in the session's files; without a file it is in memory.
   `duckdb -c "SQL"` runs one statement, `-csv`, `-json` and `-markdown` choose the output.
 - `ATTACH 'shop.sqlite' AS shop (TYPE sqlite)` reads and writes a SQLite database.
+- `read_xlsx('book.xlsx')` reads a workbook's sheet and `COPY ... TO 'book.xlsx' (FORMAT xlsx)`
+  writes one.
 - No other extension: `INSTALL` and `LOAD` are refused (`ENABLE_EXTENSION_LOAD=OFF`), as a session
-  has no sockets and upstream's builds are another machine's code. So Excel and `httpfs` files
-  are not read.
+  has no sockets and upstream's builds are another machine's code. So `httpfs` URLs are not read.
 - Queries run threads: an image that installs the package declares `threads@0`, as `default`
   does.
 

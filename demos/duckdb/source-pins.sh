@@ -13,3 +13,8 @@ DOLLY_DUCKDB_SQLITE_SHA256=833acb8115e0e95fa06f6a186f1529f8ac5c9744b4e0ee4453c77
 DOLLY_DUCKDB_DBCONNECTOR_COMMIT=c305670b5729cc6dbda8d395eeb63b4d1487c064
 DOLLY_DUCKDB_DBCONNECTOR_URL='https://codeload.github.com/duckdb/database-connector/tar.gz/c305670b5729cc6dbda8d395eeb63b4d1487c064'
 DOLLY_DUCKDB_DBCONNECTOR_SHA256=34ec9b87023960e9286ce23351c926a21efff44ae137e5a1409ad2b3c6e365cf
+# DuckDB's Excel reader and writer (read_xlsx, COPY ... (FORMAT xlsx)) at the commit v2.0.1's
+# .github/config pins.
+DOLLY_DUCKDB_EXCEL_COMMIT=81bb84b115b97cc4edec4827714cac80da0127e1
+DOLLY_DUCKDB_EXCEL_URL='https://codeload.github.com/duckdb/duckdb-excel/tar.gz/81bb84b115b97cc4edec4827714cac80da0127e1'
+DOLLY_DUCKDB_EXCEL_SHA256=a3ded4838fcba53aa15f78bc3dc4d2258284e30d7e6d17d1cab2ece305188759
