@@ -2,7 +2,7 @@
 // where a manager runs (DOLLY_WINDOWS). Dear ImGui's SDL2 example (imgui-demo, demos/sdl2): two
 // under wm, one under the phone shell at the screen's size. The X server (Xsdl, an SDL program)
 // under wm, with the same example as its X client (imgui-x11). In each a click or tap folds the
-// example's demo window, and a close box or the switcher ends the program as SDL's quit.
+// example's "Hello, world!" window, and a close box or the switcher ends the program as SDL's quit.
 // Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/sdl-windows-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -15,11 +15,11 @@ const fixtures = { "wm.c": "demos/windows/wm.c", "phone-shell.c": "demos/windows
   "stb_truetype.h": "dist/static/default/stb_truetype.h", "win.h": "demos/windows/win.h" };
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
-// The example's clear colour, (0.45, 0.55, 0.60), and its demo window's background over it.
+// The example's clear colour, (0.45, 0.55, 0.60), and its windows' background over it.
 const clear = [115, 140, 153], dark = [20, 22, 23];
-// The demo window's fold arrow and a point inside it, in the example's window (imgui_demo.cpp
-// places it at (650, 20), 550 by 680).
-const arrow = [661, 29], inside = [900, 500];
+// The fold arrow of its "Hello, world!" window, which ImGui places at (60, 60), and a point of that
+// window's background, beside "Another Window": on a phone's screen too.
+const arrow = [71, 69], inside = [350, 135];
 const cases = [
   { name: "imgui-demo under wm", shell: "wm", packages: ["imgui"],
     command: "/tmp/ws/wm imgui-demo 'until test -e /dev/win/1; do sleep 1; done; exec imgui-demo'" },
@@ -72,11 +72,11 @@ for (const browser of browsers) for (const { name, shell, packages, command } of
       await sleep(200);
     }
   };
-  // The demo window is folded by its arrow: its background gives way to the clear colour.
+  // The window is folded by its arrow: its background gives way to the clear colour.
   const fold = async ([left, top], click, what) => {
-    await shows(left + inside[0], top + inside[1], dark, `${what}'s demo window`);
+    await shows(left + inside[0], top + inside[1], dark, `${what}'s window`);
     await click(await at(left + arrow[0], top + arrow[1]));
-    await shows(left + inside[0], top + inside[1], clear, `${what}'s demo window folded`);
+    await shows(left + inside[0], top + inside[1], clear, `${what}'s window folded`);
   };
   if (shell === "wm") {
     // Windows open cascaded from (40, 62), 30 apart (wm.c); the example's window is 1280 by 800
