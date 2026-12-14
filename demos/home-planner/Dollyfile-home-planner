@@ -43,7 +43,7 @@ SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee685
 SOURCE /dist/static/home-planner/main.gd 3e814728d7b4be14508aa351b6282a1d37cabd143fe416db3056d49563c8bffe /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd d81c11d2aec75f3ee933502db827f44b378fc7c1d77d284fdf38c56621a47c74 /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 329f5d1de9c9d8d883f2cf0960c73b2b3c137d34d61dfd79340c306a838eab86 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd f9fbcc34ea26aba4d9af7c29487403b539bf71f5ffd83d46bcb0d559bfe7b7ce /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/view_3d.gd 0ca76fab749615536fa8d9473f947cb90a9c6a6cc2ce562612de3f9c5972737b /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd a9a3aa00ac40e5edfecd8d105cdcf2e4db56232df5a5475a18d9024208bdfce6 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd

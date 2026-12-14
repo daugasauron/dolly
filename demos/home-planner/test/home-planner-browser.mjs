@@ -662,7 +662,7 @@ for (const name of browsers) {
     await page.mouse.click(1560, 880);
     const still = await settled();
     await page.keyboard.down("w");
-    await sleep(900);
+    await sleep(600);
     await page.keyboard.up("w");
     const walked = await settled();
     const moved3d = await changed(still, walked);

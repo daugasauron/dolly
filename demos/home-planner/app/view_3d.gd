@@ -30,6 +30,9 @@ var shown_yaw := 0.0
 var shown_pitch := deg_to_rad(52.0)
 var shown_distance := 12.0
 var velocity := Vector3.ZERO
+# Overhead pieces (a beam, a pendant: their bottom 180 cm up or more), by part key: the height of
+# their bottom (m). They show only while the eye is under them, as a cut-away from above.
+var overhead := {}
 
 var pickables: Array = [] # {kind, element, transform, half}
 var wall_pieces: Array = [] # [wall, MeshInstance3D, its material, its faint material]
@@ -300,7 +303,10 @@ func build() -> void:
 		var tiles_here := finishes.map(func(id: Variant) -> bool: return main.models.tile(str(id)) != null)
 		var signature := "%s %s %s %s %s" % [Plan.inline(wall), Plan.inline(openings), [lit(wall)] + openings.map(lit), finishes, tiles_here]
 		make_part("wall " + str(wall.get("id")), signature, wall_of.bind(wall, openings), seen)
+	overhead.clear()
 	for item: Dictionary in main.plan.list("items"):
+		if Plan.number(item, "elevation", 0.0) >= 180.0:
+			overhead["item " + str(item.get("id"))] = Plan.number(item, "elevation", 0.0) / 100.0
 		var model_here: bool = item.has("model") and main.models.loaded.has(main.models.key(str(item.get("model")), item.get("size", [60, 60, 60])))
 		var finish_here: bool = main.models.tile(str(item.get("finish", ""))) != null
 		make_part("item " + str(item.get("id")), "%s %s %s %s" % [Plan.inline(item), lit(item), model_here, finish_here], item_of.bind(item), seen)
@@ -581,7 +587,7 @@ func _process(delta: float) -> void:
 	wish.y = key.call([KEY_PAGEUP, KEY_SPACE]) - key.call([KEY_PAGEDOWN, KEY_SHIFT])
 	var forward := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
-	var speed := clampf(distance * 0.45, 1.0, 12.0)
+	var speed := clampf(distance * 0.7, 1.6, 18.0)
 	var wanted := (forward * -wish.z + right * wish.x + Vector3.UP * wish.y).limit_length(1.0) * speed
 	velocity = velocity.lerp(wanted, 1.0 - exp(-delta * 7.0))
 	if velocity.length() > 0.001:
@@ -594,6 +600,11 @@ func _process(delta: float) -> void:
 	shown_distance = lerpf(shown_distance, distance, 1.0 - exp(-delta * 9.0))
 	camera.position = shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance)
 	camera.look_at(shown_target, Vector3.UP)
+	for part_key: String in overhead:
+		var under: bool = camera.position.y < overhead[part_key]
+		for node: Node3D in parts.get(part_key, {}).get("nodes", []):
+			if node.visible != under:
+				node.visible = under
 	# What depends on the eye is done again only when it moved or the scene changed.
 	height_told -= delta
 	var seen := [camera.transform, size, stroke.size(), drag.get("kind", ""), hovered.get("kind", ""), main.plan.list("marks").size(), main.hint3d, built,
@@ -643,6 +654,9 @@ func pick(point: Vector2, kinds: Array) -> Dictionary:
 			continue
 		var element: Dictionary = pickable["element"]
 		if faint.get(element.get("id") if pickable["kind"] != "opening" else element.get("wall"), false):
+			continue
+		# An overhead piece hidden from above is not there to the pointer either.
+		if pickable["kind"] == "item" and camera.position.y >= overhead.get("item " + str(element.get("id")), INF):
 			continue
 		var place: Transform3D = pickable["transform"]
 		var inverse := place.affine_inverse()
