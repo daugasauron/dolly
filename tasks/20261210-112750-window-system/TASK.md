@@ -99,6 +99,62 @@ The owner's shape (15 December, through the coordinator; no threads: "I prefer S
   - the build time.
   Then the three tests, 10 times alone per browser.
 
+The owner approved it (15 December): "SIMD is incredibly important. Name it aretha. Include the
+max package to get TileTensor and upgrade to latest stable mojo. This is the highest priority
+project for now." The library is **aretha**, a package of its own. The current Mojo with MAX's
+`layout` and `max.gpu` packages, `+simd128` and the present call are task mojo-current (lane A).
+aretha is written against them, in the skills' syntax and TileTensor style.
+
+On the managers: "it should get rewritten to use this as a first example of it working, but the
+important part of the window manager(s) is that they should have a SMALL responsibility that
+doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
+
+**The managers' boundary**:
+- **They do**:
+  - create: take each new window of `/dev/win`;
+  - place: a new window's position, a dock's edge;
+  - focus: which window gets the keys;
+  - raise: the stacking order;
+  - move, resize, minimize, close;
+  - decorations: the frame, the title, the close and minimize boxes;
+  - the phone shell's one window at a time at the screen's size, its switcher and its edge
+    gestures;
+  - draw all of that with aretha.
+- **They never**:
+  - start programs: a session's script starts the manager and its programs;
+  - draw a taskbar, a dock, a home grid, a launcher, a clock, a wallpaper or a menu;
+  - give notifications, settings or themes beyond the decorations;
+  - touch sound, the clipboard, input methods, files or the network;
+  - have keyboard shortcuts other than for windows.
+- **Separate programs, each a window like any other**: the taskbar or dock, the phone's home grid
+  (a launcher), a clock.
+- **What those need from `/dev/win`**:
+  - a window's kind: `kind dock` (at an edge, above the rest, its area kept clear) or `kind home`
+    (the phone's launcher, shown by the home gesture);
+  - every window's title and state (shown, minimized, focused) readable by any program;
+  - a program's request to the manager, written to a window's `ctl` (`raise`, `minimize`,
+    `close`), which the manager reads from `/dev/win/wm`.
+  These are lines of the existing files, in `kernel/windows.c`.
+
+**v1.1.0 against the skills** (the first CPU benchmark, before the upgrade): lambda arguments must
+be parenthesized and typed (`lambda (i: Int) -> UInt8: …`).
+
+**The first CPU measurement** (15 December, v1.1.0 without `+simd128`, so Mojo's vectors are
+scalarized; median microseconds of a frame over a 1600 by 1000 screen, Chrome headless):
+
+| | fill screen | 2 windows copied | 1 window over | thumbnail | 20 glyph rows |
+| --- | --- | --- | --- | --- | --- |
+| C (cc -O2) | 365 | 325 | 4700 | 160 | |
+| C (cc -O2 -msimd128) | 210 | 285 | 1605 | 155 | |
+| Mojo | 605 | 1715 | 4685 | 170 | 765 |
+| C through the Mojo C ABI | 359 | 720 | 3360 | 180 | 575 |
+
+- The C ABI works: the exports, `--emit object` and `ar`, linked by cc with `-lmojo-rt`. The
+  object is 4.6 KB; the program grew by 4 KB.
+- The copy should be a `memcpy` per row: C's loop becomes a bulk copy, Mojo's scalarized vector
+  loop does not.
+- Simd128's effect on Mojo is measured after the upgrade; on C it was 2.9 times for `over`.
+
 ## State (15 December 2026)
 
 Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 December), below:
