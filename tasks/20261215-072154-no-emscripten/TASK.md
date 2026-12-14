@@ -86,22 +86,23 @@ Direct uses in the kernel's code:
   `--export=__stack_pointer`, `--wrap=emscripten_resize_heap`, the exports
   `scripts/dolly-abi.mjs emit-emscripten-exports` lists (`_initialize` among them).
 
-Everything else goes through POSIX: the kernel calls 47 file functions, all of which end in
+Everything else goes through POSIX: the kernel calls 45 file functions, all of which end in
 WasmFS (`open`, `openat`, `read`, `write`, `pread`, `pwrite`, `lseek`, `close`, `dup`, `dup2`,
 `fcntl`, `fstat`, `fstatat`, `stat`, `lstat`, `mkdir`, `mkdirat`, `rmdir`, `unlink`,
 `unlinkat`, `rename`, `renameat`, `linkat`, `symlink`, `symlinkat`, `readlink`, `readlinkat`,
 `realpath`, `opendir`, `fdopendir`, `readdir`, `rewinddir`, `seekdir`, `telldir`, `closedir`,
 `scandir`, `ftruncate`, `futimens`, `utimensat`, `fchmod`, `fsync`, `chdir`, `fchdir`,
-`getcwd`, `mkstemp`, `fopen`/`fread`/`fseek`/`ftell`/`fclose` for the display plugin), and the
-rest of its libc is pure: strings, `snprintf`/`fiprintf`, `qsort`, `bsearch`, `strtol`,
-`strerror`, `getenv`/`setenv`/`environ`, `malloc` and its kin, `clock_gettime`/`getres`,
+`getcwd`, `mkstemp`; and it exports stdio's `fopen`, `fread`, `fseek`, `ftell`, `fclose` to the
+display plugin), and the rest of its libc is pure: strings, `snprintf`/`fiprintf`, `qsort`,
+`bsearch`, `strtol`, `strerror`, `getenv`/`setenv`/`environ`, `malloc` and its kin, `clock_gettime`/`getres`,
 `getentropy`, `abort`, `__assert_fail`. Process descriptors hold kernel descriptors (WasmFS's
 file table) and a `DIR *`; the display plugin's contract (abi/dolly-kernel-plugin-0.wat) imports
 23 libc functions from the kernel by name.
 
-The container does three more jobs in scripts/build.sh: Binaryen's `wasm-as` assembles the 30
-WAT contracts, 7 process fixtures and the dso fixtures (494 `i32.const`, 75 `i64.const`, 26
-`call`, 20 `local.get` and 14 other instructions in all: a small subset); clang checks
+The container does three more jobs in scripts/build.sh: Binaryen's `wasm-as` assembles the 29
+WAT contracts, 7 process fixtures and the dso fixtures (the contracts and process fixtures use
+494 `i32.const`, 75 `i64.const`, 26 `call`, 20 `local.get` and 19 other instructions once or a
+few times: a small subset); clang checks
 build/process-abi-check.c against the libc's headers; and `emcmake`/`cmake` drive the link.
 
 process-kernel.c works around seven WasmFS behaviours that a filesystem of Dolly's own does as
