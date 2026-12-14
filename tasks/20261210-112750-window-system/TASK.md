@@ -4,6 +4,54 @@
 - PRIORITY: 200
 - TAGS: display,desktop,design,gpu
 
+## For the owner's decision (15 December 2026, 07:00)
+
+**Merging `feature/window-system` adds to the core** 574 lines, all kernel or page, no ABI:
+- `kernel/windows.c` (327 lines, new) and the open hook in `kernel/process-kernel.c`: `/dev/win`.
+  - `/dev/win/new` opens a window: its `ctl` takes `title`, `size`, `damage` lines.
+  - `/dev/win/N/frame` holds its RGBA pixels; `/dev/win/N/events` gives input@0's 128-byte records.
+  - `/dev/win/wm` tells the manager each window's appearance, changes and end.
+  - The kernel only keeps the files; a manager composes them (`demos/windows`).
+- `/dev/input` and `/dev/touch` (`host/input/kernel.c`, `host/touch/kernel.c`): the lease holder
+  reads its records from a descriptor that `poll` waits on.
+- Page: `host/input/input.mjs` and `page/browser.mjs`, 24 lines:
+  - the Keyboard button beside a touch holder's buttons;
+  - the browser's Back as the key BrowserBack to the lease holder;
+  - the corner notes above the bar.
+
+**What rebuilds:**
+- The kernel and page parts: no image (`scripts/core-impact.sh`).
+- SDL2's window driver and the Xsdl change: SDL2 and the 32 demo images built on it (desktop, the
+  games, imgui, cyndi). No seed or system image. Best in the next round's batch.
+
+**Perimeter:**
+- The window table is kernel memory, assumed compromised like the rest.
+- The managers' gpu@0 packets are any program's, bounded by gpu@0.
+- One page change gains authority: the page adds one history entry when a user presses while a
+  program holds input@0, and Back takes it. No userspace value reaches a sink.
+- `docs/browser-boundary.md`'s input@0 row says so.
+
+**Evidence:**
+- 60 of 60 alone per browser after merging main's round 11o (02:59-05:30 today): the windows, the
+  phone shell, and SDL programs and the X server under them. 60 of 60 before the merge.
+- 486 of 486 source tests.
+- On an emulated Android phone: apps, gestures, switcher, edge Back and the keyboard's resize; touch
+  to frame in a median of 15 ms.
+
+**Open:**
+- (b) the 1-pixel size change at app switches on the emulated phone, below: Chrome's, not Dolly's
+  layout, as far as can be told without the emulator.
+- Android memory: an app's first large allocation fails under the shell (task
+  android-memory-growth, on main).
+- Not done here:
+  - GPU-resident frames (rows are still uploaded);
+  - GTK 4's, Qt's and Godot's backends;
+  - the desktop image starting X under `wm`;
+  - docs/display.md.
+
+**Recommendation:** approve the files' shape and merge with the next round's batch. It is
+mechanism only, measured, and changes nothing for programs that keep the lease.
+
 ## State (15 December 2026)
 
 Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 December), below:
@@ -246,7 +294,15 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
      412 CSS pixels and back within 150 ms (8 times in a minute, `checks4.mjs`), each a refit of
      the apps.
      - Earlier runs had three Dolly tabs open, one per `am start`, which made it worse.
-     - Cause not found. Open.
+     - Width and height grow together (411×463 to 412×464), which only the page's scale does.
+       Nothing of Dolly's lays the canvas out by its content: it fills a `minmax(0, 1fr)` cell,
+       the bar wraps in its row, the notes are absolute, and `html, body` hide overflow.
+     - The emulator's page is 1080 / 2.625 = 411.43 pixels wide, so a change of 0.02% crosses
+       the rounding of `clientWidth`.
+     - The same switches in Chrome at an exact 411 pixels, at 2.625, mobile and touch (CPU path,
+       `surface-repro.mjs`, `surface-repro.log`): no resize in 12 switches.
+     - So likely Android Chrome's scale moving during the gesture. Not confirmed: no emulator
+       while round 11p runs. Open.
   5. **Memory.** The CPU path no longer keeps a copy of each window: it reads the rows from the
      frame file into the frame it composes, so the manager's share of a full-screen window is gone.
      The failure stays, though:
