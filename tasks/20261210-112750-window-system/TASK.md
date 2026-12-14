@@ -18,14 +18,18 @@ Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 De
 - Existing SDL programs run unchanged under both managers (15 December). SDL2's Dolly driver
   opens a window of `/dev/win` when `DOLLY_WINDOWS` is set, which `wm` and `phone-shell` set for
   what they start. `demos/windows/test/sdl-windows-browser.mjs` runs Dear ImGui's upstream SDL2
-  example (`imgui-demo`), and in each case a click or tap folds the example's demo window:
+  example (`imgui-demo`), and in each case a click or tap folds the example's "Hello, world!"
+  window:
   - two under `wm`, each closed by its close box;
   - one under the phone shell at the screen's size, closed from the switcher;
   - the X server (Xsdl, an SDL program) as one window under `wm`, the same example inside it as
-    an X client (`imgui-x11`), the click passing through both. Its close box ends X.
-  The first two passed in Chrome and Firefox (`sdl-imgui-*.png`), the X case on the CPU path
-  (`sdl-x-under-wm-cpu.png`). The X case in the browsers and the 10 runs wait for the GPU
-  triage of round 11o.
+    an X client (`imgui-x11`), the click passing through both. Its close box ends X: Xsdl
+    takes a manager's close as SIGTERM.
+  All three passed in Chrome and Firefox, 02:54-02:59 on 15 December (`sdl-imgui-*.png`,
+  `sdl-x-under-wm-cpu.png` on the CPU path).
+- After main's round 11o was merged in, `sdl-windows-browser.mjs`, `windows-browser.mjs` and
+  `phone-shell-browser.mjs` passed 10 of 10 alone per browser, 60 of 60, 02:59-05:30 on 15
+  December (`series.log`, `series/`).
 
 Waiting for the owner: the files' shape is the contract to approve. Not merged. The kernel part
 rebuilds no image (`scripts/core-impact.sh`: none).
@@ -271,7 +275,7 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
   its events, the records it already decodes, plus CLOSE, SHOWN and BACK (SDL's window close,
   shown/hidden and `AC_BACK`). Under a manager it has no one-window limit. The pointer's shape
   and relative mode stay the manager's.
-- **The X server** is then one window showing its screen (Xsdl over SDL): IceWM and every X app
+- **The X server** is one window showing its screen (Xsdl over SDL, done): IceWM and every X app
   inside it.
 - **GTK 4, Qt, Godot, Wine, winit**: their Dolly backends change the same way, each from lease to
   window.
