@@ -20,7 +20,7 @@ const cache = "/tmp/typst-packages";
 for (const browser of browsers) {
   await demoTest("typst", { image: "default", timeout: 900_000, browser, server: { fixtures } }, async ({ server, open }) => {
     const { run } = await open({ policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
-    await run("amy install typst && amy install poppler && amy install curl");
+    await run("amy install typst && amy install poppler && amy install curl gzip");
     // A package goes into the cache at preview/NAME/VERSION, as Typst would download it.
     await run(`mkdir -p ${cache}/preview/hello/0.1.0 && curl -fsS ${server.origin}/fixture/hello-0.1.0.tar.gz | ` +
       `gzip -dc | tar -xf - -C ${cache}/preview/hello/0.1.0`);
@@ -30,6 +30,6 @@ for (const browser of browsers) {
       "grep -q 'Spendingbycity' text.txt && grep -q 'Hello,Dolly!' text.txt && grep -q 'Osaka' text.txt && " +
       "grep -q '79.0' text.txt && grep -q '日本語の文章も書けます。' text.txt && pdffonts report.pdf | grep -q NotoSansJP");
     await run(`cd /tmp/doc && typst compile --package-cache-path ${cache} --format png --ppi 72 report.typ page.png && ` +
-      "test \"$(head -c 4 page.png | tail -c 3)\" = PNG");
+      "file page.png | grep -q 'PNG image data'");
   });
 }

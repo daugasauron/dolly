@@ -15,11 +15,11 @@ the `typst` package, with Noto Sans JP for Japanese: `amy install typst`.
   DejaVu Sans Mono) and /usr/share/fonts, Noto Sans JP among them
   (`#set text(font: ("Libertinus Serif", "Noto Sans JP"))`).
 - Packages: this build downloads nothing. A Typst Universe package is an archive at
-  `https://packages.typst.org/preview/NAME-VERSION.tar.gz`; fetched over http@0 into the package
-  cache, `@preview/NAME:VERSION` finds it:
+  `https://packages.typst.org/preview/NAME-VERSION.tar.gz`; fetched over http@0 (where the page's
+  policy admits packages.typst.org) into the package cache, `@preview/NAME:VERSION` finds it:
 
   ```sh
-  nena enable http    # where the page's policy admits packages.typst.org
+  amy install curl gzip
   mkdir -p ~/.cache/typst/packages/preview/NAME/VERSION
   curl -fsS https://packages.typst.org/preview/NAME-VERSION.tar.gz |
     gzip -dc | tar -xf - -C ~/.cache/typst/packages/preview/NAME/VERSION
