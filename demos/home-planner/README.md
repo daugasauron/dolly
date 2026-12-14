@@ -60,7 +60,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   lens: ceilings, daylight through the framed windows with the sky and the ground outside, a soft
   warm fill, the tiles of floors, walls and ceilings (the Tiles view's, or the plan's: `plan set
   r2 floor=tiles`, `plan set w3 finish=#e8e4dc`, a wall's "bands" in the file), and the doors
-  open or shut as the plan has them. About a minute;
+  open or shut as the plan has them; `light=evening` renders it in the evening, lit by its lamps
+  and a warm glow, the windows dark. About a minute;
   `quality=final` takes twice the samples and twice as long, for a picture to keep. The first
   render brings Blender into the session (`amy install blender`).
 - While the app works, a line over the 3D view says on what, how far and for how long: a render

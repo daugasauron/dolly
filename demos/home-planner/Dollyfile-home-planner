@@ -55,8 +55,8 @@ SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196
 SOURCE /dist/static/home-planner/catalog.json 26ff860f5039ca82f6f4ae770a2b7e313c8017a286016ee7bbff5af5fe37e688 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 162ebd120d1c0cd5e8e8185069f5399175c9363dcce065922f496521de845237 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py b39b8a429c8d9b73b6cbf9d18c3bbba904cf1c6de82914744cb81e8a2fbbd7e9 /usr/share/home-planner/app/render.py
-SOURCE /dist/static/home-planner/renders.gd 32d26034e5fee99c2dad5b052bbdb355c605c3073e6941e2c871d275c7e39b2c /usr/share/home-planner/app/renders.gd
+SOURCE /dist/static/home-planner/render.py b64b89f284c2a8028d29bfdc661ef62ee2763628cb507e404adcae73752733d4 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/renders.gd 07268b6c700d3d8d34a89a4974415614f5cd2f75fad12e12c15c02895fcb58bc /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
 SOURCE /dist/static/home-planner/tiles.gd dd6e7ab5d2ae7968e46c2f66fffefede83ad4ab64725b4a7105539773c5aea08 /usr/share/home-planner/app/tiles.gd
@@ -174,7 +174,8 @@ FILE /home/dolly/.pi/agent/AGENTS.md
       material, axis) in metres, the piece's axes x across, y up, z to its front, and W, D, H. A
       thing of another kind: the catalog's nearest, at the stated size. `plan render from=X,Y
       to=X,Y` shows the person a view of your choosing, as one standing there sees it, in about a
-      minute; add quality=final for a picture the person keeps (twice as long). A room's floor in
+      minute; add quality=final for a picture the person keeps (twice as long), light=evening for
+      the evening, lit by the lamps. A room's floor in
       renders is the wood floor, tiles in a room named wet (kitchen, bath, entrance). Tiles (the
       Tiles view; `models search material`: textures, paints, the person's photos) go on a
       room's floor, ceiling or walls (`plan set r2 floor=herringbone_parquet ceiling=paint_white
@@ -250,8 +251,9 @@ FILE /home/dolly/.pi/agent/skills/home-planner/SKILL.md
     
     - `plan`: the plan file. `plan` lists it; `plan set ID key=value…`, `plan add KIND key=value…`,
       `plan rm ID…`; `plan shot` (a picture of both views, to check your work with the read tool);
-      `plan render [from=X,Y[,H] to=X,Y[,H]] [quality=final]` (Blender's photograph, shown in the
-      app); `plan help` for the rest.
+      `plan render [from=X,Y[,H] to=X,Y[,H]] [quality=final] [light=evening]` (Blender's
+      photograph, shown in the app; by day, or in the evening by the lamps); `plan help` for the
+      rest.
     - `models`: the furniture catalog and the person's own items (~/items). `models search WORDS`,
       `models info ID`, `models get ID [W,D,H]`; `models add FILE name=… category=… size=W,D,H` for a
       shop's 3D file (GLB, glTF, OBJ, FBX); `models make "NAME" kind=… size=W,D,H colour=#RRGGBB
@@ -280,7 +282,7 @@ FILE /home/dolly/.pi/agent/skills/home-planner/SKILL.md
       rotation=R` (rotation clockwise; 0 faces down the plan). Check with `plan shot`.
     - "Show me a render from the door": find the door in `plan` (openings: its wall and its at),
       stand 40 cm inside the room from it, and `plan render from=X,Y to=X,Y` towards the room's far
-      side.
+      side; "as it looks at night": add light=evening.
     - "Change the floor to oak": `models search material` names the tiles (textures, paints, the
       person's photos); `plan set rN floor=ID` (ceiling=ID, walls=ID for the room's walls),
       `plan set wN finish=ID` for one wall; bands as "wall_bands" and "bands" in the file. "Shut

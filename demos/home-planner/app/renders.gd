@@ -82,7 +82,9 @@ func ask(to := "", named := PackedStringArray()) -> void:
 			camera["target"] = [point[0] / 100.0, (point[2] if point.size() > 2 else 75.0) / 100.0, point[1] / 100.0]
 	var samples := SAMPLES * (2 if "quality=final" in named else 1)
 	var size := [WIDE, roundi(WIDE * view.size.y / maxf(view.size.x, 1.0))]
-	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": size, "samples": samples, "camera": camera}
+	# By day, or in the evening by the lamps' light (`plan render light=evening`).
+	var light := "evening" if "light=evening" in named else "day"
+	var scene := {"plan": JSON.parse_string(main.plan.text()), "models": models, "size": size, "samples": samples, "camera": camera, "light": light}
 	var scene_path := PLACE.path_join("scene.json")
 	var file := FileAccess.open(scene_path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(scene))

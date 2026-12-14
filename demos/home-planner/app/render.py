@@ -12,6 +12,9 @@ scene_path, out = arguments[:2]
 textures = json.load(open(arguments[2])) if len(arguments) > 2 else {}
 setup = json.load(open(scene_path))
 plan = setup["plan"]
+# The light: daylight, or the evening ("light": "evening"): a dark sky and no sun, the rooms lit by
+# their lamps and a warm fill under each ceiling.
+evening = setup.get("light") == "evening"
 started = time.time()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -107,6 +110,8 @@ def floor_of(room):
 GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
 FRAME = material("Window frame", (0.85, 0.85, 0.83), 0.4)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
+# A bulb's power (W), more in the evening, when the lamps light the rooms.
+LAMP = 40 if evening else 25
 # A lamp's glow, where one is seen: warm white light of its own.
 GLOW = material("Glow", (1.0, 0.85, 0.65), 0.5)
 GLOW.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1.0, 0.85, 0.65, 1)
@@ -267,7 +272,7 @@ for item in plan.get("items", []):
         box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, GLOW if lamp else surface(item["finish"], (0.6, 0.6, 0.6), 0.8) if item.get("finish") else PIECE)
         if lamp:
             bulb = bpy.data.objects.new("Bulb", bpy.data.lights.new("Bulb", "POINT"))
-            bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = 25, 0.03, (1.0, 0.8, 0.58)
+            bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = LAMP, 0.03, (1.0, 0.8, 0.58)
             bulb.location = to_blender(x, lift - 0.03, y)
             scene.collection.objects.link(bulb)
         continue
@@ -294,7 +299,7 @@ for item in plan.get("items", []):
         height = (high.z - low.z) * model.get("scale", 1)
         hanging = lift + height >= tops - 0.05
         bulb = bpy.data.objects.new("Bulb", bpy.data.lights.new("Bulb", "POINT"))
-        bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = 25, 0.03, (1.0, 0.8, 0.58)
+        bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = LAMP, 0.03, (1.0, 0.8, 0.58)
         bulb.location = to_blender(x, lift + (min(0.12, height * 0.3) if hanging else height * 0.8), y)
         scene.collection.objects.link(bulb)
 
@@ -310,11 +315,16 @@ if inside:
         ceiling.data.materials.append(surface(room["ceiling"], (0.9, 0.9, 0.88), 0.9) if room.get("ceiling") else CEILING)
         scene.collection.objects.link(ceiling)
         xs, ys = [x for x, _ in room["points"]], [y for _, y in room["points"]]
-        lamp = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "AREA"))
-        lamp.data.size = max(0.5, min(max(xs) - min(xs), max(ys) - min(ys)) / 200)
-        lamp.data.energy = 6 * (max(xs) - min(xs)) * (max(ys) - min(ys)) / 10000
-        lamp.data.color = (1.0, 0.93, 0.85)
-        lamp.location = to_blender((min(xs) + max(xs)) / 200, tops - 0.02, (min(ys) + max(ys)) / 200)
+        # By day it shines down from the ceiling; in the evening a soft glow in the room's middle
+        # lights its ceiling too, as lamps' light does off the floor and the walls.
+        lamp = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "POINT" if evening else "AREA"))
+        if evening:
+            lamp.data.shadow_soft_size = 0.4
+        else:
+            lamp.data.size = max(0.5, min(max(xs) - min(xs), max(ys) - min(ys)) / 200)
+        lamp.data.energy = (10 if evening else 6) * (max(xs) - min(xs)) * (max(ys) - min(ys)) / 10000
+        lamp.data.color = (1.0, 0.82, 0.62) if evening else (1.0, 0.93, 0.85)
+        lamp.location = to_blender((min(xs) + max(xs)) / 200, tops * (0.6 if evening else 1) - 0.02, (min(ys) + max(ys)) / 200)
         scene.collection.objects.link(lamp)
     walls = {wall["id"]: wall for wall in plan.get("walls", [])}
     for opening in plan.get("openings", []):
@@ -342,8 +352,8 @@ if inside:
 world = bpy.data.worlds.new("Sky")
 scene.world = world
 world.use_nodes = True
-world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.75, 0.82, 0.95, 1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.2
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.12, 0.16, 0.3, 1) if evening else (0.75, 0.82, 0.95, 1)
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.05 if evening else 1.2
 if inside:
     # Seen through a window, the outside: a blue sky over a hazy horizon and the ground below it,
     # darker than the light it gives the room, so the window shows more than white.
@@ -361,17 +371,18 @@ if inside:
     links.new(remap.outputs["Value"], ramp.inputs["Fac"])
     outside = nodes.new("ShaderNodeBackground")
     links.new(ramp.outputs["Color"], outside.inputs["Color"])
-    outside.inputs["Strength"].default_value = 0.8
+    outside.inputs["Strength"].default_value = 0.04 if evening else 0.8
     mix = nodes.new("ShaderNodeMixShader")
     links.new(nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs["Fac"])
     links.new(nodes["Background"].outputs["Background"], mix.inputs[1])
     links.new(outside.outputs["Background"], mix.inputs[2])
     links.new(mix.outputs["Shader"], nodes["World Output"].inputs["Surface"])
-sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-sun.data.energy = 3.5
-sun.data.angle = math.radians(4)
-sun.rotation_euler = (math.radians(48), 0, math.radians(30))
-scene.collection.objects.link(sun)
+if not evening:
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+    sun.data.energy = 3.5
+    sun.data.angle = math.radians(4)
+    sun.rotation_euler = (math.radians(48), 0, math.radians(30))
+    scene.collection.objects.link(sun)
 
 # The camera where the 3D view's is, at its eye's height (Q and E there lower and raise it).
 camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
@@ -406,7 +417,8 @@ scene.render.resolution_x, scene.render.resolution_y = setup.get("size", [960, 5
 scene.render.resolution_percentage = 100
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
-scene.view_settings.exposure = -0.3 if inside else 0.0  # a room a little darker than its windows
+# A room a little darker than its windows by day; by lamplight brighter, as a phone takes it.
+scene.view_settings.exposure = (0.2 if evening else -0.3) if inside else 0.0
 scene.render.filepath = out
 built = time.time()
 # Its progress, a line each sample, for the app's busy line: "sample 12 of 32".
