@@ -147,3 +147,5 @@ gtk4-check
 ladybird-js
 qt-check
 duckdb
+imagemagick
+libwebp

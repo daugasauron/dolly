@@ -1,0 +1,66 @@
+DOLLY 8
+PACKAGE imagemagick
+REQUIRES HOST runtime@0
+REQUIRES HOST threads@0
+
+# ImageMagick from upstream's release, unchanged, configured by its own configure script under
+# Slop and built by its Makefiles: magick, and the commands ImageMagick 6 named (convert, identify,
+# mogrify, composite, montage, compare, stream), each the one program. Its formats are its own and
+# those of the libraries linked into it: JPEG (libjpeg-turbo), PNG, TIFF, WebP, FreeType's fonts and
+# zlib; the URW base 35 fonts, installed with it, are its named fonts (Helvetica, Times, Courier and
+# the others). configure is told:
+# - the sed and grep to use: it rejects the core's in its long-line probes, which no step here needs;
+# - pkg-config --static: the libraries are static, so their own dependencies are linked too;
+# - no OpenMP, OpenCL, X11, Perl, Magick++, documentation or modules (one static program).
+# It runs threads for its pixel caches, so the package needs threads@0.
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
+USE /demos/tools/Dollyfile-libjpeg-turbo ac5e51071029d2c6fec26aaa7308f6e65e45ad62d2f28c357eeba177144764df
+USE /demos/tools/Dollyfile-libpng 7f3a28f0e83f5cf009bcf7a48f2489cf18c41e0509f8f22ab27d758ceb622006
+USE /demos/tools/Dollyfile-libtiff d8a94515aba944bec81cfecfca868b1820901ebd2b84d87240279d838ae193f2
+USE /demos/tools/Dollyfile-libwebp 32cf77a0b953d50bcfca98a3753725cdfb4056c04f26a0fb1944e8e1fb7e73f3
+USE /demos/tools/Dollyfile-freetype 055c7f2a94b63fd470b53fc00792a7ea885055b0bce561618c26cacd4a7a8e02
+USE /demos/tools/Dollyfile-pkgconf 43bbcb3c5d460cb635376591e2d2e3cd4e5bd5fb62ae9fc5a649c07173515eb8
+USE /Dollyfile-gnu-config c91d81949528f39d40ebfb00fd9feffe1a1282677425a78eb30409f8d30e4ea8
+INSTALL /demos/gtk/Dollyfile-urw-base35-fonts 499796a153fb222b12ca5ff4abcc7e6d6a3dbbcd6b4b94f8bc8c6248b1a0c686
+REQUIRES HEADER libc
+REQUIRES TOOL cc
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL make
+REQUIRES TOOL mkdir
+REQUIRES TOOL pkg-config
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL test
+
+SOURCE /dist/static/imagemagick/ImageMagick-7.1.2-38.tar.gz 87b7fa4c3190143d77acf1ecf0006f2ac8b492bccbab018f7189ed0cc82e1605 /tmp/imagemagick.tar.gz
+SLOP gzip -dc /tmp/imagemagick.tar.gz | tar -xf - -C /tmp
+SLOP cp /usr/share/misc/config.guess /usr/share/misc/config.sub /tmp/ImageMagick-7.1.2-38/config/
+SLOP CWD /tmp/ImageMagick-7.1.2-38 time ./configure SED=sed GREP=grep EGREP="grep -E" FGREP="grep -F" \
+  CFLAGS=-O2 CXXFLAGS=-O2 PKG_CONFIG="pkg-config --static" --prefix=/usr --sysconfdir=/etc \
+  --disable-shared --enable-static --without-modules --disable-openmp --disable-opencl --disable-docs \
+  --without-perl --without-magick-plus-plus --without-x --without-fontconfig \
+  --with-urw-base35-font-dir=/usr/share/fonts/urw-base35 \
+  --with-jpeg --with-png --with-tiff --with-webp --with-freetype --with-zlib
+SLOP CWD /tmp/ImageMagick-7.1.2-38 time make -j4
+SLOP CWD /tmp/ImageMagick-7.1.2-38 make install
+SLOP test "$(magick -size 4x3 xc:red -format %wx%h info:)" = 4x3
+# Its manual page: its usage.
+SLOP mkdir -p /usr/share/man/cat1 /usr/share/licenses/imagemagick && magick -help > /usr/share/man/cat1/magick.1
+SLOP cp /tmp/ImageMagick-7.1.2-38/LICENSE /tmp/ImageMagick-7.1.2-38/NOTICE /usr/share/licenses/imagemagick/
+
+EXPORTS TOOL magick
+EXPORTS TOOL convert
+EXPORTS TOOL identify
+EXPORTS TOOL mogrify
+EXPORTS TOOL composite
+EXPORTS TOOL montage
+EXPORTS TOOL compare
+EXPORTS TOOL stream
+FILE /usr/share/man/cat1/magick.1
+FOLDER /etc/ImageMagick-7
+FOLDER /usr/share/ImageMagick-7
+FOLDER /usr/lib/ImageMagick-7.1.2
+FOLDER /usr/share/licenses/imagemagick
+SLOP rm -rf /tmp/ImageMagick-7.1.2-38 /tmp/imagemagick.tar.gz

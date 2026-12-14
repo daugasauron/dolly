@@ -1,0 +1,37 @@
+DOLLY 8
+PACKAGE libwebp
+REQUIRES HOST runtime@0
+
+# libwebp from upstream's release archive, unchanged, built by its CMake project: the WebP codec,
+# its mux and demux libraries and SharpYUV, for programs the cc package builds (ImageMagick's
+# WebP). Its command-line tools are not built.
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+REQUIRES HEADER libc
+REQUIRES TOOL cmake
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/libwebp/source.tar.gz 3652f6827bb6502e388ea0ac920af079588a54d7f93a32d9eefaa22a0428e5ec /tmp/libwebp.tar.gz
+SLOP gzip -dc /tmp/libwebp.tar.gz | tar -xf - -C /
+SLOP cmake -S /tmp/libwebp -B /tmp/libwebp-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_GIF2WEBP=OFF \
+  -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_VWEBP=OFF -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_WEBPMUX=OFF \
+  -DWEBP_BUILD_EXTRAS=OFF
+SLOP cmake --build /tmp/libwebp-build -j4
+SLOP cmake --install /tmp/libwebp-build
+
+EXPORTS LIB    webp      /usr/lib/libwebp.a
+EXPORTS LIB    webpdecoder /usr/lib/libwebpdecoder.a
+EXPORTS LIB    webpdemux /usr/lib/libwebpdemux.a
+EXPORTS LIB    webpmux   /usr/lib/libwebpmux.a
+EXPORTS LIB    sharpyuv  /usr/lib/libsharpyuv.a
+EXPORTS HEADER webp      /usr/include/webp
+FILE /usr/lib/pkgconfig/libwebp.pc
+FILE /usr/lib/pkgconfig/libwebpdecoder.pc
+FILE /usr/lib/pkgconfig/libwebpdemux.pc
+FILE /usr/lib/pkgconfig/libwebpmux.pc
+FILE /usr/lib/pkgconfig/libsharpyuv.pc
+FOLDER /usr/share/licenses/libwebp
+SLOP rm -rf /tmp/libwebp /tmp/libwebp-build /tmp/libwebp.tar.gz
