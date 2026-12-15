@@ -229,34 +229,37 @@ of the screen at 250 Hz, a key's send to the first change; bursts from the last 
 
 Key to light, headed Chrome 156 with a GPU on Xvfb at 640x400 (at 1280x800 Xvfb reads every frame
 back and caps Chrome at 20-30 Hz; a real display has no such readback, so its numbers are at or
-under these):
+under these). Medians: 30 single keys, 5 bursts, 3 interrupts; build/exp/terminal-photon.mjs.
 
 | | single key | held key (33 ms) | 100 keys/s | `seq`: Ctrl+C to still |
 | --- | --- | --- | --- | --- |
 | display.c (the kernel's terminal, 2D canvas) | 19 ms | 35 ms | 21 ms | 31 ms |
+| Chrome's floor: a bare WebGPU canvas from a worker | 10.6 ms | - | 22.6 ms | - |
 | Mojo terminal, solo, GPU, before | 12.5 ms | 13.5 ms | 36-42 ms | 48 ms |
-| Mojo terminal, solo, GPU, after | 11.6 ms | 11.6 ms | 29-36 ms | 34 ms |
+| Mojo terminal, solo, GPU, after | 10.8 ms | 9.8 ms | 16.8-17.8 ms | 34 ms |
 | Mojo terminal, wm, GPU, before | 11.4 ms | 12.4 ms | 46 ms | 45 ms |
-| Mojo terminal, wm, GPU, after | 10.8 ms | 9.8 ms | 34 ms | 38 ms |
+| Mojo terminal, wm, GPU, after | 11.8 ms | 10.8 ms | 11.8 ms | 38 ms |
 | Mojo terminal, solo, CPU (2D canvas), before | 18.2 ms | 23.2 ms | 26 ms | 27 ms |
-| Mojo terminal, solo, CPU (2D canvas), after | 19.4 ms | 25.4 ms | 24 ms | 19 ms |
+| Mojo terminal, solo, CPU (2D canvas), after | 18.4 ms | 26.5 ms | 26.4 ms | 27 ms |
 
-Medians: 30 single keys, 5 bursts, 3 interrupts. Every case keeps 57-60 visible changes a second: no
-backlog grows. Under continuous input the GPU path is still about a frame behind display.c: Chrome's
-WebGPU canvas shows a frame later while frames keep coming than when idle (the same terminal through
-the 2D canvas: slower for a lone key, quicker under bursts). That is the page's present path, for a
-core round.
+Every case keeps 57-60 visible changes a second: no backlog grows.
 
 What changed:
 - The managers kept no input flowing while they waited for the page's frame after a present: a key
-  arriving then waited in the manager up to a frame, then reached the terminal together with FRAME.
-  They now poll their input while a frame is awaited, and tell their windows FRAME a third of the
-  measured frame period after the page's frame (cher/pace.mojo), so one present holds what changed
-  in that third and still makes the next frame.
+  arriving then waited in the manager up to a frame. They now keep routing input meanwhile.
+- They pace their windows by backpressure (cher/pace.mojo): FRAME at once when nothing of theirs is
+  on its way to the page, else when that is on the page. A lone key goes straight through, a flood
+  goes at the page's rate, with no threshold. Measured against a rule by the damage's size (under a
+  quarter of the screen at once): 11.5/11.5/17.5-18.5/31 under solo and 11.3/10.3/24.3/27 under wm,
+  better under floods, worse for keys; not kept.
+- gpu@0 retired one presented frame per page frame, so presents beyond one a frame piled up (to its
+  three, then a blocked SUBMIT): a page frame now retires all of them (page side, rebuilds nothing).
 - whitney no longer waits for each frame's GPU work (a round trip): it sends it; the manager's
   present follows it in WebGPU's one queue.
-- Tried and measured worse: two presents a frame (WebGPU's canvas queues them: bursts 63-68 ms),
+- Tried and measured worse: a latched FRAME a third of a frame after the page's (bursts 29-36 ms),
   waiting for the GPU after a present (two frames each in Chrome's canvas pipeline).
+- Left: Ctrl+C under a flood is 3-7 ms over display.c, since a flooding terminal draws up to two
+  whole screens a frame; the terminal should drain waiting output before drawing (its own side).
 - Left for the core round (lane A): on the CPU path a whole frame is 4 MB written to the window's
   frame file, which waits behind the kernel's per-call cost under output floods (15-50 ms); a ctl
   `move` would spare scrolling windows most of it.
