@@ -105,3 +105,22 @@ tina's window bindings write the ctl line.
   path (24–25 ms in Chrome today) and the lease (1.0 ms).
 - Tests: a forged and a stale handle (`EBADF`), the 64-import quota, a producer killed in mid-frame
   (the manager keeps the last frame until `gone`), a lost device, and no adapter (the file path).
+
+## Prototype (lane A, 15 December, 16:30)
+
+Branches: `proto/shared-surfaces` (1e0f9dfad, work/lanea-pkg-build, on feature/mojo-current) has
+IMPORT in `host/gpu/worker.mjs` as opcode 55, libmojo-gpu's handle and import, max's
+`surface_handle` and `import_surface`, the browser boundary's row and `gpu-render-browser.mjs`'s
+step (`test/fixtures/gpu-import.c`). `dolly-gpu-0.wat` gains IMPORT at the core round, and the
+fixture and libmojo-gpu then name it. `proto/surface-ctl` (on feature/aretha) has the ctl line
+(6120d9268) and the measurement's producer, `demos/windows/test/surface-window.mojo` (fe8fec015).
+
+- Budget: a shared buffer is charged to the page's GPU memory (the worker's `usedBytes`, which the
+  device bounds), once, from its creation to its last hold, whoever holds it then. An importer adds
+  no bytes, and holds at most 64.
+- In Chrome on the GPU (evidence-2026-12-15/mojo/shared-surfaces-prototype.txt): a 640×400 surface
+  read back in the consumer with no pixel wrong; a forged scope or buffer EBADF; too many bytes
+  EINVAL; the 65th import ENOSPC; a stale handle EBADF; the consumer keeps the pixels after its
+  producer has ended; the page's GPU bytes back to the probe's 16,384 after the last holder.
+- Next: lane B's consumer (import and release in the Mojo wm, composing from the surface, solo
+  presenting it), then damage-to-shown against the file path, paced on the page's frames.
