@@ -6,13 +6,14 @@ It takes the lines of /dev/win/wm (`manage`), touch@0's records (`touch`) and in
 (`key`), and leaves the events it sends to windows in `outbox`. Fingers that start at an edge
 are its gestures: up from the bottom, a short swipe goes home and a long one to the switcher; along
 the bottom, the app before or the oldest; in from a side, the app's back. Other fingers reach the
-app shown, or the home screen, as pointer records. It only manages windows.
+app shown, or the home screen, as pointer records. It draws through aretha's compositor, which
+holds the windows' pixels: a list of draws and the damage, only what changed. It only manages
+windows.
 """
 
-from layout import MutTileTensor, TensorLayout, TileTensor, row_major
+from layout import MutTileTensor, TensorLayout
 
-import aretha.cpu as cpu
-from aretha import Rect
+from aretha import Compositor, Draw, Rect
 
 from win import (
     BACK, BUTTON, CANCEL, CLOSE, DOWN, FOCUS, FRAME, INSETS, KEY, POINTER, PRESS, RELEASE, SHOWN, SURFACE,
@@ -35,7 +36,8 @@ struct App(Copyable, Movable):
     var height: Int
     var shown: Bool
     var used: UInt64  # When it was last the app shown: the switcher's and the bottom edge's order.
-    var pixels: List[UInt32]
+    var image: Int  # Its pixels in the compositor.
+    var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
 
 
 struct Shell(Movable):
@@ -47,7 +49,9 @@ struct Shell(Movable):
     var width: Int
     var height: Int
     var outbox: List[Sent]
-    var dirty: Bool
+    var compositor: Compositor
+    var damage: List[Rect]  # What changed since the last frame.
+    var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
     # The first finger down, until it is up: where it started, and which band.
     var finger: Int  # Its id, or -1.
     var finger_x: Int
@@ -63,11 +67,39 @@ struct Shell(Movable):
         self.width = width
         self.height = height
         self.outbox = List[Sent]()
-        self.dirty = True
+        self.compositor = Compositor()
+        self.damage = [Rect(0, 0, width, height)]
+        self.previous = [Rect(0, 0, width, height)]
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0
         self.edge = 0
+
+    def dirty(self) -> Bool:
+        return len(self.damage) != 0
+
+    def everything(mut self):
+        """The whole screen to draw again: what is shown changed."""
+        self.damage.append(Rect(0, 0, self.width, self.height))
+
+    def damaged(mut self, id: UInt64, top: Int, rows: Int):
+        """A window's rows changed (its pixels are in the compositor's image): where it is shown at
+        its own size those rows, else what shows it."""
+        var at = self.find(id)
+        if at >= 0:
+            self.apps[at].drawn = True
+            if self.switcher:
+                self.sort_recent()
+                self.damage.append(self.card(self.find(id)))
+            elif self.front == id:
+                if self.apps[at].width == self.width and self.apps[at].height == self.height:
+                    self.damage.append(Rect(0, top, self.width, rows))
+                else:
+                    self.everything()
+        elif len(self.home) != 0 and self.home[0].id == id:
+            self.home[0].drawn = True
+            if self.home[0].shown:
+                self.everything()
 
     def find(self, id: UInt64) -> Int:
         for i in range(len(self.apps)):
@@ -105,7 +137,7 @@ struct Shell(Movable):
             if shown != self.home[0].shown:
                 self.home[0].shown = shown
                 self.send(self.home[0].id, Event.simple(SHOWN, UInt32(Int(shown))))
-        self.dirty = True
+        self.everything()
 
     def sort_recent(mut self):
         for i in range(1, len(self.apps)):
@@ -136,7 +168,7 @@ struct Shell(Movable):
             var id = UInt64(atol(words[1]))
             var width = atol(words[2])
             var height = atol(words[3])
-            var app = App(id, width, height, False, 0, List[UInt32](length=width * height, fill=0))
+            var app = App(id, width, height, False, 0, self.compositor.image(width, height), False)
             self.fit(id)
             if words[4] == "home" and len(self.home) == 0:
                 self.home.append(app^)
@@ -151,11 +183,13 @@ struct Shell(Movable):
             if at >= 0 and (self.apps[at].width != width or self.apps[at].height != height):
                 self.apps[at].width = width
                 self.apps[at].height = height
-                self.apps[at].pixels = List[UInt32](length=width * height, fill=0)
+                self.compositor.resize_image(self.apps[at].image, width, height)
+                self.everything()
             elif len(self.home) != 0 and self.home[0].id == UInt64(atol(words[1])):
                 self.home[0].width = width
                 self.home[0].height = height
-                self.home[0].pixels = List[UInt32](length=width * height, fill=0)
+                self.compositor.resize_image(self.home[0].image, width, height)
+                self.everything()
             # A program says its kind after its window is open, which may be after its new line:
             # an app that is the launcher's becomes the home screen.
             if at >= 0 and words[4] == "home" and len(self.home) == 0:
@@ -171,17 +205,16 @@ struct Shell(Movable):
         elif words[0] == "gone":
             var id = UInt64(atol(words[1]))
             if len(self.home) != 0 and self.home[0].id == id:
-                _ = self.home.pop()
+                self.compositor.release_image(self.home.pop().image)
             var at = self.find(id)
             if at >= 0:
-                _ = self.apps.pop(at)
+                self.compositor.release_image(self.apps.pop(at).image)
                 if self.front == id:
                     self.front = 0
                 self.sort_recent()
                 if not self.switcher and self.front == 0 and len(self.apps) != 0:
                     self.bring(self.apps[0].id)
             self.show()
-        self.dirty = True
 
     def card(self, index: Int) -> Rect:
         """The switcher's card of the Nth app by use."""
@@ -269,34 +302,43 @@ struct Shell(Movable):
                 self.fit(self.apps[i].id)
             if len(self.home) != 0:
                 self.fit(self.home[0].id)
-            self.dirty = True
+            self.everything()
+            self.previous.append(Rect(0, 0, self.width, self.height))
         elif event.type == KEY or event.type == TEXT_EVENT:
             var id = self.target()
             if id != 0:
                 self.send(id, event^)
 
-    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
-        """The app in front at the screen's size, or every app's card, or the home screen; the bar's handle."""
-        comptime assert screen.flat_rank == 2
+    def draws(mut self) -> List[Draw]:
+        """The app in front at the screen's size, or every app's card, or the home screen; the bar's
+        handle over it."""
         var whole = Rect(0, 0, self.width, self.height)
+        var draws = List[Draw]()
         if self.front != 0:
-            ref app = self.apps[self.find(self.front)]
-            cpu.blit(screen, whole, TileTensor(app.pixels.unsafe_ptr(), row_major(app.height, app.width)).as_imm())
+            draws.append(Draw.image(whole, self.apps[self.find(self.front)].image))
         elif self.switcher:
-            cpu.fill(screen, whole, DIM)
+            draws.append(Draw.fill(whole, DIM))
             self.sort_recent()
             for i in range(len(self.apps)):
-                ref app = self.apps[i]
-                cpu.blit(screen, self.card(i), TileTensor(app.pixels.unsafe_ptr(), row_major(app.height, app.width)).as_imm())
+                draws.append(Draw.image(self.card(i), self.apps[i].image))
         elif len(self.home) != 0:
-            ref home = self.home[0]
-            cpu.blit(screen, whole, TileTensor(home.pixels.unsafe_ptr(), row_major(home.height, home.width)).as_imm())
+            draws.append(Draw.image(whole, self.home[0].image))
         else:
-            cpu.fill(screen, whole, BACKGROUND)
-        cpu.fill(screen, Rect(self.width // 2 - 60, self.height - BAR // 2 - 3, 120, 6), HANDLE)
+            draws.append(Draw.fill(whole, BACKGROUND))
+        draws.append(Draw.fill(Rect(self.width // 2 - 60, self.height - BAR // 2 - 3, 120, 6), HANDLE))
+        return draws^
+
+    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
+        """What changed, into the display's frame: this frame's damage and the frame before's."""
+        var region = self.damage.copy()
+        region.extend(self.previous.copy())
+        self.compositor.draw(screen, self.draws(), region)
+        self.previous = self.damage^
+        self.damage = List[Rect]()
         for i in range(len(self.apps)):
-            if self.apps[i].shown:
+            if self.apps[i].drawn and self.apps[i].shown:
+                self.apps[i].drawn = False
                 self.send(self.apps[i].id, Event.simple(FRAME))
-        if len(self.home) != 0 and self.home[0].shown:
+        if len(self.home) != 0 and self.home[0].drawn and self.home[0].shown:
+            self.home[0].drawn = False
             self.send(self.home[0].id, Event.simple(FRAME))
-        self.dirty = False

@@ -1,15 +1,16 @@
 """The desk of wm, a desktop's window manager over /dev/win, without its files: the windows bottom
-to top, which has the focus, what the pointer holds, and how they are drawn with aretha.
+to top, which has the focus, what the pointer holds, and what has changed on the screen.
 
-It takes the lines of /dev/win/wm (`manage`) and input@0's records (`route`), and leaves the
-events it sends to windows in `outbox`. A window of kind dock lies along the bottom at the screen's
-width, above the rest, undecorated, and takes no focus. It only manages windows.
+It takes the lines of /dev/win/wm (`manage`), input@0's records (`route`) and the windows' damaged
+rows (`damaged`), and leaves the events it sends to windows in `outbox`. It draws through aretha's
+compositor, which holds the windows' pixels and titles: a list of draws and the damage, only what
+changed. A window of kind dock lies along the bottom at the screen's width, above the rest,
+undecorated, and takes no focus. It only manages windows.
 """
 
-from layout import Coord, MutTileTensor, TensorLayout, TileTensor, row_major
+from layout import MutTileTensor, TensorLayout
 
-import aretha.cpu as cpu
-from aretha import Rect
+from aretha import Compositor, Draw, Rect
 
 from win import CLOSE, FOCUS, FRAME, KEY, POINTER, PRESS, RELEASE, SCROLL, SURFACE, TEXT_EVENT, Event, Sent, fields
 
@@ -25,6 +26,7 @@ comptime QUIET: UInt32 = 0xFF6C7377
 comptime SHADE: UInt32 = 0xFF3A3A3A
 comptime TEXT: UInt32 = 0xFFD7E3E8
 
+
 @fieldwise_init
 struct Window(Copyable, Movable):
     var id: UInt64
@@ -35,11 +37,10 @@ struct Window(Copyable, Movable):
     var minimized: Bool
     var dock: Bool
     var title: String
-    var pixels: List[UInt32]
-    # The title's glyphs over its bar, (width + 2 * BORDER) by TITLE bytes of coverage, which the
-    # files' side draws again (text.c) while relabel is set; empty without a font.
-    var title_mask: List[UInt8]
-    var relabel: Bool
+    var image: Int  # Its pixels in the compositor.
+    var title_mask: Int  # Its title's glyphs over its bar, (width + 2 * BORDER) by TITLE.
+    var relabel: Bool  # The files' side draws the glyphs again (text.c).
+    var drawn: Bool  # Its damage is on the screen: it is told FRAME, to draw its next.
 
 
 struct Desk(Movable):
@@ -52,7 +53,9 @@ struct Desk(Movable):
     var width: Int
     var height: Int
     var outbox: List[Sent]
-    var dirty: Bool
+    var compositor: Compositor
+    var damage: List[Rect]  # What changed since the last frame.
+    var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
 
     def __init__(out self, width: Int, height: Int):
         self.windows = List[Window]()
@@ -64,7 +67,12 @@ struct Desk(Movable):
         self.width = width
         self.height = height
         self.outbox = List[Sent]()
-        self.dirty = True
+        self.compositor = Compositor()
+        self.damage = [Rect(0, 0, width, height)]
+        self.previous = [Rect(0, 0, width, height)]
+
+    def dirty(self) -> Bool:
+        return len(self.damage) != 0
 
     def find(self, id: UInt64) -> Int:
         """The window's place bottom to top, or -1."""
@@ -76,11 +84,33 @@ struct Desk(Movable):
     def send(mut self, id: UInt64, var event: Event):
         self.outbox.append(Sent(id, event^))
 
+    @staticmethod
+    def frame(w: Window) -> Rect:
+        """The window with its decorations: what changes when it moves, rises or is lit."""
+        if w.dock:
+            return Rect(w.x, w.y, w.width, w.height)
+        return Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, w.height + TITLE + 2 * BORDER)
+
+    def touch(mut self, index: Int):
+        """The window's frame to draw again."""
+        if index >= 0 and not self.windows[index].minimized:
+            self.damage.append(Self.frame(self.windows[index]))
+
+    def damaged(mut self, id: UInt64, top: Int, rows: Int):
+        """A window's rows changed (its pixels are in the compositor's image)."""
+        var at = self.find(id)
+        if at < 0:
+            return
+        ref w = self.windows[at]
+        w.drawn = True
+        if not w.minimized:
+            self.damage.append(Rect(w.x, w.y + top, w.width, rows))
+
     def raise_window(mut self, index: Int) -> Int:
         """The window to the top; its new place."""
         var w = self.windows.pop(index)
         self.windows.append(w^)
-        self.dirty = True
+        self.touch(len(self.windows) - 1)
         return len(self.windows) - 1
 
     def focus(mut self, id: UInt64):
@@ -91,10 +121,11 @@ struct Desk(Movable):
             return
         if self.focused != 0:
             self.send(self.focused, Event.simple(FOCUS, 0))
+            self.touch(self.find(self.focused))
         self.focused = id
         if id != 0:
             self.send(id, Event.simple(FOCUS, 1))
-        self.dirty = True
+            self.touch(at)
 
     def top_shown(self) -> UInt64:
         """The top window shown, for the focus when the focused one goes."""
@@ -113,8 +144,10 @@ struct Desk(Movable):
 
     def place_dock(mut self, index: Int):
         """Along the bottom, asked to take the screen's width."""
+        self.touch(index)
         self.windows[index].x = 0
         self.windows[index].y = self.height - self.windows[index].height
+        self.touch(index)
         if self.windows[index].width != self.width:
             self.send(self.windows[index].id, Event.simple(SURFACE, 0, self.width, self.windows[index].height))
 
@@ -128,27 +161,29 @@ struct Desk(Movable):
         if y + height > self.free_height():
             y = TITLE + BORDER
         var dock = kind == "dock"
-        self.windows.append(
-            Window(id, x, y, width, height, False, dock, title^, List[UInt32](length=width * height, fill=0), List[UInt8](), not dock)
-        )
+        var image = self.compositor.image(width, height)
+        var mask = self.compositor.mask(width + 2 * BORDER, TITLE)
+        self.windows.append(Window(id, x, y, width, height, False, dock, title^, image, mask, not dock, False))
         if dock:
             self.place_dock(len(self.windows) - 1)
+        self.touch(len(self.windows) - 1)
         self.focus(id)
 
     def close(mut self, index: Int):
-        var id = self.windows[index].id
-        _ = self.windows.pop(index)
-        if self.focused == id:
+        self.touch(index)
+        var w = self.windows.pop(index)
+        self.compositor.release_image(w.image)
+        self.compositor.release_mask(w.title_mask)
+        if self.focused == w.id:
             self.focused = 0
             self.focus(self.top_shown())
-        if self.grabbed == id:
+        if self.grabbed == w.id:
             self.grabbed = 0
-        if self.dragged == id:
+        if self.dragged == w.id:
             self.dragged = 0
-        self.dirty = True
 
     def manage(mut self, line: StringSlice) raises:
-        """A line of /dev/win/wm."""
+        """A line of /dev/win/wm; its damage lines are the files' side's (`damaged`)."""
         var head = fields(line, 1)[0][0]
         if head == "new" or head == "ctl":
             var parts = fields(line, 5)
@@ -162,12 +197,15 @@ struct Desk(Movable):
             var at = self.find(id)
             if at < 0:
                 return
+            self.touch(at)
             self.windows[at].title = parts[1].copy()
             self.windows[at].relabel = True
             if self.windows[at].width != width or self.windows[at].height != height:
                 self.windows[at].width = width
                 self.windows[at].height = height
-                self.windows[at].pixels = List[UInt32](length=width * height, fill=0)
+                self.compositor.resize_image(self.windows[at].image, width, height)
+                self.compositor.release_mask(self.windows[at].title_mask)
+                self.windows[at].title_mask = self.compositor.mask(width + 2 * BORDER, TITLE)
             # A program says its kind after its window is open, which may be after its new line.
             self.windows[at].dock = words[4] == "dock"
             if self.windows[at].dock:
@@ -175,6 +213,7 @@ struct Desk(Movable):
                 if self.focused == id:
                     self.focused = 0
                     self.focus(self.top_shown())
+            self.touch(at)
         elif head == "raise":
             var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
             if at >= 0 and not self.windows[at].dock:
@@ -185,7 +224,6 @@ struct Desk(Movable):
             var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
             if at >= 0:
                 self.close(at)
-        self.dirty = True
 
     # A window's frame: its border and title bar, the bar's minimize and close boxes.
     @staticmethod
@@ -248,6 +286,7 @@ struct Desk(Movable):
         elif Self.inside(x, y, Self.close_left(w), Self.box_top(w), BOX, BOX):
             self.send(id, Event.simple(CLOSE))
         elif Self.inside(x, y, Self.minimize_left(w), Self.box_top(w), BOX, BOX):
+            self.touch(at)
             self.windows[at].minimized = True
             self.focus(self.top_shown())
         else:
@@ -265,9 +304,10 @@ struct Desk(Movable):
                 self.press(event^)
             elif self.dragged != 0:
                 var at = self.find(self.dragged)
+                self.touch(at)
                 self.windows[at].x = Int(event.x) - self.drag_x
                 self.windows[at].y = Int(event.y) - self.drag_y
-                self.dirty = True
+                self.touch(at)
                 if event.action == RELEASE:
                     self.dragged = 0
             elif self.grabbed != 0:
@@ -286,61 +326,37 @@ struct Desk(Movable):
         elif event.type == SURFACE and event.x > 0 and event.y > 0:
             self.width = Int(event.x)
             self.height = Int(event.y)
-            self.dirty = True
+            self.damage.append(Rect(0, 0, self.width, self.height))
+            self.previous.append(Rect(0, 0, self.width, self.height))
             for i in range(len(self.windows)):
                 if self.windows[i].dock:
                     self.place_dock(i)
 
-    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
-        """The desk on the CPU: the desktop, each window shown framed bottom to top, the docks."""
-        comptime assert screen.flat_rank == 2
-        var clip = Rect(0, 0, self.width, self.height)
-        cpu.fill(screen, clip, DESKTOP)
+    def draws(self) -> List[Draw]:
+        """The screen bottom to top: the desktop, each window shown framed, the docks."""
+        var draws: List[Draw] = [Draw.fill(Rect(0, 0, self.width, self.height), DESKTOP)]
         for w in self.windows:
             if w.minimized or w.dock:
                 continue
             var lit = w.id == self.focused
-            _fill(screen, clip, Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, w.height + TITLE + 2 * BORDER), ACCENT if lit else SHADE)
-            if len(w.title_mask) == (w.width + 2 * BORDER) * TITLE:
-                var glyphs = TileTensor(w.title_mask.unsafe_ptr(), row_major(TITLE, w.width + 2 * BORDER)).as_imm()
-                cpu.mask(screen, Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), glyphs, DARK if lit else TEXT)
-            _fill(screen, clip, Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET)
-            _fill(screen, clip, Rect(Self.minimize_left(w), Self.box_top(w) + BOX - 4, BOX, 4), DARK if lit else QUIET)
-            _blit(screen, clip, w)
+            draws.append(Draw.fill(Self.frame(w), ACCENT if lit else SHADE))
+            draws.append(Draw.mask(Rect(w.x - BORDER, Self.title_top(w), w.width + 2 * BORDER, TITLE), w.title_mask, DARK if lit else TEXT))
+            draws.append(Draw.fill(Rect(Self.close_left(w), Self.box_top(w), BOX, BOX), DARK if lit else QUIET))
+            draws.append(Draw.fill(Rect(Self.minimize_left(w), Self.box_top(w) + BOX - 4, BOX, 4), DARK if lit else QUIET))
+            draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
         for w in self.windows:
             if w.dock:
-                _blit(screen, clip, w)
-        for w in self.windows:
-            if not w.minimized:
-                self.send(w.id, Event.simple(FRAME))
-        self.dirty = False
+                draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
+        return draws^
 
-
-def _clipped(clip: Rect, rect: Rect) -> Rect:
-    var left = max(rect.x, clip.x)
-    var top = max(rect.y, clip.y)
-    var right = min(rect.x + rect.width, clip.x + clip.width)
-    var bottom = min(rect.y + rect.height, clip.y + clip.height)
-    return Rect(left, top, max(right - left, 0), max(bottom - top, 0))
-
-
-def _fill[LT: TensorLayout](screen: MutTileTensor[DType.uint32, LT, _], clip: Rect, rect: Rect, colour: UInt32):
-    comptime assert screen.flat_rank == 2
-    var inside = _clipped(clip, rect)
-    if inside.width > 0 and inside.height > 0:
-        cpu.fill(screen, inside, colour)
-
-
-def _blit[LT: TensorLayout](screen: MutTileTensor[DType.uint32, LT, _], clip: Rect, w: Window):
-    """A window's pixels where they are on the screen: the rows and columns inside it."""
-    comptime assert screen.flat_rank == 2
-    var inside = _clipped(clip, Rect(w.x, w.y, w.width, w.height))
-    if inside.width <= 0 or inside.height <= 0:
-        return
-    var pixels = TileTensor(w.pixels.unsafe_ptr(), row_major(w.height, w.width)).as_imm()
-    comptime assert pixels.flat_rank == 2
-    for row in range(inside.height):
-        var from_row = inside.y - w.y + row
-        var from_column = inside.x - w.x
-        for column in range(inside.width):
-            screen[inside.y + row, inside.x + column] = pixels[from_row, from_column + column]
+    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
+        """What changed, into the display's frame: this frame's damage and the frame before's."""
+        var region = self.damage.copy()
+        region.extend(self.previous.copy())
+        self.compositor.draw(screen, self.draws(), region)
+        self.previous = self.damage^
+        self.damage = List[Rect]()
+        for i in range(len(self.windows)):
+            if self.windows[i].drawn:
+                self.windows[i].drawn = False
+                self.send(self.windows[i].id, Event.simple(FRAME))

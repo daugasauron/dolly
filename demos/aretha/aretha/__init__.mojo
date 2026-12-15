@@ -6,4 +6,5 @@ SIMD vector at a time (`cpu`), on the GPU one pixel a thread (`gpu`). C calls it
 (`aretha.h`).
 """
 
+from .compositor import FILL, IMAGE, MASK, OVER, Compositor, Draw, merged
 from .pixels import Pixels, Rect

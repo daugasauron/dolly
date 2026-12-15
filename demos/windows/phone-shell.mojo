@@ -42,10 +42,11 @@ def main() raises:
     var files = Files()
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
+    var rows = List[UInt32]()
     print("phone-shell:", display.surface.width, "x", display.surface.height)
     while True:
         # Idle, it waits for a window's change, a key or a finger.
-        var ready = wait(manager, keys, touches, shell.dirty)
+        var ready = wait(manager, keys, touches, shell.dirty())
         if ready[1]:
             var n = external_call["read", Int](touches, records.unsafe_ptr(), len(records))
             for i in range(max(n, 0) // 32):
@@ -64,16 +65,20 @@ def main() raises:
                 var id = UInt64(atol(fields(line, 2)[0][1]))
                 if line.startswith("damage "):
                     var at = shell.find(id)
-                    if at >= 0:
-                        read_rows(id, shell.apps[at].width, shell.apps[at].pixels, line)
-                    elif len(shell.home) != 0 and shell.home[0].id == id:
-                        read_rows(id, shell.home[0].width, shell.home[0].pixels, line)
-                    shell.dirty = True
+                    var image = shell.apps[at].image if at >= 0 else -1
+                    var width = shell.apps[at].width if at >= 0 else 0
+                    if at < 0 and len(shell.home) != 0 and shell.home[0].id == id:
+                        image = shell.home[0].image
+                        width = shell.home[0].width
+                    if image >= 0:
+                        var got = read_rows(id, width, line, rows)
+                        shell.compositor.write_rows(image, got[0], got[1], rows.unsafe_ptr().as_imm())
+                        shell.damaged(id, got[0], got[1])
                     continue
                 if line.startswith("gone "):
                     files.forget(id)
                 shell.manage(line)
-        if shell.dirty:
+        if shell.dirty():
             var frame = display.frame(shell.width, shell.height)
             if frame.pixels != 0:
                 var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)

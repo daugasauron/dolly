@@ -6,7 +6,8 @@ from std.testing import assert_equal, assert_false, assert_true
 from layout import TileTensor, row_major
 
 from desk import ACCENT, DESKTOP, SHADE, TEXT, Desk
-from win import CLOSE, FOCUS, POINTER, PRESS, SURFACE, Event
+from aretha import Rect
+from win import CLOSE, FOCUS, FRAME, POINTER, PRESS, SURFACE, Event
 
 
 def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:
@@ -59,13 +60,15 @@ def main() raises:
     desk.outbox.clear()
     desk.route(Event.simple(POINTER, PRESS, Desk.close_left(one) + 2, Desk.box_top(one) + 2))
     assert_equal(sent(desk, 1, CLOSE), 1)
-    # Drawn: the desktop, the focused window's frame in the accent, the others' in the shade.
+    # Drawn: the desktop, the focused window's frame in the accent, the others' in the shade, a
+    # window's pixels, the dock's, and the third window's title glyphs (solid) in the text's colour.
     for i in range(len(desk.windows)):
-        for p in range(len(desk.windows[i].pixels)):
-            desk.windows[i].pixels[p] = 0xFF000000 | UInt32(desk.windows[i].id * 40)
-    # The third window's title glyphs, solid: its unfocused bar shows the text's colour there.
+        ref w = desk.windows[i]
+        var pixels = List[UInt32](length=w.width * w.height, fill=0xFF000000 | UInt32(w.id * 40))
+        desk.compositor.write_rows(w.image, 0, w.height, pixels.unsafe_ptr().as_imm())
     var three = desk.find(4)
-    desk.windows[three].title_mask = List[UInt8](length=(200 + 4) * 22, fill=255)
+    var glyphs = List[UInt8](length=(200 + 4) * 22, fill=255)
+    desk.compositor.write_mask(desk.windows[three].title_mask, glyphs.unsafe_ptr().as_imm())
     var screen = List[UInt32](length=800 * 600, fill=0)
     desk.draw(TileTensor(screen.unsafe_ptr(), row_major(600, 800)))
     assert_equal(screen[105 * 800 + 280], TEXT)
@@ -74,6 +77,23 @@ def main() raises:
     assert_equal(screen[(62 + 10) * 800 + 50], 0xFF000000 | 40)
     assert_equal(screen[140 * 800 + 300], SHADE)
     assert_equal(screen[(600 - 10) * 800 + 10], 0xFF000000 | 120)
+    # Damage only: a row of the first window changed, then drawn into the same frame and into one
+    # drawn whole: the two equal (the frame before's damage is drawn again too, as on the display).
+    var row = List[UInt32](length=200, fill=0xFF0000FF)
+    desk.compositor.write_rows(desk.windows[desk.find(1)].image, 30, 1, row.unsafe_ptr().as_imm())
+    desk.damaged(1, 30, 1)
+    desk.outbox.clear()
+    desk.draw(TileTensor(screen.unsafe_ptr(), row_major(600, 800)))
+    assert_equal(sent(desk, 1, FRAME), 1)
+    assert_equal(sent(desk, 4, FRAME), 0)
+    var whole = List[UInt32](length=800 * 600, fill=0)
+    desk.damage.append(Rect(0, 0, 800, 600))
+    desk.draw(TileTensor(whole.unsafe_ptr(), row_major(600, 800)))
+    for i in range(len(whole)):
+        if whole[i] != screen[i]:
+            raise Error("pixel ", i % 800, ",", i // 800, ": damage ", screen[i], " whole ", whole[i])
+    _ = row^
+    _ = whole^
     # Gone: the focus to the top window shown.
     desk.manage("gone 1")
     assert_equal(desk.focused, 4)

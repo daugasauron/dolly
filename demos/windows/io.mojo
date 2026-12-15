@@ -106,16 +106,20 @@ struct Files(Movable):
         outbox.clear()
 
 
-def read_rows(id: UInt64, width: Int, mut pixels: List[UInt32], line: StringSlice) raises:
-    """The rows a damage line names read from the window's frame file into its pixels."""
+def read_rows(id: UInt64, width: Int, line: StringSlice, mut rows: List[UInt32]) raises -> Tuple[Int, Int]:
+    """The rows a damage line names, read from the window's frame file into `rows`: their top and
+    their count."""
     var words = fields(line, 6)[0].copy()
     var top = atol(words[3])
-    var rows = atol(words[5])
+    var count = atol(words[5])
+    if len(rows) < width * count:
+        rows.resize(width * count, 0)
     var fd = open_file(String("/dev/win/", id, "/frame"), O_RDONLY | O_CLOEXEC)
     if fd < 0:
-        return
-    _ = external_call["pread", Int](fd, pixels.unsafe_ptr().unsafe_offset(top * width), rows * width * 4, top * width * 4)
+        return (top, 0)
+    var read = external_call["pread", Int](fd, rows.unsafe_ptr(), count * width * 4, top * width * 4)
     _ = external_call["close", Int32](fd)
+    return (top, max(read, 0) // (width * 4))
 
 
 struct Display(Movable):
