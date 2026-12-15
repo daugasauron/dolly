@@ -1,5 +1,12 @@
 from max.gpu import global_idx
-from max.gpu.host import DeviceContext
+from max.gpu.host import DeviceBuffer, DeviceContext
+
+
+def to_host[dtype: DType](ctx: DeviceContext, buffer: DeviceBuffer[dtype]) raises -> List[Scalar[dtype]]:
+    var values = List[Scalar[dtype]](length=len(buffer), fill=0)
+    ctx.enqueue_copy(values.unsafe_ptr(), buffer)
+    ctx.synchronize()
+    return values^
 
 
 def report(values: Pointer[Float32, MutAnyOrigin], n: Int):
@@ -19,4 +26,4 @@ def main() raises:
         for i in range(3):
             host[i] = Float32(i) + 0.25
     ctx.enqueue_function[report](values, 3, grid_dim=1, block_dim=4)
-    print("MOJO-OUTPUT", values.to_host())
+    print("MOJO-OUTPUT", to_host(ctx, values))

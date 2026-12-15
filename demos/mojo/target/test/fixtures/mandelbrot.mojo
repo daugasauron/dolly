@@ -1,5 +1,12 @@
 from max.gpu import block_dim, block_idx, thread_idx
-from max.gpu.host import DeviceContext, Dim
+from max.gpu.host import DeviceBuffer, DeviceContext, Dim
+
+
+def to_host[dtype: DType](ctx: DeviceContext, buffer: DeviceBuffer[dtype]) raises -> List[Scalar[dtype]]:
+    var values = List[Scalar[dtype]](length=len(buffer), fill=0)
+    ctx.enqueue_copy(values.unsafe_ptr(), buffer)
+    ctx.synchronize()
+    return values^
 
 comptime WIDTH = 96
 comptime HEIGHT = 40
@@ -64,7 +71,7 @@ def main() raises:
         grid_dim=Dim(WIDTH // 16, HEIGHT // 8),
         block_dim=Dim(16, 8),
     )
-    var escape = counts.to_host()
+    var escape = to_host(ctx, counts)
     var shades = " .:-=+*#%@"
     for row in range(HEIGHT):
         var line = String()
@@ -87,7 +94,7 @@ def main() raises:
     ctx.enqueue_function[matmul](
         a, b, c, n, grid_dim=Dim(3, 3), block_dim=Dim(8, 8)
     )
-    var cv = c.to_host()
+    var cv = to_host(ctx, c)
     var wrong = 0
     for row in range(n):
         for column in range(n):

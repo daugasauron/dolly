@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # Modular release as the compiler, precompiled for the mojo package; and libmojo-gpu.a, what
 # DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
 # launches a kernel or presents needs enabled (nena enable gpu).
-FROM /demos/mojo/Dollyfile-mojo-compiler 41a5f65607a1efe0c3c81c70d2a70be9db1c4e2c78ef408cecddc80224fbec0a
-INSTALL /demos/mojo/Dollyfile-mojo 5e9fd85f4d39641b41e1f751ccc4df91f3145a43616ae659eb1d6f2acf65accd
+FROM /demos/mojo/Dollyfile-mojo-compiler 016b8b3928bfb200a6db3695287258e655ea1ebe607ebbeaf16fe3a5d72819ff
+INSTALL /demos/mojo/Dollyfile-mojo d84835adb857ea0f869f2ca6156e3930829199c353b56f53e8280799ddc17072
 INSTALL /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
@@ -24,7 +24,7 @@ REQUIRES TOOL rm
 
 # MAX's packages as upstream has them at the compiler's commit, which is checked, and
 # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
-SOURCE /dist/static/mojo/mojo-max.tar.gz 03665230831f3ce6499786f4fa11815d55840199a185355b9c5cc5080b4e576c /tmp/mojo-max.tar.gz
+SOURCE /dist/static/mojo/mojo-max.tar.gz 75868530ce27f4e96ada1d6e9d5c0d68faa93c114c9f414e8cd201687cae514c /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
 SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
 SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch

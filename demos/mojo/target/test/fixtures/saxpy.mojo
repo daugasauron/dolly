@@ -1,5 +1,12 @@
 from max.gpu import global_idx
-from max.gpu.host import DeviceContext
+from max.gpu.host import DeviceBuffer, DeviceContext
+
+
+def to_host[dtype: DType](ctx: DeviceContext, buffer: DeviceBuffer[dtype]) raises -> List[Scalar[dtype]]:
+    var values = List[Scalar[dtype]](length=len(buffer), fill=0)
+    ctx.enqueue_copy(values.unsafe_ptr(), buffer)
+    ctx.synchronize()
+    return values^
 
 
 def saxpy(
@@ -28,7 +35,7 @@ def main() raises:
         x, y, result, Float32(2), n, grid_dim=4, block_dim=256
     )
     ctx.synchronize()
-    var sums = result.to_host()
+    var sums = to_host(ctx, result)
     for i in range(n):
         if sums[i] != Float32(2 * i) + 0.5:
             print("saxpy is wrong at", i, sums[i])
