@@ -48,6 +48,18 @@ work/evidence-2026-12-15/no-emscripten/step2/):
   OOM killer took it at a load of 371. To run again on a quiet machine, with session-large-file,
   process-memory and image-inventory, which were left out for the load.
 
+For step 3 (the kernel linked inside Dolly): the kernel cannot link the processes' libc.a whole.
+Its src/dolly members define more than the system calls (identity.o and time.o are pulled in by
+other names and clash with kernel/sys.c), so the kernel needs a libc archive without them. In
+Dolly that is one more line of the bootstrap's build.list (libc/prepare.sh: an `ar rcs` of the
+same objects less src/dolly, its sbrk and its allocator), or an `ar x` in Dolly's ar, which it
+lacks (libmojo-gpu's recipe met the same gap).
+Decided: the build.list line, since the bootstrap knows each object's path and musl's archive
+has members of one name from two directories (src/dolly/exit.o, src/exit/dolly/exit.o), which an
+`ar x` would let overwrite each other. Not done from the design: process descriptors still hold
+kernel descriptors and readdir still goes through a `DIR *`; fs.c's table makes that work as
+WasmFS's did, and nothing measured asks for more.
+
 Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
 19 dso cases byte for byte as the container's wasm-as did (compared against round 11p's
