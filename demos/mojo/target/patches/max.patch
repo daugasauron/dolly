@@ -202,7 +202,7 @@ index 0000000..1a22b60
 +    )
 +    _ = encoder^
 diff --git a/max/mojo/max/gpu/host/device_context.mojo b/max/mojo/max/gpu/host/device_context.mojo
-index 07277f1..f88b57f 100644
+index 07277f1..7a94d01 100644
 --- a/max/mojo/max/gpu/host/device_context.mojo
 +++ b/max/mojo/max/gpu/host/device_context.mojo
 @@ -89,6 +89,7 @@ from ._device_context_metal import (
@@ -245,3 +245,65 @@ index 07277f1..f88b57f 100644
          else:
              # Since we skip over zero sized declared dtypes when passing
              # arguments we need to know the current count of arguments pushed.
+@@ -6890,6 +6916,37 @@ struct DeviceContextBase[
+             location=call_location(),
+         )
+ 
++    def enqueue_present[
++        dtype: DType
++    ](self, buffer: DeviceBuffer[dtype], width: Int, height: Int) raises:
++        """Shows `buffer` on the page: Dolly's own, on WebGPU.
++
++        The buffer is `width` by `height` pixels of 32-bit RGBA, a pixel's red
++        in its word's low byte, rows packed. It is drawn over the page's
++        surface, scaled to it, once the work enqueued before has run;
++        `synchronize()` returns once it has been.
++
++        Parameters:
++            dtype: The buffer's element type.
++
++        Args:
++            buffer: The pixels.
++            width: Pixels in a row.
++            height: Rows.
++
++        Raises:
++            If the buffer is not on the device or is smaller than the pixels.
++        """
++        comptime assert Self.target.is_webgpu(), "a present is Dolly's, on WebGPU"
++        # const char *mojo_gpu_present(const DeviceContext *ctx,
++        #     const DeviceBuffer *buffer, uint32_t width, uint32_t height)
++        _checked(
++            external_call["mojo_gpu_present", _CString[]](
++                self._handle, buffer._handle, UInt32(width), UInt32(height)
++            ),
++            location=call_location(),
++        )
++
+     def enqueue_wait_for(self, other: DeviceContext) raises:
+         """Enqueues a wait operation for another device context to complete its work.
+ 
+diff --git a/max/mojo/max/gpu/sync/sync.mojo b/max/mojo/max/gpu/sync/sync.mojo
+index 5255ddd..18e4227 100644
+--- a/max/mojo/max/gpu/sync/sync.mojo
++++ b/max/mojo/max/gpu/sync/sync.mojo
+@@ -25,7 +25,8 @@ thread blocks and warps, and manage memory consistency across different memory s
+ 
+ from std.os import abort
+ from std.atomic import Ordering, fence
+-from std.sys import is_amd_gpu, is_apple_gpu, is_nvidia_gpu, llvm_intrinsic
++from std.ffi import external_call
++from std.sys import is_amd_gpu, is_apple_gpu, is_nvidia_gpu, is_webgpu, llvm_intrinsic
+ from std.sys._assembly import inlined_assembly
+ from std.sys.info import CompilationTarget, _is_amd_cdna
+ from std.sys.defines import get_defined_bool
+@@ -136,6 +137,9 @@ def barrier():
+     elif is_apple_gpu():
+         # threadgroup_barrier(mem_flags::mem_threadgroup)
+         llvm_intrinsic["llvm.air.wg.barrier", NoneType](Int32(2), Int32(1))
++    elif is_webgpu():
++        # Dolly's WGSL backend: every thread of the block meets at it.
++        external_call["__webgpu_barrier", NoneType]()
+     else:
+         CompilationTarget.unsupported_target_error[
+             operation=__get_current_function_name()

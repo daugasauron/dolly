@@ -6,8 +6,8 @@ REQUIRES HOST runtime@0
 # Modular release as the compiler, precompiled for the mojo package; and libmojo-gpu.a, what
 # DeviceContext calls (upstream's AsyncRT_* functions) over gpu@0, which a program that
 # launches a kernel or presents needs enabled (nena enable gpu).
-FROM /demos/mojo/Dollyfile-mojo-compiler b287e678333d2b392509df90a50d668e9e9508c43b99b406519ae9fa3e4afd4c
-INSTALL /demos/mojo/Dollyfile-mojo 3c7ecfaf7b95bd37855d47ef1a03667020bd70ba31ed9d340520a31689ea8a19
+FROM /demos/mojo/Dollyfile-mojo-compiler 41a5f65607a1efe0c3c81c70d2a70be9db1c4e2c78ef408cecddc80224fbec0a
+INSTALL /demos/mojo/Dollyfile-mojo 5e9fd85f4d39641b41e1f751ccc4df91f3145a43616ae659eb1d6f2acf65accd
 INSTALL /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
 REQUIRES HEADER gpu
 REQUIRES LIB    dolly-gpu
@@ -85,9 +85,10 @@ FILE /tmp/mojo-gpu/gpu.c
     static const char *deferred;
     static uint32_t surface[2], limits[6];
     static char name[241];
-    /* Buffers' ids count from 1 (0 is none); other objects' from 2^32. */
-    static uint64_t next_buffer = 1, next_object = (uint64_t)1 << 32;
-    /* Each buffer's allocated bytes, by id; 0 once released. */
+    /* gpu@0's objects' ids, which rise; 0 is none. A buffer's must fit above a device pointer's
+     * offset. */
+    static uint64_t next_id = 1;
+    /* Each buffer's allocated bytes, by id; 0 for another object or once released. */
     static uint64_t *sizes;
     static uint64_t size_count;
     static uint64_t empty_buffer, log_buffer;
@@ -167,17 +168,17 @@ FILE /tmp/mojo-gpu/gpu.c
     }
     
     static const char *new_buffer(uint64_t *id, uint64_t bytes) {
-      if (next_buffer >> (64 - OFFSET_BITS)) return failure("mojo-gpu: out of buffer ids");
+      if (next_id >> (64 - OFFSET_BITS)) return failure("mojo-gpu: out of buffer ids");
       if (bytes > OFFSET_MASK) return failure("a device buffer of %llu bytes is too large", (unsigned long long)bytes);
-      if (next_buffer >= size_count) {
-        uint64_t count = size_count ? 2 * size_count : 256;
+      if (next_id >= size_count) {
+        uint64_t count = 2 * next_id > 256 ? 2 * next_id : 256;
         uint64_t *grown = realloc(sizes, count * sizeof *sizes);
         if (!grown) return failure("mojo-gpu: out of memory");
         memset(grown + size_count, 0, (count - size_count) * sizeof *grown);
         sizes = grown;
         size_count = count;
       }
-      *id = next_buffer++;
+      *id = next_id++;
       /* A kernel reads whole words, and a binding has at least one. */
       sizes[*id] = bytes < 4 ? 4 : (bytes + 3) & ~(uint64_t)3;
       room(32);
@@ -198,7 +199,7 @@ FILE /tmp/mojo-gpu/gpu.c
       if (groups[slot].group) release_object(groups[slot].group);
       uint64_t bound_sizes[DOLLY_GPU_MAX_BINDINGS];
       for (unsigned i = 0; i < count; i++) bound_sizes[i] = sizes[buffers[i]];
-      uint64_t group = next_object++;
+      uint64_t group = next_id++;
       room(32 + 24 * count);
       dolly_gpu_group(&g, group, pipeline, count, buffers, bound_sizes);
       groups[slot].pipeline = pipeline;
@@ -237,7 +238,7 @@ FILE /tmp/mojo-gpu/gpu.c
     static const char *read_back(char *data, uint64_t id, uint64_t offset, uint64_t bytes) {
       for (uint64_t at = 0; at < bytes; at += MAPPED) {
         uint64_t part = bytes - at < MAPPED ? bytes - at : MAPPED, size = (part + 3) & ~(uint64_t)3;
-        uint64_t staging = next_object++, from = offset + at, zero = 0;
+        uint64_t staging = next_id++, from = offset + at, zero = 0;
         room(32);
         dolly_gpu_buffer(&g, staging, size, READBACK);
         room(48);
@@ -510,12 +511,12 @@ FILE /tmp/mojo-gpu/gpu.c
     
     /* A fill: each thread a word, the even ones the value's low word, the odd ones its high one. */
     static const char fill_code[] =
-      "@group(0) @binding(0) var<storage, read_write> target: array<u32>;\n"
+      "@group(0) @binding(0) var<storage, read_write> words: array<u32>;\n"
       "@group(0) @binding(1) var<storage, read> fill: array<u32, 4>;\n"
       "@compute @workgroup_size(256)\n"
       "fn main(@builtin(global_invocation_id) id: vec3<u32>, @builtin(num_workgroups) groups: vec3<u32>) {\n"
       "  let i = id.y * groups.x * 256u + id.x;\n"
-      "  if (i < fill[1]) { target[fill[0] + i] = select(fill[2], fill[3], (i & 1u) == 1u); }\n"
+      "  if (i < fill[1]) { words[fill[0] + i] = select(fill[2], fill[3], (i & 1u) == 1u); }\n"
       "}\n";
     
     const char *AsyncRT_DeviceContext_setMemory_async(const struct DeviceContext *ctx, const struct DeviceBuffer *dst,
@@ -533,10 +534,10 @@ FILE /tmp/mojo-gpu/gpu.c
       else if (value_size == 2) low = high = (low & 0xffff) * 0x00010001u;
       else if (value_size == 4) high = low;
       if (!pipeline) {
-        uint64_t shader = next_object++;
+        uint64_t shader = next_id++;
         room(24 + sizeof fill_code);
         dolly_gpu_shader(&g, shader, fill_code);
-        pipeline = next_object++;
+        pipeline = next_id++;
         room(32 + 4);
         dolly_gpu_compute_pipeline(&g, pipeline, shader, "main");
         const char *error = new_buffer(&parameters, 16);
@@ -635,7 +636,7 @@ FILE /tmp/mojo-gpu/gpu.c
       }
       if (function->pipelines[slot].id) release_object(function->pipelines[slot].id);
       if (!function->shader) {
-        function->shader = next_object++;
+        function->shader = next_id++;
         room(24 + function->length);
         char *record = dolly_gpu_record(&g, DOLLY_GPU_CREATE_SHADER, 24 + function->length);
         uint32_t length = (uint32_t)function->length;
@@ -644,7 +645,7 @@ FILE /tmp/mojo-gpu/gpu.c
         memcpy(record + 24, function->code, function->length);
       }
       /* COMPUTE_CONSTANTS: the entry "kernel", then block_x, block_y, block_z. */
-      uint64_t id = next_object++;
+      uint64_t id = next_id++;
       room(40 + 3 * 24);
       char *record = dolly_gpu_record(&g, DOLLY_GPU_COMPUTE_CONSTANTS, 40 + 3 * 24);
       uint32_t entry = 6, count = 3;
@@ -818,10 +819,10 @@ FILE /tmp/mojo-gpu/gpu.c
                        (unsigned long long)buffer->bytes);
       if (!surface[0] || !surface[1]) return failure("the page has no surface to show it on");
       if (!presenter) {
-        uint64_t shader = next_object++;
+        uint64_t shader = next_id++;
         room(24 + sizeof present_code);
         dolly_gpu_shader(&g, shader, present_code);
-        presenter = next_object++;
+        presenter = next_id++;
         room(40 + 14);
         dolly_gpu_pipeline(&g, presenter, shader, "vertex", "fragment", 0);
         const char *error = new_buffer(&frame, 32);

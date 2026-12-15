@@ -61,7 +61,7 @@ FILE /tmp/mojo/Dolly.cmake
     set(MOJO_VERSION_LABEL "" CACHE STRING "")
 # The revision is the pin and this archive: the compiler keys its caches by
 # it, where upstream reads the build id of its own ELF file.
-SLOP time slop -c 'cmake -C /tmp/mojo/Dolly.cmake -DMODULAR_VERSION_REVISION=527d069e+dolly.$(sha256sum /tmp/mojo.tar.gz | cut -c1-8) -S /tmp/mojo -B /tmp/mojo/build'
+SLOP time slop -c 'cmake -C /tmp/mojo/Dolly.cmake -DMODULAR_VERSION_REVISION=$(cat /tmp/mojo/REVISION)+dolly.$(sha256sum /tmp/mojo.tar.gz | cut -c1-8) -S /tmp/mojo -B /tmp/mojo/build'
 
 # 356 units and 134 TableGen runs. Three jobs: the units that include every
 # dialect take 1.9 GB each.
