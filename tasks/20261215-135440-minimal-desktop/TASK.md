@@ -317,6 +317,8 @@ ctl word, fullscreen as `fill`, SDL's clipboard as /dev/clip, and a POINTER's co
 rebuilding the SDL chain behind the try-it images (sdl2, sdl2-x11, xorg-server, imgui): one round.
 Still to add before that round: the window space, `$DOLLY_WINDOWS/new` and its window's files there
 (it opens /dev/win literally), so that an SDL program run under nest opens its window in nest's space.
+With it, the comments that still name demos/windows (SDL_dollyvideo.c's driver comment, its win.h
+now demos/cher/win.h, and demos/x11/xsdl/sdl.c's close) go: alone, a comment there re-stages sdl2.
 
 ## Nested window spaces (lane B, 16 December night): done
 

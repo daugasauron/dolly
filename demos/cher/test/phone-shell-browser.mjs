@@ -6,7 +6,7 @@
 // is shown, swiped up it closes its app; a swipe in from the left edge is the app's back (the key
 // BrowserBack); one along the bottom edge is the app before; the browser's Back and the shell's Back
 // on the page's bar are the app's back as well. The page's bar keeps its Keyboard while the shell reads the fingers, so that an
-// app can be typed into on a phone. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
+// app can be typed into on a phone. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/phone-shell-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
