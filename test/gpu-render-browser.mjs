@@ -9,7 +9,8 @@ assert.ok(["chromium","firefox"].includes(browserName));
 assert.ok(["auto","uncompressed"].includes(compression));
 const server=await startBrowserServer(new URL('..',import.meta.url).pathname,'system',
   {sourceOverrides:new Map(compression==='uncompressed'?[await gpuAdapterMocks('gpu-no-bc.mjs')]:[]),
-   fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c','gpu-offscreen.c':'test/fixtures/gpu-offscreen.c'}});
+   fixtures:{'gpu-render.c':'test/fixtures/gpu-render.c','gpu-offscreen.c':'test/fixtures/gpu-offscreen.c',
+     'gpu-import.c':'test/fixtures/gpu-import.c'}});
 let browser,deadline;
 try {
   browser=browserName==='firefox'
@@ -58,6 +59,21 @@ try {
   assert.equal(await submit('cc /tmp/gpu-offscreen.c -ldolly-gpu -o /tmp/gpu-offscreen && /tmp/gpu-offscreen'),0,
     await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
+  // A buffer one process imports from another (IMPORT, gpu-import.c): read back, a forged and a
+  // stale handle refused, 64 imports a scope; its bytes the page's until the last holder ends.
+  assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-import.c -o /tmp/gpu-import.c`),0);
+  assert.equal(await submit('cc /tmp/gpu-import.c -ldolly-gpu -o /tmp/gpu-import && rm -f /tmp/gpu-import.done'),0);
+  const allocated=()=>page.evaluate(()=>__dolly.gpu.stats?.allocatedBytes);
+  assert.equal(await submit('/tmp/gpu-offscreen'),0);
+  const before=await allocated();
+  const terminal=()=>page.evaluate(()=>__dolly.visibleTerminalText());
+  assert.equal(await submit('/tmp/gpu-import produce > /tmp/handle &'),0);
+  assert.equal(await submit('until test -s /tmp/handle; do sleep 0.1; done; /tmp/gpu-import consume $(cat /tmp/handle)'),0,await terminal());
+  assert.equal(await submit('touch /tmp/gpu-import.done; wait'),0);
+  assert.equal(await submit('/tmp/gpu-import stale $(cat /tmp/handle)'),0,await terminal());
+  assert.match(await terminal(),/GPU import PASS[\s\S]*GPU import stale PASS/);
+  assert.equal(await submit('/tmp/gpu-offscreen'),0);
+  assert.equal(await allocated(),before,'the imported buffer\'s bytes were not returned');
   // Shown (SHOW), it covers the display's box exactly, through a resize; interrupted while shown,
   // the page shows the display again.
   await page.evaluate(()=>{globalThis.gpuShowStatus=null;void __dolly.submit('/tmp/gpu-offscreen --hold').then(status=>{globalThis.gpuShowStatus=status;});});
