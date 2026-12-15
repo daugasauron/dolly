@@ -173,6 +173,11 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
     visible text, and the logs, longer since the taskbar's steps, had scrolled its top away. Now
     the test reads each fact as a short line of its own (`F press1 1`), as phone-shell-browser
     already did.
+  - After both fixes (15 December):
+    - phone-shell-browser passed 20 of 20 alone, 10:04-10:26 (`series-fix.log`);
+    - windows-browser passed 20 of 20 alone, 10:28-10:43 (`series-fix2.log`);
+    - each passed once per browser beside 12 busy loops on the same CPUs, 10:43-10:52
+      (`series-load.log`).
 
 **aretha's design rule** (the owner, 15 December): "Ideally for this, there is one CPU + simd path
 and one GPU path. And thanks to mojo, they can reuse a lot of code but have separate implementations
