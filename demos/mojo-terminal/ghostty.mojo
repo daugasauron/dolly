@@ -1,0 +1,169 @@
+"""The terminal's screen in libghostty-vt (ghostty/vt.h): the screen's state, fed the program's output, and
+its render state, whose dirty rows are read into `Cell`s for the painting (paint.mojo).
+
+libghostty-vt's replies to the program (a cursor report, say) go to the pty through its write
+callback. The render state says which rows changed since it was last cleaned; each frame reads
+those, the cursor, and cleans it.
+"""
+
+from std.ffi import external_call
+from std.memory import OpaquePointer
+
+from paint import BLOCK, STRIKETHROUGH, TAIL, UNDERLINE, WIDE, Cell, Cursor
+
+# The data keys this reads (render.h, screen.h) and the options it sets (terminal.h).
+comptime _STATE_DIRTY: Int32 = 3
+comptime _STATE_ROW_ITERATOR: Int32 = 4
+comptime _STATE_CURSOR_STYLE: Int32 = 10
+comptime _STATE_CURSOR_VISIBLE: Int32 = 11
+comptime _STATE_CURSOR_IN_VIEW: Int32 = 14
+comptime _STATE_CURSOR_X: Int32 = 15
+comptime _STATE_CURSOR_Y: Int32 = 16
+comptime _ROW_CELLS: Int32 = 3
+comptime _CELL_RAW: Int32 = 1
+comptime _CELL_STYLE: Int32 = 2
+comptime _CELL_GRAPHEMES: Int32 = 4
+comptime _CELL_BACKGROUND: Int32 = 5
+comptime _CELL_FOREGROUND: Int32 = 6
+comptime _CELL_WIDE: Int32 = 3
+comptime _OPT_USERDATA: Int32 = 1
+comptime _OPT_WRITE_PTY: Int32 = 2
+# GhosttyStyle's flags, a uint16 at offset 12 of its 16 bytes.
+comptime _FAINT: UInt16 = 1 << 2
+comptime _INVERSE: UInt16 = 1 << 4
+comptime _INVISIBLE: UInt16 = 1 << 5
+comptime _STRIKE: UInt16 = 1 << 6
+comptime _UNDERLINE_STYLE: UInt16 = 0x7 << 8
+
+
+def _rgba(colour: List[UInt8]) -> UInt32:
+    """GhosttyColorRgb's three bytes as an RGBA word, red in the low byte."""
+    return UInt32(0xFF000000) | UInt32(colour[2]) << 16 | UInt32(colour[1]) << 8 | UInt32(colour[0])
+
+
+def _faint(colour: UInt32, background: UInt32) -> UInt32:
+    """Halfway to the background, as display.c draws faint text."""
+    var mixed = UInt32(0xFF000000)
+    for shift in [0, 8, 16]:
+        mixed |= (((colour >> UInt32(shift)) & 0xFF) + ((background >> UInt32(shift)) & 0xFF)) // 2 << UInt32(shift)
+    return mixed
+
+
+def _reply(terminal: Int, userdata: Int, data: ImmPointer[UInt8, ImmUntrackedOrigin], length: Int) abi("C"):
+    """libghostty-vt's answer to the program, to the pty whose descriptor is the userdata."""
+    _ = external_call["write", Int](Int32(userdata), data, length)
+
+
+def _address[T: TrivialRegisterPassable](function: T) -> Int:
+    """A C function's address, as libghostty-vt's options take it (the stdlib's own cast for
+    CPython's function slots)."""
+    var pointer: OpaquePointer[MutUntrackedOrigin] = {
+        _mlir_value = __mlir_op.`pop.pointer.bitcast`[_type = OpaquePointer[MutUntrackedOrigin]._mlir_type](function)
+    }
+    return Int(pointer)
+
+
+struct Terminal(Movable):
+    """libghostty-vt's terminal and render state, with the iterators the frames reuse."""
+
+    var handle: Int  # GhosttyTerminal.
+    var state: Int  # GhosttyRenderState.
+    var rows: Int  # GhosttyRenderStateRowIterator.
+    var cells: Int  # GhosttyRenderStateRowCells.
+
+    def __init__(out self, columns: Int, rows: Int, pty: Int32) raises:
+        var handles = List[Int](length=4, fill=0)
+        if (
+            external_call["ghostty_terminal_new", Int32](0, handles.unsafe_ptr(), UInt16(columns), UInt16(rows)) != 0
+            or external_call["ghostty_render_state_new", Int32](0, handles.unsafe_ptr().unsafe_offset(1)) != 0
+            or external_call["ghostty_render_state_row_iterator_new", Int32](0, handles.unsafe_ptr().unsafe_offset(2)) != 0
+            or external_call["ghostty_render_state_row_cells_new", Int32](0, handles.unsafe_ptr().unsafe_offset(3)) != 0
+        ):
+            raise Error("terminal: libghostty-vt's terminal")
+        self.handle = handles[0]
+        self.state = handles[1]
+        self.rows = handles[2]
+        self.cells = handles[3]
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_USERDATA, Int(pty))
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_WRITE_PTY, _address(_reply))
+
+    def __deinit__(deinit self):
+        external_call["ghostty_render_state_row_cells_free", NoneType](self.cells)
+        external_call["ghostty_render_state_row_iterator_free", NoneType](self.rows)
+        external_call["ghostty_render_state_free", NoneType](self.state)
+        external_call["ghostty_terminal_free", NoneType](self.handle)
+
+    def write(self, bytes: Span[UInt8, _]):
+        """The program's output."""
+        external_call["ghostty_terminal_vt_write", NoneType](self.handle, bytes.unsafe_ptr(), len(bytes))
+
+    def resize(self, columns: Int, rows: Int, cell_width: Int, cell_height: Int):
+        _ = external_call["ghostty_terminal_resize", Int32](
+            self.handle, UInt16(columns), UInt16(rows), UInt32(cell_width), UInt32(cell_height)
+        )
+
+    def frame(
+        mut self, foreground: UInt32, background: UInt32, cursor_colour: UInt32, mut dirty: List[Int],
+        mut lines: List[List[Cell]], mut cursor: Cursor,
+    ) raises -> Bool:
+        """The rows changed since the last frame, their cells, and the cursor; False where nothing
+        changed. The render state is then clean."""
+        _ = external_call["ghostty_render_state_update", Int32](self.state, self.handle)
+        var word = Int32(0)
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_DIRTY, Pointer(to=word))
+        if word == 0:
+            return False
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_ROW_ITERATOR, Pointer(to=self.rows))
+        var colour = List[UInt8](length=4, fill=0)
+        var style = List[UInt8](length=16, fill=0)
+        var codepoint = List[UInt32](length=1, fill=0)  # A cell's first; its others are not drawn.
+        var graphemes: List[Int] = [Int(codepoint.unsafe_ptr()), 1, 0]  # GhosttyCodepointBuffer.
+        var raw = UInt64(0)
+        var y = UInt16(0)
+        while external_call["ghostty_render_state_row_iterator_next_dirty", Bool](self.rows, Pointer(to=y)):
+            _ = external_call["ghostty_render_state_row_get", Int32](self.rows, _ROW_CELLS, Pointer(to=self.cells))
+            var row = List[Cell]()
+            while external_call["ghostty_render_state_row_cells_next", Bool](self.cells):
+                var bg = background
+                if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_BACKGROUND, colour.unsafe_ptr()) == 0:
+                    bg = _rgba(colour)
+                var fg = foreground
+                if external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_FOREGROUND, colour.unsafe_ptr()) == 0:
+                    fg = _rgba(colour)
+                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_STYLE, style.unsafe_ptr())
+                var flags = UInt16(style[12]) | UInt16(style[13]) << 8
+                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_GRAPHEMES, graphemes.unsafe_ptr())
+                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_RAW, Pointer(to=raw))
+                var wide = Int32(0)
+                _ = external_call["ghostty_cell_get", Int32](raw, _CELL_WIDE, Pointer(to=wide))
+                if flags & _INVERSE:
+                    var swapped = fg
+                    fg = bg
+                    bg = swapped
+                if flags & _FAINT:
+                    fg = _faint(fg, bg)
+                var marks = UInt8(0)
+                if flags & _UNDERLINE_STYLE:
+                    marks |= UNDERLINE
+                if flags & _STRIKE:
+                    marks |= STRIKETHROUGH
+                if wide == 1:
+                    marks |= WIDE
+                elif wide == 2:
+                    marks |= TAIL
+                var text = codepoint[0] if graphemes[2] > 0 and not (flags & _INVISIBLE) else UInt32(0)
+                row.append(Cell(text, fg, bg, marks))
+            dirty.append(Int(y))
+            lines.append(row^)
+        var shown = False
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_IN_VIEW, Pointer(to=shown))
+        var visible = False
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_VISIBLE, Pointer(to=visible))
+        var x = UInt16(0)
+        var kind = Int32(BLOCK)
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_X, Pointer(to=x))
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_Y, Pointer(to=y))
+        _ = external_call["ghostty_render_state_get", Int32](self.state, _STATE_CURSOR_STYLE, Pointer(to=kind))
+        cursor = Cursor(Int(x), Int(y) if shown and visible else -1, Int(kind), cursor_colour)
+        _ = external_call["ghostty_render_state_clean", Int32](self.state)
+        return True

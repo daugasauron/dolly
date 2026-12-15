@@ -79,6 +79,10 @@ struct Record(Copyable, Movable):
     def key(self) -> StringSlice[origin_of(self.data)]:
         return StringSlice(unsafe_from_utf8=Span(self.data)[: Int(self.key_length)])
 
+    def code(self) -> StringSlice[origin_of(self.data)]:
+        var start = Int(self.key_length)
+        return StringSlice(unsafe_from_utf8=Span(self.data)[start : start + Int(self.code_length)])
+
     def text(self) -> StringSlice[origin_of(self.data)]:
         var start = Int(self.key_length) + Int(self.code_length)
         return StringSlice(unsafe_from_utf8=Span(self.data)[start : start + Int(self.text_length)])
