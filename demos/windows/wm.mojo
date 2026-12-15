@@ -33,13 +33,16 @@ def _relabel(mut desk: Desk, index: Int, font: Bool):
     desk.touch(index)
 
 
-def _report(took: List[Int]):
-    """How long frames took, as the C managers say it when they end (compose.c)."""
-    var sorted = took.copy()
-    sort(sorted)
+def _report(took: List[Int], drawn: List[Int]):
+    """How long frames took, and their drawing alone, as the C managers say it when they end."""
+    var frames = took.copy()
+    var draws = drawn.copy()
+    sort(frames)
+    sort(draws)
     print(
-        "wm:", len(took), "frames, composing took", Float64(sorted[len(sorted) // 2]) / 1e6, "ms (median),",
-        Float64(sorted[len(sorted) * 95 // 100]) / 1e6, "ms (95th percentile)",
+        "wm:", len(frames), "frames, composing took", Float64(frames[len(frames) // 2]) / 1e6, "ms (median),",
+        Float64(frames[len(frames) * 95 // 100]) / 1e6, "ms (95th percentile); drawing", Float64(draws[len(draws) // 2]) / 1e6,
+        "ms (median),", Float64(draws[len(draws) * 95 // 100]) / 1e6, "ms (95th percentile)",
     )
 
 
@@ -57,7 +60,9 @@ def main() raises:
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
     var rows = List[UInt32]()
-    var took = List[Int]()  # Each frame's drawing, in nanoseconds.
+    var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
+    var drawn = List[Int]()  # Each frame's drawing alone.
+    var sequence: UInt32 = 0
     var font = external_call["text_open", Int32]() == 0
     if not font:
         print("wm: no font: titles go without text")
@@ -95,8 +100,11 @@ def main() raises:
             if frame.pixels != 0:
                 var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
                 desk.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+                drawn.append(perf_counter_ns() - start)
                 display.present(frame)
+                # The windows are told FRAME once the page has shown it.
+                display.wait(sequence)
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
-                    _report(took)
+                    _report(took, drawn)
         files.deliver(desk.outbox)

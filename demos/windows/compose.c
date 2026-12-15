@@ -37,9 +37,10 @@ typedef struct {
 static pass *passes;
 static size_t pass_count;
 static unsigned char *uniform_bytes;
-/* What composing took: frames, the bytes of rows uploaded, each frame's milliseconds. */
+/* What composing took: frames, the bytes of rows uploaded, each frame's milliseconds, and those
+ * of its drawing alone (to the present, without the wait for the page's frame). */
 static uint64_t frames, uploaded;
-static double *frame_times, started;
+static double *frame_times, *draw_times, started;
 
 static const char *program =
     "struct Draw { rect: vec4f, source: vec2f, stride: u32, colour: u32, fill: vec4f, screen: vec2f };\n"
@@ -371,9 +372,13 @@ void compose_end(void) {
   if (software) {
     /* Paced as a program on the display is: a frame shown each animation frame. */
     static uint32_t sequence;
+    if ((frames & (frames + 1)) == 0) {
+      frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
+      draw_times = grow(draw_times, (frames * 2 + 2) * sizeof(*draw_times));
+    }
+    draw_times[frames] = now() - started;
     if (dolly_display_present(software, frame.buffer_index) != 0) fail("compose: display present");
     dolly_display_wait_frame(software, &sequence, 100);
-    if ((frames & (frames + 1)) == 0) frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
     frame_times[frames++] = now() - started;
     return;
   }
@@ -394,8 +399,12 @@ void compose_end(void) {
   pass_count = 0;
   dolly_gpu_submit(&gpu);
   batch();
-  if ((frames & (frames + 1)) == 0) frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
-  frame_times[frames++] = now() - started;
+  if ((frames & (frames + 1)) == 0) {
+    frame_times = grow(frame_times, (frames * 2 + 2) * sizeof(*frame_times));
+    draw_times = grow(draw_times, (frames * 2 + 2) * sizeof(*draw_times));
+  }
+  draw_times[frames] = frame_times[frames] = now() - started;
+  ++frames;
 }
 
 static int by_value(const void *a, const void *b) {
@@ -406,6 +415,8 @@ static int by_value(const void *a, const void *b) {
 void compose_report(const char *name) {
   if (frames == 0) return;
   qsort(frame_times, frames, sizeof(*frame_times), by_value);
-  printf("%s: %llu frames, %llu bytes of rows uploaded, composing took %.2f ms (median), %.2f ms (95th percentile)\n", name,
-         (unsigned long long)frames, (unsigned long long)uploaded, frame_times[frames / 2], frame_times[frames * 95 / 100]);
+  qsort(draw_times, frames, sizeof(*draw_times), by_value);
+  printf("%s: %llu frames, %llu bytes of rows uploaded, composing took %.2f ms (median), %.2f ms (95th percentile); "
+         "drawing %.2f ms (median), %.2f ms (95th percentile)\n", name, (unsigned long long)frames, (unsigned long long)uploaded,
+         frame_times[frames / 2], frame_times[frames * 95 / 100], draw_times[frames / 2], draw_times[frames * 95 / 100]);
 }

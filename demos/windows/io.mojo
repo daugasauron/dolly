@@ -145,6 +145,11 @@ struct Display(Movable):
     def present(self, frame: Frame):
         _ = external_call["dolly_display_present", Int32](self.surface.generation, frame.buffer_index)
 
+    def wait(self, mut sequence: UInt32):
+        """Until the page has shown a frame after the last one seen (100 ms at most): a frame a
+        display frame, as a program on the display is paced."""
+        _ = external_call["dolly_display_wait_frame", Int32](self.surface.generation, Pointer(to=sequence), Float64(100))
+
 
 def wait(manager: Int32, records: Int32, also: Int32, dirty: Bool) -> Tuple[Bool, Bool]:
     """Until the wm stream or a record source is readable (at once while the desk is dirty): which

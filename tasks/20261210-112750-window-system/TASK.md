@@ -205,6 +205,23 @@ based on the available devices." With "performance and hardware acceleration ...
   Next: the draw list and a compositor that chooses its path; the desk drawing through it,
   damage only.
 
+**The Mojo wm against the C wm, on the CPU** (15 December, feature/aretha, Mojo 1.2.0 with simd128).
+Headless Chrome, no adapter, a screen of 1280 by 800. Two windows of `test/window.c`, 480 by 320,
+each redraws a row every frame it is told. 20 seconds under each manager, the same session
+(`compare-wm.mjs`, `compare-wm-cpu-rows.log` in the evidence):
+
+| | damage to shown, median (95th) | drawing a frame, median (95th) | frames |
+| --- | --- | --- | --- |
+| C wm (compose.c) | 16.58 and 16.54 ms (33.34, 20.19) | 4.87 ms (10.02) | 1255 |
+| Mojo wm (aretha, damage only) | 16.50 and 16.51 ms (18.57, 18.81) | 0.025 ms (0.04) | 1200 |
+
+- Both managers present once a page's frame (`dolly_display_wait_frame`), so a damage is shown at
+  the next frame in both: 16.5 ms at 60 Hz.
+- The C wm redraws the whole screen and reads whole windows every frame: 1.5 GB of rows in 20 s.
+- The Mojo wm draws only the damaged rows, with the frame before's.
+- This is damage's best case, a row a frame. A window redrawn whole each frame is to be measured
+  next, and the GPU path once lane A's Part B lands.
+
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.
 - The CPU launcher (`vectorize`, `unsafe_memcpy` for a row that is copied) and the GPU launcher
