@@ -4,13 +4,15 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (15 December 2026, 16:10): version 1
+## State (15 December 2026, 23:30): version 1
 
 The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
 app and its packages, the example plan, no one's home. Its 10-run series per browser made the test's
 notch check fail four times, each time a guess from pixels (below); version 1 is now 16b1a2f2a:
-the app as accepted plus `plan pick`, which the check asks. Left before a round takes it: that
-series, 10 of 10 alone in each browser (Firefox 6 of 6 so far, paused for round 11p's tests).
+the app as accepted plus `plan pick`, which the check asks. On it the mocked browser test passed 10
+of 10 alone in each browser (15 December, 19:52 to 23:30, paused for round 11p's tests between
+Firefox's 6th and 7th; work/home-planner-test build/hp-v1e-f, hp-v1e-f2, hp-v1e-c): Firefox 306 to
+336 s, peak 4.2 GB; Chromium 315 to 326 s, peak 3.7 GB. Ready for a round.
 
 The series, 15 December (work/home-planner-test, build/hp-v1*):
 - Chromium 1 to 5 passed on 7a9a98243's test; run 7 (hp-v1-loop-c run 2) lost its browser at
