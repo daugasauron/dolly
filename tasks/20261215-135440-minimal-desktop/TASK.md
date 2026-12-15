@@ -131,7 +131,8 @@ optional and list-only, or goes.
    for full-screen redraws (24-25 ms against 1.0 ms); removed by shared GPU surfaces (GPU) and direct
    scanout (CPU: `solo` with one full-screen window has the kernel present that window's frame with no
    copy through the manager). Recommended: `solo` as the one path, direct scanout in the same phase;
-   lease programs keep the lease until then. Awaiting the owner's word.
+   lease programs keep the lease until then. The owner: "ok I confirm". One path: always a window,
+   `solo` without a desktop, with direct scanout in the same phase.
 4. "Why are we even talking about this? this is exactly the thing I feel should not be a part of the
    core code." Back and insets are no concepts of the window contract: the browser's Back arrives as a
    key; its meaning is the program's or the manager's.
