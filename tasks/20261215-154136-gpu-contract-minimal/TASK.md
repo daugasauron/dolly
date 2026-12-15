@@ -1,7 +1,7 @@
-# A minimal GPU contract for the new rendering stack, designed from its needs
+# gpu@1: a core for the new stack plus a render layer for engines, gpu@0 retired (postponed)
 
 - STATUS: OPEN
-- PRIORITY: 260
+- PRIORITY: 120
 - TAGS: core,contract,gpu,design,future
 
 ## The owner (15 December 2026)
@@ -40,3 +40,17 @@ user in aretha, whitney or tina; nothing for the sake of WebGPU completeness.
 
 Audit gpu@0: what each record serves and who uses it. Draft the minimal contract from aretha's, whitney's,
 tina's and the managers' actual calls. Then decide: a new module, or a cleaned gpu@1.
+
+## Refined, and postponed (the owner, 15 December 2026)
+
+The owner asked whether all programs could leave gpu@0 for the new contract. Realistic only as one GPU
+contract in two layers, not two modules: a core (buffers, WGSL compute, upload and readback, present,
+share, quotas, device loss) used by whitney, aretha, tina, the managers and Mojo programs; and a render
+layer (render pipelines, textures, samplers, depth) designed from what Godot, wgpu, Dawn and the GL
+layer actually call, used only by 3D engines and GPU-API ports. One module keeps one device and one
+quota, so an engine's output is a shared surface the managers compose. Path: gpu@1's core, the new stack
+onto it, the render layer from an audit of real use, each engine backend retargeted (wgpu, Dawn, GL: a
+backend rewrite each), gpu@0 retired after its last user.
+
+The owner: "Add it to gpu for now, I want to postpone this work but keep the idea open." So shared
+surfaces go into gpu@0 (tasks/20261215-132928-shared-gpu-surfaces); this task stays open, postponed.
