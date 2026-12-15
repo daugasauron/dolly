@@ -1,0 +1,19 @@
+DOLLY 8
+PACKAGE kernel
+REQUIRES HOST runtime@0
+
+# Dolly's kernel, dist/dolly.wasm, built by Dolly's own compiler: the sources scripts/build-kernel.sh
+# compiles in the pinned container (kernel/, the host modules' kernel sides), against the processes'
+# libc, linked by cc --dolly-kernel. scripts/dolly-abi.mjs checks and stamps it where it is used.
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+
+REQUIRES TOOL cc
+
+SOURCE /dist/static/default/kernel.tar 0000000000000000000000000000000000000000000000000000000000000000 /tmp/kernel.tar
+SLOP tar -xf /tmp/kernel.tar -C /
+SLOP CWD /tmp/kernel cc --dolly-kernel -O2 -Wall -Werror -DDOLLY_KERNEL_MEMORY_MAXIMUM=17179869184 \
+  -Ibuild/include -Ibuild/generated -Ikernel -Ihost -I. $(cat sources.txt) \
+  -Wl,--initial-memory=67108864 -Wl,--max-memory=17179869184 -Wl,@build/kernel-exports.txt \
+  -o /usr/lib/dolly/kernel.wasm
+EXPORTS FILE kernel /usr/lib/dolly/kernel.wasm
+SLOP rm -rf /tmp/kernel /tmp/kernel.tar
