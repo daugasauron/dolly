@@ -3,7 +3,6 @@ the bottom, a raise request, a window gone, and the desk drawn with a title's gl
 
 from std.testing import assert_equal, assert_false, assert_true
 
-from layout import TileTensor, row_major
 
 from desk import ACCENT, DESKTOP, SHADE, TEXT, Desk
 from aretha import Rect
@@ -70,25 +69,28 @@ def main() raises:
     var glyphs = List[UInt8](length=(200 + 4) * 22, fill=255)
     desk.compositor.write_mask(desk.windows[three].title_mask, glyphs.unsafe_ptr().as_imm())
     var screen = List[UInt32](length=800 * 600, fill=0)
-    desk.draw(TileTensor(screen.unsafe_ptr(), row_major(600, 800)))
+    _ = desk.draw()
+    desk.compositor.read(Rect(0, 0, 800, 600), screen.unsafe_ptr(), 800)
     assert_equal(screen[105 * 800 + 280], TEXT)
     assert_equal(screen[5 * 800 + 5], DESKTOP)
     assert_equal(screen[(62 - 1) * 800 + 41], ACCENT)
     assert_equal(screen[(62 + 10) * 800 + 50], 0xFF000000 | 40)
     assert_equal(screen[140 * 800 + 300], SHADE)
     assert_equal(screen[(600 - 10) * 800 + 10], 0xFF000000 | 120)
-    # Damage only: a row of the first window changed, then drawn into the same frame and into one
-    # drawn whole: the two equal (the frame before's damage is drawn again too, as on the display).
+    # Damage only: a row of the first window changed, drawn where damaged, then the whole screen
+    # drawn again: the two equal.
     var row = List[UInt32](length=200, fill=0xFF0000FF)
     desk.compositor.write_rows(desk.windows[desk.find(1)].image, 30, 1, row.unsafe_ptr().as_imm())
     desk.damaged(1, 30, 1)
     desk.outbox.clear()
-    desk.draw(TileTensor(screen.unsafe_ptr(), row_major(600, 800)))
+    _ = desk.draw()
+    desk.compositor.read(Rect(0, 0, 800, 600), screen.unsafe_ptr(), 800)
     assert_equal(sent(desk, 1, FRAME), 1)
     assert_equal(sent(desk, 4, FRAME), 0)
     var whole = List[UInt32](length=800 * 600, fill=0)
     desk.damage.append(Rect(0, 0, 800, 600))
-    desk.draw(TileTensor(whole.unsafe_ptr(), row_major(600, 800)))
+    _ = desk.draw()
+    desk.compositor.read(Rect(0, 0, 800, 600), whole.unsafe_ptr(), 800)
     for i in range(len(whole)):
         if whole[i] != screen[i]:
             raise Error("pixel ", i % 800, ",", i // 800, ": damage ", screen[i], " whole ", whole[i])

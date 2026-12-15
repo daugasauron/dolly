@@ -4,8 +4,8 @@ swiped up, an edge's swipe the app's back, the bar's Back, a raise request, an a
 
 from std.testing import assert_equal, assert_false, assert_true
 
-from layout import TileTensor, row_major
 
+from aretha import Rect
 from shell import BAR, Shell
 from win import BACK, BUTTON, CLOSE, DOWN, FOCUS, MOVE, POINTER, SHOWN, SURFACE, UP, Touch
 
@@ -75,7 +75,8 @@ def main() raises:
     assert_equal(len(shell.apps), 1)
     # Drawn: the bar's handle over the switcher.
     var screen = List[UInt32](length=W * H, fill=0)
-    shell.draw(TileTensor(screen.unsafe_ptr(), row_major(H, W)))
+    _ = shell.draw()
+    shell.compositor.read(Rect(0, 0, W, H), screen.unsafe_ptr(), W)
     assert_equal(screen[(H - BAR // 2) * W + W // 2], 0xFFD7E3E8)
     print("phone desk: checks passed")
     _ = screen^

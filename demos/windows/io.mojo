@@ -5,7 +5,7 @@ from std.ffi import external_call
 from std.memory import Pointer
 from std.sys import size_of
 
-from layout import TileTensor, row_major
+from aretha import Compositor, Rect, merged
 
 from win import Event, Sent, fields
 
@@ -107,20 +107,46 @@ struct Files(Movable):
 
 
 struct Display(Movable):
-    """The display's lease: its surface, its frames."""
+    """The display's lease: its surface, its frames, each of the screen where it changed."""
 
     var surface: Surface
+    var pending: List[Rect]  # Drawn on the screen, not yet shown.
+    var previous: List[Rect]  # What the frame before showed anew: the display's other buffer lacks it.
 
     def __init__(out self) raises:
         self.surface = Surface(0, 0, 0, 0, 0)
+        self.pending = List[Rect]()
+        self.previous = List[Rect]()
         if external_call["dolly_display_acquire", Int32](Pointer(to=self.surface)) != 0:
             raise Error("the display's lease")
+
+    def behind(self) -> Bool:
+        """Whether the screen has changes the display has not shown."""
+        return len(self.pending) != 0
+
+    def show(mut self, compositor: Compositor, damage: List[Rect]) raises -> Bool:
+        """The screen where it changed in a display's frame, presented: the damage since the frame
+        before and that frame's, as the display's two buffers take turns. False when it has no frame."""
+        self.pending.extend(damage.copy())
+        var frame = self.frame(compositor.width, compositor.height)
+        if frame.pixels == 0:
+            return False
+        var region = self.pending.copy()
+        region.extend(self.previous.copy())
+        var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
+        for rect in merged(region):
+            compositor.read(rect, pixels, Int(frame.stride) // 4)
+        self.present(frame)
+        self.previous = self.pending^
+        self.pending = List[Rect]()
+        return True
 
     def frame(mut self, width: Int, height: Int) -> Frame:
         """The next frame, at the screen's size; its pixels 0 if there is none."""
         var generation = self.surface.generation
         if UInt32(width) != self.surface.width or UInt32(height) != self.surface.height:
             _ = external_call["dolly_display_set_size", Int32](generation, UInt32(width), UInt32(height), Pointer(to=self.surface))
+            self.previous = [Rect(0, 0, width, height)]  # New buffers: all of the screen in each.
         var frame = Frame(0, 0, 0, 0, 0, 0, 0)
         if external_call["dolly_display_begin_frame", Int32](generation, Pointer(to=frame)) != 0:
             frame.pixels = 0

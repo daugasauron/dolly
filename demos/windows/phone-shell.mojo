@@ -12,8 +12,6 @@ from std.memory import Pointer
 from std.sys import size_of
 from std.time import perf_counter_ns
 
-from layout import TileTensor, row_major
-
 from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, report, wait
 from shell import Shell
 from win import Event, Touch, fields, number
@@ -49,7 +47,7 @@ def main() raises:
     print("phone-shell:", display.surface.width, "x", display.surface.height)
     while True:
         # Idle, it waits for a window's change, a key or a finger.
-        var ready = wait(manager, keys, touches, shell.dirty())
+        var ready = wait(manager, keys, touches, shell.dirty() or display.behind())
         if ready[1]:
             var n = external_call["read", Int](touches, records.unsafe_ptr(), len(records))
             for i in range(max(n, 0) // 32):
@@ -73,14 +71,11 @@ def main() raises:
                 if line.startswith("gone "):
                     files.forget(id)
                 shell.manage(line)
-        if shell.dirty():
+        if shell.dirty() or display.behind():
             var start = perf_counter_ns()
-            var frame = display.frame(shell.width, shell.height)
-            if frame.pixels != 0:
-                var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
-                shell.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+            var damage = shell.draw()
+            if display.show(shell.compositor, damage):
                 drawn.append(perf_counter_ns() - start)
-                display.present(frame)
                 # The windows are told FRAME once the page has shown it.
                 display.wait(sequence)
                 took.append(perf_counter_ns() - start)

@@ -159,6 +159,17 @@ struct Resident(Copyable, Movable):
         self.mask_at = List[Int]()
         self.mask_words = List[Int]()
 
+    def resize_screen(mut self, width: Int, height: Int) raises:
+        self.width = width
+        self.height = height
+        self.screen = self.ctx.enqueue_create_buffer[DType.uint32](width * height)
+        self.screen.enqueue_fill(0)
+
+    def read(self, top: Int, rows: Int, pixels: MutPointer[UInt32, _]) raises:
+        """The screen's rows from top, down to the host."""
+        self.ctx.enqueue_copy(pixels, self.screen.create_sub_buffer[DType.uint32](top * self.width, rows * self.width))
+        self.ctx.synchronize()
+
     def place_image(mut self, image: Int, words: Int) -> Bool:
         """Room for the image's words in pixels; False when there is none: grow, then place all."""
         return _place(self.image_at, self.image_words, image, words, self.capacity[0])

@@ -8,7 +8,6 @@ changed. A window of kind dock lies along the bottom at the screen's width, abov
 undecorated, and takes no focus. It only manages windows.
 """
 
-from layout import MutTileTensor, TensorLayout
 
 from aretha import Compositor, Draw, Rect
 
@@ -55,7 +54,6 @@ struct Desk(Movable):
     var outbox: List[Sent]
     var compositor: Compositor
     var damage: List[Rect]  # What changed since the last frame.
-    var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
 
     def __init__(out self, width: Int, height: Int, files: Bool = True):
@@ -68,9 +66,8 @@ struct Desk(Movable):
         self.width = width
         self.height = height
         self.outbox = List[Sent]()
-        self.compositor = Compositor()
+        self.compositor = Compositor(width, height)
         self.damage = [Rect(0, 0, width, height)]
-        self.previous = [Rect(0, 0, width, height)]
         self.files = files
 
     def dirty(self) -> Bool:
@@ -297,7 +294,7 @@ struct Desk(Movable):
             self.drag_x = x - w.x
             self.drag_y = y - w.y
 
-    def route(mut self, var event: Event):
+    def route(mut self, var event: Event) raises:
         """An input@0 record: keys to the focused window, the pointer to the window under it."""
         if event.type == KEY or event.type == TEXT_EVENT:
             if self.focused != 0:
@@ -330,7 +327,7 @@ struct Desk(Movable):
             self.width = Int(event.x)
             self.height = Int(event.y)
             self.damage.append(Rect(0, 0, self.width, self.height))
-            self.previous.append(Rect(0, 0, self.width, self.height))
+            self.compositor.resize(self.width, self.height)
             for i in range(len(self.windows)):
                 if self.windows[i].dock:
                     self.place_dock(i)
@@ -352,14 +349,13 @@ struct Desk(Movable):
                 draws.append(Draw.image(Rect(w.x, w.y, w.width, w.height), w.image))
         return draws^
 
-    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
-        """What changed, into the display's frame: this frame's damage and the frame before's."""
-        var region = self.damage.copy()
-        region.extend(self.previous.copy())
-        self.compositor.draw(screen, self.draws(), region)
-        self.previous = self.damage^
+    def draw(mut self) raises -> List[Rect]:
+        """What changed, drawn: the damage, given back for the display to show."""
+        var damage = self.damage^
         self.damage = List[Rect]()
+        self.compositor.draw(self.draws(), damage)
         for i in range(len(self.windows)):
             if self.windows[i].drawn:
                 self.windows[i].drawn = False
                 self.send(self.windows[i].id, Event.simple(FRAME))
+        return damage^

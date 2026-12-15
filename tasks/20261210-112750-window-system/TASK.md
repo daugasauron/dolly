@@ -274,8 +274,31 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - natively, a 1600 by 1000 frame took 243 µs on the CPU and 78 µs on the GPU, synchronised;
   - a row took 0 µs on the CPU and 11 µs on the GPU, the dispatch's round trip.
 - The per-operation GPU kernels are gone, now that the batched one replaces them.
-- The managers link `DeviceContext` even on the CPU path: their objects grew from 164 KB to 186 KB.
-  The size in Dolly is measured with the Part B package.
+
+**One interface, the path chosen at run time** (`aretha/compositor.mojo`):
+- `Compositor(width, height)` asks `DeviceContext.number_of_devices()`, then makes the context and
+  its buffers. If none is there, or any of it raises, it takes the CPU path. `gpu=False` forces the
+  CPU (tests, comparisons).
+- Asking first matters: natively, a context made with no device visible (`CUDA_VISIBLE_DEVICES=`)
+  crashed in `AsyncRT_DeviceContext_create` rather than raise.
+- For Dolly: libmojo-gpu's `AsyncRT_DeviceContext_numberOfDevices` returns 0 when gpu@0 has no
+  adapter (the Android emulator's Chrome), and the context's creation raises rather than abort.
+- Both paths keep a screen that keeps what was drawn:
+  - `draw(draws, damage)`;
+  - `read(rect, pixels, stride)`, into the same place of an image;
+  - `resize(width, height)`;
+  - images, masks and rows the same on both.
+- The managers' presenter (`io.Display.show`) copies into display@0's frame the damage since the
+  frame before plus that frame's own, since the display's two buffers take turns.
+  - The managers no longer keep the frame before's damage.
+  - On the CPU this copy costs a copy of the damaged area. Until `enqueue_present` (Part B) shows
+    the GPU's screen without a copy, the GPU path is read back the same way.
+- Checked natively, each test on both paths (CUDA, and `CUDA_VISIBLE_DEVICES=`):
+  - `test/gpu.mojo`, with "no GPU, so the CPU's path" printed and its frames equal;
+  - the cores' tests `wm-desk.mojo` and `phone-desk.mojo`.
+- Size: the managers now reach the GPU path. Natively their objects carry the CUDA kernel (wm.o
+  308 KB, phone-shell.o 287 KB, from 164 and 138 KB). In Dolly the kernel is WGSL, so the size is
+  measured with Part B.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

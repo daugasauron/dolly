@@ -1,13 +1,15 @@
-"""A frame as aretha's callers give it: a list of draws over the screen and the damage to draw.
+"""A screen drawn from a list of draws over its damage, on the GPU when there is one, else on the CPU.
 
 A draw is a fill of one colour, an image (opaque, copied, or with alpha, over) or a mask (a colour
 through coverage), each at its rectangle, bottom to top. Images and masks live in the compositor,
 written by rows as their owners change them, or an image is a file of rows (a window's frame), whose
-changed rows its owner names. There are two paths, of one interface:
-- the CPU walks the list over each damaged rectangle with SIMD, skipping a draw that an opaque one
-  above covers there, and reads an opaque file image's rows straight into the screen;
+changed rows its owner names. The screen keeps what was drawn; a damage covers what changed.
+
+The path is chosen when the compositor is made, and both have one interface:
 - the GPU keeps the images, the masks and the screen (`gpu.Resident`), takes up the rows changed,
-  and draws a frame in one dispatch.
+  and draws a frame in one dispatch;
+- the CPU walks the list over each damaged rectangle with SIMD, skipping a draw that an opaque one
+  above covers there, and reads an opaque file image's rows straight into the screen.
 """
 
 from std.ffi import external_call
@@ -15,7 +17,7 @@ from std.math import ceildiv
 from std.memory import unsafe_memcpy
 
 from layout import Coord, ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
-from max.gpu.host import DeviceBuffer, DeviceContext
+from max.gpu.host import DeviceContext
 
 import aretha.cpu as cpu
 
@@ -28,8 +30,11 @@ comptime _O_RDONLY: Int32 = 0
 comptime _O_CLOEXEC: Int32 = 0o2000000
 
 struct Compositor(Movable):
-    """The images and masks of a screen's draws, and the CPU's drawing of a frame."""
+    """A screen, and the images and masks of its draws."""
 
+    var width: Int
+    var height: Int
+    var screen: List[UInt32]  # The CPU's, a row after another; empty on the GPU's path.
     var images: List[List[UInt32]]
     var image_sizes: List[Tuple[Int, Int]]  # Width, height; (0, 0) a free number.
     var files: List[Int32]  # A file image's descriptor, or -1.
@@ -37,20 +42,65 @@ struct Compositor(Movable):
     var mask_sizes: List[Tuple[Int, Int]]
     var device: Optional[Resident]  # The GPU's, on its path.
 
-    def __init__(out self):
+    def __init__(out self, width: Int, height: Int, gpu: Bool = True):
+        """A black screen of the size, on the GPU if `gpu` and one works, else on the CPU."""
+        self.width = width
+        self.height = height
         self.images = List[List[UInt32]]()
         self.image_sizes = List[Tuple[Int, Int]]()
         self.files = List[Int32]()
         self.masks = List[List[UInt8]]()
         self.mask_sizes = List[Tuple[Int, Int]]()
         self.device = None
+        # Asked first: a context made where there is no device may crash rather than raise.
+        if gpu and DeviceContext.number_of_devices() > 0:
+            try:
+                self.device = Resident(DeviceContext(), width, height)
+            except:
+                pass  # Its context or a buffer failed: the CPU's path.
+        self.screen = List[UInt32]() if self.device else List[UInt32](length=width * height, fill=0)
 
-    @staticmethod
-    def on_gpu(var ctx: DeviceContext, width: Int, height: Int) raises -> Self:
-        """The GPU's path, its screen of the size."""
-        var compositor = Self()
-        compositor.device = Resident(ctx^, width, height)
-        return compositor^
+    def on_gpu(self) -> Bool:
+        return Bool(self.device)
+
+    def resize(mut self, width: Int, height: Int) raises:
+        """The screen at another size, black: the next frame's damage is all of it."""
+        self.width = width
+        self.height = height
+        if self.device:
+            self.device.value().resize_screen(width, height)
+        else:
+            self.screen = List[UInt32](length=width * height, fill=0)
+
+    def draw(mut self, draws: List[Draw], damage: List[Rect]) raises:
+        """The draws, bottom to top, over the damage."""
+        if self.device:
+            self._draw_gpu(draws, damage)
+        else:
+            self._draw_cpu(draws, damage)
+
+    def read(self, rect: Rect, pixels: MutPointer[UInt32, _], stride: Int) raises:
+        """The screen's pixels inside the rectangle, into the same place of an image of rows of
+        `stride` pixels (a display's frame)."""
+        var area = intersect(rect, Rect(0, 0, self.width, self.height))
+        if area.width == 0 or area.height == 0:
+            return
+        if self.device:
+            var rows = List[UInt32](length=area.height * self.width, fill=0)
+            self.device.value().read(area.y, area.height, rows.unsafe_ptr())
+            for y in range(area.height):
+                unsafe_memcpy(
+                    dest=pixels.unsafe_offset((area.y + y) * stride + area.x),
+                    src=rows.unsafe_ptr().unsafe_offset(y * self.width + area.x),
+                    count=area.width,
+                )
+            return
+        for y in range(area.y, area.y + area.height):
+            unsafe_memcpy(
+                dest=pixels.unsafe_offset(y * stride + area.x),
+                src=self.screen.unsafe_ptr().unsafe_offset(y * self.width + area.x),
+                count=area.width,
+            )
 
     def _number(mut self) -> Int:
         for i in range(len(self.image_sizes)):
@@ -186,11 +236,10 @@ struct Compositor(Movable):
         unsafe_memcpy(dest=packed.unsafe_ptr().unsafe_bitcast[UInt8](), src=self.masks[mask].unsafe_ptr(), count=bytes)
         self.device.value().write_mask(mask, packed.unsafe_ptr().as_imm())
 
-    def draw_on_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
-        """The draws over the damage into the GPU's screen, which keeps the frames before: one
-        dispatch over the damaged tiles, with the draws that reach the damage."""
-        var width = self.device.value().width
-        var height = self.device.value().height
+    def _draw_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
+        """One dispatch over the damaged tiles, with the draws that reach them."""
+        var width = self.width
+        var height = self.height
         var columns = ceildiv(width, TILE)
         var marked = List[Bool](length=columns * ceildiv(height, TILE), fill=False)
         var tiles = List[UInt32]()
@@ -235,13 +284,11 @@ struct Compositor(Movable):
             words.append(UInt32(size[0] << 16 | size[1]))
         self.device.value().compose(words, tiles)
 
-    def screen(self) -> DeviceBuffer[DType.uint32]:
-        """The GPU's screen: its height by its width of pixels."""
-        return self.device.value().screen
-
-    def draw[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], draws: List[Draw], damage: List[Rect]):
-        """The draws, bottom to top, inside each damaged rectangle of the target."""
-        comptime assert target.flat_rank == 2
+    def _draw_cpu(self, draws: List[Draw], damage: List[Rect]):
+        """The draws inside each damaged rectangle, a draw that an opaque one covers there skipped."""
+        # SAFETY: the draws read the images and masks, never the screen's list, which they write.
+        var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=Int(self.screen.unsafe_ptr()))
+        var target = TileTensor(pixels, row_major(self.height, self.width))
         for clip in merged(damage):
             for i in range(len(draws)):
                 var area = intersect(draws[i].rect(), clip)

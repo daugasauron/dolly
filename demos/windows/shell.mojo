@@ -11,7 +11,6 @@ holds the windows' pixels: a list of draws and the damage, only what changed. It
 windows.
 """
 
-from layout import MutTileTensor, TensorLayout
 
 from aretha import Compositor, Draw, Rect
 
@@ -51,7 +50,6 @@ struct Shell(Movable):
     var outbox: List[Sent]
     var compositor: Compositor
     var damage: List[Rect]  # What changed since the last frame.
-    var previous: List[Rect]  # What the last frame drew: the display's other buffer lacks it.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
     # The first finger down, until it is up: where it started, and which band.
     var finger: Int  # Its id, or -1.
@@ -68,9 +66,8 @@ struct Shell(Movable):
         self.width = width
         self.height = height
         self.outbox = List[Sent]()
-        self.compositor = Compositor()
+        self.compositor = Compositor(width, height)
         self.damage = [Rect(0, 0, width, height)]
-        self.previous = [Rect(0, 0, width, height)]
         self.files = files
         self.finger = -1
         self.finger_x = 0
@@ -298,7 +295,7 @@ struct Shell(Movable):
                     return
             self.bring(0)
 
-    def key(mut self, var event: Event):
+    def key(mut self, var event: Event) raises:
         if event.type == SURFACE and event.x > 0 and event.y > 0:
             # The page turned or resized: every window takes the new screen.
             self.width = Int(event.x)
@@ -307,8 +304,8 @@ struct Shell(Movable):
                 self.fit(self.apps[i].id)
             if len(self.home) != 0:
                 self.fit(self.home[0].id)
+            self.compositor.resize(self.width, self.height)
             self.everything()
-            self.previous.append(Rect(0, 0, self.width, self.height))
         elif event.type == KEY or event.type == TEXT_EVENT:
             var id = self.target()
             if id != 0:
@@ -333,13 +330,11 @@ struct Shell(Movable):
         draws.append(Draw.fill(Rect(self.width // 2 - 60, self.height - BAR // 2 - 3, 120, 6), HANDLE))
         return draws^
 
-    def draw[LT: TensorLayout](mut self, screen: MutTileTensor[DType.uint32, LT, _]):
-        """What changed, into the display's frame: this frame's damage and the frame before's."""
-        var region = self.damage.copy()
-        region.extend(self.previous.copy())
-        self.compositor.draw(screen, self.draws(), region)
-        self.previous = self.damage^
+    def draw(mut self) raises -> List[Rect]:
+        """What changed, drawn: the damage, given back for the display to show."""
+        var damage = self.damage^
         self.damage = List[Rect]()
+        self.compositor.draw(self.draws(), damage)
         for i in range(len(self.apps)):
             if self.apps[i].drawn and self.apps[i].shown:
                 self.apps[i].drawn = False
@@ -347,3 +342,4 @@ struct Shell(Movable):
         if len(self.home) != 0 and self.home[0].drawn and self.home[0].shown:
             self.home[0].drawn = False
             self.send(self.home[0].id, Event.simple(FRAME))
+        return damage^

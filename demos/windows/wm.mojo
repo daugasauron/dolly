@@ -11,8 +11,6 @@ from std.memory import Pointer
 from std.sys import size_of
 from std.time import perf_counter_ns
 
-from layout import TileTensor, row_major
-
 from desk import BORDER, TITLE, Desk
 from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, report, wait
 from win import Event, fields, number
@@ -55,7 +53,7 @@ def main() raises:
     print("wm:", display.surface.width, "x", display.surface.height)
     while True:
         # Idle, it waits for a window's change or a record.
-        if wait(manager, keys, -1, desk.dirty())[0]:
+        if wait(manager, keys, -1, desk.dirty() or display.behind())[0]:
             var n = external_call["read", Int](keys, records.unsafe_ptr(), len(records))
             for i in range(max(n, 0) // 128):
                 desk.route(records.unsafe_ptr().unsafe_offset(i * 128).unsafe_bitcast[Event]()[].copy())
@@ -77,14 +75,11 @@ def main() raises:
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 _relabel(desk, i, font)
-        if desk.dirty():
+        if desk.dirty() or display.behind():
             var start = perf_counter_ns()
-            var frame = display.frame(desk.width, desk.height)
-            if frame.pixels != 0:
-                var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
-                desk.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+            var damage = desk.draw()
+            if display.show(desk.compositor, damage):
                 drawn.append(perf_counter_ns() - start)
-                display.present(frame)
                 # The windows are told FRAME once the page has shown it.
                 display.wait(sequence)
                 took.append(perf_counter_ns() - start)
