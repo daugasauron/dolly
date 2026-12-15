@@ -6,7 +6,7 @@ the end of a file; a nonblocking descriptor with nothing to read raises `SystemE
 
 from std.ffi import external_call
 
-from .errors import SystemError, checked
+from .errors import EINTR, SystemError, checked, errno
 
 comptime READ: Int32 = 0
 comptime WRITE: Int32 = 1
@@ -72,5 +72,11 @@ struct PollFd(Copyable, Movable, TrivialRegisterPassable):
 
 def poll(fds: Span[mut=True, PollFd, _], timeout_ms: Int) raises SystemError -> Int:
     """Waits until one of the descriptors has an event it asked for, or `timeout_ms` passed (-1:
-    no limit, 0: none); each one's `revents` then says. The number of descriptors with events."""
-    return checked(Int(external_call["poll", Int32](fds.unsafe_ptr(), len(fds), Int32(timeout_ms))), "poll")
+    no limit, 0: none); each one's `revents` then says. The number of descriptors with events: 0
+    also where a signal ended the wait (EINTR), so that its handler's effect is seen next."""
+    for i in range(len(fds)):
+        fds[i].revents = 0
+    var ready = Int(external_call["poll", Int32](fds.unsafe_ptr(), len(fds), Int32(timeout_ms)))
+    if ready < 0 and errno() == EINTR:
+        return 0
+    return checked(ready, "poll")

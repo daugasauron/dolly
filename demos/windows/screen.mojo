@@ -35,6 +35,7 @@ struct Screen(Movable):
         frame's, as the display's two buffers take turns). False when the display has no frame."""
         if compositor.on_gpu():
             compositor.present()
+            self.display.wait()
             return True
         self.pending.extend(damage.copy())
         var resized = compositor.width != self.width() or compositor.height != self.height()

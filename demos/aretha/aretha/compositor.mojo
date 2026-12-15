@@ -74,10 +74,11 @@ struct Compositor(Movable):
 
     def present(mut self) raises:
         """The GPU's screen shown on the page once drawn, with no copy back (Dolly's present, on
-        WebGPU); returns once it has been. The CPU's screen is shown through the display's lease."""
+        WebGPU); the work goes now. Pace by the page's frames (display@0's frame wait): waiting for
+        the work to be done after a present costs two of them. The CPU's screen is shown through
+        the display's lease."""
         ref device = self.device.value()
         device.ctx.enqueue_present(device.screen, self.width, self.height)
-        device.ctx.synchronize()
 
     def draw(mut self, draws: List[Draw], damage: List[Rect]) raises:
         """The draws, bottom to top, over the damage."""
