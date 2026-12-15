@@ -1,11 +1,11 @@
 // A phone's window manager over /dev/win (demos/windows/phone-shell.c) on a phone-sized page with
-// touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own and a
-// window of kind home, whose tile starts its app, shown at the screen's size
-// with the gesture bar's inset; a tap in it is its press; a short swipe up from the bottom edge goes
-// home, a long one to the switcher, whose cards show every app live; a card tapped is shown, swiped
-// up it closes its app; a swipe in from the left edge is the app's back; one along the bottom edge
-// is the app before; the browser's Back and the shell's Back on the page's bar are the app's back as
-// well. The page's bar keeps its Keyboard while the shell reads the fingers, so that an
+// touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own, the
+// window the shell is told of by its title (-home launcher), whose tile starts its app, shown at the
+// screen's size; a tap in it is its press, with the finger's contact; a short swipe up from the
+// bottom edge goes home, a long one to the switcher, whose cards show every app live; a card tapped
+// is shown, swiped up it closes its app; a swipe in from the left edge is the app's back (the key
+// BrowserBack); one along the bottom edge is the app before; the browser's Back and the shell's Back
+// on the page's bar are the app's back as well. The page's bar keeps its Keyboard while the shell reads the fingers, so that an
 // app can be typed into on a phone. With a real adapter, and on the CPU where the browser gives none. Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/phone-shell-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
@@ -23,16 +23,16 @@ const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-read
 for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "phone shell" : "phone shell on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch"], ["libdolly-gpu", "libdolly-touch"]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "clipboard"], ["libdolly-gpu", "libdolly-touch", "libdolly-clipboard"]),
     device: phoneContext(browser), policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   const get = name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name === "window.c" ? "test/window.c" : name}`;
   assert.equal(await submit(`mkdir -p /tmp/ws/test && ${Object.keys(fixtures).map(get).join(" && ")}`), 0, await text());
-  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch " +
+  assert.equal(await submit("cc /tmp/ws/phone-shell.c /tmp/ws/compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -ldolly-clipboard " +
     "-o /tmp/ws/phone-shell && cc /tmp/ws/launcher.c /tmp/ws/text.c -o /tmp/ws/launcher && cc /tmp/ws/test/window.c -o /tmp/ws/window"),
     0, await text());
   // The session: the shell and the launcher; when both apps have closed (each log's last line), they
   // are ended.
-  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/phone-shell & shell=$!; " +
+  const ended = submit("export DOLLY_WINDOWS=/dev/win; /tmp/ws/phone-shell -home launcher & shell=$!; " +
     "/tmp/ws/launcher '/tmp/ws/window one ff4040 64 64 /tmp/ws/one.log' '/tmp/ws/window two 4060ff 64 64 /tmp/ws/two.log' & home=$!; " +
     "until grep -q '^frames' /tmp/ws/one.log 2> /dev/null && grep -q '^frames' /tmp/ws/two.log 2> /dev/null; do sleep 0.2; done; " +
     "kill $home $shell; wait $shell");
@@ -126,13 +126,14 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   assert.equal(await ended, 0, await text());
   console.log(`phone shell: ${(await text()).match(/phone-shell: \d+ frames[^\n]*/)?.[0]}`);
   // What the apps' logs hold, a short line each: the phone's terminal is too narrow for the logs.
-  const facts = { size: `-cx 'size ${width} ${height}' one`, insets: "-cx 'insets 0 0 0 48' one", press: "-c '^press ' one",
-    back: "-cx back one", hidden: "-cx 'shown 0' one", twoBack: "-cx back two", twoPress: "-c '^press ' two", twoHidden: "-cx 'shown 0' two" };
+  const facts = { size: `-cx 'size ${width} ${height}' one`, press: "-c '^press [0-9-]* [0-9-]* [1-9]' one",
+    back: "-cx 'key BrowserBack' one", hidden: "-cx 'shown 0' one", twoBack: "-cx 'key BrowserBack' two", twoPress: "-c '^press ' two",
+    twoHidden: "-cx 'shown 0' two" };
   await submit(Object.entries(facts).map(([name, grep]) => `printf 'F ${name} '; grep ${grep.replace(/ (one|two)$/, " /tmp/ws/$1.log")}`).join("; ") +
     "; for log in one two; do printf 'F frames-%s ' $log; sed -n 's/^frames //p' /tmp/ws/$log.log; done");
   const fact = Object.fromEntries([...(await text()).matchAll(/^F ([a-zA-Z-]+) (\d+)$/gm)].map(([, name, value]) => [name, Number(value)]));
   const logs = JSON.stringify(fact);
-  assert.ok(fact.size >= 1 && fact.insets >= 1 && fact.press >= 1, logs);
+  assert.ok(fact.size >= 1 && fact.press >= 1, logs);
   assert.equal(fact.back, 3, logs);
   assert.ok(fact.twoBack === 0 && fact.twoPress === 0, logs);
   // Hidden apps were told so; in the switcher both were shown, and drew.

@@ -1,4 +1,4 @@
-/* launcher: a phone's home screen, a window of kind home that the shell shows when no app is: a
+/* launcher: a phone's home screen, a window titled launcher that the shell shows when no app is: a
  * tile for each command, its program's name on it; a tap starts it. Usage: launcher COMMAND... */
 #include <dolly/input.h>
 #include <fcntl.h>
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
   if (n <= 0) return perror("launcher: /dev/win/new"), 1;
   state[n] = 0;
   const unsigned long long id = strtoull(state, NULL, 10);
-  dprintf(ctl, "kind home\ntitle launcher\n");
+  dprintf(ctl, "title launcher\n");
   snprintf(path, sizeof(path), "/dev/win/%llu/frame", id);
   frame = open(path, O_WRONLY | O_CLOEXEC);
   snprintf(path, sizeof(path), "/dev/win/%llu/events", id);

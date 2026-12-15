@@ -1,23 +1,23 @@
 """The phone shell's desk, without its files: one app at a time at the screen's size under a gesture
-bar, the home screen (the window of kind home, a launcher's) when no app is, the switcher of every
-app scaled.
+bar, the home screen (the window titled as it is told, a launcher's) when no app is, the switcher of
+every app scaled.
 
-It takes the lines of /dev/win/wm (`manage`), touch@0's records (`touch`) and input@0's
-(`key`), and leaves the events it sends to windows in `outbox`. Fingers that start at an edge
-are its gestures: up from the bottom, a short swipe goes home and a long one to the switcher; along
-the bottom, the app before or the oldest; in from a side, the app's back. Other fingers reach the
-app shown, or the home screen, as pointer records. It draws through aretha's compositor, which
-holds the windows' pixels: a list of draws and the damage, only what changed. It only manages
-windows.
+It takes /dev/win/wm's changes (`manage`), touch@0's records (`touch`) and input@0's (`key`), and
+leaves the records it sends to windows in `outbox`. Fingers that start at an edge are its gestures:
+up from the bottom, a short swipe goes home and a long one to the switcher; along the bottom, the app
+before or the oldest; in from a side, the app's back (the key BrowserBack). The first other finger
+reaches the app shown, or the home screen, as a pointer record with its contact. It draws through
+aretha's compositor, which holds the windows' pixels: a list of draws and the damage, only what
+changed. It only manages windows.
 """
 
-
 from aretha import Compositor, Draw, Rect
-
-from win import (
-    BACK, BUTTON, CANCEL, CLOSE, DOWN, FOCUS, FRAME, INSETS, KEY, POINTER, PRESS, RELEASE, SHOWN, SURFACE,
-    TEXT_EVENT, UP, Event, Sent, Touch, fields, number,
+from tina import (
+    CLOSE, DAMAGE, FOCUS, FRAME, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, RESIZE, SHOWN, Change, Record,
+    Sent,
 )
+from tina import TEXT as TEXT_RECORD
+from tina.leases import BUTTON, CANCEL, DOWN, UP, Touch
 
 comptime BAR = 48  # The gesture bar's height, and the bottom edge's band.
 comptime EDGE = 32  # The sides' bands.
@@ -25,7 +25,6 @@ comptime GAP = 24
 comptime BACKGROUND: UInt32 = 0xFF1C1C1C
 comptime DIM: UInt32 = 0xFF101010
 comptime HANDLE: UInt32 = 0xFFD7E3E8
-comptime DRAG: UInt32 = 2
 
 
 @fieldwise_init
@@ -47,6 +46,7 @@ struct Shell(Movable):
     var uses: UInt64
     var width: Int
     var height: Int
+    var home_title: String  # The home screen's window's title.
     var outbox: List[Sent]
     var compositor: Compositor
     var damage: List[Rect]  # What changed since the last frame.
@@ -57,7 +57,7 @@ struct Shell(Movable):
     var finger_y: Int
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
-    def __init__(out self, width: Int, height: Int, files: Bool = True):
+    def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True):
         self.apps = List[App]()
         self.home = List[App]()
         self.front = 0
@@ -65,6 +65,7 @@ struct Shell(Movable):
         self.uses = 0
         self.width = width
         self.height = height
+        self.home_title = home
         self.outbox = List[Sent]()
         self.compositor = Compositor(width, height)
         self.damage = [Rect(0, 0, width, height)]
@@ -108,8 +109,8 @@ struct Shell(Movable):
                 return i
         return -1
 
-    def send(mut self, id: UInt64, var event: Event):
-        self.outbox.append(Sent(id, event^))
+    def send(mut self, id: UInt64, var record: Record):
+        self.outbox.append(Sent(id, record^))
 
     def target(self) -> UInt64:
         """What the fingers and keys reach: the app in front, or the home screen without one."""
@@ -120,11 +121,8 @@ struct Shell(Movable):
         return self.home[0].id
 
     def fit(mut self, id: UInt64):
-        """At the screen's size, above the gesture bar's inset."""
-        self.send(id, Event.simple(SURFACE, 0, self.width, self.height))
-        var insets = Event.simple(INSETS)
-        insets.data[12] = UInt8(BAR & 0xFF)  # The fourth int32, the bottom, little-endian.
-        self.send(id, insets^)
+        """At the screen's size."""
+        self.send(id, Record.of(RESIZE, 0, self.width, self.height))
 
     def show(mut self):
         """Which windows are on the screen: the app in front, every app in the switcher, or home."""
@@ -132,12 +130,12 @@ struct Shell(Movable):
             var shown = self.switcher or self.apps[i].id == self.front
             if shown != self.apps[i].shown:
                 self.apps[i].shown = shown
-                self.send(self.apps[i].id, Event.simple(SHOWN, UInt32(Int(shown))))
+                self.send(self.apps[i].id, Record.of(SHOWN, UInt32(Int(shown))))
         if len(self.home) != 0:
             var shown = self.front == 0 and not self.switcher
             if shown != self.home[0].shown:
                 self.home[0].shown = shown
-                self.send(self.home[0].id, Event.simple(SHOWN, UInt32(Int(shown))))
+                self.send(self.home[0].id, Record.of(SHOWN, UInt32(Int(shown))))
         self.everything()
 
     def sort_recent(mut self):
@@ -150,9 +148,9 @@ struct Shell(Movable):
     def bring(mut self, id: UInt64):
         """The app (or 0, home) in front."""
         if self.front != 0 and self.front != id:
-            self.send(self.front, Event.simple(FOCUS, 0))
+            self.send(self.front, Record.of(FOCUS, 0))
         if id != 0 and id != self.front:
-            self.send(id, Event.simple(FOCUS, 1))
+            self.send(id, Record.of(FOCUS, 1))
         self.front = id
         self.switcher = False
         var at = self.find(id)
@@ -161,51 +159,21 @@ struct Shell(Movable):
             self.apps[at].used = self.uses
         self.show()
 
-    def manage(mut self, line: StringSlice) raises:
-        """A line of /dev/win/wm."""
-        var parts = fields(line, 5)
-        ref words = parts[0]
-        if words[0] == "new" and len(words) == 5:
-            var id = UInt64(number(words[1]))
-            var width = number(words[2])
-            var height = number(words[3])
-            var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), width, height) if self.files else self.compositor.image(width, height)
-            var app = App(id, width, height, False, 0, image, False)
+    def manage(mut self, change: Change) raises:
+        """A change of /dev/win/wm; DAMAGE's rows are the files' side's (`damaged`)."""
+        var id = change.id
+        var is_home = len(self.home) == 0 and self.home_title != "" and change.title == self.home_title
+        if change.kind == NEW:
+            var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
+            var app = App(id, change.width, change.height, False, 0, image, False)
             self.fit(id)
-            if words[4] == "home" and len(self.home) == 0:
+            if is_home:
                 self.home.append(app^)
                 self.show()
                 return
             self.apps.append(app^)
             self.bring(id)
-        elif words[0] == "ctl" and len(words) == 5:
-            var at = self.find(UInt64(number(words[1])))
-            var width = number(words[2])
-            var height = number(words[3])
-            if at >= 0 and (self.apps[at].width != width or self.apps[at].height != height):
-                self.apps[at].width = width
-                self.apps[at].height = height
-                self.compositor.resize_image(self.apps[at].image, width, height)
-                self.everything()
-            elif len(self.home) != 0 and self.home[0].id == UInt64(number(words[1])):
-                self.home[0].width = width
-                self.home[0].height = height
-                self.compositor.resize_image(self.home[0].image, width, height)
-                self.everything()
-            # A program says its kind after its window is open, which may be after its new line:
-            # an app that is the launcher's becomes the home screen.
-            if at >= 0 and words[4] == "home" and len(self.home) == 0:
-                var app = self.apps.pop(at)
-                if self.front == app.id:
-                    self.front = 0
-                self.home.append(app^)
-                self.show()
-        elif words[0] == "raise":
-            var id = UInt64(number(words[1]))
-            if self.find(id) >= 0:
-                self.bring(id)
-        elif words[0] == "gone":
-            var id = UInt64(number(words[1]))
+        elif change.kind == GONE:
             if len(self.home) != 0 and self.home[0].id == id:
                 self.compositor.release_image(self.home.pop().image)
             var at = self.find(id)
@@ -217,6 +185,26 @@ struct Shell(Movable):
                 if not self.switcher and self.front == 0 and len(self.apps) != 0:
                     self.bring(self.apps[0].id)
             self.show()
+        elif change.kind != DAMAGE:
+            var at = self.find(id)
+            if at >= 0 and (self.apps[at].width != change.width or self.apps[at].height != change.height):
+                self.apps[at].width = change.width
+                self.apps[at].height = change.height
+                self.compositor.resize_image(self.apps[at].image, change.width, change.height)
+                self.everything()
+            elif len(self.home) != 0 and self.home[0].id == id:
+                self.home[0].width = change.width
+                self.home[0].height = change.height
+                self.compositor.resize_image(self.home[0].image, change.width, change.height)
+                self.everything()
+            # A program names its window after opening it, which may be after its new line: the
+            # app titled as the home screen becomes it.
+            if at >= 0 and is_home:
+                var app = self.apps.pop(at)
+                if self.front == app.id:
+                    self.front = 0
+                self.home.append(app^)
+                self.show()
 
     def card(self, index: Int) -> Rect:
         """The switcher's card of the Nth app by use."""
@@ -224,15 +212,22 @@ struct Shell(Movable):
         var height = width * self.height // self.width
         return Rect(GAP + index % 2 * (width + GAP), GAP * 2 + index // 2 * (height + GAP), width, height)
 
-    def pointer(mut self, action: UInt32, x: Int, y: Int):
+    def pointer(mut self, record: Touch, action: UInt32):
+        """The first finger, to what it reaches: its contact (from 1) and pressure, and primary."""
         var id = self.target()
         if id != 0:
-            self.send(id, Event.simple(POINTER, action, x, y))
+            var pointer = Record.of(POINTER, action, Int(record.x), Int(record.y))
+            pointer.flags = PRIMARY
+            pointer.a = record.id + 1
+            pointer.b = record.pressure
+            self.send(id, pointer^)
 
     def back(mut self):
-        """Back: the app's, or from the switcher home."""
+        """Back, the shell's gesture or the page's button: the key BrowserBack to the app, or from
+        the switcher home."""
         if self.front != 0:
-            self.send(self.front, Event.simple(BACK))
+            self.send(self.front, Record.of_key("BrowserBack", PRESS))
+            self.send(self.front, Record.of_key("BrowserBack", RELEASE))
         elif self.switcher:
             self.bring(0)
 
@@ -252,7 +247,7 @@ struct Shell(Movable):
                 self.edge = 2
             else:
                 self.edge = 0
-                self.pointer(PRESS, x, y)
+                self.pointer(record, PRESS)
             return
         if self.finger < 0 or Int(record.id) != self.finger:
             return
@@ -260,7 +255,7 @@ struct Shell(Movable):
         var dy = self.finger_y - y
         var ended = record.phase == UP or record.phase == CANCEL
         if self.edge == 0:
-            self.pointer(RELEASE if ended else DRAG, x, y)
+            self.pointer(record, RELEASE if ended else MOVE)
         if not ended:
             return
         self.finger = -1
@@ -271,7 +266,7 @@ struct Shell(Movable):
                 self.bring(self.apps[1 if dx > 0 else len(self.apps) - 1].id)
             elif dy > self.height * 35 // 100 and len(self.apps) != 0:
                 if self.front != 0:
-                    self.send(self.front, Event.simple(FOCUS, 0))
+                    self.send(self.front, Record.of(FOCUS, 0))
                 self.front = 0
                 self.switcher = True
                 self.show()
@@ -279,7 +274,7 @@ struct Shell(Movable):
                 self.bring(0)
         elif self.edge == 2:
             if abs(dx) > 60:
-                self.send(self.front, Event.simple(BACK))
+                self.back()
         elif self.switcher:
             for i in range(len(self.apps)):
                 var c = self.card(i)
@@ -289,27 +284,31 @@ struct Shell(Movable):
                 ):
                     # A card swiped up closes its app; tapped, it is shown.
                     if dy > c.height // 3:
-                        self.send(self.apps[i].id, Event.simple(CLOSE))
+                        self.send(self.apps[i].id, Record.of(CLOSE))
                     else:
                         self.bring(self.apps[i].id)
                     return
             self.bring(0)
 
-    def key(mut self, var event: Event) raises:
-        if event.type == SURFACE and event.x > 0 and event.y > 0:
+    def key(mut self, var record: Record) raises:
+        if record.type == RESIZE and record.x > 0 and record.y > 0:
             # The page turned or resized: every window takes the new screen.
-            self.width = Int(event.x)
-            self.height = Int(event.y)
+            self.width = Int(record.x)
+            self.height = Int(record.y)
             for i in range(len(self.apps)):
                 self.fit(self.apps[i].id)
             if len(self.home) != 0:
                 self.fit(self.home[0].id)
             self.compositor.resize(self.width, self.height)
             self.everything()
-        elif event.type == KEY or event.type == TEXT_EVENT:
+        elif self.switcher and record.type == KEY and record.key() == "BrowserBack":
+            # The browser's Back (a phone's back gesture) closes the switcher; else it is the app's key.
+            if record.action == PRESS:
+                self.bring(0)
+        elif record.type == KEY or record.type == TEXT_RECORD:
             var id = self.target()
             if id != 0:
-                self.send(id, event^)
+                self.send(id, record^)
 
     def draws(mut self) -> List[Draw]:
         """The app in front at the screen's size, or every app's card, or the home screen; the bar's
@@ -338,8 +337,8 @@ struct Shell(Movable):
         for i in range(len(self.apps)):
             if self.apps[i].drawn and self.apps[i].shown:
                 self.apps[i].drawn = False
-                self.send(self.apps[i].id, Event.simple(FRAME))
+                self.send(self.apps[i].id, Record.of(FRAME))
         if len(self.home) != 0 and self.home[0].drawn and self.home[0].shown:
             self.home[0].drawn = False
-            self.send(self.home[0].id, Event.simple(FRAME))
+            self.send(self.home[0].id, Record.of(FRAME))
         return damage^

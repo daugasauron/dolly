@@ -1,82 +1,73 @@
 """The phone shell in Mojo: a phone's window manager over /dev/win, its files around its desk
 (shell.mojo).
 
-It holds the display's lease, input@0's and touch@0's (their records read from /dev/input and
-/dev/touch), shows Back on the page's bar, reads /dev/win/wm, keeps each window's pixels from its
-frame file's damaged rows, draws with aretha into the display's frames, and writes each window's
-events to its events file. Usage: phone-shell, until SIGTERM ends it.
+It holds the display's, input@0's, touch@0's and the clipboard's leases (tina's), shows Back on the
+page's bar, reads /dev/win/wm's changes, draws with aretha (each window's pixels its frame file's)
+and shows it on the display, and writes each window's records to its events file. Usage:
+phone-shell [-home TITLE], until SIGTERM ends it.
 """
 
-from std.ffi import external_call
-from std.memory import Pointer
-from std.sys import size_of
+from std.sys import argv
 from std.time import perf_counter_ns
 
-from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, report, wait
+from screen import Leases, Screen, report
 from shell import Shell
-from win import Event, Touch, fields, number
+from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, end_on_terminate, poll, read_records
+from tina.leases import Fingers, Touch
 
 
 def main() raises:
-    comptime assert size_of[Event]() == 128, "an input@0 record is 128 bytes"
-    comptime assert size_of[Touch]() == 32, "a touch@0 record is 32 bytes"
-    on_signals()
-    var manager = open_file("/dev/win/wm", O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-    var display = Display()
-    var input: UInt64 = 0
-    var fingers: UInt64 = 0
-    if (
-        manager < 0
-        or external_call["dolly_input_acquire", Int32](Pointer(to=input)) != 0
-        or external_call["dolly_touch_acquire", Int32](Pointer(to=fingers)) != 0
-    ):
-        raise Error("phone-shell: /dev/win/wm and the input's and touch's leases")
-    var keys = open_file("/dev/input", O_RDONLY | O_CLOEXEC)
-    var touches = open_file("/dev/touch", O_RDONLY | O_CLOEXEC)
+    var home = String()
+    if len(argv()) == 3 and argv()[1] == "-home":
+        home = String(argv()[2])
+    elif len(argv()) != 1:
+        print("usage: phone-shell [-home TITLE]")
+        return
+    end_on_terminate()
+    var manager = Manager()
+    var screen = Screen()
+    var leases = Leases()
+    var fingers = Fingers()
     # Back on the page's bar, beside its Keyboard, for a phone whose own back gesture is the browser's.
-    var back = String("Back\0")
-    var labels = [back.unsafe_ptr()]
-    _ = external_call["dolly_touch_buttons", Int32](fingers, labels.unsafe_ptr(), Int(1))
-    var shell = Shell(Int(display.surface.width), Int(display.surface.height))
-    var files = Files()
-    var lines = List[UInt8](length=65536, fill=0)
-    var records = List[UInt8](length=64 * 128, fill=0)
+    fingers.buttons(["Back"])
+    var shell = Shell(screen.width(), screen.height(), home)
+    var changes = List[Change]()
+    var records = List[Record]()
+    var touches = List[Touch]()
     var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
     var drawn = List[Int]()  # Each frame's drawing alone.
-    print("phone-shell:", display.surface.width, "x", display.surface.height, "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
+    print("phone-shell:", screen.width(), "x", screen.height(), "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
     while True:
-        # Idle, it waits for a window's change, a key or a finger.
-        var ready = wait(manager, keys, touches, shell.dirty() or display.behind())
-        if ready[1]:
-            var n = external_call["read", Int](touches, records.unsafe_ptr(), len(records))
-            for i in range(max(n, 0) // 32):
-                shell.touch(records.unsafe_ptr().unsafe_offset(i * 32).unsafe_bitcast[Touch]()[].copy())
-        if ready[0]:
-            var n = external_call["read", Int](keys, records.unsafe_ptr(), len(records))
-            for i in range(max(n, 0) // 128):
-                shell.key(records.unsafe_ptr().unsafe_offset(i * 128).unsafe_bitcast[Event]()[].copy())
-        while True:
-            var n = external_call["read", Int](manager, lines.unsafe_ptr(), len(lines))
-            if n <= 0:
-                break
-            for line in StringSlice(unsafe_from_utf8=Span(lines)[:n]).split("\n"):
-                if line.byte_length() == 0:
-                    continue
-                var id = UInt64(number(fields(line, 2)[0][1]))
-                if line.startswith("damage "):
-                    var words = fields(line, 6)[0].copy()
-                    shell.damaged(id, number(words[3]), number(words[5]))
-                    continue
-                if line.startswith("gone "):
-                    files.forget(id)
-                shell.manage(line)
-        if shell.dirty() or display.behind():
+        # Idle, it waits for a window's change, a finger or a key.
+        var ready: List[PollFd] = [
+            PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
+            PollFd(fingers.records.fd, POLL_IN, 0),
+        ]
+        _ = poll(Span(ready), 0 if shell.dirty() or screen.behind() else -1)
+        if ready[2].revents & POLL_IN:
+            touches.clear()
+            _ = fingers.read(touches)
+            for touch in touches:
+                shell.touch(touch)
+        if ready[1].revents & POLL_IN:
+            records.clear()
+            _ = read_records(leases.input.records, records)
+            for record in records:
+                shell.key(record.copy())
+        changes.clear()
+        manager.changes(changes)
+        for change in changes:
+            if change.kind == DAMAGE:
+                shell.damaged(change.id, change.y, change.height)
+            else:
+                shell.manage(change)
+        if shell.dirty() or screen.behind():
             var start = perf_counter_ns()
             var damage = shell.draw()
             drawn.append(perf_counter_ns() - start)
             # The windows are told FRAME once the page has shown it.
-            if display.show(shell.compositor, damage):
+            if screen.show(shell.compositor, damage):
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)
-        files.deliver(shell.outbox)
+        manager.deliver(shell.outbox)

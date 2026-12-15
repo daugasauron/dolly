@@ -28,7 +28,7 @@ const cases = [
       "imgui-demo & b=$!; wait $a; wait $b; kill $wm; wait $wm") },
   // On the phone the launcher starts it (its tile, the first), and a file says it has ended.
   { name: "imgui-demo under phone-shell", shell: "phone-shell", packages: ["imgui"],
-    command: session("/tmp/ws/phone-shell & shell=$!; /tmp/ws/launcher 'imgui-demo; touch /tmp/ws/ended' & home=$!; " +
+    command: session("/tmp/ws/phone-shell -home launcher & shell=$!; /tmp/ws/launcher 'imgui-demo; touch /tmp/ws/ended' & home=$!; " +
       "until test -e /tmp/ws/ended; do sleep 0.2; done; kill $home $shell; wait $shell") },
   { name: "X under wm", shell: "wm", packages: ["xorg-server", "imgui-x11"],
     command: session("/tmp/ws/wm & wm=$!; Xsdl :0 -screen 1280x800 -nolock -dumbSched -s 0 & x=$!; " +
@@ -37,14 +37,14 @@ const cases = [
 
 for (const browser of browsers) for (const { name, shell, packages, command } of cases) await demoTest(name,
   { image: "system", server: { fixtures }, webgpu: "window", browser, launch: launch[browser], timeout: 300_000 }, async ({ server, open }) => {
-  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio"], ["libdolly-gpu", "libdolly-touch", ...packages]),
+  const { page, submit, text } = await open({ ...await workbench(["gpu", "touch", "audio", "clipboard"], ["libdolly-gpu", "libdolly-touch", "libdolly-clipboard", ...packages]),
     // wm's screen holds two windows of 1280 by 800 with their frames.
     ...shell === "phone-shell" ? { device: phoneContext(browser) } : { viewport: { width: 1600, height: 1000 } },
     policy: { rules: [{ origin: server.origin, pathPrefix: "/fixture/", methods: ["GET"] }] } });
   assert.equal(await submit(`mkdir -p /tmp/ws && ${Object.keys(fixtures).map(name => `curl -fsS ${server.origin}/fixture/${name} -o /tmp/ws/${name}`).join(" && ")}`),
     0, await text());
-  assert.equal(await submit(shell === "wm" ? "cd /tmp/ws && cc wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -o wm; cd /workspace"
-    : "cd /tmp/ws && cc phone-shell.c compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -o phone-shell && " +
+  assert.equal(await submit(shell === "wm" ? "cd /tmp/ws && cc wm.c compose.c text.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-clipboard -o wm; cd /workspace"
+    : "cd /tmp/ws && cc phone-shell.c compose.c -ldolly-gpu -ldolly-input -ldolly-display -ldolly-touch -ldolly-clipboard -o phone-shell && " +
       "cc launcher.c text.c -o launcher; cd /workspace"), 0, await text());
   const ended = submit(command);
   ended.catch(() => {});

@@ -5,6 +5,7 @@ REQUIRES HOST display@0
 REQUIRES HOST input@0
 REQUIRES HOST audio@0
 REQUIRES HOST touch@0
+REQUIRES HOST clipboard@0
 REQUIRES HOST gpu@0
 REQUIRES HOST threads@0
 
@@ -31,7 +32,7 @@ FILE /usr/bin/x-terminal
     xterm -geometry 52x40+0+0
 FILE /etc/dolly/init.slop
     export DOLLY_WINDOWS=/dev/win
-    phone-shell &
+    phone-shell -home launcher &
     manager=$!
     launcher imgui-demo fingers 'gpu-window 86400' x-terminal &
     wait $manager

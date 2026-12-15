@@ -1,13 +1,14 @@
 /* phone-shell: a phone's window manager over /dev/win (kernel/windows.c), beside wm.c over the same
- * files. One app is shown at a time, at the screen's size, under a gesture bar; the home screen is
- * a grid of the programs it starts; the switcher shows every app scaled, live. Its gestures are
- * touch@0's fingers that start at an edge: up from the bottom edge, a short swipe goes home and a
- * long one to the switcher; along the bottom edge, the previous or next app; in from a side, back
- * (WIN_EVENT_BACK to the app). Other fingers reach the app as input@0's pointer records, keys as
- * its keys. An app not shown is told so (WIN_EVENT_SHOWN) and gets no frames to pace on. The home
- * screen is the window of kind home, a program (a launcher), shown when no app is; a program's
- * request raises an app (raise). It only manages windows: it never starts programs, nor draws a
- * home screen, a launcher or a status bar. Usage: phone-shell, until it is ended (SIGTERM). */
+ * files. One app is shown at a time, at the screen's size, under a gesture bar; the switcher shows
+ * every app scaled, live. Its gestures are touch@0's fingers that start at an edge: up from the
+ * bottom edge, a short swipe goes home and a long one to the switcher; along the bottom edge, the
+ * previous or next app; in from a side, back (the key BrowserBack to the app). The first other
+ * finger reaches the app as a pointer record with its contact; keys reach it as its keys. An app
+ * not shown is told so (WIN_EVENT_SHOWN) and gets no frames to pace on. The home screen is the
+ * window titled as -home says (a launcher's), shown when no app is. It only manages windows: it
+ * never starts programs, nor draws a home screen, a launcher or a status bar. Usage: phone-shell
+ * [-home TITLE], until it is ended (SIGTERM). */
+#include <dolly/clipboard.h>
 #include <dolly/display.h>
 #include <dolly/input.h>
 #include <dolly/touch.h>
@@ -18,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <termios.h>
 #include <unistd.h>
 
 #include "compose.h"
@@ -37,6 +39,7 @@ static window **windows; /* The apps. */
 static size_t count;
 static window *front; /* The app shown, or none: the home screen or the switcher. */
 static window *home;  /* The home screen's window, a launcher's, if one is open. */
+static const char *home_title; /* -home's: the home screen's window's title. */
 static int switcher, dirty = 1;
 static uint64_t uses;
 static volatile sig_atomic_t ending;
@@ -65,10 +68,6 @@ static void send_simple(window *w, uint32_t type, uint32_t action) {
 static void fit(window *w) {
   dolly_input_event event = {.type = DOLLY_INPUT_EVENT_SURFACE, .x = (int32_t)compose_width(), .y = (int32_t)compose_height()};
   send_event(w, &event);
-  const int32_t insets[4] = {0, 0, 0, BAR};
-  event = (dolly_input_event){.type = WIN_EVENT_INSETS};
-  memcpy(event.data, insets, sizeof(insets));
-  send_event(w, &event);
 }
 
 /* Which apps are on the screen: the one in front, or all of them in the switcher. */
@@ -91,7 +90,7 @@ static void bring(window *w) {
   show();
 }
 
-static void open_window(uint64_t id, uint32_t width, uint32_t height, const char *kind) {
+static void open_window(uint64_t id, uint32_t width, uint32_t height, const char *title) {
   window *w = calloc(1, sizeof(*w));
   if (w == NULL) perror("phone-shell"), exit(1);
   char path[64];
@@ -99,7 +98,7 @@ static void open_window(uint64_t id, uint32_t width, uint32_t height, const char
   w->events = open(path, O_WRONLY | O_NONBLOCK | O_CLOEXEC);
   compose_window_open(&w->pixels, id, width, height);
   fit(w);
-  if (strcmp(kind, "home") == 0 && home == NULL) {
+  if (home_title && strcmp(title, home_title) == 0 && home == NULL) {
     home = w;
     show();
     return;
@@ -152,15 +151,14 @@ static void become_home(window *w) {
 static void manage(char *line) {
   unsigned long long id;
   unsigned width, height, x, y;
-  char kind[16];
+  int title = 0;
   window *w;
-  if (sscanf(line, "new %llu %u %u %15s", &id, &width, &height, kind) == 4) open_window(id, width, height, kind);
-  else if (sscanf(line, "raise %llu", &id) == 1 && (w = find(id)) && w != home) bring(w);
-  else if (sscanf(line, "ctl %llu %u %u %15s", &id, &width, &height, kind) == 4 && (w = find(id))) {
+  if (sscanf(line, "new %llu %u %u %*u %*s %n", &id, &width, &height, &title) == 3 && title) open_window(id, width, height, line + title);
+  else if (sscanf(line, "ctl %llu %u %u %*u %*s %n", &id, &width, &height, &title) == 3 && title && (w = find(id))) {
     compose_window_resize(&w->pixels, width, height);
-    /* A program says its kind after its window is open, which may be after its new line: an app
-     * that is the launcher's becomes the home screen. */
-    if (strcmp(kind, "home") == 0 && home == NULL) become_home(w);
+    /* A program names its window after opening it, which may be after its new line: the window
+     * titled as the home screen becomes it. */
+    if (home_title && strcmp(line + title, home_title) == 0 && home == NULL) become_home(w);
   }
   else if (sscanf(line, "damage %llu %u %u %u %u", &id, &x, &y, &width, &height) == 5 && (w = find(id))) compose_damage(&w->pixels, y, height);
   else if (sscanf(line, "gone %llu", &id) == 1 && (w = find(id))) close_window(w);
@@ -216,15 +214,26 @@ static struct {
 } finger;
 enum { CONTENT, BOTTOM, SIDE };
 
-static void pointer(uint32_t action, int x, int y) {
-  dolly_input_event event = {.type = DOLLY_INPUT_EVENT_POINTER, .action = action, .x = x, .y = y};
+/* The first finger down, to the window it is over: its contact and pressure, and primary. */
+static void pointer(const dolly_touch_record *record, uint32_t action) {
+  dolly_input_event event = {.type = DOLLY_INPUT_EVENT_POINTER, .action = action, .flags = WIN_PRIMARY, .x = record->x, .y = record->y};
+  event.reserved[WIN_CONTACT] = record->id + 1;
+  event.reserved[WIN_PRESSURE] = record->pressure;
   if (target()) send_event(target(), &event);
 }
 
-/* Back: the app's, or from the switcher home. */
+/* Back, the shell's gesture or the page's button: the key BrowserBack to the app, or from the
+ * switcher home. */
 static void back(void) {
-  if (front) send_simple(front, WIN_EVENT_BACK, 0);
-  else if (switcher) bring(NULL);
+  if (front) {
+    dolly_input_event event = {.type = DOLLY_INPUT_EVENT_KEY, .action = DOLLY_KEY_ACTION_PRESS, .key_length = 11, .code_length = 11};
+    memcpy(event.data, "BrowserBackBrowserBack", 22);
+    send_event(front, &event);
+    event.action = DOLLY_KEY_ACTION_RELEASE;
+    send_event(front, &event);
+  } else if (switcher) {
+    bring(NULL);
+  }
 }
 
 static void touch(const dolly_touch_record *record) {
@@ -236,13 +245,13 @@ static void touch(const dolly_touch_record *record) {
   if (record->phase == DOLLY_TOUCH_DOWN && !finger.down) {
     finger.down = 1, finger.id = (int)record->id, finger.x = x, finger.y = y;
     finger.edge = y >= height - BAR ? BOTTOM : front && (x < EDGE || x >= width - EDGE) ? SIDE : CONTENT;
-    if (target() && finger.edge == CONTENT) pointer(DOLLY_POINTER_ACTION_PRESS, x, y);
+    if (target() && finger.edge == CONTENT) pointer(record, DOLLY_POINTER_ACTION_PRESS);
     return;
   }
   if (!finger.down || (int)record->id != finger.id) return;
   const int dx = x - finger.x, dy = finger.y - y, ended = record->phase == DOLLY_TOUCH_UP || record->phase == DOLLY_TOUCH_CANCEL;
   if (finger.edge == CONTENT && target()) {
-    pointer(ended ? DOLLY_POINTER_ACTION_RELEASE : DOLLY_POINTER_ACTION_DRAG, x, y);
+    pointer(record, ended ? DOLLY_POINTER_ACTION_RELEASE : DOLLY_POINTER_ACTION_DRAG);
   }
   if (!ended) return;
   finger.down = 0;
@@ -259,7 +268,7 @@ static void touch(const dolly_touch_record *record) {
       bring(NULL);
     }
   } else if (finger.edge == SIDE) {
-    if (abs(dx) > 60) send_simple(front, WIN_EVENT_BACK, 0);
+    if (abs(dx) > 60) back();
   } else if (switcher) {
     for (size_t i = 0; i < count; ++i) {
       int cx, cy, cw, ch;
@@ -281,9 +290,9 @@ static void key(dolly_input_event *event) {
     for (size_t i = 0; i < count; ++i) fit(windows[i]);
     if (home) fit(home);
     dirty = 1;
-  } else if (event->type == DOLLY_INPUT_EVENT_KEY && event->key_length == 11 && memcmp(event->data, "BrowserBack", 11) == 0) {
-    /* The browser's Back (a phone's back gesture). */
-    if (event->action == DOLLY_KEY_ACTION_PRESS) back();
+  } else if (switcher && event->type == DOLLY_INPUT_EVENT_KEY && event->key_length == 11 && memcmp(event->data, "BrowserBack", 11) == 0) {
+    /* The browser's Back (a phone's back gesture) closes the switcher; otherwise it is the app's key. */
+    if (event->action == DOLLY_KEY_ACTION_PRESS) bring(NULL);
   } else if ((event->type == DOLLY_INPUT_EVENT_KEY || event->type == DOLLY_INPUT_EVENT_TEXT) && target()) {
     send_event(target(), event);
   }
@@ -294,7 +303,9 @@ static void end(int signal) {
   ending = 1;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+  if (argc == 3 && strcmp(argv[1], "-home") == 0) home_title = argv[2];
+  else if (argc != 1) return fputs("usage: phone-shell [-home TITLE]\n", stderr), 2;
   signal(SIGPIPE, SIG_IGN);
   struct sigaction ended = {.sa_handler = end};
   sigaction(SIGTERM, &ended, NULL);
@@ -309,6 +320,21 @@ int main(void) {
   /* The leases' records from descriptors, to wait on with /dev/win/wm. */
   const int keys = open("/dev/input", O_RDONLY | O_CLOEXEC), touches = open("/dev/touch", O_RDONLY | O_CLOEXEC);
   if (keys < 0 || touches < 0) return perror("phone-shell: /dev/input and /dev/touch"), 1;
+  /* The clipboard's lease, where the page has one, so a user's paste comes as its chord's keys:
+   * the app's, which reads /dev/clip. */
+  uint64_t clipboard = 0;
+  if (dolly_clipboard_acquire(&clipboard) != 0) clipboard = 0;
+  /* The keyboard is the manager's: the terminal's signal keys (Ctrl+C) reach the windows as keys
+   * while it runs, and are the terminal's again when it ends. Its terminal is the first of its
+   * standard descriptors that is one (a background job reads /dev/null). */
+  struct termios terminal;
+  const int tty = isatty(0) ? 0 : isatty(1) ? 1 : 2;
+  const int keys_taken = tcgetattr(tty, &terminal) == 0;
+  if (keys_taken) {
+    struct termios keys_only = terminal;
+    keys_only.c_lflag &= ~(tcflag_t)ISIG;
+    tcsetattr(tty, TCSANOW, &keys_only);
+  }
   /* Back on the page's bar, beside its Keyboard, for a phone whose own back gesture is the browser's. */
   const char *const buttons[] = {"Back"};
   dolly_touch_buttons(fingers, buttons, 1);
@@ -336,6 +362,8 @@ int main(void) {
   close(touches);
   compose_report("phone-shell");
   compose_close();
+  if (keys_taken) tcsetattr(tty, TCSANOW, &terminal);
+  if (clipboard) dolly_clipboard_release(clipboard);
   dolly_touch_release(fingers);
   dolly_input_release(input);
   dolly_display_release(display.generation);

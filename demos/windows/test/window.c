@@ -1,8 +1,9 @@
 /* A window of /dev/win for the window system's tests: a field of one colour, a white bar that
  * moves down one row each frame the manager says is shown (WIN_EVENT_FRAME), and a mark for each
- * key; the size the manager asks for (SURFACE). Each event is a line of LOG: "key KEY",
- * "press X Y", "focus 0|1", "size W H", "back", "shown 0|1", "frames N" when it closes. With
- * "whole" after LOG it draws the whole window again each frame, shaded by the frame's count.
+ * key; the size the manager asks for (SURFACE). Ctrl+C copies "copied by TITLE" to /dev/clip and
+ * Ctrl+V reads it. Each event is a line of LOG: "key KEY", "press X Y CONTACT", "focus 0|1",
+ * "size W H", "shown 0|1", "paste TEXT", "frames N" when it closes. With "whole" after LOG it draws
+ * the whole window again each frame, shaded by the frame's count.
  * Usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole] */
 #include <dolly/input.h>
 #include <fcntl.h>
@@ -54,6 +55,22 @@ static void resize(uint32_t new_width, uint32_t new_height) {
   show(0, height);
 }
 
+/* Ctrl+C: this window's text to /dev/clip. Ctrl+V: what /dev/clip holds, to the log. */
+static void clip(FILE *log, unsigned char key, const char *title) {
+  char text[256];
+  if (key == 'c') {
+    const int file = open("/dev/clip", O_WRONLY | O_CLOEXEC);
+    const int length = snprintf(text, sizeof(text), "copied by %s", title);
+    if (file < 0 || write(file, text, (size_t)length) != length) perror("window: /dev/clip");
+    if (file >= 0) close(file);
+  } else if (key == 'v') {
+    const int file = open("/dev/clip", O_RDONLY | O_CLOEXEC);
+    const ssize_t length = file < 0 ? -1 : read(file, text, sizeof(text) - 1);
+    if (file >= 0) close(file);
+    fprintf(log, "paste %.*s\n", length > 0 ? (int)length : 0, text);
+  }
+}
+
 int main(int argc, char **argv) {
   if (argc != 6 && !(argc == 7 && strcmp(argv[6], "whole") == 0))
     return fputs("usage: window TITLE RRGGBB WIDTH HEIGHT LOG [whole]\n", stderr), 2;
@@ -98,6 +115,7 @@ int main(int argc, char **argv) {
       show(bar, 1);
     } else if (event.type == DOLLY_INPUT_EVENT_KEY && event.action != DOLLY_KEY_ACTION_RELEASE) {
       fprintf(log, "key %.*s\n", event.key_length, (const char *)event.data);
+      if ((event.modifiers & DOLLY_INPUT_MOD_CONTROL) && event.key_length == 1) clip(log, event.data[0], argv[1]);
       fflush(log);
       /* A white mark for the key in the bottom rows, left to right. */
       for (uint32_t y = height - 12; y < height - 4; ++y)
@@ -105,18 +123,10 @@ int main(int argc, char **argv) {
       ++marks;
       show(height - 12, 8);
     } else if (event.type == DOLLY_INPUT_EVENT_POINTER && event.action == DOLLY_POINTER_ACTION_PRESS) {
-      fprintf(log, "press %d %d\n", event.x, event.y);
+      fprintf(log, "press %d %d %u\n", event.x, event.y, event.reserved[WIN_CONTACT]);
       fflush(log);
     } else if (event.type == DOLLY_INPUT_EVENT_FOCUS || event.type == WIN_EVENT_SHOWN) {
       fprintf(log, "%s %u\n", event.type == WIN_EVENT_SHOWN ? "shown" : "focus", event.action);
-      fflush(log);
-    } else if (event.type == WIN_EVENT_INSETS) {
-      int32_t insets[4];
-      memcpy(insets, event.data, sizeof(insets));
-      fprintf(log, "insets %d %d %d %d\n", insets[0], insets[1], insets[2], insets[3]);
-      fflush(log);
-    } else if (event.type == WIN_EVENT_BACK) {
-      fprintf(log, "back\n");
       fflush(log);
     } else if (event.type == DOLLY_INPUT_EVENT_SURFACE && event.x > 0 && event.y > 0) {
       fprintf(log, "size %d %d\n", event.x, event.y);

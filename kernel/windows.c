@@ -5,20 +5,20 @@
 //   /dev/win/new      opened, a new window; the descriptor is its ctl, and the
 //                     window lasts while one is open. Written: lines "title
 //                     TEXT", "size WIDTH HEIGHT", "damage X Y WIDTH HEIGHT",
-//                     "kind WORD" (normal; dock, a bar at an edge, as a
-//                     taskbar; home, a phone's launcher). Read: the state line
-//                     "ID WIDTH HEIGHT KIND TITLE".
+//                     "fill 0|1" (asks for the screen's size) and "cursor
+//                     WORD" (display@0's name of the pointer's shape over it),
+//                     the last two stored for the manager and given no meaning
+//                     here. Read: the state line "ID WIDTH HEIGHT FILL CURSOR
+//                     TITLE".
 //   /dev/win/ID/frame the pixels, a file of WIDTH*HEIGHT*4 bytes: RGBA rows top
 //                     to bottom, which the program writes and the manager reads.
 //   /dev/win/ID/events  a pipe of input@0's 128-byte records, which the manager
 //                     writes (opened for writing) and the program reads.
-//   /dev/win/ID/ctl   opened, the state line once, as /proc/processes is read;
-//                     opened for writing, any program's request "raise" (a
-//                     taskbar's button), which the manager reads.
+//   /dev/win/ID/ctl   opened, the state line once, as /proc/processes is read.
 //   /dev/win/wm       opened by one process at a time, the manager: read, lines
-//                     "new ID W H KIND TITLE", "ctl ID W H KIND TITLE",
-//                     "damage ID X Y W H", "raise ID" and "gone ID", each
-//                     window's changes merged until read.
+//                     "new ID W H FILL CURSOR TITLE", "ctl ID W H FILL CURSOR
+//                     TITLE", "damage ID X Y W H" and "gone ID", each window's
+//                     changes merged until read.
 #include "process-kernel.h"
 
 #include <errno.h>
@@ -29,20 +29,21 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { TITLE_BYTES = 256, KIND_BYTES = 16, LINE_BYTES = 512, STATE_BYTES = 340 };
+enum { TITLE_BYTES = 256, CURSOR_BYTES = 16, LINE_BYTES = 512, STATE_BYTES = 320 };
 
 typedef struct window {
   dolly_kernel_socket ctl; /* First: the descriptor table names it. */
   uint64_t id;
   uint32_t width, height;
   char title[TITLE_BYTES];
-  char kind[KIND_BYTES];
+  char cursor[CURSOR_BYTES];
+  unsigned char fill;
   char line[LINE_BYTES]; /* A command not yet ended by its newline. */
   size_t line_length;
   ino_t ctl_node, events_node;
   dolly_kernel_socket *events[2]; /* The pipe's reader and writer, held by the kernel. */
   /* What the manager has not read: the window itself, its state, the union of its damage. */
-  unsigned char announced, changed, raise;
+  unsigned char announced, changed;
   uint32_t damage[4]; /* left, top, right, bottom; empty while right is 0. */
   struct window *next;
 } window;
@@ -96,8 +97,8 @@ static void damage(window *w, uint32_t x, uint32_t y, uint32_t width, uint32_t h
 }
 
 static size_t state_line(const window *w, char *line, size_t capacity) {
-  const int length = snprintf(line, capacity, "%llu %u %u %s %s\n", (unsigned long long)w->id,
-                              w->width, w->height, w->kind, w->title);
+  const int length = snprintf(line, capacity, "%llu %u %u %u %s %s\n", (unsigned long long)w->id,
+                              w->width, w->height, w->fill, w->cursor, w->title);
   return length < 0 ? 0 : (size_t)length < capacity ? (size_t)length : capacity - 1;
 }
 
@@ -130,19 +131,21 @@ static int command(window *w, char *line) {
     dolly_kernel_wake();
     return 0;
   }
-  if (strncmp(line, "kind ", 5) == 0) {
-    /* One word of letters: the manager's line has its fields apart by spaces. */
-    const size_t length = strlen(line + 5);
-    if (length == 0 || length >= KIND_BYTES) return -EINVAL;
-    for (size_t index = 0; index < length; ++index) {
-      if (line[5 + index] < 'a' || line[5 + index] > 'z') return -EINVAL;
-    }
-    memcpy(w->kind, line + 5, length + 1);
+  if (sscanf(line, "size %u %u%c", &width, &height, &end) == 2) return resize(w, width, height);
+  if (sscanf(line, "fill %u%c", &x, &end) == 1 && x <= 1) {
+    w->fill = (unsigned char)x;
     w->changed = 1;
     dolly_kernel_wake();
     return 0;
   }
-  if (sscanf(line, "size %u %u%c", &width, &height, &end) == 2) return resize(w, width, height);
+  if (strncmp(line, "cursor ", 7) == 0) {
+    const size_t length = strlen(line + 7);
+    if (length == 0 || length >= CURSOR_BYTES || strspn(line + 7, "abcdefghijklmnopqrstuvwxyz-") != length) return -EINVAL;
+    memcpy(w->cursor, line + 7, length + 1);
+    w->changed = 1;
+    dolly_kernel_wake();
+    return 0;
+  }
   if (sscanf(line, "damage %u %u %u %u%c", &x, &y, &width, &height, &end) == 4) {
     damage(w, x, y, width, height);
     return 0;
@@ -218,7 +221,7 @@ static window *window_new(int *status) {
   }
   w->ctl = (dolly_kernel_socket){&ctl_kind, 1, 0};
   w->id = ++last_window;
-  memcpy(w->kind, "normal", sizeof("normal"));
+  memcpy(w->cursor, "default", sizeof("default"));
   char path[64];
   path_of(path, sizeof(path), w->id, "");
   *status = mkdir(path, 0755) == 0 ? dolly_kernel_pipe_open(w->events) : -errno;
@@ -259,10 +262,6 @@ static int64_t manager_receive(dolly_kernel_socket *socket, unsigned char *bytes
       w->announced = 1;
       w->changed = 0;
     }
-    if (w->raise && size - length >= sizeof(line)) {
-      length += (size_t)snprintf((char *)bytes + length, sizeof(line), "raise %llu\n", (unsigned long long)w->id);
-      w->raise = 0;
-    }
     if (w->damage[2] != 0 && size - length >= sizeof(line)) {
       length += (size_t)snprintf((char *)bytes + length, sizeof(line), "damage %llu %u %u %u %u\n",
                                  (unsigned long long)w->id, w->damage[0], w->damage[1],
@@ -278,7 +277,7 @@ static uint16_t manager_poll(const dolly_kernel_socket *socket, uint16_t request
   (void)socket;
   int pending = gone_count != 0;
   for (const window *w = windows; w != NULL && !pending; w = w->next) {
-    pending = !w->announced || w->changed || w->raise || w->damage[2] != 0;
+    pending = !w->announced || w->changed || w->damage[2] != 0;
   }
   return pending ? requested & DOLLY_PROCESS_POLL_READ : 0;
 }
@@ -303,60 +302,6 @@ static const dolly_kernel_socket_kind ctl_kind = {
 static const dolly_kernel_socket_kind manager_kind = {
     DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ,
     manager_close, manager_receive, manager_send, manager_poll, NULL};
-
-/* A program's requests of the manager about one window, as lines. A window gone takes them
- * nowhere. */
-typedef struct {
-  dolly_kernel_socket base;
-  uint64_t id;
-  char line[16];
-  size_t line_length;
-} requests;
-
-static int64_t requests_send(dolly_kernel_socket *socket, const unsigned char *bytes, size_t size, int wait) {
-  requests *r = (requests *)socket;
-  (void)wait;
-  for (size_t index = 0; index < size; ++index) {
-    if (bytes[index] != '\n') {
-      if (r->line_length == sizeof(r->line) - 1) return r->line_length = 0, -EINVAL;
-      r->line[r->line_length++] = (char)bytes[index];
-      continue;
-    }
-    r->line[r->line_length] = 0;
-    r->line_length = 0;
-    if (strcmp(r->line, "raise") != 0) return -EINVAL;
-    for (window *w = windows; w != NULL; w = w->next) {
-      if (w->id == r->id) w->raise = 1;
-    }
-    dolly_kernel_wake();
-  }
-  return (int64_t)size;
-}
-
-static int64_t requests_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
-  (void)socket, (void)bytes, (void)size, (void)wait;
-  return -EBADF;
-}
-
-static uint16_t requests_poll(const dolly_kernel_socket *socket, uint16_t requested) {
-  (void)socket;
-  return requested & DOLLY_PROCESS_POLL_WRITE;
-}
-
-static void requests_close(dolly_kernel_socket *socket) { free(socket); }
-
-static const dolly_kernel_socket_kind requests_kind = {
-    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_WRITE,
-    requests_close, requests_receive, requests_send, requests_poll, NULL};
-
-static int requests_open(const window *w, dolly_kernel_socket **stream) {
-  requests *r = calloc(1, sizeof(*r));
-  if (r == NULL) return -ENOMEM;
-  r->base = (dolly_kernel_socket){&requests_kind, 1, 0};
-  r->id = w->id;
-  *stream = &r->base;
-  return 1;
-}
 
 /* A window's state once, in a pipe without a writer. */
 static int state_snapshot(const window *w, dolly_kernel_socket **stream) {
@@ -392,10 +337,7 @@ int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **strea
     return 1;
   }
   for (window *w = windows; w != NULL; w = w->next) {
-    if (opened.st_ino == w->ctl_node) {
-      if (access == DOLLY_PROCESS_OPEN_WRITE) return requests_open(w, stream);
-      return access == DOLLY_PROCESS_OPEN_READ ? state_snapshot(w, stream) : -EINVAL;
-    }
+    if (opened.st_ino == w->ctl_node) return state_snapshot(w, stream);
     if (opened.st_ino != w->events_node) continue;
     /* Read by the window's program, written by the manager. */
     if (access != DOLLY_PROCESS_OPEN_READ && access != DOLLY_PROCESS_OPEN_WRITE) return -EINVAL;

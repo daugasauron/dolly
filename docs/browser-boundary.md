@@ -47,7 +47,7 @@ to this table.
 | `display@0` | mailbox | Publish checked RGBA frames and a cursor; read the surface size and colours; the selection reaches the clipboard on the user's Ctrl+Shift+C |
 | `input@0` | mailbox | Receive bounded records of keys, text, paste, pointer, wheel, focus; pointer lock only after a press on the canvas; the browser's Back as the key BrowserBack, through one history entry a press adds while a program holds the lease |
 | `touch@0` | mailbox | Fingers on the canvas, 10 at once, while a program holds the lease; up to 12 labelled buttons |
-| `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only under the user's activation, only by the foreground; read nothing |
+| `clipboard@0` | mailbox | Write 256 KiB of text to the clipboard, only while the page has the focus and the user's activation; read nothing |
 | `gpu@0` | `dolly_gpu_dispatch` | Bounded WebGPU packets: 8 scopes, one canvas, bytes counted and bounded by the device; nothing without an adapter |
 | `audio@0` | `dolly_audio_dispatch` | Stereo PCM out, 4 streams of 1 s; no capture |
 | `microphone@0` | `dolly_microphone_dispatch` | Mono PCM of the default input, only through the browser's prompt; no device list |

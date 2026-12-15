@@ -1,20 +1,33 @@
-"""The phone shell's desk without its files: the home screen until an app opens, an app in front
-at the screen's size, a short swipe up home, a long one to the switcher, a card tapped and one
-swiped up, an edge's swipe the app's back, the bar's Back, a raise request, an app gone."""
+"""The phone shell's desk without its files: the home screen, by its title, until an app opens, an
+app in front at the screen's size, a finger's contact, a short swipe up home, a long one to the
+switcher, a card tapped and one swiped up, an edge's swipe the app's back (the key BrowserBack), the
+bar's Back, the browser's Back closing the switcher, an app gone."""
 
 from std.testing import assert_equal, assert_false, assert_true
 
-
 from aretha import Rect
 from shell import BAR, Shell
-from win import BACK, BUTTON, CLOSE, DOWN, FOCUS, MOVE, POINTER, SHOWN, SURFACE, UP, Touch
+from tina import CLOSE, KEY, POINTER, PRESS, PRIMARY, RESIZE, Record, change
+from tina.leases import BUTTON, DOWN, MOVE, UP, Touch
 
 
 def sent(shell: Shell, id: UInt64, type: UInt32) -> Int:
     var count = 0
     for s in shell.outbox:
-        count += Int(s.id == id and s.event.type == type)
+        count += Int(s.id == id and s.record.type == type)
     return count
+
+
+def backs(shell: Shell, id: UInt64) -> Int:
+    """The window's BrowserBack presses in the outbox."""
+    var count = 0
+    for s in shell.outbox:
+        count += Int(s.id == id and s.record.type == KEY and s.record.action == PRESS and s.record.key() == "BrowserBack")
+    return count
+
+
+def line(mut shell: Shell, text: StringSlice) raises:
+    shell.manage(change(text).value())
 
 
 def swipe(mut shell: Shell, x0: Int, y0: Int, x1: Int, y1: Int):
@@ -26,21 +39,24 @@ def swipe(mut shell: Shell, x0: Int, y0: Int, x1: Int, y1: Int):
 def main() raises:
     comptime W = 400
     comptime H = 800
-    var shell = Shell(W, H, files=False)
-    # The launcher's kind comes after its window: from an app it becomes the home screen.
-    shell.manage("new 1 400 800 normal launcher")
+    var shell = Shell(W, H, home="launcher", files=False)
+    # The launcher's title comes after its window: from an app it becomes the home screen.
+    line(shell, "new 1 400 800 0 default ")
     assert_equal(shell.front, 1)
-    shell.manage("ctl 1 400 800 home launcher")
+    line(shell, "ctl 1 400 800 0 default launcher")
     assert_equal(shell.target(), 1)
     assert_equal(shell.front, 0)
-    assert_equal(sent(shell, 1, SURFACE), 1)
-    # A finger on the home screen reaches the launcher: its press, its move, its release.
+    assert_equal(sent(shell, 1, RESIZE), 1)
+    # A finger on the home screen reaches the launcher: its press, its move, its release, its
+    # contact the finger's (from 1), primary.
     shell.outbox.clear()
     swipe(shell, 100, 200, 100, 200)
     assert_equal(sent(shell, 1, POINTER), 3)
+    assert_equal(shell.outbox[0].record.contact(), 8)
+    assert_equal(shell.outbox[0].record.flags, PRIMARY)
     # The launcher's apps open, each in front.
-    shell.manage("new 2 64 64 normal one")
-    shell.manage("new 3 64 64 normal two")
+    line(shell, "new 2 64 64 0 default one")
+    line(shell, "new 3 64 64 0 default two")
     assert_equal(shell.front, 3)
     assert_false(shell.home[0].shown)
     # A short swipe up from the bottom: home; a long one: the switcher.
@@ -57,13 +73,18 @@ def main() raises:
     shell.outbox.clear()
     swipe(shell, 5, 300, 120, 300)
     shell.touch(Touch(0, BUTTON, 0, 0, 0, 0, 0, 0))
-    assert_equal(sent(shell, 3, BACK), 2)
+    assert_equal(backs(shell, 3), 2)
     # Along the bottom: the app used before.
     swipe(shell, 100, H - 10, 300, H - 12)
     assert_equal(shell.front, 2)
-    # A raise request brings the other back.
-    shell.manage("raise 3")
+    # And again: the other.
+    swipe(shell, 100, H - 10, 300, H - 12)
     assert_equal(shell.front, 3)
+    # The browser's Back closes the switcher; home.
+    swipe(shell, W // 2, H - 10, W // 2, H // 3)
+    shell.key(Record.of_key("BrowserBack", PRESS))
+    assert_false(shell.switcher)
+    assert_equal(shell.front, 0)
     # In the switcher a card swiped up asks its app to close.
     swipe(shell, W // 2, H - 10, W // 2, H // 3)
     shell.outbox.clear()
@@ -71,7 +92,7 @@ def main() raises:
     swipe(shell, card.x + 5, card.y + card.height - 5, card.x + 5, card.y - 200)
     assert_equal(sent(shell, 2, CLOSE), 1)
     # Gone: one app left.
-    shell.manage("gone 2")
+    line(shell, "gone 2")
     assert_equal(len(shell.apps), 1)
     # Drawn: the bar's handle over the switcher.
     var screen = List[UInt32](length=W * H, fill=0)
