@@ -18,7 +18,7 @@ USE /demos/sdl2/Dollyfile-sdl2-x11 697e96b8ea246419357a3097052ce790f7fb68730e380
 USE /demos/xonotic/Dollyfile-libvorbis 309557bea491fd626269ab909b84d1b0bd3cd9f828fc994f3dea4e17154be64b
 USE /demos/tools/Dollyfile-libjpeg-turbo f46b9423d74d05b9274e97396b7a0552425c019f230e7b4ce5ebfc0c774c97ed
 USE /demos/tools/Dollyfile-freetype 97d845c081449c4fe34fe494c7326bd314713e88c8e012d4945182a438b23469
-USE /demos/tools/Dollyfile-wasm-sse fc4d35bf86bcfee2574927d4b13bb8f1191ce4f8f8ad896d5072eab04f9b37c4
+USE /demos/tools/Dollyfile-wasm-sse bf206157a3403b04cd68302b6d76194349a723b65b9c1d82a34d8be4987bed72
 # The gpu@0 client the render path draws with, and its shaders.
 USE /Dollyfile-libdolly-gpu 26a9c872a9fea59fcada242eddf1f87277b90743081d95477a7f0415847f562a
 INSTALL /demos/xonotic/Dollyfile-xonotic-shaders c78554d658c18503e5b5fc419814aaf35290cd972177b0dc4f24f09184561b1e

@@ -120,16 +120,13 @@ if has_image onetbb; then
   copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
 fi
 if has_image wasm-sse; then
-  # Emscripten's SSE and SSE2 headers at the Emscripten pin, the checkout's only tree.
-  emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
+  # SIMDe's headers at its pin, and the headers that give them x86's names (demos/tools/wasm-sse).
   mkdir "${staging}/wasm-sse"
-  wasm_sse_headers=(xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h nmmintrin.h immintrin.h)
-  git -C "${emscripten_checkout}" archive HEAD LICENSE "${wasm_sse_headers[@]/#/system/include/compat/}" |
-    tar -x -C "${staging}/wasm-sse"
-  for header in "${wasm_sse_headers[@]}"; do
-    copy_static "${staging}/wasm-sse/system/include/compat/${header}" "wasm-sse/${header}"
-  done
-  copy_static "${staging}/wasm-sse/LICENSE" wasm-sse/LICENSE
+  tar -xzf "$(bash scripts/fetch-pinned-archive.sh simde)" --strip-components=1 -C "${staging}/wasm-sse" \
+    --wildcards 'simde-*/simde' 'simde-*/COPYING'
+  node scripts/build-source-tar.mjs "${static_dir}/wasm-sse/simde.tar" "${staging}/wasm-sse/simde" /usr/include/wasm-sse/simde
+  for header in demos/tools/wasm-sse/*.h; do copy_static "${header}" "wasm-sse/${header##*/}"; done
+  copy_static "${staging}/wasm-sse/COPYING" wasm-sse/LICENSE
 fi
 if has_image pkgconf; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh pkgconf)"
