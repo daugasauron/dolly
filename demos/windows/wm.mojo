@@ -9,6 +9,7 @@ title's glyphs come from text.c (stb_truetype), linked in. Usage: wm, until SIGT
 from std.ffi import external_call
 from std.memory import Pointer
 from std.sys import size_of
+from std.time import perf_counter_ns
 
 from layout import TileTensor, row_major
 
@@ -32,6 +33,16 @@ def _relabel(mut desk: Desk, index: Int, font: Bool):
     desk.touch(index)
 
 
+def _report(took: List[Int]):
+    """How long frames took, as the C managers say it when they end (compose.c)."""
+    var sorted = took.copy()
+    sort(sorted)
+    print(
+        "wm:", len(took), "frames, composing took", Float64(sorted[len(sorted) // 2]) / 1e6, "ms (median),",
+        Float64(sorted[len(sorted) * 95 // 100]) / 1e6, "ms (95th percentile)",
+    )
+
+
 def main() raises:
     comptime assert size_of[Event]() == 128, "an input@0 record is 128 bytes"
     on_signals()
@@ -46,6 +57,7 @@ def main() raises:
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
     var rows = List[UInt32]()
+    var took = List[Int]()  # Each frame's drawing, in nanoseconds.
     var font = external_call["text_open", Int32]() == 0
     if not font:
         print("wm: no font: titles go without text")
@@ -78,9 +90,13 @@ def main() raises:
             if desk.windows[i].relabel:
                 _relabel(desk, i, font)
         if desk.dirty():
+            var start = perf_counter_ns()
             var frame = display.frame(desk.width, desk.height)
             if frame.pixels != 0:
                 var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
                 desk.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
                 display.present(frame)
+                took.append(perf_counter_ns() - start)
+                if len(took) % 100 == 0:
+                    _report(took)
         files.deliver(desk.outbox)
