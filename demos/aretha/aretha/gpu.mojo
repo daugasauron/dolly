@@ -156,14 +156,15 @@ struct Resident(Copyable, Movable):
     var draws: DeviceBuffer[DType.uint32]
     var tiles: DeviceBuffer[DType.uint32]
     var bins: DeviceBuffer[DType.uint32]
-    var capacity: List[Int]  # Of pixels, coverage, draws, tiles and bins, in words.
+    var scratch: DeviceBuffer[DType.uint32]  # Rows on their way to another place of the screen.
+    var capacity: List[Int]  # Of pixels, coverage, draws, tiles, bins and scratch, in words.
     var image_at: List[Int]  # Each image's offset in pixels, or -1.
     var image_words: List[Int]
     var mask_at: List[Int]  # Each mask's offset in coverage, in words, or -1.
     var mask_words: List[Int]
 
     def __init__(out self, var ctx: DeviceContext, width: Int, height: Int) raises:
-        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096]
+        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096, 1]
         self.screen = ctx.enqueue_create_buffer[DType.uint32](width * height)
         self.screen.enqueue_fill(0)
         self.pixels = ctx.enqueue_create_buffer[DType.uint32](self.capacity[0])
@@ -171,6 +172,7 @@ struct Resident(Copyable, Movable):
         self.draws = ctx.enqueue_create_buffer[DType.uint32](self.capacity[2])
         self.tiles = ctx.enqueue_create_buffer[DType.uint32](self.capacity[3])
         self.bins = ctx.enqueue_create_buffer[DType.uint32](self.capacity[4])
+        self.scratch = ctx.enqueue_create_buffer[DType.uint32](self.capacity[5])
         self.ctx = ctx^
         self.width = width
         self.height = height
@@ -189,6 +191,17 @@ struct Resident(Copyable, Movable):
         """The screen's rows from top, down to the host."""
         self.ctx.enqueue_copy(pixels, self.screen.create_sub_buffer[DType.uint32](top * self.width, rows * self.width))
         self.ctx.synchronize()
+
+    def move(mut self, top: Int, rows: Int, to: Int) raises:
+        """The screen's rows from `top` to `to`, through the scratch buffer: a buffer is not copied
+        onto itself."""
+        var words = rows * self.width
+        if words > self.capacity[5]:
+            self.capacity[5] = words
+            self.scratch = self.ctx.enqueue_create_buffer[DType.uint32](words)
+        var through = self.scratch.create_sub_buffer[DType.uint32](0, words)
+        self.ctx.enqueue_copy(through, self.screen.create_sub_buffer[DType.uint32](top * self.width, words))
+        self.ctx.enqueue_copy(self.screen.create_sub_buffer[DType.uint32](to * self.width, words), through)
 
     def place_image(mut self, image: Int, words: Int) -> Bool:
         """Room for the image's words in pixels; False when there is none: grow, then place all."""

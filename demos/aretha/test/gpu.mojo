@@ -1,5 +1,5 @@
-"""The compositor's GPU path against its CPU path: the same frames, whole and then damaged only, every
-pixel equal; then each path's frame times, whole and a row of a window. Without a GPU (no device,
+"""The compositor's GPU path against its CPU path: the same frames, whole and then damaged only, and
+rows moved within the screen, every pixel equal; then each path's frame times, whole and a row of a window. Without a GPU (no device,
 or `CUDA_VISIBLE_DEVICES=` natively) the compositor takes the CPU's path, and the test says so."""
 
 from std.time import perf_counter_ns
@@ -109,6 +109,14 @@ def main() raises:
     cpu.draw(scene(6), damage)
     gpu.draw(scene(6), damage)
     compare(gpu, cpu, "a damaged frame")
+
+    # A scroll: rows moved up, then down, overlapping themselves, and the rows they left drawn over.
+    for path in [0, 1]:
+        ref c = cpu if path == 0 else gpu
+        c.move(100, 700, 40)
+        c.move(10, 600, 300)
+        c.draw(scene(6), [Rect(0, 0, W, 10)])
+    compare(gpu, cpu, "rows moved")
 
     # The same frame times on each path: the whole screen, then a row of the file's window.
     time_frames(cpu, gpu, whole, "whole")

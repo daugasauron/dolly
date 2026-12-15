@@ -9,6 +9,7 @@ of two paths with one interface, chosen when it is made (the CPU's when there is
   ([`aretha/gpu.mojo`](aretha/gpu.mojo)).
 
 Both use the same pixel functions, written once over `width` pixels ([`aretha/pixels.mojo`](aretha/pixels.mojo)).
+The screen stays between frames, and its rows move within it (a scroll) without being drawn again.
 An image is in memory or a file of rows (a window's frame). C calls the CPU's operations through
 [`abi.mojo`](abi.mojo) ([`aretha.h`](aretha.h)).
 

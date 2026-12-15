@@ -14,7 +14,7 @@ The path is chosen when the compositor is made, and both have one interface:
 
 from std.ffi import external_call
 from std.math import ceildiv
-from std.memory import unsafe_memcpy
+from std.memory import unsafe_memcpy, unsafe_memmove
 
 from layout import Coord, ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
 from max.gpu.host import DeviceContext
@@ -79,6 +79,23 @@ struct Compositor(Movable):
         the display's lease."""
         ref device = self.device.value()
         device.ctx.enqueue_present(device.screen, self.width, self.height)
+
+    def move(mut self, top: Int, rows: Int, to: Int) raises:
+        """The screen's rows from `top`, `rows` of them, moved to start at `to` (a scroll): the
+        rows they leave keep their pixels until drawn over. Rows outside the screen are left out."""
+        var count = min(rows, self.height - top, self.height - to)
+        if top < 0 or to < 0 or count <= 0 or top == to:
+            return
+        if self.device:
+            self.device.value().move(top, count, to)
+            return
+        var screen = self.screen.unsafe_ptr()
+        # SAFETY: both ends are the screen's, which outlives the call; memmove takes their overlap.
+        unsafe_memmove(
+            dest=screen.unsafe_offset(to * self.width),
+            src=screen.unsafe_offset(top * self.width).as_imm().unsafe_origin_cast[ImmUntrackedOrigin](),
+            count=count * self.width,
+        )
 
     def draw(mut self, draws: List[Draw], damage: List[Rect]) raises:
         """The draws, bottom to top, over the damage."""

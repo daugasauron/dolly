@@ -19,7 +19,7 @@ from whitney import DrawList, Window, default_atlas
 from ghostty import Terminal
 from keys import Keys
 from mouse import Geometry, Mouse
-from paint import Cell, Cursor, Painter
+from paint import Cell, Cursor, Painter, same, scrolled
 
 comptime PIXELS = 20  # The font's lines at first; Ctrl+= and Ctrl+- change them.
 # The kernel's terminal's colours where the page sets none (host/display/display.mjs): RGBA words,
@@ -108,21 +108,23 @@ struct Screen:
         )
 
     def present(mut self) raises -> Bool:
-        """The rows that changed and the cursor's rows before and after, painted and shown; False
-        where nothing changed."""
+        """The screen as it is now, shown: rows that only moved (a scroll) moved within the window,
+        the others that changed painted, with the cursor's rows before and after; False where
+        nothing changed."""
         self.dirty.clear()
         self.lines.clear()
         var last = self.cursor.row
         if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor) and not self.whole:
             return False
-        var paint = List[Int]()
+        # The rows libghostty-vt says changed, over those as last painted.
+        var now = self.cells.copy()
         for at in range(len(self.dirty)):
             var row = self.dirty[at]
             if row >= 0 and row < self.rows:
-                self.cells[row] = self.lines[at].copy()
-                paint.append(row)
+                now[row] = self.lines[at].copy()
         var list = DrawList()
         var damage = List[Rect]()
+        var paint = List[Int]()
         if self.whole:
             # The margin below and right of the cells too.
             var all = Rect(0, 0, self.window.width(), self.window.height())
@@ -130,9 +132,15 @@ struct Screen:
             damage.append(all)
             paint = [row for row in range(self.rows)]
             self.whole = False
-        for row in [last, self.cursor.row]:
-            if row >= 0 and row < self.rows and row not in paint:
-                paint.append(row)
+        else:
+            var up = scrolled(self.cells, now)
+            if up > 0:
+                self.window.move(up * self.painter.cell_height, (self.rows - up) * self.painter.cell_height, 0)
+            for row in range(self.rows):
+                var shown = row + up if row < self.rows - up else row  # The painted row its pixels are.
+                if row == self.cursor.row or shown == last or not same(now[row], self.cells[shown]):
+                    paint.append(row)
+        self.cells = now^
         for row in paint:
             self.painter.row(self.window.compositor, row, self.cells[row], list)
             damage.append(self.painter.row_rect(row, self.columns))

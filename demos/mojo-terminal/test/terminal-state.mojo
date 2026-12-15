@@ -1,11 +1,11 @@
-"""The terminal's screen in libghostty-vt, through ghostty.mojo: its text, colours, inverse, an underline, a wide
+"""The terminal's screen in libghostty-vt, through ghostty.mojo, and a scroll found by its rows: its text, colours, inverse, an underline, a wide
 cell, the cursor and the dirty rows, and a reply to the program through its pty."""
 
 from std.ffi import external_call
 from std.testing import assert_equal, assert_false, assert_true
 
 from ghostty import Terminal
-from paint import TAIL, UNDERLINE, WIDE, Cell, Cursor
+from paint import TAIL, UNDERLINE, WIDE, Cell, Cursor, scrolled
 
 comptime BACKGROUND: UInt32 = 0xFF1C1C1C
 comptime FOREGROUND: UInt32 = 0xFFF2D45C
@@ -69,4 +69,15 @@ def main() raises:
     screen.terminal.write("\r\n\x1b[?25l".as_bytes())
     assert_true(screen.frame())
     assert_equal(screen.cursor.row, -1)
+    # A scroll found by its rows: three up, none, and nothing alike.
+    var painted = List[List[Cell]]()
+    for row in range(10):
+        painted.append(List[Cell](length=20, fill=Cell(UInt32(65 + row), FOREGROUND, BACKGROUND, 0)))
+    var now = List[List[Cell]]()
+    for row in range(10):
+        now.append(painted[row + 3].copy() if row < 7 else List[Cell](length=20, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
+    assert_equal(scrolled(painted, now), 3)
+    assert_equal(scrolled(painted, painted), 0)
+    var other = List[List[Cell]](length=10, fill=List[Cell](length=20, fill=Cell(90, FOREGROUND, BACKGROUND, 0)))
+    assert_equal(scrolled(painted, other), 0)
     print("terminal state: checks passed")

@@ -1,6 +1,7 @@
 """The compositor of aretha on the CPU: a frame drawn only where damaged, over the frame before,
 equals the whole frame drawn again; a file image draws as the same image in memory; a mask's
-sub-rectangle (a glyph of an atlas) as a mask of just that part; damage merged."""
+sub-rectangle (a glyph of an atlas) as a mask of just that part; rows moved within the screen;
+damage merged."""
 
 from std.testing import assert_equal
 
@@ -56,6 +57,15 @@ def main() raises:
     for i in range(W * H):
         if damaged[i] != expected[i]:
             raise Error("pixel ", i % W, ",", i // W, ": damage ", damaged[i], " whole ", expected[i])
+    # Rows moved up 10 within the screen: each now shows what the row 10 below it showed.
+    var before = pixels(c)
+    c.move(30, 40, 20)
+    var after = pixels(c)
+    for y in range(H):
+        var source = y + 10 if y >= 20 and y < 60 else y
+        for x in range(W):
+            assert_equal(after[y * W + x], before[source * W + x])
+    c.draw(frame(6), whole)
     # The second window as a file of rows: drawn the same.
     var path = String("/tmp/aretha-compositor-test.rgba")
     with open(path, "w") as file:

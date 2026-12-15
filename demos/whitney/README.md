@@ -7,7 +7,8 @@ Dolly's native renderer: the layer apps target instead of SDL or Qt, drawing wit
 So far:
 - its window ([`whitney/window.mojo`](whitney/window.mojo)): a `/dev/win` window (tina's) drawn with
   aretha on either path, its damaged rows written to its frame file, under whatever manager runs
-  (`wm`, `phone-shell`, or `solo` where there is no desktop);
+  (`wm`, `phone-shell`, or `solo` where there is no desktop); rows that only move (a scroll) move
+  within it rather than being drawn again;
 - its drawing ([`whitney/draw.mojo`](whitney/draw.mojo)): a frame's aretha draws (rectangles,
   scaled images, alpha, text) with a stack of clips;
 - its text ([`whitney/text.mojo`](whitney/text.mojo)):

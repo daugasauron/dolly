@@ -123,3 +123,37 @@ struct Painter(Movable):
             list.rect(Rect(cell_rect.x, cell_rect.y + cell_rect.height - 1, cell_rect.width, 1), cursor.colour)
             list.rect(Rect(cell_rect.x, cell_rect.y, 1, cell_rect.height), cursor.colour)
             list.rect(Rect(cell_rect.x + cell_rect.width - 1, cell_rect.y, 1, cell_rect.height), cursor.colour)
+
+
+def same(a: List[Cell], b: List[Cell]) -> Bool:
+    """Whether two rows are drawn the same."""
+    if len(a) != len(b):
+        return False
+    for at in range(len(a)):
+        if a[at].text != b[at].text or a[at].fg != b[at].fg or a[at].bg != b[at].bg or a[at].flags != b[at].flags:
+            return False
+    return True
+
+
+def scrolled(painted: List[List[Cell]], now: List[List[Cell]]) -> Int:
+    """How many rows up the screen moved since it was painted (a scroll): the move under which more
+    rows are as painted than in place; 0 for none."""
+    var rows = len(now)
+    var best = 0
+    var matched = 0
+    for row in range(rows):
+        if same(now[row], painted[row]):
+            matched += 1
+    if matched == rows:
+        return 0
+    for up in range(1, rows):
+        if rows - up <= matched:
+            break  # No move can match more rows than are left.
+        var count = 0
+        for row in range(rows - up):
+            if same(now[row], painted[row + up]):
+                count += 1
+        if count > matched:
+            best = up
+            matched = count
+    return best

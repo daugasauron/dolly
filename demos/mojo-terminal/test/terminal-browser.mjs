@@ -1,8 +1,9 @@
 // The Mojo terminal in a session, under solo where there is no desktop, on aretha's CPU path (no
 // adapter): built in the session with libghostty-vt from the ghostty build; its shell's prompt drawn
 // on the page; the page's keys reach the shell through solo, the window and the pty (a command's
-// output in a file); a row selected with the pointer is copied (/dev/clip, then the browser's
-// clipboard) and pasted back into a command; `exit` ends the shell, the terminal, then solo.
+// output in a file); a screen scrolled by output (its rows moved, not drawn again) shows what the
+// same screen painted whole shows; a row selected with the pointer is copied (/dev/clip, then the
+// browser's clipboard) and pasted back into a command; `exit` ends the shell, the terminal, then solo.
 import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
@@ -66,6 +67,22 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
   }
   await page.keyboard.type("echo $((6 * 7)) > /tmp/ws/answer");
   await page.keyboard.press("Enter");
+  // Output that scrolls the screen many times, then the same screen painted whole: the font a pixel
+  // larger and back.
+  await page.keyboard.type("ls -R /usr | head -300");
+  await page.keyboard.press("Enter");
+  await sleep(3000);
+  const screen = async () => {
+    const { left, top, width, height } = await page.evaluate(() => document.querySelector("#display").getBoundingClientRect().toJSON());
+    return (await page.screenshot({ clip: { x: left, y: top, width, height } })).toString("base64");
+  };
+  const scrolled = await screen();
+  await page.keyboard.press("Control+Equal");
+  await sleep(1500);
+  assert.ok(scrolled !== await screen(), "the font's size did not change");
+  await page.keyboard.press("Control+Minus");
+  await sleep(1500);
+  assert.ok(scrolled === await screen(), "the scrolled screen differs from the same screen painted whole");
   // A word alone on the top row, selected along it with the pointer: copied to /dev/clip, which the
   // page offers to the browser's clipboard; then pasted into a command with the paste chord.
   await page.keyboard.type("printf '\\033[H\\033[2J'; echo pasted-ok");
@@ -93,5 +110,5 @@ for (const browser of browsers) await demoTest("mojo terminal", { image: "system
   assert.equal(await ended, 0, await text());
   assert.equal(await submit("grep -qx 42 /tmp/ws/answer"), 0, await text());
   assert.equal(await submit("grep -qx pasted-ok /tmp/ws/pasted"), 0, await text());
-  console.log(`mojo terminal ${browser}: drawn, keys to the shell, a copy and a paste, ended with it`);
+  console.log(`mojo terminal ${browser}: drawn, keys to the shell, scrolled as painted whole, a copy and a paste, ended with it`);
 });
