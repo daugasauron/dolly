@@ -3,15 +3,16 @@
 It holds the display's, input@0's and the clipboard's leases (tina's), reads /dev/win/wm's changes,
 draws the desk with aretha (each window's pixels its frame file's) and shows it on the display, and
 writes each window's records to its events file. A title's glyphs come from text.c (stb_truetype),
-linked in. Usage: wm, until SIGTERM ends it.
+linked in. Usage: wm, until SIGTERM ends it (its keys and leases given back).
 """
 
 from std.ffi import external_call
 from std.time import perf_counter_ns
 
 from desk import BORDER, TITLE, Desk
-from screen import Leases, Screen, report
-from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, end_on_terminate, poll, read_records
+from held import Leases
+from screen import Screen, report
+from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
 
 
 def _relabel(mut desk: Desk, index: Int, font: Bool) raises:
@@ -30,7 +31,6 @@ def _relabel(mut desk: Desk, index: Int, font: Bool) raises:
 
 
 def main() raises:
-    end_on_terminate()
     var manager = Manager()
     var screen = Screen()
     var leases = Leases()
@@ -45,8 +45,13 @@ def main() raises:
     print("wm:", screen.width(), "x", screen.height(), "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
     while True:
         # Idle, it waits for a window's change or a record.
-        var ready: List[PollFd] = [PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0)]
+        var ready: List[PollFd] = [
+            PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
+            PollFd(leases.ending.descriptor(), POLL_IN, 0),
+        ]
         _ = poll(Span(ready), 0 if desk.dirty() or screen.behind() else -1)
+        if ready[2].revents & POLL_IN:
+            break
         if ready[1].revents & POLL_IN:
             records.clear()
             _ = read_records(leases.input.records, records)
@@ -73,3 +78,5 @@ def main() raises:
                     report("wm", took, drawn)
         screen.point(desk.cursor)
         manager.deliver(desk.outbox)
+    if took:
+        report("wm", took, drawn)

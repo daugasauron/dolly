@@ -68,6 +68,11 @@ struct Display(Movable):
             frame.pixels = 0
         return frame
 
+    def set_size(mut self, width: Int, height: Int):
+        """The screen at the size, which the page scales to its canvas."""
+        var generation = self.surface.generation  # A copy: the call writes the surface.
+        _ = external_call["dolly_display_set_size", Int32](generation, UInt32(width), UInt32(height), Pointer(to=self.surface))
+
     def present(self, frame: Frame):
         _ = external_call["dolly_display_present", Int32](self.surface.generation, frame.buffer_index)
 

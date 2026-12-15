@@ -4,15 +4,16 @@
 It holds the display's, input@0's, touch@0's and the clipboard's leases (tina's), shows Back on the
 page's bar, reads /dev/win/wm's changes, draws with aretha (each window's pixels its frame file's)
 and shows it on the display, and writes each window's records to its events file. Usage:
-phone-shell [-home TITLE], until SIGTERM ends it.
+phone-shell [-home TITLE], until SIGTERM ends it (its keys and leases given back).
 """
 
 from std.sys import argv
 from std.time import perf_counter_ns
 
-from screen import Leases, Screen, report
+from held import Leases
+from screen import Screen, report
 from shell import Shell
-from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, end_on_terminate, poll, read_records
+from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
 from tina.leases import Fingers, Touch
 
 
@@ -23,7 +24,6 @@ def main() raises:
     elif len(argv()) != 1:
         print("usage: phone-shell [-home TITLE]")
         return
-    end_on_terminate()
     var manager = Manager()
     var screen = Screen()
     var leases = Leases()
@@ -41,9 +41,11 @@ def main() raises:
         # Idle, it waits for a window's change, a finger or a key.
         var ready: List[PollFd] = [
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
-            PollFd(fingers.records.fd, POLL_IN, 0),
+            PollFd(fingers.records.fd, POLL_IN, 0), PollFd(leases.ending.descriptor(), POLL_IN, 0),
         ]
         _ = poll(Span(ready), 0 if shell.dirty() or screen.behind() else -1)
+        if ready[3].revents & POLL_IN:
+            break
         if ready[2].revents & POLL_IN:
             touches.clear()
             _ = fingers.read(touches)
@@ -71,3 +73,5 @@ def main() raises:
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)
         manager.deliver(shell.outbox)
+    if took:
+        report("phone-shell", took, drawn)

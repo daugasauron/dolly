@@ -211,7 +211,7 @@ struct Manager(Movable):
     var events: List[File]
 
     def __init__(out self) raises SystemError:
-        self.wm = File.open("/dev/win/wm", READ | NONBLOCK | CLOSE_ON_EXEC)
+        self.wm = File.open("/dev/win/wm", READ_WRITE | NONBLOCK | CLOSE_ON_EXEC)
         self.ids = List[UInt64]()
         self.events = List[File]()
 
@@ -250,6 +250,12 @@ struct Manager(Movable):
                 return False
             raise e
         return True
+
+    def scanout(self, id: UInt64) raises SystemError:
+        """The kernel presents the window's damage itself, with no copy through the manager, while
+        the manager's display lease is shown at the window's size (EINVAL where it is not; ENOENT
+        for a window gone), until the window resizes or goes, the manager goes, or `scanout(0)`."""
+        _ = self.wm.write(String("scanout ", id, "\n").as_bytes())
 
     def deliver(mut self, mut outbox: List[Sent]) raises SystemError:
         """Each record to its window, the outbox emptied; one that does not fit is dropped."""

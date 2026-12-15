@@ -1,0 +1,105 @@
+"""solo: the window manager of a screen with one window, as a program has when no desktop runs.
+
+It shows the newest window, asked to take the screen's size, and has the kernel scan it out: the
+display's lease is set to the window's size (the page scales it to the canvas), and each damage of
+the window is presented by the kernel with no copy through solo. The window is told FRAME once the
+page has shown its damage. Keys, text, the pointer and scrolls go to it, the pointer's shape is its
+own, and a window gone shows the one before. Usage: solo, until SIGTERM ends it.
+"""
+
+from held import Leases
+from tina import (
+    DAMAGE, FOCUS, FRAME, GONE, KEY, NEW, POINTER, POLL_IN, RESIZE, SCROLL, SHOWN, Change, Manager, PollFd, Record,
+    poll, read_records,
+)
+from tina import TEXT as TEXT_RECORD
+from tina.leases import Display
+
+
+@fieldwise_init
+struct Shown(Copyable, Movable):
+    var id: UInt64
+    var width: Int
+    var height: Int
+    var cursor: String
+
+
+def main() raises:
+    var manager = Manager()
+    var display = Display()
+    var leases = Leases()
+    var width = Int(display.surface.width)
+    var height = Int(display.surface.height)
+    var windows = List[Shown]()  # The newest last: the one shown.
+    var scanned: UInt64 = 0  # The window the kernel shows, 0: none.
+    var cursor = String("default")  # The pointer's shape, as last set.
+    var damaged = False  # The shown window's damage awaits the page's frame.
+    var changes = List[Change]()
+    var records = List[Record]()
+    print("solo:", width, "x", height)
+    while True:
+        var ready: List[PollFd] = [
+            PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
+            PollFd(leases.ending.descriptor(), POLL_IN, 0),
+        ]
+        _ = poll(Span(ready), 0 if damaged else -1)
+        if ready[2].revents & POLL_IN:
+            break
+        var front = windows[len(windows) - 1].id if windows else UInt64(0)
+        if ready[1].revents & POLL_IN:
+            records.clear()
+            _ = read_records(leases.input.records, records)
+            for record in records:
+                if record.type == RESIZE and record.x > 0 and record.y > 0:
+                    width = Int(record.x)
+                    height = Int(record.y)
+                    if front != 0:
+                        _ = manager.send(front, Record.of(RESIZE, 0, width, height))
+                elif front != 0 and (record.type == KEY or record.type == TEXT_RECORD or record.type == POINTER or record.type == SCROLL):
+                    _ = manager.send(front, record.copy())
+        changes.clear()
+        manager.changes(changes)
+        for change in changes:
+            if change.kind == NEW:
+                if front != 0:
+                    _ = manager.send(front, Record.of(FOCUS, 0))
+                    _ = manager.send(front, Record.of(SHOWN, 0))
+                windows.append(Shown(change.id, change.width, change.height, change.cursor))
+                _ = manager.send(change.id, Record.of(RESIZE, 0, width, height))
+                _ = manager.send(change.id, Record.of(SHOWN, 1))
+                _ = manager.send(change.id, Record.of(FOCUS, 1))
+            elif change.kind == GONE:
+                for i in range(len(windows)):
+                    if windows[i].id == change.id:
+                        _ = windows.pop(i)
+                        break
+                if windows and change.id == front:
+                    _ = manager.send(windows[len(windows) - 1].id, Record.of(SHOWN, 1))
+                    _ = manager.send(windows[len(windows) - 1].id, Record.of(FOCUS, 1))
+            elif change.kind == DAMAGE:
+                damaged = damaged or change.id == scanned
+            else:
+                for i in range(len(windows)):
+                    if windows[i].id == change.id:
+                        windows[i] = Shown(change.id, change.width, change.height, change.cursor)
+        # The newest window, at its size, scanned out; again after it resized.
+        front = windows[len(windows) - 1].id if windows else UInt64(0)
+        if front != 0:
+            ref shown = windows[len(windows) - 1]
+            if Int(display.surface.width) != shown.width or Int(display.surface.height) != shown.height:
+                display.set_size(shown.width, shown.height)
+                scanned = 0
+            if scanned != front:
+                try:
+                    manager.scanout(front)
+                    scanned = front
+                except:
+                    pass  # The display is not at its size yet (another lease over it): at the next change.
+            if shown.cursor != cursor:
+                cursor = shown.cursor
+                display.set_cursor(cursor)
+        if damaged:
+            # Its damage is on the page with the next frame shown: it draws its next.
+            display.wait()
+            damaged = False
+            _ = manager.send(scanned, Record.of(FRAME))

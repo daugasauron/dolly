@@ -2,24 +2,7 @@
 shape, and how long its frames took."""
 
 from aretha import Compositor, Rect, merged
-from tina.leases import Clipboard, Display, Input
-
-
-struct Leases(Movable):
-    """A manager's input lease, and the clipboard's where it may hold it: while it does, a user's
-    paste comes as its chord's keys, which the focused window takes and reads /dev/clip for. Held
-    together, for as long as the manager uses its input."""
-
-    var input: Input
-    var clipboard: Optional[Clipboard]
-
-    def __init__(out self) raises:
-        self.input = Input()
-        self.clipboard = None
-        try:
-            self.clipboard = Clipboard()
-        except:
-            pass  # Only the foreground's: the manager runs without it otherwise.
+from tina.leases import Display
 
 
 struct Screen(Movable):

@@ -5,7 +5,7 @@ So far its bindings to Dolly:
 - windows as files, a program's and a manager's (`windows`, /dev/win's contract v0);
 - the clipboard file (`clip`);
 - the page's leases a manager holds (`leases`);
-- how the process ends (`processes`).
+- how the process is asked to end, and whose its terminal's signal keys are (`processes`).
 Its compute kernels come later.
 
 A library, not a program. Each function's contract is its documentation, and holds while the
@@ -21,7 +21,7 @@ from .files import (
     APPEND, CLOSE_ON_EXEC, CREATE, NONBLOCK, POLL_HANG_UP, POLL_IN, POLL_OUT, READ, READ_WRITE, TRUNCATE, WRITE,
     File, PollFd, poll,
 )
-from .processes import end_on_terminate
+from .processes import Ending, Keyboard
 from .windows import (
     CLOSE, CONTROL, DAMAGE, DROPPED, FOCUS, FRAME, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, REPEAT,
     RESIZE, SCROLL, SHOWN, STATE, TEXT, Change, Manager, Record, Sent, Window, change, read_records,

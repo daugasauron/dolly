@@ -449,6 +449,22 @@ static int64_t display_write_frame_packet(int pid, unsigned char *mailbox,
   return 0;
 }
 
+// The lease's staged buffer, its whole size written, shown on the page.
+static void publish_frame(dolly_display_lease *lease) {
+  atomic_store_explicit(&display_mailbox.frame_width, lease->width,
+                        memory_order_relaxed);
+  atomic_store_explicit(&display_mailbox.frame_height, lease->height,
+                        memory_order_relaxed);
+  atomic_store_explicit(&display_mailbox.frame_stride, lease->stride,
+                        memory_order_relaxed);
+  atomic_store_explicit(&display_mailbox.frame_index, lease->staging_buffer,
+                        memory_order_release);
+  atomic_fetch_add_explicit(&display_mailbox.frame_sequence, 1,
+                            memory_order_acq_rel);
+  lease->staging = 0;
+  lease->staging_offset = 0;
+}
+
 static int64_t display_present_packet(int pid, unsigned char *mailbox,
                                       uintptr_t request_size,
                                       uintptr_t response_capacity) {
@@ -477,19 +493,30 @@ static int64_t display_present_packet(int pid, unsigned char *mailbox,
     return -EIO;
   }
   if (lease->staging_offset != (size_t)stride * height) return -ENODATA;
-  atomic_store_explicit(&display_mailbox.frame_width, width,
-                        memory_order_relaxed);
-  atomic_store_explicit(&display_mailbox.frame_height, height,
-                        memory_order_relaxed);
-  atomic_store_explicit(&display_mailbox.frame_stride, stride,
-                        memory_order_relaxed);
-  atomic_store_explicit(&display_mailbox.frame_index, buffer_index,
-                        memory_order_release);
-  atomic_fetch_add_explicit(&display_mailbox.frame_sequence, 1,
-                            memory_order_acq_rel);
-  lease->staging = 0;
-  lease->staging_offset = 0;
+  publish_frame(lease);
   return 0;
+}
+
+// /dev/win's scanout (kernel/windows.c): the window the holder of the shown
+// lease shows alone, at the lease's size, drawn by the kernel into the buffer
+// the lease would draw next and presented, with no copy through the holder.
+// The buffer, or NULL where `pid` does not hold the shown lease at that size.
+unsigned char *dolly_display_scanout_buffer(int pid, uint32_t width, uint32_t height) {
+  dolly_display_lease *lease = shown_display_lease();
+  if (lease == NULL || lease->owner_pid != pid || lease->width != width || lease->height != height ||
+      lease->stride != width * 4u || (uint64_t)lease->stride * height > display_frame_capacity) {
+    return NULL;
+  }
+  const uint32_t active = atomic_load_explicit(&display_mailbox.frame_index, memory_order_acquire) & 1u;
+  lease->staging_buffer = active ^ 1u;
+  lease->staging_offset = (size_t)lease->stride * height;
+  lease->staging = 1;
+  return display_frames[lease->staging_buffer];
+}
+
+void dolly_display_scanout_present(int pid) {
+  dolly_display_lease *lease = shown_display_lease();
+  if (lease != NULL && lease->owner_pid == pid && lease->staging) publish_frame(lease);
 }
 
 static int64_t display_wait_frame_packet(int pid, unsigned char *mailbox,

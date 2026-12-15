@@ -18,7 +18,12 @@
 //   /dev/win/wm       opened by one process at a time, the manager: read, lines
 //                     "new ID W H FILL CURSOR TITLE", "ctl ID W H FILL CURSOR
 //                     TITLE", "damage ID X Y W H" and "gone ID", each window's
-//                     changes merged until read.
+//                     changes merged until read. Written, "scanout ID": while
+//                     the manager's display lease is shown at the window's
+//                     size, the kernel presents each damage of the window
+//                     itself, with no copy through the manager, until the
+//                     window resizes or goes, the manager goes, or "scanout 0"
+//                     (EINVAL where the lease is not at that size).
 #include "process-kernel.h"
 
 #include <errno.h>
@@ -56,6 +61,11 @@ static uint64_t *gone;
 static size_t gone_count;
 static const dolly_kernel_socket_kind ctl_kind, manager_kind;
 static dolly_kernel_socket manager = {&manager_kind, 0, 0};
+/* The window the manager's display shows alone, presented here at each damage; its rows the last
+ * presented, which the display's other buffer lacks. */
+static uint64_t scanout_id;
+static int scanout_pid;
+static uint32_t scanout_rows[2];
 
 static int node_of(const char *path, ino_t *node) {
   struct stat status;
@@ -81,6 +91,30 @@ static void path_of(char *path, size_t capacity, uint64_t id, const char *name) 
   snprintf(path, capacity, "/dev/win/%llu%s%s", (unsigned long long)id, name[0] ? "/" : "", name);
 }
 
+/* The window's rows from top to bottom, and the last ones presented, into the display's next
+ * buffer, which is then shown: 0, or EINVAL where the display is not the manager's at the window's
+ * size, which ends the scanout. */
+static int scan_out(window *w, uint32_t top, uint32_t bottom) {
+  unsigned char *pixels = dolly_display_scanout_buffer(scanout_pid, w->width, w->height);
+  if (pixels == NULL) {
+    scanout_id = 0;
+    return -EINVAL;
+  }
+  const uint32_t from = top < scanout_rows[0] ? top : scanout_rows[0];
+  const uint32_t to = bottom > scanout_rows[1] ? bottom : scanout_rows[1];
+  char path[64];
+  path_of(path, sizeof(path), w->id, "frame");
+  const int file = open(path, O_RDONLY);
+  const size_t row = (size_t)w->width * 4;
+  if (file >= 0) {
+    (void)pread(file, pixels + from * row, (to - from) * row, (off_t)(from * row));
+    close(file);
+  }
+  scanout_rows[0] = top, scanout_rows[1] = bottom;
+  dolly_display_scanout_present(scanout_pid);
+  return 0;
+}
+
 static void damage(window *w, uint32_t x, uint32_t y, uint32_t width, uint32_t height) {
   if (x >= w->width || y >= w->height || width == 0 || height == 0) return;
   const uint32_t right = width > w->width - x ? w->width : x + width;
@@ -93,6 +127,7 @@ static void damage(window *w, uint32_t x, uint32_t y, uint32_t width, uint32_t h
     if (right > w->damage[2]) w->damage[2] = right;
     if (bottom > w->damage[3]) w->damage[3] = bottom;
   }
+  if (w->id == scanout_id) (void)scan_out(w, y, bottom);
   dolly_kernel_wake();
 }
 
@@ -111,6 +146,7 @@ static int resize(window *w, uint32_t width, uint32_t height) {
   w->width = width;
   w->height = height;
   w->changed = 1;
+  if (w->id == scanout_id) scanout_id = 0; /* Another size: the manager asks again. */
   w->damage[2] = 0;
   damage(w, 0, 0, width, height);
   return 0;
@@ -190,6 +226,7 @@ static uint16_t ctl_poll(const dolly_kernel_socket *socket, uint16_t requested) 
 /* The window's last descriptor closed: its files go, and the manager is told. */
 static void ctl_close(dolly_kernel_socket *socket) {
   window *w = (window *)socket, **link = &windows;
+  if (w->id == scanout_id) scanout_id = 0;
   while (*link != w) link = &(*link)->next;
   *link = w->next;
   char path[64];
@@ -282,14 +319,37 @@ static uint16_t manager_poll(const dolly_kernel_socket *socket, uint16_t request
   return pending ? requested & DOLLY_PROCESS_POLL_READ : 0;
 }
 
+static void manager_pid(int pid, int argument) {
+  (void)argument;
+  scanout_pid = pid;
+}
+
+/* The manager's one line, "scanout ID" (0: none), whole in one write. */
 static int64_t manager_send(dolly_kernel_socket *socket, const unsigned char *bytes, size_t size, int wait) {
-  (void)socket, (void)bytes, (void)size, (void)wait;
-  return -EBADF;
+  char line[64];
+  unsigned long long id;
+  char end;
+  (void)wait;
+  if (size == 0 || size >= sizeof(line)) return -EINVAL;
+  memcpy(line, bytes, size);
+  line[size] = 0;
+  if (sscanf(line, "scanout %llu%c", &id, &end) != 2 || end != '\n') return -EINVAL;
+  scanout_id = 0;
+  if (id == 0) return (int64_t)size;
+  window *w = windows;
+  while (w != NULL && w->id != id) w = w->next;
+  if (w == NULL) return -ENOENT;
+  dolly_kernel_socket_holders(socket, 0, manager_pid, 0);
+  scanout_id = id;
+  scanout_rows[0] = 0, scanout_rows[1] = w->height; /* Both buffers whole at first. */
+  const int status = scan_out(w, 0, w->height);
+  return status != 0 ? status : (int64_t)size;
 }
 
 /* The manager went: a new one is told of every window. */
 static void manager_close(dolly_kernel_socket *socket) {
   (void)socket;
+  scanout_id = 0;
   free(gone);
   gone = NULL;
   gone_count = 0;
@@ -300,7 +360,7 @@ static const dolly_kernel_socket_kind ctl_kind = {
     DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE,
     ctl_close, ctl_receive, ctl_send, ctl_poll, NULL};
 static const dolly_kernel_socket_kind manager_kind = {
-    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ,
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ | DOLLY_PROCESS_FD_STATUS_WRITE,
     manager_close, manager_receive, manager_send, manager_poll, NULL};
 
 /* A window's state once, in a pipe without a writer. */
@@ -329,7 +389,7 @@ int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **strea
   }
   if (opened.st_ino == manager_node) {
     if (manager.descriptors != 0) return -EBUSY;
-    if (access != DOLLY_PROCESS_OPEN_READ) return -EINVAL;
+    if (!(access & DOLLY_PROCESS_OPEN_READ)) return -EINVAL;
     manager_close(&manager);
     manager.nonblocking = 0;
     ++manager.descriptors;

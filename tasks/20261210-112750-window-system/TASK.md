@@ -275,6 +275,28 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - a row took 0 µs on the CPU and 11 µs on the GPU, the dispatch's round trip.
 - The per-operation GPU kernels are gone, now that the batched one replaces them.
 
+**solo and the kernel's scanout** (15 December, minimal-desktop Phase 1, the owner's Q3: one path):
+- `solo` (`demos/windows/solo.mojo`, on tina, no aretha) shows the newest window, asked to take the
+  screen's size. It sets the display lease to the window's size (the page scales it), writes
+  `scanout ID` on /dev/win/wm, and sends FRAME once the page has shown a damage.
+- The kernel then presents each `damage` of that window itself:
+  - it reads the damaged rows, and the ones last presented, from the frame file into the display's
+    next buffer, and presents it;
+  - there is no copy through the manager;
+  - it is about 70 lines in `kernel/windows.c`, and a buffer and a present in display@0's kernel side;
+  - EINVAL where the manager's lease is not shown at the window's size; it ends when the window
+    resizes or goes, or the manager goes.
+- Measured, headless Chrome, 1280 by 800, a window redrawn whole each frame, 20 s each (scratch
+  `solo.c`, solo's loop in C until the Mojo package builds in Dolly; `scanout/` in the evidence):
+
+  | | handed over to shown, median (95th) | frames |
+  | --- | --- | --- |
+  | window under solo, scanout | 9.16 ms (15.12) | 1174 |
+  | display lease, the same redraw | 13.82 ms (17.79) | 1201 |
+
+  Both are paced by the page at 60 Hz. Scanout costs the window one copy into its frame file and
+  the kernel one read into the display: as much as the lease.
+
 **Draws binned by tile, and glyphs from an atlas** (15 December, the terminal's first step, for
 tasks/20261215-132930-mojo-terminal):
 - `draws.Bins`, made once a frame, holds:
