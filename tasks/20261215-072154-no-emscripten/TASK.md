@@ -48,15 +48,15 @@ work/evidence-2026-12-15/no-emscripten/step2/):
   OOM killer took it at a load of 371. To run again on a quiet machine, with session-large-file,
   process-memory and image-inventory, which were left out for the load.
 
-For step 3 (the kernel linked inside Dolly): the kernel cannot link the processes' libc.a whole.
-Its src/dolly members define more than the system calls (identity.o and time.o are pulled in by
-other names and clash with kernel/sys.c), so the kernel needs a libc archive without them. In
-Dolly that is one more line of the bootstrap's build.list (libc/prepare.sh: an `ar rcs` of the
-same objects less src/dolly, its sbrk and its allocator), or an `ar x` in Dolly's ar, which it
-lacks (libmojo-gpu's recipe met the same gap).
-Decided: the build.list line, since the bootstrap knows each object's path and musl's archive
-has members of one name from two directories (src/dolly/exit.o, src/exit/dolly/exit.o), which an
-`ar x` would let overwrite each other. Not done from the design: process descriptors still hold
+For step 3 (the kernel linked inside Dolly): the kernel links the processes' libc.a as it is, so
+the seed needs no second libc. Its process layer (src/dolly) stays out because the kernel defines
+first what would pull it in: the system calls (fs.c, sys.c), the allocator (malloc.c) and exit and
+_Exit, which musl's start names (an exit that traps; the kernel never exits). Checked with
+wasm-ld's --why-extract: no src/dolly member, sbrk or dlmalloc member is extracted, the kernel
+has exactly the browser contract's imports, and core and libc pass (scripts/build-kernel.sh now
+links build/libc-source/lib/libc.a). Step 3 is then the compiler's `--dolly-kernel` link mode,
+Dollyfile-kernel and the seed's kernel pin.
+Not done from the design: process descriptors still hold
 kernel descriptors and readdir still goes through a `DIR *`; fs.c's table makes that work as
 WasmFS's did, and nothing measured asks for more.
 

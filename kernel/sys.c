@@ -74,6 +74,9 @@ long __dolly_sys_rt_sigaction(long signal, long action, long old, long size) {
   return 0;
 }
 long __dolly_sys_tkill(long thread, long signal) { (void)thread, (void)signal; return -ENOSYS; }
+/* The kernel does not exit: musl's start, whose __init_libc it runs, names exit. */
+_Noreturn void exit(int status) { (void)status; __builtin_trap(); }
+_Noreturn void _Exit(int status) { (void)status; __builtin_trap(); }
 long __dolly_sys_set_tid_address(long address) { (void)address; return 1; }
 /* Only for the secure start a setuid program has, and thread-local storage beyond musl's own. */
 long __dolly_sys_ppoll(long descriptors, long count, long timeout, long mask, long size) {
