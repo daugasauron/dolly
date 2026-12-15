@@ -15,6 +15,11 @@
 #define DOLLY_BROWSER_IMPORT(name) \
   __attribute__((import_module("env"), import_name(#name)))
 
+/* Wakes every Worker waiting on the word at ADDRESS (Atomics.wait). */
+static inline void dolly_kernel_notify(volatile void *address) {
+  (void)__builtin_wasm_memory_atomic_notify((int *)address, UINT32_MAX);
+}
+
 /* A host module's kernel side (host/NAME/kernel.c defines dolly_NAME_kernel).
  * Process operations in [first_operation, last_operation] reach call() with
  * the request in the process mailbox, where call() also writes its response.
@@ -128,7 +133,7 @@ int dolly_kernel_change_waits(int descriptor);
  * count was last cleared; CLEAR clears it. */
 uint32_t dolly_kernel_changes(int clear);
 void dolly_kernel_wake(void);
-/* The bytes the files' contents take of the kernel's memory (kernel/file-blocks.cpp). */
+/* The bytes the files' contents take of the kernel's memory (kernel/fs.c). */
 uint64_t dolly_kernel_file_bytes(void);
 /* Raises `number` for `pid`, which the supervisor delivers as it delivers a
  * kill: what a module's device decides, as a pseudo-terminal's interrupt key. */
@@ -179,14 +184,11 @@ int dolly_bootstrap_write_bytes(const unsigned char *bytes, uintptr_t length);
  * a refused boot text write. */
 int dolly_kernel_terminal_write(const unsigned char *bytes, uintptr_t length);
 int dolly_terminal_write_bytes(int pid, const unsigned char *bytes, uintptr_t length);
-/* The version of the bytes a kernel descriptor reads, kernel/file-blocks.cpp. */
+/* The version of the bytes a kernel descriptor reads, kernel/fs.c. */
 uint64_t dolly_fs_version(int descriptor);
 /* The address of block `index` of those bytes (DOLLY_FS_BLOCK_SIZE each, the
  * last short), or 0 past them or for no regular file. */
 uintptr_t dolly_fs_block(int descriptor, uintptr_t index);
-/* Marks the file PATH names from DIRECTORY (empty: DIRECTORY's own) changed now; FLAGS as
- * utimensat's. */
-void dolly_fs_status_changed(int directory, const char *path, int flags);
 /* Makes PATH, whose parents exist, the build's input image INPUT of SIZE
  * bytes, which the Worker holds: 0 or a negative errno. */
 int dolly_fs_input_file(const char *path, uint32_t input, uint64_t size);

@@ -10,7 +10,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include <emscripten/atomic.h>
 
 #include <dolly/runtime.h>
 
@@ -52,8 +51,7 @@ void dolly_terminal_publish_result(int status) {
                         memory_order_release);
   atomic_fetch_add_explicit(&terminal_mailbox.result_sequence, 1,
                             memory_order_acq_rel);
-  emscripten_atomic_notify((void *)&terminal_mailbox.result_sequence,
-                           EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&terminal_mailbox.result_sequence);
 }
 
 void dolly_kernel_foreground_publish(int pid, unsigned interrupt) {

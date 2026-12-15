@@ -4,7 +4,6 @@
 #include "ring.h"
 
 #include <dolly/input.h>
-#include <emscripten/atomic.h>
 #include <errno.h>
 #include <stdatomic.h>
 #include <stddef.h>
@@ -66,7 +65,7 @@ int dolly_input_decoder_install(const dolly_input_decoder *decoder) {
 // The page follows the lease and the pointer request.
 static void publish_flags(uint32_t flags) {
   atomic_store_explicit(&input_mailbox.flags, flags, memory_order_release);
-  emscripten_atomic_notify((void *)&input_mailbox.flags, EMSCRIPTEN_NOTIFY_ALL_WAITERS);
+  dolly_kernel_notify(&input_mailbox.flags);
 }
 
 // An application may return immediately on a key-down record while the

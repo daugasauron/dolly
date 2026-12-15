@@ -150,12 +150,25 @@ node scripts/dolly-abi.mjs emit-digest-header \
   build/generated/dolly-process-abi-digest.h \
   DOLLY_PROCESS_ABI_DIGEST
 
-"${container[@]}" /emsdk/upstream/emscripten/emcmake cmake \
-  -S toolchain \
-  -B build/runtime \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DDOLLY_KERNEL_SOURCES="$(node scripts/host-modules.mjs kernel | sed 's#^#/src/#' | paste -sd ';')"
-"${container[@]}" cmake --build build/runtime --target dolly --parallel
+# What the seed holds beside its compiler and bootstrap, for a root build: the bootstrap
+# compiles the C runtime from its source (libc/prepare.sh) first.
+bash scripts/prepare-kernel-seed.sh \
+  "${project_dir}"/build/seed-compiler/usr/lib/clang@/usr/lib/clang \
+  "${project_dir}"/build/libc-source/sysroot/usr/include@/usr/include \
+  "${project_dir}"/build/seed-include/dolly@/usr/include/dolly \
+  "${project_dir}"/build/libc-source@/usr/src/libc \
+  "${project_dir}"/build/process-seed@/usr/lib/dolly/process \
+  "${project_dir}"/programs/dollyfile.c@/usr/src/dolly/dollyfile.c \
+  "${project_dir}"/programs/sha256.h@/usr/src/dolly/sha256.h \
+  "${project_dir}"/kernel/fs-record.h@/usr/src/dolly/fs-record.h \
+  "${project_dir}"/build/dolly-kernel-plugin-0.wasm@/usr/lib/dolly/dolly-kernel-plugin-0.wasm \
+  "${project_dir}"/build/seed-compiler/usr/libexec/dolly/process-bin/bootstrap@/usr/libexec/dolly/process-bin/bootstrap \
+  "${project_dir}"/build/seed-compiler/usr/libexec/dolly/process-bin/compiler@/usr/libexec/dolly/process-bin/compiler
+# The kernel's exports, as wasm-ld takes them: build/runtime-exports.json names each with a
+# leading underscore.
+node -e 'for (const name of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")))
+  console.log(`--export=${name.slice(1)}`)' build/runtime-exports.json > build/kernel-exports.txt
+"${container[@]}" bash scripts/build-kernel.sh $(node scripts/host-modules.mjs kernel)
 
 node scripts/dolly-abi.mjs stamp \
   build/dolly-kernel-plugin-0.wasm \
