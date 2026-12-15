@@ -23,3 +23,19 @@ coexist." So stage 2 is dropped: display.c stays the kernel's resident terminal 
 depend on Mojo. The Mojo terminal is a second, coexisting way to render: an ordinary program (a
 package), full page through the display lease or gpu@0's present, or a /dev/win window under a
 manager, on aretha's CPU+SIMD and GPU paths.
+
+## It begins in aretha (lane B, approved 15 December)
+
+- **Draws binned by tile, on both paths.** The managers' few dozen draws hide two costs that a
+  terminal's do not:
+  - the GPU kernel scans every draw for every pixel;
+  - the CPU path checks each draw against every draw above it, in each damaged rectangle.
+  A 200x60 redraw is about 12,000 glyph draws. So the host bins the draws by the 16x16 tiles they
+  reach, once a frame, and both paths walk a tile's bin.
+- **A mask draw names a sub-rectangle of its mask.** Then one glyph atlas, resident on the GPU,
+  serves every glyph.
+- Measured on both paths: a full 200x60 redraw and a one-line change.
+- The seam for shared GPU surfaces (tasks/20261215-132928-shared-gpu-surfaces) stays open. A
+  window's image that is a surface handle takes the place of its frame file, so the GPU path makes
+  no copy.
+
