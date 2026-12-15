@@ -35,6 +35,31 @@ index 02b2237..9b2fe11 100644
  #include <semaphore.h>
  #endif
  
+diff --git a/Mojo/tools/mojo/Build/mojo-build.cpp b/Mojo/tools/mojo/Build/mojo-build.cpp
+index b7d7085..95c01d3 100644
+--- a/Mojo/tools/mojo/Build/mojo-build.cpp
++++ b/Mojo/tools/mojo/Build/mojo-build.cpp
+@@ -832,10 +832,17 @@ static int linkOutput(LinkProduct product, const State &state,
+   config.appendSystemLibraryLinkArgs(linkerArgs);
+ 
+   // Propagate any user-supplied linker flags. Add these last so they take
+-  // precedence.
+-  for (const auto &extraArg : extraLinkerArgs) {
++  // precedence. Dolly's cc takes them as `-Wl,ARG`, not `-Xlinker ARG`.
++  std::vector<std::string> wlArgs;
++  for (const auto &extraArg : extraLinkerArgs)
++    wlArgs.push_back("-Wl," + extraArg);
++  for (size_t i = 0; i < extraLinkerArgs.size(); ++i) {
++    if (llvm::Triple(options.targetTriple).getOSName() == "dolly") {
++      linkerArgs.emplace_back(wlArgs[i]);
++      continue;
++    }
+     linkerArgs.emplace_back("-Xlinker");
+-    linkerArgs.emplace_back(extraArg.c_str());
++    linkerArgs.emplace_back(extraLinkerArgs[i].c_str());
+   }
+ 
+   // Print linker arguments for debugging
 diff --git a/Mojo/tools/mojo/Run/mojo-run.cpp b/Mojo/tools/mojo/Run/mojo-run.cpp
 index 0e865e2..e5d2bb2 100644
 --- a/Mojo/tools/mojo/Run/mojo-run.cpp
