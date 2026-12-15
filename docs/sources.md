@@ -18,7 +18,7 @@ flowchart TD
 
 | Built outside Dolly | How | Result |
 | --- | --- | --- |
-| Kernel | Emscripten 6.0.8 in a digest-pinned container ([`scripts/build.sh`](../scripts/build.sh), [`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)); its libc and WasmFS are inside it, where no program sees them | `dist/dolly.wasm` |
+| Kernel | The clang and wasm-ld of Emscripten 6.0.8's digest-pinned container ([`scripts/build-kernel.sh`](../scripts/build-kernel.sh)), with the processes' libc and the kernel's own filesystem ([`kernel/fs.c`](../kernel/fs.c)) | `dist/dolly.wasm` |
 | Awk's grammar | Bison 3.8.2 on the host ([`scripts/generate-awk.sh`](../scripts/generate-awk.sh)) | `awkgram.tab.c`, which `system-build` compiles |
 | Ghostty's build graph | The host's Zig ran it once | [`programs/ghostty/generated/`](../programs/ghostty/generated/README.md), which `ghostty-build` compiles |
 | The seed compiler's recipes | In the `llvm` demo, which needs CMake and Python | The core reads only its pin and its runtimes' (`DOLLY_LLVM_RUNTIMES_*`, the same commit) |
@@ -49,7 +49,7 @@ seeds. Rust and Go seed their demos the same way (`DOLLY_RUST_SEED_*`,
 
 ## The seed
 
-`dist/dolly.data` ([`toolchain/CMakeLists.txt`](../toolchain/CMakeLists.txt)):
+`dist/dolly.data` ([`scripts/build.sh`](../scripts/build.sh)):
 the compiler and the bootstrap, both built inside Dolly by the previous seed,
 and source. The bootstrap ([`programs/bootstrap.c`](../programs/bootstrap.c))
 first runs the compiler over `/usr/src/libc/build.list`

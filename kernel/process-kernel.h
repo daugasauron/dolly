@@ -15,10 +15,8 @@
 #define DOLLY_BROWSER_IMPORT(name) \
   __attribute__((import_module("env"), import_name(#name)))
 
-/* Wakes every Worker waiting on the word at ADDRESS (Atomics.wait). */
-static inline void dolly_kernel_notify(volatile void *address) {
-  (void)__builtin_wasm_memory_atomic_notify((int *)address, UINT32_MAX);
-}
+/* Wakes every Worker waiting on the word at ADDRESS (Atomics.wait), kernel/sys.c. */
+void dolly_kernel_notify(volatile void *address);
 
 /* A host module's kernel side (host/NAME/kernel.c defines dolly_NAME_kernel).
  * Process operations in [first_operation, last_operation] reach call() with

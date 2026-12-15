@@ -15,8 +15,8 @@ fails when a recipe `SOURCE` or a pin of [`source-pins.sh`](../config/source-pin
 
 ## What the sites distribute
 
-- **Runtime**: `dist/dolly.wasm` and the seed `dist/dolly.data`: Dolly, Emscripten
-  (the kernel) and the sources of musl, mimalloc, dlmalloc and compiler-rt, LLVM's
+- **Runtime**: `dist/dolly.wasm` and the seed `dist/dolly.data`: Dolly, musl, dlmalloc and
+  compiler-rt (in the kernel) and the sources of musl, mimalloc, dlmalloc and compiler-rt, LLVM's
   compiler and headers, the Ghostty kernel plugin,
   and the Iosevka font.
 - **Images**: snapshots of programs compiled in Dolly from pinned sources, plus

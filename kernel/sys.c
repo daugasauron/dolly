@@ -85,6 +85,10 @@ long __dolly_sys_mmap(long address, long length, long protection, long flags, lo
   return -ENOMEM;
 }
 
+void dolly_kernel_notify(volatile void *address) {
+  (void)__builtin_wasm_memory_atomic_notify((int *)address, UINT32_MAX);
+}
+
 extern unsigned char __heap_base;
 static uintptr_t heap_break = (uintptr_t)&__heap_base;
 
