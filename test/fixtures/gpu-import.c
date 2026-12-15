@@ -1,9 +1,11 @@
 /* gpu@0's IMPORT between processes (shared GPU surfaces). "produce" makes a buffer of a pattern,
- * prints its handle and holds it until /tmp/gpu-import.done; "consume HANDLE" imports it, reads it
- * back, then tries a forged scope, a forged buffer, too many bytes and more than 64 imports;
- * "stale HANDLE" imports a handle whose scope has ended. */
+ * prints its handle and holds it until /tmp/gpu-import.done, through a Ctrl+C meant for another
+ * program; "consume HANDLE" imports it, reads it back, then tries a forged scope, a forged buffer,
+ * too many bytes and more than 64 imports; "stale HANDLE" imports a handle whose scope has ended
+ * or whose device was lost. */
 #include <dolly/gpu.h>
 #include <errno.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,6 +28,7 @@ static int import(uint64_t id, uint64_t handle, uint64_t bytes) {
 int main(int argc, char **argv) {
   if (argc < 2 || dolly_gpu_open(&g, 0, 0) < 0) return 1;
   if (!strcmp(argv[1], "produce")) {
+    signal(SIGINT, SIG_IGN);
     static uint32_t words[WORDS];
     for (unsigned i = 0; i < WORDS; i++) words[i] = i * 2654435761u;
     dolly_gpu_begin(&g);

@@ -61,6 +61,7 @@ try {
   assert.match(await page.evaluate(()=>__dolly.visibleTerminalText()),/GPU offscreen surface PASS/);
   // A buffer one process imports from another (IMPORT, gpu-import.c): read back, a forged and a
   // stale handle refused, 64 imports a scope; its bytes the page's until the last holder ends.
+  // (A handle of a lost device: below, with the device lost.)
   assert.equal(await submit(`curl -fsS ${server.origin}/fixture/gpu-import.c -o /tmp/gpu-import.c`),0);
   assert.equal(await submit('cc /tmp/gpu-import.c -ldolly-gpu -o /tmp/gpu-import && rm -f /tmp/gpu-import.done'),0);
   const allocated=()=>page.evaluate(()=>__dolly.gpu.stats?.allocatedBytes);
@@ -95,6 +96,9 @@ try {
   await page.waitForFunction(()=>globalThis.gpuShowStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuShowStatus),130);
   await page.waitForFunction(()=>document.querySelector('#gpu-display').parentElement.hidden,null,{timeout:10_000});
+  // A buffer shared from the device about to be lost: a handle of the old device, refused on the new.
+  assert.equal(await submit('rm -f /tmp/gpu-import.done; /tmp/gpu-import produce > /tmp/handle & echo $! > /tmp/producer'),0);
+  assert.equal(await submit('until test -s /tmp/handle; do sleep 0.1; done'),0);
   await page.evaluate(()=>{globalThis.gpuHoldStatus=null;void __dolly.submit('/tmp/gpu-render --hold').then(status=>{globalThis.gpuHoldStatus=status;});});
   let held=false;
   for(let i=0;i<100;i++) {
@@ -115,6 +119,8 @@ try {
   await page.keyboard.press('Control+c');
   await page.waitForFunction(()=>globalThis.gpuHoldStatus!==null);
   assert.equal(await page.evaluate(()=>globalThis.gpuHoldStatus),130);
+  assert.equal(await submit('/tmp/gpu-import stale $(cat /tmp/handle)'),0,await terminal());
+  assert.equal(await submit('touch /tmp/gpu-import.done; wait $(cat /tmp/producer)'),0,'the producer did not outlive the lost device');
   assert.equal(await submit('/tmp/gpu-render'),0,await page.evaluate(()=>__dolly.visibleTerminalText()));
   assert.equal(notices.length,1,notices.join('\n'));
   assert.match(notices[0],/GPU device lost/);
