@@ -22,7 +22,7 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/windows/source.tar 8f3115c280ffa98aabfcc6bd67f3bb4897702a26acaf0dbc94343296eba6f888 /tmp/windows.tar
+SOURCE /dist/static/windows/source.tar 1d4420bef6e1af7cb6e48e9bcb6c3394ad33cd453da2083625040d312ad20036 /tmp/windows.tar
 SLOP tar -xf /tmp/windows.tar -C /
 SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/windows/stb_truetype.h
 SLOP CWD /tmp/windows cc -O2 -c text.c -o text.o
