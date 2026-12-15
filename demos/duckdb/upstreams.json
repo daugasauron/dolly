@@ -1,0 +1,7 @@
+[
+{"name": "DuckDB", "use": "duckdb, SQL over CSV, JSON and Parquet files, as the duckdb package", "licence": "MIT", "repository": "https://github.com/duckdb/duckdb", "pins": ["DUCKDB"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]},
+{"name": "DuckDB's SQLite reader", "use": "sqlite_scanner, with the SQLite it vendors, built into the duckdb package", "licence": "MIT", "repository": "https://github.com/duckdb/duckdb-sqlite", "pins": ["DUCKDB_SQLITE"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]},
+{"name": "database-connector", "use": "The SQLite reader's connection layer, built into the duckdb package", "licence": "MIT", "repository": "https://github.com/duckdb/database-connector", "pins": ["DUCKDB_DBCONNECTOR"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]},
+{"name": "DuckDB's Excel reader", "use": "read_xlsx and the xlsx COPY format, built into the duckdb package", "licence": "MIT", "repository": "https://github.com/duckdb/duckdb-excel", "pins": ["DUCKDB_EXCEL"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]},
+{"name": "minizip-ng", "use": "The Excel reader's zip archives, built into the duckdb package", "licence": "Zlib", "repository": "https://github.com/zlib-ng/minizip-ng", "pins": ["MINIZIP_NG"], "sources": ["dist/static/duckdb/duckdb.tar.gz"]}
+]

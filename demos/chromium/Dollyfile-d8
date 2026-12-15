@@ -11,9 +11,9 @@ REQUIRES HOST threads@0
 # simulator. build-dolly.patch and v8-dolly.patch are applied where the sources
 # are staged (demos/chromium/README.md says what each part is for).
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-USE /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-USE /demos/chromium/Dollyfile-gn 5f3e3205c1e308929d42ab1d08e16fd86a60fdbf6c504cc0b54a28a2c900f046
-USE /demos/tools/Dollyfile-binaryen 25c15f115e663ccd63ec0724bdcd03893809fa915ec6e2f87e70cab1ccbe7003
+USE /demos/python/Dollyfile-python 468038d5b95478f829037623bc8891527cc85a0f6590afff0f4b6ffc719d13c4
+USE /demos/chromium/Dollyfile-gn b919b378734d38a7db2375ce3bd944d854d55cd8a71558f0c54bf2ac15d8686b
+USE /demos/tools/Dollyfile-binaryen 8144b77413d1f41c0b10100196afd7b79c4ec03fe4557c07149261662b9c49bc
 
 REQUIRES TOOL c++
 REQUIRES TOOL cp

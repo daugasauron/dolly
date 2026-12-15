@@ -10,8 +10,8 @@ REQUIRES HOST runtime@0
 # pkg-config files of both. xcb and ICE reach the X server through the libc's
 # local sockets.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
-USE /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-USE /demos/tools/Dollyfile-tar c282a1559aa14fd4aedaf8de64a347f6e470a2dd3a585842473d647e844cf1cd
+USE /demos/python/Dollyfile-python 468038d5b95478f829037623bc8891527cc85a0f6590afff0f4b6ffc719d13c4
+USE /demos/tools/Dollyfile-tar bf12d1dea3bb1f3d4f2f94be7af5aa06722892f3c09b83df9b09f2a5b9a68b7a
 
 REQUIRES HEADER libc
 REQUIRES TOOL ar
@@ -30,16 +30,16 @@ SOURCE /dist/static/x11/xtrans-1.6.0.tar.gz 936b74c60b19c317c3f3cb1b114575032528
 SOURCE /dist/static/x11/xcb-proto-1.17.0.tar.gz 392d3c9690f8c8202a68fdb89c16fd55159ab8d65000a6da213f4a1576e97a16 /tmp/x11/xcb-proto.tar.gz
 SOURCE /dist/static/x11/libXau-1.0.12.tar.gz 2402dd938da4d0a332349ab3d3586606175e19cb32cb9fe013c19f1dc922dcee /tmp/x11/libXau.tar.gz
 SOURCE /dist/static/x11/libxcb-1.17.0.tar.gz 2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85 /tmp/x11/libxcb.tar.gz
-SOURCE /dist/static/x11/libX11-1.8.13.tar.gz acf0e7cd7541110e6330ecb539441a2d53061f386ec7be6906dfde0de2598470 /tmp/x11/libX11.tar.gz
+SOURCE /dist/static/x11/libX11-1.8.14.tar.gz ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6 /tmp/x11/libX11.tar.gz
 SOURCE /dist/static/x11/libXext-1.3.7.tar.gz 6564608dc3b816b0cfddf0c7ddc62bc579055dd70b2f28113a618df2acb64189 /tmp/x11/libXext.tar.gz
-SOURCE /dist/static/x11/libXrender-0.9.12.tar.gz 0fff64125819c02d1102b6236f3d7d861a07b5216d8eea336c3811d31494ecf7 /tmp/x11/libXrender.tar.gz
+SOURCE /dist/static/x11/libXrender-0.9.13.tar.gz bf264b683d1e49ff9a6bc03af13baa430a556d943731a2b1ac2439dae4fea205 /tmp/x11/libXrender.tar.gz
 SOURCE /dist/static/x11/libXfixes-6.0.2.tar.gz 041331b8e6e36038b3bf836785b6b175ec8515f964c9e4e3316b3bfed0f53ac7 /tmp/x11/libXfixes.tar.gz
-SOURCE /dist/static/x11/libXi-1.8.3.tar.gz 6648c44127e4585f4e7842c0802d265008fa6f9741df0ea6ee7934a5267adf63 /tmp/x11/libXi.tar.gz
+SOURCE /dist/static/x11/libXi-1.8.4.tar.gz 4d52f03b693cf3b32ae21701310cce34344ec8535f50d1667b1510a7083eca4a /tmp/x11/libXi.tar.gz
 SOURCE /dist/static/x11/libICE-1.1.2.tar.gz 1da62f732f8679c20045708a29372b82dff9e7eceee543ed488b845002b3b0ff /tmp/x11/libICE.tar.gz
 SOURCE /dist/static/x11/libSM-1.2.6.tar.gz 166b4b50d606cdd83f1ddc61b5b9162600034f848b3e32ccbb0e63536b7d6cdd /tmp/x11/libSM.tar.gz
 SOURCE /dist/static/x11/libXt-1.3.1.tar.gz cf2212189869adb94ffd58c7d9a545a369b83d2274930bfbe148da354030b355 /tmp/x11/libXt.tar.gz
 SOURCE /dist/static/x11/libXmu-1.3.1.tar.gz 5c8f44e26ccc9b14188599524e67ce788a205b38e297834babdeb12090be835b /tmp/x11/libXmu.tar.gz
-SOURCE /dist/static/x11/libXpm-3.5.19.tar.gz f241f705c607fba1a53338f7e1c12005d6da326b5cb55a11a10847781b4578c0 /tmp/x11/libXpm.tar.gz
+SOURCE /dist/static/x11/libXpm-3.5.20.tar.gz 736704d843459abbf769560ff8e443a5de4e6023082e7086c9d195253ada17ff /tmp/x11/libXpm.tar.gz
 SOURCE /dist/static/x11/libXaw-1.0.16.tar.gz 012f90adf8739f2f023d63a5fee1528949cf2aba92ef7ac1abcfc2ae9cf28798 /tmp/x11/libXaw.tar.gz
 SOURCE /dist/static/x11/libXrandr-1.5.5.tar.xz 72b922c2e765434e9e9f0960148070bd4504b288263e2868a4ccce1b7cf2767a /tmp/x11/libXrandr.tar.xz
 SOURCE /dist/static/x11/libXcursor-1.2.3.tar.xz fde9402dd4cfe79da71e2d96bb980afc5e6ff4f8a7d74c159e1966afb2b2c2c0 /tmp/x11/libXcursor.tar.xz
@@ -148,7 +148,7 @@ FILE /tmp/x11/libs.mk
     # libX11 with its locale, input and output method modules linked in, as
     # configure builds it by default, and libX11-xcb. ks_tables.h is written
     # by makekeys, a program of the build, from the keysym headers.
-    X11 := $(S)/libX11-1.8.13
+    X11 := $(S)/libX11-1.8.14
     X11_CORE := $(filter-out %/reallocarray.c %/x11_xcb.c,$(wildcard $(X11)/src/*.c))
     X11_XIM := $(wildcard $(X11)/modules/im/ximcp/*.c)
     X11_SOURCES := $(X11_CORE) $(X11_XIM) $(wildcard $(X11)/src/xcms/*.c $(X11)/src/xkb/*.c) \
@@ -196,9 +196,9 @@ FILE /tmp/x11/libs.mk
     >ar rcs $$@ $$^
     endef
     $(eval $(call extension,libXext-1.3.7))
-    $(eval $(call extension,libXrender-0.9.12,/usr/lib/libXext.a))
+    $(eval $(call extension,libXrender-0.9.13,/usr/lib/libXext.a))
     $(eval $(call extension,libXfixes-6.0.2,/usr/lib/libXext.a))
-    $(eval $(call extension,libXi-1.8.3,/usr/lib/libXfixes.a))
+    $(eval $(call extension,libXi-1.8.4,/usr/lib/libXfixes.a))
     
     # The inter-client exchange and session management libraries over xtrans.
     $(B)/libICE-1.1.2/%.o: $(S)/%.c $(B)/xtrans $(B)/xorgproto
@@ -251,9 +251,9 @@ FILE /tmp/x11/libs.mk
     # The pixmap library; compressed files are not read through a pipe.
     $(B)/Xpm/%.o: $(S)/%.c /usr/lib/libX11.a
     >mkdir -p $(@D)
-    >$(CC) -I$(S)/libXpm-3.5.19/include/X11 -DNO_ZPIPE -c $< -o $@
-    /usr/lib/libXpm.a: $(call objects,Xpm,$(wildcard $(S)/libXpm-3.5.19/src/*.c))
-    >cp $(S)/libXpm-3.5.19/include/X11/xpm.h $(I)/
+    >$(CC) -I$(S)/libXpm-3.5.20/include/X11 -DNO_ZPIPE -c $< -o $@
+    /usr/lib/libXpm.a: $(call objects,Xpm,$(wildcard $(S)/libXpm-3.5.20/src/*.c))
+    >cp $(S)/libXpm-3.5.20/include/X11/xpm.h $(I)/
     >ar rcs $@ $^
     
     # The Athena widgets, version 7.
@@ -278,18 +278,18 @@ FILE /tmp/x11/libs.mk
     endef
     $(eval $(call pc,xau,Xau,1.0.12,xproto))
     $(eval $(call pc,xcb,xcb,1.17.0,xau))
-    $(eval $(call pc,x11,X11,1.8.13,xproto kbproto xcb))
-    $(eval $(call pc,x11-xcb,X11-xcb,1.8.13,x11 xcb))
+    $(eval $(call pc,x11,X11,1.8.14,xproto kbproto xcb))
+    $(eval $(call pc,x11-xcb,X11-xcb,1.8.14,x11 xcb))
     $(eval $(call pc,xext,Xext,1.3.7,x11 xextproto))
-    $(eval $(call pc,xrender,Xrender,0.9.12,x11 renderproto))
+    $(eval $(call pc,xrender,Xrender,0.9.13,x11 renderproto))
     $(eval $(call pc,xfixes,Xfixes,6.0.2,x11 fixesproto))
-    $(eval $(call pc,xi,Xi,1.8.3,xext xfixes inputproto))
+    $(eval $(call pc,xi,Xi,1.8.4,xext xfixes inputproto))
     $(eval $(call pc,ice,ICE,1.1.2,xproto))
     $(eval $(call pc,sm,SM,1.2.6,ice))
     $(eval $(call pc,xt,Xt,1.3.1,sm x11))
     $(eval $(call pc,xmu,Xmu,1.3.1,xt xext x11))
     $(eval $(call pc,xmuu,Xmuu,1.3.1,x11))
-    $(eval $(call pc,xpm,Xpm,3.5.19,x11))
+    $(eval $(call pc,xpm,Xpm,3.5.20,x11))
     $(eval $(call pc,xaw7,Xaw7,1.0.16,xmu xt xpm xext x11))
 # One Make for every library would spend many minutes choosing its first
 # jobs from scratch: the libraries go in four groups, each on the last.

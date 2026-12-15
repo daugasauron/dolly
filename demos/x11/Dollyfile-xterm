@@ -7,7 +7,7 @@ REQUIRES HOST runtime@0
 # no fork, so xterm runs in its own slave mode (-S): xterm-pty, Dolly's part,
 # opens the pseudo-terminal, starts xterm on its master and the shell on its
 # slave. It is installed as xterm; upstream's program is /usr/libexec/xterm.
-FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
+FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
 USE /demos/tmux/Dollyfile-libterminfo ed6faf10720ae657522bae827543d0f470a49d4a83422467b8e06c40fb2f31c8
 
 REQUIRES HEADER term
@@ -16,8 +16,8 @@ REQUIRES TOOL awk
 REQUIRES TOOL gzip
 REQUIRES TOOL mv
 
-SOURCE /dist/static/x11/xterm-412.tar.gz 26b76917f13b56f5bfa69ac1984ef688c1b22cf7100cd4ad02352ba5899c537d /tmp/xterm.tar.gz
-SLOP gzip -dc /tmp/xterm.tar.gz | tar -xf - -C /tmp && mv /tmp/xterm-snapshots-xterm-412 /tmp/xterm
+SOURCE /dist/static/x11/xterm-414.tar.gz 025c7ca9527c0a43361f2f48094b01841a0b896db3c0b79c5e6bf10379e006dd /tmp/xterm.tar.gz
+SLOP gzip -dc /tmp/xterm.tar.gz | tar -xf - -C /tmp && mv /tmp/xterm-snapshots-xterm-414 /tmp/xterm
 SOURCE /dist/static/x11/xterm-pty.c ba2ba35ad78fe432f0d1dc2db41c96818a6cddd852ecd6f87f88b3658b7e3703 /tmp/xterm-pty.c
 
 # Slop does not run the configure script, so this says what it would find

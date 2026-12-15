@@ -1,0 +1,134 @@
+diff -ru '--exclude=target' a/crates/typst-cli/Cargo.toml b/crates/typst-cli/Cargo.toml
+--- a/crates/typst-cli/Cargo.toml
++++ b/crates/typst-cli/Cargo.toml
+@@ -65,8 +65,6 @@
+     "universe-packages",
+     "datetime",
+     "emit-diagnostics",
+-    "system-downloader",
+-    "watcher",
+     "timer",
+ ]
+ 
+@@ -86,7 +84,13 @@
+ typst-utils = { workspace = true }
+ 
+ [features]
+-default = ["embedded-fonts", "http-server"]
++default = ["embedded-fonts", "http-server", "downloader", "watch"]
++
++# Downloads packages from Typst Universe and, with self-update, releases.
++downloader = ["typst-kit/system-downloader"]
++
++# `typst watch`: recompiles as the files it read change.
++watch = ["typst-kit/watcher"]
+ 
+ # Embeds some fonts into the binary, see typst-kit
+ embedded-fonts = ["typst-kit/embedded-fonts"]
+@@ -95,7 +99,7 @@
+ http-server = ["typst-kit/http-server"]
+ 
+ # Permits the CLI to update itself without a package manager.
+-self-update = ["dep:self-replace", "dep:xz2", "dep:zip"]
++self-update = ["downloader", "dep:self-replace", "dep:xz2", "dep:zip"]
+ 
+ # Whether to vendor OpenSSL. Not applicable to Windows and macOS builds.
+ vendor-openssl = ["typst-kit/vendor-openssl"]
+diff -ru '--exclude=target' a/crates/typst-cli/src/download.rs b/crates/typst-cli/src/download.rs
+--- a/crates/typst-cli/src/download.rs
++++ b/crates/typst-cli/src/download.rs
+@@ -4,20 +4,26 @@
+ use codespan_reporting::term::termcolor::WriteColor;
+ use ecow::{EcoString, eco_format};
+ use typst::syntax::package::PackageSpec;
+-use typst_kit::downloader::{
+-    Downloader, Progress, ProgressDownloader, ProgressReporter, SystemDownloader,
+-};
++#[cfg(feature = "downloader")]
++use typst_kit::downloader::SystemDownloader;
++use typst_kit::downloader::{Downloader, Progress, ProgressDownloader, ProgressReporter};
+ 
++#[cfg(feature = "downloader")]
+ use crate::ARGS;
+ use crate::terminal;
+ 
+ /// Returns a new downloader.
+ pub fn downloader() -> impl Downloader {
+-    let user_agent = format!("typst/{}", typst::utils::version().raw());
+-    let system = match ARGS.cert.clone() {
+-        None => SystemDownloader::new(user_agent),
+-        Some(cert) => SystemDownloader::with_cert_path(user_agent, cert),
++    #[cfg(feature = "downloader")]
++    let system = {
++        let user_agent = format!("typst/{}", typst::utils::version().raw());
++        match ARGS.cert.clone() {
++            None => SystemDownloader::new(user_agent),
++            Some(cert) => SystemDownloader::with_cert_path(user_agent, cert),
++        }
+     };
++    #[cfg(not(feature = "downloader"))]
++    let system = NoDownloader;
+ 
+     ProgressDownloader::new(system, |key| {
+         let name = if let Some(spec) = key.downcast_ref::<PackageSpec>() {
+@@ -61,3 +67,22 @@
+         self.update(progress);
+     }
+ }
++
++/// Stands in for the system downloader in a build without it: packages come
++/// from the package path and the package cache alone.
++#[cfg(not(feature = "downloader"))]
++struct NoDownloader;
++
++#[cfg(not(feature = "downloader"))]
++impl Downloader for NoDownloader {
++    fn stream(
++        &self,
++        _: &dyn std::any::Any,
++        url: &str,
++    ) -> std::io::Result<(Option<usize>, Box<dyn std::io::Read>)> {
++        Err(std::io::Error::new(
++            std::io::ErrorKind::Unsupported,
++            format!("this build of Typst downloads nothing ({url}): put the package in the package path or cache"),
++        ))
++    }
++}
+diff -ru '--exclude=target' a/crates/typst-cli/src/watch.rs b/crates/typst-cli/src/watch.rs
+--- a/crates/typst-cli/src/watch.rs
++++ b/crates/typst-cli/src/watch.rs
+@@ -7,6 +7,7 @@
+ use typst::syntax::Span;
+ use typst::utils::format_duration;
+ use typst_kit::timer::Timer;
++#[cfg(feature = "watch")]
+ use typst_kit::watcher::Watcher;
+ 
+ use crate::args::{Input, Output, WatchCommand};
+@@ -14,6 +15,26 @@
+ use crate::world::{SystemWorld, WorldCreationError};
+ use crate::{print_error, terminal};
+ 
++/// Stands in for the file system watcher in a build without it: `typst watch`
++/// is refused.
++#[cfg(not(feature = "watch"))]
++struct Watcher;
++
++#[cfg(not(feature = "watch"))]
++impl Watcher {
++    fn new(_: Option<std::path::PathBuf>) -> StrResult<Self> {
++        bail!("this build of Typst cannot watch files: run `typst compile` again instead")
++    }
++
++    fn update(&mut self, _: impl IntoIterator<Item = std::path::PathBuf>) -> StrResult<()> {
++        Ok(())
++    }
++
++    fn wait(&mut self) -> StrResult<()> {
++        Ok(())
++    }
++}
++
+ /// Execute a watching compilation command.
+ pub fn watch(command: &'static WatchCommand) -> HintedStrResult<()> {
+     let mut timer = Timer::new_or_placeholder(command.args.timings.clone());

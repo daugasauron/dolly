@@ -1,0 +1,32 @@
+DOLLY 8
+PACKAGE leptonica
+REQUIRES HOST runtime@0
+
+# Leptonica from upstream's release archive, unchanged, built by its CMake project: the image
+# library Tesseract reads its pages through, static, with zlib, PNG, JPEG (libjpeg-turbo) and TIFF
+# from amy's packages. Not GIF, WebP or JPEG 2000, whose libraries are not here; not its programs.
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
+INSTALL /demos/tools/Dollyfile-libpng 7f3a28f0e83f5cf009bcf7a48f2489cf18c41e0509f8f22ab27d758ceb622006
+INSTALL /demos/tools/Dollyfile-libjpeg-turbo f46b9423d74d05b9274e97396b7a0552425c019f230e7b4ce5ebfc0c774c97ed
+INSTALL /demos/tools/Dollyfile-libtiff f108c685fc006c7e468ecbf0d607616adef99f059ee3d7d22c1e07c01e65c9bf
+REQUIRES HEADER libc
+REQUIRES TOOL cmake
+REQUIRES TOOL gzip
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+
+SOURCE /dist/static/tesseract/leptonica.tar.gz c2c492a95c5a56e7f0dd96105493d909b7ff2de2f31caa9e6ad07b99d6bf02f0 /tmp/leptonica.tar.gz
+SLOP gzip -dc /tmp/leptonica.tar.gz | tar -xf - -C /
+SLOP cmake -S /tmp/leptonica -B /tmp/leptonica-build -DCMAKE_SYSTEM_NAME=Dolly -DCMAKE_SYSTEM_PROCESSOR=wasm64 \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DSW_BUILD=OFF -DENABLE_GIF=OFF -DENABLE_WEBP=OFF -DENABLE_OPENJPEG=OFF
+SLOP cmake --build /tmp/leptonica-build -j8
+SLOP cmake --install /tmp/leptonica-build
+
+EXPORTS LIB    leptonica /usr/lib/libleptonica.a
+EXPORTS HEADER leptonica /usr/include/leptonica
+FILE /usr/lib/pkgconfig/lept.pc
+FOLDER /usr/lib/cmake/leptonica
+FOLDER /usr/share/licenses/leptonica
+SLOP rm -rf /tmp/leptonica /tmp/leptonica-build /tmp/leptonica.tar.gz

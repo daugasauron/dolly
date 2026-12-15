@@ -9,6 +9,7 @@
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 _Static_assert(
@@ -253,9 +254,80 @@ static void input_release(int pid, int tid) {
   if (tid == 0) release_lease(pid);
 }
 
+/* /dev/input: the records of a lease the opener holds, as NEXT_EVENT reads them, from a descriptor
+ * poll waits on (a window manager waits on it and /dev/win/wm at once). Read: whole records, at
+ * least one; the end of the file once the lease has ended. */
+typedef struct {
+  dolly_kernel_socket shared; /* First: the descriptor table names it. */
+  uint64_t generation;
+} input_device;
+
+static input_lease *device_lease(const dolly_kernel_socket *socket) {
+  for (unsigned i = 0; i < lease_depth; ++i)
+    if (leases[i].generation == ((const input_device *)socket)->generation) return &leases[i];
+  return NULL;
+}
+
+static int ring_holds_records(void) {
+  return atomic_load_explicit(&input_mailbox.event_read, memory_order_relaxed) !=
+         atomic_load_explicit(&input_mailbox.event_write, memory_order_acquire);
+}
+
+static int64_t device_receive(dolly_kernel_socket *socket, unsigned char *bytes, size_t size, int wait) {
+  input_lease *lease = device_lease(socket);
+  if (lease == NULL) return 0;
+  if (size < sizeof(dolly_input_event)) return -EINVAL;
+  size_t count = 0;
+  dolly_input_event event;
+  if (lease->resumed) {
+    lease->resumed = 0;
+    event = (dolly_input_event){.type = DOLLY_INPUT_EVENT_FOCUS, .action = 1};
+    memcpy(bytes, &event, sizeof(event));
+    count += sizeof(event);
+  }
+  while (size - count >= sizeof(event) && lease == reading_lease() && dolly_input_ring_take(&ring, &event)) {
+    if ((size_t)event.key_length + event.code_length + event.text_length > sizeof(event.data)) return -EPROTO;
+    memcpy(bytes + count, &event, sizeof(event));
+    count += sizeof(event);
+  }
+  if (count != 0) return (int64_t)count;
+  return wait && !socket->nonblocking ? DOLLY_PROCESS_DISPATCH_DEFERRED : -EAGAIN;
+}
+
+static int64_t device_send(dolly_kernel_socket *socket, const unsigned char *bytes, size_t size, int wait) {
+  (void)socket, (void)bytes, (void)size, (void)wait;
+  return -EBADF;
+}
+
+static uint16_t device_poll(const dolly_kernel_socket *socket, uint16_t requested) {
+  const input_lease *lease = device_lease(socket);
+  if (lease == NULL) return DOLLY_PROCESS_POLL_HANGUP;
+  return lease->resumed || (lease == reading_lease() && ring_holds_records()) ? requested & DOLLY_PROCESS_POLL_READ : 0;
+}
+
+static void device_close(dolly_kernel_socket *socket) { free(socket); }
+
+static const dolly_kernel_socket_kind device_kind = {
+    DOLLY_PROCESS_FILE_CHARACTER_DEVICE, DOLLY_PROCESS_FD_STATUS_READ, device_close, device_receive, device_send, device_poll, NULL};
+
+static int open_device(int pid, uint32_t flags, dolly_kernel_socket **stream) {
+  if ((flags & (DOLLY_PROCESS_OPEN_READ | DOLLY_PROCESS_OPEN_WRITE)) != DOLLY_PROCESS_OPEN_READ) return -EINVAL;
+  for (unsigned i = 0; i < lease_depth; ++i) {
+    if (leases[i].owner != pid) continue;
+    input_device *device = calloc(1, sizeof(*device));
+    if (device == NULL) return -ENOMEM;
+    device->shared = (dolly_kernel_socket){&device_kind, 1, 0};
+    device->generation = leases[i].generation;
+    *stream = &device->shared;
+    return 1;
+  }
+  return -EPERM;
+}
+
 /* The terminal's input half (kernel/process-kernel.h). */
 static const dolly_terminal_input terminal_input = {terminal_read, terminal_service, terminal_discard};
 
 const dolly_kernel_module dolly_input_kernel = {
     .first_operation = DOLLY_INPUT_ACQUIRE, .last_operation = DOLLY_INPUT_RELEASE,
-    .call = input_call, .release = input_release, .terminal_input = &terminal_input};
+    .call = input_call, .release = input_release, .terminal_input = &terminal_input,
+    .device_file = "input", .open_device = open_device};

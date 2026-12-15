@@ -26,6 +26,7 @@
  * zero, or -ESRCH for a thread it does not know. A device leased per process
  * (kernel/device-lease.c) is a module with a device in place of call and release. */
 struct dolly_leased_device;
+struct dolly_kernel_socket;
 typedef struct {
   uint32_t first_operation, last_operation;
   int64_t (*call)(int pid, int tid, uint32_t operation, unsigned char *mailbox,
@@ -36,6 +37,10 @@ typedef struct {
   /* The halves of the display's terminal a module gives (below). */
   const struct dolly_terminal_output *terminal_output;
   const struct dolly_terminal_input *terminal_input;
+  /* A file of the module's in /dev ("input" is /dev/input): an open of it gives the stream
+   * open_device answers, as dolly_window_open does (below). */
+  const char *device_file;
+  int (*open_device)(int pid, uint32_t flags, struct dolly_kernel_socket **stream);
 } dolly_kernel_module;
 
 static inline int64_t dolly_kernel_respond(unsigned char *mailbox,
@@ -161,6 +166,17 @@ typedef struct dolly_terminal_input {
 } dolly_terminal_input;
 const dolly_terminal_output *dolly_kernel_terminal_output_device(void);
 const dolly_terminal_input *dolly_kernel_terminal_input_device(void);
+
+/* The files the kernel answers in /dev, made at boot: the modules' devices and
+ * the windows' directory. WasmFS makes /dev read-only; make_device makes a
+ * file or a directory there all the same, and its node. */
+int dolly_kernel_devices_boot(void);
+int dolly_kernel_make_device(const char *path, int directory, ino_t *node);
+/* Windows as files, kernel/windows.c: their directory at boot, and the stream
+ * an open of one of their files gives (1, holding it once for the caller to
+ * release when placed), none (0) or a negative errno. */
+int dolly_windows_boot(void);
+int dolly_window_open(int kernel_fd, uint32_t flags, dolly_kernel_socket **stream);
 
 /* The boot terminal and the page's terminal mailbox, kernel/dolly.c. */
 /* The boot terminal's slave, the page's terminal: its programs' standard

@@ -1,0 +1,41 @@
+DOLLY 8
+PACKAGE tesseract
+REQUIRES HOST runtime@0
+
+# Tesseract from upstream's release, unchanged, built by its CMake project: the tesseract command
+# with Leptonica linked in, and the trained models of tessdata_fast for English, Japanese and
+# vertical Japanese, with the script and orientation model, in /usr/share/tessdata. Not its
+# training tools, OpenMP, libarchive or libcurl (a session reads its own files).
+FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
+USE /demos/tesseract/Dollyfile-leptonica a71bf494961633ef6de7b2338fab54bb8334f8adc4d1ec700fafef24ff75ea83
+REQUIRES HEADER libc
+REQUIRES TOOL cmake
+REQUIRES TOOL cp
+REQUIRES TOOL gzip
+REQUIRES TOOL mkdir
+REQUIRES TOOL rm
+REQUIRES TOOL tar
+REQUIRES TOOL test
+
+SOURCE /dist/static/tesseract/tesseract.tar.gz e412ca4ebf1020336b315fc1aa42f9eb4002dc0147fe68c42f76e59b63e39982 /tmp/tesseract.tar.gz
+SLOP gzip -dc /tmp/tesseract.tar.gz | tar -xf - -C /
+# Where it finds its models without TESSDATA_PREFIX: its CMake project, unlike its configure,
+# compiles in no data directory, and the program then looks in the current one.
+FILE /tmp/tesseract-dolly.cmake
+    add_compile_definitions(TESSDATA_PREFIX="/usr/share")
+# A native configure (no CMAKE_SYSTEM_NAME, which would make it a cross build): its checks of
+# Leptonica's formats run their probes.
+SLOP time cmake -S /tmp/tesseract -B /tmp/tesseract-build -DCMAKE_PROJECT_tesseract_INCLUDE=/tmp/tesseract-dolly.cmake \
+  -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+  -DSW_BUILD=OFF -DBUILD_TRAINING_TOOLS=OFF -DOPENMP_BUILD=OFF -DGRAPHICS_DISABLED=ON -DDISABLE_ARCHIVE=ON \
+  -DDISABLE_CURL=ON -DENABLE_PRECOMPILED_HEADERS=OFF -DENABLE_CCACHE=OFF
+SLOP time cmake --build /tmp/tesseract-build -j8
+SLOP cmake --install /tmp/tesseract-build
+SLOP test "$(tesseract --list-langs 2>&1 | tail -n +2 | sort | tr '\n' ' ')" = "eng jpn jpn_vert osd "
+SLOP mkdir -p /usr/share/man/cat1 && tesseract --help-extra > /usr/share/man/cat1/tesseract.1
+
+EXPORTS TOOL tesseract
+FILE /usr/share/man/cat1/tesseract.1
+FOLDER /usr/share/tessdata
+FOLDER /usr/share/licenses/tesseract
+SLOP rm -rf /tmp/tesseract /tmp/tesseract-build /tmp/tesseract.tar.gz /tmp/tesseract-dolly.cmake

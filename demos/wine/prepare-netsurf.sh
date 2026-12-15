@@ -11,7 +11,8 @@ demo_dir="${project_dir}/demos/wine"
 libraries=(libwapcaplet libparserutils libhubbub libdom libcss libnsbmp libnsgif libnsutils libutf8proc libnspsl)
 archive="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" netsurf)"
 gperf="$(bash "${demo_dir}/build-gperf.sh")"
-recipe_hash="$(sha256sum "${demo_dir}/netsurf-dolly.patch" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)"
+# The generator is in the key: a new gperf gives a new tree.
+recipe_hash="$(sha256sum "${demo_dir}/netsurf-dolly.patch" "${BASH_SOURCE[0]}" "${gperf}" | cut -d' ' -f1 | sha256sum | cut -d' ' -f1)"
 output="${project_dir}/build/generated/netsurf-${DOLLY_NETSURF_VERSION}-${recipe_hash:0:16}"
 if [[ ! -d "${output}" ]]; then
   mkdir -p "${project_dir}/build/generated"

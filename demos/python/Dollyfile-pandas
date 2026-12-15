@@ -8,23 +8,23 @@ REQUIRES HOST threads@0
 # pandas from its PyPI source release, built by meson-python, and what it reads and writes besides
 # CSV: HTML through Jinja's templates, Excel with openpyxl, Markdown with tabulate.
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-INSTALL /demos/python/Dollyfile-numpy fa2b0300b3c8527a69be8df34359287bb7d1ee943b4f2d50446b2150fbdc1999
-INSTALL /demos/python/Dollyfile-python-dateutil a09f9d0f20bcbcfe04d69b0f4b672c57fc77a592365365ab50b3001491c0e980
-INSTALL /demos/python/Dollyfile-python-tzdata 51711de6403167d4984ea1e9867563bff870cc350d99f45529715f33f0347b92
-INSTALL /demos/python/Dollyfile-jinja2 559ebcb7f8fc1090aed4f7bca31212c39c2c448df422d4c750c212cbd14e5215
-INSTALL /demos/python/Dollyfile-openpyxl 6c47ecd8954042c94deeb39e66b462c0c641519514c423d47c2930843fd015fe
-INSTALL /demos/python/Dollyfile-tabulate b43f5b2b4b2006d9df7eb18f39833beaf77cfdf0cdbf05ba2ec5484d1c5f5c0c
-USE /demos/python/Dollyfile-meson-python 8092c7f05bbd9b6ed8f4d956c127533397072b28ef42022743e6b35fe4d77e23
-USE /demos/python/Dollyfile-cython 52a1327de5ed7c5ba61d60c566e8a016cb2426473c6f45385e97703e03783077
-USE /demos/python/Dollyfile-versioneer 2ba04aaa069907e46c651523e55ac3b16377ffa4972e721285cdf7d29f47723d
+INSTALL /demos/python/Dollyfile-python 468038d5b95478f829037623bc8891527cc85a0f6590afff0f4b6ffc719d13c4
+INSTALL /demos/python/Dollyfile-numpy da3035091a11c9dbf8480195254c04136fc407219ea2b2be2b3bfb3da50e7730
+INSTALL /demos/python/Dollyfile-python-dateutil 8a1dcd3653ebc521322eaf24c20230fd80e0373ab5e2adb9fce3fec72f7a200d
+INSTALL /demos/python/Dollyfile-python-tzdata b5758c7abdf06027a9a3de90b85f628d909e23adac5888e6d3edca296dbb1ebd
+INSTALL /demos/python/Dollyfile-jinja2 dc100d527df0a752a77d82b76344784baca4375a5a39410334efb942e579908d
+INSTALL /demos/python/Dollyfile-openpyxl 0108580996d3623d2ac13409587e8f544e16532128566be02ca981926fd8fd75
+INSTALL /demos/python/Dollyfile-tabulate 10fed07127884b76ef63d7d80cf137ffdb811f872cb9322f8c2e0fdfd4a8e9c1
+USE /demos/python/Dollyfile-meson-python 65b1997f9924cb9af39c08095d93a8047fc30bb3c2fa9f89ba2df3c928180e09
+USE /demos/python/Dollyfile-cython 4849fe10a28a046c26cac9a7fa4b270508e13e399b11a89e1a67f6ffe0dfd516
+USE /demos/python/Dollyfile-versioneer c678a3d95deab4e775457744db60d4a6af729c6b6e14d7bdca5ed996069b335a
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/pandas-3.0.5.tar.gz dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712 /tmp/pandas-3.0.5.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pandas==3.0.5
+SOURCE /dist/static/python-data/pandas-3.1.2.tar.gz 66c6613dbc2b5e47c1e716d8b74e78849e19ec8ef61b60d4752e725bf61e758b /tmp/pandas-3.1.2.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp pandas==3.1.2
 
 FOLDER /usr/lib/python3.14/site-packages/pandas
-FOLDER /usr/lib/python3.14/site-packages/pandas-3.0.5.dist-info
+FOLDER /usr/lib/python3.14/site-packages/pandas-3.1.2.dist-info

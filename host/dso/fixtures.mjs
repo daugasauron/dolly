@@ -1,16 +1,12 @@
-import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { resolve, relative } from "node:path";
 import { appendCustomSection } from "../../page/wasm-interface.mjs";
 import { readWasmInterface } from "../../scripts/wasm-interface.mjs";
 import { validateDsoInterface } from "./interface.mjs";
 import { DOLLY_PROCESS_ABI_DIGEST } from "../../dist/dolly-process-abi.mjs";
+import { assemble } from "../../scripts/wat.mjs";
 
-// The build passes its pinned container command; one launch assembles every
-// fixture. All staging is owned here and removed even on failure; fixtures
-// never enter the userspace seed.
-const [command, ...args] = process.argv.slice(2);
-if (!command) throw new Error("expected the pinned container command");
+// Fixtures never enter the userspace seed.
 const host = await readFile("test/fixtures/process-dso-host.wat", "utf8");
 const library = await readFile("test/fixtures/dso-types.wat", "utf8");
 function change(source, from, to) {
@@ -42,25 +38,16 @@ const cases = {
   "dso-start": library.trim().slice(0, -1) + '\n  (func $initialize (i32.store (i64.const 76) (i32.const 1))) (start $initialize))',
   "dso-libc": library,
 };
-const staging = await mkdtemp(resolve("build/dso-fixtures-"));
-try {
-  const flags = "--enable-memory64 --enable-reference-types --enable-threads --enable-exception-handling --disable-compact-imports";
-  const staged = name => relative(process.cwd(), resolve(staging, name));
-  for (const [name, source] of Object.entries(cases)) await writeFile(`${staged(name)}.wat`, source);
-  execFileSync(command, [...args, "bash", "-euc", Object.keys(cases)
-    .map(name => `/emsdk/upstream/bin/wasm-as ${staged(name)}.wat ${flags} -o ${staged(name)}.wasm`).join("\n")],
-    { stdio: "inherit" });
-  for (const name of Object.keys(cases)) {
-    let bytes = new Uint8Array(await readFile(`${staged(name)}.wasm`));
-    if (name.startsWith("dso-")) {
-      bytes = appendCustomSection(bytes, "dylink.0", Uint8Array.of(1, 4, 16, 0, 0, 0));
-      bytes = appendCustomSection(bytes, "dolly.process.dso", Buffer.from(DOLLY_PROCESS_ABI_DIGEST, "hex"));
-    }
-    // A library linked against a libc that stamps its ABI.
-    if (name === "dso-libc") bytes = appendCustomSection(bytes, "dolly.libc", new Uint8Array(32).fill(1));
-    await writeFile(`build/${name}.wasm`, bytes);
+for (const [name, source] of Object.entries(cases)) {
+  let bytes = assemble(source);
+  if (name.startsWith("dso-")) {
+    bytes = appendCustomSection(bytes, "dylink.0", Uint8Array.of(1, 4, 16, 0, 0, 0));
+    bytes = appendCustomSection(bytes, "dolly.process.dso", Buffer.from(DOLLY_PROCESS_ABI_DIGEST, "hex"));
   }
-} finally { await rm(staging, { recursive: true, force: true }); }
+  // A library linked against a libc that stamps its ABI.
+  if (name === "dso-libc") bytes = appendCustomSection(bytes, "dolly.libc", new Uint8Array(32).fill(1));
+  await writeFile(`build/${name}.wasm`, bytes);
+}
 // The hosts carry the process contract's stamp; the library satisfies dolly-dso-0,
 // as the process Worker's loader checks it (provider symbols are checked at load).
 execFileSync(process.execPath, ["scripts/dolly-abi.mjs", "stamp-process", "build/dolly-process-0.wasm",

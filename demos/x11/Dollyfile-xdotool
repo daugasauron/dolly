@@ -2,27 +2,28 @@ DOLLY 8
 PACKAGE xdotool
 REQUIRES HOST runtime@0
 
-# xdotool from its release archive, unchanged: it moves and clicks the pointer, types and presses
-# keys through the X server's XTEST extension, and finds, raises, moves and closes windows. libXtst,
-# X.Org's client of XTEST, which x11-libs does not hold, is compiled into it from its own release.
-FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
-USE /demos/x11/Dollyfile-libxkbcommon 233f8c798a8bcec77d7aed06910c438b381dc3d5a8fed9f84ee57829087e5a52
-USE /demos/tools/Dollyfile-xz 8c30d55017f39dd6f20bc214dad8570ccea97dc36f97d43ab889db23b2884fa0
+# xdotool from the archive GitHub makes of its release tag (4.x publishes no other), unchanged:
+# it moves and clicks the pointer, types and presses keys through the X server's XTEST extension,
+# and finds, raises, moves and closes windows. libXtst, X.Org's client of XTEST, which x11-libs
+# does not hold, is compiled into it from its own release.
+FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
+USE /demos/x11/Dollyfile-libxkbcommon cf1817c5a9b055c25b467abef571d4e414478b41b1e9bce10c9cc51ae2e275db
+USE /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e
 REQUIRES TOOL cc
 REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 REQUIRES TOOL xz
 
-SOURCE /dist/static/x11/xdotool-3.20211022.1.tar.gz 96f0facfde6d78eacad35b91b0f46fecd0b35e474c03e00e30da3fdd345f9ada /tmp/xdotool.tar.gz
-SOURCE /dist/static/x11/libXtst-1.2.5.tar.xz b50d4c25b97009a744706c1039c598f4d8e64910c9fde381994e1cae235d9242 /tmp/libXtst.tar.xz
+SOURCE /dist/static/x11/xdotool-4.20260303.1.tar.gz c1f971a384da588eb99ca0755fc4300316d49c1e612537e3f1de52215e104fa3 /tmp/xdotool.tar.gz
+SOURCE /dist/static/x11/libXtst-1.2.6.tar.xz f94f0b37c07d80d877f3eda2c2405cc7e62aa9842f6310354aa349e3d66a4fe5 /tmp/libXtst.tar.xz
 SLOP CWD /tmp gzip -dc xdotool.tar.gz | tar -xf -
 SLOP CWD /tmp xz -dc libXtst.tar.xz | tar -xf -
-SLOP CWD /tmp/xdotool-3.20211022.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.5/include xdo.c xdo_search.c xdotool.c cmd_*.c \
-  /tmp/libXtst-1.2.5/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -lm
+SLOP CWD /tmp/xdotool-4.20260303.1 cc -O2 -std=gnu99 -I/tmp/libXtst-1.2.6/include xdo.c xdo_search.c xdotool.c cmd_*.c \
+  /tmp/libXtst-1.2.6/src/XTest.c -o /usr/bin/xdotool -lxkbcommon -lXinerama -lXi -lXext -lX11 -lxcb -lXau -lm
 SLOP mkdir -p /usr/share/licenses/xdotool /usr/share/licenses/libXtst
-SLOP cp /tmp/xdotool-3.20211022.1/COPYRIGHT /usr/share/licenses/xdotool/
-SLOP cp /tmp/libXtst-1.2.5/COPYING /usr/share/licenses/libXtst/
+SLOP cp /tmp/xdotool-4.20260303.1/COPYRIGHT /usr/share/licenses/xdotool/
+SLOP cp /tmp/libXtst-1.2.6/COPYING /usr/share/licenses/libXtst/
 
 EXPORTS TOOL xdotool
 FOLDER /usr/share/licenses/xdotool
@@ -49,4 +50,4 @@ FILE /usr/share/man/cat1/xdotool.1
     Commands chain in one invocation. Input goes through the server's XTEST
     extension, so programs take it as a person's. Upstream's manual, as POD,
     is xdotool.pod of its release; Dolly has no Perl to format it.
-SLOP rm -rf /tmp/xdotool.tar.gz /tmp/libXtst.tar.xz /tmp/xdotool-3.20211022.1 /tmp/libXtst-1.2.5
+SLOP rm -rf /tmp/xdotool.tar.gz /tmp/libXtst.tar.xz /tmp/xdotool-4.20260303.1 /tmp/libXtst-1.2.6

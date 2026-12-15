@@ -6,8 +6,8 @@ REQUIRES HOST threads@0
 # dmenu from suckless.org's release archive, unchanged: a menu of the lines
 # it reads, narrowed as one types, which prints the line chosen. Its colours
 # and font are options, so its config.h is upstream's default.
-FROM /demos/gtk/Dollyfile-gtk-build 85d84ab64082114f5454348cb22354a4d9a7e54c42f9bc8c556b1083510720c2
-USE /demos/desktop/Dollyfile-libxft 45dd50e44bca2bb245b200f625a37f2dca3191d30824af26317218da32dde1c0
+FROM /demos/gtk/Dollyfile-gtk-build eeac8668e505b8cae009171385977c7ca8a770b2ddee912aba744bef3748a419
+USE /demos/desktop/Dollyfile-libxft d756754ecf221cc14bd3b9968b66f217a7c74f6f83f766aca5a5d24b8d48ede7
 REQUIRES TOOL cc
 REQUIRES TOOL cp
 REQUIRES TOOL gzip
@@ -16,13 +16,13 @@ REQUIRES TOOL pkg-config
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/desktop/dmenu-5.3.tar.gz 1a8f53e6fd2d749839ec870c5e27b3e14da5c3eeacbfcb945d159e1d5433795f /tmp/dmenu.tar.gz
+SOURCE /dist/static/desktop/dmenu-5.4.tar.gz 8fbace2a0847aa80fe861066b118252dcc7b4ca0a0a8f3a93af02da8fb6cd453 /tmp/dmenu.tar.gz
 SLOP CWD /tmp gzip -dc dmenu.tar.gz | tar -xf -
-SLOP CWD /tmp/dmenu-5.3 cp config.def.h config.h && cc -std=c99 -Os -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
-  -D_POSIX_C_SOURCE=200809L -DVERSION='"5.3"' -DXINERAMA $(pkg-config --cflags xft fontconfig xinerama x11) \
+SLOP CWD /tmp/dmenu-5.4 cp config.def.h config.h && cc -std=c99 -Os -D_DEFAULT_SOURCE -D_BSD_SOURCE -D_XOPEN_SOURCE=700 \
+  -D_POSIX_C_SOURCE=200809L -DVERSION='"5.4"' -DXINERAMA $(pkg-config --cflags xft fontconfig xinerama x11) \
   dmenu.c drw.c util.c -o /usr/bin/dmenu $(pkg-config --libs --static xft fontconfig xinerama x11)
 SLOP mkdir -p /usr/share/licenses/dmenu /usr/share/man/man1
-SLOP CWD /tmp/dmenu-5.3 cp LICENSE /usr/share/licenses/dmenu/ && cp dmenu.1 /usr/share/man/man1/
+SLOP CWD /tmp/dmenu-5.4 cp LICENSE /usr/share/licenses/dmenu/ && cp dmenu.1 /usr/share/man/man1/
 SLOP cp /usr/share/licenses/libXft/COPYING /usr/share/licenses/dmenu/libXft-COPYING
 # fontconfig's configuration, which Xft reads (the icewm package carries the same).
 FILE /etc/fonts/fonts.conf
@@ -36,4 +36,4 @@ FILE /etc/fonts/fonts.conf
 EXPORTS TOOL dmenu
 FOLDER /usr/share/licenses/dmenu
 FILE /usr/share/man/man1/dmenu.1
-SLOP rm -rf /tmp/dmenu-5.3 /tmp/dmenu.tar.gz
+SLOP rm -rf /tmp/dmenu-5.4 /tmp/dmenu.tar.gz

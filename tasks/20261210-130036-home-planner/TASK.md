@@ -4,9 +4,67 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (10 December 2026)
+## State (15 December 2026, 23:30): version 1
 
-Open. A dedicated agent works on it overnight, from 22:05 on 10 December. The earlier app was dropped (owner, 13 December).
+The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
+app and its packages, the example plan, no one's home. Its 10-run series per browser made the test's
+notch check fail four times, each time a guess from pixels (below); version 1 is now 16b1a2f2a:
+the app as accepted plus `plan pick`, which the check asks. On it the mocked browser test passed 10
+of 10 alone in each browser (15 December, 19:52 to 23:30, paused for round 11p's tests between
+Firefox's 6th and 7th; work/home-planner-test build/hp-v1e-f, hp-v1e-f2, hp-v1e-c): Firefox 306 to
+336 s, peak 4.2 GB; Chromium 315 to 326 s, peak 3.7 GB. Ready for a round.
+
+The series, 15 December (work/home-planner-test, build/hp-v1*):
+- Chromium 1 to 5 passed on 7a9a98243's test; run 7 (hp-v1-loop-c run 2) lost its browser at
+  17:33 while it typed to Pi: no assertion, no OOM record. The machine's load reached 218 then
+  (lane A's builds over round 11p), and the video agent's Chrome GPU process died the same minutes:
+  the environment, not the app (the coordinator's verdict).
+- Firefox run 1 (18:14) was killed at boot by its scope's 12 GB cap: Firefox's parent process at
+  10.6 GB, as once at 12:37; lane A found the cause in gpu@0 (task
+  firefox-render-memory-runaway).
+- The notch check (a click where a corner was cut off the box chooses nothing) failed four times:
+  the middle of the pixels the cut changed fell on the box's new faces; the box stood half through
+  the east wall, so the corner cut was behind it; a shaded face failed the colour test; the camera
+  was still easing between the pictures. It now asks the app (`plan pick X,Y,H`: where a point of
+  the plan shows in 3D and what a click there chooses) at the cut corner's middle, from the plan's
+  notch: nothing; and at the rest of the box: the box. 16b1a2f2a.
+
+What version 1 does:
+- One window: Pi on the left, in its own terminal (`/login`, `/model`, Escape stops a turn); the
+  plan from above over the same plan in 3D on the right; on a phone's upright screen the agent
+  under them. Everything said to Pi goes with a picture of both views, the pen's marks on them.
+- Plan and 3D: drag furniture, doors and windows, walls and corners; pieces settle flush against
+  walls; the wheel turns a held piece; a pen in three colours, an eraser, Clear all; Ctrl+Z or
+  `undo`. 3D by mouse, keys (W A S D, Q and E for the eye's height) and touch; pieces picked by
+  their surfaces; doors opened by a click, sliding ones leaf by leaf; walls between the eye and
+  what it looks at cut low, and what is in or on them with them; an eye standing in a room stays
+  in front of its walls.
+- Pieces: 20 of Poly Haven's models (CC0, pinned), generic shapes, and pieces Blender makes to
+  measure (kitchens, wardrobes and cabinets, beds, sofas, tables, lamps, curtains, a bathroom's);
+  a shop's 3D file uploaded through Files into the person's own items; things made from photos
+  and dimensions. Tiles: Poly Haven's textures, drawn tiles, paints, a photo of a surface; on
+  floors, walls, bands of walls and ceilings.
+- Render: Blender's Cycles, 64 samples (draft 32, final 128), from the 3D view's camera or at eye
+  level from a point the agent names; daylight or evening by the lamps; a busy line with Cancel.
+- The agent's tools are commands on the plan's file: `plan` (list, set, add, rm, shot, render,
+  and checks: a room's outline with no wall, a curtain through a piece) and `models`.
+
+Known not to, in version 1:
+- The plan lives in the tab: a reload starts from the example. Files saves it.
+- Renders are slow: about two minutes in Dolly at 64 samples, several times that on a loaded
+  machine. This Blender has no denoiser (OpenImageDenoise needs ISPC, which has no WebAssembly
+  target); a compositor blur takes the grain away.
+- Through the windows only a plain sky and ground: nothing of a home's surroundings. A start on
+  them (boxes in textures round the house) is kept, not to be merged, on
+  notes/home-planner-surroundings.
+- Claude through OpenRouter answers only as Sonnet 5.5 and Opus 5.5 (task
+  pi-openrouter-claude-cors); other models through OpenRouter answer.
+- One floor of one home; wall heights are the agent's to change; USDZ files cannot be read.
+- Firefox ran away to 36 GB once during a render (task firefox-render-memory-runaway, not seen
+  again); the test caps each browser it starts at 12 GB.
+
+The worktrees: feature/home-planner is checked out in work/home-planner, which serves; builds and
+tests happen in work/home-planner-test (feature/home-planner-next), fast-forwarded into it.
 
 ## The owner (10 December 2026, about 22:00)
 

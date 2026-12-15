@@ -146,3 +146,12 @@ gpu-window
 gtk4-check
 ladybird-js
 qt-check
+duckdb
+imagemagick
+libwebp
+leptonica
+tesseract
+typst
+noto-sans-jp
+pi-pane
+windows-build

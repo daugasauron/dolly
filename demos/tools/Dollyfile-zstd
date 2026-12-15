@@ -19,7 +19,7 @@ REQUIRES TOOL   make
 REQUIRES TOOL   tar
 REQUIRES TOOL   text-page
 
-SOURCE /dist/static/tools/zstd.tar 16bb1c795593c0a6d4016e17b240b071cdb726d6b09e6922b36413aa7b93bbc3 /tmp/zstd.tar
+SOURCE /dist/static/tools/zstd.tar e36b90e94db5180916a448081656cbf3edf90bb8f6459ff26a7b40aa508b9138 /tmp/zstd.tar
 SLOP tar -xf /tmp/zstd.tar -C /
 
 FILE /tmp/zstd.mk

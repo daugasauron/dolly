@@ -4,9 +4,186 @@
 - PRIORITY: 200
 - TAGS: display,desktop,design,gpu
 
-## State (10 December 2026)
+## For the owner's decision (15 December 2026, 07:00)
 
-Open, not started. No release tag: the owner, "there is no rush with 0.1.11".
+**Merging `feature/window-system` adds to the core** 574 lines, all kernel or page, no ABI:
+- `kernel/windows.c` (327 lines, new) and the open hook in `kernel/process-kernel.c`: `/dev/win`.
+  - `/dev/win/new` opens a window: its `ctl` takes `title`, `size`, `damage` lines.
+  - `/dev/win/N/frame` holds its RGBA pixels; `/dev/win/N/events` gives input@0's 128-byte records.
+  - `/dev/win/wm` tells the manager each window's appearance, changes and end.
+  - The kernel only keeps the files; a manager composes them (`demos/windows`).
+- `/dev/input` and `/dev/touch` (`host/input/kernel.c`, `host/touch/kernel.c`): the lease holder
+  reads its records from a descriptor that `poll` waits on.
+- Page: `host/input/input.mjs` and `page/browser.mjs`, 24 lines:
+  - the Keyboard button beside a touch holder's buttons;
+  - the browser's Back as the key BrowserBack to the lease holder;
+  - the corner notes above the bar.
+
+**What rebuilds:**
+- The kernel and page parts: no image (`scripts/core-impact.sh`).
+- SDL2's window driver and the Xsdl change: SDL2 and the 32 demo images built on it (desktop, the
+  games, imgui, cyndi). No seed or system image. Best in the next round's batch.
+
+**Perimeter:**
+- The window table is kernel memory, assumed compromised like the rest.
+- The managers' gpu@0 packets are any program's, bounded by gpu@0.
+- One page change gains authority: the page adds one history entry when a user presses while a
+  program holds input@0, and Back takes it. No userspace value reaches a sink.
+- `docs/browser-boundary.md`'s input@0 row says so.
+
+**Evidence:**
+- 60 of 60 alone per browser after merging main's round 11o (02:59-05:30 today): the windows, the
+  phone shell, and SDL programs and the X server under them. 60 of 60 before the merge.
+- 486 of 486 source tests.
+- On an emulated Android phone: apps, gestures, switcher, edge Back and the keyboard's resize; touch
+  to frame in a median of 15 ms.
+
+**Open:**
+- (b) the 1-pixel size change at app switches on the emulated phone, below: Chrome's, not Dolly's
+  layout, as far as can be told without the emulator.
+- Android memory: an app's first large allocation fails under the shell (task
+  android-memory-growth, on main).
+- Not done here:
+  - GPU-resident frames (rows are still uploaded);
+  - GTK 4's, Qt's and Godot's backends;
+  - the desktop image starting X under `wm`;
+  - docs/display.md.
+
+**Recommendation:** approve the files' shape and merge with the next round's batch. It is
+mechanism only, measured, and changes nothing for programs that keep the lease.
+
+## The owner, 15 December 2026, after the prototype
+
+"For the window manager, I've been thinking (it should have been in the task notes) to use mojo.
+Especially since because of the CPU/GPU optional target for it."
+
+The owner's shape (15 December, through the coordinator; no threads: "I prefer SIMD/GPU"):
+1. A display library in Mojo: compositing, scaling, blending, decorations, text, thumbnails.
+   Reusable, with a C ABI, so that SDL's C driver and other layers can call it later.
+2. Both window managers in Mojo over it.
+3. Later the other layers (SDL2's renderer first) on the same library.
+
+**The design** (lane B, before the code):
+- **`compose`**, a Mojo package and a static library with a C ABI (`@export("compose_…") def …
+  abi("C")`, and `compose.h`), in `demos/windows/compose/`. Its recipe builds it with the mojo
+  package. An image carries the linked code; only build images carry the compiler.
+- **Its operations**, on 32-bit RGBA pixels. Each is written once, as a row function generic over a
+  SIMD width:
+  - `fill`: a rectangle of one colour;
+  - `blit`: source pixels scaled into a rectangle (nearest first): windows and thumbnails;
+  - `over`: alpha compositing of a source over the destination;
+  - `mask`: a colour through a coverage mask (text's glyphs, decorations' edges).
+  Decorations are fills and masks; a thumbnail is a blit. The glyphs' coverage comes from
+  stb_truetype in C at first.
+- **Two launchers** of the same operation:
+  - GPU: a kernel per operation, one thread a pixel (width 1: the WGSL target has no SIMD
+    vectors), through `DeviceContext.enqueue_function` on gpu@0. Each window's frame is a
+    `DeviceBuffer` that its damaged rows update. The composed screen reaches the canvas by a copy
+    and present of `libmojo-gpu` (new: `mojo_gpu_present`).
+  - CPU: the same function over each row with `vectorize[simd_width_of[…]()]`, one thread. It
+    writes straight into the display lease's frame, reading the windows' rows from their frame
+    files as today.
+- **SIMD on the CPU**: Mojo's Dolly target gets `+simd128` in `compiler.patch` (beside atomics,
+  exception-handling, tail-call), not cc's defaults. `+relaxed-simd` is measured too. Scalar
+  against simd128 is measured on a composite benchmark.
+- **The managers** are Mojo programs over `compose` and the files of `/dev/win`. input@0,
+  touch@0 and display@0 come through their C libraries. `kernel/windows.c` stays C.
+- **Not in Dolly's Mojo**: `TileTensor` (MAX's `layout` package, not shipped). Kernels take
+  `MutPointer`/`ImmPointer` with untracked origins, as Dolly's own fixtures do.
+- **What rebuilds**: the mojo package once (`+simd128`, `mojo_gpu_present`). That is the compiler
+  alone, about 12 minutes; `mojo-llvm` stays. Then `windows-build`, `windows` and
+  `windows-phone`. No core.
+- **Measured against today's C**:
+  - the linked size of the managers and the library;
+  - the frame time on the GPU and on the CPU with and without SIMD;
+  - the build time.
+  Then the three tests, 10 times alone per browser.
+
+The owner approved it (15 December): "SIMD is incredibly important. Name it aretha. Include the
+max package to get TileTensor and upgrade to latest stable mojo. This is the highest priority
+project for now." The library is **aretha**, a package of its own. The current Mojo with MAX's
+`layout` and `max.gpu` packages, `+simd128` and the present call are task mojo-current (lane A).
+aretha is written against them, in the skills' syntax and TileTensor style.
+
+On the managers: "it should get rewritten to use this as a first example of it working, but the
+important part of the window manager(s) is that they should have a SMALL responsibility that
+doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
+
+**The managers' boundary**:
+- **They do**:
+  - create: take each new window of `/dev/win`;
+  - place: a new window's position, a dock's edge;
+  - focus: which window gets the keys;
+  - raise: the stacking order;
+  - move, resize, minimize, close;
+  - decorations: the frame, the title, the close and minimize boxes;
+  - the phone shell's one window at a time at the screen's size, its switcher and its edge
+    gestures;
+  - draw all of that with aretha.
+- **They never**:
+  - start programs: a session's script starts the manager and its programs;
+  - draw a taskbar, a dock, a home grid, a launcher, a clock, a wallpaper or a menu;
+  - give notifications, settings or themes beyond the decorations;
+  - touch sound, the clipboard, input methods, files or the network;
+  - have keyboard shortcuts other than for windows.
+- **Separate programs, each a window like any other**: the taskbar or dock, the phone's home grid
+  (a launcher), a clock.
+- **What those need from `/dev/win`**:
+  - a window's kind: `kind dock` (at an edge, above the rest, its area kept clear) or `kind home`
+    (the phone's launcher, shown by the home gesture);
+  - every window's title and state (shown, minimized, focused) readable by any program;
+  - a program's request to the manager, written to a window's `ctl` (`raise`, `minimize`,
+    `close`), which the manager reads from `/dev/win/wm`.
+  These are lines of the existing files, in `kernel/windows.c`.
+
+**v1.1.0 against the skills** (the first CPU benchmark, before the upgrade): lambda arguments must
+be parenthesized and typed (`lambda (i: Int) -> UInt8: …`).
+
+**The first CPU measurement** (15 December, v1.1.0 without `+simd128`, so Mojo's vectors are
+scalarized; median microseconds of a frame over a 1600 by 1000 screen, Chrome headless):
+
+| | fill screen | 2 windows copied | 1 window over | thumbnail | 20 glyph rows |
+| --- | --- | --- | --- | --- | --- |
+| C (cc -O2) | 365 | 325 | 4700 | 160 | |
+| C (cc -O2 -msimd128) | 210 | 285 | 1605 | 155 | |
+| Mojo | 605 | 1715 | 4685 | 170 | 765 |
+| C through the Mojo C ABI | 359 | 720 | 3360 | 180 | 575 |
+
+- The C ABI works: the exports, `--emit object` and `ar`, linked by cc with `-lmojo-rt`. The
+  object is 4.6 KB; the program grew by 4 KB.
+- The copy should be a `memcpy` per row: C's loop becomes a bulk copy, Mojo's scalarized vector
+  loop does not.
+- Simd128's effect on Mojo is measured after the upgrade; on C it was 2.9 times for `over`.
+
+## State (15 December 2026)
+
+Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 December), below:
+- the kernel's `/dev/win`;
+- two managers over it, a desktop's (`wm`) and a phone's (`phone-shell`), both programs on
+  today's gpu@0, input@0 and touch@0;
+- browser tests in Chrome and Firefox. `demos/windows/test/windows-browser.mjs` and
+  `phone-shell-browser.mjs` each passed 10 of 10 alone per browser, 22:53-23:20 on 14 December
+  (`work/evidence-2026-12-15/window-system/ten.log`, `ten/`).
+- Screenshots: `shot-wm.png`, `shot-phone-home.png`, `shot-phone-app.png`,
+  `shot-phone-switcher.png` there.
+- Existing SDL programs run unchanged under both managers (15 December). SDL2's Dolly driver
+  opens a window of `/dev/win` when `DOLLY_WINDOWS` is set, which `wm` and `phone-shell` set for
+  what they start. `demos/windows/test/sdl-windows-browser.mjs` runs Dear ImGui's upstream SDL2
+  example (`imgui-demo`), and in each case a click or tap folds the example's "Hello, world!"
+  window:
+  - two under `wm`, each closed by its close box;
+  - one under the phone shell at the screen's size, closed from the switcher;
+  - the X server (Xsdl, an SDL program) as one window under `wm`, the same example inside it as
+    an X client (`imgui-x11`), the click passing through both. Its close box ends X: Xsdl
+    takes a manager's close as SIGTERM.
+  All three passed in Chrome and Firefox, 02:54-02:59 on 15 December (`sdl-imgui-*.png`,
+  `sdl-x-under-wm-cpu.png` on the CPU path).
+- After main's round 11o was merged in, `sdl-windows-browser.mjs`, `windows-browser.mjs` and
+  `phone-shell-browser.mjs` passed 10 of 10 alone per browser, 60 of 60, 02:59-05:30 on 15
+  December (`series.log`, `series/`).
+
+Waiting for the owner: the files' shape is the contract to approve. Not merged. The kernel part
+rebuilds no image (`scripts/core-impact.sh`: none).
 
 ## The owner (10 December 2026)
 
@@ -54,6 +231,251 @@ app keep working inside it.
 
 **Kept minimal, because real toolkits need them:** popups, resize negotiation, focus, the
 clipboard (clipboard@0) and IME text (input@0).
+
+## The design, worked out (lane B, 15 December 2026)
+
+One change from the sketch above: **the window manager composes**, not the page. The kernel keeps
+what a window is, and a program, the manager, does everything else on today's contracts:
+- placement, focus and decorations;
+- composing the windows on gpu@0's surface;
+- routing input@0's and touch@0's records.
+
+Why:
+- nothing new crosses the browser boundary: no page code, import, mailbox or message;
+- composition is policy as much as placement (a desktop's frames, a phone's switcher), so it is
+  replaced with the manager;
+- the kernel part is small and in Wasm, outside the perimeter.
+
+The cost is two copies more of the rows that change (the manager reads them and uploads them),
+measured below.
+
+**The files** (`kernel/windows.c`, about 330 lines):
+
+| File | The window's program | The manager |
+| --- | --- | --- |
+| `/dev/win/new` | Opened: a new window N. The descriptor is its ctl, and the window lasts while one is open (exit and kill end it). | - |
+| ctl (that descriptor) | Writes lines `title TEXT`, `size W H`, `damage X Y W H`; reads `N W H TITLE`. | - |
+| `/dev/win/N/frame` | A regular file of W×H×4 bytes, RGBA rows top to bottom: writes the rows it drew. | Reads the rows named as damage. |
+| `/dev/win/N/events` | A pipe: reads 128-byte input@0 records, the pointer in window pixels. | Writes them. |
+| `/dev/win/N/ctl` | Opened by anyone: the state line once, as `/proc/processes`. | - |
+| `/dev/win/wm` | - | One at a time. Reads `new N W H TITLE`, `ctl N W H TITLE`, `damage N X Y W H`, `gone N`, each window's changes merged until read, so it never overflows. A new manager is told of every window: a manager restarts without losing them. |
+
+The events beyond input@0's own (`demos/windows/win.h`):
+- the manager asks for a size with input@0's SURFACE record;
+- CLOSE asks the window to close;
+- FRAME: its last damage is on the screen, so an animating program draws its next frame then. It
+  is Wayland's frame callback: pacing at the display's rate.
+- SHOWN 0 or 1: a program may stop drawing while hidden, and a hidden window gets no FRAME;
+- BACK: a phone's back gesture;
+- INSETS: the left, top, right and bottom edges the manager covers (a gesture bar, an on-screen
+  keyboard).
+
+**Copies.** Today the X desktop copies the whole 1600×900 frame (5.76 MB) about six times a frame,
+whatever changed:
+- SDL's surface into the display library's buffer;
+- that buffer into 1 MiB packets;
+- the packets into the kernel's mailbox;
+- the mailbox into the framebuffer;
+- the framebuffer into an ImageData, then an alpha pass;
+- `putImageData` into the canvas.
+
+Through `/dev/win` only the changed rows move:
+- the program's `pwrite` into the frame file (packet, file);
+- the manager's `pread` (file, packet);
+- gpu@0's `WRITE_BUFFER` (packet, `queue.writeBuffer`).
+
+The GPU composes, and the page copies nothing.
+
+**Measured** (Xvfb `:154`, Chrome 156 and Firefox 159.0.1, RTX 5070; medians; evidence in
+`work/evidence-2026-12-15/window-system/`).
+
+The X desktop today, the page's paint of each 1600×900 frame (`x-desktop.mjs`, an instrumented
+display.mjs served in its place):
+
+| Measure | Chrome | Firefox |
+| --- | ---: | ---: |
+| Copy out of shared memory | 0.60 ms | 0.50 ms |
+| The alpha pass | 0.96 ms | 0.78 ms |
+| `putImageData` | 0.37 ms | 0.42 ms |
+| Paint, 95th percentile | 2.5 ms | 2.7 ms |
+| Frames/s typing in Ghostty, a key every 20 ms | 38 | 39 |
+| Frames/s dragging a window | 43 | 50 |
+
+What a program waits for a frame (`bench.c`):
+
+| Path | Chrome | Firefox |
+| --- | ---: | ---: |
+| display@0, a full 1600×900 `present` (the copies into the kernel) | 1.0 ms, 59 frames/s paced | 1.0 ms, 59 frames/s |
+| `/dev/win`, a full 1600×900 frame until FRAME | 24-25 ms, 42-45 frames/s | 16.9 ms, 59.5 frames/s |
+| `/dev/win`, 16 rows (a line of text) until FRAME | 16.9 ms, 57 frames/s | 17.0 ms, 59.6 frames/s |
+| `/dev/win`, the test windows' animation (damage to FRAME), p95 | 16.5 ms, 22-24 ms | 16.9 ms, 20-22 ms |
+
+- A line of text is shown at the next display frame in both browsers.
+- A whole new frame each frame is slower in Chrome (its `writeBuffer` of 5.76 MB a frame).
+  Programs that redraw everything (games, video) want GPU textures as window contents (below).
+
+**The desktop manager** (`demos/windows/wm.c`, over `compose.c`, the composition both managers
+share):
+- cascaded windows, a title bar with minimize and close boxes, a taskbar;
+- a press focuses and raises a window, then goes to it; the title bar drags it;
+- keys go to the focused window, the pointer to the window under it, or to the one it was pressed
+  in until release.
+
+One process orders the press, the focus change and the keys after them, so the first key after a
+focus-changing click cannot reach the old window (x11-lost-keys' fault inside X).
+
+**A phone shell over the same files** (the owner, 15 December: "something similar to X11 but for
+phones, where the app takes fullscreen and you can use familiar swipe patterns to switch between
+apps"). `demos/windows/phone-shell.c`, the same apps, unchanged:
+- one app at a time, at the screen's size (SURFACE), with the gesture bar's INSETS;
+- a home screen of tiles that start programs; a switcher of every app, scaled live from its
+  buffer, with no capture contract: the frames are files;
+- in the switcher both apps are SHOWN and draw; elsewhere only the app in front does.
+- The shell holds touch@0. Gestures that start at an edge are its own:
+  - up from the bottom edge: a short swipe goes home, a long one to the switcher;
+  - along the bottom edge: the app used before;
+  - in from a side: BACK to the app.
+- Other fingers reach the app as pointer records. An app that reads fingers would ask for touch@0
+  records instead, with a ctl line (not built).
+- A turn or resize of the page is input@0's SURFACE: every app gets the new size.
+
+**Polled, and on the CPU** (later on 15 December):
+- **Waiting in poll.** A module may answer a file of its own in /dev (`dolly_kernel_module.device_file`).
+  `/dev/input` and `/dev/touch` give the records of the lease their opener holds, from a
+  descriptor `poll` waits on. Both managers now wait on them and `/dev/win/wm` together.
+  - Kernel only, no image rebuilds: Gap 1 (b) below, built.
+  - Measured idle CPU (`idle-cpu.mjs`): the browser's processes over 20 idle seconds, wm with one
+    window that drew once. No difference was measurable: Chrome 0.24-0.30 s reading input every
+    4 ms against 0.20-0.26 s in poll; Firefox 0.34 against 0.31-0.37.
+  - So the gain is not CPU. It is the up to 4 ms a window's change waited while the manager slept
+    in input@0's read, and one wait instead of two.
+- **Composing on the CPU.** Where gpu@0 has no adapter (`ENODEV`), `compose.c` draws the same
+  rectangles into the display lease's frames. Both tests run both ways in both browsers.
+
+**On an emulated phone** (Android 17, its Chrome 145, KVM, three-button navigation: the touch lab's
+AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
+- Setup:
+  - the default image from lane B's tree (adb reverse);
+  - `nena enable gpu touch http`;
+  - the binaries compiled in a desktop session;
+  - fingers through Android's input manager (`input touchscreen`).
+- Chrome on this emulator gives no WebGPU adapter, so this was the CPU path.
+- Results:
+  - **The apps and gestures work** (`phone-1-home.png` to `phone-7-…png`):
+    - home tiles with their labels;
+    - a tile starts its app full screen, with SURFACE and INSETS 0 0 0 48;
+    - a short swipe up goes home, a long one to the switcher;
+    - a card brings its app back; a card swiped up closes it;
+    - a left-edge swipe reached the app as BACK, and the page stayed;
+    - both apps closed and the shell ended 0.
+  - **Touch to frame**: from a gesture's last touch event in the page to the frame it brought,
+    5-180 ms, median 15 ms (14 transitions, `checks.mjs`).
+  - **The on-screen keyboard shrinks the canvas**, as the page's
+    `interactive-widget=resizes-content` asks: 1079×2063 to 1079×1215 device pixels (innerHeight
+    786 to 498 CSS pixels). A lease holder gets that as SURFACE.
+- **Found, and what became of it** (each a test in `phone-shell-browser.mjs`, which passed in both
+  browsers, both ways):
+  1. **Keyboard.** While the shell held touch@0, the page's bar showed only touch@0's buttons, so
+     nothing opened the keyboard for an app.
+     - Now the page shows its Keyboard beside a holder's buttons. A holder that shows none (a
+       game) still gets no bar.
+     - The shell shows one button, Back.
+     - Page side: `host/input/input.mjs`.
+  2. **Back.** On a phone with gesture navigation Android takes side-edge swipes as its own Back,
+     and Chrome lets a page exclude no edge. This emulator aborts when gesture navigation is on, so
+     it was not tried.
+     - Now the browser's Back reaches the lease holder as the key BrowserBack, once for each press
+       on the page. The press adds one history entry, which Back takes again; it goes when the
+       lease ends.
+     - The shell makes it the app's back.
+     - Page side: `host/input/input.mjs`.
+  3. **The corner notes covered the bar.** On the phone, "No GPU …"'s link lay over the bar's
+     buttons, so a tap on Back opened the link.
+     - Now the notes sit in the frame's cell, above the bar: `page/browser.mjs`, one CSS line.
+     - The indicators, gpu-indicator, phone and touch tests pass.
+  4. **SURFACE alternates** at each app switch on the phone: the canvas's box goes from 411 to
+     412 CSS pixels and back within 150 ms (8 times in a minute, `checks4.mjs`), each a refit of
+     the apps.
+     - Earlier runs had three Dolly tabs open, one per `am start`, which made it worse.
+     - Width and height grow together (411×463 to 412×464), which only the page's scale does.
+       Nothing of Dolly's lays the canvas out by its content: it fills a `minmax(0, 1fr)` cell,
+       the bar wraps in its row, the notes are absolute, and `html, body` hide overflow.
+     - The emulator's page is 1080 / 2.625 = 411.43 pixels wide, so a change of 0.02% crosses
+       the rounding of `clientWidth`.
+     - The same switches in Chrome at an exact 411 pixels, at 2.625, mobile and touch (CPU path,
+       `surface-repro.mjs`, `surface-repro.log`): no resize in 12 switches.
+     - So likely Android Chrome's scale moving during the gesture. Not confirmed: no emulator
+       while round 11p runs. Open.
+  5. **Memory.** The CPU path no longer keeps a copy of each window: it reads the rows from the
+     frame file into the frame it composes, so the manager's share of a full-screen window is gone.
+     The failure stays, though:
+     - under the shell on the emulated phone, an app's first frame of 8.5 MB fails to allocate
+       (ENOMEM), with one tab and one app;
+     - the same binary run alone allocated it, and a lone process allocated 1.5 GB in 64 MB steps.
+     So the window system's copies are not the cause. Open: its own task, with these scripts.
+
+**Changes for the owner's decision** (feature/window-system):
+
+| Change | Where | Rebuilds |
+| --- | --- | --- |
+| `/dev/win`: windows as files | `kernel/windows.c`, the open hook in `kernel/process-kernel.c` | none (kernel only) |
+| `/dev/input`, `/dev/touch`: a lease's records from a descriptor `poll` waits on; a module may answer a file of its own in /dev | `dolly_kernel_module.device_file`, `host/input/kernel.c`, `host/touch/kernel.c` | none (kernel only) |
+| Keyboard beside a touch holder's buttons | `host/input/input.mjs` | none (page) |
+| The browser's Back as the lease holder's BrowserBack, once a press | `host/input/input.mjs` | none (page) |
+| The page's corner notes above the bar | `page/browser.mjs` | none (page) |
+| The managers, the composition, the tests | `demos/windows/` | none: no image reads them yet |
+
+**How the rest fits:**
+- **display@0's lease stays** for one program that owns the screen (a game, Godot's editor). A
+  manager takes it too, for the screen's size and to rest the terminal. A program sees a manager
+  by its environment, as X programs see `DISPLAY`, and opens a window, or else takes the lease:
+  one build, chosen at start (the owner, 23 November).
+- **SDL2** (done): its Dolly driver writes the changed rows to the window's frame file and reads
+  its events, the records it already decodes, plus CLOSE, SHOWN and BACK (SDL's window close,
+  shown/hidden and `AC_BACK`). Under a manager it has no one-window limit. The pointer's shape
+  and relative mode stay the manager's.
+- **The X server** is one window showing its screen (Xsdl over SDL, done): IceWM and every X app
+  inside it.
+- **GTK 4, Qt, Godot, Wine, winit**: their Dolly backends change the same way, each from lease to
+  window.
+- **The terminal**: the resident Ghostty stays the boot terminal. A terminal window is a program
+  (libghostty-vt drawing into a frame file).
+- **GPU programs** read their frames back today (an offscreen surface) to put them in an X
+  window: the CPU round trip. The same readback can be written to a frame file at once. Without
+  it, one gpu@0 addition: a window names a texture of its program's scope, and the manager's
+  scope samples it. It is one device in one Worker, so this is a lookup. It grants nothing, since
+  scopes are the userspace's, and its bytes are counted already. That is the GPU-resident step
+  (gpu-resident-rendering), and a page change.
+
+**The perimeter:** unchanged.
+- The window table is kernel memory, assumed compromised like the rest.
+- The managers' packets are any program's, bounded and checked by gpu@0.
+- Windows count in kernel memory (`ENOSPC`, `ENOMEM`), their buffers in gpu@0's bytes.
+
+**Gaps found, candidates for the core batch:**
+1. **input@0's and touch@0's leases are no descriptors.**
+   - Today a manager cannot wait on them and on `/dev/win/wm` at once, so it reads input every 4 ms
+     while idle: a wakeup and a call each time, and up to 4 ms before a window's damage is seen.
+   - Choice (a): a pollable descriptor from each lease, a new operation in `input.h` and `touch.h`.
+     Those headers are in the seed and the modules' ABI digests change: every image, one round.
+   - Choice (b), proposed: the lease holder opens `/dev/input` (and `/dev/touch`) and reads the
+     same records from a descriptor that `poll` waits on. Kernel only (host/input/kernel.c,
+     host/touch/kernel.c, the open hook): no image rebuilds.
+2. **The on-screen keyboard.**
+   - No inset is needed. The page's viewport is `interactive-widget=resizes-content`, so the
+     keyboard shrinks the canvas, and the manager gets input@0's SURFACE and fits the app above it.
+     This is read from the code and not yet seen on a phone (the emulator's next run).
+   - An app cannot ask for the keyboard. Browsers open it only from a user's tap, which is the
+     page's Keyboard button today. No core change can do better.
+3. **Titles**: the managers draw no text yet. IosevkaTerm with stb_truetype, as the display
+   library draws it, is the way, in the managers (no core change).
+
+**Next, in order:**
+1. The owner approves the files.
+2. The desktop image's X under `wm`: its init starts Xsdl and its clients itself.
+3. GTK 4's and Qt's backends.
+4. Gap 1 (b) with the kernel part, in one core batch.
+5. docs/display.md.
 
 ## Rules it lives under
 

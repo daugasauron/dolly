@@ -1,6 +1,6 @@
 # Sourced by scripts/prepare-image-sources.sh.
 if has_image libffi; then
-  copy_static "$(bash scripts/fetch-pinned-archive.sh libffi)" python/libffi-3.5.2.tar.gz
+  copy_static "$(bash scripts/fetch-pinned-archive.sh libffi)" python/libffi-3.8.3.tar.gz
   copy_static demos/python/libffi-dolly.c python/runtimes/libffi-dolly.c
 fi
 if has_image python; then
@@ -32,7 +32,7 @@ if has_image openblas; then
   copy_static "$(bash scripts/fetch-pinned-archive.sh openblas)" openblas/OpenBLAS-0.3.34.tar.gz
   copy_static demos/python/openblas-dolly.patch openblas/openblas-dolly.patch
 fi
-# The Python packages' sources as PyPI and Qhull publish them (source pin, file
+# The Python packages' sources as PyPI publishes them, and Matplotlib's subprojects' (source pin, file
 # name), for those packages and for Blender, which builds its own NumPy.
 python_data=false
 for image in numpy python-tzdata python-dateutil pandas pyparsing cycler fonttools kiwisolver contourpy pillow \
@@ -44,33 +44,33 @@ if "${python_data}"; then
   while read -r python_data_pin python_data_file; do
     copy_static "$(bash scripts/fetch-pinned-archive.sh "${python_data_pin}")" "python-data/${python_data_file}"
   done <<'FILES'
-numpy numpy-2.5.4.tar.gz
-pandas pandas-3.0.5.tar.gz
+numpy numpy-2.5.5.tar.gz
+pandas pandas-3.1.2.tar.gz
 scipy scipy-1.18.1.tar.gz
-matplotlib matplotlib-3.10.9.tar.gz
+matplotlib matplotlib-3.11.2.tar.gz
 pillow pillow-13.0.0.tar.gz
 kiwisolver kiwisolver-1.5.1.tar.gz
 contourpy contourpy-1.4.0.tar.gz
 cycler cycler-0.12.1-py3-none-any.whl
-fonttools fonttools-4.68.0-py3-none-any.whl
+fonttools fonttools-4.69.1-py3-none-any.whl
 pyparsing pyparsing-3.3.3-py3-none-any.whl
-packaging packaging-26.3-py3-none-any.whl
+packaging packaging-26.4-py3-none-any.whl
 dateutil python_dateutil-4.0.0-py3-none-any.whl
 tzdata tzdata-2026.6-py2.py3-none-any.whl
 seaborn seaborn-0.13.2-py3-none-any.whl
-markupsafe markupsafe-3.0.3.tar.gz
+markupsafe markupsafe-3.0.4.tar.gz
 jinja2 jinja2-3.1.6-py3-none-any.whl
 et_xmlfile et_xmlfile-2.0.0-py3-none-any.whl
 openpyxl openpyxl-3.1.5-py2.py3-none-any.whl
 tabulate tabulate-0.10.0-py3-none-any.whl
 meson_python meson_python-0.22.1-py3-none-any.whl
-cython cython-3.3.1-py3-none-any.whl
+cython cython-3.3.2-py3-none-any.whl
 pyproject_metadata pyproject_metadata-0.12.1-py3-none-any.whl
 pybind11 pybind11-3.1.0-py3-none-any.whl
 setuptools setuptools-84.2.1-py3-none-any.whl
 setuptools_scm setuptools_scm-9.2.2-py3-none-any.whl
 cppy cppy-1.3.1-py3-none-any.whl
-versioneer versioneer-0.29-py3-none-any.whl
+versioneer versioneer-0.30-py3-none-any.whl
 mpl_qhull qhull-8.0.2.tar.gz
 python_lsp_server python_lsp_server-1.15.0-py3-none-any.whl
 python_lsp_jsonrpc python_lsp_jsonrpc-1.1.2-py3-none-any.whl
@@ -82,6 +82,9 @@ importlib_metadata importlib_metadata-8.9.0-py3-none-any.whl
 zipp zipp-4.1.2-py3-none-any.whl
 typing_extensions typing_extensions-4.16.0-py3-none-any.whl
 pyflakes pyflakes-3.2.0-py2.py3-none-any.whl
+mpl_libraqm libraqm-0.10.5.tar.gz
+mpl_harfbuzz harfbuzz-14.1.0.tar.xz
+mpl_sheenbidi sheenbidi-3.0.0.tar.gz
 FILES
 fi
 if has_image scipy; then

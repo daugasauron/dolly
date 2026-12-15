@@ -1,0 +1,3 @@
+[
+{"name": "ImageMagick", "use": "magick and its ImageMagick 6 commands, as the imagemagick package", "licence": "ImageMagick", "repository": "https://github.com/ImageMagick/ImageMagick", "pins": ["IMAGEMAGICK"], "sources": ["dist/static/imagemagick/ImageMagick-7.1.2-38.tar.gz"]}
+]

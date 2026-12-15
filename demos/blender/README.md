@@ -24,7 +24,7 @@ blender -b --python script.py -- arguments
 - Python is the `python` package's CPython 3.14 (Blender asks for 3.13 at
   least), linked into the program; `bpy`, `mathutils`, `bmesh` and the rest
   are built in. `sys.platform` is `"dolly"`.
-- NumPy 2.5.4 is Blender's own, as in upstream's releases, in
+- NumPy 2.5.5 is Blender's own, as in upstream's releases, in
   `/usr/share/blender/5.3/scripts/modules`, which Blender's Python searches
   before `python`'s `site-packages`: its extension modules are linked through
   the same cast emulation as the program (below), so the `numpy` package

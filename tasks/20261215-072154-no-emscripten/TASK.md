@@ -4,10 +4,19 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
-## State (15 December 2026, 07:31)
+## State (15 December 2026, 07:39): paused for mojo-current
 
-Step 1 is done: the design note below (lane A). The prototype (its section 7) waits for the
-note to be read. Step 5's Emscripten 7.0.4 is out of `upgrades/step5-on-11p` (2be1525f2).
+Prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
+pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
+19 dso cases byte for byte as the container's wasm-as did (compared against round 11p's
+build/*.wasm), and build.sh and host/dso/fixtures.mjs no longer run the container for them. A
+build:runtime with it (lane A's work/lanea-pkg-build) wrote 54 build/*.wasm identical to before
+and the same image and runtime build IDs (62f687b9..., 28df1548...), in 21 s. The container
+still compiles the kernel and checks build/process-abi-check.c.
+
+Next, when the work resumes: step 2 (fs.c, sys.c, the kernel libc; design note, section 7).
+Nothing of it is written yet. The work paused at the coordinator's word for mojo-current
+(priority 700).
 
 ## The owner (15 December 2026)
 

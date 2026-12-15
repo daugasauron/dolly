@@ -6,12 +6,13 @@
 // into WordCraft, and a line WordCraft copies pastes beside Dolly, into Ghostty's shell and into
 // GridCraft; text copied beside Dolly pastes into a DeckCraft slide. A paste is read back by
 // copying it again. Values typed into GridCraft keep every key, typed at a person's pace on the
-// page's keyboard and as Pi's desktop tool types them through xdotool.
+// page's keyboard and as Pi's desktop tool types them through xdotool. A key held through XTest
+// types once in Ghostty, and one held in the page repeats there as the browser repeats it.
 // Usage: [DOLLY_BROWSER=firefox] node demos/desktop/test/desktop-clipboard-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { copyBesideDolly, pasteBesideDolly } from "../../../test/browser.mjs";
-import { at, changed, click, desktop, ghostty, keep, near, sleep, type, until } from "./gpu-desktop.mjs";
+import { accent, at, changed, click, desktop, ghostty, keep, near, sleep, type, until } from "./gpu-desktop.mjs";
 import { commands as xdotoolCommands } from "../../pi/desktop/desktop.js";
 
 const range = "$48,200\t$51,340\n$39,150\t$37,980\n", line = "Alpha one";
@@ -72,6 +73,43 @@ for (const name of browsers) await desktop(name, async page => {
   await sleep(1000);
   await select("B44");
   assert.equal((await copied("Control+c")).trim(), "-0.812", "a value typed at a person's pace");
+
+  // Held keys, in Ghostty's shell: it reads each as a line and fills a line of the terminal in one
+  // colour if it has as many sixes as were pressed, in another if not (its echo above shows them).
+  // The commands have only characters type() presses as a US keyboard's.
+  const screen = [0, 0, 1600, 900], fill = colour => `printf '\\033[48;2;${colour.join(";")}m%320s\\033[0m\\n' ''`;
+  const reads = (count, [right, wrong]) =>
+    `read -r held; if [ "$held" = ${"6".repeat(count)} ]; then ${fill(right)}; else ${fill(wrong)}; fi`;
+  // The verdict is the screenshot's that shows one colour or the other: Firefox's next screenshot,
+  // loaded, may lack the display's frame (16 December: 42,560 pixels of the right colour, then
+  // under 500, the shell's green line on the screen).
+  const verdict = async ([right, wrong], failure) => {
+    let shown;
+    await until(page, name, async () => (shown = [await near(page, screen, right), await near(page, screen, wrong)]).some(count => count > 500), 60,
+      `${failure}: the shell gave no verdict`);
+    console.log(`${name}: ${failure}: ${shown[0]} pixels of the right colour, ${shown[1]} of the wrong`);
+    assert.ok(shown[0] > 500, failure);
+  };
+  await click(page, ghosttyStrip);
+  // The focused window's taskbar button has its title in the accent: Ghostty's is the first.
+  await until(page, name, async () => await near(page, [520, 3, 312, 18], accent) > 50, 20, "Ghostty did not take the focus");
+  // A key held 1.5 s through XTest: the X server repeats no key itself (its timer repeated
+  // xdotool's 50 ms keys while GridCraft scrolled: 0.65 became 0.665, round 11p).
+  const once = [[0, 255, 0], [255, 0, 0]], repeated = [[0, 0, 255], [255, 128, 0]], reading = [0, 255, 255];
+  await type(page, `clear; xdotool keydown 6; sleep 1.5; xdotool keyup 6; xdotool key Return; ${reads(1, once)}\n`);
+  await verdict(once, "a key held through XTest types once");
+  // A key held in the page once the shell reads (its cyan line): its press, then a repeat every
+  // 33 ms, as a browser sends a held key.
+  await type(page, `clear; ${fill(reading)}; ${reads(31, repeated)}\n`);
+  await until(page, name, async () => await near(page, screen, reading) > 500, 30, "the shell did not read");
+  await page.keyboard.down("6");
+  for (let repeat = 0; repeat < 30; repeat++) {
+    await sleep(33);
+    await page.keyboard.down("6");
+  }
+  await page.keyboard.up("6");
+  await page.keyboard.press("Enter");
+  await verdict(repeated, "a key held in the page types its press and its 30 repeats");
   await click(page, ghosttyStrip);
   await sleep(1000);
   await type(page, `clear; ${asPi([{ type: "click", x: appArea[0], y: appArea[1] }])}; sleep 1; ` +

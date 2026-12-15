@@ -1,0 +1,4 @@
+[
+{"name": "Typst", "use": "typst, documents and PDFs from markup, with its locked crates: the typst package", "licence": "Apache-2.0", "repository": "https://github.com/typst/typst", "pins": ["TYPST"], "sources": ["dist/static/typst/typst.tar.gz"]},
+{"name": "Noto Sans JP", "use": "Japanese text: the noto-sans-jp package, which typst installs", "licence": "OFL-1.1", "repository": "https://github.com/notofonts/noto-cjk", "pins": ["NOTO_SANS_JP", "NOTO_SANS_JP_REGULAR", "NOTO_SANS_JP_BOLD", "NOTO_SANS_JP_LICENSE"], "sources": ["dist/static/typst/noto-sans-jp.tar.gz"]}
+]

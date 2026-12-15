@@ -147,6 +147,22 @@ function settled(device, promise) {
   for (let ms = 2; ms < 100; ms += 3) setTimeout(() => { if (!done) device.queue.submit([]); }, ms);
   return promise;
 }
+// Firefox copies each queue write into staging that its parent process holds until the GPU work
+// before it has run: a page writing faster than a starved parent runs it grew that parent past
+// 10 GB (the home planner's boot on a loaded machine). Each 64 MiB written is fenced, and the next
+// 64 MiB waits for the fence before it: at most 128 MiB wait to run, and a parent that keeps up
+// is never waited for.
+const writeWindow = 64 * 1024 * 1024;
+let unfinishedWrites = 0, writeFence = null;
+// The wait a write ends its batch's run with, or none.
+function written(device, bytes) {
+  unfinishedWrites += bytes;
+  if (unfinishedWrites < writeWindow) return undefined;
+  unfinishedWrites = 0;
+  const previous = writeFence;
+  writeFence = settled(device, device.queue.onSubmittedWorkDone()).catch(() => {});
+  return previous ?? undefined;
+}
 // What a scope may have queued before its next batch waits: 64 submissions, and
 // for a surface three presented frames not yet retired (a frame may submit many
 // times). Firefox settles completions on a 100 ms timer (bug 1870699), and a
@@ -503,6 +519,7 @@ operation(A.DOLLY_GPU_WRITE_BUFFER, { least: 32,
     ensure(!r.mapped, "Upload into a mapped buffer");
     device.queue.writeBuffer(r.value, offset, data);
     progress.queued++;
+    return written(device, data.length);
   } });
 
 operation(A.DOLLY_GPU_CREATE_SHADER, { least: 24, creates: true,
@@ -828,6 +845,7 @@ operation(A.DOLLY_GPU_WRITE_TEXTURE, { least: 48,
     device.queue.writeTexture({ texture: r.value, mipLevel: mip, origin: { x, y, z: layer } }, data,
       { bytesPerRow: width / block * blockBytes[r.type], rowsPerImage: height / block }, { width, height });
     progress.queued++;
+    return written(device, data.length);
   } });
 
 operation(A.DOLLY_GPU_CREATE_SAMPLER, { least: 48, creates: true,

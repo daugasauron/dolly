@@ -13,7 +13,7 @@ REQUIRES TOOL gzip
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/libjpeg-turbo/source.tar.gz 537d788e556d0f394b8f41cc5b7458fa64b2a4e02caa60ade20da7acbb81ce61 /tmp/libjpeg-turbo.tar.gz
+SOURCE /dist/static/libjpeg-turbo/source.tar.gz 2f6c49d5bbd3525e80fcc33455527f6fd9d4ff5c8d17c866df40ffed0b9ed9f5 /tmp/libjpeg-turbo.tar.gz
 SLOP gzip -dc /tmp/libjpeg-turbo.tar.gz | tar -xf - -C /
 # Its version names the day it is configured (CMakeLists.txt, BUILD); CMake takes
 # SOURCE_DATE_EPOCH's instead, the time every image file has (kernel/system-snapshot.c).

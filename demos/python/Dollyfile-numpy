@@ -7,18 +7,18 @@ REQUIRES HOST threads@0
 
 # NumPy from its PyPI source release, built by meson-python as upstream builds its wheels.
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-INSTALL /demos/python/Dollyfile-python a7273bdda16fed39f17c20dd8d19e3dd8d50f7dc192c01251cf7c777bdb09690
-USE /demos/python/Dollyfile-meson-python 8092c7f05bbd9b6ed8f4d956c127533397072b28ef42022743e6b35fe4d77e23
-USE /demos/python/Dollyfile-cython 52a1327de5ed7c5ba61d60c566e8a016cb2426473c6f45385e97703e03783077
+INSTALL /demos/python/Dollyfile-python 468038d5b95478f829037623bc8891527cc85a0f6590afff0f4b6ffc719d13c4
+USE /demos/python/Dollyfile-meson-python 65b1997f9924cb9af39c08095d93a8047fc30bb3c2fa9f89ba2df3c928180e09
+USE /demos/python/Dollyfile-cython 4849fe10a28a046c26cac9a7fa4b270508e13e399b11a89e1a67f6ffe0dfd516
 REQUIRES TOOL cc
 REQUIRES TOOL meson
 REQUIRES TOOL ninja
 REQUIRES TOOL pip
 
-SOURCE /dist/static/python-data/numpy-2.5.4.tar.gz 9a94cf751c9ad8ebaa835bcd3d40dacf8534ad086b88c38029b65123c7999d2a /tmp/numpy-2.5.4.tar.gz
-SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp numpy==2.5.4
+SOURCE /dist/static/python-data/numpy-2.5.5.tar.gz 5cddc243c75114ba845f01b1f87aca1572dbf7b6c2d88636ed3e1d2bccd7f1bf /tmp/numpy-2.5.5.tar.gz
+SLOP pip install --no-index --no-deps --no-build-isolation --no-compile --no-cache-dir --no-warn-script-location --find-links /tmp numpy==2.5.5
 
 FOLDER /usr/lib/python3.14/site-packages/numpy
-FOLDER /usr/lib/python3.14/site-packages/numpy-2.5.4.dist-info
+FOLDER /usr/lib/python3.14/site-packages/numpy-2.5.5.dist-info
 FILE /usr/bin/f2py
 FILE /usr/bin/numpy-config

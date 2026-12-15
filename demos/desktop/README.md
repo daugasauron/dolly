@@ -92,7 +92,7 @@ same greys, with a small yellow moon.
 
 ## How it is built
 
-- [`Dollyfile-icewm`](Dollyfile-icewm): IceWM 4.1.0 from its release tag, by a
+- [`Dollyfile-icewm`](Dollyfile-icewm): IceWM 4.2.0 from its release tag, by a
   Makefile that states what its CMake project would find: text by libXft,
   images by libpng, libjpeg-turbo and libXpm.
   [`icewm-dolly.patch`](icewm-dolly.patch) starts programs and menu generators
@@ -106,7 +106,7 @@ same greys, with a small yellow moon.
   `zig build` (the `zig-llvm` package) links the program on them.
   [`amy-gui/amy-gui-io.c`](amy-gui/amy-gui-io.c) sets two fields of a structure
   Zig's translation of the header cannot hold.
-- [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.3, unchanged, with upstream's
+- [`Dollyfile-dmenu`](Dollyfile-dmenu): dmenu 5.4, unchanged, with upstream's
   default `config.h`: the colours and the font are options.
 - [`Dollyfile-desktop`](Dollyfile-desktop) holds the configuration: IceWM's
   theme (a flat look, with the frame's pieces and the title's buttons as small
