@@ -281,8 +281,14 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   CPU (tests, comparisons).
 - Asking first matters: natively, a context made with no device visible (`CUDA_VISIBLE_DEVICES=`)
   crashed in `AsyncRT_DeviceContext_create` rather than raise.
-- For Dolly: libmojo-gpu's `AsyncRT_DeviceContext_numberOfDevices` returns 0 when gpu@0 has no
-  adapter (the Android emulator's Chrome), and the context's creation raises rather than abort.
+- In Dolly (lane A, tested with gpu@0's no-adapter mock): with no adapter or a lost device,
+  `number_of_devices()` is 0 and `DeviceContext()` raises.
+- An image without gpu@0 has no fallback in the process: the loader refuses the process before
+  `main`. So the window-system images declare `REQUIRES HOST gpu@0`, as they already do (the
+  coordinator, 15 December), and the run-time choice covers every case with no adapter. Optional
+  host modules are no core change now.
+- A present is tested only with a GPU window: in headless Chrome on SwiftShader, drawing on the
+  canvas loses the device.
 - Both paths keep a screen that keeps what was drawn:
   - `draw(draws, damage)`;
   - `read(rect, pixels, stride)`, into the same place of an image;
