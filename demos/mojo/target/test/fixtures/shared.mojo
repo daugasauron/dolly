@@ -1,8 +1,15 @@
 from std.memory import stack_allocation, AddressSpace
 
 from max.gpu import block_idx, global_idx, thread_idx
-from max.gpu.host import DeviceContext
+from max.gpu.host import DeviceBuffer, DeviceContext
 from max.gpu.sync import barrier
+
+
+def to_host[dtype: DType](ctx: DeviceContext, buffer: DeviceBuffer[dtype]) raises -> List[Scalar[dtype]]:
+    var values = List[Scalar[dtype]](length=len(buffer), fill=0)
+    ctx.enqueue_copy(values.unsafe_ptr(), buffer)
+    ctx.synchronize()
+    return values^
 
 comptime BLOCK = 256
 
@@ -10,10 +17,11 @@ comptime BLOCK = 256
 def block_sum(
     values: Pointer[Float32, MutAnyOrigin],
     sums: Pointer[Float32, MutAnyOrigin],
-    n: Int,
+    length: Int32,
 ):
     """The sum of each block's values, folded in shared memory in eight
     steps with a barrier after each."""
+    var n = Int(length)
     var shared = stack_allocation[
         BLOCK, Float32, address_space=AddressSpace.SHARED
     ]()
@@ -62,10 +70,10 @@ def main() raises:
             host[i] = Float32(i % 97) - 40
             expected[i // BLOCK] += Float32(i % 97) - 40
     ctx.enqueue_function[block_sum](
-        values, sums, n, grid_dim=blocks, block_dim=BLOCK
+        values, sums, Int32(n), grid_dim=blocks, block_dim=BLOCK
     )
     var wrong = 0
-    var got = sums.to_host()
+    var got = to_host(ctx, sums)
     for b in range(blocks):
         if got[b] != expected[b]:
             wrong += 1
@@ -73,6 +81,6 @@ def main() raises:
     var seen = ctx.enqueue_create_buffer[DType.uint32](blocks * BLOCK)
     ctx.enqueue_function[arrive](seen, grid_dim=blocks, block_dim=BLOCK)
     var fewest = UInt32(BLOCK)
-    for count in seen.to_host():
+    for count in to_host(ctx, seen):
         fewest = min(fewest, count)
     print("MOJO-SHARED wrong:", wrong, "of", blocks, "fewest marks", fewest)

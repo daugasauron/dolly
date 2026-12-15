@@ -23,13 +23,17 @@ flowchart LR
   bindings to Dolly's libc, and for WebGPU the kernel-side names
   (`thread_idx`, `block_idx`, `block_dim`, `grid_dim`, `global_idx`) and
   what a kernel prints.
+- [`patches/max.patch`](patches/max.patch): upstream's `max` on WebGPU:
+  `DeviceContext`'s launch of a kernel, whose arguments' pointers (a
+  `TileTensor`'s too) become buffer bindings, and Dolly's `enqueue_present`.
 - [`../Dollyfile-mojo`](../Dollyfile-mojo): besides the compiler,
-  `libmojo-rt.a`, the compiler runtime over libc, and `libmojo-gpu.a`, the
-  device side of `DeviceContext` over `gpu@0`. Their sources are the recipe's
-  `FILE` bodies.
-- Upstream's packages `max` (`max/mojo/max`) and `layout` (`max/kernels/src/layout`,
-  `TileTensor`), unchanged: the recipe precompiles them into `max.mojoc` and
-  `layout.mojoc` beside `std.mojoc`.
+  `libmojo-rt.a`, the compiler runtime over libc.
+- [`../Dollyfile-max`](../Dollyfile-max): upstream's packages `max`
+  (`max/mojo/max`) and `layout` (`max/kernels/src/layout`, `TileTensor`),
+  precompiled into `max.mojoc` and `layout.mojoc` beside `std.mojoc`, and
+  `libmojo-gpu.a`, the C functions upstream's `DeviceContext` calls
+  (`AsyncRT_*`) over `gpu@0`. The runtimes' sources are the recipes' `FILE`
+  bodies.
 - [`test/fixtures/`](test/fixtures): the programs and kernels that
   [the mojo test](../test/mojo-browser.mjs) compiles and runs.
 
@@ -67,37 +71,55 @@ of it, and its test compiles these fixtures there.
 ```mojo
 from max.gpu import global_idx
 from max.gpu.host import DeviceContext
+from layout import ImmTileTensor, MutTileTensor, TileTensor, row_major
 
-def saxpy(x: Pointer[Float32, MutAnyOrigin], y: Pointer[Float32, MutAnyOrigin],
-          result: Pointer[Float32, MutAnyOrigin], a: Float32, n: Int):
+comptime layout = row_major[1024]()
+
+def add(a: ImmTileTensor[DType.float32, type_of(layout), ImmUntrackedOrigin],
+        b: ImmTileTensor[DType.float32, type_of(layout), ImmUntrackedOrigin],
+        c: MutTileTensor[DType.float32, type_of(layout), MutUntrackedOrigin], n: Int32):
     var i = global_idx.x
-    if i < n:
-        result[unsafe_offset=i] = a * x[unsafe_offset=i] + y[unsafe_offset=i]
+    if i < Int(n):
+        c[i] = a[i] + b[i]
 
-ctx.enqueue_function[saxpy](x, y, result, Float32(2), n, grid_dim=4, block_dim=256)
+ctx.enqueue_function[add](TileTensor(a, layout).as_imm(), TileTensor(b, layout).as_imm(),
+                          TileTensor(c, layout), Int32(1024), grid_dim=4, block_dim=256)
 ```
 
-Upstream's `DeviceContext` is the package `max` over CUDA, HIP and Metal
-drivers whose runtime is not open source, so this one is new, with its names:
-`enqueue_create_buffer`, `enqueue_copy`, `enqueue_function`, `synchronize`, and
-on a buffer `create_sub_buffer`, `enqueue_copy_from`, `enqueue_copy_to`,
-`enqueue_fill`, `map_to_host`; and Dolly's own `enqueue_present`, which shows a
-buffer of RGBA pixels on the page's canvas. Upstream's two GPU hellos
-(`gpu_hello.mojo` and `hello_writing.mojo` of its documentation) run as written;
-its other examples index buffers through `layout`'s `TileTensor`.
+`DeviceContext` is upstream's (`max.gpu.host`), on WebGPU, the accelerator a
+program on Dolly has: `has_accelerator()` is true and `DeviceContext()` opens
+the page's device through `gpu@0`. The C functions it calls (`AsyncRT_*`,
+whose runtime upstream does not publish) are `libmojo-gpu.a` of the package
+`max` ([`../Dollyfile-max`](../Dollyfile-max)). Dolly adds
+`enqueue_present(buffer, width, height)`, which shows a buffer of RGBA pixels
+(red in each word's low byte, rows packed) on the page as a frame of that size.
+Upstream's two GPU hellos (`gpu_hello.mojo` and `hello_writing.mojo` of its
+documentation) and the vector add and tiled matmul of Modular's GPU skill run
+as written, but for one name 1.2.0 spells `AddressSpace.SHARED`.
 
+- Work is recorded and sent to the page when a result is needed: a copy to
+  the host, `synchronize()` or a present. Buffers stay on the GPU; a copy into
+  a sub-buffer writes only its range.
+- A device pointer is a buffer's id and an offset; on the host it points
+  nowhere, so reading one traps.
+- A device with no adapter, or lost, counts no devices, and `DeviceContext()`
+  raises. A program that links `max.gpu` needs `gpu@0` in its session, as any
+  program that links a host module's client does.
 - A kernel is compiled as 32-bit code, so its `Int` is 32 bits wide, like
-  WGSL's integers; an `Int` argument that does not fit raises when enqueued.
-- Each pointer parameter is a storage buffer and takes a `DeviceBuffer`; a
-  pointer is an offset into the buffer its parameter names. The other
-  parameters (integers, `Float32`, `Bool`) travel in one more buffer. A
-  buffer is 32-bit words; one the kernel stores a `Bool`, 8 or 16 bits into
-  has atomic words, so that four threads can store into one.
+  WGSL's integers. Its arguments are fixed-width scalars (1.2.0 refuses `Int`
+  and `Bool` as arguments), pointers and structs of them such as a
+  `TileTensor`, whose runtime shape and strides are narrowed to 32 bits; one
+  that does not fit raises when enqueued.
+- Each pointer among the arguments, a `TileTensor`'s storage too, is a storage
+  buffer, and the pointer an offset into it. The arguments' bytes travel in
+  one more buffer. A buffer is 32-bit words; one the kernel stores a `Bool`,
+  8 or 16 bits into has atomic words, so that four threads can store into one.
 - `Atomic[T].fetch_add`, `max`, `min` and `compare_exchange` on a pointer
   into a buffer work for `UInt32`, `Int32` and `Float32`: WGSL's atomic
   where it has one, else a loop around its compare and exchange.
-- `stack_allocation[N, T, address_space=AddressSpace.SHARED]()` is memory
-  of the block's threads, and `barrier()` of `gpu.sync` waits until each of
+- `stack_allocation[N, T, address_space=AddressSpace.SHARED]()` (or
+  `layout`'s, a `TileTensor`) is memory of the block's threads, and
+  `barrier()` of `max.gpu.sync` waits until each of
   them has reached a barrier or returned. WGSL wants its barrier in uniform
   control flow, which a kernel's is not: a thread at a barrier leaves the
   loop of blocks, and all meet at one WGSL barrier. So a barrier may stand
@@ -138,5 +160,6 @@ its other examples index buffers through `layout`'s `TileTensor`.
   invocation; the others go on, since WGSL has no trap.
 - WebGPU forbids one buffer bound twice as writable, so enqueueing a kernel
   with the same `DeviceBuffer` for two parameters raises.
-- A failure of `gpu@0` raises with its errno's text; the page's GPU indicator
-  has WebGPU's message.
+- A failure of `gpu@0` raises with its errno's text from the call that sends
+  the work it was in (a copy to the host, `synchronize()` or a present); the
+  page's GPU indicator has WebGPU's message.
