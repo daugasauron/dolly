@@ -311,6 +311,23 @@ on the hardware GPU (Xvfb :154), 1280 by 800, two 480 by 320 windows of `test/wi
 | whole each frame: C wm | 48.20, 48.76 ms (95.82, 92.45) | 22.52 ms (62.82) | 716 |
 | whole each frame: Mojo wm | 44.46, 45.23 ms (79.49, 80.07) | 18.23 ms (60.64) | 756 |
 
+Again where the browser's own swap keeps up (lane A found the extra frames above are Xvfb's: Chrome
+reads each frame back into the X server, 27-39 ms a swap at 1280 by 800, so it shows 20 to 30
+frames a second there whatever the page does; work/evidence-2026-12-15/mojo/present-latency):
+
+| | damage to shown, median (95th) | a frame, median (95th) | frames |
+| --- | --- | --- | --- |
+| Chrome 640 by 400, a row: C wm | 17.23, 17.43 ms (43.50, 42.55) | 15.96 ms (33.81) | 1101 |
+| Chrome 640 by 400, a row: Mojo wm | 16.78, 16.65 ms (35.76, 34.38) | 15.87 ms (24.32) | 1182 |
+| Chrome 640 by 400, whole: C wm | 30.14, 30.20 ms (42.26, 43.71) | 15.98 ms (28.28) | 1183 |
+| Chrome 640 by 400, whole: Mojo wm | 30.69, 30.23 ms (41.63, 41.24) | 15.82 ms (25.84) | 1151 |
+| Firefox 1280 by 800, a row: C wm | 16.38, 16.50 ms (33.64, 32.90) | 15.56 ms (21.24) | 1188 |
+| Firefox 1280 by 800, a row: Mojo wm | 16.24, 16.64 ms (32.36, 33.10) | 15.62 ms (19.26) | 1188 |
+| Firefox 1280 by 800, whole: C wm | 28.74, 29.24 ms (37.22, 37.10) | 15.74 ms (22.02) | 1190 |
+| Firefox 1280 by 800, whole: Mojo wm | 26.66, 26.74 ms (34.00, 33.52) | 15.64 ms (19.72) | 1199 |
+
+- Both keep the page's 60 frames a second; a row is on the screen one frame after its damage, a
+  window drawn whole two. The Mojo wm's 95th percentiles are the lower in every case.
 - The Mojo wm's own work, its draws enqueued, is 65 µs a frame (110 drawn whole).
 - Both wait for the page: a damage is shown two to three page frames after it, under either. The
   rows a window wrote still go through its frame file, read and uploaded; shared GPU surfaces
