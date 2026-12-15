@@ -34,12 +34,14 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   them) shows it in 3D at its real size, keeping its proportions (`scale=` makes it larger or
   smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
-  kitchen counters with or without a sink and a hob, a fridge, a washing machine, a flat TV, sofas
-  (an L-shaped corner sofa too), beds, wardrobes, a bathtub, a toilet, tables, curtains and
-  trees (a conifer; decorated, a Christmas tree), which
-  Blender builds at the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's
-  textures for renders: an oak floor, tiles and painted plaster. [`catalog.py`](catalog.py)
-  writes the catalog again. A model comes into the session the first time a piece names it, Poly
+  kitchen counters with or without a sink and a hob (in the order the options name them) and a
+  range hood, a fridge, a washing machine, a flat TV, sofas (an L-shaped corner sofa too), beds,
+  wardrobes and cabinets (on a wall, glass doors; doors in pairs, their handles where they meet),
+  a bathtub, a toilet (tankless too), a washbasin, tables (round, half-round consoles, a shelf
+  below), curtains and trees (a conifer; decorated, a Christmas tree), which Blender builds at
+  the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's textures for
+  renders: an oak floor, tiles and painted plaster. [`catalog.py`](catalog.py) writes the
+  catalog again. A model comes into the session the first time a piece names it, Poly
   Haven's through the page's HTTP broker.
 - Things you may buy: upload the shop's 3D file through Files (its GLB, which IKEA's 3D viewer
   offers, or glTF, OBJ or FBX; not USDZ, which this Blender cannot read) and ask the agent to add
@@ -52,17 +54,18 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   and may add Blender Python for what sets the thing apart (`script=FILE`: its legs, arms or
   buttons).
 - Render, or `plan render` from the agent: Blender's Cycles renders the 3D view's camera, 1280
-  wide in the 3D view's shape at 32 samples, its grain smoothed by ffmpeg (this Blender has no
-  denoiser); the picture covers the 3D view, the pen, its eraser and Clear all drawing on it, until
-  Back to 3D at its bottom right (which asks first when the drawing is not saved); Save picture
-  offers it as a PNG, drawing and all. From above, the walls in front are cut low. From inside a
-  room (the 3D view's camera brought down into one, or the agent's `plan render from=X,Y
-  to=X,Y`) it is a photograph at eye level, at the 3D view's eye height with a wide
-  lens: ceilings, daylight through the framed windows with the sky and the ground outside, a soft
+  wide in the 3D view's shape at 32 samples, its grain blurred away along its surfaces by
+  Blender's compositor (this Blender has no denoiser); the picture covers the 3D view, the pen,
+  its eraser and Clear all drawing on it, until Back to 3D at its bottom right (which asks first
+  when the drawing is not saved); Save picture offers it as a PNG, drawing and all. From above,
+  the walls in front are cut low. From inside a room (the 3D view's camera brought down into
+  one, or the agent's `plan render from=X,Y to=X,Y`) it is a photograph at eye level, at the 3D
+  view's eye height with a wide lens: ceilings, daylight through the framed windows with the sky and the ground outside, a soft
   warm fill, the tiles of floors, walls and ceilings (the Tiles view's, or the plan's: `plan set
   r2 floor=tiles`, `plan set w3 finish=#e8e4dc`, a wall's "bands" in the file), and the doors
   open or shut as the plan has them; `light=evening` renders it in the evening, lit by its lamps
-  and a warm glow, the windows dark. About a minute;
+  and a warm glow, the windows dark. A room "outdoors" (a balcony) has the sky over it and no
+  glow. About a minute;
   `quality=final` takes twice the samples and twice as long, for a picture to keep. The first
   render brings Blender into the session (`amy install blender`).
 - While the app works, a line over the 3D view says on what, how far and for how long: a render
@@ -70,7 +73,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   install.
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
   plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
-  wheel (about a tenth a notch, in both views) or a pinch go in and out, W A S D (or the arrows)
+  wheel (about a tenth a notch, in both views) or a pinch go in and out, the right button looks up
+  as well as down, W A S D (or the arrows)
   move and Space, Shift go up and down, all eased. Q and E lower and raise the eye 10 cm a press
   (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
   corner, and Render takes it. Pieces overhead (a beam, a pendant: 180 cm up or more) show only
@@ -91,10 +95,16 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   floor, its walls (each face that looks into the room), one wall (both its faces) or its
   ceiling, as the view's choice says; on walls, over their height or on a band between the
   heights given. The 3D view shows it, the render too.
-- A click on a door opens or shuts it, in the plan and in 3D; a sliding one slides. The plan
-  keeps it ("open"), and the render shows it so: a door's "panels" (2, 4 or 6) raise its
-  leaf's panels on both faces, its "finish" (a tile or #RRGGBB) makes it oak or steel. A
-  window's "blocks" (their size in cm) makes it glass blocks: frosted, in a grid of joints.
+- Doors as doors are made, in 3D and in renders: panels raised on both faces, lever handles,
+  architraves round the opening (renders also line it); a folding one ("folding") folds in
+  leaves about 45 cm wide against its side. A door hangs at its opening's start, or at its end
+  ("hinge": "end"), and swings to its "side". A click on a door opens or shuts it, in the plan and
+  in 3D; a sliding one slides. The plan keeps it ("open": true, false, or the degrees it stands
+  open), and the render shows it so: a door's "panels" (2, 4 or 6) raise its leaf's panels on
+  both faces, its "finish" (a tile or #RRGGBB) makes it, its lining and architraves oak or steel;
+  an opening's frames a doorway in it, a window's its frame. A window's "blocks" (their
+  size in cm) makes it glass blocks: frosted, in a grid of joints. `plan` names the pieces a
+  curtain goes through.
 - A piece without a model may wear a tile, its "finish" (`plan set i3 finish=paint_white`: a beam,
   a shelf), in 3D and in renders. Renders light the lamps: a catalog lamp has a warm bulb in its
   shade, and a piece of kind lamp without a model (a downlight, a fitting) glows and lights the
@@ -136,9 +146,11 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   copies. Renders: [`renders.gd`](app/renders.gd) writes the plan and the camera, and
   `render-scene` runs `blender -b` on [`render.py`](app/render.py), which builds floors, walls with
   their openings and glass, the models (boxes for the rest), the sky and the sun. Blender here is
-  upstream's lite build: no denoiser, so samples alone smooth the picture (natively, 13 s at 64
-  samples on four threads for the example; in Dolly about 1.6 times that, as the blender demo
-  measured Cycles).
+  upstream's lite build: no denoiser (OpenImageDenoise needs ISPC kernels, which have no
+  WebAssembly target). An edge-aware blur in Blender's compositor, guided by the normals and the
+  colours of the surfaces, takes the grain away instead: against a 512-sample denoised render of a
+  lamp-lit room, 34.6 dB PSNR at 32 samples (ffmpeg's nlmeans gave 28.8; 64 samples with it 32.6;
+  adaptive sampling to 128, 32.7 at 1.4 times the time), at no cost in time.
 - The image has no HTTP rows: the page's policy is the open one.
 - On gpu@0, with a flat of 26 pieces and 25 walls, idle, dragging or moving in 3D: Firefox draws 58
   to 59 frames a second, Chrome 55 to 60 under Xvfb (45 on a machine under load; 44 with the sun's

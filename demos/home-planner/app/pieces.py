@@ -3,7 +3,7 @@
 # trees (a conifer; decorated, a Christmas tree). blender -b
 # --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
 # centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
-# table round. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
+# table round, half and shelf. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
 # its middle at 0.
 import bpy, math, sys
 from mathutils import Vector
@@ -24,7 +24,7 @@ def material(name, colour, roughness, metallic=0.0):
 
 
 WHITE = material("Lacquer", (0.86, 0.86, 0.84), 0.35)
-WOOD = material("Oak", (0.55, 0.36, 0.2), 0.45)
+WOOD = material("Oak", (0.42, 0.2, 0.07), 0.45)
 STEEL = material("Steel", (0.75, 0.75, 0.76), 0.25, 1.0)
 DARK = material("Dark glass", (0.02, 0.02, 0.025), 0.08)
 PLINTH = material("Plinth", (0.12, 0.12, 0.12), 0.6)
@@ -64,6 +64,22 @@ def handle(x, y, front, length, vertical=False):
         box(at, (0.01, 0.01, 0.03), STEEL, 0)
 
 
+def paired(width, about):
+    """Doors in pairs across a width, each about so wide: their middles and their width. Their
+    handles go where each pair meets."""
+    count = max(1, round(width / about))
+    count += count % 2 if count > 1 else 0
+    door = width / count
+    return [-width / 2 + door * (index + 0.5) for index in range(count)], door
+
+
+def meeting(index, x, door, count):
+    """Where a door's handle goes: at the edge it shares with its pair, else its middle's side."""
+    if count == 1:
+        return x + door / 2 - 0.05
+    return x + (door / 2 - 0.05) * (1 if index % 2 == 0 else -1)
+
+
 def counter():
     plinth, top = 0.1, 0.035
     body = H - plinth - top
@@ -78,10 +94,14 @@ def counter():
         box((x, plinth + body / 2, front + 0.009), (door - 0.004, body - 0.006, 0.018), WHITE, 0.003)
         handle(x, plinth + body - 0.06, front + 0.018, min(0.32, door * 0.6))
     box((0, H - top / 2, 0), (W, top, D), WOOD, 0.004)
+    # The sink and the hob from left to right in the order the options name them (sink first by
+    # default): the left one's middle a third in, the right one's a quarter from the right end.
+    named = [option for option in options if option in ("sink", "hob")]
+    left = named[0] if named else "sink"
     if "sink" in options:
         # A steel basin set into the worktop, its tap behind it.
         sink = min(0.75, W * 0.4)
-        x = -W / 2 + max(sink / 2 + 0.1, W * 0.3)
+        x = -W / 2 + max(sink / 2 + 0.1, W * 0.3) if left == "sink" else W / 2 - max(sink / 2 + 0.1, W * 0.25)
         box((x, H + 0.002, 0.02), (sink, 0.004, D * 0.55), STEEL, 0.006)
         box((x, H - 0.08, 0.02), (sink - 0.04, 0.16, D * 0.55 - 0.04), DARK, 0)
         cylinder((x, H + 0.13, -D / 2 + 0.1), 0.013, 0.26, STEEL, "y")
@@ -89,12 +109,16 @@ def counter():
     if "hob" in options:
         # A black glass hob, four rings drawn on it.
         hob = min(0.6, W * 0.35)
-        x = W / 2 - max(hob / 2 + 0.1, W * 0.25)
+        x = W / 2 - max(hob / 2 + 0.1, W * 0.25) if left == "sink" else -W / 2 + max(hob / 2 + 0.1, W * 0.3)
         box((x, H + 0.003, 0.0), (hob, 0.006, D * 0.85), DARK, 0.002)
         for dx in (-hob / 4, hob / 4):
             for dz in (-D * 0.2, D * 0.2):
                 cylinder((x + dx, H + 0.0065, dz), 0.09, 0.001, RING, "y")
                 cylinder((x + dx, H + 0.007, dz), 0.085, 0.001, DARK, "y")
+        if "hood" in options:
+            # A slim steel range hood over the hob, 65 cm up, against the wall behind.
+            box((x, H + 0.7, -D / 2 + 0.25), (hob + 0.15, 0.1, 0.5), STEEL, 0.004)
+            box((x, H + 0.64, -D / 2 + 0.25), (hob + 0.1, 0.012, 0.44), DARK, 0)
 
 
 def fridge():
@@ -195,13 +219,10 @@ def wardrobe():
     plinth = 0.08
     box((0, plinth / 2, -0.02), (W - 0.02, plinth, D - 0.06), PLINTH, 0)
     box((0, plinth + (H - plinth) / 2, -0.01), (W, H - plinth, D - 0.02), WHITE, 0.004)
-    count = max(1, round(W / 0.5))
-    door = W / count
-    for index in range(count):
-        x = -W / 2 + door * (index + 0.5)
+    middles, door = paired(W, 0.5)
+    for index, x in enumerate(middles):
         box((x, plinth + (H - plinth) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - 0.01, 0.02), WHITE, 0.003)
-        edge = x + (door / 2 - 0.05) * (1 if index % 2 == 0 else -1)
-        handle(edge, plinth + (H - plinth) * 0.5, D / 2, 0.3, vertical=True)
+        handle(meeting(index, x, door, len(middles)), plinth + (H - plinth) * 0.5, D / 2, 0.3, vertical=True)
 
 
 def tub():
@@ -222,19 +243,113 @@ def tub():
     cylinder((-W / 2 + 0.15, H - 0.03, -D / 2 + 0.04), 0.012, 0.1, STEEL, "z")
 
 
+def rounded(centre, size, mat, radius):
+    """A box rounded on every edge (radius in metres), smooth-shaded: a basin's, a toilet's."""
+    made = box(centre, size, mat, radius)
+    made.modifiers["Bevel"].segments = 6
+    bpy.ops.object.shade_smooth()
+    return made
+
+
+def oval(centre, width, depth, height, mat, soft):
+    """An upright oval disc (width across, depth to the front), its edges rounded by soft metres."""
+    made = cylinder(centre, width / 2, height, mat, "y", 48)
+    made.scale = (1, depth / width, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    bevel = made.modifiers.new("Soft", "BEVEL")
+    bevel.width, bevel.segments, bevel.limit_method = soft, 4, "ANGLE"
+    bpy.ops.object.shade_smooth()
+    return made
+
+
 def toilet():
-    # A toilet, its front the bowl's: a pedestal, the bowl, its seat and lid, the tank at its back.
-    tank = 0.18
-    box((0, 0.2, -D / 2 + tank + 0.14), (W * 0.55, 0.4, 0.3), WHITE, 0.05)
-    bowl = cylinder((0, 0.37, -D / 2 + tank + 0.2), W / 2, 0.08, WHITE, "y", 40)
-    bowl.scale = (1, D * 0.45 / (W / 2) * 0.55, 1)
-    box((0, 0.42, -D / 2 + tank + 0.2), (W - 0.02, 0.02, D - tank - 0.06), WHITE, 0.03)
-    box((0, H - (H - 0.42) / 2, -D / 2 + tank / 2), (W, H - 0.42 + 0.42 * 0.6, tank), WHITE, 0.03)
+    # A toilet, its front the bowl's: an oval foot widening to the oval bowl, the seat and the
+    # closed lid on it, a low tank at its back; tankless (the option), a rounded back instead, as a
+    # one-piece.
+    seat, back = 0.4, (0.0 if "tankless" in options else 0.17)
+    middle = 0.03 if back else 0.04
+    oval((0, 0.15, middle - 0.03), W * 0.62, D * 0.55, 0.3, WHITE, 0.04)
+    oval((0, seat - 0.08, middle), W, D * 0.8, 0.16, WHITE, 0.05)
+    oval((0, seat + 0.012, middle + 0.01), W * 0.96, D * 0.76, 0.024, WHITE, 0.01)
+    oval((0, seat + 0.04, middle + 0.01), W * 0.92, D * 0.72, 0.03, WHITE, 0.012)
+    if back:
+        rounded((0, (seat + H) / 2, -D / 2 + back / 2), (W, H - seat + 0.12, back), WHITE, 0.03)
+    else:
+        rounded((0, seat + 0.02, -D / 2 + 0.12), (W * 0.9, 0.24, 0.24), WHITE, 0.08)
+
+
+def basin():
+    # A washbasin on its cabinet: two doors (handles where they meet), a top with an oval bowl let
+    # into it, a steel tap behind the bowl.
+    plinth, top = 0.08, 0.03
+    box((0, plinth / 2, -0.03), (W - 0.02, plinth, D - 0.06), PLINTH, 0)
+    box((0, plinth + (H - plinth - top) / 2, -0.01), (W, H - plinth - top, D - 0.02), WHITE, 0.003)
+    middles, door = paired(W, 0.45)
+    for index, x in enumerate(middles):
+        box((x, plinth + (H - plinth - top) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - top - 0.01, 0.02), WHITE, 0.003)
+        handle(meeting(index, x, door, len(middles)), H - top - 0.12, D / 2, 0.12, vertical=True)
+    box((0, H - top / 2, 0), (W, top, D), WHITE, 0.006)
+    bowl = cylinder((0, H - 0.06, 0.03), min(W, D) * 0.32, 0.12, WHITE, "y", 48)
+    bowl.scale = (1.25, 0.85, 1)
+    cylinder((0, H + 0.002, 0.03), min(W, D) * 0.28, 0.006, DARK, "y", 48).scale = (1.25, 0.85, 1)
+    cylinder((0, H + 0.08, -D / 2 + 0.08), 0.014, 0.16, STEEL, "y")
+    cylinder((0, H + 0.155, -D / 2 + 0.13), 0.011, 0.11, STEEL, "z")
+
+
+GLASS = material("Glass", (0.9, 0.95, 0.96), 0.03)
+GLASS.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
+
+
+def cabinet():
+    # A cabinet, standing or on a wall: doors in pairs, about 40 cm each, their knobs where each
+    # pair meets; with glass (the option), each door a frame round a pane and shelves behind.
+    box((0, H / 2, -0.01), (W, H, D - 0.02), WHITE, 0.003)
+    middles, door = paired(W, 0.4)
+    front = D / 2 - 0.01
+    for index, x in enumerate(middles):
+        if "glass" in options:
+            rail = 0.05
+            for dx, width in ((-door / 2 + rail / 2, rail), (door / 2 - rail / 2, rail)):
+                box((x + dx, H / 2, front), (width, H - 0.01, 0.02), WHITE, 0.002)
+            for y in (rail / 2, H - rail / 2):
+                box((x, y, front), (door - 2 * rail, rail, 0.02), WHITE, 0.002)
+            box((x, H / 2, front - 0.004), (door - 2 * rail, H - 2 * rail, 0.004), GLASS, 0)
+        else:
+            box((x, H / 2, front), (door - 0.004, H - 0.006, 0.02), WHITE, 0.003)
+        knob = meeting(index, x, door, len(middles))
+        cylinder((knob, H * (0.15 if "wall" in options else 0.85), front + 0.025), 0.012, 0.03, STEEL, "z", 16)
+    if "glass" in options:
+        for y in (H / 3, 2 * H / 3):
+            box((0, y, -0.02), (W - 0.04, 0.015, D - 0.08), WHITE, 0)
+
+
+def half_round(y, thick, mat):
+    """A half-round slab W wide and D deep, its straight edge at the back, its top at y."""
+    ring = [(W / 2 * math.cos(math.pi * step / 24), -D / 2 + D * math.sin(math.pi * step / 24)) for step in range(25)]
+    points = [(x, -z, y - thick) for x, z in ring] + [(x, -z, y) for x, z in ring]
+    count = len(ring)
+    faces = [list(reversed(range(count))), list(range(count, 2 * count))]
+    faces += [[index, (index + 1) % count, (index + 1) % count + count, index + count] for index in range(count)]
+    mesh = bpy.data.meshes.new("Half round")
+    mesh.from_pydata(points, [], faces)
+    made = bpy.data.objects.new("Half round", mesh)
+    bpy.context.collection.objects.link(made)
+    made.data.materials.append(mat)
 
 
 def table():
-    # A table: its top on four legs set in from its corners; round (the option) on one pedestal.
+    # A table: its top on four legs set in from its corners; round (the option) on one pedestal;
+    # half (a console against a wall) half-round on three legs; shelf a shelf low between the legs.
     top = 0.03
+    low = 0.15 if "shelf" in options else None
+    if "half" in options:
+        half_round(H, top, WHITE)
+        half_round(H - top, 0.08, WHITE)  # the apron
+        if low:
+            half_round(low + 0.02, 0.02, WHITE)
+        for x, z in ((-W / 2 + 0.04, -D / 2 + 0.04), (W / 2 - 0.04, -D / 2 + 0.04), (0, D / 2 - 0.05)):
+            cylinder((x, (H - top) / 2, z), 0.022, H - top, WHITE, "y", 16)
+        return
     if "round" in options:
         cylinder((0, H - top / 2, 0), W / 2, top, WHITE, "y", 48).scale = (1, D / W, 1)
         cylinder((0, (H - top) / 2, 0), 0.035, H - top, WHITE, "y", 16)
@@ -242,6 +357,8 @@ def table():
         return
     box((0, H - top / 2, 0), (W, top, D), WHITE, 0.003)
     box((0, H - top - 0.04, 0), (W - 0.12, 0.08, D - 0.12), WHITE, 0.002)
+    if low:
+        box((0, low + 0.01, 0), (W - 0.08, 0.02, D - 0.08), WHITE, 0.002)
     for x in (-W / 2 + 0.05, W / 2 - 0.05):
         for z in (-D / 2 + 0.05, D / 2 - 0.05):
             box((x, (H - top) / 2, z), (0.045, H - top, 0.045), WHITE, 0.002)
@@ -323,7 +440,8 @@ def tree():
 FINISHES = {"fabric": (0.9, 0.0), "leather": (0.45, 0.0), "wood": (0.5, 0.0), "metal": (0.25, 1.0), "lacquer": (0.35, 0.0)}
 given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
-        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES}[kind]
+        "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES,
+        "basin": WHITE, "cabinet": WHITE}[kind]
 shader = main.node_tree.nodes["Principled BSDF"]
 if "colour" in given:
     value = given["colour"].lstrip("#")
@@ -333,7 +451,8 @@ if "colour" in given:
 if given.get("material") in FINISHES:
     shader.inputs["Roughness"].default_value, shader.inputs["Metallic"].default_value = FINISHES[given["material"]]
 {"counter": counter, "fridge": fridge, "washer": washer, "tv": tv, "sofa": sofa, "bed": bed,
- "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain, "tree": tree}[kind]()
+ "wardrobe": wardrobe, "tub": tub, "toilet": toilet, "table": table, "curtain": curtain, "tree": tree,
+ "basin": basin, "cabinet": cabinet}[kind]()
 if "script" in given:
     exec(open(given["script"]).read(), globals())
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)

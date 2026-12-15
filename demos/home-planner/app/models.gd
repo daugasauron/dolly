@@ -109,7 +109,9 @@ func tile(id: String) -> Material:
 		var paint := StandardMaterial3D.new()
 		paint.albedo_color = Color(colour)
 		paint.roughness = float(found.get("roughness", 0.85))
-		paint.metallic = float(found.get("metallic", 0.0))
+		# A metal's sheen (a mirror) only where there is something to reflect: the 3D view has no
+		# reflections, so there a mirror is its pale colour, glossy, not a black metal.
+		paint.metallic = 0.0
 		tiles[id] = paint
 		return paint
 	if found.get("category") != "material":

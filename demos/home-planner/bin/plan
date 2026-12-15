@@ -197,6 +197,48 @@ function extra(element, given) {
   return Object.entries(element).filter(([key]) => !given.includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
 }
 
+// A piece's footprint (cm, its four corners, as the plan turns it) and its height's range.
+function footprint(item) {
+  const [width, depth] = (item.size ?? [60, 60]).map(number);
+  const [x, y] = (item.at ?? [0, 0]).map(number);
+  const turn = number(item.rotation) * Math.PI / 180;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+    const [dx, dy] = [sx * width / 2, sy * depth / 2];
+    return [x + dx * Math.cos(turn) - dy * Math.sin(turn), y + dx * Math.sin(turn) + dy * Math.cos(turn)];
+  });
+}
+
+// Whether two convex outlines overlap (more than touching): no axis of their edges separates them.
+function overlapping(a, b) {
+  for (const outline of [a, b]) {
+    for (let i = 0; i < outline.length; i++) {
+      const [x1, y1] = outline[i], [x2, y2] = outline[(i + 1) % outline.length];
+      const axis = [y1 - y2, x2 - x1];
+      const span = shape => shape.map(([x, y]) => x * axis[0] + y * axis[1]);
+      const [sa, sb] = [span(a), span(b)];
+      if (Math.max(...sa) <= Math.min(...sb) + 0.5 || Math.max(...sb) <= Math.min(...sa) + 0.5) return false;
+    }
+  }
+  return true;
+}
+
+// The pieces a curtain goes through: their footprints overlap and so do their heights (a curtain
+// through a desk), which a person sees as a mistake; a curtain hangs in front of what stands at
+// its window, or around it. (Chairs tucked under a table overlap rightly, so only curtains.)
+function clashes(items) {
+  const found = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const [a, b] = [items[i], items[j]];
+      if (a.kind !== "curtain" && b.kind !== "curtain") continue;
+      const range = item => [number(item.elevation), number(item.elevation) + number((item.size ?? [0, 0, 60])[2])];
+      const [[a0, a1], [b0, b1]] = [range(a), range(b)];
+      if (a1 > b0 + 0.5 && b1 > a0 + 0.5 && overlapping(footprint(a), footprint(b))) found.push(`  ${a.id} ${a.name ?? ""} and ${b.id} ${b.name ?? ""}`);
+    }
+  }
+  return found;
+}
+
 function show(path, plan) {
   const lines = [`${path}${plan.name ? ` (${plan.name})` : ""}: ${LISTS.map(list => `${plan[list].length} ${list}`).join(", ")}`];
   const walls = new Map(plan.walls.map(wall => [wall.id, wall]));
@@ -213,6 +255,8 @@ function show(path, plan) {
   for (const item of plan.items) {
     lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra(item, ["id", "name", "at", "size", "rotation"])}`);
   }
+  const through = clashes(plan.items);
+  if (through.length) lines.push("curtains through pieces (hang the curtain in front of the piece, or move it):", ...through);
   if (plan.notes.length) lines.push("notes:");
   for (const note of plan.notes) lines.push(`  ${note.id}  at ${point(note.at)}: ${note.text ?? ""}`);
   if (plan.marks.length) lines.push("marks (the person's pen, in its colour in the picture; 3d points are x,y,height):");

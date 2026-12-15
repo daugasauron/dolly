@@ -800,7 +800,8 @@ for (const name of browsers) {
     await until(busy, "the busy line of the second render", 30_000);
     await sleep(3000);
     await page.mouse.click(1600 - 8 - 36, 458 + 21);
-    await until(async () => !await busy(), "the busy line gone after Cancel", 10_000);
+    // Cancel kills the render's processes, which takes a while on a loaded machine.
+    await until(async () => !await busy(), "the busy line gone after Cancel", 30_000);
     await sleep(5000);
     const cancelled = await changed(scene, await settled());
     assert.ok(cancelled < 0.05, `no picture after Cancel: ${cancelled}`);

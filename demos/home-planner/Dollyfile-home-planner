@@ -52,8 +52,8 @@ SOURCE /dist/static/home-planner/files.gd 69b348cb077ca50c02ce0f985a0ee19f1ebaa2
 SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196a9732d764bdfa416a2ab8ad843b80e /usr/share/home-planner/app/example.json
 # Real furniture: the catalog of glTF models (CC0, each file pinned by its SHA-256), which `models`
 # brings into the session as a piece first names one, and the app's loader of them.
-SOURCE /dist/static/home-planner/catalog.json 0dd2a3146244c037c51bc0932b87f9eb23cac8907c5928b8203ed38600a923d1 /usr/share/home-planner/app/catalog.json
-SOURCE /dist/static/home-planner/models.gd 6283bf160a9557770b87d64e1c22f39c77fb9905f78cb46cd29d23a1161ae6dc /usr/share/home-planner/app/models.gd
+SOURCE /dist/static/home-planner/catalog.json e6669cf6911f067a0d7b7b29045dc96b63b36f2c13eb9fccfd866ef28c245c88 /usr/share/home-planner/app/catalog.json
+SOURCE /dist/static/home-planner/models.gd 4b75b7893f425d8fbd033a24cca0ed3b1cc8d64974514717ef9b638978b7b538 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
 SOURCE /dist/static/home-planner/render.py 35863f7cf9e3a8a897995a728e6750d0b8d5336b19f75bfcb305abd56a84d809 /usr/share/home-planner/app/render.py
 SOURCE /dist/static/home-planner/renders.gd ee85105513cc85e9d342616edd2d3ae5137b9262690344591a7a84dc82c3328d /usr/share/home-planner/app/renders.gd
@@ -62,16 +62,16 @@ SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea27
 SOURCE /dist/static/home-planner/tiles.gd dd6e7ab5d2ae7968e46c2f66fffefede83ad4ab64725b4a7105539773c5aea08 /usr/share/home-planner/app/tiles.gd
 # The pieces the catalog makes to measure (counters, a fridge, a washing machine, a TV, sofas,
 # beds), which Blender builds at a piece's size (models get).
-SOURCE /dist/static/home-planner/pieces.py 92d16105cca97bb5e1386e7a22910b4e947ded983666937505b93b2f3b0d3d8e /usr/share/home-planner/app/pieces.py
+SOURCE /dist/static/home-planner/pieces.py 14017e551cfb17e461ffaecf87a6f97f9e3ea06d86af6a0532c5128a622eb412 /usr/share/home-planner/app/pieces.py
 # A person's 3D file that is not GLB (glTF, OBJ, FBX) made one, for `models add`.
 SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c32a500a2408189bf9c212bc3d3e7 /usr/share/home-planner/app/convert.py
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan 46c7431be0b89a2377b93f5b3344c6e0e9d5bf7fc1cd217e6760dc1cf1028d98 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan 448610aca3c08a65fbacf29728bb6675962d0bd93dedc96371e96522cbfec7c9 /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
-SOURCE /dist/static/home-planner/models c045cf9b8ec6d5c93d039c640371e650731ff31705e6dcc2cd36e6b480ff410b /usr/bin/models
+SOURCE /dist/static/home-planner/models bc90e398001d53033e1980384b91d5c3ab703da6c7727e9215da42e9120733dd /usr/bin/models
 FILE /usr/bin/models
 EXPORTS TOOL models
 
