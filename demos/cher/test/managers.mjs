@@ -1,7 +1,7 @@
 // The window managers in Mojo (wm, phone-shell, solo) as a session builds them for the window
 // system's tests: their sources, served as fixtures, put where `mojo build` finds them; the
 // commands; and the packages they need.
-const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels"];
+const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels", "triangles"];
 const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
 const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "wm.mojo", "phone-shell.mojo", "solo.mojo", "text.c", "text.h"];
 
