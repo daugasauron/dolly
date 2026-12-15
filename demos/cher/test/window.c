@@ -80,7 +80,11 @@ int main(int argc, char **argv) {
   colour = (colour & 0xff00ff00u) | (colour >> 16 & 0xff) | (colour & 0xff) << 16;
   width = (uint32_t)atoi(argv[3]), height = (uint32_t)atoi(argv[4]);
   FILE *log = fopen(argv[5], "w");
-  ctl = open("/dev/win/new", O_RDWR);
+  /* In its manager's space (DOLLY_WINDOWS), else in /dev/win. */
+  const char *space = getenv("DOLLY_WINDOWS") ? getenv("DOLLY_WINDOWS") : "/dev/win";
+  char path[128];
+  snprintf(path, sizeof(path), "%s/new", space);
+  ctl = open(path, O_RDWR);
   if (log == NULL || ctl < 0) return perror("window"), 1;
   char state[400];
   const ssize_t n = read(ctl, state, sizeof(state) - 1);
@@ -88,10 +92,9 @@ int main(int argc, char **argv) {
   state[n] = 0;
   const unsigned long long id = strtoull(state, NULL, 10);
   dprintf(ctl, "title %s\n", argv[1]);
-  char path[64];
-  snprintf(path, sizeof(path), "/dev/win/%llu/frame", id);
+  snprintf(path, sizeof(path), "%s/%llu/frame", space, id);
   frame = open(path, O_WRONLY);
-  snprintf(path, sizeof(path), "/dev/win/%llu/events", id);
+  snprintf(path, sizeof(path), "%s/%llu/events", space, id);
   const int events = open(path, O_RDONLY);
   if (frame < 0 || events < 0) return perror("window: files"), 1;
   resize(width, height);

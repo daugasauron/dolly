@@ -24,5 +24,5 @@ from .files import (
 from .processes import Ending, Keyboard
 from .windows import (
     CLOSE, CONTROL, DAMAGE, DROPPED, FOCUS, FRAME, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, REPEAT,
-    RESIZE, SCROLL, SHOWN, STATE, TEXT, Change, Manager, Record, Sent, Window, change, read_records,
+    RESIZE, SCROLL, SHOWN, STATE, TEXT, Change, Manager, Record, Sent, Space, Window, change, read_records, space,
 )

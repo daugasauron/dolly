@@ -8,6 +8,7 @@ manager.
 """
 
 from std.ffi import external_call
+from std.os import getenv
 from std.memory import Pointer
 from std.sys import size_of
 
@@ -98,8 +99,31 @@ struct Record(Copyable, Movable):
         return StringSlice(unsafe_from_utf8=Span(self.data)[start : start + Int(self.text_length)])
 
 
+def space() -> String:
+    """The window space a program's windows go to: DOLLY_WINDOWS, which its manager sets for it,
+    else /dev/win."""
+    var path = getenv("DOLLY_WINDOWS")
+    return path if path else String("/dev/win")
+
+
+struct Space(Movable):
+    """A window space of the program's own (/dev/win/space), /dev/win/sN: its children's windows go
+    there with DOLLY_WINDOWS set to `path`, and a Manager(space.path) manages them. It lasts while
+    the Space does; then each of its windows is told CLOSE."""
+
+    var handle: File
+    var path: String
+
+    def __init__(out self) raises SystemError:
+        self.handle = File.open("/dev/win/space", READ | CLOSE_ON_EXEC)
+        var line = List[UInt8](length=64, fill=0)
+        var length = self.handle.read(Span(line))
+        self.path = String(StringSlice(unsafe_from_utf8=Span(line)[:length]).strip())
+
+
 struct Window(Movable):
-    """A program's window: its ctl, its frame file and its events file. Closed with the Window."""
+    """A program's window, in its space: its ctl, its frame file and its events file. Closed with
+    the Window."""
 
     var id: UInt64
     var width: Int
@@ -111,13 +135,14 @@ struct Window(Movable):
     @staticmethod
     def open(title: StringSlice, width: Int, height: Int) raises SystemError -> Window:
         """A new window of the size and title (EINVAL where the size is not 1 to 65535)."""
-        var ctl = File.open("/dev/win/new", READ_WRITE | CLOSE_ON_EXEC)
+        var windows = space()
+        var ctl = File.open(windows + "/new", READ_WRITE | CLOSE_ON_EXEC)
         _ = ctl.write(String("title ", title, "\nsize ", width, " ", height, "\n").as_bytes())
         var line = List[UInt8](length=512, fill=0)
         var length = ctl.read(Span(line))
         var id = UInt64(number(StringSlice(unsafe_from_utf8=Span(line)[:length])))
-        var frame = File.open(String("/dev/win/", id, "/frame"), READ_WRITE | CLOSE_ON_EXEC)
-        var events = File.open(String("/dev/win/", id, "/events"), READ | NONBLOCK | CLOSE_ON_EXEC)
+        var frame = File.open(String(windows, "/", id, "/frame"), READ_WRITE | CLOSE_ON_EXEC)
+        var events = File.open(String(windows, "/", id, "/events"), READ | NONBLOCK | CLOSE_ON_EXEC)
         return Window(id, width, height, ctl^, frame^, events^)
 
     def __init__(out self, id: UInt64, width: Int, height: Int, var ctl: File, var frame: File, var events: File):
@@ -218,15 +243,22 @@ struct Sent(Copyable, Movable):
 
 
 struct Manager(Movable):
-    """The manager's side: /dev/win/wm (one opener at a time, EBUSY for a second) and the windows'
-    events files, opened as records are first sent to them."""
+    """The manager's side of a window space (`path`, the program's own space by default): its wm
+    (one opener at a time, EBUSY for a second) and the windows' events files, opened as records are
+    first sent to them."""
 
+    var path: String
     var wm: File
     var ids: List[UInt64]
     var events: List[File]
 
     def __init__(out self) raises SystemError:
-        self.wm = File.open("/dev/win/wm", READ_WRITE | NONBLOCK | CLOSE_ON_EXEC)
+        """The manager of the program's own space: DOLLY_WINDOWS, else /dev/win."""
+        self = Self(space())
+
+    def __init__(out self, path: String) raises SystemError:
+        self.path = path
+        self.wm = File.open(path + "/wm", READ_WRITE | NONBLOCK | CLOSE_ON_EXEC)
         self.ids = List[UInt64]()
         self.events = List[File]()
 
@@ -282,12 +314,16 @@ struct Manager(Movable):
         """/dev/win/wm's, to poll for changes."""
         return self.wm.fd
 
+    def file(self, id: UInt64, name: StringSlice) -> String:
+        """A window's file in the space: `frame`, `events` or `ctl`."""
+        return String(self.path, "/", id, "/", name)
+
     def _events(mut self, id: UInt64) -> Int:
         for i in range(len(self.ids)):
             if self.ids[i] == id:
                 return i
         try:
-            self.events.append(File.open(String("/dev/win/", id, "/events"), WRITE | NONBLOCK | CLOSE_ON_EXEC))
+            self.events.append(File.open(self.file(id, "events"), WRITE | NONBLOCK | CLOSE_ON_EXEC))
         except:
             return -1  # The window is gone.
         self.ids.append(id)

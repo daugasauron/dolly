@@ -79,16 +79,19 @@ int main(int argc, char **argv) {
   /* Its programs' ends need no waiting for. */
   signal(SIGCHLD, SIG_IGN);
   commands = argv + 1, count = argc - 1;
-  ctl = open("/dev/win/new", O_RDWR | O_CLOEXEC);
-  char state[400], path[64];
+  /* Its window in its manager's space (DOLLY_WINDOWS), else in /dev/win. */
+  const char *space = getenv("DOLLY_WINDOWS") ? getenv("DOLLY_WINDOWS") : "/dev/win";
+  char state[400], path[128];
+  snprintf(path, sizeof(path), "%s/new", space);
+  ctl = open(path, O_RDWR | O_CLOEXEC);
   const ssize_t n = ctl < 0 ? -1 : read(ctl, state, sizeof(state) - 1);
-  if (n <= 0) return perror("launcher: /dev/win/new"), 1;
+  if (n <= 0) return perror("launcher: new window"), 1;
   state[n] = 0;
   const unsigned long long id = strtoull(state, NULL, 10);
   dprintf(ctl, "title launcher\n");
-  snprintf(path, sizeof(path), "/dev/win/%llu/frame", id);
+  snprintf(path, sizeof(path), "%s/%llu/frame", space, id);
   frame = open(path, O_WRONLY | O_CLOEXEC);
-  snprintf(path, sizeof(path), "/dev/win/%llu/events", id);
+  snprintf(path, sizeof(path), "%s/%llu/events", space, id);
   const int events = open(path, O_RDONLY | O_CLOEXEC);
   if (frame < 0 || events < 0) return perror("launcher: files"), 1;
   if (text_open() != 0) fputs("launcher: no font: tiles go without names\n", stderr);

@@ -56,13 +56,14 @@ struct Shell(Movable):
     # program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
+    var space: String  # The window space it manages, whose directories hold the windows' files.
     # The first finger down, until it is up: where it started, and which band.
     var finger: Int  # Its id, or -1.
     var finger_x: Int
     var finger_y: Int
     var edge: Int  # 0 content, 1 the bottom, 2 a side.
 
-    def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True):
+    def __init__(out self, width: Int, height: Int, home: String = "", files: Bool = True, space: String = "/dev/win"):
         self.apps = List[App]()
         self.home = List[App]()
         self.front = 0
@@ -78,6 +79,7 @@ struct Shell(Movable):
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
+        self.space = space
         self.finger = -1
         self.finger_x = 0
         self.finger_y = 0
@@ -172,7 +174,7 @@ struct Shell(Movable):
         var id = change.id
         var is_home = len(self.home) == 0 and self.home_title != "" and change.title == self.home_title
         if change.kind == NEW:
-            var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
+            var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
             var app = App(id, change.width, change.height, False, 0, image, False, change.surface)
             if change.surface != 0:
                 self.surfaced.append((image, change.surface))

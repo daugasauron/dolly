@@ -60,8 +60,9 @@ struct Desk(Movable):
     # program imports them (compositor.surface, Dolly's alone).
     var damage: List[Rect]  # What changed since the last frame.
     var files: Bool  # A window's pixels are its frame file's (else written to the compositor).
+    var space: String  # The window space it manages, whose directories hold the windows' files.
 
-    def __init__(out self, width: Int, height: Int, files: Bool = True):
+    def __init__(out self, width: Int, height: Int, files: Bool = True, space: String = "/dev/win"):
         self.windows = List[Window]()
         self.focused = 0
         self.grabbed = 0
@@ -78,6 +79,7 @@ struct Desk(Movable):
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
         self.files = files
+        self.space = space
 
     def dirty(self) -> Bool:
         return len(self.damage) != 0
@@ -150,7 +152,7 @@ struct Desk(Movable):
         if y + change.height > self.height:
             y = TITLE + BORDER
         var id = change.id
-        var image = self.compositor.file_image(String("/dev/win/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
+        var image = self.compositor.file_image(String(self.space, "/", id, "/frame"), change.width, change.height) if self.files else self.compositor.image(change.width, change.height)
         var mask = self.compositor.mask(change.width + 2 * BORDER, TITLE)
         if change.surface != 0:
             self.surfaced.append((image, change.surface))

@@ -32,9 +32,13 @@ SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/phone-shell
 SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/solo
+SLOP CWD /tmp/cher cc -O2 -c nest.c -o nest.o
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I whitney -I . nest.mojo -Xlinker text.o -Xlinker nest.o -Xlinker -ldolly-display \
+  -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/nest
 SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
 SLOP rm -rf /tmp/cher /tmp/cher.tar
 EXPORTS TOOL wm
 EXPORTS TOOL phone-shell
 EXPORTS TOOL solo
+EXPORTS TOOL nest
 EXPORTS TOOL launcher

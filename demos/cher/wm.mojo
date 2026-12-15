@@ -9,33 +9,19 @@ linked in. Usage: wm, until SIGTERM ends it (its keys and leases given back).
 from std.ffi import external_call
 from std.time import perf_counter_ns
 
-from desk import BORDER, TITLE, Desk
+from desk import Desk
 from held import Leases
 from pace import Pace
 from screen import Screen, report
+from titles import relabel
 from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
-
-
-def _relabel(mut desk: Desk, index: Int, font: Bool) raises:
-    """The window's title glyphs as coverage over its bar: 14 pixels tall, 8 in from the left."""
-    ref w = desk.windows[index]
-    var width = w.width + 2 * BORDER
-    var glyphs = List[UInt8](length=width * TITLE, fill=0)
-    if font:
-        var title = w.title + "\0"  # A C string.
-        external_call["text_coverage", NoneType](
-            glyphs.unsafe_ptr(), UInt32(width), UInt32(TITLE), Int32(8), Int32(4), Float32(14), title.unsafe_ptr()
-        )
-    desk.compositor.write_mask(w.title_mask, glyphs.unsafe_ptr().as_imm())
-    w.relabel = False
-    desk.touch(index)
 
 
 def main() raises:
     var manager = Manager()
     var screen = Screen()
     var leases = Leases()
-    var desk = Desk(screen.width(), screen.height())
+    var desk = Desk(screen.width(), screen.height(), space=manager.path)
     var changes = List[Change]()
     var records = List[Record]()
     var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
@@ -79,7 +65,7 @@ def main() raises:
         desk.surfaced.clear()
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
-                _relabel(desk, i, font)
+                relabel(desk, i, font)
         var tell = False
         if not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()

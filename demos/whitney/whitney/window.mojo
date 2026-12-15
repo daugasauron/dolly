@@ -61,31 +61,38 @@ struct Window(Movable):
         """The draws over the damage, shown: drawn, their rows and those moved in the frame file, the
         damage said."""
         self.compositor.draw(draws, damage, triangles)
-        var width = self.window.width
         var shown = damage.copy()
         shown += self.moved^
         self.moved = List[Rect]()
-        if self.compositor.on_gpu():
-            # The compositor's screen is the window's surface, which the manager imports: named with
-            # the first frame at a size. Its handle sends the frame's work to WebGPU's one queue, not
-            # waiting for it: the manager's present of the damage comes after it there, and the next
-            # frame's work after that present (it waits for FRAME).
-            ref device = self.compositor.device.value()
-            var handle = device.ctx.surface_handle(device.screen)
-            if not self.surfaced:
-                self.window.command(String("surface ", handle))
-                self.surfaced = True
-            for rect in merged(shown):
-                var top = max(rect.y, 0)
-                var rows = min(rect.y + rect.height, self.window.height) - top
-                if rows > 0:
-                    self.window.damage(0, top, width, rows)
-            return
+        show(self.window, self.compositor, shown, self.surfaced, self.rows)
+
+
+def show(mut window: TinaWindow, mut compositor: Compositor, shown: List[Rect], mut surfaced: Bool, mut rows: List[UInt32]) raises:
+    """A compositor's screen, drawn, shown as a tina window's pixels over the rows `shown` covers: on
+    the GPU the screen is the window's surface, on the CPU the rows go into its frame file (`rows`
+    their way there); `surfaced` says the manager was given the surface since the window's size."""
+    var width = window.width
+    if compositor.on_gpu():
+        # The compositor's screen is the window's surface, which the manager imports: named with the
+        # first frame at a size. Its handle sends the frame's work to WebGPU's one queue, not waiting
+        # for it: the manager's present of the damage comes after it there, and the next frame's work
+        # after that present (it waits for FRAME).
+        ref device = compositor.device.value()
+        var handle = device.ctx.surface_handle(device.screen)
+        if not surfaced:
+            window.command(String("surface ", handle))
+            surfaced = True
         for rect in merged(shown):
-            var area = Rect(0, max(rect.y, 0), width, min(rect.y + rect.height, self.window.height) - max(rect.y, 0))
-            if area.height <= 0:
-                continue
-            self.rows.resize(area.height * width, 0)
-            self.compositor.read(area, self.rows.unsafe_ptr(), width)
-            self.window.write_rows(area.y, area.height, Span(self.rows))
-            self.window.damage(0, area.y, width, area.height)
+            var top = max(rect.y, 0)
+            var count = min(rect.y + rect.height, window.height) - top
+            if count > 0:
+                window.damage(0, top, width, count)
+        return
+    for rect in merged(shown):
+        var area = Rect(0, max(rect.y, 0), width, min(rect.y + rect.height, window.height) - max(rect.y, 0))
+        if area.height <= 0:
+            continue
+        rows.resize(area.height * width, 0)
+        compositor.read(area, rows.unsafe_ptr(), width)
+        window.write_rows(area.y, area.height, Span(rows))
+        window.damage(0, area.y, width, area.height)

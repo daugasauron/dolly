@@ -7,4 +7,4 @@ text as mask draws.
 
 from .draw import DrawList
 from .text import BOLD, BOLD_ITALIC, ITALIC, REGULAR, Atlas, Font, Glyph, default_atlas
-from .window import Window
+from .window import Window, show

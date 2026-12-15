@@ -31,7 +31,7 @@ def main() raises:
     var fingers = Fingers()
     # Back on the page's bar, beside its Keyboard, for a phone whose own back gesture is the browser's.
     fingers.buttons(["Back"])
-    var shell = Shell(screen.width(), screen.height(), home)
+    var shell = Shell(screen.width(), screen.height(), home, space=manager.path)
     var changes = List[Change]()
     var records = List[Record]()
     var touches = List[Touch]()
