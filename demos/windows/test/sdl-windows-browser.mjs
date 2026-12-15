@@ -84,7 +84,7 @@ for (const browser of browsers) for (const { name, shell, packages, command } of
     await shows(left + inside[0], top + inside[1], clear, `${what}'s window folded`);
   };
   if (shell === "wm") {
-    // Windows open cascaded from (40, 62), 30 apart (wm.c); the example's window is 1280 by 800
+    // Windows open cascaded from (40, 62), 30 apart (desk.mojo); the example's window is 1280 by 800
     // (in X its screen, which SDL centres it on), its own windows from 60 to 1200 pixels in.
     const windows = name === "X under wm" ? [[40, 62]] : [[40, 62], [70, 92]];
     await shows(40 + 15, 62 + 300, clear, "the first window, left of the second");

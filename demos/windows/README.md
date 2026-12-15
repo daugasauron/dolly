@@ -1,15 +1,19 @@
 # Windows
 
 Windows as files: the kernel's `/dev/win` (`kernel/windows.c`) holds each window's pixels and
-events, and a window manager, an ordinary program, composes them on gpu@0, or into the display's
-frames where the browser gives no adapter. The managers only manage windows: [`wm.c`](wm.c) is a
-desktop's, with title bars, drag and close; [`phone-shell.c`](phone-shell.c) a phone's, one app at
-a time with a switcher and edge gestures. The phone's home screen ([`launcher.c`](launcher.c)) is a
-program, a window the shell is told of by its title (`phone-shell -home launcher`). A session's
-script starts the manager and the programs, with `DOLLY_WINDOWS` set. The same managers in Mojo
-([`wm.mojo`](wm.mojo), [`phone-shell.mojo`](phone-shell.mojo)), on [aretha](../aretha) and
-[tina](../tina), are to take the C ones' place (`tasks/20261215-135440-minimal-desktop`). SDL2 programs open their windows there
-unchanged, the X server among them. The design is `tasks/20261210-112750-window-system`.
+events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
+[aretha](../aretha) (the pixels, on the GPU or the CPU) and [tina](../tina) (Dolly's files), and only
+manage windows:
+- [`wm.mojo`](wm.mojo), a desktop's, with title bars, drag and close ([`desk.mojo`](desk.mojo));
+- [`phone-shell.mojo`](phone-shell.mojo), a phone's, one app at a time with a switcher and edge
+  gestures ([`shell.mojo`](shell.mojo));
+- [`solo.mojo`](solo.mojo), a screen's with one window, which the kernel scans out with no copy.
+
+The phone's home screen ([`launcher.c`](launcher.c)) is a program, a window the shell is told of by
+its title (`phone-shell -home launcher`). A session's script starts the manager and the programs,
+with `DOLLY_WINDOWS` set. SDL2 programs open their windows there unchanged, the X server among them.
+The contract is in [docs/display.md](../../docs/display.md); the design is
+`tasks/20261215-135440-minimal-desktop`.
 
 ## Images
 

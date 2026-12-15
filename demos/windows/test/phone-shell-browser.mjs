@@ -1,4 +1,4 @@
-// A phone's window manager over /dev/win (demos/windows/phone-shell.c) on a phone-sized page with
+// A phone's window manager over /dev/win (demos/windows/phone-shell.mojo) on a phone-sized page with
 // touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own, the
 // window the shell is told of by its title (-home launcher), whose tile starts its app, shown at the
 // screen's size; a tap in it is its press, with the finger's contact; a short swipe up from the
@@ -81,7 +81,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
       await sleep(100);
     }
   };
-  // phone-shell.c's layout: tiles three to a row, 24 apart from 96 down; cards two to a row from 48.
+  // The launcher's and shell.mojo's layout: tiles three to a row, 24 apart from 96 down; cards two to a row from 48.
   const tile = index => { const size = Math.floor((width - 24 * 4) / 3); return [24 + index % 3 * (size + 24) + size / 2, 96 + size / 2]; };
   const cardWidth = Math.floor((width - 24 * 3) / 2), cardHeight = Math.floor(cardWidth * height / width);
   const card = index => [24 + index % 2 * (cardWidth + 24) + cardWidth / 2, 48 + cardHeight / 2];

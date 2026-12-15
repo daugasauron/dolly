@@ -1,4 +1,4 @@
-// Windows as files (kernel/windows.c) under wm (demos/windows/wm.c), on gpu@0 with a real adapter,
+// Windows as files (kernel/windows.c) under wm (demos/windows/wm.mojo), on gpu@0 with a real adapter,
 // and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
 // window; a copy in one (Ctrl+C, to /dev/clip) is pasted in the other (Ctrl+V); the close boxes end
