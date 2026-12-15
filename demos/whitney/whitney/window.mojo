@@ -17,13 +17,14 @@ struct Window(Movable):
     var compositor: Compositor  # The window's pixels as aretha draws them, on the GPU or the CPU.
     var rows: List[UInt32]  # Damaged rows on their way to the frame file.
     var moved: List[Rect]  # Rows moved since the last frame: shown with its damage, not drawn.
+    var surfaced: Bool  # The manager was given its surface since its last resize.
 
     def __init__(out self, title: StringSlice, width: Int, height: Int) raises:
         self.window = TinaWindow.open(title, width, height)
         self.compositor = Compositor(width, height)
         self.rows = List[UInt32]()
         self.moved = List[Rect]()
-        self._surface()
+        self.surfaced = False
 
     def width(self) -> Int:
         return self.window.width
@@ -36,13 +37,7 @@ struct Window(Movable):
         self.window.resize(width, height)
         self.compositor.resize(width, height)
         self.moved.clear()
-        self._surface()
-
-    def _surface(mut self) raises:
-        """On the GPU, the compositor's screen as the window's surface, for the manager to import."""
-        if self.compositor.on_gpu():
-            ref device = self.compositor.device.value()
-            self.window.command(String("surface ", device.ctx.surface_handle(device.screen)))
+        self.surfaced = False
 
     def command(self, line: StringSlice) raises SystemError:
         """A ctl line for the manager: `fill 0|1`, `cursor WORD`, `title TEXT`."""
@@ -71,8 +66,13 @@ struct Window(Movable):
         shown += self.moved^
         self.moved = List[Rect]()
         if self.compositor.on_gpu():
-            # The frame's work on the GPU's queue before the damage that names it.
-            self.compositor.device.value().ctx.synchronize()
+            # The compositor's screen is the window's surface, which the manager imports: named with
+            # the first frame at a size, then the frame's work on the GPU's queue before its damage.
+            ref device = self.compositor.device.value()
+            if not self.surfaced:
+                self.window.command(String("surface ", device.ctx.surface_handle(device.screen)))
+                self.surfaced = True
+            device.ctx.synchronize()
             for rect in merged(shown):
                 var top = max(rect.y, 0)
                 var rows = min(rect.y + rect.height, self.window.height) - top
