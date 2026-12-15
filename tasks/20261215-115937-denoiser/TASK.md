@@ -1,7 +1,7 @@
 # A real denoiser for Blender's renders in Dolly (OpenImageDenoise, or the same network on Mojo/MAX)
 
 - STATUS: OPEN
-- PRIORITY: 300
+- PRIORITY: 100
 - TAGS: building-block,blender,gpu,mojo
 
 ## Why
@@ -24,3 +24,5 @@ Blender (blender_lite) has WITH_OPENIMAGEDENOISE off.
    the CPU+SIMD path as fallback, shaped as aretha is.
 
 Measure both against the numbers above: quality at 16 to 32 samples, time per frame, size.
+
+The owner, 15 December: keep it as a low-priority task.
