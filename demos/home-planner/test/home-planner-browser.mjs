@@ -50,7 +50,7 @@ const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I m
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
   STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?",
   HOW = "How does the render light a room?", PAINT = "Paint the box green.", NOTCH = "Cut a corner off the box.",
-  OUTSIDE = "Show the house from outside.", DRAFT = "Render a quick picture of the living room.";
+  OUTSIDE = "Show the house from outside.", DRAFT = "Render a quick picture of the living room.", PICK = "What would a click choose at";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -144,7 +144,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH, OUTSIDE, DRAFT].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH, OUTSIDE, DRAFT, PICK].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -164,6 +164,8 @@ function next(payload) {
     : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
     : said.startsWith(NOTCH) ? [["bash", { command: "plan set i1 notch=-40,40" }]]
     : said.startsWith(DRAFT) ? [["bash", { command: "plan render from=60,450 to=400,100,100 quality=draft" }]]
+    // "What would a click choose at X,Y,H and X,Y,H?": the app's own pick at each.
+    : said.startsWith(PICK) ? [["bash", { command: said.match(/-?\d+,-?\d+,\d+/g).map(point => `plan pick ${point}`).join(" && ") }]]
     : said.startsWith(OUTSIDE) ? [["bash", { command: "plan set w4 finish=#2060e0 && plan render from=620,150,150 to=200,150,120 quality=draft" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
@@ -333,40 +335,6 @@ for (const name of browsers) {
       const leftmost = differ.filter(([x]) => x <= Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) / 4);
       return { found: differ.length, ...middle(differ), left: middle(leftmost) };
     }, [a, b]);
-    // Where a colour left: the pixels that pass WAS in A and NOW in B (a piece's corner cut away,
-    // what was behind it showing now), how many, and the one deepest inside them (farthest from any
-    // other pixel), where a click is surely on what shows now.
-    const vacated = (a, b, was, now) => lab.evaluate(async ([a, b, was, now]) => {
-      const pixels = async url => {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        context.drawImage(image, 0, 0);
-        return [context.getImageData(0, 0, image.width, image.height).data, image.width];
-      };
-      const before = new Function("r", "g", "b", `return ${was};`), after = new Function("r", "g", "b", `return ${now};`);
-      const [[one, width], [two]] = await Promise.all([pixels(a), pixels(b)]);
-      const left = new Set();
-      for (let i = 0; i < one.length; i += 4) {
-        if (before(one[i], one[i + 1], one[i + 2]) && after(two[i], two[i + 1], two[i + 2])) left.add(i / 4);
-      }
-      // Each one's distance to the nearest pixel not among them, up to 12.
-      let best = { found: left.size, x: 0, y: 0, depth: -1 };
-      for (const at of left) {
-        const x = at % width, y = Math.floor(at / width);
-        let depth = 12;
-        for (let dy = -12; dy <= 12 && depth > 0; dy++) {
-          for (let dx = -12; dx <= 12; dx++) {
-            const distance = Math.hypot(dx, dy);
-            if (distance < depth && !left.has((y + dy) * width + x + dx)) depth = distance;
-          }
-        }
-        if (depth > best.depth) best = { found: left.size, x, y, depth };
-      }
-      return best;
-    }, [a, b, was, now]);
     // The view once it has eased to a stop.
     const settled = async () => {
       let last = await look();
@@ -855,23 +823,23 @@ for (const name of browsers) {
     await prompt(PAINT, 1);
     const GREEN = "g > 120 && g > r + 50 && g > b + 50";
     await until(async () => (await count(view, GREEN)).found > 500, "the box in its green finish in 3D", 30_000);
-    // A piece is picked by its own surfaces: an L cut from the box (its notch), a click where the
-    // corner was (where the box's green left, what was behind it showing now) chooses nothing, the
-    // box green as it was. The plan framed first (a double click on nothing), its front to the eye;
-    // the corner cut is the front's left, in the room (the box was moved half through the east wall).
+    // A piece is picked by its own surfaces: an L cut from the box (its notch, the front's left corner,
+    // which stands in the room: the box was moved half through the east wall), the app's own pick
+    // (`plan pick`: where a point of the plan shows in 3D, and what a click there chooses) chooses
+    // nothing at the cut corner's middle on the floor, the box at what is left of it. The plan framed
+    // first (a double click on nothing), its front to the eye.
     await page.mouse.dblclick(view.x + 20, view.y + 20);
     await sleep(2000);
     const whole = await settled();
-    await prompt(NOTCH, 1);
+    const notched = await prompt(NOTCH, 1);
     await until(async () => await changed(whole, await look()) > 0.001, "the box's corner cut in 3D", 30_000);
-    // Where the green box was and now nothing of it shows (not its green, lit or shaded, nor yellow).
-    const cutCorner = await vacated(whole, await settled(), GREEN, "!(g > r + 15 && g > b + 15) && !(r > 150 && g > 150 && b < 110)");
-    assert.ok(cutCorner.found > 100 && cutCorner.depth >= 3, `the box's green gone where its corner was: ${JSON.stringify(cutCorner)}`);
-    const greenBefore = (await count(view, GREEN)).found;
-    await page.mouse.click(view.x + cutCorner.x, view.y + cutCorner.y);
-    await sleep(1000);
-    const greenAfter = (await count(view, GREEN)).found;
-    assert.ok(greenAfter > greenBefore * 0.85, `a click in the cut corner chooses nothing: ${greenBefore} then ${greenAfter} (${JSON.stringify(cutCorner)})`);
+    await settled();
+    const box = JSON.parse(notched.results[0].match(/i1: (\{.*\})/)[1]);
+    // The box's own axes on the plan: across it (its right as one faces it) and towards its front.
+    const turn = (box.rotation ?? 0) * Math.PI / 180;
+    const place = (x, z, h) => [box.at[0] + Math.cos(turn) * x - Math.sin(turn) * z, box.at[1] + Math.sin(turn) * x + Math.cos(turn) * z, h].map(Math.round).join(",");
+    const picked = await prompt(`${PICK} ${place(-20, 20, 1)} and ${place(0, -20, 40)}?`, 1);
+    assert.match(picked.results[0], /in the 3D view .*: nothing\n[\s\S]*in the 3D view .*: item i1 \(Box\)/, `the cut corner chooses nothing, the rest of the box the box: ${picked.results[0]}`);
     await say("undo");
     await sleep(2500);
     await say("undo");

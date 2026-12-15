@@ -34,6 +34,7 @@ plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window
                         plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
 plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
 plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
+plan pick X,Y[,H]       where that point (H cm over the floor, 0) shows in the 3D view, and what a click there chooses
 plan render [FILE] [from=X,Y[,H] to=X,Y[,H]] [quality=final|draft] [light=evening]
                         a realistic picture by Blender, which the app shows: from the 3D view's
                         camera, or from X,Y on the plan at H cm (160) towards X,Y at H (75);
@@ -333,6 +334,23 @@ async function shot(target) {
   throw new Error("the app did not answer: is it running?");
 }
 
+// The app answers where a point of the plan shows in the 3D view and what a click there chooses.
+async function pick(where) {
+  const [x, y, h = 0] = String(where ?? "").split(",").map(Number);
+  if (![x, y, h].every(Number.isFinite)) throw new Error("plan pick X,Y[,H]: a point of the plan in cm, H over the floor");
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "picks"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const answer = join(directory, "picks", `pick-${id}.txt`);
+  writeFileSync(join(directory, "pick.request.part"), `${id} ${x} ${y} ${h} ${answer}\n`);
+  renameSync(join(directory, "pick.request.part"), join(directory, "pick.request"));
+  for (let waited = 0; waited < 20000; waited += 200) {
+    if (existsSync(answer)) return `${x},${y} at ${h} cm: ${readFileSync(answer, "utf8").trim()}`;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error("the app did not answer: is it running?");
+}
+
 // The app renders as its Render button does, from the 3D view's camera or one named (from=X,Y[,H]
 // to=X,Y[,H]), then shows the picture; this waits for it.
 async function render(words) {
@@ -357,6 +375,7 @@ async function render(words) {
 async function main([command = "show", ...rest]) {
   if (command === "help" || command === "--help") return HELP;
   if (command === "shot") return shot(rest[0]);
+  if (command === "pick") return pick(rest[0]);
   if (command === "render") return render(rest);
   const path = planFile();
   const plan = parse(path);

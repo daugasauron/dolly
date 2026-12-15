@@ -40,7 +40,7 @@ INSTALL /Dollyfile-amy 182fd2993b6c5a7333819a907eec79c303f262b6a6afc7d8ca1eb0cd0
 # The app: a Godot project of scripts, which godot runs from its folder.
 SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16f6cc69f626004cc4806c0a94dfe0fb2 /usr/share/home-planner/app/project.godot
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
-SOURCE /dist/static/home-planner/main.gd a12cbbafcc5f75b705f57e8d3b1d9f45c830ce4e50a046020acd8b2839a6206d /usr/share/home-planner/app/main.gd
+SOURCE /dist/static/home-planner/main.gd f13edf0f4d59bb76f59a62be874fbef9846df10606005e231cfc9348eab5824a /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd ee38499f26db5ea8b35029d8bcebd3e2bd8b6294877145f6ae2b75917583c608 /usr/share/home-planner/app/plan.gd
 SOURCE /dist/static/home-planner/plan_view.gd 0dd4e0c2496f58e8623c738d7d91c8a17749079fb6ddcbbe6f8de0bca006c5b6 /usr/share/home-planner/app/plan_view.gd
 SOURCE /dist/static/home-planner/view_3d.gd c3984475d6b093fcbc336eb9f84cdb0b7c853cdf1d9414bfa6f972660cc87b19 /usr/share/home-planner/app/view_3d.gd
@@ -68,7 +68,7 @@ SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c
 FOLDER /usr/share/home-planner/app
 
 # The agent's tools.
-SOURCE /dist/static/home-planner/plan 552872322beaeb03fa2a2e9ce13c1de1a1af2b892dcfe3c2bfc773a3b8890831 /usr/bin/plan
+SOURCE /dist/static/home-planner/plan 8b5f9532bc868100e05a3b347bc23993f5c4999dc867611dd3b5861878f44dbf /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
 SOURCE /dist/static/home-planner/models 26a0c161a2f462a2445a70d2f9b56aa2a497d52c6dd244a43ef2aada0b3828aa /usr/bin/models

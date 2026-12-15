@@ -20,6 +20,7 @@ const Details := preload("res://details.gd")
 const Tiles := preload("res://tiles.gd")
 const SHOT_REQUEST := "/tmp/home-planner/shot.request"
 const UNDO_REQUEST := "/tmp/home-planner/undo.request" # "undo" said to Pi, for a screen without keys
+const PICK_REQUEST := "/tmp/home-planner/pick.request" # "ID X Y H ANSWER": `plan pick`, what a click there chooses
 
 var plans := OS.get_environment("HOME").path_join("plans")
 var plan := Plan.new()
@@ -58,6 +59,7 @@ var tiles_button := Button.new()
 var render_button := Button.new()
 var watched := 0.0
 var served_shot := ""
+var served_pick := ""
 
 
 func _ready() -> void:
@@ -343,6 +345,7 @@ func _process(delta: float) -> void:
 		watched = 0.0
 		watch()
 		serve_shot()
+		serve_pick()
 		if FileAccess.file_exists(UNDO_REQUEST):
 			DirAccess.remove_absolute(UNDO_REQUEST)
 			undo()
@@ -575,6 +578,33 @@ func picture() -> PackedByteArray:
 
 
 ## `plan shot` writes "NUMBER PATH" to the request file and waits for the picture at PATH.
+## `plan pick X,Y[,H]`: where that point of the plan (cm, H over the floor) shows in the 3D view, and
+## what a click there chooses, as the 3D view picks (a piece by its own surfaces).
+func serve_pick() -> void:
+	var request := read_text(PICK_REQUEST).strip_edges()
+	if request == "" or request == served_pick:
+		return
+	served_pick = request
+	var words := request.split(" ")
+	if words.size() < 5:
+		return
+	var at := Vector3(float(words[1]), float(words[3]), float(words[2])) / 100.0
+	var answer := "behind the eye"
+	if not view_3d.camera.is_position_behind(at):
+		var point: Vector2 = view_3d.camera.unproject_position(at)
+		var met: Dictionary = view_3d.pick(point, ["wall", "item", "opening"])
+		var element: Dictionary = met.get("element", {})
+		var page := view_3d.get_global_rect().position + point
+		answer = "%d,%d in the 3D view (%d,%d on the page): %s" % [point.x, point.y, page.x, page.y,
+			"nothing" if met.is_empty() else "%s %s (%s)" % [met.get("kind"), element.get("id", ""), element.get("name", element.get("type", ""))]]
+	var part := words[4] + ".part"
+	var file := FileAccess.open(part, FileAccess.WRITE)
+	if file != null:
+		file.store_string(answer + "\n")
+		file.close()
+		DirAccess.rename_absolute(part, words[4])
+
+
 func serve_shot() -> void:
 	var request := read_text(SHOT_REQUEST).strip_edges()
 	if request == "" or request == served_shot:
