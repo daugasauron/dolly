@@ -57,7 +57,7 @@ FILE /tmp/mojo-gpu/gpu.c
     #include <string.h>
     
     enum { STORAGE = 128 | 4 | 8, READBACK = 1 | 8, CHUNK = 512 * 1024, MAPPED = 16 * 1024 * 1024 };
-    enum { OFFSET_BITS = 40, LOG_WORDS = 16 * 1024, GROUPS = 64, PIPELINES = 8 };
+    enum { OFFSET_BITS = 40, LOG_WORDS = 16 * 1024, GROUPS = 256, PIPELINES = 8, RING = 16, KERNELS = 64 };
     static const uint64_t OFFSET_MASK = ((uint64_t)1 << OFFSET_BITS) - 1;
     
     struct DeviceContext { int refs; };
@@ -68,13 +68,19 @@ FILE /tmp/mojo-gpu/gpu.c
       uint64_t id, offset, bytes;
       char *host;
     };
+    /* A kernel, kept by its WGSL text while the program runs (upstream's runtime caches modules so):
+     * enqueue_function loads it again at each launch, and its shader and pipelines are made once. */
     struct DeviceFunction {
       int refs;
+      uint64_t hash;
       char *code;
       size_t length;
       unsigned buffers;
       bool args, logs;
-      uint64_t shader, args_buffer, args_bytes;
+      uint64_t shader, args_bytes;
+      /* Its arguments' buffers, one a launch in turn: a launch writes one no recorded kernel reads. */
+      uint64_t arguments[RING];
+      unsigned next_arguments;
       struct { uint32_t block[3]; uint64_t id; } pipelines[PIPELINES];
     };
     
@@ -89,9 +95,13 @@ FILE /tmp/mojo-gpu/gpu.c
     /* gpu@0's objects' ids, which rise; 0 is none. A buffer's must fit above a device pointer's
      * offset. */
     static uint64_t next_id = 1;
-    /* Each buffer's allocated bytes, by id; 0 for another object or once released. */
+    /* Each buffer's allocated bytes, by id, 0 for another object or once released; and the
+     * submission its last kernel or copy is recorded for. A write into a buffer that recorded work
+     * uses waits for that work's SUBMIT: WebGPU's queue writes before what it has not been given. */
     static uint64_t *sizes;
+    static uint32_t *uses;
     static uint64_t size_count;
+    static uint32_t submission = 1;
     static uint64_t empty_buffer, log_buffer;
     
     static const char *failure(const char *format, ...) {
@@ -120,6 +130,7 @@ FILE /tmp/mojo-gpu/gpu.c
     static int send(void) {
       if (!batching) return 0;
       if (encoded) dolly_gpu_submit(&g);
+      if (encoded) submission++;
       batching = encoded = false;
       if (dolly_gpu_batch(&g) >= 0) return 0;
       if (!deferred) deferred = gpu_failure("a batch of GPU work");
@@ -141,6 +152,13 @@ FILE /tmp/mojo-gpu/gpu.c
       room(8);
       dolly_gpu_submit(&g);
       encoded = false;
+      submission++;
+    }
+    
+    /* Recorded work uses the buffer. */
+    static void use(uint64_t id) {
+      uses[id] = submission;
+      encoded = true;
     }
     
     static void release_object(uint64_t id) {
@@ -184,9 +202,12 @@ FILE /tmp/mojo-gpu/gpu.c
       if (next_id >= size_count) {
         uint64_t count = 2 * next_id > 256 ? 2 * next_id : 256;
         uint64_t *grown = realloc(sizes, count * sizeof *sizes);
-        if (!grown) return failure("mojo-gpu: out of memory");
+        uint32_t *grown_uses = grown ? realloc(uses, count * sizeof *uses) : NULL;
+        if (grown) sizes = grown;
+        if (!grown_uses) return failure("mojo-gpu: out of memory");
         memset(grown + size_count, 0, (count - size_count) * sizeof *grown);
-        sizes = grown;
+        memset(grown_uses + size_count, 0, (count - size_count) * sizeof *grown_uses);
+        uses = grown_uses;
         size_count = count;
       }
       *id = next_id++;
@@ -234,7 +255,7 @@ FILE /tmp/mojo-gpu/gpu.c
     
     /* The record of a write into a buffer, at most CHUNK bytes; the batch is sent when full. */
     static void write_words(uint64_t id, uint64_t offset, const void *data, uint32_t bytes) {
-      submit();
+      if (uses[id] == submission) submit();
       room(32 + bytes);
       char *record = dolly_gpu_record(&g, DOLLY_GPU_WRITE_BUFFER, 32 + bytes);
       uint32_t data_offset = 32;
@@ -259,7 +280,7 @@ FILE /tmp/mojo-gpu/gpu.c
         memcpy(copy + 24, &from, 8);
         memcpy(copy + 32, &zero, 8);
         memcpy(copy + 40, &size, 8);
-        encoded = true;
+        use(id);
         submit();
         room(32);
         dolly_gpu_map(&g, staging, size);
@@ -514,7 +535,8 @@ FILE /tmp/mojo-gpu/gpu.c
       memcpy(copy + 24, &src->offset, 8);
       memcpy(copy + 32, &dst->offset, 8);
       memcpy(copy + 40, &bytes, 8);
-      encoded = true;
+      use(src->id);
+      use(dst->id);
       return outcome();
     }
     
@@ -571,7 +593,8 @@ FILE /tmp/mojo-gpu/gpu.c
         memcpy(record + 8, &pipeline, 8);
         memcpy(record + 16, &group, 8);
         memcpy(record + 24, grid, 12);
-        encoded = true;
+        use(dst->id);
+        use(parameters);
       }
       return outcome();
     }
@@ -588,12 +611,27 @@ FILE /tmp/mojo-gpu/gpu.c
       return count;
     }
     
+    static struct DeviceFunction *loaded[KERNELS];
+    
     const char *AsyncRT_DeviceContext_loadFunction(const struct DeviceFunction **result, const struct DeviceContext *ctx,
                                                    const char *module_name, const char *function_name, const char *data,
                                                    size_t length, int32_t shared_bytes, const char *debug_level,
                                                    int32_t optimization_level) {
       (void)ctx; (void)module_name; (void)function_name; (void)debug_level; (void)optimization_level;
       if (shared_bytes > 0) return failure("a WebGPU kernel has no dynamic shared memory");
+      uint64_t hash = 14695981039346656037ull;
+      for (size_t i = 0; i < length; i++) hash = (hash ^ (unsigned char)data[i]) * 1099511628211ull;
+      unsigned free_slot = KERNELS;
+      for (unsigned i = 0; i < KERNELS; i++) {
+        struct DeviceFunction *known = loaded[i];
+        if (!known) {
+          if (free_slot == KERNELS) free_slot = i;
+        } else if (known->hash == hash && known->length == length && !memcmp(known->code, data, length)) {
+          known->refs++;
+          *result = known;
+          return NULL;
+        }
+      }
       struct DeviceFunction *function = calloc(1, sizeof *function);
       char *code = malloc(length + 1);
       if (!function || !code) {
@@ -604,8 +642,14 @@ FILE /tmp/mojo-gpu/gpu.c
       memcpy(code, data, length);
       code[length] = 0;
       function->refs = 1;
+      function->hash = hash;
       function->code = code;
       function->length = length;
+      /* The cache holds it too while there is room: past KERNELS kernels, one is made each load. */
+      if (free_slot < KERNELS) {
+        loaded[free_slot] = function;
+        function->refs++;
+      }
       function->buffers = occurrences(function, ") var<storage, read_write> b");
       function->args = occurrences(function, ") var<storage, read> args:") > 0;
       function->logs = occurrences(function, ") var<storage, read_write> log:") > 0;
@@ -627,11 +671,12 @@ FILE /tmp/mojo-gpu/gpu.c
             }
           release_object(function->pipelines[i].id);
         }
-      if (function->args_buffer) {
-        forget_groups(function->args_buffer);
-        release_object(function->args_buffer);
-        sizes[function->args_buffer] = 0;
-      }
+      for (unsigned i = 0; i < RING; i++)
+        if (function->arguments[i]) {
+          forget_groups(function->arguments[i]);
+          release_object(function->arguments[i]);
+          sizes[function->arguments[i]] = 0;
+        }
       if (function->shader) release_object(function->shader);
       free(function->code);
       free(function);
@@ -770,17 +815,27 @@ FILE /tmp/mojo-gpu/gpu.c
       unsigned n = function->buffers;
       if (function->args) {
         if (function->args_bytes < at) {
-          if (function->args_buffer) {
-            forget_groups(function->args_buffer);
-            release_object(function->args_buffer);
-            sizes[function->args_buffer] = 0;
-          }
-          const char *error = new_buffer(&function->args_buffer, at);
-          if (error) return error;
+          for (unsigned i = 0; i < RING; i++)
+            if (function->arguments[i]) {
+              forget_groups(function->arguments[i]);
+              release_object(function->arguments[i]);
+              sizes[function->arguments[i]] = 0;
+              function->arguments[i] = 0;
+            }
           function->args_bytes = at;
         }
-        write_words(function->args_buffer, 0, bytes, (uint32_t)at);
-        bound[n++] = function->args_buffer;
+        /* The next buffer of the ring that no recorded kernel reads; with none, the kernels go. */
+        unsigned slot = function->next_arguments;
+        for (unsigned tried = 0; tried < RING && function->arguments[slot] && uses[function->arguments[slot]] == submission; tried++)
+          slot = (slot + 1) % RING;
+        if (function->arguments[slot] && uses[function->arguments[slot]] == submission) submit();
+        if (!function->arguments[slot]) {
+          const char *error = new_buffer(&function->arguments[slot], at);
+          if (error) return error;
+        }
+        function->next_arguments = (slot + 1) % RING;
+        write_words(function->arguments[slot], 0, bytes, (uint32_t)at);
+        bound[n++] = function->arguments[slot];
       }
       if (function->logs) {
         uint32_t empty = 0;
@@ -798,7 +853,7 @@ FILE /tmp/mojo-gpu/gpu.c
       memcpy(record + 8, &pipeline, 8);
       memcpy(record + 16, &group, 8);
       memcpy(record + 24, grid, 12);
-      encoded = true;
+      for (unsigned i = 0; i < n; i++) use(bound[i]);
       if (function->logs) {
         send();
         const char *error = outcome();
@@ -847,7 +902,8 @@ FILE /tmp/mojo-gpu/gpu.c
       uint64_t group = group_for(presenter, 2, bound);
       room(64);
       dolly_gpu_draw(&g, presenter, group, 3, 1, width, height, 0);
-      encoded = true;
+      use(buffer->id);
+      use(frame);
       if (send() || shown) return outcome();
       /* The page shows the scope's frames from the next one on. */
       shown = dolly_gpu_show(&g, 1) >= 0;

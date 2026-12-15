@@ -99,7 +99,11 @@ as written, but for one name 1.2.0 spells `AddressSpace.SHARED`.
 
 - Work is recorded and sent to the page when a result is needed: a copy to
   the host, `synchronize()` or a present. Buffers stay on the GPU; a copy into
-  a sub-buffer writes only its range.
+  a sub-buffer writes only its range. A kernel's shader and pipelines are made
+  once a program; a launch costs about 4 µs to enqueue.
+- `synchronize()` after a present waits about two page frames in Chrome
+  (its canvas's work completes late); a program paced by the page's frames
+  presents and waits for the frame instead, and runs at the page's rate.
 - A device pointer is a buffer's id and an offset; on the host it points
   nowhere, so reading one traps.
 - A device with no adapter, or lost, counts no devices, and `DeviceContext()`
