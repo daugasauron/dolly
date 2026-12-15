@@ -67,12 +67,14 @@ struct Window(Movable):
         self.moved = List[Rect]()
         if self.compositor.on_gpu():
             # The compositor's screen is the window's surface, which the manager imports: named with
-            # the first frame at a size, then the frame's work on the GPU's queue before its damage.
+            # the first frame at a size. Its handle sends the frame's work to WebGPU's one queue, not
+            # waiting for it: the manager's present of the damage comes after it there, and the next
+            # frame's work after that present (it waits for FRAME).
             ref device = self.compositor.device.value()
+            var handle = device.ctx.surface_handle(device.screen)
             if not self.surfaced:
-                self.window.command(String("surface ", device.ctx.surface_handle(device.screen)))
+                self.window.command(String("surface ", handle))
                 self.surfaced = True
-            device.ctx.synchronize()
             for rect in merged(shown):
                 var top = max(rect.y, 0)
                 var rows = min(rect.y + rect.height, self.window.height) - top
