@@ -10,7 +10,7 @@ REQUIRES HOST threads@0
 # egl, so it brings the x11-libs and mesa packages.
 FROM /demos/tools/Dollyfile-tools-build 12400516d6b7ec34dd62824c739b1905ef05408f717904a58518aaf36d641ac1
 INSTALL /demos/x11/Dollyfile-x11-libs d10359ce55baeebf7e9a7d1196f1faa3f7ab6e4f9fe16b82b5663f89fde1270a
-INSTALL /demos/ghostty-gtk/Dollyfile-mesa 34db58cb6791b473c8f07f4af804b31626f9b8c0a79be731d9aeb15f1c594be8
+INSTALL /demos/ghostty-gtk/Dollyfile-mesa c32ee79691e6a620632c66acf93780652611de091042bf2b89b86520c1a9e6ce
 USE /demos/tools/Dollyfile-meson 19321363a0508d50ee8f7944421848af8debd4fed460a287ee9502c8333cfd00
 USE /demos/tools/Dollyfile-pkgconf 5cad52145d2f5cb0bacd3ddfb5f7fd6c07fcbb0d5499ea01454b5cd78f1d0ed5
 USE /demos/tools/Dollyfile-xz 385c8f67b3c6f1a7eefc899e1e7566abe93f2a762a2ec13244984d656ecb657e

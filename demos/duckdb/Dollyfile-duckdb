@@ -17,7 +17,7 @@ REQUIRES HOST threads@0
 #   little memory it starts with. So the package needs threads@0.
 FROM /demos/cmake/Dollyfile-cmake-build 6aa9583d8e1e3f3a5dc94105ed10ad151a47a4e5e004aecb15b01488399b09e3
 INSTALL /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
-INSTALL /demos/tools/Dollyfile-expat 8dc4707dda46643b4cc6f5c3c3f62e9a58cdec1b11d5579677b24b41246ae92c
+INSTALL /demos/tools/Dollyfile-expat df4d370572db16e6d170d9a0fe149d25a12c164327b49a071f27ebfca817d9c4
 REQUIRES HEADER expat
 REQUIRES HEADER zlib
 REQUIRES LIB expat

@@ -19,7 +19,7 @@ REQUIRES HOST clipboard@0
 # and softpipe, the mesa package's, linked in) where it does not, with its
 # sound on audio@0. It plays on the page or runs a project with --headless.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
-USE /demos/ghostty-gtk/Dollyfile-mesa 34db58cb6791b473c8f07f4af804b31626f9b8c0a79be731d9aeb15f1c594be8
+USE /demos/ghostty-gtk/Dollyfile-mesa c32ee79691e6a620632c66acf93780652611de091042bf2b89b86520c1a9e6ce
 USE /demos/x11/Dollyfile-x11-libs d10359ce55baeebf7e9a7d1196f1faa3f7ab6e4f9fe16b82b5663f89fde1270a
 USE /demos/tools/Dollyfile-scons ba2a5d483a11e4d7909c8669badfae80f7601aaa006d4b86a9a679bab4bf38ce
 USE /Dollyfile-mandoc 3277dc2887a9b1e2a3b06f9b71e714adeacd049b8c797c4d1d9872e9c165bcbc
