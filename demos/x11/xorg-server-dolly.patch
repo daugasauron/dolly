@@ -6,6 +6,9 @@ pointer of another type.
 A passive grab that freezes the pointer freezes the keyboard with it, until
 its client lets the pointer go: the keys typed right after a window manager's
 click to focus reach the window it focuses.
+The server repeats no held key itself: the browser repeats one (input@0's
+records, which the server's driver passes on). Its own repeat repeated a
+client's XTest key held across a busy moment of the server.
 --- a/os/utils.c
 +++ b/os/utils.c
 @@ -1428,6 +1428,10 @@
@@ -181,3 +184,19 @@ click to focus reach the window it focuses.
      if (oldgrab)
          FreeGrab(oldgrab);
  }
+--- a/xkb/ddxCtrls.c
++++ b/xkb/ddxCtrls.c
+@@ -55,6 +55,13 @@
+ int
+ XkbDDXUsesSoftRepeat(DeviceIntPtr pXDev)
+ {
++#ifdef __dolly__
++    /* Dolly: the browser repeats a held key (input@0's records, which the
++     * driver passes on); the server repeats none itself. Its repeat timer
++     * repeated a client's XTest key held across a busy moment of the server:
++     * xdotool's 50 ms keys, typed while GridCraft scrolled, 0.65 became 0.665. */
++    return 0;
++#endif
+     return 1;
+ }
+ 
