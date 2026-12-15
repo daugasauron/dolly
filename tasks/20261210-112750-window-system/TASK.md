@@ -275,6 +275,27 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - a row took 0 µs on the CPU and 11 µs on the GPU, the dispatch's round trip.
 - The per-operation GPU kernels are gone, now that the batched one replaces them.
 
+**Phase 1 of tasks/20261215-135440-minimal-desktop** (15 December, feature/aretha):
+- Kernel v0:
+  - `kind`, `raise` and the requests stream are gone;
+  - `fill` and `cursor` are stored for the manager;
+  - the state line is `ID W H FILL CURSOR TITLE`;
+  - `/dev/clip`;
+  - `scanout ID` (below).
+- The managers are Mojo's, on aretha and tina: `wm`, `phone-shell`, `solo`.
+  - Back is the key BrowserBack; a finger is a POINTER with its contact.
+  - `-home TITLE` finds the phone's home; `fill` takes the screen below the title bar.
+  - Each holds the clipboard's lease. While it runs, the terminal's signal keys (Ctrl+C) are the
+    windows' (ISIG off): until then, Ctrl+C under wm interrupted the session's foreground shell.
+  - SIGTERM is a descriptor they poll (tina's Ending), so they give back what they hold.
+- The three browser tests build the Mojo managers (`test/managers.mjs`); the desktop test also
+  copies in one window and pastes in another.
+- Found on the way:
+  - Dolly's errno numbers are WASI's (EAGAIN 6);
+  - a signal ends a poll with EINTR (27), which tina's poll takes as no events;
+  - a GPU present is paced by the page's frame wait, not by waiting for the present's work (two
+    frames in Chrome's canvas pipeline: lane A).
+
 **solo and the kernel's scanout** (15 December, minimal-desktop Phase 1, the owner's Q3: one path):
 - `solo` (`demos/windows/solo.mojo`, on tina, no aretha) shows the newest window, asked to take the
   screen's size. It sets the display lease to the window's size (the page scales it), writes
