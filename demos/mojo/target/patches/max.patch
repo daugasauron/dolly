@@ -238,7 +238,7 @@ index 0000000..82041de
 +    )
 +    _ = encoder^
 diff --git a/max/mojo/max/gpu/host/device_context.mojo b/max/mojo/max/gpu/host/device_context.mojo
-index 07277f1..7a94d01 100644
+index 07277f1..5686343 100644
 --- a/max/mojo/max/gpu/host/device_context.mojo
 +++ b/max/mojo/max/gpu/host/device_context.mojo
 @@ -89,6 +89,7 @@ from ._device_context_metal import (
@@ -281,7 +281,7 @@ index 07277f1..7a94d01 100644
          else:
              # Since we skip over zero sized declared dtypes when passing
              # arguments we need to know the current count of arguments pushed.
-@@ -6890,6 +6916,37 @@ struct DeviceContextBase[
+@@ -6890,6 +6916,107 @@ struct DeviceContextBase[
              location=call_location(),
          )
  
@@ -315,6 +315,76 @@ index 07277f1..7a94d01 100644
 +            ),
 +            location=call_location(),
 +        )
++
++    def surface_handle[
++        dtype: DType
++    ](self, buffer: DeviceBuffer[dtype]) raises -> UInt64:
++        """Dolly: the handle by which another process imports `buffer`
++        (`import_surface`), a window's surface for its manager.
++
++        The work enqueued before is sent first. The buffer stays this
++        process's; another one that imports it holds it too.
++
++        Parameters:
++            dtype: The buffer's element type.
++
++        Args:
++            buffer: A whole device buffer.
++
++        Returns:
++            The handle, for a ctl line such as `surface HANDLE`.
++
++        Raises:
++            If the buffer is a host buffer or a part of one.
++        """
++        comptime assert Self.target.is_webgpu(), "a surface is Dolly's, on WebGPU"
++        # uint64_t mojo_gpu_surface_handle(const DeviceBuffer *buffer)
++        var handle = external_call["mojo_gpu_surface_handle", UInt64](
++            buffer._handle
++        )
++        if not handle:
++            raise Error("a surface is a whole device buffer")
++        return handle
++
++    def import_surface[
++        dtype: DType
++    ](self, handle: UInt64, count: Int) raises -> DeviceBuffer[dtype]:
++        """Dolly: the device buffer another process's `surface_handle` names,
++        `count` elements of it, as a buffer of this process.
++
++        Parameters:
++            dtype: The element type.
++
++        Args:
++            handle: The other process's handle.
++            count: The elements used, at most the buffer's.
++
++        Returns:
++            The buffer, held until it is released or this process ends.
++
++        Raises:
++            If the handle names no live buffer of this device, or the buffer
++            is smaller.
++        """
++        comptime assert Self.target.is_webgpu(), "a surface is Dolly's, on WebGPU"
++        var result: _DeviceBufferPtr[mut=True] = {}
++        var device_ptr: Optional[
++            Pointer[Scalar[dtype], MutUntrackedOrigin]
++        ] = {}
++        # const char *mojo_gpu_import(const DeviceContext *ctx,
++        #     const DeviceBuffer **result, void **device_ptr, uint64_t handle,
++        #     size_t bytes)
++        _checked(
++            external_call["mojo_gpu_import", _CString[]](
++                self._handle,
++                Pointer(to=result),
++                Pointer(to=device_ptr),
++                handle,
++                c_size_t(count * size_of[dtype]()),
++            ),
++            location=call_location(),
++        )
++        return DeviceBuffer[dtype](result, device_ptr.value())
 +
      def enqueue_wait_for(self, other: DeviceContext) raises:
          """Enqueues a wait operation for another device context to complete its work.
