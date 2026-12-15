@@ -8,10 +8,14 @@
 #ifndef DOLLY_WASM_SSE_H
 #define DOLLY_WASM_SSE_H
 #define SIMDE_ENABLE_NATIVE_ALIASES
-/* x86's vector types (__m128 of floats, __m128i of 64-bit integers), which code that builds or
- * indexes them as vectors expects (Skia's F4{a}, __m128{n}[0]): SIMDe's portable vectors, which Clang
- * makes Wasm SIMD where a unit enables it, not Wasm's v128_t of 32-bit integers. */
-#define SIMDE_WASM_SIMD128_NO_NATIVE
+/* Wasm SIMD itself, also for a unit that enables it by a target pragma rather than -msimd128: its
+ * types are Wasm's v128_t. A unit that builds or indexes __m128 as a vector of floats, as x86's and
+ * Emscripten's headers define it (Skia's F4{a}, __m128{n}[0]), defines SIMDE_WASM_SIMD128_NO_NATIVE
+ * first: x86's types as SIMDe's portable vectors. Not for all: LLVM 24 cannot select DarkPlaces'
+ * rasterizer on those ("Do not know how to widen the result of this operator"). */
+#ifndef SIMDE_WASM_SIMD128_NO_NATIVE
+#define SIMDE_WASM_SIMD128_NATIVE
+#endif
 /* Half floats as SIMDe's own type: Clang declares no _Float16 arithmetic for Wasm. */
 #define SIMDE_FLOAT16_API 1
 #define SIMDE_X86_SSE_NO_NATIVE
