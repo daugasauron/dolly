@@ -5,19 +5,21 @@
 //   /dev/win/new      opened, a new window; the descriptor is its ctl, and the
 //                     window lasts while one is open. Written: lines "title
 //                     TEXT", "size WIDTH HEIGHT", "damage X Y WIDTH HEIGHT",
-//                     "fill 0|1" (asks for the screen's size) and "cursor
-//                     WORD" (display@0's name of the pointer's shape over it),
-//                     the last two stored for the manager and given no meaning
-//                     here. Read: the state line "ID WIDTH HEIGHT FILL CURSOR
-//                     TITLE".
+//                     "fill 0|1" (asks for the screen's size), "cursor
+//                     WORD" (display@0's name of the pointer's shape over it)
+//                     and "surface HANDLE" (the pixels are that gpu@0 buffer,
+//                     which the manager imports; 0, the frame file), the last
+//                     three stored for the manager and given no meaning here.
+//                     Read: the state line "ID WIDTH HEIGHT FILL CURSOR
+//                     SURFACE TITLE".
 //   /dev/win/ID/frame the pixels, a file of WIDTH*HEIGHT*4 bytes: RGBA rows top
 //                     to bottom, which the program writes and the manager reads.
 //   /dev/win/ID/events  a pipe of input@0's 128-byte records, which the manager
 //                     writes (opened for writing) and the program reads.
 //   /dev/win/ID/ctl   opened, the state line once, as /proc/processes is read.
 //   /dev/win/wm       opened by one process at a time, the manager: read, lines
-//                     "new ID W H FILL CURSOR TITLE", "ctl ID W H FILL CURSOR
-//                     TITLE", "damage ID X Y W H" and "gone ID", each window's
+//                     "new ID W H FILL CURSOR SURFACE TITLE", "ctl ID W H FILL
+//                     CURSOR SURFACE TITLE", "damage ID X Y W H" and "gone ID", each window's
 //                     changes merged until read. Written, "scanout ID": while
 //                     the manager's display lease is shown at the window's
 //                     size, the kernel presents each damage of the window
@@ -34,7 +36,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { TITLE_BYTES = 256, CURSOR_BYTES = 16, LINE_BYTES = 512, STATE_BYTES = 320 };
+enum { TITLE_BYTES = 256, CURSOR_BYTES = 16, LINE_BYTES = 512, STATE_BYTES = 344 };
 
 typedef struct window {
   dolly_kernel_socket ctl; /* First: the descriptor table names it. */
@@ -43,6 +45,7 @@ typedef struct window {
   char title[TITLE_BYTES];
   char cursor[CURSOR_BYTES];
   unsigned char fill;
+  uint64_t surface;
   char line[LINE_BYTES]; /* A command not yet ended by its newline. */
   size_t line_length;
   ino_t ctl_node, events_node;
@@ -132,8 +135,8 @@ static void damage(window *w, uint32_t x, uint32_t y, uint32_t width, uint32_t h
 }
 
 static size_t state_line(const window *w, char *line, size_t capacity) {
-  const int length = snprintf(line, capacity, "%llu %u %u %u %s %s\n", (unsigned long long)w->id,
-                              w->width, w->height, w->fill, w->cursor, w->title);
+  const int length = snprintf(line, capacity, "%llu %u %u %u %s %llu %s\n", (unsigned long long)w->id,
+                              w->width, w->height, w->fill, w->cursor, (unsigned long long)w->surface, w->title);
   return length < 0 ? 0 : (size_t)length < capacity ? (size_t)length : capacity - 1;
 }
 
@@ -178,6 +181,13 @@ static int command(window *w, char *line) {
     const size_t length = strlen(line + 7);
     if (length == 0 || length >= CURSOR_BYTES || strspn(line + 7, "abcdefghijklmnopqrstuvwxyz-") != length) return -EINVAL;
     memcpy(w->cursor, line + 7, length + 1);
+    w->changed = 1;
+    dolly_kernel_wake();
+    return 0;
+  }
+  unsigned long long handle;
+  if (sscanf(line, "surface %llu%c", &handle, &end) == 1) {
+    w->surface = handle;
     w->changed = 1;
     dolly_kernel_wake();
     return 0;
