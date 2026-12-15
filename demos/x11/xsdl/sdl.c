@@ -526,9 +526,12 @@ sdlUsText(const char *text)
  * printable ASCII character without AltGr, makes a chord (Ctrl, Alt or the
  * logo key held), or is no character's (Enter, an arrow). A character's key
  * that types other text goes as that text (é on a layout's key), and one that
- * typed nothing in the page not at all: a dead key, a key an input method took. */
+ * typed nothing in the page not at all: a dead key, a key an input method took.
+ * The browser's repeat of a held key (SDL's, from input@0's records) goes as
+ * the server's own repeat, which the server repeats no key to make
+ * (xorg-server-dolly.patch): a second press of a held key it drops. */
 static void
-sdlKeyDown(const SDL_Keysym *keysym)
+sdlKeyDown(const SDL_Keysym *keysym, Bool repeat)
 {
     unsigned char code = evdevKeycodes[keysym->scancode];
     Bool character = keysym->sym >= ' ' && keysym->sym <= '~' && !(keysym->mod & (KMOD_CTRL | KMOD_GUI));
@@ -545,6 +548,16 @@ sdlKeyDown(const SDL_Keysym *keysym)
             sdlTypeText(text.text.text);
             return;
         }
+    }
+    if (repeat && key_is_down(sdlKeyboard->dixdev, code + 8, KEY_POSTED)) {
+        int count = GetKeyboardEvents(InputEventList, sdlKeyboard->dixdev, KeyPress, code + 8);
+
+        for (int i = 0; i < count; i++) {
+            if (InputEventList[i].any.type == ET_KeyPress)
+                InputEventList[i].device_event.key_repeat = TRUE;
+            mieqEnqueue(sdlKeyboard->dixdev, &InputEventList[i]);
+        }
+        return;
     }
     KdEnqueueKeyboardEvent(sdlKeyboard, code + 8, FALSE);
 }
@@ -659,7 +672,7 @@ sdlQueueEvents(SDL_Event event)
             }
             break;
         case SDL_KEYDOWN:
-            sdlKeyDown(&event.key.keysym);
+            sdlKeyDown(&event.key.keysym, event.key.repeat);
             break;
         case SDL_KEYUP:
             /* The release of a key sdlKeyDown did not press, the server ignores. */
