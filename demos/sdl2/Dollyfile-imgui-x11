@@ -10,9 +10,9 @@ REQUIRES HOST audio@0
 # with upstream's X11 video driver in place of Dolly's, so it draws on the
 # server DISPLAY names. ImGui's core is the imgui package's; the backends and
 # the example, its sources unchanged, are compiled here over sdl2-x11.
-FROM /demos/x11/Dollyfile-x11-build 7ea7ca9e378def09b65a7192c71722a19673f6ab5fee5014c6ba64071f866ee6
+FROM /demos/x11/Dollyfile-x11-build 90c61a7f6c7ccf89ae7c44589e9d38b18f96842c4ac3dc4dba6ff5e739877bfe
 USE /demos/sdl2/Dollyfile-imgui 7cc670aa5a57ea953833dcc1f8dc48637027b17bc1cb0e095f3ad235b1c2f58f
-USE /demos/sdl2/Dollyfile-sdl2-x11 9af1c269e94bab41b6c902e971964b72bcae4064b336b840362454e70eba79ec
+USE /demos/sdl2/Dollyfile-sdl2-x11 4e408b0d735377be33e43c2669c66ed821e1bd6d51c2c9893af3f06d6282e5a0
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES TOOL c++
