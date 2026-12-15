@@ -1,8 +1,28 @@
 # Home planner
 
 Plan a home with an agent, in one window: the agent on the left; on the right the plan from
-above and, under it, the same plan in 3D (on an upright screen, a phone's, the agent is under them). Drag furniture
-to move it, in either view, and draw with the pen to show the agent what is wrong.
+above and, under it, the same plan in 3D (on an upright screen, a phone's, the agent is under
+them). Drag furniture to move it, in either view, and draw with the pen to show the agent what is
+wrong. This is version 1.
+
+## Try it
+
+1. Open the `home-planner` image (its page, `/home-planner/`). The example plan shows a living
+   room and a bedroom.
+2. In Pi's pane on the left, `/login openrouter` and paste your key (Ctrl+Shift+V); `/model`
+   chooses the model.
+3. Upload your own plan through Files, or ask for one: "Draw a flat of two rooms, 7 by 5 metres".
+   Ask for furniture ("a corner sofa under the window"), draw over what is wrong and say so.
+4. Render shows the 3D view as a photograph; ask for a view from where you would stand ("show the
+   kitchen from the door"). The first render brings Blender in, about a minute.
+
+Not in version 1:
+- The plan lives in the tab: a reload starts from the example again. Save it in Files.
+- Renders take minutes (about two, more on a busy machine).
+- Through the windows, a plain sky and ground; nothing of the home's surroundings.
+- Claude through OpenRouter answers as Sonnet 5.5 or Opus 5.5 only; other models answer too.
+- One floor; walls' heights are the agent's to change; USDZ files cannot be read (ask the shop for
+  GLB).
 
 ## Images
 

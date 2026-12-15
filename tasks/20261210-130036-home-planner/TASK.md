@@ -4,26 +4,48 @@
 - PRIORITY: 200
 - TAGS: demo,design,gpu,agents
 
-## State (14 December 2026, 08:07)
+## State (15 December 2026, 16:10): version 1
 
-Open. On feature/home-planner (worktree work/home-planner), rebased onto main b68d4c83b, not merged. The earlier app was dropped (owner, 13 December).
+The owner accepted feature/home-planner 7a9a98243 as version 1, the one to merge (15 December): the
+app and its packages, the example plan, no one's home. Left before a round takes it: the mocked
+browser test 10 of 10 alone in each browser (below, Progress).
 
-Resume here:
-- Works: real models in 3D (Poly Haven, CC0, pinned) and pieces made to measure; a shop's 3D file uploaded into the person's items; things made from photos and dimensions; Blender renders filling the 3D view, photographs at eye level from inside a room, with textures, an outside through framed windows, curtains and `quality=final`.
-- New on 14 December (the owner's asks): a busy line over the 3D view while the app works (a render's step, then Cycles' samples, with Cancel; models coming or being made; Blender's first install); Q and E lower and raise the eye 10 cm a press, its height shown in the corner and taken by Render; a wheel notch zooms about a tenth (it zoomed on the wheel's release as well as its press); the pen's Eraser and Clear all; a model's card (a turning preview, its size, source and licence, Add to plan; for a piece, Swap model, Rotate, Delete).
-- The owner's apartment (/home/, local only) is from the floor plan (two scans, 14 December); its one open question is a note on its plan and in work/apartment-private/home/README.md. Nothing of the layout goes into git.
-- Next: the merge decisions for the coordinator: the branch, and the home image (local only, work/apartment-private).
+What version 1 does:
+- One window: Pi on the left, in its own terminal (`/login`, `/model`, Escape stops a turn); the
+  plan from above over the same plan in 3D on the right; on a phone's upright screen the agent
+  under them. Everything said to Pi goes with a picture of both views, the pen's marks on them.
+- Plan and 3D: drag furniture, doors and windows, walls and corners; pieces settle flush against
+  walls; the wheel turns a held piece; a pen in three colours, an eraser, Clear all; Ctrl+Z or
+  `undo`. 3D by mouse, keys (W A S D, Q and E for the eye's height) and touch; pieces picked by
+  their surfaces; doors opened by a click, sliding ones leaf by leaf; walls between the eye and
+  what it looks at cut low, and what is in or on them with them; an eye standing in a room stays
+  in front of its walls.
+- Pieces: 20 of Poly Haven's models (CC0, pinned), generic shapes, and pieces Blender makes to
+  measure (kitchens, wardrobes and cabinets, beds, sofas, tables, lamps, curtains, a bathroom's);
+  a shop's 3D file uploaded through Files into the person's own items; things made from photos
+  and dimensions. Tiles: Poly Haven's textures, drawn tiles, paints, a photo of a surface; on
+  floors, walls, bands of walls and ceilings.
+- Render: Blender's Cycles, 64 samples (draft 32, final 128), from the 3D view's camera or at eye
+  level from a point the agent names; daylight or evening by the lamps; a busy line with Cancel.
+- The agent's tools are commands on the plan's file: `plan` (list, set, add, rm, shot, render,
+  and checks: a room's outline with no wall, a curtain through a piece) and `models`.
 
-What to try: http://127.0.0.1:9081/home/ is the owner's apartment, with no upload (a local image from work/apartment-private, never packaged or published; its README says how it is rebuilt). http://127.0.0.1:9081/home-planner/ is the app empty. In either, Pi takes the OpenRouter key by `/login openrouter` and a paste. Then:
-- Ask for furniture: the catalog has Poly Haven's models (CC0) and pieces made to measure.
-- Upload a shop's GLB through Files and ask Pi to add it at the shop's size.
-- Give Pi photos and dimensions of a thing to buy and ask for it made to measure.
-- Render shows the 3D view by Blender; `plan render from=X,Y to=X,Y` shows a room as one standing there sees it.
-- The first render brings Blender into the session (239 MB, about a minute).
+Known not to, in version 1:
+- The plan lives in the tab: a reload starts from the example. Files saves it.
+- Renders are slow: about two minutes in Dolly at 64 samples, several times that on a loaded
+  machine. This Blender has no denoiser (OpenImageDenoise needs ISPC, which has no WebAssembly
+  target); a compositor blur takes the grain away.
+- Through the windows only a plain sky and ground: nothing of a home's surroundings. A start on
+  them (boxes in textures round the house) is kept, not to be merged, on
+  notes/home-planner-surroundings.
+- Claude through OpenRouter answers only as Sonnet 5.5 and Opus 5.5 (task
+  pi-openrouter-claude-cors); other models through OpenRouter answer.
+- One floor of one home; wall heights are the agent's to change; USDZ files cannot be read.
+- Firefox ran away to 36 GB once during a render (task firefox-render-memory-runaway, not seen
+  again); the test caps each browser it starts at 12 GB.
 
-The open layout questions are notes on the apartment's plan itself, shown in the app, not here: nothing of the layout goes into git.
-
-The worktree's dist/ hard-links the images round 11n built in work/night-1201 (build/link-catalog.sh), the ones this branch does not rebuild; its build/rustc-port/llvm-source is a symlink to night-1201's, which the rust demo's source hook reads. The older dist is dist-before-1214. Deleting either tree's copy leaves the other's. A build that writes a linked file in place changes both, so the links go (a plain copy, or a rebuild here) before either tree rebuilds those images.
+The worktrees: feature/home-planner is checked out in work/home-planner, which serves; builds and
+tests happen in work/home-planner-test (feature/home-planner-next), fast-forwarded into it.
 
 ## The owner (10 December 2026, about 22:00)
 
