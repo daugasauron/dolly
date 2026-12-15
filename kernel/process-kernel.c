@@ -1,5 +1,6 @@
 #include "device-lease.h"
 #include "fs-record.h"
+#include "fs.h"
 #include "dolly-kernel-contracts.h"
 #include "process-kernel.h"
 
@@ -12,7 +13,6 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <malloc.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1193,7 +1193,7 @@ static int memory_file(int kernel_fd) {
 }
 
 /* The kernel memory in use: below the break, what malloc has handed out. */
-static uint64_t kernel_memory_used(void) { return (uintptr_t)sbrk(0) - mallinfo().fordblks; }
+static uint64_t kernel_memory_used(void) { return *dolly_kernel_heap_break() - dolly_kernel_malloc_free(); }
 
 static int64_t open_memory_list(dolly_kernel_process *reader, uint32_t flags) {
   enum { line_limit = 64 };

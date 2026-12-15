@@ -17,7 +17,9 @@ rm -rf "${out}" && mkdir -p "${out}"
   ! -path obj/src/malloc/dlmalloc/malloc.o | sort) | sed "s#^#${libc}/#" > "${out}/libc.list"
 "${bin}/llvm-ar" rcs "${out}/libc.a" @"${out}/libc.list"
 
+# musl's headers, then the compiler's own (stdatomic.h).
 flags=(--target=wasm64-unknown-dolly -D__dolly__=1 -D__unix__=1 -nostdinc -isystem "${libc}/sysroot/usr/include"
+  -isystem "$("${bin}/clang" -print-resource-dir)/include"
   -Ibuild/include -Ibuild/generated -Ikernel -Ihost -I"${libc}/src/malloc/dlmalloc"
   -DDOLLY_KERNEL_MEMORY_MAXIMUM=17179869184 -O2 -Wall -Werror -fvisibility=default -matomics -mbulk-memory)
 objects=() jobs=()

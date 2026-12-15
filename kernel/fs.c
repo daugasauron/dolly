@@ -9,12 +9,14 @@
  * entries in the order they were made, with an index by name, so that listings, and the images and
  * sessions made from them, keep that order, and a lookup costs the same among 40,000 entries as
  * among ten. No hard links (EPERM): an image's records have no link kind. */
+#define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/random.h>

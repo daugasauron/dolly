@@ -26,6 +26,8 @@ void *__dolly_sbrk(intptr_t increment);
 #define DLMALLOC_EXPORT __attribute__((__visibility__("hidden")))
 #define USE_LOCKS 0
 
+/* Doug Lea's file as it is; a counter it keeps only for its debug checks. */
+#pragma clang diagnostic ignored "-Wunused-but-set-variable"
 #include "upstream/malloc.c"
 
 void *__libc_malloc_impl(size_t size) { return dlmalloc(size); }
