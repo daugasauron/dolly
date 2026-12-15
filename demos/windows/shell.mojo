@@ -156,6 +156,14 @@ struct Shell(Movable):
                 self.home[0].width = width
                 self.home[0].height = height
                 self.home[0].pixels = List[UInt32](length=width * height, fill=0)
+            # A program says its kind after its window is open, which may be after its new line:
+            # an app that is the launcher's becomes the home screen.
+            if at >= 0 and words[4] == "home" and len(self.home) == 0:
+                var app = self.apps.pop(at)
+                if self.front == app.id:
+                    self.front = 0
+                self.home.append(app^)
+                self.show()
         elif words[0] == "raise":
             var id = UInt64(atol(words[1]))
             if self.find(id) >= 0:

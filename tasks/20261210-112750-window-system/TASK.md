@@ -158,6 +158,16 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - windows-browser (a window minimized by its box comes back by the taskbar's button),
     phone-shell-browser and sdl-windows-browser passed once in Chrome, on the GPU and the CPU;
   - the try-it images run the same way.
+- **A race the split brought, found by the 10x series** (15 December, 6 of 60 runs failed, all on
+  the CPU path, while the machine was loaded):
+  - a program opens `/dev/win/new` and then writes `kind dock` or `kind home`; the manager may read
+    the window's `new` line in between, with kind `normal`;
+  - wm then focused the taskbar (window two's title bar in the shade), and the phone shell brought
+    the launcher in front as an app and never made it the home screen (an app's tile tapped showed
+    the home screen's background);
+  - not a test sampling too soon: the managers did not follow a kind that changed on a `ctl` line;
+  - fixed in the managers, C and Mojo: a window that becomes a dock gives up the focus, and an app
+    that becomes `home` leaves the apps and is the home screen. The desks' native tests cover it.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

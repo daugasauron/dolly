@@ -27,10 +27,13 @@ def main() raises:
     comptime W = 400
     comptime H = 800
     var shell = Shell(W, H)
-    shell.manage("new 1 400 800 home launcher")
+    # The launcher's kind comes after its window: from an app it becomes the home screen.
+    shell.manage("new 1 400 800 normal launcher")
+    assert_equal(shell.front, 1)
+    shell.manage("ctl 1 400 800 home launcher")
     assert_equal(shell.target(), 1)
+    assert_equal(shell.front, 0)
     assert_equal(sent(shell, 1, SURFACE), 1)
-    assert_equal(sent(shell, 1, SHOWN), 1)
     # A finger on the home screen reaches the launcher: its press, its move, its release.
     shell.outbox.clear()
     swipe(shell, 100, 200, 100, 200)

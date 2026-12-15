@@ -31,7 +31,7 @@ static uint32_t blend(uint32_t under, uint32_t over, unsigned coverage) {
   return out;
 }
 
-void text_draw(uint32_t *pixels, uint32_t width, uint32_t height, int x, int y, float size, const char *text, uint32_t colour) {
+void text_coverage(uint8_t *coverage, uint32_t width, uint32_t height, int x, int y, float size, const char *text) {
   if (font_bytes == NULL) return;
   const float scale = stbtt_ScaleForPixelHeight(&font, size);
   int ascent;
@@ -43,19 +43,28 @@ void text_draw(uint32_t *pixels, uint32_t width, uint32_t height, int x, int y, 
     stbtt_GetCodepointBitmapBox(&font, *at, scale, scale, &x0, &y0, &x1, &y1);
     const int glyph_width = x1 - x0, glyph_height = y1 - y0;
     if (glyph_width > 0 && glyph_height > 0) {
-      unsigned char *coverage = malloc((size_t)glyph_width * glyph_height);
-      if (coverage == NULL) return;
-      stbtt_MakeCodepointBitmap(&font, coverage, glyph_width, glyph_height, glyph_width, scale, scale, *at);
+      unsigned char *glyph = malloc((size_t)glyph_width * glyph_height);
+      if (glyph == NULL) return;
+      stbtt_MakeCodepointBitmap(&font, glyph, glyph_width, glyph_height, glyph_width, scale, scale, *at);
       for (int row = 0; row < glyph_height; ++row)
         for (int column = 0; column < glyph_width; ++column) {
           const int px = x + x0 + column, py = baseline + y0 + row;
           if (px < 0 || py < 0 || px >= (int)width || py >= (int)height) continue;
-          uint32_t *pixel = &pixels[(size_t)py * width + px];
-          *pixel = blend(*pixel, colour, coverage[row * glyph_width + column]);
+          uint8_t *covered = &coverage[(size_t)py * width + px];
+          if (glyph[row * glyph_width + column] > *covered) *covered = glyph[row * glyph_width + column];
         }
-      free(coverage);
+      free(glyph);
     }
     x += (int)(advance * scale);
     if (x >= (int)width) return;
   }
+}
+
+void text_draw(uint32_t *pixels, uint32_t width, uint32_t height, int x, int y, float size, const char *text, uint32_t colour) {
+  uint8_t *coverage = calloc((size_t)width * height, 1);
+  if (coverage == NULL) return;
+  text_coverage(coverage, width, height, x, y, size, text);
+  for (size_t i = 0; i < (size_t)width * height; ++i)
+    if (coverage[i]) pixels[i] = blend(pixels[i], colour, coverage[i]);
+  free(coverage);
 }

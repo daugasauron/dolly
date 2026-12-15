@@ -31,6 +31,11 @@ def main() raises:
     assert_equal(desk.windows[2].y, 600 - 28)
     assert_equal(sent(desk, 3, SURFACE), 1)
     assert_equal(desk.focused, 2)
+    # A dock whose kind comes after its window: it gives up the focus it was given.
+    desk.manage("new 5 100 28 normal late")
+    desk.manage("ctl 5 100 28 dock late")
+    assert_equal(desk.focused, 2)
+    desk.manage("gone 5")
     desk.manage("new 4 200 100 normal three")
     assert_equal(desk.windows[3].x, 100)
     # A press in the first window's pixels raises and focuses it, and reaches it at its own point.

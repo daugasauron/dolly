@@ -171,8 +171,10 @@ static void manage(char *line) {
   } else if (sscanf(line, "ctl %llu %u %u %15s %n", &id, &width, &height, kind, &title) == 4 && title && (w = find(id))) {
     snprintf(w->title, sizeof(w->title), "%s", line + title);
     compose_window_resize(&w->pixels, width, height);
+    /* A program says its kind after its window is open, which may be after its new line. */
     w->dock = strcmp(kind, "dock") == 0;
     if (w->dock) place_dock(w);
+    if (w->dock && focused == w) focused = NULL, focus(top_shown());
     w->relabel = !w->dock;
   } else if (sscanf(line, "raise %llu", &id) == 1 && (w = find(id)) && !w->dock) {
     w->minimized = 0, raise_window(w), focus(w);

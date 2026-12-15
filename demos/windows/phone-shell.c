@@ -139,6 +139,16 @@ static void close_window(window *w) {
   show();
 }
 
+static void become_home(window *w) {
+  size_t i = 0;
+  while (windows[i] != w) ++i;
+  windows[i] = windows[--count];
+  if (front == w) front = NULL;
+  home = w;
+  sort_recent();
+  show();
+}
+
 static void manage(char *line) {
   unsigned long long id;
   unsigned width, height, x, y;
@@ -146,7 +156,12 @@ static void manage(char *line) {
   window *w;
   if (sscanf(line, "new %llu %u %u %15s", &id, &width, &height, kind) == 4) open_window(id, width, height, kind);
   else if (sscanf(line, "raise %llu", &id) == 1 && (w = find(id)) && w != home) bring(w);
-  else if (sscanf(line, "ctl %llu %u %u", &id, &width, &height) == 3 && (w = find(id))) compose_window_resize(&w->pixels, width, height);
+  else if (sscanf(line, "ctl %llu %u %u %15s", &id, &width, &height, kind) == 4 && (w = find(id))) {
+    compose_window_resize(&w->pixels, width, height);
+    /* A program says its kind after its window is open, which may be after its new line: an app
+     * that is the launcher's becomes the home screen. */
+    if (strcmp(kind, "home") == 0 && home == NULL) become_home(w);
+  }
   else if (sscanf(line, "damage %llu %u %u %u %u", &id, &x, &y, &width, &height) == 5 && (w = find(id))) compose_damage(&w->pixels, y, height);
   else if (sscanf(line, "gone %llu", &id) == 1 && (w = find(id))) close_window(w);
   dirty = 1;

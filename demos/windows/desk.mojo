@@ -168,9 +168,13 @@ struct Desk(Movable):
                 self.windows[at].width = width
                 self.windows[at].height = height
                 self.windows[at].pixels = List[UInt32](length=width * height, fill=0)
+            # A program says its kind after its window is open, which may be after its new line.
             self.windows[at].dock = words[4] == "dock"
             if self.windows[at].dock:
                 self.place_dock(at)
+                if self.focused == id:
+                    self.focused = 0
+                    self.focus(self.top_shown())
         elif head == "raise":
             var at = self.find(UInt64(atol(fields(line, 2)[0][1])))
             if at >= 0 and not self.windows[at].dock:
