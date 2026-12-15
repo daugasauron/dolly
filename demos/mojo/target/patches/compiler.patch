@@ -65,10 +65,10 @@ index 9eaa6a2..03ca3bc 100644
    }
 diff --git a/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
 new file mode 100644
-index 0000000..a5377b2
+index 0000000..e85b539
 --- /dev/null
 +++ b/Mojo/lib/Compiler/ObjectCompiler/Target/Dolly/DollyBackend.cpp
-@@ -0,0 +1,1554 @@
+@@ -0,0 +1,1663 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -81,14 +81,17 @@ index 0000000..a5377b2
 +//
 +// A kernel is optimized as 32-bit LLVM IR and printed as one WGSL compute
 +// entry point:
-+//   - each pointer parameter is a storage buffer `b<N>: array<u32>`, bound in
-+//     parameter order; a pointer value is a byte offset into the buffer its
-+//     parameter names, so a pointer may not be chosen between two buffers,
-+//     stored in memory or converted to an integer;
++//   - each pointer among the parameters, a pointer parameter or a scalar of
++//     a struct parameter (a TileTensor's storage), is a storage buffer
++//     `b<N>: array<u32>`, bound in the order they come; a pointer value is a
++//     byte offset into the buffer it names, so a pointer may not be chosen
++//     between two buffers, stored in memory or converted to an integer;
 +//   - a buffer has atomic words if the kernel has an atomic operation on it
 +//     or stores less than a word into it, which two threads may do to one;
-+//   - the other parameters are 32-bit slots of the read-only buffer `args`,
-+//     bound after the last pointer, in parameter order;
++//   - the parameters' bytes, at the kernel's data layout, are the read-only
++//     buffer `args`, bound after the last pointer: each parameter from the
++//     next word, in order, a pointer as its offset (libmojo-gpu lays them
++//     out so);
 +//   - `block_dim` is the workgroup size, an override constant of the pipeline;
 +//   - control flow is a block number in a loop, which expresses any CFG;
 +//   - a struct that is a value is printed as its scalars;
@@ -125,11 +128,13 @@ index 0000000..a5377b2
 +#include "llvm/IR/Module.h"
 +#include "llvm/IR/Operator.h"
 +#include "llvm/Support/Format.h"
++#include "llvm/Support/MathExtras.h"
 +#include "llvm/Support/raw_ostream.h"
 +#include "llvm/Transforms/Utils/Cloning.h"
 +
 +#include <cmath>
 +#include <map>
++#include <optional>
 +
 +namespace {
 +
@@ -249,8 +254,15 @@ index 0000000..a5377b2
 +  /// The buffer parameters whose words are atomic.
 +  SmallPtrSet<const Value *, 4> Atomic;
 +  DenseMap<const BasicBlock *, unsigned> Blocks;
-+  DenseMap<const Argument *, unsigned> Buffers;
-+  DenseMap<const Argument *, unsigned> Slots;
++  /// A pointer among the parameters: a pointer parameter (leaf 0) or one of
++  /// a struct parameter's scalars.
++  using ParameterLeaf = std::pair<const Argument *, unsigned>;
++  /// Each one's buffer binding, in the order they come.
++  std::map<ParameterLeaf, unsigned> Bindings;
++  /// The first `extractvalue` that takes a pointer out of a struct parameter
++  /// stands for it as a root, and each such root's pointer.
++  std::map<ParameterLeaf, const Value *> LeafRoot;
++  DenseMap<const Value *, ParameterLeaf> LeafRoots;
 +  std::map<uint32_t, unsigned> NonFinite;
 +  /// Whether the kernel has a 64-bit integer, and so needs kWide.
 +  bool Wide = false;
@@ -361,7 +373,7 @@ index 0000000..a5377b2
 +      return "(" + text + "f)";
 +    }
 +    if (auto *argument = dyn_cast<Argument>(value))
-+      return type->isPointerTy() ? "0u" : "a" + utostr(argument->getArgNo());
++      return "a" + utostr(argument->getArgNo());
 +    if (isa<GlobalVariable>(value))
 +      return "0u";
 +    if (isa<ConstantExpr>(value))
@@ -429,6 +441,8 @@ index 0000000..a5377b2
 +          return leaf(part, index);
 +        index -= count;
 +      }
++    } else if (auto *argument = dyn_cast<Argument>(value)) {
++      return "a" + utostr(argument->getArgNo()) + "_" + utostr(index);
 +    } else if (Numbers.count(value)) {
 +      return "v" + utostr(Numbers.lookup(value)) + "_" + utostr(index);
 +    }
@@ -475,18 +489,95 @@ index 0000000..a5377b2
 +      }
 +    } else if (auto *freeze = dyn_cast<FreezeInst>(pointer)) {
 +      found = findRoot(freeze->getOperand(0), visiting);
++    } else if (auto *extract = dyn_cast<ExtractValueInst>(pointer)) {
++      if (std::optional<ParameterLeaf> leaf = parameterLeaf(*extract)) {
++        found = LeafRoot.try_emplace(*leaf, pointer).first->second;
++        LeafRoots[found] = *leaf;
++      }
 +    }
 +    if (found)
 +      Roots[pointer] = found;
 +    return found;
 +  }
 +
++  /// The struct parameter and the scalar of it that `extract` takes, if it
++  /// takes one of a parameter.
++  static std::optional<ParameterLeaf>
++  parameterLeaf(const ExtractValueInst &extract) {
++    SmallVector<const ExtractValueInst *, 4> chain;
++    const Value *whole = &extract;
++    while (auto *inner = dyn_cast<ExtractValueInst>(whole)) {
++      chain.push_back(inner);
++      whole = inner->getAggregateOperand();
++    }
++    auto *parameter = dyn_cast<Argument>(whole);
++    if (!parameter)
++      return std::nullopt;
++    Type *type = parameter->getType();
++    unsigned first = 0;
++    for (auto step = chain.rbegin(); step != chain.rend(); ++step)
++      first += leafAt(type, (*step)->getIndices());
++    return ParameterLeaf(parameter, first);
++  }
++
++  /// The buffer binding of the pointer parameter or struct parameter's
++  /// pointer that `base` is the root of, if it is one.
++  std::optional<unsigned> binding(const Value *base) {
++    if (auto *parameter = dyn_cast_or_null<Argument>(base))
++      return Bindings.at(ParameterLeaf(parameter, 0));
++    auto leaf = LeafRoots.find(base);
++    if (leaf != LeafRoots.end())
++      return Bindings.at(leaf->second);
++    return std::nullopt;
++  }
++
++  /// The scalars of `type` with their byte offsets from `at`, in the order
++  /// `leaves` gives them.
++  void leafOffsets(Type *type, uint64_t at,
++                   SmallVectorImpl<std::pair<Type *, uint64_t>> &parts) {
++    if (auto *record = dyn_cast<StructType>(type)) {
++      const StructLayout *layout = DL.getStructLayout(record);
++      for (unsigned i = 0; i < record->getNumElements(); i++)
++        leafOffsets(record->getElementType(i),
++                    at + layout->getElementOffset(i).getFixedValue(), parts);
++    } else if (auto *array = dyn_cast<ArrayType>(type)) {
++      uint64_t step =
++          DL.getTypeAllocSize(array->getElementType()).getFixedValue();
++      for (uint64_t i = 0; i < array->getNumElements(); i++)
++        leafOffsets(array->getElementType(), at + i * step, parts);
++    } else {
++      parts.push_back({type, at});
++    }
++  }
++
++  /// A parameter's scalar of `type` at the byte `at` of `args`.
++  std::string parameter(Type *type, uint64_t at, const Argument &argument) {
++    std::string word = "args[" + utostr(at / 4) + "]";
++    std::string shift = utostr(at % 4 * 8) + "u";
++    if (isBool(type))
++      return "(((" + word + " >> " + shift + ") & 255u) != 0u)";
++    if (type->isPointerTy())
++      return word;
++    if (type->isFloatTy())
++      return "bitcast<f32>(" + word + ")";
++    if (isWide(type)) {
++      Wide = true;
++      return "vec2<u32>(" + word + ", args[" + utostr(at / 4 + 1) + "])";
++    }
++    if (unsigned width = bits(type))
++      return width == 32 ? word
++                         : "((" + word + " >> " + shift + ") & " +
++                               utostr((1u << width) - 1) + "u)";
++    fail("WGSL has no such parameter type", &argument);
++    return "0u";
++  }
++
 +  /// The array `pointer` points into: `b` is the buffer of a parameter, `m`
 +  /// a local array, `g` a constant global.
 +  std::string memory(const Value *pointer) {
 +    const Value *base = root(pointer);
-+    if (auto *buffer = dyn_cast_or_null<Argument>(base))
-+      return "b" + utostr(Buffers.lookup(buffer));
++    if (std::optional<unsigned> buffer = binding(base))
++      return "b" + utostr(*buffer);
 +    if (auto *global = dyn_cast_or_null<GlobalVariable>(base)) {
 +      bool constant = global->isConstant() && global->hasDefinitiveInitializer();
 +      if (!constant && !isShared(global))
@@ -1314,7 +1405,7 @@ index 0000000..a5377b2
 +  os << "// " << F.getName() << "\n"
 +     << "override block_x: u32 = 1u;\noverride block_y: u32 = 1u;\n"
 +     << "override block_z: u32 = 1u;\n";
-+  unsigned buffers = 0, slots = 0;
++  unsigned buffers = 0;
 +  bool logs = false, waits = false;
 +  for (const BasicBlock &block : F)
 +    for (const Instruction &i : block) {
@@ -1335,56 +1426,72 @@ index 0000000..a5377b2
 +      if (!narrow && (!i.isAtomic() || isa<FenceInst>(i)))
 +        continue;
 +      const Value *base = root(i.getOperand(stored ? 1 : 0));
-+      if (isa_and_nonnull<Argument>(base) || isShared(base))
++      if (isa_and_nonnull<Argument>(base) || LeafRoots.count(base) ||
++          isShared(base))
 +        Atomic.insert(base);
 +    }
++  // Each parameter's bytes, at the kernel's data layout, are a part of
++  // `args` that starts at a word, in order, as libmojo-gpu lays them out. A
++  // pointer among them is its offset into a buffer of its own, bound in the
++  // order the pointers come.
++  struct Read {
++    std::string name;
++    Type *type;
++    uint64_t at;
++    const Argument *argument;
++  };
++  SmallVector<Read, 16> reads;
++  SmallVector<ParameterLeaf, 8> bound;
++  uint64_t bytes = 0;
 +  for (const Argument &argument : F.args()) {
-+    if (!argument.getType()->isPointerTy()) {
-+      Slots[&argument] = slots;
-+      slots += isWide(argument.getType()) ? 2 : 1;
++    Type *type = argument.getType();
++    uint64_t size = DL.getTypeAllocSize(type).getFixedValue();
++    if (!size)
 +      continue;
++    SmallVector<std::pair<Type *, uint64_t>, 8> parts;
++    leafOffsets(type, 0, parts);
++    std::string name = "a" + utostr(argument.getArgNo());
++    for (unsigned k = 0; k < parts.size(); k++) {
++      auto [part, at] = parts[k];
++      if (part->isPointerTy()) {
++        Bindings[ParameterLeaf(&argument, k)] = bound.size();
++        bound.push_back(ParameterLeaf(&argument, k));
++      }
++      reads.push_back({type->isAggregateType() ? name + "_" + utostr(k) : name,
++                       part, bytes + at, &argument});
 +    }
-+    os << "@group(0) @binding(" << buffers << ") var<storage, read_write> b"
-+       << buffers << ": array<"
-+       << (Atomic.count(&argument) ? "atomic<u32>" : "u32") << ">;\n";
-+    Buffers[&argument] = buffers++;
++    bytes = alignTo(bytes + size, 4);
 +  }
-+  if (slots)
++  buffers = bound.size();
++  for (unsigned b = 0; b < buffers; b++) {
++    auto [argument, k] = bound[b];
++    auto leafRoot = LeafRoot.find(bound[b]);
++    const Value *base = argument->getType()->isPointerTy() ? argument
++                        : leafRoot != LeafRoot.end()       ? leafRoot->second
++                                                           : nullptr;
++    os << "@group(0) @binding(" << b << ") var<storage, read_write> b" << b
++       << ": array<" << (base && Atomic.count(base) ? "atomic<u32>" : "u32")
++       << ">;\n";
++  }
++  if (bytes)
 +    os << "@group(0) @binding(" << buffers
 +       << ") var<storage, read> args: array<u32>;\n";
 +  if (logs)
-+    os << "@group(0) @binding(" << buffers + (slots ? 1 : 0)
++    os << "@group(0) @binding(" << buffers + (bytes ? 1 : 0)
 +       << ") var<storage, read_write> log: array<atomic<u32>>;\n";
 +  os << "@compute @workgroup_size(block_x, block_y, block_z)\n"
 +     << "fn kernel(@builtin(global_invocation_id) gid: vec3<u32>,\n"
 +     << "          @builtin(local_invocation_id) lid: vec3<u32>,\n"
 +     << "          @builtin(workgroup_id) wid: vec3<u32>,\n"
 +     << "          @builtin(num_workgroups) nwg: vec3<u32>) {\n";
-+  for (const Argument &argument : F.args())
-+    Wide |= isWide(argument.getType());
 +  // The pipeline's layout has a binding only if the entry point names it.
 +  for (unsigned i = 0; i < buffers; i++)
 +    os << "  _ = arrayLength(&b" << i << ");\n";
 +  if (logs)
 +    os << "  _ = arrayLength(&log);\n";
-+  for (const Argument &argument : F.args()) {
-+    Type *type = argument.getType();
-+    if (type->isPointerTy())
-+      continue;
-+    std::string slot = "args[" + utostr(Slots[&argument]) + "]";
-+    os << "  let a" << argument.getArgNo() << " = ";
-+    if (isBool(type))
-+      os << "(" << slot << " != 0u)";
-+    else if (type->isFloatTy())
-+      os << "bitcast<f32>(" << slot << ")";
-+    else if (unsigned width = bits(type))
-+      os << normalize(slot, width);
-+    else if (isWide(type))
-+      os << "vec2<u32>(" << slot << ", args[" << Slots[&argument] + 1 << "])";
-+    else
-+      fail("WGSL has no such parameter type", &argument);
-+    os << ";\n";
-+  }
++  for (const Read &read : reads)
++    os << "  let " << read.name << " = "
++       << parameter(read.type, read.at, *read.argument) << ";\n";
 +
 +  unsigned number = 0;
 +  for (const BasicBlock &block : F) {
@@ -1601,8 +1708,10 @@ index 0000000..a5377b2
 +    return buffer;
 +  }
 +
-+  ErrorOr<BufferRef> emitObject(llvm::Module &, EmitContext &) const override {
-+    return Error("a WebGPU kernel is WGSL text and has no object file");
++  /// A WebGPU kernel's object is its WGSL, which libmojo-gpu loads.
++  ErrorOr<BufferRef> emitObject(llvm::Module &module,
++                                EmitContext &context) const override {
++    return emitAssembly(module, context);
 +  }
 +
 +  ErrorOr<BufferRef> createArchive(llvm::MutableArrayRef<BufferRef>,

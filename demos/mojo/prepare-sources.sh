@@ -49,9 +49,11 @@ if has_image mojo-compiler; then
 fi
 if has_image mojo; then
   mojo_dir="$(bash scripts/fetch-pinned-checkout.sh modular)"
-  # MAX's packages the mojo package precompiles: max (max.gpu and the rest) and layout.
+  # MAX's packages the mojo package precompiles: max (max.gpu and the rest) and layout, and
+  # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
   node scripts/build-source-tar.mjs "${static_dir}/mojo/mojo-max.tar.gz" \
-    "${mojo_dir}/max/mojo/max" /tmp/mojo-max/max/mojo/max "${mojo_dir}/max/kernels/src/layout" /tmp/mojo-max/max/kernels/src/layout
+    "${mojo_dir}/max/mojo/max" /tmp/mojo-max/max/mojo/max "${mojo_dir}/max/kernels/src/layout" /tmp/mojo-max/max/kernels/src/layout \
+    demos/mojo/target/patches/max.patch /tmp/mojo-max/max.patch
 fi
 # The xxhash package's sources: the library's, xxhsum's, its manual page and both licences.
 if has_image xxhash; then

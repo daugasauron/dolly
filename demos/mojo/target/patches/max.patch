@@ -1,0 +1,247 @@
+diff --git a/max/mojo/max/gpu/host/_device_context_webgpu.mojo b/max/mojo/max/gpu/host/_device_context_webgpu.mojo
+new file mode 100644
+index 0000000..1a22b60
+--- /dev/null
++++ b/max/mojo/max/gpu/host/_device_context_webgpu.mojo
+@@ -0,0 +1,197 @@
++# ===----------------------------------------------------------------------=== #
++# Dolly
++# ===----------------------------------------------------------------------=== #
++"""A launch on WebGPU, the accelerator of a program on Dolly (gpu@0).
++
++A WebGPU kernel is 32-bit code printed as WGSL: each pointer among its
++arguments, also one in a struct such as a `TileTensor`, is a storage buffer of
++its own, bound in the order the arguments and their fields come, and the
++pointer itself is the offset into it. A device pointer on the host is the
++buffer's id above bit 40 and the offset below (libmojo-gpu makes them), so the
++encoder takes both from it. The arguments' bytes are laid out for the kernel's
++32-bit target; an `Int` that does not fit in 32 bits raises.
++"""
++
++from std.builtin.device_passable import (
++    DevicePassable,
++    DevicePointerLike,
++    DeviceTypeEncoder,
++)
++from std.collections.optional import Optional
++from std.memory import unsafe_stack_allocation
++from std.reflection import SourceLocation, reflect
++from std.sys import size_of
++
++from .info import _device_type_encoder_target
++from .device_context import (
++    _checked_call,
++    _DeviceFunctionPtr,
++    _FunctionEnqueuer,
++    DeviceContext,
++)
++from . import Dim, LaunchAttribute
++
++
++@doc_hidden
++@fieldwise_init
++struct WebGPUEnqueueFunctionArgs:
++    """What a WebGPU launch passes to libmojo-gpu: the address and size of each
++    argument's bytes, and the buffer of each pointer in them, in order."""
++
++    var args: Pointer[OpaquePointer[MutUntrackedOrigin], MutUntrackedOrigin]
++    var arg_sizes: Pointer[UInt64, MutUntrackedOrigin]
++    var buffers: Pointer[UInt64, MutUntrackedOrigin]
++    var num_buffers: Int32
++
++
++struct WebGPUDeviceTypeEncoder(DeviceTypeEncoder):
++    """Encodes a WebGPU kernel's arguments: a pointer as its offset, its buffer
++    noted; an `Int` as 32 bits; a struct field by field."""
++
++    var buffers: List[UInt64]
++    var too_wide: Bool
++
++    def __init__(out self):
++        self.buffers = []
++        self.too_wide = False
++
++    comptime _raw_mlir_target = _device_type_encoder_target()
++
++    def encode[
++        ValueType: AnyType
++    ](mut self, value: ValueType, dst: MutOpaquePointer[_]):
++        """Encodes `value` into `dst` at the kernel's data layout.
++
++        Parameters:
++            ValueType: The type of `value`.
++
++        Args:
++            value: The value to encode.
++            dst: Where the kernel's bytes of it go.
++        """
++        comptime host_size = size_of[ValueType]()
++        comptime device_size = size_of[ValueType, target=Self.target()]()
++        var source = Pointer(to=value).unsafe_bitcast[UInt8]()
++        var target = dst.unsafe_bitcast[UInt8]()
++        comptime if reflect[ValueType].base_name() == "Pointer":
++            var address = source.unsafe_bitcast[UInt64]()[]
++            var offset = address & 0xFF_FFFF_FFFF
++            self.too_wide = self.too_wide or offset > 0xFFFF_FFFF
++            target.unsafe_bitcast[UInt32]()[] = UInt32(offset)
++            self.buffers.append(address >> 40)
++        elif host_size == device_size:
++            for i in range(host_size):
++                target[unsafe_offset=i] = source[unsafe_offset=i]
++        elif reflect[ValueType].is_struct():
++            self.encode_fields[ValueType](value, dst)
++        elif host_size == 8 and device_size == 4:
++            var integer = source.unsafe_bitcast[Int64]()[]
++            self.too_wide = self.too_wide or (
++                integer < -(1 << 31) or integer >= (1 << 31)
++            )
++            target.unsafe_bitcast[Int32]()[] = Int32(integer)
++        else:
++            comptime assert False, String(
++                t"a WebGPU kernel cannot take a '{reflect[ValueType].name()}'"
++            )
++
++    def encode_device_ptr[
++        DevicePointerType: DevicePointerLike
++    ](mut self, value: DevicePointerType, dst: MutOpaquePointer[_],):
++        """Encodes a device pointer as its offset, noting its buffer.
++
++        Parameters:
++            DevicePointerType: The type of the device pointer.
++
++        Args:
++            value: The device pointer.
++            dst: Where the kernel's 32 bits of it go.
++        """
++        self.encode(value.unsafe_ptr(), dst)
++
++
++@inline(.always)
++def call_with_pack_checked_webgpu[
++    func: Some[TrivialRegisterPassable],
++    *Ts: DevicePassable,
++    ContextT: _FunctionEnqueuer,
++    num_passed_args: Int,
++](
++    ctx: ContextT,
++    *args: *Ts,
++    func_handle: _DeviceFunctionPtr[mut=True],
++    device_context: DeviceContext,
++    num_captures: Int,
++    extra_hosts: Int,
++    translated_arg_offsets: Array[Int, num_passed_args],
++    extra_align: Int,
++    translated_args_ptr: Pointer[Byte, MutAnyOrigin],
++    grid_dim: Dim,
++    block_dim: Dim,
++    shared_mem_bytes: Int,
++    attributes_ptr: Pointer[LaunchAttribute, MutAnyOrigin],
++    num_attributes: Int,
++    location: SourceLocation,
++) raises:
++    """Encodes a WebGPU kernel's arguments and enqueues it via `ctx`.
++
++    Raises:
++        If the kernel captures values or takes host-layout arguments, which
++        WebGPU has no place for, or an argument does not fit in 32 bits.
++    """
++    if num_captures > 0 or extra_hosts > 0:
++        raise Error(
++            "a WebGPU kernel takes its values as arguments: it cannot capture"
++            " them"
++        )
++    var addresses = unsafe_stack_allocation[
++        num_passed_args + 1, OpaquePointer[MutAnyOrigin]
++    ]()
++    var sizes = unsafe_stack_allocation[num_passed_args + 1, UInt64]()
++    var encoder = WebGPUDeviceTypeEncoder()
++    var count = 0
++    comptime for i in range(num_passed_args):
++        # A negative offset is an argument of no size, which the kernel lacks.
++        var offset = translated_arg_offsets[i]
++        if offset >= 0:
++            var first_word = Pointer(
++                to=translated_args_ptr[unsafe_offset=offset + extra_align]
++            ).unsafe_bitcast[NoneType]()
++            args[i]._to_device_type(encoder, first_word)
++            addresses[unsafe_offset=count] = first_word.as_unsafe_any_origin()
++            sizes[unsafe_offset=count] = UInt64(
++                size_of[Ts[i].device_type, target=encoder.target()]()
++            )
++            count += 1
++    if encoder.too_wide:
++        raise Error(
++            "an argument of a WebGPU kernel does not fit in its 32 bits"
++        )
++    var webgpu_args = WebGPUEnqueueFunctionArgs(
++        addresses.unsafe_bitcast[OpaquePointer[MutUntrackedOrigin]]().unsafe_origin_cast[
++            MutUntrackedOrigin
++        ](),
++        sizes.unsafe_origin_cast[MutUntrackedOrigin](),
++        encoder.buffers.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin](),
++        Int32(len(encoder.buffers)),
++    )
++    var launch = unsafe_stack_allocation[1, OpaquePointer[MutAnyOrigin]]()
++    launch[] = (
++        Pointer(to=webgpu_args).unsafe_bitcast[NoneType]().as_unsafe_any_origin()
++    )
++    _checked_call[func](
++        ctx.enqueue(
++            func_handle,
++            grid_dim,
++            block_dim,
++            shared_mem_bytes,
++            attributes_ptr,
++            num_attributes,
++            launch,
++            UInt32(count),
++            Optional[Pointer[UInt64, MutUntrackedOrigin]](),
++        ),
++        device_context=device_context,
++        location=location,
++    )
++    _ = encoder^
+diff --git a/max/mojo/max/gpu/host/device_context.mojo b/max/mojo/max/gpu/host/device_context.mojo
+index 07277f1..f88b57f 100644
+--- a/max/mojo/max/gpu/host/device_context.mojo
++++ b/max/mojo/max/gpu/host/device_context.mojo
+@@ -89,6 +89,7 @@ from ._device_context_metal import (
+     call_with_pack_checked_metal,
+     call_with_pack_metal,
+ )
++from ._device_context_webgpu import call_with_pack_checked_webgpu
+ from ._launch_args import _compact_zero_sized_capture_slots
+ 
+ from ._device_context_extras import *
+@@ -3775,6 +3776,31 @@ struct DeviceFunction[
+                 location=location.or_else(call_location()),
+             )
+ 
++        elif Self.target.is_webgpu():
++            call_with_pack_checked_webgpu[
++                Self.func, num_passed_args=num_encoded
++            ](
++                ctx,
++                *args,
++                func_handle=self._handle,
++                device_context=self._context.assert_default_target(),
++                num_captures=num_captures,
++                extra_hosts=extra_host_count,
++                translated_arg_offsets=translated_arg_offsets,
++                extra_align=extra_align,
++                translated_args_ptr=translated_args.unsafe_ptr().unsafe_origin_cast[
++                    MutAnyOrigin
++                ](),
++                grid_dim=grid_dim,
++                block_dim=block_dim,
++                shared_mem_bytes=shared_mem_bytes.or_else(0),
++                attributes_ptr=attributes.unsafe_ptr().unsafe_origin_cast[
++                    MutAnyOrigin
++                ](),
++                num_attributes=len(attributes),
++                location=location.or_else(call_location()),
++            )
++
+         else:
+             # Since we skip over zero sized declared dtypes when passing
+             # arguments we need to know the current count of arguments pushed.

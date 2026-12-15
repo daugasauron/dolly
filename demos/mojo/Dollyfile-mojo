@@ -15,12 +15,14 @@ REQUIRES TOOL cc
 REQUIRES TOOL ar
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
+REQUIRES TOOL patch
 REQUIRES TOOL time
 REQUIRES TOOL rm
 
 # MAX's packages from the same tag, as upstream has them.
 SOURCE /dist/static/mojo/mojo-max.tar.gz 14fc344dc3f07bebb7317f8eb232e03cd3d7dd341f20ff7fe13db4b8c87aefed /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
+SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
 SLOP time /usr/bin/mojo precompile -I /usr/lib/mojo -o /usr/lib/mojo/max.mojoc /tmp/mojo-max/max/mojo/max
 SLOP time /usr/bin/mojo precompile -I /usr/lib/mojo -o /usr/lib/mojo/layout.mojoc /tmp/mojo-max/max/kernels/src/layout
 

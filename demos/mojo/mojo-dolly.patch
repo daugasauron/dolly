@@ -60,6 +60,30 @@ index b7d7085..95c01d3 100644
    }
  
    // Print linker arguments for debugging
+diff --git a/Mojo/tools/mojo/Common/Compilation.cpp b/Mojo/tools/mojo/Common/Compilation.cpp
+index de282ec..0020bd3 100644
+--- a/Mojo/tools/mojo/Common/Compilation.cpp
++++ b/Mojo/tools/mojo/Common/Compilation.cpp
+@@ -35,6 +35,7 @@
+ #include "llvm/Support/TargetSelect.h"
+ #include "llvm/Support/Timer.h"
+ #include "llvm/Target/TargetMachine.h"
++#include "llvm/TargetParser/Triple.h"
+ 
+ using namespace M;
+ using namespace KGEN;
+@@ -577,6 +578,11 @@ ErrorOrSuccess M::parseTargetOptions(
+         M::Driver::Device::getAcceleratorArchOrEmpty();
+   }
+ #endif
++  // A program on Dolly has one accelerator, the page's WebGPU device that
++  // gpu@0 lends it.
++  if (compilationOptions.targetAccelerator.empty() &&
++      llvm::Triple(compilationOptions.targetTriple).getOSName() == "dolly")
++    compilationOptions.targetAccelerator = "webgpu";
+ 
+   if (!mcmodel.empty()) {
+     if (!llvm::is_contained({"small", "medium", "large"}, mcmodel)) {
 diff --git a/Mojo/tools/mojo/Run/mojo-run.cpp b/Mojo/tools/mojo/Run/mojo-run.cpp
 index 0e865e2..e5d2bb2 100644
 --- a/Mojo/tools/mojo/Run/mojo-run.cpp

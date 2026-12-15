@@ -1,3 +1,77 @@
+diff --git a/Mojo/stdlib/std/_gpu/host/_webgpu_targets.mojo b/Mojo/stdlib/std/_gpu/host/_webgpu_targets.mojo
+new file mode 100644
+index 0000000..abaaf7f
+--- /dev/null
++++ b/Mojo/stdlib/std/_gpu/host/_webgpu_targets.mojo
+@@ -0,0 +1,68 @@
++# ===----------------------------------------------------------------------=== #
++# Dolly
++# ===----------------------------------------------------------------------=== #
++"""WebGPU, the accelerator of a program on Dolly: the page's device, through
++gpu@0. A kernel is 32-bit code printed as WGSL."""
++
++from std.sys import CompilationTarget
++
++from std._gpu.host.info import (
++    GPUInfo,
++    TargetAccelerator,
++    TargetAcceleratorCollection,
++    TargetAcceleratorType,
++    _K,
++    _KB,
++    _supported_archs_line,
++)
++
++comptime _webgpu_target = CompilationTarget[
++    _mlir_value=__mlir_attr[
++        `#kgen.target<triple = "wasm32-unknown-webgpu", `,
++        `arch = "webgpu", `,
++        `features = "", `,
++        `data_layout = "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32-S128-ni:1:10:20", `,
++        `index_bit_width = 32, `,
++        `simd_bit_width = 128`,
++        `> : !kgen.target`,
++    ]
++]()
++"""A WebGPU kernel: 32-bit integers and pointers, as WGSL has them."""
++
++# WebGPU's default limits: 256 threads in a workgroup, 16 KiB of its storage.
++comptime WebGPU = TargetAccelerator[
++    GPUInfo(
++        name="WebGPU",
++        api="webgpu",
++        arch_name="webgpu",
++        compute=1.0,
++        version="webgpu",
++        sm_count=1,
++        warp_size=32,
++        threads_per_multiprocessor=256,
++        shared_memory_per_multiprocessor=16 * _KB,
++        max_registers_per_block=64 * _K,
++        max_thread_block_size=256,
++    ),
++    _webgpu_target,
++]()
++"""The page's WebGPU device."""
++
++
++struct WebGPUTargets(TargetAcceleratorCollection):
++    """The accelerator Dolly's programs have."""
++
++    comptime vendor_name: String = "WebGPU"
++
++    comptime RAW_TARGETS = TypeList.of[
++        Trait=TargetAcceleratorType,
++        WebGPU._with_cli_values[["webgpu"]],
++    ]().values
++
++    @staticmethod
++    def normalize_target_arch(target_arch0: StaticString) -> String:
++        return String(target_arch0)
++
++    @staticmethod
++    def supported_archs_message() -> String:
++        return String("  ", _supported_archs_line[Self](), "\n\n")
 diff --git a/Mojo/stdlib/std/_gpu/primitives/id.mojo b/Mojo/stdlib/std/_gpu/primitives/id.mojo
 index 8bc4d70..9010d10 100644
 --- a/Mojo/stdlib/std/_gpu/primitives/id.mojo
@@ -97,6 +171,22 @@ index 8bc4d70..9010d10 100644
              comptime intrinsic_name = "llvm.nvvm.read.ptx.sreg.nctaid." + dim
              var i = llvm_intrinsic[
                  intrinsic_name, Int32, has_side_effect=False
+diff --git a/Mojo/stdlib/std/_plugin/_overlay.mojo b/Mojo/stdlib/std/_plugin/_overlay.mojo
+index a73b706..2caf67d 100644
+--- a/Mojo/stdlib/std/_plugin/_overlay.mojo
++++ b/Mojo/stdlib/std/_plugin/_overlay.mojo
+@@ -19,9 +19,11 @@ from .metal import MetalPlugin, MetalTargets
+ 
+ from std._gpu.host.info import TargetAcceleratorCollection
+ from std._gpu.host._builtin_targets import BuiltinTargets
++from std._gpu.host._webgpu_targets import WebGPUTargets
+ 
+ comptime TARGETS = TypeList.of[
+     Trait=TargetAcceleratorCollection,
+     BuiltinTargets,
+     MetalTargets,
++    WebGPUTargets,
+ ]()
 diff --git a/Mojo/stdlib/std/builtin/_format_float.mojo b/Mojo/stdlib/std/builtin/_format_float.mojo
 index 365e989..6361753 100644
 --- a/Mojo/stdlib/std/builtin/_format_float.mojo
