@@ -53,6 +53,7 @@ const display = new Map([
   ["godot/test/godot-flyover-touch-browser.mjs", both],
   ["godot/test/godot-gpu-browser.mjs", both],
   ["gridcraft/test/gridcraft-gpu-browser.mjs", both],
+  ["home-planner/test/home-planner-browser.mjs", both],
   ["local-llm/test/local-llm-browser.mjs", both],
   ["local-llm/test/local-source-browser.mjs", "a GPU window in the installed Firefox"],
   ["mojo/test/mojo-browser.mjs", both],

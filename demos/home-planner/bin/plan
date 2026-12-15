@@ -1,0 +1,435 @@
+#!/usr/bin/janis
+// plan: reads and changes the home planner's plan, the newest plan in ~/plans (or $PLAN), which
+// the app shows and reloads as it changes. Lengths are centimetres, x to the right and y down the
+// plan, heights up from the floor. `plan help` lists the commands.
+import { readFileSync, writeFileSync, renameSync, readdirSync, statSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const LISTS = ["walls", "openings", "rooms", "items", "notes", "marks"];
+const PREFIX = { walls: "w", openings: "o", rooms: "r", items: "i", notes: "n", marks: "m" };
+const KINDS = { wall: "walls", door: "openings", window: "openings", opening: "openings", room: "rooms", item: "items", note: "notes" };
+// The generic furniture the app draws, each at its usual size (width, depth, height), as
+// furniture.gd has them.
+const FURNITURE = { sofa: [210, 90, 80], bed: [160, 200, 50], table: [140, 80, 75], chair: [45, 50, 90],
+  wardrobe: [100, 60, 200], desk: [120, 60, 75], counter: [180, 60, 90], plant: [50, 50, 120] };
+const home = process.env.HOME || "/home/dolly";
+const plans = join(home, "plans");
+const HELP = `plan                    the plan: walls, doors and windows, rooms, items, notes, the person's marks
+plan file               the plan's file (the newest plan in ~/plans, or $PLAN)
+plan set ID KEY=VALUE…  change an element: plan set w3 height=260; plan set i2 at=310,450 rotation=90
+                        plan set o2 open=false (a door shut); plan set r1 floor=herringbone_parquet
+plan add KIND KEY=VALUE…  add one and print its id; KIND is wall, door, window, opening, room, note,
+                        a piece of furniture (sofa, bed, table, chair, wardrobe, desk, counter,
+                        plant: a generic shape at its usual size), or item (a named box):
+                        plan add wall from=0,0 to=420,0 height=250 thickness=12
+                        plan add door wall=w3 at=120 width=80      (at: from the wall's start to the middle)
+                        plan add window wall=w2 at=150 width=120 height=120 sill=90
+                        plan add room name=Kitchen points=0,0,300,0,300,250,0,250
+                        plan add sofa at=200,300 rotation=180 name="Corner sofa" size=240,95,80
+                        plan add item name=Fridge at=60,40 size=65,65,180   (size: width, depth, height)
+                        plan add note at=300,200 text="Not sure of this wall"
+                        A piece's front faces down the plan at rotation 0; rotation turns it clockwise.
+                        model=ID shows a piece as a real model (\`models\` lists them), at its real size,
+                        scale=1.1 larger, keeping its proportions:
+                        plan set i4 model=sofa_02; plan add item model=potted_plant_01 at=40,40
+plan rm ID…             remove elements (a wall takes its doors and windows); plan rm marks removes every mark
+plan shot [FILE]        a PNG of the plan and the 3D view as the person sees them, marks and all; read it to see it
+plan pick X,Y[,H]       where that point (H cm over the floor, 0) shows in the 3D view, and what a click there chooses
+plan render [FILE] [from=X,Y[,H] to=X,Y[,H]] [quality=final|draft] [light=evening]
+                        a realistic picture by Blender, which the app shows: from the 3D view's
+                        camera, or from X,Y on the plan at H cm (160) towards X,Y at H (75);
+                        about two minutes, more the first time; quality=final, for a picture to
+                        keep, takes twice the samples and about twice as long, quality=draft half,
+                        for a quick look; light=evening lit by the lamps, the windows dark
+Values: numbers, x,y pairs, lists of numbers, or text. Each change is written to the file at once
+and shown in the app; the person's Ctrl+Z there undoes it.`;
+
+const number = value => typeof value === "number" ? value : 0;
+const round = value => Math.round(value * 10) / 10;
+
+// A piece that names a real model (`models`) takes the model's real size, times its scale, which
+// keeps the model's proportions, or keeps its own for one made to measure; its kind (sofa,
+// chair…) for the plan's outline; and the model's height off the floor (a hanging lamp's).
+const CATALOGS = ["/usr/share/home-planner/app/catalog.json", join(home, "items", "catalog.json")];
+function modelled(element, given) {
+  if (!given.model && given.scale === undefined) return element;
+  if (!element.model) return element;
+  const model = CATALOGS.filter(existsSync).flatMap(path => JSON.parse(readFileSync(path, "utf8")).models)
+    .find(entry => entry.id === element.model);
+  if (!model) throw new Error(`no model ${element.model}: \`models search\` lists them`);
+  if (model.generator) element.size = given.size ?? element.size ?? model.size;
+  else element.size = model.size.map(length => round(length * (typeof element.scale === "number" ? element.scale : 1)));
+  if (!given.kind && FURNITURE[model.category]) element.kind = model.category;
+  if (model.elevation !== undefined) element.elevation ??= model.elevation;
+  element.name ??= model.name;
+  return element;
+}
+
+function inline(value) {
+  if (Array.isArray(value)) return `[${value.map(inline).join(", ")}]`;
+  if (value && typeof value === "object") return `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${inline(item)}`).join(", ")}}`;
+  if (typeof value === "number") return String(round(value));
+  return JSON.stringify(value);
+}
+
+function text(plan) {
+  const keys = [...Object.keys(plan).filter(key => !LISTS.includes(key)), ...LISTS];
+  return "{\n" + keys.map(key => {
+    const value = plan[key];
+    if (!LISTS.includes(key)) return `  ${JSON.stringify(key)}: ${inline(value)}`;
+    return `  ${JSON.stringify(key)}: ` + (value.length ? `[\n${value.map(element => "    " + inline(element)).join(",\n")}\n  ]` : "[]");
+  }).join(",\n") + "\n}\n";
+}
+
+function parse(path) {
+  try {
+    const plan = JSON.parse(readFileSync(path, "utf8"));
+    if (!plan || !Array.isArray(plan.walls)) return null;
+    for (const list of LISTS) if (!Array.isArray(plan[list])) plan[list] = [];
+    return plan;
+  } catch {
+    return null;
+  }
+}
+
+function planFile() {
+  if (process.env.PLAN) return process.env.PLAN;
+  const files = existsSync(plans) ? readdirSync(plans).filter(name => name.endsWith(".json")).map(name => join(plans, name))
+    .map(path => ({ path, time: statSync(path).mtimeMs })).sort((a, b) => b.time - a.time) : [];
+  const found = files.find(({ path }) => parse(path));
+  if (!found) throw new Error("no plan in ~/plans: write one there (a JSON file with \"walls\"), or ask the person to upload theirs");
+  return found.path;
+}
+
+function save(path, plan) {
+  writeFileSync(path + ".part", text(plan));
+  renameSync(path + ".part", path);
+}
+
+function value(raw) {
+  if (/^-?\d+(\.\d+)?(,-?\d+(\.\d+)?)+$/.test(raw)) return raw.split(",").map(Number);
+  if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+  if (/^[[{]/.test(raw)) try { return JSON.parse(raw); } catch {}
+  if (raw === "true" || raw === "false") return raw === "true";
+  return raw;
+}
+
+function fields(words, walls = []) {
+  const result = {};
+  for (const word of words) {
+    const split = word.indexOf("=");
+    // A door or window's wall may be named alone: plan add door w3 at=120.
+    if (split < 1 && walls.some(wall => wall.id === word)) { result.wall = word; continue; }
+    if (split < 1) throw new Error(`${word}: expected KEY=VALUE`);
+    result[word.slice(0, split)] = value(word.slice(split + 1));
+  }
+  // Room points as one list of numbers become pairs.
+  if (Array.isArray(result.points) && typeof result.points[0] === "number") {
+    const pairs = [];
+    for (let index = 0; index + 1 < result.points.length; index += 2) pairs.push([result.points[index], result.points[index + 1]]);
+    result.points = pairs;
+  }
+  return result;
+}
+
+function find(plan, id) {
+  for (const list of LISTS) {
+    const element = plan[list].find(element => element.id === id);
+    if (element) return [list, element];
+  }
+  throw new Error(`${id}: no such element (plan lists them)`);
+}
+
+function newId(plan, list) {
+  let highest = 0;
+  for (const name of LISTS) for (const { id } of plan[name]) {
+    const match = String(id ?? "").match(new RegExp(`^${PREFIX[list]}(\\d+)$`));
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  return PREFIX[list] + (highest + 1);
+}
+
+const point = pair => Array.isArray(pair) ? `${round(number(pair[0]))},${round(number(pair[1]))}` : "?";
+const length = (a, b) => Math.round(Math.hypot(number(b[0]) - number(a[0]), number(b[1]) - number(a[1])));
+
+function area(points) {
+  let sum = 0;
+  for (let index = 0; index < points.length; index++) {
+    const [x1, y1] = points[index], [x2, y2] = points[(index + 1) % points.length];
+    sum += x1 * y2 - x2 * y1;
+  }
+  return Math.abs(sum) / 20000;
+}
+
+// What a mark is drawn over: the elements within half a metre of its points.
+function near(plan, mark) {
+  const points = mark.points ?? [];
+  const close = (x, y) => points.some(p => Math.hypot(number(p[0]) - x, number(p[1]) - y) < 50);
+  const names = [];
+  for (const wall of plan.walls) {
+    const [a, b] = [wall.from ?? [0, 0], wall.to ?? [0, 0]];
+    const steps = Math.max(1, Math.ceil(length(a, b) / 25));
+    for (let step = 0; step <= steps; step++) {
+      if (close(a[0] + (b[0] - a[0]) * step / steps, a[1] + (b[1] - a[1]) * step / steps)) { names.push(wall.id); break; }
+    }
+  }
+  for (const item of plan.items) if (close(number(item.at?.[0]), number(item.at?.[1]))) names.push(`${item.id} (${item.name})`);
+  for (const room of plan.rooms) {
+    const pts = room.points ?? [];
+    const x = pts.reduce((sum, p) => sum + number(p[0]), 0) / Math.max(pts.length, 1);
+    const y = pts.reduce((sum, p) => sum + number(p[1]), 0) / Math.max(pts.length, 1);
+    if (points.some(p => inside(pts, number(p[0]), number(p[1])))) names.push(`${room.id} (${room.name})`);
+    else if (close(x, y)) names.push(`${room.id} (${room.name})`);
+  }
+  return names;
+}
+
+function inside(polygon, x, y) {
+  let within = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [xi, yi] = polygon[i], [xj, yj] = polygon[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) within = !within;
+  }
+  return within;
+}
+
+// What else an element has, past the fields its line gives: a wall's finish and bands, a door's
+// open, a room's floor and ceiling.
+function extra(element, given) {
+  return Object.entries(element).filter(([key]) => !given.includes(key)).map(([key, item]) => ` ${key}=${inline(item)}`).join("");
+}
+
+// A piece's footprint (cm, its four corners, as the plan turns it) and its height's range.
+function footprint(item) {
+  const [width, depth] = (item.size ?? [60, 60]).map(number);
+  const [x, y] = (item.at ?? [0, 0]).map(number);
+  const turn = number(item.rotation) * Math.PI / 180;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+    const [dx, dy] = [sx * width / 2, sy * depth / 2];
+    return [x + dx * Math.cos(turn) - dy * Math.sin(turn), y + dx * Math.sin(turn) + dy * Math.cos(turn)];
+  });
+}
+
+// Whether two convex outlines overlap (more than touching): no axis of their edges separates them.
+function overlapping(a, b) {
+  for (const outline of [a, b]) {
+    for (let i = 0; i < outline.length; i++) {
+      const [x1, y1] = outline[i], [x2, y2] = outline[(i + 1) % outline.length];
+      const axis = [y1 - y2, x2 - x1];
+      const span = shape => shape.map(([x, y]) => x * axis[0] + y * axis[1]);
+      const [sa, sb] = [span(a), span(b)];
+      if (Math.max(...sa) <= Math.min(...sb) + 0.5 || Math.max(...sb) <= Math.min(...sa) + 0.5) return false;
+    }
+  }
+  return true;
+}
+
+// The pieces a curtain goes through: their footprints overlap and so do their heights (a curtain
+// through a desk), which a person sees as a mistake; a curtain hangs in front of what stands at
+// its window, or around it. (Chairs tucked under a table overlap rightly, so only curtains.)
+function clashes(items) {
+  const found = [];
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const [a, b] = [items[i], items[j]];
+      if (a.kind !== "curtain" && b.kind !== "curtain") continue;
+      const range = item => [number(item.elevation), number(item.elevation) + number((item.size ?? [0, 0, 60])[2])];
+      const [[a0, a1], [b0, b1]] = [range(a), range(b)];
+      if (a1 > b0 + 0.5 && b1 > a0 + 0.5 && overlapping(footprint(a), footprint(b))) found.push(`  ${a.id} ${a.name ?? ""} and ${b.id} ${b.name ?? ""}`);
+    }
+  }
+  return found;
+}
+
+// The stretches of a room's outline that no full wall stands on (sampled every 5 cm, runs of 10 cm
+// or more): a hole in the walls, a room open to the next one, which it names, or a room indoors
+// closed only by a low wall (under 2 m: a parapet, a balcony's railing) with the cold above it.
+// Only walls close a room: curtains and the other pieces never do.
+function gaps(plan) {
+  const found = [];
+  const LOW = 200;
+  const walls = room => plan.walls.filter(wall => room.outdoors || number(wall.height ?? 240) >= LOW);
+  const walledBy = (list, x, y) => list.some(wall => {
+    const [ax, ay] = (wall.from ?? [0, 0]).map(number), [bx, by] = (wall.to ?? [0, 0]).map(number);
+    const span = Math.hypot(bx - ax, by - ay);
+    if (span < 0.5) return false;
+    const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / span;
+    const off = Math.abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / span;
+    return along >= -1 && along <= span + 1 && off <= Math.max(number(wall.thickness), 2) / 2 + 1;
+  });
+  for (const room of plan.rooms) {
+    const pts = (room.points ?? []).map(p => [number(p[0]), number(p[1])]);
+    const full = walls(room);
+    const walled = (x, y) => walledBy(full, x, y);
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      let start = null;
+      for (let at = 5; at <= span - 5 + 0.01 || start !== null; at += 5) {
+        const done = at > span - 5 + 0.01;
+        const [x, y] = [a[0] + (b[0] - a[0]) * at / span, a[1] + (b[1] - a[1]) * at / span];
+        if (!done && !walled(x, y)) { start ??= at; continue; }
+        if (start !== null && at - start >= 10) {
+          const middle = (start + at - 5) / 2;
+          const [mx, my] = [a[0] + (b[0] - a[0]) * middle / span, a[1] + (b[1] - a[1]) * middle / span];
+          // Beyond the edge: the room a step outside it, if any.
+          const [nx, ny] = [(b[1] - a[1]) / span * 8, -(b[0] - a[0]) / span * 8];
+          const next = plan.rooms.find(other => other !== room && (inside(other.points ?? [], mx + nx, my + ny) || inside(other.points ?? [], mx - nx, my - ny)));
+          const from = (d) => point([a[0] + (b[0] - a[0]) * d / span, a[1] + (b[1] - a[1]) * d / span]);
+          const low = walledBy(plan.walls, mx, my) ? " (only a wall under 2 m: open above it)" : "";
+          found.push(`  ${room.id} ${room.name ?? ""}: no wall from ${from(start - 5)} to ${from(at)}, ${Math.round(at - start + 5)} cm${low}, ${next ? `open to ${next.id} ${next.name ?? ""}` : "open to nothing (a hole)"}`);
+        }
+        start = null;
+        if (done) break;
+      }
+    }
+  }
+  return found;
+}
+
+function show(path, plan) {
+  const lines = [`${path}${plan.name ? ` (${plan.name})` : ""}: ${LISTS.map(list => `${plan[list].length} ${list}`).join(", ")}`];
+  const walls = new Map(plan.walls.map(wall => [wall.id, wall]));
+  if (plan.walls.length) lines.push("walls (from -> to, then its length, height and thickness):");
+  for (const wall of plan.walls) lines.push(`  ${wall.id}  ${point(wall.from)} -> ${point(wall.to)}  ${length(wall.from ?? [0, 0], wall.to ?? [0, 0])} long, ${round(number(wall.height))} high, ${round(number(wall.thickness))} thick${extra(wall, ["id", "from", "to", "height", "thickness"])}`);
+  if (plan.openings.length) lines.push("openings (on a wall, at = from the wall's start to the middle):");
+  for (const opening of plan.openings) {
+    const wall = walls.get(opening.wall);
+    lines.push(`  ${opening.id}  ${opening.type ?? "door"} on ${opening.wall}${wall ? "" : " (no such wall)"} at ${round(number(opening.at))}, ${round(number(opening.width))} wide, ${round(number(opening.height))} high, sill ${round(number(opening.sill))}${extra(opening, ["id", "type", "wall", "at", "width", "height", "sill"])}`);
+  }
+  if (plan.rooms.length) lines.push("rooms:");
+  for (const room of plan.rooms) lines.push(`  ${room.id}  ${room.name ?? ""}  ${area(room.points ?? []).toFixed(1)} m²  ${(room.points ?? []).map(point).join(" ")}${extra(room, ["id", "name", "points"])}`);
+  if (plan.items.length) lines.push("items (at = the middle; size = width, depth, height; rotation in degrees, clockwise):");
+  for (const item of plan.items) {
+    lines.push(`  ${item.id}  ${item.name ?? ""}  at ${point(item.at)}  ${(item.size ?? []).map(round).join(" x ")}  rotation ${round(number(item.rotation))}${extra(item, ["id", "name", "at", "size", "rotation"])}`);
+  }
+  const open = gaps(plan);
+  if (open.length) lines.push("rooms' outlines with no full wall (close a hole with a wall; a room open to the next may be meant):", ...open);
+  const through = clashes(plan.items);
+  if (through.length) lines.push("curtains through pieces (hang the curtain in front of the piece, or move it):", ...through);
+  if (plan.notes.length) lines.push("notes:");
+  for (const note of plan.notes) lines.push(`  ${note.id}  at ${point(note.at)}: ${note.text ?? ""}`);
+  if (plan.marks.length) lines.push("marks (the person's pen, in its colour in the picture; 3d points are x,y,height):");
+  for (const mark of plan.marks) {
+    const points = mark.points ?? [];
+    const xs = points.map(p => number(p[0])), ys = points.map(p => number(p[1]));
+    lines.push(`  ${mark.id}  ${mark.colour ?? "red"}, ${mark.view ?? "plan"}, ${points.length} points over x ${Math.min(...xs)}..${Math.max(...xs)}, y ${Math.min(...ys)}..${Math.max(...ys)}` +
+      (mark.view === "3d" ? `, height ${Math.min(...points.map(p => number(p[2])))}..${Math.max(...points.map(p => number(p[2])))}` : "") +
+      `; near ${near(plan, mark).join(", ") || "nothing"}`);
+  }
+  return lines.join("\n");
+}
+
+async function shot(target) {
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "shots"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const path = target ?? join(directory, "shots", `shot-${id}.png`);
+  writeFileSync(join(directory, "shot.request.part"), `${id} ${path}\n`);
+  renameSync(join(directory, "shot.request.part"), join(directory, "shot.request"));
+  for (let waited = 0; waited < 20000; waited += 200) {
+    if (existsSync(path)) return `${path}: the plan (top) and the 3D view (bottom) as the person sees them; read it to see it`;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error("the app did not answer: is it running?");
+}
+
+// The app answers where a point of the plan shows in the 3D view and what a click there chooses.
+async function pick(where) {
+  const [x, y, h = 0] = String(where ?? "").split(",").map(Number);
+  if (![x, y, h].every(Number.isFinite)) throw new Error("plan pick X,Y[,H]: a point of the plan in cm, H over the floor");
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "picks"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const answer = join(directory, "picks", `pick-${id}.txt`);
+  writeFileSync(join(directory, "pick.request.part"), `${id} ${x} ${y} ${h} ${answer}\n`);
+  renameSync(join(directory, "pick.request.part"), join(directory, "pick.request"));
+  for (let waited = 0; waited < 20000; waited += 200) {
+    if (existsSync(answer)) return `${x},${y} at ${h} cm: ${readFileSync(answer, "utf8").trim()}`;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error("the app did not answer: is it running?");
+}
+
+// The app renders as its Render button does, from the 3D view's camera or one named (from=X,Y[,H]
+// to=X,Y[,H]), then shows the picture; this waits for it.
+async function render(words) {
+  const directory = "/tmp/home-planner";
+  mkdirSync(join(directory, "render"), { recursive: true });
+  const id = `${Date.now()}-${process.pid}`;
+  const named = words.filter(word => /^(from|to)=-?[\d.]+,-?[\d.]+(,-?[\d.]+)?$|^quality=(final|draft)$|^light=evening$/.test(word));
+  const path = words.find(word => !word.includes("=")) ?? join(directory, "render", `render-${id}.png`);
+  writeFileSync(join(directory, "render.request.part"), `${[id, path, ...named].join(" ")}\n`);
+  renameSync(join(directory, "render.request.part"), join(directory, "render.request"));
+  for (let waited = 0; waited < 1_800_000; waited += 1000) {
+    if (existsSync(path)) {
+      const log = readFileSync(`${path}.log`, "utf8");
+      return `${path}: the 3D view rendered by Blender; read it to see it\n${log.match(/^render: .*$/m)?.[0] ?? ""}`;
+    }
+    if (existsSync(`${path}.failed`)) throw new Error(`the render failed: ${readFileSync(`${path}.failed`, "utf8")}`);
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error("no picture after 30 minutes");
+}
+
+async function main([command = "show", ...rest]) {
+  if (command === "help" || command === "--help") return HELP;
+  if (command === "shot") return shot(rest[0]);
+  if (command === "pick") return pick(rest[0]);
+  if (command === "render") return render(rest);
+  const path = planFile();
+  const plan = parse(path);
+  if (command === "file") return path;
+  if (command === "show") return show(path, plan);
+  if (command === "set") {
+    const [id, ...words] = rest;
+    const [, element] = find(plan, id);
+    const given = fields(words);
+    modelled(Object.assign(element, given), given);
+    save(path, plan);
+    return `${id}: ${inline(element)}`;
+  }
+  if (command === "add") {
+    const [kind, ...words] = rest;
+    const list = KINDS[kind] ?? (FURNITURE[kind] ? "items" : undefined);
+    if (!list) throw new Error(`${kind}: add wall, door, window, opening, room, item, note or ${Object.keys(FURNITURE).join(", ")}`);
+    const given = fields(words, list === "openings" ? plan.walls : []);
+    const piece = FURNITURE[kind] ? kind : given.kind;
+    const element = { id: newId(plan, list), ...(list === "openings" ? { type: kind } : {}),
+      ...(FURNITURE[piece] ? { name: piece[0].toUpperCase() + piece.slice(1), kind: piece, size: FURNITURE[piece] } : {}), ...given };
+    if (list === "openings" && !plan.walls.some(wall => wall.id === element.wall)) throw new Error(`a ${kind} needs wall=ID of a wall`);
+    if (list === "openings") element.sill ??= kind === "window" ? 90 : 0;
+    if (list === "openings") element.height ??= kind === "window" ? 120 : 205;
+    if (list === "openings") element.width ??= kind === "window" ? 120 : 80;
+    if (list === "walls") element.height ??= Math.max(0, ...plan.walls.map(wall => number(wall.height))) || 240;
+    if (list === "walls") element.thickness ??= 10;
+    if (list === "items") element.rotation ??= 0;
+    if (list === "items") modelled(element, given);
+    plan[list].push(element);
+    save(path, plan);
+    return `${element.id}: ${inline(element)}`;
+  }
+  if (command === "rm") {
+    const removed = [];
+    for (const id of rest) {
+      if (id === "marks") { removed.push(...plan.marks.map(mark => mark.id)); plan.marks = []; continue; }
+      const [list, element] = find(plan, id);
+      plan[list] = plan[list].filter(other => other !== element);
+      removed.push(id);
+      if (list === "walls") {
+        removed.push(...plan.openings.filter(opening => opening.wall === id).map(opening => opening.id));
+        plan.openings = plan.openings.filter(opening => opening.wall !== id);
+      }
+    }
+    save(path, plan);
+    return `removed ${removed.join(" ") || "nothing"}`;
+  }
+  throw new Error(`${command}: unknown; plan help lists the commands`);
+}
+
+try {
+  console.log(await main(process.argv.slice(2)));
+} catch (error) {
+  console.error(`plan: ${error.message}`);
+  process.exit(1);
+}

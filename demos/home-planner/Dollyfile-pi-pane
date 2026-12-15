@@ -1,0 +1,26 @@
+DOLLY 8
+PACKAGE pi-pane
+REQUIRES HOST runtime@0
+
+# pi-pane: Pi's terminal in a pane of the home planner. Pi runs on a pseudo-terminal whose
+# screen is Dolly's own terminal: Ghostty's terminal library, which the ghostty-build toolchain
+# builds, drawn by the page's display driver (programs/ghostty/display.c), compiled into the
+# program from the source the toolchain builds its driver from. The library and its headers
+# are copied where the image keeps files (a COPY never lands in /tmp).
+FROM /Dollyfile-system-build 2ccf6e84511066a938bfeaca6744cf79aa46889423f58137de97d5aaefb3b5a4
+USE /Dollyfile-libdolly-display 945d24af1cd1203a11f0496a96ae93ef948812531ed492bac6f2277dd50cdd27
+USE /Dollyfile-libdolly-input 838a67fc32755e496d5f2f44347f77043b9441acf1b35b5f74f424a4fdd9939e
+COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/lib/libghostty-vt.a /usr/lib/pi-pane/libghostty-vt.a
+COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/include/ghostty /usr/lib/pi-pane/ghostty
+COPY /Dollyfile-ghostty-build 7d49177754c3f0e0b78a4bae476c78e673ddd78d8a7c79e01622d18b477418db /usr/share/licenses/ghostty /usr/share/licenses/pi-pane/ghostty
+REQUIRES HEADER libc
+REQUIRES HEADER display
+REQUIRES HEADER input
+REQUIRES TOOL cc
+
+SOURCE /dist/static/default/ghostty/display.c a7e79a8cf1eeae5538e673eb66c644e7466a5d9a03bf621d2c32c090be2f1a4b /tmp/pi-pane/display.c
+SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/pi-pane/stb_truetype.h
+SOURCE /dist/static/default/stb_image.h 594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3 /tmp/pi-pane/stb_image.h
+SOURCE /dist/static/home-planner/pi-pane.c 5c92cf22cc173acd5562171afdf8a09c69ca88720ec14d772b0b45f8e28cce8e /tmp/pi-pane/pi-pane.c
+SLOP cc -O2 -I /tmp/pi-pane -I /usr/lib/pi-pane /tmp/pi-pane/pi-pane.c -L /usr/lib/pi-pane -lghostty-vt -o /usr/bin/pi-pane
+EXPORTS TOOL pi-pane

@@ -1,0 +1,34 @@
+{
+  "name": "Example: a small flat",
+  "walls": [
+    {"id": "w1", "from": [0, 0], "to": [700, 0], "height": 250, "thickness": 15},
+    {"id": "w2", "from": [700, 0], "to": [700, 500], "height": 250, "thickness": 15},
+    {"id": "w3", "from": [700, 500], "to": [0, 500], "height": 250, "thickness": 15},
+    {"id": "w4", "from": [0, 500], "to": [0, 0], "height": 250, "thickness": 15},
+    {"id": "w5", "from": [420, 0], "to": [420, 300], "height": 250, "thickness": 10},
+    {"id": "w6", "from": [420, 300], "to": [700, 300], "height": 250, "thickness": 10}
+  ],
+  "openings": [
+    {"id": "o1", "type": "door", "wall": "w4", "at": 400, "width": 90, "height": 205, "sill": 0},
+    {"id": "o2", "type": "door", "wall": "w6", "at": 60, "width": 80, "height": 205, "sill": 0},
+    {"id": "o3", "type": "window", "wall": "w1", "at": 200, "width": 160, "height": 130, "sill": 80},
+    {"id": "o4", "type": "window", "wall": "w2", "at": 150, "width": 120, "height": 130, "sill": 80},
+    {"id": "o5", "type": "window", "wall": "w3", "at": 300, "width": 160, "height": 130, "sill": 80}
+  ],
+  "rooms": [
+    {"id": "r1", "name": "Living room", "points": [[0, 0], [420, 0], [420, 300], [700, 300], [700, 500], [0, 500]]},
+    {"id": "r2", "name": "Bedroom", "points": [[420, 0], [700, 0], [700, 300], [420, 300]]}
+  ],
+  "items": [
+    {"id": "i1", "name": "Sofa", "kind": "sofa", "at": [200, 420], "size": [210, 90, 80], "rotation": 180},
+    {"id": "i2", "name": "Table", "kind": "table", "at": [200, 200], "size": [140, 80, 75], "rotation": 0},
+    {"id": "i3", "name": "Bed", "kind": "bed", "at": [560, 130], "size": [160, 200, 50], "rotation": 90},
+    {"id": "i4", "name": "Wardrobe", "kind": "wardrobe", "at": [660, 240], "size": [100, 60, 210], "rotation": 270},
+    {"id": "i5", "name": "Kitchen counter", "kind": "counter", "at": [560, 470], "size": [240, 60, 90], "rotation": 180},
+    {"id": "i6", "name": "Chair", "kind": "chair", "at": [200, 130], "size": [45, 50, 90], "rotation": 0},
+    {"id": "i7", "name": "Chair", "kind": "chair", "at": [200, 270], "size": [45, 50, 90], "rotation": 180},
+    {"id": "i8", "name": "Plant", "kind": "plant", "at": [370, 450], "size": [50, 50, 120], "rotation": 0}
+  ],
+  "notes": [],
+  "marks": []
+}
