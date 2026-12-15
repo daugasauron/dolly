@@ -24,7 +24,7 @@ REQUIRES TOOL rm
 
 # MAX's packages as upstream has them at the compiler's commit, which is checked, and
 # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
-SOURCE /dist/static/mojo/mojo-max.tar.gz 373d46e4071db90998f8e473c690c4c499556d33dccd438aad222a0e698085f4 /tmp/mojo-max.tar.gz
+SOURCE /dist/static/mojo/mojo-max.tar.gz 089b242c841fa2227f42f81f0aa763404ca0424d7378238790e78645aa1ec254 /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
 SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
 SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
