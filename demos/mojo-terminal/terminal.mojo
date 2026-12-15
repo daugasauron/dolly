@@ -7,20 +7,38 @@ Usage: terminal [COLUMNS ROWS]. It ends with the shell, when its window is close
 
 from std.ffi import external_call
 from std.sys import argv
+from std.time import perf_counter_ns
 
 from aretha import Rect
-from tina import CLOSE, FRAME, KEY, POLL_HANG_UP, POLL_IN, RESIZE, TEXT, Ending, File, PollFd, Record, poll
-from whitney import Atlas, DrawList, Font, Window
+from tina import (
+    CLOSE, CONTROL, FRAME, KEY, POINTER, POLL_HANG_UP, POLL_IN, RELEASE, RESIZE, SCROLL, TEXT, Ending, File, PollFd,
+    Record, poll, read_clip,
+)
+from whitney import DrawList, Window, default_atlas
 
 from ghostty import Terminal
 from keys import Keys
+from mouse import Geometry, Mouse
 from paint import Cell, Cursor, Painter
 
-comptime FONT = "/usr/share/fonts/IosevkaTerm-SemiBold.ttf"
-comptime PIXELS = 20
-comptime BACKGROUND: UInt32 = 0xFF1C1C1C  # RGBA words, red in the low byte: the site's palette.
-comptime FOREGROUND: UInt32 = 0xFF5CD4F2
-comptime CURSOR: UInt32 = 0xFF5CD4F2
+comptime PIXELS = 20  # The font's lines at first; Ctrl+= and Ctrl+- change them.
+# The kernel's terminal's colours where the page sets none (host/display/display.mjs): RGBA words,
+# red in the low byte.
+comptime BACKGROUND: UInt32 = 0xFF262626
+comptime FOREGROUND: UInt32 = 0xFFD7E3E8
+comptime ACCENT: UInt32 = 0xFF5CD4F2
+comptime DIM: UInt32 = 0xFF6C7377
+
+
+def named_colours() -> List[UInt32]:
+    """The 16 colours programs name: black is the background, yellow and bright yellow the accent,
+    bright black dimmed, the rest the text's colour."""
+    var named = List[UInt32](length=16, fill=FOREGROUND)
+    named[0] = BACKGROUND
+    named[3] = ACCENT
+    named[8] = DIM
+    named[11] = ACCENT
+    return named^
 
 
 struct Screen:
@@ -31,16 +49,19 @@ struct Screen:
     var painter: Painter
     var terminal: Terminal
     var master: File  # The pty's: the shell's output in, its keys out.
+    var pixels: Int  # The font's size.
     var columns: Int
     var rows: Int
     var cells: List[List[Cell]]
     var cursor: Cursor
+    var whole: Bool  # The next frame paints the window whole: it was resized, or the font was.
     var dirty: List[Int]
     var lines: List[List[Cell]]
 
     def __init__(out self, columns: Int, rows: Int) raises:
         self.window = Window("terminal", 8, 8)
-        self.painter = Painter(Atlas(Font(FONT, PIXELS), self.window.compositor), self.window.compositor, BACKGROUND)
+        self.pixels = PIXELS
+        self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)
         self.window.resize(columns * self.painter.cell_width, rows * self.painter.cell_height)
         self.columns = columns
         self.rows = rows
@@ -50,24 +71,41 @@ struct Screen:
             raise Error("terminal: no pty or no shell")
         self.master = File(fd=master)
         self.terminal = Terminal(columns, rows, master)
-        self.terminal.resize(columns, rows, self.painter.cell_width, self.painter.cell_height)
+        self.terminal.colours(BACKGROUND, FOREGROUND, ACCENT, named_colours())
         self.cells = List[List[Cell]]()
-        self.cursor = Cursor(0, -1, 0, CURSOR)
+        self.cursor = Cursor(0, -1, 0, ACCENT)
+        self.whole = True
         self.dirty = List[Int]()
         self.lines = List[List[Cell]]()
-        self._blank()
+        self.fit()
 
-    def _blank(mut self):
-        self.cells = List[List[Cell]](length=self.rows, fill=List[Cell](length=self.columns, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
-
-    def resize(mut self, width: Int, height: Int) raises:
-        """The window at the size its manager gives, as many cells as fit."""
+    def fit(mut self) raises:
+        """As many cells as the window holds, the shell told; the next frame whole."""
+        var width = self.window.width()
+        var height = self.window.height()
         self.columns = max(width // self.painter.cell_width, 1)
         self.rows = max(height // self.painter.cell_height, 1)
-        self.window.resize(width, height)
         self.terminal.resize(self.columns, self.rows, self.painter.cell_width, self.painter.cell_height)
         external_call["terminal_resize", NoneType](self.master.fd, Int32(self.rows), Int32(self.columns), Int32(width), Int32(height))
-        self._blank()
+        self.cells = List[List[Cell]](length=self.rows, fill=List[Cell](length=self.columns, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
+        self.whole = True
+
+    def resize(mut self, width: Int, height: Int) raises:
+        """The window at the size its manager gives."""
+        self.window.resize(width, height)
+        self.fit()
+
+    def font_size(mut self, pixels: Int) raises:
+        """The font at lines of `pixels`, within 8 and 72, and the cells the window holds then."""
+        self.pixels = min(max(pixels, 8), 72)
+        self.painter.atlas.size(self.pixels)
+        self.painter.measure(self.window.compositor)
+        self.fit()
+
+    def geometry(self) -> Geometry:
+        return Geometry(
+            self.window.width(), self.window.height(), self.painter.cell_width, self.painter.cell_height, self.columns, self.rows
+        )
 
     def present(mut self) raises -> Bool:
         """The rows that changed and the cursor's rows before and after, painted and shown; False
@@ -75,7 +113,7 @@ struct Screen:
         self.dirty.clear()
         self.lines.clear()
         var last = self.cursor.row
-        if not self.terminal.frame(FOREGROUND, BACKGROUND, CURSOR, self.dirty, self.lines, self.cursor):
+        if not self.terminal.frame(FOREGROUND, BACKGROUND, ACCENT, self.dirty, self.lines, self.cursor) and not self.whole:
             return False
         var paint = List[Int]()
         for at in range(len(self.dirty)):
@@ -83,11 +121,18 @@ struct Screen:
             if row >= 0 and row < self.rows:
                 self.cells[row] = self.lines[at].copy()
                 paint.append(row)
+        var list = DrawList()
+        var damage = List[Rect]()
+        if self.whole:
+            # The margin below and right of the cells too.
+            var all = Rect(0, 0, self.window.width(), self.window.height())
+            list.rect(all, BACKGROUND)
+            damage.append(all)
+            paint = [row for row in range(self.rows)]
+            self.whole = False
         for row in [last, self.cursor.row]:
             if row >= 0 and row < self.rows and row not in paint:
                 paint.append(row)
-        var list = DrawList()
-        var damage = List[Rect]()
         for row in paint:
             self.painter.row(self.window.compositor, row, self.cells[row], list)
             damage.append(self.painter.row_rect(row, self.columns))
@@ -97,15 +142,49 @@ struct Screen:
         return True
 
 
+def paste_key(record: Record) -> Bool:
+    """A paste's chord, which the page sends the window once it has put the browser's text in
+    /dev/clip (input@0): Ctrl+V or Cmd+V, with Shift or not (the phone's Paste button is Ctrl+V),
+    or Shift+Insert."""
+    var shift = record.modifiers & 1 != 0
+    var control_or_command = record.modifiers & (2 | 8) != 0
+    var code = record.code()
+    return record.action != RELEASE and (code == "KeyV" and control_or_command or code == "Insert" and shift and not control_or_command)
+
+
+def font_key(record: Record) -> Int:
+    """Ctrl+= and Ctrl+- as the font's change in pixels, 0 for any other key."""
+    if record.action == RELEASE or not (record.modifiers & CONTROL):
+        return 0
+    var code = record.code()
+    if code == "Equal" or code == "NumpadAdd":
+        return 1
+    if code == "Minus" or code == "NumpadSubtract":
+        return -1
+    return 0
+
+
+def report(var took: List[Int]):
+    """Its frames, and how long one took to paint and put in the window's frame file, in
+    microseconds: the median and the 95th percentile."""
+    if len(took) == 0:
+        return
+    sort(took)
+    print("terminal:", len(took), "frames, painting took", took[len(took) // 2] // 1000, "us (median),",
+        took[len(took) * 95 // 100] // 1000, "us (95th percentile)")
+
+
 def main() raises:
     var columns = Int(argv()[1]) if len(argv()) > 2 else 80
     var rows = Int(argv()[2]) if len(argv()) > 2 else 24
     var ending = Ending()
     var screen = Screen(columns, rows)
     var keys = Keys()
+    var mouse = Mouse(screen.terminal)
     var records = List[Record]()
     var output = List[UInt8](length=65536, fill=0)
     var waiting = False  # For the manager's FRAME: the last frame is not on the screen yet.
+    var took = List[Int]()
     var running = True
     while running:
         var fds: List[PollFd] = [
@@ -128,8 +207,20 @@ def main() raises:
             records.clear()
             _ = screen.window.read(records)
             for ref record in records:
-                if record.type == KEY:
-                    _ = screen.master.write(keys.encode(record, screen.terminal.handle))
+                if record.type == KEY and font_key(record) != 0:
+                    screen.font_size(screen.pixels + font_key(record))
+                elif record.type == KEY and paste_key(record):
+                    screen.terminal.bottom()
+                    screen.terminal.paste(read_clip().as_bytes())
+                elif record.type == KEY:
+                    var bytes = keys.encode(record, screen.terminal.handle)
+                    if len(bytes) > 0:
+                        screen.terminal.bottom()  # Typing shows the newest output again.
+                        _ = screen.master.write(bytes)
+                elif record.type == POINTER:
+                    _ = screen.master.write(mouse.pointer(screen.terminal, record, screen.geometry()))
+                elif record.type == SCROLL:
+                    _ = screen.master.write(mouse.scroll(screen.terminal, record, screen.geometry()))
                 elif record.type == TEXT:
                     _ = screen.master.write(record.text().as_bytes())
                 elif record.type == RESIZE:
@@ -140,4 +231,10 @@ def main() raises:
                 elif record.type == CLOSE:
                     running = False
         if running and not waiting:
+            var start = perf_counter_ns()
             waiting = screen.present()
+            if waiting:
+                took.append(Int(perf_counter_ns() - start))
+    _ = mouse^  # Before the terminal, whose references its selection gesture holds.
+    _ = screen^
+    report(took^)

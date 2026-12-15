@@ -9,7 +9,7 @@ those, the cursor, and cleans it.
 from std.ffi import external_call
 from std.memory import OpaquePointer
 
-from paint import BLOCK, STRIKETHROUGH, TAIL, UNDERLINE, WIDE, Cell, Cursor
+from paint import BLOCK, BOLD, ITALIC, STRIKETHROUGH, TAIL, UNDERLINE, WIDE, Cell, Cursor
 
 # The data keys this reads (render.h, screen.h) and the options it sets (terminal.h).
 comptime _STATE_DIRTY: Int32 = 3
@@ -25,10 +25,19 @@ comptime _CELL_STYLE: Int32 = 2
 comptime _CELL_GRAPHEMES: Int32 = 4
 comptime _CELL_BACKGROUND: Int32 = 5
 comptime _CELL_FOREGROUND: Int32 = 6
+comptime _CELL_SELECTED: Int32 = 7
 comptime _CELL_WIDE: Int32 = 3
 comptime _OPT_USERDATA: Int32 = 1
 comptime _OPT_WRITE_PTY: Int32 = 2
+comptime _OPT_FOREGROUND: Int32 = 12
+comptime _OPT_BACKGROUND: Int32 = 13
+comptime _OPT_CURSOR: Int32 = 14
+comptime _OPT_PALETTE: Int32 = 15
+comptime _OPT_SCROLLBACK_BYTES: Int32 = 28
+comptime SCROLLBACK = 16 << 20  # Bytes of the screen's history, as the kernel's terminal keeps.
 # GhosttyStyle's flags, a uint16 at offset 12 of its 16 bytes.
+comptime _BOLD: UInt16 = 1 << 0
+comptime _ITALIC: UInt16 = 1 << 1
 comptime _FAINT: UInt16 = 1 << 2
 comptime _INVERSE: UInt16 = 1 << 4
 comptime _INVISIBLE: UInt16 = 1 << 5
@@ -39,6 +48,11 @@ comptime _UNDERLINE_STYLE: UInt16 = 0x7 << 8
 def _rgba(colour: List[UInt8]) -> UInt32:
     """GhosttyColorRgb's three bytes as an RGBA word, red in the low byte."""
     return UInt32(0xFF000000) | UInt32(colour[2]) << 16 | UInt32(colour[1]) << 8 | UInt32(colour[0])
+
+
+def _rgb(colour: UInt32) -> List[UInt8]:
+    """An RGBA word as GhosttyColorRgb's three bytes."""
+    return [UInt8(colour & 0xFF), UInt8((colour >> 8) & 0xFF), UInt8((colour >> 16) & 0xFF)]
 
 
 def _faint(colour: UInt32, background: UInt32) -> UInt32:
@@ -86,6 +100,9 @@ struct Terminal(Movable):
         self.cells = handles[3]
         _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_USERDATA, Int(pty))
         _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_WRITE_PTY, _address(_reply))
+        var scrollback = SCROLLBACK
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_SCROLLBACK_BYTES, Int(Pointer(to=scrollback)))
+        _ = scrollback  # Its address went as an integer.
 
     def __deinit__(deinit self):
         external_call["ghostty_render_state_row_cells_free", NoneType](self.cells)
@@ -93,9 +110,43 @@ struct Terminal(Movable):
         external_call["ghostty_render_state_free", NoneType](self.state)
         external_call["ghostty_terminal_free", NoneType](self.handle)
 
+    def colours(self, background: UInt32, foreground: UInt32, cursor: UInt32, named: List[UInt32]):
+        """The terminal's colours, RGBA words: its defaults, and the 16 programs name; the other 240
+        are libghostty-vt's."""
+        var palette = List[UInt8](length=256 * 3, fill=0)
+        external_call["ghostty_color_palette_default", NoneType](palette.unsafe_ptr())
+        for at in range(min(len(named), 16)):
+            var rgb = _rgb(named[at])
+            for channel in range(3):
+                palette[at * 3 + channel] = rgb[channel]
+        var fg = _rgb(foreground)
+        var bg = _rgb(background)
+        var cur = _rgb(cursor)
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_FOREGROUND, Int(fg.unsafe_ptr()))
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_BACKGROUND, Int(bg.unsafe_ptr()))
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_CURSOR, Int(cur.unsafe_ptr()))
+        _ = external_call["ghostty_terminal_set", Int32](self.handle, _OPT_PALETTE, Int(palette.unsafe_ptr()))
+        # Their addresses went as integers: held until libghostty-vt has copied them.
+        _ = fg^
+        _ = bg^
+        _ = cur^
+        _ = palette^
+
     def write(self, bytes: Span[UInt8, _]):
         """The program's output."""
         external_call["ghostty_terminal_vt_write", NoneType](self.handle, bytes.unsafe_ptr(), len(bytes))
+
+    def scroll(self, rows: Int):
+        """The viewport `rows` rows toward older output where negative, toward the newest where not."""
+        external_call["terminal_scroll", NoneType](self.handle, Int32(0), rows)
+
+    def bottom(self):
+        """The viewport on the active screen again."""
+        external_call["terminal_scroll", NoneType](self.handle, Int32(1), 0)
+
+    def paste(self, text: Span[UInt8, _]):
+        """A user's paste, to the program as its modes ask (bracketed or not)."""
+        _ = external_call["terminal_paste", Int32](self.handle, text.unsafe_ptr(), len(text))
 
     def resize(self, columns: Int, rows: Int, cell_width: Int, cell_height: Int):
         _ = external_call["ghostty_terminal_resize", Int32](
@@ -140,9 +191,18 @@ struct Terminal(Movable):
                     var swapped = fg
                     fg = bg
                     bg = swapped
+                var selected = False
+                _ = external_call["ghostty_render_state_row_cells_get", Int32](self.cells, _CELL_SELECTED, Pointer(to=selected))
+                if selected:
+                    bg = cursor_colour
+                    fg = background
                 if flags & _FAINT:
                     fg = _faint(fg, bg)
                 var marks = UInt8(0)
+                if flags & _BOLD:
+                    marks |= BOLD
+                if flags & _ITALIC:
+                    marks |= ITALIC
                 if flags & _UNDERLINE_STYLE:
                     marks |= UNDERLINE
                 if flags & _STRIKE:

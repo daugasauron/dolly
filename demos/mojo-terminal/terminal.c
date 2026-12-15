@@ -1,5 +1,6 @@
 /* What the Mojo terminal cannot say in Mojo on every target: C's `environ` for the shell, the
- * variadic ioctl and fcntl, and libghostty-vt's GhosttyString, which goes by value. */
+ * variadic ioctl and fcntl, and libghostty-vt's structs that go by value (a string, a point, a
+ * position, a scroll, a paste's reader). */
 #include <fcntl.h>
 #include <ghostty/vt.h>
 #include <pty.h>
@@ -41,4 +42,51 @@ void terminal_resize(int master, int rows, int columns, int width, int height) {
 
 void terminal_key_text(GhosttyKeyEvent event, const uint8_t *text, size_t length) {
   ghostty_key_event_set_utf8(event, (GhosttyString){.ptr = text, .len = length});
+}
+
+/* The viewport moved ROWS rows, toward older output where negative; to the active screen with
+ * BOTTOM. */
+void terminal_scroll(GhosttyTerminal terminal, int bottom, intptr_t rows) {
+  GhosttyTerminalScrollViewport viewport = {.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_DELTA, .value = {.delta = rows}};
+  if (bottom) viewport.tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM;
+  ghostty_terminal_scroll_viewport(terminal, viewport);
+}
+
+/* The viewport's cell at COLUMN, ROW, into *REF; nonzero where there is none. */
+int terminal_grid_ref(GhosttyTerminal terminal, uint16_t column, uint32_t row, GhosttyGridRef *ref) {
+  const GhosttyPoint point = {.tag = GHOSTTY_POINT_TAG_VIEWPORT, .value = {.coordinate = {.x = column, .y = row}}};
+  return ghostty_terminal_grid_ref(terminal, point, ref);
+}
+
+void terminal_mouse_position(GhosttyMouseEvent event, float x, float y) {
+  ghostty_mouse_event_set_position(event, (GhosttyMousePosition){.x = x, .y = y});
+}
+
+typedef struct {
+  const uint8_t *bytes;
+  size_t length;
+} paste_source;
+
+static bool read_paste(void *userdata, GhosttyString mime, GhosttyWriter writer) {
+  (void)mime;
+  const paste_source *source = userdata;
+  return source->length == 0 || writer.write(writer.userdata, source->bytes, source->length);
+}
+
+/* A user's paste of LENGTH bytes of text, as the program's modes ask for it (bracketed or not),
+ * to the pty through the terminal's write callback; nonzero where it failed. */
+int terminal_paste(GhosttyTerminal terminal, const uint8_t *bytes, size_t length) {
+  static const uint8_t mime_bytes[] = "text/plain";
+  const GhosttyString mime = {.ptr = mime_bytes, .len = sizeof(mime_bytes) - 1};
+  const paste_source source = {.bytes = bytes, .length = length};
+  const GhosttyPaste paste = {
+      .size = sizeof(GhosttyPaste),
+      .location = GHOSTTY_CLIPBOARD_LOCATION_STANDARD,
+      .source = GHOSTTY_PASTE_SOURCE_CLIPBOARD,
+      .mimes = &mime,
+      .mimes_len = 1,
+      .reader = {.read = read_paste, .userdata = (void *)&source},
+      .allow_unsafe = true,  // The user pasted it.
+  };
+  return ghostty_terminal_paste(terminal, &paste, NULL);
 }

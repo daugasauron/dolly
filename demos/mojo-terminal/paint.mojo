@@ -17,6 +17,8 @@ comptime UNDERLINE: UInt8 = 1
 comptime STRIKETHROUGH: UInt8 = 2
 comptime WIDE: UInt8 = 4  # The cell's text spans it and the next.
 comptime TAIL: UInt8 = 8  # The second half of a wide cell: nothing of its own.
+comptime BOLD: UInt8 = 16  # With ITALIC, the cell's face as whitney numbers them: flags >> 4.
+comptime ITALIC: UInt8 = 32
 
 comptime BAR = 0  # libghostty-vt's cursor styles (GhosttyCursorStyle).
 comptime BLOCK = 1
@@ -50,16 +52,21 @@ struct Painter(Movable):
     var cell_height: Int
     var baseline: Int  # From a row's top.
     var background: UInt32
-    var last_cursor: Int  # The row the cursor was drawn in, or -1.
 
     def __init__(out self, var atlas: Atlas, mut compositor: Compositor, background: UInt32) raises:
-        var m = atlas.glyph(compositor, ord("M"))
-        self.cell_width = (m.advance + 32) // 64
-        self.cell_height = atlas.font.line_height()
-        self.baseline = atlas.font.ascent
         self.atlas = atlas^
+        self.cell_width = 0
+        self.cell_height = 0
+        self.baseline = 0
         self.background = background
-        self.last_cursor = -1
+        self.measure(compositor)
+
+    def measure(mut self, mut compositor: Compositor) raises:
+        """The cells at the atlas's size, after it changed."""
+        var m = self.atlas.glyph(compositor, ord("M"))
+        self.cell_width = (m.advance + 32) // 64
+        self.cell_height = self.atlas.font.line_height()
+        self.baseline = self.atlas.font.ascent
 
     def row_rect(self, row: Int, columns: Int) -> Rect:
         return Rect(0, row * self.cell_height, columns * self.cell_width, self.cell_height)
@@ -83,7 +90,7 @@ struct Painter(Movable):
             var left = at * self.cell_width
             var span = self.cell_width * (2 if cell.flags & WIDE else 1)
             if cell.text > 32:
-                var glyph = self.atlas.glyph(compositor, Int(cell.text))
+                var glyph = self.atlas.glyph(compositor, Int(cell.text), Int(cell.flags >> 4))
                 if glyph.width > 0 and glyph.height > 0:
                     list.add(Draw.mask(
                         Rect(left + glyph.left, top + self.baseline + glyph.top, glyph.width, glyph.height),
@@ -96,14 +103,13 @@ struct Painter(Movable):
 
     def cursor(mut self, mut compositor: Compositor, cursor: Cursor, cell: Cell, mut list: DrawList) raises:
         """The cursor over its cell, after the cell's row; a block shows the cell's text in the background colour."""
-        self.last_cursor = cursor.row
         if cursor.row < 0:
             return
         var cell_rect = Rect(cursor.column * self.cell_width, cursor.row * self.cell_height, self.cell_width, self.cell_height)
         if cursor.style == BLOCK:
             list.rect(cell_rect, cursor.colour)
             if cell.text > 32:
-                var glyph = self.atlas.glyph(compositor, Int(cell.text))
+                var glyph = self.atlas.glyph(compositor, Int(cell.text), Int(cell.flags >> 4))
                 list.add(Draw.mask(
                     Rect(cell_rect.x + glyph.left, cell_rect.y + self.baseline + glyph.top, glyph.width, glyph.height),
                     self.atlas.mask, self.background, glyph.x, glyph.y,
