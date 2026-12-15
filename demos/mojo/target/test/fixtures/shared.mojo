@@ -1,8 +1,8 @@
 from std.memory import stack_allocation, AddressSpace
 
-from gpu import block_idx, global_idx, thread_idx
-from gpu.host import DeviceContext
-from gpu.sync import barrier
+from max.gpu import block_idx, global_idx, thread_idx
+from max.gpu.host import DeviceContext
+from max.gpu.sync import barrier
 
 comptime BLOCK = 256
 

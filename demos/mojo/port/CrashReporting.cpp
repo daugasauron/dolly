@@ -16,6 +16,6 @@ ErrorOr<std::filesystem::path> M::getCrashpadHandlerPath(Config *) {
   return Error("this Mojo is built without crash reporting");
 }
 
-void M::initCrashpadForProgram(StringRef, StringRef, StringRef, Config *) {}
+void M::initCrashpadForProgram(StringRef, StringRef, StringRef, StringRef, Config *) {}
 
 void M::generateNonFatalDump() {}

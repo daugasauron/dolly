@@ -1,5 +1,5 @@
-from gpu import global_idx
-from gpu.host import DeviceContext
+from max.gpu import global_idx
+from max.gpu.host import DeviceContext
 
 
 def saxpy(

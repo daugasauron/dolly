@@ -3,8 +3,8 @@ from std.bit import byte_swap, rotate_bits_left
 from std.collections.array import Array
 from std.math import acos, atan, cos, erf, exp, isnan, log, sin, sinh, sqrt, tan
 
-from gpu import block_dim, block_idx, global_idx, grid_dim, thread_idx
-from gpu.host import DeviceContext, Dim
+from max.gpu import block_dim, block_idx, global_idx, grid_dim, thread_idx
+from max.gpu.host import DeviceContext, Dim
 
 
 def horner(
