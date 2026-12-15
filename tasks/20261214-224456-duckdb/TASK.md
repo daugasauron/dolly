@@ -50,3 +50,21 @@ Evidence: `work/evidence-2026-12-15/duckdb/`. DuckDB 2.0.1 (8d78114e90), demos/d
   the page: there a threaded process's memory does not take its maximum at start, so
   `sysconf(_SC_PHYS_PAGES)` reports what it has grown to (a probe: 281 MB in Donna, 16 GiB in
   Chrome), and DuckDB would take a small limit there.
+
+## The SQLite and Excel readers (lane A, 15 December 2026; feature/duckdb-readers)
+
+Evidence: `work/evidence-2026-12-15/duckdb-readers/`. Built into the shell as Parquet is, from the
+commits DuckDB 2.0.1's `.github/config` pins: sqlite_scanner (with its database-connector
+submodule) and duckdb-excel, through `DUCKDB_EXTENSION_CONFIGS`. `ATTACH 'f.sqlite' (TYPE
+sqlite)` reads and writes a SQLite database; `read_xlsx` reads a workbook and `COPY ... (FORMAT
+xlsx)` writes one. duckdb-browser now also attaches a database sqlite3 wrote and joins it with
+the CSV, and writes the totals as a workbook and reads them back: 10 of 10 alone per browser
+(`series/runs.log`; 8 to 12 s a run in Chrome, 12 to 18 s in Firefox).
+
+- The Excel reader needs minizip-ng as its vcpkg port builds it (`MZ_LIB_SUFFIX=-ng`, zlib alone):
+  the recipe builds it from the tools demo's pin, over the expat and zlib packages.
+- One patch: the reader names a calendar field `ERA`, which musl's `<langinfo.h>` defines as a
+  macro (`excel-langinfo-era.patch`, an `#undef`). glibc's `ERA` is an enumerator, so upstream's
+  Linux builds never meet it.
+- Size: the package 81.7 MB (78.0 MB before). Built in Chrome in 1,585 s beside round 11p and
+  another build (586 s alone with the SQLite reader only), peak 4.8 GB.

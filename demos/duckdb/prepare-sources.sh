@@ -10,5 +10,19 @@ if has_image duckdb; then
   for licence in "${duckdb_dir}"/third_party/*/LICENSE "${duckdb_dir}"/tools/shell/linenoise/LICENSE; do
     duckdb_parts+=("${licence}" "/usr/share/licenses/duckdb/${licence#"${duckdb_dir}/"}")
   done
+  # The SQLite reader, built in as Parquet is: its repository and its database-connector submodule.
+  sqlite_dir="$(bash scripts/fetch-pinned-source.sh duckdb_sqlite)"
+  duckdb_parts+=("${sqlite_dir}" /tmp/duckdb-ext/sqlite_scanner
+    "$(bash scripts/fetch-pinned-source.sh duckdb_dbconnector)" /tmp/duckdb-ext/sqlite_scanner/database-connector
+    "${sqlite_dir}/LICENSE" /usr/share/licenses/duckdb/sqlite_scanner/LICENSE)
+  # The Excel reader, and minizip-ng, which the recipe builds for it as its vcpkg port does.
+  excel_dir="$(bash scripts/fetch-pinned-source.sh duckdb_excel)"
+  minizip_dir="$(bash scripts/fetch-pinned-source.sh minizip_ng)"
+  duckdb_parts+=("${excel_dir}/CMakeLists.txt" /tmp/duckdb-ext/excel/CMakeLists.txt
+    "${excel_dir}/src" /tmp/duckdb-ext/excel/src
+    demos/duckdb/excel-langinfo-era.patch /tmp/duckdb-dolly/excel-langinfo-era.patch
+    "${excel_dir}/LICENSE" /usr/share/licenses/duckdb/excel/LICENSE
+    "${minizip_dir}" /tmp/minizip-ng
+    "${minizip_dir}/LICENSE" /usr/share/licenses/duckdb/minizip-ng/LICENSE)
   node scripts/build-source-tar.mjs "${static_dir}/duckdb/duckdb.tar.gz" "${duckdb_parts[@]}"
 fi
