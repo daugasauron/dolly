@@ -51,6 +51,7 @@ struct Desk(Movable):
     var drag_y: Int
     var width: Int
     var height: Int
+    var scale: UInt32  # The screen's, in thousandths: 0 until the page says.
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
     var compositor: Compositor
@@ -68,6 +69,7 @@ struct Desk(Movable):
         self.drag_y = 0
         self.width = width
         self.height = height
+        self.scale = 0
         self.cursor = "default"
         self.outbox = List[Sent]()
         self.compositor = Compositor(width, height)
@@ -136,7 +138,7 @@ struct Desk(Movable):
         self.windows[index].x = BORDER
         self.windows[index].y = TITLE + BORDER
         self.touch(index)
-        self.send(self.windows[index].id, Record.of(RESIZE, 0, self.width - 2 * BORDER, self.height - TITLE - 2 * BORDER))
+        self.send(self.windows[index].id, Record.of_resize(self.width - 2 * BORDER, self.height - TITLE - 2 * BORDER, self.scale))
 
     def open(mut self, change: Change) raises:
         # Cascaded from the top left, a title bar's height apart; at the top where it would not fit.
@@ -290,6 +292,7 @@ struct Desk(Movable):
         elif record.type == RESIZE and record.x > 0 and record.y > 0:
             self.width = Int(record.x)
             self.height = Int(record.y)
+            self.scale = record.scale()
             self.damage.append(Rect(0, 0, self.width, self.height))
             self.compositor.resize(self.width, self.height)
             for i in range(len(self.windows)):

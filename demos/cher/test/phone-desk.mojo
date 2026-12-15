@@ -1,5 +1,5 @@
 """The phone shell's desk without its files: the home screen, by its title, until an app opens, an
-app in front at the screen's size, a finger's contact, a short swipe up home, a long one to the
+app in front at the screen's size and scale, a finger's contact, a short swipe up home, a long one to the
 switcher, a card tapped and one swiped up, an edge's swipe the app's back (the key BrowserBack), the
 bar's Back, the browser's Back closing the switcher, an app gone."""
 
@@ -40,6 +40,7 @@ def main() raises:
     comptime W = 400
     comptime H = 800
     var shell = Shell(W, H, home="launcher", files=False)
+    shell.key(Record.of_resize(W, H, 2625))  # The page's screen, its scale 2.625.
     # The launcher's title comes after its window: from an app it becomes the home screen.
     line(shell, "new 1 400 800 0 default 0 ")
     assert_equal(shell.front, 1)
@@ -47,6 +48,9 @@ def main() raises:
     assert_equal(shell.target(), 1)
     assert_equal(shell.front, 0)
     assert_equal(sent(shell, 1, RESIZE), 1)
+    for s in shell.outbox:
+        if s.record.type == RESIZE:
+            assert_equal(s.record.scale(), 2625)
     # A finger on the home screen reaches the launcher: its press, its move, its release, its
     # contact the finger's (from 1), primary.
     shell.outbox.clear()

@@ -21,7 +21,7 @@ comptime FOCUS: UInt32 = 4  # action 1 focused, 0 not.
 comptime POINTER: UInt32 = 6  # action RELEASE, PRESS or MOVE; x, y; contact(), pressure(); PRIMARY.
 comptime SCROLL: UInt32 = 7  # action: the unit (0 pixel, 1 line, 2 page); x, y in thousandths of it.
 comptime DROPPED: UInt32 = 11  # Records were lost: let go of held keys, buttons and contacts.
-comptime RESIZE: UInt32 = 12  # x, y: the size to take; contact(): the scale in thousandths.
+comptime RESIZE: UInt32 = 12  # x, y: the size to take; scale(): the screen's in thousandths, 0 unknown.
 comptime CLOSE: UInt32 = 64  # The user asked to close: the program closes its window, or not.
 comptime FRAME: UInt32 = 65  # The last damage is on the screen: draw the next frame now.
 comptime SHOWN: UInt32 = 67  # action 1 shown, 0 hidden.
@@ -44,7 +44,7 @@ struct Record(Copyable, Movable):
     var flags: UInt32
     var x: Int32
     var y: Int32
-    var a: UInt32  # A POINTER's contact (0 the mouse), a RESIZE's scale.
+    var a: UInt32  # A POINTER's contact (0 the mouse), a RESIZE's scale (input@0's SURFACE's too).
     var b: UInt32  # A POINTER's pressure in thousandths (0 unknown).
     var key_length: UInt16
     var code_length: UInt16
@@ -70,7 +70,17 @@ struct Record(Copyable, Movable):
         record.code_length = UInt16(length)
         return record^
 
+    @staticmethod
+    def of_resize(width: Int, height: Int, scale: UInt32) -> Self:
+        """A RESIZE to the size, on a screen of the scale in thousandths (0 unknown)."""
+        var record = Self.of(RESIZE, 0, width, height)
+        record.a = scale
+        return record^
+
     def contact(self) -> UInt32:
+        return self.a
+
+    def scale(self) -> UInt32:
         return self.a
 
     def pressure(self) -> UInt32:

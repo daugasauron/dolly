@@ -72,7 +72,7 @@ export class InputTransport {
   }
 
   // Writes one record if the ring has room and the record's strings fit.
-  writeRecord({ type, action = 0, modifiers = 0, flags = 0, x = 0, y = 0, key = "", code = "", text = "" }) {
+  writeRecord({ type, action = 0, modifiers = 0, flags = 0, x = 0, y = 0, first = 0, key = "", code = "", text = "" }) {
     const keyEnd = appendString(key, 0), codeEnd = appendString(code, keyEnd), textEnd = appendString(text, codeEnd);
     const lossMark = type === A.DOLLY_INPUT_EVENT_DROPPED;
     if (textEnd < 0 || this.freeRecords() < (lossMark ? 0 : 1)) return false;
@@ -87,7 +87,7 @@ export class InputTransport {
     view.setUint32(offset + 12, flags, true);
     view.setInt32(offset + 16, x, true);
     view.setInt32(offset + 20, y, true);
-    view.setUint32(offset + 24, 0, true);
+    view.setUint32(offset + 24, first, true);
     view.setUint32(offset + 28, 0, true);
     view.setUint16(offset + 32, keyEnd, true);
     view.setUint16(offset + 34, codeEnd - keyEnd, true);
@@ -223,9 +223,11 @@ export class InputTransport {
     return this.pushRecord({ type: A.DOLLY_INPUT_EVENT_POINTER_PRESENCE, action: inside ? 1 : 0 });
   }
 
-  // The canvas's size in device pixels, for the program holding the lease.
-  pushSurface(width, height) {
-    return !this.leased() || this.pushRecord({ type: A.DOLLY_INPUT_EVENT_SURFACE, x: width, y: height });
+  // The canvas's size in device pixels, and the device's scale in thousandths
+  // (as display@0's), for the program holding the lease.
+  pushSurface(width, height, scale) {
+    return !this.leased() || this.pushRecord({ type: A.DOLLY_INPUT_EVENT_SURFACE, x: width, y: height,
+      first: Math.max(500, Math.min(4000, Math.round(scale * 1000))) });
   }
 
   inputIdle() {
@@ -468,7 +470,7 @@ export function browser({ mount, canvas, keyboard, showStatus, claimsKey, frameP
   // as a window follows its frame on a desktop.
   function pushSurface() {
     if (leased()) post({ type: "input-surface", width: Math.round(canvas.clientWidth * devicePixelRatio),
-      height: Math.round(canvas.clientHeight * devicePixelRatio) });
+      height: Math.round(canvas.clientHeight * devicePixelRatio), scale: devicePixelRatio });
   }
   const surfaceObserver = new ResizeObserver(() => {
     pushSurface();
@@ -986,7 +988,7 @@ export function worker({ get, send }) {
       "input-focus": record(({ focused }) => transport.pushFocus(focused)),
       "input-capture": record(({ captured }) => transport.pushPointerCapture(captured)),
       "input-presence": record(({ inside }) => transport.pushPointerPresence(inside)),
-      "input-surface": record(({ width, height }) => transport.pushSurface(width, height)),
+      "input-surface": record(({ width, height, scale }) => transport.pushSurface(width, height, scale)),
       // A command typed at the shell, resolving to the shell's status for it.
       // The page hears of the foreground the shell left before it hears the status.
       async "input-submit"(message) {

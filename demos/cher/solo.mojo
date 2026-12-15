@@ -34,6 +34,7 @@ def main() raises:
     var leases = Leases()
     var width = Int(display.surface.width)
     var height = Int(display.surface.height)
+    var scale: UInt32 = 0  # The screen's, in thousandths: 0 until the page says.
     var windows = List[Shown]()  # The newest last: the one shown.
     var scanned: UInt64 = 0  # The window shown, by the kernel's scanout or from its surface; 0: none.
     var gpu = Optional[DeviceContext](None)  # Made when a window first has a surface.
@@ -62,8 +63,9 @@ def main() raises:
                 if record.type == RESIZE and record.x > 0 and record.y > 0:
                     width = Int(record.x)
                     height = Int(record.y)
+                    scale = record.scale()
                     if front != 0:
-                        _ = manager.send(front, Record.of(RESIZE, 0, width, height))
+                        _ = manager.send(front, Record.of_resize(width, height, scale))
                 elif front != 0 and (record.type == KEY or record.type == TEXT_RECORD or record.type == POINTER or record.type == SCROLL):
                     _ = manager.send(front, record.copy())
         changes.clear()
@@ -74,7 +76,7 @@ def main() raises:
                     _ = manager.send(front, Record.of(FOCUS, 0))
                     _ = manager.send(front, Record.of(SHOWN, 0))
                 windows.append(Shown(change.id, change.width, change.height, change.cursor, change.surface))
-                _ = manager.send(change.id, Record.of(RESIZE, 0, width, height))
+                _ = manager.send(change.id, Record.of_resize(width, height, scale))
                 _ = manager.send(change.id, Record.of(SHOWN, 1))
                 _ = manager.send(change.id, Record.of(FOCUS, 1))
             elif change.kind == GONE:

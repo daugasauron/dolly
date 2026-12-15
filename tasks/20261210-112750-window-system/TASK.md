@@ -41,8 +41,8 @@ Damage to shown, surface-window's whole window each frame (evidence `surfaces/`)
 
 ## For the core round (batched; decided 15 December evening)
 
-Two changes the Mojo terminal showed (tasks/20261215-132930-mojo-terminal), both small, both waiting
-for the next core round's batch:
+Changes the Mojo terminal showed (tasks/20261215-132930-mojo-terminal), all small, all waiting for
+the next core round's batch:
 
 1. **The page's palette as a file**, contract v0's addition. Today the colours an embedding sets reach
    only the kernel's display driver (display@0's mailbox, `dolly_display_palette`); no program can
@@ -64,6 +64,15 @@ for the next core round's batch:
    - The phone's Paste button, which has no chord of its own, sends the key `Paste` (W3C's), after
      /dev/clip; the terminal pastes on it too.
    - Until then, the terminal reads a Ctrl+V the page sends after a paste as ^V.
+3. **The screen's scale in RESIZE** (done on feature/aretha, page side only). A phone's screen is in
+   device pixels (2.625 to a CSS pixel on a Pixel 7), and the Mojo terminal's 20-pixel font was 7.6
+   CSS pixels there; display.c scales its font by display@0's surface scale, which no lease holder
+   could read.
+   - input@0's SURFACE has the device's scale in thousandths (500 to 4000, as display@0's) in its
+     first reserved word (`host/input/input.mjs`); the managers send it in every RESIZE, and a
+     window's font follows it (docs/display.md). Rebuilds nothing.
+   - `host/input/input.h` documents the SURFACE record's fields; its comment waits for the next
+     rebuild of libdolly-input, since any edit of that header rebuilds every image that includes it.
 
 ## For the owner's decision (15 December 2026, 07:00)
 

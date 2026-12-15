@@ -47,6 +47,7 @@ struct Shell(Movable):
     var uses: UInt64
     var width: Int
     var height: Int
+    var scale: UInt32  # The screen's, in thousandths: 0 until the page says.
     var home_title: String  # The home screen's window's title.
     var outbox: List[Sent]
     var compositor: Compositor
@@ -68,6 +69,7 @@ struct Shell(Movable):
         self.uses = 0
         self.width = width
         self.height = height
+        self.scale = 0
         self.home_title = home
         self.outbox = List[Sent]()
         self.compositor = Compositor(width, height)
@@ -126,7 +128,7 @@ struct Shell(Movable):
 
     def fit(mut self, id: UInt64):
         """At the screen's size."""
-        self.send(id, Record.of(RESIZE, 0, self.width, self.height))
+        self.send(id, Record.of_resize(self.width, self.height, self.scale))
 
     def show(mut self):
         """Which windows are on the screen: the app in front, every app in the switcher, or home."""
@@ -311,6 +313,7 @@ struct Shell(Movable):
             # The page turned or resized: every window takes the new screen.
             self.width = Int(record.x)
             self.height = Int(record.y)
+            self.scale = record.scale()
             for i in range(len(self.apps)):
                 self.fit(self.apps[i].id)
             if len(self.home) != 0:

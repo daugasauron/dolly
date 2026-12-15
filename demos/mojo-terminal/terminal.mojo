@@ -21,7 +21,7 @@ from keys import Keys
 from mouse import Geometry, Mouse
 from paint import Cell, Cursor, Painter, same, scrolled
 
-comptime PIXELS = 20  # The font's lines at first; Ctrl+= and Ctrl+- change them.
+comptime PIXELS = 20  # The font's lines at first, on a screen of scale 1; Ctrl+= and Ctrl+- change them.
 # The kernel's terminal's colours where the page sets none (host/display/display.mjs): RGBA words,
 # red in the low byte.
 comptime BACKGROUND: UInt32 = 0xFF262626
@@ -49,7 +49,8 @@ struct Screen:
     var painter: Painter
     var terminal: Terminal
     var master: File  # The pty's: the shell's output in, its keys out.
-    var pixels: Int  # The font's size.
+    var pixels: Int  # The font's size on a screen of scale 1.
+    var scale: Int  # The screen's, in thousandths.
     var columns: Int
     var rows: Int
     var cells: List[List[Cell]]
@@ -61,6 +62,7 @@ struct Screen:
     def __init__(out self, columns: Int, rows: Int) raises:
         self.window = Window("terminal", 8, 8)
         self.pixels = PIXELS
+        self.scale = 1000
         self.painter = Painter(default_atlas(self.window.compositor, PIXELS), self.window.compositor, BACKGROUND)
         self.window.resize(columns * self.painter.cell_width, rows * self.painter.cell_height)
         self.columns = columns
@@ -90,15 +92,20 @@ struct Screen:
         self.cells = List[List[Cell]](length=self.rows, fill=List[Cell](length=self.columns, fill=Cell(0, FOREGROUND, BACKGROUND, 0)))
         self.whole = True
 
-    def resize(mut self, width: Int, height: Int) raises:
-        """The window at the size its manager gives."""
+    def resize(mut self, width: Int, height: Int, scale: UInt32) raises:
+        """The window at the size its manager gives, the font at the screen's scale (0 unknown)."""
         self.window.resize(width, height)
-        self.fit()
+        if scale != 0 and Int(scale) != self.scale:
+            self.scale = Int(scale)
+            self.font_size(self.pixels)
+        else:
+            self.fit()
 
     def font_size(mut self, pixels: Int) raises:
-        """The font at lines of `pixels`, within 8 and 72, and the cells the window holds then."""
+        """The font at lines of `pixels` (within 8 and 72) times the screen's scale, and the cells the
+        window holds then."""
         self.pixels = min(max(pixels, 8), 72)
-        self.painter.atlas.size(self.pixels)
+        self.painter.atlas.size(self.pixels * self.scale // 1000)
         self.painter.measure(self.window.compositor)
         self.fit()
 
@@ -236,7 +243,7 @@ def main() raises:
                 elif record.type == TEXT:
                     _ = screen.master.write(record.text().as_bytes())
                 elif record.type == RESIZE:
-                    screen.resize(Int(record.x), Int(record.y))
+                    screen.resize(Int(record.x), Int(record.y), record.scale())
                     waiting = False
                 elif record.type == FRAME:
                     waiting = False
