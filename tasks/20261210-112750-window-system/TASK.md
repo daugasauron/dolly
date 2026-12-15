@@ -284,8 +284,12 @@ tasks/20261215-132930-mojo-terminal):
 - The GPU kernel walks its tile's bin. Only the draws a bin holds go up.
 - The CPU skips a draw whose tiles all have a floor above it. That replaces the test of each draw
   against every draw above it.
-- A tile's bin holds every draw reaching the tile, in the damage or not: the GPU draws whole tiles.
-  `test/glyphs.mojo` found that.
+- Both paths draw the damage only, so the interface is the same on both:
+  - the damage is cut by tiles into pieces;
+  - each piece's bin holds the draws reaching it;
+  - the GPU writes no pixel outside its piece.
+  A caller gives the draws that reach the damage (a terminal: its changed rows'). At first the GPU
+  drew whole tiles, which `test/glyphs.mojo` found.
 - A mask draw names the point of its mask it shows from (`Draw.mask(…, from_x, from_y)`): one atlas
   for every glyph. On the GPU a mask's offset is in bytes, from that point.
 - `test/glyphs.mojo`, natively, on a machine at load average 35 (rough), 200 by 60 cells of 10 by
@@ -295,6 +299,13 @@ tasks/20261215-132930-mojo-terminal):
   - a line changed: CPU 175 µs, GPU 333 µs (the GPU's dispatch round trip, and the binning over
     every draw).
 - Binning costs about 40 µs over a whole 1600 by 1000 screen on the CPU (one fill: 55 to 100 µs).
+- whitney's text (`demos/whitney`, natively, IosevkaTerm at 20 pixels):
+  - stb_truetype's glyphs go into one aretha mask (`Compositor.write_mask_rect`, which uploads only
+    the rows it changes);
+  - a line of text becomes mask draws;
+  - both paths' frames are equal;
+  - 60 lines of 200 characters, the draws made each frame: whole CPU 4.5 ms, GPU 1.2 ms; one line
+    changed, with only that line's draws, CPU 58 µs, GPU 38 µs.
 
 **One interface, the path chosen at run time** (`aretha/compositor.mojo`):
 - `Compositor(width, height)` asks `DeviceContext.number_of_devices()`, then makes the context and

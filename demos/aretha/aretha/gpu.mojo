@@ -1,12 +1,13 @@
 """The compositor's GPU path: its images, masks and screen resident on the device, and a frame one
-dispatch over the damaged tiles (`draws.TILE` pixels square), a block a tile. A thread composes its
-pixel from its tile's bin of draws, from the topmost opaque one over the pixel up, with the CPU's
-pixel functions at width 1.
+dispatch over the damage's pieces (its parts in tiles of `draws.TILE` pixels), a block a piece. A
+thread inside the piece composes its pixel from the piece's bin of draws, from the topmost opaque one
+over the pixel up, with the CPU's pixel functions at width 1.
 
 Images are words of one buffer and masks bytes of another, four a word (WGSL stores no bytes), each
 at an offset: a dispatch binds a few buffers, not one an image. A frame's draws go up as `WORDS`
-words each, its tiles as two words each (column << 16 | row, counted in tiles; where its bin ends),
-and its bins as the draws' places, a tile's after another's.
+words each, its pieces as three each (its tile's column << 16 | row; its rectangle in the tile, left
+| top << 8 | right << 16 | bottom << 24; where its bin ends), and its bins as the draws' places, a
+piece's after another's.
 """
 
 from layout import ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
@@ -65,12 +66,15 @@ def _compose_kernel[
     comptime assert screen.flat_rank == 2 and pixels.flat_rank == 2 and coverage.flat_rank == 2 and tiles.flat_rank == 2
     var block = Int(block_idx.x)
     var tile = Int(rebind[UInt32](tiles[block, 0]))
-    var end = Int(rebind[UInt32](tiles[block, 1]))
-    var begin = Int(rebind[UInt32](tiles[block - 1, 1])) if block > 0 else 0
-    var column = (tile >> 16) * TILE + Int(thread_idx.x)
-    var row = (tile & 0xFFFF) * TILE + Int(thread_idx.y)
-    if row >= Int(screen.dim[0]()) or column >= Int(screen.dim[1]()):
-        return
+    var inside = Int(rebind[UInt32](tiles[block, 1]))
+    var end = Int(rebind[UInt32](tiles[block, 2]))
+    var begin = Int(rebind[UInt32](tiles[block - 1, 2])) if block > 0 else 0
+    var x = Int(thread_idx.x)
+    var y = Int(thread_idx.y)
+    if x < inside & 0xFF or y < (inside >> 8) & 0xFF or x >= (inside >> 16) & 0xFF or y >= inside >> 24:
+        return  # Outside the damage: left as it is.
+    var column = (tile >> 16) * TILE + x
+    var row = (tile & 0xFFFF) * TILE + y
     # Nothing under the topmost opaque draw over the pixel shows.
     var start = begin
     var below = end - 1
@@ -218,12 +222,13 @@ struct Resident(Copyable, Movable):
     def clear_image(self, image: Int) raises:
         self.pixels.create_sub_buffer[DType.uint32](self.image_at[image], self.image_words[image]).enqueue_fill(0)
 
-    def write_mask(self, mask: Int, source: ImmPointer[UInt32, _]) raises:
-        self.ctx.enqueue_copy(self.coverage.create_sub_buffer[DType.uint32](self.mask_at[mask], self.mask_words[mask]), source)
+    def write_mask(self, mask: Int, word: Int, source: ImmPointer[UInt32, _], words: Int) raises:
+        """Words of the mask from `word` on, from the host."""
+        self.ctx.enqueue_copy(self.coverage.create_sub_buffer[DType.uint32](self.mask_at[mask] + word, words), source)
 
     def compose(mut self, draws: List[UInt32], tiles: List[UInt32], bins: List[UInt32]) raises:
-        """The draws (`WORDS` words each) over the tiles (two words each), each tile's from its bin,
-        into the screen: one dispatch."""
+        """The draws (`WORDS` words each) over the damage's pieces (three words each), each piece's
+        from its bin, into the screen: one dispatch."""
         if len(bins) == 0:
             return
         self._up(2, draws)
@@ -235,9 +240,9 @@ struct Resident(Copyable, Movable):
             TileTensor(self.pixels, row_major(1, self.capacity[0])).as_imm(),
             TileTensor(self.coverage, row_major(1, self.capacity[1])).as_imm(),
             TileTensor(self.draws, row_major(self.capacity[2] // WORDS, WORDS)).as_imm(),
-            TileTensor(self.tiles, row_major(self.capacity[3] // 2, 2)).as_imm(),
+            TileTensor(self.tiles, row_major(self.capacity[3] // 3, 3)).as_imm(),
             TileTensor(self.bins, row_major(1, self.capacity[4])).as_imm(),
-            len(tiles) // 2,
+            len(tiles) // 3,
         )
 
     def _up(mut self, which: Int, words: List[UInt32]) raises:

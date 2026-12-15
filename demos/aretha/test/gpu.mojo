@@ -94,7 +94,7 @@ def main() raises:
     compare(gpu, cpu, "a whole frame")
 
     # The first window moved right by 6 with a row changed, so its thumbnail too; the file's window
-    # with rows changed. A damage covers what changed: the GPU draws whole tiles.
+    # with rows changed.
     cpu.write_rows(0, 100, 1, window.unsafe_ptr().unsafe_offset(5000).as_imm())
     gpu.write_rows(0, 100, 1, window.unsafe_ptr().unsafe_offset(5000).as_imm())
     for i in range(480 * 10, 480 * 13):

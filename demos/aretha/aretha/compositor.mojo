@@ -21,7 +21,7 @@ from max.gpu.host import DeviceContext
 
 import aretha.cpu as cpu
 
-from .draws import FILL, IMAGE, MASK, OVER, Bins, Draw, intersect, merged
+from .draws import FILL, IMAGE, MASK, OVER, TILE, Bins, Draw, intersect, merged
 from .gpu import WORDS, Resident
 from .pixels import Rect
 
@@ -190,7 +190,21 @@ struct Compositor(Movable):
         ref size = self.mask_sizes[mask]
         unsafe_memcpy(dest=self.masks[mask].unsafe_ptr(), src=coverage, count=size[0] * size[1])
         if self.device:
-            self._write_mask(mask)
+            self._write_mask(mask, 0, size[1])
+
+    def write_mask_rect(mut self, mask: Int, rect: Rect, coverage: ImmPointer[UInt8, _], stride: Int) raises:
+        """The mask's coverage inside the rectangle (a glyph into an atlas), from rows `stride` bytes
+        apart."""
+        var width = self.mask_sizes[mask][0]
+        var area = intersect(rect, Rect(0, 0, width, self.mask_sizes[mask][1]))
+        for y in range(area.height):
+            unsafe_memcpy(
+                dest=self.masks[mask].unsafe_ptr().unsafe_offset((area.y + y) * width + area.x),
+                src=coverage.unsafe_offset((area.y - rect.y + y) * stride + area.x - rect.x),
+                count=area.width,
+            )
+        if self.device and area.height > 0:
+            self._write_mask(mask, area.y, area.height)
 
     def _place_image(mut self, image: Int) raises:
         """The GPU's room for the image, and its pixels; every image's again when the room grew."""
@@ -221,24 +235,31 @@ struct Compositor(Movable):
     def _place_mask(mut self, mask: Int) raises:
         var words = ceildiv(max(self.mask_sizes[mask][0] * self.mask_sizes[mask][1], 1), 4)
         if self.device.value().place_mask(mask, words):
-            self._write_mask(mask)
+            self._write_mask(mask, 0, self.mask_sizes[mask][1])
             return
         self.device.value().grow_coverage(words)
         for i in range(len(self.mask_sizes)):
             if self.mask_sizes[i][0] != 0:
                 _ = self.device.value().place_mask(i, ceildiv(max(self.mask_sizes[i][0] * self.mask_sizes[i][1], 1), 4))
-                self._write_mask(i)
+                self._write_mask(i, 0, self.mask_sizes[i][1])
 
-    def _write_mask(self, mask: Int) raises:
-        """The mask's bytes up to the GPU, four a word."""
-        var bytes = self.mask_sizes[mask][0] * self.mask_sizes[mask][1]
-        var packed = List[UInt32](length=ceildiv(max(bytes, 1), 4), fill=0)
-        unsafe_memcpy(dest=packed.unsafe_ptr().unsafe_bitcast[UInt8](), src=self.masks[mask].unsafe_ptr(), count=bytes)
-        self.device.value().write_mask(mask, packed.unsafe_ptr().as_imm())
+    def _write_mask(self, mask: Int, top: Int, rows: Int) raises:
+        """The mask's rows up to the GPU, four bytes a word: the words they lie in."""
+        var width = self.mask_sizes[mask][0]
+        var bytes = width * self.mask_sizes[mask][1]
+        var first = top * width // 4
+        var last = ceildiv(max((top + rows) * width, 1), 4)
+        var packed = List[UInt32](length=last - first, fill=0)
+        unsafe_memcpy(
+            dest=packed.unsafe_ptr().unsafe_bitcast[UInt8](),
+            src=self.masks[mask].unsafe_ptr().unsafe_offset(first * 4),
+            count=min(last * 4, bytes) - first * 4,
+        )
+        self.device.value().write_mask(mask, first, packed.unsafe_ptr().as_imm(), last - first)
 
     def _draw_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
-        """One dispatch over the damaged tiles, each with its bin of draws; only the draws a bin
-        holds go up."""
+        """One dispatch over the damage's pieces, a block a piece, each with its bin of draws; only
+        the draws a bin holds go up."""
         var bins = Bins(draws, damage, self.width, self.height)
         bins.list(draws)
         var sent = List[Int](length=len(draws), fill=-1)  # Each draw's place among those sent.
@@ -249,11 +270,17 @@ struct Compositor(Movable):
                 sent[i] = len(words) // WORDS
                 self._encode(draws[i], words)
             listed.append(UInt32(sent[i]))
-        var tiles = List[UInt32](capacity=len(bins.tiles) * 2)
-        for at in range(len(bins.tiles)):
-            tiles.append(UInt32((bins.tiles[at] % bins.columns) << 16 | bins.tiles[at] // bins.columns))
-            tiles.append(UInt32(bins.ends[at]))
-        self.device.value().compose(words, tiles, listed)
+        var pieces = List[UInt32](capacity=len(bins.pieces) * 3)
+        for at in range(len(bins.pieces)):
+            ref piece = bins.pieces[at]
+            var column = piece.x // TILE
+            var row = piece.y // TILE
+            var left = piece.x - column * TILE
+            var top = piece.y - row * TILE
+            pieces.append(UInt32(column << 16 | row))
+            pieces.append(UInt32(left | top << 8 | (left + piece.width) << 16 | (top + piece.height) << 24))
+            pieces.append(UInt32(bins.ends[at]))
+        self.device.value().compose(words, pieces, listed)
 
     def _encode(self, d: Draw, mut words: List[UInt32]):
         """A draw as the GPU reads it (`gpu.WORDS`)."""
