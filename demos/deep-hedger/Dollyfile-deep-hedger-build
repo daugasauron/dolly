@@ -13,7 +13,7 @@ REQUIRES HOST gpu@0
 # installs it.
 FROM /Dollyfile-system-tools deae36a8cdcde9911bb621f8452a877b81c9a3e6588c8d799fcc144ecb420260
 USE /demos/sdl2/Dollyfile-imgui 7cc670aa5a57ea953833dcc1f8dc48637027b17bc1cb0e095f3ad235b1c2f58f
-USE /demos/mojo/Dollyfile-max 2495f1f51811250af2f46e6cda4c1c25c40c9e9d581bbdabb238101fd6f2873b
+USE /demos/mojo/Dollyfile-max d4fcfb52c4db863f6b31c427a49ab72ae3c98c4163fcefe58118809e32ed45d2
 REQUIRES HEADER libc
 REQUIRES HEADER cpp
 REQUIRES HEADER sdl2

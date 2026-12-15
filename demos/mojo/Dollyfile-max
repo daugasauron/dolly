@@ -14,6 +14,7 @@ REQUIRES LIB    dolly-gpu
 REQUIRES TOOL mojo
 REQUIRES TOOL cc
 REQUIRES TOOL ar
+REQUIRES TOOL cp
 REQUIRES TOOL gzip
 REQUIRES TOOL tar
 REQUIRES TOOL patch
@@ -23,15 +24,15 @@ REQUIRES TOOL rm
 
 # MAX's packages as upstream has them at the compiler's commit, which is checked, and
 # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
-SOURCE /dist/static/mojo/mojo-max.tar.gz 14fc344dc3f07bebb7317f8eb232e03cd3d7dd341f20ff7fe13db4b8c87aefed /tmp/mojo-max.tar.gz
+SOURCE /dist/static/mojo/mojo-max.tar.gz 03665230831f3ce6499786f4fa11815d55840199a185355b9c5cc5080b4e576c /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
 SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
 SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
 SLOP time /usr/bin/mojo precompile -o /usr/lib/mojo/max.mojoc /tmp/mojo-max/max/mojo/max
 SLOP time /usr/bin/mojo precompile -o /usr/lib/mojo/layout.mojoc /tmp/mojo-max/max/kernels/src/layout
 
-# One archive the mojo package links when it is installed: DeviceContext's functions and the
-# gpu@0 client they call.
+# One archive the mojo package links when it is installed: DeviceContext's functions added to
+# a copy of the gpu@0 client they call.
 FILE /tmp/mojo-gpu/gpu.c
     /* The device side of upstream's max.gpu.host.DeviceContext over Dolly's gpu@0: the C functions
      * AsyncRT_* its Mojo calls (their declarations are in its comments), for the one device a program
@@ -838,7 +839,8 @@ FILE /tmp/mojo-gpu/gpu.c
     }
 
 SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-gpu/gpu.c -o /tmp/mojo-gpu/gpu.o
-SLOP slop -c 'cd /tmp/mojo-gpu && ar x /usr/lib/libdolly-gpu.a && ar rcs /usr/lib/libmojo-gpu.a *.o'
+SLOP cp /usr/lib/dolly/process/libdolly-gpu.a /usr/lib/libmojo-gpu.a
+SLOP ar rcs /usr/lib/libmojo-gpu.a /tmp/mojo-gpu/gpu.o
 SLOP rm -rf /tmp/mojo-max /tmp/mojo-max.tar.gz /tmp/mojo-gpu
 EXPORTS FILE max-package /usr/lib/mojo/max.mojoc
 EXPORTS FILE layout-package /usr/lib/mojo/layout.mojoc
