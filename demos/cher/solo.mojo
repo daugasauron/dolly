@@ -4,8 +4,8 @@ It shows the newest window, asked to take the screen's size, and has the kernel 
 display's lease is set to the window's size (the page scales it to the canvas), and each damage of
 the window is presented by the kernel with no copy through solo. A window drawn on the GPU into its
 own buffer (its surface) is presented from that buffer instead, imported, with no copy at all. The
-window is told FRAME once the page has shown its damage (pace.mojo). Keys, text, the pointer and
-scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
+window is told FRAME at once, or once the page shows what was on its way (pace.mojo). Keys, text,
+the pointer and scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
 Usage: solo, until SIGTERM ends it.
 """
 
@@ -141,8 +141,9 @@ def main() raises:
                 gpu.value().enqueue_present(surface.value(), presented_size[0], presented_size[1])
             except:
                 pass  # Not shown; the window still draws its next.
+        var tell = False
         if damaged:
             damaged = False
-            pace.presented()
-        if pace.ready(display):
+            tell = pace.presented(display)
+        if pace.ready(display) or tell:
             _ = manager.send(scanned, Record.of(FRAME))

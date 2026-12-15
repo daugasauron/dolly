@@ -53,7 +53,7 @@ def main() raises:
         ]
         # A frame is drawn while none awaits the page's; meanwhile input still goes through.
         var timeout = pace.timeout()
-        if not pace.awaiting and (desk.dirty() or screen.behind()):
+        if not pace.owes() and (desk.dirty() or screen.behind()):
             timeout = 0
         _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
@@ -80,7 +80,8 @@ def main() raises:
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 _relabel(desk, i, font)
-        if not pace.awaiting and (desk.dirty() or screen.behind()):
+        var tell = False
+        if not pace.owes() and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
@@ -88,9 +89,9 @@ def main() raises:
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("wm", took, drawn)
-            pace.presented()
-        if pace.ready(screen.display):
-            # The windows drawn into it are told FRAME once the page has shown it.
+            tell = pace.presented(screen.display)
+        if pace.ready(screen.display) or tell:
+            # The windows drawn into it are told FRAME: at once, or once the page shows what was on its way.
             for id in desk.framed:
                 _ = manager.send(id, Record.of(FRAME))
             desk.framed.clear()
