@@ -62,6 +62,16 @@
       "status": 0
     },
     {
+      "why": "-Xlinker ARG, as Clang's: one linker argument each, an option's value in the next (-l NAME), in its place among the inputs.",
+      "script": "cc -L. whole.c -Xlinker --whole-archive -Xlinker -l -Xlinker member -Xlinker --no-whole-archive -o whole && ./whole",
+      "status": 0
+    },
+    {
+      "why": "A -L directory is searched before /usr/lib: of two libraries of one name, the command line's is linked.",
+      "script": "printf 'int which(void) { return 1; }\\n' > usr.c && printf 'int which(void) { return 2; }\\n' > own.c && cc -c usr.c && cc -c own.c && ar rcs /usr/lib/libwhich.a usr.o && mkdir -p own && ar rcs own/libwhich.a own.o && printf 'int which(void);\\nint main(void) { return which(); }\\n' > which.c && cc which.c -Lown -lwhich -o which && rm /usr/lib/libwhich.a && ./which",
+      "status": 2
+    },
+    {
       "script": "cp library.a saved.a",
       "status": 0
     },
