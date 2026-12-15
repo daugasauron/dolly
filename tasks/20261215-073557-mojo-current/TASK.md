@@ -152,3 +152,38 @@ after the first (evidence-2026-12-15/mojo/aretha-cpu-simd*.txt):
   its splat hoisted out of the loop. Cranelift's cost per iteration dominates: a fill 8 vectors
   wide per step takes 148 µs there. In V8, SIMD fill is faster than scalar, and the wider step
   gains little (75–110 µs).
+
+## Part B: the GPU (lane A, 15 December, afternoon)
+
+Upstream's `max.gpu.host.DeviceContext` runs on WebGPU, the accelerator of a program on Dolly:
+
+- **Compiler**: WebGPU is the default accelerator on `wasm64-unknown-dolly` (`has_accelerator()`).
+  The WGSL backend takes struct parameters: each pointer among a kernel's parameters, a
+  `TileTensor`'s storage too, is a buffer of its own, bound in order, and the parameters' bytes
+  are one `args` buffer at the kernel's 32-bit layout. A kernel's object is its WGSL.
+  `llvm.is.fpclass` (1.2.0's `isnan`) is printed from the float's bits.
+- **std** (stdlib.patch): a `webgpu` `TargetAccelerator`.
+- **max** (`target/patches/max.patch`): `DeviceContext`'s launch on WebGPU, with an encoder that
+  writes each pointer as its offset and notes its buffer, narrows `Int` (a runtime layout's
+  `Coord` too) to 32 bits, and raises where one does not fit; `barrier`; `enqueue_present`.
+- **libmojo-gpu** (`Dollyfile-max`): upstream's `AsyncRT_*` functions over gpu@0. Work goes into
+  one gpu@0 batch, sent when a result is needed (a copy to the host, `synchronize`, a present)
+  or the batch is full. Buffers stay on the GPU; a sub-buffer's copy writes its range; pipelines
+  (per block size) and bind groups are cached, so a frame's kernels cost one round trip. A device
+  pointer is the buffer's id above bit 40 and an offset below. The scope opens offscreen: a
+  program that only computes takes nothing from the page; from its first present its frames are
+  shown, each at its own size.
+- **Packages**: `mojo` (the compiler, `std`, `libmojo-rt`) and `max` (MAX's `max` and `layout` at
+  the compiler's Modular commit, which its build checks against `mojo --version`, and
+  `libmojo-gpu.a`). `mojo build` links `libmojo-gpu.a` when `max` is installed, as upstream links
+  its AsyncRT bindings. `-Xlinker ARG` reaches Dolly's cc as `-Wl,ARG`.
+
+Differences from the skills (mojo-gpu-fundamentals), all of Mojo 1.2.0, not Dolly's:
+- `AddressSpace.shared` is `AddressSpace.SHARED` in 1.2.0, on every target.
+- A kernel's `Int` and `Bool` arguments are refused by 1.2.0's `DevicePassable`: `Int32`,
+  `Scalar[DType.bool]`.
+
+A program that links `max.gpu` carries gpu@0's `dolly.host` record, so where gpu@0 is not
+enabled the loader refuses it (status 126), as it does any program linking a host module's
+client. Where gpu@0 has no adapter or loses it, `number_of_devices()` is 0 and `DeviceContext()`
+raises (the mojo test, with gpu@0's no-adapter mock).
