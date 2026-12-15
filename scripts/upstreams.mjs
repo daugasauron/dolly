@@ -24,10 +24,13 @@ async function coreAndDemoFiles(projectDir, core, name) {
 }
 
 export async function sourcePins(projectDir) {
-  const pins = new Map();
+  const pins = new Map(), files = new Map();
   for (const path of await coreAndDemoFiles(projectDir, "config/source-pins.sh", "source-pins.sh")) {
     for (const [, key, field, value] of (await readFile(resolve(projectDir, path), "utf8"))
       .matchAll(/^DOLLY_(\w+?)_(URL|COMMIT|VERSION|IMAGE|SHA256)=['"]?([^'"\n]*)/gm)) {
+      // config/source-pins.sh sources every demo's pins: a second setting replaces the first silently.
+      if (files.has(key) && files.get(key) !== path) throw new Error(`source pin ${key} is set in ${files.get(key)} and ${path}`);
+      files.set(key, path);
       pins.set(key, { ...pins.get(key), [field.toLowerCase()]: value });
     }
   }
