@@ -77,10 +77,27 @@ paints, 40 keys 300 ms apart; `ls -R /usr` is from its Enter to its last frame:
 - A frame painted whole (a scroll marks every row dirty) is its weak point: 111 ms on the CPU path in
   Wasm, 75 ms on the GPU path, where the rows go back through a readback into the frame file.
 
+Then a scroll moves rows (aretha's `move`, whitney's window shows the moved rows): rows whose cells
+are another row's from the last frame are moved within the window rather than drawn again, and rows
+unchanged are not painted again. Measured again, three runs each, load 31 to 37
+(`after-move/` in the evidence):
+
+| | display.c | Mojo terminal, CPU path |
+| --- | --- | --- |
+| keystroke to shown, median of each run | 15.2, 17.7, 10.6 ms | 13.8, 12.5, 15.5 ms |
+| its 95th percentile | 30.6, 28.4, 26.9 ms | 34.8, 29.1, 24.2 ms |
+| `ls -R /usr` | 658, 453, 510 ms; 36, 24, 27 frames | 292, 468, 411 ms; 12, 13, 16 frames |
+| a frame painted, median (95th) | | 1.7 to 2.3 ms (32 to 36) |
+
+- The first measurement's `ls -R` (2813 ms for display.c) was the load's: a run alone says little here.
+- Keystrokes are on par; a screen of output ends sooner, in half the frames or fewer.
+- On the GPU path (headed, one run: 18.9 ms a keystroke, a frame 8.9 ms (159)) each frame still
+  waits for the GPU and reads its rows back into the frame file: in Dolly the CPU path is the faster
+  one until shared GPU surfaces take the readback away.
+
 Next:
-- A scroll moves rows: rows whose cells are another row's from the last frame are copied within the
-  window (a move in aretha) rather than drawn again.
 - Shared GPU surfaces take the readback away: the window's pixels stay on the GPU for the manager.
+- Kitty's graphics protocol, which display.c draws (its images under and over the text).
 - The page's theme reaches only the kernel's display driver (its mailbox); a program has no way to
   read it, so the terminal uses the defaults. A core question for a round: the palette as a file.
 - Ctrl+V pastes here: with the lease the page takes every Ctrl+V as a paste and sends the chord after
