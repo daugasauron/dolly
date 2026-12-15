@@ -24,6 +24,10 @@ frame of fills, images, triangles and text presented over its damage, for progra
 `libwhitney.a` (`mojo build --emit object abi.mojo` with `glyphs.o`); a program links
 `-lwhitney -lmojo-rt -lmojo-gpu -lm`.
 
+Dear ImGui on whitney ([`imgui/`](imgui)): its platform and renderer backend
+([`imgui_impl_whitney.cpp`](imgui/imgui_impl_whitney.cpp)), ImGui's draw data as aretha's triangles and
+its textures as whitney's images, and upstream's example's windows on it ([`imgui/main.cpp`](imgui/main.cpp)).
+
 ## Images
 
 - `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
@@ -32,6 +36,7 @@ frame of fills, images, triangles and text presented over its damage, for progra
 Tests: [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
 pixel, checks a clipped line, and times a terminal's screen of text;
 [`test/c-window-browser.mjs`](test/c-window-browser.mjs) builds the C ABI and a C program on it
-([`test/c-window.c`](test/c-window.c)) in a session, its fill, triangles, texture and text on the page. Natively:
+([`test/c-window.c`](test/c-window.c)) in a session, its fill, triangles, texture and text on the page;
+[`test/imgui-browser.mjs`](test/imgui-browser.mjs) builds ImGui's example on whitney, its windows drawn. Natively:
 `cc -c -I DIR_OF_stb_truetype.h glyphs.c` and
 `mojo build -I ../aretha -I . -Xlinker glyphs.o -Xlinker -lm test/text.mojo`.

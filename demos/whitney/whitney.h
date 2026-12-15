@@ -6,6 +6,10 @@
 #define WHITNEY_H
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct whitney_window whitney_window;
 
 /* A vertex of a triangle: its point in the window, its texture's point (pixels), its colour. */
@@ -59,5 +63,9 @@ int32_t whitney_text(whitney_window *window, int32_t x, int32_t baseline, const 
                      int32_t pixels);
 /* The frame's draws over the damage, shown; the next frame starts empty. 0, or -1. */
 int32_t whitney_present(whitney_window *window, int32_t x, int32_t y, int32_t width, int32_t height);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
