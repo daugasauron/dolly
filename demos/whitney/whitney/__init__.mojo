@@ -6,5 +6,5 @@ text as mask draws.
 """
 
 from .draw import DrawList
-from .text import Atlas, Font, Glyph
+from .text import BOLD, BOLD_ITALIC, ITALIC, REGULAR, Atlas, Font, Glyph, default_atlas
 from .window import Window

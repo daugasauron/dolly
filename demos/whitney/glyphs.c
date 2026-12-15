@@ -14,6 +14,9 @@ void *whitney_font(const unsigned char *bytes) {
   return NULL;
 }
 
+/* Whether the font has the codepoint. */
+int whitney_has_glyph(void *font, int codepoint) { return stbtt_FindGlyphIndex(font, codepoint) != 0; }
+
 /* The scale for lines of `pixels`; its ascent, descent and line gap at it, in whole pixels. */
 float whitney_font_metrics(void *font, float pixels, int *metrics) {
   const float scale = stbtt_ScaleForPixelHeight(font, pixels);

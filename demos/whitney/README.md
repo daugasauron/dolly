@@ -13,7 +13,14 @@ So far:
 - its text ([`whitney/text.mojo`](whitney/text.mojo)):
   - loads a font, through stb_truetype in [`glyphs.c`](glyphs.c);
   - packs each glyph into one aretha mask, the atlas, the first time it is shown;
-  - turns a line of text into mask draws from the atlas.
+  - turns a line of text into mask draws from the atlas;
+  - its font, which every whitney program draws with: Iosevka Term Nerd Font Mono in four faces
+    (the bold, italic and bold italic ones read the first time a glyph needs them), then for what
+    it lacks Noto Sans JP, Droid Sans Fallback and Noto Emoji where an image has them.
+
+## Images
+
+- `whitney-fonts`: Iosevka Term Nerd Font Mono, four faces, as Nerd Fonts releases it.
 
 
 Test: [`test/text.mojo`](test/text.mojo) draws lines through the atlas on both paths, compares every
