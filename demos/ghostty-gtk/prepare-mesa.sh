@@ -10,7 +10,8 @@ source "${project_dir}/config/source-pins.sh"
 archive="$(bash "${project_dir}/scripts/fetch-pinned-archive.sh" mesa)"
 bison="$("${project_dir}/scripts/build-bison.sh")"
 flex="$("${project_dir}/demos/wine/build-flex.sh")"
-recipe_hash="$(cd "${project_dir}" && sha256sum demos/ghostty-gtk/prepare-mesa.sh demos/ghostty-gtk/mesa-dolly.patch | sha256sum | cut -c1-16)"
+# The generators are in the key: a new Bison or flex gives a new tree.
+recipe_hash="$(cd "${project_dir}" && sha256sum demos/ghostty-gtk/prepare-mesa.sh demos/ghostty-gtk/mesa-dolly.patch "${bison}" "${flex}" | cut -d' ' -f1 | sha256sum | cut -c1-16)"
 output="${project_dir}/build/generated/mesa-${DOLLY_MESA_SHA256:0:16}-${recipe_hash}"
 if [[ -d "${output}" ]]; then
   printf '%s\n' "${output}"

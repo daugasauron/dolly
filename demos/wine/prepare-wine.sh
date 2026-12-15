@@ -15,7 +15,8 @@ archive="$("${project_dir}/scripts/fetch-verified-file.sh" "${DOLLY_WINE_URL}" "
   "${project_dir}/.cache/wine-${DOLLY_WINE_VERSION}.tar.xz")"
 bison="$("${project_dir}/scripts/build-bison.sh")"
 flex="$(bash "${demo_dir}/build-flex.sh")"
-recipe_hash="$(sha256sum "${demo_dir}/wine-dolly.patch" "${BASH_SOURCE[0]}" | sha256sum | cut -d' ' -f1)"
+# The generators are in the key: a new Bison or flex gives a new tree.
+recipe_hash="$(sha256sum "${demo_dir}/wine-dolly.patch" "${BASH_SOURCE[0]}" "${bison}" "${flex}" | cut -d' ' -f1 | sha256sum | cut -d' ' -f1)"
 output="${project_dir}/build/generated/wine-${DOLLY_WINE_VERSION}-${recipe_hash:0:16}"
 if [[ ! -d "${output}" ]]; then
   mkdir -p "${project_dir}/build/generated"
