@@ -4,7 +4,7 @@
 DOLLY_EMSCRIPTEN_COMMIT=aeb67926e7de656da38bc807d83050af93578758
 DOLLY_EMSCRIPTEN_URL='https://github.com/emscripten-core/emscripten.git'
 DOLLY_EMSCRIPTEN_CHECKOUT=emscripten-source
-DOLLY_EMSCRIPTEN_SPARSE='system/lib/libcxx system/lib/libcxxabi system/lib/libunwind system/lib/llvm-libc'
+DOLLY_EMSCRIPTEN_SPARSE='system/include/compat'
 
 # The seed's compiler and Clang's resource headers, as the llvm-cc image built
 # them from DOLLY_LLVM_COMMIT (demos/llvm/pin-seed-compiler.mjs writes both lines).

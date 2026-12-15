@@ -115,8 +115,7 @@ if has_image onetbb; then
   copy_static demos/tools/onetbb-algorithm.patch onetbb/onetbb-algorithm.patch
 fi
 if has_image wasm-sse; then
-  # Emscripten's SSE and SSE2 headers at the Emscripten pin, read from the checkout's objects
-  # (its sparse work tree omits them).
+  # Emscripten's SSE and SSE2 headers at the Emscripten pin, the checkout's only tree.
   emscripten_checkout="$(bash scripts/fetch-pinned-checkout.sh emscripten)"
   mkdir "${staging}/wasm-sse"
   wasm_sse_headers=(xmmintrin.h emmintrin.h pmmintrin.h tmmintrin.h smmintrin.h nmmintrin.h immintrin.h)
