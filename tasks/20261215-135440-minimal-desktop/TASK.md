@@ -263,3 +263,31 @@ What changed:
 - Left for the core round (lane A): on the CPU path a whole frame is 4 MB written to the window's
   frame file, which waits behind the kernel's per-call cost under output floods (15-50 ms); a ctl
   `move` would spare scrolling windows most of it.
+
+## cher's setup for the owner's day (lane B, design, 16 December 00:45)
+
+Policy, all in cher's programs; the contract, aretha, whitney and tina stay neutral.
+
+- Workspaces in `wm`: each window belongs to one; a workspace shows its windows tiled (a main area and a
+  stack, keyboard-driven) or one full screen (monocle), the owner's own day being monocle. A switch only
+  changes which windows are shown: a hidden window keeps its surface (resident on the GPU, or its
+  frame file), so the other workspace is presented at once, with no redraw. Windows that ask to fill or
+  float float.
+- Keys: one file, `~/.config/cher/bindings`, plain lines `KEYS ACTION ARGS... # description`, read at
+  start and again on SIGHUP. One leader chord, then single keys and groups (`leader w h focus left`),
+  as Neovim's. After the leader (or a group's key) the manager shows a flat panel of the next keys and
+  their descriptions, groups marked, drawn at once with whitney's text; any key not bound there ends
+  it. Every key not bound passes to the focused window unchanged (Alt+1..4 reach tmux). Never Escape,
+  F11, Super or Ctrl+Alt+Fn. Leader candidates for the owner: Ctrl+; (no browser or desktop takes it,
+  no classic terminal can even encode it), Ctrl+Shift+Space (none by default; a few IMEs and editors
+  bind it), Alt+Shift+Space (free by default on GNOME and Windows; some Linux window managers cycle
+  with Alt+Shift). Recommended: Ctrl+;.
+- A top bar: a separate program, `bar`, a window the manager finds by its title (as the phone shell
+  finds its home) and keeps at the top, full width, a line high; it shows the last line a command it
+  runs prints (`bar uptime`, or a script), dwm's way. No decorations by default; a window opts in
+  with one ctl line, and the frame is a line of the palette's colour, square.
+- The session: `~/.config/cher/session`, a shell script, starts the windows (the terminal with tmux
+  on workspace 1, Ladybird under X on 2).
+- Measured against the benchmark above: a workspace switch at most one frame from key to light with
+  no backlog when spammed, a tmux pane switch at most one frame, the bar's update no frame of the
+  terminal's.
