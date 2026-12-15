@@ -18,8 +18,9 @@ from .draws import FILL, IMAGE, MASK, TILE
 from .pixels import Pixels, mask as mask_pixels, over as over_pixels
 
 # A draw's words: kind, x, y, width, height, its pixels' offset (an image's in words; a mask's, from
-# its point, in bytes), colour, and its source's width << 16 | height (an image's or a mask's).
-comptime WORDS = 8
+# its point, in bytes), colour, its source's width << 16 | height (an image's or a mask's), and where
+# it shows (its rectangle inside its clip): x, y, width, height.
+comptime WORDS = 12
 
 
 @always_inline
@@ -36,9 +37,10 @@ def _signed[DL: TensorLayout](draws: ImmTileTensor[DType.uint32, DL, ImmUntracke
 
 @always_inline
 def _covers[DL: TensorLayout](draws: ImmTileTensor[DType.uint32, DL, ImmUntrackedOrigin], draw: Int, column: Int, row: Int) -> Bool:
-    var x = column - _signed(draws, draw, 1)
-    var y = row - _signed(draws, draw, 2)
-    return x >= 0 and y >= 0 and x < _word(draws, draw, 3) and y < _word(draws, draw, 4)
+    """Whether the draw shows at the pixel: inside its rectangle and its clip."""
+    var x = column - _signed(draws, draw, 8)
+    var y = row - _signed(draws, draw, 9)
+    return x >= 0 and y >= 0 and x < _word(draws, draw, 10) and y < _word(draws, draw, 11)
 
 
 @always_inline

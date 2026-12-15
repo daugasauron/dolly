@@ -1,8 +1,8 @@
 """A frame as aretha's callers give it: draws over the screen, bottom to top, and the damage to draw.
 
 A draw is a fill of one colour, an image (opaque, copied, or with alpha, over) or a mask (a colour
-through coverage, from a point of its mask: a glyph of an atlas), each at its rectangle. Images and
-masks are numbers in the compositor.
+through coverage, from a point of its mask: a glyph of an atlas), each at its rectangle and shown
+inside its clip (`clipped`). Images and masks are numbers in the compositor.
 
 A frame's draws are binned once by the pieces of the damage they reach, the damage cut by tiles
 (`Bins`), from the topmost opaque draw that covers a tile whole up: the GPU walks a piece's draws, the
@@ -15,6 +15,9 @@ from std.math import ceildiv
 from .pixels import Rect
 
 comptime TILE = 16  # A tile's side in pixels: the GPU's block of threads, and the bins' unit.
+
+comptime _ANY: Int32 = -(1 << 29)  # A clip's corner and size that hold any screen.
+comptime _ALL: Int32 = 1 << 30
 
 comptime FILL: Int32 = 0  # The rectangle in a colour; opaque where its alpha is 255.
 comptime IMAGE: Int32 = 1  # An image copied into the rectangle (scaled where of another size): opaque.
@@ -35,25 +38,46 @@ struct Draw(TrivialRegisterPassable, Writable):
     var colour: UInt32
     var from_x: Int32  # A mask's point that the rectangle's top left shows (a glyph in an atlas).
     var from_y: Int32
+    var clip_x: Int32  # Only inside the clip is the draw shown; everywhere unless `clipped`.
+    var clip_y: Int32
+    var clip_width: Int32
+    var clip_height: Int32
 
     @staticmethod
     def fill(rect: Rect, colour: UInt32) -> Self:
-        return Self(FILL, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), -1, colour, 0, 0)
+        return Self(FILL, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), -1, colour, 0, 0, _ANY, _ANY, _ALL, _ALL)
 
     @staticmethod
     def image(rect: Rect, image: Int, opaque: Bool = True) -> Self:
-        return Self(IMAGE if opaque else OVER, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(image), 0, 0, 0)
+        return Self(IMAGE if opaque else OVER, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(image), 0, 0, 0, _ANY, _ANY, _ALL, _ALL)
 
     @staticmethod
     def mask(rect: Rect, mask: Int, colour: UInt32, from_x: Int = 0, from_y: Int = 0) -> Self:
         """The colour through the mask's pixels from (from_x, from_y), the rectangle's size of them."""
         return Self(
             MASK, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(mask), colour,
-            Int32(from_x), Int32(from_y),
+            Int32(from_x), Int32(from_y), _ANY, _ANY, _ALL, _ALL,
         )
 
     def rect(self) -> Rect:
         return Rect(Int(self.x), Int(self.y), Int(self.width), Int(self.height))
+
+    def clip(self) -> Rect:
+        return Rect(Int(self.clip_x), Int(self.clip_y), Int(self.clip_width), Int(self.clip_height))
+
+    def shown(self) -> Rect:
+        """Where the draw shows: its rectangle inside its clip."""
+        return intersect(self.rect(), self.clip())
+
+    def clipped(self, clip: Rect) -> Self:
+        """The draw shown only inside the clip too."""
+        var inside = intersect(self.clip(), clip)
+        var draw = self
+        draw.clip_x = Int32(inside.x)
+        draw.clip_y = Int32(inside.y)
+        draw.clip_width = Int32(inside.width)
+        draw.clip_height = Int32(inside.height)
+        return draw
 
     def opaque(self) -> Bool:
         return self.kind == IMAGE or (self.kind == FILL and self.colour >> 24 == 0xFF)
@@ -160,7 +184,7 @@ struct Bins(Movable):
         for i in range(len(draws)):
             if not draws[i].opaque():
                 continue
-            var inner = _inner(intersect(draws[i].rect(), screen), width, height)
+            var inner = _inner(intersect(draws[i].shown(), screen), width, height)
             for area in self.damage:
                 var span = _span(area)
                 for row in range(max(inner[1], span[1]), min(inner[3], span[3])):
@@ -202,7 +226,7 @@ struct Bins(Movable):
                     self.ends[at] = total
                 self.draws = List[Int](length=total, fill=0)
             for i in range(len(draws)):
-                var reach = intersect(draws[i].rect(), screen)
+                var reach = intersect(draws[i].shown(), screen)
                 for d in range(len(self.damage)):
                     var span = _span(self.damage[d])
                     var met = _span(intersect(reach, self.damage[d]))

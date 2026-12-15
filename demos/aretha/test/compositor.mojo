@@ -82,6 +82,19 @@ def main() raises:
     for i in range(W * H):
         if from_atlas[i] != from_alone[i]:
             raise Error("atlas: pixel ", i % W, ",", i // W, ": ", from_atlas[i], " against ", from_alone[i])
+    # A clip shows the draw's part inside it, as a damage of that part would: the window's image
+    # scaled, clipped to its middle.
+    var scaled = Draw.image(Rect(10, 10, 100, 60), 1)
+    var clipped = made(rows, glyph)
+    var cut = made(rows, glyph)
+    clipped.draw([Draw.fill(Rect(0, 0, W, H), 0xFF1C1C1C), scaled.clipped(Rect(30, 20, 50, 30))], whole)
+    cut.draw([Draw.fill(Rect(0, 0, W, H), 0xFF1C1C1C)], whole)
+    cut.draw([scaled], [Rect(30, 20, 50, 30)])
+    var from_clip = pixels(clipped)
+    var from_damage = pixels(cut)
+    for i in range(W * H):
+        if from_clip[i] != from_damage[i]:
+            raise Error("clip: pixel ", i % W, ",", i // W, ": ", from_clip[i], " against ", from_damage[i])
     # Touching rectangles join; apart ones do not.
     assert_equal(len(merged([Rect(0, 0, 10, 10), Rect(10, 0, 5, 5), Rect(50, 50, 2, 2)])), 2)
     print("aretha compositor: checks passed")

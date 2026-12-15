@@ -306,6 +306,12 @@ tasks/20261215-132930-mojo-terminal):
   - both paths' frames are equal;
   - 60 lines of 200 characters, the draws made each frame: whole CPU 4.5 ms, GPU 1.2 ms; one line
     changed, with only that line's draws, CPU 58 µs, GPU 38 µs.
+- A draw has a clip (`Draw.clipped`):
+  - binning takes where the draw shows, its rectangle inside its clip;
+  - the CPU draws inside the clip and the damage;
+  - the GPU tests the shown rectangle, so a draw is 12 words.
+  A clipped scaled image draws as a damage of that part would, on both paths.
+- whitney's `DrawList` makes a frame's draws with a stack of clips.
 
 **One interface, the path chosen at run time** (`aretha/compositor.mojo`):
 - `Compositor(width, height)` asks `DeviceContext.number_of_devices()`, then makes the context and
@@ -363,6 +369,8 @@ tasks/20261215-132930-mojo-terminal):
 - In 1.2.0, a pointer's cast is `unsafe_bitcast`, and a span over one is
   `Span(unsafe_ptr=…, length=…)`.
 - Mojo declares `open` itself, with another signature: aretha calls `openat`.
+- In 1.2.0 a `List` takes no negative index: `x[len(x) - 1]`, not `x[-1]`. There's no
+  `InlineArray` either.
 
 **The first CPU measurement** (15 December, v1.1.0 without `+simd128`, so Mojo's vectors are
 scalarized; median microseconds of a frame over a 1600 by 1000 screen, Chrome headless):

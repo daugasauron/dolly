@@ -300,6 +300,11 @@ struct Compositor(Movable):
         words.append(UInt32(offset))
         words.append(d.colour)
         words.append(UInt32(size[0] << 16 | size[1]))
+        var shown = d.shown()
+        words.append(Int32(shown.x).cast[DType.uint32]())
+        words.append(Int32(shown.y).cast[DType.uint32]())
+        words.append(UInt32(shown.width))
+        words.append(UInt32(shown.height))
 
     def _draw_cpu(self, draws: List[Draw], damage: List[Rect]):
         """The draws inside each damaged rectangle, a draw that opaque ones cover there skipped."""
@@ -309,10 +314,10 @@ struct Compositor(Movable):
         var target = TileTensor(pixels, row_major(self.height, self.width))
         for clip in merged(damage):
             for i in range(len(draws)):
-                var area = intersect(draws[i].rect(), clip)
+                var area = intersect(draws[i].shown(), clip)
                 if area.width == 0 or area.height == 0 or bins.hidden(i, area):
                     continue
-                self._draw_one(target, draws[i], clip)
+                self._draw_one(target, draws[i], intersect(clip, draws[i].clip()))
 
     def _draw_one[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], d: Draw, clip: Rect):
         comptime assert target.flat_rank == 2

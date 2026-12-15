@@ -1,13 +1,14 @@
 """whitney's text on both of aretha's paths: lines through the glyph atlas draw the same frame, each
-glyph drawn into the atlas once; then a terminal's screen of text, 60 lines of 200 characters, timed
-whole and a line changed. Usage: text [FONT], IosevkaTerm by default."""
+glyph drawn into the atlas once, a clipped line only inside its clip; then a terminal's screen of
+text, 60 lines of 200 characters, timed whole and a line changed. Usage: text [FONT], IosevkaTerm by
+default."""
 
 from std.sys import argv
 from std.testing import assert_equal, assert_true
 from std.time import perf_counter_ns
 
 from aretha import Compositor, Draw, Rect
-from whitney import Atlas, Font
+from whitney import Atlas, DrawList, Font
 
 comptime W = 1800
 comptime H = 1200
@@ -73,6 +74,30 @@ def main() raises:
         inked += Int(expected[i] != 0xFF1C1C1C)
     assert_true(inked > 1000, "the text has ink")
     print("whitney text: both paths' frames equal,", inked, "pixels inked")
+    # Clipped to the left half of its first word: ink there, none right of it, on both paths.
+    for c in [0, 1]:
+        ref compositor = cpu if c == 0 else gpu
+        ref atlas = on_cpu if c == 0 else on_gpu
+        var list = DrawList()
+        list.rect(Rect(0, 0, W, H), 0xFF1C1C1C)
+        list.clip(Rect(10, 20, 25, 30))
+        _ = list.text(atlas, compositor, "Hello, whitney", 10, 40, 0xFFF2D45C)
+        list.unclip()
+        compositor.draw(list.draws, whole)
+        var clipped = pixels(compositor)
+        var inside = 0
+        var outside = 0
+        for i in range(W * H):
+            if clipped[i] != 0xFF1C1C1C:
+                var x = i % W
+                var y = i // W
+                if x >= 10 and x < 35 and y >= 20 and y < 50:
+                    inside += 1
+                else:
+                    outside += 1
+        assert_true(inside > 50, "ink inside the clip")
+        assert_equal(outside, 0)
+    print("whitney text: a clipped line inked only inside its clip")
     var line: List[Rect] = [Rect(0, 30 * 20, W, 20)]
     print("whitney text: 60 lines of 200 redrawn: CPU", timed(on_cpu, cpu, whole) // 1000, "us, GPU", timed(on_gpu, gpu, whole) // 1000, "us (median)")
     print("whitney text: a line changed: CPU", timed(on_cpu, cpu, line, 30) // 1000, "us, GPU", timed(on_gpu, gpu, line, 30) // 1000, "us (median)")
