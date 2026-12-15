@@ -289,8 +289,12 @@ FILE /tmp/mojo-gpu/gpu.c
     void AsyncRT_DeviceContext_deviceApi(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
     void AsyncRT_DeviceContext_archName(void *result, const struct DeviceContext *ctx) { (void)ctx; string_ref(result, "webgpu"); }
     
+    /* 0 where gpu@0 is not enabled or has no adapter, so that a program can choose the CPU. */
     int32_t AsyncRT_DeviceContext_numberOfDevices(const char *kind) {
-      return !strcmp(kind, "webgpu") && !open_device();
+      if (strcmp(kind, "webgpu")) return 0;
+      const char *error = open_device();
+      free((void *)error);
+      return !error;
     }
     
     const char *AsyncRT_DeviceContext_isCompatible(const struct DeviceContext *ctx) { (void)ctx; return NULL; }

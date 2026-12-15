@@ -1,9 +1,9 @@
 diff --git a/max/mojo/max/gpu/host/_device_context_webgpu.mojo b/max/mojo/max/gpu/host/_device_context_webgpu.mojo
 new file mode 100644
-index 0000000..0fb1831
+index 0000000..82041de
 --- /dev/null
 +++ b/max/mojo/max/gpu/host/_device_context_webgpu.mojo
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,233 @@
 +# ===----------------------------------------------------------------------=== #
 +# Dolly
 +# ===----------------------------------------------------------------------=== #
@@ -93,15 +93,15 @@ index 0000000..0fb1831
 +                target[unsafe_offset=i] = source[unsafe_offset=i]
 +        elif conforms_to(ValueType, CoordLike):
 +            # A layout's shape or strides: a tuple of integers in registers,
-+            # which reflection does not open.
++            # which reflection does not open, or one of them.
 +            comptime C = downcast[ValueType, CoordLike]
-+            self._encode_coord(rebind[C](value), dst)
++            comptime if C.is_tuple:
++                self._encode_coord(rebind[C](value), dst)
++            else:
++                comptime assert host_size == 8 and device_size == 4
++                self._narrow(source, target)
 +        elif host_size == 8 and device_size == 4:
-+            var integer = source.unsafe_bitcast[Int64]()[]
-+            self.too_wide = self.too_wide or (
-+                integer < -(1 << 31) or integer >= (1 << 31)
-+            )
-+            target.unsafe_bitcast[Int32]()[] = Int32(integer)
++            self._narrow(source, target)
 +        elif reflect[ValueType].is_struct():
 +            self.encode_fields[ValueType](value, dst)
 +        else:
@@ -109,24 +109,33 @@ index 0000000..0fb1831
 +                t"a WebGPU kernel cannot take a '{reflect[ValueType].name()}'"
 +            )
 +
++    def _narrow(
++        mut self,
++        source: Pointer[UInt8, _],
++        target: Pointer[mut=True, UInt8, _],
++    ):
++        """Writes the `Int` at `source` as the kernel's 32 bits."""
++        var integer = source.unsafe_bitcast[Int64]()[]
++        self.too_wide = self.too_wide or (
++            integer < -(1 << 31) or integer >= (1 << 31)
++        )
++        target.unsafe_bitcast[Int32]()[] = Int32(integer)
++
 +    def _encode_coord[C: CoordLike](mut self, value: C, dst: MutOpaquePointer[_]):
 +        """Encodes a `Coord` element by element at the kernel's layout."""
-+        comptime if not C.is_tuple:
-+            self.encode(value, dst)
-+        else:
-+            var elements = value.tuple()
-+            comptime Elements = type_of(elements).element_types
-+            var offset = 0
-+            comptime for i in range(Elements.length):
-+                comptime E = Elements[i]
-+                offset = align_up(offset, align_of[E, target=Self.target()]())
-+                self._encode_coord(
-+                    elements[i],
-+                    dst.unsafe_bitcast[UInt8]()
-+                    .unsafe_offset(offset)
-+                    .unsafe_bitcast[NoneType](),
-+                )
-+                offset += size_of[E, target=Self.target()]()
++        var elements = value.tuple()
++        comptime Elements = type_of(elements).element_types
++        var offset = 0
++        comptime for i in range(Elements.length):
++            comptime E = Elements[i]
++            offset = align_up(offset, align_of[E, target=Self.target()]())
++            self.encode(
++                elements[i],
++                dst.unsafe_bitcast[UInt8]()
++                .unsafe_offset(offset)
++                .unsafe_bitcast[NoneType](),
++            )
++            offset += size_of[E, target=Self.target()]()
 +
 +    def encode_device_ptr[
 +        DevicePointerType: DevicePointerLike
