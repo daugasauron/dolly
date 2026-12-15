@@ -10,6 +10,9 @@ of two paths with one interface, chosen when it is made (the CPU's when there is
 
 Both use the same pixel functions, written once over `width` pixels ([`aretha/pixels.mojo`](aretha/pixels.mojo)).
 The screen stays between frames, and its rows move within it (a scroll) without being drawn again.
+Triangles, as a user interface's renderer draws them (Dear ImGui's: positions, texture points,
+colours), are draws too ([`aretha/triangles.mojo`](aretha/triangles.mojo)): their coverage (the
+top-left rule, fixed point) and shading are written once for both paths.
 An image is in memory or a file of rows (a window's frame). C calls the CPU's operations through
 [`abi.mojo`](abi.mojo) ([`aretha.h`](aretha.h)).
 

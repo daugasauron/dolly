@@ -11,6 +11,7 @@ from std.sys import simd_width_of
 from layout import Coord, ImmTileTensor, MutTileTensor, TensorLayout
 
 from .pixels import Pixels, Rect, mask as mask_pixels, over as over_pixels
+from .triangles import Triangle, covered, shade
 
 comptime _width = simd_width_of[DType.uint32]()
 comptime everywhere = Rect(-(1 << 30), -(1 << 30), 1 << 31, 1 << 31)
@@ -127,5 +128,43 @@ def mask[
             target.store[width=width](
                 at, mask_pixels(coverage.load[width=width](from_at), colour, target.load[width=width](at))
             )
+
+        vectorize[_width](shown.width, paint)
+
+
+def triangle[
+    LT: TensorLayout
+](
+    target: MutTileTensor[DType.uint32, LT, _],
+    t: Triangle,
+    rect: Rect,
+    texture: ImmPointer[UInt32, _],
+    texture_width: Int,
+    texture_height: Int,
+    clip: Rect = everywhere,
+):
+    """The triangle over the target inside its bounds (`rect`), its texture's nearest pixels where it
+    has one (`texture_width` 0 where not)."""
+    comptime assert target.flat_rank == 2
+    var shown = visible(target, rect, clip)
+    for y in range(shown.y, shown.y + shown.height):
+
+        def paint[width: Int](x: Int) {imm target, imm t, imm shown, imm y, imm texture, imm texture_width, imm texture_height}:
+            var at = Coord(y, shown.x + x)
+            var columns = SIMD[DType.int32, width](Int32(shown.x + x))
+            comptime for lane in range(width):
+                columns[lane] += Int32(lane)
+            var c = covered[width](t, columns, Int32(y))
+            if not c.inside.reduce_or():
+                return
+            var texel = Pixels[width](0xFFFFFFFF)
+            if texture_width > 0:
+                var u = c.u(t)
+                var v = c.v(t)
+                comptime for lane in range(width):
+                    var tx = min(max(Int(u[lane]), 0), texture_width - 1)
+                    var ty = min(max(Int(v[lane]), 0), texture_height - 1)
+                    texel[lane] = texture.unsafe_offset(ty * texture_width + tx)[]
+            target.store[width=width](at, shade[width](t, c, texel, target.load[width=width](at)))
 
         vectorize[_width](shown.width, paint)

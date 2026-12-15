@@ -21,9 +21,10 @@ from max.gpu.host import DeviceContext
 
 import aretha.cpu as cpu
 
-from .draws import FILL, IMAGE, MASK, OVER, TILE, Bins, Draw, intersect, merged
+from .draws import FILL, IMAGE, MASK, OVER, TILE, TRIANGLE, Bins, Draw, intersect, merged
 from .gpu import WORDS, Resident
 from .pixels import Rect
+from .triangles import Triangle
 
 comptime _AT_FDCWD: Int32 = -100
 comptime _O_RDONLY: Int32 = 0
@@ -97,12 +98,12 @@ struct Compositor(Movable):
             count=count * self.width,
         )
 
-    def draw(mut self, draws: List[Draw], damage: List[Rect]) raises:
-        """The draws, bottom to top, over the damage."""
+    def draw(mut self, draws: List[Draw], damage: List[Rect], triangles: List[Triangle] = List[Triangle]()) raises:
+        """The draws, bottom to top, over the damage; a TRIANGLE draw names one of `triangles`."""
         if self.device:
-            self._draw_gpu(draws, damage)
+            self._draw_gpu(draws, damage, triangles)
         else:
-            self._draw_cpu(draws, damage)
+            self._draw_cpu(draws, damage, triangles)
 
     def read(self, rect: Rect, pixels: MutPointer[UInt32, _], stride: Int) raises:
         """The screen's pixels inside the rectangle, `pixels` its top left, rows `stride` pixels
@@ -301,7 +302,7 @@ struct Compositor(Movable):
         )
         self.device.value().write_mask(mask, first, packed.unsafe_ptr().as_imm(), last - first)
 
-    def _draw_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
+    def _draw_gpu(mut self, draws: List[Draw], damage: List[Rect], triangles: List[Triangle]) raises:
         """One dispatch over the damage's pieces, a block a piece, each with its bin of draws; only
         the draws a bin holds go up."""
         var bins = Bins(draws, damage, self.width, self.height)
@@ -324,15 +325,24 @@ struct Compositor(Movable):
             pieces.append(UInt32(column << 16 | row))
             pieces.append(UInt32(left | top << 8 | (left + piece.width) << 16 | (top + piece.height) << 24))
             pieces.append(UInt32(bins.ends[at]))
-        self.device.value().compose(words, pieces, listed)
+        var corners = List[UInt32](capacity=len(triangles) * 18)
+        for t in triangles:
+            t.words(corners)
+        self.device.value().compose(words, pieces, listed, corners)
 
     def _encode(self, d: Draw, mut words: List[UInt32]):
         """A draw as the GPU reads it (`gpu.WORDS`)."""
         var offset = 0
         var size = (0, 0)
+        var colour = d.colour
         if d.kind == MASK:
             size = self.mask_sizes[Int(d.source)]
             offset = self.device.value().mask_at[Int(d.source)] * 4 + Int(d.from_y) * size[0] + Int(d.from_x)
+        elif d.kind == TRIANGLE:
+            colour = UInt32(d.from_x)  # Its number in the frame's triangles.
+            if d.source >= 0:
+                size = self.image_sizes[Int(d.source)]
+                offset = self.device.value().image_at[Int(d.source)]
         elif d.kind != FILL:
             size = self.image_sizes[Int(d.source)]
             offset = self.device.value().image_at[Int(d.source)]
@@ -342,7 +352,7 @@ struct Compositor(Movable):
         words.append(UInt32(d.width))
         words.append(UInt32(d.height))
         words.append(UInt32(offset))
-        words.append(d.colour)
+        words.append(colour)
         words.append(UInt32(size[0] << 16 | size[1]))
         var shown = d.shown()
         words.append(Int32(shown.x).cast[DType.uint32]())
@@ -350,7 +360,7 @@ struct Compositor(Movable):
         words.append(UInt32(shown.width))
         words.append(UInt32(shown.height))
 
-    def _draw_cpu(self, draws: List[Draw], damage: List[Rect]):
+    def _draw_cpu(self, draws: List[Draw], damage: List[Rect], triangles: List[Triangle]):
         """The draws inside each damaged rectangle, a draw that opaque ones cover there skipped."""
         var bins = Bins(draws, damage, self.width, self.height)
         # SAFETY: the draws read the images and masks, never the screen's list, which they write.
@@ -361,12 +371,19 @@ struct Compositor(Movable):
                 var area = intersect(draws[i].shown(), clip)
                 if area.width == 0 or area.height == 0 or bins.hidden(i, area):
                     continue
-                self._draw_one(target, draws[i], intersect(clip, draws[i].clip()))
+                self._draw_one(target, draws[i], intersect(clip, draws[i].clip()), triangles)
 
-    def _draw_one[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], d: Draw, clip: Rect):
+    def _draw_one[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], d: Draw, clip: Rect, triangles: List[Triangle]):
         comptime assert target.flat_rank == 2
         if d.kind == FILL:
             cpu.fill(target, d.rect(), d.colour, clip)
+        elif d.kind == TRIANGLE:
+            var t = triangles[Int(d.from_x)]
+            if d.source < 0:
+                cpu.triangle(target, t, d.rect(), self.screen.unsafe_ptr().as_imm(), 0, 0, clip)
+            else:
+                ref size = self.image_sizes[Int(d.source)]
+                cpu.triangle(target, t, d.rect(), self.images[Int(d.source)].unsafe_ptr().as_imm(), size[0], size[1], clip)
         elif d.kind == MASK:
             ref size = self.mask_sizes[Int(d.source)]
             var coverage = TileTensor(self.masks[Int(d.source)].unsafe_ptr(), row_major(size[1], size[0])).as_imm()

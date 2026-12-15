@@ -13,6 +13,7 @@ every draw. Both paths draw the damage only: a caller gives the draws that reach
 from std.math import ceildiv
 
 from .pixels import Rect
+from .triangles import Triangle
 
 comptime TILE = 16  # A tile's side in pixels: the GPU's block of threads, and the bins' unit.
 
@@ -23,6 +24,7 @@ comptime FILL: Int32 = 0  # The rectangle in a colour; opaque where its alpha is
 comptime IMAGE: Int32 = 1  # An image copied into the rectangle (scaled where of another size): opaque.
 comptime OVER: Int32 = 2  # An image of the rectangle's size over what is under it, by its alpha.
 comptime MASK: Int32 = 3  # A colour through a mask of the rectangle's size.
+comptime TRIANGLE: Int32 = 4  # A triangle of the frame's list, in its bounds: textured by an image or not.
 
 
 @fieldwise_init
@@ -57,6 +59,16 @@ struct Draw(TrivialRegisterPassable, Writable):
         return Self(
             MASK, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(mask), colour,
             Int32(from_x), Int32(from_y), _ANY, _ANY, _ALL, _ALL,
+        )
+
+    @staticmethod
+    def triangle(number: Int, t: Triangle, texture: Int = -1) -> Self:
+        """The frame's triangle `number` (the list the compositor draws with), textured by the image
+        `texture` where it is one."""
+        var bounds = t.bounds()
+        return Self(
+            TRIANGLE, Int32(bounds[0]), Int32(bounds[1]), Int32(bounds[2]), Int32(bounds[3]), Int32(texture), 0,
+            Int32(number), 0, _ANY, _ANY, _ALL, _ALL,
         )
 
     def rect(self) -> Rect:

@@ -16,8 +16,11 @@ from layout import ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_m
 from max.gpu import block_idx, thread_idx
 from max.gpu.host import DeviceBuffer, DeviceContext
 
-from .draws import FILL, IMAGE, MASK, TILE
+from std.memory import bitcast
+
+from .draws import FILL, IMAGE, MASK, TILE, TRIANGLE
 from .pixels import Pixels, mask as mask_pixels, over as over_pixels
+from .triangles import WORDS as TRIANGLE_WORDS, Triangle, covered, shade
 
 # A draw's words: kind, x, y, width, height, its pixels' offset (an image's in words; a mask's, from
 # its point, in bytes), colour, its source's width << 16 | height (an image's or a mask's), and where
@@ -52,13 +55,37 @@ def _opaque[DL: TensorLayout](draws: ImmTileTensor[DType.uint32, DL, ImmUntracke
 
 
 @always_inline
+def _at[RL: TensorLayout](triangles: ImmTileTensor[DType.uint32, RL, ImmUntrackedOrigin], word: Int) -> UInt32:
+    comptime assert triangles.flat_rank == 2
+    return rebind[UInt32](triangles[0, word])
+
+
+@always_inline
+def _triangle[RL: TensorLayout](triangles: ImmTileTensor[DType.uint32, RL, ImmUntrackedOrigin], number: Int) -> Triangle:
+    """The frame's triangle from its words (`Triangle.words`)."""
+    var at = number * TRIANGLE_WORDS
+    return Triangle(
+        bitcast[DType.int32](_at(triangles, at)), bitcast[DType.int32](_at(triangles, at + 1)),
+        bitcast[DType.int32](_at(triangles, at + 2)), bitcast[DType.int32](_at(triangles, at + 3)),
+        bitcast[DType.int32](_at(triangles, at + 4)), bitcast[DType.int32](_at(triangles, at + 5)),
+        bitcast[DType.int32](_at(triangles, at + 6)), bitcast[DType.int32](_at(triangles, at + 7)),
+        bitcast[DType.int32](_at(triangles, at + 8)), bitcast[DType.float32](_at(triangles, at + 9)),
+        bitcast[DType.float32](_at(triangles, at + 10)), bitcast[DType.float32](_at(triangles, at + 11)),
+        bitcast[DType.float32](_at(triangles, at + 12)), bitcast[DType.float32](_at(triangles, at + 13)),
+        bitcast[DType.float32](_at(triangles, at + 14)), _at(triangles, at + 15), _at(triangles, at + 16),
+        _at(triangles, at + 17),
+    )
+
+
+@always_inline
 def _listed[BL: TensorLayout](bins: ImmTileTensor[DType.uint32, BL, ImmUntrackedOrigin], at: Int) -> Int:
     comptime assert bins.flat_rank == 2
     return Int(rebind[UInt32](bins[0, at]))
 
 
 def _compose_kernel[
-    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout
+    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout,
+    RL: TensorLayout,
 ](
     screen: MutTileTensor[DType.uint32, SL, MutUntrackedOrigin],
     pixels: ImmTileTensor[DType.uint32, PL, ImmUntrackedOrigin],
@@ -66,6 +93,7 @@ def _compose_kernel[
     draws: ImmTileTensor[DType.uint32, DL, ImmUntrackedOrigin],
     tiles: ImmTileTensor[DType.uint32, TL, ImmUntrackedOrigin],
     bins: ImmTileTensor[DType.uint32, BL, ImmUntrackedOrigin],
+    triangles: ImmTileTensor[DType.uint32, RL, ImmUntrackedOrigin],
 ):
     comptime assert screen.flat_rank == 2 and pixels.flat_rank == 2 and coverage.flat_rank == 2 and tiles.flat_rank == 2
     var block = Int(block_idx.x)
@@ -104,6 +132,17 @@ def _compose_kernel[
             var byte = _word(draws, draw, 5) + y * source_width + x
             var covered = (rebind[UInt32](coverage[0, byte >> 2]) >> UInt32((byte & 3) * 8)) & 0xFF
             pixel = mask_pixels[1](covered.cast[DType.uint8](), colour, pixel)
+        elif kind == Int(TRIANGLE):
+            var t = _triangle(triangles, Int(colour))
+            var c = covered[1](t, SIMD[DType.int32, 1](Int32(column)), Int32(row))
+            if c.inside[0]:
+                var texel = Pixels[1](0xFFFFFFFF)
+                if source_width > 0:
+                    var source_height = _word(draws, draw, 7) & 0xFFFF
+                    var tx = min(max(Int(c.u(t)[0]), 0), source_width - 1)
+                    var ty = min(max(Int(c.v(t)[0]), 0), source_height - 1)
+                    texel = rebind[Pixels[1]](pixels[0, _word(draws, draw, 5) + ty * source_width + tx])
+                pixel = shade[1](t, c, texel, pixel)
         else:
             # The nearest source pixel, as the CPU's blit takes it; over is of the rectangle's size.
             var source_height = _word(draws, draw, 7) & 0xFFFF
@@ -115,7 +154,8 @@ def _compose_kernel[
 
 
 def _launch[
-    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout
+    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout,
+    RL: TensorLayout,
 ](
     ctx: DeviceContext,
     screen: MutTileTensor[DType.uint32, SL, _],
@@ -124,11 +164,12 @@ def _launch[
     draws: ImmTileTensor[DType.uint32, DL, _],
     tiles: ImmTileTensor[DType.uint32, TL, _],
     bins: ImmTileTensor[DType.uint32, BL, _],
+    triangles: ImmTileTensor[DType.uint32, RL, _],
     blocks: Int,
 ) raises:
-    comptime kernel = _compose_kernel[SL, PL, CL, DL, TL, BL]
+    comptime kernel = _compose_kernel[SL, PL, CL, DL, TL, BL, RL]
     ctx.enqueue_function[kernel](
-        screen, pixels, coverage, draws, tiles, bins, grid_dim=(blocks, 1), block_dim=(TILE, TILE)
+        screen, pixels, coverage, draws, tiles, bins, triangles, grid_dim=(blocks, 1), block_dim=(TILE, TILE)
     )
 
 
@@ -159,15 +200,16 @@ struct Resident(Copyable, Movable):
     var tiles: DeviceBuffer[DType.uint32]
     var bins: DeviceBuffer[DType.uint32]
     var scratch: DeviceBuffer[DType.uint32]  # Rows on their way to another place of the screen.
+    var triangles: DeviceBuffer[DType.uint32]  # A frame's triangles (`triangles.WORDS` words each).
     var surfaces: Dict[Int, DeviceBuffer[DType.uint32]]  # Another program's buffer, by the image it is.
-    var capacity: List[Int]  # Of pixels, coverage, draws, tiles, bins and scratch, in words.
+    var capacity: List[Int]  # Of pixels, coverage, draws, tiles, bins, scratch and triangles, in words.
     var image_at: List[Int]  # Each image's offset in pixels, or -1.
     var image_words: List[Int]
     var mask_at: List[Int]  # Each mask's offset in coverage, in words, or -1.
     var mask_words: List[Int]
 
     def __init__(out self, var ctx: DeviceContext, width: Int, height: Int) raises:
-        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096, 1]
+        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096, 1, TRIANGLE_WORDS * 64]
         self.screen = ctx.enqueue_create_buffer[DType.uint32](width * height)
         self.screen.enqueue_fill(0)
         self.pixels = ctx.enqueue_create_buffer[DType.uint32](self.capacity[0])
@@ -176,6 +218,7 @@ struct Resident(Copyable, Movable):
         self.tiles = ctx.enqueue_create_buffer[DType.uint32](self.capacity[3])
         self.bins = ctx.enqueue_create_buffer[DType.uint32](self.capacity[4])
         self.scratch = ctx.enqueue_create_buffer[DType.uint32](self.capacity[5])
+        self.triangles = ctx.enqueue_create_buffer[DType.uint32](self.capacity[6])
         self.surfaces = Dict[Int, DeviceBuffer[DType.uint32]]()
         self.ctx = ctx^
         self.width = width
@@ -266,14 +309,16 @@ struct Resident(Copyable, Movable):
         """Words of the mask from `word` on, from the host."""
         self.ctx.enqueue_copy(self.coverage.create_sub_buffer[DType.uint32](self.mask_at[mask] + word, words), source)
 
-    def compose(mut self, draws: List[UInt32], tiles: List[UInt32], bins: List[UInt32]) raises:
+    def compose(mut self, draws: List[UInt32], tiles: List[UInt32], bins: List[UInt32], triangles: List[UInt32]) raises:
         """The draws (`WORDS` words each) over the damage's pieces (three words each), each piece's
-        from its bin, into the screen: one dispatch."""
+        from its bin, into the screen, with the frame's triangles: one dispatch."""
         if len(bins) == 0:
             return
         self._up(2, draws)
         self._up(3, tiles)
         self._up(4, bins)
+        if len(triangles) != 0:
+            self._up(6, triangles)
         _launch(
             self.ctx,
             TileTensor(self.screen, row_major(self.height, self.width)),
@@ -282,11 +327,13 @@ struct Resident(Copyable, Movable):
             TileTensor(self.draws, row_major(self.capacity[2] // WORDS, WORDS)).as_imm(),
             TileTensor(self.tiles, row_major(self.capacity[3] // 3, 3)).as_imm(),
             TileTensor(self.bins, row_major(1, self.capacity[4])).as_imm(),
+            TileTensor(self.triangles, row_major(1, self.capacity[6])).as_imm(),
             len(tiles) // 3,
         )
 
     def _up(mut self, which: Int, words: List[UInt32]) raises:
-        """A frame's list into its buffer (draws, tiles or bins), grown to twice its need if short."""
+        """A frame's list into its buffer (draws, tiles, bins or triangles), grown to twice its need if
+        short."""
         if len(words) > self.capacity[which]:
             self.capacity[which] = len(words) * 2
             var grown = self.ctx.enqueue_create_buffer[DType.uint32](self.capacity[which])
@@ -294,9 +341,11 @@ struct Resident(Copyable, Movable):
                 self.draws = grown
             elif which == 3:
                 self.tiles = grown
-            else:
+            elif which == 4:
                 self.bins = grown
-        ref buffer = self.draws if which == 2 else (self.tiles if which == 3 else self.bins)
+            else:
+                self.triangles = grown
+        ref buffer = self.draws if which == 2 else (self.tiles if which == 3 else (self.bins if which == 4 else self.triangles))
         self.ctx.enqueue_copy(buffer.create_sub_buffer[DType.uint32](0, len(words)), words.unsafe_ptr().as_imm())
 
 

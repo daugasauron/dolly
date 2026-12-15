@@ -8,5 +8,6 @@ operations through `abi.mojo` (`aretha.h`).
 """
 
 from .compositor import Compositor
-from .draws import FILL, IMAGE, MASK, OVER, Draw, merged
+from .draws import FILL, IMAGE, MASK, OVER, TRIANGLE, Draw, merged
 from .pixels import Pixels, Rect
+from .triangles import Triangle, Vertex
