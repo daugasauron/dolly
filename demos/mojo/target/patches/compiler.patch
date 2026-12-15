@@ -1702,10 +1702,10 @@ index 0000000..83e9bf3
 +} // namespace M::KGEN
 diff --git a/Mojo/lib/Target/Dolly/DollyTraits.h b/Mojo/lib/Target/Dolly/DollyTraits.h
 new file mode 100644
-index 0000000..c63da5f
+index 0000000..5a5aa39
 --- /dev/null
 +++ b/Mojo/lib/Target/Dolly/DollyTraits.h
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,84 @@
 +//===----------------------------------------------------------------------===//
 +// Added for Dolly, a POSIX-like userspace for wasm64 in the browser.
 +//
@@ -1746,6 +1746,10 @@ index 0000000..c63da5f
 +  llvm::StringRef getAsmExtension() const override { return ".s"; }
 +  llvm::StringRef getLLVMExtension() const override { return ".ll"; }
 +  llvm::StringRef getObjectExtension() const override { return ".o"; }
++  llvm::StringRef getBitcodeExtension() const override { return ".bc"; }
++  llvm::ArrayRef<EmissionKind> supportedEmissionKinds() const override {
++    return commonEmissionKinds();
++  }
 +
 +  static const DollyTraits &get();
 +
@@ -1772,6 +1776,10 @@ index 0000000..c63da5f
 +  llvm::StringRef getAsmExtension() const override { return ".wgsl"; }
 +  llvm::StringRef getLLVMExtension() const override { return ".webgpu.ll"; }
 +  llvm::StringRef getObjectExtension() const override { return ".wgsl"; }
++  llvm::StringRef getBitcodeExtension() const override { return ".webgpu.bc"; }
++  llvm::ArrayRef<EmissionKind> supportedEmissionKinds() const override {
++    return commonEmissionKinds();
++  }
 +
 +  static const WebGPUTraits &get();
 +
