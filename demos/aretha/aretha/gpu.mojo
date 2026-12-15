@@ -1,22 +1,23 @@
 """The compositor's GPU path: its images, masks and screen resident on the device, and a frame one
-dispatch over the damaged tiles of 16 by 16 pixels. A thread composes its pixel from the topmost
-opaque draw over it up, with the CPU's pixel functions at width 1.
+dispatch over the damaged tiles (`draws.TILE` pixels square), a block a tile. A thread composes its
+pixel from its tile's bin of draws, from the topmost opaque one over the pixel up, with the CPU's
+pixel functions at width 1.
 
 Images are words of one buffer and masks bytes of another, four a word (WGSL stores no bytes), each
 at an offset: a dispatch binds a few buffers, not one an image. A frame's draws go up as `WORDS`
-words each, its tiles as a word each (column << 16 | row, counted in tiles).
+words each, its tiles as two words each (column << 16 | row, counted in tiles; where its bin ends),
+and its bins as the draws' places, a tile's after another's.
 """
 
 from layout import ImmTileTensor, MutTileTensor, TensorLayout, TileTensor, row_major
 from max.gpu import block_idx, thread_idx
 from max.gpu.host import DeviceBuffer, DeviceContext
 
-from .draws import FILL, IMAGE, MASK
+from .draws import FILL, IMAGE, MASK, TILE
 from .pixels import Pixels, mask as mask_pixels, over as over_pixels
 
-comptime TILE = 16
-# A draw's words: kind, x, y, width, height, its pixels' offset, colour, and its source's width << 16
-# | height (an image's or a mask's).
+# A draw's words: kind, x, y, width, height, its pixels' offset (an image's in words; a mask's, from
+# its point, in bytes), colour, and its source's width << 16 | height (an image's or a mask's).
 comptime WORDS = 8
 
 
@@ -45,32 +46,43 @@ def _opaque[DL: TensorLayout](draws: ImmTileTensor[DType.uint32, DL, ImmUntracke
     return kind == Int(IMAGE) or (kind == Int(FILL) and _word(draws, draw, 6) >> 24 == 0xFF)
 
 
+@always_inline
+def _listed[BL: TensorLayout](bins: ImmTileTensor[DType.uint32, BL, ImmUntrackedOrigin], at: Int) -> Int:
+    comptime assert bins.flat_rank == 2
+    return Int(rebind[UInt32](bins[0, at]))
+
+
 def _compose_kernel[
-    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout
+    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout
 ](
     screen: MutTileTensor[DType.uint32, SL, MutUntrackedOrigin],
     pixels: ImmTileTensor[DType.uint32, PL, ImmUntrackedOrigin],
     coverage: ImmTileTensor[DType.uint32, CL, ImmUntrackedOrigin],
     draws: ImmTileTensor[DType.uint32, DL, ImmUntrackedOrigin],
     tiles: ImmTileTensor[DType.uint32, TL, ImmUntrackedOrigin],
-    count: Int32,
+    bins: ImmTileTensor[DType.uint32, BL, ImmUntrackedOrigin],
 ):
     comptime assert screen.flat_rank == 2 and pixels.flat_rank == 2 and coverage.flat_rank == 2 and tiles.flat_rank == 2
-    var tile = Int(rebind[UInt32](tiles[0, Int(block_idx.x)]))
+    var block = Int(block_idx.x)
+    var tile = Int(rebind[UInt32](tiles[block, 0]))
+    var end = Int(rebind[UInt32](tiles[block, 1]))
+    var begin = Int(rebind[UInt32](tiles[block - 1, 1])) if block > 0 else 0
     var column = (tile >> 16) * TILE + Int(thread_idx.x)
     var row = (tile & 0xFFFF) * TILE + Int(thread_idx.y)
     if row >= Int(screen.dim[0]()) or column >= Int(screen.dim[1]()):
         return
     # Nothing under the topmost opaque draw over the pixel shows.
-    var start = 0
-    var below = Int(count) - 1
-    while below >= 0:
-        if _covers(draws, below, column, row) and _opaque(draws, below):
+    var start = begin
+    var below = end - 1
+    while below >= begin:
+        var draw = _listed(bins, below)
+        if _covers(draws, draw, column, row) and _opaque(draws, draw):
             start = below
             break
         below -= 1
     var pixel = rebind[Pixels[1]](screen[row, column])
-    for draw in range(start, Int(count)):
+    for at in range(start, end):
+        var draw = _listed(bins, at)
         if not _covers(draws, draw, column, row):
             continue
         var kind = _word(draws, draw, 0)
@@ -81,7 +93,7 @@ def _compose_kernel[
         if kind == Int(FILL):
             pixel = colour
         elif kind == Int(MASK):
-            var byte = _word(draws, draw, 5) * 4 + y * source_width + x
+            var byte = _word(draws, draw, 5) + y * source_width + x
             var covered = (rebind[UInt32](coverage[0, byte >> 2]) >> UInt32((byte & 3) * 8)) & 0xFF
             pixel = mask_pixels[1](covered.cast[DType.uint8](), colour, pixel)
         else:
@@ -95,7 +107,7 @@ def _compose_kernel[
 
 
 def _launch[
-    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout
+    SL: TensorLayout, PL: TensorLayout, CL: TensorLayout, DL: TensorLayout, TL: TensorLayout, BL: TensorLayout
 ](
     ctx: DeviceContext,
     screen: MutTileTensor[DType.uint32, SL, _],
@@ -103,12 +115,12 @@ def _launch[
     coverage: ImmTileTensor[DType.uint32, CL, _],
     draws: ImmTileTensor[DType.uint32, DL, _],
     tiles: ImmTileTensor[DType.uint32, TL, _],
-    count: Int,
+    bins: ImmTileTensor[DType.uint32, BL, _],
     blocks: Int,
 ) raises:
-    comptime kernel = _compose_kernel[SL, PL, CL, DL, TL]
+    comptime kernel = _compose_kernel[SL, PL, CL, DL, TL, BL]
     ctx.enqueue_function[kernel](
-        screen, pixels, coverage, draws, tiles, Int32(count), grid_dim=(blocks, 1), block_dim=(TILE, TILE)
+        screen, pixels, coverage, draws, tiles, bins, grid_dim=(blocks, 1), block_dim=(TILE, TILE)
     )
 
 
@@ -137,20 +149,22 @@ struct Resident(Copyable, Movable):
     var coverage: DeviceBuffer[DType.uint32]
     var draws: DeviceBuffer[DType.uint32]
     var tiles: DeviceBuffer[DType.uint32]
-    var capacity: List[Int]  # Of pixels, coverage, draws and tiles, in words.
+    var bins: DeviceBuffer[DType.uint32]
+    var capacity: List[Int]  # Of pixels, coverage, draws, tiles and bins, in words.
     var image_at: List[Int]  # Each image's offset in pixels, or -1.
     var image_words: List[Int]
     var mask_at: List[Int]  # Each mask's offset in coverage, in words, or -1.
     var mask_words: List[Int]
 
     def __init__(out self, var ctx: DeviceContext, width: Int, height: Int) raises:
-        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 1024]
+        self.capacity = [1 << 20, 1 << 14, WORDS * 64, 2048, 4096]
         self.screen = ctx.enqueue_create_buffer[DType.uint32](width * height)
         self.screen.enqueue_fill(0)
         self.pixels = ctx.enqueue_create_buffer[DType.uint32](self.capacity[0])
         self.coverage = ctx.enqueue_create_buffer[DType.uint32](self.capacity[1])
         self.draws = ctx.enqueue_create_buffer[DType.uint32](self.capacity[2])
         self.tiles = ctx.enqueue_create_buffer[DType.uint32](self.capacity[3])
+        self.bins = ctx.enqueue_create_buffer[DType.uint32](self.capacity[4])
         self.ctx = ctx^
         self.width = width
         self.height = height
@@ -207,29 +221,38 @@ struct Resident(Copyable, Movable):
     def write_mask(self, mask: Int, source: ImmPointer[UInt32, _]) raises:
         self.ctx.enqueue_copy(self.coverage.create_sub_buffer[DType.uint32](self.mask_at[mask], self.mask_words[mask]), source)
 
-    def compose(mut self, draws: List[UInt32], tiles: List[UInt32]) raises:
-        """The draws (`WORDS` words each) over the tiles, into the screen: one dispatch."""
-        var count = len(draws) // WORDS
-        if count == 0 or len(tiles) == 0:
+    def compose(mut self, draws: List[UInt32], tiles: List[UInt32], bins: List[UInt32]) raises:
+        """The draws (`WORDS` words each) over the tiles (two words each), each tile's from its bin,
+        into the screen: one dispatch."""
+        if len(bins) == 0:
             return
-        if len(draws) > self.capacity[2]:
-            self.capacity[2] = len(draws) * 2
-            self.draws = self.ctx.enqueue_create_buffer[DType.uint32](self.capacity[2])
-        if len(tiles) > self.capacity[3]:
-            self.capacity[3] = len(tiles) * 2
-            self.tiles = self.ctx.enqueue_create_buffer[DType.uint32](self.capacity[3])
-        self.ctx.enqueue_copy(self.draws.create_sub_buffer[DType.uint32](0, len(draws)), draws.unsafe_ptr().as_imm())
-        self.ctx.enqueue_copy(self.tiles.create_sub_buffer[DType.uint32](0, len(tiles)), tiles.unsafe_ptr().as_imm())
+        self._up(2, draws)
+        self._up(3, tiles)
+        self._up(4, bins)
         _launch(
             self.ctx,
             TileTensor(self.screen, row_major(self.height, self.width)),
             TileTensor(self.pixels, row_major(1, self.capacity[0])).as_imm(),
             TileTensor(self.coverage, row_major(1, self.capacity[1])).as_imm(),
             TileTensor(self.draws, row_major(self.capacity[2] // WORDS, WORDS)).as_imm(),
-            TileTensor(self.tiles, row_major(1, self.capacity[3])).as_imm(),
-            count,
-            len(tiles),
+            TileTensor(self.tiles, row_major(self.capacity[3] // 2, 2)).as_imm(),
+            TileTensor(self.bins, row_major(1, self.capacity[4])).as_imm(),
+            len(tiles) // 2,
         )
+
+    def _up(mut self, which: Int, words: List[UInt32]) raises:
+        """A frame's list into its buffer (draws, tiles or bins), grown to twice its need if short."""
+        if len(words) > self.capacity[which]:
+            self.capacity[which] = len(words) * 2
+            var grown = self.ctx.enqueue_create_buffer[DType.uint32](self.capacity[which])
+            if which == 2:
+                self.draws = grown
+            elif which == 3:
+                self.tiles = grown
+            else:
+                self.bins = grown
+        ref buffer = self.draws if which == 2 else (self.tiles if which == 3 else self.bins)
+        self.ctx.enqueue_copy(buffer.create_sub_buffer[DType.uint32](0, len(words)), words.unsafe_ptr().as_imm())
 
 
 def _place(mut at: List[Int], mut words: List[Int], index: Int, need: Int, capacity: Int) -> Bool:

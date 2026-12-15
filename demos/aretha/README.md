@@ -20,4 +20,4 @@ release with MAX's `layout` and `max.gpu`, WebAssembly SIMD, a present to the pa
 Test: [`test/cpu.mojo`](test/cpu.mojo) checks the CPU's operations and times a frame;
 [`test/compositor.mojo`](test/compositor.mojo) compares a damaged frame with a whole one;
 [`test/gpu.mojo`](test/gpu.mojo) draws the same frames on both paths, compares every pixel and times
-them.
+them; [`test/glyphs.mojo`](test/glyphs.mojo) does so for a terminal's 200 by 60 cells from a glyph atlas.

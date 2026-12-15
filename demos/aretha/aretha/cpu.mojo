@@ -112,15 +112,18 @@ def mask[
     coverage: ImmTileTensor[DType.uint8, CL, _],
     colour: UInt32,
     clip: Rect = everywhere,
+    from_x: Int = 0,
+    from_y: Int = 0,
 ):
-    """The colour over the target as far as the coverage, of the rectangle's size, covers it."""
+    """The colour over the target as far as the coverage covers it: the rectangle's size of it from
+    (from_x, from_y)."""
     comptime assert target.flat_rank == 2 and coverage.flat_rank == 2
     var shown = visible(target, rect, clip)
     for y in range(shown.y, shown.y + shown.height):
 
-        def paint[width: Int](x: Int) {imm target, imm coverage, imm rect, imm shown, imm y, imm colour}:
+        def paint[width: Int](x: Int) {imm target, imm coverage, imm rect, imm shown, imm y, imm colour, imm from_x, imm from_y}:
             var at = Coord(y, shown.x + x)
-            var from_at = Coord(y - rect.y, shown.x - rect.x + x)
+            var from_at = Coord(y - rect.y + from_y, shown.x - rect.x + x + from_x)
             target.store[width=width](
                 at, mask_pixels(coverage.load[width=width](from_at), colour, target.load[width=width](at))
             )

@@ -22,6 +22,9 @@ def scene(moved: Int) -> List[Draw]:
     draws.append(Draw.image(Rect(900, 500, 480, 320), 1))
     draws.append(Draw.image(Rect(700, 300, 480, 320), 2, opaque=False))
     draws.append(Draw.image(Rect(1300, 20, 256, 160), 0))
+    # Glyphs of the title's mask as an atlas: its 40 by 20 pixels from (120, 0), 30 by 10 from (200, 5).
+    draws.append(Draw.mask(Rect(600, 900, 40, 20), 0, 0xFFF2D45C, 120, 0))
+    draws.append(Draw.mask(Rect(650, 940, 30, 10), 0, 0xFF5CD4F2, 200, 5))
     return draws^
 
 

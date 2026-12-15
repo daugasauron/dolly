@@ -1,5 +1,6 @@
 """The compositor of aretha on the CPU: a frame drawn only where damaged, over the frame before,
-equals the whole frame drawn again; a file image draws as the same image in memory; damage merged."""
+equals the whole frame drawn again; a file image draws as the same image in memory; a mask's
+sub-rectangle (a glyph of an atlas) as a mask of just that part; damage merged."""
 
 from std.testing import assert_equal
 
@@ -65,6 +66,22 @@ def main() raises:
     for i in range(W * H):
         if file_pixels[i] != expected[i] and not (i // W == 35 and i % W >= 40 and i % W < 90):
             raise Error("file image: pixel ", i % W, ",", i // W, ": ", file_pixels[i], " against ", expected[i])
+    # A glyph of an atlas: the mask's 20 by 3 pixels from (10, 2), as a mask of just those.
+    var glyph_only = List[UInt8](length=20 * 3, fill=0)
+    for y in range(3):
+        for x in range(20):
+            glyph_only[y * 20 + x] = glyph[(2 + y) * 40 + 10 + x]
+    var atlas = made(rows, glyph)
+    var alone = made(rows, glyph)
+    var part = alone.mask(20, 3)
+    alone.write_mask(part, glyph_only.unsafe_ptr().as_imm())
+    atlas.draw([Draw.fill(Rect(0, 0, W, H), 0xFF1C1C1C), Draw.mask(Rect(70, 5, 20, 3), 0, 0xFFF2D45C, 10, 2)], whole)
+    alone.draw([Draw.fill(Rect(0, 0, W, H), 0xFF1C1C1C), Draw.mask(Rect(70, 5, 20, 3), part, 0xFFF2D45C)], whole)
+    var from_atlas = pixels(atlas)
+    var from_alone = pixels(alone)
+    for i in range(W * H):
+        if from_atlas[i] != from_alone[i]:
+            raise Error("atlas: pixel ", i % W, ",", i // W, ": ", from_atlas[i], " against ", from_alone[i])
     # Touching rectangles join; apart ones do not.
     assert_equal(len(merged([Rect(0, 0, 10, 10), Rect(10, 0, 5, 5), Rect(50, 50, 2, 2)])), 2)
     print("aretha compositor: checks passed")

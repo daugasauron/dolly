@@ -275,6 +275,27 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - a row took 0 µs on the CPU and 11 µs on the GPU, the dispatch's round trip.
 - The per-operation GPU kernels are gone, now that the batched one replaces them.
 
+**Draws binned by tile, and glyphs from an atlas** (15 December, the terminal's first step, for
+tasks/20261215-132930-mojo-terminal):
+- `draws.Bins`, made once a frame, holds:
+  - the damage in 16 by 16 tiles;
+  - each tile's floor, the topmost opaque draw covering it whole (by arithmetic, not a per-tile test);
+  - for the GPU (`list`), each tile's draws from its floor up.
+- The GPU kernel walks its tile's bin. Only the draws a bin holds go up.
+- The CPU skips a draw whose tiles all have a floor above it. That replaces the test of each draw
+  against every draw above it.
+- A tile's bin holds every draw reaching the tile, in the damage or not: the GPU draws whole tiles.
+  `test/glyphs.mojo` found that.
+- A mask draw names the point of its mask it shows from (`Draw.mask(…, from_x, from_y)`): one atlas
+  for every glyph. On the GPU a mask's offset is in bytes, from that point.
+- `test/glyphs.mojo`, natively, on a machine at load average 35 (rough), 200 by 60 cells of 10 by
+  20 pixels, 13,716 draws:
+  - both paths' frames are equal;
+  - a whole redraw: CPU 9.6 ms, GPU 1.25 ms;
+  - a line changed: CPU 175 µs, GPU 333 µs (the GPU's dispatch round trip, and the binning over
+    every draw).
+- Binning costs about 40 µs over a whole 1600 by 1000 screen on the CPU (one fill: 55 to 100 µs).
+
 **One interface, the path chosen at run time** (`aretha/compositor.mojo`):
 - `Compositor(width, height)` asks `DeviceContext.number_of_devices()`, then makes the context and
   its buffers. If none is there, or any of it raises, it takes the CPU path. `gpu=False` forces the

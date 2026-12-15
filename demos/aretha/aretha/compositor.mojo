@@ -8,8 +8,8 @@ changed rows its owner names. The screen keeps what was drawn; a damage covers w
 The path is chosen when the compositor is made, and both have one interface:
 - the GPU keeps the images, the masks and the screen (`gpu.Resident`), takes up the rows changed,
   and draws a frame in one dispatch;
-- the CPU walks the list over each damaged rectangle with SIMD, skipping a draw that an opaque one
-  above covers there, and reads an opaque file image's rows straight into the screen.
+- the CPU walks the list over each damaged rectangle with SIMD, skipping a draw that opaque ones
+  above cover there, and reads an opaque file image's rows straight into the screen.
 """
 
 from std.ffi import external_call
@@ -21,8 +21,8 @@ from max.gpu.host import DeviceContext
 
 import aretha.cpu as cpu
 
-from .draws import FILL, IMAGE, MASK, OVER, Draw, contains, intersect, merged
-from .gpu import TILE, WORDS, Resident
+from .draws import FILL, IMAGE, MASK, OVER, Bins, Draw, intersect, merged
+from .gpu import WORDS, Resident
 from .pixels import Rect
 
 comptime _AT_FDCWD: Int32 = -100
@@ -237,71 +237,55 @@ struct Compositor(Movable):
         self.device.value().write_mask(mask, packed.unsafe_ptr().as_imm())
 
     def _draw_gpu(mut self, draws: List[Draw], damage: List[Rect]) raises:
-        """One dispatch over the damaged tiles, with the draws that reach them."""
-        var width = self.width
-        var height = self.height
-        var columns = ceildiv(width, TILE)
-        var marked = List[Bool](length=columns * ceildiv(height, TILE), fill=False)
-        var tiles = List[UInt32]()
-        var reached = List[Rect]()  # The damage in whole tiles: what the dispatch draws.
-        for rect in merged(damage):
-            var area = intersect(rect, Rect(0, 0, width, height))
-            if area.width == 0 or area.height == 0:
-                continue
-            var left = area.x // TILE
-            var top = area.y // TILE
-            var right = ceildiv(area.x + area.width, TILE)
-            var bottom = ceildiv(area.y + area.height, TILE)
-            reached.append(Rect(left * TILE, top * TILE, (right - left) * TILE, (bottom - top) * TILE))
-            for row in range(top, bottom):
-                for column in range(left, right):
-                    if not marked[row * columns + column]:
-                        marked[row * columns + column] = True
-                        tiles.append(UInt32(column << 16 | row))
-        var words = List[UInt32](capacity=len(draws) * WORDS)
-        for d in draws:
-            var reaches = False
-            for area in reached:
-                var met = intersect(d.rect(), area)
-                reaches = reaches or (met.width > 0 and met.height > 0)
-            if not reaches:
-                continue
-            var offset = 0
-            var size = (0, 0)
-            if d.kind == MASK:
-                offset = self.device.value().mask_at[Int(d.source)]
-                size = self.mask_sizes[Int(d.source)]
-            elif d.kind != FILL:
-                offset = self.device.value().image_at[Int(d.source)]
-                size = self.image_sizes[Int(d.source)]
-            words.append(UInt32(d.kind))
-            words.append(d.x.cast[DType.uint32]())
-            words.append(d.y.cast[DType.uint32]())
-            words.append(UInt32(d.width))
-            words.append(UInt32(d.height))
-            words.append(UInt32(offset))
-            words.append(d.colour)
-            words.append(UInt32(size[0] << 16 | size[1]))
-        self.device.value().compose(words, tiles)
+        """One dispatch over the damaged tiles, each with its bin of draws; only the draws a bin
+        holds go up."""
+        var bins = Bins(draws, damage, self.width, self.height)
+        bins.list(draws)
+        var sent = List[Int](length=len(draws), fill=-1)  # Each draw's place among those sent.
+        var words = List[UInt32]()
+        var listed = List[UInt32](capacity=len(bins.draws))
+        for i in bins.draws:
+            if sent[i] < 0:
+                sent[i] = len(words) // WORDS
+                self._encode(draws[i], words)
+            listed.append(UInt32(sent[i]))
+        var tiles = List[UInt32](capacity=len(bins.tiles) * 2)
+        for at in range(len(bins.tiles)):
+            tiles.append(UInt32((bins.tiles[at] % bins.columns) << 16 | bins.tiles[at] // bins.columns))
+            tiles.append(UInt32(bins.ends[at]))
+        self.device.value().compose(words, tiles, listed)
+
+    def _encode(self, d: Draw, mut words: List[UInt32]):
+        """A draw as the GPU reads it (`gpu.WORDS`)."""
+        var offset = 0
+        var size = (0, 0)
+        if d.kind == MASK:
+            size = self.mask_sizes[Int(d.source)]
+            offset = self.device.value().mask_at[Int(d.source)] * 4 + Int(d.from_y) * size[0] + Int(d.from_x)
+        elif d.kind != FILL:
+            size = self.image_sizes[Int(d.source)]
+            offset = self.device.value().image_at[Int(d.source)]
+        words.append(UInt32(d.kind))
+        words.append(d.x.cast[DType.uint32]())
+        words.append(d.y.cast[DType.uint32]())
+        words.append(UInt32(d.width))
+        words.append(UInt32(d.height))
+        words.append(UInt32(offset))
+        words.append(d.colour)
+        words.append(UInt32(size[0] << 16 | size[1]))
 
     def _draw_cpu(self, draws: List[Draw], damage: List[Rect]):
-        """The draws inside each damaged rectangle, a draw that an opaque one covers there skipped."""
+        """The draws inside each damaged rectangle, a draw that opaque ones cover there skipped."""
+        var bins = Bins(draws, damage, self.width, self.height)
         # SAFETY: the draws read the images and masks, never the screen's list, which they write.
         var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=Int(self.screen.unsafe_ptr()))
         var target = TileTensor(pixels, row_major(self.height, self.width))
         for clip in merged(damage):
             for i in range(len(draws)):
                 var area = intersect(draws[i].rect(), clip)
-                if area.width == 0 or area.height == 0 or self._covered(draws, i, area):
+                if area.width == 0 or area.height == 0 or bins.hidden(i, area):
                     continue
                 self._draw_one(target, draws[i], clip)
-
-    def _covered(self, draws: List[Draw], index: Int, area: Rect) -> Bool:
-        """Whether an opaque draw above covers the area."""
-        for j in range(index + 1, len(draws)):
-            if draws[j].opaque() and contains(draws[j].rect(), area):
-                return True
-        return False
 
     def _draw_one[LT: TensorLayout](self, target: MutTileTensor[DType.uint32, LT, _], d: Draw, clip: Rect):
         comptime assert target.flat_rank == 2
@@ -310,7 +294,7 @@ struct Compositor(Movable):
         elif d.kind == MASK:
             ref size = self.mask_sizes[Int(d.source)]
             var coverage = TileTensor(self.masks[Int(d.source)].unsafe_ptr(), row_major(size[1], size[0])).as_imm()
-            cpu.mask(target, d.rect(), coverage, d.colour, clip)
+            cpu.mask(target, d.rect(), coverage, d.colour, clip, Int(d.from_x), Int(d.from_y))
         else:
             var image = Int(d.source)
             var width = self.image_sizes[image][0]

@@ -1,10 +1,19 @@
 """A frame as aretha's callers give it: draws over the screen, bottom to top, and the damage to draw.
 
 A draw is a fill of one colour, an image (opaque, copied, or with alpha, over) or a mask (a colour
-through coverage), each at its rectangle. Images and masks are numbers in the compositor.
+through coverage, from a point of its mask: a glyph of an atlas), each at its rectangle. Images and
+masks are numbers in the compositor.
+
+A frame's draws are binned once by the tiles of the damage they reach (`Bins`), from the topmost
+opaque draw that covers a tile whole up: the GPU walks a tile's draws, the CPU skips a draw that
+opaque ones cover. So a frame costs what reaches its damage, not every draw by every draw.
 """
 
+from std.math import ceildiv
+
 from .pixels import Rect
+
+comptime TILE = 16  # A tile's side in pixels: the GPU's block of threads, and the bins' unit.
 
 comptime FILL: Int32 = 0  # The rectangle in a colour; opaque where its alpha is 255.
 comptime IMAGE: Int32 = 1  # An image copied into the rectangle (scaled where of another size): opaque.
@@ -23,18 +32,24 @@ struct Draw(TrivialRegisterPassable, Writable):
     var height: Int32
     var source: Int32  # An image's or a mask's number.
     var colour: UInt32
+    var from_x: Int32  # A mask's point that the rectangle's top left shows (a glyph in an atlas).
+    var from_y: Int32
 
     @staticmethod
     def fill(rect: Rect, colour: UInt32) -> Self:
-        return Self(FILL, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), -1, colour)
+        return Self(FILL, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), -1, colour, 0, 0)
 
     @staticmethod
     def image(rect: Rect, image: Int, opaque: Bool = True) -> Self:
-        return Self(IMAGE if opaque else OVER, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(image), 0)
+        return Self(IMAGE if opaque else OVER, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(image), 0, 0, 0)
 
     @staticmethod
-    def mask(rect: Rect, mask: Int, colour: UInt32) -> Self:
-        return Self(MASK, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(mask), colour)
+    def mask(rect: Rect, mask: Int, colour: UInt32, from_x: Int = 0, from_y: Int = 0) -> Self:
+        """The colour through the mask's pixels from (from_x, from_y), the rectangle's size of them."""
+        return Self(
+            MASK, Int32(rect.x), Int32(rect.y), Int32(rect.width), Int32(rect.height), Int32(mask), colour,
+            Int32(from_x), Int32(from_y),
+        )
 
     def rect(self) -> Rect:
         return Rect(Int(self.x), Int(self.y), Int(self.width), Int(self.height))
@@ -82,3 +97,119 @@ def merged(rects: List[Rect]) -> List[Rect]:
             if joined:
                 break
     return out^
+
+
+def _span(area: Rect) -> Tuple[Int, Int, Int, Int]:
+    """The tiles the area reaches: left, top, right and bottom, the last two past them."""
+    if area.width <= 0 or area.height <= 0:
+        return (0, 0, 0, 0)
+    return (area.x // TILE, area.y // TILE, ceildiv(area.x + area.width, TILE), ceildiv(area.y + area.height, TILE))
+
+
+def _inner(area: Rect, width: Int, height: Int) -> Tuple[Int, Int, Int, Int]:
+    """The tiles the area (inside the screen) covers whole, a tile at the screen's edge as far as it
+    is on the screen: left, top, right and bottom, the last two past them."""
+    if area.width <= 0 or area.height <= 0:
+        return (0, 0, 0, 0)
+    var right = area.x + area.width
+    var bottom = area.y + area.height
+    return (
+        ceildiv(area.x, TILE),
+        ceildiv(area.y, TILE),
+        ceildiv(width, TILE) if right >= width else right // TILE,
+        ceildiv(height, TILE) if bottom >= height else bottom // TILE,
+    )
+
+
+struct Bins(Movable):
+    """A frame's damage in tiles, each tile's topmost opaque draw covering it whole, and (`list`) each
+    tile's draws from that one up."""
+
+    var width: Int
+    var height: Int
+    var columns: Int
+    var damage: List[Rect]  # Merged, inside the screen.
+    var slot: List[Int]  # Each tile of the screen's place in `tiles`, or -1 where undamaged.
+    var tiles: List[Int]  # The damaged tiles, each row * columns + column.
+    var floors: List[Int]  # Each damaged tile's topmost opaque draw covering it whole, or -1.
+    var ends: List[Int]  # Where each damaged tile's draws end in `draws` (begin: the tile before's end).
+    var draws: List[Int]  # Draws' numbers, bottom to top, a tile's after another's.
+
+    def __init__(out self, draws: List[Draw], damage: List[Rect], width: Int, height: Int):
+        var screen = Rect(0, 0, width, height)
+        self.width = width
+        self.height = height
+        self.columns = ceildiv(width, TILE)
+        self.damage = List[Rect]()
+        for rect in merged(damage):
+            var area = intersect(rect, screen)
+            if area.width > 0 and area.height > 0:
+                self.damage.append(area)
+        self.slot = List[Int](length=self.columns * ceildiv(height, TILE), fill=-1)
+        self.tiles = List[Int]()
+        for area in self.damage:
+            var span = _span(area)
+            for row in range(span[1], span[3]):
+                for column in range(span[0], span[2]):
+                    if self.slot[row * self.columns + column] < 0:
+                        self.slot[row * self.columns + column] = len(self.tiles)
+                        self.tiles.append(row * self.columns + column)
+        self.floors = List[Int](length=len(self.tiles), fill=-1)
+        for i in range(len(draws)):
+            if not draws[i].opaque():
+                continue
+            var inner = _inner(intersect(draws[i].rect(), screen), width, height)
+            for area in self.damage:
+                var span = _span(area)
+                for row in range(max(inner[1], span[1]), min(inner[3], span[3])):
+                    for column in range(max(inner[0], span[0]), min(inner[2], span[2])):
+                        self.floors[self.slot[row * self.columns + column]] = i
+        self.ends = List[Int]()
+        self.draws = List[Int]()
+
+    def hidden(self, draw: Int, area: Rect) -> Bool:
+        """Whether opaque draws above the draw cover every tile of the area (inside the damage)."""
+        var span = _span(area)
+        for row in range(span[1], span[3]):
+            for column in range(span[0], span[2]):
+                var at = self.slot[row * self.columns + column]
+                if at < 0 or self.floors[at] <= draw:
+                    return False
+        return True
+
+    def list(mut self, draws: List[Draw]):
+        """Each damaged tile's draws from its floor up, in the draws' order: counted, then placed. A
+        draw reaching a tile is listed, inside the damage or not: the GPU draws whole tiles."""
+        var screen = Rect(0, 0, self.width, self.height)
+        self.ends = List[Int](length=len(self.tiles), fill=0)
+        var last = List[Int](length=len(self.tiles), fill=-1)  # A tile's last draw counted.
+        for i in range(len(draws)):
+            var reach = _span(intersect(draws[i].rect(), screen))
+            for area in self.damage:
+                var span = _span(area)
+                for row in range(max(reach[1], span[1]), min(reach[3], span[3])):
+                    for column in range(max(reach[0], span[0]), min(reach[2], span[2])):
+                        var at = self.slot[row * self.columns + column]
+                        if last[at] != i and i >= self.floors[at]:
+                            self.ends[at] += 1
+                            last[at] = i
+        var next = List[Int](length=len(self.tiles), fill=0)
+        var total = 0
+        for at in range(len(self.ends)):
+            next[at] = total
+            total += self.ends[at]
+            self.ends[at] = total
+        self.draws = List[Int](length=total, fill=0)
+        for at in range(len(last)):
+            last[at] = -1
+        for i in range(len(draws)):
+            var reach = _span(intersect(draws[i].rect(), screen))
+            for area in self.damage:
+                var span = _span(area)
+                for row in range(max(reach[1], span[1]), min(reach[3], span[3])):
+                    for column in range(max(reach[0], span[0]), min(reach[2], span[2])):
+                        var at = self.slot[row * self.columns + column]
+                        if last[at] != i and i >= self.floors[at]:
+                            self.draws[next[at]] = i
+                            next[at] += 1
+                            last[at] = i
