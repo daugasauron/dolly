@@ -20,4 +20,4 @@ have no C ABI. Its compute kernels, with a CPU+SIMD path and a GPU path each as
 
 Test: [`test/bindings.mojo`](test/bindings.mojo) runs anywhere Mojo does: files, errors, the
 manager's lines and a record's layout. `/dev/win` and `/dev/clip` themselves are tested in Dolly
-by the window managers' browser tests ([`../windows/test`](../windows/test)).
+by the window managers' browser tests ([`../cher/test`](../cher/test)).

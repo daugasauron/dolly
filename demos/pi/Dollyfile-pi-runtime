@@ -11,7 +11,7 @@ REQUIRES HOST threads@0
 REQUIRES HOST upload@0
 
 FROM /Dollyfile-system 229fa8d1fc36a21267087fa2d9df7e72cb9d69764dab0cabd94c247ca1b6db50
-INSTALL /demos/pi/Dollyfile-pi-dolly 4ec74fd1ba3f4683a60e3d696e1cc0be029e2af214371ba1db4746bf656a293f
+INSTALL /demos/pi/Dollyfile-pi-dolly d9b075140946047353763b057fe0e04ac7264cfe7f3d36d5bf39370b195446e3
 # curl, which Pi's dolly skill fetches with: system holds none.
 INSTALL /Dollyfile-curl ac2b4a665af1808c180221576fb85de35b4fbfad90831725f0c62bdc432a5c4f
 

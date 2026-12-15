@@ -8,7 +8,7 @@ const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "wm.mojo
 export const managerFixtures = {
   ...Object.fromEntries(aretha.map(name => [`aretha-${name}.mojo`, `demos/aretha/aretha/${name}.mojo`])),
   ...Object.fromEntries(tina.map(name => [`tina-${name}.mojo`, `demos/tina/tina/${name}.mojo`])),
-  ...Object.fromEntries(windows.map(name => [name, `demos/windows/${name}`])),
+  ...Object.fromEntries(windows.map(name => [name, `demos/cher/${name}`])),
   "stb_truetype.h": "dist/static/default/stb_truetype.h",
 };
 

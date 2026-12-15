@@ -1,10 +1,10 @@
-// Windows as files (kernel/windows.c) under wm (demos/windows/wm.mojo), on gpu@0 with a real adapter,
+// Windows as files (kernel/windows.c) under wm (demos/cher/wm.mojo), on gpu@0 with a real adapter,
 // and on the CPU into the display's frames where the browser gives no adapter: two windows of test/window.c drawn, framed and composed; a click focuses and raises a window and
 // its keys go there from the first, a press in the window's own pixels; a title bar drags its
 // window; a copy in one (Ctrl+C, to /dev/clip) is pasted in the other (Ctrl+V); the close boxes end
 // both programs. A session's script
 // starts wm and the programs, and ends wm. A window's frames are paced by the manager's
-// (WIN_EVENT_FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/windows-browser.mjs
+// (WIN_EVENT_FRAME). Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/cher-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -12,7 +12,7 @@ import { workbench } from "../../../test/browser.mjs";
 import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "window.c": "demos/windows/test/window.c" };
+const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "window.c": "demos/cher/test/window.c" };
 // wm's frame (desk.mojo): a title bar of 22 pixels over a window, a border of 2, the close box 14
 // pixels square 4 from the bar's right end. Windows open cascaded from (40, 62), 30 apart.
 const one = { x: 40, y: 62 }, two = { x: 70, y: 92 }, size = { width: 480, height: 320 };
@@ -22,7 +22,7 @@ const closeBox = ({ x, y }) => [x + size.width - 4 - 7, y - 22 + 4 + 7];
 const clipboard = { "dom.events.testing.asyncClipboard": true };
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false, ...clipboard } };
 
-for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "windows" : "windows on the CPU",
+for (const browser of browsers) for (const adapter of [true, false]) await demoTest(adapter ? "cher" : "cher on the CPU",
   { image: "system", server: { fixtures }, webgpu: adapter && "window", browser, launch: adapter ? launch[browser] : browser === "firefox" ? clipboard : undefined,
     timeout: 300_000 }, async ({ server, open }) => {
   const { page, submit, text } = await open({ ...await workbench(["gpu", "clipboard"], managerPackages),
@@ -98,7 +98,7 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   await page.mouse.click(...await at(...closeBox(moved)));
   await page.mouse.click(...await at(...closeBox(two)));
   assert.equal(await ended, 0, await text());
-  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
+  console.log(`cher ${browser}${adapter ? "" : " on the CPU"}: ${(await text()).match(/wm: \d+ frames[^\n]*/)?.[0]}`);
   // What the windows' logs hold, a short line each, which the terminal's rows do not cut: the
   // keys in order, the presses, the frames shown and how soon.
   const facts = {
@@ -114,6 +114,6 @@ for (const browser of browsers) for (const adapter of [true, false]) await demoT
   assert.equal(fact.keys2, "xyz", logs);
   assert.ok(Number(fact.press1) >= 1 && Number(fact.press2) >= 1, logs);
   assert.equal(fact.paste2, "copied by one", logs);
-  console.log(`windows ${browser}${adapter ? "" : " on the CPU"}: frames shown, one ${fact.frames1} (${fact.shown1}), two ${fact.frames2} (${fact.shown2})`);
+  console.log(`cher ${browser}${adapter ? "" : " on the CPU"}: frames shown, one ${fact.frames1} (${fact.shown1}), two ${fact.frames2} (${fact.shown2})`);
   assert.ok(Number(fact.frames1) > 30 && Number(fact.frames2) > 30, logs);
 });

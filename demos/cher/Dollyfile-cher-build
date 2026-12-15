@@ -1,5 +1,5 @@
 DOLLY 8
-PACKAGE windows-build
+PACKAGE cher-build
 REQUIRES HOST runtime@0
 REQUIRES HOST display@0
 REQUIRES HOST input@0
@@ -22,18 +22,18 @@ REQUIRES TOOL mojo
 REQUIRES TOOL rm
 REQUIRES TOOL tar
 
-SOURCE /dist/static/windows/source.tar 1d4420bef6e1af7cb6e48e9bcb6c3394ad33cd453da2083625040d312ad20036 /tmp/windows.tar
-SLOP tar -xf /tmp/windows.tar -C /
-SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/windows/stb_truetype.h
-SLOP CWD /tmp/windows cc -O2 -c text.c -o text.o
-SLOP CWD /tmp/windows mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o -Xlinker -ldolly-display \
+SOURCE /dist/static/cher/source.tar 172237ca84961cc52121dd5503b3c214f6981178c27dff3356898cc969577a18 /tmp/cher.tar
+SLOP tar -xf /tmp/cher.tar -C /
+SOURCE /dist/static/default/stb_truetype.h ecd30b05e0dd4fea3a13c26810dd9e1992dc379049482c393d5a19e6b5090aab /tmp/cher/stb_truetype.h
+SLOP CWD /tmp/cher cc -O2 -c text.c -o text.o
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . wm.mojo -Xlinker text.o -Xlinker -ldolly-display \
   -Xlinker -ldolly-input -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/wm
-SLOP CWD /tmp/windows mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
+SLOP CWD /tmp/cher mojo build -I aretha -I tina -I . phone-shell.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker -ldolly-touch -Xlinker --strip-all -o /usr/bin/phone-shell
-SLOP CWD /tmp/windows mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
+SLOP CWD /tmp/cher mojo build -I tina -I . solo.mojo -Xlinker -ldolly-display -Xlinker -ldolly-input \
   -Xlinker -ldolly-clipboard -Xlinker --strip-all -o /usr/bin/solo
-SLOP CWD /tmp/windows cc -O2 launcher.c text.c -o /usr/bin/launcher
-SLOP rm -rf /tmp/windows /tmp/windows.tar
+SLOP CWD /tmp/cher cc -O2 launcher.c text.c -o /usr/bin/launcher
+SLOP rm -rf /tmp/cher /tmp/cher.tar
 EXPORTS TOOL wm
 EXPORTS TOOL phone-shell
 EXPORTS TOOL solo

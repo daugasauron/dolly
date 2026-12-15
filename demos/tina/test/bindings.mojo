@@ -1,6 +1,6 @@
 """The bindings of tina that run anywhere: files (open, read and write, at offsets, poll), a failed call's
 SystemError, /dev/win/wm's lines as changes, and a record's layout. /dev/win and /dev/clip
-themselves are Dolly's: demos/windows' browser tests use them."""
+themselves are Dolly's: demos/cher's browser tests use them."""
 
 from std.sys import size_of
 from std.testing import assert_equal, assert_false, assert_true

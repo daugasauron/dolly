@@ -1,4 +1,4 @@
-# Windows
+# cher
 
 Windows as files: the kernel's `/dev/win` (`kernel/windows.c`) holds each window's pixels and
 events, and a window manager, an ordinary program, shows them. The managers are in Mojo, on
@@ -17,8 +17,8 @@ The contract is in [docs/display.md](../../docs/display.md); the design is
 
 ## Images
 
-- `windows-build`: `wm`, `phone-shell` and `solo` in Mojo, and `launcher`.
-- `windows`: `wm` with ImGui's demo, fingers, gpu-window and X.
-- `windows-phone`: `phone-shell` and the launcher, with the same programs as apps.
+- `cher-build`: `wm`, `phone-shell` and `solo` in Mojo, and `launcher`.
+- `cher`: `wm` with ImGui's demo, fingers, gpu-window and X.
+- `cher-phone`: `phone-shell` and the launcher, with the same programs as apps.
 
-Test: `npm run test:demos -- windows` ([`test/`](test/)).
+Test: `npm run test:demos -- cher` ([`test/`](test/)).

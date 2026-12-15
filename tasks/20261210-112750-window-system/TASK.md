@@ -4,6 +4,9 @@
 - PRIORITY: 200
 - TAGS: display,desktop,design,gpu
 
+demos/windows is demos/cher since 15 December (the owner's name), its images cher, cher-phone and
+cher-build; the paths below are the new ones.
+
 ## For the owner's decision (15 December 2026, 07:00)
 
 **Merging `feature/window-system` adds to the core** 574 lines, all kernel or page, no ABI:
@@ -11,7 +14,7 @@
   - `/dev/win/new` opens a window: its `ctl` takes `title`, `size`, `damage` lines.
   - `/dev/win/N/frame` holds its RGBA pixels; `/dev/win/N/events` gives input@0's 128-byte records.
   - `/dev/win/wm` tells the manager each window's appearance, changes and end.
-  - The kernel only keeps the files; a manager composes them (`demos/windows`).
+  - The kernel only keeps the files; a manager composes them (`demos/cher`).
 - `/dev/input` and `/dev/touch` (`host/input/kernel.c`, `host/touch/kernel.c`): the lease holder
   reads its records from a descriptor that `poll` waits on.
 - Page: `host/input/input.mjs` and `page/browser.mjs`, 24 lines:
@@ -65,7 +68,7 @@ The owner's shape (15 December, through the coordinator; no threads: "I prefer S
 
 **The design** (lane B, before the code):
 - **`compose`**, a Mojo package and a static library with a C ABI (`@export("compose_…") def …
-  abi("C")`, and `compose.h`), in `demos/windows/compose/`. Its recipe builds it with the mojo
+  abi("C")`, and `compose.h`), in `demos/cher/compose/`. Its recipe builds it with the mojo
   package. An image carries the linked code; only build images carry the compiler.
 - **Its operations**, on 32-bit RGBA pixels. Each is written once, as a row function generic over a
   SIMD width:
@@ -91,8 +94,8 @@ The owner's shape (15 December, through the coordinator; no threads: "I prefer S
 - **Not in Dolly's Mojo**: `TileTensor` (MAX's `layout` package, not shipped). Kernels take
   `MutPointer`/`ImmPointer` with untracked origins, as Dolly's own fixtures do.
 - **What rebuilds**: the mojo package once (`+simd128`, `mojo_gpu_present`). That is the compiler
-  alone, about 12 minutes; `mojo-llvm` stays. Then `windows-build`, `windows` and
-  `windows-phone`. No core.
+  alone, about 12 minutes; `mojo-llvm` stays. Then `cher-build`, `cher` and
+  `cher-phone`. No core.
 - **Measured against today's C**:
   - the linked size of the managers and the library;
   - the frame time on the GPU and on the CPU with and without SIMD;
@@ -155,8 +158,8 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - wm and phone-shell manage windows only;
   - `taskbar.c` is a dock window, `launcher.c` the home window;
   - a session's script starts them (`DOLLY_WINDOWS=/dev/win`), and SIGTERM ends a manager;
-  - windows-browser (a window minimized by its box comes back by the taskbar's button),
-    phone-shell-browser and sdl-windows-browser passed once in Chrome, on the GPU and the CPU;
+  - cher-browser (a window minimized by its box comes back by the taskbar's button),
+    phone-shell-browser and sdl-cher-browser passed once in Chrome, on the GPU and the CPU;
   - the try-it images run the same way.
 - **A race the split brought, found by the 10x series** (15 December, 6 of 60 runs failed, all on
   the CPU path, while the machine was loaded):
@@ -168,14 +171,14 @@ doesn't grow, follow unix philosophy strictly. They should ONLY manage windows."
   - not a test sampling too soon: the managers did not follow a kind that changed on a `ctl` line;
   - fixed in the managers, C and Mojo: a window that becomes a dock gives up the focus, and an app
     that becomes `home` leaves the apps and is the home screen. The desks' native tests cover it.
-  - The rerun after the fix: 39 of 40. windows-browser in Firefox once missed window one's
+  - The rerun after the fix: 39 of 40. cher-browser in Firefox once missed window one's
     `press 10 100`, which the window had logged. The test read both logs from the terminal's
     visible text, and the logs, longer since the taskbar's steps, had scrolled its top away. Now
     the test reads each fact as a short line of its own (`F press1 1`), as phone-shell-browser
     already did.
   - After both fixes (15 December):
     - phone-shell-browser passed 20 of 20 alone, 10:04-10:26 (`series-fix.log`);
-    - windows-browser passed 20 of 20 alone, 10:28-10:43 (`series-fix2.log`);
+    - cher-browser passed 20 of 20 alone, 10:28-10:43 (`series-fix2.log`);
     - each passed once per browser beside 12 busy loops on the same CPUs, 10:43-10:52
       (`series-load.log`).
 
@@ -314,7 +317,7 @@ on the hardware GPU (Xvfb :154), 1280 by 800, two 480 by 320 windows of `test/wi
   (tasks/20261215-132928-shared-gpu-surfaces) take that copy away.
 
 **solo and the kernel's scanout** (15 December, minimal-desktop Phase 1, the owner's Q3: one path):
-- `solo` (`demos/windows/solo.mojo`, on tina, no aretha) shows the newest window, asked to take the
+- `solo` (`demos/cher/solo.mojo`, on tina, no aretha) shows the newest window, asked to take the
   screen's size. It sets the display lease to the window's size (the page scales it), writes
   `scanout ID` on /dev/win/wm, and sends FRAME once the page has shown a damage.
 - The kernel then presents each `damage` of that window itself:
@@ -458,14 +461,14 @@ Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 De
 - the kernel's `/dev/win`;
 - two managers over it, a desktop's (`wm`) and a phone's (`phone-shell`), both programs on
   today's gpu@0, input@0 and touch@0;
-- browser tests in Chrome and Firefox. `demos/windows/test/windows-browser.mjs` and
+- browser tests in Chrome and Firefox. `demos/cher/test/cher-browser.mjs` and
   `phone-shell-browser.mjs` each passed 10 of 10 alone per browser, 22:53-23:20 on 14 December
   (`work/evidence-2026-12-15/window-system/ten.log`, `ten/`).
 - Screenshots: `shot-wm.png`, `shot-phone-home.png`, `shot-phone-app.png`,
   `shot-phone-switcher.png` there.
 - Existing SDL programs run unchanged under both managers (15 December). SDL2's Dolly driver
   opens a window of `/dev/win` when `DOLLY_WINDOWS` is set, which `wm` and `phone-shell` set for
-  what they start. `demos/windows/test/sdl-windows-browser.mjs` runs Dear ImGui's upstream SDL2
+  what they start. `demos/cher/test/sdl-cher-browser.mjs` runs Dear ImGui's upstream SDL2
   example (`imgui-demo`), and in each case a click or tap folds the example's "Hello, world!"
   window:
   - two under `wm`, each closed by its close box;
@@ -475,7 +478,7 @@ Designed and prototyped on `feature/window-system` (lane B, night of 14 to 15 De
     takes a manager's close as SIGTERM.
   All three passed in Chrome and Firefox, 02:54-02:59 on 15 December (`sdl-imgui-*.png`,
   `sdl-x-under-wm-cpu.png` on the CPU path).
-- After main's round 11o was merged in, `sdl-windows-browser.mjs`, `windows-browser.mjs` and
+- After main's round 11o was merged in, `sdl-cher-browser.mjs`, `cher-browser.mjs` and
   `phone-shell-browser.mjs` passed 10 of 10 alone per browser, 60 of 60, 02:59-05:30 on 15
   December (`series.log`, `series/`).
 
@@ -557,7 +560,7 @@ measured below.
 | `/dev/win/N/ctl` | Opened by anyone: the state line once, as `/proc/processes`. | - |
 | `/dev/win/wm` | - | One at a time. Reads `new N W H TITLE`, `ctl N W H TITLE`, `damage N X Y W H`, `gone N`, each window's changes merged until read, so it never overflows. A new manager is told of every window: a manager restarts without losing them. |
 
-The events beyond input@0's own (`demos/windows/win.h`):
+The events beyond input@0's own (`demos/cher/win.h`):
 - the manager asks for a size with input@0's SURFACE record;
 - CLOSE asks the window to close;
 - FRAME: its last damage is on the screen, so an animating program draws its next frame then. It
@@ -611,7 +614,7 @@ What a program waits for a frame (`bench.c`):
 - A whole new frame each frame is slower in Chrome (its `writeBuffer` of 5.76 MB a frame).
   Programs that redraw everything (games, video) want GPU textures as window contents (below).
 
-**The desktop manager** (`demos/windows/wm.c`, over `compose.c`, the composition both managers
+**The desktop manager** (`demos/cher/wm.c`, over `compose.c`, the composition both managers
 share):
 - cascaded windows, a title bar with minimize and close boxes, a taskbar;
 - a press focuses and raises a window, then goes to it; the title bar drags it;
@@ -623,7 +626,7 @@ focus-changing click cannot reach the old window (x11-lost-keys' fault inside X)
 
 **A phone shell over the same files** (the owner, 15 December: "something similar to X11 but for
 phones, where the app takes fullscreen and you can use familiar swipe patterns to switch between
-apps"). `demos/windows/phone-shell.c`, the same apps, unchanged:
+apps"). `demos/cher/phone-shell.c`, the same apps, unchanged:
 - one app at a time, at the screen's size (SURFACE), with the gesture bar's INSETS;
 - a home screen of tiles that start programs; a switcher of every app, scaled live from its
   buffer, with no capture contract: the frames are files;
@@ -720,7 +723,7 @@ AVD run read-only; `work/evidence-2026-12-15/phone-emulator/`):
 | Keyboard beside a touch holder's buttons | `host/input/input.mjs` | none (page) |
 | The browser's Back as the lease holder's BrowserBack, once a press | `host/input/input.mjs` | none (page) |
 | The page's corner notes above the bar | `page/browser.mjs` | none (page) |
-| The managers, the composition, the tests | `demos/windows/` | none: no image reads them yet |
+| The managers, the composition, the tests | `demos/cher/` | none: no image reads them yet |
 
 **How the rest fits:**
 - **display@0's lease stays** for one program that owns the screen (a game, Godot's editor). A

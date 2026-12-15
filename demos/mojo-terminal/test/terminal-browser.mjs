@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { demoTest } from "../../browser.mjs";
 import { browsers } from "../../browsers.mjs";
 import { workbench } from "../../../test/browser.mjs";
-import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "../../windows/test/managers.mjs";
+import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "../../cher/test/managers.mjs";
 
 const whitney = ["__init__", "draw", "text", "window"];
 const terminal = ["ghostty.mojo", "keys.mojo", "paint.mojo", "terminal.mojo", "terminal.c"];

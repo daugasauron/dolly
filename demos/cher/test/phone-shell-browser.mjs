@@ -1,4 +1,4 @@
-// A phone's window manager over /dev/win (demos/windows/phone-shell.mojo) on a phone-sized page with
+// A phone's window manager over /dev/win (demos/cher/phone-shell.mojo) on a phone-sized page with
 // touch (Chrome's Pixel 7). The home screen is the launcher (launcher.c), a program of its own, the
 // window the shell is told of by its title (-home launcher), whose tile starts its app, shown at the
 // screen's size; a tap in it is its press, with the finger's contact; a short swipe up from the
@@ -14,8 +14,8 @@ import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
 import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c",
-  "window.c": "demos/windows/test/window.c" };
+const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "launcher.c": "demos/cher/launcher.c",
+  "window.c": "demos/cher/test/window.c" };
 const red = [0xff, 0x40, 0x40], blue = [0x40, 0x60, 0xff], home = [0x1c, 0x1c, 0x1c];
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };

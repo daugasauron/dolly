@@ -3,7 +3,7 @@
 // under wm, one under the phone shell at the screen's size. The X server (Xsdl, an SDL program)
 // under wm, with the same example as its X client (imgui-x11). In each a click or tap folds the
 // example's "Hello, world!" window, and a close box or the switcher ends the program as SDL's quit.
-// Usage: [DOLLY_BROWSER=firefox] node demos/windows/test/sdl-windows-browser.mjs
+// Usage: [DOLLY_BROWSER=firefox] node demos/cher/test/sdl-cher-browser.mjs
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -11,7 +11,7 @@ import { phone, phoneContext, workbench } from "../../../test/browser.mjs";
 import { buildManagers, fetchManagers, managerFixtures, managerPackages } from "./managers.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const fixtures = { ...managerFixtures, "win.h": "demos/windows/win.h", "launcher.c": "demos/windows/launcher.c" };
+const fixtures = { ...managerFixtures, "win.h": "demos/cher/win.h", "launcher.c": "demos/cher/launcher.c" };
 // Screenshots show gpu@0's canvas in Firefox only without its present without readback (gpu-desktop.mjs).
 const launch = { chromium: [], firefox: { "dom.webgpu.allow-present-without-readback": false } };
 // The example's clear colour, (0.45, 0.55, 0.60), and its windows' background over it.

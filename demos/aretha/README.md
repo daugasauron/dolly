@@ -12,7 +12,7 @@ Both use the same pixel functions, written once over `width` pixels ([`aretha/pi
 An image is in memory or a file of rows (a window's frame). C calls the CPU's operations through
 [`abi.mojo`](abi.mojo) ([`aretha.h`](aretha.h)).
 
-Its first users are the window managers of [`demos/windows`](../windows). The design and the
+Its first users are the window managers of [`demos/cher`](../cher). The design and the
 measurements are in `tasks/20261210-112750-window-system`; the Mojo it needs (the current
 release with MAX's `layout` and `max.gpu`, WebAssembly SIMD, a present to the page) is
 `tasks/20261215-073557-mojo-current`.
