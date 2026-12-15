@@ -14,7 +14,7 @@ from std.time import perf_counter_ns
 from layout import TileTensor, row_major
 
 from desk import BORDER, TITLE, Desk
-from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, wait
+from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, report, wait
 from win import Event, fields
 
 
@@ -31,19 +31,6 @@ def _relabel(mut desk: Desk, index: Int, font: Bool):
     desk.compositor.write_mask(w.title_mask, glyphs.unsafe_ptr().as_imm())
     w.relabel = False
     desk.touch(index)
-
-
-def _report(took: List[Int], drawn: List[Int]):
-    """How long frames took, and their drawing alone, as the C managers say it when they end."""
-    var frames = took.copy()
-    var draws = drawn.copy()
-    sort(frames)
-    sort(draws)
-    print(
-        "wm:", len(frames), "frames, composing took", Float64(frames[len(frames) // 2]) / 1e6, "ms (median),",
-        Float64(frames[len(frames) * 95 // 100]) / 1e6, "ms (95th percentile); drawing", Float64(draws[len(draws) // 2]) / 1e6,
-        "ms (median),", Float64(draws[len(draws) * 95 // 100]) / 1e6, "ms (95th percentile)",
-    )
 
 
 def main() raises:
@@ -106,5 +93,5 @@ def main() raises:
                 display.wait(sequence)
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
-                    _report(took, drawn)
+                    report("wm", took, drawn)
         files.deliver(desk.outbox)

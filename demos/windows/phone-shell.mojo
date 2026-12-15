@@ -10,10 +10,11 @@ events to its events file. Usage: phone-shell, until SIGTERM ends it.
 from std.ffi import external_call
 from std.memory import Pointer
 from std.sys import size_of
+from std.time import perf_counter_ns
 
 from layout import TileTensor, row_major
 
-from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, wait
+from io import O_CLOEXEC, O_NONBLOCK, O_RDONLY, Display, Files, on_signals, open_file, read_rows, report, wait
 from shell import Shell
 from win import Event, Touch, fields
 
@@ -43,6 +44,9 @@ def main() raises:
     var lines = List[UInt8](length=65536, fill=0)
     var records = List[UInt8](length=64 * 128, fill=0)
     var rows = List[UInt32]()
+    var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
+    var drawn = List[Int]()  # Each frame's drawing alone.
+    var sequence: UInt32 = 0
     print("phone-shell:", display.surface.width, "x", display.surface.height)
     while True:
         # Idle, it waits for a window's change, a key or a finger.
@@ -79,9 +83,16 @@ def main() raises:
                     files.forget(id)
                 shell.manage(line)
         if shell.dirty():
+            var start = perf_counter_ns()
             var frame = display.frame(shell.width, shell.height)
             if frame.pixels != 0:
                 var pixels = Pointer[UInt32, MutUntrackedOrigin](unsafe_from_address=frame.pixels)
                 shell.draw(TileTensor(pixels, row_major(Int(frame.height), Int(frame.stride) // 4)))
+                drawn.append(perf_counter_ns() - start)
                 display.present(frame)
+                # The windows are told FRAME once the page has shown it.
+                display.wait(sequence)
+                took.append(perf_counter_ns() - start)
+                if len(took) % 100 == 0:
+                    report("phone-shell", took, drawn)
         files.deliver(shell.outbox)

@@ -232,7 +232,26 @@ each redraws a row every frame it is told. 20 seconds under each manager, the sa
   lighter, at the same latency, which the page's frames bound.
 - It is 60% larger: Mojo's runtime, aretha and the compositor. That is to be weighed, since the
   owner wants no image to grow.
-- Next: the GPU path once lane A's Part B lands.
+- **The phone shells** (Pixel 7 in headless Chrome, so a screen of 1080 by about 2000; one app in
+  front at the screen's size; `compare-phone.mjs`, `compare-phone-cpu-*.log`):
+
+  | | damage to shown, median (95th) | drawing a frame, median (95th) | linked size |
+  | --- | --- | --- | --- |
+  | C, a row a frame | 16.41 ms (17.83) | 1.56 ms (8.26) | 118,478 bytes |
+  | Mojo, a row a frame | 16.51 ms (17.76) | 0.02 ms (1.05) | 194,787 bytes |
+  | C, whole each frame | 7.25 ms (9.73) | 1.73 ms (8.88) | |
+  | Mojo, whole each frame | 8.49 ms (10.13) | 0.565 ms (1.04) | |
+
+  - Drawn whole, the Mojo shell is 1.2 ms later to show. It copies a frame (8.6 MB) twice more than
+    the C shell:
+    - C reads a window's rows from its file straight into the display's frame;
+    - Mojo reads them into a buffer, copies that into the compositor's image, and the image into
+      the frame.
+  - The CPU path can avoid both: where an opaque, unscaled image is what shows in a damaged
+    region, read its file's rows into the frame. That is a CPU path of its own, as the rule allows.
+- Next:
+  - that copy;
+  - the GPU path once lane A's Part B lands.
 
 **aretha, first version** (15 December, `demos/aretha`, on feature/window-system): `fill`, `blit`,
 `over` and `mask`, written once over a SIMD width on TileTensors.

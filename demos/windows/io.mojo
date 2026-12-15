@@ -157,3 +157,16 @@ def wait(manager: Int32, records: Int32, also: Int32, dirty: Bool) -> Tuple[Bool
     var ready = [PollFd(manager, POLLIN, 0), PollFd(records, POLLIN, 0), PollFd(also, POLLIN, 0)]
     _ = external_call["poll", Int32](ready.unsafe_ptr(), Int(3 if also >= 0 else 2), Int32(0 if dirty else -1))
     return (Bool(ready[1].revents & POLLIN), Bool(ready[2].revents & POLLIN))
+
+
+def report(name: StaticString, took: List[Int], drawn: List[Int]):
+    """How long frames took, and their drawing alone, as the C managers say it when they end."""
+    var frames = took.copy()
+    var draws = drawn.copy()
+    sort(frames)
+    sort(draws)
+    print(
+        name + ":", len(frames), "frames, composing took", Float64(frames[len(frames) // 2]) / 1e6, "ms (median),",
+        Float64(frames[len(frames) * 95 // 100]) / 1e6, "ms (95th percentile); drawing", Float64(draws[len(draws) // 2]) / 1e6,
+        "ms (median),", Float64(draws[len(draws) * 95 // 100]) / 1e6, "ms (95th percentile)",
+    )
