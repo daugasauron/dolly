@@ -80,10 +80,15 @@ for (const name of browsers) await desktop(name, async page => {
   const screen = [0, 0, 1600, 900], fill = colour => `printf '\\033[48;2;${colour.join(";")}m%320s\\033[0m\\n' ''`;
   const reads = (count, [right, wrong]) =>
     `read -r held; if [ "$held" = ${"6".repeat(count)} ]; then ${fill(right)}; else ${fill(wrong)}; fi`;
+  // The verdict is the screenshot's that shows one colour or the other: Firefox's next screenshot,
+  // loaded, may lack the display's frame (16 December: 42,560 pixels of the right colour, then
+  // under 500, the shell's green line on the screen).
   const verdict = async ([right, wrong], failure) => {
-    await until(page, name, async () => await near(page, screen, right) > 500 || await near(page, screen, wrong) > 500, 60,
+    let shown;
+    await until(page, name, async () => (shown = [await near(page, screen, right), await near(page, screen, wrong)]).some(count => count > 500), 60,
       `${failure}: the shell gave no verdict`);
-    assert.ok(await near(page, screen, right) > 500, failure);
+    console.log(`${name}: ${failure}: ${shown[0]} pixels of the right colour, ${shown[1]} of the wrong`);
+    assert.ok(shown[0] > 500, failure);
   };
   await click(page, ghosttyStrip);
   // The focused window's taskbar button has its title in the accent: Ghostty's is the first.

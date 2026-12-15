@@ -22,10 +22,10 @@ for (const name of browsers) await desktop(name, async (page, browser) => {
   await type(page, "amy install gpu-window > /tmp/amy 2>&1; gpu-window 120 > /tmp/gpu-window 2>&1 &\n");
   await until(page, name, async () => (await changed(page)).pixels > 600_000, 300, "gpu-window's X window shows");
   await sleep(3000);
-  // Its colour changes frame to frame: the window differs from itself half a second later.
+  // Its colour changes frame to frame: the window differs from itself. A screenshot, not one
+  // alone: Firefox's, loaded, may lack the display's frame (desktop-clipboard, 16 December).
   await keep(page);
-  await sleep(500);
-  assert.ok((await changed(page)).pixels > 600_000, "the window's frames change");
+  await until(page, name, async () => (await changed(page)).pixels > 600_000, 10, "the window's frames change");
   const before = await gpuFrames(page);
   await sleep(5000);
   console.log(`desktop gpu-window ${name}: gpu@0 drew ${((await gpuFrames(page) - before) / 5).toFixed(1)} frames a second of its 1280x720 window`);
@@ -48,8 +48,7 @@ for (const name of browsers) await desktop(name, async (page, browser) => {
   await page.keyboard.press("Control+Alt+Shift+KeyF");
   await until(page, name, async () => !await shown() && await taskbar(page), 20, "gpu-window stayed shown after fullscreen");
   await keep(page);
-  await sleep(500);
-  assert.ok((await changed(page)).pixels > 600_000, "the X window's frames change again");
+  await until(page, name, async () => (await changed(page)).pixels > 600_000, 10, "the X window's frames change again");
   console.log(`desktop gpu-window ${name}: fullscreen and shown by the page, gpu@0 drew ${fullscreen} frames a second`);
   // The program's own numbers, which it prints when its window is closed (Ctrl+Alt+W) as at the end
   // of its 120 s: gpu@0 then draws no more frames.
