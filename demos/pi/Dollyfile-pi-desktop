@@ -15,7 +15,7 @@ REQUIRES HOST upload@0
 FROM /demos/x11/Dollyfile-x11-build 120c04662c7b9b002d99d3788a392d0c12cb34e02ba808c25debdfb0c3a29ed3
 USE /Dollyfile-zlib 4f1b3c840ce0ef1fc620e74b3f062a297cfaf8546a3cb57678996aa01f7dce0c
 INSTALL /demos/x11/Dollyfile-xdotool a20cbf181456bbb8a1567d847e9f81729bb80d45b0320772a17a7e7c7fe7b4f9
-INSTALL /demos/pi/Dollyfile-pi-dolly d9b075140946047353763b057fe0e04ac7264cfe7f3d36d5bf39370b195446e3
+INSTALL /demos/pi/Dollyfile-pi-dolly 5ffbc9a9c4dbb002d09375ffbd16cb99f717508431193de522b1fd5849a34d7d
 REQUIRES TOOL cc
 REQUIRES TOOL rm
 

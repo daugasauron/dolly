@@ -24,7 +24,7 @@ REQUIRES TOOL rm
 
 # MAX's packages as upstream has them at the compiler's commit, which is checked, and
 # Dolly's patch of max: DeviceContext's launch on WebGPU and enqueue_present.
-SOURCE /dist/static/mojo/mojo-max.tar.gz 373d46e4071db90998f8e473c690c4c499556d33dccd438aad222a0e698085f4 /tmp/mojo-max.tar.gz
+SOURCE /dist/static/mojo/mojo-max.tar.gz 089b242c841fa2227f42f81f0aa763404ca0424d7378238790e78645aa1ec254 /tmp/mojo-max.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo-max.tar.gz | tar -xf - -C /'
 SLOP slop -c 'mojo --version | grep -F "($(cat /tmp/mojo-max/REVISION)+" || { echo "max: these packages are of Modular $(cat /tmp/mojo-max/REVISION), the compiler is $(mojo --version)"; false; }'
 SLOP patch -p1 -d /tmp/mojo-max -i /tmp/mojo-max/max.patch
@@ -196,7 +196,8 @@ FILE /tmp/mojo-gpu/gpu.c
       return NULL;
     }
     
-    static const char *new_buffer(uint64_t *id, uint64_t bytes) {
+    /* A buffer's id, and its bytes as the arrays keep them. */
+    static const char *buffer_id(uint64_t *id, uint64_t bytes) {
       if (next_id >> (64 - OFFSET_BITS)) return failure("mojo-gpu: out of buffer ids");
       if (bytes > OFFSET_MASK) return failure("a device buffer of %llu bytes is too large", (unsigned long long)bytes);
       if (next_id >= size_count) {
@@ -213,6 +214,12 @@ FILE /tmp/mojo-gpu/gpu.c
       *id = next_id++;
       /* A kernel reads whole words, and a binding has at least one. */
       sizes[*id] = bytes < 4 ? 4 : (bytes + 3) & ~(uint64_t)3;
+      return NULL;
+    }
+    
+    static const char *new_buffer(uint64_t *id, uint64_t bytes) {
+      const char *error = buffer_id(id, bytes);
+      if (error) return error;
       room(32);
       dolly_gpu_buffer(&g, *id, sizes[*id], STORAGE);
       return NULL;
@@ -908,6 +915,60 @@ FILE /tmp/mojo-gpu/gpu.c
       /* The page shows the scope's frames from the next one on. */
       shown = dolly_gpu_show(&g, 1) >= 0;
       return shown ? NULL : gpu_failure("showing frames on the page");
+    }
+    
+    /* --- surfaces: a buffer another process of the session imports ------------------------------ */
+    
+    /* IMPORT[32]: u64 id, handle, bytes (shared-gpu-surfaces; the prototype's opcode). */
+    enum { IMPORT = 55 };
+    
+    /* The handle by which another process imports the whole device buffer: the scope above bit 32 and
+     * the buffer's id below. Its creation is sent first, so that the page knows it by then. 0 for a
+     * host buffer or a part of one. */
+    uint64_t mojo_gpu_surface_handle(const struct DeviceBuffer *buffer) {
+      if (buffer->host || buffer->parent || buffer->offset || !buffer->id) return 0;
+      send();
+      return g.scope << 32 | buffer->id;
+    }
+    
+    /* The buffer another process's handle names, bytes long at most, as this process's own: the page
+     * holds it for this process until it is released or the process ends. */
+    const char *mojo_gpu_import(const struct DeviceContext *ctx, const struct DeviceBuffer **result, void **device_ptr,
+                                uint64_t handle, size_t bytes) {
+      (void)ctx;
+      struct DeviceBuffer *buffer = buffer_object();
+      if (!buffer) return failure("mojo-gpu: out of memory");
+      const char *error = buffer_id(&buffer->id, bytes);
+      if (error) {
+        free(buffer);
+        return error;
+      }
+      buffer->bytes = bytes;
+      buffer->owned = true;
+      /* Alone in its batch, so that what the page answers is the import's. */
+      send();
+      if ((error = outcome())) {
+        sizes[buffer->id] = 0;
+        free(buffer);
+        return error;
+      }
+      room(32);
+      char *record = dolly_gpu_record(&g, IMPORT, 32);
+      uint64_t size = bytes;
+      memcpy(record + 8, &buffer->id, 8);
+      memcpy(record + 16, &handle, 8);
+      memcpy(record + 24, &size, 8);
+      /* A forged or stale handle is the page's EBADF, said now. */
+      send();
+      error = outcome();
+      if (error) {
+        sizes[buffer->id] = 0;
+        free(buffer);
+        return error;
+      }
+      *device_ptr = (void *)(uintptr_t)(buffer->id << OFFSET_BITS);
+      *result = buffer;
+      return NULL;
     }
 
 SLOP cc -O2 -Wall -Wextra -Werror -c /tmp/mojo-gpu/gpu.c -o /tmp/mojo-gpu/gpu.o

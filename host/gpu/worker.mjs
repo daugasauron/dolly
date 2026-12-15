@@ -357,6 +357,9 @@ function collectReleased(scope, completed) {
 function release(scope, id, progress) {
   const resource = object(scope, id);
   scope.objects.delete(id);
+  scope.imported.delete(id);
+  // A buffer other scopes hold (IMPORT) stays theirs.
+  if (resource.holds > 1) { resource.holds--; return; }
   if (!resource.size || progress.completed >= progress.queued) {
     resource.value?.destroy?.();
     usedBytes -= resource.size;
@@ -402,6 +405,7 @@ function retire(scope) {
   scope.retiring = (async () => {
     try { if (scope.device) await settled(scope.device, scope.device.queue.onSubmittedWorkDone()); } catch {}
     for (const r of scope.objects.values()) {
+      if (r.holds > 1) { r.holds--; continue; }
       r.value?.destroy?.();
       usedBytes -= r.size;
     }
@@ -488,6 +492,27 @@ operation(A.DOLLY_GPU_CREATE_BUFFER, { bytes: 32, creates: true,
     ensure(size > 0 && size <= maxBuffer, "GPU buffer size", E.ENOMEM);
     insert(scope, id, "buffer", device.createBuffer({ size, usage }), size);
     usedBytes += size;
+  } });
+
+// IMPORT[32]: u64 id, handle, bytes. The scope's object id is the buffer handle names, another
+// live scope's of this device (handle = scope << 32 | buffer): the same GPUBuffer, at least bytes
+// long. It is counted once, in the page's GPU bytes, until its last holder releases it or closes.
+// At most IMPORTS a scope. Shared GPU surfaces (a window's pixels): a prototype's opcode, which
+// dolly-gpu-0.wat gains at the core round.
+const DOLLY_GPU_IMPORT = 55, IMPORTS = 64;
+operation(DOLLY_GPU_IMPORT, { bytes: 32, creates: true,
+  decode: w => ({ id: integer(w, 8), owner: u32(w, 20), buffer: u32(w, 16), bytes: integer(w, 24) }),
+  run({ scope }, { id, owner, buffer, bytes }) {
+    const holder = owner ? slots[(owner - 1) % slots.length] : null;
+    ensure(holder && holder.id === owner && !holder.lost && holder.device === scope.device, "GPU surface handle", E.EBADF);
+    const shared = object(holder, buffer, "buffer");
+    ensure(bytes > 0 && bytes <= shared.size, "GPU surface size", E.EINVAL);
+    ensure(scope.imported.size < IMPORTS, "GPU surface imports", E.ENOSPC);
+    ensure(id > scope.high && id <= 0xffffffff, "Invalid or exhausted GPU object IDs", E.ENOSPC);
+    scope.high = id;
+    scope.objects.set(id, shared);
+    scope.imported.add(id);
+    shared.holds = (shared.holds ?? 1) + 1;
   } });
 
 operation(A.DOLLY_GPU_WRITE_BUFFER, { least: 32,
@@ -1728,7 +1753,7 @@ function answer(address, size) {
       let scope = slots[request.index];
       if (request.op === A.DOLLY_GPU_OPEN) {
         ensure(!scope && request.scope > generations[request.index], "GPU scope slot is busy", E.EBUSY);
-        scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), high: 0,
+        scope = { id: request.scope, index: request.index, sequence: 0, objects: new Map(), retired: new Map(), imported: new Set(), high: 0,
           submissions: [], frames: [], shows: [], validations: [], invalid: null, lost: false, surface: false };
         generations[request.index] = scope.id;
         slots[request.index] = scope;
