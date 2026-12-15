@@ -4,19 +4,57 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
-## State (15 December 2026, 07:39): paused for mojo-current
+## State (15 December 2026, evening): step 2 builds, boots and passes the tests below
 
-Prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
+Branch `proto/kernel-fs` (lane A's work/lanea-kfs, off proto/no-emscripten; local, not pushed).
+The kernel no longer has Emscripten's libc, WasmFS, kernel/file-blocks.cpp or kernel/libc-host.c,
+and no emcc builds it:
+
+- `kernel/fs.c` (about 1,200 lines of C): the filesystem, as the file system calls of musl's port
+  (`__dolly_sys_openat`, `getdents64`, `renameat2`, ...), with file-blocks.cpp's blocks, ENOSPC
+  reserve and versions, its ordered, indexed directories, the input images, the devices and a
+  descriptor table of its own; `dolly_fs_version`, `dolly_fs_block`, `dolly_fs_input_file` and
+  `dolly_kernel_file_bytes` as before.
+- `kernel/sys.c`: the clocks and entropy over the browser imports, the heap's break through
+  `dolly_memory_grow`, stubs for what the linked libc reaches (locks never wait, no signals), and
+  `_initialize` (TLS, `__init_libc`, the root, the constructors). `kernel/malloc.c`: dlmalloc
+  with mallinfo for the files' memory check.
+- The kernel's libc is the processes' libc.a built by the container's clang from
+  build/libc-source (libc/config.mak), without src/dolly, its sbrk and its allocator.
+  `scripts/build-kernel.sh` compiles and links with the container's clang and wasm-ld (still
+  Emscripten's compiler-rt builtins); toolchain/CMakeLists.txt is gone.
+- `emscripten_atomic_notify` is `dolly_kernel_notify` (process-kernel.h), a builtin.
+- Workarounds gone from process-kernel.c, since fs.c does as Linux does: hard links (EPERM),
+  rename of a dot, a trailing slash (a link and a slash remove or move no directory), O_TRUNC's
+  modification time, creation through a dangling link, truncation through a read-only
+  descriptor, and utimensat's change time (`dolly_fs_status_changed`). Kept: the socket node (an
+  empty file with the sticky bit), since a session's capture and restore know no socket kind.
+- test/fixtures/libc/directories.c and files.c check those cases.
+
+The kernel is 263 KB (Emscripten's 256 KB), has exactly the browser contract's imports and
+implements the plugin contract. The image build ID does not change (62f687b9...): every image is
+reused, and the seed's bytes are the same (scripts/core-impact.sh says "two rounds" by its paths,
+toolchain/ and build.sh; measured, nothing rebuilds).
+
+Tested on round 11p's images, headless, Chrome and Firefox each (logs in
+work/evidence-2026-12-15/no-emscripten/step2/):
+
+- Without the workarounds (3f9a3bb5d and 27dd9f4c4): libc (with the new cases), core, process,
+  shell, session-save, session-times, session-unsaved, snapshot-stream, sockets, pty, slop, image,
+  image-input, dso, stack, ending, display, display-cursor, input-keys and terminal passed.
+  terminal failed once in Firefox ("terminal selection reset" timed out) at a load average of
+  about 240, then passed three times alone.
+- With them (a517d9d79): fs-growth passed (ENOSPC, both browsers); in the second pass the host's
+  OOM killer took it at a load of 371. To run again on a quiet machine, with session-large-file,
+  process-memory and image-inventory, which were left out for the load.
+
+Step 1, before it: prototype step 1 is done on branch `proto/no-emscripten` (lane A's work/lanea-up3, local, not
 pushed): `scripts/wat.mjs` (90652cd13) assembles the 29 contracts, the 8 test fixtures and the
 19 dso cases byte for byte as the container's wasm-as did (compared against round 11p's
 build/*.wasm), and build.sh and host/dso/fixtures.mjs no longer run the container for them. A
 build:runtime with it (lane A's work/lanea-pkg-build) wrote 54 build/*.wasm identical to before
 and the same image and runtime build IDs (62f687b9..., 28df1548...), in 21 s. The container
 still compiles the kernel and checks build/process-abi-check.c.
-
-Next, when the work resumes: step 2 (fs.c, sys.c, the kernel libc; design note, section 7).
-Nothing of it is written yet. The work paused at the coordinator's word for mojo-current
-(priority 700).
 
 ## The owner (15 December 2026)
 
