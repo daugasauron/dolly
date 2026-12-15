@@ -312,3 +312,9 @@ Still to add before that round: the window space, `$DOLLY_WINDOWS/new` and its w
   to it, CLOSE when nest ends).
 - To measure once a GPU may run: nest on the GPU path (children's surfaces imported, no copy), and a
   key to light through nest against the same terminal under solo alone.
+
+Lesson (16 December, 04:45): a change to the seed's sources (977f305e5's runtime.h and libc's
+terminal.c) makes `npm run image` in a working tree pin and stage a new system-build, and so rebuild
+every image, the core round's work. A tree that keeps building images before that round pins and
+stages with those files as they were (build/exp/tryit-rebuild-scratch.sh swaps them and restores
+them), and builds its runtime the same way (build/exp/build-runtime-scratch.sh).
