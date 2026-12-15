@@ -39,6 +39,7 @@ def main() raises:
     var gpu = Optional[DeviceContext](None)  # Made when a window first has a surface.
     var surface = Optional[DeviceBuffer[DType.uint32]](None)  # The shown window's, imported.
     var presented: UInt64 = 0  # That surface's handle, 0: none.
+    var presented_size = (0, 0)  # The size it was imported at: a window's new size needs its new surface.
     var cursor = String("default")  # The pointer's shape, as last set.
     var damaged = False  # The shown window's damage awaits the page's frame.
     var changes = List[Change]()
@@ -94,18 +95,21 @@ def main() raises:
         front = windows[len(windows) - 1].id if windows else UInt64(0)
         if front != 0 and windows[len(windows) - 1].surface != 0:
             ref shown = windows[len(windows) - 1]
-            if presented != shown.surface or scanned != front:
+            if presented != shown.surface or scanned != front or presented_size[0] != shown.width or presented_size[1] != shown.height:
                 if scanned != 0 and presented == 0:
                     manager.scanout(0)
                 if not gpu:
                     gpu = DeviceContext()
+                surface = None
+                presented = 0
                 try:
                     surface = gpu.value().import_surface[DType.uint32](shown.surface, shown.width * shown.height)
                     presented = shown.surface
-                    scanned = front
-                    damaged = True
+                    presented_size = (shown.width, shown.height)
                 except:
                     pass  # A handle that names no buffer of its size (a resize on its way): at the next change.
+                scanned = front
+                damaged = True
         elif front != 0:
             ref shown = windows[len(windows) - 1]
             if presented != 0:
@@ -125,7 +129,10 @@ def main() raises:
             cursor = windows[len(windows) - 1].cursor
             display.set_cursor(cursor)
         if damaged and presented != 0:
-            gpu.value().enqueue_present(surface.value(), windows[len(windows) - 1].width, windows[len(windows) - 1].height)
+            try:
+                gpu.value().enqueue_present(surface.value(), presented_size[0], presented_size[1])
+            except:
+                pass  # Not shown; the window still draws its next.
         if damaged:
             # Its damage is on the page with the next frame shown: it draws its next.
             display.wait()
