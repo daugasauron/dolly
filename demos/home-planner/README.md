@@ -36,7 +36,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob (in the order the options name them) and a
   range hood, a fridge, a washing machine, a flat TV, sofas (an L-shaped corner sofa too), beds,
-  wardrobes and cabinets (on a wall, glass doors; doors in pairs, their handles where they meet),
+  wardrobes and cabinets (on a wall, glass doors; doors in pairs, their handles where they meet;
+  any of them with shaker doors, a frame round a panel set back, and knobs),
   a bathtub, a toilet (tankless too), a washbasin, tables (round, half-round consoles, a shelf
   below), curtains and trees (a conifer; decorated, a Christmas tree), which Blender builds at
   the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's textures for
@@ -72,10 +73,14 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   (its step, then Cycles' samples, with Cancel), a model coming or being made, Blender's first
   install.
 - 3D: the left button chooses and moves a piece, or a door or window along its wall, as in the
-  plan; the right button turns the view, the middle one (or Shift and the right) slides it, the
-  wheel (about a tenth a notch, in both views) or a pinch go in and out, the right button looks up
-  as well as down, W A S D (or the arrows)
-  move and Space, Shift go up and down, all eased. Q and E lower and raise the eye 10 cm a press
+  plan: a piece by its own surfaces (the nearest one under the pointer, not the box round it), a
+  door by its leaf too (a hand over it: a click opens or shuts it). The right button turns the
+  view, the middle one (or Shift and the right) slides it, the wheel (about a tenth a notch, in
+  both views) or a pinch go in and out, the right button looks up as well as down, W A S D (or
+  the arrows) move and Space, Shift go up and down, all eased. Standing in a room (the eye under
+  the walls' tops), going out stops 20 cm short of the wall behind; from over the walls, those
+  between the eye and what it looks at show cut, 15 cm of them standing with the cut dark red, the
+  rest a faint ghost, their doors with them. Q and E lower and raise the eye 10 cm a press
   (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
   corner, and Render takes it. Pieces overhead (a beam, a pendant: 180 cm up or more) show only
   while the eye is under them, as a cut-away from above, in the view and in its renders. A finger
@@ -98,7 +103,8 @@ to move it, in either view, and draw with the pen to show the agent what is wron
 - Doors as doors are made, in 3D and in renders: panels raised on both faces, lever handles,
   architraves round the opening (renders also line it); a folding one ("folding") folds in
   leaves about 45 cm wide against its side. A door hangs at its opening's start, or at its end
-  ("hinge": "end"), and swings to its "side". A click on a door opens or shuts it, in the plan and
+  ("hinge": "end"), and swings to its "side", with lever handles or round knobs ("handle":
+  "knob"). A click on a door opens or shuts it, in the plan and
   in 3D; a sliding one slides. The plan keeps it ("open": true, false, or the degrees it stands
   open), and the render shows it so: a door's "panels" (2, 4 or 6) raise its leaf's panels on
   both faces, its "finish" (a tile or #RRGGBB) makes it, its lining and architraves oak or steel;
@@ -106,7 +112,11 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   size in cm) makes it glass blocks: frosted, in a grid of joints. `plan` names the pieces a
   curtain goes through.
 - A piece without a model may wear a tile, its "finish" (`plan set i3 finish=paint_white`: a beam,
-  a shelf), in 3D and in renders. Renders light the lamps: a catalog lamp has a warm bulb in its
+  a shelf), in 3D and in renders, and be an L: its "notch" (width, depth in cm) cut from a front
+  corner, the right one as one faces it (a negative width the left one), as a closet's shelf
+  turning a corner. A made piece's finish dresses its main material: a curtain printed with a
+  photo tile of the fabric. A room's "ceiling_heights" (cm, one for each of its points) slope its
+  ceiling in renders: under a stair, under a roof. Renders light the lamps: a catalog lamp has a warm bulb in its
   shade, and a piece of kind lamp without a model (a downlight, a fitting) glows and lights the
   room under it.
 - A model clicked in the Objects view shows its card: the model turning in a small view (brought

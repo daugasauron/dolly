@@ -11,6 +11,8 @@ const Furniture := preload("res://furniture.gd")
 const WHEEL := 0.97 # the distance's share a line of the wheel leaves: a notch (3 or 3.8 lines) about 0.9
 const EYE_LOW := 0.3 # the eye's lowest, over the floor (m)
 const EYE_HIGH := 30.0 # and highest, far over the walls
+const CUT := 0.15 # how high a wall between the eye and the room stands, cut (m), as renders cut it
+const CUT_FACE := Color("6e2f2a") # the cut's face, dark red as a plan's section
 static var UNIT := BoxMesh.new()
 
 var main: Node
@@ -40,6 +42,7 @@ var faint := {} # wall id -> whether it is seen through now, which the pointer t
 var held := {} # physical keycode -> whether it is down
 var materials := {}
 var meshes := {}
+var shapes := {} # a mesh's id -> its triangles as a collision shape: a piece's surfaces to the pointer
 # The scene in parts, one an element: a part is made again only when its element changes, so a
 # drag remakes the one piece it moves. key -> {signature, nodes, pickables, pieces}
 var parts := {}
@@ -181,13 +184,23 @@ func material(colour: Color, glow := false) -> StandardMaterial3D:
 	return made
 
 
+## The face of a wall's cut, flat and unlit, the same everywhere, as a plan's section is drawn.
+func cut_face() -> StandardMaterial3D:
+	if not materials.has("cut"):
+		var made := StandardMaterial3D.new()
+		made.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		made.albedo_color = CUT_FACE
+		materials["cut"] = made
+	return materials["cut"]
+
+
 ## A material seen through: the walls between the eye and what it looks at.
 func faint_of(shown: Material) -> Material:
 	var key := "faint %s" % shown.get_instance_id()
 	if not materials.has(key):
 		var made := shown.duplicate() as StandardMaterial3D
 		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		made.albedo_color = Color(made.albedo_color, 0.18)
+		made.albedo_color = Color(made.albedo_color, 0.1)
 		materials[key] = made
 	return materials[key]
 
@@ -255,7 +268,8 @@ func add(node: Node3D) -> void:
 	making["nodes"].append(node)
 
 
-## The walls between the eye and what it looks at, faint, so that the rooms behind them show.
+## The walls between the eye and what it looks at shown cut, 15 cm of them standing with the cut's
+## face dark and the rest a faint ghost, so that the rooms behind them show; doors in them too.
 func see_through() -> void:
 	var eye := Vector2(camera.position.x, camera.position.z)
 	var aim := Vector2(shown_target.x, shown_target.z)
@@ -267,6 +281,9 @@ func see_through() -> void:
 		var between := signf((eye - a).dot(across)) != signf((aim - a).dot(across)) and eye.distance_to(aim) > 0.3
 		faint[wall.get("id")] = between
 		var instance: MeshInstance3D = piece[1]
+		if piece[2] == null:
+			instance.visible = between # the wall cut low, its cut's face dark
+			continue
 		var wanted: Material = piece[3] if between else piece[2]
 		if instance.material_override != wanted:
 			instance.material_override = wanted
@@ -435,6 +452,19 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		found.append([cut, to])
 		return found
 	var tools := {}
+	# Its cut: the pieces that stand on the floor, 15 cm of them and the cut's face, shown while the
+	# wall is between the eye and what it looks at (see_through).
+	var stub_tool := SurfaceTool.new()
+	stub_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cut_tool := SurfaceTool.new()
+	cut_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stubbed := [0]
+	var stub := func(from: float, to: float, top: float) -> void:
+		var low := minf(top, CUT)
+		var place := Transform3D(frame_of["basis"], frame_of["start"])
+		add_box(stub_tool, Vector3(from, 0.0, -thick / 2.0), Vector3(to, low, thick / 2.0), place, colour)
+		add_box(cut_tool, Vector3(from, low, -thick / 2.0), Vector3(to, low + 0.012, thick / 2.0), place, CUT_FACE)
+		stubbed[0] += 1
 	var lay := func(from: float, to: float, bottom: float, top: float) -> void:
 		var faces: Array = faces_at.call((from + to) / 2.0)
 		for side: Array in ([[0.0, faces[0]]] if faces[0] == faces[1] else [[1.0, faces[0]], [-1.0, faces[1]]]):
@@ -465,6 +495,8 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			return
 		for run: Array in runs.call(from, to):
 			lay.call(run[0], run[1], bottom, top)
+		if bottom < 0.005:
+			stub.call(from, to, top)
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
@@ -496,10 +528,11 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			var count := int(Plan.number(opening, "panels", 0.0))
 			# Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back.
 			var reach: Vector3 = frame_of["along"] * (-1.0 if opening.get("hinge", "") == "end" else 1.0)
+			var knob: bool = opening.get("handle", "") == "knob"
 			if opening.get("sliding", false):
 				var aside: float = half * 2.0 if open else 0.0
 				var front: Vector3 = frame_of["across"] * (thick / 2.0 + 0.03)
-				door_leaf(tool, frame_of["start"] + frame_of["along"] * (at - half - aside) + front, frame_of["along"], half * 2.0, sill, top, count, true)
+				door_leaf(tool, frame_of["start"] + frame_of["along"] * (at - half - aside) + front, frame_of["along"], half * 2.0, sill, top, count, true, knob, opening)
 			elif opening.get("folding", false):
 				var side := 1.0 if opening.get("side", "left") == "left" else -1.0
 				var leaves := maxi(2, roundi(half * 2.0 / 0.45))
@@ -509,12 +542,12 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 				for index in leaves:
 					var fold := swing if index % 2 == 0 else -swing
 					var way: Vector3 = reach * cos(fold) - (frame_of["across"] as Vector3) * side * sin(fold)
-					door_leaf(tool, hinge, way, each, sill, top, maxi(1, count / 2) if count > 0 else 0, index == leaves - 1)
+					door_leaf(tool, hinge, way, each, sill, top, maxi(1, count / 2) if count > 0 else 0, index == leaves - 1, knob, opening)
 					hinge += way * each
 			else:
 				var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
 				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * at - reach * half
-				door_leaf(tool, hinge, reach * cos(angle) + swing * sin(angle), half * 2.0, sill, top, count, true)
+				door_leaf(tool, hinge, reach * cos(angle) + swing * sin(angle), half * 2.0, sill, top, count, true, knob, opening)
 			# Architraves round the opening, 7 cm wide, on both faces of the wall.
 			for face: float in [1.0, -1.0]:
 				var off: Vector3 = frame_of["across"] * face * (thick / 2.0 + 0.008)
@@ -526,6 +559,7 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			door.mesh = tool.commit()
 			door.material_override = coloured(bright)
 			add(door)
+			making["pieces"].append([wall, door, door.material_override, faint_of(door.material_override)])
 		elif opening.get("type") == "opening" and str(opening.get("finish", "")) != "":
 			# A doorway with a "finish" framed in it, its architraves on both faces of the wall.
 			var tool := SurfaceTool.new()
@@ -540,6 +574,7 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			var tile: Material = main.models.tile(str(opening["finish"]))
 			frame.material_override = tile if tile != null and not bright else coloured(bright)
 			add(frame)
+			making["pieces"].append([wall, frame, frame.material_override, faint_of(frame.material_override)])
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height)
 	for finish: String in tools:
@@ -550,14 +585,26 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		instance.material_override = shown
 		add(instance)
 		making["pieces"].append([wall, instance, shown, faint_of(shown)])
+	if stubbed[0] > 0:
+		for made: Array in [[stub_tool, coloured(false)], [cut_tool, cut_face()]]:
+			var cut := MeshInstance3D.new()
+			cut.mesh = (made[0] as SurfaceTool).commit()
+			cut.material_override = made[1]
+			cut.visible = false
+			add(cut)
+			making["pieces"].append([wall, cut, null, null])
 
 
 ## A door's leaf into a mesh: from its hinge along `way`, so wide, between two heights; its panels
-## raised on both faces as render.py lays them (a six-panel door's rows), a lever handle on each
-## face near its free edge.
-func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bottom: float, top: float, count: int, handles: bool) -> void:
+## raised on both faces as render.py lays them (a six-panel door's rows), a lever handle (or a knob)
+## on each face near its free edge. The leaf is its door's to the pointer: a click on it opens or
+## shuts the door.
+func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bottom: float, top: float, count: int, handles: bool, knob := false, opening := {}) -> void:
 	var place := Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), hinge + Vector3.UP * bottom)
 	var tall := top - bottom
+	if not opening.is_empty():
+		making["pickables"].append({"kind": "opening", "element": opening, "transform": place * Transform3D(Basis(), Vector3(width / 2.0, tall / 2.0, 0.0)),
+			"half": Vector3(width / 2.0, tall / 2.0, 0.04)})
 	add_box(tool, Vector3(0.0, 0.0, -0.02), Vector3(width, tall, 0.02), place, Furniture.WHITE)
 	if count > 0:
 		var columns := 1 if count in [1, 3] else 2
@@ -580,7 +627,10 @@ func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bo
 			low = high + 0.09
 	if handles:
 		for face: float in [1.0, -1.0]:
-			add_box(tool, Vector3(width - 0.18, 0.98, face * 0.04), Vector3(width - 0.06, 1.0, face * 0.06), place, Color("8d8c88"))
+			if knob:
+				add_box(tool, Vector3(width - 0.095, 0.975, face * 0.03), Vector3(width - 0.045, 1.025, face * 0.073), place, Color("8d8c88"))
+			else:
+				add_box(tool, Vector3(width - 0.18, 0.98, face * 0.04), Vector3(width - 0.06, 1.0, face * 0.06), place, Color("8d8c88"))
 
 
 func item_of(item: Dictionary) -> void:
@@ -591,7 +641,8 @@ func item_of(item: Dictionary) -> void:
 	var turn := Basis(Vector3.UP, -deg_to_rad(Plan.number(item, "rotation", 0.0)))
 	var origin := Vector3(at.x, lift, at.y)
 	var chosen := lit(item)
-	making["pickables"].append({"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0})
+	var pickable := {"kind": "item", "element": item, "transform": Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), "half": size_m / 2.0}
+	making["pickables"].append(pickable)
 	# A real model at its real size, keeping its proportions (times the piece's scale), the base of
 	# its middle where the piece stands; selected, a faint yellow box round it.
 	var model := str(item.get("model", ""))
@@ -606,17 +657,41 @@ func item_of(item: Dictionary) -> void:
 		var own := Basis(Vector3.UP, -deg_to_rad(Plan.number(entry, "turn", 0.0)))
 		copy.transform = Transform3D(turn * own * Basis.from_scale(Vector3.ONE * scale), origin) * Transform3D(Basis(), -base)
 		add(copy)
+		for mesh_node: Node in copy.find_children("*", "MeshInstance3D", true, false):
+			collide(mesh_node as MeshInstance3D, pickable)
+		# Its "finish" (a tile: a printed fabric from a photo) on a made piece's main material.
+		var dressed: Material = main.models.tile(str(item.get("finish", "")))
+		if dressed != null:
+			for mesh_node: Node in copy.find_children("*", "MeshInstance3D", true, false):
+				var shown_mesh := mesh_node as MeshInstance3D
+				for index in shown_mesh.mesh.get_surface_count():
+					var own_material := shown_mesh.mesh.surface_get_material(index)
+					if own_material != null and own_material.resource_name.begins_with("Main"):
+						shown_mesh.set_surface_override_material(index, dressed)
 		if chosen:
 			shape(UNIT, size_m, Transform3D(turn, origin + Vector3.UP * size_m.y / 2.0), Color(Look.YELLOW, 0.22))
 			add(name_label(str(item.get("name", "")), Look.YELLOW, Vector3(at.x, lift + size_m.y + 0.12, at.y)))
 		return
 	var kind := str(item.get("kind", "box"))
 	var colour := Look.piece(str(item.get("name", "")))
-	var key := "%s %s %s" % [kind, size_m, colour.to_html()]
+	var notch: Array = item.get("notch", []) if item.get("notch") is Array else []
+	var key := "%s %s %s %s" % [kind, size_m, colour.to_html(), notch]
 	if not meshes.has(key):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for part: Array in Furniture.parts(kind, size_m, colour):
+		# An L (its "notch", cm, cut from a front corner: the right one as one faces it, a negative
+		# width the left), as renders and the plan show it.
+		var parts: Array = Furniture.parts(kind, size_m, colour)
+		if notch.size() >= 2:
+			var w := minf(absf(float(notch[0])) / 100.0, size_m.x)
+			var d := minf(float(notch[1]) / 100.0, size_m.z)
+			var half := size_m / 2.0
+			var side := 1.0 if float(notch[0]) > 0.0 else -1.0
+			var left := -half.x + (w if side < 0.0 else 0.0)
+			var right := half.x - (w if side > 0.0 else 0.0)
+			parts = [["box", Vector3(-half.x, 0.0, -half.z), Vector3(half.x, size_m.y, half.z - d), colour, false],
+				["box", Vector3(left, 0.0, half.z - d), Vector3(right, size_m.y, half.z), colour, false]]
+		for part: Array in parts:
 			if part[0] == "cone":
 				add_cone(tool, part[1], part[2], part[3])
 			else:
@@ -629,10 +704,27 @@ func item_of(item: Dictionary) -> void:
 	piece.material_override = tile if tile != null else coloured(chosen)
 	piece.transform = Transform3D(turn, origin)
 	add(piece)
+	collide(piece, pickable)
 	# Its name over it while it is selected or under the pointer.
 	if not chosen:
 		return
 	add(name_label(str(item.get("name", "")), Look.YELLOW, Vector3(at.x, lift + size_m.y + 0.12, at.y)))
+
+
+## A piece's own surfaces to the pointer: a body of its mesh's triangles under its mesh, so that a
+## click picks what is under it, not the box round it (an L-shaped sofa's empty corner).
+func collide(node: MeshInstance3D, pickable: Dictionary) -> void:
+	if node == null or node.mesh == null:
+		return
+	var key := node.mesh.get_instance_id()
+	if not shapes.has(key):
+		shapes[key] = node.mesh.create_trimesh_shape()
+	var body := StaticBody3D.new()
+	var outline := CollisionShape3D.new()
+	outline.shape = shapes[key]
+	body.add_child(outline)
+	body.set_meta("pickable", pickable)
+	node.add_child(body)
 
 
 ## A piece's name over it, facing the eye.
@@ -699,7 +791,7 @@ func _process(delta: float) -> void:
 	shown_yaw = lerp_angle(shown_yaw, yaw, ease)
 	shown_pitch = lerpf(shown_pitch, pitch, ease)
 	shown_distance = lerpf(shown_distance, distance, 1.0 - exp(-delta * 9.0))
-	camera.position = shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance)
+	camera.position = clear_of_walls(shown_target, shown_target + eye_offset(shown_yaw, shown_pitch, shown_distance))
 	camera.look_at(shown_target, Vector3.UP)
 	for part_key: String in overhead:
 		var under: bool = camera.position.y < overhead[part_key]
@@ -714,6 +806,28 @@ func _process(delta: float) -> void:
 		last_seen = seen
 		see_through()
 		overlay.queue_redraw()
+
+
+## The eye kept in front of the walls: under a wall's top (standing in a room) it stops 20 cm short of
+## the first wall it would go behind; over the walls it goes on, and the walls between it and what it
+## looks at show cut (see_through).
+func clear_of_walls(aim: Vector3, eye: Vector3) -> Vector3:
+	var flat := Vector2(eye.x - aim.x, eye.z - aim.z)
+	var span := flat.length()
+	if span < 0.31:
+		return eye
+	var from := Vector2(aim.x, aim.z)
+	var beyond := Vector2(eye.x, eye.z) + flat / span * 0.35
+	var share := 1.0
+	for wall: Dictionary in main.plan.list("walls"):
+		if eye.y >= Plan.number(wall, "height", 240.0) / 100.0:
+			continue
+		var met: Variant = Geometry2D.segment_intersects_segment(from, beyond, Plan.v2(wall.get("from")) / 100.0, Plan.v2(wall.get("to")) / 100.0)
+		if met == null:
+			continue
+		var keep := Plan.number(wall, "thickness", 10.0) / 200.0 + 0.2
+		share = minf(share, maxf(((met as Vector2).distance_to(from) - keep) / span, 0.3 / span))
+	return aim + (eye - aim) * share
 
 
 ## In and out: nearer than a metre and a half, it goes on into the plan.
@@ -748,19 +862,17 @@ func ray(point: Vector2) -> Array[Vector3]:
 	return [camera.project_ray_origin(at), camera.project_ray_normal(at)]
 
 
-## The nearest pickable a point of the view shows, with where the ray met it (in metres).
+## The nearest pickable a point of the view shows, with where the ray met it (in metres): walls,
+## doors and windows by their boxes, pieces by their own surfaces.
 func pick(point: Vector2, kinds: Array) -> Dictionary:
 	var rays := ray(point)
 	var best := {}
 	var nearest := INF
 	for pickable: Dictionary in pickables:
-		if not kinds.has(pickable["kind"]):
+		if not kinds.has(pickable["kind"]) or pickable["kind"] == "item":
 			continue
 		var element: Dictionary = pickable["element"]
 		if faint.get(element.get("id") if pickable["kind"] != "opening" else element.get("wall"), false):
-			continue
-		# An overhead piece hidden from above is not there to the pointer either.
-		if pickable["kind"] == "item" and camera.position.y >= overhead.get("item " + str(element.get("id")), INF):
 			continue
 		var place: Transform3D = pickable["transform"]
 		var inverse := place.affine_inverse()
@@ -774,6 +886,28 @@ func pick(point: Vector2, kinds: Array) -> Dictionary:
 			nearest = far
 			best = pickable.duplicate()
 			best["at"] = world
+	if not kinds.has("item"):
+		return best
+	# The nearest piece the ray meets on its surfaces, past hidden ones (an overhead piece seen from
+	# above is not there to the pointer either).
+	var space := camera.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(rays[0], rays[0] + rays[1] * 500.0)
+	var skip: Array[RID] = []
+	for attempt in 16:
+		query.exclude = skip
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			break
+		var body := hit["collider"] as Node3D
+		var met: Dictionary = body.get_meta("pickable", {}) if body != null else {}
+		if met.is_empty() or not body.is_visible_in_tree():
+			skip.append(hit["rid"])
+			continue
+		var far: float = (hit["position"] as Vector3).distance_to(rays[0])
+		if far < nearest:
+			best = met.duplicate()
+			best["at"] = hit["position"]
+		break
 	return best
 
 
@@ -900,7 +1034,7 @@ func hover(point: Vector2) -> void:
 	if main.erasing():
 		pointer = point
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if main.erasing() else Control.CURSOR_CROSS if main.pen else {"": Control.CURSOR_ARROW,
-		"item": Control.CURSOR_MOVE, "opening": Control.CURSOR_HSIZE}[met.get("kind", "")]
+		"item": Control.CURSOR_MOVE, "opening": Control.CURSOR_POINTING_HAND if met.get("element", {}).get("type", "door") == "door" else Control.CURSOR_HSIZE}[met.get("kind", "")]
 
 
 ## What a drag in 3D moves: a piece, or a door or window along its wall. A wall in front hides

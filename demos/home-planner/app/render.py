@@ -292,17 +292,20 @@ def panels(count, width, height):
     return made
 
 
-def leaf(hinge, way, width, bottom, top, count, made, handles=True):
+def leaf(hinge, way, width, bottom, top, count, made, handles=True, knob=False):
     """A door's leaf from its hinge along `way`, of its material: its panels raised on both faces
-    with a bevelled profile, a lever handle on each face near its free edge."""
+    with a bevelled profile, a lever handle (or a round knob) on each face near its free edge."""
     turn = -math.atan2(way[1], way[0])
     at = lambda along, up, off: (hinge[0] + way[0] * along - way[1] * off, bottom + up, hinge[1] + way[1] * along + way[0] * off)
     profiled(box("Door", at(width / 2, (top - bottom) / 2, 0), (width, top - bottom, 0.04), turn, made), 0.003)
     for left, right, low, high in panels(count, width, top - bottom) if count else []:
         for face in (1, -1):
             profiled(box("Panel", at((left + right) / 2, (low + high) / 2, face * 0.022), (right - left, high - low, 0.008), turn, made), 0.012)
-    if handles:
-        for face in (1, -1):
+    for face in (1, -1) if handles else ():
+        if knob:
+            box("Handle", at(width - 0.07, 1.0, face * 0.026), (0.016, 0.016, 0.01), turn, HANDLE)
+            profiled(box("Handle", at(width - 0.07, 1.0, face * 0.052), (0.05, 0.05, 0.042), turn, HANDLE), 0.02)
+        else:
             box("Handle", at(width - 0.07, 1.0, face * 0.028), (0.05, 0.05, 0.012), turn, HANDLE)
             box("Handle", at(width - 0.12, 1.0, face * 0.05), (0.13, 0.02, 0.02), turn, HANDLE)
 
@@ -326,6 +329,17 @@ def lining(ax, ay, ux, uy, at, half, sill, top, thick, made):
             profiled(box("Architrave", (x, (sill + top) / 2, y), (0.07, top - sill, 0.016), turn, made), 0.005)
         x, y = point(at, off)
         profiled(box("Architrave", (x, top + 0.035, y), (2 * half + 0.14, 0.07, 0.016), turn, made), 0.005)
+
+
+def notched(width, depth, notch):
+    """A piece's footprint as boxes (their middles across and ahead, their widths and depths):
+    whole, or an L where its "notch" [w, d] (cm) is cut from a front corner, the right one as one
+    faces it (a negative w the left one)."""
+    if not notch or len(notch) < 2:
+        return [(0, 0, width, depth)]
+    w, d = min(abs(notch[0]) / 100, width), min(notch[1] / 100, depth)
+    side = 1 if notch[0] > 0 else -1
+    return [(0, -d / 2, width, depth - d), (-side * w / 2, (depth - d) / 2, width - w, d)]
 
 
 walls_by_id = {wall["id"]: wall for wall in plan.get("walls", [])}
@@ -357,6 +371,7 @@ for opening in plan.get("openings", []):
         leaf((ax + ux * start + nx * front, ay + uy * start + ny * front), (ux, uy), 2 * half, sill, top, opening.get("panels", 0), made)
         continue
     side = 1 if opening.get("side", "left") == "left" else -1
+    knob = opening.get("handle") == "knob"
     # Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back from it.
     end = opening.get("hinge") == "end"
     hinge = (ax + ux * (at + half if end else at - half), ay + uy * (at + half if end else at - half))
@@ -372,11 +387,11 @@ for opening in plan.get("openings", []):
         for index in range(count):
             angle = swing if index % 2 == 0 else -swing
             way = (ux * math.cos(angle) - nx * side * math.sin(angle), uy * math.cos(angle) - ny * side * math.sin(angle))
-            leaf((x, y), way, each, sill, top, max(1, int(opening.get("panels", 0)) // 2) if opening.get("panels") else 0, made, index == count - 1)
+            leaf((x, y), way, each, sill, top, max(1, int(opening.get("panels", 0)) // 2) if opening.get("panels") else 0, made, index == count - 1, knob)
             x, y = x + way[0] * each, y + way[1] * each
         continue
     way = (ux * math.cos(angle) - nx * side * math.sin(angle), uy * math.cos(angle) - ny * side * math.sin(angle))
-    leaf(hinge, way, 2 * half, sill, top, opening.get("panels", 0), made)
+    leaf(hinge, way, 2 * half, sill, top, opening.get("panels", 0), made, True, knob)
 
 # Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
 # its middle where it stands; others a box.
@@ -401,7 +416,10 @@ for item in plan.get("items", []):
     # a lamp's (kind lamp: a downlight, a fitting) glows, and lights the room under it.
     if not model:
         lamp = item.get("kind") == "lamp"
-        box(item.get("name", "Piece"), (x, lift + tall / 2, y), (width, tall, depth), turn, GLOW if lamp else surface(item["finish"], (0.6, 0.6, 0.6), 0.8) if item.get("finish") else PIECE)
+        across, ahead = (math.cos(-turn), math.sin(-turn)), (-math.sin(-turn), math.cos(-turn))  # its right and front on the plan
+        for lx, lz, w, d in notched(width, depth, item.get("notch")):
+            box(item.get("name", "Piece"), (x + lx * across[0] + lz * ahead[0], lift + tall / 2, y + lx * across[1] + lz * ahead[1]), (w, tall, d), turn,
+                GLOW if lamp else surface(item["finish"], (0.6, 0.6, 0.6), 0.8) if item.get("finish") else PIECE)
         if lamp:
             bulb = bpy.data.objects.new("Bulb", bpy.data.lights.new("Bulb", "POINT"))
             bulb.data.energy, bulb.data.shadow_soft_size, bulb.data.color = LAMP, 0.03, (1.0, 0.8, 0.58)
@@ -422,6 +440,12 @@ for item in plan.get("items", []):
             part.location -= Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
     # Its real size, keeping its proportions; turned as the plan turns the piece, clockwise looking
     # down, after the model's own turn to face the way a piece does.
+    # Its "finish" (a tile: a printed fabric from a photo) dresses a made piece's main material.
+    if item.get("finish"):
+        for part in parts:
+            for slot in part.material_slots if part.type == "MESH" else []:
+                if slot.material and slot.material.name.startswith("Main"):
+                    slot.material = surface(item["finish"], (0.6, 0.6, 0.6), 0.8)
     holder.scale = (model.get("scale", 1),) * 3
     holder.rotation_euler = (0, 0, turn - math.radians(model.get("turn", 0)))
     holder.location = to_blender(x, lift, y)
@@ -442,7 +466,11 @@ if inside:
     for room in rooms:
         if room.get("outdoors"):
             continue  # a balcony: the sky over it, no lamplight
-        points = [to_blender(x / 100, tops, y / 100) for x, y in room["points"]]
+        # Its height at each of its points ("ceiling_heights", cm): a ceiling that slopes, under a
+        # stair or a roof; else level at the walls' top.
+        heights = [h / 100 for h in room.get("ceiling_heights", [])]
+        heights = heights if len(heights) == len(room["points"]) else [tops] * len(room["points"])
+        points = [to_blender(x / 100, high, y / 100) for (x, y), high in zip(room["points"], heights)]
         mesh = bpy.data.meshes.new("Ceiling")
         mesh.from_pydata(points, [], [list(reversed(range(len(points))))])
         ceiling = bpy.data.objects.new("Ceiling", mesh)

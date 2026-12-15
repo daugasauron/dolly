@@ -49,7 +49,7 @@ const key = "sk-or-v1-home-planner-test-placeholder";
 const OPEN = "Open my plan.", LIST = "What is in the plan?", FIX = "Fix what I marked.", REAL = "Show a real model.",
   MADE = "Make a washing machine.", MINE = "Add the chair I may buy.", SEEN = "Make the sofa in my photos.",
   STAND = "Show me the room as I would stand in it.", PROCS = "Which programs run?",
-  HOW = "How does the render light a room?", PAINT = "Paint the box green.";
+  HOW = "How does the render light a room?", PAINT = "Paint the box green.", NOTCH = "Cut a corner off the box.";
 
 // A real model as a catalog's server has one: a glTF cube 80 cm wide standing on the floor, its
 // texture a magenta JPEG, each file pinned in the catalog by its SHA-256 (which the app checks).
@@ -141,7 +141,7 @@ const parts = content => typeof content === "string" ? [{ type: "text", text: co
 const textOf = content => parts(content).map(part => part.text ?? "").join("");
 const imagesOf = content => parts(content).filter(part => part.type === "image_url").map(part => part.image_url.url);
 const lastPrompt = payload => payload.messages.findLastIndex(message => message.role === "user" &&
-  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT].some(said => textOf(message.content).startsWith(said)));
+  [OPEN, LIST, FIX, REAL, MADE, MINE, SEEN, STAND, PROCS, HOW, PAINT, NOTCH].some(said => textOf(message.content).startsWith(said)));
 const lastSaid = payload => textOf(payload.messages[lastPrompt(payload)]?.content ?? "");
 const toolResults = payload => payload.messages.slice(lastPrompt(payload) + 1).filter(message => message.role === "tool").map(message => textOf(message.content));
 
@@ -159,6 +159,7 @@ function next(payload) {
     : said.startsWith(PROCS) ? [["bash", { command: "cat /proc/processes" }]]
     : said.startsWith(HOW) ? [["read", { path: "/usr/share/home-planner/app/render.py" }]]
     : said.startsWith(PAINT) ? [["bash", { command: "plan set i1 finish=#20c040" }]]
+    : said.startsWith(NOTCH) ? [["bash", { command: "plan set i1 notch=40,40" }]]
     : [["bash", { command: "plan | grep Box && plan set w2 height=300 && plan rm marks && plan add chair at=330,60" }], ["bash", { command: "plan shot" }],
       ["read", { path: results[1]?.match(/(\S+\.png)/)?.[1] ?? "" }]];
   return steps[results.length];
@@ -304,6 +305,28 @@ for (const name of browsers) {
         if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 40) differ++;
       }
       return differ / (one.length / 4);
+    }, [a, b]);
+    // Where two looks differ: the middle of the differing pixels, of those in the leftmost quarter of
+    // their spread, and how many.
+    const differing = (a, b) => lab.evaluate(async ([a, b]) => {
+      const pixels = async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return [context.getImageData(0, 0, image.width, image.height).data, image.width];
+      };
+      const [[one, width], [two]] = await Promise.all([pixels(a), pixels(b)]);
+      const differ = [];
+      for (let i = 0; i < one.length; i += 4) {
+        if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 40) differ.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+      }
+      const middle = points => ({ x: points.reduce((sum, [x]) => sum + x, 0) / points.length, y: points.reduce((sum, [, y]) => sum + y, 0) / points.length });
+      const xs = differ.map(([x]) => x);
+      const leftmost = differ.filter(([x]) => x <= Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) / 4);
+      return { found: differ.length, ...middle(differ), left: middle(leftmost) };
     }, [a, b]);
     // The view once it has eased to a stop.
     const settled = async () => {
@@ -533,6 +556,32 @@ for (const name of browsers) {
     assert.ok(slowPoints >= 10, `the slow line is a mark of its points: ${listing}`);
     assert.match(listing, /i2 {2}Sofa {2}at \d+,\d+ {2}210 x 90 x 80 {2}rotation 0 kind="sofa"/, listing);
 
+    // From over the walls, those between the eye and the room show cut: 15 cm of each standing, the
+    // cut's face flat and dark red.
+    const CUT = "Math.abs(r - 150) < 16 && Math.abs(g - 86) < 14 && Math.abs(b - 75) < 14";
+    await page.screenshot({ path: `build/home-planner-${name}-cut.png` });
+    const cutWalls = await count(view, CUT);
+    assert.ok(cutWalls.found > 150, `the near walls cut, their cut's face dark red: ${JSON.stringify(cutWalls)}`);
+    // A door's leaf is its own target in 3D: the open leaf is where the view changes as the plan
+    // shuts the door (the door chosen both ways); its free end, the change's leftmost part out of
+    // the room, clicked in 3D shuts the door as the plan's click did.
+    const doorAt = { x: room.left + 5 * perCm, y: room.top + 155 * perCm }; // o1, on w4 at 150
+    await page.mouse.click(doorAt.x, doorAt.y);
+    await page.mouse.click(doorAt.x, doorAt.y);
+    const doorOpen = await settled();
+    await page.mouse.click(doorAt.x, doorAt.y);
+    const doorShut = await settled();
+    const leaf = await differing(doorOpen, doorShut);
+    assert.ok(leaf.found > 200, `the door's leaf shows in 3D: ${JSON.stringify(leaf)}`);
+    await page.mouse.click(doorAt.x, doorAt.y);
+    const doorReopened = await settled();
+    await page.mouse.click(view.x + leaf.left.x, view.y + leaf.left.y);
+    const doorShutIn3d = await settled();
+    const shutAlike = await changed(doorShutIn3d, doorShut), openAlike = await changed(doorShutIn3d, doorReopened);
+    assert.ok(shutAlike < 0.005 && openAlike > 0.002, `a click on the open leaf in 3D shuts the door: ${shutAlike}, ${openAlike} (${JSON.stringify(leaf)})`);
+    await page.mouse.click(doorAt.x, doorAt.y);
+    await settled();
+
     // The box moved in 3D with the left button: where it is, by what changes when it is chosen in
     // the plan (nothing chosen, then the box); the lower half of that, under its name.
     await page.mouse.click(room.left + (room.right - room.left) * 0.9, room.top + (room.bottom - room.top) * 0.12);
@@ -702,7 +751,21 @@ for (const name of browsers) {
     await sleep(800);
     // A piece without a model wears the finish the model gives it (a tile or a colour): the box green.
     await prompt(PAINT, 1);
-    await until(async () => (await count(view, "g > 120 && g > r + 50 && g > b + 50")).found > 500, "the box in its green finish in 3D", 30_000);
+    const GREEN = "g > 120 && g > r + 50 && g > b + 50";
+    await until(async () => (await count(view, GREEN)).found > 500, "the box in its green finish in 3D", 30_000);
+    // A piece is picked by its own surfaces: an L cut from the box (its notch), a click where the
+    // corner was, inside the box's old outline, chooses nothing, the box green as it was.
+    const whole = await settled();
+    await prompt(NOTCH, 1);
+    await until(async () => await changed(whole, await look()) > 0.001, "the box's corner cut in 3D", 30_000);
+    const cutCorner = await differing(whole, await settled());
+    const greenBefore = (await count(view, GREEN)).found;
+    await page.mouse.click(view.x + cutCorner.x, view.y + cutCorner.y);
+    await sleep(1000);
+    const greenAfter = (await count(view, GREEN)).found;
+    assert.ok(greenAfter > greenBefore * 0.85, `a click in the cut corner chooses nothing: ${greenBefore} then ${greenAfter} (${JSON.stringify(cutCorner)})`);
+    await say("undo");
+    await sleep(2500);
     await say("undo");
     await sleep(2500);
     await page.mouse.click(pane.x, pane.y);
@@ -755,6 +818,31 @@ for (const name of browsers) {
     assert.equal(requests.length, asked, "undo goes to the app, not the model");
     const undone = await prompt(LIST, 1);
     assert.equal(plants(undone.results[0]), plants(relisted.results[0]) - 1, `undo took the plant away: ${undone.results[0]}`);
+
+    // Looking level (the right button, up) with the eye brought down under the walls' tops (Q, to the
+    // floor), the eye stays in front of the wall behind it: going further out with the wheel changes
+    // nothing. Then up over the walls, looking down, and a double click on nothing frames the plan.
+    const tilt = async by => {
+      await page.mouse.move(empty.x, empty.y);
+      await page.mouse.down({ button: "right" });
+      for (let step = 1; step <= 10; step++) { await page.mouse.move(empty.x, empty.y + by * step / 10); await sleep(30); }
+      await page.mouse.up({ button: "right" });
+    };
+    await tilt(-170);
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2);
+    for (let press = 0; press < 100; press++) { await page.keyboard.press("q"); await sleep(40); }
+    await sleep(2000);
+    const standing = await settled();
+    for (let notch = 0; notch < 3; notch++) { await page.mouse.wheel(0, 100); await sleep(200); }
+    const backedOff = await changed(standing, await settled());
+    assert.ok(backedOff < 0.01, `going out at eye level stops at the wall behind: ${backedOff}`);
+    for (let notch = 0; notch < 3; notch++) { await page.mouse.wheel(0, -100); await sleep(200); }
+    for (let press = 0; press < 120; press++) { await page.keyboard.press("e"); await sleep(40); }
+    await tilt(170);
+    await sleep(1500);
+    await page.mouse.dblclick(empty.x, empty.y);
+    await sleep(2000);
+    await settled();
 
     // Render: Blender comes into the session from this server's package index (amy install
     // blender) and renders the 3D view's camera; its picture covers the 3D view until clicked.

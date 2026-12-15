@@ -3,7 +3,7 @@
 # trees (a conifer; decorated, a Christmas tree). blender -b
 # --factory-startup --python pieces.py -- KIND WIDTH DEPTH HEIGHT OUT.glb [OPTION...], sizes in
 # centimetres; a counter takes the options sink and hob, a TV stand, a sofa corner and seat=CM, a
-# table round, half and shelf. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
+# table round, half and shelf; doors shaker and knobs. The glTF has the catalog's axes: metres, y up, its front towards +z, the base of
 # its middle at 0.
 import bpy, math, sys
 from mathutils import Vector
@@ -56,12 +56,31 @@ def cylinder(centre, radius, length, mat, axis="z", vertices=32):
 
 
 def handle(x, y, front, length, vertical=False):
-    """A bar handle on two stand-offs, standing off a door's face at front."""
+    """A bar handle on two stand-offs, standing off a door's face at front; with knobs (the option)
+    a round knob."""
+    if "knobs" in options:
+        cylinder((x, y, front + 0.011), 0.006, 0.022, STEEL, "z", 16)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.015, segments=16, ring_count=8, location=(x, -(front + 0.032), y))
+        bpy.context.object.data.materials.append(STEEL)
+        return
     size = (0.012, length, 0.012) if vertical else (length, 0.012, 0.012)
     box((x, y, front + 0.03), size, STEEL, 0.004)
     for offset in (-length / 2 + 0.01, length / 2 - 0.01):
         at = (x, y + offset, front + 0.015) if vertical else (x + offset, y, front + 0.015)
         box(at, (0.01, 0.01, 0.03), STEEL, 0)
+
+
+def front(centre, size):
+    """A door's front in a box: a flat slab; with shaker (the option) a frame of rails about 6 cm
+    wide round a panel set back."""
+    if "shaker" not in options:
+        return box(centre, size, WHITE, 0.003)
+    (x, y, z), (width, height, deep) = centre, size
+    rail = min(0.06, width / 5, height / 5)
+    box((x, y, z - deep / 4), (width - 2 * rail, height - 2 * rail, deep / 2), WHITE, 0.002)
+    for side in (-1, 1):
+        box((x + side * (width - rail) / 2, y, z), (rail, height, deep), WHITE, 0.002)
+        box((x, y + side * (height - rail) / 2, z), (width - 2 * rail, rail, deep), WHITE, 0.002)
 
 
 def paired(width, about):
@@ -83,7 +102,7 @@ def meeting(index, x, door, count):
 def counter():
     plinth, top = 0.1, 0.035
     body = H - plinth - top
-    front = D / 2 - 0.02  # the doors' faces, under the worktop's overhang
+    front_at = D / 2 - 0.02  # the doors' faces, under the worktop's overhang
     box((0, plinth / 2, -0.05), (W, plinth, D - 0.1), PLINTH, 0)
     box((0, plinth + body / 2, -0.01), (W, body, D - 0.04), WHITE)
     # Doors about 60 cm each, a gap between, a handle near each top.
@@ -91,8 +110,8 @@ def counter():
     door = W / count
     for index in range(count):
         x = -W / 2 + door * (index + 0.5)
-        box((x, plinth + body / 2, front + 0.009), (door - 0.004, body - 0.006, 0.018), WHITE, 0.003)
-        handle(x, plinth + body - 0.06, front + 0.018, min(0.32, door * 0.6))
+        front((x, plinth + body / 2, front_at + 0.009), (door - 0.004, body - 0.006, 0.018))
+        handle(meeting(index, x, door, count) if "knobs" in options else x, plinth + body - 0.06, front_at + 0.018, min(0.32, door * 0.6))
     box((0, H - top / 2, 0), (W, top, D), WOOD, 0.004)
     # The sink and the hob from left to right in the order the options name them (sink first by
     # default): the left one's middle a third in, the right one's a quarter from the right end.
@@ -221,7 +240,7 @@ def wardrobe():
     box((0, plinth + (H - plinth) / 2, -0.01), (W, H - plinth, D - 0.02), WHITE, 0.004)
     middles, door = paired(W, 0.5)
     for index, x in enumerate(middles):
-        box((x, plinth + (H - plinth) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - 0.01, 0.02), WHITE, 0.003)
+        front((x, plinth + (H - plinth) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - 0.01, 0.02))
         handle(meeting(index, x, door, len(middles)), plinth + (H - plinth) * 0.5, D / 2, 0.3, vertical=True)
 
 
@@ -286,7 +305,7 @@ def basin():
     box((0, plinth + (H - plinth - top) / 2, -0.01), (W, H - plinth - top, D - 0.02), WHITE, 0.003)
     middles, door = paired(W, 0.45)
     for index, x in enumerate(middles):
-        box((x, plinth + (H - plinth - top) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - top - 0.01, 0.02), WHITE, 0.003)
+        front((x, plinth + (H - plinth - top) / 2, D / 2 - 0.01), (door - 0.004, H - plinth - top - 0.01, 0.02))
         handle(meeting(index, x, door, len(middles)), H - top - 0.12, D / 2, 0.12, vertical=True)
     box((0, H - top / 2, 0), (W, top, D), WHITE, 0.006)
     bowl = cylinder((0, H - 0.06, 0.03), min(W, D) * 0.32, 0.12, WHITE, "y", 48)
@@ -305,19 +324,19 @@ def cabinet():
     # pair meets; with glass (the option), each door a frame round a pane and shelves behind.
     box((0, H / 2, -0.01), (W, H, D - 0.02), WHITE, 0.003)
     middles, door = paired(W, 0.4)
-    front = D / 2 - 0.01
+    face = D / 2 - 0.01
     for index, x in enumerate(middles):
         if "glass" in options:
             rail = 0.05
             for dx, width in ((-door / 2 + rail / 2, rail), (door / 2 - rail / 2, rail)):
-                box((x + dx, H / 2, front), (width, H - 0.01, 0.02), WHITE, 0.002)
+                box((x + dx, H / 2, face), (width, H - 0.01, 0.02), WHITE, 0.002)
             for y in (rail / 2, H - rail / 2):
-                box((x, y, front), (door - 2 * rail, rail, 0.02), WHITE, 0.002)
-            box((x, H / 2, front - 0.004), (door - 2 * rail, H - 2 * rail, 0.004), GLASS, 0)
+                box((x, y, face), (door - 2 * rail, rail, 0.02), WHITE, 0.002)
+            box((x, H / 2, face - 0.004), (door - 2 * rail, H - 2 * rail, 0.004), GLASS, 0)
         else:
-            box((x, H / 2, front), (door - 0.004, H - 0.006, 0.02), WHITE, 0.003)
+            front((x, H / 2, face), (door - 0.004, H - 0.006, 0.02))
         knob = meeting(index, x, door, len(middles))
-        cylinder((knob, H * (0.15 if "wall" in options else 0.85), front + 0.025), 0.012, 0.03, STEEL, "z", 16)
+        cylinder((knob, H * (0.15 if "wall" in options else 0.85), face + 0.025), 0.012, 0.03, STEEL, "z", 16)
     if "glass" in options:
         for y in (H / 3, 2 * H / 3):
             box((0, y, -0.02), (W - 0.04, 0.015, D - 0.08), WHITE, 0)
@@ -442,6 +461,8 @@ given = dict(option.split("=", 1) for option in options if "=" in option)
 main = {"counter": WHITE, "fridge": WHITE, "washer": WHITE, "tv": DARK, "sofa": FABRIC, "bed": FABRIC,
         "wardrobe": WHITE, "tub": WHITE, "toilet": WHITE, "table": WHITE, "curtain": CLOTH, "tree": NEEDLES,
         "basin": WHITE, "cabinet": WHITE}[kind]
+# Named Main, that a piece's "finish" (a tile) in the 3D view and renders dresses it.
+main.name = "Main " + main.name
 shader = main.node_tree.nodes["Principled BSDF"]
 if "colour" in given:
     value = given["colour"].lstrip("#")

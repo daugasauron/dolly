@@ -697,8 +697,25 @@ func draw_room_name(room: Dictionary, font: Font) -> void:
 
 func item_outline(item: Dictionary) -> PackedVector2Array:
 	var screen := PackedVector2Array()
-	for corner in item_corners(item):
-		screen.append(to_screen(corner))
+	var notch: Array = item.get("notch", []) if item.get("notch") is Array else []
+	if notch.size() < 2:
+		for corner in item_corners(item):
+			screen.append(to_screen(corner))
+		return screen
+	# An L: its "notch" (width, depth) cut from a front corner, the right one as one faces it (a
+	# negative width the left one).
+	var half := Plan.v2(item.get("size", [60, 60, 60])) / 2.0
+	var w := minf(absf(float(notch[0])), half.x * 2.0)
+	var d := minf(float(notch[1]), half.y * 2.0)
+	var points := [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y - d), Vector2(half.x - w, half.y - d),
+		Vector2(half.x - w, half.y), Vector2(-half.x, half.y)]
+	if float(notch[0]) < 0.0:
+		points = [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x + w, half.y),
+			Vector2(-half.x + w, half.y - d), Vector2(-half.x, half.y - d)]
+	var at := Plan.v2(item.get("at"))
+	var turn := deg_to_rad(Plan.number(item, "rotation", 0.0))
+	for point: Vector2 in points:
+		screen.append(to_screen(at + point.rotated(turn)))
 	return screen
 
 

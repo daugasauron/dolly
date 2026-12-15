@@ -42,8 +42,8 @@ SOURCE /dist/static/home-planner/project.godot 34cab3d1a1e8ec42fc2c1b6c655678e16
 SOURCE /dist/static/home-planner/main.tscn 8fcb78b30d7faea215f59b82ad41c4a1ee6857c6072ab5c66644553d24f9d27e /usr/share/home-planner/app/main.tscn
 SOURCE /dist/static/home-planner/main.gd d049fc6bdc73d30d42f8dd53df3b57567eaadea6d6488a9ff0323539518c9a2f /usr/share/home-planner/app/main.gd
 SOURCE /dist/static/home-planner/plan.gd 1b86d1e9f8c0a3d81817479cc5e952a72821438029ae4ce52c623dca2a936e76 /usr/share/home-planner/app/plan.gd
-SOURCE /dist/static/home-planner/plan_view.gd ba7ad494a6ad9944012dfbedd361d17e9e768f9d5a39d3db26df69a33593ca66 /usr/share/home-planner/app/plan_view.gd
-SOURCE /dist/static/home-planner/view_3d.gd 1ae427a252711b0d0ed36844a38d8c261e17d29d08aed4795e3f7242095b3634 /usr/share/home-planner/app/view_3d.gd
+SOURCE /dist/static/home-planner/plan_view.gd 72e79bafb671229837fc79e77c0d25e93a19238fec0ca113d77dc70d4c0df701 /usr/share/home-planner/app/plan_view.gd
+SOURCE /dist/static/home-planner/view_3d.gd d31a104828b68bcc07d111beb773120341141415a90f1503293849de29eaab99 /usr/share/home-planner/app/view_3d.gd
 SOURCE /dist/static/home-planner/agent.gd a9a3aa00ac40e5edfecd8d105cdcf2e4db56232df5a5475a18d9024208bdfce6 /usr/share/home-planner/app/agent.gd
 SOURCE /dist/static/home-planner/look.gd 3fe35014bf6105919180d42cc14ef3657eec35c16b0733b5b63456899b5d6a71 /usr/share/home-planner/app/look.gd
 SOURCE /dist/static/home-planner/furniture.gd 7e48b338802a26263982becb888937a1706ff893709062b4c4c60105137aa34b /usr/share/home-planner/app/furniture.gd
@@ -55,14 +55,14 @@ SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196
 SOURCE /dist/static/home-planner/catalog.json e6669cf6911f067a0d7b7b29045dc96b63b36f2c13eb9fccfd866ef28c245c88 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 4b75b7893f425d8fbd033a24cca0ed3b1cc8d64974514717ef9b638978b7b538 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py 1a1d361c4126da9ebbd821798b77953856457542b0731dbfa255642ca58acdd0 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/render.py 2a12feac41b6027062457e77ae170225b78d97c75e39eba8e0fe971cd9de5815 /usr/share/home-planner/app/render.py
 SOURCE /dist/static/home-planner/renders.gd ee85105513cc85e9d342616edd2d3ae5137b9262690344591a7a84dc82c3328d /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
 SOURCE /dist/static/home-planner/tiles.gd dd6e7ab5d2ae7968e46c2f66fffefede83ad4ab64725b4a7105539773c5aea08 /usr/share/home-planner/app/tiles.gd
 # The pieces the catalog makes to measure (counters, a fridge, a washing machine, a TV, sofas,
 # beds), which Blender builds at a piece's size (models get).
-SOURCE /dist/static/home-planner/pieces.py 14017e551cfb17e461ffaecf87a6f97f9e3ea06d86af6a0532c5128a622eb412 /usr/share/home-planner/app/pieces.py
+SOURCE /dist/static/home-planner/pieces.py c36f4af5604737664261da05726611001b65c445561cd9d1a3e2e6a45eb0c061 /usr/share/home-planner/app/pieces.py
 # A person's 3D file that is not GLB (glTF, OBJ, FBX) made one, for `models add`.
 SOURCE /dist/static/home-planner/convert.py 2d45eaed71b18a7fb4e55cac3725d7c49b5c32a500a2408189bf9c212bc3d3e7 /usr/share/home-planner/app/convert.py
 FOLDER /usr/share/home-planner/app
@@ -71,7 +71,7 @@ FOLDER /usr/share/home-planner/app
 SOURCE /dist/static/home-planner/plan b4e3c478aeac556aa994c0a3a62987182e307bc8de50f8c0118e0cbb7ec9ddce /usr/bin/plan
 FILE /usr/bin/plan
 EXPORTS TOOL plan
-SOURCE /dist/static/home-planner/models bc90e398001d53033e1980384b91d5c3ab703da6c7727e9215da42e9120733dd /usr/bin/models
+SOURCE /dist/static/home-planner/models d1696bfd6a44ce0c7aa172a5508b22588f901ba50adfdaa3d206d3c792a543ec /usr/bin/models
 FILE /usr/bin/models
 EXPORTS TOOL models
 

@@ -30,8 +30,10 @@ models add FILE [name=… category=… size=W,D,H]
 models make NAME kind=… size=W,D,H [colour=#RRGGBB material=… options=… script=FILE from=…]
                         one of theirs without a 3D file, made to measure from photos and the shop's
                         words: kind sofa, bed, counter, tv, fridge, washer, wardrobe, tub, toilet,
-                        table or curtain; material fabric, leather, wood, metal or lacquer;
-                        options as the catalog's (corner, seat=CM, sink, hob, stand, round);
+                        table, curtain, tree, basin or cabinet; material fabric, leather, wood,
+                        metal or lacquer; options as the catalog's (corner, seat=CM, sink, hob,
+                        hood, stand, round, half, shelf, wall, glass, tankless, decorated) and
+                        shaker (doors framed round a panel) or knobs (round knobs for bars);
                         script, Blender Python run after it is made
 A piece shows a model with \`plan set i4 model=sofa_02\`: it takes the model's real size, or keeps
 its own for one made to measure.`;
