@@ -286,13 +286,15 @@ binaries are stripped. Logs `compare-*-cpu-final.log`, drivers `compare-wm.mjs` 
   - it is about 70 lines in `kernel/windows.c`, and a buffer and a present in display@0's kernel side;
   - EINVAL where the manager's lease is not shown at the window's size; it ends when the window
     resizes or goes, or the manager goes.
-- Measured, headless Chrome, 1280 by 800, a window redrawn whole each frame, 20 s each (scratch
-  `solo.c`, solo's loop in C until the Mojo package builds in Dolly; `scanout/` in the evidence):
+- Measured, headless Chrome, 1280 by 800, a window redrawn whole each frame, 20 s each
+  (`scanout/` in the evidence):
 
   | | handed over to shown, median (95th) | frames |
   | --- | --- | --- |
-  | window under solo, scanout | 9.16 ms (15.12) | 1174 |
-  | display lease, the same redraw | 13.82 ms (17.79) | 1201 |
+  | window under the Mojo solo, scanout | 8.47 ms (14.60) | 1202 |
+  | display lease, the same redraw | 13.56 ms (17.99) | 1201 |
+
+  A C copy of solo's loop measured the same before the Mojo package built: 9.16 ms (15.12).
 
   Both are paced by the page at 60 Hz. Scanout costs the window one copy into its frame file and
   the kernel one read into the display: as much as the lease.
@@ -391,6 +393,8 @@ tasks/20261215-132930-mojo-terminal):
 - In 1.2.0, a pointer's cast is `unsafe_bitcast`, and a span over one is
   `Span(unsafe_ptr=…, length=…)`.
 - Mojo declares `open` itself, with another signature: aretha calls `openat`.
+- Dolly's libc numbers errno as WASI does (EAGAIN 6, ENOENT 44, EINVAL 28): tina picks its constants
+  by `CompilationTarget.is_linux()`, Linux's for its native test.
 - In 1.2.0 a `List` takes no negative index: `x[len(x) - 1]`, not `x[-1]`. There's no
   `InlineArray` either.
 
