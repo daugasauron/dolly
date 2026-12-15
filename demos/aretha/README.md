@@ -3,7 +3,7 @@
 Dolly's display library in Mojo: pixels put together for a screen (windows, their decorations
 and text, thumbnails). A frame is a list of fills, images and masks ([`aretha/draws.mojo`](aretha/draws.mojo))
 drawn over its damaged rectangles only by [`aretha/compositor.mojo`](aretha/compositor.mojo), on one
-of two paths:
+of two paths with one interface, chosen when it is made (the CPU's when there is no GPU):
 - the CPU, a SIMD vector at a time in one thread ([`aretha/cpu.mojo`](aretha/cpu.mojo));
 - the GPU, its images, masks and screen resident there and a frame one dispatch, a pixel a thread
   ([`aretha/gpu.mojo`](aretha/gpu.mojo)).
