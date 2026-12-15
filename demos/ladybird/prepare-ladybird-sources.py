@@ -15,7 +15,15 @@ from rust_sources import cargo_config, inputs_key, keep, kept, lock_sdk_libc, pr
 
 demo = project / "demos/ladybird"
 parts = project / "build/ladybird-source-parts"
-key = inputs_key(Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "ladybird-fixes.patch",
+# Each archive the staging unpacks, keyed by its pin's checksum wherever in Dolly the pin is set:
+# one another demo sets (libwebp, the tools demo's) changes the staging as Ladybird's own do.
+pins = ["ladybird", "ladybird_icu", "openssl", "simdutf", "simdjson", "fast_float", "mimalloc", "libtommath",
+        "libedit", "skia", "libpsl", "woff2", "libwebp", "libavif", "dav1d", "libjxl", "highway", "lcms2", "sdl3",
+        "ladybird_wuffs", "ladybird_libpng", "libpng_apng", "angle", "hsts_preload"]
+checksums = subprocess.run(["bash", "-c", 'source config/source-pins.sh; for pin; do key="DOLLY_${pin^^}_SHA256"; '
+                            'echo "${!key:?$pin has no checksum}"; done', "pins", *pins],
+                           cwd=project, check=True, capture_output=True, text=True).stdout.split()
+key = inputs_key(*checksums, Path(__file__), demo / "source-pins.sh", demo / "ladybird-dolly.patch", demo / "ladybird-fixes.patch",
                  demo / "dolly-thread-local.py", demo / "CMakeLists.txt", demo / "gles-entry-points.py", demo / "link-lean.py",
                  demo / "deps.mk", demo / "libedit-config.h", demo / "openssl-dolly.conf", demo / "skia-dolly.patch",
                  demo / "browser-deps.slop", demo / "highway-dolly.patch",
@@ -28,12 +36,16 @@ shutil.rmtree(parts, ignore_errors=True)
 parts.mkdir(parents=True)
 
 
+def archive(pin):
+    assert pin in pins, f"{pin} is not among the pins the staging's key holds"
+    return subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", pin], cwd=project, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
 def unpack(pin, destination):
-    archive = subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", pin], cwd=project, check=True,
-                             capture_output=True, text=True).stdout.strip()
     temporary = stage / "unpack"
     temporary.mkdir(parents=True)
-    with tarfile.open(archive) as source:
+    with tarfile.open(archive(pin)) as source:
         source.extractall(temporary, filter="data")
     root, = temporary.iterdir()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -161,15 +173,13 @@ unpack("ladybird_wuffs", browser / "wuffs")
 unpack("ladybird_libpng", browser / "libpng")
 run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "highway-dolly.patch"), cwd=browser / "highway")
 run("patch", "--batch", "--fuzz=0", "-p1", "-i", str(demo / "libjxl-dolly.patch"), cwd=browser / "libjxl")
-apng = subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", "libpng_apng"], cwd=project, check=True,
-                      capture_output=True, text=True).stdout.strip()
+apng = archive("libpng_apng")
 subprocess.run(["patch", "--batch", "--fuzz=0", "-p1", "-d", str(browser / "libpng")], check=True,
                input=subprocess.run(["gzip", "-dc", apng], check=True, capture_output=True).stdout)
 angle = unpack("angle", stage / "angle")
 shutil.copytree(angle / "include", browser / "angle/include")
 shutil.copyfile(angle / "LICENSE", browser / "angle/LICENSE")
-hsts = subprocess.run(["bash", "scripts/fetch-pinned-archive.sh", "hsts_preload"], cwd=project, check=True,
-                      capture_output=True, text=True).stdout.strip()
+hsts = archive("hsts_preload")
 (browser / "HSTSPreload").mkdir()
 shutil.copyfile(hsts, browser / "HSTSPreload/transport_security_state_static.json")
 # libjxl adds its tools directory whether it builds them or not.
