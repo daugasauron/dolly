@@ -291,3 +291,24 @@ Policy, all in cher's programs; the contract, aretha, whitney and tina stay neut
 - Measured against the benchmark above: a workspace switch at most one frame from key to light with
   no backlog when spammed, a tmux pane switch at most one frame, the bar's update no frame of the
   terminal's.
+
+## Phase 4, SDL2's driver to v0: written, parked (lane B, 16 December)
+
+The driver (build/exp/phase4/SDL_dollyvideo.c on feature/aretha's machine, with its test
+sdl2-window-browser.mjs and fixtures/sdl2-window.c) does Back as the key BrowserBack, the cursor as a
+ctl word, fullscreen as `fill`, SDL's clipboard as /dev/clip, and a POINTER's contact as SDL's finger
+(SDL_DOLLY_TOUCH 0 keeps fingers as the pointer). Parked because through cher's closure it means
+rebuilding the SDL chain behind the try-it images (sdl2, sdl2-x11, xorg-server, imgui): one round.
+Still to add before that round: the window space, `$DOLLY_WINDOWS/new` and its window's files there
+(it opens /dev/win literally), so that an SDL program run under nest opens its window in nest's space.
+
+## Nested window spaces (lane B, 16 December night): done
+
+- Kernel, 99064faf2 (core round, rebuilds no image): /dev/win/space as designed above;
+  demos/cher/test/spaces.c (spaces-browser.mjs).
+- Userspace, 2fdf37bbf: tina's `space()`, `Space` and `Manager(path)`; whitney's `show`; cher's
+  `nest COMMAND`, managing its space with wm's desk and composing it into its own window;
+  nest-browser.mjs passes in Chrome and Firefox on the CPU path (the inner window on the page, a key
+  to it, CLOSE when nest ends).
+- To measure once a GPU may run: nest on the GPU path (children's surfaces imported, no copy), and a
+  key to light through nest against the same terminal under solo alone.
