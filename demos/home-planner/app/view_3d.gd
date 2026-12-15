@@ -409,11 +409,34 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 			owner = main.plan.room_at(Vector2(point.x, point.z) * 100.0)
 		return [str(owner.get("finish" if own else "walls", "")), (owner.get("bands" if own else "wall_bands", []) as Array).map(func(band: Dictionary) -> Array:
 			return [Plan.number(band, "from", 0.0) / 100.0, Plan.number(band, "to", 0.0) / 100.0, str(band.get("finish", ""))])]
+	# The stretches of a piece along which its faces look into the same rooms: one long wall behind a
+	# kitchen and a toilet is dressed as each (sampled every 5 cm, each change found to the cm).
+	var faces_at := func(at: float) -> Array:
+		return [dressing.call(at, 1.0), dressing.call(at, -1.0)]
+	var runs := func(from: float, to: float) -> Array:
+		var found := []
+		var cut := from
+		var last: Array = faces_at.call(from + 0.005)
+		var at := from + 0.05
+		while not own and at < to - 0.005:
+			if faces_at.call(at) != last:
+				var low := at - 0.05
+				var high := at
+				while high - low > 0.01:
+					var mid := (low + high) / 2.0
+					if faces_at.call(mid) == last:
+						low = mid
+					else:
+						high = mid
+				found.append([cut, high])
+				cut = high
+				last = faces_at.call(at)
+			at += 0.05
+		found.append([cut, to])
+		return found
 	var tools := {}
-	var piece := func(from: float, to: float, bottom: float, top: float) -> void:
-		if to - from < 0.005 or top - bottom < 0.005:
-			return
-		var faces := [dressing.call((from + to) / 2.0, 1.0), dressing.call((from + to) / 2.0, -1.0)]
+	var lay := func(from: float, to: float, bottom: float, top: float) -> void:
+		var faces: Array = faces_at.call((from + to) / 2.0)
 		for side: Array in ([[0.0, faces[0]]] if faces[0] == faces[1] else [[1.0, faces[0]], [-1.0, faces[1]]]):
 			var bands: Array = side[1][1]
 			var cuts := [bottom, top]
@@ -437,6 +460,11 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 				var place := Transform3D(frame_of["basis"], middle)
 				add_box(tools[finish], -size_m / 2.0, size_m / 2.0, place, colour)
 				making["pickables"].append({"kind": "wall", "element": wall, "transform": place, "half": size_m / 2.0})
+	var piece := func(from: float, to: float, bottom: float, top: float) -> void:
+		if to - from < 0.005 or top - bottom < 0.005:
+			return
+		for run: Array in runs.call(from, to):
+			lay.call(run[0], run[1], bottom, top)
 	var start := 0.0
 	for opening: Dictionary in openings:
 		var at := Plan.number(opening, "at", 0.0) / 100.0
@@ -454,22 +482,64 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		making["pickables"].append({"kind": "opening", "element": opening, "transform": middle, "half": gap / 2.0})
 		if opening.get("type") == "window" or bright:
 			shape(UNIT, gap, middle, Color(Look.YELLOW, 0.5) if bright else Color(Look.GLASS, 0.35))
-		# A door's leaf as the plan has it ("open", true unless false): open, square to the wall from
-		# its hinge, to the side the plan draws its swing; shut, in its opening. A sliding one
-		# ("sliding") in front of the wall, in its opening or slid beside it.
+		# A door's leaf as the plan has it ("open": true unless false, or degrees): open, square to the
+		# wall from its hinge (or as far as its degrees), to the side the plan draws its swing; shut,
+		# in its opening. A sliding one
+		# ("sliding") in front of the wall, in its opening or slid beside it; a folding one
+		# ("folding") in leaves about 45 cm wide, folded in a zigzag against its side when open.
+		# Panelled and handled as in renders, architraves round it on both faces of the wall.
 		if opening.get("type", "door") == "door":
-			var leaf := Vector3(half * 2.0, top - sill, 0.035)
-			var up := Vector3.UP * (sill + top) / 2.0
-			var open: bool = opening.get("open", true) != false
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var angle := Plan.opened(opening)
+			var open := angle > 0.0
+			var count := int(Plan.number(opening, "panels", 0.0))
+			# Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back.
+			var reach: Vector3 = frame_of["along"] * (-1.0 if opening.get("hinge", "") == "end" else 1.0)
 			if opening.get("sliding", false):
 				var aside: float = half * 2.0 if open else 0.0
 				var front: Vector3 = frame_of["across"] * (thick / 2.0 + 0.03)
-				shape(UNIT, leaf, Transform3D(frame_of["basis"], frame_of["start"] + frame_of["along"] * (at - aside) + front + up), Furniture.WHITE, bright)
+				door_leaf(tool, frame_of["start"] + frame_of["along"] * (at - half - aside) + front, frame_of["along"], half * 2.0, sill, top, count, true)
+			elif opening.get("folding", false):
+				var side := 1.0 if opening.get("side", "left") == "left" else -1.0
+				var leaves := maxi(2, roundi(half * 2.0 / 0.45))
+				var each := half * 2.0 / leaves
+				var swing := deg_to_rad(60.0) if open else 0.0
+				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * at - reach * half
+				for index in leaves:
+					var fold := swing if index % 2 == 0 else -swing
+					var way: Vector3 = reach * cos(fold) - (frame_of["across"] as Vector3) * side * sin(fold)
+					door_leaf(tool, hinge, way, each, sill, top, maxi(1, count / 2) if count > 0 else 0, index == leaves - 1)
+					hinge += way * each
 			else:
 				var swing: Vector3 = -frame_of["across"] * (1.0 if opening.get("side", "left") == "left" else -1.0)
-				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * (at - half)
-				var way: Vector3 = swing if open else frame_of["along"]
-				shape(UNIT, leaf, Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), hinge + way * half + up), Furniture.WHITE, bright)
+				var hinge: Vector3 = frame_of["start"] + frame_of["along"] * at - reach * half
+				door_leaf(tool, hinge, reach * cos(angle) + swing * sin(angle), half * 2.0, sill, top, count, true)
+			# Architraves round the opening, 7 cm wide, on both faces of the wall.
+			for face: float in [1.0, -1.0]:
+				var off: Vector3 = frame_of["across"] * face * (thick / 2.0 + 0.008)
+				var place := Transform3D(frame_of["basis"], frame_of["start"] + off)
+				for along: float in [at - half - 0.07, at + half]:
+					add_box(tool, Vector3(along, sill, -0.008), Vector3(along + 0.07, top, 0.008), place, Furniture.WHITE)
+				add_box(tool, Vector3(at - half - 0.07, top, -0.008), Vector3(at + half + 0.07, top + 0.07, 0.008), place, Furniture.WHITE)
+			var door := MeshInstance3D.new()
+			door.mesh = tool.commit()
+			door.material_override = coloured(bright)
+			add(door)
+		elif opening.get("type") == "opening" and str(opening.get("finish", "")) != "":
+			# A doorway with a "finish" framed in it, its architraves on both faces of the wall.
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for face: float in [1.0, -1.0]:
+				var place := Transform3D(frame_of["basis"], frame_of["start"] + frame_of["across"] * face * (thick / 2.0 + 0.008))
+				for along: float in [at - half - 0.07, at + half]:
+					add_box(tool, Vector3(along, sill, -0.008), Vector3(along + 0.07, top, 0.008), place, Furniture.WHITE)
+				add_box(tool, Vector3(at - half - 0.07, top, -0.008), Vector3(at + half + 0.07, top + 0.07, 0.008), place, Furniture.WHITE)
+			var frame := MeshInstance3D.new()
+			frame.mesh = tool.commit()
+			var tile: Material = main.models.tile(str(opening["finish"]))
+			frame.material_override = tile if tile != null and not bright else coloured(bright)
+			add(frame)
 		start = maxf(start, at + half)
 	piece.call(start, length, 0.0, height)
 	for finish: String in tools:
@@ -480,6 +550,37 @@ func wall_of(wall: Dictionary, openings: Array) -> void:
 		instance.material_override = shown
 		add(instance)
 		making["pieces"].append([wall, instance, shown, faint_of(shown)])
+
+
+## A door's leaf into a mesh: from its hinge along `way`, so wide, between two heights; its panels
+## raised on both faces as render.py lays them (a six-panel door's rows), a lever handle on each
+## face near its free edge.
+func door_leaf(tool: SurfaceTool, hinge: Vector3, way: Vector3, width: float, bottom: float, top: float, count: int, handles: bool) -> void:
+	var place := Transform3D(Basis(Vector3.UP, atan2(-way.z, way.x)), hinge + Vector3.UP * bottom)
+	var tall := top - bottom
+	add_box(tool, Vector3(0.0, 0.0, -0.02), Vector3(width, tall, 0.02), place, Furniture.WHITE)
+	if count > 0:
+		var columns := 1 if count in [1, 3] else 2
+		var rows := maxi(1, count / columns)
+		var weights: Array = {3: [1.6, 2.2, 1.0], 2: [1.0, 1.7]}.get(rows, [])
+		while weights.size() < rows:
+			weights.append(1.0)
+		var total := 0.0
+		for weight: float in weights:
+			total += weight
+		var across := (width - 0.22 - (columns - 1) * 0.09) / columns
+		var panelled := tall - 0.31 - (rows - 1) * 0.09
+		var low := 0.2
+		for weight: float in weights:
+			var high := low + panelled * weight / total
+			for column in columns:
+				var left := 0.11 + column * (across + 0.09)
+				for face: float in [1.0, -1.0]:
+					add_box(tool, Vector3(left, low, face * 0.02), Vector3(left + across, high, face * 0.028), place, Furniture.WHITE.darkened(0.04))
+			low = high + 0.09
+	if handles:
+		for face: float in [1.0, -1.0]:
+			add_box(tool, Vector3(width - 0.18, 0.98, face * 0.04), Vector3(width - 0.06, 1.0, face * 0.06), place, Color("8d8c88"))
 
 
 func item_of(item: Dictionary) -> void:
@@ -624,9 +725,12 @@ func zoom_by(factor: float) -> void:
 	distance = clampf(nearer, 1.5, 150.0)
 
 
+## Turned by the right button or a finger: round, and up or down, from looking almost straight
+## down to looking up at a ceiling; the eye kept over the floor.
 func turn(by: Vector2) -> void:
 	yaw -= by.x * 0.006
-	pitch = clampf(pitch + by.y * 0.005, deg_to_rad(4.0), deg_to_rad(89.0))
+	pitch = clampf(pitch + by.y * 0.005, deg_to_rad(-75.0), deg_to_rad(89.0))
+	raise_eye(0.0)
 
 
 func pan(by: Vector2) -> void:

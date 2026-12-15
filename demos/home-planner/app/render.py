@@ -110,10 +110,11 @@ def floor_of(room):
     return surface(name, (0.62, 0.55, 0.48) if name == "tiles" else (0.36, 0.23, 0.12), 0.45)
 
 
-GLASS = material("Glass", (0.9, 0.95, 1.0), glass=True)
+GLASS = material("Glass", (0.0, 0.0, 0.0), glass=True)  # no colour of its own: what is behind it, and its reflections
 # Glass blocks': light through, nothing seen through.
 FROSTED = material("Frosted glass", (0.86, 0.9, 0.9), 0.45)
-FROSTED.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 1.0
+# Half its light through, half scattered back as thick pressed glass does: pale by lamplight too.
+FROSTED.node_tree.nodes["Principled BSDF"].inputs["Transmission Weight"].default_value = 0.5
 FRAME = material("Window frame", (0.85, 0.85, 0.83), 0.4)
 PIECE = material("Piece", (0.7, 0.68, 0.64), 0.7)
 # A bulb's power (W), more in the evening, when the lamps light the rooms.
@@ -192,6 +193,21 @@ for wall in plan.get("walls", []):
         cuts = sorted({bottom, top} | {edge for low, high, _ in bands for edge in (low, high) if bottom < edge < top})
         for low, high in zip(cuts, cuts[1:]):
             yield low, high, ([used for b_low, b_high, used in bands if b_low <= low and high <= b_high] or [whole])[-1]
+    def runs(start, end):
+        """The stretches of a wall's piece along which its faces look into the same rooms: one long
+        wall behind a kitchen and a toilet is dressed as each (sampled every 5 cm, each change found
+        to the centimetre)."""
+        faces = lambda at: (dressing(at, 1), dressing(at, -1))
+        cut, last, at = start, faces(start + 0.005), start + 0.05
+        while not own and at < end - 0.005:
+            if faces(at) != last:
+                low, high = at - 0.05, at
+                while high - low > 0.01:
+                    low, high = ((low + high) / 2, high) if faces((low + high) / 2) == last else (low, (low + high) / 2)
+                yield cut, high
+                cut, last = high, faces(at)
+            at += 0.05
+        yield cut, end
     def piece(start, end, bottom, top, mat=WALL, deep=0.01):
         if end - start < 0.005 or top - bottom < 0.005:
             return
@@ -200,13 +216,15 @@ for wall in plan.get("walls", []):
             centre = (ax / 100 + ux * middle, (bottom + top) / 2, ay / 100 + uy * middle)
             box(wall["id"], centre, (end - start, top - bottom, deep), -turn, mat)
             return
-        faces = [dressing(middle, 1), dressing(middle, -1)]
-        for side, (whole, bands) in [(0, faces[0])] if faces[0] == faces[1] else [(1, faces[0]), (-1, faces[1])]:
-            for low, high, used in layers(bottom, top, whole, bands):
-                if high - low >= 0.005:
-                    off = side * thick / 4
-                    centre = (ax / 100 + ux * middle - uy * off, (low + high) / 2, ay / 100 + uy * middle + ux * off)
-                    box(wall["id"], centre, (end - start, high - low, thick / 2 if side else thick), -turn, used)
+        for start, end in runs(start, end):
+            middle = (start + end) / 2
+            faces = [dressing(middle, 1), dressing(middle, -1)]
+            for side, (whole, bands) in [(0, faces[0])] if faces[0] == faces[1] else [(1, faces[0]), (-1, faces[1])]:
+                for low, high, used in layers(bottom, top, whole, bands):
+                    if high - low >= 0.005:
+                        off = side * thick / 4
+                        centre = (ax / 100 + ux * middle - uy * off, (low + high) / 2, ay / 100 + uy * middle + ux * off)
+                        box(wall["id"], centre, (end - start, high - low, thick / 2 if side else thick), -turn, used)
     openings = sorted((o for o in plan.get("openings", []) if o.get("wall") == wall["id"]), key=lambda o: o.get("at", 0))
     start = 0.0
     for opening in openings:
@@ -227,19 +245,32 @@ for wall in plan.get("walls", []):
                 piece(left, right, sill + index * size - 0.005, sill + index * size + 0.005, FRAME, 0.085)
         elif opening.get("type") == "window":
             piece(left, right, sill, top, GLASS)
-            # Its frame, 5 cm wide around the pane, and a bar down the middle of a wide one.
+            # Its frame, 5 cm wide around the pane, and a bar down the middle of a wide one: white,
+            # or its "finish" (a dark bronze frame).
+            framed = surface(opening["finish"], (0.86, 0.86, 0.84), 0.5) if opening.get("finish") else FRAME
             bars = [(left, left + 0.05), (right - 0.05, right)] + ([((left + right) / 2 - 0.025, (left + right) / 2 + 0.025)] if right - left > 1.2 else [])
             for a, b in bars:
-                piece(a, b, sill + 0.05, top - 0.05, FRAME, 0.07)  # between the sill and the head, not into them
-            piece(left, right, sill, sill + 0.05, FRAME, 0.07)
-            piece(left, right, top - 0.05, top, FRAME, 0.07)
+                piece(a, b, sill + 0.05, top - 0.05, framed, 0.07)  # between the sill and the head, not into them
+            piece(left, right, sill, sill + 0.05, framed, 0.07)
+            piece(left, right, top - 0.05, top, framed, 0.07)
         start = max(start, right)
     piece(start, length, 0, height)
 
 # Doors' leaves as the plan has them: open (square to the wall, to the side the plan draws its
-# swing) or shut ("open": false); a sliding one ("sliding") in its opening or slid beside it;
-# panelled ("panels": 2, 4 or 6) or flush.
-DOOR = material("Door", (0.86, 0.86, 0.84), 0.5)
+# swing) or shut ("open": false); a sliding one ("sliding") in its opening or slid beside it; a
+# folding one ("folding") in leaves about 45 cm wide, folded against its side when open;
+# panelled ("panels": 2, 4 or 6) or flush. Each with lever handles, its opening lined, and
+# architraves round it on both faces of the wall.
+DOOR = material("Door", (0.86, 0.86, 0.84), 0.35)
+HANDLE = material("Handle", (0.75, 0.74, 0.72), 0.3)
+HANDLE.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
+
+
+def profiled(made, width):
+    """A piece's edges bevelled into a profile, as a door's raised panel or an architrave is."""
+    bevel = made.modifiers.new("Profile", "BEVEL")
+    bevel.width, bevel.segments, bevel.limit_method = width, 3, "ANGLE"
+    return made
 
 
 def panels(count, width, height):
@@ -261,21 +292,47 @@ def panels(count, width, height):
     return made
 
 
-def leaf(hinge, way, width, bottom, top, count, made):
-    """A door's leaf from its hinge along `way`, of its material, and its panels raised on both faces."""
+def leaf(hinge, way, width, bottom, top, count, made, handles=True):
+    """A door's leaf from its hinge along `way`, of its material: its panels raised on both faces
+    with a bevelled profile, a lever handle on each face near its free edge."""
     turn = -math.atan2(way[1], way[0])
-    box("Door", (hinge[0] + way[0] * width / 2, (bottom + top) / 2, hinge[1] + way[1] * width / 2), (width, top - bottom, 0.035), turn, made)
+    at = lambda along, up, off: (hinge[0] + way[0] * along - way[1] * off, bottom + up, hinge[1] + way[1] * along + way[0] * off)
+    profiled(box("Door", at(width / 2, (top - bottom) / 2, 0), (width, top - bottom, 0.04), turn, made), 0.003)
     for left, right, low, high in panels(count, width, top - bottom) if count else []:
         for face in (1, -1):
-            middle, off = (left + right) / 2, face * 0.0205
-            centre = (hinge[0] + way[0] * middle - way[1] * off, bottom + (low + high) / 2, hinge[1] + way[1] * middle + way[0] * off)
-            box("Panel", centre, (right - left, high - low, 0.006), turn, made)
+            profiled(box("Panel", at((left + right) / 2, (low + high) / 2, face * 0.022), (right - left, high - low, 0.008), turn, made), 0.012)
+    if handles:
+        for face in (1, -1):
+            box("Handle", at(width - 0.07, 1.0, face * 0.028), (0.05, 0.05, 0.012), turn, HANDLE)
+            box("Handle", at(width - 0.12, 1.0, face * 0.05), (0.13, 0.02, 0.02), turn, HANDLE)
+
+
+def lining(ax, ay, ux, uy, at, half, sill, top, thick, made):
+    """A door's opening lined, and architraves round it on both faces of the wall: 7 cm wide, in
+    the door's own finish (a steel door's frame steel)."""
+    turn = -math.atan2(uy, ux)
+    nx, ny = -uy, ux
+    point = lambda along, off: (ax + ux * along + nx * off, ay + uy * along + ny * off)
+    # The lining inside the opening, clear of the wall's own pieces (overlapping faces render black).
+    for along in (at - half + 0.01, at + half - 0.01):
+        x, y = point(along, 0)
+        box("Lining", (x, (sill + top - 0.02) / 2, y), (0.02, top - 0.02 - sill, thick), turn, made)
+    x, y = point(at, 0)
+    box("Lining", (x, top - 0.01, y), (2 * half, 0.02, thick), turn, made)
+    for face in (1, -1):
+        off = face * (thick / 2 + 0.008)
+        for along in (at - half - 0.035, at + half + 0.035):
+            x, y = point(along, off)
+            profiled(box("Architrave", (x, (sill + top) / 2, y), (0.07, top - sill, 0.016), turn, made), 0.005)
+        x, y = point(at, off)
+        profiled(box("Architrave", (x, top + 0.035, y), (2 * half + 0.14, 0.07, 0.016), turn, made), 0.005)
 
 
 walls_by_id = {wall["id"]: wall for wall in plan.get("walls", [])}
 for opening in plan.get("openings", []):
     wall = walls_by_id.get(opening.get("wall"))
-    if opening.get("type", "door") != "door" or not wall:
+    # A door, or an opening with a "finish": a doorway framed in dark oak.
+    if opening.get("type", "door") not in ("door", "opening") or not wall or opening.get("type") == "opening" and not opening.get("finish"):
         continue
     (ax, ay), (bx, by) = [(point[0] / 100, point[1] / 100) for point in (wall["from"], wall["to"])]
     length = math.hypot(bx - ax, by - ay)
@@ -287,16 +344,38 @@ for opening in plan.get("openings", []):
     sill = opening.get("sill", 0) / 100
     top = sill + opening.get("height", 205) / 100
     open_ = opening.get("open", True) is not False
+    # How far it stands open: "open" true square to the wall, a number that many degrees.
+    angle = math.radians(min(180, max(0, opening["open"])) if not isinstance(opening.get("open", True), bool) else 90 if open_ else 0)
     # Its leaf white, or its "finish" (a tile or #RRGGBB: a steel front door, an oak one).
     made = surface(opening["finish"], (0.86, 0.86, 0.84), 0.5) if opening.get("finish") else DOOR
+    lining(ax, ay, ux, uy, at, half, sill, top, wall.get("thickness", 10) / 100, made)
+    if opening.get("type") == "opening":
+        continue
     if opening.get("sliding"):
         aside, front = (2 * half if open_ else 0), wall.get("thickness", 10) / 200 + 0.03
         start = at - half - aside
         leaf((ax + ux * start + nx * front, ay + uy * start + ny * front), (ux, uy), 2 * half, sill, top, opening.get("panels", 0), made)
         continue
     side = 1 if opening.get("side", "left") == "left" else -1
-    hinge = (ax + ux * (at - half), ay + uy * (at - half))
-    way = (-nx * side, -ny * side) if open_ else (ux, uy)
+    # Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back from it.
+    end = opening.get("hinge") == "end"
+    hinge = (ax + ux * (at + half if end else at - half), ay + uy * (at + half if end else at - half))
+    if end:
+        ux, uy = -ux, -uy
+    if opening.get("folding"):
+        # Leaves about 45 cm wide: shut, side by side in the opening; open, folded in a zigzag
+        # against its hinge's side, 30 degrees off the wall each way.
+        count = max(2, round(2 * half / 0.45))
+        each = 2 * half / count
+        swing = math.radians(60 if open_ else 0)
+        x, y = hinge
+        for index in range(count):
+            angle = swing if index % 2 == 0 else -swing
+            way = (ux * math.cos(angle) - nx * side * math.sin(angle), uy * math.cos(angle) - ny * side * math.sin(angle))
+            leaf((x, y), way, each, sill, top, max(1, int(opening.get("panels", 0)) // 2) if opening.get("panels") else 0, made, index == count - 1)
+            x, y = x + way[0] * each, y + way[1] * each
+        continue
+    way = (ux * math.cos(angle) - nx * side * math.sin(angle), uy * math.cos(angle) - ny * side * math.sin(angle))
     leaf(hinge, way, 2 * half, sill, top, opening.get("panels", 0), made)
 
 # Pieces: the real model (the app names its file, scale and turn) at its real size, the base of
@@ -357,6 +436,8 @@ for item in plan.get("items", []):
 if inside:
     CEILING = material("Ceiling", (0.9, 0.9, 0.88), 0.9)
     for room in rooms:
+        if room.get("outdoors"):
+            continue  # a balcony: the sky over it, no lamplight
         points = [to_blender(x / 100, tops, y / 100) for x, y in room["points"]]
         mesh = bpy.data.meshes.new("Ceiling")
         mesh.from_pydata(points, [], [list(reversed(range(len(points))))])
@@ -468,6 +549,29 @@ scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 # A room a little darker than its windows by day; by lamplight brighter, as a phone takes it.
 scene.view_settings.exposure = (0.2 if evening else -0.3) if inside else 0.0
+# The grain of few samples: this Blender has no denoiser (no OpenImageDenoise), so Blender's
+# compositor blurs each pixel with its neighbours of the same surface (an edge-aware blur guided
+# by the surfaces' normals and colours), which keeps edges and textures. Against a 512-sample
+# denoised render of a lamp-lit room: 34.6 dB PSNR at 32 samples, where ffmpeg's smoothing gave
+# 28.8, at no cost in time.
+if not scene.cycles.use_denoising:
+    layer = scene.view_layers[0]
+    layer.use_pass_normal = layer.use_pass_diffuse_color = True
+    tree = bpy.data.node_groups.new("Grain", "CompositorNodeTree")
+    tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    layers = tree.nodes.new("CompositorNodeRLayers")
+    guide = tree.nodes.new("ShaderNodeMix")
+    guide.data_type, guide.blend_type = "RGBA", "ADD"
+    guide.inputs["Factor"].default_value = 1.0
+    blur = tree.nodes.new("CompositorNodeBilateralblur")
+    blur.inputs["Size"].default_value, blur.inputs["Threshold"].default_value = 3, 0.05
+    result = tree.nodes.new("NodeGroupOutput")
+    tree.links.new(layers.outputs["Normal"], guide.inputs[6])
+    tree.links.new(layers.outputs["Diffuse Color"], guide.inputs[7])
+    tree.links.new(layers.outputs["Image"], blur.inputs["Image"])
+    tree.links.new(guide.outputs[2], blur.inputs["Determinator"])
+    tree.links.new(blur.outputs["Image"], result.inputs[0])
+    scene.compositing_node_group = tree
 scene.render.filepath = out
 built = time.time()
 # Its progress, a line each sample, for the app's busy line: "sample 12 of 32".

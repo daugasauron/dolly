@@ -211,7 +211,7 @@ func paint_swatches() -> void:
 func toggle_door(opening: Dictionary) -> void:
 	if opening.get("type", "door") != "door":
 		return
-	opening["open"] = opening.get("open", true) == false
+	opening["open"] = Plan.opened(opening) == 0.0
 	say("The door is %s now." % ("open" if opening["open"] else "shut"))
 
 

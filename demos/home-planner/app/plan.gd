@@ -104,6 +104,15 @@ static func number(element: Dictionary, key: String, otherwise: float) -> float:
 	return float(value) if value is float or value is int else otherwise
 
 
+## How far a door stands open, in radians: "open" true (or none) square to the wall, false shut, a
+## number that many degrees (up to 180, flat against the wall it swings to).
+static func opened(opening: Dictionary) -> float:
+	var value: Variant = opening.get("open", true)
+	if value is bool:
+		return PI / 2.0 if value else 0.0
+	return deg_to_rad(clampf(number(opening, "open", 90.0), 0.0, 180.0))
+
+
 func wall_of(opening: Dictionary) -> Dictionary:
 	for wall: Dictionary in data["walls"]:
 		if wall.get("id") == opening.get("wall"):

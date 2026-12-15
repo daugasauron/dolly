@@ -645,19 +645,27 @@ func draw_opening(opening: Dictionary) -> void:
 			draw_line(to_screen(a), to_screen(b), colour, 1.0)
 		"door":
 			var colour := Look.YELLOW if chosen else Look.GREY
-			var open: bool = opening.get("open", true) != false
+			var angle := Plan.opened(opening)
+			var open := angle > 0.0
 			if opening.get("sliding", false):
 				# Its panel in front of the wall, in the opening or slid beside it.
 				var aside := along * (width if open else 0.0)
 				draw_line(to_screen(a - aside - half * 1.6), to_screen(b - aside - half * 1.6), colour, 3.0)
 			else:
 				var swing := along.orthogonal() * width * (1.0 if opening.get("side", "left") == "left" else -1.0)
+				# Hung at the opening's start, or at its end ("hinge": "end"), the leaf reaching back.
+				var reach := along
+				if opening.get("hinge", "") == "end":
+					reach = -along
+					var other := a
+					a = b
+					b = other
 				# Open, its leaf square to the wall and its swing; shut, the leaf in the opening.
-				draw_line(to_screen(a), to_screen(a + swing if open else b), colour, 1.5 if open else 3.0)
+				draw_line(to_screen(a), to_screen(a + reach * width * cos(angle) + swing * sin(angle)), colour, 1.5 if open else 3.0)
 				var arc := PackedVector2Array()
 				for step in 13:
 					var turn := step / 12.0 * PI / 2.0
-					arc.append(to_screen(a + (along * width).rotated(turn * signf(along.cross(swing)))))
+					arc.append(to_screen(a + (reach * width).rotated(turn * signf(reach.cross(swing)))))
 				draw_polyline(arc, colour if open else Color(colour, 0.35), 1.0)
 		_:
 			draw_line(to_screen(a), to_screen(b), Look.GREY if not chosen else Look.YELLOW, 1.0)
