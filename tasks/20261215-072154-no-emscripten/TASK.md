@@ -4,6 +4,32 @@
 - PRIORITY: 600
 - TAGS: core,kernel,bootstrap,filesystem,0.1.11
 
+## State (16 December 2026, night): step 3 brought up; wasm-sse on SIMDe
+
+Branch `bringup/kernel-11q-seeds` (work/lanea-kfs): round 11q's e95ce592b with steps 2 and 3
+merged (host/runtime/module.json: window-system's windows.c kept beside fs.c, sys.c and malloc.c;
+it uses only POSIX calls), 11q's recipe pins merged in, then:
+
+- The kernel built by Dolly's own compiler: llvm-cc built cc with `--dolly-kernel` (475 s, 11q's
+  llvm-build), and the kernel image linked the kernel with it (27 s). Against the container's
+  build-kernel.sh of the same sources: the same 583 functions, imports and exports, code 3.2 KB
+  larger (Clang 24 inside Dolly). Served by build.sh with no container, it passes the ABI checks,
+  leaves the image build id as it was, and passed libc, core, process, shell, session-save,
+  sockets, pty, slop, dso, stack, terminal, image and fs-growth, headless in both browsers.
+  Fixed on the way: the kernel's staging took build/generated whole (a demo's libuv path did not
+  fit tar), cc takes no -fsyntax-only (the contract check compiles to an object), README.md lacked
+  the kernel image.
+- The seeds, pinned by the round's own scripts: the compiler that has `--dolly-kernel`
+  (.cache/dolly-seed-compiler-a67118aa...tar) and its kernel (.cache/dolly-seed-kernel-fc4949f1...
+  wasm). A round's images stage needs that compiler to build the kernel image, so this is a seed
+  change: the next round builds every image, and its compiler stage pins both until they hold.
+- wasm-sse is SIMDe 0.8.2 under x86's header names, and `DOLLY_EMSCRIPTEN_*` is gone (the
+  last reader). wasm-sse, slopyard-box3d and xonotic-engine build; left for after round 11q:
+  Ladybird's Skia build, the three apps' GPU tests, and Skia's frame time against Emscripten's
+  headers.
+- Left of the task: Zig's `-U__EMSCRIPTEN__` (after upgrade step 5's Zig 0.17.1 patches), then
+  Emscripten's upstreams entry goes.
+
 ## State (15 December 2026, evening): step 2 builds, boots and passes the tests below
 
 Branch `proto/kernel-fs` (lane A's work/lanea-kfs, off proto/no-emscripten; local, not pushed).
