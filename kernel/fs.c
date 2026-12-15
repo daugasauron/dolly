@@ -265,8 +265,12 @@ typedef struct {
   char buffer[2][PATH_MAX];
 } walk;
 
-/* Walks PATH from START, following symbolic links on the way, and the last one when FOLLOW or
- * when a slash follows it (at most 40 in all). */
+/* How a walk treats a symbolic link its path ends in: as the link, unless a slash follows it; as
+ * what it names; or as the link even then (the calls that remove or move a name). */
+enum { LAST_LINK, FOLLOW_LAST, NAME_ONLY };
+
+/* Walks PATH from START, following symbolic links on the way, and the last one as FOLLOW says
+ * (at most 40 in all). */
 static int walk_path(node *start, const char *path, int follow, walk *walked) {
   const size_t size = strnlen(path, PATH_MAX);
   if (size == 0) return -ENOENT;
@@ -301,7 +305,7 @@ static int walk_path(node *start, const char *path, int follow, walk *walked) {
       entry *found = lookup(directory, name, length);
       child = found ? found->node : NULL;
     }
-    if (child != NULL && child->kind == LINK && (!last || follow || slash)) {
+    if (child != NULL && child->kind == LINK && (!last || follow == FOLLOW_LAST || (slash && follow != NAME_ONLY))) {
       if (++links > LINKS) return -ELOOP;
       char *next = walked->buffer[current ^ 1];
       const size_t rest_length = strlen(rest);
@@ -914,7 +918,7 @@ long __dolly_sys_getdents64(long number, long buffer, long size) {
 long __dolly_sys_mkdirat(long directory, long path, long mode) {
   walk *walked = malloc(sizeof(*walked));
   if (walked == NULL) return -ENOMEM;
-  long status = walk_at(directory, (const char *)path, 0, walked);
+  long status = walk_at(directory, (const char *)path, NAME_ONLY, walked);
   node *made = NULL;
   if (status == 0 && walked->node != NULL) status = -EEXIST;
   else if (status == 0 && (made = make(DIRECTORY, S_IFDIR | ((mode_t)mode & 07777))) == NULL) status = -ENOMEM;
@@ -933,7 +937,7 @@ long __dolly_sys_unlinkat(long directory, long path, long flags) {
   if (flags & ~AT_REMOVEDIR) return -EINVAL;
   walk *walked = malloc(sizeof(*walked));
   if (walked == NULL) return -ENOMEM;
-  long status = walk_at(directory, (const char *)path, 0, walked);
+  long status = walk_at(directory, (const char *)path, NAME_ONLY, walked);
   node *gone = walked->node;
   if (status == 0 && gone == NULL) status = -ENOENT;
   else if (status == 0 && (flags & AT_REMOVEDIR) != 0) {
@@ -959,13 +963,14 @@ long __dolly_sys_renameat2(long from_directory, long from_path, long to_director
   walk *from = malloc(2 * sizeof(*from));
   if (from == NULL) return -ENOMEM;
   walk *to = from + 1;
-  long status = walk_at(from_directory, (const char *)from_path, 0, from);
-  if (status == 0) status = walk_at(to_directory, (const char *)to_path, 0, to);
+  long status = walk_at(from_directory, (const char *)from_path, NAME_ONLY, from);
+  if (status == 0) status = walk_at(to_directory, (const char *)to_path, NAME_ONLY, to);
   node *moved = from->node, *replaced = status == 0 ? to->node : NULL;
   if (status != 0) {
   } else if (moved == NULL) status = -ENOENT;
   else if (from->dot || to->dot) status = -EINVAL;
   else if ((from->slash || to->slash) && moved->kind != DIRECTORY) status = -ENOTDIR;
+  else if (to->slash && replaced != NULL && replaced->kind != DIRECTORY) status = -ENOTDIR;
   else if (moved == replaced) status = 0;
   else if (replaced != NULL && (flags & RENAME_NOREPLACE) != 0) status = -EEXIST;
   else if (moved->kind == DIRECTORY && inside(to->parent, moved)) status = -EINVAL;
@@ -1013,7 +1018,7 @@ long __dolly_sys_symlinkat(long target_address, long directory, long path) {
   if (length == PATH_MAX) return -ENAMETOOLONG;
   walk *walked = malloc(sizeof(*walked));
   if (walked == NULL) return -ENOMEM;
-  long status = walk_at(directory, (const char *)path, 0, walked);
+  long status = walk_at(directory, (const char *)path, NAME_ONLY, walked);
   node *made = NULL;
   if (status == 0 && walked->node != NULL) status = -EEXIST;
   else if (status == 0 && walked->slash) status = -ENOENT;

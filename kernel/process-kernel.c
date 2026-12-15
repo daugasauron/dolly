@@ -762,7 +762,7 @@ static int copy_descriptor(dolly_kernel_process *process,
   return 0;
 }
 
-/* WasmFS's /dev/stdin, /dev/stdout and /dev/stderr name the opening process's
+/* The kernel's /dev/stdin, /dev/stdout and /dev/stderr name the opening process's
  * own descriptors 0-2, never the kernel's bootstrap streams. Identity rather
  * than path comparison also covers links and relative paths. */
 static int standard_stream(int kernel_fd) {
@@ -1244,64 +1244,13 @@ static int path_from_packet(dolly_kernel_process *process,
         ? process->current_directory : descriptor_for(process, directory_descriptor);
     if (directory < 0) return directory;
   }
-  char *path = malloc((size_t)size + 2);
+  char *path = malloc((size_t)size + 1);
   if (path == NULL) return -ENOMEM;
   memcpy(path, bytes, size);
   path[size] = 0;
-  /* A path that ends in a slash names a directory, through a symbolic link
-   * too; WasmFS resolves "name/" as "name", so "link/." is what follows it. */
-  struct stat named;
-  if (size > 1 && path[size - 1] == '/') {
-    if (fstatat(directory, path, &named, 0) == 0 && !S_ISDIR(named.st_mode)) {
-      free(path);
-      return -ENOTDIR;
-    }
-    if (fstatat(directory, path, &named, AT_SYMLINK_NOFOLLOW) == 0 && S_ISLNK(named.st_mode))
-      memcpy(path + size, ".", 2);
-  }
   *path_out = path;
   *directory_out = directory;
   return 0;
-}
-
-/* WasmFS keeps a file's modification time when it truncates it, by O_TRUNC
- * or ftruncate. POSIX marks it, and make reads it. */
-static void mark_truncated(int kernel_fd) {
-  static const struct timespec now[2] = {{0, UTIME_OMIT}, {0, UTIME_NOW}};
-  struct stat file;
-  if (fstat(kernel_fd, &file) == 0 && S_ISREG(file.st_mode)) (void)futimens(kernel_fd, now);
-}
-
-/* WasmFS fails to create the file a symbolic link names that does not
- * exist yet. POSIX creates it, and with O_EXCL never follows the link. */
-static int create_through_link(int directory, const char *path, int flags, int depth) {
-  struct stat link;
-  if (fstatat(directory, path, &link, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISLNK(link.st_mode)) return -ENOENT;
-  if ((flags & O_EXCL) != 0) return -EEXIST;
-  if (depth == 0) return -ELOOP;
-  char target[PATH_MAX], named[PATH_MAX];
-  const ssize_t length = readlinkat(directory, path, target, sizeof(target));
-  if (length < 0) return -errno;
-  if ((size_t)length >= sizeof(target)) return -ENAMETOOLONG;
-  target[length] = 0;
-  const char *slash = strrchr(path, '/');
-  const int written = target[0] == '/' || slash == NULL
-      ? snprintf(named, sizeof(named), "%s", target)
-      : snprintf(named, sizeof(named), "%.*s/%s", (int)(slash - path), path, target);
-  if ((size_t)written >= sizeof(named)) return -ENAMETOOLONG;
-  const int descriptor = openat(directory, named, flags, 0777);
-  if (descriptor >= 0) return descriptor;
-  return errno == ENOENT ? create_through_link(directory, named, flags, depth - 1) : -errno;
-}
-
-/* Whether the last name of a path, slashes after it aside, is "." or "..". */
-static int ends_in_dot(const char *path) {
-  size_t end = strlen(path);
-  while (end > 1 && path[end - 1] == '/') --end;
-  size_t start = end;
-  while (start > 0 && path[start - 1] != '/') --start;
-  const size_t length = end - start;
-  return (length == 1 || length == 2) && strncmp(path + start, "..", length) == 0;
 }
 
 static int directory_path(int descriptor, char *buffer, size_t capacity) {
@@ -2071,13 +2020,7 @@ static int64_t fd_truncate_packet(dolly_kernel_process *process, uintptr_t reque
   int descriptor = descriptor_for(process, request.descriptor);
   if (descriptor < 0) return descriptor == -ESPIPE ? -EINVAL : descriptor;
   if (dolly_kernel_change_waits(descriptor)) return DOLLY_PROCESS_DISPATCH_DEFERRED;
-  /* POSIX: a descriptor open for writing; WasmFS truncates through any. */
-  const int access = fcntl(descriptor, F_GETFL);
-  if (access < 0) return -errno;
-  if ((access & O_ACCMODE) == O_RDONLY) return -EINVAL;
-  if (ftruncate(descriptor, (off_t)request.size) != 0) return -errno;
-  mark_truncated(descriptor);
-  return 0;
+  return ftruncate(descriptor, (off_t)request.size) != 0 ? -errno : 0;
 }
 
 static int64_t fd_stat_filesystem_packet(dolly_kernel_process *process, uintptr_t request_size, uintptr_t response_capacity) {
@@ -2272,11 +2215,7 @@ static int64_t path_open_packet(dolly_kernel_process *process, uintptr_t request
      * (fs-record.h): modes are not permissions, and programs read 0755 as
      * a command, as SCons does to find a compiler. */
     kernel_fd = openat(directory, path, flags, 0777);
-    if (kernel_fd < 0 && errno == ENOENT && (flags & O_CREAT) != 0)
-      kernel_fd = create_through_link(directory, path, flags, 40);
-    else if (kernel_fd < 0) kernel_fd = -errno;
-    if (kernel_fd < 0) result = kernel_fd;
-    else if ((flags & O_TRUNC) != 0) mark_truncated(kernel_fd);
+    if (kernel_fd < 0) result = kernel_fd = -errno;
     /* A file made or emptied; one that was there and is only opened counts too. */
     if (kernel_fd >= 0 && (flags & (O_CREAT | O_TRUNC)) != 0) changed(kernel_fd);
   }
@@ -2381,16 +2320,13 @@ static int64_t path_rename_packet(dolly_kernel_process *process, uint32_t operat
       process, request.new_directory_descriptor,
       process_mailbox + sizeof(request) + request.old_path_size,
       request.new_path_size, &new_path, &new_directory);
-  /* WasmFS renames the directory "dir/." names; POSIX refuses a dot. */
-  if (result == 0 && operation == DOLLY_PROCESS_PATH_RENAME &&
-      (ends_in_dot(old_path) || ends_in_dot(new_path))) result = -EINVAL;
   if (result == 0) {
     const int call_result = operation == DOLLY_PROCESS_PATH_RENAME
         ? renameat(old_directory, old_path, new_directory, new_path)
         : linkat(old_directory, old_path, new_directory, new_path, 0);
-    /* WasmFS has no hard links and says EMLINK; Linux says EPERM for a
-     * filesystem without them, and programs fall back to a copy on it. */
-    if (call_result != 0) result = errno == EMLINK && operation == DOLLY_PROCESS_PATH_LINK ? -EPERM : -errno;
+    /* No hard links: EPERM, as Linux says for a filesystem without them, and programs fall back
+     * to a copy on it. */
+    if (call_result != 0) result = -errno;
     else if (operation == DOLLY_PROCESS_PATH_LINK) changed(-1);
   }
   free(old_path);
