@@ -35,7 +35,7 @@ REQUIRES TOOL rm
 REQUIRES TOOL sha256sum
 REQUIRES TOOL cut
 
-SOURCE /dist/static/mojo/mojo.tar.gz 322986b4610bc9eac3a1b2a41e0600a07a1da19e435193b83de290b54fc83fe5 /tmp/mojo.tar.gz
+SOURCE /dist/static/mojo/mojo.tar.gz d76c528dbb7bb6249c5623e0ad86aca205ce39c65f3a78be58881b7503ef7b11 /tmp/mojo.tar.gz
 SLOP slop -c 'gzip -dc /tmp/mojo.tar.gz | tar -xf - -C /'
 # Where the sources name Linux, macOS and Windows, and Dolly is none of them.
 SLOP patch -p1 -d /tmp/mojo/modular -i /tmp/mojo/mojo-dolly.patch
@@ -80,6 +80,7 @@ SLOP cp /usr/share/licenses/xxhash/LICENSE /usr/share/licenses/mojo/LICENSE.xxha
 SLOP cp /usr/share/licenses/opentelemetry-cpp/LICENSE /usr/share/licenses/mojo/LICENSE.opentelemetry
 SLOP rm -rf /tmp/mojo /tmp/mojo.tar.gz
 
+FILE /usr/bin/mojo
 FOLDER /usr/lib/mojo
 FOLDER /usr/share/licenses/mojo
 SLOP /usr/bin/mojo --version
