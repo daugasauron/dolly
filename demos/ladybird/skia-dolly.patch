@@ -51,20 +51,16 @@
  }
 --- /dev/null
 +++ b/dolly/sse/dolly-sse.h
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,10 @@
 +// Skia at SK_CPU_SSE_LEVEL 41 on WebAssembly SIMD: the headers in /usr/include/wasm-sse implement
 +// SSE with it; the x86 macros are set here, where Skia includes them, rather than for all of Skia,
-+// since skcms would take them for x86 and its AVX paths. Skia builds and indexes __m128 as a
-+// vector of floats, as x86's headers define it: SIMDe's portable types (wasm-sse.h), and Wasm's
-+// own intrinsics for SkVx's Wasm paths, which x86's headers do not bring.
++// since skcms would take them for x86 and its AVX paths.
 +#ifndef __SSE4_1__
 +#define __SSE__ 1
 +#define __SSE2__ 1
 +#define __SSE3__ 1
 +#define __SSSE3__ 1
 +#define __SSE4_1__ 1
-+#define SIMDE_WASM_SIMD128_NO_NATIVE
-+#include <wasm_simd128.h>
 +#endif
 --- /dev/null
 +++ b/dolly/sse/emmintrin.h
