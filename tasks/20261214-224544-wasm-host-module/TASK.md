@@ -1,6 +1,6 @@
 # wasm@0: run guest-supplied WebAssembly in the browser's own engine (Ladybird's WebAssembly, Dolly in Ladybird)
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 150
 - TAGS: design,core,contract,ladybird
 
@@ -109,3 +109,10 @@ tell more than the measures above.
 dolly in chrome. But if the architecture becomes too convoluted I prefer scrapping it." Low priority,
 on a lane: lane B, after the window system and the phone shell. The outcome is a feasibility verdict:
 the simplest architecture that works, measured, or a recommendation to scrap it.
+
+## Closed, 15 December 2026
+
+Not done: scrapped. The owner, on lane B's measured verdict: "scrap it". Ladybird itself blocks
+Dolly first (no shared memories in LibWasm, no cross-origin isolation, no OffscreenCanvas), and
+wasm@0 would put page code over another engine's memory at about a hundred times the cost of each
+access. Dolly in Ladybird waits on Ladybird's own threads proposal, isolation and OffscreenCanvas.

@@ -134,6 +134,9 @@ round's commit, and core/next starts from it.
   sdl2-x11's: it ran on the page, never as an X client, unseen because nothing ran it. Its recipe
   names the archive by path until then (lane B, 15 December). The fix: the default directories
   after the inputs. The test: two archives of one name, `-L`'s is linked.
+- cc: accept `-Xlinker ARG` as Clang's driver does (today only `-Wl,ARG`, `-l` and `-L`). The
+  mojo package works around it, turning `mojo build -Xlinker ARG` into `-Wl,ARG` (lane A,
+  15 December); the driver should take the standard flag.
 
 ## The owner's words (10 December 2026)
 
