@@ -333,6 +333,28 @@ for (const name of browsers) {
       const leftmost = differ.filter(([x]) => x <= Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) / 4);
       return { found: differ.length, ...middle(differ), left: middle(leftmost) };
     }, [a, b]);
+    // Where a colour left: of the pixels that pass TEST in A and not in B (a piece's corner cut away,
+    // what was behind it showing now), the one nearest their middle, and how many there are.
+    const vacated = (a, b, test) => lab.evaluate(async ([a, b, test]) => {
+      const pixels = async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        return [context.getImageData(0, 0, image.width, image.height).data, image.width];
+      };
+      const picks = new Function("r", "g", "b", `return ${test};`);
+      const [[one, width], [two]] = await Promise.all([pixels(a), pixels(b)]);
+      const left = [];
+      for (let i = 0; i < one.length; i += 4) {
+        if (picks(one[i], one[i + 1], one[i + 2]) && !picks(two[i], two[i + 1], two[i + 2])) left.push([(i / 4) % width, Math.floor(i / 4 / width)]);
+      }
+      const mx = left.reduce((sum, [x]) => sum + x, 0) / left.length, my = left.reduce((sum, [, y]) => sum + y, 0) / left.length;
+      const [x, y] = left.reduce((best, point) => Math.hypot(point[0] - mx, point[1] - my) < Math.hypot(best[0] - mx, best[1] - my) ? point : best, left[0] ?? [0, 0]);
+      return { found: left.length, x, y };
+    }, [a, b, test]);
     // The view once it has eased to a stop.
     const settled = async () => {
       let last = await look();
@@ -822,11 +844,15 @@ for (const name of browsers) {
     const GREEN = "g > 120 && g > r + 50 && g > b + 50";
     await until(async () => (await count(view, GREEN)).found > 500, "the box in its green finish in 3D", 30_000);
     // A piece is picked by its own surfaces: an L cut from the box (its notch), a click where the
-    // corner was, inside the box's old outline, chooses nothing, the box green as it was.
+    // corner was (where the box's green left, what was behind it showing now) chooses nothing, the
+    // box green as it was. The plan framed first (a double click on nothing), its front to the eye.
+    await page.mouse.dblclick(view.x + 20, view.y + 20);
+    await sleep(2000);
     const whole = await settled();
     await prompt(NOTCH, 1);
     await until(async () => await changed(whole, await look()) > 0.001, "the box's corner cut in 3D", 30_000);
-    const cutCorner = await differing(whole, await settled());
+    const cutCorner = await vacated(whole, await settled(), GREEN);
+    assert.ok(cutCorner.found > 100, `the box's green gone where its corner was: ${JSON.stringify(cutCorner)}`);
     const greenBefore = (await count(view, GREEN)).found;
     await page.mouse.click(view.x + cutCorner.x, view.y + cutCorner.y);
     await sleep(1000);
