@@ -53,7 +53,8 @@ Not in version 1:
 - Real models: a piece that names one (`plan set i4 model=sofa_02`; `models search chair` lists
   them) shows it in 3D at its real size, keeping its proportions (`scale=` makes it larger or
   smaller); the plan draws its footprint. The catalog, [`catalog.json`](app/catalog.json), has 20
-  of Poly Haven's models (CC0), each file pinned by its SHA-256, and pieces made to measure:
+  of Poly Haven's models (CC0) and four of IKEA's (a LÅNGFJÄLL and a ROSENTORP chair, a HEMNES
+  dresser, an IDÅSEN desk), each file pinned by its SHA-256, and pieces made to measure:
   kitchen counters with or without a sink and a hob (in the order the options name them) and a
   range hood, a fridge, a washing machine, a flat TV, sofas (an L-shaped corner sofa too, with
   headrests and wide armrests) and an armchair, beds, a desk, louvred shutters (open or shut),
@@ -65,7 +66,9 @@ Not in version 1:
   the piece's size ([`pieces.py`](app/pieces.py)), and three of Poly Haven's textures for
   renders: an oak floor, tiles and painted plaster. [`catalog.py`](catalog.py) writes the
   catalog again. A model comes into the session the first time a piece names it, Poly
-  Haven's through the page's HTTP broker.
+  Haven's through the page's HTTP broker. IKEA's are in the package, since IKEA's server
+  answers no other site's page; their meshes, which Draco compresses, are decoded then by the
+  `draco` package's `gltf-undraco`, their WebP textures made PNG for Blender.
 - Things you may buy: upload the shop's 3D file through Files (its GLB, which IKEA's 3D viewer
   offers, or glTF, OBJ or FBX; not USDZ, which this Blender cannot read) and ask the agent to add
   it: `models add ~/plans/FILE name=… category=… size=W,D,H` puts it in your own items,

@@ -163,3 +163,13 @@ DOLLY_ONETBB_SHA256=01598a46c1162c27253a0de0236f520fd8ee8166e9ebb84a4243574f88e6
 DOLLY_GLSLANG_VERSION=d213562e35573012b6348b2d584457c3704ac09b
 DOLLY_GLSLANG_URL='https://github.com/KhronosGroup/glslang/archive/d213562e35573012b6348b2d584457c3704ac09b.tar.gz'
 DOLLY_GLSLANG_SHA256=9537e5896d10bc493775675153687e078d83aead3a5a3b90e9ac28af2bc966fc
+# Draco, with the two header libraries its glTF reader and writer take, at the commits its release pins.
+DOLLY_DRACO_VERSION=1.5.9
+DOLLY_DRACO_URL='https://github.com/google/draco/archive/refs/tags/1.5.9.tar.gz'
+DOLLY_DRACO_SHA256=5b84e0e212ccc7b03ace681760a65a66fe2481a5f54df65154cfc8f0cbb87148
+DOLLY_TINYGLTF_VERSION=cfcadfa8d14eb489d97b6324838ae100410edcc7
+DOLLY_TINYGLTF_URL='https://github.com/syoyo/tinygltf/archive/cfcadfa8d14eb489d97b6324838ae100410edcc7.tar.gz'
+DOLLY_TINYGLTF_SHA256=887f2f878e482846b6b12945fffa8754e77082e8c0777cd6cd47a3f6b43d458c
+DOLLY_GHC_FILESYSTEM_VERSION=a07ddedeae722c09e819895e1c31ae500e9abad6
+DOLLY_GHC_FILESYSTEM_URL='https://github.com/gulrak/filesystem/archive/a07ddedeae722c09e819895e1c31ae500e9abad6.tar.gz'
+DOLLY_GHC_FILESYSTEM_SHA256=a0311bf91e6b4a7dbeb40be076d4b8e28f54f5034c9b9c5ce3ccd55c9b7a8819

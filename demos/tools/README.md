@@ -37,6 +37,7 @@ the script would find here, in the comments beside its flags.
 - `fmt`: {fmt}, the C++ formatting library, a static library.
 - `gperf`: GNU gperf, the perfect hash function generator that fontconfig's build runs.
 - `eigen`: Eigen, the C++ template library for linear algebra: headers only.
+- `draco`: Draco, 3D mesh compression: `gltf-undraco` makes a Draco-compressed glTF plain.
 - `imath`: Imath: the half floats, vectors and matrices of computer graphics.
 - `libdeflate`: libdeflate: whole-buffer DEFLATE, zlib and gzip compression.
 - `openjph`: OpenJPH, the High-Throughput JPEG 2000 codec, a static library.

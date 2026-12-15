@@ -97,6 +97,22 @@ for library in brotli:LICENSE libjpeg-turbo:LICENSE.md:README.ijg libtiff:LICENS
       "${library_licences[@]}"
   fi
 done
+# Draco: its build's files (not its 60 MB of test data), with tinygltf's headers and gulrak's
+# filesystem where its CMake options name them, and the three licences; gltf-undraco's source.
+if has_image draco; then
+  tool_dir="$(bash scripts/fetch-pinned-source.sh draco)"
+  gltf_dir="$(bash scripts/fetch-pinned-source.sh tinygltf)"
+  filesystem_dir="$(bash scripts/fetch-pinned-source.sh ghc_filesystem)"
+  node scripts/build-source-tar.mjs "${static_dir}/draco/source.tar.gz" \
+    "${tool_dir}/CMakeLists.txt" /tmp/draco/CMakeLists.txt "${tool_dir}/cmake" /tmp/draco/cmake "${tool_dir}/src" /tmp/draco/src \
+    "${gltf_dir}/tiny_gltf.h" /tmp/draco/third_party/tinygltf/tiny_gltf.h "${gltf_dir}/json.hpp" /tmp/draco/third_party/tinygltf/json.hpp \
+    "${gltf_dir}/stb_image.h" /tmp/draco/third_party/tinygltf/stb_image.h \
+    "${gltf_dir}/stb_image_write.h" /tmp/draco/third_party/tinygltf/stb_image_write.h \
+    "${filesystem_dir}/include" /tmp/draco/third_party/filesystem/include \
+    "${tool_dir}/LICENSE" /usr/share/licenses/draco/LICENSE "${gltf_dir}/LICENSE" /usr/share/licenses/draco/tinygltf/LICENSE \
+    "${filesystem_dir}/LICENSE" /usr/share/licenses/draco/filesystem/LICENSE
+  copy_static demos/tools/gltf-undraco.cc draco/gltf-undraco.cc
+fi
 # OpenEXR's tests hold a symbolic link, which Dolly's tar refuses: its archive without them.
 if has_image openexr; then
   tool_dir="$(bash scripts/fetch-pinned-source.sh openexr)"

@@ -95,6 +95,21 @@ static func v2(value: Variant) -> Vector2:
 	return Vector2.ZERO
 
 
+## Whether the eraser's path from one pointer event to the next passes within 10 px of a line
+## through points (on the screen; Vector2.INF where one is not shown). Godot gives a moving
+## pointer one event a frame, so on a slow frame a quick hand's events are far apart.
+static func crosses(from: Vector2, to: Vector2, points: PackedVector2Array) -> bool:
+	for index in points.size():
+		var here := points[index]
+		var there := points[mini(index + 1, points.size() - 1)]
+		if here == Vector2.INF or there == Vector2.INF:
+			continue
+		var closest := Geometry2D.get_closest_points_between_segments(from, to, here, there)
+		if closest[0].distance_to(closest[1]) < 10.0:
+			return true
+	return false
+
+
 static func pair(point: Vector2) -> Array:
 	return [snappedf(point.x, 1.0), snappedf(point.y, 1.0)]
 
