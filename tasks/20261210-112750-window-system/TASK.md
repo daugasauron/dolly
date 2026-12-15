@@ -7,6 +7,38 @@
 demos/windows is demos/cher since 15 December (the owner's name), its images cher, cher-phone and
 cher-build; the paths below are the new ones.
 
+## Shared GPU surfaces, the consumer (lane B, 15 December evening)
+
+On feature/aretha, after proto/shared-surfaces (gpu@0's IMPORT, max build 13) was merged:
+- aretha's `Compositor.surface(image, handle)`: an image is another program's GPU buffer, imported;
+  as its rows change they are copied on the GPU into its place in the pixels buffer, which the
+  one kernel reads as before; nothing goes through the host.
+- `wm` and `phone-shell` import a window's surface whenever its state line names one (their cores
+  name the images; the programs import, Dolly's alone). A failed import (a resize's old handle) is
+  caught and leaves the file.
+- `solo` presents the imported buffer itself (`enqueue_present`), its scanout ended; imported again
+  at each size, a failed present caught.
+- whitney's window on the GPU names its compositor's screen as its surface with its first frame at
+  a size, and writes no frame file: the Mojo terminal's GPU path has no readback.
+- `test/surface-browser.mjs`: surface-window draws on the GPU; under `wm` and `solo` the page shows
+  its changing pixels where the window is (an import that failed would leave it black), and its
+  frames run to their end. Passed once in Chrome and in Firefox.
+
+Damage to shown, surface-window's whole window each frame (evidence `surfaces/`):
+
+| | frame file | surface |
+| --- | --- | --- |
+| Chrome 640 by 400, `wm`, two 240 by 160 windows | 32.6, 32.6 ms (34.3, 33.9) | 20.5, 9.0 ms (27.0, 10.6) |
+| Chrome 640 by 400, `solo`, one | 16.4 ms (17.2), scanout | 8.1 ms (10.3), presented |
+| Firefox, `wm`, one 480 by 320 | | 13.8 ms (15.7) |
+| Firefox, `solo`, one 480 by 320 | | 14.0 ms (14.7) |
+
+- surface-window's own measure (damage written to FRAME read) is unreliable in Chrome: at 480 by
+  320 it gives 0.1 ms under `wm`, which no frame can be. A manager's frame wait returns at once when
+  a page frame has passed since its last, so FRAME there says the frame went, not that it was shown.
+  A page-side measure (gpu@0's presents against the damage) is the next step before Chrome's
+  numbers count; Firefox's agree with a frame's pacing.
+
 ## For the core round (batched; decided 15 December evening)
 
 Two changes the Mojo terminal showed (tasks/20261215-132930-mojo-terminal), both small, both waiting
