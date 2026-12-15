@@ -66,6 +66,36 @@ Known not to, in version 1:
 The worktrees: feature/home-planner is checked out in work/home-planner, which serves; builds and
 tests happen in work/home-planner-test (feature/home-planner-next), fast-forwarded into it.
 
+## The 3D view froze while Blender rendered (found 16 December)
+
+The video agent saw the app freeze during a render (15 December). The page showed no new frame from
+Cycles' start until Blender quit: 40 to 48 s of a 64-sample render, longer with `-t 1`. Godot did not
+stop. Its presents went on at about 60 a second, but the page hid them.
+
+The cause is Blender's port (demos/blender/webgpu/wgpu_backend.cc), not the core. Its first GPU
+context opens the gpu@0 scope, and an offscreen one opened it with a 64 by 64 surface. A background
+render takes such a context: the compositor's device is the GPU in a factory startup, and Blender
+enables the context before the engine runs. The kernel admits a descendant's surface over its
+parent's (host/gpu/kernel.c), and Blender descends from the app. So the page showed Blender's empty
+surface over Godot's until Blender closed it.
+
+The measurements, on :153 with a debug log in the GPU Worker (not committed):
+- Godot's scope opens 64 by 64 at boot. Blender's scope opens 0 by 0 (its probe), then 64 by 64
+  12 s into the command, and the surfaces become [Godot, Blender].
+- Godot's presents then counted hidden, 53 to 60 a second, until Blender closed at the end.
+- With the Worker taking Blender's 64 by 64 as no surface, the same render left at most 1 s without
+  a frame: Cycles 39.8 s, the picture written.
+- Bisecting render.py ruled out the scene's parts: each stage cut before `bpy.ops.render.render`
+  left the frames at 28 to 46 a second.
+
+The Chrome trace across the stall is a cut of the page's, the GPU Worker's and Godot's threads:
+work/home-planner-test/build/freeze-1-stall.json.gz. In it CrGpuMain's WebGPU calls drop from about
+2,000 to about 540 a second, while the Worker keeps 120 animation frames a second.
+
+The fix, to build and verify with v1.1: an offscreen context opens the scope without a surface. A window's context is still the
+first in an interface session, so its surface keeps the window's size. The test now asserts that
+frames reach the page all through the draft render (at most 5 s without one).
+
 ## The owner (10 December 2026, about 22:00)
 
 "I'm kind of done with this. I don't like the [earlier] app. Too many buttons and stuff. I don't want
