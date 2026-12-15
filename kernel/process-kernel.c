@@ -3241,9 +3241,14 @@ static void service(void) {
   deliver_raised();
   const int interrupted = dolly_kernel_take_interrupt();
   if (interrupted > 0) dolly_kernel_interrupt_tree(interrupted);
-  const uint64_t now = clock_nanoseconds(CLOCK_MONOTONIC);
+  /* The clock is read once a process has a deadline: the host services the kernel after every
+   * call, and most calls leave none. */
+  uint64_t now = 0;
   for (size_t index = 0; index < DOLLY_KERNEL_PROCESS_LIMIT; ++index) {
     dolly_kernel_process *process = &process_table[index];
+    if ((process->state != DOLLY_KERNEL_PROCESS_RUNNING || process->grace_deadline == 0) &&
+        (!live(process) || process->deadline_nanoseconds == UINT64_MAX)) continue;
+    if (now == 0) now = clock_nanoseconds(CLOCK_MONOTONIC);
     if (process->state == DOLLY_KERNEL_PROCESS_RUNNING && process->grace_deadline != 0 &&
         now >= process->grace_deadline)
       terminate_process(process, 128 + process->grace_signal, process->grace_signal);
