@@ -43,8 +43,7 @@ def main() raises:
     var records = List[UInt8](length=64 * 128, fill=0)
     var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
     var drawn = List[Int]()  # Each frame's drawing alone.
-    var sequence: UInt32 = 0
-    print("phone-shell:", display.surface.width, "x", display.surface.height)
+    print("phone-shell:", display.surface.width, "x", display.surface.height, "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
     while True:
         # Idle, it waits for a window's change, a key or a finger.
         var ready = wait(manager, keys, touches, shell.dirty() or display.behind())
@@ -74,10 +73,9 @@ def main() raises:
         if shell.dirty() or display.behind():
             var start = perf_counter_ns()
             var damage = shell.draw()
+            drawn.append(perf_counter_ns() - start)
+            # The windows are told FRAME once the page has shown it.
             if display.show(shell.compositor, damage):
-                drawn.append(perf_counter_ns() - start)
-                # The windows are told FRAME once the page has shown it.
-                display.wait(sequence)
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)

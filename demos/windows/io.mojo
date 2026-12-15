@@ -112,11 +112,13 @@ struct Display(Movable):
     var surface: Surface
     var pending: List[Rect]  # Drawn on the screen, not yet shown.
     var previous: List[Rect]  # What the frame before showed anew: the display's other buffer lacks it.
+    var sequence: UInt32  # The page's last frame seen.
 
     def __init__(out self) raises:
         self.surface = Surface(0, 0, 0, 0, 0)
         self.pending = List[Rect]()
         self.previous = List[Rect]()
+        self.sequence = 0
         if external_call["dolly_display_acquire", Int32](Pointer(to=self.surface)) != 0:
             raise Error("the display's lease")
 
@@ -124,9 +126,13 @@ struct Display(Movable):
         """Whether the screen has changes the display has not shown."""
         return len(self.pending) != 0
 
-    def show(mut self, compositor: Compositor, damage: List[Rect]) raises -> Bool:
-        """The screen where it changed in a display's frame, presented: the damage since the frame
-        before and that frame's, as the display's two buffers take turns. False when it has no frame."""
+    def show(mut self, mut compositor: Compositor, damage: List[Rect]) raises -> Bool:
+        """The screen shown, returning once the page has shown it: on the GPU's path its present; on
+        the CPU's, where it changed, in a display's frame (the damage since the frame before and that
+        frame's, as the display's two buffers take turns). False when the display has no frame."""
+        if compositor.on_gpu():
+            compositor.present()
+            return True
         self.pending.extend(damage.copy())
         var frame = self.frame(compositor.width, compositor.height)
         if frame.pixels == 0:
@@ -137,6 +143,7 @@ struct Display(Movable):
         for rect in merged(region):
             compositor.read(rect, pixels, Int(frame.stride) // 4)
         self.present(frame)
+        self.wait()
         self.previous = self.pending^
         self.pending = List[Rect]()
         return True
@@ -155,10 +162,10 @@ struct Display(Movable):
     def present(self, frame: Frame):
         _ = external_call["dolly_display_present", Int32](self.surface.generation, frame.buffer_index)
 
-    def wait(self, mut sequence: UInt32):
+    def wait(mut self):
         """Until the page has shown a frame after the last one seen (100 ms at most): a frame a
         display frame, as a program on the display is paced."""
-        _ = external_call["dolly_display_wait_frame", Int32](self.surface.generation, Pointer(to=sequence), Float64(100))
+        _ = external_call["dolly_display_wait_frame", Int32](self.surface.generation, Pointer(to=self.sequence), Float64(100))
 
 
 def wait(manager: Int32, records: Int32, also: Int32, dirty: Bool) -> Tuple[Bool, Bool]:

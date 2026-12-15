@@ -46,11 +46,10 @@ def main() raises:
     var records = List[UInt8](length=64 * 128, fill=0)
     var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
     var drawn = List[Int]()  # Each frame's drawing alone.
-    var sequence: UInt32 = 0
     var font = external_call["text_open", Int32]() == 0
     if not font:
         print("wm: no font: titles go without text")
-    print("wm:", display.surface.width, "x", display.surface.height)
+    print("wm:", display.surface.width, "x", display.surface.height, "on the GPU" if desk.compositor.on_gpu() else "on the CPU")
     while True:
         # Idle, it waits for a window's change or a record.
         if wait(manager, keys, -1, desk.dirty() or display.behind())[0]:
@@ -78,10 +77,9 @@ def main() raises:
         if desk.dirty() or display.behind():
             var start = perf_counter_ns()
             var damage = desk.draw()
+            drawn.append(perf_counter_ns() - start)
+            # The windows are told FRAME once the page has shown it.
             if display.show(desk.compositor, damage):
-                drawn.append(perf_counter_ns() - start)
-                # The windows are told FRAME once the page has shown it.
-                display.wait(sequence)
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("wm", took, drawn)
