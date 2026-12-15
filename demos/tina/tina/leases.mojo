@@ -80,6 +80,11 @@ struct Display(Movable):
         """Until the page has shown a frame after the last one seen, 100 ms at most."""
         _ = external_call["dolly_display_wait_frame", Int32](self.surface.generation, Pointer(to=self.sequence), Float64(100))
 
+    def shown(mut self) -> Bool:
+        """Whether the page has shown a frame after the last one seen, not waiting; that frame is
+        then the last one seen."""
+        return external_call["dolly_display_wait_frame", Int32](self.surface.generation, Pointer(to=self.sequence), Float64(0)) == 1
+
     def set_cursor(self, name: StringSlice):
         """The pointer's shape over the screen, by its name in the window contract (`default`,
         `text`, `pointer`, `hidden`, ...); `default` for a name the display does not know."""

@@ -3,7 +3,7 @@
 // commands; and the packages they need.
 const aretha = ["__init__", "compositor", "cpu", "draws", "gpu", "pixels", "triangles"];
 const tina = ["__init__", "clip", "errors", "files", "leases", "processes", "windows"];
-const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "wm.mojo", "phone-shell.mojo", "solo.mojo", "text.c", "text.h"];
+const windows = ["desk.mojo", "shell.mojo", "screen.mojo", "held.mojo", "pace.mojo", "wm.mojo", "phone-shell.mojo", "solo.mojo", "text.c", "text.h"];
 
 export const managerFixtures = {
   ...Object.fromEntries(aretha.map(name => [`aretha-${name}.mojo`, `demos/aretha/aretha/${name}.mojo`])),

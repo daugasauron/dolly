@@ -13,7 +13,7 @@ changed. It only manages windows.
 
 from aretha import Compositor, Draw, Rect
 from tina import (
-    CLOSE, DAMAGE, FOCUS, FRAME, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, RESIZE, SHOWN, Change, Record,
+    CLOSE, DAMAGE, FOCUS, GONE, KEY, MOVE, NEW, POINTER, PRESS, PRIMARY, RELEASE, RESIZE, SHOWN, Change, Record,
     Sent,
 )
 from tina import TEXT as TEXT_RECORD
@@ -50,6 +50,7 @@ struct Shell(Movable):
     var scale: UInt32  # The screen's, in thousandths: 0 until the page says.
     var home_title: String  # The home screen's window's title.
     var outbox: List[Sent]
+    var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var compositor: Compositor
     var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
     # program imports them (compositor.surface, Dolly's alone).
@@ -72,6 +73,7 @@ struct Shell(Movable):
         self.scale = 0
         self.home_title = home
         self.outbox = List[Sent]()
+        self.framed = List[UInt64]()
         self.compositor = Compositor(width, height)
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
@@ -356,8 +358,8 @@ struct Shell(Movable):
         for i in range(len(self.apps)):
             if self.apps[i].drawn and self.apps[i].shown:
                 self.apps[i].drawn = False
-                self.send(self.apps[i].id, Record.of(FRAME))
+                self.framed.append(self.apps[i].id)
         if len(self.home) != 0 and self.home[0].drawn and self.home[0].shown:
             self.home[0].drawn = False
-            self.send(self.home[0].id, Record.of(FRAME))
+            self.framed.append(self.home[0].id)
         return damage^

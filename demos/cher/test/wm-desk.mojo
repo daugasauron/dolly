@@ -6,7 +6,7 @@ from std.testing import assert_equal, assert_false, assert_true
 
 from aretha import Rect
 from desk import ACCENT, BORDER, DESKTOP, SHADE, TEXT, TITLE, Desk
-from tina import CLOSE, FOCUS, FRAME, MOVE, POINTER, PRESS, RESIZE, Record, change
+from tina import CLOSE, FOCUS, MOVE, POINTER, PRESS, RESIZE, Record, change
 
 
 def sent(desk: Desk, id: UInt64, type: UInt32) -> Int:
@@ -96,11 +96,12 @@ def main() raises:
     var row = List[UInt32](length=200, fill=0xFF0000FF)
     desk.compositor.write_rows(desk.windows[desk.find(1)].image, 30, 1, row.unsafe_ptr().as_imm())
     desk.damaged(1, 30, 1)
-    desk.outbox.clear()
+    desk.framed.clear()
     _ = desk.draw()
     desk.compositor.read(Rect(0, 0, 800, 600), screen.unsafe_ptr(), 800)
-    assert_equal(sent(desk, 1, FRAME), 1)
-    assert_equal(sent(desk, 4, FRAME), 0)
+    # Told FRAME once the page shows the frame: the window drawn alone.
+    assert_equal(len(desk.framed), 1)
+    assert_equal(desk.framed[0], 1)
     var whole = List[UInt32](length=800 * 600, fill=0)
     desk.damage.append(Rect(0, 0, 800, 600))
     _ = desk.draw()

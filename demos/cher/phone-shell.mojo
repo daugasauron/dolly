@@ -11,9 +11,10 @@ from std.sys import argv
 from std.time import perf_counter_ns
 
 from held import Leases
+from pace import Pace
 from screen import Screen, report
 from shell import Shell
-from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
+from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
 from tina.leases import Fingers, Touch
 
 
@@ -34,7 +35,8 @@ def main() raises:
     var changes = List[Change]()
     var records = List[Record]()
     var touches = List[Touch]()
-    var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
+    var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
+    var pace = Pace()  # When the windows drawn into a frame are told FRAME.
     var drawn = List[Int]()  # Each frame's drawing alone.
     print("phone-shell:", screen.width(), "x", screen.height(), "on the GPU" if shell.compositor.on_gpu() else "on the CPU")
     while True:
@@ -43,7 +45,11 @@ def main() raises:
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
             PollFd(fingers.records.fd, POLL_IN, 0), PollFd(leases.ending.descriptor(), POLL_IN, 0),
         ]
-        _ = poll(Span(ready), 0 if shell.dirty() or screen.behind() else -1)
+        # A frame is drawn while none awaits the page's; meanwhile input still goes through.
+        var timeout = pace.timeout()
+        if not pace.awaiting and (shell.dirty() or screen.behind()):
+            timeout = 0
+        _ = poll(Span(ready), timeout)
         if ready[3].revents & POLL_IN:
             break
         if ready[2].revents & POLL_IN:
@@ -70,15 +76,20 @@ def main() raises:
             except:
                 pass  # A handle that names no buffer of its size (a resize on its way): its file meanwhile.
         shell.surfaced.clear()
-        if shell.dirty() or screen.behind():
+        if not pace.awaiting and (shell.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = shell.draw()
             drawn.append(perf_counter_ns() - start)
-            # The windows are told FRAME once the page has shown it.
             if screen.show(shell.compositor, damage):
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("phone-shell", took, drawn)
+            pace.presented()
+        if pace.ready(screen.display):
+            # The windows drawn into it are told FRAME once the page has shown it.
+            for id in shell.framed:
+                _ = manager.send(id, Record.of(FRAME))
+            shell.framed.clear()
         manager.deliver(shell.outbox)
     if took:
         report("phone-shell", took, drawn)

@@ -4,13 +4,15 @@ It shows the newest window, asked to take the screen's size, and has the kernel 
 display's lease is set to the window's size (the page scales it to the canvas), and each damage of
 the window is presented by the kernel with no copy through solo. A window drawn on the GPU into its
 own buffer (its surface) is presented from that buffer instead, imported, with no copy at all. The
-window is told FRAME once the page has shown its damage. Keys, text, the pointer and scrolls go to it, the pointer's shape is its
-own, and a window gone shows the one before. Usage: solo, until SIGTERM ends it.
+window is told FRAME once the page has shown its damage (pace.mojo). Keys, text, the pointer and
+scrolls go to it meanwhile, the pointer's shape is its own, and a window gone shows the one before.
+Usage: solo, until SIGTERM ends it.
 """
 
 from max.gpu.host import DeviceBuffer, DeviceContext
 
 from held import Leases
+from pace import Pace
 from tina import (
     DAMAGE, FOCUS, FRAME, GONE, KEY, NEW, POINTER, POLL_IN, RESIZE, SCROLL, SHOWN, Change, Manager, PollFd, Record,
     poll, read_records,
@@ -42,7 +44,8 @@ def main() raises:
     var presented: UInt64 = 0  # That surface's handle, 0: none.
     var presented_size = (0, 0)  # The size it was imported at: a window's new size needs its new surface.
     var cursor = String("default")  # The pointer's shape, as last set.
-    var damaged = False  # The shown window's damage awaits the page's frame.
+    var damaged = False  # The shown window has damage to show.
+    var pace = Pace()  # When it is told FRAME after its damage is shown.
     var fresh = False  # A surface just imported, shown once with no damage of the window's.
     var changes = List[Change]()
     var records = List[Record]()
@@ -52,7 +55,8 @@ def main() raises:
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
             PollFd(leases.ending.descriptor(), POLL_IN, 0),
         ]
-        _ = poll(Span(ready), 0 if damaged else -1)
+        # While a present awaits the page's frame, input still goes through.
+        _ = poll(Span(ready), pace.timeout())
         if ready[2].revents & POLL_IN:
             break
         var front = windows[len(windows) - 1].id if windows else UInt64(0)
@@ -138,7 +142,7 @@ def main() raises:
             except:
                 pass  # Not shown; the window still draws its next.
         if damaged:
-            # Its damage is on the page with the next frame shown: it draws its next.
-            display.wait()
             damaged = False
+            pace.presented()
+        if pace.ready(display):
             _ = manager.send(scanned, Record.of(FRAME))

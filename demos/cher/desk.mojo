@@ -9,7 +9,7 @@ only manages windows.
 """
 
 from aretha import Compositor, Draw, Rect
-from tina import CLOSE, DAMAGE, FOCUS, FRAME, GONE, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Change, Record, Sent
+from tina import CLOSE, DAMAGE, FOCUS, GONE, KEY, NEW, POINTER, PRESS, RELEASE, RESIZE, SCROLL, Change, Record, Sent
 from tina import TEXT as TEXT_RECORD
 
 comptime TITLE = 22
@@ -54,6 +54,7 @@ struct Desk(Movable):
     var scale: UInt32  # The screen's, in thousandths: 0 until the page says.
     var cursor: String  # The pointer's shape: its window's, over a window's pixels.
     var outbox: List[Sent]
+    var framed: List[UInt64]  # Windows drawn into the screen's last frame: told FRAME once it is shown.
     var compositor: Compositor
     var surfaced: List[Tuple[Int, UInt64]]  # Images whose window's surface changed, and its handle: the
     # program imports them (compositor.surface, Dolly's alone).
@@ -72,6 +73,7 @@ struct Desk(Movable):
         self.scale = 0
         self.cursor = "default"
         self.outbox = List[Sent]()
+        self.framed = List[UInt64]()
         self.compositor = Compositor(width, height)
         self.surfaced = List[Tuple[Int, UInt64]]()
         self.damage = [Rect(0, 0, width, height)]
@@ -318,5 +320,5 @@ struct Desk(Movable):
         for i in range(len(self.windows)):
             if self.windows[i].drawn:
                 self.windows[i].drawn = False
-                self.send(self.windows[i].id, Record.of(FRAME))
+                self.framed.append(self.windows[i].id)
         return damage^

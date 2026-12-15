@@ -11,8 +11,9 @@ from std.time import perf_counter_ns
 
 from desk import BORDER, TITLE, Desk
 from held import Leases
+from pace import Pace
 from screen import Screen, report
-from tina import DAMAGE, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
+from tina import DAMAGE, FRAME, POLL_IN, Change, Manager, PollFd, Record, poll, read_records
 
 
 def _relabel(mut desk: Desk, index: Int, font: Bool) raises:
@@ -37,7 +38,8 @@ def main() raises:
     var desk = Desk(screen.width(), screen.height())
     var changes = List[Change]()
     var records = List[Record]()
-    var took = List[Int]()  # Each frame, with its wait for the page's frame, in nanoseconds.
+    var took = List[Int]()  # Each frame, drawn and presented, in nanoseconds.
+    var pace = Pace()  # When the windows drawn into a frame are told FRAME.
     var drawn = List[Int]()  # Each frame's drawing alone.
     var font = external_call["text_open", Int32]() == 0
     if not font:
@@ -49,7 +51,11 @@ def main() raises:
             PollFd(manager.descriptor(), POLL_IN, 0), PollFd(leases.input.records.fd, POLL_IN, 0),
             PollFd(leases.ending.descriptor(), POLL_IN, 0),
         ]
-        _ = poll(Span(ready), 0 if desk.dirty() or screen.behind() else -1)
+        # A frame is drawn while none awaits the page's; meanwhile input still goes through.
+        var timeout = pace.timeout()
+        if not pace.awaiting and (desk.dirty() or screen.behind()):
+            timeout = 0
+        _ = poll(Span(ready), timeout)
         if ready[2].revents & POLL_IN:
             break
         if ready[1].revents & POLL_IN:
@@ -74,15 +80,20 @@ def main() raises:
         for i in range(len(desk.windows)):
             if desk.windows[i].relabel:
                 _relabel(desk, i, font)
-        if desk.dirty() or screen.behind():
+        if not pace.awaiting and (desk.dirty() or screen.behind()):
             var start = perf_counter_ns()
             var damage = desk.draw()
             drawn.append(perf_counter_ns() - start)
-            # The windows are told FRAME once the page has shown it.
             if screen.show(desk.compositor, damage):
                 took.append(perf_counter_ns() - start)
                 if len(took) % 100 == 0:
                     report("wm", took, drawn)
+            pace.presented()
+        if pace.ready(screen.display):
+            # The windows drawn into it are told FRAME once the page has shown it.
+            for id in desk.framed:
+                _ = manager.send(id, Record.of(FRAME))
+            desk.framed.clear()
         screen.point(desk.cursor)
         manager.deliver(desk.outbox)
     if took:

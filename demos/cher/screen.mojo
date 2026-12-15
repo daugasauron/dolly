@@ -30,12 +30,12 @@ struct Screen(Movable):
         return len(self.pending) != 0
 
     def show(mut self, mut compositor: Compositor, damage: List[Rect]) raises -> Bool:
-        """The screen shown, returning once the page has shown it: on the GPU's path its present; on
-        the CPU's, where it changed, in a display's frame (the damage since the frame before and that
-        frame's, as the display's two buffers take turns). False when the display has no frame."""
+        """The screen shown, not waiting for the page (the manager paces its presents by the page's
+        frames, pace.mojo): on the GPU's path its present; on the CPU's, where it changed, in a
+        display's frame (the damage since the frame before and that frame's, as the display's two
+        buffers take turns). False when the display has no frame."""
         if compositor.on_gpu():
             compositor.present()
-            self.display.wait()
             return True
         self.pending.extend(damage.copy())
         var resized = compositor.width != self.width() or compositor.height != self.height()
@@ -52,7 +52,6 @@ struct Screen(Movable):
         for rect in merged(region):
             compositor.read(rect, pixels.unsafe_offset(rect.y * stride + rect.x), stride)
         self.display.present(frame)
-        self.display.wait()
         self.previous = self.pending^
         self.pending = List[Rect]()
         return True
@@ -65,8 +64,8 @@ struct Screen(Movable):
 
 
 def report(name: StaticString, took: List[Int], drawn: List[Int]):
-    """How long frames took, with the wait for the page's frame and their drawing alone, in
-    microseconds: the median and the 95th percentile."""
+    """How long frames took, drawn and presented, and their drawing alone, in microseconds: the
+    median and the 95th percentile."""
     var frames = took.copy()
     var draws = drawn.copy()
     sort(frames)
