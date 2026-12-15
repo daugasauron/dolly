@@ -384,6 +384,10 @@ for item in plan.get("items", []):
     width, depth, tall = [v / 100 for v in (item.get("size") or [60, 60, 60])[:3]]
     x, y = item["at"][0] / 100, item["at"][1] / 100
     lift = item.get("elevation", 0) / 100
+    # Overhead pieces (beams, pendants: 180 cm up or more) only from under them, as the 3D view
+    # shows them: from above they would hide the rooms.
+    if lift >= 1.8 and view["position"][1] >= lift:
+        continue
     turn = -math.radians(item.get("rotation", 0))
     model = setup.get("models", {}).get(item["id"])
     if not model and item.get("kind") == "plant":

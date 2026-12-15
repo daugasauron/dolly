@@ -78,9 +78,9 @@ to move it, in either view, and draw with the pen to show the agent what is wron
   move and Space, Shift go up and down, all eased. Q and E lower and raise the eye 10 cm a press
   (held, it repeats), from 30 cm over the floor to far over the walls; its height shows in the
   corner, and Render takes it. Pieces overhead (a beam, a pendant: 180 cm up or more) show only
-  while the eye is under them, as a cut-away from above. A finger on nothing turns the view, two
-  fingers slide it. The keys
-  come to the 3D view while the pointer is over it or it was clicked last, never from Pi's pane.
+  while the eye is under them, as a cut-away from above, in the view and in its renders. A finger
+  on nothing turns the view, two fingers slide it. The keys come to the 3D view while the pointer
+  is over it or it was clicked last, never from Pi's pane.
   Walls are moved in the plan; the agent changes their heights.
 - Pen: with it on, a drag draws on the plan or on the walls and floor in 3D, in the colour chosen
   under it (red, blue or green: "the closet in blue"), and a tap on a mark takes it away. The

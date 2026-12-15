@@ -55,7 +55,7 @@ SOURCE /dist/static/home-planner/example.json 6edb381c5e25dd6105d9cc181782c7c196
 SOURCE /dist/static/home-planner/catalog.json e6669cf6911f067a0d7b7b29045dc96b63b36f2c13eb9fccfd866ef28c245c88 /usr/share/home-planner/app/catalog.json
 SOURCE /dist/static/home-planner/models.gd 4b75b7893f425d8fbd033a24cca0ed3b1cc8d64974514717ef9b638978b7b538 /usr/share/home-planner/app/models.gd
 # Renders: the scene Blender builds from the plan (render.py), and the app's side of them.
-SOURCE /dist/static/home-planner/render.py 35863f7cf9e3a8a897995a728e6750d0b8d5336b19f75bfcb305abd56a84d809 /usr/share/home-planner/app/render.py
+SOURCE /dist/static/home-planner/render.py 1a1d361c4126da9ebbd821798b77953856457542b0731dbfa255642ca58acdd0 /usr/share/home-planner/app/render.py
 SOURCE /dist/static/home-planner/renders.gd ee85105513cc85e9d342616edd2d3ae5137b9262690344591a7a84dc82c3328d /usr/share/home-planner/app/renders.gd
 SOURCE /dist/static/home-planner/busy.gd a5670eaa8809b520f2802d690568a6480e14f293e42ba55fd3b83d69d49332c6 /usr/share/home-planner/app/busy.gd
 SOURCE /dist/static/home-planner/details.gd e34e411f440caf3da8331e93bdec57a5ea2715a280572a1d5400d156158f74dd /usr/share/home-planner/app/details.gd
