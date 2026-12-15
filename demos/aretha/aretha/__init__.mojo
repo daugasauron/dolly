@@ -3,8 +3,8 @@ and text, thumbnails.
 
 A frame is a list of draws (`draws`) over damaged rectangles, which the compositor draws on one of
 two paths: on the CPU a SIMD vector at a time (`cpu`), on the GPU a pixel a thread in one dispatch
-from resident images (`gpu`). Both use the same pixel functions (`pixels`). C calls the CPU's
-operations through `abi.mojo` (`aretha.h`).
+from resident images (`gpu`). Both use the same pixel functions (`pixels`), and triangles their
+coverage and shading (`triangles`).
 """
 
 from .compositor import Compositor

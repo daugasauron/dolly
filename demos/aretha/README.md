@@ -13,8 +13,7 @@ The screen stays between frames, and its rows move within it (a scroll) without 
 Triangles, as a user interface's renderer draws them (Dear ImGui's: positions, texture points,
 colours), are draws too ([`aretha/triangles.mojo`](aretha/triangles.mojo)): their coverage (the
 top-left rule, fixed point) and shading are written once for both paths.
-An image is in memory or a file of rows (a window's frame). C calls the CPU's operations through
-[`abi.mojo`](abi.mojo) ([`aretha.h`](aretha.h)).
+An image is in memory or a file of rows (a window's frame).
 
 Its first users are the window managers of [`demos/cher`](../cher). The design and the
 measurements are in `tasks/20261210-112750-window-system`; the Mojo it needs (the current
