@@ -1,7 +1,8 @@
 // Dear ImGui on whitney in a session: its backend (imgui/imgui_impl_whitney.cpp) and upstream's
 // example's windows (imgui/main.cpp) built with libwhitney.a and the imgui package, under solo on the
 // CPU path: the windows drawn as aretha's triangles (the clear colour, the focused window's title
-// bar), and the example's frames made and drawn.
+// bar); a click on the "Demo Window" checkbox, through solo and the window's records, closes ImGui's
+// demo window (the clear colour where it was); and the example's frames made and drawn.
 import assert from "node:assert/strict";
 import { browsers } from "../../browsers.mjs";
 import { demoTest } from "../../browser.mjs";
@@ -22,6 +23,8 @@ const build = "cd /tmp/ws && cc -O2 -c -I . glyphs.c -o glyphs.o && " +
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // ImGui's dark style over the example's clear colour.
 const clear = [114, 140, 153], title = [41, 74, 122];
+// The "Demo Window" checkbox in the example's window, the window at the page's 1280 by 800.
+const checkbox = [77, 113];
 
 for (const browser of browsers) await demoTest("imgui on whitney", { image: "system", server: { fixtures }, browser, timeout: 900_000 },
   async ({ server, open }) => {
@@ -60,7 +63,18 @@ for (const browser of browsers) await demoTest("imgui on whitney", { image: "sys
     assert.ok(Date.now() < deadline, `ImGui's windows not drawn: ${seen}`);
     await sleep(250);
   }
-  console.log(`imgui on whitney ${browser}: clear colour ${seen[0]} pixels, a title bar's ${seen[1]}`);
+  const { left, top, scale } = await page.evaluate(() => {
+    const canvas = document.querySelector("#display"), bounds = canvas.getBoundingClientRect();
+    return { left: bounds.left, top: bounds.top, scale: bounds.width / canvas.width };
+  });
+  await page.mouse.click(left + checkbox[0] * scale, top + checkbox[1] * scale);
+  // The demo window, some 550 by 680 pixels, gone.
+  let cleared = 0;
+  for (const deadline = Date.now() + 20_000; (cleared = (await counts([clear]))[0]) < seen[0] + 200_000;) {
+    assert.ok(Date.now() < deadline, `the demo window not closed: the clear colour's ${seen[0]} then ${cleared} pixels`);
+    await sleep(250);
+  }
+  console.log(`imgui on whitney ${browser}: clear colour ${seen[0]} pixels, a title bar's ${seen[1]}; after the click ${cleared}`);
   await ended;
   console.log(`imgui on whitney ${browser}: ${(await text()).match(/imgui-whitney: [^\n]*/g)?.at(-1) ?? "no report"}`);
 });
