@@ -27,3 +27,10 @@ no test ran a BGRA canvas. Forcing gpu@0's canvas to bgra8unorm (the GPU Worker'
 browser, work/flicker-2026-12-16/blue3.mjs) still draws the terminal yellow: the present path handles both
 orders. The swap is not a plain format mismatch on the terminal's path. Waiting for the owner's screenshot
 (which demo, which browser, what came before).
+
+Code read (08:30): the page reads its palette as 0xRRGGBB (host/display/display.mjs, red high) and
+display.c converts that order right (rgb_of), painting RGBA ImageData: display.c's terminals are
+consistent. The Mojo terminal keeps its own colours as RGBA words, red in the low byte (ACCENT
+0xFF5CD4F2 is #f2d45c), and reads no page palette yet. Read in the other order, the accent is exactly
+#5cd4f2, the blue: so /dev/theme (the core round's contract) must name its byte order, and whoever
+reads it in Mojo must convert, with a test that a themed yellow stays yellow.
